@@ -17,24 +17,38 @@ tables, compression).
 
 ## Waves
 
-| Wave | Content                                                                         | Status  |
-| ---- | ------------------------------------------------------------------------------- | ------- |
-| 1    | A protocol baseline (01), B corpus parser and stats (02), C literature (04)     | done    |
-| 2    | Problem, goal, criteria (00, orchestrator); D prototype encoders on corpus (05) | running |
-| 3    | Opus advisor review, gate, commit                                               | open    |
+| Wave | Content                                                                         | Status |
+| ---- | ------------------------------------------------------------------------------- | ------ |
+| 1    | A protocol baseline (01), B corpus parser and stats (02), C literature (04)     | done   |
+| 2    | Problem, goal, criteria (00, orchestrator); D prototype encoders on corpus (05) | done   |
+| 3    | Opus advisor review, rework (ack identity, V6 reweighting, Q5), gate, commit    | done   |
 
 ## File ownership
 
-| Owner        | Files                                                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| A            | `docs/research/lora-bytes/01-protocol-baseline.md`                                                                          |
-| B            | `tools/lora_corpus/` (except `encoders/`), `tools/tests/test_lora_corpus.py`, `docs/research/lora-bytes/02-corpus-stats.md` |
-| C            | `docs/research/lora-bytes/04-research.md`                                                                                   |
-| D (wave 2)   | `tools/lora_corpus/encoders/`, `tools/tests/test_lora_encoders.py`, `docs/research/lora-bytes/05-experiment.md`             |
-| Orchestrator | this file, `docs/research/lora-bytes/README.md`, `00-problem-goal-criteria.md`, `docs/RESUME.md`                            |
+| Owner        | Files                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A            | `docs/research/lora-bytes/01-protocol-baseline.md`                                                                                                                             |
+| B            | `tools/lora_corpus/` (except `encoders/`), `tools/tests/test_lora_corpus.py`, `docs/research/lora-bytes/02-corpus-stats.md`                                                    |
+| C            | `docs/research/lora-bytes/04-research.md`                                                                                                                                      |
+| D1 (wave 2)  | `tools/lora_corpus/encoders/{__init__,structure,run_structure}.py`, `tools/tests/test_lora_encoders_structure.py`, `05a-experiment-structure.md`, `out/structure_summary.json` |
+| D2 (wave 2)  | `tools/lora_corpus/encoders/{text,run_text}.py`, `tools/tests/test_lora_encoders_text.py`, `05b-experiment-text.md`, `out/text_summary.json`                                   |
+| Orchestrator | this file, `docs/research/lora-bytes/README.md`, `00-problem-goal-criteria.md` (written), `05-experiment.md` (merge of 05a/05b), `docs/RESUME.md`                              |
 
 ## Rules for every document
 
 Logs in `logs/` and `~/meshlog` hold message texts and call signs of other operators; the repo
 is public. Committed documents carry aggregate numbers and invented example frames only, never
 real message texts, and never the name of the own server.
+
+## Resume
+
+- Wave 1 committed `13bc7ea3`. Preamble 8 is the field profile (EU8, logs print `PREAMBLE: 8`).
+- Waves 2 and 3: structure and text prototypes, advisor rework (5-byte ACK with originator hash,
+  V6 reweighted to the full mix, Q5 random-order check), synthesis in `research/lora-bytes/05-experiment.md`.
+- Result: MC5/MC4 airtime 0.555 (V5), 0.527 (V6), 0.470 (V6 at CR 4/5); transition 1.53.
+- Open: operator decisions D1 to D5 (05 section 6); follow-up topics: frame-count review (ACK
+  aggregation, POS repeat suppression, HEY interval, time sync), bench CR 4/5 and MC4 receive of
+  unknown frame types, specification in `docs/architecture/`.
+- Escalations from 01 (firmware, not fixed here): relay clamp 253 drops the end marker of a
+  254-byte frame; growing path pushes the encoder clamp into the payload tail; CR comment in
+  `configuration_default.h:86`; 10 contradictions in `11-wire-format.md` (01 section 7).

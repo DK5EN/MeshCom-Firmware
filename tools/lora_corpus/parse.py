@@ -46,7 +46,7 @@ KIND_RXERR = "RXERR"  # "[LOG] ERR" receive error line
 DIR_TX = "TX"
 DIR_MH = "MH"
 
-_CALL_RE = re.compile(r"^[A-Za-z0-9]{2,9}(?:-\d{1,3})?$")
+CALL_RE = re.compile(r"^[A-Za-z0-9]{2,9}(?:-\d{1,3})?$")
 _HEAD_RE = re.compile(
     r"(?P<tag>TX-LoRa|TX-Lora|MH-LoRa|\[LOG\]):? +(?P<len>\d{3}) (?P<typ>\S) (?P<rest>.*)$",
     re.S,
@@ -104,6 +104,7 @@ class Frame:
     flag_s: int = 0
     flag_t: int = 0
     flag_m: int = 0
+    msg_app_offline: int = 0  # flag byte bit 5 (src/aprs_functions.cpp:1027); the log format does not print it
     path: tuple[str, ...] = ()
     dest: str = ""
     payload: str = ""
@@ -183,13 +184,13 @@ def _hex(s: str) -> int:
 
 
 def _valid_addressing(path: tuple[str, ...], dest: str, ftype: str) -> bool:
-    if not path or not all(_CALL_RE.match(c) for c in path):
+    if not path or not all(CALL_RE.match(c) for c in path):
         return False
     if ftype == "@":
         return bool(dest) and len(dest) <= 3
     if dest == "*" or dest.isdigit():
         return True
-    return bool(_CALL_RE.match(dest))
+    return bool(CALL_RE.match(dest))
 
 
 def parse_line(line: str) -> Frame | None:

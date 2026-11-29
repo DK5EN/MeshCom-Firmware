@@ -64,9 +64,9 @@ KINDS = (
 )
 TEXT_KINDS = (KIND_TXT, KIND_TXT_ACK, KIND_CTRL)
 
-_POS_HEAD_RE = re.compile(r"(\d{4}\.\d{2}[NS])(.)(\d{5}\.\d{2}[EW])(.)")
-_TAIL_START_RE = re.compile(r"/(?:[A-Z]=|N[1-9])")
-_TAIL_TOKEN_RE = re.compile(r"/(?:([A-Z])=([^/]*)|N(\d+))")
+POS_HEAD_RE = re.compile(r"(\d{4}\.\d{2}[NS])(.)(\d{5}\.\d{2}[EW])(.)")
+TAIL_START_RE = re.compile(r"/(?:[A-Z]=|N[1-9])")
+TAIL_TOKEN_RE = re.compile(r"/(?:([A-Z])=([^/]*)|N(\d+))")
 _ACK_REQ_RE = re.compile(r"\{\d{3}\}?$")
 
 # Emoji and pictograph blocks (not exhaustive; covers what shows up in chat text).
@@ -398,13 +398,13 @@ class PosStats:
         p = f.payload
         self.n += 1
         self.payload_bytes += f.payload_bytes
-        m = _POS_HEAD_RE.match(p)
+        m = POS_HEAD_RE.match(p)
         if m is None:
             return
         self.parsed += 1
         self.head_bytes += m.end()
         rest = p[m.end() :]
-        t = _TAIL_START_RE.search(rest)
+        t = TAIL_START_RE.search(rest)
         comment, tail = (rest, "") if t is None else (rest[: t.start()], rest[t.start() :])
         hash_at = comment.rfind("#")
         if hash_at >= 0:
@@ -421,7 +421,7 @@ class PosStats:
             self.tail_hist[len(tail)] += 1
             self.tail_chars += len(tail)
             self.tail_digits += sum(c.isdigit() for c in tail)
-            for tm in _TAIL_TOKEN_RE.finditer(tail):
+            for tm in TAIL_TOKEN_RE.finditer(tail):
                 key = tm[1] if tm[1] else "N"
                 self.key_n[key] += 1
                 self.key_bytes[key] += tm.end() - tm.start()

@@ -1,6 +1,6 @@
 """Tests for tools/lora_corpus: parser, ToA formula, deduplication, statistics.
 
-Every log line here is invented; call signs use the DK5EN / XX0XXX style test patterns and the
+Every log line here is invented; call signs use the DK5EN / DL0ABC style test patterns and the
 texts are made up.
 """
 
@@ -121,10 +121,10 @@ def test_toa_rejects_bad_coding_rate() -> None:
 
 
 def test_parse_text_frame() -> None:
-    f = parse_line(line("TX-LoRa ", "<", "XX0XXX-1,DK5EN-98", "*", "hello").replace("<", ":"))
+    f = parse_line(line("TX-LoRa ", "<", "DL0ABC-1,DK5EN-98", "*", "hello").replace("<", ":"))
     assert f is not None
     assert (f.direction, f.kind, f.ftype) == ("TX", KIND_TXT, ":")
-    assert f.path == ("XX0XXX-1", "DK5EN-98")
+    assert f.path == ("DL0ABC-1", "DK5EN-98")
     assert f.dest == "*"
     assert f.payload == "hello"
     assert f.msg_id == 0xD21E20C9
@@ -133,18 +133,18 @@ def test_parse_text_frame() -> None:
         43, 8, 8, 0x15BC, 40, "a", 0xAB,
     )
     assert f.len_ok
-    assert f.length == FIXED_BYTES + len("XX0XXX-1,DK5EN-98") + 1 + 5
-    assert f.origin == "XX0XXX-1" and f.relays == 1
+    assert f.length == FIXED_BYTES + len("DL0ABC-1,DK5EN-98") + 1 + 5
+    assert f.origin == "DL0ABC-1" and f.relays == 1
 
 
 def test_length_reconstruction_counts_utf8_bytes() -> None:
-    f = parse_line(line("MH-LoRa", ":", "XX0XXX-1", "262", "grüße \U0001f600"))
+    f = parse_line(line("MH-LoRa", ":", "DL0ABC-1", "262", "grüße \U0001f600"))
     assert f is not None and f.len_ok
     assert f.payload_bytes == len("grüße ".encode()) + 4
 
 
 def test_length_mismatch_is_flagged_not_dropped() -> None:
-    text = line("MH-LoRa", ":", "XX0XXX-1", "*", "abc").replace(" 02", " 99", 1)
+    text = line("MH-LoRa", ":", "DL0ABC-1", "*", "abc").replace(" 02", " 99", 1)
     text = text.replace("MH-LoRa 0", "MH-LoRa 1")
     f = parse_line(text)
     assert f is not None and not f.len_ok and f.kind == KIND_TXT
@@ -152,7 +152,7 @@ def test_length_mismatch_is_flagged_not_dropped() -> None:
 
 def test_parse_position_frame() -> None:
     payload = "4801.05N\\01147.19E-Test#DK5EN/B=100/A=001759/N3/R=262;20;"
-    f = parse_line(line("MH-LoRa:", "!", "XX0XXX-1,XX0XXX-2", "*", payload))
+    f = parse_line(line("MH-LoRa:", "!", "DL0ABC-1,DL0ABC-2", "*", payload))
     assert f is not None and f.kind == KIND_POS and f.len_ok
     assert f.payload == payload
 
@@ -165,12 +165,12 @@ def test_parse_hey_frame_and_other_at() -> None:
 
 
 def test_parse_text_subkinds() -> None:
-    ack = parse_line(line("MH-LoRa", ":", "XX0XXX-1", "DK5EN-98", "DK5EN-98 :ack063"))
+    ack = parse_line(line("MH-LoRa", ":", "DL0ABC-1", "DK5EN-98", "DK5EN-98 :ack063"))
     assert ack is not None and ack.kind == KIND_TXT_ACK
     for payload in ("{CET}2026-11-15 00:04:55", "{SET}4;2;", "{ping}", "RM1 0 sync abcd"):
-        c = parse_line(line("MH-LoRa", ":", "XX0XXX-1", "*", payload))
+        c = parse_line(line("MH-LoRa", ":", "DL0ABC-1", "*", payload))
         assert c is not None and c.kind == KIND_CTRL, payload
-    chat = parse_line(line("MH-LoRa", ":", "XX0XXX-1", "DK5EN-98", "see you {063"))
+    chat = parse_line(line("MH-LoRa", ":", "DL0ABC-1", "DK5EN-98", "see you {063"))
     assert chat is not None and chat.kind == KIND_TXT
 
 
@@ -187,7 +187,7 @@ def test_parse_binary_ack_12_and_7() -> None:
 def test_parse_log_format_with_rssi_trailer() -> None:
     f = parse_line(
         "2026-10-31 06:31:08.000  06:31:07 [LOG] 047 @ xEA37512E H03 S0 T0 M01 "
-        f"XX0XXX-13,XX0XXX-14>H@R8;92,6; {TRAILER} RSSI:-111 SNR:-5 DUP:n OWN:- t=84925"
+        f"DL0ABC-13,DL0ABC-14>H@R8;92,6; {TRAILER} RSSI:-111 SNR:-5 DUP:n OWN:- t=84925"
     )
     assert f is not None and f.direction == "MH" and f.kind == KIND_HEY
     assert f.payload == "R8;92,6;" and (f.rssi, f.snr) == (-111, -5)
@@ -222,7 +222,7 @@ def test_parse_malformed_addressing() -> None:
 
 
 def test_payload_may_contain_trailer_lookalike() -> None:
-    f = parse_line(line("TX-LoRa ", ":", "XX0XXX-1", "*", "x HW:1 MOD:2/3 y"))
+    f = parse_line(line("TX-LoRa ", ":", "DL0ABC-1", "*", "x HW:1 MOD:2/3 y"))
     assert f is not None and f.payload == "x HW:1 MOD:2/3 y" and f.len_ok
 
 
@@ -267,8 +267,8 @@ def collect(paths: list[Path]) -> list[Frame]:
 
 
 def test_dedupe_identical_files_and_union(tmp_path: Path) -> None:
-    l1 = line("MH-LoRa", ":", "XX0XXX-1", "*", "one", msg_id="00000001")
-    l2 = line("MH-LoRa", "!", "XX0XXX-2", "*", "4801.05N/01147.19E-", msg_id="00000002")
+    l1 = line("MH-LoRa", ":", "DL0ABC-1", "*", "one", msg_id="00000001")
+    l2 = line("MH-LoRa", "!", "DL0ABC-2", "*", "4801.05N/01147.19E-", msg_id="00000002")
     write_log(tmp_path / "a" / "combined.log", [l1, l2, l2])
     write_log(tmp_path / "b" / "copy.log", [l1, l2, l2])  # same capture again
     write_log(tmp_path / "c" / "more.log", [l2, l2, l2])  # one more real occurrence than before
@@ -278,7 +278,7 @@ def test_dedupe_identical_files_and_union(tmp_path: Path) -> None:
 
 
 def test_dedupe_inside_zip_and_zip_members_not_extracted(tmp_path: Path) -> None:
-    l1 = line("TX-LoRa ", ":", "XX0XXX-1", "*", "zipped", msg_id="00000003")
+    l1 = line("TX-LoRa ", ":", "DL0ABC-1", "*", "zipped", msg_id="00000003")
     plain = write_log(tmp_path / "x" / "cap.log", [l1])
     with zipfile.ZipFile(tmp_path / "x" / "cap.zip", "w") as zf:
         zf.writestr("../evil.log", plain.read_text())
@@ -289,14 +289,14 @@ def test_dedupe_inside_zip_and_zip_members_not_extracted(tmp_path: Path) -> None
 
 def test_heard_direction_rules(tmp_path: Path) -> None:
     tx = line("TX-LoRa ", ":", "DK5EN-98", "*", "sent", msg_id="00000010")
-    mh = line("MH-LoRa", ":", "XX0XXX-1", "*", "heard", msg_id="00000011")
+    mh = line("MH-LoRa", ":", "DL0ABC-1", "*", "heard", msg_id="00000011")
     # the [LOG] copy of an MH-LoRa line must not be counted twice; [LOG] acks are kept
-    log_text = line("[LOG]", ":", "XX0XXX-1", "*", "heard", msg_id="00000011") + " RSSI:-80 SNR:3"
+    log_text = line("[LOG]", ":", "DL0ABC-1", "*", "heard", msg_id="00000011") + " RSSI:-80 SNR:3"
     log_ack = "2026-11-15 00:05:00.000  00:04:59 [LOG] 012 A x00000012 H80 x00000011 01 00"
     both = write_log(tmp_path / "both.log", [tx, mh, log_text, log_ack])
     only_log = write_log(
         tmp_path / "old.log",
-        [line("[LOG]", ":", "XX0XXX-2", "*", "old", msg_id="00000020") + " RSSI:-80 SNR:3"],
+        [line("[LOG]", ":", "DL0ABC-2", "*", "old", msg_id="00000020") + " RSSI:-80 SNR:3"],
     )
     got = collect([both])
     assert sorted((f.direction, f.kind) for f in got) == [
@@ -307,15 +307,15 @@ def test_heard_direction_rules(tmp_path: Path) -> None:
 
 
 def test_rx_lora2_is_ignored(tmp_path: Path) -> None:
-    mh = line("MH-LoRa", ":", "XX0XXX-1", "*", "heard", msg_id="00000030")
-    rx2 = line("RX-LoRa2", ":", "XX0XXX-1", "*", "heard", msg_id="00000030")
+    mh = line("MH-LoRa", ":", "DL0ABC-1", "*", "heard", msg_id="00000030")
+    rx2 = line("RX-LoRa2", ":", "DL0ABC-1", "*", "heard", msg_id="00000030")
     assert len(collect([write_log(tmp_path / "r.log", [mh, rx2])])) == 1
 
 
 def test_putty_header_dates_time_only_lines(tmp_path: Path) -> None:
     hdr = "=~=~=~=~=~=~=~=~=~=~=~= PuTTY log 2026.10.30 17:01:12 =~=~=~=~=~=~=~=~=~=~=~="
-    a = line("MH-LoRa", ":", "XX0XXX-1", "*", "a", msg_id="00000040", stamp="23:59:00")
-    b = line("MH-LoRa", ":", "XX0XXX-1", "*", "b", msg_id="00000041", stamp="00:01:00")
+    a = line("MH-LoRa", ":", "DL0ABC-1", "*", "a", msg_id="00000040", stamp="23:59:00")
+    b = line("MH-LoRa", ":", "DL0ABC-1", "*", "b", msg_id="00000041", stamp="00:01:00")
     write_log(tmp_path / "putty.log", [hdr, a, b])
     src = discover([tmp_path])
     got = [(f, ts, d) for _i, _s, _r, f, ts, d in iter_corpus(src)]
@@ -329,7 +329,7 @@ def test_putty_header_dates_time_only_lines(tmp_path: Path) -> None:
 def test_dated_copy_wins_over_dateless_copy(tmp_path: Path) -> None:
     hdr = "=~=~=~= PuTTY log 2026.10.30 17:01:12 =~=~=~="
     s = "18:01:34"
-    ln = line("MH-LoRa", ":", "XX0XXX-1", "*", "a", msg_id="00000050", stamp=s)
+    ln = line("MH-LoRa", ":", "DL0ABC-1", "*", "a", msg_id="00000050", stamp=s)
     write_log(tmp_path / "a_dateless.log", [ln])
     write_log(tmp_path / "z_dated.log", [hdr, ln])
     src = discover([tmp_path])
@@ -366,8 +366,8 @@ def test_breakdown_and_shares() -> None:
     feed(
         st,
         [
-            line("TX-LoRa ", ":", "XX0XXX-1,XX0XXX-2", "*", "hi", msg_id="00000001"),
-            line("MH-LoRa", "!", "XX0XXX-3", "*", "4801.05N/01147.19E-", msg_id="00000002"),
+            line("TX-LoRa ", ":", "DL0ABC-1,DL0ABC-2", "*", "hi", msg_id="00000001"),
+            line("MH-LoRa", "!", "DL0ABC-3", "*", "4801.05N/01147.19E-", msg_id="00000002"),
             "2026-11-15 00:04:55.281  00:04:54 MH-Lora 012 A x00000003 H83 x00000001 01 00".replace(
                 "MH-Lora", "MH-LoRa"
             ),
@@ -377,7 +377,7 @@ def test_breakdown_and_shares() -> None:
     txt = s["populations"]["TX/events"]["by_kind"]["TXT"]
     assert txt["frames"] == 1
     br = txt["breakdown_mean_bytes"]
-    assert br["path"] == len("XX0XXX-1,XX0XXX-2") and br["dest"] == 1 and br["payload"] == 2
+    assert br["path"] == len("DL0ABC-1,DL0ABC-2") and br["dest"] == 1 and br["payload"] == 2
     assert br["header_type_id_flags"] + br["separators"] + br["trailer_hw_mod_fcs_fw_lh"] == 17
     assert sum(br.values()) == pytest.approx(txt["breakdown_mean_frame_bytes"])
     assert txt["length_matches_reconstruction"] == 1.0
@@ -395,9 +395,9 @@ def test_breakdown_and_shares() -> None:
 
 def test_distinct_messages_vs_events() -> None:
     st = CorpusStats()
-    same = line("MH-LoRa", ":", "XX0XXX-1", "*", "dup", msg_id="00000009")
-    relay = line("MH-LoRa", ":", "XX0XXX-1,XX0XXX-5", "*", "dup", msg_id="00000009")
-    other = line("MH-LoRa", ":", "XX0XXX-1", "*", "new", msg_id="0000000A")
+    same = line("MH-LoRa", ":", "DL0ABC-1", "*", "dup", msg_id="00000009")
+    relay = line("MH-LoRa", ":", "DL0ABC-1,DL0ABC-5", "*", "dup", msg_id="00000009")
+    other = line("MH-LoRa", ":", "DL0ABC-1", "*", "new", msg_id="0000000A")
     feed(st, [same, same, relay, other])
     s = st.summary()
     assert s["meta"]["distinct_messages"]["MH"] == 2
@@ -410,9 +410,9 @@ def test_text_payload_statistics() -> None:
     feed(
         st,
         [
-            line("MH-LoRa", ":", "XX0XXX-1", "*", "plain ascii", msg_id="00000001"),
-            line("MH-LoRa", ":", "XX0XXX-1", "DK5EN-98", "grüße {012", msg_id="00000002"),
-            line("MH-LoRa", ":", "XX0XXX-1", "262", "hi \U0001f600", msg_id="00000003"),
+            line("MH-LoRa", ":", "DL0ABC-1", "*", "plain ascii", msg_id="00000001"),
+            line("MH-LoRa", ":", "DL0ABC-1", "DK5EN-98", "grüße {012", msg_id="00000002"),
+            line("MH-LoRa", ":", "DL0ABC-1", "262", "hi \U0001f600", msg_id="00000003"),
         ],
     )
     t = st.summary()["populations"]["MH/messages"]["text_payload"]
@@ -433,7 +433,7 @@ def test_position_field_split() -> None:
         "4825.35N/01147.19E#",
         "garbage",
     ):
-        f = parse_line(line("MH-LoRa", "!", "XX0XXX-1", "*", payload))
+        f = parse_line(line("MH-LoRa", "!", "DL0ABC-1", "*", payload))
         assert f is not None
         ps.add(f)
     s = ps.summary()
@@ -453,10 +453,10 @@ def test_repeats_and_hey_stats() -> None:
     feed(
         st,
         [
-            line("MH-LoRa", "!", "XX0XXX-1", "*", "4801.05N/01147.19E-", msg_id="00000001"),
-            line("MH-LoRa", "!", "XX0XXX-1", "*", "4801.05N/01147.19E-", msg_id="00000002"),
-            line("MH-LoRa", "!", "XX0XXX-1", "*", "4801.06N/01147.19E-", msg_id="00000003"),
-            line("MH-LoRa", "@", "XX0XXX-1,XX0XXX-2", "H", "R2;5,100,3;", msg_id="00000004"),
+            line("MH-LoRa", "!", "DL0ABC-1", "*", "4801.05N/01147.19E-", msg_id="00000001"),
+            line("MH-LoRa", "!", "DL0ABC-1", "*", "4801.05N/01147.19E-", msg_id="00000002"),
+            line("MH-LoRa", "!", "DL0ABC-1", "*", "4801.06N/01147.19E-", msg_id="00000003"),
+            line("MH-LoRa", "@", "DL0ABC-1,DL0ABC-2", "H", "R2;5,100,3;", msg_id="00000004"),
         ],
     )
     m = st.summary()["populations"]["MH/messages"]
@@ -475,7 +475,7 @@ def test_airtime_per_capture_day() -> None:
         st,
         [
             line("TX-LoRa ", ":", "DK5EN-98", "*", "x" * 100, msg_id="00000001", stamp=stamp),
-            line("MH-LoRa", ":", "XX0XXX-1", "*", "y" * 50, msg_id="00000002", stamp=stamp),
+            line("MH-LoRa", ":", "DL0ABC-1", "*", "y" * 50, msg_id="00000002", stamp=stamp),
         ],
     )
     s = st.summary()["airtime_per_capture_day"]
@@ -493,11 +493,11 @@ def test_airtime_per_capture_day() -> None:
 
 
 def test_cli_writes_aggregate_only_json(tmp_path: Path) -> None:
-    secret_text = "geheimer Text von XX0XXX-77"
+    secret_text = "geheimer Text von DL0ABC-77"
     write_log(
         tmp_path / "in" / "c.log",
         [
-            line("MH-LoRa", ":", "XX0XXX-77", "DK5EN-98", secret_text, msg_id="00000001"),
+            line("MH-LoRa", ":", "DL0ABC-77", "DK5EN-98", secret_text, msg_id="00000001"),
             line("TX-LoRa ", "!", "DK5EN-98", "*", "4801.05N/01147.19E-", msg_id="00000002"),
         ],
     )
@@ -507,7 +507,7 @@ def test_cli_writes_aggregate_only_json(tmp_path: Path) -> None:
     raw = out.read_text()
     data = json.loads(raw)
     assert data["meta"]["distinct_messages"] == {"TX": 1, "MH": 1}
-    assert "geheimer" not in raw and "XX0XXX-77" not in raw  # no texts, no foreign call signs
+    assert "geheimer" not in raw and "DL0ABC-77" not in raw  # no texts, no foreign call signs
     assert str(tmp_path) not in raw  # no file names
 
 
@@ -516,9 +516,9 @@ def test_control_sub_kinds_and_callsign_shape() -> None:
     feed(
         st,
         [
-            line("MH-LoRa", ":", "XX0XXX-33", "*", "{CET}2026-11-15 00:04:55", msg_id="00000001"),
-            line("MH-LoRa", ":", "XX0XXX-33,XX0XXX-4", "*", "{CET}2026-11-15 00:05:55", msg_id="00000002"),
-            line("MH-LoRa", ":", "XX0XXX-1", "DK5EN-98", "{ping}", msg_id="00000003"),
+            line("MH-LoRa", ":", "DL0ABC-33", "*", "{CET}2026-11-15 00:04:55", msg_id="00000001"),
+            line("MH-LoRa", ":", "DL0ABC-33,DL0ABC-4", "*", "{CET}2026-11-15 00:05:55", msg_id="00000002"),
+            line("MH-LoRa", ":", "DL0ABC-1", "DK5EN-98", "{ping}", msg_id="00000003"),
         ],
     )
     m = st.summary()["populations"]["MH/messages"]
@@ -528,5 +528,5 @@ def test_control_sub_kinds_and_callsign_shape() -> None:
     o = m["overall"]
     assert o["callsign_with_ssid_share"] == 1.0
     assert o["callsign_base_length"]["max"] == 6
-    # path calls: XX0XXX-33 x2 (9), XX0XXX-4 (8), XX0XXX-1 (8); DK5EN-98 is a destination
+    # path calls: DL0ABC-33 x2 (9), DL0ABC-4 (8), DL0ABC-1 (8); DK5EN-98 is a destination
     assert o["callsign_length_histogram"] == {"8": 2, "9": 2}

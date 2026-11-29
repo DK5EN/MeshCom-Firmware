@@ -296,6 +296,9 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 
 ## Running campaigns
 
+- **LORA-BYTES-01 (research, 2026-11-29/30):** [campaign-lora-bytes-01-20261129.md](campaign-lora-bytes-01-20261129.md),
+  results in [research/lora-bytes/](research/lora-bytes/README.md). A binary MC5 frame needs 55.5% of the MC4 airtime, 52.7% with
+  text compression; the 40% / 1.4 targets need fewer frames as well. Five operator decisions in `05-experiment.md` section 6.
 - **Test gate rework (TESTGATE-01):** closed 2026-11-24, [campaign-test-gate-20261123.md](campaign-test-gate-20261123.md). Full
   host gate green (162 s warm); `tools/regression.sh --changed` is the gate for wave commits. Step 3.8 (extraction from `src/`) deferred.
 - **Ticket triage 2026-11-21:** [campaign-ticket-triage-20261121.md](campaign-ticket-triage-20261121.md) -- the fixes for wave 3.
