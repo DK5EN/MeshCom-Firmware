@@ -23,7 +23,7 @@ tables, compression).
 | 2    | Problem, goal, criteria (00, orchestrator); D prototype encoders on corpus (05)                      | done   |
 | 3    | Opus advisor review, rework (ack identity, V6 reweighting, Q5), gate, commit                         | done   |
 | 4a   | Frame-count review on corpus: E1 gateway (ACK aggregation, time sync), E2 beacons (POS repeats, HEY) | done   |
-| 4c   | MC5 architecture document, German (schreibstil), open decisions as execbriefs                        | next   |
+| 4c   | MC5 architecture document, German (schreibstil), open decisions as execbriefs                        | done   |
 
 ## File ownership
 
@@ -50,6 +50,11 @@ real message texts, and never the name of the own server.
 - Wave 4 (2026-11-30, operator): 4a frame-count research without waiting for D1-D5; then 4c, the
   architecture document in German with every open decision written as an execbrief. 4b (bench CR 4/5,
   MC4 receive of unknown types) not started.
+- Wave 4c result: `docs/architecture/12-mc5-protokoll.md` (German, 649 lines, two Opus advisor rounds). Headline uses
+  V5 (0.555 / 1.555) because text compression is recommended for MC5.1. Found: prototype first byte 0x21 = MC4 `!`;
+  v4.35v releases a pending MC4 retransmission on any frame whose bytes 1-4 equal its ID (before decoding), so MC5
+  bytes 1-4 need a host test against MC4 IDs; images before v4.35s relay any 0x41 frame as ACK.
+  Next: operator answers to section 7, then 4b bench on v4.35v and fork-dev.
 - Wave 4a result (`research/lora-bytes/06-frame-count.md`, two Opus advisor rounds): frame count beats
   encoding. HEY relay cap at most 1 is the biggest lever (transition 1.384 MC5 only, 1.080 both, upper
   bound: the trickle counts relay copies, `src/lora_functions.cpp:1815-1817`); strong mix plus 30 min
