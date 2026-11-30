@@ -42,32 +42,38 @@ Layers covered:
 
 ## 1. LoRa on-air frame
 
-Decoder: `decodeAPRS()` (`src/aprs_functions.cpp:122`); encoder:
-`encodeStartAPRS()`/`encodePayloadAPRS()`/`encodeAPRS()`
-(`src/aprs_functions.cpp:1012–1122`). Maximum frame size is 255 bytes
-(`UDP_TX_BUF_SIZE`); frames shorter than 16 bytes are rejected.
+Decoder: `decodeAPRS()`; encoder: `encodeStartAPRS()`/`encodePayloadAPRS()`/
+`encodeAPRS()` (all in `src/aprs_functions.cpp`; anchors in this document are
+function names, not line numbers, because line numbers drift).
+
+Frame limits: the encoder emits at most **254 bytes** — `encodeAPRS()` clamps
+everything before the trailer to 245 bytes (`UDP_TX_BUF_SIZE` = 255 minus 10)
+and then appends the 9-byte trailer `0x00`, HW, MOD, FCS (2), FW, LASTHW,
+FW-sub, `0x7E`. The buffers are `UDP_TX_BUF_SIZE` = 255 bytes. The decoder
+accepts frames of 16 up to `MAX_APRS_FRAME_SIZE` = 340 bytes (a frame
+shorter than 16 bytes, or longer than 340, is rejected).
 
 ### 1.1 Layout
 
 ```
 offset  size  field
-0       1     payload type: 0x3A ':' text | 0x21 '!' position | 0x40 '@' hey/weather
+0       1     payload type: 0x3A ':' text | 0x21 '!' position | 0x40 '@' hey / neighbour report
 1       4     msg_id, unsigned 32-bit LITTLE-ENDIAN
 5       1     flags + hop nibble (see 1.2)
-6       var   source path, printable ASCII, terminated by '>'   (max 120 bytes)
+6       var   source path, printable ASCII, terminated by '>'   (max 119 characters, see below)
 ..      var   destination, printable ASCII, terminated by a REPEAT of the type byte
 ..      var   payload, ASCII, terminated by 0x00
 ..      1     HW id of the ORIGINATING node (hardware table, e.g. 9=RAK4631, 43=Heltec V3)
-..      1     MOD byte: (modulation & 0x0F) | (country_code << 4)
+..      1     MOD byte: (modulation & 0x0F) | (country_code << 4) of the LAST hop (rewritten by every relay)
 ..      2     FCS, BIG-ENDIAN 16-bit (see 1.3)
 ..      1     FW version of originator (decimal, e.g. 35 = 4.35; values 1..34 are rejected)
-..      1     LASTHW: bit7 = "last sender is gateway/… flag", bits 0..6 = HW id of the LAST hop
+..      1     LASTHW: bit7 = "last hop is the sending station itself" (set by every transmitter), bits 0..6 = HW id of the LAST hop
 ..      1     FW sub-version, ASCII char (e.g. 'p'); 0x00 and 0x7E are read back as '#'
 ..      1     0x7E end marker
 ```
 
 The trailer fields after the FCS (FW, LASTHW, FW-sub, 0x7E) are parsed
-"if present" by the decoder (`aprs_functions.cpp:446–481`) — robust decoders
+"if present" by the decoder (`decodeAPRS()`, trailer block after the FCS check) — robust decoders
 must tolerate their absence, encoders must always write all of them
 (`encodeAPRS()` does).
 
@@ -75,19 +81,19 @@ must tolerate their absence, encoders must always write all of them
 accident (DR-27).** `0x00` and `0x7E` both read back as `'#'`, but they get
 there by different routes. `0x00` is substituted by the encoder itself —
 `encodeAPRS()` writes `0x23` ('#') whenever `msg_source_fw_sub_version` is
-0x00 (`aprs_functions.cpp:1356`) — so the wire never carries a literal
+0x00 (`encodeAPRS()`) — so the wire never carries a literal
 `0x00` in this slot. `0x7E` is written **verbatim** by the same encoder: no
 substitution branch catches it, so a node whose sub-version byte is
 literally `0x7E` ('~') puts two consecutive `0x7E` bytes on the wire. The
 decoder then reads the first of that pair back as `'#'`
-(`aprs_functions.cpp:469–473`) and separately consumes the second as the
+(`decodeAPRS()`, FW-sub slot) and separately consumes the second as the
 frame's own end marker — the value survives one hop, then silently becomes
 `'#'` on every receiver, regardless of platform.
 
 This is decided as **`0x7E` is an illegal, reserved sub-version value, and
 the encoder is deliberately not being changed to escape it.** Why it is
 safe to leave as-is: `SOURCE_VERSION_SUB` is a single, human-picked version
-letter (currently `"t"`, `src/configuration_global.h:2`), incremented by a
+letter (`SOURCE_VERSION_SUB`, `src/configuration_global.h`), incremented by a
 person choosing an ASCII letter for a release — no shipped firmware has
 ever used `'~'` and nothing about the value's role would lead anyone to
 pick it. Why the encoder is not being changed instead: doing so would mean
@@ -101,9 +107,13 @@ purpose, as evidence the value is reserved rather than as a bug report.
 **msg_id composition.** The 32-bit msg_id is not opaque: firmware nodes build
 it as `((gw_id & 0x3FFFFF) << 10) | (counter & 0x3FF)` — 22 bits of the
 node's gateway id (MAC-derived), low 10 bits a per-node message counter
-(`src/loop_functions.cpp:3119` and five sibling sites). The counter wraps at
-**1000, not 1024**: every site that advances `node_msgid` clamps it to 999
-(`loop_functions.cpp:3131–3133`), because the ack-request suffix `{NNN` is
+(`src/loop_functions.cpp`: `sendMessage()`, `SendAckMessage()`, `SendPong()`,
+`sendPing()`, `sendHey()`, `sendNbrReport()`, `sendPosition()`,
+`sendAPPPosition()`, `sendInjectedPosition()`, `sendTelemetry()` — each
+composes it with `node_msgid & 0x3FF`). The counter wraps at
+**1000, not 1024**: the only code that advances `node_msgid` is
+`msgIdAdvance()` (`src/msgid_counter.cpp`), which folds it into 0..999
+(`kMsgIdMax`); the other sites reuse the current value. This is so that the ack-request suffix `{NNN` is
 rendered `%03i` from the same counter — 1000..1023 would have no 3-digit
 representation and a peer's `:ackNNN` would match the wrong message. A mock
 node must reproduce both the composition and the 0..999 wrap
@@ -112,36 +122,52 @@ the same constraint independently).
 
 ### 1.2 Byte 5 — flags + hop
 
-`src/aprs_functions.cpp:160–172` (decode), `:1025–1037` (encode):
+`decodeAPRS()` (decode) and `encodeStartAPRS()` (encode) in
+`src/aprs_functions.cpp`:
 
 ```
 bit 7  0x80  msg_server   frame has passed a gateway/server
 bit 6  0x40  msg_track    tracking flag
-bit 5  0x20  msg_app_offline  set by a gateway when re-emitting a server frame
+bit 5  0x20  msg_app_offline  "app was offline" marker, see below
 bit 4  0x10  msg_mesh     mesh (relay) enabled — encoder sets it from bMESH
 bits 0-3     max_hop      remaining hop budget (decrements on relay)
 ```
 
+`msg_app_offline` is a catch-up marker for the phone app, not a gateway flag
+and not a send inhibit. It is set on the BLE copy of a received frame when no
+phone is connected (`OnRxDone()` in `src/lora_functions.cpp`); the frame that
+is relayed to LoRa keeps the received value of the bit. Local feedback and
+BP notice frames set it too (`src/loop_functions.cpp`, `bp_notice_frame.h`),
+so they are never announced. The encoder takes the bit only from the
+`msg_app_offline` field, never from the hop nibble.
+
 Defaults: text messages start with `max_hop` 4, positions with 2
-(`MAX_HOP_TEXT_DEFAULT`/`MAX_HOP_POS_DEFAULT`, `src/configuration_global.h:162`).
+(`MAX_HOP_TEXT_DEFAULT`/`MAX_HOP_POS_DEFAULT`, `src/configuration_global.h`).
 
 ### 1.3 FCS
 
 Plain 16-bit **byte sum** (not a CRC): sum of all frame bytes from offset 0
 up to and **including** the HW and MOD bytes, stored big-endian
-(`aprs_functions.cpp:417–428` decode, `:1086–1097` encode). Frames failing
+(`decodeAPRS()`/`aprsFcsSum()` decode, `encodeAPRS()` encode). Frames failing
 the FCS check are discarded silently unless they originate from the node
 itself.
 
 ### 1.4 Path and destination
 
 - Source path: comma-separated callsign list, **originator first**; each relay
-  appends its own callsign. `msg_source_call` = first element,
+  appends its own callsign (`appendCallToPath()`, which refuses to grow the
+  path beyond `MC_PATH_MAX_CHARS` = 119 characters, `src/aprs_structures.h`:
+  the decoder scans 120 bytes including the `>`, so a 120-character path is
+  not decodable). `msg_source_call` = first element,
   `msg_source_last` = last element. Both must pass the callsign regex
   (`checkRegexCall`, `src/regex_functions.cpp`); frames failing it are dropped.
 - Destination: `*` = broadcast; a numeric group (`9999`, `20`, …); or a
   callsign for a direct message (DM). Non-group destinations must pass the
-  callsign regex too.
+  callsign regex too. The destination field may also carry a routing prefix,
+  `VIA,DEST` (`checkVia()`, `src/via_functions.cpp`, writes the configured
+  via path in front of the destination); the decoder keeps the whole field as
+  `msg_destination_path` and the last comma element as
+  `msg_destination_call`, and only the latter is checked.
 - Call sign grammar (GW-CALL-01, decision D5): letters, digits and an optional
   `-SSID`; no `/`. A country prefix (`SV/OE3WFA`) or suffix (`OE3WFA/P`) is
   refused by `--setcall`, `--setudpcall`, `--setlog` and the web setup, and every
@@ -150,9 +176,12 @@ itself.
   `test_lehnt_laenderkennung_mit_schraegstrich_ab`); the console line names the
   reason (`callRejectHint()`). Whether the home call may be used abroad is a
   licensing matter, not decided here.
-- HEY beacons are `0x40` frames with destination `H` (`HG` from gateways) and
-  payload like `R0;` (trickle neighbor discovery); weather frames share type
-  `0x40` with other destinations. Each hop that handles a HEY appends a signal
+- HEY beacons are `0x40` frames with destination `H` (`HG` from gateways,
+  `sendHey()`) and payload like `R0;` (trickle neighbor discovery). The third
+  `0x40` destination is `HN`, the neighbour report (`sendNbrReport()`): sent
+  with hop budget 0, never relayed, accepted by the decoder only as the
+  destination of a `0x40` frame. No other `0x40` destination is sent by this
+  firmware (weather travels in position frames, §1.8). Each hop that handles a HEY appends a signal
   report `NCT,RSSI,SNR;` to the payload (`appendHeySignalReport`,
   `src/aprs_functions.cpp`) — mesh relays before re-transmitting, gateways
   before the UDP upload — e.g. `R0;5,118,7;` (5 neighbors, −118 dBm, +7 dB).
@@ -161,18 +190,23 @@ itself.
 
 - A DM requests an ack by appending `{NNN` to its payload — **no closing
   brace** — where `NNN` is the sender's 3-digit message counter
-  (`sendMessage()`, `src/loop_functions.cpp:3454`). One firmware path does
-  emit a closing brace: `{pong}{NNN}` replies (`:3208`) — parsers should
+  (`sendMessage()`, `src/loop_functions.cpp`). One firmware path does
+  emit a closing brace: `{pong}{NNN}` replies (`SendPong()` via
+  `pongFormatPayload()`, `src/pong_format.h`) — parsers should
   accept `{NNN` with an optional trailing `}`.
 - The addressed node answers with a normal **text frame** (`0x3A`) whose
-  payload is built `%-9.9s:ack%03i` (`src/loop_functions.cpp:4198`) — the
+  payload is built `%-9.9s:ack%03i` (`SendAckMessage()`, `src/loop_functions.cpp`) — the
   destination callsign space-padded/truncated to **exactly 9 characters**,
   then `:ackNNN` (or `:rejNNN`), e.g.
   `DK5EN-98,DK5EN-91>DK5EN-90:DK5EN-90 :ack063` (the space is the padding).
+  The one exception is destination `WLNK-1`, which gets `ack%04i` without
+  padding.
   Parsers should match `:ack[0-9]+` anywhere in the payload rather than
   assume a separator.
 - Additionally, gateways emit a **compact 12-byte binary ack** for
-  broadcast/group/WLNK/SOTA messages (`src/lora_functions.cpp:1078–1095`,
+  broadcast/group/WLNK/SOTA messages (`OnRxDone()` in
+  `src/lora_functions.cpp`, built by `gwAckFrame()`/`gwAckBuildPair()`,
+  `src/gw_ack_frame.h`; two byte-identical copies per acked message;
   captured on air as corpus frames `f008`/`f009`):
 
   ```
@@ -180,12 +214,17 @@ itself.
   [1..4]  this ack frame's own msg_id, LE (derived from millis())
   [5]     0x80 (server flag) | max_hop nibble
   [6..9]  the ACKED message's msg_id, LE
-  [10]    ack level: 0x00 node, 0x01 gateway
-  [11]    0x00 terminator
+  [10]    ack level, always 0x01 (gateway): gwAckFrame() writes 0x01 and no sender writes 0x00
+  [11]    appendix length n: 0x00 in every frame this firmware builds
   ```
 
+  Receivers accept a longer form: `[11]` = 3 followed by a 22-bit gateway
+  node hash in `[12..14]`, 15 bytes in total (`ackWireAppendixLen()`,
+  `src/ack_attribution.h`); any other `[11]` value is treated as a plain
+  12-byte ack. No sender of the 15-byte form exists in this repository.
+
   Note: no path, no FCS, no trailer. `decodeAPRS()` classifies these by
-  returning `0x41` without filling any fields (`aprs_functions.cpp:130`);
+  returning `0x41` without filling any fields (first check in `decodeAPRS()`);
   the actual processing happens in the RX path of `lora_functions.cpp`.
 
 - `0x3C` (`<`, LoRa-APRS) frames are passed through undecoded.
@@ -209,7 +248,7 @@ AB 13 F1 E9                              msg_id = 0xE9F113AB (LE)
 88                                       MOD: mod 8, country 8 (EU8)
 13 2F                                    FCS = 0x132F (big-endian byte sum)
 23                                       FW version 0x23 = 35 (4.35)
-AB                                       LASTHW: 0x80 flag | hw 0x2B
+AB                                       LASTHW: 0x80 (last hop = sender) | hw 0x2B
 70                                       FW sub 'p'
 7E                                       end marker
 ```
@@ -217,23 +256,23 @@ AB                                       LASTHW: 0x80 flag | hw 0x2B
 ### 1.7 Control payloads in text frames
 
 Some `0x3A` text payloads are control traffic, not chat. The receiving node
-consumes them in `loop_functions.cpp` and marks them no-retransmission
-(`:3527`, ring status `0xFF`):
+consumes them in `sendDisplayText()` (`src/loop_functions.cpp`) and marks them no-retransmission
+(ring status `0xFF`):
 
-| Prefix                     | Meaning                                                                                                                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{CET}YYYY-MM-DD HH:MM:SS` | Server time sync (`:2228`). Accepted only when the node has no RTC, no GPS fix and no valid NTP time; years ≤ 2023 are ignored.                                         |
-| `{SET}N;M;`                | Server sets the node's hop budgets: `max_hop_text` and `max_hop_pos`, parsed `%d;%d;` (`:2219`).                                                                        |
-| `{MCP}…` / `{mcp}…`        | Remote IO switching (`:2141`): payload carries a 3-digit sequence check derived from the frame's own `msg_id & 0x3FF`, a password checked against `node_passwd`, and `A | B<n> ON/OFF`mapped to`--setout`. |
-| `{ping}` / `{pong}`        | Connectivity test with RSSI/SNR display echo (`:2115`).                                                                                                                 |
-| `:ackNNN` / `:rejNNN`      | Text-level acknowledgement (§1.5).                                                                                                                                      |
-| `RM1 <ctr> <cmd> <tag>`    | Authenticated remote-management command DM to the exact own call (§1.9). Never shown, never stored.                                                                     |
-| `:stoNNN`                  | Store-node custody notice (§2.3.1).                                                                                                                                     |
+| Prefix                     | Meaning                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{CET}YYYY-MM-DD HH:MM:SS` | Server time sync. Accepted only when the node has no RTC, no GPS fix and no valid NTP time; years ≤ 2023 are ignored.                                         |
+| `{SET}N;M;`                | Server sets the node's hop budgets: `max_hop_text` and `max_hop_pos`, parsed `%d;%d;`.                                                                        |
+| `{MCP}…` / `{mcp}…`        | Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own `msg_id & 0x3FF`, a password checked against `node_passwd`, and `A | B<n> ON/OFF`mapped to`--setout`. |
+| `{ping}` / `{pong}`        | Connectivity test with RSSI/SNR display echo.                                                                                                                 |
+| `:ackNNN` / `:rejNNN`      | Text-level acknowledgement (§1.5).                                                                                                                            |
+| `RM1 <ctr> <cmd> <tag>`    | Authenticated remote-management command DM to the exact own call (§1.9). Never shown, never stored.                                                           |
+| `:stoNNN`                  | Store-node custody notice (§2.3.1).                                                                                                                           |
 
 ### 1.8 Position comment tail: the `/X=` key space
 
-Encoder: `PositionToAPRS()` (`src/loop_functions.cpp:4200-4495`); decoder:
-`decodeAPRSPOS()` (`src/aprs_functions.cpp:556-1087`). This section covers
+Encoder: `PositionToAPRS()` (`src/loop_functions.cpp`); decoder:
+`decodeAPRSPOS()` (`src/aprs_functions.cpp`). This section covers
 only the comment/tag portion of a position payload — the lat/lon head is
 already covered by §1.1/§1.6.
 
@@ -247,14 +286,14 @@ the string `PositionToAPRS()` returns) is:
 ```
 
 - `ddmm.mm`/`dddmm.mm`: `%07.2lf`/`%08.2lf` degrees-minutes
-  (`loop_functions.cpp:4492`).
+  (`PositionToAPRS()`).
 - `atxt`: free-text comment, optional, ≤ 25 bytes (`APRS_ATXT_WIRE_MAX`, also in the
   LoRa-APRS Track frame since APRS-TXT-01, there without `#name`), UTF-8-safe truncated
   (`charset_wire_field()`, built on `charset_utf8_safe_truncate`) and CHR-02-filtered — the bytes
   `{ } : ; , /` are stripped before truncation because each is structure
-  elsewhere in the wire format (`src/charset_filter.h:71-89`; path
-  `PositionToAPRS():4271-4284`).
-- `#name`: optional, `#` + `node_name` (`:4288`), only when a name is
+  elsewhere in the wire format (`CHARSET_FILTER_STRIP_SEPARATORS` in `src/charset_filter.h`; path
+  `PositionToAPRS()`).
+- `#name`: optional, `#` + `node_name`, only when a name is
   configured.
 - `tail`: the `/X=` key sequence, §1.8.2.
 
@@ -263,7 +302,7 @@ symbol char only when both `atxt` and `#name` are absent — with either one
 present, a `split('/')`-style consumer must skip past it first, not assume a
 fixed offset. See §1.8.5 for the consequence.
 
-**Decode rule** (`decodeAPRSPOS()`, `aprs_functions.cpp:642-699`, field
+**Decode rule** (`decodeAPRSPOS()` in `aprs_functions.cpp`, field
 `pos_name` next to `pos_atxt` in `aprsPosition`): the comment/name region is
 everything from right after the symbol char up to the first `/X=`-style
 token — `/` + an uppercase letter + `=`, or `/N` + a digit `1`-`9` — never a
@@ -278,8 +317,8 @@ writes — spaces in the name are fine.
 
 One `snprintf` per key into its own small buffer, then concatenated in a
 fixed order (§1.8.3) into a single tail string. "Branch" is which half of
-`PositionToAPRS()` computes the value: the `bINA226ON` branch (`:4309-4333`),
-the plain-sensor `else` branch (`:4336-4419`), or code outside both (`/R=`,
+`PositionToAPRS()` computes the value: the `if(bINA226ON)` branch,
+the plain-sensor `else` branch, or code outside both (`/R=`,
 `/Y=`, `/D=` — computed unconditionally on their own gates).
 
 | Key   | printf format                                                             | Unit / meaning                                                                                                                                                               | Emit condition                                                       | Branch       | Origin                                           |
@@ -313,14 +352,14 @@ is the separator** — so a decoder must scan for `/X=` (or `/N` + digit)
 tokens, never split on `/` as a delimiter (that would also split inside
 `/R=232;2321;`, which itself has no trailing `/`).
 
-Fixed emission order, the `strncat` chain at `loop_functions.cpp:4458-4478`:
+Fixed emission order, the `strncat` chain at the end of `PositionToAPRS()` in `loop_functions.cpp`:
 
 ```
 B  A  N  P  H  T  O  F  Q  G  C  R  (4 dead buffers, never written)  V  U  I  D  Y
 ```
 
 Four buffers (`csfpegel`, `csfpegel2`, `csftemp`, `csfbatt`,
-`loop_functions.cpp:4259-4262,4470-4473`) are concatenated but never
+declared and concatenated in `PositionToAPRS()`) are concatenated but never
 populated by any code path — reserved slots, currently always empty.
 
 The tail plus `atxt` plus `#name` share a 100-byte budget
@@ -351,15 +390,15 @@ Per-key notes:
   overrun) — `/A=`, `/B=`, `/P=`, `/H=`, `/T=`, `/O=`, `/F=`, `/Q=`, `/G=`,
   `/C=`, `/V=` all share this shape.
 - `/N` is matched only as `/N` immediately followed by a digit `1`-`9`
-  (`:921`) — a leading `0` (never emitted by the encoder, since it only
+  (`decodeAPRSPOS()`) — a leading `0` (never emitted by the encoder, since it only
   writes `/N` when `incnt > 0`) would not match at all. The value itself is
   capped at 3 characters.
 - `/D=` requires **exactly 8 characters**, each `0` or `1`
-  (`:1028-1076`); 7, 9+, or any non-binary character leaves `aprspos.din`
+  (`decodeAPRSPOS()`); 7, 9+, or any non-binary character leaves `aprspos.din`
   empty rather than accepting a partial value. 9+ data bytes set an
   overflow flag instead of being copied, so a long garbage token cannot
   overrun the 25-byte scratch buffer.
-- `/Y=`'s scan loop (`:999-1022`) is not preceded by a `memset` of
+- `/Y=`'s scan loop (`decodeAPRSPOS()`) is not preceded by a `memset` of
   `decode_text` the way every other loop is — it can read a stale digit
   left over from the `/V=` scan directly above it if `/Y=` itself is absent
   or short. Not a §1.8 fix, just a decode caveat worth knowing before
@@ -380,7 +419,7 @@ Per-key notes:
   defending against a form that cannot currently occur on this firmware.
 - **`/Q=` can be legitimately absent** even on a node with a barometric
   sensor: it is suppressed whenever `bMCU811ON` or `bBME680ON` is set
-  (`:4387`), so "no `/Q=`" does not mean "no pressure sensor".
+  (`PositionToAPRS()`, the `qnh > 0` branch), so "no `/Q=`" does not mean "no pressure sensor".
 - **`/F=` is metres, not hPa** — despite sitting next to `/P=` (hPa) and
   `/Q=` (hPa) in the tail, treating it as a pressure produces a value off
   by roughly three orders of magnitude.
@@ -835,7 +874,7 @@ The drift-matrix review considered widening this to a four-type set
 (`0x21`/`0x3A`/`0x40`/`0x41`) and withdrew it (`DR-18`, re-decided
 2026-09-12): routing a binary ACK through `sendExtern()`'s existing branches
 would decode fine (`decodeAPRS()` returns `0x41` for an ACK before parsing
-anything, `src/aprs_functions.cpp:130–131`) but then fall through the same
+anything, first check in `decodeAPRS()`, `src/aprs_functions.cpp`) but then fall through the same
 `else return;` and emit nothing, so gating it in ships no new behaviour by
 itself. What is actually decided for implementation (not yet done):
 
