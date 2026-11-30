@@ -12,6 +12,9 @@ less airtime than MeshCom 4. Campaign state: [campaign doc](../../campaign-lora-
 | [05](05-experiment.md)             | Result, target check, recommendation, operator decisions               |
 | [05a](05a-experiment-structure.md) | Measured: binary envelope, call signs, path, POS, HEY, ACK (V1 to V6)  |
 | [05b](05b-experiment-text.md)      | Measured: short-text compression on chat, POS comment and control text |
+| [06](06-frame-count.md)            | Fewer frames: levers ranked, combination rules, costs                  |
+| [06a](06a-framecount-gateway.md)   | Measured: ACK aggregation and time-sync beacons                        |
+| [06b](06b-framecount-beacons.md)   | Measured: POS repeat suppression, HEY interval and relay cap           |
 
 Tools: `tools/lora_corpus/` (parser, stats, encoders); tests in `tools/tests/test_lora_*.py`.
 The logs themselves are not in the repository; committed outputs carry aggregates only.

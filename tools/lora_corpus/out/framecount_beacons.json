@@ -1,0 +1,1328 @@
+{
+ "meta": {
+  "sources": 115,
+  "heard_events_all_kinds": 613495,
+  "pos_messages": 49357,
+  "hey_messages": 62100,
+  "pos_senders": 570,
+  "hey_senders": 704,
+  "message_cluster_s": 600.0,
+  "policy_time_tolerance": 0.1,
+  "mc5_over_mc4_v6": 0.5274047362876402,
+  "v6_over_v5_airtime_per_kind": {
+   "POS": 0.956,
+   "HEY": 1.0
+  },
+  "firmware_hey_hop_budget_default": 4,
+  "heard_mc4_airtime_share": {
+   "POS": 0.3557,
+   "HEY": 0.3573
+  },
+  "runtime_s": 42.7
+ },
+ "traffic_totals": {
+  "MH": {
+   "ACK": {
+    "events": 90093,
+    "mc4_airtime_s": 28230.1
+   },
+   "AT_OTHER": {
+    "events": 18,
+    "mc4_airtime_s": 20.6
+   },
+   "CTRL": {
+    "events": 80684,
+    "mc4_airtime_s": 65730.7
+   },
+   "HEY": {
+    "events": 227159,
+    "mc4_airtime_s": 198476.8
+   },
+   "POS": {
+    "events": 156017,
+    "mc4_airtime_s": 197618.0
+   },
+   "TXT": {
+    "events": 56532,
+    "mc4_airtime_s": 62915.2
+   },
+   "TXT_ACK": {
+    "events": 2992,
+    "mc4_airtime_s": 2518.0
+   }
+  },
+  "TX": {
+   "ACK": {
+    "events": 7457,
+    "mc4_airtime_s": 2336.6
+   },
+   "AT_OTHER": {
+    "events": 82,
+    "mc4_airtime_s": 79.0
+   },
+   "CTRL": {
+    "events": 13849,
+    "mc4_airtime_s": 10991.9
+   },
+   "HEY": {
+    "events": 50114,
+    "mc4_airtime_s": 43997.3
+   },
+   "POS": {
+    "events": 25131,
+    "mc4_airtime_s": 31726.1
+   },
+   "TXT": {
+    "events": 10311,
+    "mc4_airtime_s": 11445.1
+   },
+   "TXT_ACK": {
+    "events": 540,
+    "mc4_airtime_s": 458.0
+   }
+  },
+  "beacon_events_without_usable_time": {
+   "MH": {
+    "HEY": 2
+   },
+   "TX": {
+    "HEY": 1,
+    "POS": 1
+   }
+  }
+ },
+ "v5_check_against_05a": {
+  "POS": {
+   "events": 156017,
+   "v5_mean_toa_ms_this_run": 671.7,
+   "v5_mean_toa_ms_structure_summary": 671.7
+  },
+  "HEY": {
+   "events": 227159,
+   "v5_mean_toa_ms_this_run": 426.8,
+   "v5_mean_toa_ms_structure_summary": 426.8
+  }
+ },
+ "pos": {
+  "measured": {
+   "repeats": {
+    "messages": 49357,
+    "senders": 570,
+    "with_previous_of_same_sender": 48787,
+    "identical_payload_share": 0.3802,
+    "identical_position_share": 0.8649,
+    "within_25m_share": 0.9431,
+    "parsed_position_share": 0.9868,
+    "tail_free_share_of_messages": 0.0001,
+    "head_only_share_of_messages": 0.0,
+    "fixed_senders_within_100m_share_of_senders_with_3_positions": 0.8896,
+    "fixed_senders_message_share": 0.8059,
+    "fixed_senders_heard_mc4_airtime_share": 0.7913,
+    "identical_payload_run_length_mean": 1.6,
+    "identical_payload_run_length_p90": 2
+   },
+   "intervals": {
+    "senders_with_median": 495,
+    "senders_too_few_messages": 75,
+    "median_of_sender_medians_s": 3564.0,
+    "sender_share_by_median_gap": {
+     "<120s": 0.0081,
+     "120-300s": 0.002,
+     "300-600s": 0.0081,
+     "600-1200s": 0.0141,
+     "1200-2400s": 0.3677,
+     "2400-5400s": 0.3071,
+     ">=5400s": 0.2929
+    },
+    "message_share_by_median_gap": {
+     "<120s": 0.0014,
+     "120-300s": 0.0019,
+     "300-600s": 0.0333,
+     "600-1200s": 0.0219,
+     "1200-2400s": 0.598,
+     "2400-5400s": 0.2634,
+     ">=5400s": 0.0802
+    },
+    "heard_mc4_airtime_share_by_median_gap": {
+     "<120s": 0.0008,
+     "120-300s": 0.0009,
+     "300-600s": 0.0148,
+     "600-1200s": 0.0412,
+     "1200-2400s": 0.702,
+     "2400-5400s": 0.1962,
+     ">=5400s": 0.0441
+    },
+    "gaps_over_1p6_median_share": 0.2627
+   },
+   "changes_at_identical_position": {
+    "pairs_with_typed_parts": 48085,
+    "same_position_payload_differs": 23859,
+    "same_position_payload_differs_share_of_pairs": 0.4962,
+    "field_differs_share_of_those": {
+     "T": 0.4064,
+     "H": 0.3864,
+     "P": 0.3388,
+     "B": 0.2893,
+     "Q": 0.2841,
+     "N": 0.2553,
+     "A": 0.1718,
+     "F": 0.1706
+    },
+    "combination_share_of_those": {
+     "B": 0.2094,
+     "N": 0.1161,
+     "A": 0.0933,
+     "H+T": 0.0451,
+     "H+P+Q+T": 0.0447,
+     "F+H+P+Q+T": 0.0343,
+     "B+N": 0.028,
+     "H+O+T": 0.0246
+    }
+   },
+   "originals_vs_relay_copies": {
+    "messages": 49099,
+    "heard_events": 156017,
+    "events_per_message_mean": 3.18,
+    "events_per_message_median": 2,
+    "events_per_message_p90": 8,
+    "distinct_paths_per_message_mean": 2.13,
+    "distinct_paths_per_message_median": 1,
+    "distinct_paths_per_message_p90": 5,
+    "distinct_paths_per_message_by_relay_count": {
+     "0": 0.179,
+     "1": 0.7,
+     "2": 1.227,
+     "3": 0.022,
+     "4": 0.0
+    },
+    "relay_path_share": 0.9157,
+    "event_share_beyond_4_relays": 0.0,
+    "airtime_share_beyond_4_relays": 0.0,
+    "copies_per_message_per_hearing_stream_mean": 1.79,
+    "original_event_share": 0.081,
+    "relay_copy_event_share": 0.919,
+    "original_airtime_share": 0.0748,
+    "relay_copy_airtime_share": 0.9252,
+    "event_share_by_relay_count": {
+     "0": 0.081,
+     "1": 0.3272,
+     "2": 0.5784,
+     "3": 0.0134,
+     "4": 0.0
+    },
+    "airtime_share_by_relay_count": {
+     "0": 0.0748,
+     "1": 0.3254,
+     "2": 0.5832,
+     "3": 0.0166,
+     "4": 0.0
+    }
+   },
+   "short_form_airtime_saved_per_beacon": {
+    "mc4": 0.4272,
+    "mc5_v5": 0.3881
+   }
+  },
+  "policies": {
+   "A_identical_payload_suppressed_heartbeat_15min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0193,
+     "mc5_airtime_saved_share": 0.0187,
+     "mc5_over_mc4_mc5_only": 0.5175,
+     "transition_mc5_only": 1.5175,
+     "mc5_over_mc4_both": 0.5277,
+     "transition_both_vs_todays_mc4": 1.4983,
+     "transition_both_vs_new_mc4": 1.5277,
+     "frames_saved_share": 0.0134
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.007,
+     "mc5_airtime_saved_share": 0.0069,
+     "mc5_over_mc4_mc5_only": 0.5238,
+     "transition_mc5_only": 1.5238,
+     "mc5_over_mc4_both": 0.5275,
+     "transition_both_vs_todays_mc4": 1.5168,
+     "transition_both_vs_new_mc4": 1.5275
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0125,
+     "mc4_airtime_saved_share": 0.0164
+    },
+    "original_transmissions_dropped_share": 0.0672,
+    "original_transmissions_short_share": 0.0
+   },
+   "A_identical_payload_suppressed_heartbeat_30min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0305,
+     "mc5_airtime_saved_share": 0.0297,
+     "mc5_over_mc4_mc5_only": 0.5117,
+     "transition_mc5_only": 1.5117,
+     "mc5_over_mc4_both": 0.5278,
+     "transition_both_vs_todays_mc4": 1.4812,
+     "transition_both_vs_new_mc4": 1.5278,
+     "frames_saved_share": 0.0215
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0128,
+     "mc5_airtime_saved_share": 0.0126,
+     "mc5_over_mc4_mc5_only": 0.5208,
+     "transition_mc5_only": 1.5208,
+     "mc5_over_mc4_both": 0.5275,
+     "transition_both_vs_todays_mc4": 1.508,
+     "transition_both_vs_new_mc4": 1.5275
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0201,
+     "mc4_airtime_saved_share": 0.0261
+    },
+    "original_transmissions_dropped_share": 0.1052,
+    "original_transmissions_short_share": 0.0
+   },
+   "A_identical_payload_suppressed_heartbeat_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0631,
+     "mc5_airtime_saved_share": 0.0622,
+     "mc5_over_mc4_mc5_only": 0.4946,
+     "transition_mc5_only": 1.4946,
+     "mc5_over_mc4_both": 0.5279,
+     "transition_both_vs_todays_mc4": 1.4315,
+     "transition_both_vs_new_mc4": 1.5279,
+     "frames_saved_share": 0.047
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0447,
+     "mc5_airtime_saved_share": 0.0447,
+     "mc5_over_mc4_mc5_only": 0.5038,
+     "transition_mc5_only": 1.5038,
+     "mc5_over_mc4_both": 0.5274,
+     "transition_both_vs_todays_mc4": 1.4591,
+     "transition_both_vs_new_mc4": 1.5274
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0495,
+     "mc4_airtime_saved_share": 0.0607
+    },
+    "original_transmissions_dropped_share": 0.1994,
+    "original_transmissions_short_share": 0.0
+   },
+   "A_identical_payload_suppressed_heartbeat_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0854,
+     "mc5_airtime_saved_share": 0.0843,
+     "mc5_over_mc4_mc5_only": 0.4829,
+     "transition_mc5_only": 1.4829,
+     "mc5_over_mc4_both": 0.528,
+     "transition_both_vs_todays_mc4": 1.3976,
+     "transition_both_vs_new_mc4": 1.528,
+     "frames_saved_share": 0.0644
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0635,
+     "mc5_airtime_saved_share": 0.0635,
+     "mc5_over_mc4_mc5_only": 0.4939,
+     "transition_mc5_only": 1.4939,
+     "mc5_over_mc4_both": 0.5274,
+     "transition_both_vs_todays_mc4": 1.4304,
+     "transition_both_vs_new_mc4": 1.5274
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0686,
+     "mc4_airtime_saved_share": 0.0833
+    },
+    "original_transmissions_dropped_share": 0.2666,
+    "original_transmissions_short_share": 0.0
+   },
+   "B_identical_position_suppressed_heartbeat_15min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0311,
+     "mc5_airtime_saved_share": 0.0297,
+     "mc5_over_mc4_mc5_only": 0.5118,
+     "transition_mc5_only": 1.5118,
+     "mc5_over_mc4_both": 0.5282,
+     "transition_both_vs_todays_mc4": 1.4807,
+     "transition_both_vs_new_mc4": 1.5282,
+     "frames_saved_share": 0.0217
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0183,
+     "mc5_airtime_saved_share": 0.0176,
+     "mc5_over_mc4_mc5_only": 0.5181,
+     "transition_mc5_only": 1.5181,
+     "mc5_over_mc4_both": 0.5278,
+     "transition_both_vs_todays_mc4": 1.4999,
+     "transition_both_vs_new_mc4": 1.5278
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.024,
+     "mc4_airtime_saved_share": 0.0315
+    },
+    "original_transmissions_dropped_share": 0.1169,
+    "original_transmissions_short_share": 0.0
+   },
+   "B_identical_position_suppressed_heartbeat_30min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0544,
+     "mc5_airtime_saved_share": 0.0521,
+     "mc5_over_mc4_mc5_only": 0.4999,
+     "transition_mc5_only": 1.4999,
+     "mc5_over_mc4_both": 0.5287,
+     "transition_both_vs_todays_mc4": 1.4455,
+     "transition_both_vs_new_mc4": 1.5287,
+     "frames_saved_share": 0.0378
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0377,
+     "mc5_airtime_saved_share": 0.0361,
+     "mc5_over_mc4_mc5_only": 0.5084,
+     "transition_mc5_only": 1.5084,
+     "mc5_over_mc4_both": 0.5283,
+     "transition_both_vs_todays_mc4": 1.4706,
+     "transition_both_vs_new_mc4": 1.5283
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0391,
+     "mc4_airtime_saved_share": 0.0517
+    },
+    "original_transmissions_dropped_share": 0.1755,
+    "original_transmissions_short_share": 0.0
+   },
+   "B_identical_position_suppressed_heartbeat_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1494,
+     "mc5_airtime_saved_share": 0.1437,
+     "mc5_over_mc4_mc5_only": 0.4516,
+     "transition_mc5_only": 1.4516,
+     "mc5_over_mc4_both": 0.5309,
+     "transition_both_vs_todays_mc4": 1.3022,
+     "transition_both_vs_new_mc4": 1.5309,
+     "frames_saved_share": 0.106
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.1355,
+     "mc5_airtime_saved_share": 0.131,
+     "mc5_over_mc4_mc5_only": 0.4583,
+     "transition_mc5_only": 1.4583,
+     "mc5_over_mc4_both": 0.5301,
+     "transition_both_vs_todays_mc4": 1.3229,
+     "transition_both_vs_new_mc4": 1.5301
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1127,
+     "mc4_airtime_saved_share": 0.1455
+    },
+    "original_transmissions_dropped_share": 0.3949,
+    "original_transmissions_short_share": 0.0
+   },
+   "B_identical_position_suppressed_heartbeat_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2185,
+     "mc5_airtime_saved_share": 0.2098,
+     "mc5_over_mc4_mc5_only": 0.4167,
+     "transition_mc5_only": 1.4167,
+     "mc5_over_mc4_both": 0.5333,
+     "transition_both_vs_todays_mc4": 1.1982,
+     "transition_both_vs_new_mc4": 1.5333,
+     "frames_saved_share": 0.1554
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.2005,
+     "mc5_airtime_saved_share": 0.1935,
+     "mc5_over_mc4_mc5_only": 0.4253,
+     "transition_mc5_only": 1.4253,
+     "mc5_over_mc4_both": 0.532,
+     "transition_both_vs_todays_mc4": 1.2248,
+     "transition_both_vs_new_mc4": 1.532
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1652,
+     "mc4_airtime_saved_share": 0.2129
+    },
+    "original_transmissions_dropped_share": 0.5628,
+    "original_transmissions_short_share": 0.0
+   },
+   "B25_position_within_25m_suppressed_heartbeat_15min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0338,
+     "mc5_airtime_saved_share": 0.0324,
+     "mc5_over_mc4_mc5_only": 0.5103,
+     "transition_mc5_only": 1.5103,
+     "mc5_over_mc4_both": 0.5282,
+     "transition_both_vs_todays_mc4": 1.4765,
+     "transition_both_vs_new_mc4": 1.5282,
+     "frames_saved_share": 0.0238
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0198,
+     "mc5_airtime_saved_share": 0.019,
+     "mc5_over_mc4_mc5_only": 0.5174,
+     "transition_mc5_only": 1.5174,
+     "mc5_over_mc4_both": 0.5278,
+     "transition_both_vs_todays_mc4": 1.4976,
+     "transition_both_vs_new_mc4": 1.5278
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0272,
+     "mc4_airtime_saved_share": 0.0354
+    },
+    "original_transmissions_dropped_share": 0.133,
+    "original_transmissions_short_share": 0.0
+   },
+   "B25_position_within_25m_suppressed_heartbeat_30min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0581,
+     "mc5_airtime_saved_share": 0.0556,
+     "mc5_over_mc4_mc5_only": 0.4981,
+     "transition_mc5_only": 1.4981,
+     "mc5_over_mc4_both": 0.5288,
+     "transition_both_vs_todays_mc4": 1.44,
+     "transition_both_vs_new_mc4": 1.5288,
+     "frames_saved_share": 0.0407
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.04,
+     "mc5_airtime_saved_share": 0.0382,
+     "mc5_over_mc4_mc5_only": 0.5072,
+     "transition_mc5_only": 1.5072,
+     "mc5_over_mc4_both": 0.5284,
+     "transition_both_vs_todays_mc4": 1.4673,
+     "transition_both_vs_new_mc4": 1.5284
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0432,
+     "mc4_airtime_saved_share": 0.0567
+    },
+    "original_transmissions_dropped_share": 0.1968,
+    "original_transmissions_short_share": 0.0
+   },
+   "B25_position_within_25m_suppressed_heartbeat_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1566,
+     "mc5_airtime_saved_share": 0.1505,
+     "mc5_over_mc4_mc5_only": 0.448,
+     "transition_mc5_only": 1.448,
+     "mc5_over_mc4_both": 0.5312,
+     "transition_both_vs_todays_mc4": 1.2914,
+     "transition_both_vs_new_mc4": 1.5312,
+     "frames_saved_share": 0.1115
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.1412,
+     "mc5_airtime_saved_share": 0.1365,
+     "mc5_over_mc4_mc5_only": 0.4554,
+     "transition_mc5_only": 1.4554,
+     "mc5_over_mc4_both": 0.5303,
+     "transition_both_vs_todays_mc4": 1.3142,
+     "transition_both_vs_new_mc4": 1.5303
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1205,
+     "mc4_airtime_saved_share": 0.155
+    },
+    "original_transmissions_dropped_share": 0.4315,
+    "original_transmissions_short_share": 0.0
+   },
+   "B25_position_within_25m_suppressed_heartbeat_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2286,
+     "mc5_airtime_saved_share": 0.2193,
+     "mc5_over_mc4_mc5_only": 0.4117,
+     "transition_mc5_only": 1.4117,
+     "mc5_over_mc4_both": 0.5338,
+     "transition_both_vs_todays_mc4": 1.1831,
+     "transition_both_vs_new_mc4": 1.5338,
+     "frames_saved_share": 0.163
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.2094,
+     "mc5_airtime_saved_share": 0.202,
+     "mc5_over_mc4_mc5_only": 0.4209,
+     "transition_mc5_only": 1.4209,
+     "mc5_over_mc4_both": 0.5323,
+     "transition_both_vs_todays_mc4": 1.2115,
+     "transition_both_vs_new_mc4": 1.5323
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1759,
+     "mc4_airtime_saved_share": 0.2261
+    },
+    "original_transmissions_dropped_share": 0.6124,
+    "original_transmissions_short_share": 0.0
+   },
+   "D_position_identical_battery_neighbours_altitude_ignored_heartbeat_30min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0367,
+     "mc5_airtime_saved_share": 0.0357,
+     "mc5_over_mc4_mc5_only": 0.5086,
+     "transition_mc5_only": 1.5086,
+     "mc5_over_mc4_both": 0.528,
+     "transition_both_vs_todays_mc4": 1.4719,
+     "transition_both_vs_new_mc4": 1.528,
+     "frames_saved_share": 0.0265
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0182,
+     "mc5_airtime_saved_share": 0.0179,
+     "mc5_over_mc4_mc5_only": 0.518,
+     "transition_mc5_only": 1.518,
+     "mc5_over_mc4_both": 0.5276,
+     "transition_both_vs_todays_mc4": 1.4998,
+     "transition_both_vs_new_mc4": 1.5276
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0269,
+     "mc4_airtime_saved_share": 0.0341
+    },
+    "original_transmissions_dropped_share": 0.1382,
+    "original_transmissions_short_share": 0.0
+   },
+   "D_position_identical_battery_neighbours_altitude_ignored_heartbeat_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0881,
+     "mc5_airtime_saved_share": 0.0864,
+     "mc5_over_mc4_mc5_only": 0.4819,
+     "transition_mc5_only": 1.4819,
+     "mc5_over_mc4_both": 0.5284,
+     "transition_both_vs_todays_mc4": 1.3938,
+     "transition_both_vs_new_mc4": 1.5284,
+     "frames_saved_share": 0.067
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0706,
+     "mc5_airtime_saved_share": 0.0705,
+     "mc5_over_mc4_mc5_only": 0.4902,
+     "transition_mc5_only": 1.4902,
+     "mc5_over_mc4_both": 0.5275,
+     "transition_both_vs_todays_mc4": 1.4196,
+     "transition_both_vs_new_mc4": 1.5275
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0743,
+     "mc4_airtime_saved_share": 0.0896
+    },
+    "original_transmissions_dropped_share": 0.2875,
+    "original_transmissions_short_share": 0.0
+   },
+   "D_position_identical_battery_neighbours_altitude_ignored_heartbeat_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1249,
+     "mc5_airtime_saved_share": 0.1227,
+     "mc5_over_mc4_mc5_only": 0.4627,
+     "transition_mc5_only": 1.4627,
+     "mc5_over_mc4_both": 0.5288,
+     "transition_both_vs_todays_mc4": 1.3378,
+     "transition_both_vs_new_mc4": 1.5288,
+     "frames_saved_share": 0.0959
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.104,
+     "mc5_airtime_saved_share": 0.1038,
+     "mc5_over_mc4_mc5_only": 0.4727,
+     "transition_mc5_only": 1.4727,
+     "mc5_over_mc4_both": 0.5275,
+     "transition_both_vs_todays_mc4": 1.3687,
+     "transition_both_vs_new_mc4": 1.5275
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1072,
+     "mc4_airtime_saved_share": 0.1282
+    },
+    "original_transmissions_dropped_share": 0.4001,
+    "original_transmissions_short_share": 0.0
+   },
+   "C_still_here_short_form_identical_payload_full_refresh_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0253,
+     "mc5_airtime_saved_share": 0.0235,
+     "mc5_over_mc4_mc5_only": 0.515,
+     "transition_mc5_only": 1.515,
+     "mc5_over_mc4_both": 0.5284,
+     "transition_both_vs_todays_mc4": 1.4897,
+     "transition_both_vs_new_mc4": 1.5284,
+     "frames_saved_share": 0.0
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0174,
+     "mc5_airtime_saved_share": 0.0169,
+     "mc5_over_mc4_mc5_only": 0.5185,
+     "transition_mc5_only": 1.5185,
+     "mc5_over_mc4_both": 0.5277,
+     "transition_both_vs_todays_mc4": 1.5011,
+     "transition_both_vs_new_mc4": 1.5277
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0,
+     "mc4_airtime_saved_share": 0.0238
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.1973
+   },
+   "C_still_here_short_form_identical_payload_full_refresh_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0335,
+     "mc5_airtime_saved_share": 0.0314,
+     "mc5_over_mc4_mc5_only": 0.5109,
+     "transition_mc5_only": 1.5109,
+     "mc5_over_mc4_both": 0.5286,
+     "transition_both_vs_todays_mc4": 1.4773,
+     "transition_both_vs_new_mc4": 1.5286,
+     "frames_saved_share": 0.0
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0244,
+     "mc5_airtime_saved_share": 0.0238,
+     "mc5_over_mc4_mc5_only": 0.5149,
+     "transition_mc5_only": 1.5149,
+     "mc5_over_mc4_both": 0.5278,
+     "transition_both_vs_todays_mc4": 1.4905,
+     "transition_both_vs_new_mc4": 1.5278
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0,
+     "mc4_airtime_saved_share": 0.0321
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.2637
+   },
+   "C_still_here_short_form_identical_position_full_refresh_60min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0658,
+     "mc5_airtime_saved_share": 0.0582,
+     "mc5_over_mc4_mc5_only": 0.4967,
+     "transition_mc5_only": 1.4967,
+     "mc5_over_mc4_both": 0.5317,
+     "transition_both_vs_todays_mc4": 1.4309,
+     "transition_both_vs_new_mc4": 1.5317,
+     "frames_saved_share": 0.0
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0598,
+     "mc5_airtime_saved_share": 0.0535,
+     "mc5_over_mc4_mc5_only": 0.4992,
+     "transition_mc5_only": 1.4992,
+     "mc5_over_mc4_both": 0.5309,
+     "transition_both_vs_todays_mc4": 1.4394,
+     "transition_both_vs_new_mc4": 1.5309
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0,
+     "mc4_airtime_saved_share": 0.0627
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.3949
+   },
+   "C_still_here_short_form_identical_position_full_refresh_120min": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0959,
+     "mc5_airtime_saved_share": 0.0845,
+     "mc5_over_mc4_mc5_only": 0.4828,
+     "transition_mc5_only": 1.4828,
+     "mc5_over_mc4_both": 0.534,
+     "transition_both_vs_todays_mc4": 1.387,
+     "transition_both_vs_new_mc4": 1.534,
+     "frames_saved_share": 0.0
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.0881,
+     "mc5_airtime_saved_share": 0.0786,
+     "mc5_over_mc4_mc5_only": 0.4859,
+     "transition_mc5_only": 1.4859,
+     "mc5_over_mc4_both": 0.5329,
+     "transition_both_vs_todays_mc4": 1.3978,
+     "transition_both_vs_new_mc4": 1.5329
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.0,
+     "mc4_airtime_saved_share": 0.0915
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.5628
+   }
+  }
+ },
+ "hey": {
+  "measured": {
+   "intervals": {
+    "senders_with_median": 550,
+    "senders_too_few_messages": 154,
+    "median_of_sender_medians_s": 1818.1,
+    "sender_share_by_median_gap": {
+     "<120s": 0.0145,
+     "120-300s": 0.0673,
+     "300-600s": 0.0691,
+     "600-1200s": 0.2364,
+     "1200-2400s": 0.1836,
+     "2400-5400s": 0.1582,
+     ">=5400s": 0.2709
+    },
+    "message_share_by_median_gap": {
+     "<120s": 0.0166,
+     "120-300s": 0.0855,
+     "300-600s": 0.1265,
+     "600-1200s": 0.4899,
+     "1200-2400s": 0.1541,
+     "2400-5400s": 0.0787,
+     ">=5400s": 0.0487
+    },
+    "heard_mc4_airtime_share_by_median_gap": {
+     "<120s": 0.0211,
+     "120-300s": 0.072,
+     "300-600s": 0.1184,
+     "600-1200s": 0.5548,
+     "1200-2400s": 0.1326,
+     "2400-5400s": 0.0612,
+     ">=5400s": 0.04
+    },
+    "gaps_over_1p6_median_share": 0.3316
+   },
+   "originals_vs_relay_copies": {
+    "messages": 61707,
+    "heard_events": 227157,
+    "events_per_message_mean": 3.68,
+    "events_per_message_median": 2,
+    "events_per_message_p90": 8,
+    "distinct_paths_per_message_mean": 2.77,
+    "distinct_paths_per_message_median": 2,
+    "distinct_paths_per_message_p90": 5,
+    "distinct_paths_per_message_by_relay_count": {
+     "0": 0.166,
+     "1": 0.522,
+     "2": 0.728,
+     "3": 0.73,
+     "4": 0.605,
+     "5": 0.012,
+     "6": 0.004,
+     "7": 0.002
+    },
+    "relay_path_share": 0.9401,
+    "event_share_beyond_4_relays": 0.0089,
+    "airtime_share_beyond_4_relays": 0.0138,
+    "copies_per_message_per_hearing_stream_mean": 2.22,
+    "original_event_share": 0.0527,
+    "relay_copy_event_share": 0.9473,
+    "original_airtime_share": 0.0277,
+    "relay_copy_airtime_share": 0.9723,
+    "event_share_by_relay_count": {
+     "0": 0.0527,
+     "1": 0.1665,
+     "2": 0.2514,
+     "3": 0.2774,
+     "4": 0.2431,
+     "5": 0.0059,
+     "6": 0.002,
+     "7": 0.001
+    },
+    "airtime_share_by_relay_count": {
+     "0": 0.0277,
+     "1": 0.1196,
+     "2": 0.2263,
+     "3": 0.302,
+     "4": 0.3105,
+     "5": 0.0086,
+     "6": 0.0034,
+     "7": 0.0018
+    }
+   },
+   "relay_limit_loss": {
+    "0": {
+     "stream_sender_pairs_lost_share": 0.8976,
+     "senders_lost_share": 0.7798,
+     "senders_lost_and_never_heard_in_other_traffic_share": 0.1903,
+     "hey_links_seen_only_deeper_share": 1.0,
+     "hey_links_lost_not_seen_in_other_traffic_share": 0.299
+    },
+    "1": {
+     "stream_sender_pairs_lost_share": 0.6569,
+     "senders_lost_share": 0.4957,
+     "senders_lost_and_never_heard_in_other_traffic_share": 0.1662,
+     "hey_links_seen_only_deeper_share": 0.1827,
+     "hey_links_lost_not_seen_in_other_traffic_share": 0.0629
+    },
+    "2": {
+     "stream_sender_pairs_lost_share": 0.3425,
+     "senders_lost_share": 0.2571,
+     "senders_lost_and_never_heard_in_other_traffic_share": 0.1349,
+     "hey_links_seen_only_deeper_share": 0.0291,
+     "hey_links_lost_not_seen_in_other_traffic_share": 0.0095
+    },
+    "3": {
+     "stream_sender_pairs_lost_share": 0.1363,
+     "senders_lost_share": 0.1023,
+     "senders_lost_and_never_heard_in_other_traffic_share": 0.0554,
+     "hey_links_seen_only_deeper_share": 0.0033,
+     "hey_links_lost_not_seen_in_other_traffic_share": 0.0003
+    },
+    "totals": {
+     "stream_sender_pairs": 5372,
+     "senders": 704,
+     "distinct_hey_links": 3054
+    }
+   }
+  },
+  "policies": {
+   "I_interval_30min_greedy": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1785,
+     "mc5_airtime_saved_share": 0.1667,
+     "mc5_over_mc4_mc5_only": 0.4395,
+     "transition_mc5_only": 1.4395,
+     "mc5_over_mc4_both": 0.535,
+     "transition_both_vs_todays_mc4": 1.2609,
+     "transition_both_vs_new_mc4": 1.535,
+     "frames_saved_share": 0.1876
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.208,
+     "mc5_airtime_saved_share": 0.1959,
+     "mc5_over_mc4_mc5_only": 0.4241,
+     "transition_mc5_only": 1.4241,
+     "mc5_over_mc4_both": 0.5354,
+     "transition_both_vs_todays_mc4": 1.2161,
+     "transition_both_vs_new_mc4": 1.5354
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.2272,
+     "mc4_airtime_saved_share": 0.1969
+    },
+    "original_transmissions_dropped_share": 0.5067,
+    "original_transmissions_short_share": 0.0
+   },
+   "I_interval_30min_fast_phase_kept": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.0856,
+     "mc5_airtime_saved_share": 0.0798,
+     "mc5_over_mc4_mc5_only": 0.4853,
+     "transition_mc5_only": 1.4853,
+     "mc5_over_mc4_both": 0.5307,
+     "transition_both_vs_todays_mc4": 1.3997,
+     "transition_both_vs_new_mc4": 1.5307,
+     "frames_saved_share": 0.0895
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.1041,
+     "mc5_airtime_saved_share": 0.0976,
+     "mc5_over_mc4_mc5_only": 0.4759,
+     "transition_mc5_only": 1.4759,
+     "mc5_over_mc4_both": 0.5313,
+     "transition_both_vs_todays_mc4": 1.3718,
+     "transition_both_vs_new_mc4": 1.5313
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1071,
+     "mc4_airtime_saved_share": 0.0936
+    },
+    "original_transmissions_dropped_share": 0.2321,
+    "original_transmissions_short_share": 0.0
+   },
+   "I_interval_60min_greedy": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2322,
+     "mc5_airtime_saved_share": 0.2169,
+     "mc5_over_mc4_mc5_only": 0.413,
+     "transition_mc5_only": 1.413,
+     "mc5_over_mc4_both": 0.538,
+     "transition_both_vs_todays_mc4": 1.1808,
+     "transition_both_vs_new_mc4": 1.538,
+     "frames_saved_share": 0.244
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.2769,
+     "mc5_airtime_saved_share": 0.2599,
+     "mc5_over_mc4_mc5_only": 0.3903,
+     "transition_mc5_only": 1.3903,
+     "mc5_over_mc4_both": 0.5398,
+     "transition_both_vs_todays_mc4": 1.1135,
+     "transition_both_vs_new_mc4": 1.5398
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.2974,
+     "mc4_airtime_saved_share": 0.2583
+    },
+    "original_transmissions_dropped_share": 0.6504,
+    "original_transmissions_short_share": 0.0
+   },
+   "I_interval_60min_fast_phase_kept": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1378,
+     "mc5_airtime_saved_share": 0.1286,
+     "mc5_over_mc4_mc5_only": 0.4596,
+     "transition_mc5_only": 1.4596,
+     "mc5_over_mc4_both": 0.5331,
+     "transition_both_vs_todays_mc4": 1.3217,
+     "transition_both_vs_new_mc4": 1.5331,
+     "frames_saved_share": 0.1444
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.171,
+     "mc5_airtime_saved_share": 0.1596,
+     "mc5_over_mc4_mc5_only": 0.4432,
+     "transition_mc5_only": 1.4432,
+     "mc5_over_mc4_both": 0.5346,
+     "transition_both_vs_todays_mc4": 1.2722,
+     "transition_both_vs_new_mc4": 1.5346
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.1757,
+     "mc4_airtime_saved_share": 0.1534
+    },
+    "original_transmissions_dropped_share": 0.3727,
+    "original_transmissions_short_share": 0.0
+   },
+   "R_relays_at_most_0": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.3474,
+     "mc5_airtime_saved_share": 0.3181,
+     "mc5_over_mc4_mc5_only": 0.3596,
+     "transition_mc5_only": 1.3596,
+     "mc5_over_mc4_both": 0.5511,
+     "transition_both_vs_todays_mc4": 1.0122,
+     "transition_both_vs_new_mc4": 1.5511,
+     "frames_saved_share": 0.3507
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.423,
+     "mc5_airtime_saved_share": 0.3876,
+     "mc5_over_mc4_mc5_only": 0.323,
+     "transition_mc5_only": 1.323,
+     "mc5_over_mc4_both": 0.5598,
+     "transition_both_vs_todays_mc4": 0.9,
+     "transition_both_vs_new_mc4": 1.5598
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.4228,
+     "mc4_airtime_saved_share": 0.3843
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.0
+   },
+   "R_relays_at_most_1": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.3046,
+     "mc5_airtime_saved_share": 0.2713,
+     "mc5_over_mc4_mc5_only": 0.3843,
+     "transition_mc5_only": 1.3843,
+     "mc5_over_mc4_both": 0.5527,
+     "transition_both_vs_todays_mc4": 1.0797,
+     "transition_both_vs_new_mc4": 1.5527,
+     "frames_saved_share": 0.2891
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.3679,
+     "mc5_airtime_saved_share": 0.3277,
+     "mc5_over_mc4_mc5_only": 0.3546,
+     "transition_mc5_only": 1.3546,
+     "mc5_over_mc4_both": 0.5609,
+     "transition_both_vs_todays_mc4": 0.9867,
+     "transition_both_vs_new_mc4": 1.5609
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.3379,
+     "mc4_airtime_saved_share": 0.3294
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.0
+   },
+   "R_relays_at_most_2": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2238,
+     "mc5_airtime_saved_share": 0.1909,
+     "mc5_over_mc4_mc5_only": 0.4267,
+     "transition_mc5_only": 1.4267,
+     "mc5_over_mc4_both": 0.5497,
+     "transition_both_vs_todays_mc4": 1.2029,
+     "transition_both_vs_new_mc4": 1.5497,
+     "frames_saved_share": 0.196
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.2756,
+     "mc5_airtime_saved_share": 0.2369,
+     "mc5_over_mc4_mc5_only": 0.4025,
+     "transition_mc5_only": 1.4025,
+     "mc5_over_mc4_both": 0.5556,
+     "transition_both_vs_todays_mc4": 1.1269,
+     "transition_both_vs_new_mc4": 1.5556
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.2197,
+     "mc4_airtime_saved_share": 0.2335
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.0
+   },
+   "R_relays_at_most_3": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.1159,
+     "mc5_airtime_saved_share": 0.0917,
+     "mc5_over_mc4_mc5_only": 0.479,
+     "transition_mc5_only": 1.479,
+     "mc5_over_mc4_both": 0.5418,
+     "transition_both_vs_todays_mc4": 1.3632,
+     "transition_both_vs_new_mc4": 1.5418,
+     "frames_saved_share": 0.0933
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.1396,
+     "mc5_airtime_saved_share": 0.1121,
+     "mc5_over_mc4_mc5_only": 0.4683,
+     "transition_mc5_only": 1.4683,
+     "mc5_over_mc4_both": 0.5443,
+     "transition_both_vs_todays_mc4": 1.3287,
+     "transition_both_vs_new_mc4": 1.5443
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.101,
+     "mc4_airtime_saved_share": 0.117
+    },
+    "original_transmissions_dropped_share": 0.0,
+    "original_transmissions_short_share": 0.0
+   },
+   "IR_interval_30min_fast_phase_kept_relays_at_most_1": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.3174,
+     "mc5_airtime_saved_share": 0.2857,
+     "mc5_over_mc4_mc5_only": 0.3767,
+     "transition_mc5_only": 1.3767,
+     "mc5_over_mc4_both": 0.5518,
+     "transition_both_vs_todays_mc4": 1.0593,
+     "transition_both_vs_new_mc4": 1.5518,
+     "frames_saved_share": 0.3088
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.3869,
+     "mc5_airtime_saved_share": 0.3488,
+     "mc5_over_mc4_mc5_only": 0.3434,
+     "transition_mc5_only": 1.3434,
+     "mc5_over_mc4_both": 0.5601,
+     "transition_both_vs_todays_mc4": 0.9566,
+     "transition_both_vs_new_mc4": 1.5601
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.3652,
+     "mc4_airtime_saved_share": 0.3458
+    },
+    "original_transmissions_dropped_share": 0.2321,
+    "original_transmissions_short_share": 0.0
+   },
+   "IR_interval_30min_fast_phase_kept_relays_at_most_2": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2565,
+     "mc5_airtime_saved_share": 0.2253,
+     "mc5_over_mc4_mc5_only": 0.4086,
+     "transition_mc5_only": 1.4086,
+     "mc5_over_mc4_both": 0.5495,
+     "transition_both_vs_todays_mc4": 1.1521,
+     "transition_both_vs_new_mc4": 1.5495,
+     "frames_saved_share": 0.2388
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.3158,
+     "mc5_airtime_saved_share": 0.2789,
+     "mc5_over_mc4_mc5_only": 0.3803,
+     "transition_mc5_only": 1.3803,
+     "mc5_over_mc4_both": 0.5558,
+     "transition_both_vs_todays_mc4": 1.0645,
+     "transition_both_vs_new_mc4": 1.5558
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.276,
+     "mc4_airtime_saved_share": 0.2735
+    },
+    "original_transmissions_dropped_share": 0.2321,
+    "original_transmissions_short_share": 0.0
+   },
+   "IR_interval_60min_fast_phase_kept_relays_at_most_1": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.3253,
+     "mc5_airtime_saved_share": 0.2948,
+     "mc5_over_mc4_mc5_only": 0.3719,
+     "transition_mc5_only": 1.3719,
+     "mc5_over_mc4_both": 0.5513,
+     "transition_both_vs_todays_mc4": 1.0466,
+     "transition_both_vs_new_mc4": 1.5513,
+     "frames_saved_share": 0.3212
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.3985,
+     "mc5_airtime_saved_share": 0.3617,
+     "mc5_over_mc4_mc5_only": 0.3366,
+     "transition_mc5_only": 1.3366,
+     "mc5_over_mc4_both": 0.5596,
+     "transition_both_vs_todays_mc4": 0.9382,
+     "transition_both_vs_new_mc4": 1.5596
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.3825,
+     "mc4_airtime_saved_share": 0.3562
+    },
+    "original_transmissions_dropped_share": 0.3727,
+    "original_transmissions_short_share": 0.0
+   },
+   "IR_interval_60min_fast_phase_kept_relays_at_most_2": {
+    "heard": {
+     "mc4_airtime_saved_share": 0.2772,
+     "mc5_airtime_saved_share": 0.247,
+     "mc5_over_mc4_mc5_only": 0.3971,
+     "transition_mc5_only": 1.3971,
+     "mc5_over_mc4_both": 0.5494,
+     "transition_both_vs_todays_mc4": 1.12,
+     "transition_both_vs_new_mc4": 1.5494,
+     "frames_saved_share": 0.2658
+    },
+    "sent": {
+     "mc4_airtime_saved_share": 0.341,
+     "mc5_airtime_saved_share": 0.3052,
+     "mc5_over_mc4_mc5_only": 0.3664,
+     "transition_mc5_only": 1.3664,
+     "mc5_over_mc4_both": 0.556,
+     "transition_both_vs_todays_mc4": 1.0254,
+     "transition_both_vs_new_mc4": 1.556
+    },
+    "distinct_transmissions": {
+     "frames_saved_share": 0.3125,
+     "mc4_airtime_saved_share": 0.2993
+    },
+    "original_transmissions_dropped_share": 0.3727,
+    "original_transmissions_short_share": 0.0
+   }
+  },
+  "trickle_feedback_bound": {
+   "relays_at_most_0": {
+    "kept_share_of_hey_mc4_airtime": 0.0277,
+    "kept_mc4_share_of_heard_mc4": 0.0099,
+    "kept_mc5_share_of_heard_mc4": 0.0068,
+    "extra_transition_mc5_only_if_originals_double": 0.0068,
+    "extra_transition_both_if_originals_double": 0.0167
+   },
+   "relays_at_most_1": {
+    "kept_share_of_hey_mc4_airtime": 0.1473,
+    "kept_mc4_share_of_heard_mc4": 0.0526,
+    "kept_mc5_share_of_heard_mc4": 0.0315,
+    "extra_transition_mc5_only_if_originals_double": 0.0315,
+    "extra_transition_both_if_originals_double": 0.0841
+   },
+   "relays_at_most_2": {
+    "kept_share_of_hey_mc4_airtime": 0.3736,
+    "kept_mc4_share_of_heard_mc4": 0.1335,
+    "kept_mc5_share_of_heard_mc4": 0.0738,
+    "extra_transition_mc5_only_if_originals_double": 0.0738,
+    "extra_transition_both_if_originals_double": 0.2073
+   },
+   "relays_at_most_3": {
+    "kept_share_of_hey_mc4_airtime": 0.6757,
+    "kept_mc4_share_of_heard_mc4": 0.2414,
+    "kept_mc5_share_of_heard_mc4": 0.1262,
+    "extra_transition_mc5_only_if_originals_double": 0.1262,
+    "extra_transition_both_if_originals_double": 0.3676
+   }
+  }
+ },
+ "combined": {
+  "moderate_pos_identical_payload_60min_hey_interval_30min_relays_at_most_2": {
+   "heard": {
+    "mc4_airtime_saved_share": 0.3196,
+    "mc5_airtime_saved_share": 0.2874,
+    "mc5_over_mc4_mc5_only": 0.3758,
+    "transition_mc5_only": 1.3758,
+    "mc5_over_mc4_both": 0.5523,
+    "transition_both_vs_todays_mc4": 1.0562,
+    "transition_both_vs_new_mc4": 1.5523,
+    "frames_saved_share": 0.2858
+   },
+   "sent": {
+    "mc4_airtime_saved_share": 0.3605,
+    "mc5_airtime_saved_share": 0.3236,
+    "mc5_over_mc4_mc5_only": 0.3567,
+    "transition_mc5_only": 1.3567,
+    "mc5_over_mc4_both": 0.5578,
+    "transition_both_vs_todays_mc4": 0.9963,
+    "transition_both_vs_new_mc4": 1.5578
+   },
+   "distinct_transmissions": {
+    "frames_saved_share": 0.3256,
+    "mc4_airtime_saved_share": 0.3341
+   },
+   "original_transmissions_dropped_share": 0.2176,
+   "original_transmissions_short_share": 0.0
+  },
+  "strong_pos_identical_position_60min_hey_interval_60min_relays_at_most_1": {
+   "heard": {
+    "mc4_airtime_saved_share": 0.4747,
+    "mc5_airtime_saved_share": 0.4385,
+    "mc5_over_mc4_mc5_only": 0.2961,
+    "transition_mc5_only": 1.2961,
+    "mc5_over_mc4_both": 0.5638,
+    "transition_both_vs_todays_mc4": 0.8214,
+    "transition_both_vs_new_mc4": 1.5638,
+    "frames_saved_share": 0.4272
+   },
+   "sent": {
+    "mc4_airtime_saved_share": 0.5339,
+    "mc5_airtime_saved_share": 0.4927,
+    "mc5_over_mc4_mc5_only": 0.2675,
+    "transition_mc5_only": 1.2675,
+    "mc5_over_mc4_both": 0.574,
+    "transition_both_vs_todays_mc4": 0.7336,
+    "transition_both_vs_new_mc4": 1.574
+   },
+   "distinct_transmissions": {
+    "frames_saved_share": 0.4952,
+    "mc4_airtime_saved_share": 0.5017
+   },
+   "original_transmissions_dropped_share": 0.3825,
+   "original_transmissions_short_share": 0.0
+  },
+  "pos_identical_payload_60min_only": {
+   "heard": {
+    "mc4_airtime_saved_share": 0.0631,
+    "mc5_airtime_saved_share": 0.0622,
+    "mc5_over_mc4_mc5_only": 0.4946,
+    "transition_mc5_only": 1.4946,
+    "mc5_over_mc4_both": 0.5279,
+    "transition_both_vs_todays_mc4": 1.4315,
+    "transition_both_vs_new_mc4": 1.5279,
+    "frames_saved_share": 0.047
+   },
+   "sent": {
+    "mc4_airtime_saved_share": 0.0447,
+    "mc5_airtime_saved_share": 0.0447,
+    "mc5_over_mc4_mc5_only": 0.5038,
+    "transition_mc5_only": 1.5038,
+    "mc5_over_mc4_both": 0.5274,
+    "transition_both_vs_todays_mc4": 1.4591,
+    "transition_both_vs_new_mc4": 1.5274
+   },
+   "distinct_transmissions": {
+    "frames_saved_share": 0.0495,
+    "mc4_airtime_saved_share": 0.0607
+   },
+   "original_transmissions_dropped_share": 0.0883,
+   "original_transmissions_short_share": 0.0
+  },
+  "hey_relays_at_most_1_only": {
+   "heard": {
+    "mc4_airtime_saved_share": 0.3046,
+    "mc5_airtime_saved_share": 0.2713,
+    "mc5_over_mc4_mc5_only": 0.3843,
+    "transition_mc5_only": 1.3843,
+    "mc5_over_mc4_both": 0.5527,
+    "transition_both_vs_todays_mc4": 1.0797,
+    "transition_both_vs_new_mc4": 1.5527,
+    "frames_saved_share": 0.2891
+   },
+   "sent": {
+    "mc4_airtime_saved_share": 0.3679,
+    "mc5_airtime_saved_share": 0.3277,
+    "mc5_over_mc4_mc5_only": 0.3546,
+    "transition_mc5_only": 1.3546,
+    "mc5_over_mc4_both": 0.5609,
+    "transition_both_vs_todays_mc4": 0.9867,
+    "transition_both_vs_new_mc4": 1.5609
+   },
+   "distinct_transmissions": {
+    "frames_saved_share": 0.3379,
+    "mc4_airtime_saved_share": 0.3294
+   },
+   "original_transmissions_dropped_share": 0.0,
+   "original_transmissions_short_share": 0.0
+  }
+ }
+}
