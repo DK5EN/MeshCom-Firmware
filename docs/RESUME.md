@@ -312,7 +312,7 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
   text compression. Wave 4a (`06-frame-count.md`): fewer frames beat fewer bytes; HEY relay cap, HEY interval, POS repeat
   suppression and a 30 min time beacon bring MC4+MC5 to about 0.72-0.81 of today's MC4 airtime if MC4 follows too. Wave 4c:
   German MC5 concept for the ICSSW team, [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md), ten decisions
-  as execbriefs (section 7). Open: operator answers, 4b bench (MC4 receive of MC5 on v4.35v, CR 4/5), MC5 type byte 0x21 collides with MC4 `!`.
+  as execbriefs (section 7). Open: operator answers, 4b bench (MC4 receive of MC5 on official v4.40a and v4.35p, CR 4/5), MC5 type byte 0x21 collides with MC4 `!`.
 - **Test gate rework (TESTGATE-01):** closed 2026-11-24, [campaign-test-gate-20261123.md](campaign-test-gate-20261123.md). Full
   host gate green (162 s warm); `tools/regression.sh --changed` is the gate for wave commits. Step 3.8 (extraction from `src/`) deferred.
 - **Ticket triage 2026-11-21:** [campaign-ticket-triage-20261121.md](campaign-ticket-triage-20261121.md) -- the fixes for wave 3.
