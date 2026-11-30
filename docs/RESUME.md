@@ -6,6 +6,17 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## Now (2026-11-30)
+
+- **Campaign WIRE-FIX-01 done (2026-11-30, `fork-dev`):** [campaign-wire-fix-01-20261130.md](campaign-wire-fix-01-20261130.md).
+  The three LORA-BYTES-01 firmware findings are fixed: relays forward 254-byte frames unchanged (WIRE-01); relays and
+  the gateway skip a frame that no longer fits instead of cutting the payload, and `sendMessage()` refuses a text over
+  a 10-byte-per-hop reserve with a visible error (WIRE-02, cost 0 bytes at the default 4 hops); doc 11 matches the source
+  (WIRE-03); CR comment (WIRE-04); the gateway BLE copy carries the app-offline marker when no phone is connected
+  (WIRE-05). Byte identity of normal frames: `test_wire_golden`. Full gate `--stage 1,2` PASS (4,509 Unity cases). Open:
+  WIRE-06 (latent nRF52 settings scale), WIRE-07 (server upload copy cut over 219 bytes), bench row WIRE-BENCH-01;
+  upstream PR later via `/submit-pr` (the gateway half and WIRE-05 must go into both upstream UDP handlers).
+
 ## Now (2026-11-28)
 
 - **Next upstream PRs planned (2026-11-28, not started):** [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md).
