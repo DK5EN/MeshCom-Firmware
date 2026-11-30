@@ -52,3 +52,7 @@ real message texts, and never the name of the own server.
 - Escalations from 01 (firmware, not fixed here): relay clamp 253 drops the end marker of a
   254-byte frame; growing path pushes the encoder clamp into the payload tail; CR comment in
   `configuration_default.h:86`; 10 contradictions in `11-wire-format.md` (01 section 7).
+  Done in campaign WIRE-FIX-01 (`campaign-wire-fix-01-20261130.md`, 2026-11-30): relay forwards 254 bytes unchanged
+  (WIRE-01); relays and the gateway skip a frame instead of cutting it, the sender refuses texts over a 10-byte-per-hop
+  reserve with a visible error (WIRE-02); doc 11 fixed (WIRE-03); CR comment fixed (WIRE-04). Escalated there: WIRE-06,
+  WIRE-07.

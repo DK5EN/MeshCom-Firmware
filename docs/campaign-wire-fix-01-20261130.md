@@ -6,8 +6,10 @@ sections 7 and 8, E1/E2/E4).**
 
 ## Resume here
 
-- **State:** waves 0, 1b, 1a and 2 committed; gates and advisor per wave in "Results per wave".
-- **Next step:** wave 3: full host gate `--stage 1,2`, RESUME, LORA-BYTES-01 escalation entries, final report.
+- **State:** done 2026-11-30. All waves committed; full host gate `--stage 1,2` PASS (145 envs, 4,509/4,509 Unity cases,
+  pytest 2,281 passed, 3 skipped).
+- **Next step:** none in this campaign. Follow-ups: WIRE-06, WIRE-07 (operator decisions), WIRE-BENCH-01 (bench), upstream
+  PR via `/submit-pr`.
 - **Mechanics:** `/orchestrate-waves`; one `pio` at a time; advisor (fresh Opus) before every behavioural commit; commit per
   wave on `fork-dev`, explicit paths; no push, no upstream PR (later `/submit-pr`).
 
@@ -32,13 +34,13 @@ sections 7 and 8, E1/E2/E4).**
 
 ## Waves
 
-| Wave | Agent                      | Exclusive files                                                                                                                                | Content                                                                          | Status     |
-| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
-| 0    | implementer, Sonnet medium | `test/test_wire_golden/`, `platformio.ini`                                                                                                     | Byte-identity golden over TXT, POS, HEY, ACK, relayed 1x and 4x, on unfixed code | dispatched |
-| 1b   | implementer, Sonnet high   | `docs/architecture/11-wire-format.md`, `src/configuration_default.h` (comment)                                                                 | Item 3: C1-C10 re-verified and fixed; CR comment                                 | dispatched |
-| 1a   | implementer, Sonnet medium | `src/lora_functions.cpp`, `src/udp_frame.cpp`, `src/aprs_functions.{cpp,h}`, `src/frame_budget.h`, `test/test_frame_budget/`, `platformio.ini` | Item 1, relay half of item 2 (incl. gateway server-to-LoRa re-encode), WIRE-05   | open       |
-| 2    | implementer, Sonnet medium | `src/loop_functions.cpp` + feedback site, `src/frame_budget.h`, `test/test_frame_budget/`                                                      | Sender reserve and visible error                                                 | open       |
-| 3    | orchestrator               | campaign docs, `RESUME.md`, LORA-BYTES-01 escalations, `08-defect-catalogue.md`                                                                | Full gate `--stage 1,2`, report                                                  | open       |
+| Wave | Agent                      | Exclusive files                                                                                                                                | Content                                                                          | Status          |
+| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------- |
+| 0    | implementer, Sonnet medium | `test/test_wire_golden/`, `platformio.ini`                                                                                                     | Byte-identity golden over TXT, POS, HEY, ACK, relayed 1x and 4x, on unfixed code | done `ab942c05` |
+| 1b   | implementer, Sonnet high   | `docs/architecture/11-wire-format.md`, `src/configuration_default.h` (comment)                                                                 | Item 3: C1-C10 re-verified and fixed; CR comment                                 | done `402e28ce` |
+| 1a   | implementer, Sonnet medium | `src/lora_functions.cpp`, `src/udp_frame.cpp`, `src/aprs_functions.{cpp,h}`, `src/frame_budget.h`, `test/test_frame_budget/`, `platformio.ini` | Item 1, relay half of item 2 (incl. gateway server-to-LoRa re-encode), WIRE-05   | done `6ce07aa5` |
+| 2    | implementer, Sonnet medium | `src/loop_functions.cpp` + feedback site, `src/frame_budget.h`, `test/test_frame_budget/`                                                      | Sender reserve and visible error                                                 | done `9cd95435` |
+| 3    | orchestrator               | campaign docs, `RESUME.md`, LORA-BYTES-01 escalations, `08-defect-catalogue.md`                                                                | Full gate `--stage 1,2`, report                                                  | done            |
 
 Defect IDs (planned): WIRE-01 relay drops end marker, WIRE-02 silent payload tail cut per hop, WIRE-03 doc 11 drift,
 WIRE-04 CR comment.
