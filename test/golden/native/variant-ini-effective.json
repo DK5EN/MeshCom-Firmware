@@ -2883,7 +2883,8 @@
   "test_filter": [
    "test_aprs_fuzz",
    "test_aprs_reencode",
-   "test_lora_aprs_encode"
+   "test_lora_aprs_encode",
+   "test_wire_golden"
   ],
   "test_framework": "unity"
  },
