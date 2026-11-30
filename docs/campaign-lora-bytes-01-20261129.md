@@ -17,22 +17,27 @@ tables, compression).
 
 ## Waves
 
-| Wave | Content                                                                         | Status |
-| ---- | ------------------------------------------------------------------------------- | ------ |
-| 1    | A protocol baseline (01), B corpus parser and stats (02), C literature (04)     | done   |
-| 2    | Problem, goal, criteria (00, orchestrator); D prototype encoders on corpus (05) | done   |
-| 3    | Opus advisor review, rework (ack identity, V6 reweighting, Q5), gate, commit    | done   |
+| Wave | Content                                                                                              | Status |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------ |
+| 1    | A protocol baseline (01), B corpus parser and stats (02), C literature (04)                          | done   |
+| 2    | Problem, goal, criteria (00, orchestrator); D prototype encoders on corpus (05)                      | done   |
+| 3    | Opus advisor review, rework (ack identity, V6 reweighting, Q5), gate, commit                         | done   |
+| 4a   | Frame-count review on corpus: E1 gateway (ACK aggregation, time sync), E2 beacons (POS repeats, HEY) | done   |
+| 4c   | MC5 architecture document, German (schreibstil), open decisions as execbriefs                        | next   |
 
 ## File ownership
 
-| Owner        | Files                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A            | `docs/research/lora-bytes/01-protocol-baseline.md`                                                                                                                             |
-| B            | `tools/lora_corpus/` (except `encoders/`), `tools/tests/test_lora_corpus.py`, `docs/research/lora-bytes/02-corpus-stats.md`                                                    |
-| C            | `docs/research/lora-bytes/04-research.md`                                                                                                                                      |
-| D1 (wave 2)  | `tools/lora_corpus/encoders/{__init__,structure,run_structure}.py`, `tools/tests/test_lora_encoders_structure.py`, `05a-experiment-structure.md`, `out/structure_summary.json` |
-| D2 (wave 2)  | `tools/lora_corpus/encoders/{text,run_text}.py`, `tools/tests/test_lora_encoders_text.py`, `05b-experiment-text.md`, `out/text_summary.json`                                   |
-| Orchestrator | this file, `docs/research/lora-bytes/README.md`, `00-problem-goal-criteria.md` (written), `05-experiment.md` (merge of 05a/05b), `docs/RESUME.md`                              |
+| Owner        | Files                                                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A            | `docs/research/lora-bytes/01-protocol-baseline.md`                                                                                                                                                                                                                   |
+| B            | `tools/lora_corpus/` (except `encoders/`), `tools/tests/test_lora_corpus.py`, `docs/research/lora-bytes/02-corpus-stats.md`                                                                                                                                          |
+| C            | `docs/research/lora-bytes/04-research.md`                                                                                                                                                                                                                            |
+| D1 (wave 2)  | `tools/lora_corpus/encoders/{__init__,structure,run_structure}.py`, `tools/tests/test_lora_encoders_structure.py`, `05a-experiment-structure.md`, `out/structure_summary.json`                                                                                       |
+| D2 (wave 2)  | `tools/lora_corpus/encoders/{text,run_text}.py`, `tools/tests/test_lora_encoders_text.py`, `05b-experiment-text.md`, `out/text_summary.json`                                                                                                                         |
+| E1 (wave 4a) | `tools/lora_corpus/framecount/{gateway,run_gateway}.py`, `tools/tests/test_lora_framecount_gateway.py`, `06a-framecount-gateway.md`, `out/framecount_gateway.json`                                                                                                   |
+| E2 (wave 4a) | `tools/lora_corpus/framecount/{beacons,run_beacons}.py`, `tools/tests/test_lora_framecount_beacons.py`, `06b-framecount-beacons.md`, `out/framecount_beacons.json`                                                                                                   |
+| W (wave 4c)  | `docs/architecture/12-mc5-protokoll.md` (German, for the ICSSW team in Vienna)                                                                                                                                                                                       |
+| Orchestrator | this file, `tools/lora_corpus/framecount/__init__.py`, `06-frame-count.md` (merge of 06a/06b), `docs/architecture/README.md`, `docs/research/lora-bytes/README.md`, `00-problem-goal-criteria.md` (written), `05-experiment.md` (merge of 05a/05b), `docs/RESUME.md` |
 
 ## Rules for every document
 
@@ -41,6 +46,17 @@ is public. Committed documents carry aggregate numbers and invented example fram
 real message texts, and never the name of the own server.
 
 ## Resume
+
+- Wave 4 (2026-11-30, operator): 4a frame-count research without waiting for D1-D5; then 4c, the
+  architecture document in German with every open decision written as an execbrief. 4b (bench CR 4/5,
+  MC4 receive of unknown types) not started.
+- Wave 4a result (`research/lora-bytes/06-frame-count.md`, two Opus advisor rounds): frame count beats
+  encoding. HEY relay cap at most 1 is the biggest lever (transition 1.384 MC5 only, 1.080 both, upper
+  bound: the trickle counts relay copies, `src/lora_functions.cpp:1815-1817`); strong mix plus 30 min
+  time beacon about 0.70 to 0.79 of today's MC4 airtime, only with MC4 senders and relays updated.
+  Firmware findings, not fixed: `HEYINFO_INTERVAL` unused (`configuration_global.h:309`),
+  `NBR_GW_HOLD_MIN` literal (`nbr_matrix.h:98`), retry comment says 20 ticks, code 21
+  (`lora_functions.cpp:3383`), MC4 relays forward only 12 (+appendix) bytes of an ack (`ack_rx_core.h:91`).
 
 - Wave 1 committed `13bc7ea3`. Preamble 8 is the field profile (EU8, logs print `PREAMBLE: 8`).
 - Waves 2 and 3: structure and text prototypes, advisor rework (5-byte ACK with originator hash,

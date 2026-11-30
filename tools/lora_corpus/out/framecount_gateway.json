@@ -1,0 +1,1758 @@
+{
+ "meta": {
+  "campaign": "LORA-BYTES-01 wave 4a",
+  "document": "docs/research/lora-bytes/06a-framecount-gateway.md",
+  "radio": "EU8 SF11 BW250 CR4/6 preamble 8, symbol-rounded time on air",
+  "population": "heard frames (MH events) of the full corpus, as in 05",
+  "sources_scanned": 115,
+  "frame_lines_read": 923185,
+  "heard_events": 613495,
+  "heard_airtime_s_mc4_recomputed": 555509.4,
+  "baseline_from": "tools/lora_corpus/out/structure_summary.json",
+  "baseline_t4_s": 555492.5,
+  "baseline_t5_s_v6": 292969.4,
+  "baseline_mc5_over_mc4_v6": 0.5274,
+  "baseline_transition_v6": 1.5274,
+  "baseline_ack_t4_s": 28226.1,
+  "baseline_ack_t5_s": 19370.0,
+  "baseline_ctrl_t4_s": 65733.3,
+  "baseline_ctrl_t5_s": 41520.0,
+  "assumptions": [
+   "aggregation windows are hold timers: the window opens at the first pending ack and closes after w seconds",
+   "the first time an ack is heard in a stream stands in for the time the gateway heard the text",
+   "an aggregated frame is heard as often as its members are heard today (mean of the members)",
+   "ack frames carry no gateway identity: 'separate_ackers' batches only acks of the same arrival number, 'single_acker' collapses duplicate ackers",
+   "MC4 aggregated frame is a new frame type: 7 bytes plus 4 per acked id; MC5 sizes follow 05a section 5.5",
+   "beacon intervals scale linearly; relays follow the sender"
+  ]
+ },
+ "ack": {
+  "measured": {
+   "heard_ack_events": 90093,
+   "ack_events_without_timestamp": 0,
+   "ack_frames_distinct_per_stream": 19371,
+   "events_per_ack_frame": 4.65,
+   "heard_airtime_s_mc4": 28230.1,
+   "share_of_heard_airtime_mc4": 0.0508,
+   "streams_with_acks": 21,
+   "streams_with_5000_or_more_ack_events": 6,
+   "share_of_ack_events_in_streams_with_5000_or_more": 0.9801,
+   "concentration": {
+    "originators": 160,
+    "stream_acked_ids": 5331,
+    "top_3_originators_share": 0.8535,
+    "originators_with_one_id_share": 0.4188
+   },
+   "event_structure": {
+    "events": 90093,
+    "events_at_highest_hop": 26510,
+    "events_below_highest_hop_relay_forwards": 63583,
+    "relay_forward_share": 0.7057,
+    "repeat_copy_events_beyond_the_first_at_highest_hop": 7139,
+    "repeat_copy_share_of_events": 0.0792,
+    "ratio_effects_if_repeat_copy_dropped": {
+     "saved_share_of_mc4_airtime": 0.004,
+     "saved_share_of_mc5_airtime": 0.0052,
+     "mc5_over_mc4_mc5_only": 0.5246,
+     "mc5_over_mc4_both_levers_on_both": 0.5268,
+     "transition_mc5_only": 1.5246,
+     "transition_both": 1.5206,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "ack_airtime_share_in_big_ack_streams": {
+    "min": 0.0213,
+    "median": 0.3658,
+    "max": 0.4144
+   },
+   "mc4_ack_toa_s": 0.3133,
+   "mc5_ack_toa_s": 0.215
+  },
+  "frame_sizes_bytes": {
+   "mc4_single": 12,
+   "mc5_single": 5,
+   "mc4_aggregated_by_ids": {
+    "2": 15,
+    "4": 23,
+    "8": 39,
+    "15": 67,
+    "30": 127
+   },
+   "mc5_per_originator_by_ids": {
+    "2": 7,
+    "4": 10,
+    "8": 16,
+    "15": 27
+   },
+   "mc5_all_originators_by_ids": {
+    "2": 10,
+    "4": 17,
+    "8": 31,
+    "15": 55,
+    "30": 108
+   },
+   "toa_ms_by_bytes": {
+    "5": 215.0,
+    "12": 313.3,
+    "15": 313.3,
+    "24": 411.6,
+    "31": 460.8,
+    "47": 608.3,
+    "67": 804.9,
+    "127": 1345.5
+   }
+  },
+  "suppression_only": {
+   "acked_id_episodes": 8268,
+   "ack_frames_per_episode_mean": 2.34,
+   "episodes_with_two_or_more_ackers_share": 0.592,
+   "events_before": 90093,
+   "events_after": 45003,
+   "events_saved_share": 0.5005,
+   "ratio_effects": {
+    "saved_share_of_mc4_airtime": 0.0254,
+    "saved_share_of_mc5_airtime": 0.0331,
+    "mc5_over_mc4_mc5_only": 0.5099,
+    "mc5_over_mc4_both_levers_on_both": 0.5233,
+    "transition_mc5_only": 1.5099,
+    "transition_both": 1.4845,
+    "baseline_mc5_over_mc4": 0.5274,
+    "baseline_transition": 1.5274
+   }
+  },
+  "aggregation": {
+   "hold__orig__separate_ackers__max15": {
+    "window_5s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 87072.6,
+     "frames_saved_share": 0.0335,
+     "mc4_ack_airtime_saved_share": 0.0331,
+     "mc5_ack_airtime_saved_share": 0.0264,
+     "mc4_saved_s": 935.2,
+     "mc5_saved_s": 512.4,
+     "mc4_saved_of_total_mc4_airtime": 0.0017,
+     "mc5_saved_of_total_mc5_airtime": 0.0017,
+     "latency": {
+      "mean_s": 4.9,
+      "p50_s": 5.0,
+      "p90_s": 5,
+      "max_s": 5.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0017,
+      "saved_share_of_mc5_airtime": 0.0017,
+      "mc5_over_mc4_mc5_only": 0.5265,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5265,
+      "transition_both": 1.5248,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 84568.8,
+     "frames_saved_share": 0.0613,
+     "mc4_ack_airtime_saved_share": 0.0607,
+     "mc5_ack_airtime_saved_share": 0.0482,
+     "mc4_saved_s": 1713.5,
+     "mc5_saved_s": 934.0,
+     "mc4_saved_of_total_mc4_airtime": 0.0031,
+     "mc5_saved_of_total_mc5_airtime": 0.0032,
+     "latency": {
+      "mean_s": 9.7,
+      "p50_s": 10.0,
+      "p90_s": 10,
+      "max_s": 10.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0031,
+      "saved_share_of_mc5_airtime": 0.0032,
+      "mc5_over_mc4_mc5_only": 0.5257,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5257,
+      "transition_both": 1.5226,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 76056.1,
+     "frames_saved_share": 0.1558,
+     "mc4_ack_airtime_saved_share": 0.1536,
+     "mc5_ack_airtime_saved_share": 0.1235,
+     "mc4_saved_s": 4335.4,
+     "mc5_saved_s": 2391.7,
+     "mc4_saved_of_total_mc4_airtime": 0.0078,
+     "mc5_saved_of_total_mc5_airtime": 0.0082,
+     "latency": {
+      "mean_s": 27.8,
+      "p50_s": 30.0,
+      "p90_s": 30,
+      "max_s": 30.0,
+      "share_over_10s": 0.9486,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0078,
+      "saved_share_of_mc5_airtime": 0.0082,
+      "mc5_over_mc4_mc5_only": 0.5231,
+      "mc5_over_mc4_both_levers_on_both": 0.5272,
+      "transition_mc5_only": 1.5231,
+      "transition_both": 1.5153,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 60380.0,
+     "frames_saved_share": 0.3298,
+     "mc4_ack_airtime_saved_share": 0.3203,
+     "mc5_ack_airtime_saved_share": 0.2682,
+     "mc4_saved_s": 9042.7,
+     "mc5_saved_s": 5196.8,
+     "mc4_saved_of_total_mc4_airtime": 0.0163,
+     "mc5_saved_of_total_mc5_airtime": 0.0177,
+     "latency": {
+      "mean_s": 49.8,
+      "p50_s": 60.0,
+      "p90_s": 60,
+      "max_s": 60.0,
+      "share_over_10s": 0.9266,
+      "share_over_30s": 0.8165,
+      "share_over_40s": 0.7775
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0163,
+      "saved_share_of_mc5_airtime": 0.0177,
+      "mc5_over_mc4_mc5_only": 0.518,
+      "mc5_over_mc4_both_levers_on_both": 0.5266,
+      "transition_mc5_only": 1.518,
+      "transition_both": 1.5018,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "hold__orig__single_acker__max15": {
+    "window_5s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 86547.2,
+     "frames_saved_share": 0.0394,
+     "mc4_ack_airtime_saved_share": 0.0387,
+     "mc5_ack_airtime_saved_share": 0.0312,
+     "mc4_saved_s": 1093.9,
+     "mc5_saved_s": 605.4,
+     "mc4_saved_of_total_mc4_airtime": 0.002,
+     "mc5_saved_of_total_mc5_airtime": 0.0021,
+     "latency": {
+      "mean_s": 4.9,
+      "p50_s": 5.0,
+      "p90_s": 5.0,
+      "max_s": 5.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.002,
+      "saved_share_of_mc5_airtime": 0.0021,
+      "mc5_over_mc4_mc5_only": 0.5263,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5263,
+      "transition_both": 1.5243,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 83764.1,
+     "frames_saved_share": 0.0702,
+     "mc4_ack_airtime_saved_share": 0.0693,
+     "mc5_ack_airtime_saved_share": 0.0555,
+     "mc4_saved_s": 1957.5,
+     "mc5_saved_s": 1075.5,
+     "mc4_saved_of_total_mc4_airtime": 0.0035,
+     "mc5_saved_of_total_mc5_airtime": 0.0037,
+     "latency": {
+      "mean_s": 9.6,
+      "p50_s": 10.0,
+      "p90_s": 10.0,
+      "max_s": 10.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0035,
+      "saved_share_of_mc5_airtime": 0.0037,
+      "mc5_over_mc4_mc5_only": 0.5255,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5255,
+      "transition_both": 1.5219,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 74122.9,
+     "frames_saved_share": 0.1773,
+     "mc4_ack_airtime_saved_share": 0.1741,
+     "mc5_ack_airtime_saved_share": 0.1413,
+     "mc4_saved_s": 4915.2,
+     "mc5_saved_s": 2738.1,
+     "mc4_saved_of_total_mc4_airtime": 0.0088,
+     "mc5_saved_of_total_mc5_airtime": 0.0093,
+     "latency": {
+      "mean_s": 26.9,
+      "p50_s": 30.0,
+      "p90_s": 30.0,
+      "max_s": 30.0,
+      "share_over_10s": 0.9273,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0088,
+      "saved_share_of_mc5_airtime": 0.0093,
+      "mc5_over_mc4_mc5_only": 0.5225,
+      "mc5_over_mc4_both_levers_on_both": 0.5271,
+      "transition_mc5_only": 1.5225,
+      "transition_both": 1.5136,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 53785.9,
+     "frames_saved_share": 0.403,
+     "mc4_ack_airtime_saved_share": 0.3899,
+     "mc5_ack_airtime_saved_share": 0.3299,
+     "mc4_saved_s": 11007.7,
+     "mc5_saved_s": 6391.8,
+     "mc4_saved_of_total_mc4_airtime": 0.0198,
+     "mc5_saved_of_total_mc5_airtime": 0.0218,
+     "latency": {
+      "mean_s": 45.5,
+      "p50_s": 60.0,
+      "p90_s": 60.0,
+      "max_s": 60.0,
+      "share_over_10s": 0.8922,
+      "share_over_30s": 0.7381,
+      "share_over_40s": 0.6872
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0198,
+      "saved_share_of_mc5_airtime": 0.0218,
+      "mc5_over_mc4_mc5_only": 0.5159,
+      "mc5_over_mc4_both_levers_on_both": 0.5263,
+      "transition_mc5_only": 1.5159,
+      "transition_both": 1.4961,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "hold__all__separate_ackers__max30": {
+    "window_5s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 86518.3,
+     "frames_saved_share": 0.0397,
+     "mc4_ack_airtime_saved_share": 0.0388,
+     "mc5_ack_airtime_saved_share": 0.0311,
+     "mc4_saved_s": 1095.3,
+     "mc5_saved_s": 602.9,
+     "mc4_saved_of_total_mc4_airtime": 0.002,
+     "mc5_saved_of_total_mc5_airtime": 0.0021,
+     "latency": {
+      "mean_s": 4.9,
+      "p50_s": 5.0,
+      "p90_s": 5,
+      "max_s": 5.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.002,
+      "saved_share_of_mc5_airtime": 0.0021,
+      "mc5_over_mc4_mc5_only": 0.5263,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5263,
+      "transition_both": 1.5243,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 83789.8,
+     "frames_saved_share": 0.07,
+     "mc4_ack_airtime_saved_share": 0.0688,
+     "mc5_ack_airtime_saved_share": 0.0545,
+     "mc4_saved_s": 1940.9,
+     "mc5_saved_s": 1055.6,
+     "mc4_saved_of_total_mc4_airtime": 0.0035,
+     "mc5_saved_of_total_mc5_airtime": 0.0036,
+     "latency": {
+      "mean_s": 9.6,
+      "p50_s": 10.0,
+      "p90_s": 10,
+      "max_s": 10.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0035,
+      "saved_share_of_mc5_airtime": 0.0036,
+      "mc5_over_mc4_mc5_only": 0.5255,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5255,
+      "transition_both": 1.522,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 74752.8,
+     "frames_saved_share": 0.1703,
+     "mc4_ack_airtime_saved_share": 0.1672,
+     "mc5_ack_airtime_saved_share": 0.1319,
+     "mc4_saved_s": 4720.1,
+     "mc5_saved_s": 2555.4,
+     "mc4_saved_of_total_mc4_airtime": 0.0085,
+     "mc5_saved_of_total_mc5_airtime": 0.0087,
+     "latency": {
+      "mean_s": 27.4,
+      "p50_s": 30.0,
+      "p90_s": 30,
+      "max_s": 30.0,
+      "share_over_10s": 0.9382,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0085,
+      "saved_share_of_mc5_airtime": 0.0087,
+      "mc5_over_mc4_mc5_only": 0.5228,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5228,
+      "transition_both": 1.5143,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 58900.4,
+     "frames_saved_share": 0.3462,
+     "mc4_ack_airtime_saved_share": 0.3352,
+     "mc5_ack_airtime_saved_share": 0.2679,
+     "mc4_saved_s": 9461.8,
+     "mc5_saved_s": 5189.4,
+     "mc4_saved_of_total_mc4_airtime": 0.017,
+     "mc5_saved_of_total_mc5_airtime": 0.0177,
+     "latency": {
+      "mean_s": 48.9,
+      "p50_s": 60.0,
+      "p90_s": 60,
+      "max_s": 60.0,
+      "share_over_10s": 0.9172,
+      "share_over_30s": 0.803,
+      "share_over_40s": 0.7616
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.017,
+      "saved_share_of_mc5_airtime": 0.0177,
+      "mc5_over_mc4_mc5_only": 0.5181,
+      "mc5_over_mc4_both_levers_on_both": 0.527,
+      "transition_mc5_only": 1.5181,
+      "transition_both": 1.501,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "hold__all__single_acker__max30": {
+    "window_5s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 85975.9,
+     "frames_saved_share": 0.0457,
+     "mc4_ack_airtime_saved_share": 0.0447,
+     "mc5_ack_airtime_saved_share": 0.0359,
+     "mc4_saved_s": 1261.1,
+     "mc5_saved_s": 694.6,
+     "mc4_saved_of_total_mc4_airtime": 0.0023,
+     "mc5_saved_of_total_mc5_airtime": 0.0024,
+     "latency": {
+      "mean_s": 4.8,
+      "p50_s": 5.0,
+      "p90_s": 5.0,
+      "max_s": 5.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0023,
+      "saved_share_of_mc5_airtime": 0.0024,
+      "mc5_over_mc4_mc5_only": 0.5262,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5262,
+      "transition_both": 1.5239,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 82866.8,
+     "frames_saved_share": 0.0802,
+     "mc4_ack_airtime_saved_share": 0.0787,
+     "mc5_ack_airtime_saved_share": 0.0625,
+     "mc4_saved_s": 2222.8,
+     "mc5_saved_s": 1210.5,
+     "mc4_saved_of_total_mc4_airtime": 0.004,
+     "mc5_saved_of_total_mc5_airtime": 0.0041,
+     "latency": {
+      "mean_s": 9.5,
+      "p50_s": 10.0,
+      "p90_s": 10.0,
+      "max_s": 10.0,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.004,
+      "saved_share_of_mc5_airtime": 0.0041,
+      "mc5_over_mc4_mc5_only": 0.5252,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5252,
+      "transition_both": 1.5212,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 72473.7,
+     "frames_saved_share": 0.1956,
+     "mc4_ack_airtime_saved_share": 0.1915,
+     "mc5_ack_airtime_saved_share": 0.1515,
+     "mc4_saved_s": 5406.0,
+     "mc5_saved_s": 2935.7,
+     "mc4_saved_of_total_mc4_airtime": 0.0097,
+     "mc5_saved_of_total_mc5_airtime": 0.01,
+     "latency": {
+      "mean_s": 26.3,
+      "p50_s": 30.0,
+      "p90_s": 30.0,
+      "max_s": 30.0,
+      "share_over_10s": 0.9112,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0097,
+      "saved_share_of_mc5_airtime": 0.01,
+      "mc5_over_mc4_mc5_only": 0.5221,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5221,
+      "transition_both": 1.5124,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 51973.6,
+     "frames_saved_share": 0.4231,
+     "mc4_ack_airtime_saved_share": 0.408,
+     "mc5_ack_airtime_saved_share": 0.3274,
+     "mc4_saved_s": 11518.8,
+     "mc5_saved_s": 6343.0,
+     "mc4_saved_of_total_mc4_airtime": 0.0207,
+     "mc5_saved_of_total_mc5_airtime": 0.0217,
+     "latency": {
+      "mean_s": 44.1,
+      "p50_s": 60.0,
+      "p90_s": 60.0,
+      "max_s": 60.0,
+      "share_over_10s": 0.8781,
+      "share_over_30s": 0.7153,
+      "share_over_40s": 0.6597
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0207,
+      "saved_share_of_mc5_airtime": 0.0217,
+      "mc5_over_mc4_mc5_only": 0.516,
+      "mc5_over_mc4_both_levers_on_both": 0.5269,
+      "transition_mc5_only": 1.516,
+      "transition_both": 1.4952,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "first_now__orig__separate_ackers__max15": {
+    "window_5s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 89822.1,
+     "frames_saved_share": 0.003,
+     "mc4_ack_airtime_saved_share": 0.0028,
+     "mc5_ack_airtime_saved_share": 0.0026,
+     "mc4_saved_s": 79.0,
+     "mc5_saved_s": 50.9,
+     "mc4_saved_of_total_mc4_airtime": 0.0001,
+     "mc5_saved_of_total_mc5_airtime": 0.0002,
+     "latency": {
+      "mean_s": 0.1,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 5,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0001,
+      "saved_share_of_mc5_airtime": 0.0002,
+      "mc5_over_mc4_mc5_only": 0.5273,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5273,
+      "transition_both": 1.5272,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 89689.7,
+     "frames_saved_share": 0.0045,
+     "mc4_ack_airtime_saved_share": 0.0042,
+     "mc5_ack_airtime_saved_share": 0.0038,
+     "mc4_saved_s": 120.0,
+     "mc5_saved_s": 73.4,
+     "mc4_saved_of_total_mc4_airtime": 0.0002,
+     "mc5_saved_of_total_mc5_airtime": 0.0003,
+     "latency": {
+      "mean_s": 0.3,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 10,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0002,
+      "saved_share_of_mc5_airtime": 0.0003,
+      "mc5_over_mc4_mc5_only": 0.5273,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5273,
+      "transition_both": 1.5271,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 88724.0,
+     "frames_saved_share": 0.0152,
+     "mc4_ack_airtime_saved_share": 0.0148,
+     "mc5_ack_airtime_saved_share": 0.0122,
+     "mc4_saved_s": 419.1,
+     "mc5_saved_s": 237.0,
+     "mc4_saved_of_total_mc4_airtime": 0.0008,
+     "mc5_saved_of_total_mc5_airtime": 0.0008,
+     "latency": {
+      "mean_s": 2.4,
+      "p50_s": 0.0,
+      "p90_s": 10.3,
+      "max_s": 30,
+      "share_over_10s": 0.1017,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0008,
+      "saved_share_of_mc5_airtime": 0.0008,
+      "mc5_over_mc4_mc5_only": 0.527,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.527,
+      "transition_both": 1.5262,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 84441.5,
+     "frames_saved_share": 0.0627,
+     "mc4_ack_airtime_saved_share": 0.0613,
+     "mc5_ack_airtime_saved_share": 0.0505,
+     "mc4_saved_s": 1731.0,
+     "mc5_saved_s": 977.4,
+     "mc4_saved_of_total_mc4_airtime": 0.0031,
+     "mc5_saved_of_total_mc5_airtime": 0.0033,
+     "latency": {
+      "mean_s": 7.9,
+      "p50_s": 0.0,
+      "p90_s": 34.9,
+      "max_s": 60,
+      "share_over_10s": 0.2294,
+      "share_over_30s": 0.1193,
+      "share_over_40s": 0.0803
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0031,
+      "saved_share_of_mc5_airtime": 0.0033,
+      "mc5_over_mc4_mc5_only": 0.5256,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5256,
+      "transition_both": 1.5225,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "first_now__orig__single_acker__max15": {
+    "window_5s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 89638.3,
+     "frames_saved_share": 0.005,
+     "mc4_ack_airtime_saved_share": 0.0046,
+     "mc5_ack_airtime_saved_share": 0.0045,
+     "mc4_saved_s": 130.6,
+     "mc5_saved_s": 87.6,
+     "mc4_saved_of_total_mc4_airtime": 0.0002,
+     "mc5_saved_of_total_mc5_airtime": 0.0003,
+     "latency": {
+      "mean_s": 0.1,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 5,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0002,
+      "saved_share_of_mc5_airtime": 0.0003,
+      "mc5_over_mc4_mc5_only": 0.5272,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5272,
+      "transition_both": 1.527,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 89458.3,
+     "frames_saved_share": 0.007,
+     "mc4_ack_airtime_saved_share": 0.0066,
+     "mc5_ack_airtime_saved_share": 0.0061,
+     "mc4_saved_s": 186.2,
+     "mc5_saved_s": 118.3,
+     "mc4_saved_of_total_mc4_airtime": 0.0003,
+     "mc5_saved_of_total_mc5_airtime": 0.0004,
+     "latency": {
+      "mean_s": 0.5,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 10,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0003,
+      "saved_share_of_mc5_airtime": 0.0004,
+      "mc5_over_mc4_mc5_only": 0.5272,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5272,
+      "transition_both": 1.5269,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 88085.2,
+     "frames_saved_share": 0.0223,
+     "mc4_ack_airtime_saved_share": 0.0216,
+     "mc5_ack_airtime_saved_share": 0.0181,
+     "mc4_saved_s": 610.9,
+     "mc5_saved_s": 351.6,
+     "mc4_saved_of_total_mc4_airtime": 0.0011,
+     "mc5_saved_of_total_mc5_airtime": 0.0012,
+     "latency": {
+      "mean_s": 3.2,
+      "p50_s": 0.0,
+      "p90_s": 15.9,
+      "max_s": 30,
+      "share_over_10s": 0.1355,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0011,
+      "saved_share_of_mc5_airtime": 0.0012,
+      "mc5_over_mc4_mc5_only": 0.5268,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5268,
+      "transition_both": 1.5257,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 82462.8,
+     "frames_saved_share": 0.0847,
+     "mc4_ack_airtime_saved_share": 0.0825,
+     "mc5_ack_airtime_saved_share": 0.0685,
+     "mc4_saved_s": 2329.4,
+     "mc5_saved_s": 1327.5,
+     "mc4_saved_of_total_mc4_airtime": 0.0042,
+     "mc5_saved_of_total_mc5_airtime": 0.0045,
+     "latency": {
+      "mean_s": 10.3,
+      "p50_s": 0.0,
+      "p90_s": 40.1,
+      "max_s": 60,
+      "share_over_10s": 0.3055,
+      "share_over_30s": 0.1514,
+      "share_over_40s": 0.1005
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0042,
+      "saved_share_of_mc5_airtime": 0.0045,
+      "mc5_over_mc4_mc5_only": 0.525,
+      "mc5_over_mc4_both_levers_on_both": 0.5272,
+      "transition_mc5_only": 1.525,
+      "transition_both": 1.5208,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "first_now__all__separate_ackers__max30": {
+    "window_5s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 89451.3,
+     "frames_saved_share": 0.0071,
+     "mc4_ack_airtime_saved_share": 0.0064,
+     "mc5_ack_airtime_saved_share": 0.0059,
+     "mc4_saved_s": 181.6,
+     "mc5_saved_s": 115.2,
+     "mc4_saved_of_total_mc4_airtime": 0.0003,
+     "mc5_saved_of_total_mc5_airtime": 0.0004,
+     "latency": {
+      "mean_s": 0.1,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 5,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0003,
+      "saved_share_of_mc5_airtime": 0.0004,
+      "mc5_over_mc4_mc5_only": 0.5272,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5272,
+      "transition_both": 1.5269,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 89256.9,
+     "frames_saved_share": 0.0093,
+     "mc4_ack_airtime_saved_share": 0.0086,
+     "mc5_ack_airtime_saved_share": 0.0076,
+     "mc4_saved_s": 242.0,
+     "mc5_saved_s": 147.5,
+     "mc4_saved_of_total_mc4_airtime": 0.0004,
+     "mc5_saved_of_total_mc5_airtime": 0.0005,
+     "latency": {
+      "mean_s": 0.4,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 10,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0004,
+      "saved_share_of_mc5_airtime": 0.0005,
+      "mc5_over_mc4_mc5_only": 0.5271,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5271,
+      "transition_both": 1.5267,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 88135.3,
+     "frames_saved_share": 0.0217,
+     "mc4_ack_airtime_saved_share": 0.0209,
+     "mc5_ack_airtime_saved_share": 0.0172,
+     "mc4_saved_s": 588.9,
+     "mc5_saved_s": 333.7,
+     "mc4_saved_of_total_mc4_airtime": 0.0011,
+     "mc5_saved_of_total_mc5_airtime": 0.0011,
+     "latency": {
+      "mean_s": 2.6,
+      "p50_s": 0.0,
+      "p90_s": 12.1,
+      "max_s": 30,
+      "share_over_10s": 0.1106,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0011,
+      "saved_share_of_mc5_airtime": 0.0011,
+      "mc5_over_mc4_mc5_only": 0.5268,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5268,
+      "transition_both": 1.5257,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 19371,
+     "frames_before": 90093.0,
+     "frames_after": 83385.0,
+     "frames_saved_share": 0.0745,
+     "mc4_ack_airtime_saved_share": 0.0721,
+     "mc5_ack_airtime_saved_share": 0.0579,
+     "mc4_saved_s": 2036.5,
+     "mc5_saved_s": 1122.2,
+     "mc4_saved_of_total_mc4_airtime": 0.0037,
+     "mc5_saved_of_total_mc5_airtime": 0.0038,
+     "latency": {
+      "mean_s": 8.4,
+      "p50_s": 0.0,
+      "p90_s": 36.6,
+      "max_s": 60,
+      "share_over_10s": 0.2423,
+      "share_over_30s": 0.128,
+      "share_over_40s": 0.0866
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0037,
+      "saved_share_of_mc5_airtime": 0.0038,
+      "mc5_over_mc4_mc5_only": 0.5254,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5254,
+      "transition_both": 1.5217,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   },
+   "first_now__all__single_acker__max30": {
+    "window_5s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 89317.7,
+     "frames_saved_share": 0.0086,
+     "mc4_ack_airtime_saved_share": 0.0078,
+     "mc5_ack_airtime_saved_share": 0.0072,
+     "mc4_saved_s": 219.6,
+     "mc5_saved_s": 140.0,
+     "mc4_saved_of_total_mc4_airtime": 0.0004,
+     "mc5_saved_of_total_mc5_airtime": 0.0005,
+     "latency": {
+      "mean_s": 0.1,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 5,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0004,
+      "saved_share_of_mc5_airtime": 0.0005,
+      "mc5_over_mc4_mc5_only": 0.5272,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5272,
+      "transition_both": 1.5268,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_10s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 89064.6,
+     "frames_saved_share": 0.0114,
+     "mc4_ack_airtime_saved_share": 0.0106,
+     "mc5_ack_airtime_saved_share": 0.0094,
+     "mc4_saved_s": 298.0,
+     "mc5_saved_s": 181.9,
+     "mc4_saved_of_total_mc4_airtime": 0.0005,
+     "mc5_saved_of_total_mc5_airtime": 0.0006,
+     "latency": {
+      "mean_s": 0.5,
+      "p50_s": 0.0,
+      "p90_s": 0,
+      "max_s": 10,
+      "share_over_10s": 0.0,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0005,
+      "saved_share_of_mc5_airtime": 0.0006,
+      "mc5_over_mc4_mc5_only": 0.5271,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5271,
+      "transition_both": 1.5265,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_30s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 87469.3,
+     "frames_saved_share": 0.0291,
+     "mc4_ack_airtime_saved_share": 0.028,
+     "mc5_ack_airtime_saved_share": 0.0231,
+     "mc4_saved_s": 790.2,
+     "mc5_saved_s": 446.8,
+     "mc4_saved_of_total_mc4_airtime": 0.0014,
+     "mc5_saved_of_total_mc5_airtime": 0.0015,
+     "latency": {
+      "mean_s": 3.5,
+      "p50_s": 0.0,
+      "p90_s": 17.1,
+      "max_s": 30,
+      "share_over_10s": 0.1496,
+      "share_over_30s": 0.0,
+      "share_over_40s": 0.0
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0014,
+      "saved_share_of_mc5_airtime": 0.0015,
+      "mc5_over_mc4_mc5_only": 0.5266,
+      "mc5_over_mc4_both_levers_on_both": 0.5274,
+      "transition_mc5_only": 1.5266,
+      "transition_both": 1.5252,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    },
+    "window_60s": {
+     "acks": 8268,
+     "frames_before": 90093.0,
+     "frames_after": 81163.3,
+     "frames_saved_share": 0.0991,
+     "mc4_ack_airtime_saved_share": 0.0959,
+     "mc5_ack_airtime_saved_share": 0.0771,
+     "mc4_saved_s": 2707.9,
+     "mc5_saved_s": 1493.8,
+     "mc4_saved_of_total_mc4_airtime": 0.0049,
+     "mc5_saved_of_total_mc5_airtime": 0.0051,
+     "latency": {
+      "mean_s": 11.1,
+      "p50_s": 0,
+      "p90_s": 41.9,
+      "max_s": 60,
+      "share_over_10s": 0.3273,
+      "share_over_30s": 0.1645,
+      "share_over_40s": 0.1089
+     },
+     "ratio_effects": {
+      "saved_share_of_mc4_airtime": 0.0049,
+      "saved_share_of_mc5_airtime": 0.0051,
+      "mc5_over_mc4_mc5_only": 0.5247,
+      "mc5_over_mc4_both_levers_on_both": 0.5273,
+      "transition_mc5_only": 1.5247,
+      "transition_both": 1.5198,
+      "baseline_mc5_over_mc4": 0.5274,
+      "baseline_transition": 1.5274
+     }
+    }
+   }
+  },
+  "max_ids_sweep_separate_ackers": {
+   "orig__window_60s__max2": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 64286.5,
+    "frames_saved_share": 0.2864,
+    "mc4_ack_airtime_saved_share": 0.2864,
+    "mc5_ack_airtime_saved_share": 0.221,
+    "mc4_saved_s": 8086.3,
+    "mc5_saved_s": 4281.0,
+    "mc4_saved_of_total_mc4_airtime": 0.0146,
+    "mc5_saved_of_total_mc5_airtime": 0.0146,
+    "latency": {
+     "mean_s": 37.0,
+     "p50_s": 55.6,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.6951,
+     "share_over_30s": 0.624,
+     "share_over_40s": 0.583
+    }
+   },
+   "orig__window_60s__max4": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 60454.7,
+    "frames_saved_share": 0.329,
+    "mc4_ack_airtime_saved_share": 0.3195,
+    "mc5_ack_airtime_saved_share": 0.2675,
+    "mc4_saved_s": 9020.9,
+    "mc5_saved_s": 5182.7,
+    "mc4_saved_of_total_mc4_airtime": 0.0162,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 49.1,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9149,
+     "share_over_30s": 0.8059,
+     "share_over_40s": 0.7666
+    }
+   },
+   "orig__window_60s__max8": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 60391.4,
+    "frames_saved_share": 0.3297,
+    "mc4_ack_airtime_saved_share": 0.3202,
+    "mc5_ack_airtime_saved_share": 0.2681,
+    "mc4_saved_s": 9039.5,
+    "mc5_saved_s": 5194.4,
+    "mc4_saved_of_total_mc4_airtime": 0.0163,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 49.6,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9245,
+     "share_over_30s": 0.8144,
+     "share_over_40s": 0.7754
+    }
+   },
+   "orig__window_60s__max15": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 60380.0,
+    "frames_saved_share": 0.3298,
+    "mc4_ack_airtime_saved_share": 0.3203,
+    "mc5_ack_airtime_saved_share": 0.2682,
+    "mc4_saved_s": 9042.7,
+    "mc5_saved_s": 5196.8,
+    "mc4_saved_of_total_mc4_airtime": 0.0163,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 49.8,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9266,
+     "share_over_30s": 0.8165,
+     "share_over_40s": 0.7775
+    }
+   },
+   "orig__window_60s__max30": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 60377.9,
+    "frames_saved_share": 0.3298,
+    "mc4_ack_airtime_saved_share": 0.3203,
+    "mc5_ack_airtime_saved_share": 0.2683,
+    "mc4_saved_s": 9043.3,
+    "mc5_saved_s": 5197.3,
+    "mc4_saved_of_total_mc4_airtime": 0.0163,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 49.8,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9274,
+     "share_over_30s": 0.8173,
+     "share_over_40s": 0.7783
+    }
+   },
+   "all__window_60s__max2": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 63327.0,
+    "frames_saved_share": 0.2971,
+    "mc4_ack_airtime_saved_share": 0.2971,
+    "mc5_ack_airtime_saved_share": 0.2292,
+    "mc4_saved_s": 8387.0,
+    "mc5_saved_s": 4440.2,
+    "mc4_saved_of_total_mc4_airtime": 0.0151,
+    "mc5_saved_of_total_mc5_airtime": 0.0152,
+    "latency": {
+     "mean_s": 35.6,
+     "p50_s": 51.1,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.6759,
+     "share_over_30s": 0.5999,
+     "share_over_40s": 0.5578
+    }
+   },
+   "all__window_60s__max4": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 59112.2,
+    "frames_saved_share": 0.3439,
+    "mc4_ack_airtime_saved_share": 0.333,
+    "mc5_ack_airtime_saved_share": 0.2653,
+    "mc4_saved_s": 9401.7,
+    "mc5_saved_s": 5139.3,
+    "mc4_saved_of_total_mc4_airtime": 0.0169,
+    "mc5_saved_of_total_mc5_airtime": 0.0175,
+    "latency": {
+     "mean_s": 48.1,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.902,
+     "share_over_30s": 0.7894,
+     "share_over_40s": 0.7477
+    }
+   },
+   "all__window_60s__max8": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 58952.6,
+    "frames_saved_share": 0.3456,
+    "mc4_ack_airtime_saved_share": 0.3347,
+    "mc5_ack_airtime_saved_share": 0.2673,
+    "mc4_saved_s": 9447.7,
+    "mc5_saved_s": 5178.4,
+    "mc4_saved_of_total_mc4_airtime": 0.017,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 48.7,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9126,
+     "share_over_30s": 0.7983,
+     "share_over_40s": 0.7569
+    }
+   },
+   "all__window_60s__max15": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 58915.5,
+    "frames_saved_share": 0.3461,
+    "mc4_ack_airtime_saved_share": 0.335,
+    "mc5_ack_airtime_saved_share": 0.2677,
+    "mc4_saved_s": 9457.8,
+    "mc5_saved_s": 5186.6,
+    "mc4_saved_of_total_mc4_airtime": 0.017,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 48.8,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9149,
+     "share_over_30s": 0.8006,
+     "share_over_40s": 0.7592
+    }
+   },
+   "all__window_60s__max30": {
+    "acks": 19371,
+    "frames_before": 90093.0,
+    "frames_after": 58900.4,
+    "frames_saved_share": 0.3462,
+    "mc4_ack_airtime_saved_share": 0.3352,
+    "mc5_ack_airtime_saved_share": 0.2679,
+    "mc4_saved_s": 9461.8,
+    "mc5_saved_s": 5189.4,
+    "mc4_saved_of_total_mc4_airtime": 0.017,
+    "mc5_saved_of_total_mc5_airtime": 0.0177,
+    "latency": {
+     "mean_s": 48.9,
+     "p50_s": 60.0,
+     "p90_s": 60,
+     "max_s": 60.0,
+     "share_over_10s": 0.9172,
+     "share_over_30s": 0.803,
+     "share_over_40s": 0.7616
+    }
+   }
+  },
+  "per_stream_orig_separate_hold": {
+   "window_10s": {
+    "stream_0": {
+     "ack_events": 10179,
+     "ack_share_of_stream_airtime_mc4": 0.2308,
+     "mc4_saved_of_stream_airtime": 0.0092,
+     "ack_airtime_saved_share_mc4": 0.0399,
+     "ack_airtime_saved_share_mc5": 0.0308
+    },
+    "stream_1": {
+     "ack_events": 14482,
+     "ack_share_of_stream_airtime_mc4": 0.3658,
+     "mc4_saved_of_stream_airtime": 0.036,
+     "ack_airtime_saved_share_mc4": 0.0985,
+     "ack_airtime_saved_share_mc5": 0.0779
+    },
+    "stream_2": {
+     "ack_events": 9112,
+     "ack_share_of_stream_airtime_mc4": 0.396,
+     "mc4_saved_of_stream_airtime": 0.0265,
+     "ack_airtime_saved_share_mc4": 0.0669,
+     "ack_airtime_saved_share_mc5": 0.0526
+    },
+    "stream_3": {
+     "ack_events": 27675,
+     "ack_share_of_stream_airtime_mc4": 0.3867,
+     "mc4_saved_of_stream_airtime": 0.0229,
+     "ack_airtime_saved_share_mc4": 0.0593,
+     "ack_airtime_saved_share_mc5": 0.0463
+    },
+    "stream_4": {
+     "ack_events": 20166,
+     "ack_share_of_stream_airtime_mc4": 0.4144,
+     "mc4_saved_of_stream_airtime": 0.0217,
+     "ack_airtime_saved_share_mc4": 0.0524,
+     "ack_airtime_saved_share_mc5": 0.0407
+    },
+    "stream_5": {
+     "ack_events": 6685,
+     "ack_share_of_stream_airtime_mc4": 0.0213,
+     "mc4_saved_of_stream_airtime": 0.0,
+     "ack_airtime_saved_share_mc4": 0.001,
+     "ack_airtime_saved_share_mc5": 0.0008
+    }
+   },
+   "window_30s": {
+    "stream_0": {
+     "ack_events": 10179,
+     "ack_share_of_stream_airtime_mc4": 0.2308,
+     "mc4_saved_of_stream_airtime": 0.0352,
+     "ack_airtime_saved_share_mc4": 0.1526,
+     "ack_airtime_saved_share_mc5": 0.1203
+    },
+    "stream_1": {
+     "ack_events": 14482,
+     "ack_share_of_stream_airtime_mc4": 0.3658,
+     "mc4_saved_of_stream_airtime": 0.0779,
+     "ack_airtime_saved_share_mc4": 0.2129,
+     "ack_airtime_saved_share_mc5": 0.1747
+    },
+    "stream_2": {
+     "ack_events": 9112,
+     "ack_share_of_stream_airtime_mc4": 0.396,
+     "mc4_saved_of_stream_airtime": 0.0633,
+     "ack_airtime_saved_share_mc4": 0.1598,
+     "ack_airtime_saved_share_mc5": 0.1266
+    },
+    "stream_3": {
+     "ack_events": 27675,
+     "ack_share_of_stream_airtime_mc4": 0.3867,
+     "mc4_saved_of_stream_airtime": 0.0617,
+     "ack_airtime_saved_share_mc4": 0.1597,
+     "ack_airtime_saved_share_mc5": 0.1274
+    },
+    "stream_4": {
+     "ack_events": 20166,
+     "ack_share_of_stream_airtime_mc4": 0.4144,
+     "mc4_saved_of_stream_airtime": 0.0602,
+     "ack_airtime_saved_share_mc4": 0.1452,
+     "ack_airtime_saved_share_mc5": 0.1148
+    },
+    "stream_5": {
+     "ack_events": 6685,
+     "ack_share_of_stream_airtime_mc4": 0.0213,
+     "mc4_saved_of_stream_airtime": 0.0001,
+     "ack_airtime_saved_share_mc4": 0.0027,
+     "ack_airtime_saved_share_mc5": 0.0021
+    }
+   },
+   "window_60s": {
+    "stream_0": {
+     "ack_events": 10179,
+     "ack_share_of_stream_airtime_mc4": 0.2308,
+     "mc4_saved_of_stream_airtime": 0.0761,
+     "ack_airtime_saved_share_mc4": 0.3298,
+     "ack_airtime_saved_share_mc5": 0.2728
+    },
+    "stream_1": {
+     "ack_events": 14482,
+     "ack_share_of_stream_airtime_mc4": 0.3658,
+     "mc4_saved_of_stream_airtime": 0.1366,
+     "ack_airtime_saved_share_mc4": 0.3735,
+     "ack_airtime_saved_share_mc5": 0.3245
+    },
+    "stream_2": {
+     "ack_events": 9112,
+     "ack_share_of_stream_airtime_mc4": 0.396,
+     "mc4_saved_of_stream_airtime": 0.1362,
+     "ack_airtime_saved_share_mc4": 0.3439,
+     "ack_airtime_saved_share_mc5": 0.2879
+    },
+    "stream_3": {
+     "ack_events": 27675,
+     "ack_share_of_stream_airtime_mc4": 0.3867,
+     "mc4_saved_of_stream_airtime": 0.1335,
+     "ack_airtime_saved_share_mc4": 0.3453,
+     "ack_airtime_saved_share_mc5": 0.2864
+    },
+    "stream_4": {
+     "ack_events": 20166,
+     "ack_share_of_stream_airtime_mc4": 0.4144,
+     "mc4_saved_of_stream_airtime": 0.1415,
+     "ack_airtime_saved_share_mc4": 0.3416,
+     "ack_airtime_saved_share_mc5": 0.2813
+    },
+    "stream_5": {
+     "ack_events": 6685,
+     "ack_share_of_stream_airtime_mc4": 0.0213,
+     "mc4_saved_of_stream_airtime": 0.0002,
+     "ack_airtime_saved_share_mc4": 0.0096,
+     "ack_airtime_saved_share_mc5": 0.0074
+    }
+   }
+  },
+  "piggyback_on_gateway_hey": {
+   "proxy": "next distinct gateway HEY (dest HG) heard in the same stream stands in for the acking gateway's next own frame",
+   "bound": "upper bound on the saving: the carrier is chosen per stream and only that stream's heard events of the chosen HEY are charged for the longer frame, while the same transmission is heard, and lengthened, in every other stream that hears it",
+   "wait_to_next_carrier_s": {
+    "p50": 66.5,
+    "p90": 237.0,
+    "share_within_10s": 0.0971,
+    "share_within_30s": 0.2609,
+    "share_within_40s": 0.3356
+   },
+   "max_wait_10s": {
+    "max_wait_s": 10.0,
+    "acks": 8268,
+    "acks_carried_share": 0.0966,
+    "wait_p50_s": 4.0,
+    "wait_p90_s": 8.7,
+    "mc4_net_saved_s": 2473.0890239999926,
+    "mc5_net_saved_s": 1678.792703999996,
+    "mc4_net_saved_of_ack_airtime": 0.0876,
+    "mc5_net_saved_of_ack_airtime": 0.0867,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0045,
+     "saved_share_of_mc5_airtime": 0.0057,
+     "mc5_over_mc4_mc5_only": 0.5244,
+     "mc5_over_mc4_both_levers_on_both": 0.5267,
+     "transition_mc5_only": 1.5244,
+     "transition_both": 1.5199,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "max_wait_30s": {
+    "max_wait_s": 30.0,
+    "acks": 8268,
+    "acks_carried_share": 0.2596,
+    "wait_p50_s": 14.2,
+    "wait_p90_s": 27.3,
+    "mc4_net_saved_s": 6686.367744000024,
+    "mc5_net_saved_s": 4541.62022400002,
+    "mc4_net_saved_of_ack_airtime": 0.2369,
+    "mc5_net_saved_of_ack_airtime": 0.2344,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.012,
+     "saved_share_of_mc5_airtime": 0.0155,
+     "mc5_over_mc4_mc5_only": 0.5192,
+     "mc5_over_mc4_both_levers_on_both": 0.5256,
+     "transition_mc5_only": 1.5192,
+     "transition_both": 1.5072,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "max_wait_40s": {
+    "max_wait_s": 40.0,
+    "acks": 8268,
+    "acks_carried_share": 0.3339,
+    "wait_p50_s": 19.2,
+    "wait_p90_s": 35.3,
+    "mc4_net_saved_s": 8538.058752000046,
+    "mc5_net_saved_s": 5800.14489600005,
+    "mc4_net_saved_of_ack_airtime": 0.3024,
+    "mc5_net_saved_of_ack_airtime": 0.2994,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0154,
+     "saved_share_of_mc5_airtime": 0.0198,
+     "mc5_over_mc4_mc5_only": 0.517,
+     "mc5_over_mc4_both_levers_on_both": 0.525,
+     "transition_mc5_only": 1.517,
+     "transition_both": 1.5016,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   }
+  },
+  "transition_ack_in_one_format_only": {
+   "note": "during the transition the gateway acks the MC4 copy of a text only; the MC5 ack frames of the pair are not sent",
+   "mc5_ack_airtime_s": 19370.0,
+   "ratio_effects": {
+    "saved_share_of_mc4_airtime": 0.0,
+    "saved_share_of_mc5_airtime": 0.0661,
+    "mc5_over_mc4_mc5_only": 0.4925,
+    "mc5_over_mc4_both_levers_on_both": 0.4925,
+    "transition_mc5_only": 1.4925,
+    "transition_both": 1.4925,
+    "baseline_mc5_over_mc4": 0.5274,
+    "baseline_transition": 1.5274
+   }
+  }
+ },
+ "time_sync": {
+  "measured": {
+   "heard_events": 71818,
+   "sent_events": 12297,
+   "distinct_beacons": 11354,
+   "heard_events_per_distinct_beacon": 7.41,
+   "sources": 4,
+   "top_3_sources_share_of_events": 0.9981,
+   "interval_per_source": {
+    "source_1": {
+     "distinct_beacons": 4632,
+     "gap_p10_s": 303,
+     "gap_p50_s": 606,
+     "gap_p90_s": 608
+    },
+    "source_2": {
+     "distinct_beacons": 4319,
+     "gap_p10_s": 303,
+     "gap_p50_s": 602,
+     "gap_p90_s": 607
+    },
+    "source_3": {
+     "distinct_beacons": 2336,
+     "gap_p10_s": 606,
+     "gap_p50_s": 607,
+     "gap_p90_s": 608
+    },
+    "source_4": {
+     "distinct_beacons": 65,
+     "gap_p10_s": 601,
+     "gap_p50_s": 1201,
+     "gap_p90_s": 2405
+    }
+   },
+   "heard_by_relay_count": {
+    "1": 11473,
+    "2": 28374,
+    "3": 31970,
+    "4": 1
+   },
+   "originator_firmware_field_zero_share": 1.0,
+   "distinct_heard_beacons_per_stream_hour": 14.95,
+   "heard_airtime_s_mc4": 60041.1,
+   "share_of_heard_airtime_mc4": 0.1081,
+   "share_of_control_text_airtime_mc4": 0.9134,
+   "mean_bytes_mc4": 72.4,
+   "mean_bytes_mc5_text": 38.6,
+   "mean_bytes_mc5_typed": 18.6,
+   "heard_airtime_s_mc5_text": 38219.2,
+   "share_of_heard_airtime_mc5_text": 0.1305,
+   "heard_airtime_s_mc5_typed": 25475.3,
+   "mc5_over_mc4_text_form": 0.6366,
+   "mc5_over_mc4_typed_form": 0.4243
+  },
+  "levers": {
+   "typed_mc5_frame": {
+    "note": "MC5 beacon carries a 32 bit epoch instead of the 24 character text; MC4 unchanged",
+    "mc4_saved_s": 0.0,
+    "mc5_saved_s": 12743.9,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0,
+     "saved_share_of_mc5_airtime": 0.0435,
+     "mc5_over_mc4_mc5_only": 0.5045,
+     "mc5_over_mc4_both_levers_on_both": 0.5045,
+     "transition_mc5_only": 1.5045,
+     "transition_both": 1.5045,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "interval_20min_both": {
+    "note": "every source sends every 20 min instead of about 10 (linear model); no frame change",
+    "mc4_saved_s": 30020.5,
+    "mc5_saved_s": 19109.6,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.054,
+     "saved_share_of_mc5_airtime": 0.0652,
+     "mc5_over_mc4_mc5_only": 0.493,
+     "mc5_over_mc4_both_levers_on_both": 0.5212,
+     "transition_mc5_only": 1.493,
+     "transition_both": 1.439,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "interval_30min_both": {
+    "note": "every source sends every 30 min instead of about 10 (linear model); no frame change",
+    "mc4_saved_s": 40027.4,
+    "mc5_saved_s": 25479.5,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0721,
+     "saved_share_of_mc5_airtime": 0.087,
+     "mc5_over_mc4_mc5_only": 0.4815,
+     "mc5_over_mc4_both_levers_on_both": 0.5189,
+     "transition_mc5_only": 1.4815,
+     "transition_both": 1.4095,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "interval_60min_both": {
+    "note": "every source sends every 60 min instead of about 10 (linear model); no frame change",
+    "mc4_saved_s": 50034.2,
+    "mc5_saved_s": 31849.3,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0901,
+     "saved_share_of_mc5_airtime": 0.1087,
+     "mc5_over_mc4_mc5_only": 0.4701,
+     "mc5_over_mc4_both_levers_on_both": 0.5166,
+     "transition_mc5_only": 1.4701,
+     "transition_both": 1.38,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "typed_mc5_frame_and_interval_30min": {
+    "note": "typed MC5 frame and a 30 minute interval on both sides",
+    "mc4_saved_s": 40027.4,
+    "mc5_saved_s": 29727.4,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0721,
+     "saved_share_of_mc5_airtime": 0.1015,
+     "mc5_over_mc4_mc5_only": 0.4739,
+     "mc5_over_mc4_both_levers_on_both": 0.5107,
+     "transition_mc5_only": 1.4739,
+     "transition_both": 1.4018,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    }
+   },
+   "fold_into_all_gateway_hey": {
+    "note": "beacon frames dropped; the gateway HEY gets a time field (12 B text in MC4, 4 B epoch in MC5); 120940 carrying HEY events, added 12983 s MC4 / 4192 s MC5",
+    "mc4_saved_s": 47058.2,
+    "mc5_saved_s": 34027.6,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0847,
+     "saved_share_of_mc5_airtime": 0.1161,
+     "mc5_over_mc4_mc5_only": 0.4661,
+     "mc5_over_mc4_both_levers_on_both": 0.5093,
+     "transition_mc5_only": 1.4661,
+     "transition_both": 1.3814,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    },
+    "drops_mc4_beacons": true,
+    "transition_both_valid": "only after every MC4 receiver reads the HEY field: dropping the MC4 beacons strands MC4 nodes without NTP, GPS or RTC; during the transition only transition_mc5_only applies",
+    "carrying_hey_events": 120940,
+    "added_s_mc4": 12982.9,
+    "added_s_mc5": 4191.6
+   },
+   "fold_into_one_hey_per_gateway_and_10min_slot": {
+    "note": "beacon frames dropped; the gateway HEY gets a time field (12 B text in MC4, 4 B epoch in MC5); 96303 carrying HEY events, added 10330 s MC4 / 3276 s MC5",
+    "mc4_saved_s": 49710.9,
+    "mc5_saved_s": 34942.8,
+    "ratio_effects": {
+     "saved_share_of_mc4_airtime": 0.0895,
+     "saved_share_of_mc5_airtime": 0.1193,
+     "mc5_over_mc4_mc5_only": 0.4645,
+     "mc5_over_mc4_both_levers_on_both": 0.5102,
+     "transition_mc5_only": 1.4645,
+     "transition_both": 1.375,
+     "baseline_mc5_over_mc4": 0.5274,
+     "baseline_transition": 1.5274
+    },
+    "drops_mc4_beacons": true,
+    "transition_both_valid": "only after every MC4 receiver reads the HEY field: dropping the MC4 beacons strands MC4 nodes without NTP, GPS or RTC; during the transition only transition_mc5_only applies",
+    "carrying_hey_events": 96303,
+    "added_s_mc4": 10330.1,
+    "added_s_mc5": 3276.4
+   }
+  },
+  "coverage_10min_slots": {
+   "streams": 40,
+   "active_slots": 7870,
+   "slot_with_beacon_share": 0.9953,
+   "slot_with_gateway_hey_share": 0.9427,
+   "slot_with_either_share": 1.0
+  },
+  "gateway_hey": {
+   "heard_events": 120940,
+   "distinct": 45385,
+   "transmissions_across_streams": 35737,
+   "transmissions_heard_in_2_or_more_streams_share": 0.2069,
+   "events_without_timestamp": 1,
+   "gateways": 311,
+   "mean_bytes_mc4": 75.5,
+   "mean_bytes_mc5": 25.6
+  }
+ }
+}
