@@ -52,9 +52,9 @@ real message texts, and never the name of the own server.
   MC4 receive of unknown types) not started.
 - Wave 4c result: `docs/architecture/12-mc5-protokoll.md` (German, 649 lines, two Opus advisor rounds). Headline uses
   V5 (0.555 / 1.555) because text compression is recommended for MC5.1. Found: prototype first byte 0x21 = MC4 `!`;
-  v4.35v releases a pending MC4 retransmission on any frame whose bytes 1-4 equal its ID (before decoding), so MC5
+  every official release up to v4.40a releases a pending MC4 retransmission on any frame whose bytes 1-4 equal its ID (before decoding), so MC5
   bytes 1-4 need a host test against MC4 IDs; images before v4.35s relay any 0x41 frame as ACK.
-  Next: operator answers to section 7, then 4b bench on v4.35v and fork-dev.
+  Next: operator answers to section 7, then 4b bench on official v4.40a (78% of the field), v4.35p (12%) and fork-dev.
 - Wave 4a result (`research/lora-bytes/06-frame-count.md`, two Opus advisor rounds): frame count beats
   encoding. HEY relay cap at most 1 is the biggest lever (transition 1.384 MC5 only, 1.080 both, upper
   bound: the trickle counts relay copies, `src/lora_functions.cpp:1815-1817`); strong mix plus 30 min
