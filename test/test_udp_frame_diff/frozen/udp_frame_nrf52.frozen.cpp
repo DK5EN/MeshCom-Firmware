@@ -498,7 +498,11 @@ int handleUdpFrame_nrf52_frozen(unsigned char *inc_udp_buffer, int packetSize, I
                     sendDisplayText(aprsmsg, (int16_t)99, (int8_t)0);
                 }
 
-                aprsmsg.max_hop = aprsmsg.max_hop | 0x20;   // msg_app_offline true
+                // WIRE-05: app-offline marker only while no phone is connected (as in OnRxDone); the BLE copy is
+                // the only phone delivery of this text, a set bit would silence the app's notification
+                bool prev_app_offline = aprsmsg.msg_app_offline;
+                if(isPhoneReady == 0)
+                    aprsmsg.msg_app_offline = true;
 
                 uint8_t tempRcvBuffer[UDP_TX_BUF_SIZE];
 
@@ -508,6 +512,8 @@ int handleUdpFrame_nrf52_frozen(unsigned char *inc_udp_buffer, int packetSize, I
                 checkVia(aprsmsg);
 
                 uint16_t tempsize = encodeAPRS(tempRcvBuffer, aprsmsg);
+
+                aprsmsg.msg_app_offline = prev_app_offline;
 
                 if(bDmDedupNew && !bStoConsumed && !bRmConsumed && bForNode) addBLEOutBuffer(tempRcvBuffer, tempsize);
 
