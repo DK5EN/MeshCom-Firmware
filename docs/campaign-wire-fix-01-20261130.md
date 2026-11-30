@@ -6,8 +6,8 @@ sections 7 and 8, E1/E2/E4).**
 
 ## Resume here
 
-- **State:** waves 0, 1b and 1a committed; gates and advisor per wave in "Results per wave".
-- **Next step:** wave 2 (sender reserve and visible error).
+- **State:** waves 0, 1b, 1a and 2 committed; gates and advisor per wave in "Results per wave".
+- **Next step:** wave 3: full host gate `--stage 1,2`, RESUME, LORA-BYTES-01 escalation entries, final report.
 - **Mechanics:** `/orchestrate-waves`; one `pio` at a time; advisor (fresh Opus) before every behavioural commit; commit per
   wave on `fork-dev`, explicit paths; no push, no upstream PR (later `/submit-pr`).
 
@@ -72,6 +72,15 @@ WIRE-04 CR comment.
   Deviation: no `src/frame_budget.h`, the helper sits in `aprs_functions.cpp`. Advisor: rework (WIRE-05 was
   unconditional, weak tests), then APPROVED. Gate `--changed` PASS (4,506/4,507, 1 skipped). Decoder on the 253-byte cut
   frame: accepted, payload intact, only `msg_len` 253.
+
+- **Wave 2:** WIRE-02 sender half. `sendMessage()` refuses a text whose frame plus `hops x MC_HOP_PATH_RESERVE` (10)
+  bytes, plus 4 for the DM `{NNN`, exceeds 245, before any side effect (msg id, DM statistics, ring); console line
+  `[MC] text too long ...`, notice "Text too long, not sent (max N)" via `bpDeliver()` on the transport the text came
+  from (phone/web when connected, EXTUDP, T-Deck screen). The existing 160-byte gate got the same visible error. Cost:
+  0 bytes at the default 4 hops (the 160 cap binds); a 160-byte text to a 9-char call fails from 6 hops (DM: max 145 at
+  7 hops). Test `test_frame_budget` (boundary 186 + 59 fits, + 60 not; source pins). Advisor: rework (notice only to
+  BLE, not via `bpDeliver()`), applied by the orchestrator, re-check APPROVED. Accepted: the QRT refuse block runs before
+  the fit check; the RM1 reserve is 4 bytes conservative. Gate `--changed` PASS (774/774 in 20 envs, 5 board links).
 
 ## Escalations (found in this campaign, not fixed)
 
