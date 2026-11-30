@@ -4,14 +4,20 @@ Byte copies of the two gateway UDP receive handlers at `fork-dev` 3139a4d6
 (git blob ids 1c459480.. for ESP32, 6cc11d2f.. for nRF52). The only edit is the
 entry-point rename (`handleUdpFrame_esp32` -> `handleUdpFrame_esp32_frozen`,
 `handleUdpFrame_nrf52` -> `handleUdpFrame_nrf52_frozen`, including the one
-comment mention). Do not edit them; they are the reference the live handlers
+comment mention), plus WIRE-05 (WIRE-FIX-01, 2026-11-30): the BLE copy of a server text sets
+`aprsmsg.msg_app_offline = true;` only while `isPhoneReady == 0` (as OnRxDone does) and restores the
+previous value after the encode, instead of the no-op `max_hop | 0x20`. The live handler and both frozen
+copies carry the same lines, so the differential keeps comparing everything else. The live handler also has the WIRE-02
+`bFitsLora` gate (a frame over 245 bytes before the trailer is not queued for LoRa); the frozen copies do
+not. The corpus and the generators stay below that length, so the differential does not see the gap. Do not edit them
+otherwise; they are the reference the live handlers
 are compared against by `native_udp_frame_diff` until the soak of the
 consolidation is over (docs/udp-consolidation-20261127.md, step 5).
 
 | File                         | sha256                                                             |
 | ---------------------------- | ------------------------------------------------------------------ |
-| `udp_frame_esp32.frozen.cpp` | `7808e418fd9ff619dd91c22ec2c61d4036bd2d65b9cfed1e821784510c946eb7` |
-| `udp_frame_nrf52.frozen.cpp` | `6f01d2548451a1e69d99c4c03f86f0f4dd4c0eaa52a79209d3b20ab06a02d40b` |
+| `udp_frame_esp32.frozen.cpp` | `d3f315e0538b577e2ed911d2b2b0b88aef678ab9ce7056d5ae31ef7fdb5a1356` |
+| `udp_frame_nrf52.frozen.cpp` | `395dda67e48b5f2413b0594600afebe97df8193b0fa2a896ecba45bea9ab64d7` |
 
 Originals (before the rename):
 

@@ -2884,7 +2884,8 @@
    "test_aprs_fuzz",
    "test_aprs_reencode",
    "test_lora_aprs_encode",
-   "test_wire_golden"
+   "test_wire_golden",
+   "test_frame_budget"
   ],
   "test_framework": "unity"
  },
@@ -6185,7 +6186,8 @@
   "platform": "native",
   "test_build_src": "True",
   "test_filter": [
-   "test_udp_frame_twin"
+   "test_udp_frame_twin",
+   "test_udp_app_offline"
   ],
   "test_framework": "unity"
  },

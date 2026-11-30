@@ -365,6 +365,9 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
 
           checkVia(aprsmsg);
 
+          // a re-encode never cuts the payload: a frame that does not fit is not put on LoRa
+          const bool bFitsLora = aprsFrameFits(aprsmsg);
+
           uint16_t size = encodeAPRS(udpFrameBuf, aprsmsg);
 
           if(size > UDP_TX_BUF_SIZE)
@@ -533,7 +536,11 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                   sendDisplayText(aprsmsg, 99, 0);
                 }
 
-                aprsmsg.max_hop = aprsmsg.max_hop | 0x20;   // msg_app_offline true
+                // WIRE-05: app-offline marker only while no phone is connected (as in OnRxDone); the BLE copy is
+                // the only phone delivery of this text, a set bit would silence the app's notification
+                bool prev_app_offline = aprsmsg.msg_app_offline;
+                if(isPhoneReady == 0)
+                    aprsmsg.msg_app_offline = true;
 
                 uint8_t tempRcvBuffer[UDP_TX_BUF_SIZE];
 
@@ -543,6 +550,8 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                 checkVia(aprsmsg);
 
                 uint16_t tempsize = encodeAPRS(tempRcvBuffer, aprsmsg);
+
+                aprsmsg.msg_app_offline = prev_app_offline;
 
                 if(bDmDedupNew && !bStoConsumed && !bRmConsumed && bForNode) addBLEOutBuffer(tempRcvBuffer, tempsize);
 
@@ -616,9 +625,12 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                 // store last message to compare later on
                 insertOwnTx(aprsmsg.msg_id);
 
-                gwUdpRxEnqueue(udpFrameBuf, (uint16_t)size, aprsmsg.payload_type, srcPathAsRx, aprsmsg.msg_id); // 0xFF no retransmission for UDP relay messages (GWRX-01: text may become RING_KIND_RELAY)
+                if(bFitsLora)
+                    gwUdpRxEnqueue(udpFrameBuf, (uint16_t)size, aprsmsg.payload_type, srcPathAsRx, aprsmsg.msg_id); // 0xFF no retransmission for UDP relay messages (GWRX-01: text may become RING_KIND_RELAY)
+                else if(bDisplayLog)
+                    Serial.println("[GW] frame too long for LoRa, not queued");
 
-                if(bDisplayLog)
+                if(bDisplayLog && bFitsLora)   // not queued: no GWI line
                 {
                     char buf[96];
                     setlogFormatGwi(buf, sizeof(buf), aprsmsg.msg_id, aprsmsg.payload_type,

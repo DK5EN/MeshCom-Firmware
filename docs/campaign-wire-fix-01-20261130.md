@@ -6,9 +6,8 @@ sections 7 and 8, E1/E2/E4).**
 
 ## Resume here
 
-- **State:** waves 0 and 1b committed (gate `--changed` PASS, 4,496/4,497 Unity cases, 1 skipped; no advisor: test-only
-  and docs-only waves).
-- **Next step:** wave 1a (item 1, relay half of item 2, WIRE-05).
+- **State:** waves 0, 1b and 1a committed; gates and advisor per wave in "Results per wave".
+- **Next step:** wave 2 (sender reserve and visible error).
 - **Mechanics:** `/orchestrate-waves`; one `pio` at a time; advisor (fresh Opus) before every behavioural commit; commit per
   wave on `fork-dev`, explicit paths; no push, no upstream PR (later `/submit-pr`).
 
@@ -66,11 +65,24 @@ WIRE-04 CR comment.
   CR comment fixed (denominator scale; nRF52 stores the index). Doc 11 keeps a corpus example with third-party
   calls (section 1.6) and line anchors in sections 2-4; not touched.
 
+- **Wave 1a:** WIRE-01 (relay and HEY upload copy forward up to 254 bytes), WIRE-02 relay half (`aprsFrameFits()` in
+  `src/aprs_functions.cpp`; relay skips with `toolong`; gateway server-to-LoRa frame not queued when too long), WIRE-05
+  (marker only while no phone is connected, also in the two frozen differential copies). Tests `test_frame_budget`
+  (native_aprs_fuzz), `test_udp_app_offline` (native_udp_frame_twin); `toolong` in the log guide and `loganalyse.sh`.
+  Deviation: no `src/frame_budget.h`, the helper sits in `aprs_functions.cpp`. Advisor: rework (WIRE-05 was
+  unconditional, weak tests), then APPROVED. Gate `--changed` PASS (4,506/4,507, 1 skipped). Decoder on the 253-byte cut
+  frame: accepted, payload intact, only `msg_len` 253.
+
 ## Escalations (found in this campaign, not fixed)
 
 - **WIRE-05:** `src/udp_frame.cpp` ~536 sets `max_hop |= 0x20` for the BLE copy of a server frame, but
   `encodeStartAPRS()` masks `max_hop & 0x0F` and takes bit 5 only from `msg_app_offline`: the marker never reaches the
   phone. Fix: `aprsmsg.msg_app_offline = true;`. Operator 2026-11-30: fix in wave 1a, with regression test.
+- **WIRE-07 (advisor, wave 1a; pre-existing, not fixed):** the server upload copy is cut for long frames:
+  `addNodeData()` (`src/udp_functions.cpp` ~1633) puts a 36-byte DATA header in front of the frame and
+  `addUdpOutBuffer()` (~1480) clamps to 255, so every LoRa frame over 219 bytes reaches the server without trailer and
+  FCS. `encodeHeyUpload()` can also still hit the 245 cut. Operator decision (server side involved).
+- **Note:** `msgstore_glue.cpp` ~123 (mailbox delivery) re-encodes with a rebuilt path; not a relay, not checked.
 - **WIRE-06:** `sendNodeSetting()` (`src/command_functions.cpp` ~9099) writes `LORA_CR` (denominator 6) and
   `LORA_BANDWIDTH` (250 kHz) into `node_cr`/`node_bw` when they are 0; on nRF52 these hold indices. Latent (unset
   settings only).
