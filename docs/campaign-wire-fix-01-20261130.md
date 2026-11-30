@@ -1,0 +1,76 @@
+# Campaign WIRE-FIX-01: firmware fixes from LORA-BYTES-01
+
+**Started 2026-11-30 on `fork-dev` (base `0521a346`). Fixes the three firmware findings of LORA-BYTES-01
+(`docs/campaign-lora-bytes-01-20261129.md`, section "Escalations"; `docs/research/lora-bytes/01-protocol-baseline.md`
+sections 7 and 8, E1/E2/E4).**
+
+## Resume here
+
+- **State:** waves 0 and 1b committed (gate `--changed` PASS, 4,496/4,497 Unity cases, 1 skipped; no advisor: test-only
+  and docs-only waves).
+- **Next step:** wave 1a (item 1, relay half of item 2, WIRE-05).
+- **Mechanics:** `/orchestrate-waves`; one `pio` at a time; advisor (fresh Opus) before every behavioural commit; commit per
+  wave on `fork-dev`, explicit paths; no push, no upstream PR (later `/submit-pr`).
+
+## Operator decisions (2026-11-30)
+
+- Sender reserve: **yes**, hop count of the frame x 10 bytes (9-char call plus separator per relay).
+- Phone path: rejected text gets the existing node feedback to the phone plus a console line; if no clean channel
+  exists, back to the operator before building one.
+- HEY upload copy to the server (`lora_functions.cpp` ~2449) gets the same 254 rule: included.
+- Bench test: later, in `docs/BACKLOG.md` (hardware offline). Not part of this campaign.
+
+## Rules
+
+- Maximum frame is 254 bytes (encoder trailer ends at 254; ring slot 260, radio clamp 254). Relay and HEY upload copy
+  forward up to 254 unchanged (no 253 clamp).
+- A relay never changes the payload. If the re-encoded frame (own call appended, HEY report appended) no longer fits,
+  the relay does not relay it (`toolong`, `RELAY_TOO_LONG` debug line).
+- The sender rejects a text whose frame plus `hops x 10` bytes exceeds the encoder budget, with a visible error.
+  Cost: default 4 hops = 40 bytes; text max about 168 bytes with a 9-char destination (148 at 6 hops). Web GUI cap
+  149 is not affected at the default.
+- Frames below the limits are byte-identical before and after (golden test, wave 0).
+
+## Waves
+
+| Wave | Agent                      | Exclusive files                                                                                                                                | Content                                                                          | Status     |
+| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- |
+| 0    | implementer, Sonnet medium | `test/test_wire_golden/`, `platformio.ini`                                                                                                     | Byte-identity golden over TXT, POS, HEY, ACK, relayed 1x and 4x, on unfixed code | dispatched |
+| 1b   | implementer, Sonnet high   | `docs/architecture/11-wire-format.md`, `src/configuration_default.h` (comment)                                                                 | Item 3: C1-C10 re-verified and fixed; CR comment                                 | dispatched |
+| 1a   | implementer, Sonnet medium | `src/lora_functions.cpp`, `src/udp_frame.cpp`, `src/aprs_functions.{cpp,h}`, `src/frame_budget.h`, `test/test_frame_budget/`, `platformio.ini` | Item 1, relay half of item 2 (incl. gateway server-to-LoRa re-encode), WIRE-05   | open       |
+| 2    | implementer, Sonnet medium | `src/loop_functions.cpp` + feedback site, `src/frame_budget.h`, `test/test_frame_budget/`                                                      | Sender reserve and visible error                                                 | open       |
+| 3    | orchestrator               | campaign docs, `RESUME.md`, LORA-BYTES-01 escalations, `08-defect-catalogue.md`                                                                | Full gate `--stage 1,2`, report                                                  | open       |
+
+Defect IDs (planned): WIRE-01 relay drops end marker, WIRE-02 silent payload tail cut per hop, WIRE-03 doc 11 drift,
+WIRE-04 CR comment.
+
+## Recon for wave 2 (2026-11-30)
+
+- `sendMessage()` (`src/loop_functions.cpp`) already rejects texts over 160 bytes (after %-decoding), silently
+  (`printfdeb`, `BP_SEND_INVALID`). With that cap the frame is at most 6 + 10 (call `>`) + 10 (dest `:`) + 160 = 186
+  bytes before the trailer, so the hop reserve bites only at 6+ hops or long `VIA,DEST` destinations. Cost at the
+  default 4 hops: 0 bytes.
+- The check goes before `finalizeAndSendAPRS()` (it bumps `node_msgid`). Phone feedback: `bpNoticeToPhone(text, dst)`,
+  static in the same file; only for BLE origin. Serial callers ignore the return code (console line instead).
+- Gateway server-to-LoRa re-encode (`src/udp_frame.cpp` ~368) has no payload check: same relay rule (skip, never cut).
+- Positions, HEY, telemetry originate elsewhere (`sendPosition`, `sendHey`, `sendTelemetry`); bounded in length.
+
+## Results per wave
+
+- **Wave 0:** `test/test_wire_golden` in `native_aprs_fuzz`: TXT group, TXT DM, POS, HEY `H`, HEY `HG`, text ACK,
+  each pinned at origin, after 1 and after 4 relays (28-98 bytes), plus the binary gateway ACK. Relay step mirrors
+  `OnRxDone()` (hop nibble, LASTHW, MOD, long path, HEY report); FW bytes pinned to 40/'a'. Not mirrored: `checkVia`,
+  gateway `msg_server`, short path. 2/2 pass on the unfixed code.
+- **Wave 1b:** doc 11 C1-C10 fixed (anchors now function names; 254 max; ACK level 0x01; `[11]` appendix length;
+  LASTHW bit 7; `msg_app_offline`; path 119; `HN`; `VIA,DEST`; MOD of the last hop), plus `ack%04i` for `WLNK-1`.
+  CR comment fixed (denominator scale; nRF52 stores the index). Doc 11 keeps a corpus example with third-party
+  calls (section 1.6) and line anchors in sections 2-4; not touched.
+
+## Escalations (found in this campaign, not fixed)
+
+- **WIRE-05:** `src/udp_frame.cpp` ~536 sets `max_hop |= 0x20` for the BLE copy of a server frame, but
+  `encodeStartAPRS()` masks `max_hop & 0x0F` and takes bit 5 only from `msg_app_offline`: the marker never reaches the
+  phone. Fix: `aprsmsg.msg_app_offline = true;`. Operator 2026-11-30: fix in wave 1a, with regression test.
+- **WIRE-06:** `sendNodeSetting()` (`src/command_functions.cpp` ~9099) writes `LORA_CR` (denominator 6) and
+  `LORA_BANDWIDTH` (250 kHz) into `node_cr`/`node_bw` when they are 0; on nRF52 these hold indices. Latent (unset
+  settings only).
