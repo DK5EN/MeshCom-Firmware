@@ -255,6 +255,59 @@ static void test_source_pins(void)
     TEST_ASSERT_TRUE_MESSAGE(udp.find("max_hop | 0x20") == std::string::npos, "udp_frame.cpp still ORs 0x20 into max_hop");
 }
 
+// WIRE-02 sender half: aprsFrameFits(msg, reserve) keeps room for the path growth of every hop.
+// 6 + (9 + 1) + (9 + 1) + 160 = 186 before the trailer: reserve 59 still fits (245), 60 does not.
+static void test_fits_with_hop_reserve_boundary(void)
+{
+    struct aprsMessage m;
+    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(160, 'x'));
+    TEST_ASSERT_EQUAL_UINT32(186, unclampedPre(m));
+    TEST_ASSERT_TRUE(aprsFrameFits(m));       // reserve 0 == wave 1a behaviour
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 0));
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 59));
+    TEST_ASSERT_FALSE(aprsFrameFits(m, 60));
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 4 * MC_HOP_PATH_RESERVE));
+    TEST_ASSERT_FALSE(aprsFrameFits(m, 6 * MC_HOP_PATH_RESERVE));
+    // a frame that does not fit without reserve never fits with one
+    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(160 + 60, 'x'));
+    TEST_ASSERT_FALSE(aprsFrameFits(m));
+    TEST_ASSERT_FALSE(aprsFrameFits(m, 1));
+}
+
+// sendMessage() is not built natively: pin the order and the visible failure branch in the source.
+static void test_send_budget_source_pins(void)
+{
+    std::string src = repo_slurp("src/loop_functions.cpp");
+    size_t sm = src.find("int sendMessage(char *msg_text");
+    TEST_ASSERT_TRUE_MESSAGE(sm != std::string::npos, "sendMessage not found");
+    size_t gate = src.find("strMsg.length() > 160", sm);
+    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos, "160 gate not found");
+    size_t gret = src.find("return BP_SEND_INVALID;", gate);
+    TEST_ASSERT_TRUE_MESSAGE(gret != std::string::npos, "160 gate: no return");
+    std::string gb = src.substr(gate, gret - gate);
+    TEST_ASSERT_TRUE_MESSAGE(gb.find("Serial.printf") != std::string::npos, "160 gate: no Serial.printf");
+    TEST_ASSERT_TRUE_MESSAGE(gb.find("textTooLongNotice(") != std::string::npos, "160 gate: no phone notice");
+
+    size_t fits = src.find("aprsFrameFits(aprsmsg, ", sm);
+    TEST_ASSERT_TRUE_MESSAGE(fits != std::string::npos, "sendMessage: no aprsFrameFits(aprsmsg, reserve)");
+    size_t fin = src.find("finalizeAndSendAPRS(aprsmsg", sm);
+    TEST_ASSERT_TRUE_MESSAGE(fin != std::string::npos && fits < fin, "aprsFrameFits must come before finalizeAndSendAPRS");
+    size_t dmst = src.find("dmstat_sent.fetch_add", sm);
+    TEST_ASSERT_TRUE_MESSAGE(dmst != std::string::npos && fits < dmst, "aprsFrameFits must come before the DM statistics");
+    size_t ack = src.find("\"%s{%s\"", sm);
+    TEST_ASSERT_TRUE_MESSAGE(ack != std::string::npos && fits < ack, "aprsFrameFits must come before the {NNN suffix");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("bpDeliver(cNotice, bp_origin, dst)") != std::string::npos, "notice goes through bpDeliver()");
+    size_t res = src.find("MC_HOP_PATH_RESERVE", sm);
+    TEST_ASSERT_TRUE_MESSAGE(res != std::string::npos && res < fin, "reserve must use MC_HOP_PATH_RESERVE before finalizeAndSendAPRS");
+    size_t ret = src.find("return BP_SEND_INVALID;", fits);
+    TEST_ASSERT_TRUE_MESSAGE(ret != std::string::npos && ret < fin, "failure branch: no return BP_SEND_INVALID before finalize");
+    std::string fb = src.substr(fits, ret - fits);
+    TEST_ASSERT_TRUE_MESSAGE(fb.find("Serial.printf") != std::string::npos, "failure branch: no Serial.printf");
+    TEST_ASSERT_TRUE_MESSAGE(fb.find("textTooLongNotice(") != std::string::npos, "failure branch: no phone notice");
+    size_t via = src.rfind("checkVia(aprsmsg)", fits);
+    TEST_ASSERT_TRUE_MESSAGE(via != std::string::npos && via > sm, "checkVia must run before the fit check");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -264,5 +317,7 @@ int main(int, char **)
     RUN_TEST(test_fits_matches_encoder_over_sweep);
     RUN_TEST(test_fits_counts_filtered_payload);
     RUN_TEST(test_source_pins);
+    RUN_TEST(test_fits_with_hop_reserve_boundary);
+    RUN_TEST(test_send_budget_source_pins);
     return UNITY_END();
 }
