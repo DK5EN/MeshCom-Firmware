@@ -74,7 +74,7 @@ Summary file `tools/bench/runs/harness/w4-bench-20261201.summary`. Test images `
 | #1340 `{CET}`        | restamp on air PASS; `GPS_NMEA_LATENCY_MS` = 90 ms (measured)                                                                               |
 | WIRE-BENCH-01        | sender reserve unreachable with 8-char calls (by design); relay parts not run                                                               |
 
-Findings: BLE-IOS-HELTEC-01 (iPhone app does not list DK5EN-1). Own error: one `--sendpos` broadcast at 2 dBm.
+Findings: BLE-IOS-HELTEC-01: the iOS app showed a cached callsign; fixed in firmware `348e90d1` (operator yes): the short advert carries the callsign as manufacturer data in the scan response, iPhone confirmed. Candidate for the combined PR (operator to decide). Own error: one `--sendpos` broadcast at 2 dBm.
 Next: wave 5 (PR worktree, one combined PR), held until #1346 is merged.
 
 ## Waves
