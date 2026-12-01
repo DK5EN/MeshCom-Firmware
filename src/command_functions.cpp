@@ -48,6 +48,7 @@
 #include "web_functions/web_guard.h" // #1323: webGuardExtHostValid() for --webhost
 #include "extudp_functions.h"
 #include "ntp_async.h"
+#include "cet_restamp.h"   // CET-RESTAMP-01: --cetsrc bench probe (gpsNowUtcMs, GPS_NMEA_LATENCY_MS)
 #include "ble_json_frame.h"
 #include "ble_phone_drain.h"   // BLE-N1/N2: blePhoneStatsFormat(), g_blePhoneStats
 #include "applink.h"           // AppLink: bAPPLINK, applinkSetPassword/ApplySetting/Status, APPLINK_SSET_WORD / APPLINK_SSET_BIT
@@ -7179,6 +7180,28 @@ void commandAction(char *umsg_text, bool ble)
     // to transmit -- see src/instrument.h. Never persisted, so a reboot
     // always clears it. Order matters: "airgap on"/"airgap off" must be
     // tested before the bare "airgap" (commandCheck() is a prefix match).
+    // --cetsrc: INSTRUMENT bench probe for CET-RESTAMP-01 (#1340). Prints the restamp time sources side by
+    // side; on a node with NTP and a GPS fix, ntp_ms - gps_ms is the uncorrected NMEA latency (bench
+    // calibration of GPS_NMEA_LATENCY_MS). Read-only.
+    if(commandCheck(msg_text+2, (char*)"cetsrc") == 0)
+    {
+        uint64_t nMs = 0, gMs = 0;
+        bool nOk = false, gOk = false;
+        #if !(defined(NRF52_SERIES) && !(defined(HAS_NRF_ETH) && HAS_NRF_ETH))
+        extern NtpAsync timeClient;
+        nOk = timeClient.nowUtcMs(&nMs);
+        #endif
+        #if defined(ENABLE_GPS) || defined(ENABLE_RAK_GPS)
+        gOk = gpsNowUtcMs(&gMs);
+        #endif
+        // seconds and ms separately: newlib-nano on nRF52 cannot format 64-bit values
+        Serial.printf("[CET];src;ntp_ok;%d;ntp;%lu.%03lu;gps_ok;%d;gps;%lu.%03lu;diff_ms;%ld;lat_ms;%lu\n",
+                      (int)nOk, (unsigned long)(nMs / 1000u), (unsigned long)(nMs % 1000u),
+                      (int)gOk, (unsigned long)(gMs / 1000u), (unsigned long)(gMs % 1000u),
+                      (nOk && gOk) ? (long)((int64_t)(nMs - gMs)) : 0L, (unsigned long)GPS_NMEA_LATENCY_MS);
+        return;
+    }
+    else
     if(commandCheck(msg_text+2, (char*)"airgap on") == 0)
     {
         bAirgap = true;

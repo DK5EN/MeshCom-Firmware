@@ -337,7 +337,7 @@ static void test_gps_now_refusals(void)
     TEST_ASSERT_FALSE(gpsStampNowMs(NULL, true, 0u, 0u, &now));
     TEST_ASSERT_TRUE(now == 99u);                                                // untouched on refusal
     TEST_ASSERT_EQUAL_UINT32(10000u, (uint32_t)GPS_STAMP_MAX_AGE_MS);            // covers the RAK 3 s getGPS() cadence
-    TEST_ASSERT_EQUAL_UINT32(0u, (uint32_t)GPS_NMEA_LATENCY_MS);                 // default until calibrated
+    TEST_ASSERT_EQUAL_UINT32(90u, (uint32_t)GPS_NMEA_LATENCY_MS);                // bench 2026-12-01, DK5EN-92
 }
 
 // ---- source selection ----

@@ -13,9 +13,10 @@
 #include "pn_retry.h"         // pnFrameFcsOffset(): FCS field of a TX frame
 
 #ifndef GPS_NMEA_LATENCY_MS
-// Delay between the UTC second edge a time sentence names and the moment the last byte of that sentence
-// reaches WZ_GPS_Feed(), in ms. Default 0 until calibrated on the bench (module, baud rate, UART).
-#define GPS_NMEA_LATENCY_MS 0
+// Time from the second edge a GPS time sentence names until the sentence is complete in the feed, in ms.
+// Measured 2026-12-01 on DK5EN-92 (T-Beam, NEO module, 9600 baud) against the NTP ms anchor: 78 and
+// 100-101 ms over two NTP anchors, so 90 +/- 12 ms; about 73 ms of it is the ~70-char RMC at 9600 baud.
+#define GPS_NMEA_LATENCY_MS 90
 #endif
 #define GPS_STAMP_MAX_AGE_MS 10000   // no sentence for this long: no restamp (RAK getGPS() reads every ~3 s)
 #define GPS_OFFSET_WINDOW_MS 15000   // earliest-arrival filter window (millis() drift inside: well under 1 ms)

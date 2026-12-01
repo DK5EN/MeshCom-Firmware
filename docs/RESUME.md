@@ -12,8 +12,9 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
   Operator decisions D0-D5: prepare everything now, hold the PR until #1346 is merged; one combined PR (library
   patches #1330-#1332, #1335, #1336, Safeboot #1309, DNS #1333 with the async EXTUDP resolver, WIRE-FIX-01). Wave 1 port
   map done; wave 3: NimBLE prepare-write limits on the eight extra envs (`497e73f6`) and the `{CET}` TX restamp #1340
-  (NTP ms anchor, GPS earliest-arrival stamp, RAK included; gate PASS, Opus APPROVED). Next: wave 4 bench (four nodes,
-  phone, Ethernet cable, DK5EN-92 with a GPS fix for the latency calibration), then the PR worktree.
+  (NTP ms anchor, GPS earliest-arrival stamp, RAK included; gate PASS, Opus APPROVED). Wave 4 bench done: every PR item
+  passed on hardware except the not-run rows in the campaign doc; `GPS_NMEA_LATENCY_MS` = 90 ms. New finding
+  BLE-IOS-HELTEC-01. Next: wave 5, the combined PR worktree, held until #1346 is merged.
 
 ## Now (2026-11-30)
 
