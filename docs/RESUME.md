@@ -2,9 +2,18 @@
 
 **Resume here: released `v4.40a.11.28` (2026-11-28, Latest, 69 assets) on `fork-dev` `431342f0`: 11.27 plus the spectrum scan fix. Web flasher and Pages on 11.28. All five nodes run the 11.28 release images (2026-11-28): DK5EN-14 by Auto Update from the web GUI, DK5EN-1, -92 and the gateway DK5EN-98 (operator OK) by OTA, DK5EN-90 by DFU; `tag=v4.40a.11.28` read back on every ESP32, DK5EN-98 gateway on and connected to the server after the flash. Campaign FORMAL-02 is done. Open: NIMBLE-PREP-VARIANTS-01, web accumulator heap figure; upstream PR #1346 open (seven small fixes); next: the library patches. `fork-dev` contains all of `upstream/dev` (#1345).** Release plan and working checklist: operator's
 Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
-[campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (planned, starts after #1346),
+[campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
+
+## Now (2026-12-01)
+
+- **Campaign UPNEXT-01 started (2026-12-01):** [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md).
+  Operator decisions D0-D5: prepare everything now, hold the PR until #1346 is merged; one combined PR (library
+  patches #1330-#1332, #1335, #1336, Safeboot #1309, DNS #1333 with the async EXTUDP resolver, WIRE-FIX-01). Wave 1 port
+  map done; wave 3: NimBLE prepare-write limits on the eight extra envs (`497e73f6`) and the `{CET}` TX restamp #1340
+  (NTP ms anchor, GPS earliest-arrival stamp, RAK included; gate PASS, Opus APPROVED). Next: wave 4 bench (four nodes,
+  phone, Ethernet cable, DK5EN-92 with a GPS fix for the latency calibration), then the PR worktree.
 
 ## Now (2026-11-30)
 
