@@ -1,6 +1,6 @@
 # MC5 spart knapp 45 % der Sendezeit, tragbar wird der Übergang aber erst durch weniger Frames
 
-- **Stand:** 30.11.2026, letzte Prüfung gegen den Code
+- **Stand:** 01.12.2026, letzte Prüfung gegen den Code. Neu: Absender im Klartext (4.3), Dateiübertragung als MC5-Erweiterung (4.7), Durchsatz, Zwei-Geschwindigkeits-Modem, Sync-Wort und Backbone (4.8)
 - **Firmware-Stand:** fork-dev `b8c94f94`, Basis 4.40a. Feldstand für die Koexistenz: offizielles Release v4.40a (02.10.2026) auf 78 % und v4.35p auf 12 % der 1.887 meldenden Knoten (Firmware-Statistik eines Kartenservers, 30.11.2026)
 - **Art:** Konzept für das ICSSW-Team. Recherche und Prototyp auf einem Mitschnitt, keine Firmware-Änderung, nichts gesendet.
 - **Messbasis:** 613.495 mitgehörte Frames aus 70 Mitschnittströmen, 23.08.2026 bis 15.11.2026. Funkprofil EU8: SF11, BW 250 kHz, CR 4/6, Präambel 8, expliziter Header, CRC an. Sendezeiten sind auf ganze Symbole gerundet.
@@ -42,6 +42,9 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen, die Frame-Hebel schon auf
   - **Bedingung:** Beide Formate nur, wenn alle MC4-Sender und Relays aktualisiert sind.
 - **Sofort machbar:** Das Zeitbeacon-Intervall ist eine Servereinstellung. Auf 30 Minuten gestellt, für MC4- und MC5-Beacons zugleich, senkt es die Übergangslast ohne Firmware von 1,53 auf 1,41 mit Textkompression (06a, Zeitbeacons). Ohne sind es von 1,56 auf etwa 1,43, eigene Abschätzung.
 - **Koexistenz:** Ein MC4-Knoten verwirft ein Frame mit unbekanntem ersten Byte ohne Relay, Anzeige und ACK. Das ist auf fork-dev, v4.40a und v4.35p im Code gelesen. Auf allen offiziellen Ständen bis v4.40a gibt der Empfang vor der Dekodierung die MC4-Sendung frei, deren ID den Bytes 1 bis 4 des empfangenen Frames gleicht. Bench-Test offen (Abschnitt 5).
+- **Absender im Klartext:** Anforderung DK5EN vom 01.12.2026. Das Rufzeichen des Absenders steht als ASCII direkt nach dem ersten Byte, die SSID folgt als ein Binärbyte, der Rest ist binär. Geschätzte Kosten etwa 1,7 Byte und 15 ms je Frame, MC5 zu MC4 etwa 0,57 statt 0,555. Eigene Abschätzung, nicht nachgerechnet (4.3).
+- **Dateiübertragung:** Erwünscht und als MC5-Erweiterung mit eigenem binärem Frame-Typ geplant, Bedarfsträger David IK5XMK (Issue #1344). Der Weg über APRS-Text kam gemessen auf etwa 0,5 Byte/s, KISS Direct RF ist abgelehnt (4.7).
+- **Durchsatz:** EU8 trägt brutto etwa 900 Bit/s, davon geht viel an Protokoll-Umschlag verloren, dazu kommen Rundruf und Relays. OE1KFR erprobt ein Zwei-Geschwindigkeits-Modem, ein Backbone mit eigenen Repeater-Builds ist eine frühe Idee (4.8).
 - **Grenze:** Der Prototyp läuft in Python. Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen, die Frame-Hebel sind gerechnet und nicht simuliert (Abschnitt 9).
 
 ## Inhalt
@@ -85,22 +88,23 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 
 ## 3. Zielbild: das MC5-Frame
 
-**Ein MC5-Frame ist ein Bitstrom ohne Ausrichtung: ein Kopf von 72 Bit, ein typabhängiger Körper, kein Trailer.** Der Text ist der Rest des Frames, seine Länge liefert der LoRa-Header. Bitbreiten und Herleitungen stehen in der technischen Tiefe.
+**Ein MC5-Frame beginnt mit dem Typbyte und dem Absender im Klartext, danach folgt ein Bitstrom ohne Ausrichtung: Rest des Kopfs, typabhängiger Körper, kein Trailer.** Der Kopf hat im Mittel 86 Bit, im Prototyp mit Absender zur Basis 37 waren es 72. Der Text ist der Rest des Frames, seine Länge liefert der LoRa-Header. Bitbreiten und Herleitungen stehen in der technischen Tiefe.
 
 ### 3.1 Aufbau
 
-| Teil            | Breite          | Inhalt                                                                                       |
-| --------------- | --------------- | -------------------------------------------------------------------------------------------- |
-| Version und Typ | 8 Bit           | 3 Bit Version, 5 Bit Typ. Das erste Byte ist zugleich die Kennung auf der Luft               |
-| Nachrichten-ID  | 13 Bit          | 1 Bit Breitform, 12 Bit Zähler mit Wiederholungsbits. Breitform: 32 Bit                      |
-| Flags und Hop   | 7 Bit           | Server, Track, Mesh, App offline je 1 Bit, Rest-Hop 3 Bit                                    |
-| Relay-Zahl      | 4 Bit           | 0 bis 15                                                                                     |
-| Ursprung        | 40 Bit          | 1 Bit Escape, 32 Bit Rufzeichen zur Basis 37, 7 Bit SSID                                     |
-| Relay-Pfad      | 16 Bit je Relay | Hash des Rufzeichens, kein Klartext. Pfadform: Entscheidung 1 in 7.1                         |
-| Körper          | je Typ          | siehe 3.2                                                                                    |
-| Trailer         | entfällt        | FCS entfällt, weil die LoRa-CRC an ist. NUL, 0x7E, MOD, LASTHW, HW, FW weg, HW und FW im HEY |
+| Teil            | Breite                      | Inhalt                                                                                                                               |
+| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Version und Typ | 8 Bit                       | 3 Bit Version, 5 Bit Typ. Das erste Byte ist zugleich die Kennung auf der Luft                                                       |
+| Absender        | 8 Bit je Zeichen plus 8 Bit | Rufzeichen als ASCII ab Byte 1, ohne Bindestrich. Danach ein SSID-Byte mit gesetztem Bit 7, es beendet zugleich das Rufzeichen (4.3) |
+| Nachrichten-ID  | 13 Bit                      | 1 Bit Breitform, 12 Bit Zähler mit Wiederholungsbits. Breitform: 32 Bit                                                              |
+| Flags und Hop   | 7 Bit                       | Server, Track, Mesh, App offline je 1 Bit, Rest-Hop 3 Bit                                                                            |
+| Relay-Zahl      | 4 Bit                       | 0 bis 15                                                                                                                             |
+| Relay-Pfad      | 16 Bit je Relay             | Hash des Rufzeichens, kein Klartext. Pfadform: Entscheidung 1 in 7.1                                                                 |
+| Körper          | je Typ                      | siehe 3.2                                                                                                                            |
+| Trailer         | entfällt                    | FCS entfällt, weil die LoRa-CRC an ist. NUL, 0x7E, MOD, LASTHW, HW, FW weg, HW und FW im HEY                                         |
 
-- **Adresse:** Das Rufzeichen braucht 40 statt 75,8 Bit. 0,84 % der Rufzeichenfelder nutzen den Escape, alle wegen einer SSID mit führender Null (05a §5.2).
+- **Absender:** Im Klartext im Mittel 54 Bit, bei 5,74 Zeichen je Grundrufzeichen (05a §5.2). Der Prototyp brauchte 40 Bit zur Basis 37, MC4 75,8 Bit.
+- **Ziel:** Das Rufzeichen eines DM-Ziels bleibt zur Basis 37 mit 40 Bit (3.2). Die Anforderung gilt nur für den Absender.
 - **Pfad:** Der Ursprung steht im Klartext, jeder Relay trägt 2 Byte. Das erfüllt das Ziel von höchstens 2 Byte je Hop für Datenframes (05 §3).
 - **Hop:** 3 Bit decken 0 bis 7 ab. Das Firmware-Limit ist 7 (`src/configuration_global.h:408`).
 
@@ -164,15 +168,35 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 
 ### 4.3 Rufzeichen
 
-**Entscheidung:** Sechs Zeichen zur Basis 37 in 32 Bit, SSID in 7 Bit, 1 Bit Escape auf ASCII.
+**Anforderung (DK5EN, 01.12.2026):** Der Absender geht im Klartext hinaus, zum Beispiel `DK5EN` für DK5EN-98. Die SSID folgt als ein Binärbyte, der Bindestrich entfällt. Alles danach ist binär. Das DM-Ziel bleibt zur Basis 37.
 
-**Prämissen:** Kein Rufzeichen des Mitschnitts braucht den Escape wegen seiner Zeichen oder Länge, nur wegen führender Null in der SSID (05a §5.2).
+**Prämissen:**
 
-| Option                       | Bewertung | Grund                                                                                           |
-| ---------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
-| A Basis 37 plus Escape       | gewählt   | 40 Bit, jedes Frame bleibt für sich dekodierbar                                                 |
-| B ASCII mit Längenfeld       | verworfen | 5 Bit plus 8 Bit je Zeichen, 13,3 Punkte der Bytes schlechter (05a §5.2)                        |
-| C Gelernte Rufzeichentabelle | verworfen | Ohne Tabelle nicht lesbar, verletzt die Forderung, dass jedes Frame allein dekodiert (Q5 in 00) |
+- **Lesbar ohne Decoder:** Jeder Empfänger, jeder Mitschnitt und jeder Hex-Dump zeigt, wer sendet, ohne MC5-Tabellen oder Bitlayout. Das hilft der Stationskennung, der Fehlersuche und dem Nebeneinander mit Fremdgeräten auf der QRG.
+- **Byte-Grenze:** Klartext ist nur lesbar, wenn er auf einer Byte-Grenze beginnt. Darum steht er direkt nach dem Typbyte, ab Byte 1, vor dem Bitstrom.
+- **Zeichen:** Alle Grundrufzeichen des Mitschnitts bestehen aus A bis Z und 0 bis 9, Länge 5 bei 26,0 % und 6 bei 74,0 % der Vorkommen (05a §5.2). Diese Bytes liegen in 0x30 bis 0x5A, also unter 0x80.
+
+**SSID-Byte:**
+
+- **Ende und SSID in einem Byte:** Bit 7 gesetzt markiert das Ende des Rufzeichens, die Bits 0 bis 6 tragen die SSID. Ein Längenfeld entfällt.
+- **Werte:** 0x80 heißt keine SSID, 0x81 bis 0xE3 sind die SSID 1 bis 99. Die Formen mit führender Null, `-00` bis `-09`, liegen auf 0xE4 bis 0xED. Damit entfällt das Escape-Bit, das im Prototyp nur für diese Formen nötig war.
+- **Beispiel:** DK5EN-98 ist `44 4B 35 45 4E E2`, also 6 Byte. Im Prototyp waren es 5 Byte, in MC4 mit Trennzeichen 9.
+
+**Kosten, eigene Abschätzung:**
+
+- **Bytes:** Im Mittel 5,74 mal 8 plus 8 gleich 54 Bit gegen 40,3 Bit im Prototyp. Das sind etwa 1,7 Byte mehr je Frame.
+- **Sendezeit:** Auf EU8 trägt ein Block von 6 Symbolen 44 Bit und dauert 49 ms. 13,6 Bit mehr kosten im Mittel etwa 15 ms je Frame, das sind etwa 3 % des mittleren MC5-Frames von 503 ms.
+- **Verhältnis:** MC5 zu MC4 steigt damit von 0,555 auf etwa 0,57. Der Prototyp ist mit Klartext-Absender noch nicht nachgerechnet (Abschnitt 8).
+
+**Nebenwirkung auf die Koexistenz:** Bytes 1 bis 4 sind jetzt die ersten vier Zeichen des Absenders, nicht mehr ID-Bits. Damit entfällt der systematische Fall aus 3.3, in dem die MC5-Kopie die ID der eigenen MC4-Kopie trägt. Ein Treffer setzt eine offene MC4-ID aus genau diesen vier druckbaren Zeichen voraus. Die Rate wird per Host-Test belegt, nicht angenommen.
+
+| Option                                       | Bewertung                                        | Grund                                                                                           |
+| -------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| A Basis 37 plus Escape                       | für den Absender ersetzt, bleibt für das DM-Ziel | 40 Bit, jedes Frame für sich dekodierbar, aber auf der Luft nicht lesbar                        |
+| B ASCII mit Längenfeld                       | verworfen                                        | 5 Bit Länge bricht die Byte-Grenze des Klartexts oder kostet ein ganzes Byte                    |
+| C Gelernte Rufzeichentabelle                 | verworfen                                        | Ohne Tabelle nicht lesbar, verletzt die Forderung, dass jedes Frame allein dekodiert (Q5 in 00) |
+| D ASCII ohne Bindestrich plus SSID-Byte      | gewählt für den Absender                         | Lesbar, byte-ausgerichtet, das SSID-Byte beendet das Rufzeichen. Etwa 1,7 Byte mehr als A       |
+| E ASCII mit Bindestrich und SSID als Ziffern | verworfen                                        | `-98` kostet 3 statt 1 Byte und braucht trotzdem ein Endezeichen                                |
 
 ### 4.4 Position und Sensorwerte
 
@@ -210,6 +234,110 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 | A Bitlayout mit Versionsbits | gewählt   | Kleinste Frames, Erweiterung über Version und reservierte Bits |
 | B Protobuf oder CBOR         | verworfen | Ein Byte Tag je Feld kostet mehr als ein Bitlayout (04 §11)    |
 | C Textfeld mit Längenbyte    | verworfen | Die LoRa-Länge liefert dieselbe Information ohne Byte          |
+
+### 4.7 Dateiübertragung als MC5-Erweiterung
+
+**Richtung:** Dateiübertragung ist erwünscht und wird eine MC5-Erweiterung mit eigenem binärem Frame-Typ. Sie läuft im MeshCom-Protokoll mit, nicht daneben. Ein Direktlink-Modem über KISS ist nicht auf der Roadmap. Noch nicht spezifiziert und nicht entschieden (Abschnitt 8).
+
+- **Herkunft:** Upstream-Issue #1344 "KISS Direct RF Mode" vom 27.11.2026, Antwort DK5EN vom 01.12.2026, Label `MeshCom 5.0`. Das Issue bleibt offen.
+- **Bedarfsträger:** David IK5XMK ist ein wichtiger Abnehmer dieser Funktion. Er hat ein eigenes Werkzeug gebaut und auf der Luft getestet. Seine Anforderungen zu Dateigröße, Wartezeit und Gateway-Nähe sind angefragt.
+- **Anwendung:** Strukturierte Daten von A nach B, etwa eine Liste benötigter Güter zwischen zwei hoch gelegenen Stationen ohne Internet. Später kleine Bilder und kurze Sprachclips. Der Schwerpunkt ist Notfunk (EMCOMM).
+
+**Prämissen:**
+
+- **Gleiche QRG:** Jede Übertragung belegt den Kanal für alle Knoten in Reichweite. Ein Frame mit Hop 0 bleibt auf der Luft, nur der Relay entfällt.
+- **Prioritäten bleiben:** Menschlicher Verkehr geht vor Dateiblöcken. Heute sortiert jeder Knoten seine Sendewarteschlange in fünf Klassen, eine höhere Klasse wartet auch kürzer vor dem Kanalzugriff (Tabelle unten).
+- **Alle Teilnehmer:** Firmware, Clients, die MeshCom-App und die zentrale Server-Infrastruktur müssen den Frame-Typ kennen. Eine Erweiterung, die nur zwei Knoten verstehen, ist ein Bruch des Protokolls.
+- **Keine Verschlüsselung:** Verschlüsselte Inhalte sind im Amateurfunk in Italien, Deutschland und Österreich nicht erlaubt. MeshCom lässt sie nicht zu.
+
+| Priorität      | Frames                                                       |
+| -------------- | ------------------------------------------------------------ |
+| 1 (höchste)    | ACK und persönliche Nachrichten                              |
+| 2              | Gruppennachrichten, Rundruf, eigene Position und eigenes HEY |
+| 3              | weitergeleitete Nachrichten                                  |
+| 4              | weitergeleitete Positionen                                   |
+| 5 (niedrigste) | weitergeleitete HEY                                          |
+
+Quelle: `src/configuration_global.h:492-496`, `src/txring_functions.cpp:127`, Wartezeit je Klasse `src/csma_timing.h:31-35`.
+
+**Anforderungen an das Format:**
+
+- **Binär:** Dateidaten reisen als Rohbytes. Kompression ja, Base64 nein, weil Base64 jeden Block um ein Drittel verlängert.
+- **Sendezeit-Budget:** Eine Übertragung bekommt einen festen Anteil des Kanals und darf die QRG nicht überlasten.
+- **Eigene Priorität:** Dateiblöcke und ihre Quittungen liegen unter dem menschlichen Verkehr, nicht in Klasse 1.
+- **Latenz:** Nicht über mehrere Hops auf ein Ende-zu-Ende-ACK je Block warten. Mehrere Blöcke senden und gesammelt quittieren.
+- **Fehlerfrei:** Prüfsumme je Block und je Datei. Nur fehlende Blöcke werden wiederholt.
+- **Routing:** Relays und Gateways erkennen einen Transfer-Frame und behandeln ihn als Transfer, nicht als Folge einzelner Texte.
+- **Server:** Der Server versteht binäre Transfers und hilft mit Pufferung und Wiederholung. In den Tests von IK5XMK kamen mehrere Blöcke nur über den Server an.
+- **Authentisierung:** Im Notfunk muss der Empfänger den Absender prüfen können. Das leistet eine Signatur, der Inhalt bleibt lesbar. Ihr Prüfwert ist 64 Byte roh, als Text 88 Zeichen Base64 oder 128 Hex. Nur ein binäres Format trägt ihn sinnvoll.
+
+| Option                                          | Bewertung | Grund                                                                                                                                      |
+| ----------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A Eigener binärer MC5-Frame-Typ für Transfers   | gewählt   | Rohbytes, eigene Priorität, Relays, Gateways und Server können ihn erkennen und steuern                                                    |
+| B Datei als APRS-Textnachrichten über KISS      | verworfen | Etwa die Hälfte jedes Frames ist Umschlag, jeder Block landet in Priorität 1 und wartet auf ein eigenes ACK. Gemessen etwa 0,5 Byte/s      |
+| C KISS Direct RF: Hop 0 und Server-Flag gesetzt | verworfen | Verlässt das MeshCom-Protokoll, gibt dem Server-Flag eine zweite Bedeutung, belegt trotzdem die QRG und scheitert ohne direkte Funkstrecke |
+
+**Messung IK5XMK, Werkzeug `mc_kiss_transmission.py`, nicht veröffentlicht. Empfangslog vom 30.09.2026 und Konsolenausgaben, zugesandt am 28.11.2026:**
+
+- **Verfahren:** Datei mit zlib komprimiert, in 60-Byte-Blöcke geteilt, Base64, je Block eine nummerierte DM über KISS/TCP. Vor dem Senden READY? und OKREADY, dann START, DATA, END. Je Block bis 45 s Warten auf das ACK, bis 5 Versuche.
+- **Ergebnis:** 432 Byte, komprimiert 37 Byte in einem Block, 115 s. 447 Byte, komprimiert 272 Byte in fünf Blöcken, etwa 9 Minuten. Das sind rund 0,5 Byte/s Nutzlast. Eine Datei von 10 KB belegte den Kanal stundenlang.
+- **Wiederholungen:** Mehrere Records liefen zwei- bis dreimal, weil ACKs über mehrere Hops spät kamen. Jede Wiederholung flutet erneut.
+- **Pfad:** Im Empfangslog erscheint der Sender nie als direkt gehört, nur über Relays und den Server. Mit Hop 0 wäre die Übertragung vermutlich gescheitert. Das ist aus der Spalte "via" gelesen, Annahme.
+- **Umschlag:** Ein Block trägt 60 Byte Daten in rund 140 Byte Frame, etwa 1,4 s Sendezeit auf EU8 je Aussendung. Eigene Rechnung, nicht gemessen.
+
+<details>
+<summary>Vorschlag KISS Direct RF aus Issue #1344 und Gründe der Ablehnung</summary>
+
+- **Vorschlag:** Neuer KISS-Schalter "Direct RF", Vorgabe EIN. Jede Nachricht eines KISS-Clients und ihr ACK gehen mit `max_hop = 0` und gesetztem Server-Flag hinaus, Header-Byte 5 = 0x80. Relays wiederholen nicht, Gateways laden nicht hoch.
+- **Server-Flag:** Heute heißt es "ein Gateway hat das schon hochgeladen". Andere Gateways senden dann kein Gateway-ACK (`src/lora_functions.cpp:2275`) und laden nicht hoch (`:2430`). Der Vorschlag macht daraus "nie hochladen".
+- **Unterscheidbarkeit:** Eine normal weitergeleitete Nachricht kommt beim letzten Hop ebenfalls mit Hop 0 und Server-Flag an. Der Empfänger kann Direct RF nicht von normalem Verkehr trennen.
+- **Vorgabe EIN:** Für alle bisherigen KISS-Nutzer kämen Nachrichten an Stationen außer direkter Reichweite nicht mehr an, ohne Meldung an den Client.
+- **Belegung:** Jeder Knoten in Reichweite empfängt die Frames und wartet mit eigenem Senden. Ein Knoten, der nur eine der beiden Stationen hört, sendet hinein. Für die übrigen Stationen ist das eine Störung.
+- **Weitere Punkte aus der Antwort:** Das Werkzeug bietet Verschlüsselung an, die auf der Luft nicht erlaubt ist. Ein aus dem Internet erreichbarer KISS-Port braucht KISS Auth, sonst kann jeder unter dem Rufzeichen des Betreibers senden.
+
+</details>
+
+### 4.8 Durchsatz: Zwei-Geschwindigkeits-Modem und Backbone
+
+**Stand:** Gedanken DK5EN vom 01.12.2026, frühes Stadium. Nichts davon ist spezifiziert oder entschieden. MC5 soll den Weg dafür offen halten.
+
+**Ausgangslage:**
+
+- **Brutto etwa 900 Bit/s:** EU8 mit SF11, BW 250 kHz und CR 4/6 überträgt 11 mal 4/6 Bit je Symbol von 8,192 ms, das sind 895 Bit/s. Eigene Rechnung.
+- **Umschlag:** Davon geht viel an Protokoll-Overhead verloren. Heute sind 53 % der gehörten Bytes kein Nutzinhalt, Präambel und Header kosten 166 ms je Frame (Kernfakten, 00 §1, 05 §1).
+- **Flutung:** Rundruf und Wiederholung durch die Relays kommen noch obendrauf. Jeder Relay sendet dasselbe Frame erneut.
+- **Bedarf:** Dateiübertragung und Sprachclips aus 4.7 brauchen deutlich mehr Durchsatz, als EU8 liefert.
+
+**Zwei-Geschwindigkeits-Modem (OE1KFR):**
+
+- **Was:** Rainer OE1KFR experimentiert mit einem Modem, das zwei Geschwindigkeiten nutzt. Nach Aussage DK5EN mit großem Erfolg.
+- **Voraussetzung Sync-Wort:** Zuerst musste das LoRa-Sync-Wort vereinheitlicht werden, siehe unten.
+- **Nächste Schritte OE1KFR:** Er will sich Multi-SF und Fast CAD des LR2012 ansehen.
+  - **Multi-SF:** Nach dem Namen der Empfang mehrerer Spreizfaktoren, also mehrerer Geschwindigkeiten, auf einem Kanal. Laut OE1KFR mit einigen Einschränkungen, welche, ist noch nicht beschrieben.
+  - **Fast CAD:** Schnellere Kanalabfrage vor dem Senden. OE1KFR bezweifelt, dass schnelleres Erkennen der Kanalbelegung viel hilft.
+- **Bezug zu MC5:** Offen ist, ob die zweite Geschwindigkeit eigene Frame-Typen braucht und wie MC4-Knoten sie sehen. Das gehört in die Kennung des ersten Bytes (4.1) und in den Rollout.
+
+**Sync-Wort vereinheitlicht (OE1KFR, upstream seit 23.11.2026):**
+
+- **Problem:** Die nRF52-Boards RAK4631, Heltec T114 und T-Echo schrieben das Sync-Wort als `0x242B` roh in die Register, alle ESP32-Boards senden `0x24B4`. SX126x und SX127x tolerieren das, der neue Semtech LR2012 verwirft jedes nRF52-Frame mit einem Header-CRC-Fehler.
+- **Messung:** OE1KFR nahm jedes Board mit einem RTL-SDR auf, DK5EN vermaß beide Sync-Symbole. Hintergrund: [Sync-Wort-Messung](../syncword-onair-20261121.md).
+- **Testreihe OE1KFR:** Logs mit einem E22 als OE1KFR-1, mit Mesh zwischendurch ein und aus, und einem LR2012 als OE1KFR-8. Dazu zwei RAK als OE1KFR-3 und OE1KFR-12, dieser als Gateway, beide mit `0x24B4`. Ergebnis laut OE1KFR: sauber, Testreihe abgeschlossen. Ein längerer Log wäre möglich.
+- **Empfehlung OE1KFR:** eine Helper-Funktion, die das globale Sync-Wort umrechnet, damit es nur eine Stelle gibt, wo es gesetzt wird. Das ungenutzte 2-Byte-Define in `configuration_global.h` streichen, es war byte-verdreht und falsch.
+- **Umsetzung:** Commit `154014dc` von Rainer Fritz OE1KFR, direkt auf upstream `dev` am 23.11.2026, nicht als eigener PR. Alle drei Empfehlungen sind darin:
+  - **Helper:** `loraSyncWordSx126x()` rechnet `0xXY` in die Registerform `0xX4Y4` um, für 0x2B also `0x24B4` (`src/lora_syncword.h`).
+  - **Eine Stelle:** `SYNC_WORD_SX127x` mit 0x2B gilt für alle Boards, `SYNC_WORD_LORA_APRS` mit 0x12 für den APRS-Modus (`src/configuration_global.h:656-657`).
+  - **Define gestrichen:** `SYNC_WORD_SX127x_2BYTE` mit `0x2b24` ist weg. Ein PR nur dafür, #1283 von tkuschel, wurde am 21.11.2026 geschlossen.
+- **Auslieferung:** Im Fork seit dem Upstream-Sync vom 24.11.2026. Offiziell erst mit dem nächsten Release, erst dann sind die RAK-Knoten im Feld mit den neuen Chips kompatibel.
+- **Offen:** Ob das Feld danach weniger CRC-Fehler und weniger nicht dekodierte Frames zeigt, ist nicht gemessen. Vorher-nachher-Vergleich im Mitschnitt nach dem Release.
+
+**Backbone (Idee):**
+
+- **Was:** Eigene Repeater-Builds, die untereinander ein Backbone-Netz bilden. Der Nutzerkanal bleibt entlastet, weil Fernverkehr über das Backbone läuft.
+- **Offene Fragen:**
+  - Braucht ein Backbone-Knoten mehrere LoRa-Modems?
+  - Läuft er auf eigener Hardware, etwa einem Raspberry Pi mit LoRa-Modul?
+  - Nutzt das Backbone eine eigene Frequenz für die Verbindungen?
+- **Bezug zu MC5:** Ein Backbone braucht Frames, die Relays gezielt weitergeben statt fluten. Das binäre Format und die Typnummern müssen dafür Platz lassen (4.6).
 
 ## 5. Fehlerszenarien
 
@@ -526,7 +654,12 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 | Flash, RAM und CPU auf ESP32 und nRF52                    | Die Forderung, dass der Codec in den kleinsten Knoten passt (Q7 in 00), ist nicht belegt                                                                                      | Codec in C bauen, Größenvergleich mit einem `pio`-Lauf                                                                                                                                                             |
 | Harter Schnitt mit neuem Sync-Wort                        | Ein Betreiber empfiehlt im Feldtest einen harten Schnitt mit neuem Sync-Wort. Knoten mit anderem Wort hören sich nicht mehr. Das schlösse den Übergang aus                    | Entscheidung der Maintainer. Der Beschluss vom 29.11.2026 geht von zwei Formaten nacheinander aus                                                                                                                  |
 | Ablage von Hardware und Firmware je Rufzeichen            | Das Gateway braucht beides für UDP und JSON, ohne dass jedes Frame es trägt                                                                                                   | Nachbartabelle speichert beides aus dem HEY (`nbrNoteFw`, `src/lora_functions.cpp:1299`, `:1584`), Test                                                                                                            |
-| Sicherheit durch Signatur oder HMAC                       | Liegt außerhalb dieser Untersuchung. Das Format muss Platz lassen                                                                                                             | Reservierte Typen und Flags in der Spezifikation festhalten                                                                                                                                                        |
+| Sicherheit durch Signatur oder HMAC                       | Liegt außerhalb dieser Untersuchung. Das Format muss Platz lassen. Notfunk verlangt einen prüfbaren Absender, eine Signatur ist 64 Byte roh (4.7)                             | Reservierte Typen und Flags in der Spezifikation festhalten, Signaturfeld für Text und Transfer vorsehen                                                                                                           |
+| Klartext-Absender im Prototyp nachrechnen                 | Alle Messwerte gelten für den Absender zur Basis 37. Die Kosten des Klartexts sind nur abgeschätzt (4.3)                                                                      | `structure.py` um Klartext plus SSID-Byte erweitern, V5 und V6 auf dem Mitschnitt neu messen, Bytes 1 bis 4 gegen MC4-IDs prüfen                                                                                   |
+| Zwei-Geschwindigkeits-Modem und MC5                       | Eine zweite Geschwindigkeit ändert Kennung, Koexistenz und Rollout. Erfahrungen von OE1KFR liegen nur mündlich vor (4.8)                                                      | Ergebnisse von OE1KFR einholen, Kennung im ersten Byte und Verhalten von MC4-Knoten festlegen                                                                                                                      |
+| Wirkung des Sync-Wort-Fixes im Feld                       | Weniger CRC-Fehler und weniger nicht dekodierte Frames sind erwartet, nicht gemessen (4.8)                                                                                    | Mitschnitt vor und nach dem nächsten offiziellen Release vergleichen, CRC-Fehler und nicht dekodierte Frames je Board zählen                                                                                       |
+| Backbone-Netz                                             | Mehr Modems, eigene Hardware und eine eigene Frequenz sind offen. Frühes Stadium (4.8)                                                                                        | Ziel und Topologie beschreiben, dann Typen und Weitergaberegel in der Spezifikation reservieren                                                                                                                    |
+| Dateiübertragung spezifizieren                            | Erwünscht für Text, kleine Bilder und kurze Sprachclips. Format, Sendezeit-Budget, Priorität, Quittung und Serverrolle sind offen (4.7)                                       | Anforderungen von IK5XMK aus Issue #1344 einholen, Frame-Typ reservieren, Budget und Sammel-Quittung auf dem Mitschnitt rechnen                                                                                    |
 
 ## 9. Grenzen der Untersuchung
 
@@ -565,21 +698,21 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 Der Prototyp ist `tools/lora_corpus/encoders/structure.py`. Er wurde in Stufen V0 bis V6 gemessen: V5 ist das Format ohne Textkompression, V6 fügt sie hinzu (05 §2). Die Breiten gelten für V6, Abweichungen der Empfehlung stehen daneben.
 
-| Feld       | Bits        | Wert                                                                                            |
-| ---------- | ----------- | ----------------------------------------------------------------------------------------------- |
-| Version    | 3           | 1                                                                                               |
-| Typ        | 5           | 0 TXT, 1 POS, 2 HEY, 3 sonstiges `@`, 4 Text-ACK, 5 ACK, 6 ACK breit                            |
-| ID breit   | 1           | 0: Zähler 10 Bit plus 2 Wiederholungsbits. 1: 32 Bit                                            |
-| ID         | 12 oder 32  | Zähler 0 bis 999                                                                                |
-| Flags      | 4           | Server, Track, Mesh, App offline                                                                |
-| Hop        | 3           | 0 bis 7, größere Werte gehen als Durchreichung                                                  |
-| Relay-Zahl | 4           | 0 bis 15                                                                                        |
-| Ursprung   | 40          | Escape 1, Basis 37 mal 32, SSID 7 (127 für keine). Escape: 1 plus 5 Längenbit plus 8 je Zeichen |
-| Relay-Hash | 16 je Relay | FNV-1a 32 Bit, mit XOR auf 16 Bit gefaltet                                                      |
+| Feld       | Bits        | Wert                                                                                                                                                               |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version    | 3           | 1                                                                                                                                                                  |
+| Typ        | 5           | 0 TXT, 1 POS, 2 HEY, 3 sonstiges `@`, 4 Text-ACK, 5 ACK, 6 ACK breit                                                                                               |
+| ID breit   | 1           | 0: Zähler 10 Bit plus 2 Wiederholungsbits. 1: 32 Bit                                                                                                               |
+| ID         | 12 oder 32  | Zähler 0 bis 999                                                                                                                                                   |
+| Flags      | 4           | Server, Track, Mesh, App offline                                                                                                                                   |
+| Hop        | 3           | 0 bis 7, größere Werte gehen als Durchreichung                                                                                                                     |
+| Relay-Zahl | 4           | 0 bis 15                                                                                                                                                           |
+| Ursprung   | 40          | Escape 1, Basis 37 mal 32, SSID 7 (127 für keine). Escape: 1 plus 5 Längenbit plus 8 je Zeichen. Nach der Anforderung in 4.3 ersetzt durch Klartext plus SSID-Byte |
+| Relay-Hash | 16 je Relay | FNV-1a 32 Bit, mit XOR auf 16 Bit gefaltet                                                                                                                         |
 
-- **Kopf:** 8 + 13 + 7 + 4 + 40 = 72 Bit, also 9 Byte, plus 2 Byte je Relay.
+- **Kopf:** 8 + 13 + 7 + 4 + 40 = 72 Bit, also 9 Byte, plus 2 Byte je Relay. Mit Klartext-Absender nach 4.3: 8 + 8n + 8 + 13 + 7 + 4 Bit, bei n = 6 also 88 Bit, im Mittel 86 Bit.
 - **Erstes Byte:** 0x20 plus Typnummer ergibt 0x20 bis 0x26. Nur 0x21 für POS kollidiert mit MC4. Die Typnummern müssen neu vergeben werden, zum Beispiel POS auf 7.
-- **Bytes 1 bis 4:** Byte 0 ist genau Version und Typ, daher tragen sie die ganze ID: 13 Bit in der kurzen Form, in der breiten Form das Breitenbit und 31 Bit der vollen MC4-ID, beim breiten ACK 3 Hop-Bits und 29 ID-Bits (`tools/lora_corpus/encoders/structure.py:656-660`). Der systematische Fall ist die MC5-Kopie derselben Nachricht, deren MC4-Kopie in einem Relay mit v4.40a oder älter noch offen ist. Die Spezifikation muss Treffer ausschließen oder ihre Rate belegen (Abschnitt 3.3).
+- **Bytes 1 bis 4:** Im Prototyp gilt: Byte 0 ist genau Version und Typ, daher tragen sie die ganze ID: 13 Bit in der kurzen Form, in der breiten Form das Breitenbit und 31 Bit der vollen MC4-ID, beim breiten ACK 3 Hop-Bits und 29 ID-Bits (`tools/lora_corpus/encoders/structure.py:656-660`). Der systematische Fall ist die MC5-Kopie derselben Nachricht, deren MC4-Kopie in einem Relay mit v4.40a oder älter noch offen ist. Die Spezifikation muss Treffer ausschließen oder ihre Rate belegen (Abschnitt 3.3). Mit Klartext-Absender nach 4.3 stehen dort die ersten vier Zeichen des Rufzeichens, der systematische Fall entfällt.
 - **Alternative:** Nicht druckbare Bytes unter 0x20 als Kennung (04 §9.3 A). Beides ist eine Spezifikationsfrage.
 - **Basis 37:** Alphabet NUL, 0 bis 9, A bis Z. Sechs Zeichen ergeben 37 hoch 6 = 2.565.726.409, das passt in 32 Bit.
 - **Hash:** `h = fnv1a32(Rufzeichen)`, `h16 = (h >> 16) ^ (h & 0xFFFF)`.
