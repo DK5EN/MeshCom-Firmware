@@ -1,6 +1,6 @@
 # MC5 spart knapp 45 % der Sendezeit, tragbar wird der Übergang aber erst durch weniger Frames
 
-- **Stand:** 01.12.2026, letzte Prüfung gegen den Code. Neu: Absender im Klartext (4.3), Dateiübertragung als MC5-Erweiterung (4.7), Durchsatz, Zwei-Geschwindigkeits-Modem, Sync-Wort und Backbone (4.8)
+- **Stand:** 01.12.2026, letzte Prüfung gegen den Code. Neu: Absender im Klartext (4.3), Dateiübertragung und Sprachclips als MC5-Erweiterung (4.7), Durchsatz, Zwei-Geschwindigkeits-Modem, Sync-Wort und Backbone (4.8)
 - **Firmware-Stand:** fork-dev `b8c94f94`, Basis 4.40a. Feldstand für die Koexistenz: offizielles Release v4.40a (02.10.2026) auf 78 % und v4.35p auf 12 % der 1.887 meldenden Knoten (Firmware-Statistik eines Kartenservers, 30.11.2026)
 - **Art:** Konzept für das ICSSW-Team. Recherche und Prototyp auf einem Mitschnitt, keine Firmware-Änderung, nichts gesendet.
 - **Messbasis:** 613.495 mitgehörte Frames aus 70 Mitschnittströmen, 23.08.2026 bis 15.11.2026. Funkprofil EU8: SF11, BW 250 kHz, CR 4/6, Präambel 8, expliziter Header, CRC an. Sendezeiten sind auf ganze Symbole gerundet.
@@ -276,6 +276,34 @@ Quelle: `src/configuration_global.h:492-496`, `src/txring_functions.cpp:127`, Wa
 | A Eigener binärer MC5-Frame-Typ für Transfers   | gewählt   | Rohbytes, eigene Priorität, Relays, Gateways und Server können ihn erkennen und steuern                                                    |
 | B Datei als APRS-Textnachrichten über KISS      | verworfen | Etwa die Hälfte jedes Frames ist Umschlag, jeder Block landet in Priorität 1 und wartet auf ein eigenes ACK. Gemessen etwa 0,5 Byte/s      |
 | C KISS Direct RF: Hop 0 und Server-Flag gesetzt | verworfen | Verlässt das MeshCom-Protokoll, gibt dem Server-Flag eine zweite Bedeutung, belegt trotzdem die QRG und scheitert ohne direkte Funkstrecke |
+
+**Sprachclips:**
+
+- **Ziel:** Sprachclips mit 1,2 bis 8 kBit/s, nicht 48 kBit/s. 48 kBit/s Opus ist Musikqualität, etwa das Fünfzehnfache dessen, was Sprache braucht, und passt auch in die schnellste LoRa-Einstellung bei 250 kHz nicht.
+- **Maßstab NFM:** Ein 25-kHz-NFM-Kanal überträgt Sprache von etwa 300 bis 3.000 Hz. Digital erreicht M17 mit Codec2 diese Qualität bei 3,2 kBit/s, DMR und D-STAR mit AMBE bei etwa 2,4 kBit/s ohne Fehlerschutz. Opus klingt bei 6 bis 8 kBit/s deutlich besser als NFM.
+- **Clip statt Live:** Ein Sprachclip ist eine Datei. Er wird aufgenommen, übertragen und nach dem Empfang abgespielt. Live-Sprache ist kein Ziel.
+- **Kodierung in der App:** Die App kodiert und dekodiert, der Knoten trägt nur Bytes. Die CPU des Knotens spielt keine Rolle, ein Codec lässt sich ohne Firmware-Änderung tauschen.
+- **Codec-Kennung:** Die Metadaten eines Transfers tragen eine Codec-Kennung. So stehen Codec2 und Opus nebeneinander.
+- **Codec2 auf EU8:** 1.200 bis 3.200 Bit/s, gebaut für den Amateurfunk, verständlich, aber etwas robotisch. Für Notfunk und den langsamen Kanal.
+- **Opus auf einer schnellen Spur:** 6 bis 8 kBit/s, offen, lizenzfrei, in jedem Telefon vorhanden. Minimum 6 kBit/s, darum nur mit SF7 oder SF8, etwa über das Zwei-Geschwindigkeits-Modem (4.8).
+- **Verworfen:** AMBE ist proprietär und lizenzpflichtig. Neuronale Codecs wie Lyra oder die neueren FreeDV-Modi klingen bei 1,6 bis 3 kBit/s besser, sind aber schwerer und noch nicht gefestigt. Später prüfen.
+
+| Spreizfaktor bei 250 kHz, CR 4/5 | Brutto      |
+| -------------------------------- | ----------- |
+| SF7                              | 10,9 kBit/s |
+| SF8                              | 6,3 kBit/s  |
+| SF9                              | 3,5 kBit/s  |
+| SF10                             | 2,0 kBit/s  |
+| SF11, EU8 heute mit CR 4/6       | 0,9 kBit/s  |
+
+| Clip von 10 s      | Größe  | Sendezeit je Hop auf EU8 | Sendezeit je Hop bei SF7 |
+| ------------------ | ------ | ------------------------ | ------------------------ |
+| Codec2 1.200 Bit/s | 1,5 KB | etwa 13 s                | etwa 1 s                 |
+| Codec2 3.200 Bit/s | 4 KB   | etwa 36 s                | etwa 3 s                 |
+| Opus 6 kBit/s      | 7,5 KB | etwa 67 s                | etwa 6 s                 |
+| Opus 48 kBit/s     | 60 KB  | etwa 9 min               | etwa 44 s                |
+
+Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Präambel und Relays. Jeder Relay kostet dieselbe Sendezeit noch einmal.
 
 **Messung IK5XMK, Werkzeug `mc_kiss_transmission.py`, nicht veröffentlicht. Empfangslog vom 30.09.2026 und Konsolenausgaben, zugesandt am 28.11.2026:**
 
@@ -659,6 +687,7 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 | Zwei-Geschwindigkeits-Modem und MC5                       | Eine zweite Geschwindigkeit ändert Kennung, Koexistenz und Rollout. Erfahrungen von OE1KFR liegen nur mündlich vor (4.8)                                                      | Ergebnisse von OE1KFR einholen, Kennung im ersten Byte und Verhalten von MC4-Knoten festlegen                                                                                                                      |
 | Wirkung des Sync-Wort-Fixes im Feld                       | Weniger CRC-Fehler und weniger nicht dekodierte Frames sind erwartet, nicht gemessen (4.8)                                                                                    | Mitschnitt vor und nach dem nächsten offiziellen Release vergleichen, CRC-Fehler und nicht dekodierte Frames je Board zählen                                                                                       |
 | Backbone-Netz                                             | Mehr Modems, eigene Hardware und eine eigene Frequenz sind offen. Frühes Stadium (4.8)                                                                                        | Ziel und Topologie beschreiben, dann Typen und Weitergaberegel in der Spezifikation reservieren                                                                                                                    |
+| Sprach-Codec und Sendezeit je Clip                        | Codec2 auf EU8 und Opus auf einer schnellen Spur sind gesetzt, die Höchstlänge eines Clips und sein Sendezeit-Budget nicht (4.7)                                              | Clip-Länge mit IK5XMK und der App klären, Codec-Kennung in den Transfer-Metadaten spezifizieren, Budget auf dem Mitschnitt rechnen                                                                                 |
 | Dateiübertragung spezifizieren                            | Erwünscht für Text, kleine Bilder und kurze Sprachclips. Format, Sendezeit-Budget, Priorität, Quittung und Serverrolle sind offen (4.7)                                       | Anforderungen von IK5XMK aus Issue #1344 einholen, Frame-Typ reservieren, Budget und Sammel-Quittung auf dem Mitschnitt rechnen                                                                                    |
 
 ## 9. Grenzen der Untersuchung
