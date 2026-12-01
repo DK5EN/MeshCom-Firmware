@@ -1,12 +1,35 @@
 # RESUME -- pick up here
 
-**Resume here: released `v4.40a.11.28` (2026-11-28, Latest, 69 assets) on `fork-dev` `431342f0`: 11.27 plus the spectrum scan fix. Web flasher and Pages on 11.28. All five nodes run the 11.28 release images (2026-11-28): DK5EN-14 by Auto Update from the web GUI, DK5EN-1, -92 and the gateway DK5EN-98 (operator OK) by OTA, DK5EN-90 by DFU; `tag=v4.40a.11.28` read back on every ESP32, DK5EN-98 gateway on and connected to the server after the flash. Campaign FORMAL-02 is done. Open: NIMBLE-PREP-VARIANTS-01, web accumulator heap figure; upstream PR #1346 open (seven small fixes); next: the library patches. `fork-dev` contains all of `upstream/dev` (#1345).** Release plan and working checklist: operator's
+**Resume here: next upstream PR `pr/libs-safeboot-dns-wire` built locally, held until #1346 is merged (see Now 2026-12-01). Before that: released `v4.40a.11.28` (2026-11-28, Latest, 69 assets) on `fork-dev` `431342f0`: 11.27 plus the spectrum scan fix. Web flasher and Pages on 11.28. All five nodes run the 11.28 release images (2026-11-28): DK5EN-14 by Auto Update from the web GUI, DK5EN-1, -92 and the gateway DK5EN-98 (operator OK) by OTA, DK5EN-90 by DFU; `tag=v4.40a.11.28` read back on every ESP32, DK5EN-98 gateway on and connected to the server after the flash. Campaign FORMAL-02 is done. Open: NIMBLE-PREP-VARIANTS-01, web accumulator heap figure; upstream PR #1346 open (seven small fixes); next: the library patches. `fork-dev` contains all of `upstream/dev` (#1345).** Release plan and working checklist: operator's
 Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
 ## Now (2026-12-01)
+
+- **Next upstream PR built locally, NOT pushed (2026-12-01, operator: hold until #1346 is merged):** branch
+  `pr/libs-safeboot-dns-wire` in worktree `../MeshCom-PR-upnext`, ten commits on `upstream/dev` `99111908`:
+  #1331 arduino-esp32 patches, #1335 W5100S, #1330 NimBLE (incl. static onWrite item), #1332 mDNS/DHCP/MTU, build
+  wiring (patch scripts, NimBLE flags in 8 envs, Safeboot ESP32Async #1336), #1309 Safeboot (SB-06, gzip page, staged
+  drop), #1333 DNS + async EXTUDP resolver, WIRE-FIX-01, BLE callsign in scan response, rebuilt `safeboot*.bin`.
+  39+ files. All 33 default envs build (36 min). Opus advisor: approved after porting the static onWrite item.
+  PR text (German): [pr-libs-safeboot-dns-wire-body-20261201.md](pr-libs-safeboot-dns-wire-body-20261201.md)
+  (working copy for `gh pr create`: `../pr-libs-safeboot-dns-wire-body.md`).
+  **Order when #1346 is merged:**
+  1. `/sync-upstream` into `fork-dev`, full gate; remove worktree `../MeshCom-PR-next` and branch `pr/hardening-small-fixes`.
+  2. Rebase `pr/libs-safeboot-dns-wire` onto the new `upstream/dev` (local branch, never pushed): expect conflicts in
+     `src/esp32/esp32_main.cpp`, `src/esp32/mc_tls/McTlsClient.cpp`, `src/extudp_functions.cpp`, `src/aprs_functions.cpp`.
+  3. Gate: all envs build, rebuild `safeboot*.bin`, fork host suites over a copy of the PR tree (not run yet), fill
+     "Getestet" in the PR text.
+  4. Operator: approve the WIRE-FIX-01 upstream issue text (draft in the campaign doc), then `git push -u origin
+pr/libs-safeboot-dns-wire` and `gh pr create -R icssw-org/MeshCom-Firmware --base dev --head
+DK5EN:pr/libs-safeboot-dns-wire --body-file ../pr-libs-safeboot-dns-wire-body.md` with an explicit yes.
+     Release plan: Desktop `upstream-releaseplan-20261201.html` (Fassung 16; Fassung 15 archived). Channel-access items
+     (ACK-AGE-01 bench, CSMA-04/02, CSMA-03) and the open bench list follow this PR as one bundle; items without own
+     hardware are closed as field tests named in the next PR text.
+
+### Earlier on 2026-12-01
 
 - **Campaign UPNEXT-01 started (2026-12-01):** [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md).
   Operator decisions D0-D5: prepare everything now, hold the PR until #1346 is merged; one combined PR (library

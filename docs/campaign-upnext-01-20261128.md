@@ -23,6 +23,31 @@
 | #1340 | `{CET}` restamp before LoRa TX (Option B, decided 2026-11-26)   | none; concept `docs/concept-cet-restamp-01-20261116.md`                                                             | implementation, server dedup check of a restamped copy (decision D4), field time                        |
 | #1311 | Relayed ACKs wait 6-25 s (ACK-AGE-01, CSMA-01/03/05, IDEE-04)   | code in the fork, parameters not final                                                                              | load run, nRF52 bench, 24 h soak; operator gate: PR not before 2027-01-29. Outside this campaign's PRs. |
 
+## Wave 5 result (2026-12-01, branch built, held)
+
+- Operator 2026-12-01: build the combined PR branch locally, **no push**, no `gh pr create` until #1346 is merged. The
+  BLE scan-response fix (`348e90d1`) is in scope. `{CET}` restamp #1340 stays out (field time).
+- Worktree `../MeshCom-PR-upnext`, branch `pr/libs-safeboot-dns-wire`, pinned to `upstream/dev` `99111908`.
+- Overlap with #1346 (hand-port by hunk, rebase after its merge): `src/esp32/esp32_main.cpp`,
+  `src/esp32/mc_tls/McTlsClient.cpp`, `src/extudp_functions.cpp`, `src/aprs_functions.cpp`.
+- Writers (no git, no pio), disjoint: A libs (#1331/#1335/#1330/#1332: `tools/*_patch.py`, `tools/lwip_wrap.py`,
+  `src/esp32/idf_override/`, `src/esp32/lwip_mtu_guard.*`, NimBLE hunks of `esp32_main.cpp`), B Safeboot
+  (#1309/#1336: `src/safeboot/`), C DNS (#1333: `mc_dns.*`, `aprs_is_client.cpp`, `McTlsClient.*`,
+  `extudp_functions.cpp`, `udp_functions.*`, `gateway_service_esp32.cpp`), D WIRE-FIX-01 (`lora_functions.cpp`,
+  `udp_frame_esp32.cpp`, `udp_frame_nrf52.cpp`, `loop_functions.cpp`, `aprs_functions.*`, `configuration_default.h`).
+  Orchestrator: `platformio.ini`, `variants/*/platformio.ini`, BLE scan response in `esp32_main.cpp`, Safeboot
+  binaries, commits per issue, gate.
+
+- **Result:** ten local commits, all 33 default envs build, `safeboot*.bin` rebuilt, Opus advisor approved after the
+  static onWrite item was ported (squashed into the #1330 commit). Not pushed. Host suites over the PR tree not run yet.
+  Next steps: RESUME "Now (2026-12-01)".
+- **WIRE-FIX-01 upstream issue draft (file only with operator yes):** title "Relays and gateway cut or drop 254-byte
+  LoRa frames; app-offline marker never reaches the phone". Problem: a relay or gateway re-encodes a full-size frame
+  and cuts the payload; a sender accepts a text that is cut at the first relay; the BLE copy of a server frame sets
+  max_hop bit 5, which the encoder ignores. Fix: relays forward frames up to 254 bytes unchanged and skip a frame that
+  no longer fits; the sender rejects a text when frame plus 10 bytes per hop exceeds the budget, with a visible error;
+  the BLE copy sets the app-offline flag only while no phone is connected.
+
 ## Wave 1 result: port map (2026-12-01, against `upstream/dev` `99111908`)
 
 - **Library patches:** new upstream: `tools/arduino_esp32_patch.py` (wired `platformio.ini:163`), `tools/lwip_wrap.py` (:164),
