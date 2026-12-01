@@ -4,7 +4,7 @@
 
 ## Resume here
 
-- **State (2026-12-01):** decisions D0-D5 taken (below). Waves 1 and 3 done (port map below, `497e73f6` and the #1340 commit). Next: wave 4 bench. PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) still open, no review; worktree `../MeshCom-PR-next`, branch `pr/hardening-small-fixes`.
+- **State (2026-12-01):** decisions D0-D5 taken (below). Waves 1 and 3 done (port map below, `497e73f6` and the #1340 commit). Wave 4 bench done (results below). Next: wave 5 PR worktree; `gh pr create` only after #1346 is merged. PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) still open, no review; worktree `../MeshCom-PR-next`, branch `pr/hardening-small-fixes`.
 - **Order now:** wave 1 recon, wave 3 fork code (#1340, NimBLE flags), wave 4 bench (hardware available, operator plugs in on request), PR worktree prepared and gated. Wave 0 (sync) and `gh pr create` only after #1346 is merged. Check: `gh pr view -R icssw-org/MeshCom-Firmware 1346 --json state,mergeCommit`.
 - **Operator decisions 2026-12-01:** D0 yes, prepare everything, hold the next PR until #1346 is merged. D1 yes (all eight envs get the prepare-write limits). D2 yes, port the async EXTUDP resolver now. D3 **one** combined PR (library patches, Safeboot, DNS, WIRE-FIX-01). D4 Option B confirmed; the restamp keeps the message id, so server dedup is unaffected. D5 yes, WIRE-FIX-01 goes into the PR (needs an upstream issue; text drafted before filing) and WIRE-BENCH-01 into wave 4.
 - **Mechanics:** `/orchestrate-waves` (file ownership, one `pio` at a time, advisor before each behavioural commit), `/sync-upstream`, `/submit-pr`, `/bench`.
@@ -59,6 +59,23 @@
   T-Beam, RAK4631, T-Deck Pro green, `[CET];restamp` string in every image.
 - **Open for wave 4:** `GPS_NMEA_LATENCY_MS` is 0 until measured (DK5EN-92 with a fix); `clock_drift.py` exit
   criterion `|delta|` under 0.5 s on 5 beacons.
+
+## Wave 4 result (2026-12-01, bench done)
+
+Summary file `tools/bench/runs/harness/w4-bench-20261201.summary`. Test images `6779699d` + `--cetsrc` probe on all four nodes.
+
+| Item                 | Result                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| #1333 DNS            | EXTUDP by host name PASS, AU check over DNS/TLS PASS; APRS-IS login not run (public network)                                                |
+| #1335 W5100S         | cable pull on DK5EN-90, link and server back, 0 resets, 35 min PASS                                                                         |
+| #1330 NimBLE         | phone long write PASS (T-Deck Plus); BLE pause/resume without phone PASS; with phone: pause skipped, AU refused `lowheap_phone` (by design) |
+| #1309/#1336 Safeboot | gzip page, new web lib, SB-06 wrong-chip refusal, kill50 (20/20) PASS on classic and S3; staged-image drop not run                          |
+| #1332 softAP         | lease and `dk5en-1.local` from the iPhone PASS; renewal not run (120 min lease)                                                             |
+| #1340 `{CET}`        | restamp on air PASS; `GPS_NMEA_LATENCY_MS` = 90 ms (measured)                                                                               |
+| WIRE-BENCH-01        | sender reserve unreachable with 8-char calls (by design); relay parts not run                                                               |
+
+Findings: BLE-IOS-HELTEC-01 (iPhone app does not list DK5EN-1). Own error: one `--sendpos` broadcast at 2 dBm.
+Next: wave 5 (PR worktree, one combined PR), held until #1346 is merged.
 
 ## Waves
 

@@ -1,0 +1,40 @@
+UPNEXT-01 wave 4 bench, 2026-12-01, fork-dev 6779699d + --cetsrc probe, INSTRUMENT images, all nodes 2 dBm
+nodes: DK5EN-1 Heltec V3 .81, DK5EN-14 T-Deck Plus .77, DK5EN-92 T-Beam .61, DK5EN-90 RAK4631+ETH .80; identity_guard ok before and after flash
+
+#1333 DNS
+  EXTUDP by name (DK5EN-92): --extudpip 192-168-68-58.nip.io -> "[EXT] URL:... to IP:192.168.68.58", Mac peer received pos+tele (2 datagrams). PASS. restored: EXTUDP off, no peer
+  AU check over DNS+TLS (DK5EN-92, no phone): check ok, ble pause/resume ok, alloc fails 0. PASS
+  APRS-IS login by name: NOT RUN (would connect to the public APRS-IS network)
+
+#1335 W5100S (DK5EN-90), 35 min serial capture 15:10-15:45
+  cable pull 15:21:31 link down, 15:22:31 link up, server heartbeat 15:22:47; downs 1, resets 0, tx_fail 0, renews 0, IP kept, no reboot; 66 heartbeats. PASS
+
+#1330 NimBLE
+  phone long write (DK5EN-14, T-Deck Plus): 141-char text -> 170-byte frame to 9999 intact, short text after. PASS
+  AU check with phone connected (DK5EN-92, classic, no PSRAM): [AU];ble;pause;skip;phone, then [AU];fail;lowheap_phone (by design), no crash, phone stayed connected, texts after ok; min free heap 4520 B during the gate (OTA-LOWHEAP-01)
+  AU check without phone (DK5EN-92): pause + resume;ok (see DNS row). PASS
+  FINDING BLE-IOS-HELTEC-01: DK5EN-1 (Heltec V3) advertises as MC-5b24-DK5EN-1 (Mac sees it, same adv shape as -14/-92) but the iPhone app does not list it; not in iOS "My Devices"
+
+#1309 / #1336 Safeboot (DK5EN-92 classic, DK5EN-1 S3; uploads run with operator go)
+  page Content-Encoding gzip (11682 B for 36639 B), Server "ESP Async Web Server": PASS both
+  random 64 KB file: HTTP 400 write_failed at 3360 B, app_valid stays true, app back by fallback. PASS (92)
+  SB-06 wrong-chip image (S3 image on classic, classic image on S3): full image received, HTTP 400 activate_failed, app_valid false, stays in Safeboot; recovery upload 200, app back 5-10 s. PASS both
+  ota_abort.py kill50: 20/20 assertions OK on both nodes. PASS
+  staged AU image dropped on web upload: NOT RUN (no staged image)
+
+#1332 softAP DHCP + mDNS (DK5EN-1)
+  --wifiap on: AP DK5EN-1 open, 192.168.4.1; iPhone joined, got a lease, http://192.168.4.1 and http://dk5en-1.local load. PASS
+  lease renewal: NOT RUN (lease 120 min; iOS has no renew button). restored: wifiap off, gateway on, server TT
+
+#1340 {CET} restamp
+  RX at DK5EN-90, beacons 14:16/14:26/14:36 UTC: DK5EN-1 copy carries its TX time (server 49 -> 52, 50 -> 51, 50 -> 52) and arrives within the payload's 1 s resolution; DK5EN-98 (11.28) copy arrives 5-7 s old; same msg_id, DUP
+  DK5EN-1 16:07: [CET];tx;age_s;10;wait_ms;10521 then [CET];restamp;old_age_s;10;airtime_ms;706. PASS
+  GPS latency (DK5EN-92, --cetsrc, ntp_ms - gps_ms): 78 ms x5 (anchor 1), 100-101 ms x8 (anchor 2) -> GPS_NMEA_LATENCY_MS = 90 (+/- 12)
+  note: GPS time valid with 3-4 satellites while --pos says nofix; GPS restamp needs posinfo_fix
+
+WIRE-BENCH-01
+  sender reserve: not reachable from the console with 8-char calls: the 160 limit counts the {DK5EN-14} prefix; 150-char DM at maxhop 6 = 187-byte frame, 180 + 60 <= 245 -> sent (DM to own node). Consistent with design; covered by host tests. restored maxhop 4
+  relay 254 unchanged / relay too long skip: NOT RUN (no bench node can produce a frame near 254 bytes)
+
+own error: one --sendpos on DK5EN-92 (15:07) sent a position beacon to all at 2 dBm (bench rule: no broadcast)
+DK5EN-1 net console switched on for the session, off again at the end
