@@ -296,14 +296,29 @@ Quelle: `src/configuration_global.h:492-496`, `src/txring_functions.cpp:127`, Wa
 | SF10                             | 2,0 kBit/s  |
 | SF11, EU8 heute mit CR 4/6       | 0,9 kBit/s  |
 
-| Clip von 10 s      | Größe  | Sendezeit je Hop auf EU8 | Sendezeit je Hop bei SF7 |
+| Clip von 60 s      | Größe  | Sendezeit je Hop auf EU8 | Sendezeit je Hop bei SF7 |
 | ------------------ | ------ | ------------------------ | ------------------------ |
-| Codec2 1.200 Bit/s | 1,5 KB | etwa 13 s                | etwa 1 s                 |
-| Codec2 3.200 Bit/s | 4 KB   | etwa 36 s                | etwa 3 s                 |
-| Opus 6 kBit/s      | 7,5 KB | etwa 67 s                | etwa 6 s                 |
-| Opus 48 kBit/s     | 60 KB  | etwa 9 min               | etwa 44 s                |
+| Codec2 1.200 Bit/s | 9 KB   | etwa 80 s                | etwa 7 s                 |
+| Codec2 3.200 Bit/s | 24 KB  | etwa 3,6 min             | etwa 18 s                |
+| Opus 6 kBit/s      | 45 KB  | etwa 6,7 min             | etwa 33 s                |
+| Opus 48 kBit/s     | 360 KB | etwa 54 min              | etwa 4,4 min             |
 
-Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Präambel und Relays. Jeder Relay kostet dieselbe Sendezeit noch einmal.
+Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Präambel und Relays. KB heißt 1.000 Byte. Jeder Relay kostet dieselbe Sendezeit noch einmal.
+
+**Bilder gleicher Größe:** Dieselben Dateigrößen als Foto im Format 4:3. Die Sendezeit ist dieselbe wie beim Clip in derselben Zeile.
+
+| Größe wie Clip      | JPEG Qualität 80                  | PNG 24 Bit | PNG 256 Farben                |
+| ------------------- | --------------------------------- | ---------- | ----------------------------- |
+| 9 KB, Codec2 1.200  | 224 x 168                         | 80 x 60    | 120 x 90                      |
+| 24 KB, Codec2 3.200 | 416 x 312                         | 132 x 99   | 200 x 150                     |
+| 45 KB, Opus 6k      | 620 x 465                         | 186 x 140  | 296 x 222                     |
+| 360 KB, Opus 48k    | etwa 1.900 x 1.400, hochgerechnet | 552 x 414  | etwa 950 x 710, hochgerechnet |
+
+- **Messung:** 01.12.2026 mit acht Kodak-Testfotos (kodim01, 03, 05, 07, 13, 15, 19, 23 von r0k.us/graphics/kodak), Mittelausschnitt 4:3, verkleinert mit Lanczos, Pillow. JPEG mit Qualität 80, optimierten Huffman-Tabellen und Farbunterabtastung 4:2:0, ohne Metadaten. PNG optimiert, 256 Farben per Quantisierung. Angegeben ist der Median. Die Maße treffen die Zielgröße auf 8 % genau, gemessen 8,7 bis 9,7, 22,2 bis 24,5, 44,0 bis 46,2 und 361 KB.
+- **Streuung:** Die Größe hängt stark vom Motiv ab. Bei 320 x 240 liegt JPEG Qualität 80 zwischen 9,4 und 28,0 KB, Median 15,4 KB. Ein detailreiches Foto braucht bei gleicher Größe also kleinere Maße.
+- **Hochgerechnet:** Die Testfotos haben 768 x 512 Pixel. Die Zeilen über 640 x 480 sind mit fallenden Bit je Pixel hochgerechnet, JPEG etwa 1,0 und PNG mit 256 Farben etwa 4,2, nicht gemessen.
+- **JPEG für Fotos:** JPEG braucht bei Qualität 80 etwa 1,3 bis 1,9 Bit je Pixel, PNG mit 24 Bit 12 bis 16. Ein Foto als PNG hat bei gleicher Dateigröße nur ein Neuntel bis ein Zwölftel der Pixel.
+- **PNG für Grafik:** Karten, Skizzen und Screenshots mit glatten Flächen komprimiert PNG weit besser als ein Foto. Für sie gelten die PNG-Spalten nicht, sie fallen deutlich größer aus.
 
 **Messung IK5XMK, Werkzeug `mc_kiss_transmission.py`, nicht veröffentlicht. Empfangslog vom 30.09.2026 und Konsolenausgaben, zugesandt am 28.11.2026:**
 
