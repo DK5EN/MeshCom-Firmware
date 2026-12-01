@@ -1,12 +1,12 @@
 # Campaign UPNEXT-01: the next upstream PRs after #1346
 
-**Planned 2026-11-28, not started. It brings the rest of our open upstream issues to PRs: #1333, the library patches #1330, #1331, #1332, #1335, #1336, and #1309, #1340, later #1311. The first step is the sync after #1346 is merged; nothing starts before that.**
+**Planned 2026-11-28, started 2026-12-01. It brings the rest of our open upstream issues to PRs: #1333, the library patches #1330, #1331, #1332, #1335, #1336, and #1309, plus the WIRE-FIX-01 fixes (D5); #1340 after field time, #1311 from 2027-01-29. Everything is prepared now; the PR itself waits until #1346 is merged (D0).**
 
 ## Resume here
 
-- **State:** plan only. No wave has run. PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (seven small fixes) is open; worktree `../MeshCom-PR-next`, branch `pr/hardening-small-fixes`.
-- **Next step:** wave 0 as soon as #1346 is merged (or closed). Check: `gh pr view -R icssw-org/MeshCom-Firmware 1346 --json state,mergeCommit`.
-- **Waiting on the operator:** the four decisions in wave 2. They can be taken any time before wave 3.
+- **State (2026-12-01):** decisions D0-D5 taken (below). Waves 1 and 3 done (port map below, `497e73f6` and the #1340 commit). Next: wave 4 bench. PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) still open, no review; worktree `../MeshCom-PR-next`, branch `pr/hardening-small-fixes`.
+- **Order now:** wave 1 recon, wave 3 fork code (#1340, NimBLE flags), wave 4 bench (hardware available, operator plugs in on request), PR worktree prepared and gated. Wave 0 (sync) and `gh pr create` only after #1346 is merged. Check: `gh pr view -R icssw-org/MeshCom-Firmware 1346 --json state,mergeCommit`.
+- **Operator decisions 2026-12-01:** D0 yes, prepare everything, hold the next PR until #1346 is merged. D1 yes (all eight envs get the prepare-write limits). D2 yes, port the async EXTUDP resolver now. D3 **one** combined PR (library patches, Safeboot, DNS, WIRE-FIX-01). D4 Option B confirmed; the restamp keeps the message id, so server dedup is unaffected. D5 yes, WIRE-FIX-01 goes into the PR (needs an upstream issue; text drafted before filing) and WIRE-BENCH-01 into wave 4.
 - **Mechanics:** `/orchestrate-waves` (file ownership, one `pio` at a time, advisor before each behavioural commit), `/sync-upstream`, `/submit-pr`, `/bench`.
 
 ## Scope
@@ -22,6 +22,43 @@
 | #1309 | Safeboot rest: SB-06, gzip upload page, drop staged image       | done (`d1ec388e`, `87e3bcd9`; SB-06 gate entangled with `afaa2f40` in `src/safeboot/ElegantOTA.cpp`, `app_check.h`) | untangle for the port; bench of gzip page and staged drop                                               |
 | #1340 | `{CET}` restamp before LoRa TX (Option B, decided 2026-11-26)   | none; concept `docs/concept-cet-restamp-01-20261116.md`                                                             | implementation, server dedup check of a restamped copy (decision D4), field time                        |
 | #1311 | Relayed ACKs wait 6-25 s (ACK-AGE-01, CSMA-01/03/05, IDEE-04)   | code in the fork, parameters not final                                                                              | load run, nRF52 bench, 24 h soak; operator gate: PR not before 2027-01-29. Outside this campaign's PRs. |
+
+## Wave 1 result: port map (2026-12-01, against `upstream/dev` `99111908`)
+
+- **Library patches:** new upstream: `tools/arduino_esp32_patch.py` (wired `platformio.ini:163`), `tools/lwip_wrap.py` (:164),
+  `src/esp32/idf_override/*`, `src/esp32/lwip_mtu_guard.*`, `src/esp32/mc_dns.*`; diff-port: `tools/nimble_patch.py` (:161),
+  `tools/w5100s_patch.py` (:162). NimBLE flags `[esp32]` :2153-2160 plus the eight extra envs (D1). NimBLE lifecycle
+  hunks in `src/esp32/esp32_main.cpp` (:492-640, :714) are picked by hunk (fork-heavy file). Not ported with them:
+  `fw_update_net.cpp`, `fw_tls_*.h`, `fw_update_assets.h`, `net_console*`, `ext_queue_core.h` (also in `9696a3ba`).
+  Do not port: the `MESHCOM_DHCPS_HOST_TEST` seam comment in the README, the `instrument_probe` remark in the AE patch.
+  Test fix-up: `tools/tests/test_w5100s_patch.py` reads fork-only AppLink files.
+- **Safeboot #1309:** `d1ec388e` (`app_check.h`, identity check), `87e3bcd9` (gzip page, `fwStageDrop` on web upload),
+  SB-06 hunks of `afaa2f40` only (`ElegantOTA.cpp` verify gate, `checkAppImageHead`, `main.cpp` boot pointer and slot
+  erase); its LAST-PONG-01 and `--info` battery hunks stay out. Tests `test_safeboot_state` (SB-06 blocks). #1336: four
+  `lib_deps` lines in both Safeboot envs. Root `safeboot.bin`/`safeboot-s3.bin` rebuilt from the PR tree.
+- **DNS #1333:** four upstream call sites (`aprs_is_client.cpp:321`, `McTlsClient.cpp:120`, `extudp_functions.cpp:232`,
+  `udp_functions.cpp:578`) go through `mcDnsGethostbyname`; async EXTUDP resolver from `04f475a4` with
+  `wifiDnsRefreshServer`/`s_dnsKeepOld` (D2). No host test exists for the resolver state machine (gap).
+- **WIRE-FIX-01:** commits `ab942c05`, `402e28ce`, `6ce07aa5`, `9cd95435`. Upstream still has two UDP handlers
+  (`src/esp32/udp_frame_esp32.cpp`, `src/nrf52/udp_frame_nrf52.cpp`): the gateway skip and WIRE-05 land in both.
+  Port `test_wire_golden` first and pin upstream's unfixed bytes, then the fixes. Needs `aprsFrameFits()`,
+  `MC_HOP_PATH_RESERVE`, `repo_file.h`. Upstream issue still to file (text with the operator before filing).
+- **#1340:** one hook at the `lora_tx_buffer` copy in `src/lora_functions.cpp` (shared by ESP32 and nRF52), FCS by
+  `aprsFcsSum` (`src/aprs_path_scan.h:105`), payload fixed width; the rank gate is NTP or GPS-with-fix only
+  (`cetClockTrusted` also accepts RTC, so not that helper).
+
+## Wave 3 result (2026-12-01, done)
+
+- **3B (D1):** `497e73f6`, prepare-write limits in all eight NimBLE envs outside `[esp32]`; golden ini baseline updated.
+- **3A (#1340):** `{CET}` TX restamp, Option B, committed after the gate and three Opus advisor rounds. Round 1: the
+  time came from the whole-second clock (0-2 s late). Round 2 (operator: make NTP and GPS precise now): NTP ms anchor
+  from the reply fraction plus rtt/2, GPS stamp at sentence completion. Round 3: rtt capped at 200 ms (harvest delay),
+  earliest-arrival GPS filter (15 s windows), RAK `getGPS()` feeds the stamp, `[CET];restamp;skip;nosrc` line. Final
+  round: late or duplicate NTP replies never refresh the anchor; a GPS backward step over 3 s resets the filter.
+  APPROVED. Host suite `test_cet_restamp` 28 cases; gate `--changed` PASS (4,536 Unity cases); builds Heltec V3,
+  T-Beam, RAK4631, T-Deck Pro green, `[CET];restamp` string in every image.
+- **Open for wave 4:** `GPS_NMEA_LATENCY_MS` is 0 until measured (DK5EN-92 with a fix); `clock_drift.py` exit
+  criterion `|delta|` under 0.5 s on 5 beacons.
 
 ## Waves
 
