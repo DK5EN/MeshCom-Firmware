@@ -190,6 +190,7 @@ extern TinyGPSPlus gps;
 #include "gw_reg_runtime.h"   // --info ...REGISTRATION line
 #include "nvs_diag.h"         // --info ...NVS line
 #include "pin_board.h"        // GPIO-01: pin policy with the board context (after the variant includes)
+#include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: --info shows the effective TX power (T-Beam 1W)
 #include "gpio_control.h"     // GPIO-01 Part B: --gpio / --gpiocontrol (state machine; hardware glue on ESP32 only)
 
 #if defined(BOARD_T5_EPAPER)
@@ -7729,6 +7730,16 @@ void commandAction(char *umsg_text, bool ble)
         snprintf(print_buff, sizeof(print_buff), "--MeshCom %-4.4s%-1.1s\n...LoRa RF-Frequ: <%.4f MHz>\n...LoRa RF-Power: <%i dBm>\n...LoRa RF-BW:    <%.0f kHz>\n...LoRa RF-SF:    <%i>\n...LoRa RF-CR:    <4/%i>\n", SOURCE_VERSION, SOURCE_VERSION_SUB,
                 getFreq(), getPower(), getBW(), getSF(), getCR());
 
+        #if defined(BOARD_TBEAM_1W)
+        {
+            // TBEAM1W-PWR-02: setting, effective setting after the supply cap, estimated output
+            char _ptxt[96];
+            tbeam1wPowerText(_ptxt, sizeof(_ptxt), getPower(), tbeam1wCurrentCap(), tbeam1wCapBatteryBand());
+            size_t _l = strlen(print_buff);
+            snprintf(print_buff + _l, sizeof(print_buff) - _l, "...LoRa TX power:  <%s>\n", _ptxt);
+        }
+        #endif
+
         if(ble)
         {
             addBLECommandBack(print_buff);
@@ -8620,6 +8631,14 @@ void commandAction(char *umsg_text, bool ble)
             printfdeb("...APRSMC: %s\n...ATXT: %s\n...NAME: %s\n...BLE : %s %s\n...DISPLAY %s\n...CTRY %s\n...FREQ %.4f MHz TXPWR %i dBm RXBOOST %s\n",
                     meshcom_settings.node_aprsmc, meshcom_settings.node_atxt, meshcom_settings.node_name, (bBLElong?"long":"short"), bleTxStats, (bDisplayOff?"off":"on"),
                     getCountry(meshcom_settings.node_country).c_str() , getFreq(), getPower(), (bBOOSTEDGAIN?"on":"off"));
+
+            #if defined(BOARD_TBEAM_1W)
+            {
+                char _ptxt[96];   // TBEAM1W-PWR-02
+                tbeam1wPowerText(_ptxt, sizeof(_ptxt), getPower(), tbeam1wCurrentCap(), tbeam1wCapBatteryBand());
+                printfdeb("...TX power %s\n", _ptxt);
+            }
+            #endif
 
             printfdeb("...MSGWAKE %s\n", (bMsgWake?"on":"off"));   // T114-DARK-01
             #if defined(HAS_TFT_114)

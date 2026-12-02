@@ -219,3 +219,8 @@ The per-suite table is generated: [test-suite-inventory.md](test-suite-inventory
 checked by the host gate). It lists cases, envs, the production files a suite compiles or includes, whether it reads
 source files as text, and whether it runs under ASan/UBSan. The hand-kept table that stood here until 2026-11-23 was
 stale (67 envs and 124 suites in its header against 130 and 215 in the tree).
+
+Added 2026-12-02 (TBEAM1W-PWR-02): new env `native_tbeam1w_pa_cap` (`test_tbeam1w_pa_cap`, 11 cases): T-Beam 1W PA cap by
+supply voltage (`src/tbeam1w_pa_cap.h`): bands with 100 mV hysteresis, USB / not present / not settled, `min()`, estimate
+lookup, no fold-back over -9..22 per band, UI text, source pins (both PA call sites use `tbeam1wCappedPower`, boot
+write-back stores the uncapped value).

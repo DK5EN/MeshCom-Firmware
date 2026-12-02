@@ -29,6 +29,7 @@ extern volatile uint32_t g_csma04_free_t;
 #include "track_warning.h" // TRK-01: Warnhinweis bei aktivem Track
 #include <maxhop.h>         // CS-01: plausibility of the persisted text hop limit
 #include "rf_pa.h"          // TBEAM1W-PWR-01: shared SX126x PA setup (boot + runtime)
+#include "tbeam1w_pa_cap.h"  // TBEAM1W-PWR-02: supply voltage cap (T-Beam 1W only)
 #include <RadioLib.h>
 
 #include <Wire.h>               
@@ -2477,7 +2478,8 @@ void esp32setup()
         save_settings();
         printfdeb("[LoRa]...RF_POWER: %d dBm\n", tx_power);
 
-        if (rfApplyOutputPower(radio, tx_power) == RADIOLIB_ERR_INVALID_OUTPUT_POWER) {
+        // TBEAM1W-PWR-02: the radio gets min(setting, supply cap); node_power above stays the uncapped setting
+        if (rfApplyOutputPower(radio, tbeam1wCappedPower(tx_power)) == RADIOLIB_ERR_INVALID_OUTPUT_POWER) {
             printlndeb(F("Selected output power is invalid for this module!"));
             Serial.printf("[LoRa] radio config failed, restarting\n");
             esp_restart();

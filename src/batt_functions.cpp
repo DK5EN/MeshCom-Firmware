@@ -394,6 +394,52 @@ static void battLowVoltageCheck(void)
 }
 #endif
 
+#if defined(BOARD_TBEAM_1W)
+// TBEAM1W-PWR-02: PA cap by supply voltage. Band memory (hysteresis) and the band the radio was last
+// configured with. node_power is never touched here.
+#include "tbeam1w_pa_cap.h"
+#include "lora_setchip.h"   // getPower()
+
+static int8_t tbeam1wCapBand = 0;       // 0 = not evaluated yet
+static int8_t tbeam1wCapApplied = 0;    // 0 = PA not configured yet (boot path has not run)
+
+int8_t tbeam1wCurrentCap(void)
+{
+	const int8_t prev = tbeam1wCapBand;
+	tbeam1wCapBand = tbeam1wPowerCap(battFilteredMv(), battDetected(), battSettled(), prev);
+	if (tbeam1wCapBand != prev)   // once per band change (and once at the first evaluation)
+	{
+		const int8_t setting = getPower();
+		Serial.printf("[LoRa]...TX power capped: set %d dBm -> %d dBm (supply %.2f V)\n", setting,
+			tbeam1wEffectivePower(setting, tbeam1wCapBand), battFilteredMv()/1000.0f);
+	}
+	return tbeam1wCapBand;
+}
+
+bool tbeam1wCapBatteryBand(void)
+{
+	return tbeam1wCurrentCap() != TBEAM1W_CAP_USB;
+}
+
+// Both PA call sites (boot, runtime) come through here: the cap in force is what the radio gets.
+int8_t tbeam1wCappedPower(int8_t setting)
+{
+	const int8_t cap = tbeam1wCurrentCap();
+	tbeam1wCapApplied = cap;
+	return tbeam1wEffectivePower(setting, cap);
+}
+
+// After each sample: band changed -> re-apply only the output power; never during a TX
+// (tx_is_active): the next sample tries again.
+static void tbeam1wCapOnSample(void)
+{
+	if (tbeam1wCapApplied == 0) return;                 // PA not configured yet
+	if (tbeam1wCurrentCap() == tbeam1wCapApplied) return;
+	if (tx_is_active) return;                           // defer, retried at the next sample
+	tbeam1wReapplyPower();                              // updates tbeam1wCapApplied
+}
+#endif
+
 // One real ADC sample: raw value incl. --batt factor and multiplier -> pipeline (detector on the
 // raw value, EMA) -> cached value. Debug output only here, i.e. once per sample.
 static void battTakeSample(uint32_t now)
@@ -443,6 +489,10 @@ static void battTakeSample(uint32_t now)
 			#endif
 		}
 	}
+
+	#if defined(BOARD_TBEAM_1W)
+	tbeam1wCapOnSample();
+	#endif
 
 	#if defined(BATT_LOW_VOLTAGE_DEEPSLEEP)
 	battLowVoltageCheck();
