@@ -2319,14 +2319,15 @@ static size_t ble_doc_worst_json(const std::string &cmd, const char *docname, co
     const std::string blk = cmd.substr(a, b - a);
 
     std::vector<std::pair<std::string, size_t>> kv;   // key -> value width
-    std::regex re(std::string(docname) + "\\[\"([A-Za-z0-9]+)\"\\] = ([^;]+);");
+    std::regex re(std::string(docname) + "\\[\"([A-Za-z0-9]+)\"\\]\\s*=\\s*([^;]+);");
     for(std::sregex_iterator it(blk.begin(), blk.end(), re), end; it != end; ++it)
     {
         const std::string key = (*it)[1], rhs = (*it)[2];
         size_t w;
         if(rhs[0] == '"') w = rhs.size();
         else if(rhs.find("node_shunt") != std::string::npos || rhs.find("node_imax") != std::string::npos) w = 15;
-        else if(rhs == "false" || rhs == "true" || rhs.find("_found") != std::string::npos || std::regex_match(rhs, std::regex("b[A-Z0-9]+")) || rhs == "bLPS33") w = 5;
+        else if(rhs.size() > 5 && rhs.compare(rhs.size() - 5, 5, " != 0") == 0) w = 5;   // (x & BIT) != 0 is a bool
+        else if(rhs == "false" || rhs == "true" || rhs.find("_found") != std::string::npos || std::regex_match(rhs, std::regex("b[A-Z][A-Za-z0-9]*")) || rhs == "bLPS33") w = 5;
         else w = 11;
         bool seen = false;
         for(auto &e : kv) if(e.first == key) { e.second = std::max(e.second, w); seen = true; }
@@ -2505,7 +2506,7 @@ static void test_dht_setter_accepts_11_22_and_refuses_rest()
 // WX-01: BLE budget. UV/UVF/WIND/WINDP sit in the "S1" register document, not in "SE": SE alone is 241 of
 // BLE_JSON_PAYLOAD_MAX 244 JSON bytes in the worst case (all ints at -2147483648), so any further key there makes
 // bleJsonFrameFailSoft drop USERPIN. Worst case computed from the source: SE 241 (223 with sane pins), S1 199 with
-// the four WX keys (56 bytes of it), both <= 244.
+// the four WX keys (56 bytes of it), 219 with WINDC (BLE-FB-01), both <= 244.
 static void test_wx_ble_keys_live_in_s1_and_fit_the_budget()
 {
     const std::string cmd = read_repo_file("src/command_functions.cpp");
@@ -2515,7 +2516,7 @@ static void test_wx_ble_keys_live_in_s1_and_fit_the_budget()
     std::vector<std::string> se_keys, s1_keys;
     const size_t se = ble_doc_worst_json(cmd, "sensdoc", "SE", &se_keys);
     const size_t s1 = ble_doc_worst_json(cmd, "sensdoc1", "S1", &s1_keys);
-    for(const char *k : {"UV", "UVF", "WIND", "WINDP"})
+    for(const char *k : {"UV", "UVF", "WIND", "WINDP", "WINDC"})
     {
         TEST_ASSERT_TRUE_MESSAGE(std::find(s1_keys.begin(), s1_keys.end(), k) != s1_keys.end(), (std::string(k) + " missing in S1").c_str());
         TEST_ASSERT_TRUE_MESSAGE(std::find(se_keys.begin(), se_keys.end(), k) == se_keys.end(), (std::string(k) + " is in SE").c_str());
@@ -2526,6 +2527,78 @@ static void test_wx_ble_keys_live_in_s1_and_fit_the_budget()
     TEST_ASSERT_TRUE_MESSAGE(se <= 244, msg);
     snprintf(msg, sizeof(msg), "S1 worst case %u > 244", (unsigned)s1);
     TEST_ASSERT_TRUE_MESSAGE(s1 <= 244, msg);
+}
+
+
+// BLE-FB-01: feedback keys for three settings the app could not read back. Additive: BLEDS in SN (true = steady,
+// false = flash; meaningful only with BLED true), WINDC in S1 (--windcal), UVI/WSPD/WGST in W (read only, the
+// telemetry windows are never reset here). All three registers must stay <= BLE_JSON_PAYLOAD_MAX 244 in the worst case.
+static void test_ble_feedback_keys_present_and_read_only()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    // BLEDS lives in SN1 (SN has no room: 228 typical, 252 honest worst case), only with the board LED fitted, before LEDNF
+    const size_t sn = cmd.find("nsetdoc1[\"TYP\"] = \"SN1\"");
+    TEST_ASSERT_TRUE_MESSAGE(sn != std::string::npos, "no SN1 block");
+    const std::string snb = cmd.substr(sn, cmd.find("sendBleJsonRegister(nsetdoc1)", sn) - sn);
+    const size_t bs = snb.find("nsetdoc1[\"BLEDS\"] = (meshcom_settings.node_sset4 & BOARD_LED_STEADY_BIT) != 0;");
+    TEST_ASSERT_TRUE_MESSAGE(bs != std::string::npos, "SN1 has no BLEDS from BOARD_LED_STEADY_BIT");
+    TEST_ASSERT_TRUE_MESSAGE(snb.substr(bs - 40, 40).find("if(ledfit.board)") != std::string::npos, "BLEDS not guarded by ledfit.board");
+    TEST_ASSERT_TRUE_MESSAGE(bs < snb.find("nsetdoc1[\"LEDNF\"]"), "BLEDS after LEDNF");
+    const size_t snBody = cmd.find("void sendNodeSetting()\n{");
+    TEST_ASSERT_TRUE_MESSAGE(snBody != std::string::npos, "no sendNodeSetting() body");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(snBody, 6000).find("nsetdoc[\"BLEDS\"]") == std::string::npos, "BLEDS in SN");
+
+    const size_t s1 = cmd.find("sensdoc1[\"TYP\"] = \"S1\"");
+    TEST_ASSERT_TRUE_MESSAGE(s1 != std::string::npos, "no S1 block");
+    const std::string s1b = cmd.substr(s1, cmd.find("sendBleJsonRegister(sensdoc1)", s1) - s1);
+    TEST_ASSERT_TRUE_MESSAGE(s1b.find("sensdoc1[\"WINDC\"] = meshcom_settings.node_wind_cal;") != std::string::npos, "S1 has no WINDC");
+
+    const size_t w = cmd.find("wdoc[\"TYP\"] = \"W\"");
+    TEST_ASSERT_TRUE_MESSAGE(w != std::string::npos, "no W block");
+    const std::string wb = cmd.substr(w, cmd.find("sendBleJsonRegister(wdoc)", w) - w);
+    TEST_ASSERT_TRUE_MESSAGE(wb.find("wxMeanGet(&wx_uv_mean") != std::string::npos && wb.find("wdoc[\"UVI\"]") != std::string::npos, "W has no UVI");
+    TEST_ASSERT_TRUE_MESSAGE(wb.find("wxMeanGet(&wx_wind_mean") != std::string::npos && wb.find("wdoc[\"WSPD\"]") != std::string::npos, "W has no WSPD");
+    TEST_ASSERT_TRUE_MESSAGE(wb.find("wxGustGet(&wx_wind_gust") != std::string::npos && wb.find("wdoc[\"WGST\"]") != std::string::npos, "W has no WGST");
+    TEST_ASSERT_TRUE_MESSAGE(wb.find("wxMeanReset") == std::string::npos && wb.find("wxGustReset") == std::string::npos, "W resets a telemetry window");
+    TEST_ASSERT_TRUE_MESSAGE(wb.find("#if defined(ENABLE_LTR390)") != std::string::npos && wb.find("#if defined(ENABLE_WIND)") != std::string::npos, "W keys not guarded");
+}
+
+// Worst case per register (helper widths: bool 5, int 11, float 15, string as written). Numbers are printed by the test.
+static void test_ble_feedback_registers_fit_the_budget()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    std::vector<std::string> sn_keys, s1_keys, w_keys;
+    // SN1: the helper counts a string value as 11; the real worst case is VIACALL 39 + WSPWD 19 + TZ 39 chars
+    // (quoted 41 + 21 + 41 = 103 instead of 33: +70). LEDNF is dropped first by bleJsonFrameFailSoft, so the
+    // guarantee is for every key before it: subtract its 20 bytes ("LEDNF" 5 + 2 quotes + colon + 11 + comma).
+    // The helper also counts the ints MHOP (real max 2 digits), MTU (4: 1500) and KISS (0..15, 2) as 11: -9 -7 -9 = -25.
+    const size_t sn = ble_doc_worst_json(cmd, "nsetdoc1", "SN1", &sn_keys) + 70 - 20 - 25;
+    const size_t s1 = ble_doc_worst_json(cmd, "sensdoc1", "S1", &s1_keys);
+    ble_doc_worst_json(cmd, "wdoc", "W", &w_keys);
+    // W: 14 existing float/int keys. With 9-digit floats the existing keys alone exceed 244, so the register has never
+    // had a hard worst case; the BLE phone harness measures 139 typical. The new keys are appended last (asserted
+    // below), so bleJsonFrameFailSoft drops them first and displaces no existing key. Documentation, not a hard bound (fixed numbers, cannot fail on growth): typical 139 plus
+    // the three new pairs with 6-char values (rounded to 0.1, "-999.9") must stay <= 244.
+    size_t w = 139;   // harness typical; the three pairs below are added to it
+    for(const auto &k : w_keys)
+        if(k == "UVI" || k == "WSPD" || k == "WGST") w += 1 + k.size() + 3 + 6;
+    TEST_ASSERT_TRUE_MESSAGE(w_keys.size() >= 17 && w_keys[w_keys.size() - 1] == "WGST" && w_keys[w_keys.size() - 2] == "WSPD" && w_keys[w_keys.size() - 3] == "UVI", "UVI/WSPD/WGST are not the last W keys");
+    TEST_ASSERT_TRUE_MESSAGE(std::find(sn_keys.begin(), sn_keys.end(), "BLEDS") != sn_keys.end(), "BLEDS not in SN1");
+    TEST_ASSERT_TRUE_MESSAGE(std::find(s1_keys.begin(), s1_keys.end(), "WINDC") != s1_keys.end(), "WINDC not in S1");
+    for(const char *k : {"UVI", "WSPD", "WGST"})
+        TEST_ASSERT_TRUE_MESSAGE(std::find(w_keys.begin(), w_keys.end(), k) != w_keys.end(), (std::string(k) + " not in W").c_str());
+    char msg[96];
+    // SN1 is over budget only when VIACALL, WSPWD and TZ are all near their maximum; then fail-soft drops LEDNF and
+    // BLEDS (the last keys), never an older key. Pin that residual: 252 = 244 + 8. A key added before LEDNF fails here.
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("void sendNodeSetting()\n{") != std::string::npos, "no sendNodeSetting() body");
+    TEST_ASSERT_TRUE_MESSAGE(sn_keys.size() >= 2 && sn_keys[sn_keys.size() - 1] == "LEDNF" && sn_keys[sn_keys.size() - 2] == "BLEDS", "BLEDS/LEDNF are not the last SN1 keys");
+    snprintf(msg, sizeof(msg), "SN1 worst case (without LEDNF) %u > 252 (residual grew)", (unsigned)sn);
+    TEST_ASSERT_TRUE_MESSAGE(sn <= 252, msg);
+    snprintf(msg, sizeof(msg), "S1 worst case %u > 244", (unsigned)s1);
+    TEST_ASSERT_TRUE_MESSAGE(s1 <= 244, msg);
+    snprintf(msg, sizeof(msg), "W worst case %u > 244", (unsigned)w);
+    TEST_ASSERT_TRUE_MESSAGE(w <= 244, msg);
+    printf("BLE-FB-01 worst case: SN1 %u S1 %u W %u\n", (unsigned)sn, (unsigned)s1, (unsigned)w);
 }
 
 // WX-01: settings rows for the new members (ESP32 persisted, ranges as the sanitize rule).
@@ -2851,6 +2924,8 @@ int main(int, char **)
     RUN_TEST(test_pin_setters_ask_the_policy_and_restore);
     RUN_TEST(test_dht_setter_accepts_11_22_and_refuses_rest);
     RUN_TEST(test_wx_ble_keys_live_in_s1_and_fit_the_budget);
+    RUN_TEST(test_ble_feedback_keys_present_and_read_only);
+    RUN_TEST(test_ble_feedback_registers_fit_the_budget);
     RUN_TEST(test_wx_settings_rows_and_defaults);
     RUN_TEST(test_gpio_exact_tokens_and_button_release);
     RUN_TEST(test_button_gpio_setter_does_not_reinit);

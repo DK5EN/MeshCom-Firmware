@@ -6,6 +6,13 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## Now (2026-12-02)
+
+- **BLE-FB-01 implemented on `fork-dev`:** the app now reads back the board LED mode (`BLEDS` in SN1), the
+  anemometer calibration (`WINDC` in S1) and live UV/wind values (`UVI`, `WSPD`, `WGST` in W). Brief for the app
+  agent: [app-handoff-ble-led-wind-20261202.md](app-handoff-ble-led-wind-20261202.md). Not benched on hardware, no
+  upstream PR yet. Pre-existing SN/SN1 budget overflow logged as BLE-SN-01.
+
 ## Now (2026-12-01)
 
 - **Next upstream PR built locally, NOT pushed (2026-12-01, operator: hold until #1346 is merged):** branch
