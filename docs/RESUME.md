@@ -6,6 +6,17 @@ Desktop `upstream-releaseplan-20261201.html` (Fassung 16). Active campaigns:
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## Done on 2026-12-02 evening (steps 1 and 2 below)
+
+- **Upstream synced:** merge `dd856b3a` (#1346 unchanged, fork side kept in its 13 conflicting paths; #1322 T114
+  position list merged clean). Gate `--stage 1,2` PASS (4,547 Unity, 2,342 pytest). Worktree `../MeshCom-PR-next`
+  and branch `pr/hardening-small-fixes` removed (local and origin).
+- **PR branch rebased** onto `upstream/dev` `e95d18f8` without conflicts, 15 commits, force-pushed to origin
+  (`f25bcefe`; old state kept in local branch `backup/pr-upnext-pre-rebase-20261202`). 31 app envs build, markers
+  checked. Fork host suites over the PR tree: deliberately not run (they need fork-only files); PR text says so.
+- **Left:** `gh pr create` (operator yes), then release `v4.40a.12.03` (step 3; needs the proxy fix for the Safeboot
+  envs).
+
 ## Tomorrow (2026-12-03): sync, upstream PR, release
 
 **Build environment first (blocker found 2026-12-02):** PlatformIO cannot download packages through the operator's

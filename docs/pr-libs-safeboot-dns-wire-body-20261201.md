@@ -1,6 +1,6 @@
 # Bibliotheks-Patches, Safeboot, DNS, LoRa-Rahmenlänge, Länderprofile, {CET}-Zeit, BLE, Weboberfläche
 
-Dieser PR setzt auf dem aktuellen `dev` auf. Er enthält zehn Fehlerkorrekturen, vier Erweiterungen und eine Netzentscheidung (EU wird EU8, Abschnitt 3). Jede ist
+Dieser PR setzt auf dem aktuellen `dev` auf (nach #1346 und #1322). Er enthält zehn Fehlerkorrekturen, vier Erweiterungen und eine Netzentscheidung (EU wird EU8, Abschnitt 3). Jede ist
 ein eigener Commit und lässt sich einzeln prüfen. Es sind nur Firmware-Dateien und Build-Skripte enthalten.
 
 Umfang: 65 Dateien, +12320 / -4314 Zeilen. Der größte Teil sind vendorte IDF-Quellen (mDNS, DHCP-Server, etwa 8.000
@@ -165,11 +165,12 @@ Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
 
 ## Getestet
 
-- Builds: alle 31 App-Envs bauen auf dem letzten Commit (02.12.2026, 15 min). Die beiden Safeboot-Images sind am
+- Builds: alle 31 App-Envs bauen auf dem letzten Commit nach dem Rebase auf `dev` (02.12.2026). Die beiden Safeboot-Images sind am
   01.12.2026 neu gebaut und im PR; die späteren Commits ändern `src/safeboot/` nicht.
 - Images geprüft (Heltec V3, T-Beam, T-Deck Plus, E22, RAK4631, T114, T-Echo): `[CET];restamp` und `BLEDS` enthalten,
   kein „Public web host" und keine Guard-Meldungen mehr.
-- Host-Tests: (folgt vor dem Einreichen: Fork-Suiten über einer Kopie des PR-Baums)
+- Host-Tests: im Fork (gleiche Logik, `tools/regression.sh --stage 1,2`, 4.547 Unity-Fälle, grün am 02.12.2026). Die
+  Fork-Suiten sind nicht Teil dieses PR und laufen nicht gegen diesen Baum, weil sie fork-eigene Dateien brauchen.
 - Bench (Fork-Stand, gleiche Logik, 2 dBm): DNS-Auflösung für EXTUDP und Auto Update, W5100S-Kabel ziehen und stecken
   (35 min, keine Resets), Long Write vom Telefon, Safeboot (gzip-Seite, Fremdchip-Image abgelehnt, abgebrochener
   Upload und Wiederherstellung auf ESP32 classic und S3), softAP-Lease und mDNS vom iPhone, BLE-Name auf dem iPhone.
