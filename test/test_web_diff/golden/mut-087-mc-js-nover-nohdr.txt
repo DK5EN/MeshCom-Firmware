@@ -1,68 +1,59 @@
 == profile open
 trace:
-  webTxBeginChunked
 serial: 
-out: 218 bytes
-| HTTP/1.1 403 Forbidden \n
-| Content-type:application/json\r\n
-| Transfer-Encoding: chunked\r\n
+out: 177 bytes
+| HTTP/1.1 200 OK\r\n
+| Content-type:application/javascript\r\n
+| Content-Encoding: gzip\r\n
+| Content-Length: 7\r\n
+| Cache-Control: public, max-age=31536000, immutable\r\n
 | Connection: close\r\n
-| Cache-Control: no-cache, no-store, must-revalidate\r\n
-| Pragma: no-cache\r\n
-| Expires: 0\r\n
 | \r\n
-| {"ok":false,"err":"forbidden"}\r\n
-close: calls=1 at_byte=218 flush_calls=0
+| JS\x00GZ\x02\x02
+close: calls=1 at_byte=177 flush_calls=0
 clock: elapsed_ms=0 idle_polls=0
 input: consumed=14 of 14
 == profile password
 trace:
-  webTxBeginChunked
 serial: 
-out: 218 bytes
-| HTTP/1.1 403 Forbidden \n
-| Content-type:application/json\r\n
-| Transfer-Encoding: chunked\r\n
+out: 177 bytes
+| HTTP/1.1 200 OK\r\n
+| Content-type:application/javascript\r\n
+| Content-Encoding: gzip\r\n
+| Content-Length: 7\r\n
+| Cache-Control: public, max-age=31536000, immutable\r\n
 | Connection: close\r\n
-| Cache-Control: no-cache, no-store, must-revalidate\r\n
-| Pragma: no-cache\r\n
-| Expires: 0\r\n
 | \r\n
-| {"ok":false,"err":"forbidden"}\r\n
-close: calls=1 at_byte=218 flush_calls=0
+| JS\x00GZ\x02\x02
+close: calls=1 at_byte=177 flush_calls=0
 clock: elapsed_ms=0 idle_polls=0
 input: consumed=14 of 14
 == profile au-session+webhost
 trace:
-  webTxBeginChunked
 serial: 
-out: 218 bytes
-| HTTP/1.1 403 Forbidden \n
-| Content-type:application/json\r\n
-| Transfer-Encoding: chunked\r\n
+out: 287 bytes
+| HTTP/1.1 503 Service Unavailable\r\n
+| Retry-After: 10\r\n
+| Content-Type: text/html; charset=utf-8\r\n
+| Content-Length: 154\r\n
 | Connection: close\r\n
-| Cache-Control: no-cache, no-store, must-revalidate\r\n
-| Pragma: no-cache\r\n
-| Expires: 0\r\n
 | \r\n
-| {"ok":false,"err":"forbidden"}\r\n
-close: calls=1 at_byte=218 flush_calls=0
+| <!DOCTYPE html><meta charset=utf-8><meta http-equiv=refresh content=10><p>Update l\xc3\xa4uft, die Seite l\xc3\xa4dt in 10 s neu. / Update running, reloading in 10 s.
+close: calls=1 at_byte=287 flush_calls=0
 clock: elapsed_ms=0 idle_polls=0
 input: consumed=14 of 14
 == profile password+session
 trace:
-  webTxBeginChunked
 serial: 
-out: 218 bytes
-| HTTP/1.1 403 Forbidden \n
-| Content-type:application/json\r\n
-| Transfer-Encoding: chunked\r\n
+out: 177 bytes
+| HTTP/1.1 200 OK\r\n
+| Content-type:application/javascript\r\n
+| Content-Encoding: gzip\r\n
+| Content-Length: 7\r\n
+| Cache-Control: public, max-age=31536000, immutable\r\n
 | Connection: close\r\n
-| Cache-Control: no-cache, no-store, must-revalidate\r\n
-| Pragma: no-cache\r\n
-| Expires: 0\r\n
 | \r\n
-| {"ok":false,"err":"forbidden"}\r\n
-close: calls=1 at_byte=218 flush_calls=0
+| JS\x00GZ\x02\x02
+close: calls=1 at_byte=177 flush_calls=0
 clock: elapsed_ms=0 idle_polls=0
 input: consumed=14 of 14

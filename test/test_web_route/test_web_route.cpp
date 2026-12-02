@@ -1071,6 +1071,33 @@ static const Delta kDeltas[] = {
     {"mut-435-setparam-no-http", "B3", "setparam", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
     {"mut-436-setparam-http-first", "B3", "setparam", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
     {"mut-437-path-only", "B3", "setparam", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    // WEB-GUARD-OFF-01 (2026-12-02): the golden of these requests was the guard 403 (skipped) until the guard was removed
+    {"grd-012-x", "B3", "scaffold", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"grd-028-x", "B1", "scaffold", WR_NONE, "POST on a GET-only route /: today the scaffold, target 405"},
+    {"grd-071-x", "B1", "scaffold", WR_NONE, "POST on a GET-only route /: today the scaffold, target 405"},
+    {"grd-072-rmsend", "B1", "scaffold", WR_NONE, "OPTIONS on a POST-only route /rmsend: today the scaffold, target 405"},
+    {"grd-073-rmsend", "B1", "scaffold", WR_NONE, "OPTIONS on a POST-only route /rmsend: today the scaffold, target 405"},
+    {"grd-090-index-js", "B1", "sendmessage", WR_NONE, "unknown path /index.js: today indexOf finds a route token elsewhere, target 404"},
+    {"grd-094-x-setparam-a-b", "B1", "setparam", WR_NONE, "unknown path /x/setparam/: today indexOf finds /setparam, target 404"},
+    {"grd-319-img-rmsend-dst-x-cmd-reboot", "B1", "rm_send405", WR_NONE, "GET /rmsend: today its own 405 branch, target the generic 405 (same status)"},
+    {"grd-321-img-rmpasswd-pw-x", "B1", "scaffold", WR_NONE, "GET on a POST-only route /rmpasswd: today the scaffold, target 405"},
+    {"grd-030-page-a-setparam-manualcommand-reboot", "B2", "setparam", WR_NONE, "route token inside the query value (?page=a/setparam/...): today indexOf routes to setparam; target routes the request line only (no such page)"},
+    {"grd-036-x", "B2", "setparam", WR_SCAFFOLD, "route token in a header line (today indexOf over the whole header); target routes the request line only"},
+    {"grd-037-x", "B2", "callfunction", WR_SCAFFOLD, "route token in a header line (today indexOf over the whole header); target routes the request line only"},
+    {"grd-038-x", "B2", "config_get", WR_SCAFFOLD, "route token in a header line (today indexOf over the whole header); target routes the request line only"},
+    {"grd-088-x", "B2", "setparam", WR_SCAFFOLD, "route token in a header line (today indexOf over the whole header); target routes the request line only"},
+    {"grd-089-page-info", "B2", "callfunction", WR_PAGE_INFO, "route token in a header line (today indexOf over the whole header); target routes the request line only"},
+    {"mut-019-page-info-nover-nohdr", "B3", "page:info", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-028-setparam-onewire-on-nover-nohdr", "B3", "setparam", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-038-getparam-gateway-nover-nohdr", "B3", "getparam", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-047-callfunction-sendpos-nover-nohdr", "B3", "callfunction", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-057-sendmessage-tocall-9999-message-hi-20the", "B3", "sendmessage", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-067-pinstatus-nover-nohdr", "B3", "pin_status", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-077-rmstatus-nover-nohdr", "B3", "rm_status", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-087-mc-js-nover-nohdr", "B3", "asset:js", WR_NONE, "request line without version or method: the parser yields no target, today routed by indexOf (target 400)"},
+    {"mut-422-only-crlf", "B3", "scaffold", WR_NONE, "empty or blank-only request line: the parser refuses it, today the scaffold (target 400)"},
+    {"mut-423-only-crlf__closed", "B3", "scaffold", WR_NONE, "empty or blank-only request line: the parser refuses it, today the scaffold (target 400)"},
+    {"mut-424-double-blank", "B3", "scaffold", WR_NONE, "empty or blank-only request line: the parser refuses it, today the scaffold (target 400)"},
     // clang-format on
 };
 static const size_t kDeltaCount = sizeof(kDeltas) / sizeof(kDeltas[0]);
@@ -1127,6 +1154,27 @@ static const Refused kRefused[] = {
     {"mut-370-cl-huge-nobody", "B6", 3, "Content-Length not plain digits, over 65535 or a second differing value: 400 before any handler"},
     {"mut-371-cl-huge-nobody__closed", "B6", 3, "Content-Length not plain digits, over 65535 or a second differing value: 400 before any handler"},
     {"mut-432-http-in-msg-raw", "B3", 1, "raw blank inside the target (request line no longer split by the last blank): 400"},
+    // WEB-GUARD-OFF-01 (2026-12-02): the golden of these requests was the guard 403 (skipped) until the guard was removed
+    {"mut-006-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-008-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-015-page-info-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-017-page-info-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-024-setparam-onewire-on-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-026-setparam-onewire-on-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-034-getparam-gateway-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-036-getparam-gateway-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-043-callfunction-sendpos-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-045-callfunction-sendpos-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-053-sendmessage-tocall-9999-message-hi-20the", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-055-sendmessage-tocall-9999-message-hi-20the", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-063-pinstatus-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-065-pinstatus-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-073-rmstatus-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-075-rmstatus-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-083-mc-js-http-2-0-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-085-mc-js-http-1-1x-nohdr", "B3", 2, "version other than HTTP/1.0 or HTTP/1.1: 400"},
+    {"mut-398-reqline-1022", "B3", 1, "request line longer than the 1023-byte window (no version inside it): 400"},
+    {"mut-399-reqline-1023", "B3", 1, "request line longer than the 1023-byte window (no version inside it): 400"},
     // clang-format on
 };
 static const size_t kRefusedCount = sizeof(kRefused) / sizeof(kRefused[0]);
@@ -1174,7 +1222,7 @@ static void test_corpus_refused_requests_are_listed(void)
     }
     TEST_ASSERT_EQUAL_UINT32(c.refusedSame.size(), kRefusedCount); // no unlisted entry
     printf("kRefused by ID: B3 %zu B6 %zu CORPUS %zu\n", b3, b6, corp);
-    TEST_ASSERT_EQUAL_UINT32(19, b3);
+    TEST_ASSERT_EQUAL_UINT32(39, b3);
     TEST_ASSERT_EQUAL_UINT32(20, b6);
     TEST_ASSERT_EQUAL_UINT32(1, corp);
 }
@@ -1242,16 +1290,16 @@ static void test_corpus_equals_todays_router_except_listed_deltas(void)
     TEST_ASSERT_EQUAL_UINT32(c.diffs.size(), kDeltaCount);
     // the counts per B-ID are pinned
     printf("kDeltas by B-ID: B1 %zu B2 %zu B3 %zu ENV %zu CORPUS %zu\n", b1, b2, b3, env, corp);
-    TEST_ASSERT_EQUAL_UINT32(59, b1);
-    TEST_ASSERT_EQUAL_UINT32(39, b2);
-    TEST_ASSERT_EQUAL_UINT32(21, b3);
+    TEST_ASSERT_EQUAL_UINT32(67, b1);
+    TEST_ASSERT_EQUAL_UINT32(45, b2);
+    TEST_ASSERT_EQUAL_UINT32(33, b3);
     TEST_ASSERT_EQUAL_UINT32(1, env);
     TEST_ASSERT_EQUAL_UINT32(16, corp);
     // the pinned shape of the comparison (printed by the report, pinned here)
     TEST_ASSERT_EQUAL_UINT32(1247, c.total);
-    TEST_ASSERT_EQUAL_UINT32(290, c.skipped);
-    TEST_ASSERT_EQUAL_UINT32(777, c.identical);
-    TEST_ASSERT_EQUAL_UINT32(40, c.refusedSame.size());
+    TEST_ASSERT_EQUAL_UINT32(38, c.skipped);
+    TEST_ASSERT_EQUAL_UINT32(983, c.identical);
+    TEST_ASSERT_EQUAL_UINT32(60, c.refusedSame.size());
     TEST_ASSERT_EQUAL_UINT32(4, c.outcomeSame);
 }
 

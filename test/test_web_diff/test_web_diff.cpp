@@ -117,6 +117,13 @@ static const std::map<std::string, WhiteB2> kWhitelist = {
     {"mut-187-route-config-jsonx", {kWhyB2, "open,password,password+session"}},
     {"mut-192-route-austatusx", {kWhyB2, "open,password,password+session"}},
     {"mut-429-http-in-path", {kWhyB2, "open,password,password+session"}},
+    // WEB-GUARD-OFF-01 (2026-12-02): the guard 403 hid these deltas in every listed profile; without the guard they show
+    {"grd-030-page-a-setparam-manualcommand-reboot", {kWhyB2, "open"}},
+    {"grd-036-x", {kWhyB2, "open"}},
+    {"grd-037-x", {kWhyB2, "open"}},
+    {"grd-038-x", {kWhyB2, "open"}},
+    {"grd-088-x", {kWhyB2, "open"}},
+    {"grd-089-page-info", {kWhyB2, "open"}},
 };
 
 // B1 (wave 7b step 3): in every profile named in `profiles` the live entry answers `status` (and carries the Allow header
@@ -205,6 +212,16 @@ static const std::map<std::string, WhiteB1> kWhitelistB1 = {
     {"cap-033-config", {"B1: GET on a POST-only route /config (the Referer page token no longer routes): 405 + Allow", "open,password,password+session", 405, "Allow: POST"}},
     {"js-059-get-screen-rgb565", {"B1: route not built in this board (T-Deck INSTRUMENT only): 404 instead of the scaffold", "open,password,password+session", 404, ""}},
     {"mut-185-route-rmsendx", {"B1: unknown path /rmsendx (no exact row): 404, no longer the GET /rmsend 405 branch", "open,password,password+session", 404, ""}},
+    // WEB-GUARD-OFF-01 (2026-12-02): the guard 403 hid these deltas in every listed profile; without the guard they show
+    {"cap-034-sendmessage-tocall-9999-message-formal-0", {kWhyB1NoSession, "password,password+session", 401, ""}},
+    {"grd-028-x", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: GET"}},
+    {"grd-071-x", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: GET"}},
+    {"grd-072-rmsend", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: POST"}},
+    {"grd-073-rmsend", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: POST"}},
+    {"grd-319-img-rmsend-dst-x-cmd-reboot", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: POST"}},
+    {"grd-321-img-rmpasswd-pw-x", {kWhyB1WrongMethod, "open,password,password+session", 405, "Allow: POST"}},
+    {"grd-090-index-js", {kWhyB1NoRoute, "open,password,password+session", 404, ""}},
+    {"grd-094-x-setparam-a-b", {kWhyB1NoRoute, "open,password,password+session", 404, ""}},
 };
 
 
@@ -274,6 +291,39 @@ static const std::map<std::string, const char *> kWhitelistB3 = {
     {"mut-435-setparam-no-http", kWhyB3Line},
     {"mut-436-setparam-http-first", kWhyB3Line},
     {"mut-437-path-only", kWhyB3Line},
+    // WEB-GUARD-OFF-01 (2026-12-02): the guard 403 hid these deltas in every listed profile; without the guard they show
+    {"mut-006-http-2-0-nohdr", kWhyB3Version},
+    {"mut-008-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-015-page-info-http-2-0-nohdr", kWhyB3Version},
+    {"mut-017-page-info-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-024-setparam-onewire-on-http-2-0-nohdr", kWhyB3Version},
+    {"mut-026-setparam-onewire-on-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-034-getparam-gateway-http-2-0-nohdr", kWhyB3Version},
+    {"mut-036-getparam-gateway-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-043-callfunction-sendpos-http-2-0-nohdr", kWhyB3Version},
+    {"mut-045-callfunction-sendpos-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-053-sendmessage-tocall-9999-message-hi-20the", kWhyB3Version},
+    {"mut-055-sendmessage-tocall-9999-message-hi-20the", kWhyB3Version},
+    {"mut-063-pinstatus-http-2-0-nohdr", kWhyB3Version},
+    {"mut-065-pinstatus-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-073-rmstatus-http-2-0-nohdr", kWhyB3Version},
+    {"mut-075-rmstatus-http-1-1x-nohdr", kWhyB3Version},
+    {"mut-083-mc-js-http-2-0-nohdr", kWhyB3Version},
+    {"mut-085-mc-js-http-1-1x-nohdr", kWhyB3Version},
+    {"grd-012-x", kWhyB3Line},
+    {"mut-019-page-info-nover-nohdr", kWhyB3Line},
+    {"mut-028-setparam-onewire-on-nover-nohdr", kWhyB3Line},
+    {"mut-038-getparam-gateway-nover-nohdr", kWhyB3Line},
+    {"mut-047-callfunction-sendpos-nover-nohdr", kWhyB3Line},
+    {"mut-057-sendmessage-tocall-9999-message-hi-20the", kWhyB3Line},
+    {"mut-067-pinstatus-nover-nohdr", kWhyB3Line},
+    {"mut-077-rmstatus-nover-nohdr", kWhyB3Line},
+    {"mut-087-mc-js-nover-nohdr", kWhyB3Line},
+    {"mut-398-reqline-1022", kWhyB3Line},
+    {"mut-399-reqline-1023", kWhyB3Line},
+    {"mut-422-only-crlf", kWhyB3Line},
+    {"mut-423-only-crlf__closed", kWhyB3Line},
+    {"mut-424-double-blank", kWhyB3Line},
 };
 
 // B6 (wave 7b step 4 part B6): Content-Length is not plain digits, a second Content-Length differs, or the value is over 65535
@@ -328,6 +378,10 @@ static const std::map<std::string, WhiteB3Http10> kWhitelistB3Http10 = {
     // B11 (operator 2026-11-27): send_message reads tocall by its name; the reversed order goes to the named station (the
     // message keeps "everything after &message=", seams 7.2 "kept on purpose"); the password profiles answer 401 in both entries
     {"mut-434-msg-order", {kWhyB11, "open", "sendMessage len=20 text=':{9999}m&tocall=9999'", 2}},
+    // WEB-GUARD-OFF-01 (2026-12-02): the guard 403 hid these deltas in every listed profile; without the guard they show
+    {"mut-021-setparam-onewire-on-http-1-0-nohdr", {kWhyB3Http10, "open,password,password+session", "webSetup_setParam name='onewire' value='on'"}},
+    {"mut-040-callfunction-sendpos-http-1-0-nohdr", {kWhyB3Http10, "open,password,password+session", "webFunctionCall name='sendpos' param=''"}},
+    {"mut-049-sendmessage-tocall-9999-message-hi-20the", {kWhyB3Http10, "open,password,password+session", "sendMessage len=15 text=':{9999}hi there'", 2}},
 };
 
 // B4 (wave 7b step 5b): /setparam/?<query> without '=' (also "?" and a request without '?') answers 422 with
@@ -349,6 +403,9 @@ static const std::map<std::string, WhiteB4> kWhitelistB4 = {
 // calls no setter; the guard 403 stays first. `profiles` as in B1; `name` is the key of the answer.
 static const std::map<std::string, WhiteB4> kWhitelistB7 = {
     {"grd-121-setparam-setcall-x-20-update-20install", {"open", "setcall"}},
+    // WEB-GUARD-OFF-01 (2026-12-02): the guard 403 hid these deltas in every listed profile; without the guard they show
+    {"grd-122-setparam-setcall-x-20-update-20install", {"open", "setcall"}},
+    {"mut-397-reqline-1021", {"open", "atxt"}},
 };
 
 // B10 (wave 7b step 7): a head that never ends (the peer sent bytes, then nothing before the 2 s deadline) answers 408
@@ -1127,11 +1184,17 @@ static void test_known_requests(void)
     TEST_ASSERT_TRUE(webRig().wdtFeeds > 0);
     TEST_ASSERT_EQUAL_UINT(2002, webRig().now - WEB_RIG_T0);
 
-    // wrong Host: 403 before any routing
-    webRigBegin("GET /?page=info HTTP/1.1\r\nHost: evil.com\r\n\r\n", false, open);
-    kEntries[0].run();
-    TEST_ASSERT_TRUE(webRig().out.find("HTTP/1.1 403 Forbidden \n") == 0); // frozen entry: the old form (D14)
-    TEST_ASSERT_TRUE(webRig().trace.size() == 1 && webRig().trace[0] == "webTxBeginChunked");
+    // any Host name: served (WEB-GUARD-OFF-01, 2026-12-02; until then 403 before any routing), in both entries
+    for (size_t e = 0; e < kEntryCount; e++)
+    {
+        webRigBegin("GET /?page=info HTTP/1.1\r\nHost: node.dyndns.example\r\n\r\n", false, open);
+        kEntries[e].run();
+        TEST_ASSERT_TRUE_MESSAGE(webRig().out.find("403") == std::string::npos, kEntries[e].name);
+        bool info = false;
+        for (const std::string &t : webRig().trace)
+            info = info || t.find("sub_page_info") != std::string::npos;
+        TEST_ASSERT_TRUE_MESSAGE(info, kEntries[e].name);
+    }
 
     // password set, no session: the login page; with the session of the rig: the page
     webRigBegin("GET /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nCookie: mcs=aaaaaaaabbbbbbbbccccccccdddddddd\r\n\r\n", false, kProfiles[1]);
