@@ -1,10 +1,41 @@
 # RESUME -- pick up here
 
-**Resume here: next upstream PR `pr/libs-safeboot-dns-wire` built locally, held until #1346 is merged (see Now 2026-12-01). Before that: released `v4.40a.11.28` (2026-11-28, Latest, 69 assets) on `fork-dev` `431342f0`: 11.27 plus the spectrum scan fix. Web flasher and Pages on 11.28. All five nodes run the 11.28 release images (2026-11-28): DK5EN-14 by Auto Update from the web GUI, DK5EN-1, -92 and the gateway DK5EN-98 (operator OK) by OTA, DK5EN-90 by DFU; `tag=v4.40a.11.28` read back on every ESP32, DK5EN-98 gateway on and connected to the server after the flash. Campaign FORMAL-02 is done. Open: NIMBLE-PREP-VARIANTS-01, web accumulator heap figure; upstream PR #1346 open (seven small fixes); next: the library patches. `fork-dev` contains all of `upstream/dev` (#1345).** Release plan and working checklist: operator's
-Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
+**Resume here (2026-12-03): #1346 is MERGED upstream (2026-12-02 13:19), so today: sync upstream, cut the next upstream PR `pr/libs-safeboot-dns-wire`, and build a new fork release `v4.40a.12.03` with all fixes. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
+Desktop `upstream-releaseplan-20261201.html` (Fassung 16). Active campaigns:
 [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
+
+## Tomorrow (2026-12-03): sync, upstream PR, release
+
+**Build environment first (blocker found 2026-12-02):** PlatformIO cannot download packages through the operator's
+proxy (192.168.68.68:3128 on osiris intercepts TLS; PlatformIO's certifi bundle does not trust the "Caddy Local
+Authority" root, error `CERTIFICATE_VERIFY_FAILED`, shown by pio only as `HTTPClientError`). Check:
+`PLATFORMIO_PACKAGES_DIR=/tmp/pio-dltest-57561 pio pkg install -g -t "platformio/tool-esptoolpy@~2.41100.0"`.
+Fix (operator decides): exclude `*.platformio.org`, `github.com`, `release-assets.githubusercontent.com` from
+interception, or give pio a CA bundle with the Caddy root (`SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE`). Until then:
+`export PLATFORMIO_PACKAGES_DIR=$HOME/.platformio/packages-meshcom` and build without the two Safeboot envs (their
+Tasmota platform swaps the shared framework/tools; details in memory `pio-concurrency-and-upload-pitfalls`). A
+release build needs the Safeboot envs, so the proxy must be fixed before step 3.
+
+1. **Sync upstream into `fork-dev`** (`/sync-upstream`, merge, never rebase): 16 commits on `upstream/dev`, i.e.
+   our #1346 squash (`51427ead`) and #1322 (DH1FR, T114 position list: `src/nrf52/t114_pos_list.*`,
+   `loop_functions.cpp`, `onebutton_functions.cpp`). Full host gate `tools/regression.sh --stage 1,2`. Then remove
+   worktree `../MeshCom-PR-next` and branch `pr/hardening-small-fixes`.
+2. **Upstream PR `pr/libs-safeboot-dns-wire`** (worktree `../MeshCom-PR-upnext`, 15 local commits, never pushed):
+   rebase onto the new `upstream/dev` (expect conflicts in `src/esp32/esp32_main.cpp`, `src/esp32/mc_tls/McTlsClient.cpp`,
+   `src/extudp_functions.cpp`, `src/aprs_functions.cpp`, and from #1322 in `loop_functions.cpp`). Gate: all 33 envs
+   build, `safeboot*.bin` only rebuilt if `src/safeboot/` or its libs changed, fork host suites over a copy of the PR
+   tree (never run yet), fill "Getestet" in the PR text. Operator: approve the WIRE-FIX-01 issue text (campaign doc,
+   wave 5), then explicit yes for `git push -u origin pr/libs-safeboot-dns-wire` and `gh pr create -R
+icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --body-file
+../pr-libs-safeboot-dns-wire-body.md`. PR text: [pr-libs-safeboot-dns-wire-body-20261201.md](pr-libs-safeboot-dns-wire-body-20261201.md)
+   (EU→EU8 is section 3, flagged as a network decision for the maintainers).
+3. **Release `v4.40a.12.03`** (`/release-firmware`, tag date 2026-12-03, `FLASH_VERSION` 20261203,
+   `FLASH_STRUCT_VERSION` unchanged): content since 12.02 = WEB-NAV-04 (setup cog size), WEB-GUARD-OFF-01 (no web
+   guard, no Public web host; Action-needed item: without a web password any page in the LAN can change settings),
+   plus the upstream sync (#1322 T114 position list). Full gate first; T-Beam idle-heap step (skipped for 12.02,
+   DK5EN-92 was off the LAN); operator go for the tag push.
 
 ## Now (2026-12-02)
 
