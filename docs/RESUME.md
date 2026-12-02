@@ -344,8 +344,11 @@ DK5EN:pr/libs-safeboot-dns-wire --body-file ../pr-libs-safeboot-dns-wire-body.md
   results in [research/lora-bytes/](research/lora-bytes/README.md). A binary MC5 frame needs 55.5% of the MC4 airtime, 52.7% with
   text compression. Wave 4a (`06-frame-count.md`): fewer frames beat fewer bytes; HEY relay cap, HEY interval, POS repeat
   suppression and a 30 min time beacon bring MC4+MC5 to about 0.72-0.81 of today's MC4 airtime if MC4 follows too. Wave 4c:
-  German MC5 concept for the ICSSW team, [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md), ten decisions
-  as execbriefs (section 7). Open: operator answers, 4b bench (MC4 receive of MC5 on official v4.40a and v4.35p, CR 4/5), MC5 type byte 0x21 collides with MC4 `!`.
+  German MC5 concept for the ICSSW team, [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md), eleven decisions
+  as execbriefs (section 7). Approved 2026-12-02 (section 4.1): MC5 gets its own radio profile (own sync word, SF one or two
+  steps below the country profile, frequency and bandwidth of the country stay; on EU8 SF10 or SF9) and goes on air directly after the sender's MC4 frame, inside the post-RX CSMA hold of legacy nodes; transition
+  load about 1.27 (SF10) or 1.13 (SF9) instead of 1.555. Concept phase, no firmware. Open: one vs two SF steps by SNR analysis of the
+  captures plus bench (decision 11), sync word choice across chips, bench test of the send order, operator answers, MC5 type byte 0x21 collides with MC4 `!`.
 - **Test gate rework (TESTGATE-01):** closed 2026-11-24, [campaign-test-gate-20261123.md](campaign-test-gate-20261123.md). Full
   host gate green (162 s warm); `tools/regression.sh --changed` is the gate for wave commits. Step 3.8 (extraction from `src/`) deferred.
 - **Ticket triage 2026-11-21:** [campaign-ticket-triage-20261121.md](campaign-ticket-triage-20261121.md) -- the fixes for wave 3.
