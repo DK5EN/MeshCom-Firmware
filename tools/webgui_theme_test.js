@@ -281,14 +281,19 @@ navLines.forEach((l) => {
 check('no nav SVG hard-codes a #fff fill/stroke', hard.length === 0, hard.join(','));
 check('nav SVGs use currentColor', navLines.every((l) => /currentColor/.test(l)), navLines.filter((l) => !/currentColor/.test(l)).length + ' without');
 check('nav_button sets an explicit colour', lookup(['.nav_button'], 'color', 'light') !== undefined);
-// WEB-NAV-01: buttons are 75 % of the bar, right-aligned so the active one still touches the content area; bar keeps a hidden scrollbar
-check('nav_button width is 75% of the bar', lookup(['.nav_button'], 'width', 'light') === '75%', lookup(['.nav_button'], 'width', 'light'));
+// WEB-NAV-03 (replaces the WEB-NAV-02 75 % button): the button fills the bar up to a small left inset, right-aligned so
+// the active one still touches the content area; no colour border eats the icon's room; the icon has a fixed size
+// (24 px desktop, 20 px phone) instead of 90 % of what border and padding leave (was 18.9 px at 60 px, 13.6 px at 42 px)
+const navW = lookup(['.nav_button'], 'width', 'light') || '';
+check('nav_button fills the bar up to a left inset (calc(100% - ...))', /^calc\(100% - [^)]*var\(--widthfactor\)\)?\)$/.test(navW), navW);
 check('nav_button is right-aligned (margin-left auto, right 0)', /^calc\(.*\) 0(px)? calc\(.*\) auto$/.test(lookup(['.nav_button'], 'margin', 'light') || ''), lookup(['.nav_button'], 'margin', 'light'));
-// 75 % of a 42 px bar (--widthfactor 0.7, windows up to 800 px) left 7 px for the icon while border and
-// padding stayed fixed at 6 px; both must scale with the bar so the icon keeps its share at every width
-check('nav_button border scales with --widthfactor', /calc\(6px\*var\(--widthfactor\)\)/.test(lookup(['.nav_button'], 'border', 'light') || ''), lookup(['.nav_button'], 'border', 'light'));
-check('nav_button padding scales with --widthfactor', /var\(--widthfactor\)/.test(lookup(['.nav_button'], 'padding', 'light') || ''), lookup(['.nav_button'], 'padding', 'light'));
-check('nav_button sizes border and padding inside its 75% (box-sizing border-box)', lookup(['.nav_button'], 'box-sizing', 'light') === 'border-box', lookup(['.nav_button'], 'box-sizing', 'light'));
+check('nav_button has no border that eats the icon room', /^(0|none)(px)?$/.test(lookup(['.nav_button'], 'border', 'light') || ''), lookup(['.nav_button'], 'border', 'light'));
+check('nav_button sizes padding inside its width (box-sizing border-box)', lookup(['.nav_button'], 'box-sizing', 'light') === 'border-box', lookup(['.nav_button'], 'box-sizing', 'light'));
+check('nav icon has a fixed size (var(--navicon))', lookup(['.nav_button>svg'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>svg'], 'height', 'light') === 'var(--navicon)', lookup(['.nav_button>svg'], 'width', 'light'));
+check('nav icon is 24 px on the desktop', lookup([':root'], '--navicon', 'light') === '24px', lookup([':root'], '--navicon', 'light'));
+const cssFlat = css.replace(/\/\*[\s\S]*?\*\//g, '');
+check('phone (max-width:600px) gets a 20 px icon and the 0.7 bar', /@media screen and \(max-width:600px\)\s*\{[^@]*--widthfactor:0\.7;[^@]*--navicon:20px;/.test(cssFlat));
+check('windows from 601 px keep the full bar (--widthfactor 1.0)', /@media screen and \(min-width:601px\)\s*\{[^@]*--widthfactor:1\.0;/.test(cssFlat));
 check('nav_layer hides the scrollbar (scrollbar-width:none)', lookup(['#nav_layer'], 'scrollbar-width', 'light') === 'none');
 check('nav_layer hides the WebKit scrollbar (display:none)', lookup(['#nav_layer::-webkit-scrollbar'], 'display', 'light') === 'none');
 

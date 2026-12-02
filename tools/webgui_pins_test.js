@@ -187,6 +187,14 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   const lab = [...arows()].map((r) => r.querySelector('th').textContent);
   check('assign: rows 1-Wire, Button, Analog, Anemometer', lab.join('|') === '1-Wire|Button|Analog|Anemometer', lab.join('|'));
   check('assign: pin input, board default and pin in use shown', arows()[0].querySelector('input').value === '0' && arows()[0].querySelectorAll('td')[1].textContent === '4' && arows()[0].querySelectorAll('td')[2].textContent === '4' && arows()[1].querySelector('input').value === '38');
+  // WEB-PINS-01: the set button looks like the Settings page (input, then a checkmark button on the same line)
+  const aIn = arows()[0].querySelector('input'), aBtn = arows()[0].querySelector('button');
+  check('assign: set button is a checkmark button with a label', !!aBtn.querySelector('i.btncheckmark') && aBtn.textContent.trim() === '' && /Set the pin of/.test(aBtn.getAttribute('aria-label') || ''), aBtn.outerHTML);
+  check('assign: input and set button share one inline group', aIn.parentElement === aBtn.parentElement && aIn.parentElement.classList.contains('mcinline'));
+  const nIn = rows()[0].querySelector('input'), nBtn = rows()[0].querySelectorAll('button')[0];
+  check('pin name: set button is a checkmark button', !!nBtn.querySelector('i.btncheckmark') && nBtn.textContent.trim() === '', nBtn.outerHTML);
+  check('pin name: input and set button share one inline group', nIn.parentElement === nBtn.parentElement && nIn.parentElement.classList.contains('mcinline'));
+  check('mc.css keeps the inline group on one line', /\.mcinline\s*\{[^}]*display:inline-flex[^}]*white-space:nowrap/.test(fs.readFileSync(MC_CSS_SRC, 'utf8')));
   check('assign: analog stored 0 is shown as unset, not as pin 0', arows()[2].querySelector('input').value === '' && /unset/.test(arows()[2].querySelector('input').placeholder), JSON.stringify(arows()[2].querySelector('input').value));
   check('assign: restart need per field (button restarts, 1-Wire applies at once)', /after a restart/.test(arows()[1].querySelectorAll('td')[3].textContent) && /at once/.test(arows()[0].querySelectorAll('td')[3].textContent) && /at once/.test(arows()[2].querySelectorAll('td')[3].textContent), arows()[1].querySelectorAll('td')[3].textContent);
   check('assign: function not on this board says so, read-only', /not on this board/.test(arows()[3].querySelectorAll('td')[3].textContent) && arows()[3].querySelector('input').disabled && arows()[3].querySelector('button').hidden);
