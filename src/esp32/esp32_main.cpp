@@ -30,6 +30,9 @@ extern volatile uint32_t g_csma04_free_t;
 #include <maxhop.h>         // CS-01: plausibility of the persisted text hop limit
 #include "rf_pa.h"          // TBEAM1W-PWR-01: shared SX126x PA setup (boot + runtime)
 #include "tbeam1w_pa_cap.h"  // TBEAM1W-PWR-02: supply voltage cap (T-Beam 1W only)
+#if defined(BAT_UVLO_SUPPORT)
+#include "batt_uvlo.h"   // TBEAM1W-UVLO-01: battUvloBootCheck()
+#endif
 #include <RadioLib.h>
 
 #include <Wire.h>               
@@ -1504,6 +1507,12 @@ void esp32setup()
         // Active-low LED (common anode): a floating pad can glow until the gated init below (after the settings
         // load). A pull-up holds it dark and does not load a OneWire/DHT bus on a shared pad.
         pinMode(BOARD_LED, INPUT_PULLUP);
+    #endif
+
+    #if defined(BAT_UVLO_SUPPORT)
+    // TBEAM1W-UVLO-01: wake from the low-battery guard's timer: measure the pack and either sleep again within a few
+    // hundred ms or continue. Before the serial wait, the settings, the display, radio, GPS, Wi-Fi and BLE.
+    battUvloBootCheck();
     #endif
 
     // Wartet maximal 5 Sekunden auf den seriellen Monitor.

@@ -243,6 +243,9 @@
         A(char, node_aprsispass, [16], {0})                                                          \
         /* GPIO-01 Part B: master switch of --gpio (0 = off, default); levels are never persisted */ \
         M(int, node_gpioctl, 0)                                                                      \
+        /* TBEAM1W-UVLO-01: --lowbattsleep 0/1, low-battery deep sleep (src/batt_uvlo.h). NVS key node_lbsleep; */ \
+        /* the board default (BAT_UVLO_DEFAULT_ON) is seeded in init_flash(). Persisted, not exported. */ \
+        M(int, node_lowbattsleep, 0)                                                                 \
         /* runtime: the NTP host in use, recopied from node_ownntp on every connect */              \
         A(char, node_ntp, [40], {0})
 #else

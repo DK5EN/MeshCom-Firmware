@@ -224,3 +224,9 @@ Added 2026-12-02 (TBEAM1W-PWR-02): new env `native_tbeam1w_pa_cap` (`test_tbeam1
 supply voltage (`src/tbeam1w_pa_cap.h`): bands with 100 mV hysteresis, USB / not present / not settled, `min()`, estimate
 lookup, no fold-back over -9..22 per band, UI text, source pins (both PA call sites use `tbeam1wCappedPower`, boot
 write-back stores the uncapped value).
+
+Added 2026-12-02 (TBEAM1W-UVLO-01): new env `native_batt_uvlo` (`test_batt_uvlo`, 27 cases): T-Beam 1W low-battery deep sleep
+(`src/batt_uvlo.h`): cut-off decision (below / above / 60 s debounce / USB 0 mV / not detected / not settled / latch not
+armed and armed / guard timer wake / setting off), wake decision (flag + timer + low -> sleep again, + recovered -> boot,
+button -> boot), source pins (define only in the T-Beam 1W variant, timer wake only on the guard path, boot check before
+init_flash and the peripherals, FLASH_STRUCT_VERSION unchanged).

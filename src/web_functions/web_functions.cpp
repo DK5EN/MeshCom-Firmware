@@ -3306,6 +3306,10 @@ void sub_page_setup()
     _create_setup_switch_element("gateway", "Gateway", "enable gateway", bGATEWAY);   // create Switch-Element inclucing Label and Description
     // BF-01: remote-management brute-force protection (--rmstrictsecurity). Console and web only, never over RM.
     _create_setup_switch_element("rmstrict", "RM strict security", "brute-force protection: lockout and rate limits for remote management", meshcom_settings.node_rmstrict == 1);
+    #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+    // TBEAM1W-UVLO-01 (--lowbattsleep): deep sleep below the cut-off voltage, timer wake until the pack is recharged
+    _create_setup_switch_element("lowbattsleep", "Low battery sleep", "deep sleep when the battery is low, wakes by itself once recharged", meshcom_settings.node_lowbattsleep == 1);
+    #endif
     web_client.println("</div></div>");
 
     // Position Settings Section
@@ -3790,6 +3794,9 @@ void sub_page_info()
                               rm.rej_rate + rm.rej_lockout + rm.rej_disabled;
         web_client.printf("Remote management (RM1): %s (ok=%lu rej=%lu)<br>", (meshcom_settings.node_rm == 1 ? "on" : "off"), (unsigned long)rm.ok, rmRej);
         web_client.printf("RM strict security: %s<br>", (meshcom_settings.node_rmstrict == 1 ? "on" : "off")); // BF-01
+        #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+        web_client.printf("Low battery sleep: %s<br>", (meshcom_settings.node_lowbattsleep == 1 ? "on" : "off")); // TBEAM1W-UVLO-01, matches the setup switch label
+        #endif
     }
     web_client.printf("Via: %s<br>", (bVIA ? "on" : "off"));
     web_client.printf("Userbutton: %s<br>", (bButtonCheck ? "on" : "off"));

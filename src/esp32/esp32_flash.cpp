@@ -277,6 +277,17 @@ bool sanitize_loaded_settings(void)
         fixed++;
     #endif
 
+    // TBEAM1W-UVLO-01: 0 or 1; anything else is a corrupt value -> the board default
+    if(meshcom_settings.node_lowbattsleep != 0 && meshcom_settings.node_lowbattsleep != 1)
+    {
+        #if defined(BAT_UVLO_DEFAULT_ON)
+        meshcom_settings.node_lowbattsleep = BAT_UVLO_DEFAULT_ON;
+        #else
+        meshcom_settings.node_lowbattsleep = 0;
+        #endif
+        fixed++;
+    }
+
     // TD-23: backlight levels 1..16 (0 = panel off is never a stored level)
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO)
     if(sanitize_backlight_level(meshcom_settings.node_bl_day, BL_DAY_DEFAULT, "node_bl_day", sanitize_log))
@@ -614,6 +625,13 @@ void init_flash(void)
     if (!preferences.isKey("node_honly") && !preferences.isKey("node_call"))
         meshcom_settings.node_hamnet_only = 2;
     meshcom_settings.node_fversion = 0;
+    // TBEAM1W-UVLO-01: low-battery deep sleep. Off in shared code, on where the variant sets BAT_UVLO_DEFAULT_ON
+    // (T-Beam 1W). A node that stored the key keeps its own choice (the walk below only overwrites found keys).
+    #if defined(BAT_UVLO_DEFAULT_ON)
+    meshcom_settings.node_lowbattsleep = BAT_UVLO_DEFAULT_ON;
+    #else
+    meshcom_settings.node_lowbattsleep = 0;
+    #endif
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO)
     meshcom_settings.node_kbl_sync = false;
     #endif
