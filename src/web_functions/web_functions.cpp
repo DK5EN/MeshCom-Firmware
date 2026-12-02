@@ -162,6 +162,7 @@ WebHeadAcc *web_head_acc_get(void)
 
 // WEB-AUTH-01: login nonces and session tokens draw from mcRandomFill (hw_random.h, WebAuthRng signature)
 #include "hw_random.h"
+#include "tbeam1w_pa_cap.h"  // TBEAM1W-PWR-02: effective TX power text (T-Beam 1W)
 
 // WEB-AUTH-01: client address for the serial log lines (IPAddress::toString() does not exist on nRF52)
 static const char *web_remote_ip(char *buf, size_t n)
@@ -3020,6 +3021,12 @@ void sub_page_setup()
     web_client.println("<button onclick=\"setvalue('setctry', document.getElementById('country').value,false)\"><i class=\"btncheckmark\"></i></button>");
 
     _create_setup_numberinput_element("txpower", "TX Power", meshcom_settings.node_power, (int)TX_POWER_MIN, (int)TX_POWER_MAX, "txpower"); // D10: number input with the board range
+    #if defined(BOARD_TBEAM_1W)
+    {
+        // TBEAM1W-PWR-02: chip power vs antenna port, current cap (hint only, range and stored value unchanged)
+        web_client.printf("<div class=\"font-small\" style=\"grid-column:1/-1\">Chip power setting; about +14 dB at the antenna port. Current supply limit: setting %i</div>\n", (int)tbeam1wCurrentCap());
+    }
+    #endif
 
     // CS-02: Max-Hop als Drop-down. Angeboten werden 4/3/2; hat --maxhop einen
     // Wert ausserhalb dieser Liste gesetzt (1, 5, 6), steht er zusaetzlich drin,
@@ -3931,7 +3938,15 @@ void sub_page_info()
     web_client.printf("<tr><td>Bandwidth</td><td>%.0f kHz</td></tr>\n", getBW());
     web_client.printf("<tr><td>Spreading Factor (SF)</td><td>%i</td></tr>\n", getSF());
     web_client.printf("<tr><td>Coding Rate (CR)</td><td>%i</td></tr>\n", getCR());
+    #if defined(BOARD_TBEAM_1W)
+    {
+        char _ptxt[96];   // TBEAM1W-PWR-02: setting, effective setting, estimated output
+        tbeam1wPowerText(_ptxt, sizeof(_ptxt), getPower(), tbeam1wCurrentCap(), tbeam1wCapBatteryBand());
+        web_client.printf("<tr><td>TX Power</td><td>%s</td></tr>\n", _ptxt);
+    }
+    #else
     web_client.printf("<tr><td>TX Power</td><td>%i dBm (%.2f mW)</td></tr>\n", getPower(), 1000 * powf(10, ((float)getPower() - 30) / 10));
+    #endif
 
     #if defined(HAS_ETHERNET)
     web_client.printf("<tr><td>Netmode</td><td>%s</td></tr>\n", (meshcom_settings.node_netmode == 1 ? "Ethernet" : "WiFi"));
