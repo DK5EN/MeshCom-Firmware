@@ -270,6 +270,7 @@ static void test_all_emitted_keys_audit(void)
         "SSID", "IP", "GW", "AP", "DNS", "SUB", "OWNIP", "OWNGW", "OWNMS", "OWNDNS", "OWNNTP", "EUDP", "EUDPIP", "TXPOW",
         "WS", "DISP", "BTN", "MSH", "GPS", "TRACK", "UTCOF", "TXP", "MQRG", "MSF", "MCR", "MBW", "GWNPOS", "NOALL", "NOPMOTHER", "BLED", "CHGLED", "GWS",
         "VIA", "VIACALL", "ASYM", "TZ", "MHOP", "MTU", "VOLT", "MWAKE", "NCON", "KISS", "LEDNF",   // MWAKE: upstream #1321, bool
+        "BLEDS", "WINDC", "UVI", "WSPD", "WGST",   // BLE-FB-01 (2026-12): LED steady flag, windcal, live UV/wind values; not secret
         "APN", "AFC", "AK", "AFL", "ACK", "ADC", "ADCRAW", "ADCE1", "ADCE2", "ADCSL", "ADCOF", "ADCAT",
         "ATXT", "SYMID", "SYMCD", "NAME"};
     // secrets: must be removed by the filter
