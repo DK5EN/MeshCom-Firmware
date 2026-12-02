@@ -14,6 +14,7 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
   pytest), 33/33 envs built locally. Notes: `release-notes.md`, journal `docs/release-journal.md`.
   - **Open from this release:** T-Beam idle-heap step not run (DK5EN-92 not on the LAN); EU8 frame against an
     old-firmware EU node; WIRE relay parts on air; app integration of the BLE keys.
+- **WEB-NAV-04 (on `fork-dev`, not released yet):** the setup cog is the only `<img>` nav icon (SVG data URI without its own size); WEB-NAV-03 sized only `.nav_button>svg`, so the cog filled the whole button (54 px against 24 px) in `v4.40a.12.02`. Now `.nav_button>img` gets the same `--navicon` size; regression checks in `tools/webgui_theme_test.js`, Playwright Chromium and WebKit 24 px / 20 px. Ships with the next release (earliest `v4.40a.12.03`).
 - **WEB-NAV-03 (in `v4.40a.12.02`, with WEB-CARD-01 Settings cards kept open and WEB-PINS-01 checkmark buttons on the Pins page):** nav icons were 18.9 px (60 px bar) and 13.6 px (42 px
   bar, already from 601-800 px windows) with a 15 px empty strip left, a side effect of WEB-NAV-02. Now: button fills
   the bar up to a 6 px inset, no colour border, icon fixed 24 px (20 px on phones), 42 px bar only up to 600 px.
