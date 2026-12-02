@@ -1,36 +1,49 @@
-# MC5 im eigenen, schnelleren Funkprofil macht den Übergang tragbar, wenn die Reichweite reicht
+# MC5 im eigenen Funkprofil mit SF10 hält den Übergang bei etwa 1,27 und kostet 12 bis 24 % der heutigen Strecken
 
-- **Stand:** 02.12.2026, letzte Prüfung gegen den Code. Neu am 02.12.2026: eigenes Funkprofil für MC5 und Sendefolge im Übergang, beschlossen (4.1), Länderprofile (4.1), Entscheidung 11 zum Spreizfaktor (7.11). Neu am 01.12.2026: Absender im Klartext (4.3), Dateiübertragung und Sprachclips als MC5-Erweiterung (4.7), Durchsatz, Zwei-Geschwindigkeits-Modem, Sync-Wort und Backbone (4.8)
-- **Firmware-Stand:** fork-dev `b8c94f94`, Basis 4.40a. Feldstand für die Koexistenz: offizielles Release v4.40a (02.10.2026) auf 78 % und v4.35p auf 12 % der 1.887 meldenden Knoten (Firmware-Statistik eines Kartenservers, 30.11.2026)
+- **Stand:** 02.12.2026, letzte Prüfung gegen den Code.
+  - **Neu am 02.12.2026, Beschlüsse:** eigenes Funkprofil für MC5 und Sendefolge im Übergang (4.1), Länderprofile (4.1), Spreizfaktor eine Stufe unter dem Länderprofil, auf EU8 SF10 (7.11).
+  - **Neu am 02.12.2026, Prüfung der Reichweite und der Sendefolge:** Streckenbilanz aus den Signalberichten der Relays (7.11, Anhang F), Sperrzeit auf upstream `dev` gelesen (4.1), Schutzlücke vor dem MC5-Frame (4.1).
+  - **Neu am 02.12.2026, Prüfung des Übergangs:** Zweck der MC5-Kopie (3.3, Abschnitt 6), kein MC5-Frame ohne MC4-Zwilling (3.3), Laufzeit und Wartezeiten (4.8), erstes Byte ab 0x80 (3.3), Lasten in 7.4 bis 7.10 für das MC5-Profil neu gerechnet.
+  - **Neu am 02.12.2026, gezielte Weiterleitung:** Source Routing für persönliche Nachrichten mit Wegsuche, Wegkopf und Fehlerfällen als Baustein 4.9 und Entscheidung 12.
+  - **Neu am 01.12.2026:** Absender im Klartext (4.3), Dateiübertragung und Sprachclips als MC5-Erweiterung (4.7), Durchsatz, Zwei-Geschwindigkeits-Modem, Sync-Wort und Backbone (4.8).
+- **Firmware-Stand:** fork-dev `b8c94f94`, Basis 4.40a.
+  - **Sperrzeit nach Empfang:** zusätzlich auf fork-dev `82025f6b` und upstream `dev` `99111908` (27.11.2026) gelesen. Die Zeilen `src/configuration_global.h:442-454` und `:526-537` gelten für `82025f6b`.
+  - **Feldstand für die Koexistenz:** offizielles Release v4.40a (02.10.2026) auf 78 % und v4.35p auf 12 % der 1.887 meldenden Knoten (Firmware-Statistik eines Kartenservers, 30.11.2026)
 - **Art:** Konzept für das ICSSW-Team. Recherche und Prototyp auf einem Mitschnitt, keine Firmware-Änderung, nichts gesendet.
 - **Messbasis:** 613.495 mitgehörte Frames aus 70 Mitschnittströmen, 23.08.2026 bis 15.11.2026. Funkprofil EU8: SF11, BW 250 kHz, CR 4/6, Präambel 8, expliziter Header, CRC an. Sendezeiten sind auf ganze Symbole gerundet.
+  - **Streckenbilanz:** 231.456 Empfänge einzelner Hops aus 215.158 weitergeleiteten HEY desselben Mitschnitts, 1.874 Strecken zwischen 531 Knoten. Werkzeug `tools/lora_corpus/linkbudget.py`, Ergebnis `tools/lora_corpus/out/linkbudget.json` (Anhang F).
 - **Quellen:** Alle Messberichte liegen in `docs/research/lora-bytes/`. Kurznamen in den Tabellen: 00 Ziele, 01 MC4-Basislinie, 04 Recherche, 05 Experiment, 05a Struktur, 05b Text, 06 Frame-Zahl, 06a Gateway, 06b Beacons.
   Berichte: [00](../research/lora-bytes/00-problem-goal-criteria.md), [01](../research/lora-bytes/01-protocol-baseline.md), [04](../research/lora-bytes/04-research.md), [05](../research/lora-bytes/05-experiment.md)
   Teilberichte: [05a](../research/lora-bytes/05a-experiment-structure.md), [05b](../research/lora-bytes/05b-experiment-text.md)
   Frame-Zahl: [06](../research/lora-bytes/06-frame-count.md), [06a](../research/lora-bytes/06a-framecount-gateway.md), [06b](../research/lora-bytes/06b-framecount-beacons.md)
   Weiteres: [Sync-Wort-Messung](../syncword-onair-20261121.md), [Topologie-Kampagne](../meshcom5-campaign.md), [MC4-Frameformat](11-wire-format.md)
 
-**Ein binäres MC5-Frame braucht im Prototyp ohne Textkompression im Mittel 55,5 % der Sendezeit des MC4-Frames (05 §2). Gesendet in einem eigenen Funkprofil direkt nach dem MC4-Frame, auf EU8 mit SF10 oder SF9, sinkt die Übergangslast von 1,555 auf etwa 1,27 oder 1,13 (Beschluss 02.12.2026, 4.1).**
+**Ein binäres MC5-Frame braucht im Prototyp ohne Textkompression im Mittel 55,5 % der Sendezeit des MC4-Frames (05 §2). Gesendet im eigenen Funkprofil direkt nach dem MC4-Frame, auf EU8 mit SF10, sinkt die Übergangslast von 1,555 auf etwa 1,27, dafür trägt MC5 gerechnet 12 bis 24 % der heutigen Strecken nicht mehr (Beschluss 02.12.2026, 4.1, 7.11).**
 
-Die 1,27 und 1,13 sind eigene Abschätzung mit dem mittleren Frame von 35 Byte, nicht je Frame auf dem Mitschnitt gerechnet. Der Preis ist Reichweite: SF10 verliert etwa 2,5 dB, SF9 etwa 5 dB gegenüber EU8. Welcher Spreizfaktor das Netz trägt, wird gemessen (7.11). Ohne eigenes Profil gilt weiter: unter 1,4 kommt die Last nur mit weniger Frames, nicht mit weniger Bytes.
+Die 1,27 ist eigene Abschätzung mit dem mittleren Frame von 35 Byte und CR 4/5, nicht je Frame auf dem Mitschnitt gerechnet. Mit CR 4/6 sind es 1,30. Ohne eigenes Profil gilt weiter: unter 1,4 kommt die Last nur mit weniger Frames, nicht mit weniger Bytes.
 
-Die 55,5 % sind ein Mittel über den gesamten gehörten Verkehr, nicht der Wert je Frame. Ein Chat-Frame liegt im Beispiel bei 0,77 (Anhang D). Mit Textkompression, die erst MC5.1 bringen soll, sind es 52,7 % und 1,527 (05 §2).
+Der Preis ist Reichweite: SF10 verliert 2,5 dB. Nach den Signalberichten der Relays im Mitschnitt liegen 11,6 % der heutigen Strecken unter der Grenze von SF10, wenn die Grenze aus den Daten stammt, und 24,1 % mit der Grenze des Datenblatts.
 
-_Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil direkt nach dem MC4-Frame senden, SF10 und SF9 vorher auf dem Mitschnitt und dem Bench messen, die Frame-Hebel schon auf MC4 einführen, die Textkompression auf MC5.1 verschieben. Unabhängig davon die Kennung des ersten Bytes korrigieren, die Bytes 1 bis 4 gegen MC4-IDs prüfen und den MC4-Empfang auf der ältesten verbreiteten Version prüfen (Abschnitt 5)._
+4,0 bis 10,9 % der Sender hört dann kein Relay mehr. SF9 ist darum verworfen, dort wären es 24,1 bis 39,2 % der Strecken (7.11).
 
-> **Entscheidungen nötig:** elf, jede mit Empfehlung und Folgen in Abschnitt 7. Die ersten drei legen das Format fest und lassen sich nach dem Start nur mit einem MC5.1 ändern.
+Die 55,5 % sind ein Mittel über den gesamten gehörten Verkehr, nicht der Wert je Frame. Ein Chat-Frame liegt im Beispiel bei 0,77 (Anhang D). Mit Textkompression, die erst MC5.1 bringen soll, sind es 52,7 % und auf EU8 1,527 (05 §2).
+
+_Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil mit SF10 direkt nach dem MC4-Frame senden, SF10 vorher auf dem Bench bestätigen, die Frame-Hebel schon auf MC4 einführen, die Textkompression auf MC5.1 verschieben. Unabhängig davon das erste Byte auf Werte ab 0x80 legen, die Bytes 1 bis 4 gegen MC4-IDs prüfen, die Sperrzeit nach Empfang als Regel in der offiziellen Firmware festhalten und den MC4-Empfang auf der ältesten verbreiteten Version prüfen (Abschnitt 5)._
+
+> **Entscheidungen nötig:** zwölf, jede mit Empfehlung und Folgen in Abschnitt 7. Die ersten drei und die zwölfte legen das Format fest und lassen sich nach dem Start nur mit einem MC5.1 ändern.
 >
 > 1. **Pfadform:** 2-Byte-Hash je Relay, nur Hop-Zähler oder volle Rufzeichen.
 > 2. **Positionsauflösung:** 21/22 Bit, 22/23 Bit oder 24/25 Bit.
 > 3. **Trailer-Felder:** MOD und LASTHW, die Felder für Modulation und die Hardware des letzten Relays, je Frame streichen und Hardware und Firmware nur im HEY senden, oder behalten.
-> 4. **Zielwerte:** 40 % und 1,4 halten und die Frame-Zahl getrennt messen, oder auf 56 % und 1,56 lockern.
+> 4. **Zielwerte:** 40 % und 1,4 halten und Format, Funkprofil und Frame-Zahl getrennt messen, oder auf 56 % und 1,56 lockern.
 > 5. **Textkompression:** mit MC5 ausliefern oder auf MC5.1 verschieben.
 > 6. **HEY-Weiterleitung:** das Nachbarschafts-Beacon HEY höchstens 1 Relay weit, höchstens 2 Relays plus Firmware-Korrektur, oder wie heute.
 > 7. **HEY-Intervall:** 30 Minuten mit schneller Phase, 60 Minuten oder wie heute.
 > 8. **POS-Wiederholungen:** bei der Positionsmeldung POS identische Nutzlast unterdrücken, unveränderte Position unterdrücken oder wie heute.
 > 9. **Zeitsynchronisation:** Server-Beacon alle 30 Minuten plus typisierter MC5-Frame, Zeitfeld im Gateway-HEY oder wie heute.
 > 10. **ACK:** ein Gateway quittiert einen Text, Aggregationsfenster, oder im Übergang nur das MC4-ACK.
-> 11. **Spreizfaktor des MC5-Funkprofils:** eine Stufe unter dem MC4-Profil des Landes mit etwa doppeltem Tempo oder zwei Stufen mit etwa vierfachem, nach Messung der Reichweite. Auf EU8 heißt das SF10 oder SF9. Profil und Sendefolge selbst sind beschlossen (02.12.2026).
+> 11. **Spreizfaktor des MC5-Funkprofils:** eine Stufe unter dem MC4-Profil des Landes, auf EU8 SF10, und auf dem Bench bestätigen. Zwei Stufen, auf EU8 SF9, sind nach der Streckenbilanz verworfen. Ohne Stufe bliebe die Reichweite, der Übergang läge bei 1,49. Profil und Sendefolge selbst sind beschlossen (02.12.2026).
+> 12. **Gezielte Weiterleitung (Source Routing):** ein Bit im Kopf und die Relay-Regel jetzt in MC5 festlegen und die Absender-Seite nach der Umschaltung einschalten, nur das Bit reservieren, oder nichts vorsehen.
 
 ## Kernfakten
 
@@ -40,19 +53,29 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil 
   - **Rohtext-Rückfall:** POS 1.517 von 156.017, HEY 2.028 von 227.159, Rufzeichen 5.133 von 529.981, 16 HEY mit unbrauchbaren Gerätedaten (05a §7).
 - **Boden:** Präambel und Header kosten 166 ms je Frame, das sind 33 % des mittleren MC5-Frames. Unter etwa 50 % hilft nur noch eine geringere Frame-Zahl (05 §1).
 - **Übergang:** MC4 plus MC5 kosten ohne Textkompression 1,555 mal die heutige Sendezeit, mit Textkompression 1,527. Ohne jede Einsparung wären es 2,0 (05 §2). Das gilt, wenn MC5 auf EU8 gesendet wird.
-- **Eigenes Funkprofil (Beschluss 02.12.2026):** MC5 bekommt ein eigenes Sync-Wort und einen kleineren Spreizfaktor. Frequenz und Bandbreite des jeweiligen Länderprofils bleiben, auf EU8 also 433,175 MHz und 250 kHz. Jeder MC5-Knoten sendet das MC5-Frame direkt nach seinem MC4-Frame (4.1).
-  - **Last:** MC5 kostet dann bei SF10 etwa 0,27 und bei SF9 etwa 0,13 der heutigen MC4-Sendezeit statt 0,555. Der Übergang liegt bei etwa 1,27 oder 1,13. Eigene Abschätzung, Anhang E.
-  - **Kollisionen:** MC4-Knoten, die das MC4-Frame gehört haben, halten danach mindestens 2 s still. Das MC5-Frame fällt in diese Pause, im Code von v4.40a und v4.35p gelesen, nicht auf dem Bench.
-  - **Reichweite:** SF10 kostet etwa 2,5 dB, SF9 etwa 5 dB. Gemessen wird, welcher Anteil der heutigen Strecken das trägt (7.11).
-- **Frame-Hebel:** Weniger HEY-Relays, längere HEY- und POS-Intervalle und ein 30-Minuten-Beacon senken die Übergangslast. Das mäßige Paket erreicht ohne Textkompression etwa 1,35 bei MC5 allein und 0,96 bei beiden Formaten, das starke etwa 0,72 bis 0,81 bei beiden Formaten. Das sind Untergrenzen der Last, siehe 7.4.
-  - **Herkunft:** 06 und 06b rechnen mit Textkompression 1,33 und 0,94 für das mäßige und 0,70 bis 0,79 für das starke Paket. Die Werte ohne sind eigene Abschätzung (06 §3, 06b §5).
+- **Eigenes Funkprofil (Beschluss 02.12.2026):** MC5 bekommt ein eigenes Sync-Wort und einen um eine Stufe kleineren Spreizfaktor. Frequenz und Bandbreite des jeweiligen Länderprofils bleiben, auf EU8 also 433,175 MHz, 250 kHz und SF10. Jeder MC5-Knoten sendet das MC5-Frame direkt nach seinem MC4-Frame (4.1).
+  - **Last:** MC5 kostet dann etwa 0,27 der heutigen MC4-Sendezeit statt 0,555. Der Übergang liegt bei etwa 1,27, mit CR 4/6 bei 1,30. Eigene Abschätzung, Anhang E.
+  - **Kollisionen:** MC4-Knoten, die das MC4-Frame gehört haben, halten danach auf v4.40a und v4.35p mindestens 2 s still. Das MC5-Frame fällt in diese Pause. Auf upstream `dev` ist die Pause für lange wartende Frames kürzer, bis hinab zu 100 ms (4.1). Im Code gelesen, nicht auf dem Bench.
+  - **Reichweite:** SF10 kostet 2,5 dB. Gerechnet liegen 11,6 bis 24,1 % der heutigen Strecken und 4,0 bis 10,9 % der Sender darunter. Ein Gateway erreichen dann 94,2 bis 88,9 % der Knoten statt 98,1 % (7.11, Anhang F).
+- **Zweck der MC5-Kopie im Übergang:** Sie bringt keine Verbindung, die es ohne sie nicht gäbe. MC4-Knoten hören sie nie, MC5-Knoten verstehen MC4. Sie erprobt MC5 im Feld und misst die Empfangsquote je Strecke vor dem Schnitt (Abschnitt 6).
+- **Schneller heißt zweierlei:** Das Konzept senkt die Kanalbelegung. Die Laufzeit einer Nachricht bestimmen die Wartezeiten des Kanalzugriffs von 3,0 bis 5,5 s je Hop. Sie bleiben im Übergang und können erst danach sinken (4.8).
+- **Frame-Hebel:** Weniger HEY-Relays, längere HEY- und POS-Intervalle und ein 30-Minuten-Beacon senken die Übergangslast. Im MC5-Profil mit SF10 erreicht das mäßige Paket samt Beacon etwa 1,17 bei MC5 allein und 0,78 bei beiden Formaten, das starke etwa 0,58 bis 0,67 bei beiden Formaten. Das sind Untergrenzen der Last, siehe 7.4.
+  - **Auf EU8:** Dort wären es ohne Textkompression 1,35, 0,96 und 0,72 bis 0,81.
+  - **Herkunft:** 06 und 06b rechnen auf EU8 mit Textkompression 1,33 und 0,94 für das mäßige und 0,70 bis 0,79 für das starke Paket. Die Werte ohne Textkompression und die im MC5-Profil sind eigene Abschätzung (06 §3, 06b §5, Vorspann zu Abschnitt 7).
   - **Bedingung:** Beide Formate nur, wenn alle MC4-Sender und Relays aktualisiert sind.
-- **Sofort machbar:** Das Zeitbeacon-Intervall ist eine Servereinstellung. Auf 30 Minuten gestellt, für MC4- und MC5-Beacons zugleich, senkt es die Übergangslast ohne Firmware von 1,53 auf 1,41 mit Textkompression (06a, Zeitbeacons). Ohne sind es von 1,56 auf etwa 1,43, eigene Abschätzung.
+- **Sofort machbar:** Das Zeitbeacon-Intervall ist eine Servereinstellung. Auf 30 Minuten gestellt, für MC4- und MC5-Beacons zugleich, senkt es die Übergangslast ohne Firmware im MC5-Profil von 1,27 auf etwa 1,17. Auf EU8 wären es von 1,53 auf 1,41 mit Textkompression (06a, Zeitbeacons). Eigene Abschätzung nach dem Vorspann zu Abschnitt 7.
 - **Koexistenz:** Im eigenen Funkprofil empfängt ein MC4-Knoten MC5-Frames gar nicht. Als Rückfallschutz gilt weiter: Ein MC4-Knoten verwirft ein Frame mit unbekanntem ersten Byte ohne Relay, Anzeige und ACK. Das ist auf fork-dev, v4.40a und v4.35p im Code gelesen. Auf allen offiziellen Ständen bis v4.40a gibt der Empfang vor der Dekodierung die MC4-Sendung frei, deren ID den Bytes 1 bis 4 des empfangenen Frames gleicht. Bench-Test offen (Abschnitt 5).
-- **Absender im Klartext:** Anforderung DK5EN vom 01.12.2026. Das Rufzeichen des Absenders steht als ASCII direkt nach dem ersten Byte, die SSID folgt als ein Binärbyte, der Rest ist binär. Geschätzte Kosten etwa 1,7 Byte und 15 ms je Frame, MC5 zu MC4 etwa 0,57 statt 0,555. Eigene Abschätzung, nicht nachgerechnet (4.3).
+- **Absender im Klartext:** Anforderung DK5EN vom 01.12.2026. Das Rufzeichen des Absenders steht als ASCII direkt nach dem ersten Byte, die SSID folgt als ein Binärbyte, der Rest ist binär. Geschätzte Kosten etwa 1,7 Byte und 15 ms je Frame auf EU8, MC5 zu MC4 etwa 0,57 statt 0,555. Eigene Abschätzung, nicht nachgerechnet (4.3).
 - **Dateiübertragung:** Erwünscht und als MC5-Erweiterung mit eigenem binärem Frame-Typ geplant, Bedarfsträger David IK5XMK (Issue #1344). Der Weg über APRS-Text kam gemessen auf etwa 0,5 Byte/s, KISS Direct RF ist abgelehnt (4.7).
+  - **Start:** Erst nach der Umschaltung auf MC5 allein. Im Übergang empfängt ein Knoten nur MC5-Frames, die auf ein MC4-Frame folgen (3.3).
 - **Durchsatz:** EU8 trägt brutto etwa 900 Bit/s, davon geht viel an Protokoll-Umschlag verloren, dazu kommen Rundruf und Relays. OE1KFR erprobt ein Zwei-Geschwindigkeits-Modem, ein Backbone mit eigenen Repeater-Builds ist eine frühe Idee (4.8).
-- **Grenze:** Der Prototyp läuft in Python. Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen, die Frame-Hebel sind gerechnet und nicht simuliert (Abschnitt 9).
+- **Gezielte Weiterleitung (Source Routing):** Heute flutet MeshCom jede Nachricht über alle Relays. MC5 sieht für persönliche Nachrichten einen Weg im Frame vor, den nur die genannten Relays weitergeben (4.9).
+  - **Kosten im Format:** 1 Bit im Kopf. Den Weg tragen die vorhandenen Pfadfelder.
+  - **Wegsuche:** Die erste Nachricht flutet und sammelt den Weg, die Quittung bringt ihn zurück. Kein zusätzliches Frame.
+  - **Fehler:** Jeder Fehler führt zurück zum Fluten. Der schlechteste Fall ist der heutige Zustand plus eine Wartezeit.
+  - **Nutzen heute klein:** Persönliche Nachrichten und ihre Quittungen sind 0,80 % der gehörten Ereignisse. Es zählt für Dateiübertragung und Sprachclips, die von Station zu Station gehen.
+  - **Start:** nach der Umschaltung. Im Übergang flutet die MC4-Kopie ohnehin.
+- **Grenze:** Der Prototyp läuft in Python. Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen, die Frame-Hebel sind gerechnet und nicht simuliert. Die Streckenbilanz ist aus gemeldeten SNR-Werten gerechnet, kein Frame lief mit SF10 (Abschnitt 9).
 
 ## Inhalt
 
@@ -63,53 +86,58 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil 
 
 - **Situation:** MC4 verschwendet Sendezeit an Umschlag, Pfad und ASCII-Zahlen. Der Kanal ist schon belegt, im Mittel zu 10,8 %, am dichtesten Standort zu 24,3 % (00 §1).
 - **Komplikation:** Beschlossen ist ein Übergang von 12 bis 18 Monaten, in dem MC4- und MC5-Frame nacheinander gesendet werden (Beschluss 29.11.2026). Jedes MC5-Byte ist dann Sendezeit zusätzlich zur heutigen Last.
-- **Antwort:** MC5 senkt die Sendezeit im Mittel auf 55,5 % von MC4, mit Textkompression auf 52,7 %. Auf EU8 erreicht erst ein Paket aus Format und Frame-Zahl das Ziel 1,4 im Übergang. Im eigenen Funkprofil mit SF10 oder SF9 liegt der Übergang schon ohne Frame-Hebel bei etwa 1,27 oder 1,13 (4.1).
-- **Preis:** Der kleinere Spreizfaktor kostet Reichweite. Ob das Netz mit einer oder zwei Stufen weniger zusammenhält, auf EU8 SF10 oder SF9,, ist offen und wird vor der Festlegung gemessen (7.11).
+- **Antwort:** MC5 senkt die Sendezeit im Mittel auf 55,5 % von MC4, mit Textkompression auf 52,7 %. Auf EU8 erreicht erst ein Paket aus Format und Frame-Zahl das Ziel 1,4 im Übergang. Im eigenen Funkprofil mit SF10 liegt der Übergang schon ohne Frame-Hebel bei etwa 1,27 (4.1).
+- **Preis:** Der kleinere Spreizfaktor kostet 2,5 dB. Gerechnet trägt MC5 11,6 bis 24,1 % der heutigen Strecken nicht mehr, 4,0 bis 10,9 % der Sender hört dann kein Relay (7.11). Die Empfangsquote im Übergang bestätigt oder widerlegt das vor dem Schnitt.
+- **Was der Übergang nicht bringt:** Die MC5-Kopie schafft im Übergang keine Verbindung, die Laufzeit einer Nachricht sinkt nicht, und Dateiübertragung gibt es erst nach der Umschaltung (3.3, 4.8).
 
 **Daraus folgt:**
 
 1. **Stufe 1, MC4 allein:** Zeitbeacon auf 30 Minuten und die Frame-Hebel auf MC4. Das mäßige Paket senkt die MC4-Last um bis zu 32,0 %, eine obere Schranke der Einsparung (06b §5).
-2. **Stufe 2, Spezifikation und Prüfung:** Bitlayout, Testvektoren, Kennung des ersten Bytes, Bytes 1 bis 4 gegen MC4-IDs, MC4-Empfangstest auf v4.40a und v4.35p, Flash und RAM messen.
+2. **Stufe 2, Spezifikation und Prüfung:** Bitlayout, Testvektoren, erstes Byte ab 0x80, Bytes 1 bis 4 gegen MC4-IDs, MC4-Empfangstest auf v4.40a und v4.35p, SF10 und Sendefolge auf dem Bench, Sperrzeit als Regel in der offiziellen Firmware, Flash und RAM messen.
 3. **Stufe 3, MC5 empfangen:** Alle Knoten dekodieren MC5 und senden noch nichts.
-4. **Stufe 4, Übergang:** MC4 auf EU8, direkt danach MC5 im eigenen Funkprofil. Die Last liegt bei etwa 1,27 mit SF10 und 1,13 mit SF9, auf EU8 wären es 1,555. Die Frame-Hebel senken beides weiter.
-5. **Stufe 5, MC4 abschalten:** Sobald genug Knoten MC5 sprechen, wird umgeschaltet. Knoten ohne Update bleiben bewusst zurück und hören niemanden mehr. MC5 trägt den Verkehr dann mit etwa 27 % der heutigen Sendezeit bei SF10 und 13 % bei SF9, auf EU8 wären es 55,5 %.
+4. **Stufe 4, Übergang:** MC4 auf EU8, direkt danach MC5 im eigenen Funkprofil, 12 bis 18 Monate. Die Last liegt bei etwa 1,27, auf EU8 wären es 1,555. Die Frame-Hebel senken beides weiter. Die MC5-Kopie dient der Erprobung und der Messung.
+5. **Stufe 5, MC4 abschalten:** Sobald genug Knoten MC5 sprechen, gemessen an der Firmware-Statistik, wird umgeschaltet. Knoten ohne Update bleiben bewusst zurück und hören niemanden mehr. MC5 trägt den Verkehr dann mit etwa 27 % der heutigen Sendezeit je Frame, auf EU8 wären es 55,5 %. Dateiübertragung und kürzere Wartezeiten kommen erst hier.
 
-_Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und die Last des Übergangs senkt. Stufe 3 erst starten, wenn Stufe 2 den MC4-Empfang auf dem Bench bestätigt hat._
+_Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und die Last des Übergangs senkt. Stufe 3 erst starten, wenn Stufe 2 den MC4-Empfang, SF10 und die Sendefolge auf dem Bench bestätigt hat._
 
 ## 2. Ausgangslage: MC4 heute
 
-| Element                  | Wert                                                                                                                                     | Quelle                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Frame-Typ am ersten Byte | 0x3A Text, 0x21 Position POS, 0x40 HEY (Nachbarschafts-Beacon), 0x41 binäres ACK, 0x3C LoRa-APRS-Durchreichen                            | `src/aprs_functions.cpp:172-207`, 01 §1.2                                  |
-| Fester Rahmen            | 17 Byte: Typ, ID 4, Flags 1, Trennzeichen, Typ-Wiederholung, NUL, HW, MOD, FCS (Prüfsumme) 2, FW, LASTHW, FW-Unterversion, Endmarke 0x7E | 01 §1                                                                      |
-| Pfad                     | ASCII-Rufzeichen, 9,4 Byte je Relay. Ein HEY wächst um 18,4 Byte je Relay                                                                | 00 §1, 05a §5.5                                                            |
-| Relay                    | dekodiert, ändert Pfad und Hop, kodiert neu. Passt das längere Frame nicht, wird es übersprungen statt gekürzt                           | `src/lora_functions.cpp:2591-2601`                                         |
-| Frame-Grenze             | 254 Byte. Der Sender verweigert zu lange Texte mit sichtbarem Fehler                                                                     | `src/configuration_global.h:303`, `src/loop_functions.cpp:5191`, 01 §1.1   |
-| Hop-Budget               | Text und HEY 4, POS 2                                                                                                                    | `src/configuration_global.h:406-407`                                       |
-| Funk                     | EU8, 433,175 MHz, SF11, BW 250 kHz, CR 4/6, Präambel 8, Sync-Wort 0x2B                                                                   | 01 §6, `src/configuration_global.h:656`                                    |
-| Verkehrsmix              | HEY 36 % und POS 34 % der gehörten Ereignisse, zusammen 70 % der Sendezeit. Chat etwa 11 % der Sendezeit                                 | 00 §1                                                                      |
-| Redundanz                | ACK-Anforderung, ACK-Antwort und die unteren 10 Bit der ID sind ein Zähler, dreimal gesendet. 22 von 32 ID-Bit sind je Knoten konstant   | 00 §1                                                                      |
-| ACK vom Gateway          | 12 Byte, zwei identische Kopien                                                                                                          | `src/gw_ack_frame.h:34-62`, 01 §2.4                                        |
-| HEY-Takt                 | Trickle, ein Timer: 30 s, Verdopplung bis 15 min, das eigene HEY entfällt, wenn 2 HEY gehört wurden                                      | `src/configuration_global.h:537-539`                                       |
-| Zeit-Beacon              | `{CET}` als Text vom Server über Gateways, 10,8 % der gehörten MC4-Sendezeit                                                             | 06a, Zeitbeacons                                                           |
-| Unbekanntes erstes Byte  | `decodeAPRS` liefert 0, der Empfangspfad loggt nur und leitet nicht weiter. Die Ring-Freigabe bis v4.40a läuft aber vor der Dekodierung  | `src/aprs_functions.cpp:490-507`, `src/lora_functions.cpp:1503`, Abschn. 5 |
+| Element                  | Wert                                                                                                                                                      | Quelle                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Frame-Typ am ersten Byte | 0x3A Text, 0x21 Position POS, 0x40 HEY (Nachbarschafts-Beacon), 0x41 binäres ACK, 0x3C LoRa-APRS-Durchreichen                                             | `src/aprs_functions.cpp:172-207`, 01 §1.2                                  |
+| Fester Rahmen            | 17 Byte: Typ, ID 4, Flags 1, Trennzeichen, Typ-Wiederholung, NUL, HW, MOD, FCS (Prüfsumme) 2, FW, LASTHW, FW-Unterversion, Endmarke 0x7E                  | 01 §1                                                                      |
+| Pfad                     | ASCII-Rufzeichen, 9,4 Byte je Relay. Ein HEY wächst um 18,4 Byte je Relay                                                                                 | 00 §1, 05a §5.5                                                            |
+| Relay                    | dekodiert, ändert Pfad und Hop, kodiert neu. Passt das längere Frame nicht, wird es übersprungen statt gekürzt                                            | `src/lora_functions.cpp:2591-2601`                                         |
+| Frame-Grenze             | 254 Byte. Der Sender verweigert zu lange Texte mit sichtbarem Fehler                                                                                      | `src/configuration_global.h:303`, `src/loop_functions.cpp:5191`, 01 §1.1   |
+| Hop-Budget               | Text und HEY 4, POS 2                                                                                                                                     | `src/configuration_global.h:406-407`                                       |
+| Funk                     | EU8, 433,175 MHz, SF11, BW 250 kHz, CR 4/6, Präambel 8, Sync-Wort 0x2B                                                                                    | 01 §6, `src/configuration_global.h:656`                                    |
+| Verkehrsmix              | HEY 36 % und POS 34 % der gehörten Ereignisse, zusammen 70 % der Sendezeit. Chat etwa 11 % der Sendezeit                                                  | 00 §1                                                                      |
+| Redundanz                | ACK-Anforderung, ACK-Antwort und die unteren 10 Bit der ID sind ein Zähler, dreimal gesendet. 22 von 32 ID-Bit sind je Knoten konstant                    | 00 §1                                                                      |
+| ACK vom Gateway          | 12 Byte, zwei identische Kopien                                                                                                                           | `src/gw_ack_frame.h:34-62`, 01 §2.4                                        |
+| HEY-Takt                 | Trickle, ein Timer: 30 s, Verdopplung bis 15 min, das eigene HEY entfällt, wenn 2 HEY gehört wurden                                                       | `src/configuration_global.h:537-539`                                       |
+| Signalbericht im HEY     | Jeder Relay hängt an ein HEY, das er weiterleitet, seine Nachbarzahl und RSSI und SNR des Empfangs                                                        | `src/aprs_functions.cpp:1185`, 01 §2.3                                     |
+| Wartezeit vor dem Senden | 3,0 s für ACK, persönliche und Gruppennachricht, 4,5 s als Relay, 5,5 s für POS und HEY, dazu 0 bis 350 ms Zufall. Jedes empfangene Frame startet sie neu | `src/configuration_global.h:526-537`, `src/csma_timing.h:43-64`            |
+| Zeit-Beacon              | `{CET}` als Text vom Server über Gateways, 10,8 % der gehörten MC4-Sendezeit                                                                              | 06a, Zeitbeacons                                                           |
+| Unbekanntes erstes Byte  | `decodeAPRS` liefert 0, der Empfangspfad loggt nur und leitet nicht weiter. Die Ring-Freigabe bis v4.40a läuft aber vor der Dekodierung                   | `src/aprs_functions.cpp:490-507`, `src/lora_functions.cpp:1503`, Abschn. 5 |
 
 ## 3. Zielbild: das MC5-Frame
 
 **Ein MC5-Frame beginnt mit dem Typbyte und dem Absender im Klartext, danach folgt ein Bitstrom ohne Ausrichtung: Rest des Kopfs, typabhängiger Körper, kein Trailer.** Der Kopf hat im Mittel 86 Bit, im Prototyp mit Absender zur Basis 37 waren es 72. Der Text ist der Rest des Frames, seine Länge liefert der LoRa-Header. Bitbreiten und Herleitungen stehen in der technischen Tiefe.
 
+Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartext, nur einen Hash des Absenders (4.5).
+
 ### 3.1 Aufbau
 
-| Teil            | Breite                      | Inhalt                                                                                                                               |
-| --------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Version und Typ | 8 Bit                       | 3 Bit Version, 5 Bit Typ. Das erste Byte ist zugleich die Kennung auf der Luft                                                       |
-| Absender        | 8 Bit je Zeichen plus 8 Bit | Rufzeichen als ASCII ab Byte 1, ohne Bindestrich. Danach ein SSID-Byte mit gesetztem Bit 7, es beendet zugleich das Rufzeichen (4.3) |
-| Nachrichten-ID  | 13 Bit                      | 1 Bit Breitform, 12 Bit Zähler mit Wiederholungsbits. Breitform: 32 Bit                                                              |
-| Flags und Hop   | 7 Bit                       | Server, Track, Mesh, App offline je 1 Bit, Rest-Hop 3 Bit                                                                            |
-| Relay-Zahl      | 4 Bit                       | 0 bis 15                                                                                                                             |
-| Relay-Pfad      | 16 Bit je Relay             | Hash des Rufzeichens, kein Klartext. Pfadform: Entscheidung 1 in 7.1                                                                 |
-| Körper          | je Typ                      | siehe 3.2                                                                                                                            |
-| Trailer         | entfällt                    | FCS entfällt, weil die LoRa-CRC an ist. NUL, 0x7E, MOD, LASTHW, HW, FW weg, HW und FW im HEY                                         |
+| Teil            | Breite                      | Inhalt                                                                                                                                                   |
+| --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version und Typ | 8 Bit                       | 3 Bit Version, 5 Bit Typ. Das erste Byte ist zugleich die Kennung auf der Luft. Empfehlung: MC5 beginnt mit Version 4, das Byte liegt dann ab 0x80 (3.3) |
+| Absender        | 8 Bit je Zeichen plus 8 Bit | Rufzeichen als ASCII ab Byte 1, ohne Bindestrich. Danach ein SSID-Byte mit gesetztem Bit 7, es beendet zugleich das Rufzeichen (4.3)                     |
+| Nachrichten-ID  | 13 Bit                      | 1 Bit Breitform, 12 Bit Zähler mit Wiederholungsbits. Breitform: 32 Bit                                                                                  |
+| Flags und Hop   | 7 Bit                       | Server, Track, Mesh, App offline je 1 Bit, Rest-Hop 3 Bit. Mit Entscheidung 12 kommt 1 Bit „gezielt“ dazu (4.9)                                          |
+| Relay-Zahl      | 4 Bit                       | 0 bis 15                                                                                                                                                 |
+| Relay-Pfad      | 16 Bit je Relay             | Hash des Rufzeichens, kein Klartext. Pfadform: Entscheidung 1 in 7.1                                                                                     |
+| Körper          | je Typ                      | siehe 3.2                                                                                                                                                |
+| Trailer         | entfällt                    | FCS entfällt, weil die LoRa-CRC an ist. NUL, 0x7E, MOD, LASTHW, HW, FW weg, HW und FW im HEY                                                             |
 
 - **Absender:** Im Klartext im Mittel 54 Bit, bei 5,74 Zeichen je Grundrufzeichen (05a §5.2). Der Prototyp brauchte 40 Bit zur Basis 37, MC4 75,8 Bit.
 - **Ziel:** Das Rufzeichen eines DM-Ziels bleibt zur Basis 37 mit 40 Bit (3.2). Die Anforderung gilt nur für den Absender.
@@ -135,26 +163,34 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 ### 3.3 Koexistenz von MC4 und MC5
 
 - **Kennung:** Das eigene Funkprofil trennt die Formate auf der Luft, mit eigenem Sync-Wort und kleinerem Spreizfaktor (Beschluss 02.12.2026, 4.1). Das erste Byte trennt sie zusätzlich, als Rückfallschutz.
-  - **Typbytes:** MC5-Typbytes dürfen nicht 0x21, 0x3A, 0x3C, 0x40 oder 0x41 sein. Der Prototyp vergibt für POS 0x21 und muss neu nummerieren (Abschnitt 5).
+  - **Typbytes:** MC5-Typbytes dürfen nicht 0x21, 0x3A, 0x3C, 0x40 oder 0x41 sein. Mit Version 1 liegt das erste Byte in 0x20 bis 0x3F, dort treffen die Typen 1, 26 und 28 ein MC4-Byte. Mit Version 2 treffen die Typen 0 und 1. Der Prototyp vergibt für POS 0x21 (Abschnitt 5).
+  - **Empfehlung (DK5EN):** MC5 beginnt mit Version 4. Das erste Byte liegt dann in 0x80 bis 0x9F und trifft weder ein MC4-Byte noch ein druckbares Zeichen, auch nicht in späteren Versionen. Es bleiben vier Versionen statt acht.
 - **Anforderung an den Kopf:** Die Bytes 1 bis 4 eines MC5-Frames sollen nicht die ID einer offenen MC4-Sendung wiedergeben. Wo das Layout es nicht ausschließen kann, wird die Trefferrate gemessen. Die Ring-Freigabe bis v4.40a vergleicht nur diese 4 Byte und nicht das erste. Ein fremdes Typbyte genügt dafür nicht.
 - **Sendereihenfolge:** Ein MC5-fähiger Knoten sendet beide Frames derselben Nachricht nacheinander (Beschluss 29.11.2026). Zuerst das MC4-Frame auf EU8, direkt danach ohne Kanalabfrage das MC5-Frame im MC5-Profil (Beschluss 02.12.2026). MC4-Knoten sehen nur das MC4-Frame.
+  - **Kein MC5-Frame ohne MC4-Zwilling:** Im Übergang hört ein MC5-Knoten das MC5-Profil nur im Fenster nach einem MC4-Frame (4.1). Ein MC5-Frame ohne vorangehendes MC4-Frame empfängt niemand, und keine Sperrzeit schützt es.
+  - **Folge:** Frame-Typen ohne MC4-Entsprechung starten erst nach der Umschaltung. Das trifft die Dateiübertragung (4.7). Der Zeitframe und das MC5-ACK folgen auf ihr MC4-Gegenstück und sind nicht betroffen.
+- **Zweck der MC5-Kopie:** Sie schafft im Übergang keine Verbindung. Ein MC4-Knoten hört sie nie, ein MC5-Knoten versteht auch die MC4-Kopie.
+  - **Nutzen:** Sie erprobt Format, Relays, Gateways und Server-Zuordnung im Feld und misst die Empfangsquote je Strecke vor dem Schnitt.
+  - **Kosten:** etwa 27 % zusätzliche Sendezeit über den ganzen Übergang (Abschnitt 6).
 - **Relays:** Ein MC5-Relay leitet beide Frames weiter, wieder das MC4-Frame zuerst und das MC5-Frame direkt danach. Ein MC4-Relay empfängt das MC5-Frame im anderen Profil nicht und kann es daher nicht weiterleiten. Neue Frame-Typen versteht und behandelt nur ein MC5-Relay.
+  - **Nur die MC4-Kopie gehört:** Das MC5-Relay bildet die MC5-Kopie aus der MC4-Kopie neu. Sonst risse die MC5-Kette am ersten MC4-Relay und an jeder Strecke, die nur SF11 trägt. Vorschlag, nicht spezifiziert (Abschnitt 8).
+  - **Nur die MC5-Kopie gehört:** Die MC4-Kopie lässt sich nicht zurückbilden, weil die MC4-ID aus MC5 nicht rückrechenbar ist (4.2). Das Relay leitet die Nachricht dann nicht weiter, denn ein MC5-Frame allein empfängt im Übergang niemand. Der Fall ist selten, die MC4-Kopie hat die größere Reichweite.
 - **Empfang:** Ein MC5-Knoten versteht beide Formate. Beide Kopien derselben Nachricht müssen als eine gelten. Der Schlüssel dafür steht noch nicht fest (Abschnitt 8).
 - **Gateway:** Ziel ist, dass das Gateway MC5 in dieselben UDP- und JSON-Daten umsetzt wie MC4, damit Server, App und Web unverändert bleiben (Q9 in 00). Hardware und Firmware holt es aus dem zuletzt gehörten HEY.
   - **Grenze:** Die MC4-ID ist nicht rückrechenbar (4.2), Relay-Namen sind Hashes (7.1), MOD entfällt. Ein Gateway, das nur die MC5-Kopie hört, liefert weder dieselbe msg_id noch dieselben Pfad-Rufzeichen.
   - **Folge:** Hören zwei Gateways verschiedene Kopien, zeigt der Server die Nachricht vermutlich doppelt, weil er nach ID dedupliziert. Annahme, der Server liegt nicht in diesem Repository.
-- **Fähigkeit:** Ein MC5-Knoten sendet MC5 nur dort, wo er einen MC5-Nachbarn gehört hat. Das senkt die Last auf reinen MC4-Strecken (04 §9.3 E). Der Mechanismus ist ein Vorschlag, nicht gemessen. Im eigenen Profil kostet das MC5-Frame nur noch 0,13 bis 0,27 der MC4-Sendezeit, der Hebel wiegt damit weniger.
+- **Fähigkeit:** Ein MC5-Knoten sendet MC5 nur dort, wo er einen MC5-Nachbarn gehört hat. Das senkt die Last auf reinen MC4-Strecken (04 §9.3 E). Der Mechanismus ist ein Vorschlag, nicht gemessen. Im eigenen Profil kostet das MC5-Frame nur noch 0,27 der MC4-Sendezeit, der Hebel wiegt damit weniger.
 
 ## 4. Bausteine
 
 ### 4.1 Unterscheidung auf der Luft: eigenes Funkprofil, MC5 direkt nach MC4
 
-**Entscheidung (Beschluss DK5EN, 02.12.2026):** MC5 sendet in einem eigenen Funkprofil mit eigenem Sync-Wort und kleinerem Spreizfaktor, abgeleitet aus dem Länderprofil. Auf EU8 ist das SF10 oder SF9 (7.11). Jeder MC5-Knoten sendet zuerst sein MC4-Frame auf EU8 und direkt danach, ohne Kanalabfrage, das MC5-Frame. Das erste Byte trägt weiter Version und Typ, als zweite Trennung.
+**Entscheidung (Beschluss DK5EN, 02.12.2026):** MC5 sendet in einem eigenen Funkprofil mit eigenem Sync-Wort und einem um eine Stufe kleineren Spreizfaktor, abgeleitet aus dem Länderprofil. Auf EU8 ist das SF10 (7.11). Jeder MC5-Knoten sendet zuerst sein MC4-Frame auf EU8 und direkt danach, ohne Kanalabfrage, das MC5-Frame. Das erste Byte trägt weiter Version und Typ, als zweite Trennung.
 
 **Prämissen:**
 
 - **Funk:** Frequenz und Bandbreite des Länderprofils bleiben, CR 4/5 wie bei Meshtastic. CR 4/6 kostet etwa 13 % mehr Sendezeit (Anhang E). Annahme dieses Konzepts, nicht beschlossen.
-- **Kanalabfrage:** CAD, die Kanalabfrage vor dem Senden, erkennt nur Präambeln im eingestellten Spreizfaktor. Ein MC4-Knoten auf SF11 sieht ein MC5-Frame auf SF10 oder SF9 nicht.
+- **Kanalabfrage:** CAD, die Kanalabfrage vor dem Senden, erkennt nur Präambeln im eingestellten Spreizfaktor. Ein MC4-Knoten auf SF11 sieht ein MC5-Frame auf SF10 nicht.
 - **Empfänger:** SX126x und SX127x hören zu jedem Zeitpunkt nur ein Profil, also einen Spreizfaktor und ein Sync-Wort (04 §9.3). Mehrere Spreizfaktoren zugleich hört erst der LR2012, den das Feld nicht hat (4.8).
 
 **Warum MC4-Knoten nicht in das MC5-Frame senden:**
@@ -162,36 +198,53 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 - **Sperrzeit nach Empfang:** v4.40a und v4.35p setzen die CSMA-Wartezeit am Ende jedes empfangenen Frames neu, auf ESP32 und nRF52 gleich.
   - Grundwert 3,0 s für ACK, DM und Gruppe, 4,5 s für Relays, 5,5 s für POS und HEY, dazu 0 bis 350 ms Zufall. Bei Wiederholungen 5/6 und 2/3 davon, also mindestens 2,0 s.
   - Code: v4.40a `src/lora_functions.cpp:823`, `:842`, `:1065`, Rechnung `:3617-3644`, Werte `src/configuration_global.h:442-446`. v4.35p `src/lora_functions.cpp:462`, `:1348`, `:2144-2166`.
-- **Dauer des MC5-Frames:** Das mittlere MC5-Frame von 35 Byte dauert 247 ms bei SF10 und 123 ms bei SF9, das längste von 254 Byte 1.127 ms und 625 ms (Anhang E). Alles liegt in der Sperrzeit.
-- **Folge:** Jeder MC4-Knoten, der das MC4-Frame gehört hat, schweigt, solange das MC5-Frame läuft. Eine Kanalabfrage, die MC5 erkennt, braucht er dafür nicht.
+- **Dauer des MC5-Frames:** Das mittlere MC5-Frame von 35 Byte dauert bei SF10 247 ms, das längste von 254 Byte 1.127 ms (Anhang E). Beides liegt in der Sperrzeit von mindestens 2 s.
+- **Folge:** Jeder MC4-Knoten mit v4.40a oder v4.35p, der das MC4-Frame gehört hat, schweigt, solange das MC5-Frame läuft. Eine Kanalabfrage, die MC5 erkennt, braucht er dafür nicht.
+
+**Kürzere Sperrzeit auf upstream `dev`:**
+
+- **Was:** Seit dem 25.10.2026 verkürzt die Firmware die Pause nach einem fremden Frame, wenn das eigene nächste Frame schon lange in der Sendewarteschlange steht. Das offizielle v4.40a hat das nicht, das nächste offizielle Release voraussichtlich schon.
+  - Ab 20 s Wartezeit: Pause 0,5 bis 1,5 s plus bis zu 175 ms Zufall. Meist sind es 1,5 s. Die 0,5 s gelten nur, wenn das eigene wartende Frame selbst sehr lang ist.
+  - Ab 60 s Wartezeit: Pause 100 ms plus bis zu 175 ms Zufall.
+  - Betroffen sind die Prioritäten 1 bis 3, also ACK, persönliche und Gruppennachrichten und weitergeleitete Nachrichten. POS und HEY halten weiter 5,5 s.
+  - Auf fork-dev erreichen ACK-Frames die erste Stufe schon nach 6 s.
+- **Code:** Commit `561c3fc6` auf upstream `dev`, `src/csma_timing.h:66-115`, Werte `src/configuration_global.h:442-454` auf fork-dev und `:421-425` auf upstream `dev`.
+- **Folge:** Die 1,5 s decken das längste MC5-Frame von 1.127 ms noch, mit wenig Reserve. Die 100 ms decken kein MC5-Frame. Auf einem vollen Kanal, auf dem Frames lange warten, sendet so ein Knoten in das MC5-Frame.
+- **Was zu tun ist (Empfehlung DK5EN):** Die Pause nach einem empfangenen Frame wird in der offiziellen Firmware zur festen Regel: mindestens so lang wie das längste MC5-Frame plus Schutzlücke.
+  - Die 100-ms-Stufe wird dafür angehoben, oder ihre Häufigkeit wird im Feld gemessen und hingenommen.
+  - Die Regel muss vor dem nächsten offiziellen Release stehen. Sonst trägt ein Teil des Feldes die kurze Pause durch den ganzen Übergang (Abschnitt 8).
 
 **Empfang im Übergang:**
 
 - **Grundzustand:** Ein MC5-Knoten hört auf EU8.
 - **Fenster:** Nach einem MC4-Frame eines MC5-fähigen Absenders schaltet er kurz auf das MC5-Profil. Erkennt er eine Präambel, empfängt er das MC5-Frame, sonst kehrt er zurück. Richtwert 100 ms, festzulegen auf dem Bench.
+- **Umschaltzeit:** Der Empfänger muss umgeschaltet haben, bevor die Präambel des MC5-Frames endet. Bei SF10 dauern ihre 8 Symbole 33 ms. Vorher liest er das MC4-Frame aus dem Funkchip und stellt Spreizfaktor und Sync-Wort um. Wie lange das auf den Boards dauert, ist nicht gemessen.
 - **MC5-fähiger Absender:** Woran ein Knoten ihn am MC4-Frame erkennt, ist offen. Kandidat ist die Firmware-Kennung im MC4-Trailer, zu prüfen (Abschnitt 8). Ersatzweise öffnet er das Fenster nach jedem MC4-Frame.
 - **Kanalabfrage:** Sie bleibt im Übergang auf EU8. Fremde MC5-Frames laufen nur in der Pause nach einem MC4-Frame, in der der Knoten selbst hält. So hört seine Kanalabfrage MC5 mittelbar mit.
-- **Kein Zusatzaufwand:** keine abwechselnde Kanalabfrage auf zwei Profilen, keine längere Präambel.
+- **Schutzlücke:** Der Sender wartet nach dem MC4-Frame eine feste Zeit, bevor er das MC5-Frame beginnt. Sie richtet sich nach dem langsamsten Empfänger. Sie kostet keine Sendezeit, nur einen Teil der Sperrzeit. Länge auf dem Bench messen, auf allen Chip-Familien und beiden Funkbibliotheken.
+- **Ersatz für die Schutzlücke:** eine längere MC5-Präambel. 8 zusätzliche Symbole kosten bei SF10 33 ms, das sind etwa 13 % des mittleren MC5-Frames von 247 ms. Eigene Rechnung.
+- **Kein weiterer Aufwand:** keine abwechselnde Kanalabfrage auf zwei Profilen.
 - **Nach der Umschaltung (Stufe 5):** Empfang und Kanalabfrage nur noch im MC5-Profil.
 
 **Länderprofile:**
 
 - **Präambel:** Seit 02.12.2026 nutzen alle Länderprofile und der manuelle Modus 8 Symbole, die 32 von EU sind stillgelegt (RF-EU-RETIRE-01, RF-EA-PRE-01).
-- **Regel:** Das MC5-Profil folgt aus dem MC4-Profil des Landes. Frequenz und Bandbreite bleiben, der Spreizfaktor sinkt um eine oder zwei Stufen (7.11). Präambel 8 in allen Profilen, ein MC5-Sync-Wort für alle Länder.
+- **Regel:** Das MC5-Profil folgt aus dem MC4-Profil des Landes. Frequenz und Bandbreite bleiben, der Spreizfaktor sinkt um eine Stufe (7.11). Präambel 8 in allen Profilen, ein MC5-Sync-Wort für alle Länder.
 - **Warum Bandbreite und Frequenz bleiben:** Sie folgen dem Bandplan des Landes, im Vereinigten Königreich etwa 439,9125 MHz mit 125 kHz. Mehr Tempo über eine breitere Bandbreite müsste je Land regulatorisch geprüft werden.
 - **Gleicher Kanal, gleiches MC5:** EA, EU8, US und PL teilen 433,175 MHz, 250 kHz, SF11 und Präambel 8. Die Regel gibt ihnen dasselbe MC5-Profil.
 - **Sperrzeit:** Die CSMA-Zeiten hängen nicht vom Land ab. In allen festen Profilen dauert auch das längste MC5-Frame höchstens 1,25 s und liegt in der Sperrzeit von mindestens 2 s.
+- **Reichweite nur für EU8 gerechnet:** Die Streckenbilanz in 7.11 stammt aus EU8. Für die Profile mit 125 kHz, die von SF10 auf SF9 gehen, gibt es keine Daten.
 
-| Länder              | MC4-Profil heute                                                | MC5 eine Stufe | MC5 zwei Stufen | MC5 zu MC4, eine / zwei Stufen | Besonderheit                                                                                      |
-| ------------------- | --------------------------------------------------------------- | -------------- | --------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| EU8, EA, US, PL, EU | 433,175 MHz, 250 kHz, SF11, CR 4/6, Präambel 8                  | SF10           | SF9             | 0,27 / 0,13                    | PL mit eigener Track-Frequenz 434,855 MHz. EU ist stillgelegt und läuft als EU8 (RF-EU-RETIRE-01) |
-| UK, UK8             | 439,9125 MHz, 125 kHz, SF10                                     | SF9            | SF8             | 0,25 / 0,14                    | CR 4/6 auf allen Boards, auf nRF52 bis 02.12.2026 4/5 (RF-UK-CR-01)                               |
-| ON                  | 433,175 MHz, 125 kHz, SF10, CR 4/6                              | SF9            | SF8             | 0,25 / 0,14                    | Gleiche Frequenz wie EU8, aber 125 kHz. ON und EU8 hören sich schon heute nicht                   |
-| LA                  | 433,925 MHz, 125 kHz, SF10, CR 4/6                              | SF9            | SF8             | 0,25 / 0,14                    |                                                                                                   |
-| VR2, 435, 436, 442  | 435,775 bis 442,000 MHz, 250 kHz, SF11                          | SF10           | SF9             | 0,27 / 0,13                    |                                                                                                   |
-| 868                 | 869,525 MHz, 250 kHz, SF11                                      | SF10           | SF9             | 0,27 / 0,13                    | Lizenzfreies Band mit Sendezeitgrenze, siehe Grenzen                                              |
-| 915                 | 906,875 MHz, 250 kHz, SF11                                      | SF10           | SF9             | 0,27 / 0,13                    | Lizenzfreies Band, Regeln des Landes nicht geprüft                                                |
-| MAN, manuell        | 125 oder 250 kHz, SF6 bis SF12, 70 cm oder 869,4 bis 869,65 MHz | SF − 1         | SF − 2          | wie das passende Profil        | Untergrenze und lange Frames, siehe Grenzen                                                       |
+| Länder              | MC4-Profil heute                                                | MC5-Profil | MC5 zu MC4              | Besonderheit                                                                                      |
+| ------------------- | --------------------------------------------------------------- | ---------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| EU8, EA, US, PL, EU | 433,175 MHz, 250 kHz, SF11, CR 4/6, Präambel 8                  | SF10       | 0,27                    | PL mit eigener Track-Frequenz 434,855 MHz. EU ist stillgelegt und läuft als EU8 (RF-EU-RETIRE-01) |
+| UK, UK8             | 439,9125 MHz, 125 kHz, SF10                                     | SF9        | 0,25                    | CR 4/6 auf allen Boards, auf nRF52 bis 02.12.2026 4/5 (RF-UK-CR-01)                               |
+| ON                  | 433,175 MHz, 125 kHz, SF10, CR 4/6                              | SF9        | 0,25                    | Gleiche Frequenz wie EU8, aber 125 kHz. ON und EU8 hören sich schon heute nicht                   |
+| LA                  | 433,925 MHz, 125 kHz, SF10, CR 4/6                              | SF9        | 0,25                    | keine                                                                                             |
+| VR2, 435, 436, 442  | 435,775 bis 442,000 MHz, 250 kHz, SF11                          | SF10       | 0,27                    | keine                                                                                             |
+| 868                 | 869,525 MHz, 250 kHz, SF11                                      | SF10       | 0,27                    | Lizenzfreies Band mit Sendezeitgrenze, siehe Grenzen                                              |
+| 915                 | 906,875 MHz, 250 kHz, SF11                                      | SF10       | 0,27                    | Lizenzfreies Band, Regeln des Landes nicht geprüft                                                |
+| MAN, manuell        | 125 oder 250 kHz, SF6 bis SF12, 70 cm oder 869,4 bis 869,65 MHz | SF − 1     | wie das passende Profil | Untergrenze und lange Frames, siehe Grenzen                                                       |
 
 - **Herkunft:** Länderprofile aus `src/country_profile.cpp`, Namen aus `src/lora_setchip.cpp:71`, manuelle Grenzen aus `src/lora_setchip.cpp:224-274`. Stand fork-dev `27326703` mit den Korrekturen RF-UK-CR-01, RF-EA-PRE-01 und RF-EU-RETIRE-01 vom 02.12.2026.
 - **Zahlen:** Sendezeit des 35-Byte-Frames im MC5-Profil durch die im MC4-Profil mal 0,555, CR 4/5. Das Verhältnis 0,555 ist auf EU8 gemessen und für die anderen Länder übernommen. Eigene Abschätzung.
@@ -210,21 +263,22 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 - **Spreizfaktoren trennen nur teilweise:** Messungen zeigen etwa −16 dB Gleichkanal-Unterdrückung über alle Spreizfaktoren. Ein starkes MC4-Signal zerstört ein MC5-Frame, geschützt wird es durch das Timing, nicht durch den Spreizfaktor. Hintergrund: [Croce et al.](https://iris.unipa.it/retrieve/handle/10447/301652/1028841/08267219.pdf)
 - **Taub im Fenster:** Ein MC5-Knoten verpasst EU8-Frames, solange er im MC5-Profil hört. MC4-Knoten halten in dieser Zeit, betroffen sind nur Knoten im Schnellmodus.
 - **Nicht auf dem Bench:** Sperrzeit, Umschaltzeit des Senders und Fenster sind im Code gelesen oder gerechnet, nicht gemessen.
-- **Manuell mit hohem Spreizfaktor:** Mit 125 kHz und SF12 im MC4-Profil dauert das längste MC5-Frame bei SF11 etwa 5,0 s, bei SF10 etwa 2,3 s. Das liegt über der Sperrzeit von mindestens 2 s. Kurze Frames bleiben darunter, ein 35-Byte-Frame bei SF11 dauert etwa 1,0 s.
+- **Manuell mit hohem Spreizfaktor:** Mit 125 kHz und SF12 im MC4-Profil dauert das längste MC5-Frame bei SF11 etwa 5,0 s. Das liegt über der Sperrzeit von mindestens 2 s. Kurze Frames bleiben darunter, ein 35-Byte-Frame bei SF11 dauert etwa 1,0 s.
 - **Manuell mit SF7 oder kleiner:** Darunter gibt es keine schnellere Stufe ohne SF6. SF6 verlangt auf dem SX127x den impliziten Header. MC5 trennt sich dort nur über Sync-Wort und erstes Byte.
-- **868 MHz:** Im Teilband 869,40 bis 869,65 MHz gilt nach der ETSI-Regel eine Sendezeitgrenze von 10 % je Knoten. Im Übergang kostet das MC5-Frame zusätzlich 13 bis 27 % der MC4-Sendezeit. Im Konzept nicht nachgeprüft.
+- **868 MHz:** Im Teilband 869,40 bis 869,65 MHz gilt nach der ETSI-Regel eine Sendezeitgrenze von 10 % je Knoten. Im Übergang kostet das MC5-Frame zusätzlich etwa 27 % der MC4-Sendezeit. Im Konzept nicht nachgeprüft.
+- **Reichweite:** SF10 trägt gerechnet 11,6 bis 24,1 % der heutigen Strecken nicht mehr (7.11).
 - **Nur EU8 gemessen:** Der Mitschnitt stammt aus EU8. Wie viele Knoten welche Länderprofile nutzen, ist nicht bekannt.
 
-| Option                                          | Bewertung                 | Grund                                                                                                                                               |
-| ----------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F Eigenes Funkprofil, MC5 direkt nach MC4       | gewählt (02.12.2026)      | MC4 sieht MC5 nie, die Sperrzeit nach dem MC4-Frame deckt das MC5-Frame, Empfang über ein kurzes Fenster. Übergang etwa 1,27 mit SF10, 1,13 mit SF9 |
-| A Erstes Byte außerhalb der MC4-Bytes           | gewählt, als zweite Stufe | Kein Zusatzbyte. Standardmuster bei MeshCore, Reticulum und 6LoWPAN (04 §9.1). Schützt, falls ein MC4-Knoten ein MC5-Frame doch empfängt            |
-| B Nur eigenes Sync-Wort, gleiches Profil        | verworfen                 | Trennt, spart aber keine Sendezeit, und ein MC5-Knoten müsste zwei Wörter hören                                                                     |
-| C Andere Coding Rate                            | keine Trennung            | MC4 dekodiert jede Rate und gibt die Bytes an die Firmware. CR 4/5 bleibt als Hebel im MC5-Profil                                                   |
-| D MC5-Teil an das MC4-Frame hängen              | verworfen                 | Koppelt die Formate, Relays schreiben den Pfad um, nicht validiert (04 §9.3 D). In verschiedenen Profilen nicht möglich                             |
-| E Fähigkeits-Flag                               | ergänzend, offen          | Senkt die Last auf MC4-Strecken, braucht Lernen der Nachbarn und einen Bench-Test                                                                   |
-| G Abwechselnde Kanalabfrage auf beiden Profilen | verworfen                 | Braucht eine längere MC5-Präambel und frisst einen Teil der Ersparnis. MC4-Knoten blieben für MC5 blind                                             |
-| H Empfang mehrerer Spreizfaktoren zugleich      | später                    | Kann erst der LR2012, das Feld hat SX126x und SX127x (4.8)                                                                                          |
+| Option                                          | Bewertung                 | Grund                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F Eigenes Funkprofil, MC5 direkt nach MC4       | gewählt (02.12.2026)      | MC4 sieht MC5 nie, die Sperrzeit nach dem MC4-Frame deckt das MC5-Frame, Empfang über ein kurzes Fenster. Übergang etwa 1,27 mit SF10. Preis: Reichweite und kein MC5-Frame ohne MC4-Zwilling |
+| A Erstes Byte außerhalb der MC4-Bytes           | gewählt, als zweite Stufe | Kein Zusatzbyte. Standardmuster bei MeshCore, Reticulum und 6LoWPAN (04 §9.1). Schützt, falls ein MC4-Knoten ein MC5-Frame doch empfängt                                                      |
+| B Nur eigenes Sync-Wort, gleiches Profil        | verworfen                 | Trennt, spart aber keine Sendezeit, und ein MC5-Knoten müsste zwei Wörter hören                                                                                                               |
+| C Andere Coding Rate                            | keine Trennung            | MC4 dekodiert jede Rate und gibt die Bytes an die Firmware. CR 4/5 bleibt als Hebel im MC5-Profil                                                                                             |
+| D MC5-Teil an das MC4-Frame hängen              | verworfen                 | Koppelt die Formate, Relays schreiben den Pfad um, nicht validiert (04 §9.3 D). In verschiedenen Profilen nicht möglich                                                                       |
+| E Fähigkeits-Flag                               | ergänzend, offen          | Senkt die Last auf MC4-Strecken, braucht Lernen der Nachbarn und einen Bench-Test                                                                                                             |
+| G Abwechselnde Kanalabfrage auf beiden Profilen | verworfen                 | Braucht eine längere MC5-Präambel und frisst einen Teil der Ersparnis. MC4-Knoten blieben für MC5 blind                                                                                       |
+| H Empfang mehrerer Spreizfaktoren zugleich      | später                    | Kann erst der LR2012, das Feld hat SX126x und SX127x (4.8)                                                                                                                                    |
 
 ### 4.2 Nachrichten-ID und Doppelerkennung
 
@@ -297,6 +351,8 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 | B ACK 3 Byte nur Zähler  | verworfen | Ein Knoten nähme ein fremdes ACK mit seinem Zähler an                             |
 | C HEY als Rohtext lassen | verworfen | Das HEY ist 36 % der gehörten Ereignisse, die Typisierung spart dort 65,9 % Bytes |
 
+- **Kein Klartext im ACK:** Das ACK trägt weder das Rufzeichen des Gateways noch den Absender im Klartext, wie heute. Die Anforderung aus 4.3 gilt für das ACK nicht. Mit Klartext-Absender wüchse es von 5 auf etwa 10 Byte, eigene Abschätzung aus 8 + 54 + 15 Bit.
+
 ### 4.6 Text und Erweiterbarkeit
 
 **Entscheidung:** Text als UTF-8 im Rest des Frames. Version in 3 Bit. Ein unbekannter Typ oder eine unbekannte Version wird verworfen und nicht weitergeleitet.
@@ -312,6 +368,9 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 ### 4.7 Dateiübertragung als MC5-Erweiterung
 
 **Richtung:** Dateiübertragung ist erwünscht und wird eine MC5-Erweiterung mit eigenem binärem Frame-Typ. Sie läuft im MeshCom-Protokoll mit, nicht daneben. Ein Direktlink-Modem über KISS ist nicht auf der Roadmap. Noch nicht spezifiziert und nicht entschieden (Abschnitt 8).
+
+- **Start erst nach der Umschaltung (DK5EN, 02.12.2026):** Im Übergang empfängt ein Knoten nur MC5-Frames, die auf ein MC4-Frame folgen (3.3). Ein Dateiblock hat kein MC4-Gegenstück. Die Dateiübertragung beginnt darum mit MC5 allein, in Stufe 5.
+- **Verworfen für den Übergang:** Ein kurzes MC4-Frame kündigt den Transfer an, beide Stationen bleiben dann im MC5-Profil. Sie wären so lange taub für MC4, und Relays bräuchten dieselbe Regel.
 
 - **Herkunft:** Upstream-Issue #1344 "KISS Direct RF Mode" vom 27.11.2026, Antwort DK5EN vom 01.12.2026, Label `MeshCom 5.0`. Das Issue bleibt offen.
 - **Bedarfsträger:** David IK5XMK ist ein wichtiger Abnehmer dieser Funktion. Er hat ein eigenes Werkzeug gebaut und auf der Luft getestet. Seine Anforderungen zu Dateigröße, Wartezeit und Gateway-Nähe sind angefragt.
@@ -341,7 +400,7 @@ Quelle: `src/configuration_global.h:492-496`, `src/txring_functions.cpp:127`, Wa
 - **Eigene Priorität:** Dateiblöcke und ihre Quittungen liegen unter dem menschlichen Verkehr, nicht in Klasse 1.
 - **Latenz:** Nicht über mehrere Hops auf ein Ende-zu-Ende-ACK je Block warten. Mehrere Blöcke senden und gesammelt quittieren.
 - **Fehlerfrei:** Prüfsumme je Block und je Datei. Nur fehlende Blöcke werden wiederholt.
-- **Routing:** Relays und Gateways erkennen einen Transfer-Frame und behandeln ihn als Transfer, nicht als Folge einzelner Texte.
+- **Routing:** Relays und Gateways erkennen einen Transfer-Frame und behandeln ihn als Transfer, nicht als Folge einzelner Texte. Blöcke an eine einzelne Station nutzen die gezielte Weiterleitung, damit nicht jeder Relay jeden Block wiederholt (4.9).
 - **Server:** Der Server versteht binäre Transfers und hilft mit Pufferung und Wiederholung. In den Tests von IK5XMK kamen mehrere Blöcke nur über den Server an.
 - **Authentisierung:** Im Notfunk muss der Empfänger den Absender prüfen können. Das leistet eine Signatur, der Inhalt bleibt lesbar. Ihr Prüfwert ist 64 Byte roh, als Text 88 Zeichen Base64 oder 128 Hex. Nur ein binäres Format trägt ihn sinnvoll.
 
@@ -378,6 +437,8 @@ Quelle: `src/configuration_global.h:492-496`, `src/txring_functions.cpp:127`, Wa
 | Opus 48 kBit/s     | 360 KB | etwa 54 min              | etwa 4,4 min             |
 
 Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Präambel und Relays. KB heißt 1.000 Byte. Jeder Relay kostet dieselbe Sendezeit noch einmal.
+
+Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s. Die Sendezeiten der Spalte EU8 sinken dann auf etwa 45 %.
 
 **Bilder gleicher Größe:** Dieselben Dateigrößen als Foto im Format 4:3. Die Sendezeit ist dieselbe wie beim Clip in derselben Zeile.
 
@@ -425,6 +486,14 @@ Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Pr
 - **Flutung:** Rundruf und Wiederholung durch die Relays kommen noch obendrauf. Jeder Relay sendet dasselbe Frame erneut.
 - **Bedarf:** Dateiübertragung und Sprachclips aus 4.7 brauchen deutlich mehr Durchsatz, als EU8 liefert.
 
+**Laufzeit: die Wartezeiten bestimmen sie, nicht der Spreizfaktor**
+
+- **Zwei Größen:** Die Kanalbelegung ist der Anteil der Zeit, in dem gesendet wird. Die Laufzeit ist die Zeit, bis eine Nachricht ankommt. MC5 und das Funkprofil senken die Belegung.
+- **Was die Laufzeit bestimmt:** Vor jedem Senden wartet ein Knoten 3,0 s bei ACK, persönlicher und Gruppennachricht, 4,5 s als Relay und 5,5 s bei POS und HEY, dazu 0 bis 350 ms Zufall. Jedes empfangene Frame startet die Wartezeit neu (`src/configuration_global.h:526-537`, `src/csma_timing.h:43-64`).
+- **Beispiel:** Ein Text über 4 Relays wartet mindestens 4 mal 4,5 s, also 18 s, bei jedem Spreizfaktor. Eine verlorene Sendung wiederholt der Absender erst nach etwa 40 s (`src/lora_functions.cpp:3380-3383`).
+- **Im Übergang:** Die Wartezeiten bleiben, denn sie schützen das MC5-Frame (4.1).
+- **Nach der Umschaltung (Vorschlag DK5EN):** Die Wartezeiten sinken mit der Symboldauer, bei SF10 auf etwa die Hälfte. Nicht gerechnet und nicht simuliert. Zu prüfen ist, ob kürzere Pausen bei gleicher Knotenzahl mehr Kollisionen bringen (Abschnitt 8).
+
 **Zwei-Geschwindigkeits-Modem (OE1KFR):**
 
 - **Was:** Rainer OE1KFR experimentiert mit einem Modem, das zwei Geschwindigkeiten nutzt. Nach Aussage DK5EN mit großem Erfolg.
@@ -454,28 +523,132 @@ Eigene Rechnung mit `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, ohne Umschlag, Pr
   - Braucht ein Backbone-Knoten mehrere LoRa-Modems?
   - Läuft er auf eigener Hardware, etwa einem Raspberry Pi mit LoRa-Modul?
   - Nutzt das Backbone eine eigene Frequenz für die Verbindungen?
-- **Bezug zu MC5:** Ein Backbone braucht Frames, die Relays gezielt weitergeben statt fluten. Das binäre Format und die Typnummern müssen dafür Platz lassen (4.6).
+- **Bezug zu MC5:** Ein Backbone braucht Frames, die Relays gezielt weitergeben statt fluten. Das binäre Format und die Typnummern müssen dafür Platz lassen (4.6). Das Bit „gezielt“ und die Relay-Regel aus 4.9 sind der erste Baustein dafür.
+
+### 4.9 Gezielte Weiterleitung für persönliche Nachrichten (Source Routing)
+
+**Entscheidung (Empfehlung DK5EN, offen als Entscheidung 12):** MC5 bekommt im Kopf ein Bit „gezielt“. Ein gezieltes Frame trägt den ganzen Weg als Liste von Relay-Hashes, und nur die genannten Relays geben es weiter. Die Relay-Regel kommt mit MC5 in jede Firmware, die Absender-Seite wird nach der Umschaltung eingeschaltet.
+
+**Begriffe:**
+
+- **Fluten:** Jeder Relay, der ein Frame hört, sendet es einmal weiter, bis das Hop-Budget verbraucht ist. So arbeitet MeshCom heute für jeden Frame-Typ.
+- **Source Routing:** Der Absender schreibt den Weg in das Frame. Die Relays brauchen keine eigene Tabelle.
+- **Wegsuche (Path Discovery):** das Verfahren, mit dem der Absender den Weg lernt.
+- **Wegkopf (Routing Header):** die Felder im Kopf, die den Weg und die Stelle darin tragen.
+
+**Prämissen:**
+
+- **Heute wenig Verkehr:** Persönliche Nachrichten und ihre Text-Quittungen sind 0,80 % der gehörten Ereignisse, 767 Nachrichten und 670 Quittungen in 84 Tagen (Anhang F). Für sie allein lohnt der Aufwand nicht.
+- **Wofür es zählt:** Dateiübertragung und Sprachclips gehen von Station zu Station (4.7). Geflutet wiederholt jeder Relay in Reichweite jeden Block.
+- **Was Fluten kostet:** Die Mitschnittstandorte hören eine persönliche Nachricht im Mittel von 3,0 verschiedenen Sendern, die tiefste Kopie trägt im Mittel 3,4 Relays. Das ist eine Untergrenze, weil kein Standort alle Kopien hört (Anhang F).
+- **Der Weg steht schon im Frame:** Ein geflutetes MC5-Frame sammelt je Relay einen 16-Bit-Hash (3.1). Beim Ziel angekommen ist das der Weg. Die Wegsuche braucht darum kein eigenes Frame.
+- **Rückweg:** Bei 59,2 % der Strecken zwischen zwei Relays ist auch die Gegenrichtung im Mitschnitt belegt. Wo beide belegt sind, liegen 93,5 % der Gegenrichtungen ebenfalls über der Grenze von SF10. Die beiden Richtungen unterscheiden sich im Median um 4 dB, bei einem Zehntel um 11 dB oder mehr (Anhang F).
+- **Echo taugt nicht als Quittung je Hop:** Ein benannter Nachbar wiederholte eigene Positionen nur in 37 bis 43 % der Fälle hörbar, irgendein Nachbar in 80 bis 86 %. Messung an DK5EN-98, 23. bis 24.09.2026, 65 Positionen. Der Ausfall eines Relays wird darum über Lebenszeichen erkannt, nicht über das Echo. Hintergrund: [Topologie-Konzept](../meshcom5-topologie/meshcom5-topologie.html)
+- **MC4 kennt ein Via:** MC4 kann im Zielfeld Relays nennen, dann leiten nur die genannten weiter (`src/via_functions.cpp:20-50`). Am 25.09.2026 lasen 63 % der Flotte das nicht sicher richtig, das automatische Via ist darum zurückgestellt. MC5 legt die Regel von Anfang an in jeden Knoten.
+- **Stand der anderen Netze:** MeshCore flutet die erste Nachricht und sendet danach mit einem Weg, den der Absender mitgibt. Meshtastic flutet weiter und merkt sich seit Version 2.6 für persönliche Nachrichten den nächsten Hop, ein Byte im Kopf. Rundrufe fluten in beiden Netzen (04 §4).
+
+**Wegkopf (Routing Header):**
+
+| Feld                        | Geflutet                               | Gezielt                                               |
+| --------------------------- | -------------------------------------- | ----------------------------------------------------- |
+| Bit „gezielt“               | 0                                      | 1                                                     |
+| Relay-Zahl, 4 Bit           | Zahl der bisherigen Relays, wächst     | Länge des ganzen Wegs, bleibt gleich                  |
+| Relay-Pfad, 16 Bit je Relay | wächst je Relay um einen Hash          | der ganze Weg, vom Absender geschrieben               |
+| Rest-Hop, 3 Bit             | sinkt je Relay, bei 0 endet das Fluten | Zahl der noch offenen Relays, zeigt die Stelle im Weg |
+| Ziel                        | im Körper, Rufzeichen zur Basis 37     | wie geflutet                                          |
+
+- **Kosten:** 1 Bit je Frame. Den Weg tragen die Felder, die es für den Pfad schon gibt. Ein gezieltes Frame ist so lang wie die letzte geflutete Kopie, 2 Byte je Relay.
+- **Relay-Regel:** Ein Relay gibt ein gezieltes Frame genau dann weiter, wenn sein Hash an der Stelle Relay-Zahl minus Rest-Hop steht. Er senkt den Rest-Hop um 1 und lässt den Pfad unverändert.
+- **Alle anderen Knoten:** Sie geben das Frame nicht weiter, halten aber nach dem Empfang ihre Wartezeit ein wie bei jedem Frame.
+- **Schleifen:** Die Regel „eigener Hash im Pfad heißt Schleife“ gilt nur für geflutete Frames. Gezielte Frames schützt die Stelle im Weg und die Doppelerkennung.
+- **Länge:** höchstens 7 Relays, der Rest-Hop hat 3 Bit. Das ist das Firmware-Limit von heute (3.1).
+- **Kein Zustand im Relay:** Die Wegtabelle steht nur beim Absender. Ein Neustart eines Relays kostet keinen Weg.
+
+**Wegsuche (Path Discovery):**
+
+1. **Erste Nachricht:** A sendet die persönliche Nachricht an B geflutet, wie heute. Jeder Relay hängt seinen Hash an.
+2. **Quittung:** B kehrt den empfangenen Pfad um und sendet die Text-Quittung gezielt zurück.
+3. **Lernen:** A liest den Weg aus dem Kopf der Quittung und merkt ihn sich für B. B merkt sich denselben Weg für A.
+4. **Folgende Nachrichten:** A sendet gezielt. Nur die Relays auf dem Weg senden.
+
+- **Kein Suchframe:** Die Wegsuche nutzt die Nachricht und ihre Quittung. 99,6 % der persönlichen Nachrichten fordern eine Quittung an (Mitschnitt, `tools/lora_corpus/out/corpus_summary.json`). Ohne Quittung lernt A keinen Weg und flutet weiter.
+- **Mehrere Kopien bei B:** B nimmt den Weg der ersten Kopie. Das ist der schnellste Weg, nicht sicher der beste. Eine Auswahl nach Länge oder Signal ist offen (Abschnitt 8).
+- **Wegtabelle:** je Partner das Rufzeichen, bis zu 7 Hashes und das Alter, etwa 24 Byte. Größe und Lebensdauer sind offen (Abschnitt 8).
+- **Bewegliche Stationen:** Für einen Partner mit Track-Flag wird kein Weg gespeichert. Er wird immer geflutet.
+
+**Fehlerfälle und Wiederholung:**
+
+| Fall                                               | Erkennung                                                                    | Reaktion                                                                                                                                           |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ein Relay auf dem Weg ist ausgefallen              | Der Relay davor hat ihn lange nicht gehört, Lebenszeichen der Nachbartabelle | Der Relay davor flutet das Frame von hier aus: Bit „gezielt“ aus, Pfad auf die gegangenen Hops gekürzt. B quittiert auf dem neuen Weg, A lernt ihn |
+| Frame geht unterwegs verloren, alle Relays leben   | Bei A kommt nach etwa 40 s keine Quittung                                    | A verwirft den Weg und wiederholt geflutet. Die Wegsuche läuft dabei neu                                                                           |
+| Die Quittung geht auf dem Rückweg verloren         | wie oben, A wiederholt geflutet                                              | B erkennt die Wiederholung an Absender und Nummer, zeigt sie nicht noch einmal an und quittiert erneut, diesmal geflutet                           |
+| Der Rückweg trägt nicht, die Strecke ist einseitig | Der gezielte Versuch nach einer neuen Wegsuche scheitert wieder              | A flutet für diesen Partner, bis die Sperre abläuft. Das ist der heutige Zustand                                                                   |
+| Das Ziel ist nicht erreichbar                      | Keine Quittung, auch nicht auf die geflutete Wiederholung                    | wie heute: bis zu 3 Wiederholungen, dann Aufgabe                                                                                                   |
+| Der Weg ist veraltet                               | Alter über der Lebensdauer                                                   | Die nächste Nachricht flutet und sucht neu                                                                                                         |
+| Zwei Knoten in Reichweite tragen denselben Hash    | keine                                                                        | Beide leiten weiter, die Doppelerkennung am nächsten Hop verwirft die zweite Kopie. Das kostet eine Sendung, keinen Verlust                        |
+| Das Ziel liegt hinter einem Gateway                | Der Funkweg endet am Gateway, der Rest läuft über den Server                 | offen: das Gateway als Ende des Wegs behandeln (Abschnitt 8)                                                                                       |
+
+- **Grundsatz:** Jeder Fehler führt zurück zum Fluten. Der schlechteste Fall ist der heutige Zustand plus eine Wartezeit von etwa 40 s.
+- **Wiederholung (Retry):** höchstens ein gezielter Versuch je Nachricht. Schon die erste Wiederholung flutet, mit dem Wiederholungsbit in der ID wie heute (3.1). Die Zahl der Wiederholungen bleibt bei 3 (`src/lora_functions.cpp:3380-3383`).
+- **Sperre nach zwei Fehlschlägen:** Scheitern zwei gezielte Versuche an denselben Partner nacheinander, flutet A für ihn eine feste Zeit und sucht erst danach wieder einen Weg. Die Dauer ist offen (Abschnitt 8).
+- **Rettung durch den Relay:** nur, wenn der nächste Relay laut Lebenszeichen fehlt, nicht bei fehlendem Echo. Anhalt für die Schwelle ist das 60-Minuten-Fenster der Nachbartabelle (`src/nbr_matrix.h:203`). Ein Relay, der erst vor Minuten ausfiel, wird so nicht erkannt. Dann greift die Wiederholung des Absenders.
+- **Quittung je Hop verworfen:** Ein eigenes kurzes ACK je Hop kostete bei SF10 etwa 124 ms je Hop, eigene Rechnung für 5 Byte nach Anhang E. Die Quittung von Ende zu Ende gibt es schon.
+
+**Im Übergang:**
+
+- **Kein Gewinn:** Die MC4-Kopie jeder Nachricht flutet weiter, und kein MC5-Frame geht ohne MC4-Zwilling (3.3). Gezielte Weiterleitung spart im Übergang nichts und bleibt aus.
+- **Vorbereitung:** MC5-Knoten tragen die Relay-Regel schon. Wege lassen sich aus den MC5-Kopien mitlesen, ohne sie zu nutzen.
+- **Warum jetzt festlegen:** Das Bit gehört ins Format und die Relay-Regel in jede MC5-Firmware. Kommt beides später, braucht jeder Relay ein weiteres Update, bevor der erste Absender gezielt senden kann.
+
+**Nutzen:**
+
+- **Sendezeit:** Geflutet senden alle Relays in Reichweite bis zum Hop-Budget, gezielt nur die auf dem Weg. Wie viele Sendungen das je Nachricht spart, ist nicht gerechnet, der Mitschnitt hört nur einen Teil der Kopien.
+- **Laufzeit:** Auf dem Weg gibt es je Hop genau einen Relay. Er muss nicht per Zufallswartezeit gegen andere Relays antreten. Vorschlag für die Zeit nach der Umschaltung (4.8).
+
+| Option                                                       | Bewertung              | Grund                                                                                                                                             |
+| ------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Weg im Frame, Tabelle beim Absender                        | empfohlen              | Kein Zustand im Relay, der Weg ist in jedem Mitschnitt lesbar, die Pfadfelder gibt es schon. 1 Bit                                                |
+| B Nächster Hop im Frame, Tabelle im Relay                    | verworfen              | Fester Kopf, aber jeder Relay hält eine Tabelle je Ziel, die Neustart und Speichergrenze überstehen muss. Ein Fehler ist von außen nicht zu sehen |
+| C Weg aus der Nachbartabelle rechnen statt aus der Nachricht | später                 | Braucht ein Netzbild über mehrere Hops. Die HEY-Kappung auf 2 Relays nimmt genau dieses Bild weg (Entscheidung 6)                                 |
+| D Eigenes Suchframe mit Anfrage und Antwort                  | verworfen              | Zwei zusätzliche Frame-Typen. Der Weg steht nach der ersten Nachricht ohnehin im Pfad                                                             |
+| E Weiter fluten                                              | Rückfall, bleibt immer | Kein Aufwand. Dateiübertragung und Sprachclips fluten dann jeden Block über alle Relays                                                           |
+
+**Grenzen:**
+
+- **Entwurf:** Nichts davon ist gebaut, simuliert oder auf dem Bench gelaufen.
+- **Hash-Breite:** 16 Bit gelten für genaues Routing bei Hunderten Stationen als grenzwertig (04 §3.3). Ein falscher Treffer kostet hier eine doppelte Sendung, keinen Verlust. Entscheidung 1 legt die Breite auch für den Weg fest.
+- **Rückweg:** Für 40,8 % der Strecken zwischen Relays ist die Gegenrichtung nicht belegt. Ob sie fehlt oder nur nicht mitgehört wurde, sagt der Mitschnitt nicht.
+- **Nur persönliche Nachrichten und Transfers:** Gruppennachrichten, Rundrufe, POS und HEY haben kein einzelnes Ziel und fluten weiter.
+- **Fälschung:** Ein gefälschter Pfad in einer Quittung lenkt Nachrichten um. Das gehört zur offenen Frage der Signatur (Abschnitt 8).
 
 ## 5. Fehlerszenarien
 
 Geprüfte Stände: fork-dev `b8c94f94`, das offizielle Release v4.40a (78 % des Feldes) und v4.35p (12 %, ältester verbreiteter Stand). v4.35v (8 Knoten) ist mitgelesen. Andere Tags nur dort, wo unten einer genannt ist.
 
-| Szenario                                                        | Erkennung                                                                                                                                                                                               | Reaktion                                                                                                                                                       | Lücke                                                                                                                                           | ab Stufe |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------: |
-| MC4-Knoten empfängt ein MC5-Frame                               | Im eigenen Profil nur, wenn das Sync-Wort durchrutscht und der Spreizfaktor gleich ist. Dann erstes Byte nicht in der MC4-Liste, `decodeAPRS` liefert 0 (`src/aprs_functions.cpp:490-507`)              | kein Relay, keine Anzeige, kein ACK. Ausgabe nur als `[LOG]`-Zeile und `[LORA-ERROR]`, Details unter der Tabelle                                               | Rückfallschutz, kein Bench-Test                                                                                                                 |        2 |
-| MC5-Frame stoppt eine offene MC4-Wiederholung                   | Bytes 1 bis 4 des MC5-Frames gleichen der ID eines offenen Ring-Slots. v4.40a vergleicht vor `decodeAPRS` jedes Frame (`src/lora_functions.cpp:862-871`, Dekodierung `:939`; v4.35p `:395-404`, `:433`) | Der Slot gilt als gehört, die eigene Wiederholung oder der Relay dieser MC4-Sendung entfällt. fork-dev gibt erst nach erfolgreicher Dekodierung frei (`:1084`) | Im eigenen Profil empfängt MC4 das Frame nicht, das Risiko bleibt nur als Rückfall. Bench-Test auf v4.35v fehlt. Anforderung an den Kopf in 3.3 |        2 |
-| MC5-Typbyte gleich einem MC4-Byte                               | Prototyp-POS beginnt mit 0x21                                                                                                                                                                           | MC4 prüft danach Pfadende, Rufzeichen, NUL und 16-Bit-FCS (`src/aprs_functions.cpp:232-440`) und verwirft praktisch immer                                      | Typnummern neu vergeben. Ein 0x41-Byte liefe in den ACK-Pfad, den Tags bis v4.35p_20260324 ohne Plausibilitätsprüfung weitersenden, siehe unten |        2 |
-| Hash-Kollision im Pfad                                          | Relay findet den eigenen Hash im Pfad                                                                                                                                                                   | Frame wird als Schleife verworfen                                                                                                                              | 0,003 % falsche Treffer bei 1.437 Rufzeichen. Das reale Netz ist größer, Annahme: etwas mehr Kollisionen                                        |        4 |
-| Hash ohne Namen                                                 | Anzeige findet den Hash in keiner Nachbartabelle                                                                                                                                                        | Anzeige zeigt den Hash                                                                                                                                         | Reine Anzeige, die Dekodierung bleibt intakt (05a §7)                                                                                           |        4 |
-| Zeit-Sync verloren                                              | Knoten ohne NTP, GPS und RTC hat keine Uhrzeit                                                                                                                                                          | wartet auf das nächste Beacon, bis zu 30 Minuten statt 10                                                                                                      | Neustart ohne Uhr zeigt bis zu 30 Minuten keine Zeit. MC4-Beacons bleiben den ganzen Übergang                                                   |        1 |
-| HEY-Kappung blendet einen Knoten aus                            | Der Knoten fehlt in der HEY-Sicht, kein Alarm                                                                                                                                                           | Er bleibt über POS und Text sichtbar, wenn er sendet                                                                                                           | Bei höchstens 2 Relays sind 25,7 % der Absender nicht mehr in HEY zu sehen, 13,5 % in keinem Verkehr (06b §4)                                   |        1 |
-| Ein quittierendes Gateway erreicht den Absender nicht           | Kein ACK, der Absender wiederholt nach etwa 40 s bis zu 3-mal (`src/lora_functions.cpp:3380-3383`)                                                                                                      | Zusätzliche Text-Frames                                                                                                                                        | Verlust der Redundanz: der Hörer verpasst 25 % je Kopie, bei zwei Kopien 6 % (06a, ACK)                                                         |        1 |
-| MC4- und MC5-Kopie gelten als zwei Nachrichten                  | Doppelte Anzeige oder doppeltes ACK                                                                                                                                                                     | Schlüssel Ursprung plus 12 Bit verknüpft beide                                                                                                                 | Nicht spezifiziert und nicht getestet (06a, Annahme)                                                                                            |        3 |
-| Server bekommt beide Kopien mit verschiedener ID oder Hash-Pfad | Server zeigt die Nachricht doppelt oder einen Pfad aus Hashes statt Rufzeichen                                                                                                                          | Gateway müsste MC5- und MC4-Kopie einer ID zuordnen. Das ist nicht festgelegt                                                                                  | Server dedupliziert vermutlich nach ID und liegt außerhalb des Repositorys. Zuordnung offen (Abschnitt 8)                                       |        4 |
-| MC4-Knoten sendet in ein MC5-Frame                              | MC5-Empfänger hört das MC4-Frame, aber kein MC5-Frame, Empfangsquote sinkt                                                                                                                              | keine, die MC4-Kopie trägt die Nachricht im Übergang                                                                                                           | Schnellmodus nach drei belegten Kanalabfragen wartet nur 100 ms, verdeckte Knoten halten gar nicht (4.1)                                        |        4 |
-| MC5-Frame reicht nicht so weit wie MC4                          | Empfangsquote je Strecke unter der des MC4-Frames                                                                                                                                                       | keine im Übergang. Vor der Umschaltung mehr Relays oder SF10 statt SF9                                                                                         | SF10 kostet etwa 2,5 dB, SF9 etwa 5 dB. Welche Strecken das trifft, misst 7.11                                                                  |        4 |
-| MC5-Knoten verpasst ein MC4-Frame im Empfangsfenster            | Lücke im Empfang direkt nach einem MC4-Frame                                                                                                                                                            | keine                                                                                                                                                          | MC4-Knoten halten in dieser Zeit, betroffen sind nur Knoten im Schnellmodus. Fensterlänge auf dem Bench festlegen                               |        4 |
-| Gateway kennt HW und FW noch nicht                              | kein HEY des Absenders gehört                                                                                                                                                                           | Felder bleiben leer                                                                                                                                            | Server und Web zeigen Hardware erst nach dem ersten HEY. Längere HEY-Intervalle verlängern das                                                  |        4 |
+| Szenario                                                        | Erkennung                                                                                                                                                                                               | Reaktion                                                                                                                                                       | Lücke                                                                                                                                                                                    | ab Stufe |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------: |
+| MC4-Knoten empfängt ein MC5-Frame                               | Im eigenen Profil nur, wenn das Sync-Wort durchrutscht und der Spreizfaktor gleich ist. Dann erstes Byte nicht in der MC4-Liste, `decodeAPRS` liefert 0 (`src/aprs_functions.cpp:490-507`)              | kein Relay, keine Anzeige, kein ACK. Ausgabe nur als `[LOG]`-Zeile und `[LORA-ERROR]`, Details unter der Tabelle                                               | Rückfallschutz, kein Bench-Test                                                                                                                                                          |        2 |
+| MC5-Frame stoppt eine offene MC4-Wiederholung                   | Bytes 1 bis 4 des MC5-Frames gleichen der ID eines offenen Ring-Slots. v4.40a vergleicht vor `decodeAPRS` jedes Frame (`src/lora_functions.cpp:862-871`, Dekodierung `:939`; v4.35p `:395-404`, `:433`) | Der Slot gilt als gehört, die eigene Wiederholung oder der Relay dieser MC4-Sendung entfällt. fork-dev gibt erst nach erfolgreicher Dekodierung frei (`:1084`) | Im eigenen Profil empfängt MC4 das Frame nicht, das Risiko bleibt nur als Rückfall. Bench-Test auf v4.35v fehlt. Anforderung an den Kopf in 3.3                                          |        2 |
+| MC5-Typbyte gleich einem MC4-Byte                               | Prototyp-POS beginnt mit 0x21. Mit Version 1 träfen auch die Typen 26 und 28, mit Version 2 die Typen 0 und 1                                                                                           | MC4 prüft danach Pfadende, Rufzeichen, NUL und 16-Bit-FCS (`src/aprs_functions.cpp:232-440`) und verwirft praktisch immer                                      | Erstes Byte ab 0x80 legen (3.3). Ein 0x41-Byte liefe in den ACK-Pfad, den Tags bis v4.35p_20260324 ohne Plausibilitätsprüfung weitersenden, siehe unten                                  |        2 |
+| Hash-Kollision im Pfad                                          | Relay findet den eigenen Hash im Pfad                                                                                                                                                                   | Frame wird als Schleife verworfen                                                                                                                              | 0,003 % falsche Treffer bei 1.437 Rufzeichen. Das reale Netz ist größer, Annahme: etwas mehr Kollisionen                                                                                 |        4 |
+| Hash ohne Namen                                                 | Anzeige findet den Hash in keiner Nachbartabelle                                                                                                                                                        | Anzeige zeigt den Hash                                                                                                                                         | Reine Anzeige, die Dekodierung bleibt intakt (05a §7)                                                                                                                                    |        4 |
+| Zeit-Sync verloren                                              | Knoten ohne NTP, GPS und RTC hat keine Uhrzeit                                                                                                                                                          | wartet auf das nächste Beacon, bis zu 30 Minuten statt 10                                                                                                      | Neustart ohne Uhr zeigt bis zu 30 Minuten keine Zeit. MC4-Beacons bleiben den ganzen Übergang                                                                                            |        1 |
+| HEY-Kappung blendet einen Knoten aus                            | Der Knoten fehlt in der HEY-Sicht, kein Alarm                                                                                                                                                           | Er bleibt über POS und Text sichtbar, wenn er sendet                                                                                                           | Bei höchstens 2 Relays sind 25,7 % der Absender nicht mehr in HEY zu sehen, 13,5 % in keinem Verkehr (06b §4)                                                                            |        1 |
+| Ein quittierendes Gateway erreicht den Absender nicht           | Kein ACK, der Absender wiederholt nach etwa 40 s bis zu 3-mal (`src/lora_functions.cpp:3380-3383`)                                                                                                      | Zusätzliche Text-Frames                                                                                                                                        | Verlust der Redundanz: der Hörer verpasst 25 % je Kopie, bei zwei Kopien 6 % (06a, ACK)                                                                                                  |        1 |
+| MC4- und MC5-Kopie gelten als zwei Nachrichten                  | Doppelte Anzeige oder doppeltes ACK                                                                                                                                                                     | Schlüssel Ursprung plus 12 Bit verknüpft beide                                                                                                                 | Nicht spezifiziert und nicht getestet (06a, Annahme)                                                                                                                                     |        3 |
+| Server bekommt beide Kopien mit verschiedener ID oder Hash-Pfad | Server zeigt die Nachricht doppelt oder einen Pfad aus Hashes statt Rufzeichen                                                                                                                          | Gateway müsste MC5- und MC4-Kopie einer ID zuordnen. Das ist nicht festgelegt                                                                                  | Server dedupliziert vermutlich nach ID und liegt außerhalb des Repositorys. Zuordnung offen (Abschnitt 8)                                                                                |        4 |
+| MC4-Knoten sendet in ein MC5-Frame                              | MC5-Empfänger hört das MC4-Frame, aber kein MC5-Frame, Empfangsquote sinkt                                                                                                                              | keine, die MC4-Kopie trägt die Nachricht im Übergang                                                                                                           | Schnellmodus nach drei belegten Kanalabfragen wartet nur 100 ms, verdeckte Knoten halten gar nicht. Auf upstream `dev` hält ein Knoten mit lange wartendem Frame nur 0,1 bis 1,5 s (4.1) |        4 |
+| MC5-Frame reicht nicht so weit wie MC4                          | Empfangsquote je Strecke unter der des MC4-Frames                                                                                                                                                       | keine im Übergang, die MC4-Kopie trägt. Vor der Umschaltung mehr Relays an den schwachen Strecken                                                              | SF10 kostet 2,5 dB. Gerechnet 11,6 bis 24,1 % der Strecken und 4,0 bis 10,9 % der Sender (7.11)                                                                                          |        4 |
+| MC5-Empfänger schaltet zu spät um                               | MC4-Frame empfangen, kein MC5-Frame, obwohl die Strecke reicht                                                                                                                                          | Schutzlücke des Senders oder längere MC5-Präambel (4.1)                                                                                                        | Umschaltzeit auf keinem Board gemessen. Bei SF10 bleiben 33 ms Präambel                                                                                                                  |        4 |
+| MC5-Frame ohne MC4-Zwilling im Übergang                         | Kein Knoten hört im MC5-Profil, keine Sperrzeit schützt das Frame                                                                                                                                       | wird nicht gesendet, Regel in 3.3                                                                                                                              | Dateiübertragung und jeder neue Typ ohne MC4-Gegenstück erst ab Stufe 5                                                                                                                  |        4 |
+| MC5-Relay hört nur die MC4-Kopie                                | MC5-Kopie fehlt hinter einem MC4-Relay oder einer Strecke, die nur SF11 trägt                                                                                                                           | Relay bildet die MC5-Kopie aus der MC4-Kopie neu                                                                                                               | Vorschlag, nicht spezifiziert. Ohne die Regel misst die Empfangsquote nur Ketten aus MC5-Relays (3.3)                                                                                    |        4 |
+| MC5-Knoten verpasst ein MC4-Frame im Empfangsfenster            | Lücke im Empfang direkt nach einem MC4-Frame                                                                                                                                                            | keine                                                                                                                                                          | MC4-Knoten halten in dieser Zeit, betroffen sind nur Knoten im Schnellmodus. Fensterlänge auf dem Bench festlegen                                                                        |        4 |
+| Gateway kennt HW und FW noch nicht                              | kein HEY des Absenders gehört                                                                                                                                                                           | Felder bleiben leer                                                                                                                                            | Server und Web zeigen Hardware erst nach dem ersten HEY. Längere HEY-Intervalle verlängern das                                                                                           |        4 |
+| Knoten ohne Update nach der Umschaltung                         | Er sendet auf EU8, kein MC5-Knoten hört dort                                                                                                                                                            | keine. Eine einseitige Ansage auf EU8 ist möglich (Abschnitt 6)                                                                                                | Beabsichtigt. Den Server erreicht er nicht mehr                                                                                                                                          |        5 |
+| Wichtiger Relay oder Gateway ohne Update am Stichtag            | Das MC5-Netz zerfällt an dieser Stelle, Knoten dahinter erreichen kein Gateway                                                                                                                          | Umschaltkriterium zählt Relays und Gateways nach dem Verkehr, den sie weiterleiten (Abschnitt 6)                                                               | Schwelle nicht festgelegt                                                                                                                                                                |        5 |
+| Relay auf einem gezielten Weg fällt aus                         | Der Relay davor hat ihn lange nicht gehört, sonst keine Quittung beim Absender nach etwa 40 s                                                                                                           | Relay davor flutet ab hier, sonst wiederholt der Absender geflutet und sucht den Weg neu (4.9)                                                                 | Ein Ausfall vor wenigen Minuten wird erst über die Wiederholung bemerkt. Nicht gebaut, nicht simuliert                                                                                   |        5 |
+| Gezielter Weg trägt in der Gegenrichtung nicht                  | Quittung kommt nicht an, der Absender wiederholt geflutet                                                                                                                                               | Für diesen Partner wird geflutet, bis die Sperre abläuft (4.9)                                                                                                 | Gegenrichtung nur für 59,2 % der Strecken zwischen Relays belegt                                                                                                                         |        5 |
 
 **Empfangspfad eines MC4-Knotens bei unbekanntem ersten Byte:**
 
@@ -489,39 +662,52 @@ Geprüfte Stände: fork-dev `b8c94f94`, das offizielle Release v4.40a (78 % des 
 
 Stufe 0 ist der heutige Zustand: nur MC4, HEY bis 4 Relays, POS alle 30 Minuten, Zeitbeacon alle etwa 10 Minuten, jedes hörende Gateway quittiert einen Text mit zwei ACK-Kopien.
 
-| Schritt | Stufe | Inhalt                                                                                                                                             | Abnahmekriterium                                                                                                       |
-| ------: | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-|       1 |     1 | Zeitbeacon-Intervall auf 30 Minuten, eine Servereinstellung ohne Firmware                                                                          | Im Mitschnitt etwa 5 statt 15 Beacons je aktiver Stunde, linear gerechnet (06a). Kein Knoten meldet längere Zeitlücke  |
-|       2 |     1 | Trickle zählt nur direkte HEY (`src/lora_functions.cpp:1815-1817`, `src/hey_policy.h`)                                                             | Native Tests grün, am Bench HEY-Zahl je Knoten ohne Relay-Kopien stabil                                                |
-|       3 |     1 | HEY-Weiterleitung auf höchstens 2 Relays, HEY-Intervall 30 Minuten, Haltezeit `NBR_GW_HOLD_MIN` für Gateway-Kennzeichen 90                         | Mitschnitt zeigt weniger HEY-Frames, Gateway-Kennzeichen verfallen nicht zu früh                                       |
-|       4 |     1 | POS: identische Nutzlast nicht wiederholen, Heartbeat 60 Minuten                                                                                   | POS-Frames je Absender sinken, Sensoränderungen kommen unverändert an                                                  |
-|       5 |     1 | Gateway: ein ACK je Text                                                                                                                           | Weniger ACK-Ereignisse im Mitschnitt, Absender wiederholen nicht öfter                                                 |
-|       6 |     2 | Spezifikation, Testvektoren, Typnummern neu, Bytes 1 bis 4 gegen MC4-IDs prüfen, MC4-Empfangstest auf dem Bench                                    | v4.40a, v4.35p und fork-dev verwerfen MC5 ohne Nebenwirkung, kein offener Slot wird freigegeben. Rundlauf im Host-Gate |
-|      6a |     2 | Spreizfaktor und Sync-Wort des MC5-Profils festlegen: SNR-Auswertung des Mitschnitts, Bench mit einer und zwei Stufen, auf EU8 SF10 und SF9 (7.11) | Entscheidung 11 gefallen, Sync-Wort auf SX126x, SX127x und LR2012 gleich und von MC4 getrennt                          |
-|      6b |     2 | Sendefolge auf dem Bench: MC4-Frame, direkt danach MC5-Frame, Sperrzeit auf v4.40a und v4.35p, Fenster beim MC5-Empfänger                          | Kein MC4-Knoten sendet in das MC5-Frame, MC5-Empfänger fängt es, Fensterlänge und Umschaltzeit gemessen                |
-|       7 |     2 | Flash, RAM, CPU von Codec und Tabellen auf ESP32 und nRF52                                                                                         | Passt in Flash und RAM von RAK4631 und ESP32 ohne PSRAM (Q7 in 00)                                                     |
-|       8 |     3 | MC5 empfangen in allen Varianten, noch kein MC5-Senden                                                                                             | Anteil MC5-fähiger Knoten im HEY gemessen, MC4-Verkehr unverändert                                                     |
-|       9 |     4 | MC5 im MC5-Profil direkt nach jedem MC4-Frame, 12 bis 18 Monate. Fähigkeits-Flag nach Bench                                                        | Übergangslast im Mitschnitt höchstens 1,4. Empfangsquote der MC5-Frames je Strecke wird gemessen und gemeldet          |
-|      10 |     5 | Umschalten auf MC5 allein, an einem angekündigten Datum. Knoten ohne Update bleiben zurück. Danach MC5.1 mit Textkompression                       | Umschaltkriterium erfüllt, siehe unten. Danach MC5 allein bei etwa 0,27 der heutigen Last mit SF10, 0,13 mit SF9       |
+| Schritt | Stufe | Inhalt                                                                                                                                                                                                                     | Abnahmekriterium                                                                                                                                                                                                      |
+| ------: | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|       1 |     1 | Zeitbeacon-Intervall auf 30 Minuten, eine Servereinstellung ohne Firmware                                                                                                                                                  | Im Mitschnitt etwa 5 statt 15 Beacons je aktiver Stunde, linear gerechnet (06a). Kein Knoten meldet längere Zeitlücke                                                                                                 |
+|       2 |     1 | Trickle zählt nur direkte HEY (`src/lora_functions.cpp:1815-1817`, `src/hey_policy.h`)                                                                                                                                     | Native Tests grün, am Bench HEY-Zahl je Knoten ohne Relay-Kopien stabil                                                                                                                                               |
+|       3 |     1 | HEY-Weiterleitung auf höchstens 2 Relays, HEY-Intervall 30 Minuten, Haltezeit `NBR_GW_HOLD_MIN` für Gateway-Kennzeichen 90                                                                                                 | Mitschnitt zeigt weniger HEY-Frames, Gateway-Kennzeichen verfallen nicht zu früh                                                                                                                                      |
+|       4 |     1 | POS: identische Nutzlast nicht wiederholen, Heartbeat 60 Minuten                                                                                                                                                           | POS-Frames je Absender sinken, Sensoränderungen kommen unverändert an                                                                                                                                                 |
+|       5 |     1 | Gateway: ein ACK je Text                                                                                                                                                                                                   | Weniger ACK-Ereignisse im Mitschnitt, Absender wiederholen nicht öfter                                                                                                                                                |
+|       6 |     2 | Spezifikation, Testvektoren, erstes Byte ab 0x80, Bytes 1 bis 4 gegen MC4-IDs prüfen, Bit „gezielt“ und Relay-Regel (4.9), MC4-Empfangstest auf dem Bench                                                                  | v4.40a, v4.35p und fork-dev verwerfen MC5 ohne Nebenwirkung, kein offener Slot wird freigegeben. Rundlauf im Host-Gate                                                                                                |
+|      6a |     2 | SF10 und Sync-Wort des MC5-Profils bestätigen: Paketfehlerrate von SF10 gegen SF11 auf schwachen Strecken, Sync-Wort-Messung (7.11)                                                                                        | Der Bench zeigt, welche Grenze der Streckenbilanz gilt. Sync-Wort auf SX126x, SX127x und LR2012 gleich und von MC4 getrennt                                                                                           |
+|      6b |     2 | Sendefolge auf dem Bench: MC4-Frame, Schutzlücke, MC5-Frame. Sperrzeit auf v4.40a, v4.35p und upstream `dev`, Umschaltzeit und Fenster beim MC5-Empfänger                                                                  | Kein MC4-Knoten sendet in das MC5-Frame, auch nicht mit lange wartendem Frame. Der MC5-Empfänger fängt es auf allen Chip-Familien, Schutzlücke festgelegt                                                             |
+|      6c |     2 | Sperrzeit nach Empfang als Regel in der offiziellen Firmware: mindestens das längste MC5-Frame plus Schutzlücke (4.1)                                                                                                      | Regel steht in upstream `dev` vor dem nächsten offiziellen Release, nativer Test                                                                                                                                      |
+|      6d |     2 | Gezielte Weiterleitung auf dem Bench: drei eigene Knoten in Reihe, Wegsuche, Ausfall des mittleren Relays, einseitige Strecke (4.9)                                                                                        | Nachricht kommt in jedem Fall an, spätestens geflutet. Sendungen je Nachricht gezählt, gezielt gegen geflutet                                                                                                         |
+|       7 |     2 | Flash, RAM, CPU von Codec und Tabellen auf ESP32 und nRF52                                                                                                                                                                 | Passt in Flash und RAM von RAK4631 und ESP32 ohne PSRAM (Q7 in 00)                                                                                                                                                    |
+|       8 |     3 | MC5 empfangen in allen Varianten, noch kein MC5-Senden                                                                                                                                                                     | Anteil MC5-fähiger Knoten im HEY gemessen, MC4-Verkehr unverändert                                                                                                                                                    |
+|       9 |     4 | MC5 im MC5-Profil direkt nach jedem MC4-Frame, 12 bis 18 Monate. Kein MC5-Frame ohne MC4-Zwilling. Fähigkeits-Flag nach Bench                                                                                              | Übergangslast im Mitschnitt höchstens 1,4, erwartet etwa 1,27. Empfangsquote der MC5-Frames je Strecke gemessen und mit der Streckenbilanz verglichen. Anteil MC5-fähiger Knoten monatlich aus der Firmware-Statistik |
+|      10 |     5 | Umschalten auf MC5 allein, an einem angekündigten Datum. Knoten ohne Update bleiben zurück. Danach gezielte Weiterleitung für persönliche Nachrichten, Dateiübertragung, kürzere Wartezeiten und MC5.1 mit Textkompression | Umschaltkriterium erfüllt, siehe unten. Danach MC5 allein bei etwa 0,27 der heutigen Sendezeit je Frame                                                                                                               |
 
-- **Umschaltung (Plan DK5EN):** MC5 wird schon im Übergang gesendet, auch wenn es kaum genutzt wird. Sind genug Knoten auf MC5, wird umgeschaltet. Ältere Knoten bleiben bewusst zurück und hören dann niemanden mehr.
-  - **Erfahrung:** v4.40a erreichte 78 % der meldenden Knoten nach knapp zwei Monaten (Firmware-Statistik eines Kartenservers, 30.11.2026).
+- **Umschaltung (Plan DK5EN):** MC5 wird schon im Übergang gesendet, auch wenn es kaum genutzt wird. Gemessen wird, wie viele Knoten die Firmware tragen, die MC5 spricht. Sind es genug, fällt MC4 weg. Ältere Knoten bleiben bewusst zurück und hören dann niemanden mehr.
+  - **Warum 12 bis 18 Monate:** Die Dauer folgt der Verbreitung der Firmware, nicht dem Funk. Reicht die Verbreitung früher, kommt die Umschaltung früher.
+  - **Was die MC5-Kopie in dieser Zeit kostet und bringt:** etwa 27 % zusätzliche Sendezeit und keine zusätzliche Verbindung. Sie erprobt alle Frame-Typen, Relays, Gateways und die Server-Zuordnung im Feld und misst die Empfangsquote je Strecke.
+  - **Verworfen:** die MC5-Kopie im Übergang nur für das eigene HEY senden. Das mäße jede direkte Strecke für unter 1 % zusätzliche Sendezeit, erprobte aber Text, POS, Relay und Gateway nicht vor dem Schnitt. Die 1 % sind eigene Abschätzung aus 5,3 % Originalen unter den HEY und 35,7 % HEY-Anteil (06b §2).
+  - **Erfahrung:** v4.40a erreichte 78 % der meldenden Knoten nach knapp zwei Monaten. v4.35p hielt zum selben Zeitpunkt 12 %, die übrigen 10 % verteilen sich auf andere Stände (Firmware-Statistik eines Kartenservers, 30.11.2026).
   - **Empfehlung Kriterium:** Anteil MC5-fähiger Knoten aus der Firmware-Statistik und die gemessene Empfangsquote der MC5-Frames je Strecke. Die Quote zeigt die echte MC5-Reichweite vor dem Schnitt. Schwellen sind noch nicht festgelegt.
-  - **Empfehlung Ablauf:** Datum vorher ankündigen und in Firmware oder Server-Beacon mitgeben, damit kein Knoten auf ein Handupdate angewiesen ist. Gateways und einige feste Relays senden einige Wochen weiter beide Formate, damit Nachzügler den Server erreichen. Nicht beschlossen.
+  - **Relays und Gateways zählen nach Verkehr:** Fehlt am Stichtag ein Bergrelais oder ein Gateway, zerfällt das MC5-Netz dort, auch wenn 90 % der Knoten aktualisiert sind. Das Kriterium wiegt sie darum nach dem Verkehr, den sie weiterleiten, nicht nach Köpfen.
+  - **Empfehlung Ablauf:** Datum vorher ankündigen und in Firmware oder Server-Beacon mitgeben, damit kein Knoten auf ein Handupdate angewiesen ist. Nicht beschlossen.
+  - **Nachzügler:** Nach der Umschaltung hört ein MC5-Knoten nur noch im MC5-Profil. Ein Knoten ohne Update hört dann noch, was auf EU8 gesendet wird, aber niemand hört ihn. Einzelne Gateways können einige Wochen einen Hinweistext mit der Update-Aufforderung auf EU8 senden. Den Server erreicht ein Nachzügler darüber nicht.
+  - **Kein Nachlauf für den Empfang:** Ein Knoten, der Nachzügler weiter hören soll, müsste im Übergangsmodus bleiben und auf EU8 hören. Er empfinge dann kein MC5-Frame ohne vorangehendes MC4-Frame und fiele für das MC5-Netz aus.
   - **Vorbild:** Meshtastic schnitt bei 1.2 und 2.0 hart, die App drängte zum Update. Regionale Netze stellten von LongFast auf MediumFast an einem Stichtag um und ließen einige alte Knoten als Wegweiser stehen. MeshCore markierte das alte EU-Profil in der App als veraltet. Quellen in 7.11.
 - **Reihenfolge:** Stufe 1 braucht kein Format. Stufe 3 liegt vor Stufe 4, weil ein MC5-Frame ohne MC5-Empfänger nur Last bringt.
 - **Bench-Test:** Er läuft auf dem offiziellen v4.40a und auf v4.35p, nicht nur auf fork-dev. Ein Test nur auf fork-dev übersieht die Ring-Freigabe.
-- **Break-even:** Ohne Frame-Hebel gleicht die Ersparnis den Übergang ohne Textkompression erst etwa 15 Monate nach dem Ende des Übergangs aus, wenn er 12 Monate dauerte, und etwa 22 Monate nach 18 Monaten. Mit Textkompression sind es 13 und 20. Eigene Rechnung, Anhang E.
+- **Break-even:** Im MC5-Profil mit SF10 kostet der Übergang je Monat 0,27 der heutigen Last zusätzlich, danach spart MC5 0,73 je Monat.
+  - Die Ersparnis gleicht den Übergang nach etwa 4,4 Monaten aus, wenn er 12 Monate dauerte, und nach 6,6 Monaten bei 18. Auf EU8 wären es 15 und 22 Monate.
+  - Eigene Rechnung ohne Frame-Hebel und ohne zusätzliche Relay-Kopien auf den kürzeren Strecken, Anhang E.
 
 ## 7. Entscheidungen
 
-Die Reihenfolge folgt der Unumkehrbarkeit. Die ersten drei werden Teil des Frameformats. Danach folgen die Zielwerte, die Textkompression und fünf Verhaltensänderungen der Firmware. Entscheidung 11 legt den Spreizfaktor des MC5-Profils fest.
+Die Reihenfolge folgt der Unumkehrbarkeit. Die ersten drei werden Teil des Frameformats. Danach folgen die Zielwerte, die Textkompression und fünf Verhaltensänderungen der Firmware. Entscheidung 11 legt den Spreizfaktor des MC5-Profils fest. Entscheidung 12 gehört ebenfalls zum Format und steht am Ende, weil sie am 02.12.2026 dazukam.
 
 Bisher ist nichts gesendet und keine Firmware geändert. Alle Empfehlungen sind die von DK5EN. Die Entscheidungen 6 bis 10 wirken auf den Live-Funkverkehr, sobald die Firmware ausgerollt ist.
 
-Die Lasten in 7.4 bis 7.10 sind für MC5 auf EU8 gerechnet. Im eigenen MC5-Profil schrumpft der MC5-Anteil auf etwa 0,48 bei SF10 und 0,24 bei SF9 seines Werts, die Frame-Hebel wiegen dann vor allem auf MC4. Nicht neu gerechnet.
+Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit SF10 und CR 4/5, ohne Textkompression. Ohne Hebel sind es 1,269.
 
-Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit Textkompression. Ohne sie liegen alle um etwa 0,02 bis 0,03 höher. Eigene Abschätzung mit dem MC5-Anteil mal 0,555/0,5274, nicht neu gerechnet.
+- **Rechnung:** MC4-Anteil 1, MC5-Anteil 0,269, jeder mal eins minus seinen gesparten Anteil. In der Spalte „MC5 allein“ wirkt der Hebel nur auf den MC5-Anteil. Eigene Abschätzung.
+- **Herkunft der gesparten Anteile:** 06a und 06b, dort auf EU8 mit Textkompression gemessen. Angenommen ist, dass sie im MC5-Profil und ohne Textkompression gleich bleiben.
+- **Zum Vergleich:** Für MC5 auf EU8 mit Textkompression beginnt dieselbe Rechnung bei 1,527. Diese Werte stehen in 06a und 06b.
+- **Folge:** Im MC5-Profil ist der MC5-Anteil nur noch ein Fünftel der Last. Die Frame-Hebel zahlen sich vor allem aus, wenn auch MC4 sie bekommt.
 
 ### 7.1 Pfadform: 2-Byte-Hash je Relay (unumkehrbar im Format)
 
@@ -588,29 +774,38 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 ### 7.4 Zielwerte: halten und getrennt messen (blockierend für die Abnahme)
 
-**Empfehlung (DK5EN): 40 % je Nachricht und 1,4 im Übergang als Messlatten halten, den Format-Gewinn und den Frame-Gewinn getrennt messen und die Frame-Hebel nicht dem Format gutschreiben. Das Ziel 40 % wird verfehlt, die 1,4 werden nur knapp erreicht.**
+**Empfehlung (DK5EN): 40 % je Nachricht und 1,4 im Übergang als Messlatten halten und drei Gewinne getrennt messen: Format, Funkprofil und Frame-Zahl. Das Funkprofil erreicht die 1,4 mit etwa 1,27, das Format allein verfehlt die 40 %.**
 
 > **Entscheidung nötig:** A oder B.
 
-**Worum es geht:** Zwei Messzahlen entscheiden. Das Verhältnis MC5 zu MC4 sagt, wie klein das Format ist. Die Übergangslast sagt, wie viel Sendezeit MC4 plus MC5 zusammen gegenüber der heutigen MC4-Last brauchen.
+**Worum es geht:** Drei Messzahlen entscheiden.
 
-- **Heute:** Das empfohlene Format ohne Textkompression erreicht 0,555 und eine Übergangslast von 1,555. Mit Textkompression sind es 0,527 und 1,527, bei CR 4/5 0,470 (05 §2).
+- **Format:** Das Verhältnis MC5 zu MC4 bei gleichem Funkprofil sagt, wie klein das Format ist.
+- **Übergangslast:** Sie sagt, wie viel Sendezeit MC4 plus MC5 zusammen gegenüber der heutigen MC4-Last brauchen.
+- **Reichweite:** Der Anteil der heutigen Strecken, die MC5 trägt, sagt, was das schnellere Funkprofil kostet.
+
+**Stand:**
+
+- **Format:** Ohne Textkompression erreicht es auf EU8 0,555 und eine Übergangslast von 1,555. Mit Textkompression sind es 0,527 und 1,527, bei CR 4/5 0,470 (05 §2).
+- **Funkprofil:** SF10 und CR 4/5 senken das MC5-Frame auf 0,269 der MC4-Sendezeit und den Übergang auf etwa 1,27. Dieser Gewinn kostet Reichweite, der des Formats nicht (7.11).
 - **Boden:** Ein Frame ohne Nutzlast kostet 18 % des mittleren MC4-Frames. Der mittlere MC5-Frame besteht zu 33 % aus diesem Boden (05 §1).
-- **Hebel:** Das mäßige Paket erreicht für MC5 allein 1,376 mit Textkompression (06b §5). Ohne sie sind es etwa 1,40, beim starken Paket etwa 1,31. Eigene Abschätzung mit dem MC5-Anteil mal 0,555/0,5274, nicht neu gerechnet.
-- **Mit Zeitbeacon:** Das 30-Minuten-Beacon senkt die Last um weitere 0,046 bei MC5 allein und 0,118 bei beiden Formaten (06 §3). Das mäßige Paket liegt dann ohne Textkompression bei etwa 1,35 und 0,96, mit bei 1,33 und 0,94.
+- **Hebel:** Das mäßige Paket erreicht im MC5-Profil für MC5 allein etwa 1,19 und für beide Formate 0,87. Auf EU8 mit Textkompression sind es 1,376 und 1,056 (06b §5). Eigene Abschätzung nach dem Vorspann.
+- **Mit Zeitbeacon:** Das 30-Minuten-Beacon senkt die Last im MC5-Profil weiter auf etwa 1,17 und 0,78. Auf EU8 mit Textkompression sind es 1,33 und 0,94 (06 §3).
 
-| Option             | Folge                                                                          | Risiko und Verlust                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| **A Ziele halten** | Format an 40 % messen, Frame-Zahl an 1,4. Frame-Hebel zählen nur gegen 1,4     | 40 % bleibt rot. Die 1,4 sind ohne Textkompression ohne Reserve, Firmware-Arbeit auf MC4 und Relays nötig |
-| B Lockern          | Ziel auf etwa 56 % und 1,56, den Stand des reinen Formats ohne Textkompression | Ziel erreicht, der Übergang kostet aber 56 % zusätzliche Last, niemand geht die Frame-Zahl an             |
+| Option             | Folge                                                                                                                               | Risiko und Verlust                                                                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **A Ziele halten** | Format an 40 % messen, bei gleichem Funkprofil. Übergang an 1,4. Reichweite an der Streckenbilanz. Frame-Hebel zählen nur gegen 1,4 | 40 % bleibt für das Format rot. Die 1,4 hängen am Funkprofil und damit an der Reichweite                                        |
+| B Lockern          | Ziel auf etwa 56 % und 1,56, den Stand des reinen Formats auf EU8 ohne Textkompression                                              | Ziel auch ohne Funkprofil erreicht. Niemand geht die Frame-Zahl an, und der Preis des Funkprofils verschwindet aus der Rechnung |
 
-**Empfehlung mit Grund:** A. Die Frame-Hebel sind der einzige gemessene Weg unter 1,4. B wäre besser, wenn die Frame-Hebel an Server, Karte oder Absichten der Betreiber scheitern. Dann wäre 1,56 das ehrliche Ziel.
+**Empfehlung mit Grund:** A. Die drei Gewinne haben verschiedene Preise: Das Format kostet Entwicklung, das Funkprofil Reichweite, die Frame-Hebel Sichtbarkeit. Wer sie zusammenzählt, sieht den Preis nicht mehr. B wäre besser, wenn das Funkprofil an der Reichweite scheitert und die Frame-Hebel an Server, Karte oder Absichten der Betreiber. Dann wäre 1,56 das ehrliche Ziel.
 
 **Grenzen:**
 
-- Bei A bleibt das Ziel 40 % verfehlt. Es dient als Messlatte, nicht als Zusage.
-- Die Werte 1,40, 1,35 und 0,96 sind bestenfalls erreichbare Lasten, also untere Schranken ohne Rückwirkung des Netzes. Ohne Beacon bleibt keine Reserve zum Ziel 1,4, mit Beacon etwa 0,05.
+- Bei A bleibt das Ziel 40 % für das Format verfehlt. Es dient als Messlatte, nicht als Zusage.
+- Die Werte 1,19, 1,17, 0,87 und 0,78 sind bestenfalls erreichbare Lasten, also untere Schranken ohne Rückwirkung des Netzes.
+- Fällt das Funkprofil weg, bleibt auf EU8 ohne Beacon keine Reserve zum Ziel 1,4, mit Beacon etwa 0,05.
 - Die Rückwirkung über den Trickle senkt die Einsparung weiter (7.6). Die Frame-Hebel sind gerechnet, nicht simuliert (06b §6).
+- Für die Reichweite gibt es noch keinen Zielwert. Die Streckenbilanz liefert die Erwartung, die Schwelle legen die Maintainer fest (7.11).
 
 ### 7.5 Textkompression: auf MC5.1 verschieben
 
@@ -623,14 +818,14 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 - **Heute:** Das beste Modell spart 44 bis 50 % der Bytes bei Chat über 20 Byte (05 §1). Chat ist etwa 11 % der Sendezeit, das Netz spart damit rund 3 Punkte (0,555 auf 0,527).
 - **Flash:** Tabellen für Chat 22,3 kB, mit Steuertext und POS-Kommentar 34,3 kB (05a §3a).
 - **Warum jetzt:** Annahme: Das Format muss ein reserviertes Bit für die Textart und eine Regel für unbekannte Flags enthalten, damit MC5.1 ohne neuen Übergang kommt.
-- **Folge für die Last:** Ohne Textkompression liegt die Übergangslast um etwa 0,03 höher. Das mäßige Paket erreicht dann bei MC5 allein etwa 1,40 statt 1,376 und hat keine Reserve mehr. Erst das 30-Minuten-Beacon bringt etwa 1,35. Eigene Abschätzung, siehe 7.4.
+- **Folge für die Last:** Ohne Textkompression liegt die Übergangslast auf EU8 um etwa 0,03 höher, im MC5-Profil um etwa 0,014. Auf EU8 hätte das mäßige Paket dann bei MC5 allein keine Reserve mehr zum Ziel 1,4, im MC5-Profil bleibt sie. Eigene Abschätzung, siehe 7.4.
 
-| Option          | Folge                                                               | Kosten                                                 | Risiko                                                                                                                                         |
-| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| A Mit MC5       | Chat-Frames 0,54 der MC4-Sendezeit, Übergangslast 1,527             | 22 bis 34 kB Flash und Decoder auf jedem Anzeigeknoten | Tabellen sind auf dem Mitschnitt trainiert. Für die Auslieferung braucht es öffentliche oder synthetische Texte, vermutlich mit weniger Gewinn |
-| **B Mit MC5.1** | Chat-Frames bleiben bei 0,71 der MC4-Sendezeit, Übergangslast 1,555 | etwa 3 Punkte Netz-Sendezeit bis MC5.1 kommt           | Gering, wenn das Flag reserviert ist. Das Ziel 1,4 hängt dann an Beacon-Einstellung und Frame-Hebeln                                           |
+| Option          | Folge                                                                                                    | Kosten                                                                             | Risiko                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Mit MC5       | Chat-Frames 0,54 der MC4-Sendezeit bei gleichem Funkprofil, Übergangslast im MC5-Profil etwa 1,26        | 22 bis 34 kB Flash und Decoder auf jedem Anzeigeknoten                             | Tabellen sind auf dem Mitschnitt trainiert. Für die Auslieferung braucht es öffentliche oder synthetische Texte, vermutlich mit weniger Gewinn |
+| **B Mit MC5.1** | Chat-Frames bleiben bei 0,71 der MC4-Sendezeit bei gleichem Funkprofil, Übergangslast im MC5-Profil 1,27 | etwa 3 Punkte Netz-Sendezeit auf EU8 und 1,4 Punkte im MC5-Profil, bis MC5.1 kommt | Gering, wenn das Flag reserviert ist                                                                                                           |
 
-**Empfehlung mit Grund:** B. Die Kosten für Flash und ein zweites Modell auf jedem Knoten stehen in keinem Verhältnis zu 3 Punkten. A wäre besser, wenn Flash auf allen Zielboards reichlich ist, der Chat-Anteil steigt oder das Ziel 1,4 ohne Beacon-Änderung gelten muss.
+**Empfehlung mit Grund:** B. Die Kosten für Flash und ein zweites Modell auf jedem Knoten stehen in keinem Verhältnis zu 3 Punkten, im MC5-Profil sind es noch 1,4. A wäre besser, wenn Flash auf allen Zielboards reichlich ist, der Chat-Anteil steigt oder das Funkprofil entfällt und das Ziel 1,4 ohne Beacon-Änderung gelten muss.
 
 **Grenzen:** Das Modell läuft nur in Python, Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen (Q7 in 00). Annahme: Das reservierte Flag-Bit kostet unter 0,1 Byte je Textframe.
 
@@ -649,9 +844,9 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 | Option                   | Folge                            | Sendezeit gespart MC4 / MC5 | Übergangslast MC5 allein / beide | Aufwand                        | Risiko und Verlust                                                                                     |
 | ------------------------ | -------------------------------- | --------------------------: | -------------------------------: | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| A Höchstens 1 Relay      | HEY bleibt im Umkreis eines Hops |             30,5 % / 27,1 % |                    1,384 / 1,080 | Firmware aller Relays, Trickle | 49,6 % der Absender nicht mehr in der HEY-Sicht, 18,3 % der HEY-Links                                  |
-| **B Höchstens 2 Relays** | HEY bis zum zweiten Hop          |             22,4 % / 19,1 % |                    1,427 / 1,203 | Firmware aller Relays, Trickle | 25,7 % der Absender und 2,9 % der HEY-Links nicht mehr sichtbar, 13,5 % der Absender in keinem Verkehr |
-| C Wie heute              | HEY bis 4 Relays                 |                       0 / 0 |                    1,527 / 1,527 | keiner                         | keiner, die Last bleibt                                                                                |
+| A Höchstens 1 Relay      | HEY bleibt im Umkreis eines Hops |             30,5 % / 27,1 % |                    1,196 / 0,891 | Firmware aller Relays, Trickle | 49,6 % der Absender nicht mehr in der HEY-Sicht, 18,3 % der HEY-Links                                  |
+| **B Höchstens 2 Relays** | HEY bis zum zweiten Hop          |             22,4 % / 19,1 % |                    1,217 / 0,993 | Firmware aller Relays, Trickle | 25,7 % der Absender und 2,9 % der HEY-Links nicht mehr sichtbar, 13,5 % der Absender in keinem Verkehr |
+| C Wie heute              | HEY bis 4 Relays                 |                       0 / 0 |                    1,269 / 1,269 | keiner                         | keiner, die Last bleibt                                                                                |
 
 **Empfehlung mit Grund:** B. Bei 2 Relays bleiben 97 % der HEY-Links sichtbar, bei 1 nur 82 %. A wäre besser, wenn die Topologie aus dem HEY nicht gebraucht wird und die Übergangslast vor der Sichtbarkeit steht.
 
@@ -660,7 +855,8 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 - Direkte Nachbarn bleiben, die Matrix wird aus dem letzten Hop jedes Frames gespeist (`src/lora_functions.cpp:1579`). Bei A fehlen 16,6 % der Absender in jedem gehörten Verkehr, bei B 13,5 % (06b §4).
 - Ein nicht aktualisierter Relay leitet weiter. Ein Relay mit `--shortpath` schreibt den Pfad auf Quelle plus sich selbst um, ein Knoten dahinter sieht die Tiefe nicht (`src/lora_functions.cpp:2568-2573`, Standard aus).
 - Die Einsparungen sind obere Schranken ohne Rückwirkung. Mit dem Trickle-Fehler sinkt B auf 9,0 % gesparte MC4-Sendezeit. Für das mäßige Paket mit B fehlt die Rechnung am Trickle-Deckel.
-- Ein Knoten mit beiden Formaten hat einen einzigen Trickle-Zähler. Zählt er nur gekappte Frames, verdoppeln sich auch seine MC4-Originale. Weil MC4 ungekappt bleibt, verdoppelt sich dann der ganze MC4-HEY-Verkehr samt Relay-Kopien: etwa +0,36, denn HEY ist 35,7 % der gehörten MC4-Sendezeit (06b §2, eigene Rechnung). Hört er ungekappte MC4-Relay-Kopien, gibt es keine Rückwirkung und die Tabellenwerte bleiben, A 1,384 und B 1,427.
+- Ein Knoten mit beiden Formaten hat einen einzigen Trickle-Zähler. Zählt er nur gekappte Frames, verdoppeln sich auch seine MC4-Originale. Weil MC4 ungekappt bleibt, verdoppelt sich dann der ganze MC4-HEY-Verkehr samt Relay-Kopien: etwa +0,36, denn HEY ist 35,7 % der gehörten MC4-Sendezeit (06b §2, eigene Rechnung). Hört er ungekappte MC4-Relay-Kopien, gibt es keine Rückwirkung und die Tabellenwerte bleiben, A 1,196 und B 1,217.
+- Die Streckenbilanz in 7.11 liest das SNR aus den Signalberichten weitergeleiteter HEY. Mit der Kappung tragen HEY höchstens noch zwei Berichte, die Bilanz lässt sich danach nur für die ersten zwei Hops wiederholen.
 - Welcher Fall eintritt, hängt von der Zählregel im Knoten ab und ist offen. Die Relay-Tiefe im Mitschnitt ist eine Untergrenze, weil `--shortpath` die Tiefe 1 zeigt.
 - Server und Web nutzen HEY für Anzeigen, die nicht in diesem Repository stehen.
 
@@ -678,9 +874,9 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 | Option                           | Folge                                         | Sendezeit gespart MC4 / MC5 | Übergangslast MC5 allein / beide | Aufwand                               | Risiko und Verlust                         |
 | -------------------------------- | --------------------------------------------- | --------------------------: | -------------------------------: | ------------------------------------- | ------------------------------------------ |
-| **A 30 Minuten, schnelle Phase** | Maximum 30 Minuten, nach Änderung wieder 30 s |               8,6 % / 8,0 % |                    1,485 / 1,400 | Sender-Firmware, Haltezeit 90 Minuten | neue Knoten erscheinen später in der Liste |
-| B 60 Minuten, schnelle Phase     | Maximum 60 Minuten                            |             13,8 % / 12,9 % |                    1,460 / 1,322 | wie A, Haltezeit 180 Minuten          | später sichtbar, Gateway-Kennzeichen träge |
-| C Wie heute                      | Maximum 15 Minuten                            |                       0 / 0 |                    1,527 / 1,527 | keiner                                | keiner                                     |
+| **A 30 Minuten, schnelle Phase** | Maximum 30 Minuten, nach Änderung wieder 30 s |               8,6 % / 8,0 % |                    1,247 / 1,161 | Sender-Firmware, Haltezeit 90 Minuten | neue Knoten erscheinen später in der Liste |
+| B 60 Minuten, schnelle Phase     | Maximum 60 Minuten                            |             13,8 % / 12,9 % |                    1,234 / 1,096 | wie A, Haltezeit 180 Minuten          | später sichtbar, Gateway-Kennzeichen träge |
+| C Wie heute                      | Maximum 15 Minuten                            |                       0 / 0 |                    1,269 / 1,269 | keiner                                | keiner                                     |
 
 **Empfehlung mit Grund:** A. B gewinnt 5,2 Punkte mehr, die Haltezeit von 180 Minuten lässt aber nur 75 Minuten bis zur Byte-Grenze des Zeitgebers von 255 Minuten (`src/nbr_matrix.h:92-97`). B wäre besser, wenn geklärt ist, wie lange Server und Web ein stilles HEY dulden.
 
@@ -705,9 +901,9 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 | Option                                | Folge                    | Sendezeit gespart MC4 / MC5 | Übergangslast MC5 allein / beide | Aufwand                   | Risiko und Verlust                                                               |
 | ------------------------------------- | ------------------------ | --------------------------: | -------------------------------: | ------------------------- | -------------------------------------------------------------------------------- |
-| **A Identische Nutzlast, 60 Minuten** | 19,9 % der POS entfallen |               6,3 % / 6,2 % |                    1,495 / 1,431 | Sender-Firmware, Speicher | Empfänger sehen den Absender bis zu 60 Minuten später. Kein Inhalt geht verloren |
-| B Unveränderte Position, 60 Minuten   | 39,5 % der POS entfallen |             14,9 % / 14,4 % |                    1,452 / 1,302 | wie A                     | Sensoränderungen an festem Ort gehen bis zu 60 Minuten verloren                  |
-| C Wie heute                           | alle 30 Minuten          |                       0 / 0 |                    1,527 / 1,527 | keiner                    | keiner                                                                           |
+| **A Identische Nutzlast, 60 Minuten** | 19,9 % der POS entfallen |               6,3 % / 6,2 % |                    1,252 / 1,189 | Sender-Firmware, Speicher | Empfänger sehen den Absender bis zu 60 Minuten später. Kein Inhalt geht verloren |
+| B Unveränderte Position, 60 Minuten   | 39,5 % der POS entfallen |             14,9 % / 14,4 % |                    1,230 / 1,081 | wie A                     | Sensoränderungen an festem Ort gehen bis zu 60 Minuten verloren                  |
+| C Wie heute                           | alle 30 Minuten          |                       0 / 0 |                    1,269 / 1,269 | keiner                    | keiner                                                                           |
 
 **Empfehlung mit Grund:** A. B spart mehr als das Doppelte. Bei Paaren am selben Ort mit anderer Nutzlast ändert sich aber in 40,6 % die Temperatur und in 28,9 % die Batterie (06b §2). A verliert nichts. B wäre besser, wenn der Server Sensorwerte ohnehin nur stündlich braucht.
 
@@ -731,11 +927,11 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 | Option                                      | Folge                                        | Sendezeit gespart MC4 / MC5 | Übergangslast MC5 allein / beide | Aufwand                    | Risiko und Verlust                                                                  |
 | ------------------------------------------- | -------------------------------------------- | --------------------------: | -------------------------------: | -------------------------- | ----------------------------------------------------------------------------------- |
-| **A 30 Minuten plus typisierter MC5-Frame** | Beacon alle 30 Minuten, in MC5 4 Byte Epoche |              7,2 % / 10,2 % |                    1,474 / 1,402 | Servereinstellung, MC5-Typ | Knoten ohne Uhr wartet bis zu 30 Minuten                                            |
-| B Zeitfeld im Gateway-HEY                   | Zeit im HEY, Beacon entfällt                 |              8,9 % / 11,9 % |                 1,4645 / (1,375) | Gateway und MC5-Empfänger  | MC4-Knoten ohne Uhr gestrandet, solange MC4-Beacons entfallen. Hängt am Gateway-HEY |
-| C Wie heute                                 | alle 10 Minuten, Text                        |                       0 / 0 |                    1,527 / 1,527 | keiner                     | keiner                                                                              |
+| **A 30 Minuten plus typisierter MC5-Frame** | Beacon alle 30 Minuten, in MC5 4 Byte Epoche |              7,2 % / 10,2 % |                    1,241 / 1,169 | Servereinstellung, MC5-Typ | Knoten ohne Uhr wartet bis zu 30 Minuten                                            |
+| B Zeitfeld im Gateway-HEY                   | Zeit im HEY, Beacon entfällt                 |              8,9 % / 11,9 % |                  1,237 / (1,148) | Gateway und MC5-Empfänger  | MC4-Knoten ohne Uhr gestrandet, solange MC4-Beacons entfallen. Hängt am Gateway-HEY |
+| C Wie heute                                 | alle 10 Minuten, Text                        |                       0 / 0 |                    1,269 / 1,269 | keiner                     | keiner                                                                              |
 
-**Empfehlung mit Grund:** A. B spart bei MC5 allein nur 0,01 mehr, der Wert in Klammern gilt erst, wenn jeder MC4-Empfänger das Feld liest. B hängt an den HEY, die die Entscheidungen 6 und 7 verdünnen. B wäre besser, wenn alle MC4-Knoten aktualisiert sind.
+**Empfehlung mit Grund:** A. B spart bei MC5 allein weniger als 0,01 mehr, der Wert in Klammern gilt erst, wenn jeder MC4-Empfänger das Feld liest. B hängt an den HEY, die die Entscheidungen 6 und 7 verdünnen. B wäre besser, wenn alle MC4-Knoten aktualisiert sind. Der MC5-Zeitframe folgt im Übergang auf das MC4-Beacon und erfüllt damit die Regel aus 3.3.
 
 **Grenzen:** Die Server-Zahlen nehmen einen linearen Zusammenhang zwischen Intervall und Beacon-Zahl an. Nur 94,3 % der 10-Minuten-Slots hören ein Gateway-HEY, gegenüber 99,5 % für Beacons, gemessen bei heutiger HEY-Rate.
 
@@ -753,9 +949,9 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 | Option                                  | Folge                               | Sendezeit gespart MC4 / MC5 |  Übergangslast MC5 allein / beide | Aufwand              | Risiko und Verlust                                         |
 | --------------------------------------- | ----------------------------------- | --------------------------: | --------------------------------: | -------------------- | ---------------------------------------------------------- |
-| **A Ein quittierendes Gateway je Text** | 50,0 % der ACK-Ereignisse entfallen |               2,5 % / 3,3 % |                     1,510 / 1,485 | Gateway-Firmware     | Redundanz weg, Absender wiederholt bei verlorenem ACK      |
-| B Aggregationsfenster 30 s              | mehrere ACK in einem Frame          |     0,8 bis 1,0 % je Format | 1,523 bis 1,522 / 1,515 bis 1,512 | Gateway und Absender | jedes einzelne ACK wartet bis zu 30 s. Neuer Frame-Typ     |
-| C Im Übergang nur das MC4-ACK           | MC5-ACK entfällt                    |                  0 / 6,61 % |                   1,4925 / 1,4925 | Gateway und Absender | Absender muss MC4- und MC5-Kopie verknüpfen, nicht geprüft |
+| **A Ein quittierendes Gateway je Text** | 50,0 % der ACK-Ereignisse entfallen |               2,5 % / 3,3 % |                     1,260 / 1,235 | Gateway-Firmware     | Redundanz weg, Absender wiederholt bei verlorenem ACK      |
+| B Aggregationsfenster 30 s              | mehrere ACK in einem Frame          |     0,8 bis 1,0 % je Format | 1,267 bis 1,266 / 1,259 bis 1,256 | Gateway und Absender | jedes einzelne ACK wartet bis zu 30 s. Neuer Frame-Typ     |
+| C Im Übergang nur das MC4-ACK           | MC5-ACK entfällt                    |                  0 / 6,61 % |                     1,251 / 1,251 | Gateway und Absender | Absender muss MC4- und MC5-Kopie verknüpfen, nicht geprüft |
 
 **Empfehlung mit Grund:** A. B bringt unter 1 %, und ab 60 s Fenster wiederholen Absender, weil 66 bis 78 % der ACK später als 40 s kommen. C wäre besser, falls die Verknüpfung von MC4- und MC5-Kopie nachgewiesen ist, und lässt sich mit A kombinieren.
 
@@ -766,24 +962,45 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 - Wie ein Gateway erfährt, dass ein anderes schon quittiert hat, ist im Modell vorausgesetzt und nicht im Code geprüft (Annahme).
 - Die Redundanz ist auf dem Bench gemessen: Ein Hörer verpasst 25 % je Kopie, bei zwei Kopien 6 % (`docs/campaign-gwack01-20261024.md` §1).
 
-**Kurzantwort genügt, zum Beispiel: "1 A, 2 A, 3 A, 4 A, 5 B, 6 B, 7 A, 8 A, 9 A, 10 A".**
+### 7.11 Spreizfaktor des MC5-Profils: eine Stufe, auf EU8 SF10
 
-### 7.11 Spreizfaktor des MC5-Profils: eine oder zwei Stufen, nach Messung
+**Empfehlung (DK5EN): eine Stufe unter dem MC4-Profil, auf EU8 SF10, und vor dem Start auf dem Bench bestätigen. Zwei Stufen sind verworfen: SF9 trägt gerechnet 24 bis 39 % der heutigen Strecken nicht.**
 
-**Empfehlung (DK5EN): eine und zwei Stufen unter dem MC4-Profil auf dem Mitschnitt und auf dem Bench messen und danach festlegen. Auf EU8 bringt SF10 etwa das doppelte Tempo bei wenig Verlust an Empfindlichkeit, SF9 den eigentlichen Sprung.**
-
-> **Entscheidung nötig:** A oder B, nach der Messung. Das Profil selbst, die Ableitung aus dem Länderprofil und die Sendefolge sind beschlossen (02.12.2026, 4.1). Die Wahl gilt für alle Länder gleich, die Tabelle zeigt EU8.
+> **Entscheidung nötig:** A, B oder C. Das Profil selbst, die Ableitung aus dem Länderprofil und die Sendefolge sind beschlossen (02.12.2026, 4.1). Die Wahl gilt für alle Länder gleich, die Tabellen zeigen EU8.
 
 **Worum es geht:** Ein kleinerer Spreizfaktor halbiert je Stufe die Sendezeit und kostet etwa 2,5 dB Empfindlichkeit. Weniger Empfindlichkeit heißt kürzere Strecken, das MC5-Netz braucht dann mehr Relays als das MC4-Netz.
 
-- **Prämisse Empfindlichkeit:** Grenz-SNR nach Semtech, BW 250 kHz und Rauschzahl 6 dB, eigene Rechnung. SF11 −17,5 dB, SF10 −15 dB, SF9 −12,5 dB.
+- **Prämisse Empfindlichkeit:** Grenz-SNR nach Semtech: SF11 −17,5 dB, SF10 −15 dB, SF9 −12,5 dB. Das SNR ist das Verhältnis von Signal zu Rauschen, LoRa empfängt noch unter dem Rauschen.
 - **Prämisse Reichweite:** Faustregel über den Ausbreitungsexponenten 2 bis 3,5. SF10 erreicht etwa 75 bis 85 % der Strecke von EU8, SF9 etwa 56 bis 72 %. Gelände und Antennenhöhe entscheiden mehr als die Formel.
+- **Heutiges Netz:** Die Hälfte aller Empfänge an Relays liegt bei −8 dB oder darunter, ein Viertel bei −14 dB oder darunter, 5 % bei −18 dB oder darunter. Das Netz nutzt die Reserve von SF11 (Anhang F).
 
-| Option, auf EU8         | Sendezeit MC5 zu MC4 | Übergang | MC5 allein | Empfindlichkeit | Folge                                                            |
-| ----------------------- | -------------------: | -------: | ---------: | --------------: | ---------------------------------------------------------------- |
-| A eine Stufe, EU8 SF10  |                 0,27 |     1,27 |       0,27 |         −2,5 dB | Etwa doppeltes Tempo, Netz bleibt nahezu gleich                  |
-| B zwei Stufen, EU8 SF9  |                 0,13 |     1,13 |       0,13 |           −5 dB | Etwa 4-faches Tempo, spürbar kürzere Strecken, mehr Relays nötig |
-| C keine Stufe, EU8 SF11 |                 0,49 |     1,49 |       0,49 |            0 dB | Nur Sync-Wort und CR 4/5 neu, kaum Gewinn gegenüber EU8          |
+**Streckenbilanz (gerechnet am 02.12.2026, Anhang F):**
+
+- **Quelle:** Jeder Relay hängt an ein HEY, das er weiterleitet, das SNR seines Empfangs. Das ergibt 231.456 Empfänge auf 1.874 Strecken zwischen 531 Knoten, 326 davon sind empfangende Relays.
+- **Strecke:** ein Sender und ein empfangender Relay mit mindestens 5 Empfängen. Sie gilt als verloren, wenn ihr mittleres SNR, der Median, unter der Grenze des Spreizfaktors liegt.
+- **Datengrenze:** −20 dB für SF11. Darunter liegt nur 1 % der heutigen Empfänge. Je Stufe 2,5 dB höher. Das ist die günstige Schranke.
+- **Datenblattgrenze:** −17,5 dB für SF11. Sie erklärt schon 11,6 % der Strecken für verloren, die heute tragen, und ist damit die ungünstige Schranke.
+
+| Kennzahl                                                     |  heute | SF10, Datengrenze | SF10, Datenblatt | SF9, Datengrenze | SF9, Datenblatt |
+| ------------------------------------------------------------ | -----: | ----------------: | ---------------: | ---------------: | --------------: |
+| Grenze für den Median der Strecke                            |  keine |          −17,5 dB |           −15 dB |           −15 dB |        −12,5 dB |
+| Strecken verloren                                            |    0 % |            11,6 % |           24,1 % |           24,1 % |          39,2 % |
+| Anteil der Empfänge an Relays auf diesen Strecken            |    0 % |             4,1 % |           12,8 % |           12,8 % |          32,4 % |
+| Einzelne Empfänge unter der Grenze                           |    0 % |             7,8 % |           16,9 % |           16,9 % |          32,8 % |
+| Sender, die kein Relay mehr hört, von 521                    |      0 |        21 (4,0 %) |      57 (10,9 %) |      57 (10,9 %) |    108 (20,7 %) |
+| Relays ohne eingehende Strecke, von 326                      |      0 |         3 (0,9 %) |       15 (4,6 %) |       15 (4,6 %) |     33 (10,1 %) |
+| Knoten ohne jede Strecke, von 531                            |      0 |        16 (3,0 %) |       37 (7,0 %) |       37 (7,0 %) |     69 (13,0 %) |
+| Knoten, die ein Gateway über höchstens 5 Sendungen erreichen | 98,1 % |            94,2 % |           88,9 % |           88,9 % |          77,8 % |
+
+- **Lesart SF10:** Es kostet ein Achtel bis ein Viertel der Strecken, aber nur 4 bis 13 % der Empfänge an Relays. Verloren gehen vor allem schwach genutzte Strecken. 89 bis 96 % der Sender behalten mindestens einen Relay.
+- **Lesart SF9:** Es kostet ein Viertel bis vier Zehntel der Strecken und 11 bis 21 % der Sender.
+- **Mit 3 dB Reserve für Schwund:** SF10 verliert an der Datengrenze dann 29,5 % der Strecken und 13,6 % der Sender. Die 3 dB sind eine Annahme (Anhang F).
+
+| Option, auf EU8        | Sendezeit MC5 zu MC4 | Übergang | MC5 allein | Empfindlichkeit | Strecken verloren | Folge                                                                                     |
+| ---------------------- | -------------------: | -------: | ---------: | --------------: | ----------------: | ----------------------------------------------------------------------------------------- |
+| **A eine Stufe, SF10** |                 0,27 |     1,27 |       0,27 |         −2,5 dB |   11,6 bis 24,1 % | Etwa doppeltes Tempo. 4,0 bis 10,9 % der Sender brauchen einen näheren Relay              |
+| B zwei Stufen, SF9     |                 0,13 |     1,13 |       0,13 |           −5 dB |   24,1 bis 39,2 % | Etwa 4-faches Tempo. 10,9 bis 20,7 % der Sender ohne Relay. Verworfen                     |
+| C keine Stufe, SF11    |                 0,49 |     1,49 |       0,49 |            0 dB |             keine | Nur Sync-Wort und CR 4/5 neu. Die Reichweite bleibt, der Übergang liegt über dem Ziel 1,4 |
 
 - **Zahlen:** Sendezeit des mittleren MC5-Frames von 35 Byte bei CR 4/5 im Verhältnis zum mittleren MC4-Frame, eigene Abschätzung (Anhang E). Mit CR 4/6 sind es 0,30 und 0,15.
 
@@ -801,56 +1018,106 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 - **MeshCore EU:** wechselte von SF11 mit BW 250 kHz auf einen schmalen Kanal. Das brachte einen schmaleren Kanal, kein Tempo. Er braucht einen stabilen Quarz (TCXO), den manche SX127x-Boards nicht haben.
 - **Quellen:** [Meshtastic Funkeinstellungen](https://meshtastic.org/docs/overview/radio-settings), [Meshtastic: Abschied von LongFast](https://meshtastic.org/blog/why-your-mesh-should-switch-from-longfast/), [MtnMe.sh](https://mtnme.sh/mediumfast/), [Colorado Mesh](https://coloradomesh.org/news/mediumfast-changeover), [MeshCore Europe](https://meshcoreeurope.org/en/get-started/), [MeshCore ITA](https://meshcore-ita.github.io/), [Meshtastic 1.2 RFC](https://meshtastic.discourse.group/t/1-2-0-might-be-a-protocol-breaking-change-rfc-on-this-idea/2542)
 
-**Messweg:**
+**Bestätigung:**
 
-1. **Mitschnitt:** Für jede gehörte Strecke das SNR auswerten. Strecken mit SNR unter etwa −15 dB plus Reserve gingen bei SF10 verloren, unter etwa −12,5 dB bei SF9. Ergebnis: Anteil verlorener Strecken und Knoten, die ohne Nachbarn blieben.
-2. **Bench:** Paketfehlerrate von SF10 und SF9 auf schwachen Strecken mit 2 dBm, nur eigene Knoten, Gruppe 9999.
-3. **Feld im Übergang:** Empfangsquote der MC5-Frames je Strecke (Abschnitt 6). Sie bestätigt die Wahl vor der Umschaltung.
+1. **Bench:** Paketfehlerrate von SF10 gegen SF11 auf denselben schwachen Strecken mit 2 dBm, nur eigene Knoten, Gruppe 9999. Der Bench zeigt, welche der beiden Grenzen näher an der Wirklichkeit liegt.
+2. **Feld im Übergang:** Empfangsquote der MC5-Frames je Strecke (Abschnitt 6). Erwartet ist MC5-Empfang auf 76 bis 88 % der Strecken, die MC4 tragen.
+3. **Wenn das Feld deutlich darunter liegt:** nicht umschalten. Solange MC4 noch trägt, bleibt der Wechsel auf Option C oder mehr Relays an den schwachen Strecken. Die Schwelle legen die Maintainer fest.
 
-**Empfehlung mit Grund:** A, wenn der Mitschnitt mehr als wenige Prozent verlorene Strecken bei SF9 zeigt. Dann trägt SF10 das Netz nahezu unverändert und verdoppelt das Tempo. B, wenn kaum Strecken verloren gehen. B lässt am meisten Platz für Dateien und Sprache (4.7). Die Schwelle ist noch nicht festgelegt.
+**Empfehlung mit Grund:** A. SF10 halbiert die Sendezeit je Frame und hält den Übergang unter 1,4. Die verlorenen Strecken tragen 4 bis 13 % der Empfänge an Relays. B verliert zwei- bis dreimal so viele Sender für den Schritt von 1,27 auf 1,13. C wäre besser, wenn der Bench die Datenblattgrenze bestätigt und das Netz 10,9 % der Sender nicht hergeben will.
 
 **Grenzen:**
 
-- Der Mitschnitt kennt nur Strecken zu unseren Empfängern, nicht alle Strecken im Netz.
-- Die Empfindlichkeit ist eine Datenblattrechnung, nicht auf dem Bench gemessen.
-- Der Wechsel nach dem Start kostet einen zweiten Schnitt für alle Knoten.
+- **Gerechnet, nicht gemessen:** Die Bilanz nutzt SNR-Werte, die die Knoten selbst melden, ganzzahlig und nahe der Grenze ungenau. Kein Frame lief mit SF10.
+- **Nur die erste Kopie:** Gesehen werden Strecken, über die ein HEY weiterlief. Eine zweite, stärkere Strecke zum selben Relay fehlt, wenn die schwächere schneller war. Die Verluste sind dadurch eher zu hoch.
+- **Nur Relays als Empfänger:** Wie gut ein Knoten ohne Relay-Funktion hört, steht nicht in der Bilanz. Das betrifft den Empfang beim Nutzer (Abschnitt 8).
+- **Keine harte Kante:** Eine Strecke mit dem Median an der Grenze verliert etwa die Hälfte ihrer Frames, sie ist nicht einfach an oder aus.
+- **Ausschnitt:** Die Bilanz deckt 531 Knoten des Mitschnitts, im Feld melden 1.887. Sie gilt für EU8, nicht für die Länder mit 125 kHz.
+- **CR 4/5 fehlt:** Die Bilanz rechnet nur den Spreizfaktor. Kostet CR 4/5 gegenüber 4/6 Empfindlichkeit, kommt das dazu. Nicht gemessen.
+- **Empfangs-SNR des Mitschnitts taugt nicht als Quelle:** Nur 16.720 gehörte Frames aus 2 von 70 Strömen tragen ein SNR samt Absender.
+- **Mehr Relay-Kopien nach der Umschaltung:** Die schwachen Strecken brauchen dann einen Hop mehr. Wie viel das von den 27 % zurückholt, ist nicht gerechnet.
+- **Datenblattrechnung:** Die Empfindlichkeit je Spreizfaktor ist nicht auf dem Bench gemessen.
+- **Zweiter Schnitt:** Der Wechsel des Spreizfaktors nach der Umschaltung kostet einen zweiten Schnitt für alle Knoten.
+
+### 7.12 Gezielte Weiterleitung: Kopfbit und Relay-Regel jetzt festlegen (unumkehrbar im Format)
+
+**Empfehlung (DK5EN): das Bit „gezielt“ in den MC5-Kopf aufnehmen und die Relay-Regel in jede MC5-Firmware legen. Die Absender-Seite wird erst nach der Umschaltung eingeschaltet, zuerst für persönliche Nachrichten, dann für die Dateiübertragung.**
+
+> **Entscheidung nötig:** A, B oder C.
+
+**Worum es geht:** MeshCom flutet heute jede Nachricht über alle Relays. Bei der gezielten Weiterleitung, dem Source Routing, schreibt der Absender den Weg in das Frame, und nur die genannten Relays senden. Wegsuche, Wegkopf und Fehlerfälle stehen in 4.9.
+
+- **Heute:** Persönliche Nachrichten und ihre Quittungen sind 0,80 % der gehörten Ereignisse. Der Gewinn für sie allein ist klein (Anhang F).
+- **Morgen:** Dateiübertragung und Sprachclips gehen von Station zu Station. Ein Clip von 9 KB sind bei 200 Byte je Block etwa 45 Blöcke, geflutet wiederholt jeder Relay in Reichweite jeden davon. Die Blockgröße ist eine Annahme, das Transferformat ist offen (4.7).
+- **Warum es eine Formatfrage ist:** Ein Relay muss ein gezieltes Frame am Kopf erkennen. Kennt die MC5-Firmware das Bit nicht, flutet oder verwirft sie das Frame.
+- **Was im Übergang passiert:** nichts. Die MC4-Kopie flutet ohnehin, die Absender-Seite bleibt aus (4.9).
+
+| Option                                            | Folge                                                                      | Kosten                                       | Risiko und Verlust                                                                                                             |
+| ------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **A Bit und Relay-Regel in MC5, Absender später** | Jeder MC5-Relay gibt gezielte Frames weiter, sobald ein Absender sie nutzt | 1 Bit je Frame, Relay-Regel und Tests in MC5 | Die Regel wird festgeschrieben, bevor sie im Feld lief. Ein Fehler darin kostet ein MC5.1                                      |
+| B Nur das Bit reservieren                         | Das Format bleibt offen, das Verhalten kommt mit MC5.1                     | 1 Bit je Frame                               | Jeder Relay braucht ein weiteres Update. Bis dahin verwirft er Frames mit gesetztem Bit, die Dateiübertragung startet geflutet |
+| C Nichts vorsehen                                 | MC5 flutet alles                                                           | keine                                        | Gezielte Weiterleitung braucht später neue Frame-Typen. Dateiübertragung und Sprachclips fluten jeden Block                    |
+
+**Empfehlung mit Grund:** A. Die Relay-Regel ist klein und ohne Zustand: ein Vergleich des eigenen Hashes mit einer Stelle im Pfad. Liegt sie von Anfang an in jedem Knoten, kann die Absender-Seite später wachsen, ohne dass ein Relay ein Update braucht. B wäre besser, wenn die Regel bis zur Spezifikation nicht auf dem Bench gelaufen ist.
+
+**Grenzen:**
+
+- Der Entwurf in 4.9 ist nicht gebaut und nicht simuliert. Die Ersparnis je Nachricht ist nicht gerechnet.
+- Der Fall „Relay ausgefallen“ hängt an Lebenszeichen, die mit längeren HEY-Intervallen träger werden (Entscheidung 7).
+- Die HEY-Kappung nimmt das Netzbild über mehr als 2 Hops weg (Entscheidung 6). Die Wegsuche über die erste Nachricht braucht es nicht, eine spätere Wegberechnung aus der Nachbartabelle schon.
+- Mit dem Bit wächst der Kopf von im Mittel 86 auf 87 Bit. Die Messwerte des Prototyps enthalten es nicht.
+
+**Kurzantwort genügt, zum Beispiel: "1 A, 2 A, 3 A, 4 A, 5 B, 6 B, 7 A, 8 A, 9 A, 10 A, 11 A, 12 A".**
 
 ## 8. Offene Punkte
 
-| Punkt                                                     | Warum es zählt                                                                                                                                                                         | Klärungsweg                                                                                                                                                                                                        |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| MC4-Empfang eines MC5-Frames auf der ältesten Feldversion | Gelesen ist der Code von fork-dev, v4.40a und v4.35p. Ring-Freigabe, Statistik und Anzeige sind nicht auf der Luft geprüft. Nur die genannten älteren Tags sind gelesen                | Images v4.40a, v4.35p und fork-dev, MC5-Frames an Gruppe 9999 mit 2 dBm, nur eigene Knoten, offene Sendung auf dem Empfänger                                                                                       |
-| Bytes 1 bis 4 des MC5-Kopfs gegen MC4-IDs                 | Ein Treffer mit der ID einer offenen MC4-Sendung stoppt deren Wiederholung auf v4.40a und älter. Bytes 1 bis 4 tragen ID-, Flag- und Ursprungsbits                                     | Host-Test: Bytes 1 bis 4 aller MC5-Frames des Mitschnitts gegen alle MC4-IDs. Auch die breite Form und die MC5-Kopie derselben Nachricht prüfen. Treffer ausschließen, wo das Layout es erlaubt, sonst Rate messen |
-| Typnummern des ersten Bytes                               | Der Prototyp-POS trägt 0x21, das MC4-Positionsbyte                                                                                                                                     | Typen so vergeben, dass kein MC5-Byte in `{0x21, 0x3A, 0x3C, 0x40, 0x41}` liegt, Testvektor                                                                                                                        |
-| Server- und Web-Verhalten bei stillen Knoten              | Es bestimmt den längsten POS-Heartbeat und das HEY-Maximum                                                                                                                             | Betreiber des Servers fragen. Liegt außerhalb dieses Repositorys                                                                                                                                                   |
-| Schlüssel für die Doppelerkennung über beide Formate      | Beide Kopien einer Nachricht sollen eine sein. Ursprung plus 12 Bit ist nicht gegen MC4 getestet                                                                                       | Host-Test mit gepaarten MC4- und MC5-Frames, Regel für Steuerframes ohne Knotenanteil                                                                                                                              |
-| ID-Zuordnung im Gateway                                   | Ein Gateway mit nur einer Kopie kann weder die MC4-ID noch Pfad-Rufzeichen liefern. Zwei Gateways mit verschiedenen Kopien führen vermutlich zu doppelten Meldungen am Server          | Regel festlegen, welche ID das Gateway meldet, Server-Betreiber fragen, Test mit gepaarten Frames                                                                                                                  |
-| Rückwirkung der HEY-Kappung auf den Trickle               | Ohne Simulation liegt der echte Gewinn bei 2 Relays zwischen 9,0 % und 22,4 %. Bei Knoten mit beiden Formaten hängt er an der Zählregel                                                | Trickle-Korrektur bauen und im Netz oder in einer Simulation messen                                                                                                                                                |
-| CR 4/5 und Fähigkeits-Flag                                | CR 4/5 im MC5-Profil spart gegenüber 4/6 etwa 13 % der MC5-Sendezeit. Das Fähigkeits-Flag wiegt im schnellen Profil weniger (3.3)                                                      | Bench: Paketfehlerrate bei CR 4/5 auf schwachen Strecken                                                                                                                                                           |
-| Flash, RAM und CPU auf ESP32 und nRF52                    | Die Forderung, dass der Codec in den kleinsten Knoten passt (Q7 in 00), ist nicht belegt                                                                                               | Codec in C bauen, Größenvergleich mit einem `pio`-Lauf                                                                                                                                                             |
-| Sync-Wort des MC5-Profils                                 | Es muss auf SX126x, SX127x und LR2012 gleich ankommen und weit genug von 0x2B liegen, damit MC4 nicht mithört. Der harte Schnitt mit neuem Sync-Wort ist mit Stufe 5 beschlossen (4.1) | Kandidaten mit RTL-SDR auf allen Chip-Familien vermessen wie in der Sync-Wort-Messung, dann Kreuztest MC4 gegen MC5-Wort auf dem Bench                                                                             |
-| Spreizfaktor eine oder zwei Stufen                        | Entscheidet über Tempo und Reichweite des MC5-Netzes in allen Ländern (7.11)                                                                                                           | SNR-Auswertung des Mitschnitts je Strecke, Bench mit 2 dBm, Empfangsquote im Übergang                                                                                                                              |
-| Länderprofile im Feld                                     | Der Mitschnitt stammt nur aus EU8. Wie viele Knoten UK, ON, LA, 868, 915 oder MAN nutzen, ist unbekannt, die Regel aus 4.1 ist dort nicht gemessen                                     | Länderverteilung beim Kartenserver erfragen oder im HEY melden lassen, Betreiber in UK und ON fragen                                                                                                               |
-| Regeln für 868 und 915 MHz                                | Sendezeitgrenze im 868-MHz-Teilband und die Regeln im 915-MHz-Band sind im Konzept nicht geprüft (4.1)                                                                                 | Regeln je Land nachlesen, Übergangslast je Knoten gegen die Grenze rechnen                                                                                                                                         |
-| Manuelles Profil                                          | Bei SF12 liegen lange MC5-Frames über der Sperrzeit, bei SF7 gibt es keine schnellere Stufe (4.1)                                                                                      | Untergrenze und Höchstlänge im manuellen Modus festlegen                                                                                                                                                           |
-| Sendefolge auf dem Bench                                  | Sperrzeit, Umschaltzeit und Empfangsfenster sind nur im Code gelesen oder gerechnet (4.1)                                                                                              | MC4-Frame plus MC5-Frame an Gruppe 9999, Empfänger mit v4.40a, v4.35p und MC5-Prototyp, Kollisionen und Fenster messen                                                                                             |
-| MC5-fähigen Absender am MC4-Frame erkennen                | Der Empfänger öffnet das MC5-Fenster nur dann, sonst nach jedem MC4-Frame                                                                                                              | Prüfen, ob die Firmware-Kennung im MC4-Trailer den Absender oder den letzten Relay beschreibt, sonst Regel festlegen                                                                                               |
-| Schwellen für die Umschaltung                             | Anteil MC5-fähiger Knoten und Empfangsquote sind als Kriterium empfohlen, ohne Zahl (Abschnitt 6)                                                                                      | Mit den Maintainern festlegen, Quote im Übergang beobachten                                                                                                                                                        |
-| Ablage von Hardware und Firmware je Rufzeichen            | Das Gateway braucht beides für UDP und JSON, ohne dass jedes Frame es trägt                                                                                                            | Nachbartabelle speichert beides aus dem HEY (`nbrNoteFw`, `src/lora_functions.cpp:1299`, `:1584`), Test                                                                                                            |
-| Sicherheit durch Signatur oder HMAC                       | Liegt außerhalb dieser Untersuchung. Das Format muss Platz lassen. Notfunk verlangt einen prüfbaren Absender, eine Signatur ist 64 Byte roh (4.7)                                      | Reservierte Typen und Flags in der Spezifikation festhalten, Signaturfeld für Text und Transfer vorsehen                                                                                                           |
-| Klartext-Absender im Prototyp nachrechnen                 | Alle Messwerte gelten für den Absender zur Basis 37. Die Kosten des Klartexts sind nur abgeschätzt (4.3)                                                                               | `structure.py` um Klartext plus SSID-Byte erweitern, V5 und V6 auf dem Mitschnitt neu messen, Bytes 1 bis 4 gegen MC4-IDs prüfen                                                                                   |
-| Zwei-Geschwindigkeits-Modem und MC5                       | MC5 nutzt bereits ein schnelleres Profil. Offen ist eine weitere Geschwindigkeit für Dateien und Sprache. Erfahrungen von OE1KFR liegen nur mündlich vor (4.8)                         | Ergebnisse von OE1KFR einholen, Kennung im ersten Byte und Rolle eines dritten Profils festlegen                                                                                                                   |
-| Wirkung des Sync-Wort-Fixes im Feld                       | Weniger CRC-Fehler und weniger nicht dekodierte Frames sind erwartet, nicht gemessen (4.8)                                                                                             | Mitschnitt vor und nach dem nächsten offiziellen Release vergleichen, CRC-Fehler und nicht dekodierte Frames je Board zählen                                                                                       |
-| Backbone-Netz                                             | Mehr Modems, eigene Hardware und eine eigene Frequenz sind offen. Frühes Stadium (4.8)                                                                                                 | Ziel und Topologie beschreiben, dann Typen und Weitergaberegel in der Spezifikation reservieren                                                                                                                    |
-| Sprach-Codec und Sendezeit je Clip                        | Codec2 auf EU8 und Opus auf einer schnellen Spur sind gesetzt, die Höchstlänge eines Clips und sein Sendezeit-Budget nicht (4.7)                                                       | Clip-Länge mit IK5XMK und der App klären, Codec-Kennung in den Transfer-Metadaten spezifizieren, Budget auf dem Mitschnitt rechnen                                                                                 |
-| Dateiübertragung spezifizieren                            | Erwünscht für Text, kleine Bilder und kurze Sprachclips. Format, Sendezeit-Budget, Priorität, Quittung und Serverrolle sind offen (4.7)                                                | Anforderungen von IK5XMK aus Issue #1344 einholen, Frame-Typ reservieren, Budget und Sammel-Quittung auf dem Mitschnitt rechnen                                                                                    |
+| Punkt                                                                | Warum es zählt                                                                                                                                                                         | Klärungsweg                                                                                                                                                                                                        |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MC4-Empfang eines MC5-Frames auf der ältesten Feldversion            | Gelesen ist der Code von fork-dev, v4.40a und v4.35p. Ring-Freigabe, Statistik und Anzeige sind nicht auf der Luft geprüft. Nur die genannten älteren Tags sind gelesen                | Images v4.40a, v4.35p und fork-dev, MC5-Frames an Gruppe 9999 mit 2 dBm, nur eigene Knoten, offene Sendung auf dem Empfänger                                                                                       |
+| Bytes 1 bis 4 des MC5-Kopfs gegen MC4-IDs                            | Ein Treffer mit der ID einer offenen MC4-Sendung stoppt deren Wiederholung auf v4.40a und älter. Bytes 1 bis 4 tragen ID-, Flag- und Ursprungsbits                                     | Host-Test: Bytes 1 bis 4 aller MC5-Frames des Mitschnitts gegen alle MC4-IDs. Auch die breite Form und die MC5-Kopie derselben Nachricht prüfen. Treffer ausschließen, wo das Layout es erlaubt, sonst Rate messen |
+| Typnummern des ersten Bytes                                          | Der Prototyp-POS trägt 0x21, das MC4-Positionsbyte. Mit Version 1 und 2 liegen weitere Typen auf MC4-Bytes (3.3)                                                                       | Version 4 festlegen, erstes Byte ab 0x80, Testvektor. Regel für spätere Versionen: kein MC5-Byte in `{0x21, 0x3A, 0x3C, 0x40, 0x41}`                                                                               |
+| Server- und Web-Verhalten bei stillen Knoten                         | Es bestimmt den längsten POS-Heartbeat und das HEY-Maximum                                                                                                                             | Betreiber des Servers fragen. Liegt außerhalb dieses Repositorys                                                                                                                                                   |
+| Schlüssel für die Doppelerkennung über beide Formate                 | Beide Kopien einer Nachricht sollen eine sein. Ursprung plus 12 Bit ist nicht gegen MC4 getestet                                                                                       | Host-Test mit gepaarten MC4- und MC5-Frames, Regel für Steuerframes ohne Knotenanteil                                                                                                                              |
+| ID-Zuordnung im Gateway                                              | Ein Gateway mit nur einer Kopie kann weder die MC4-ID noch Pfad-Rufzeichen liefern. Zwei Gateways mit verschiedenen Kopien führen vermutlich zu doppelten Meldungen am Server          | Regel festlegen, welche ID das Gateway meldet, Server-Betreiber fragen, Test mit gepaarten Frames                                                                                                                  |
+| Rückwirkung der HEY-Kappung auf den Trickle                          | Ohne Simulation liegt der echte Gewinn bei 2 Relays zwischen 9,0 % und 22,4 %. Bei Knoten mit beiden Formaten hängt er an der Zählregel                                                | Trickle-Korrektur bauen und im Netz oder in einer Simulation messen                                                                                                                                                |
+| CR 4/5 und Fähigkeits-Flag                                           | CR 4/5 im MC5-Profil spart gegenüber 4/6 etwa 13 % der MC5-Sendezeit. Das Fähigkeits-Flag wiegt im schnellen Profil weniger (3.3)                                                      | Bench: Paketfehlerrate bei CR 4/5 auf schwachen Strecken                                                                                                                                                           |
+| Flash, RAM und CPU auf ESP32 und nRF52                               | Die Forderung, dass der Codec in den kleinsten Knoten passt (Q7 in 00), ist nicht belegt                                                                                               | Codec in C bauen, Größenvergleich mit einem `pio`-Lauf                                                                                                                                                             |
+| Sync-Wort des MC5-Profils                                            | Es muss auf SX126x, SX127x und LR2012 gleich ankommen und weit genug von 0x2B liegen, damit MC4 nicht mithört. Der harte Schnitt mit neuem Sync-Wort ist mit Stufe 5 beschlossen (4.1) | Kandidaten mit RTL-SDR auf allen Chip-Familien vermessen wie in der Sync-Wort-Messung, dann Kreuztest MC4 gegen MC5-Wort auf dem Bench                                                                             |
+| SF10 auf dem Bench bestätigen                                        | Die Streckenbilanz ist gerechnet. Offen ist, ob die Datengrenze mit 11,6 % oder die Datenblattgrenze mit 24,1 % verlorenen Strecken gilt (7.11)                                        | Paketfehlerrate von SF10 gegen SF11 auf schwachen Strecken mit 2 dBm, danach Empfangsquote im Übergang                                                                                                             |
+| Empfang bei Knoten ohne Relay-Funktion                               | Die Streckenbilanz kennt nur Relays als Empfänger. Ob ein Nutzerknoten MC5 mit SF10 noch hört, steht nicht darin (7.11)                                                                | Nachbarberichte der Endknoten auswerten, sie tragen Rufzeichen und SNR und stehen im Mitschnitt. Empfangs-SNR in allen Mitschnitten einschalten                                                                    |
+| Mehr Relay-Kopien nach der Umschaltung                               | Kürzere Strecken brauchen mehr Hops. Das holt einen Teil der 27 % zurück, wie viel, ist nicht gerechnet (7.11)                                                                         | Flutung auf dem Streckengraphen mit der SF10-Grenze nachrechnen, Kopien je Nachricht zählen                                                                                                                        |
+| Länderprofile im Feld                                                | Der Mitschnitt stammt nur aus EU8. Wie viele Knoten UK, ON, LA, 868, 915 oder MAN nutzen, ist unbekannt, die Regel aus 4.1 ist dort nicht gemessen                                     | Länderverteilung beim Kartenserver erfragen oder im HEY melden lassen, Betreiber in UK und ON fragen                                                                                                               |
+| Regeln für 868 und 915 MHz                                           | Sendezeitgrenze im 868-MHz-Teilband und die Regeln im 915-MHz-Band sind im Konzept nicht geprüft (4.1)                                                                                 | Regeln je Land nachlesen, Übergangslast je Knoten gegen die Grenze rechnen                                                                                                                                         |
+| Manuelles Profil                                                     | Bei SF12 liegen lange MC5-Frames über der Sperrzeit, bei SF7 gibt es keine schnellere Stufe (4.1)                                                                                      | Untergrenze und Höchstlänge im manuellen Modus festlegen                                                                                                                                                           |
+| Sendefolge auf dem Bench                                             | Sperrzeit, Umschaltzeit und Empfangsfenster sind nur im Code gelesen oder gerechnet (4.1)                                                                                              | MC4-Frame, Schutzlücke, MC5-Frame an Gruppe 9999. Empfänger mit v4.40a, v4.35p, upstream `dev` und MC5-Prototyp, Kollisionen und Fenster messen                                                                    |
+| Sperrzeit auf upstream `dev`                                         | Ein Knoten mit lange wartendem Frame hält dort nur 0,5 bis 1,5 s, nach 60 s nur 100 ms. Das längste MC5-Frame dauert 1.127 ms (4.1)                                                    | Regel in der offiziellen Firmware festlegen, bevor das nächste Release erscheint. 100-ms-Stufe anheben oder ihre Häufigkeit im Feld messen                                                                         |
+| Schutzlücke und Umschaltzeit                                         | Der Empfänger muss innerhalb der MC5-Präambel von 33 ms umgeschaltet haben. Die Umschaltzeit ist auf keinem Board gemessen (4.1)                                                       | Umschaltzeit je Chip-Familie und Funkbibliothek messen, Schutzlücke oder längere Präambel festlegen                                                                                                                |
+| MC5-Kopie aus der MC4-Kopie im Relay                                 | Ein MC5-Relay, das nur die MC4-Kopie hörte, muss die MC5-Kopie neu bilden. Sonst reißt die MC5-Kette am ersten MC4-Relay (3.3)                                                         | In der Spezifikation festlegen, Host-Test mit gepaarten Frames                                                                                                                                                     |
+| Wartezeiten nach der Umschaltung                                     | Sie bestimmen die Laufzeit einer Nachricht, nicht der Spreizfaktor. Kürzere Pausen können mehr Kollisionen bringen (4.8)                                                               | Wartezeiten an die Symboldauer koppeln, Kollisionsrate simulieren oder auf dem Bench messen                                                                                                                        |
+| MC5-fähigen Absender am MC4-Frame erkennen                           | Der Empfänger öffnet das MC5-Fenster nur dann, sonst nach jedem MC4-Frame                                                                                                              | Prüfen, ob die Firmware-Kennung im MC4-Trailer den Absender oder den letzten Relay beschreibt, sonst Regel festlegen                                                                                               |
+| Schwellen für die Umschaltung                                        | Anteil MC5-fähiger Knoten und Empfangsquote sind als Kriterium empfohlen, ohne Zahl. Relays und Gateways sollen nach weitergeleitetem Verkehr zählen (Abschnitt 6)                     | Mit den Maintainern festlegen, Quote und Verbreitung im Übergang monatlich beobachten                                                                                                                              |
+| Ablage von Hardware und Firmware je Rufzeichen                       | Das Gateway braucht beides für UDP und JSON, ohne dass jedes Frame es trägt                                                                                                            | Nachbartabelle speichert beides aus dem HEY (`nbrNoteFw`, `src/lora_functions.cpp:1299`, `:1584`), Test                                                                                                            |
+| Sicherheit durch Signatur oder HMAC                                  | Liegt außerhalb dieser Untersuchung. Das Format muss Platz lassen. Notfunk verlangt einen prüfbaren Absender, eine Signatur ist 64 Byte roh (4.7)                                      | Reservierte Typen und Flags in der Spezifikation festhalten, Signaturfeld für Text und Transfer vorsehen                                                                                                           |
+| Klartext-Absender im Prototyp nachrechnen                            | Alle Messwerte gelten für den Absender zur Basis 37. Die Kosten des Klartexts sind nur abgeschätzt (4.3)                                                                               | `structure.py` um Klartext plus SSID-Byte erweitern, V5 und V6 auf dem Mitschnitt neu messen, Bytes 1 bis 4 gegen MC4-IDs prüfen                                                                                   |
+| Zwei-Geschwindigkeits-Modem und MC5                                  | MC5 nutzt bereits ein schnelleres Profil. Offen ist eine weitere Geschwindigkeit für Dateien und Sprache. Erfahrungen von OE1KFR liegen nur mündlich vor (4.8)                         | Ergebnisse von OE1KFR einholen, Kennung im ersten Byte und Rolle eines dritten Profils festlegen                                                                                                                   |
+| Wirkung des Sync-Wort-Fixes im Feld                                  | Weniger CRC-Fehler und weniger nicht dekodierte Frames sind erwartet, nicht gemessen (4.8)                                                                                             | Mitschnitt vor und nach dem nächsten offiziellen Release vergleichen, CRC-Fehler und nicht dekodierte Frames je Board zählen                                                                                       |
+| Backbone-Netz                                                        | Mehr Modems, eigene Hardware und eine eigene Frequenz sind offen. Frühes Stadium (4.8)                                                                                                 | Ziel und Topologie beschreiben, dann Typen und Weitergaberegel in der Spezifikation reservieren                                                                                                                    |
+| Sprach-Codec und Sendezeit je Clip                                   | Codec2 auf EU8 und Opus auf einer schnellen Spur sind gesetzt, die Höchstlänge eines Clips und sein Sendezeit-Budget nicht (4.7)                                                       | Clip-Länge mit IK5XMK und der App klären, Codec-Kennung in den Transfer-Metadaten spezifizieren, Budget auf dem Mitschnitt rechnen                                                                                 |
+| Dateiübertragung spezifizieren                                       | Erwünscht für Text, kleine Bilder und kurze Sprachclips. Format, Sendezeit-Budget, Priorität, Quittung und Serverrolle sind offen. Start erst nach der Umschaltung (4.7)               | Anforderungen von IK5XMK aus Issue #1344 einholen, Frame-Typ reservieren, Budget und Sammel-Quittung auf dem Mitschnitt rechnen                                                                                    |
+| Gezielte Weiterleitung: Lebensdauer, Sperre und Größe der Wegtabelle | Ein alter Weg kostet eine Wartezeit von 40 s, ein zu kurzer Wert flutet unnötig. Die Tabelle braucht etwa 24 Byte je Partner (4.9)                                                     | Wie lange Wege im Mitschnitt gleich bleiben, aus den Pfaden wiederholter Nachrichten zwischen denselben Stationen rechnen                                                                                          |
+| Gezielte Weiterleitung: Ersparnis je Nachricht                       | Geflutet gegen gezielt ist nicht gerechnet, der Mitschnitt hört nur einen Teil der Kopien (4.9)                                                                                        | Flutung und Weg auf dem Streckengraphen aus Anhang F nachrechnen, danach Bench mit drei Knoten in Reihe                                                                                                            |
+| Gezielte Weiterleitung: Ziel hinter einem Gateway                    | Der Funkweg endet am Gateway, der Rest läuft über den Server. Wer quittiert und welcher Weg gilt, ist offen (4.9)                                                                      | Regel festlegen: Gateway als Ende des Wegs. Server-Betreiber fragen                                                                                                                                                |
+| Gezielte Weiterleitung: Wahl des Wegs                                | B nimmt den Weg der ersten Kopie, das ist der schnellste, nicht sicher der beste (4.9)                                                                                                 | Auf dem Streckengraphen vergleichen: erste Kopie gegen kürzesten Weg gegen bestes schwächstes Glied                                                                                                                |
+| Gezielte Weiterleitung: Erkennung eines toten Relays                 | Lebenszeichen erkennen einen Ausfall erst nach vielen Minuten. Das Echo taugt nicht, 37 bis 43 % (4.9)                                                                                 | Schwelle aus der Nachbartabelle festlegen, auf dem Bench messen, wie oft die Rettung durch den Relay greift                                                                                                        |
 
 ## 9. Grenzen der Untersuchung
 
 **Kann einen funktionierenden Knoten oder das Netz kosten:**
 
 - Ein MC5-Frame, dessen Bytes 1 bis 4 der ID einer offenen MC4-Sendung gleichen, stoppt deren Wiederholung auf allen offiziellen Ständen bis v4.40a. Im eigenen Profil nur noch, wenn ein MC4-Knoten das Frame doch empfängt. Nicht auf dem Bench geprüft.
-- Das MC5-Netz reicht weniger weit als das MC4-Netz. Nach der Umschaltung verlieren Knoten auf schwachen Strecken ihre Nachbarn, wenn der Spreizfaktor zu klein gewählt ist (7.11).
+- Das MC5-Netz reicht weniger weit als das MC4-Netz. Gerechnet verlieren mit SF10 4,0 bis 10,9 % der Sender jeden Relay und 3,0 bis 7,0 % der Knoten jede Strecke (7.11).
+- Fehlt am Stichtag ein wichtiger Relay oder ein Gateway, zerfällt das MC5-Netz an dieser Stelle. Das Umschaltkriterium hat noch keine Schwelle (Abschnitt 6).
+- Auf upstream `dev` hält ein Knoten mit lange wartendem Frame kürzer still, als ein MC5-Frame dauert. Das trifft MC5-Frames auf vollen Kanälen (4.1).
 - Knoten ohne Update hören nach der Umschaltung niemanden mehr. Das ist beabsichtigt.
 - Die HEY-Kappung wirkt nur, wenn jeder Relay auf dem Pfad aktualisiert ist. Ein alter Relay hält das Verhalten von heute.
 - Ohne die Trickle-Korrektur kann eine Kappung auf 3 Relays die Last erhöhen (11,6 % gespart, 24,1 % zugefügt, 06b §6).
@@ -861,13 +1128,18 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 - Der Codec läuft nur in Python. Flash, RAM und CPU sind nicht gemessen.
 - Der MC4-Empfang von MC5 ist im Code von fork-dev, v4.40a und v4.35p gelesen, nicht auf der Luft geprüft. Tags älter als v4.35a und nicht genannte Zwischentags sind nicht gelesen. Die Stellen zwischen Empfang und `decodeAPRS` sind nicht einzeln geprüft.
 - CR 4/5 ist eine Formelzahl. Die Paketfehlerrate auf schwachen Strecken ist nicht gemessen.
-- Die Sendefolge MC4 dann MC5 ist nicht auf der Luft geprüft. Die Sperrzeit nach Empfang ist im Code von v4.40a und v4.35p gelesen, Umschaltzeit und Empfangsfenster sind geschätzt.
+- Die Sendefolge MC4 dann MC5 ist nicht auf der Luft geprüft. Die Sperrzeit nach Empfang ist im Code von v4.40a, v4.35p, fork-dev und upstream `dev` gelesen. Umschaltzeit, Schutzlücke und Empfangsfenster sind geschätzt.
+- Die Streckenbilanz ist aus gemeldeten SNR-Werten gerechnet. Kein Frame lief mit SF10, weder im Feld noch auf dem Bench.
 - Die Sendezeiten im MC5-Profil sind für das mittlere Frame von 35 Byte gerechnet, nicht je Frame auf dem Mitschnitt.
 
 **Modell statt Messung:**
 
 - Die Frame-Hebel sind auf dem Mitschnitt gerechnet, nicht simuliert. Eine teilweise Einführung spart anteilig weniger. Die Lasten sind Untergrenzen.
 - Die Werte ohne Textkompression sind eigene Abschätzung. 06 und 06b rechnen ab 0,5274.
+- Die Lasten im MC5-Profil in 7.4 bis 7.10 sind eigene Abschätzung aus den gesparten Anteilen von 06a und 06b. Die Anteile sind auf EU8 gemessen und für SF10 übernommen.
+- Die Streckenbilanz sieht nur Relays als Empfänger und nur Strecken, über die ein HEY weiterlief. Sie deckt 531 Knoten in EU8.
+- Zusätzliche Relay-Kopien wegen kürzerer Strecken sind in keiner Last nach der Umschaltung enthalten.
+- Die gezielte Weiterleitung in 4.9 ist ein Entwurf. Ihre Ersparnis ist nicht gerechnet, kein Fehlerfall ist simuliert oder auf dem Bench gelaufen.
 - Gehörte Ereignisse zählen jede Sendung einmal je Mitschnittstrom. Die Gewichte stimmen auf wenige Punkte mit verschiedenen Sendungen und eigenen Sendungen der Mitschnittknoten überein (06b §6).
 - Der Mitschnitt ist, was unsere Empfänger hörten, Sendungen ohne Hörer fehlen. Der größte Strom ist 20 % des Mitschnitts. Die Firmware-Versionen sind gemischt, welche Version ein Frame sendete, steht nicht darin.
 - Die Ersparnis des Textmodells ist an Absendern getestet, die nicht im Training waren. Ein auf öffentlichem Text trainiertes Modell komprimiert vermutlich etwas weniger.
@@ -876,11 +1148,16 @@ Die Übergangslasten in den Tabellen 7.6 bis 7.10 gehen von 1,527 aus, also mit 
 
 - Das Ziel 40 % bleibt nach heutiger Messung verfehlt.
 - Die Quittung wird nur über 16 Bit Hash des Absenders und 12 Bit Zähler zugeordnet. Die Gateway-Kennung ist nicht auf der Luft, wie heute.
+- Die MC5-Kopie kostet im Übergang etwa 27 % zusätzliche Sendezeit und schafft keine zusätzliche Verbindung. Sie dient der Erprobung und der Messung (Abschnitt 6).
+- Dateiübertragung und Sprachclips starten erst nach der Umschaltung (3.3, 4.7).
+- Die Laufzeit einer Nachricht sinkt im Übergang nicht, die Wartezeiten bleiben (4.8).
+- Das ACK vom Gateway trägt kein Rufzeichen im Klartext, wie heute (4.5).
+- Gezielte Weiterleitung wirkt erst nach der Umschaltung. Gruppennachrichten, Rundrufe, POS und HEY fluten weiter (4.9).
 
 ## Technische Tiefe für Entwickler
 
 <details>
-<summary>Bitlayout, Hash, Beispielrechnung, Sendezeit-Formel, Herleitungen</summary>
+<summary>Bitlayout, Hash, Beispielrechnung, Sendezeit-Formel, Herleitungen, Streckenbilanz</summary>
 
 ### A. Kopf und Typen im Prototyp
 
@@ -899,9 +1176,10 @@ Der Prototyp ist `tools/lora_corpus/encoders/structure.py`. Er wurde in Stufen V
 | Relay-Hash | 16 je Relay | FNV-1a 32 Bit, mit XOR auf 16 Bit gefaltet                                                                                                                         |
 
 - **Kopf:** 8 + 13 + 7 + 4 + 40 = 72 Bit, also 9 Byte, plus 2 Byte je Relay. Mit Klartext-Absender nach 4.3: 8 + 8n + 8 + 13 + 7 + 4 Bit, bei n = 6 also 88 Bit, im Mittel 86 Bit.
-- **Erstes Byte:** 0x20 plus Typnummer ergibt 0x20 bis 0x26. Nur 0x21 für POS kollidiert mit MC4. Die Typnummern müssen neu vergeben werden, zum Beispiel POS auf 7.
+- **Erstes Byte:** Im Prototyp ist die Version 1, das Byte ist 0x20 plus Typnummer, also 0x20 bis 0x26. Dort kollidiert nur 0x21 für POS mit MC4. Mit mehr Typen kämen 0x3A bei Typ 26 und 0x3C bei Typ 28 dazu, mit Version 2 0x40 und 0x41.
+- **Empfehlung:** Version 4, das Byte ist dann 0x80 plus Typnummer. Kein MC5-Byte liegt mehr im ASCII-Bereich, in dem alle MC4-Typbytes liegen (3.3).
 - **Bytes 1 bis 4:** Im Prototyp gilt: Byte 0 ist genau Version und Typ, daher tragen sie die ganze ID: 13 Bit in der kurzen Form, in der breiten Form das Breitenbit und 31 Bit der vollen MC4-ID, beim breiten ACK 3 Hop-Bits und 29 ID-Bits (`tools/lora_corpus/encoders/structure.py:656-660`). Der systematische Fall ist die MC5-Kopie derselben Nachricht, deren MC4-Kopie in einem Relay mit v4.40a oder älter noch offen ist. Die Spezifikation muss Treffer ausschließen oder ihre Rate belegen (Abschnitt 3.3). Mit Klartext-Absender nach 4.3 stehen dort die ersten vier Zeichen des Rufzeichens, der systematische Fall entfällt.
-- **Alternative:** Nicht druckbare Bytes unter 0x20 als Kennung (04 §9.3 A). Beides ist eine Spezifikationsfrage.
+- **Alternative:** Nicht druckbare Bytes unter 0x20 als Kennung, also Version 0 (04 §9.3 A). Beides ist eine Spezifikationsfrage.
 - **Basis 37:** Alphabet NUL, 0 bis 9, A bis Z. Sechs Zeichen ergeben 37 hoch 6 = 2.565.726.409, das passt in 32 Bit.
 - **Hash:** `h = fnv1a32(Rufzeichen)`, `h16 = (h >> 16) ^ (h & 0xFFFF)`.
 
@@ -960,8 +1238,8 @@ Erfunden, mit eigenem Platzhalter-Rufzeichen DK5EN-12, Gruppe 9999 und 43 Byte T
 - **Boden:** Ein leeres Frame kostet 166 ms. 3, 4 und 5 Byte sind alle 215,0 ms, 6 Byte 264,2 ms.
 - **Übergangslast:** Summe aus Sendezeit MC4 und MC5, geteilt durch die heutige Sendezeit von MC4. Ohne Einsparung 2,0. Ohne Textkompression 1 + 0,555 = 1,555, mit 1 + 0,5274 = 1,5274.
 - **Zwei Messzahlen:** Das Verhältnis MC5 zu MC4 misst das Format, die Übergangslast misst die Frame-Zahl. Ein Hebel auf beiden Formaten ändert das Verhältnis kaum und zählt nur gegen die Übergangslast.
-- **Break-even:** Im Übergang kostet MC5 je Monat 0,555 der heutigen Last extra, danach spart es 0,445 je Monat. Mit Textkompression sind es 0,527 und 0,473.
-- **Rechnung:** Für T Monate Übergang sind es ohne Textkompression 0,555 mal T durch 0,445, also 1,247 mal T Monate: 15,0 bei 12 und 22,4 bei 18. Mit Textkompression 1,116 mal T: 13,4 und 20,1. Eigene Rechnung ohne Frame-Hebel, gleiche Verkehrsmenge angenommen.
+- **Break-even auf EU8:** Im Übergang kostet MC5 je Monat 0,555 der heutigen Last extra, danach spart es 0,445 je Monat. Für T Monate Übergang sind das 0,555 mal T durch 0,445, also 1,247 mal T Monate: 15,0 bei 12 und 22,4 bei 18. Mit Textkompression 1,116 mal T: 13,4 und 20,1.
+- **Break-even im MC5-Profil mit SF10:** 0,269 extra, danach 0,731 gespart. Das sind 0,368 mal T Monate: 4,4 bei 12 und 6,6 bei 18. Eigene Rechnung ohne Frame-Hebel und ohne zusätzliche Relay-Kopien, gleiche Verkehrsmenge angenommen.
 
 **Sendezeit im MC5-Profil (02.12.2026):**
 
@@ -978,6 +1256,54 @@ Erfunden, mit eigenem Platzhalter-Rufzeichen DK5EN-12, Gruppe 9999 und 43 Byte T
 | SF9, CR 4/5  | 2,05 ms |   72 ms |  123 ms |   625 ms |         0,242 |      0,134 |
 
 - **Prüfung:** Die Formel liefert für ein 80-Byte-Frame auf EU8 903 ms, der Mitschnitt im Mittel 906 ms (Kernfakten).
+
+### F. Streckenbilanz aus den Signalberichten der HEY
+
+Gerechnet am 02.12.2026 auf dem Mitschnitt vom 23.08.2026 bis 15.11.2026, nur EU8.
+
+- **Werkzeug:** `tools/lora_corpus/linkbudget.py`, Aufruf `python3 -I tools/lora_corpus/linkbudget.py`. Ergebnis in `tools/lora_corpus/out/linkbudget.json`, nur Summen, keine Rufzeichen. Test in `tools/tests/test_lora_linkbudget.py`.
+- **Quelle:** Jeder Relay hängt an ein HEY, das er weiterleitet, eine Gruppe aus Nachbarzahl, RSSI und SNR seines Empfangs (`src/aprs_functions.cpp:1185`). Der Bericht an Stelle k gehört zum Hop von Pfadstelle k zu Pfadstelle k+1.
+- **Menge:** 215.158 gehörte weitergeleitete HEY, daraus 231.456 verschiedene Empfänge. Derselbe Empfang auf mehreren Mitschnittströmen zählt einmal, nach HEY-ID, empfangendem Relay und Stelle im Pfad.
+- **Strecken:** 3.053 gerichtete Paare aus Sender und empfangendem Relay, 1.874 davon mit mindestens 5 Empfängen. Sie verbinden 531 Knoten: 521 Sender und 326 empfangende Relays.
+- **Gegenrichtung:** Von 1.584 Strecken zwischen zwei Relays ist bei 59,2 % auch die Gegenrichtung mit mindestens 5 Empfängen belegt. Liegt die eine Richtung an oder über −17,5 dB, tut es die andere in 93,5 % der Fälle. Der Unterschied beträgt im Median 4 dB, im 90. Perzentil 11 dB.
+- **Persönliche Nachrichten:** 3.507 gehörte Kopien von 767 Nachrichten und 2.992 Kopien von 670 Text-Quittungen, zusammen 0,80 % der gehörten Ereignisse. Eine Nachricht wird im Mittel von 2,96 verschiedenen Sendern gehört, die tiefste Kopie trägt im Mittel 3,35 Relays.
+- **Gateways:** 311 Absender senden das HEY eines Gateways, 141 davon leiten selbst weiter und stehen als Ziel im Graphen.
+
+| Anteil der Empfänge |    1 % |    5 % |   25 % |  50 % | 75 % | 90 % |
+| ------------------- | -----: | -----: | -----: | ----: | ---: | ---: |
+| SNR höchstens       | −20 dB | −18 dB | −14 dB | −8 dB | 0 dB | 6 dB |
+
+Der kleinste gemeldete Wert ist −23 dB, der größte 14 dB.
+
+**Kennzahlen:**
+
+- **Strecke verloren:** Der Median ihrer SNR-Werte liegt unter der Grenze.
+- **Datengrenze:** das SNR, unter dem 1 % der heutigen Empfänge liegen, also −20 dB für SF11. Je Stufe 2,5 dB höher: −17,5 dB für SF10, −15 dB für SF9.
+- **Datenblattgrenze:** −17,5 dB für SF11, −15 dB für SF10, −12,5 dB für SF9.
+- **Sender ohne Relay:** Der Knoten hat keine ausgehende Strecke mehr.
+- **Gateway-Erreichbarkeit:** Suche entlang der Strecken über höchstens 5 Sendungen zu einem Gateway, das selbst weiterleitet. Das entspricht dem Absender plus dem Hop-Budget von 4 Relays.
+
+**Gegenprobe der Grenzen:**
+
+- **Datenblattgrenze auf heute angewandt:** Die −17,5 dB für SF11 verwerfen 11,6 % der Strecken und 7,8 % der einzelnen Empfänge. Diese Strecken tragen heute. Die gemeldeten SNR-Werte liegen also etwa 2,5 dB tiefer, als das Datenblatt für SF11 erlaubt.
+- **Folge:** Die Datenblattgrenze ist zu streng, die Datengrenze nimmt den schwächsten heutigen Empfang als Maß und ist eher zu mild. Die Wahrheit liegt dazwischen, der Bench entscheidet (7.11).
+
+**Mit 3 dB Reserve für Schwund, eine Annahme:**
+
+| Profil und Grenze        | Grenze   | Strecken verloren | Sender ohne Relay | Gateway erreichbar |
+| ------------------------ | -------- | ----------------: | ----------------: | -----------------: |
+| SF10, Datengrenze + 3 dB | −14,5 dB |            29,5 % |            13,6 % |             84,7 % |
+| SF9, Datengrenze + 3 dB  | −12 dB   |            39,4 % |            20,9 % |             77,8 % |
+| SF10, Datenblatt + 3 dB  | −12 dB   |            39,4 % |            20,9 % |             77,8 % |
+| SF9, Datenblatt + 3 dB   | −9,5 dB  |            50,3 % |            28,4 % |             70,8 % |
+
+**Nicht enthalten:**
+
+- Empfang bei Knoten, die kein HEY weiterleiten.
+- Strecken, über die im Mitschnitt kein HEY als Relay-Kopie lief.
+- Die Wirkung von CR 4/5 gegenüber CR 4/6.
+- Länder mit 125 kHz Bandbreite.
+- Das Empfangs-SNR des Mitschnitts selbst: Nur 16.720 gehörte Frames aus 2 Strömen tragen SNR und Absender, die übrigen SNR-Werte gehören zu ACK-Frames ohne Absender.
 
 </details>
 
