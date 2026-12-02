@@ -16,15 +16,14 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
   checked. Fork host suites over the PR tree: deliberately not run (they need fork-only files); PR text says so.
 - **Left:** `gh pr create` (operator yes), then release `v4.40a.12.03` (step 3; needs the proxy fix for the Safeboot
   envs).
-- **Fork firmware for 12.03 committed (not pushed):** TBEAM1W-PWR-02 PA cap `3f622b24`, SENS-06 CCS811 non-blocking
+- **Fork firmware for 12.03 committed and pushed:** TBEAM1W-PWR-02 PA cap `3f622b24`, SENS-06 CCS811 non-blocking
   `f15807db`, TBEAM1W-UVLO-01 low-battery sleep `20f945bd` plus review fixes `33f3d446` (latch survives resets,
   operator decision; fan and GPS off in sleep). Independent Opus review: no path above the cap, no sleep on USB.
   Full gate `--stage 1,2` PASS before the review fixes (4,591 Unity, 2,346 pytest); the fixes passed `--changed`
   and four board builds; the release gate reruns it in full.
 - **ACK-CANCEL-01 concept** `37a654b7`, adversarial review applied: stage 1 count-only recommended; six open
   operator questions in its section 8.
-- **Unpushed on `fork-dev`:** `f9ef9b2f` .. `33f3d446` (docs, PWR-02, concept, SENS-06, UVLO-01); push with the
-  release.
+- **Pushed:** `fork-dev` at `0af16437` is on origin (2026-12-02 evening).
 
 ## Tomorrow (2026-12-03): sync, upstream PR, release
 
