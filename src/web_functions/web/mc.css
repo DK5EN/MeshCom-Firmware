@@ -34,7 +34,8 @@ body {font-size:var(--fs-m);background:var(--mcbg);padding:0px;margin:0px 0px;he
 #nav_layer::-webkit-scrollbar {display:none;}
 #mc_logo {width:100%;aspect-ratio:1/1;margin:0px auto 75px auto;padding:5px 0px;display:block;background-color:#000;}
 .nav_button {background-color:var(--navbg);color:var(--navfg);border:0;padding:0;box-shadow:none;border-radius:10px 0px 0px 10px;cursor:pointer; box-sizing:border-box; width:calc(100% - 6px*var(--widthfactor)); aspect-ratio:1/1; margin:calc(14px*var(--widthfactor)) 0 calc(14px*var(--widthfactor)) auto; display:block;}
-.nav_button>svg {display:block;width:var(--navicon);height:var(--navicon);margin:auto auto;}
+/* WEB-NAV-04: the setup cog is an <img> (SVG data URI without its own size); it needs the same fixed size or it fills the button */
+.nav_button>svg,.nav_button>img {display:block;width:var(--navicon);height:var(--navicon);margin:auto auto;}
 .nav_button:hover {background-color:var(--navhov);border-color:var(--navhov);}
 .nav_button.nbactive {background-color:var(--navselbg);color:var(--navselfg);-webkit-transition:0.5s;transition:0.5s; border-color:var(--navselbg);}
 .nav_button.nbactive>img {filter:var(--navinv);}

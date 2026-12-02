@@ -290,6 +290,11 @@ check('nav_button is right-aligned (margin-left auto, right 0)', /^calc\(.*\) 0(
 check('nav_button has no border that eats the icon room', /^(0|none)(px)?$/.test(lookup(['.nav_button'], 'border', 'light') || ''), lookup(['.nav_button'], 'border', 'light'));
 check('nav_button sizes padding inside its width (box-sizing border-box)', lookup(['.nav_button'], 'box-sizing', 'light') === 'border-box', lookup(['.nav_button'], 'box-sizing', 'light'));
 check('nav icon has a fixed size (var(--navicon))', lookup(['.nav_button>svg'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>svg'], 'height', 'light') === 'var(--navicon)', lookup(['.nav_button>svg'], 'width', 'light'));
+// WEB-NAV-04: the setup cog is an <img> (SVG data URI without width/height, web_functions.cpp sub_page nav); without the
+// same fixed size it stretches to the whole button (54 px against 24 px in v4.40a.12.02)
+check('nav image icon (setup cog) has the same fixed size as the svg icons', lookup(['.nav_button>img'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>img'], 'height', 'light') === 'var(--navicon)' && lookup(['.nav_button>img'], 'display', 'light') === 'block', lookup(['.nav_button>img'], 'width', 'light'));
+const navImgs = (WF.match(/class=\\"nav_button[^"\\]*\\"[^>]*><img /g) || []).length;
+check('the setup cog is the only <img> nav icon (any other one is covered by the same rule)', navImgs === 1, navImgs);
 check('nav icon is 24 px on the desktop', lookup([':root'], '--navicon', 'light') === '24px', lookup([':root'], '--navicon', 'light'));
 const cssFlat = css.replace(/\/\*[\s\S]*?\*\//g, '');
 check('phone (max-width:600px) gets a 20 px icon and the 0.7 bar', /@media screen and \(max-width:600px\)\s*\{[^@]*--widthfactor:0\.7;[^@]*--navicon:20px;/.test(cssFlat));
