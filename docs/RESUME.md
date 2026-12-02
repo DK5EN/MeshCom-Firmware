@@ -26,8 +26,8 @@ release build needs the Safeboot envs, so the proxy must be fixed before step 3.
    rebase onto the new `upstream/dev` (expect conflicts in `src/esp32/esp32_main.cpp`, `src/esp32/mc_tls/McTlsClient.cpp`,
    `src/extudp_functions.cpp`, `src/aprs_functions.cpp`, and from #1322 in `loop_functions.cpp`). Gate: all 33 envs
    build, `safeboot*.bin` only rebuilt if `src/safeboot/` or its libs changed, fork host suites over a copy of the PR
-   tree (never run yet), fill "Getestet" in the PR text. Operator: approve the WIRE-FIX-01 issue text (campaign doc,
-   wave 5), then explicit yes for `git push -u origin pr/libs-safeboot-dns-wire` and `gh pr create -R
+   tree (never run yet), fill "Getestet" in the PR text. WIRE-FIX-01 issue is filed (#1348, in the PR
+   text). Operator: explicit yes for `git push -u origin pr/libs-safeboot-dns-wire` and `gh pr create -R
 icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --body-file
 ../pr-libs-safeboot-dns-wire-body.md`. PR text: [pr-libs-safeboot-dns-wire-body-20261201.md](pr-libs-safeboot-dns-wire-body-20261201.md)
    (EU→EU8 is section 3, flagged as a network decision for the maintainers).

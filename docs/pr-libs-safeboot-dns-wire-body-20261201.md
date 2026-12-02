@@ -64,7 +64,7 @@ Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
   und der EXTUDP-Peer nutzen sie. Der EXTUDP-Peer darf ein Hostname sein und wird asynchron aufgelöst. Auf nRF52 wird
   ein Hostname wie bisher abgelehnt.
 
-### 1.8 LoRa-Rahmen: nie kürzen, Hop-Reserve beim Sender, App-offline-Marke
+### 1.8 LoRa-Rahmen: nie kürzen, Hop-Reserve beim Sender, App-offline-Marke (#1348)
 
 - **Datei(en):** `src/lora_functions.cpp`, `src/esp32/udp_frame_esp32.cpp`, `src/nrf52/udp_frame_nrf52.cpp`,
   `src/loop_functions.cpp`, `src/aprs_functions.*`, `src/configuration_default.h`
@@ -186,4 +186,4 @@ Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
 
 - Bestätigte ACKs über Relais (#1311): folgt separat.
 
-Closes #1330, closes #1331, closes #1332, closes #1333, closes #1335, closes #1336, closes #1309, closes #1340
+Closes #1330, closes #1331, closes #1332, closes #1333, closes #1335, closes #1336, closes #1309, closes #1340, closes #1348
