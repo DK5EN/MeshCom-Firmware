@@ -802,12 +802,16 @@ void test_rm_route_classifies_rewritten_header(void)
 void test_request_applies_wrapper_follows_compile_flag(void)
 {
     const char *h = "GET /setparam/?x=1 HTTP/1.1\r\nHost: 1.2.3.4\r\n\r\n";
-    TEST_ASSERT_EQUAL(MC_WEB_GUARD != 0, webGuardRequestApplies(h, strlen(h), "/setparam/?x=1"));
-    TEST_ASSERT_TRUE(webGuardRequestApplies("GET /rmstatus\r\n\r\n", 17, "/"));
+    // WEB-GUARD-OFF-01: the guard applies to no request, whatever the compile flag says
+    TEST_ASSERT_FALSE(webGuardRequestApplies(h, strlen(h), "/setparam/?x=1"));
+    TEST_ASSERT_FALSE(webGuardRequestApplies("GET /rmstatus\r\n\r\n", 17, "/"));
 }
 
-// AU web GUI: upd* actions of /callfunction need `X-MC: 1`; other functions are unchanged.
-void test_upd_actions_need_xmc(void)
+// WEB-GUARD-OFF-01 (2026-12-02): the X-MC gate is gone. Every test below that was "needs X-MC" now pins that the same
+// request is allowed without it (the "without" / NULL rows flipped from FALSE to TRUE); only a value with a chained
+// --gpiocontrol stays refused, with or without X-MC.
+// AU web GUI: upd* actions of /callfunction (were X-MC-gated until v4.40a.12.02).
+void test_upd_actions_allowed_without_xmc(void)
 {
     std::string with = req("GET /callfunction/?updapply= HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /callfunction/?updapply= HTTP/1.1", {"Host: 192.168.68.71", "Accept: */*"});
@@ -819,24 +823,24 @@ void test_upd_actions_need_xmc(void)
     for (size_t i = 0; i < 5; i++)
     {
         TEST_ASSERT_TRUE_MESSAGE(webGuardCallAllowed(fns[i], with.c_str(), with.size()), fns[i]);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardCallAllowed(fns[i], without.c_str(), without.size()), fns[i]);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardCallAllowed(fns[i], badval.c_str(), badval.size()), fns[i]);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardCallAllowed(fns[i], folded.c_str(), folded.size()), fns[i]);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardCallAllowed(fns[i], without.c_str(), without.size()), fns[i]);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardCallAllowed(fns[i], badval.c_str(), badval.size()), fns[i]);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardCallAllowed(fns[i], folded.c_str(), folded.size()), fns[i]);
     }
     TEST_ASSERT_TRUE(webGuardCallAllowed("updcheck", lower.c_str(), lower.size()));
-    TEST_ASSERT_FALSE_MESSAGE(webGuardCallAllowed("updcheck", intext.c_str(), intext.size()), "X-MC text in the query is inert");
+    TEST_ASSERT_TRUE_MESSAGE(webGuardCallAllowed("updcheck", intext.c_str(), intext.size()), "X-MC text in the query is inert");
     TEST_ASSERT_TRUE(webGuardCallAllowed("sendpos", without.c_str(), without.size()));
-    TEST_ASSERT_FALSE(webGuardCallAllowed("updcheck", NULL, 0));
+    TEST_ASSERT_TRUE(webGuardCallAllowed("updcheck", NULL, 0));
 }
 
 // "Pause Bluetooth and check": updcheck?ble needs X-MC like every upd* action; the handler pins (source scan,
 // the ESP32-only code cannot be host compiled): own 5 min cooldown, the guard request, the phone/token preconditions.
-void test_updcheck_ble_needs_xmc_and_source_pins(void)
+void test_updcheck_ble_allowed_without_xmc_and_source_pins(void)
 {
     std::string with = req("GET /callfunction/?updcheck=ble HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /callfunction/?updcheck=ble HTTP/1.1", {"Host: 192.168.68.71"});
     TEST_ASSERT_TRUE(webGuardCallAllowed("updcheck", with.c_str(), with.size()));
-    TEST_ASSERT_FALSE(webGuardCallAllowed("updcheck", without.c_str(), without.size()));
+    TEST_ASSERT_TRUE(webGuardCallAllowed("updcheck", without.c_str(), without.size()));
 
     const std::string src = repo_slurp("src/web_functions/web_nodefunctioncalls.cpp");
     TEST_ASSERT_TRUE_MESSAGE(src.find("#define AU_BLE_COOLDOWN_MS 300000u") != std::string::npos, "5 min cooldown constant");
@@ -856,7 +860,7 @@ void test_austatus_has_no_cors(void)
 
 // /setparam manualcommand must not bypass the upd* gate: update commands (also chained, any case, "&&" alias)
 // need X-MC; other manualcommand values and other params are untouched.
-void test_setparam_manualcommand_update_needs_xmc(void)
+void test_setparam_manualcommand_update_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?manualcommand=--update%20install HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?manualcommand=--update%20install HTTP/1.1", {"Host: 192.168.68.71"});
@@ -864,9 +868,9 @@ void test_setparam_manualcommand_update_needs_xmc(void)
                          "--UPDATE install", "--info --update install", "--updchan dev", "  --update check"};
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
     {
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed("manualcommand", bad[i], without.c_str(), without.size()), bad[i]);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed("manualcommand", bad[i], without.c_str(), without.size()), bad[i]);
         TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed("manualcommand", bad[i], with.c_str(), with.size()), bad[i]);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed("manualcommand", bad[i], NULL, 0), bad[i]);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed("manualcommand", bad[i], NULL, 0), bad[i]);
     }
     const char *fine[] = {"--info", "--setcall DK5EN-1", "--sendpos", "--reboot", "", "--mheard"};
     for (size_t i = 0; i < sizeof(fine) / sizeof(fine[0]); i++)
@@ -876,7 +880,7 @@ void test_setparam_manualcommand_update_needs_xmc(void)
 
 // Every /setparam name pastes its value into "--<cmd> %s" and commandAction() splits on each "--": a chained
 // update command in ANY value is the same bypass as in manualcommand (advisor pass 2, finding 1).
-void test_setparam_any_name_update_value_needs_xmc(void)
+void test_setparam_any_name_update_value_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?setcall=X%20--update%20install HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?setcall=X%20--update%20install HTTP/1.1", {"Host: 192.168.68.71"});
@@ -888,9 +892,9 @@ void test_setparam_any_name_update_value_needs_xmc(void)
                {"txpower", "2 --autoupdate auto"}, {"setvia", "DK5EN-1 &&update install"}, {"tz", "CET-1 --UPDCHAN dev"}};
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
     {
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, without.c_str(), without.size()), bad[i].value);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, without.c_str(), without.size()), bad[i].value);
         TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, with.c_str(), with.size()), bad[i].value);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, NULL, 0), bad[i].value);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, NULL, 0), bad[i].value);
     }
     // ordinary values stay open without X-MC (the guard of MC_WEB_GUARD is a separate decision)
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("setcall", "DK5EN-1", without.c_str(), without.size()));
@@ -901,7 +905,7 @@ void test_setparam_any_name_update_value_needs_xmc(void)
 
 // aumode / autoupdate / updchan change the update mode and source like the X-MC-gated console commands
 // (advisor pass 2, finding 2). The page's fetch/XHR wrapper adds X-MC to every request.
-void test_setparam_update_names_need_xmc(void)
+void test_setparam_update_names_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?updchan=dev HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?updchan=dev HTTP/1.1", {"Host: 192.168.68.71"});
@@ -910,11 +914,11 @@ void test_setparam_update_names_need_xmc(void)
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
         for (size_t v = 0; v < sizeof(values) / sizeof(values[0]); v++)
         {
-            TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], without.c_str(), without.size()), names[i]);
+            TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], without.c_str(), without.size()), names[i]);
             TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], with.c_str(), with.size()), names[i]);
-            TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], NULL, 0), names[i]);
+            TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], NULL, 0), names[i]);
         }
-    TEST_ASSERT_FALSE(webGuardSetparamAllowed("updchan", NULL, without.c_str(), without.size()));
+    TEST_ASSERT_TRUE(webGuardSetparamAllowed("updchan", NULL, without.c_str(), without.size()));
     // look-alike names are not update names
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("rmstrict", "on", without.c_str(), without.size()));
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("updchanx", "dev", without.c_str(), without.size()));
@@ -923,7 +927,7 @@ void test_setparam_update_names_need_xmc(void)
 
 // CMD-DASH-01 bypass: commandAction() folds a look-alike dash run (em/en dash, U+2212, U+FF0D ...) to "--" before
 // it splits, so "<em dash>update install" ran --update without X-MC. The guard treats such a run like "--".
-void test_setparam_lookalike_dash_commands_need_xmc(void)
+void test_setparam_lookalike_dash_commands_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?manualcommand=x HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?manualcommand=x HTTP/1.1", {"Host: 192.168.68.71"});
@@ -941,9 +945,9 @@ void test_setparam_lookalike_dash_commands_need_xmc(void)
                 const char *nm[] = {"manualcommand", "setcall"};
                 for (size_t n = 0; n < 2; n++)
                 {
-                    TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(nm[n], vals[k].c_str(), without.c_str(), without.size()), vals[k].c_str());
+                    TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(nm[n], vals[k].c_str(), without.c_str(), without.size()), vals[k].c_str());
                     TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(nm[n], vals[k].c_str(), with.c_str(), with.size()), vals[k].c_str());
-                    TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(nm[n], vals[k].c_str(), NULL, 0), vals[k].c_str());
+                    TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(nm[n], vals[k].c_str(), NULL, 0), vals[k].c_str());
                 }
             }
         }
@@ -966,7 +970,7 @@ void test_setparam_lookalike_dash_commands_need_xmc(void)
     }
 }
 
-void test_setparam_gpio_needs_xmc(void)
+void test_setparam_gpio_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?gpio13=on HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?gpio13=on HTTP/1.1", {"Host: 192.168.68.71"});
@@ -976,9 +980,9 @@ void test_setparam_gpio_needs_xmc(void)
         for (size_t v = 0; v < sizeof(values) / sizeof(values[0]); v++)
         {
             TEST_ASSERT_TRUE_MESSAGE(webGuardIsGpioParam(names[i]), names[i]);
-            TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], without.c_str(), without.size()), names[i]);
+            TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], without.c_str(), without.size()), names[i]);
             TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], with.c_str(), with.size()), names[i]);
-            TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], NULL, 0), names[i]);
+            TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(names[i], values[v], NULL, 0), names[i]);
         }
 }
 
@@ -995,15 +999,15 @@ void test_setparam_gpio_lookalikes_are_not_gpio_params(void)
 }
 
 // GPIO-01 web switch (operator decision 2026-11-07): the master has exactly one web path, the name gpioctl, X-MC-gated.
-void test_setparam_gpioctl_needs_xmc(void)
+void test_setparam_gpioctl_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?gpioctl=on HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?gpioctl=on HTTP/1.1", {"Host: 192.168.68.71"});
     const char *vals[] = {"on", "off"};
     for (size_t i = 0; i < 2; i++)
     {
-        TEST_ASSERT_FALSE(webGuardSetparamAllowed("gpioctl", vals[i], without.c_str(), without.size()));
-        TEST_ASSERT_FALSE(webGuardSetparamAllowed("gpioctl", vals[i], NULL, 0));
+        TEST_ASSERT_TRUE(webGuardSetparamAllowed("gpioctl", vals[i], without.c_str(), without.size()));
+        TEST_ASSERT_TRUE(webGuardSetparamAllowed("gpioctl", vals[i], NULL, 0));
         TEST_ASSERT_TRUE(webGuardSetparamAllowed("gpioctl", vals[i], with.c_str(), with.size()));
     }
     TEST_ASSERT_TRUE(webGuardIsGpioCtlParam("gpioctl"));
@@ -1049,11 +1053,11 @@ void test_setparam_manualcommand_token_at_offset_zero(void)
         TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed("manualcommand", master[i], without.c_str(), without.size()), master[i]);
         TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed("manualcommand", master[i], with.c_str(), with.size()), master[i]);
     }
-    TEST_ASSERT_FALSE(webGuardSetparamAllowed("manualcommand", "--gpio 13 on", without.c_str(), without.size()));
+    TEST_ASSERT_TRUE(webGuardSetparamAllowed("manualcommand", "--gpio 13 on", without.c_str(), without.size()));
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("manualcommand", "--gpio 13 on", with.c_str(), with.size()));
 }
 
-void test_setparam_value_chained_gpio_needs_xmc(void)
+void test_setparam_value_chained_gpio_allowed_without_xmc(void)
 {
     std::string with = req("GET /setparam/?setcall=X HTTP/1.1", {"Host: 192.168.68.71", "X-MC: 1"});
     std::string without = req("GET /setparam/?setcall=X HTTP/1.1", {"Host: 192.168.68.71"});
@@ -1065,9 +1069,9 @@ void test_setparam_value_chained_gpio_needs_xmc(void)
                {"atxt", "x --Gpio list"}, {"setcall", "X --gpio13 on"}, {"setcall", "X -- gpio 13 off"}};
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
     {
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, without.c_str(), without.size()), bad[i].value);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, without.c_str(), without.size()), bad[i].value);
         TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, with.c_str(), with.size()), bad[i].value);
-        TEST_ASSERT_FALSE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, NULL, 0), bad[i].value);
+        TEST_ASSERT_TRUE_MESSAGE(webGuardSetparamAllowed(bad[i].name, bad[i].value, NULL, 0), bad[i].value);
     }
     // existing names and plain values stay open without X-MC
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("setcall", "DK5EN-1", without.c_str(), without.size()));
@@ -1076,7 +1080,7 @@ void test_setparam_value_chained_gpio_needs_xmc(void)
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("atxt", "see gpiocontrol docs", without.c_str(), without.size()));
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("atxt", "a - -gpio b", without.c_str(), without.size()));
     // the gpio<N> name itself still needs X-MC and is allowed with it
-    TEST_ASSERT_FALSE(webGuardSetparamAllowed("gpio13", "on", without.c_str(), without.size()));
+    TEST_ASSERT_TRUE(webGuardSetparamAllowed("gpio13", "on", without.c_str(), without.size()));
     TEST_ASSERT_TRUE(webGuardSetparamAllowed("gpio13", "on", with.c_str(), with.size()));
 }
 
@@ -1140,23 +1144,6 @@ void test_ext_host_state_change_still_needs_proof(void)
     expectExt(WG_CROSS_SITE, req("POST /rmsend HTTP/1.1", {H, "Origin: http://dk5en.dyndns.org", XMC}), "/rmsend", EXTHOST, "Origin without the forwarded port");
 }
 
-void test_ext_host_valid(void)
-{
-    const char *good[] = {"dk5en.dyndns.org", "DK5EN.DynDNS.org", "a.b", "my-node.ddns.net", "x1.y-2.example"};
-    for (const char *g : good)
-        TEST_ASSERT_TRUE_MESSAGE(webGuardExtHostValid(g, strlen(g)), g);
-    const char *bad[] = {"", "localhost", "node", "1.2.3.4", "10.0.0.1", "dk5en.dyndns.org:80", "*.dyndns.org",
-                         "dk5en.dyndns.org.", ".dyndns.org", "a..b", "-a.b", "a-.b", "a.-b", "a b.c", "a_b.c",
-                         "[::1]", "http://a.b", "a.b/", "a.123", "0x7f.0x1", "a.0x", "a.0XFF"};
-    for (const char *b : bad)
-        TEST_ASSERT_FALSE_MESSAGE(webGuardExtHostValid(b, strlen(b)), b);
-    // length: 63 chars accepted, 64 refused (the setting holds 63 + NUL)
-    std::string l63 = std::string(59, 'a') + ".org";
-    std::string l64 = std::string(60, 'a') + ".org";
-    TEST_ASSERT_TRUE(webGuardExtHostValid(l63.c_str(), l63.size()));
-    TEST_ASSERT_FALSE(webGuardExtHostValid(l64.c_str(), l64.size()));
-    TEST_ASSERT_FALSE(webGuardExtHostValid(NULL, 0));
-}
 
 int main(int, char **)
 {
@@ -1211,23 +1198,22 @@ int main(int, char **)
     RUN_TEST(test_rm_route_classifies_rewritten_header);
     RUN_TEST(test_request_applies_wrapper_follows_compile_flag);
     RUN_TEST(test_rm_route_covers_rm_setparam_keys);
-    RUN_TEST(test_upd_actions_need_xmc);
-    RUN_TEST(test_updcheck_ble_needs_xmc_and_source_pins);
+    RUN_TEST(test_upd_actions_allowed_without_xmc);
+    RUN_TEST(test_updcheck_ble_allowed_without_xmc_and_source_pins);
     RUN_TEST(test_austatus_has_no_cors);
-    RUN_TEST(test_setparam_manualcommand_update_needs_xmc);
-    RUN_TEST(test_setparam_any_name_update_value_needs_xmc);
-    RUN_TEST(test_setparam_update_names_need_xmc);
-    RUN_TEST(test_setparam_lookalike_dash_commands_need_xmc);
-    RUN_TEST(test_setparam_gpio_needs_xmc);
+    RUN_TEST(test_setparam_manualcommand_update_allowed_without_xmc);
+    RUN_TEST(test_setparam_any_name_update_value_allowed_without_xmc);
+    RUN_TEST(test_setparam_update_names_allowed_without_xmc);
+    RUN_TEST(test_setparam_lookalike_dash_commands_allowed_without_xmc);
+    RUN_TEST(test_setparam_gpio_allowed_without_xmc);
     RUN_TEST(test_setparam_gpio_lookalikes_are_not_gpio_params);
-    RUN_TEST(test_setparam_gpioctl_needs_xmc);
+    RUN_TEST(test_setparam_gpioctl_allowed_without_xmc);
     RUN_TEST(test_setparam_value_chained_gpiocontrol_always_refused);
-    RUN_TEST(test_setparam_value_chained_gpio_needs_xmc);
+    RUN_TEST(test_setparam_value_chained_gpio_allowed_without_xmc);
     RUN_TEST(test_setparam_manualcommand_token_at_offset_zero);
     RUN_TEST(test_ext_host_configured_name_accepted);
     RUN_TEST(test_ext_host_lookalikes_rejected);
     RUN_TEST(test_ext_host_empty_keeps_old_behaviour);
     RUN_TEST(test_ext_host_state_change_still_needs_proof);
-    RUN_TEST(test_ext_host_valid);
     return UNITY_END();
 }

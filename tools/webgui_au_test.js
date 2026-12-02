@@ -197,8 +197,9 @@ async function mkPage(node, opts) {
   check('banner and .au-banner CSS are gone', !/au-banner|au_banner/.test(cpp));
   check('loadPage hooks auPageLeave/auPageInit through RAK-empty macros', /#define AU_LP_LEAVE ""/.test(cpp) && /" AU_LP_LEAVE "/.test(cpp) && /AU_LP_INIT/.test(cpp));
   check('GET /austatus route sets web_cors_ok = false and is ESP32 only', /\{"\/austatus",\s+NULL,\s+NULL,\s+WRM_GET,\s+WR_AU_STATUS,/.test(fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_route.h'), 'utf8')) && /#if defined\(ESP32\)\n\s+case WR_AU_STATUS:[^\n]*\n\s+web_cors_ok = false;\n\s+sub_au_status\(\);/.test(cpp));
-  check('call_function refuses upd* without X-MC through webGuardCallAllowed', /webGuardCallAllowed\(functionData\.functionName\.c_str\(\)/.test(cpp));
-  check('setparam refuses manualcommand update commands without X-MC through webGuardSetparamAllowed', /webGuardSetparamAllowed\(param_name\.c_str\(\), param_value\.c_str\(\), full_header\.c_str\(\)/.test(cpp));
+  // WEB-GUARD-OFF-01 (2026-12-02): no X-MC gate for the update actions any more
+  check('call_function no longer gates upd* on X-MC (webGuardCallAllowed not called)', !/webGuardCallAllowed\(functionData/.test(cpp));
+  check('setparam still runs webGuardSetparamAllowed (the --gpiocontrol chain rule)', /webGuardSetparamAllowed\(param_name\.c_str\(\), param_value\.c_str\(\), full_header\.c_str\(\)/.test(cpp));
 
   // ---- every golden body maps to the C++ state letter and renders -----------------------------------------
   const exp = {
@@ -731,7 +732,7 @@ async function mkPage(node, opts) {
     check('Setup says that automatic install is not active and names Download or Install', /Automatic install is not active in this firmware: the node does not install by itself, use Download or Install on the Info page/.test(cpp));
     const guardH = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_guard.h'), 'utf8');
     const updParam = (guardH.match(/inline bool webGuardIsUpdParam[\s\S]*?\n\}/) || [''])[0];
-    check('the three setter names need X-MC through webGuardIsUpdParam (one guard, no side path in setparam())', ['audelay', 'auday', 'autime'].every((n) => updParam.indexOf('strcmp(name, "' + n + '") == 0') >= 0) && !/auSchedParam/.test(cpp) && /!webGuardSetparamAllowed\(param_name\.c_str\(\), param_value\.c_str\(\), full_header\.c_str\(\), full_header\.length\(\)\)\)/.test(cpp));
+    check('the three setter names are listed in webGuardIsUpdParam and setparam() has no side path (X-MC no longer required, WEB-GUARD-OFF-01)', ['audelay', 'auday', 'autime'].every((n) => updParam.indexOf('strcmp(name, "' + n + '") == 0') >= 0) && !/auSchedParam/.test(cpp) && /!webGuardSetparamAllowed\(param_name\.c_str\(\), param_value\.c_str\(\), full_header\.c_str\(\), full_header\.length\(\)\)\)/.test(cpp));
     const setup = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_setup.cpp'), 'utf8');
     check('setter handlers run the console rungs (one validation) and read the stored state back', ['delay', 'day', 'time'].every((w) => setup.indexOf('"--autoupdate ' + w + ' %s"') >= 0) && /fwSchedParseDelay[\s\S]{0,120}node_audelay/.test(setup) && /fwSchedParseDay[\s\S]{0,120}node_auday/.test(setup) && /fwSchedParseTime[\s\S]{0,120}node_autime/.test(setup));
     check('getter handlers exist for the three names', ['audelay', 'auday', 'autime'].every((n) => (setup.match(new RegExp('paramName\\.equals\\("' + n + '"\\)', 'g')) || []).length === 2));

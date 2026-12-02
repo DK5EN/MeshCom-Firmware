@@ -1293,14 +1293,15 @@ static void test_au_web_gate_and_status_wiring_pins()
     const size_t route_end = pin_find(wf, "sub_au_status();", route, "the route does not call sub_au_status()");
     const size_t cors = pin_find(wf, "web_cors_ok = false;", route, "no web_cors_ok = false in the /austatus route");
     TEST_ASSERT_TRUE_MESSAGE(cors < route_end, "web_cors_ok = false is not set inside the /austatus route");
-    // call_function: upd* goes through webGuardCallAllowed before anything runs
+    // WEB-GUARD-OFF-01: call_function has no X-MC gate any more (no 403 before the function call)
     const size_t cf = pin_find(wf, "void call_function(const WebReq &wr, const String &full_header)", 0, "no call_function");
-    const size_t gate = pin_find(wf, "!webGuardCallAllowed(functionData.functionName.c_str()", cf, "call_function does not use webGuardCallAllowed");
-    TEST_ASSERT_TRUE_MESSAGE(gate < pin_find(wf, "webFunctionCall(&functionData)", cf, "no webFunctionCall"), "the upd* gate must run before the function call");
-    // setparam: manualcommand with an update command goes through webGuardSetparamAllowed before webSetup_setParam
+    const size_t cf_call = pin_find(wf, "webFunctionCall(&functionData)", cf, "no webFunctionCall");
+    TEST_ASSERT_TRUE_MESSAGE(wf.substr(cf, cf_call - cf).find("webGuardCallAllowed") == std::string::npos, "call_function still gates on webGuardCallAllowed");
+    TEST_ASSERT_TRUE_MESSAGE(wf.substr(cf, cf_call - cf).find("send_http_header(403") == std::string::npos, "call_function still answers 403 before the call");
+    // setparam: the --gpiocontrol chain rule (webGuardSetparamAllowed) still runs before webSetup_setParam
     const size_t sp = pin_find(wf, "void setparam(const WebReq &wr, const String &full_header)", 0, "no setparam()");
     const size_t spg = pin_find(wf, "!webGuardSetparamAllowed(param_name.c_str(), param_value.c_str(), full_header.c_str()", sp, "setparam does not use webGuardSetparamAllowed");
-    TEST_ASSERT_TRUE_MESSAGE(spg < pin_find(wf, "webSetup_setParam(&setupData)", sp, "no webSetup_setParam call"), "the manualcommand gate must run before the setter");
+    TEST_ASSERT_TRUE_MESSAGE(spg < pin_find(wf, "webSetup_setParam(&setupData)", sp, "no webSetup_setParam call"), "the gpiocontrol chain check must run before the setter");
     // /austatus phone flag and pct come from the shared sources, not from a private copy of the expression
     const size_t st = pin_find(wf, "static void sub_au_status()\n{", 0, "no sub_au_status body");
     const size_t st_end = pin_find(wf, "\n}\n", st, "sub_au_status has no end");

@@ -69,8 +69,8 @@ void webFunctionCall(funCallStruct* functionData) {
     bool bPhoneReady = (isPhoneReady == 1);
 
     //Serial.printf("##### Executing: %s with param: %s\n", functionData->functionName, functionData->functionParameter);
-    // B8 (FORMAL-02 wave 8): the spectrum sweep runs only on this explicit, guarded action (X-MC or same
-    // origin, like every /callfunction/), never on the page GET. One blocking run; LoRa is off air meanwhile.
+    // B8 (FORMAL-02 wave 8): the spectrum sweep runs only on this explicit action (/callfunction/), never
+    // on the page GET. One blocking run; LoRa is off air meanwhile.
     if(functionData->functionName.compareTo("spectrumscan")==0) {
         functionData->returnCode = spectralSweepRun() == SPS_OK ? WF_RETURNCODE_OKAY : WF_RETURNCODE_FAIL;
         return;
@@ -97,7 +97,6 @@ void webFunctionCall(funCallStruct* functionData) {
     #endif
     #ifdef ESP32
     // AU-09 (#1187) / AU web GUI: firmware update actions of the Info page row, routed through "--update <verb>".
-    // The caller (web_functions.cpp call_function) has already required the request header X-MC: 1 for every upd*.
     // OKAY when the job started (or the image is already staged), FAIL otherwise.
     if(functionData->functionName.compareTo("updcheck")==0) {
         // "Pause Bluetooth and check" (state G, campaign section 7): only right after a lowheap_phone result and while
