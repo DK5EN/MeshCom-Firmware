@@ -16,6 +16,15 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
   checked. Fork host suites over the PR tree: deliberately not run (they need fork-only files); PR text says so.
 - **Left:** `gh pr create` (operator yes), then release `v4.40a.12.03` (step 3; needs the proxy fix for the Safeboot
   envs).
+- **Fork firmware for 12.03 committed (not pushed):** TBEAM1W-PWR-02 PA cap `3f622b24`, SENS-06 CCS811 non-blocking
+  `f15807db`, TBEAM1W-UVLO-01 low-battery sleep `20f945bd` plus review fixes `33f3d446` (latch survives resets,
+  operator decision; fan and GPS off in sleep). Independent Opus review: no path above the cap, no sleep on USB.
+  Full gate `--stage 1,2` PASS before the review fixes (4,591 Unity, 2,346 pytest); the fixes passed `--changed`
+  and four board builds; the release gate reruns it in full.
+- **ACK-CANCEL-01 concept** `37a654b7`, adversarial review applied: stage 1 count-only recommended; six open
+  operator questions in its section 8.
+- **Unpushed on `fork-dev`:** `f9ef9b2f` .. `33f3d446` (docs, PWR-02, concept, SENS-06, UVLO-01); push with the
+  release.
 
 ## Tomorrow (2026-12-03): sync, upstream PR, release
 
@@ -45,7 +54,7 @@ icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --b
 3. **Release `v4.40a.12.03`** (`/release-firmware`, tag date 2026-12-03, `FLASH_VERSION` 20261203,
    `FLASH_STRUCT_VERSION` unchanged): content since 12.02 = WEB-NAV-04 (setup cog size), WEB-GUARD-OFF-01 (no web
    guard, no Public web host; Action-needed item: without a web password any page in the LAN can change settings),
-   plus the upstream sync (#1322 T114 position list), plus TBEAM1W-PWR-02 (PA cap 16/18/19 by supply, no fold-back) and TBEAM1W-UVLO-01 (low-battery sleep below 6.9 V) from [tbeam1w-pa-calibration-20261202.md](tbeam1w-pa-calibration-20261202.md), fork only, not in the upstream PR; Hans (DD7MH) re-measures on 12.03. Full gate first; T-Beam idle-heap step (skipped for 12.02,
+   plus the upstream sync (#1322 T114 position list), plus TBEAM1W-PWR-02 (PA cap 16/18/19 by supply, no fold-back), TBEAM1W-UVLO-01 (low-battery sleep below 6.9 V, timer wake every 10 min) and SENS-06 (CCS811 no longer blocks the loop) from [tbeam1w-pa-calibration-20261202.md](tbeam1w-pa-calibration-20261202.md), fork only, not in the upstream PR; Hans (DD7MH) re-measures on 12.03. Full gate first; T-Beam idle-heap step (skipped for 12.02,
    DK5EN-92 was off the LAN); operator go for the tag push.
 
 ## Now (2026-12-02)
