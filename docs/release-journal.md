@@ -21,6 +21,7 @@ Inhalt, neu gegenüber `v4.40a.11.28`:
 - `{CET}`-Restamp (CET-RESTAMP-01, upstream Issue #1340, `6779699d`, `933878eb`): ein Knoten mit NTP oder GPS-Fix schreibt direkt vor dem Senden seine eigene Zeit in die TX-Kopie eines Zeitbakens. Länge und Nachrichten-ID bleiben. GPS-Latenz 90 ms, gemessen auf DK5EN-92.
 - WIRE-FIX-01 (`ab942c05`, `402e28ce`, `6ce07aa5`, `9cd95435`): Relais kürzen keinen Frame mehr, ein zu langer Frame wird mit `toolong` übersprungen; der Sender lehnt einen Text ab, der mit 10 Byte Reserve je Hop nicht passt, sichtbar auf Konsole und App.
 - Bluetooth: Rufzeichen als Herstellerdaten in der Scan Response des kurzen Adverts (BLE-IOS-NAME-01, `348e90d1`); Prepare-Write-Grenzen auf den acht Umgebungen außerhalb `[esp32]` (NIMBLE-PREP-VARIANTS-01, `497e73f6`); App-Rückmeldung für LED-Modus, windcal und UV/Wind-Werte (BLE-FB-01, `2bb60493`).
+- Web-Oberfläche: Settings-Karten bleiben nach dem Neuladen offen (WEB-CARD-01, pro Browser gespeichert); Pin-Felder auf der Pins-Seite mit Häkchen-Button neben dem Eingabefeld (WEB-PINS-01); Navigations-Icons 24 px statt 19 px, nur 6 px Einzug links, schmale Leiste erst bis 600 px (WEB-NAV-03).
 - `--postime` ohne GPS-Position (#1327) und Pull-up des Weckpins im Tiefschlaf mit `--button off` (#1341), `d917867c`; beide auch im offenen upstream-PR #1346.
 
 ### Was für dieses Release auf Hardware geprüft wurde
@@ -32,6 +33,7 @@ Inhalt, neu gegenüber `v4.40a.11.28`:
 
 ### Was ausdrücklich NICHT geprüft wurde
 
+- Die Web-Fixes WEB-CARD-01, WEB-PINS-01 und WEB-NAV-03 auf einem Node: geprüft mit jsdom-Tests und Playwright-Screenshots (Chromium und WebKit, hell und dunkel) gegen die Dateien im Repo.
 - EU8-Frames mit Präambel 8 gegen einen Knoten mit alter Firmware und Land EU (Präambel 32).
 - Die neuen Bluetooth-Felder in der Handy-App (die App kennt sie noch nicht).
 - WIRE-FIX-01-Relaisteile auf der Luft (nur Host-Tests).

@@ -8,10 +8,21 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 
 ## Now (2026-12-02)
 
-- **BLE-FB-01 implemented on `fork-dev`:** the app now reads back the board LED mode (`BLEDS` in SN1), the
-  anemometer calibration (`WINDC` in S1) and live UV/wind values (`UVI`, `WSPD`, `WGST` in W). Brief for the app
-  agent: [app-handoff-ble-led-wind-20261202.md](app-handoff-ble-led-wind-20261202.md). Not benched on hardware, no
-  upstream PR yet. Pre-existing SN/SN1 budget overflow logged as BLE-SN-01.
+- **Release `v4.40a.12.02`** (first tag on `94ade18e` deleted: GitHub refused the release body over 125,000 characters; history moved to `docs/release-notes-archive.md`, tag re-cut with the web fixes): EU retired to EU8 (preamble 8), EA
+  own row, UK CR 4/6 on nRF52, `{CET}` restamp, WIRE-FIX-01, BLE scan-response callsign, NimBLE limits on the eight
+  non-`[esp32]` envs, `--postime`/deep-sleep fixes (#1346), BLE-FB-01. Gate `--stage 1,2` PASS (4,548 Unity, 2,346
+  pytest), 33/33 envs built locally. Notes: `release-notes.md`, journal `docs/release-journal.md`.
+  - **Open from this release:** T-Beam idle-heap step not run (DK5EN-92 not on the LAN); EU8 frame against an
+    old-firmware EU node; WIRE relay parts on air; app integration of the BLE keys.
+- **WEB-NAV-03 (in `v4.40a.12.02`, with WEB-CARD-01 Settings cards kept open and WEB-PINS-01 checkmark buttons on the Pins page):** nav icons were 18.9 px (60 px bar) and 13.6 px (42 px
+  bar, already from 601-800 px windows) with a 15 px empty strip left, a side effect of WEB-NAV-02. Now: button fills
+  the bar up to a 6 px inset, no colour border, icon fixed 24 px (20 px on phones), 42 px bar only up to 600 px.
+  Measured with Playwright in Chromium and WebKit; scrollbar stays hidden (WEB-NAV-01).
+- **BLE-FB-01:** the app reads back the board LED mode (`BLEDS` in SN1), the anemometer calibration (`WINDC` in S1)
+  and live UV/wind values (`UVI`, `WSPD`, `WGST` in W). Benched 2026-12-02 on DK5EN-1 with the release image over
+  BLE from the Mac. Brief for the app agent: [app-handoff-ble-led-wind-20261202.md](app-handoff-ble-led-wind-20261202.md).
+  No upstream PR yet (operator: later). Pre-existing SN/SN1 budget overflow logged as BLE-SN-01; `--wind on` without
+  a pin still stores WIND on (noted in the release notes).
 
 ## Now (2026-12-01)
 
