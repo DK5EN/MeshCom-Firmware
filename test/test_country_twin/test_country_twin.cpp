@@ -93,21 +93,78 @@ static void test_every_other_code_is_a_table_entry(void)
 
 static void test_unknown_codes_fall_to_the_eu_default(void)
 {
-    // 0, 3 and 16 have no case; the switch's `default` is EU. Worth pinning
-    // because "unknown country code" is exactly what a corrupt settings blob
-    // produces.
-    CountryProfile eu, zero, three, sixteen;
+    // 0 and 16 have no row; the `default` is EU. Worth pinning because
+    // "unknown country code" is exactly what a corrupt settings blob
+    // produces. Code 3 (EA) used to fall here too; it has its own row since
+    // RF-EA-PRE-01 (see test_ea_uses_the_short_preamble).
+    CountryProfile eu, zero, sixteen;
     memset(&eu, 0, sizeof(eu));
     memset(&zero, 0, sizeof(zero));
-    memset(&three, 0, sizeof(three));
     memset(&sixteen, 0, sizeof(sixteen));
     countryProfile(99, eu);
     countryProfile(0, zero);
-    countryProfile(3, three);
     countryProfile(16, sixteen);
     TEST_ASSERT_EQUAL_MEMORY(&eu, &zero, sizeof(eu));
-    TEST_ASSERT_EQUAL_MEMORY(&eu, &three, sizeof(eu));
     TEST_ASSERT_EQUAL_MEMORY(&eu, &sixteen, sizeof(eu));
+}
+
+// RF-UK-CR-01: UK (1) and UK8 (9) set CR 4/6 on ESP32 (denominator 6) but
+// CR 4/5 on the nRF52 (index 1). Both sides must send 4/6, which on the
+// SX126x index scale (radio_units.h: index 1..4 = 4/5..4/8) is index 2.
+static void test_uk_coding_rate_is_4_6_on_both_platforms(void)
+{
+    const int uk_codes[] = {1, 9};
+    for (int i = 0; i < 2; i++)
+    {
+        CountryProfile p;
+        memset(&p, 0, sizeof(p));
+        TEST_ASSERT_TRUE(countryProfile(uk_codes[i], p));
+        char msg[64];
+        snprintf(msg, sizeof(msg), "code %d", uk_codes[i]);
+#if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+        TEST_ASSERT_EQUAL_INT_MESSAGE(2, p.cr, msg);   // index 2 = 4/6
+#else
+        TEST_ASSERT_EQUAL_INT_MESSAGE(6, p.cr, msg);   // denominator 6 = 4/6
+#endif
+    }
+}
+
+// RF-EA-PRE-01: EA (3) moved to the 8-symbol preamble like EU8; it used to
+// fall to the EU default with LORA_PREAMBLE_LENGTH (32). Everything else
+// stays the EU default.
+static void test_ea_uses_the_short_preamble(void)
+{
+    CountryProfile ea, eu;
+    memset(&ea, 0, sizeof(ea));
+    memset(&eu, 0, sizeof(eu));
+    TEST_ASSERT_TRUE(countryProfile(3, ea));
+    TEST_ASSERT_TRUE(countryProfile(0, eu));
+    TEST_ASSERT_EQUAL_INT(8, ea.preamble);
+    TEST_ASSERT_EQUAL_FLOAT(eu.freq, ea.freq);
+    TEST_ASSERT_EQUAL_FLOAT(eu.bw, ea.bw);
+    TEST_ASSERT_EQUAL_INT(eu.sf, ea.sf);
+    TEST_ASSERT_EQUAL_INT(eu.cr, ea.cr);
+    TEST_ASSERT_EQUAL_FLOAT(eu.track_freq, ea.track_freq);
+}
+
+// RF-EU-RETIRE-01: EU (0) is retired. countryCanonical() maps it to EU8 (8),
+// every other code passes through, and even a node that still asks for 0
+// gets exactly the EU8 tuple, 8-symbol preamble included.
+static void test_eu_is_retired_and_runs_as_eu8(void)
+{
+    TEST_ASSERT_EQUAL_INT(8, countryCanonical(0));
+    for (int c = 1; c <= 16; c++)
+        TEST_ASSERT_EQUAL_INT(c, countryCanonical(c));
+
+    CountryProfile eu, eu8, unknown;
+    memset(&eu, 0, sizeof(eu));
+    memset(&eu8, 0, sizeof(eu8));
+    memset(&unknown, 0, sizeof(unknown));
+    TEST_ASSERT_TRUE(countryProfile(0, eu));
+    TEST_ASSERT_TRUE(countryProfile(8, eu8));
+    TEST_ASSERT_TRUE(countryProfile(16, unknown));
+    TEST_ASSERT_EQUAL_MEMORY(&eu8, &eu, sizeof(eu));
+    TEST_ASSERT_EQUAL_INT(8, unknown.preamble);
 }
 
 static void test_track_freq_is_per_platform_unit(void)
@@ -185,6 +242,9 @@ int main(int, char **)
     RUN_TEST(test_country_7_is_not_a_table_entry);
     RUN_TEST(test_every_other_code_is_a_table_entry);
     RUN_TEST(test_unknown_codes_fall_to_the_eu_default);
+    RUN_TEST(test_uk_coding_rate_is_4_6_on_both_platforms);
+    RUN_TEST(test_ea_uses_the_short_preamble);
+    RUN_TEST(test_eu_is_retired_and_runs_as_eu8);
     RUN_TEST(test_track_freq_is_per_platform_unit);
     RUN_TEST(test_table_matches_the_committed_baseline);
     return UNITY_END();
