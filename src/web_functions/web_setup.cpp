@@ -413,6 +413,17 @@ void webSetup_setParam(setupStruct *setupData){
         return;
     } else
 
+#if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+    // TBEAM1W-UVLO-01: low-battery deep sleep, routed through "--lowbattsleep on|off"; read-back is node_lowbattsleep.
+    if(setupData->paramName.equals("lowbattsleep")) {
+        snprintf(message_text, sizeof(message_text), "--lowbattsleep %s", setupData->paramValue.c_str());
+        commandAction(message_text, bPhoneReady);
+        setupData->returnCode = ((meshcom_settings.node_lowbattsleep == 1) == (setupData->paramValue.compareTo("on")==0))?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
+        setupData->returnValue = (meshcom_settings.node_lowbattsleep == 1)?"on":"off";
+        return;
+    } else
+#endif
+
     // BF-01: RM strict security (brute-force protection), routed through "--rmstrictsecurity on|off";
     // read-back is node_rmstrict. Console and web only, never over RM.
     if(setupData->paramName.equals("rmstrict")) {
@@ -977,6 +988,13 @@ void webSetup_getParam(setupStruct *setupData){
         setupData->returnValue = (meshcom_settings.node_rmstrict == 1)?"on":"off";
         return;
     } else
+
+#if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+    if(setupData->paramName.equals("lowbattsleep")) {
+        setupData->returnValue = (meshcom_settings.node_lowbattsleep == 1)?"on":"off";
+        return;
+    } else
+#endif
 
 #if defined(ESP32)
     if(setupData->paramName.equals("aumode")) {       // AU-09 (#1187)

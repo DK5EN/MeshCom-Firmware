@@ -272,6 +272,12 @@ Gruppennummern); **Hinweis** = Flags aus §3–§6 dieses Dokuments.
 | `node_spsamp`  | `node_specsamples`        | int         | 0..65535       | Spektrum-Scan    |
 | `node_bfakt`   | `node_analog_batt_faktor` | float       | —              | Batteriefaktor   |
 
+Nachtrag 2026-12-02 (TBEAM1W-UVLO-01): `node_lbsleep` (Member `node_lowbattsleep`, int 0..1, nur ESP32, persistiert, nicht
+exportiert) ist der Schalter `--lowbattsleep on/off` (Tiefschlaf bei leerem Akku, `src/batt_uvlo.h`). Ein eigener NVS-Key
+je Feld, daher keine Änderung von `FLASH_STRUCT_VERSION`; kein Bit in `node_sset*`. Default 0, auf dem T-Beam 1W
+(`BAT_UVLO_DEFAULT_ON` in der Variante) 1; der Befehl antwortet auf Boards ohne `BAT_UVLO_SUPPORT` und auf nRF52 mit
+"not supported".
+
 Auf nRF52 existieren dieselben sechs Member (`node_disp_rot` etc.), liegen dort aber unterhalb der
 „nicht im Flash"-Grenze des Structs — kein NVS-Äquivalent (es gibt keinen), also auch nicht Teil
 des `config.json`-Exports (Quelle: Kommentar `config_json.cpp:192-199`).

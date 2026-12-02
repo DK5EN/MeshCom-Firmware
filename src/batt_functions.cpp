@@ -154,7 +154,8 @@ bool battLowVoltage(float thresholdMv)
 {
 	// Only through battEmaLowVoltage(): false until the EMA is settled (bad first sample, boot on
 	// a sagging cell), 1 V floor keeps "no battery / USB only" out. Never while the detector says
-	// "no battery" (floating pin, issue #1053).
+	// "no battery". (Issue #1053 was a scaling problem, not a floating pin: the board defaulted to the
+	// single-cell BAT_MAX_VOLTAGE 4.2 V against a 2S pack, so a full pack was judged on the wrong curve.)
 	return battPipelineReady && battDetected() && battEmaLowVoltage(&battEma, thresholdMv, 1000.0f);
 }
 
@@ -368,8 +369,9 @@ static void battLoadParams(void)
 }
 
 #if defined(BATT_LOW_VOLTAGE_DEEPSLEEP)
-// Low-voltage deep sleep, DISABLED since issue #1053 (had to remove the battery, boot on USB, change
-// max. voltage from 4.2 to 8.2 -> floating pin read low -> deep sleep). Define
+// Low-voltage deep sleep, DISABLED since issue #1053 (a full 2S pack on a T-Beam 1W was judged against the
+// single-cell BAT_MAX_VOLTAGE default of 4.2 V: wrong scaling, not a floating pin; the workaround was to
+// remove the battery, boot on USB and set --maxv 8.2). Define
 // BATT_LOW_VOLTAGE_DEEPSLEEP to re-enable. It now decides on the settled EMA only (battLowVoltage():
 // battery present per BAT-01, settled = 3 tau and 8 samples, 1 V floor), not on a single sample.
 // BAT_MIN_VOLTAGE: 6.5 V for T-Beam 1W, 3.3 V for the others. E213: Voll ~4.14 V, Leer-Cutoff ~3.26 V
@@ -440,6 +442,72 @@ static void tbeam1wCapOnSample(void)
 }
 #endif
 
+#if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+// TBEAM1W-UVLO-01: low-battery deep sleep (src/batt_uvlo.h; spec docs/tbeam1w-pa-calibration-20261202.md section 6).
+// Own thresholds (BAT_CUTOFF_VOLTAGE / BAT_RECOVER_VOLTAGE in the variant), BAT_MIN_VOLTAGE is not touched.
+#include "batt_uvlo.h"
+
+static BattUvloState battUvlo = { false, false, 0 };   // armed only after "seen charged" or a guard timer wake
+
+// Unloaded pack voltage at boot, before the pipeline exists: raw ADC with the board scaling (same terms as
+// battTakeSample()), mean of 8 reads after a discarded first one. Below 5000 mV = USB, like read_batt().
+static float battUvloEarlyReadMv(float factor)
+{
+	(void)analogReadMilliVolts(BAT_VOLT_PIN);   // first read after wake is not settled
+	uint32_t sum = 0;
+	for (int i = 0; i < 8; i++)
+	{
+		sum += analogReadMilliVolts(BAT_VOLT_PIN);
+		delay(2);
+	}
+	const float mv = ((float)sum/8.0f)*BAT_MULTIPLIER*factor + BAT_VOLT_OFFSET*1000.0f;
+	return mv < BATT_UVLO_USB_BELOW_MV ? 0.0f : mv;
+}
+
+void battUvloBootCheck(void)
+{
+	bool timerWake = false;
+	const bool flag = esp32LowBattWake(&timerWake);
+	if (!flag) { return; }
+	if (!timerWake)
+	{
+		esp32LowBattFlagClear();   // button wake (or reset): boot normally, the guard re-arms by its own rules
+		Serial.println("[BATT]...low battery flag cleared (not a timer wake)");
+		return;
+	}
+	const float mv = battUvloEarlyReadMv(esp32LowBattFactor());
+	switch (battUvloWakeDecision(flag, timerWake, mv, BAT_RECOVER_VOLTAGE*1000.0f))
+	{
+		case BATT_WAKE_SLEEP_AGAIN:
+			Serial.printf("[BATT]...low battery %.2f V < %.2f V, sleeping again\n", mv/1000.0f, BAT_RECOVER_VOLTAGE);
+			Serial.flush();
+			esp32LowBattResleep();   // does not return
+			break;
+		case BATT_WAKE_RECOVERED:
+			Serial.printf("[BATT]...battery low, recovered: %.2f V >= %.2f V, booting\n", mv/1000.0f, BAT_RECOVER_VOLTAGE);
+			break;
+		default:
+			Serial.println("[BATT]...low battery flag cleared (no pack measured, USB)");
+			break;
+	}
+	esp32LowBattFlagClear();
+	battUvlo.armed = true;   // a guard timer wake counts as "seen charged"
+}
+
+// After each sample. Never during a TX (tx_is_active): the decision stays true, the next sample tries again.
+static void battUvloOnSample(void)
+{
+	const bool cut = battUvloCutDecision(&battUvlo, meshcom_settings.node_lowbattsleep != 0, battFilteredMv(),
+		battDetected(), battSettled(), millis(), BAT_CUTOFF_VOLTAGE*1000.0f, BAT_RECOVER_VOLTAGE*1000.0f);
+	if (!cut) { return; }
+	if (tx_is_active) { return; }
+	Serial.printf("[ERR]...low battery %.2f V < %.2f V for 60 s > deepsleep (timer wake every %lu min)\n",
+		battFilteredMv()/1000.0f, BAT_CUTOFF_VOLTAGE, (unsigned long)(BATT_UVLO_WAKE_S/60u));
+	delay(200);   // let the line out
+	esp32EnterLowBattSleep(fBattFaktor);   // display off, radio asleep, flag + timer wake; does not return
+}
+#endif
+
 // One real ADC sample: raw value incl. --batt factor and multiplier -> pipeline (detector on the
 // raw value, EMA) -> cached value. Debug output only here, i.e. once per sample.
 static void battTakeSample(uint32_t now)
@@ -496,6 +564,10 @@ static void battTakeSample(uint32_t now)
 
 	#if defined(BATT_LOW_VOLTAGE_DEEPSLEEP)
 	battLowVoltageCheck();
+	#endif
+
+	#if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+	battUvloOnSample();
 	#endif
 }
 

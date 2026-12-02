@@ -1900,7 +1900,7 @@ void commandAction(char *umsg_text, bool ble)
             #if defined(ANALOG_PIN)
             printdeb("--analog gpio 99        analog pin\n--analog factor 9.9     analog factor\n--analog alpha 9.9      analog filter alpha\n--analog slope 9.999    analog slope 0-9.999\n--analog offset 999     analog offset mV\n--analog atten 0-3      ADC attenuation\n--analog filter on/off  analog filter\n--analog check on/off   analog check\n");
             #endif
-            printdeb("--batt factor 9.9       battery ADC factor\n--maxv 9.99             100% battery voltage\n--volt on/off           show battery voltage\n--proz on/off           show battery percent\n--tempoff in/out 9.9    temperature offset\n--button on/off         user button check\n");
+            printdeb("--batt factor 9.9       battery ADC factor\n--maxv 9.99             100% battery voltage\n--lowbattsleep on/off   deep sleep on low battery (T-Beam 1W)\n--volt on/off           show battery voltage\n--proz on/off           show battery percent\n--tempoff in/out 9.9    temperature offset\n--button on/off         user button check\n");
             #ifndef BOARD_T_DECK_PRO
             printdeb("--button gpio 99        user button pin\n");
             #endif
@@ -2939,6 +2939,33 @@ void commandAction(char *umsg_text, bool ble)
         bReturn = true;
 
         save_settings();
+    }
+    // TBEAM1W-UVLO-01: --lowbattsleep on|off, low-battery deep sleep (src/batt_uvlo.h). Persisted (ESP32 NVS key
+    // node_lbsleep). Boards without BAT_UVLO_SUPPORT in their variant (and nRF52) answer "not supported".
+    else
+    if(commandCheck(msg_text+2, (char*)"lowbattsleep ") == 0)
+    {
+    #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+        char ltok[4] = {0};
+        char lextra[4] = {0};
+        const int ln = sscanf(msg_text+15, "%3s %3s", ltok, lextra);
+        if(ln == 1 && strcasecmp(ltok, "on") == 0)
+            meshcom_settings.node_lowbattsleep = 1;
+        else
+        if(ln == 1 && strcasecmp(ltok, "off") == 0)
+            meshcom_settings.node_lowbattsleep = 0;
+        else
+        {
+            printfdeb("lowbattsleep: use on or off\n");
+            return;
+        }
+        printfdeb("\nlowbattsleep:%s\n", meshcom_settings.node_lowbattsleep ? "on" : "off");
+        bReturn = true;
+        save_settings();
+    #else
+        printfdeb("lowbattsleep not supported on this board\n");
+        return;
+    #endif
     }
     // GPIO-01 Part B: --gpiocontrol / --gpio. Every board answers; only ESP32 has the code (nRF52: "not on this board").
     else
@@ -8651,6 +8678,10 @@ void commandAction(char *umsg_text, bool ble)
                 if(posTextInfoLine(_ptxt, sizeof(_ptxt), POS_TEXT_BUDGET) > 0)
                     printfdeb("...%s\n", _ptxt);
             }
+
+            #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
+            printfdeb("...LOWBATTSLEEP %s (sleep below %.1f V, wake above %.1f V)\n", (meshcom_settings.node_lowbattsleep?"on":"off"), BAT_CUTOFF_VOLTAGE, BAT_RECOVER_VOLTAGE);   // TBEAM1W-UVLO-01
+            #endif
 
             // BLC-03: BLE link counters (connects, disconnects by class, failed connects, advertising restarts).
             char bleLinkStats[128];
