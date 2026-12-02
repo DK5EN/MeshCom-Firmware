@@ -1,6 +1,6 @@
 # Release Notes -- MeshCom Firmware v4.40a
 
-Firmware `4.40a`, `FLASH_VERSION 20261128`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.40a`, `FLASH_VERSION 20261202`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
@@ -8,6 +8,34 @@ Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `releas
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ---
+
+## Release v4.40a.12.02 (Mittwoch, 2026-12-02)
+
+Getaggt am 2026-12-02 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.40a.12.02`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261202, `FLASH_STRUCT_VERSION` 20260724 unverändert, die Einstellungen bleiben erhalten; nur das Land EU wird beim Booten zu EU8. Safeboot unverändert. Basis wie 11.28: `upstream/dev` `99111908` (#1345).
+
+Handlungsbedarf: Knoten mit Land EU senden nach dem Update mit 8 statt 32 Präambel-Symbolen (EU läuft als EU8). UK-Knoten auf nRF52 senden CR 4/6 wie die ESP32-Boards; eine reine nRF52-UK-Strecke gemeinsam aktualisieren.
+
+Inhalt, neu gegenüber `v4.40a.11.28`:
+
+- Länderprofile (`b426a5c1`): EU stillgelegt und als EU8 geführt, auch für unbekannte Codes, MAN und frische ESP32-Einstellungen (RF-EU-RETIRE-01); EA mit eigener Zeile und Präambel 8 (RF-EA-PRE-01); UK und UK8 auf nRF52 mit CR 4/6 (RF-UK-CR-01).
+- `{CET}`-Restamp (CET-RESTAMP-01, upstream Issue #1340, `6779699d`, `933878eb`): ein Knoten mit NTP oder GPS-Fix schreibt direkt vor dem Senden seine eigene Zeit in die TX-Kopie eines Zeitbakens. Länge und Nachrichten-ID bleiben. GPS-Latenz 90 ms, gemessen auf DK5EN-92.
+- WIRE-FIX-01 (`ab942c05`, `402e28ce`, `6ce07aa5`, `9cd95435`): Relais kürzen keinen Frame mehr, ein zu langer Frame wird mit `toolong` übersprungen; der Sender lehnt einen Text ab, der mit 10 Byte Reserve je Hop nicht passt, sichtbar auf Konsole und App.
+- Bluetooth: Rufzeichen als Herstellerdaten in der Scan Response des kurzen Adverts (BLE-IOS-NAME-01, `348e90d1`); Prepare-Write-Grenzen auf den acht Umgebungen außerhalb `[esp32]` (NIMBLE-PREP-VARIANTS-01, `497e73f6`); App-Rückmeldung für LED-Modus, windcal und UV/Wind-Werte (BLE-FB-01, `2bb60493`).
+- `--postime` ohne GPS-Position (#1327) und Pull-up des Weckpins im Tiefschlaf mit `--button off` (#1341), `d917867c`; beide auch im offenen upstream-PR #1346.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- 2026-12-02, DK5EN-1 (Heltec V3) mit dem Release-Image per USB geflasht, Identitätsprüfung bestanden. Bluetooth vom Mac wie die App (`tools/bench/ble_golden.py`): `--board led steady` liefert `SN1` `BLEDS:true`, `--board led on` `BLEDS:false`; `--windcal 3.1` und `2.4` kommen in `S1` als `WINDC` zurück, `--windcal 500` bekommt keine Antwort; mit `--windpin 7` und `--wind on` ohne Anemometer liefert `--wx` `WSPD:0` und `WGST:0`. Einstellungen danach zurückgesetzt.
+- Idle-Heap-Gate auf DK5EN-92 (T-Beam) nicht gelaufen: der Knoten war am 2026-12-02 im LAN nicht erreichbar.
+- 2026-12-02, Host-Gate `tools/regression.sh --stage 1,2` PASS: 4.548 Unity-Fälle in 147 Umgebungen, Golden 48, fünf Board-Builds, 2.346 pytest (drei übersprungen).
+- 2026-12-02, alle 33 ausgelieferten Umgebungen lokal mit `MC_BUILD_TAG=v4.40a.12.02` gebaut.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- EU8-Frames mit Präambel 8 gegen einen Knoten mit alter Firmware und Land EU (Präambel 32).
+- Die neuen Bluetooth-Felder in der Handy-App (die App kennt sie noch nicht).
+- WIRE-FIX-01-Relaisteile auf der Luft (nur Host-Tests).
+- `{CET}`-Restamp mit Release-Images im Feld (Bench lief am 2026-12-01 mit INSTRUMENT-Images).
 
 ## Release v4.40a.11.28 (Samstag, 2026-11-28)
 
