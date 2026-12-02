@@ -1515,6 +1515,12 @@ void esp32setup()
     battUvloBootCheck();
     #endif
 
+    #if defined(BOARD_TBEAM_1W) && defined(GPS_EN_PIN)
+    // review 2026-12-02: deep sleep holds the GPS enable LOW (esp32_sleep.cpp tbeam1wSleepPinsOff()); release it
+    // now that the node really boots, so the GPS gets its normal power-up state again.
+    gpio_hold_dis((gpio_num_t) GPS_EN_PIN);
+    #endif
+
     // Wartet maximal 5 Sekunden auf den seriellen Monitor.
     // Achtung: delay() füttert den Task-Watchdog NICHT -- nur
     // esp_task_wdt_reset() tut das. Diese Schleife ist nur deshalb

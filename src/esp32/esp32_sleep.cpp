@@ -86,6 +86,25 @@ void esp32WaitButtonRelease()
     delay(100);   // contact bounce after release
 }
 
+// T-Beam 1W (review 2026-12-02): fan and GPS off for the whole deep sleep. FAN_CTRL (GPIO41) is a digital pad that
+// gpio_deep_sleep_hold_en() latches at its pre-sleep level, so a running fan would stay on. GPS_EN_PIN (GPIO16, LOW = off)
+// is an RTC pad: gpio_hold_en() keeps it low through the sleep and the wake reset; esp32setup() releases it after
+// battUvloBootCheck(), so a guard re-sleep keeps the GPS off without touching it.
+static void tbeam1wSleepPinsOff(void)
+{
+    #if defined(BOARD_TBEAM_1W)
+    #if defined(FAN_CTRL)
+    pinMode(FAN_CTRL, OUTPUT);
+    digitalWrite(FAN_CTRL, LOW);
+    #endif
+    #if defined(GPS_EN_PIN)
+    pinMode(GPS_EN_PIN, OUTPUT);
+    digitalWrite(GPS_EN_PIN, LOW);
+    gpio_hold_en((gpio_num_t) GPS_EN_PIN);
+    #endif
+    #endif
+}
+
 // (f) body, shared with the low-battery re-sleep (esp32LowBattResleep): arm the runtime wake button as ext1 source.
 // The long comment at the call site in esp32EnterDeepSleep() explains the pull-up and ext1 mode choices.
 static void armButtonWake(void)
@@ -159,6 +178,7 @@ void esp32LowBattResleep(void)
 {
     iButtonPin = rtcLowBattButtonPin;
     bButtonCheck = rtcLowBattButtonCheck != 0;
+    tbeam1wSleepPinsOff();
     #if defined(RADIO_LDO_EN)
     gpio_deep_sleep_hold_en();
     #endif
@@ -195,6 +215,7 @@ void esp32EnterDeepSleep()
     digitalWrite(RADIO_LDO_EN, LOW);
     gpio_hold_en((gpio_num_t) RADIO_LDO_EN);
     #endif
+    tbeam1wSleepPinsOff();   // T-Beam 1W: fan and GPS off (no-op elsewhere)
 
     // (b) Display off. u8g2 boards: real power-down via the U8g2 API.
     // Heltec V2/V3/V4 additionally gate the OLED off its Vext rail (moved

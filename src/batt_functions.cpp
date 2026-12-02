@@ -449,6 +449,18 @@ static void tbeam1wCapOnSample(void)
 
 static BattUvloState battUvlo = { false, false, 0 };   // armed only after "seen charged" or a guard timer wake
 
+// Operator 2026-12-02 (review): "seen charged" survives software, watchdog and panic resets (auto update, crash),
+// so a reboot on a part-charged pack does not switch the guard off. RTC_NOINIT memory is not cleared by those
+// resets; a real power-on clears it (battUvloBootCheck), so a fresh pack still has to show 7.2 V first (#1053).
+static const uint32_t BATT_UVLO_ARMED_MAGIC = 0x41524D31u;   // "ARM1"
+RTC_NOINIT_ATTR static uint32_t battUvloArmedMagic;
+
+static void battUvloArm(void)
+{
+	battUvlo.armed = true;
+	battUvloArmedMagic = BATT_UVLO_ARMED_MAGIC;
+}
+
 // Unloaded pack voltage at boot, before the pipeline exists: raw ADC with the board scaling (same terms as
 // battTakeSample()), mean of 8 reads after a discarded first one. Below 5000 mV = USB, like read_batt().
 static float battUvloEarlyReadMv(float factor)
@@ -466,12 +478,16 @@ static float battUvloEarlyReadMv(float factor)
 
 void battUvloBootCheck(void)
 {
+	if (esp_reset_reason() == ESP_RST_POWERON) { battUvloArmedMagic = 0; }   // new power-up: prove "charged" again
+	else if (battUvloArmedMagic == BATT_UVLO_ARMED_MAGIC) { battUvlo.armed = true; }
+
 	bool timerWake = false;
 	const bool flag = esp32LowBattWake(&timerWake);
 	if (!flag) { return; }
 	if (!timerWake)
 	{
-		esp32LowBattFlagClear();   // button wake (or reset): boot normally, the guard re-arms by its own rules
+		esp32LowBattFlagClear();   // button wake (or reset): boot normally, the user's override
+		battUvloArm();             // the pack is the one that was low: the guard stays armed
 		Serial.println("[BATT]...low battery flag cleared (not a timer wake)");
 		return;
 	}
@@ -491,7 +507,7 @@ void battUvloBootCheck(void)
 			break;
 	}
 	esp32LowBattFlagClear();
-	battUvlo.armed = true;   // a guard timer wake counts as "seen charged"
+	battUvloArm();   // a guard timer wake counts as "seen charged"
 }
 
 // After each sample. Never during a TX (tx_is_active): the decision stays true, the next sample tries again.
@@ -499,6 +515,7 @@ static void battUvloOnSample(void)
 {
 	const bool cut = battUvloCutDecision(&battUvlo, meshcom_settings.node_lowbattsleep != 0, battFilteredMv(),
 		battDetected(), battSettled(), millis(), BAT_CUTOFF_VOLTAGE*1000.0f, BAT_RECOVER_VOLTAGE*1000.0f);
+	if (battUvlo.armed && battUvloArmedMagic != BATT_UVLO_ARMED_MAGIC) { battUvloArm(); }   // persist "seen charged"
 	if (!cut) { return; }
 	if (tx_is_active) { return; }
 	Serial.printf("[ERR]...low battery %.2f V < %.2f V for 60 s > deepsleep (timer wake every %lu min)\n",
