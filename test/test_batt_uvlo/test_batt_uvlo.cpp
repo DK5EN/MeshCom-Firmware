@@ -254,6 +254,45 @@ static void test_guard_path_arms_timer_wake(void)
     TEST_ASSERT_TRUE(has(sl, "RTC_DATA_ATTR"));
 }
 
+// Review 2026-12-02: the T-Beam 1W fan (FAN_CTRL, digital pad latched by gpio_deep_sleep_hold_en) and the GPS
+// (GPS_EN_PIN, LOW = off) must be off through every deep sleep and every guard re-sleep; boot releases the GPS hold.
+static void test_sleep_turns_fan_and_gps_off(void)
+{
+    const std::string sl = repo_slurp("src/esp32/esp32_sleep.cpp");
+    const size_t enter = sl.find("void esp32EnterDeepSleep()");
+    const size_t resl  = sl.find("void esp32LowBattResleep(void)");
+    TEST_ASSERT_TRUE(enter != std::string::npos && resl != std::string::npos);
+    TEST_ASSERT_TRUE(sl.find("tbeam1wSleepPinsOff();", enter) != std::string::npos);
+    const size_t r = sl.find("tbeam1wSleepPinsOff();", resl);
+    TEST_ASSERT_TRUE(r != std::string::npos && r < sl.find("esp_deep_sleep_start();", resl));
+    TEST_ASSERT_TRUE(has(sl, "digitalWrite(FAN_CTRL, LOW);"));
+    TEST_ASSERT_TRUE(has(sl, "digitalWrite(GPS_EN_PIN, LOW);"));
+    TEST_ASSERT_TRUE(has(sl, "gpio_hold_en((gpio_num_t) GPS_EN_PIN);"));
+    const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t dis = m.find("gpio_hold_dis((gpio_num_t) GPS_EN_PIN);");
+    TEST_ASSERT_TRUE(dis != std::string::npos);
+    TEST_ASSERT_TRUE(m.find("battUvloBootCheck();") < dis);   // released only once we really boot
+    TEST_ASSERT_TRUE(dis < m.find("init_flash();"));
+}
+
+// Operator 2026-12-02 (review finding 1): "seen charged" survives software, watchdog and panic resets
+// (RTC_NOINIT with a magic), is cleared only on a real power-on, and a button wake from guard sleep arms it.
+static void test_armed_survives_resets(void)
+{
+    const std::string b = repo_slurp("src/batt_functions.cpp");
+    const size_t f = b.find("void battUvloBootCheck(void)");
+    TEST_ASSERT_TRUE(f != std::string::npos);
+    TEST_ASSERT_TRUE(has(b, "RTC_NOINIT_ATTR static uint32_t battUvloArmedMagic"));
+    const size_t pon = b.find("ESP_RST_POWERON", f);
+    const size_t flg = b.find("esp32LowBattWake(", f);
+    TEST_ASSERT_TRUE(pon != std::string::npos && pon < flg);   // decided before the early return on "no flag"
+    const size_t btn = b.find("if (!timerWake)", f);
+    TEST_ASSERT_TRUE(btn != std::string::npos);
+    const size_t arm = b.find("battUvloArm();", btn);
+    TEST_ASSERT_TRUE(arm != std::string::npos && arm < b.find("return;", btn));
+    TEST_ASSERT_TRUE(b.find("battUvloArm();", b.find("static void battUvloOnSample(void)")) != std::string::npos);
+}
+
 static void test_boot_checks_before_peripherals(void)
 {
     const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
@@ -305,6 +344,8 @@ int main(int, char **)
     RUN_TEST(test_wake_no_flag_boots);
     RUN_TEST(test_define_only_in_tbeam1w_variant);
     RUN_TEST(test_guard_path_arms_timer_wake);
+    RUN_TEST(test_sleep_turns_fan_and_gps_off);
+    RUN_TEST(test_armed_survives_resets);
     RUN_TEST(test_boot_checks_before_peripherals);
     RUN_TEST(test_sample_hook_and_comments);
     RUN_TEST(test_flash_version_unchanged);
