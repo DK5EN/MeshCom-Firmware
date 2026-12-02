@@ -1,7 +1,7 @@
 # RESUME -- pick up here
 
 **Resume here (2026-12-03): #1346 is MERGED upstream (2026-12-02 13:19), so today: sync upstream, cut the next upstream PR `pr/libs-safeboot-dns-wire`, and build a new fork release `v4.40a.12.03` with all fixes. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
-Desktop `upstream-releaseplan-20261201.html` (Fassung 16). Active campaigns:
+Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
@@ -93,7 +93,7 @@ icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --b
   4. Operator: approve the WIRE-FIX-01 upstream issue text (draft in the campaign doc), then `git push -u origin
 pr/libs-safeboot-dns-wire` and `gh pr create -R icssw-org/MeshCom-Firmware --base dev --head
 DK5EN:pr/libs-safeboot-dns-wire --body-file ../pr-libs-safeboot-dns-wire-body.md` with an explicit yes.
-     Release plan: Desktop `upstream-releaseplan-20261201.html` (Fassung 16; Fassung 15 archived). Channel-access items
+     Release plan: Desktop `upstream-releaseplan-20261201.html` (Fassung 16, archived 2026-12-02). Channel-access items
      (ACK-AGE-01 bench, CSMA-04/02, CSMA-03) and the open bench list follow this PR as one bundle; items without own
      hardware are closed as field tests named in the next PR text.
 
