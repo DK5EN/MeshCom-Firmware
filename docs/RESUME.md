@@ -22,12 +22,12 @@ release build needs the Safeboot envs, so the proxy must be fixed before step 3.
    our #1346 squash (`51427ead`) and #1322 (DH1FR, T114 position list: `src/nrf52/t114_pos_list.*`,
    `loop_functions.cpp`, `onebutton_functions.cpp`). Full host gate `tools/regression.sh --stage 1,2`. Then remove
    worktree `../MeshCom-PR-next` and branch `pr/hardening-small-fixes`.
-2. **Upstream PR `pr/libs-safeboot-dns-wire`** (worktree `../MeshCom-PR-upnext`, 15 local commits, never pushed):
+2. **Upstream PR `pr/libs-safeboot-dns-wire`** (worktree `../MeshCom-PR-upnext`, 15 commits, pushed to `origin` 2026-12-02 at `a864e78d`, no PR yet, no upstream tracking set):
    rebase onto the new `upstream/dev` (expect conflicts in `src/esp32/esp32_main.cpp`, `src/esp32/mc_tls/McTlsClient.cpp`,
    `src/extudp_functions.cpp`, `src/aprs_functions.cpp`, and from #1322 in `loop_functions.cpp`). Gate: all 33 envs
    build, `safeboot*.bin` only rebuilt if `src/safeboot/` or its libs changed, fork host suites over a copy of the PR
    tree (never run yet), fill "Getestet" in the PR text. WIRE-FIX-01 issue is filed (#1348, in the PR
-   text). Operator: explicit yes for `git push -u origin pr/libs-safeboot-dns-wire` and `gh pr create -R
+   text). After the rebase: `git push --force-with-lease origin pr/libs-safeboot-dns-wire`. Operator: explicit yes for `gh pr create -R
 icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --body-file
 ../pr-libs-safeboot-dns-wire-body.md`. PR text: [pr-libs-safeboot-dns-wire-body-20261201.md](pr-libs-safeboot-dns-wire-body-20261201.md)
    (EU→EU8 is section 3, flagged as a network decision for the maintainers).
