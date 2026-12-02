@@ -8,6 +8,12 @@ Desktop `upstream-releaseplan-20261125.html` (Fassung 15). Active campaigns:
 
 ## Now (2026-12-02)
 
+- **PR branch `pr/libs-safeboot-dns-wire` extended (2026-12-02, still local, held until #1346 is merged):** five more
+  commits after `c3188a65`: `{CET}` restamp #1340, UK CR / EA preamble / EU→EU8, BLE-FB-01, web cards/pins/nav/cog,
+  guard and webhost removal (hand port). 31 app envs build, image markers checked, PR text updated. Details:
+  [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) wave 6. Build note: with the PIO download host
+  at 403, app envs need `PLATFORMIO_PACKAGES_DIR=~/.platformio/packages-meshcom` (the Safeboot envs swap the shared
+  packages).
 - **Release `v4.40a.12.02`** (first tag on `94ade18e` deleted: GitHub refused the release body over 125,000 characters; history moved to `docs/release-notes-archive.md`, tag re-cut with the web fixes): EU retired to EU8 (preamble 8), EA
   own row, UK CR 4/6 on nRF52, `{CET}` restamp, WIRE-FIX-01, BLE scan-response callsign, NimBLE limits on the eight
   non-`[esp32]` envs, `--postime`/deep-sleep fixes (#1346), BLE-FB-01. Gate `--stage 1,2` PASS (4,548 Unity, 2,346

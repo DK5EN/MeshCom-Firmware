@@ -4,6 +4,7 @@
 
 ## Resume here
 
+- **State (2026-12-02):** wave 6 done: the fork fixes since 2026-12-01 (`{CET}` restamp, EU→EU8, BLE-FB-01, web fixes, guard removal) are on the PR branch, 31 app envs build, still held until #1346 is merged.
 - **State (2026-12-01):** decisions D0-D5 taken (below). Waves 1 and 3 done (port map below, `497e73f6` and the #1340 commit). Wave 4 bench done (results below). Next: wave 5 PR worktree; `gh pr create` only after #1346 is merged. PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) still open, no review; worktree `../MeshCom-PR-next`, branch `pr/hardening-small-fixes`.
 - **Order now:** wave 1 recon, wave 3 fork code (#1340, NimBLE flags), wave 4 bench (hardware available, operator plugs in on request), PR worktree prepared and gated. Wave 0 (sync) and `gh pr create` only after #1346 is merged. Check: `gh pr view -R icssw-org/MeshCom-Firmware 1346 --json state,mergeCommit`.
 - **Operator decisions 2026-12-01:** D0 yes, prepare everything, hold the next PR until #1346 is merged. D1 yes (all eight envs get the prepare-write limits). D2 yes, port the async EXTUDP resolver now. D3 **one** combined PR (library patches, Safeboot, DNS, WIRE-FIX-01). D4 Option B confirmed; the restamp keeps the message id, so server dedup is unaffected. D5 yes, WIRE-FIX-01 goes into the PR (needs an upstream issue; text drafted before filing) and WIRE-BENCH-01 into wave 4.
@@ -22,6 +23,23 @@
 | #1309 | Safeboot rest: SB-06, gzip upload page, drop staged image       | done (`d1ec388e`, `87e3bcd9`; SB-06 gate entangled with `afaa2f40` in `src/safeboot/ElegantOTA.cpp`, `app_check.h`) | untangle for the port; bench of gzip page and staged drop                                               |
 | #1340 | `{CET}` restamp before LoRa TX (Option B, decided 2026-11-26)   | none; concept `docs/concept-cet-restamp-01-20261116.md`                                                             | implementation, server dedup check of a restamped copy (decision D4), field time                        |
 | #1311 | Relayed ACKs wait 6-25 s (ACK-AGE-01, CSMA-01/03/05, IDEE-04)   | code in the fork, parameters not final                                                                              | load run, nRF52 bench, 24 h soak; operator gate: PR not before 2027-01-29. Outside this campaign's PRs. |
+
+## Wave 6 result (2026-12-02, fork fixes ported to the PR branch, held)
+
+- Operator 2026-12-02: port everything since the branch was cut; EU→EU8 goes into the upstream PR (yes); `{CET}`
+  restamp #1340 now (yes). Still no push, no `gh pr create` before #1346 is merged.
+- Five local commits on `pr/libs-safeboot-dns-wire` after `c3188a65`: `b647b275` `{CET}` restamp (fork `6779699d` +
+  latency of `933878eb`; local FCS byte sum instead of the fork-only `aprs_path_scan.h`), `63725198` UK CR / EA
+  preamble / EU→EU8 (`b426a5c1`), `4d392559` BLE-FB-01 (`2bb60493`), `6d54fcce` web cards, pins, nav and cog
+  (`833659da` + `c812e752`, `web_assets.h` regenerated), `a864e78d` guard and webhost removal (`5ac4f1f5`, by hand:
+  upstream has the older request path). Not ported: `94ade18e` (release stamp), fork tests and docs.
+- Checks: fork jsdom GUI tests (theme, cards, pins, look) pass against the PR tree; all 31 app envs build (15 min);
+  markers in Heltec V3, T-Beam, T-Deck Plus, E22, RAK4631, T114, T-Echo images (`[CET];restamp`, `BLEDS`, no
+  "Public web host", no guard strings). Safeboot images unchanged (no `src/safeboot/` change). PR text updated
+  (sections 1.9, 1.10, 2.2-2.4, 3 EU→EU8), 65 files, +12320 / -4314.
+- Build trap: the PIO download host answered 403; the Safeboot envs (Tasmota platform) overwrite the 6.13 framework
+  and tools in the shared package store, so app envs were built with a separate store
+  (`PLATFORMIO_PACKAGES_DIR=~/.platformio/packages-meshcom`, packages restored from the download cache by SHA-256).
 
 ## Wave 5 result (2026-12-01, branch built, held)
 

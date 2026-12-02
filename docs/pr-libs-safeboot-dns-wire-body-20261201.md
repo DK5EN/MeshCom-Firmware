@@ -1,9 +1,9 @@
-# Bibliotheks-Patches, Safeboot, DNS, LoRa-Rahmenlänge, BLE-Name
+# Bibliotheks-Patches, Safeboot, DNS, LoRa-Rahmenlänge, Länderprofile, {CET}-Zeit, BLE, Weboberfläche
 
-Dieser PR setzt auf dem aktuellen `dev` auf. Er enthält acht Fehlerkorrekturen und eine kleine Erweiterung. Jede ist
+Dieser PR setzt auf dem aktuellen `dev` auf. Er enthält zehn Fehlerkorrekturen, vier Erweiterungen und eine Netzentscheidung (EU wird EU8, Abschnitt 3). Jede ist
 ein eigener Commit und lässt sich einzeln prüfen. Es sind nur Firmware-Dateien und Build-Skripte enthalten.
 
-Umfang: 39 Dateien, +10869 / -3156 Zeilen. Der größte Teil sind vendorte IDF-Quellen (mDNS, DHCP-Server, etwa 8.000
+Umfang: 65 Dateien, +12320 / -4314 Zeilen. Der größte Teil sind vendorte IDF-Quellen (mDNS, DHCP-Server, etwa 8.000
 Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
 
 ## 1. Fehlerkorrekturen
@@ -80,6 +80,29 @@ Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
   6 Hops 148. Die Grenzfälle prüft im Fork die Host-Suite `test_frame_budget`, die Byte-Identität normaler Rahmen
   `test_wire_golden` (beide nicht Teil dieses PR).
 
+### 1.9 Länderprofile: UK-Coderate auf nRF52, eigene Präambel für EA
+
+- **Datei(en):** `src/country_profile.cpp`, `src/country_profile.h`, `src/lora_setchip.cpp`
+- **Fehler:** UK und UK8 sendeten auf RAK4631, T114 und T-Echo mit Coderate 4/5 (Index 1), auf ESP32 mit 4/6. EA hatte
+  keine eigene Zeile und fiel auf die EU-Vorgabe mit 32 Präambel-Symbolen.
+- **Änderung:** nRF52 nutzt für UK und UK8 Index 2, also sendet jedes Board 4/6. EA bekommt eine eigene Zeile mit 8
+  Präambel-Symbolen.
+- **Byte-Budget (R4):** keine Rahmenänderung; nur Funkparameter.
+
+### 1.10 Weboberfläche: Karten merken ihren Zustand, Häkchen-Buttons, Icon-Größe
+
+- **Datei(en):** `src/web_functions/web/mc.css`, `src/web_functions/web/mc.js`, `src/web_functions/web_functions.cpp`,
+  `src/web_functions/web_assets.h` (neu erzeugt mit `tools/gen_web_assets.py`)
+- **Fehler:** Jedes Neuladen der Settings-Seite (auch nach einem abgelehnten Wert) klappte alle Karten zu. Auf der
+  Pins-Seite rutschte der Button „set" unter das Eingabefeld. Die Navigations-Icons waren 18,9 px groß (13,6 px in
+  Fenstern bis 800 px), links blieb ein 15 px breiter leerer Streifen.
+- **Änderung:** Offene Karten werden pro Browser gespeichert (`localStorage`, Schlüssel Seite und Kartentitel) und nach
+  jedem Laden wieder geöffnet. Die Pin-Felder haben einen Häkchen-Button in derselben Zeile wie auf der Settings-Seite.
+  Der Navigations-Button füllt die Leiste bis auf 6 px, das Icon ist 24 px groß (20 px auf dem Handy), auch das
+  Zahnrad, das als einziges Icon ein `<img>` ist.
+- **Geprüft:** die jsdom-Tests des Forks (Theme, Karten, Pins, Look) gegen diesen Baum, Playwright in Chromium und
+  WebKit, hell und dunkel.
+
 ## 2. Erweiterungen
 
 ### 2.1 BLE: Rufzeichen in der Scan Response
@@ -90,21 +113,77 @@ Zeilen) und die neu erzeugte, gzip-komprimierte Safeboot-Seite (`ota.h`).
 - **Änderung:** Das kurze Advert trägt das Rufzeichen jetzt zusätzlich als Herstellerdaten (0x434D) in der Scan
   Response. Das lange Advert bleibt unverändert. Nur ESP32; der nRF52-Pfad (`nrf52_ble.cpp`) bleibt wie er ist.
 
+### 2.2 `{CET}`-Zeitbake mit eigener Uhrzeit (#1340, Option B)
+
+- **Datei(en):** `src/cet_restamp.h` (neu), `src/ntp_frac.h` (neu), `src/lora_functions.cpp`, `src/gps_functions.*`,
+  `src/ntp_async.*`, `src/nrf52/nrf52_main.cpp`
+- **Fehler:** Eine weitergeleitete `{CET}`-Bake trug die Zeit des ersten Senders. Jeder Hop und jede Wartezeit in der
+  Sendewarteschlange machte sie älter (bis über 100 s beobachtet).
+- **Änderung:** Ein Knoten mit NTP oder GPS-Fix schreibt direkt vor dem LoRa-Senden seine eigene Zeit in die Sendekopie
+  der Bake (UTC, ganze Sekunde, gerundet auf jetzt plus Airtime) und rechnet die FCS neu. Nachrichten-ID, Länge,
+  Ring-Slot, Wiederholungen und Dedup bleiben gleich. Ohne NTP oder GPS bleibt die Bake unverändert
+  (`[CET];restamp;skip;nosrc`). GPS-Laufzeit `GPS_NMEA_LATENCY_MS` = 90 ms, gemessen auf einem T-Beam gegen den
+  NTP-Millisekunden-Anker.
+- **Byte-Budget (R4):** 0 Byte; der Zeitstempel hat feste Länge.
+
+### 2.3 BLE: App-Rückmeldung für LED-Modus, Windkalibrierung, UV- und Windwerte
+
+- **Datei(en):** `src/command_functions.cpp`
+- **Fehler:** Die App konnte `--board led steady` nicht von `on` unterscheiden, bekam für `--windcal` keinen Wert zurück
+  und keine UV- oder Windmesswerte.
+- **Änderung:** `SN1` trägt `BLEDS` (true = dauernd, false = blinkend, nur mit Board-LED), `S1` trägt `WINDC` (ESP32),
+  `W` trägt `UVI`, `WSPD`, `WGST` (eine Nachkommastelle, nur lesend, fehlt ohne Sensor oder Messwert). Alle Schlüssel
+  sind neu und stehen am Ende; nichts Bestehendes ist umbenannt.
+- **Byte-Budget:** BLE-Register höchstens 244 Byte. `SN1` im ungünstigsten Fall (Via-Rufzeichen, Web-Passwort und
+  Zeitzone fast voll) 252 Byte: dann entfällt `BLEDS` durch die bestehende Kürzung am Registerende. `S1` 219 Byte.
+
+### 2.4 Web-Schutz entfernt, Einstellung „Public web host" entfernt
+
+- **Datei(en):** `src/web_functions/web_functions.cpp`, `src/web_functions/web_guard.h`, `src/web_functions/web_setup.cpp`,
+  `src/command_functions.cpp`, `src/meshcom_settings.h`, `src/web_functions/Web-API_documentation.txt`, Kommentare in
+  `src/gpio_status_json.h`, `src/web_functions/web_login_page.cpp`, `src/web_functions/web_nodefunctioncalls.cpp`,
+  `src/web_functions/web/mc.js`
+- **Fehler:** Der Request-Guard lehnte zu viele legitime Zugriffe mit 403 ab: DynDNS-Namen ohne Eintrag in
+  `--webhost` (#1323), Reverse Proxies, deren Origin nicht zum Host passt, und Skripte ohne den Header `X-MC: 1`.
+- **Änderung:** Keine Prüfung von Host, Origin, Sec-Fetch-Site oder `X-MC` mehr, auch nicht für Update- und
+  GPIO-Aktionen. `--webhost`, das Feld „Public web host" und sein setparam/getparam sind entfernt. Bleibt: die
+  Anmeldung, wenn ein Web-Passwort gesetzt ist; 403 für ein in einen Wert angehängtes `--gpiocontrol` (Eingaberegel);
+  keine CORS-Header. `node_webhost` bleibt ungenutzt im Flash, damit sich das Layout nicht ändert.
+- **Folge:** Ohne Web-Passwort kann eine fremde Webseite, die jemand im selben LAN öffnet, über dessen Browser
+  Einstellungen setzen. Das ist bewusst so entschieden; wer das nicht will, setzt ein Web-Passwort.
+
+## 3. Netzentscheidung: EU wird EU8
+
+- **Datei(en):** `src/country_profile.cpp`, `src/configuration_global.h`, `src/esp32/esp32_flash.cpp`,
+  `src/command_functions.cpp`
+- **Änderung:** Das Land EU (0) wird stillgelegt. `lora_setcountry()` und `--setctry` bilden EU auf EU8 ab,
+  `DEFAULT_PREAMPLE_LENGTH` ist 8. Damit senden auch die Standardzeile, unbekannte Codes, MAN und frisch eingerichtete
+  ESP32-Knoten mit 8 statt 32 Präambel-Symbolen. Frequenz, Bandbreite, Spreizfaktor und Coderate bleiben.
+- **Folge:** Die Ländereinstellung wird bei jedem Start neu angewendet, also wechselt jeder EU-Knoten nach dem Update auf
+  8 Symbole; jeder Rahmen ist bei SF11 etwa 0,2 s kürzer. Bitte bewusst entscheiden; der Commit lässt sich allein
+  zurücknehmen (UK und EA aus 1.9 sind im selben Commit und müssten dann bleiben).
+
 ## Getestet
 
-- Builds: alle 33 Standard-Envs bauen (01.12.2026, 36 min), Safeboot-Images neu gebaut und im PR.
+- Builds: alle 31 App-Envs bauen auf dem letzten Commit (02.12.2026, 15 min). Die beiden Safeboot-Images sind am
+  01.12.2026 neu gebaut und im PR; die späteren Commits ändern `src/safeboot/` nicht.
+- Images geprüft (Heltec V3, T-Beam, T-Deck Plus, E22, RAK4631, T114, T-Echo): `[CET];restamp` und `BLEDS` enthalten,
+  kein „Public web host" und keine Guard-Meldungen mehr.
 - Host-Tests: (folgt vor dem Einreichen: Fork-Suiten über einer Kopie des PR-Baums)
 - Bench (Fork-Stand, gleiche Logik, 2 dBm): DNS-Auflösung für EXTUDP und Auto Update, W5100S-Kabel ziehen und stecken
   (35 min, keine Resets), Long Write vom Telefon, Safeboot (gzip-Seite, Fremdchip-Image abgelehnt, abgebrochener
   Upload und Wiederherstellung auf ESP32 classic und S3), softAP-Lease und mDNS vom iPhone, BLE-Name auf dem iPhone.
+- Bench für die neuen Punkte (Fork-Stand, 2 dBm): `{CET}`-Restamp-Laufzeit auf einem T-Beam gemessen, BLE-Rückmeldung
+  auf Heltec V3, Weboberfläche in Chromium und WebKit (Playwright).
+- Web-Schutz (2.4): nur Host-Tests im Fork und Prüfung des Images (kein „Public web host", keine Guard-Meldungen);
+  Zugriff per DynDNS-Name nicht auf Hardware geprüft.
 - Nicht getestet: APRS-IS-Login per Hostname, Verwerfen eines gestagten Images, Relais-Fälle mit Rahmen nahe 254 Byte
-  (nur Host-Tests).
+  (nur Host-Tests), UK-Coderate auf einem nRF52 mit einem ESP32-Gegenüber im UK-Profil.
 - Nicht auf Hardware geprüft (Feldtest, Rückmeldung erwünscht): Boards ohne eigenes Bench-Exemplar, u. a. T-Deck Pro,
   T5, Heltec V4, Wireless Tracker, Vision Master, Wireless Paper.
 
 ## Nicht enthalten
 
-- `{CET}`-Restamp (#1340): folgt nach Feldzeit.
 - Bestätigte ACKs über Relais (#1311): folgt separat.
 
-Closes #1330, closes #1331, closes #1332, closes #1333, closes #1335, closes #1336, closes #1309
+Closes #1330, closes #1331, closes #1332, closes #1333, closes #1335, closes #1336, closes #1309, closes #1340
