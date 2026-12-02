@@ -59,7 +59,7 @@
 - **Result:** ten local commits, all 33 default envs build, `safeboot*.bin` rebuilt, Opus advisor approved after the
   static onWrite item was ported (squashed into the #1330 commit). Not pushed. Host suites over the PR tree not run yet.
   Next steps: RESUME "Now (2026-12-01)".
-- **WIRE-FIX-01 upstream issue draft (file only with operator yes):** title "Relays and gateway cut or drop 254-byte
+- **WIRE-FIX-01 upstream issue: filed as [#1348](https://github.com/icssw-org/MeshCom-Firmware/issues/1348) (2026-12-02, operator yes, assigned DK5EN). Draft was:** title "Relays and gateway cut or drop 254-byte
   LoRa frames; app-offline marker never reaches the phone". Problem: a relay or gateway re-encodes a full-size frame
   and cuts the payload; a sender accepts a text that is cut at the first relay; the BLE copy of a server frame sets
   max_hop bit 5, which the encoder ignores. Fix: relays forward frames up to 254 bytes unchanged and skip a frame that
