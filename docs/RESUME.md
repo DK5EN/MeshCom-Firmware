@@ -45,7 +45,7 @@ icssw-org/MeshCom-Firmware --base dev --head DK5EN:pr/libs-safeboot-dns-wire --b
 3. **Release `v4.40a.12.03`** (`/release-firmware`, tag date 2026-12-03, `FLASH_VERSION` 20261203,
    `FLASH_STRUCT_VERSION` unchanged): content since 12.02 = WEB-NAV-04 (setup cog size), WEB-GUARD-OFF-01 (no web
    guard, no Public web host; Action-needed item: without a web password any page in the LAN can change settings),
-   plus the upstream sync (#1322 T114 position list). Full gate first; T-Beam idle-heap step (skipped for 12.02,
+   plus the upstream sync (#1322 T114 position list), plus TBEAM1W-PWR-02 (PA cap 16/18/19 by supply, no fold-back) and TBEAM1W-UVLO-01 (low-battery sleep below 6.9 V) from [tbeam1w-pa-calibration-20261202.md](tbeam1w-pa-calibration-20261202.md), fork only, not in the upstream PR; Hans (DD7MH) re-measures on 12.03. Full gate first; T-Beam idle-heap step (skipped for 12.02,
    DK5EN-92 was off the LAN); operator go for the tag push.
 
 ## Now (2026-12-02)
