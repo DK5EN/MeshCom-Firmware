@@ -1,0 +1,224 @@
+{
+ "meta": {
+  "heard_frames": 815197,
+  "heard_frames_with_receive_snr_and_sender": 16720,
+  "streams_with_receive_snr": 2,
+  "first_epoch": 1787444574.065,
+  "last_epoch": 1794726245.157,
+  "relayed_hey": 215158,
+  "hop_receptions": 231456,
+  "directed_links_all": 3053,
+  "links": 1874,
+  "min_receptions_per_link": 5,
+  "nodes": 531,
+  "senders": 521,
+  "receiving_relays": 326,
+  "gateways": 311,
+  "gateways_that_relay": 141,
+  "sf_step_db": 2.5,
+  "margin_db": 3.0,
+  "data_floor_db": -20.0,
+  "datasheet_floor_sf11_db": -17.5
+ },
+ "reception_snr_db": {
+  "p01": -20,
+  "p05": -18,
+  "p25": -14,
+  "p50": -8,
+  "p75": 0,
+  "p90": 6,
+  "min": -23,
+  "max": 14
+ },
+ "today": {
+  "threshold_db": null,
+  "links_lost_pct": 0.0,
+  "traffic_on_lost_links_pct": 0.0,
+  "senders_heard_by_no_relay": 0,
+  "senders_heard_by_no_relay_pct": 0.0,
+  "relays_without_inbound_link": 0,
+  "relays_without_inbound_link_pct": 0.0,
+  "isolated_nodes": 0,
+  "isolated_nodes_pct": 0.0,
+  "reach_relaying_gateway_pct": 98.1
+ },
+ "profiles": {
+  "SF11_data_floor": {
+   "threshold_db": -20.0,
+   "links_lost_pct": 0.1,
+   "traffic_on_lost_links_pct": 0.0,
+   "senders_heard_by_no_relay": 0,
+   "senders_heard_by_no_relay_pct": 0.0,
+   "relays_without_inbound_link": 0,
+   "relays_without_inbound_link_pct": 0.0,
+   "isolated_nodes": 0,
+   "isolated_nodes_pct": 0.0,
+   "reach_relaying_gateway_pct": 98.1,
+   "receptions_below_pct": 0.3
+  },
+  "SF11_data_floor_margin": {
+   "threshold_db": -17.0,
+   "links_lost_pct": 12.4,
+   "traffic_on_lost_links_pct": 4.2,
+   "senders_heard_by_no_relay": 22,
+   "senders_heard_by_no_relay_pct": 4.2,
+   "relays_without_inbound_link": 4,
+   "relays_without_inbound_link_pct": 1.2,
+   "isolated_nodes": 17,
+   "isolated_nodes_pct": 3.2,
+   "reach_relaying_gateway_pct": 94.0
+  },
+  "SF10_data_floor": {
+   "threshold_db": -17.5,
+   "links_lost_pct": 11.6,
+   "traffic_on_lost_links_pct": 4.1,
+   "senders_heard_by_no_relay": 21,
+   "senders_heard_by_no_relay_pct": 4.0,
+   "relays_without_inbound_link": 3,
+   "relays_without_inbound_link_pct": 0.9,
+   "isolated_nodes": 16,
+   "isolated_nodes_pct": 3.0,
+   "reach_relaying_gateway_pct": 94.2,
+   "receptions_below_pct": 7.8
+  },
+  "SF10_data_floor_margin": {
+   "threshold_db": -14.5,
+   "links_lost_pct": 29.5,
+   "traffic_on_lost_links_pct": 20.0,
+   "senders_heard_by_no_relay": 71,
+   "senders_heard_by_no_relay_pct": 13.6,
+   "relays_without_inbound_link": 19,
+   "relays_without_inbound_link_pct": 5.8,
+   "isolated_nodes": 45,
+   "isolated_nodes_pct": 8.5,
+   "reach_relaying_gateway_pct": 84.7
+  },
+  "SF9_data_floor": {
+   "threshold_db": -15.0,
+   "links_lost_pct": 24.1,
+   "traffic_on_lost_links_pct": 12.8,
+   "senders_heard_by_no_relay": 57,
+   "senders_heard_by_no_relay_pct": 10.9,
+   "relays_without_inbound_link": 15,
+   "relays_without_inbound_link_pct": 4.6,
+   "isolated_nodes": 37,
+   "isolated_nodes_pct": 7.0,
+   "reach_relaying_gateway_pct": 88.9,
+   "receptions_below_pct": 16.9
+  },
+  "SF9_data_floor_margin": {
+   "threshold_db": -12.0,
+   "links_lost_pct": 39.4,
+   "traffic_on_lost_links_pct": 32.4,
+   "senders_heard_by_no_relay": 109,
+   "senders_heard_by_no_relay_pct": 20.9,
+   "relays_without_inbound_link": 33,
+   "relays_without_inbound_link_pct": 10.1,
+   "isolated_nodes": 70,
+   "isolated_nodes_pct": 13.2,
+   "reach_relaying_gateway_pct": 77.8
+  },
+  "SF11_datasheet_floor": {
+   "threshold_db": -17.5,
+   "links_lost_pct": 11.6,
+   "traffic_on_lost_links_pct": 4.1,
+   "senders_heard_by_no_relay": 21,
+   "senders_heard_by_no_relay_pct": 4.0,
+   "relays_without_inbound_link": 3,
+   "relays_without_inbound_link_pct": 0.9,
+   "isolated_nodes": 16,
+   "isolated_nodes_pct": 3.0,
+   "reach_relaying_gateway_pct": 94.2,
+   "receptions_below_pct": 7.8
+  },
+  "SF11_datasheet_floor_margin": {
+   "threshold_db": -14.5,
+   "links_lost_pct": 29.5,
+   "traffic_on_lost_links_pct": 20.0,
+   "senders_heard_by_no_relay": 71,
+   "senders_heard_by_no_relay_pct": 13.6,
+   "relays_without_inbound_link": 19,
+   "relays_without_inbound_link_pct": 5.8,
+   "isolated_nodes": 45,
+   "isolated_nodes_pct": 8.5,
+   "reach_relaying_gateway_pct": 84.7
+  },
+  "SF10_datasheet_floor": {
+   "threshold_db": -15.0,
+   "links_lost_pct": 24.1,
+   "traffic_on_lost_links_pct": 12.8,
+   "senders_heard_by_no_relay": 57,
+   "senders_heard_by_no_relay_pct": 10.9,
+   "relays_without_inbound_link": 15,
+   "relays_without_inbound_link_pct": 4.6,
+   "isolated_nodes": 37,
+   "isolated_nodes_pct": 7.0,
+   "reach_relaying_gateway_pct": 88.9,
+   "receptions_below_pct": 16.9
+  },
+  "SF10_datasheet_floor_margin": {
+   "threshold_db": -12.0,
+   "links_lost_pct": 39.4,
+   "traffic_on_lost_links_pct": 32.4,
+   "senders_heard_by_no_relay": 109,
+   "senders_heard_by_no_relay_pct": 20.9,
+   "relays_without_inbound_link": 33,
+   "relays_without_inbound_link_pct": 10.1,
+   "isolated_nodes": 70,
+   "isolated_nodes_pct": 13.2,
+   "reach_relaying_gateway_pct": 77.8
+  },
+  "SF9_datasheet_floor": {
+   "threshold_db": -12.5,
+   "links_lost_pct": 39.2,
+   "traffic_on_lost_links_pct": 32.4,
+   "senders_heard_by_no_relay": 108,
+   "senders_heard_by_no_relay_pct": 20.7,
+   "relays_without_inbound_link": 33,
+   "relays_without_inbound_link_pct": 10.1,
+   "isolated_nodes": 69,
+   "isolated_nodes_pct": 13.0,
+   "reach_relaying_gateway_pct": 77.8,
+   "receptions_below_pct": 32.8
+  },
+  "SF9_datasheet_floor_margin": {
+   "threshold_db": -9.5,
+   "links_lost_pct": 50.3,
+   "traffic_on_lost_links_pct": 43.9,
+   "senders_heard_by_no_relay": 148,
+   "senders_heard_by_no_relay_pct": 28.4,
+   "relays_without_inbound_link": 52,
+   "relays_without_inbound_link_pct": 16.0,
+   "isolated_nodes": 97,
+   "isolated_nodes_pct": 18.3,
+   "reach_relaying_gateway_pct": 70.8
+  }
+ },
+ "symmetry": {
+  "relay_to_relay_links": 1584,
+  "reverse_direction_observed_pct": 59.2,
+  "floor_db": -17.5,
+  "reverse_also_at_or_above_floor_pct": 93.5,
+  "abs_snr_difference_db": {
+   "median": 4.0,
+   "p90": 11.0
+  }
+ },
+ "personal_messages": {
+  "share_of_heard_events_pct": 0.8,
+  "message": {
+   "heard_events": 3507,
+   "distinct": 767,
+   "mean_distinct_transmitters_heard": 2.96,
+   "median_distinct_transmitters_heard": 2,
+   "mean_relays_in_deepest_copy": 3.35
+  },
+  "receipt": {
+   "heard_events": 2992,
+   "distinct": 670,
+   "mean_distinct_transmitters_heard": 3.05,
+   "median_distinct_transmitters_heard": 2.0,
+   "mean_relays_in_deepest_copy": 3.4
+  }
+ }
+}

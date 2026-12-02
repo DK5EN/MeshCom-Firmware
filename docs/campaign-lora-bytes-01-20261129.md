@@ -47,6 +47,15 @@ real message texts, and never the name of the own server.
 
 ## Resume
 
+- Concept review (2026-12-02, operator): `12-mc5-protokoll.md` reworked so it stands without further documents. SF9 dropped,
+  SF10 recommended with its price: link budget from the HEY relay reports (`tools/lora_corpus/linkbudget.py`, appendix F),
+  SF10 loses 11.6 to 24.1% of today's links, SF9 24.1 to 39.2%. Transition stays 12 to 18 months, cutover by measured
+  deployment rate; the MC5 copy is field proof, not interoperability. No MC5 frame without an MC4 twin, file transfer after
+  the cutover. Found: upstream `dev` shortens the post-RX hold for aged frames to 0.1 to 1.5 s (commit 561c3fc6), below the
+  longest MC5 frame. Loads in sections 7.4 to 7.10 recomputed for the SF10 profile.
+  Source routing for personal messages added as section 4.9 and decision 12 (one header bit, relay rule in every MC5
+  firmware, sender side after the cutover; personal messages are 0.80% of heard events today, the case is file transfer).
+  Next: operator answers to section 7, then 4b bench (SF10 against SF11 on weak links, send order with guard gap).
 - Wave 4 (2026-11-30, operator): 4a frame-count research without waiting for D1-D5; then 4c, the
   architecture document in German with every open decision written as an execbrief. 4b (bench CR 4/5,
   MC4 receive of unknown types) not started.
