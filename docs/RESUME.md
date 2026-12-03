@@ -1,10 +1,24 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-03): #1346 is MERGED upstream (2026-12-02 13:19), so today: sync upstream, cut the next upstream PR `pr/libs-safeboot-dns-wire`, and build a new fork release `v4.40a.12.03` with all fixes. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
+**Resume here (2026-12-03): upstream synced (#1347), upstream PR #1349 open (`pr/libs-safeboot-dns-wire`); next: build a new fork release `v4.40a.12.03` with all fixes. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
 Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
+
+## Done on 2026-12-03 morning (steps 1 and 2 below)
+
+- **Upstream synced:** merge `09d81d10` takes #1347 (DH1FR, T114 piezo beeper, `--beep`, new persist-only
+  `node_beep`); conflict in `src/settings_schema.h`, both rows kept. Fork follow-ups in the merge: `--persiststat`
+  prints `beep`, `variant-macros.txt` regenerated (PIN_BEEPER/PIN_BEEPER2), BEEP reviewed public in `test_ext_reg`,
+  SN1 budget test takes out the T114-only BEEP (T114 worst case 242, ESP32 252 unchanged). Gate `--stage 1,2` PASS
+  (4,593 Unity, 2,346 pytest), V3, RAK4631, T114 build. `fork-dev` not pushed yet.
+- **Upstream PR #1349 opened** (https://github.com/icssw-org/MeshCom-Firmware/pull/1349): `pr/libs-safeboot-dns-wire`
+  rebased onto `upstream/dev` `d87b34ff` without conflicts (15 commits, range-diff all identical), pushed with
+  lease at `c8b37358`. 33 of 33 app envs build (`esp32-external-radio` needs its overlay, as in `dev`); markers
+  checked on seven images. Next: maintainer review; after merge `/sync-upstream` (merge path), then remove worktree
+  `../MeshCom-PR-upnext` and the branch.
+- **Left:** release `v4.40a.12.03` (step 3; needs the proxy fix for the Safeboot envs).
 
 ## Done on 2026-12-02 evening (steps 1 and 2 below)
 
