@@ -1,6 +1,7 @@
 # MC5 im eigenen Funkprofil mit SF10 hält den Übergang bei etwa 1,27 und kostet 12 bis 24 % der heutigen Strecken
 
-- **Stand:** 02.12.2026, letzte Prüfung gegen den Code.
+- **Stand:** 03.12.2026, letzte Prüfung gegen den Code.
+  - **Neu am 03.12.2026, gezielte Weiterleitung:** Weg der Hinrichtung, Hash mit Salz und Kollisionserkennung im 2-Hop-Umkreis, Weg über den Server ohne neue Server-Funktion (gegen den Server-Code geprüft), alte Firmware, Hash-Liste statt Via (4.9). Lücke: HN fehlt in MC5 (4.5). MeshCore im Detail, Breite gegen Netzgröße und verworfene Ideen, Briefkasten am Server (4.9). Lokale Tabelle als Wegquelle und HN als MC5-Frame (4.10), Entscheidung 12 um HN von Relays erweitert. Hash-Funktion FNV-1a, auf 16 Bit gefaltet, mit Testvektoren (4.9).
   - **Neu am 02.12.2026, Beschlüsse:** eigenes Funkprofil für MC5 und Sendefolge im Übergang (4.1), Länderprofile (4.1), Spreizfaktor eine Stufe unter dem Länderprofil, auf EU8 SF10 (7.11).
   - **Neu am 02.12.2026, Prüfung der Reichweite und der Sendefolge:** Streckenbilanz aus den Signalberichten der Relays (7.11, Anhang F), Sperrzeit auf upstream `dev` gelesen (4.1), Schutzlücke vor dem MC5-Frame (4.1).
   - **Neu am 02.12.2026, Prüfung des Übergangs:** Zweck der MC5-Kopie (3.3, Abschnitt 6), kein MC5-Frame ohne MC4-Zwilling (3.3), Laufzeit und Wartezeiten (4.8), erstes Byte ab 0x80 (3.3), Lasten in 7.4 bis 7.10 für das MC5-Profil neu gerechnet.
@@ -43,7 +44,7 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil 
 > 9. **Zeitsynchronisation:** Server-Beacon alle 30 Minuten plus typisierter MC5-Frame, Zeitfeld im Gateway-HEY oder wie heute.
 > 10. **ACK:** ein Gateway quittiert einen Text, Aggregationsfenster, oder im Übergang nur das MC4-ACK.
 > 11. **Spreizfaktor des MC5-Funkprofils:** eine Stufe unter dem MC4-Profil des Landes, auf EU8 SF10, und auf dem Bench bestätigen. Zwei Stufen, auf EU8 SF9, sind nach der Streckenbilanz verworfen. Ohne Stufe bliebe die Reichweite, der Übergang läge bei 1,49. Profil und Sendefolge selbst sind beschlossen (02.12.2026).
-> 12. **Gezielte Weiterleitung (Source Routing):** ein Bit im Kopf und die Relay-Regel jetzt in MC5 festlegen und die Absender-Seite nach der Umschaltung einschalten, nur das Bit reservieren, oder nichts vorsehen.
+> 12. **Gezielte Weiterleitung (Source Routing):** ein Bit im Kopf, die Relay-Regel und den Nachbarschaftsbericht HN von allen Knoten, auch von Relays, jetzt in MC5 festlegen und die Absender-Seite nach der Umschaltung einschalten, nur das Bit reservieren, oder nichts vorsehen.
 
 ## Kernfakten
 
@@ -72,8 +73,10 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil 
 - **Gezielte Weiterleitung (Source Routing):** Heute flutet MeshCom jede Nachricht über alle Relays. MC5 sieht für persönliche Nachrichten einen Weg im Frame vor, den nur die genannten Relays weitergeben (4.9).
   - **Kosten im Format:** 1 Bit im Kopf. Den Weg tragen die vorhandenen Pfadfelder.
   - **Wegsuche:** Die erste Nachricht flutet und sammelt den Weg, die Quittung bringt ihn zurück. Kein zusätzliches Frame.
+  - **Hash:** 16 Bit mit Salz, eindeutig nur im 2-Hop-Umkreis. Im Server wird nach Rufzeichen adressiert, nie nach Hash.
   - **Fehler:** Jeder Fehler führt zurück zum Fluten. Der schlechteste Fall ist der heutige Zustand plus eine Wartezeit.
   - **Nutzen heute klein:** Persönliche Nachrichten und ihre Quittungen sind 0,80 % der gehörten Ereignisse. Es zählt für Dateiübertragung und Sprachclips, die von Station zu Station gehen.
+  - **Lokale Tabelle:** Im Nahbereich bis 3 Hops liefert die Nachbartabelle den Weg schon vor der ersten Nachricht. Dafür braucht MC5 den Nachbarschaftsbericht HN, gesendet auch von Relays (4.10).
   - **Start:** nach der Umschaltung. Im Übergang flutet die MC4-Kopie ohnehin.
 - **Grenze:** Der Prototyp läuft in Python. Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen, die Frame-Hebel sind gerechnet und nicht simuliert. Die Streckenbilanz ist aus gemeldeten SNR-Werten gerechnet, kein Frame lief mit SF10 (Abschnitt 9).
 
@@ -351,6 +354,11 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 | B ACK 3 Byte nur Zähler  | verworfen | Ein Knoten nähme ein fremdes ACK mit seinem Zähler an                             |
 | C HEY als Rohtext lassen | verworfen | Das HEY ist 36 % der gehörten Ereignisse, die Typisierung spart dort 65,9 % Bytes |
 
+- **Lücke: HN fehlt in MC5.** Das MC5-HEY kennt nur 1 Bit für H oder HG (3.2). Den Nachbarschaftsbericht HN gibt es in diesem Konzept nicht. Diese Lücke muss die Spezifikation schließen.
+  - **HN heute:** Frame-Typ `@` an Ziel `HN`, Hop-Budget 0, wird nie weitergeleitet. Inhalt: wen der Knoten direkt hört, mit SNR, höchstens 8 Einträge, SNR ab -16 dB, gehört in den letzten 60 min, alle 15 min (`src/loop_functions.cpp:6445`, `src/nbr_matrix.h:186-203`).
+  - **Wer sendet:** nur Knoten ohne Relay- und Gateway-Betrieb (`src/loop_functions.cpp:6526`). Gerade die Relays melden also nicht, wen sie hören.
+  - **Warum es zählt:** Nur HN belegt eine Strecke in Senderichtung des Nachbarn. Weitergeleitete HEY belegen Strecken nur zum Hörer hin. Gezielte Wege aus der Nachbartabelle und die Meldung von Hash-Kollisionen im 2-Hop-Umkreis brauchen HN (4.9).
+  - **Kosten in MC5:** mit 2-Byte-Hash und 1 Byte SNR je Eintrag etwa 24 Byte für 8 Einträge, heute bis etwa 112 Byte. Eigene Abschätzung.
 - **Kein Klartext im ACK:** Das ACK trägt weder das Rufzeichen des Gateways noch den Absender im Klartext, wie heute. Die Anforderung aus 4.3 gilt für das ACK nicht. Mit Klartext-Absender wüchse es von 5 auf etwa 10 Byte, eigene Abschätzung aus 8 + 54 + 15 Bit.
 
 ### 4.6 Text und Erweiterbarkeit
@@ -546,6 +554,8 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 - **Echo taugt nicht als Quittung je Hop:** Ein benannter Nachbar wiederholte eigene Positionen nur in 37 bis 43 % der Fälle hörbar, irgendein Nachbar in 80 bis 86 %. Messung an DK5EN-98, 23. bis 24.09.2026, 65 Positionen. Der Ausfall eines Relays wird darum über Lebenszeichen erkannt, nicht über das Echo. Hintergrund: [Topologie-Konzept](../meshcom5-topologie/meshcom5-topologie.html)
 - **MC4 kennt ein Via:** MC4 kann im Zielfeld Relays nennen, dann leiten nur die genannten weiter (`src/via_functions.cpp:20-50`). Am 25.09.2026 lasen 63 % der Flotte das nicht sicher richtig, das automatische Via ist darum zurückgestellt. MC5 legt die Regel von Anfang an in jeden Knoten.
 - **Stand der anderen Netze:** MeshCore flutet die erste Nachricht und sendet danach mit einem Weg, den der Absender mitgibt. Meshtastic flutet weiter und merkt sich seit Version 2.6 für persönliche Nachrichten den nächsten Hop, ein Byte im Kopf. Rundrufe fluten in beiden Netzen (04 §4).
+- **MeshCore im Detail:** Der Hash eines Knotens ist der Anfang seines öffentlichen Schlüssels. Niemand vergibt ihn, niemand prüft ihn auf Eindeutigkeit, Kollisionen kommen vor. Seit Firmware v1.14.0 wählt der Absender einer Flutung 1, 2 oder 3 Byte je Hop. Die obersten 2 Bit des Längenbytes tragen die Breite, die unteren 6 Bit die Hop-Zahl, höchstens 64 Byte Weg. Ältere Repeater verwerfen Frames mit 2 oder 3 Byte. Auch das Ziel einer Nachricht ist nur ein Hash: Der Empfänger probiert alle passenden Schlüssel, die Prüfsumme der Verschlüsselung verwirft die falschen. Hintergrund: [MeshCore-Blog 06.03.2026](https://blog.meshcore.io/2026/03/06/path-diagnostics-improvements), [Paketformat](https://docs.meshcore.io/packet_format/)
+- **Breite gegen Netzgröße:** Bei etwa 2.000 Knoten teilen rechnerisch etwa 7.800 Paare einen 1-Byte-Hash, etwa 30 einen 2-Byte-Hash und etwa 0,12 einen 3-Byte-Hash. Unter 10 Nachbarn liegt die Kollisionschance bei 1 Byte bei etwa 16 %, bei 2 Byte bei etwa 0,07 %. Geburtstagsrechnung, eigene Abschätzung.
 
 **Wegkopf (Routing Header):**
 
@@ -575,22 +585,92 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 - **Mehrere Kopien bei B:** B nimmt den Weg der ersten Kopie. Das ist der schnellste Weg, nicht sicher der beste. Eine Auswahl nach Länge oder Signal ist offen (Abschnitt 8).
 - **Wegtabelle:** je Partner das Rufzeichen, bis zu 7 Hashes und das Alter, etwa 24 Byte. Größe und Lebensdauer sind offen (Abschnitt 8).
 - **Bewegliche Stationen:** Für einen Partner mit Track-Flag wird kein Weg gespeichert. Er wird immer geflutet.
+- **Weg der Hinrichtung:** A speichert den Weg, den die Nachricht von A zu B gegangen ist. B schreibt ihn umgekehrt in den Kopf der Quittung, A dreht ihn zurück. Einen Weg, den die Quittung auf dem Rückweg sammelt, übernimmt A nicht.
+  - Grund: Strecken sind oft einseitig. Die beiden Richtungen unterscheiden sich im Median um 4 dB, bei einem Zehntel um 11 dB oder mehr (Anhang F). Nur die Hinrichtung ist für A durch die angekommene Nachricht belegt.
+  - B kennt für A nur die Umkehrung. Dieser Weg gilt bei B als unbestätigt, bis die erste gezielte Nachricht von B an A quittiert ist. Scheitert sie, flutet B wie in den Fehlerfällen unten.
+
+**Hash und Eindeutigkeit im Nahbereich:**
+
+Der Hash muss nicht im ganzen Netz eindeutig sein, nur unter den Knoten, die denselben Sender hören. Ein Relay prüft nur, ob sein eigener Hash an der nächsten Stelle des Wegs steht. Zwei gleiche Hashes in verschiedenen Gegenden stören sich nie, weil sie nie dasselbe Frame hören.
+
+- **Ohne Gegenmaßnahme:** Bei 16 Bit und etwa 2.000 Knoten teilen rechnerisch etwa 30 Paare ihren Hash (Geburtstagsrechnung, n² / 2 / 65.536, Annahme gleichverteilter Hashes). Im Mitschnitt teilen 2,0 % der 1.437 Rufzeichen ihren Hash (7.1).
+- **Salz:** Der Hash wird aus Rufzeichen, SSID und einem kleinen Salzwert gebildet, zum Beispiel 4 Bit. Das HEY trägt den Salzwert, der Absender steht dort ohnehin im Klartext (4.3). Jeder Nachbar rechnet daraus den Hash und legt ihn in seiner Nachbartabelle ab. Kosten: 4 Bit je HEY, eigene Abschätzung.
+- **Hash-Funktion:** FNV-1a mit 32 Bit, auf 16 Bit gefaltet. Dieselbe Familie hat der Prototyp für die Kollisionszahlen in 7.1 verwendet (05a §5.3). Seine Eingabe hatte kein Salzbyte. Die Kollisionsrate einer gut streuenden Funktion hängt davon nicht ab, die Zahlen gelten weiter.
+  - Eingabe: 1 Byte Salzwert 0 bis 15, dann das Rufzeichen als ASCII ohne Bindestrich, dann das SSID-Byte wie auf der Luft mit gesetztem Bit 7 (4.3). Schreibweisen wie `-01` und `-1` ergeben so keinen zweiten Hash.
+  - Rechnung: Startwert `0x811C9DC5`, je Byte erst XOR, dann Multiplikation mit `0x01000193` modulo 2³². Ergebnis `(h >> 16) XOR (h & 0xFFFF)`.
+  - Vorgabe Salzwert 0. Ein Knoten wechselt ihn nur nach einer gemeldeten Kollision.
+  - Aufwand: je Byte ein XOR und eine 32-Bit-Multiplikation, etwa 10 Byte je Rufzeichen. Gerechnet wird nur, wenn das HEY eines Nachbarn ankommt.
+  - Testvektoren: Salz 0, DK5EN-98 ergibt `0x9B5C`; Salz 1, DK5EN-98 ergibt `0x9930`; Salz 0, DK5EN-1 ergibt `0x85F5`; Salz 0, DK5EN-14 ergibt `0x9B48`. Gerechnet am 03.12.2026, noch nicht gegen eine C-Umsetzung geprüft.
+- **XOR und CRC-16 verworfen:** Beide sind linear, ein Salz trennt zwei kollidierende Rufzeichen damit nicht.
+  - XOR ist unabhängig von der Reihenfolge: OE1ABC-1 und OE1CBA-1 ergeben bei Faltung auf 16 Bit beide `0x7611`. Ähnliche Rufzeichen einer Gegend landen dicht beieinander.
+  - CRC-16 trennt zwei gleich lange Eingaben mit gleichem Präfix nie. Das Rufzeichenpaar DL1ACQ-1 und DL1PAA-1 kollidiert unter CRC-16/CCITT mit allen 16 Salzwerten, unter FNV-1a mit keinem. Beide Rufzeichen sind Platzhalter aus einer Suche, eigene Rechnung vom 03.12.2026.
+- **Erkennung im 2-Hop-Umkreis:** Eine Kollision schadet, sobald zwei Knoten mit gleichem Hash einen gemeinsamen Nachbarn haben, auch wenn sie sich gegenseitig nicht hören. Das eigene HEY zeigt nur direkte Nachbarn. Darum erkennt der gemeinsame Nachbar die Kollision: Er hört beide HEY mit Klartext-Absender und gleichem Hash. Er meldet sie in seinem nächsten Nachbarschaftsbericht, die Nachbarmatrix deckt diesen Umkreis schon ab (`src/nbr_matrix.h`).
+- **Wer wechselt:** Das Rufzeichen mit dem kleineren Wert behält seinen Hash, der andere Knoten wählt den nächsten Salzwert. So wechseln nie beide zugleich. Ein Wechsel ist höchstens einmal je HEY-Intervall erlaubt, damit der Hash nicht flattert.
+- **Folge eines Wechsels:** Wege anderer Knoten mit dem alten Hash brechen. Die nächste Nachricht bekommt keine Quittung und flutet, die Wegsuche läuft neu. Das ist der Fehlerfall „Weg veraltet“ unten, kein neuer Mechanismus.
+- **Restfehler:** Bis zur Erkennung leiten beide Knoten mit gleichem Hash weiter. Das kostet eine Sendung, die Doppelerkennung am nächsten Hop verwirft die zweite Kopie.
+
+**Weg über den Server:**
+
+**Der Server braucht für die gezielte Weiterleitung keine neue Funktion, nur eine stabilere Wahl des Gateways.** Er schickt eine persönliche Nachricht heute schon an genau ein Gateway, gewählt nach dem Rufzeichen des Ziels. Hashes sieht er nie, weil das Gateway MC5 in dieselben UDP-Daten wie MC4 umsetzt (3.3).
+
+Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der Weg aus zwei Funkabschnitten und dem Server dazwischen. Jeder Knoten hält nur seinen eigenen Abschnitt, der Server-Abschnitt steht in keiner Wegtabelle.
+
+- **Keine Marke im Pfad nötig:** Ein gezielter Weg von A endet bei G1. G1 ist der letzte Eintrag, sendet das Frame darum nicht weiter auf Funk und lädt es als Gateway hoch. Ein Frame, das der Server einspeist, trägt schon heute das Server-Flag, MC5 behält es im Kopf (3.1).
+- **A lernt seinen Abschnitt aus der Gateway-Quittung:** G1 kennt den Weg A bis G1 aus dem empfangenen Frame. Seine Quittung trägt ihn umgekehrt zurück, 2 Byte je Relay zusätzlich zu den 5 Byte aus 4.5. Die Ende-zu-Ende-Quittung von B kommt über einen anderen Funkabschnitt und taugt dafür nicht.
+- **B lernt seinen Abschnitt aus dem eingespeisten Frame:** Der Pfad beginnt bei G2, das Server-Flag ist gesetzt. B speichert die Umkehrung bis G2 als unbestätigt, wie jeden Rückweg.
+- **Server adressiert nach Rufzeichen, heute schon:** Er merkt sich je Station das Gateway, das zuletzt ein Frame dieser Station hochgeladen hat, und schickt eine persönliche Nachricht nur dorthin. Ein Hash wird im Server nie aufgelöst. Im Server-Code gelesen, 03.12.2026.
+- **Was am Server zu ändern ist:** HEY-Kopien umgehen dort die Doppelerkennung, jede Kopie überschreibt das Gateway der Station. Gewinner ist das zuletzt hochladende Gateway, auch eines, das die Station nur über 4 Relays hört. Für gezielte Wege soll das Gateway mit den wenigsten Hops in einem Zeitfenster gelten, nicht das letzte.
+- **Unbekanntes Ziel:** Kennt der Server das Ziel nicht, sendet er die persönliche Nachricht an kein Gateway. Heute deckt die Flutung von A die Umgebung trotzdem ab. Gezielt bis G1 bleibt sie ohne Quittung, A wiederholt geflutet. Das reicht, eine Server-Änderung ist dafür nicht nötig.
+- **Gemerktes Gateway nicht verbunden:** Dann sendet der Server die persönliche Nachricht heute an kein Gateway, auch wenn ein anderes Gateway das Ziel hört. Vorschlag an den Server-Betreiber: in diesem Fall an alle verbundenen Gateways senden. Persönliche Nachrichten sind 0,80 % der gehörten Ereignisse, der Rückfall ist selten.
+- **Ziel länger still:** Eine persönliche Nachricht aus dem Server-Netz an eine Station, die seit 135 min nicht gehört wurde, gibt der Server heute nicht weiter. Im Server-Code gelesen, 03.12.2026.
+- **Briefkasten, Vorschlag an den Server-Betreiber:** Statt zu verwerfen, hält der Server die Nachricht bis zu 7 Tage und stellt sie zu, sobald das Ziel wieder gehört wird. Er nutzt dafür das vorhandene Store-and-Forward-Protokoll der Firmware: Der Absender bekommt die Meldung `:sto` und sieht „gehalten“, die spätere Quittung des Ziels macht daraus „quittiert“ (`src/sto_notice.cpp`). Für MC5 braucht der Briefkasten nichts Zusätzliches, das Gateway bildet die MC5-Kopie.
+  - **Zeitmarke (Beschluss DK5EN, 03.12.2026):** Bei der Zustellung setzt der Server die ursprüngliche Empfangszeit vor den Text, etwa `[03.12. 14:22] `, rund 14 Byte. Nur wenn das Frame dann unter der Grenze bleibt, sonst geht der Text unverändert. Die Marke `{NNN` bleibt am Ende, damit die Quittung passt.
+  - **Nur an einer Stelle:** Eine persönliche Nachricht geht heute an alle Server, jeder prüft für sich die 135 min. Ein Briefkasten je Server legte darum auf jedem Server eine Kopie an, und jeder schickte dem Absender ein `:sto`. Der Briefkasten gehört an den zentralen Knoten des Server-Netzes, der die HEY und POS aller Server sieht und die Nachricht gezielt an den Server gibt, der das Ziel wieder hört.
+- **Stationen hinter einem Relay sind erreichbar:** Der Server merkt sich das Gateway nach dem Ursprung eines Frames, nicht nach dem letzten Relay. Eine Station ohne Gateway in Funkreichweite ist bekannt, sobald ihr HEY über bis zu 4 Relays ein Gateway erreicht.
+- **Letzte Meile:** G2 flutet die Nachricht in seinem Bereich wie heute, oder sendet sie gezielt, wenn es einen Weg zu B kennt.
+
+**Alte Firmware:**
+
+- **Keine Lücke im Weg:** MC4-Knoten empfangen das MC5-Funkprofil nicht und leiten MC5-Frames darum nie weiter (4.1). Jede geflutete MC5-Kopie läuft nur über MC5-Relays, und jeder davon hängt seinen Hash an. Ein Weg mit unbekanntem Relay entsteht so nicht.
+- **Unbekannte Version:** Ein Knoten verwirft ein Frame mit unbekannter Version oder unbekanntem Typ ohne Weiterleitung (4.6). Ein späterer Knoten liest einen Weg darum nie falsch als Ziel. Beim MC4-Via ist genau das passiert: Firmware vor dem 09.06.2026 las das erste Via-Rufzeichen als Ziel (Topologie-Konzept).
+- **Offen bleibt:** Ein MC5-Relay, der im Übergang nur die MC4-Kopie hörte, muss die MC5-Kopie samt eigenem Hash neu bilden (Abschnitt 8).
+
+**In dieser Untersuchung verworfen (03.12.2026):**
+
+- **Hashes zentral vom Server vergeben:** Der Server kennt alle Knoten, aber Wege hingen dann am Internet. Ein Knoten ohne Server-Verbindung bekäme keinen Hash. Das Salz löst die Kollision im Nahbereich ohne Zentrale.
+- **Reservierter Hashwert als Server-Marke im Pfad:** nicht nötig. Der Weg endet beim Gateway, das Server-Flag gibt es schon.
+- **Weg aus dem Rückweg der Quittung lernen:** belegt die falsche Richtung, siehe „Weg der Hinrichtung“ oben.
+- **Kollision über Entschlüsseln auflösen wie MeshCore:** MeshCom hat keine Verschlüsselung je Knoten, es gibt keine Prüfsumme, die einen falschen Treffer verwirft. Darum steht das Ziel als volles Rufzeichen im Frame.
+- **1-Byte-Hash:** 99,4 % der Rufzeichen kollidieren (7.1).
+- **3-Byte-Hash:** netzweit fast eindeutig, kostet aber 1 Byte mehr je Hop. Eindeutigkeit wird nur im Nahbereich gebraucht, das leisten 2 Byte mit Salz.
+- **XOR oder CRC-16 als Hash-Funktion:** siehe „XOR und CRC-16 verworfen“ oben.
+
+**Später möglich, nicht Teil dieses Entwurfs:**
+
+- **Kollisionen am Server sichtbar machen:** Der Server sieht alle Knoten und kann Paare mit gleichem Hash im 2-Hop-Umkreis melden, als Diagnose. Er vergibt nichts.
+- **Server beantwortet die Wegsuche:** Mit dem Netzbild der Karte könnte der Server gemischte Wege liefern, Funk, Server, Funk. Mächtiger, bindet das Protokoll aber enger an den Server.
+
+**Bytes:** 2 Byte je Relay, bei 5 Relays also 10 Byte. Das ist so viel, wie heute ein einziges Rufzeichen im MC4-Via kostet, bis zu 10 Zeichen (Topologie-Konzept). Die Hash-Liste ersetzt den Via: Jeder Relay prüft nur, ob sein Hash als nächster folgt, wie heute beim Via mit einem Rufzeichen. MC5 braucht damit keinen zweiten Weiterleitungsmechanismus neben dem Via.
 
 **Fehlerfälle und Wiederholung:**
 
-| Fall                                               | Erkennung                                                                    | Reaktion                                                                                                                                           |
-| -------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ein Relay auf dem Weg ist ausgefallen              | Der Relay davor hat ihn lange nicht gehört, Lebenszeichen der Nachbartabelle | Der Relay davor flutet das Frame von hier aus: Bit „gezielt“ aus, Pfad auf die gegangenen Hops gekürzt. B quittiert auf dem neuen Weg, A lernt ihn |
-| Frame geht unterwegs verloren, alle Relays leben   | Bei A kommt nach etwa 40 s keine Quittung                                    | A verwirft den Weg und wiederholt geflutet. Die Wegsuche läuft dabei neu                                                                           |
-| Die Quittung geht auf dem Rückweg verloren         | wie oben, A wiederholt geflutet                                              | B erkennt die Wiederholung an Absender und Nummer, zeigt sie nicht noch einmal an und quittiert erneut, diesmal geflutet                           |
-| Der Rückweg trägt nicht, die Strecke ist einseitig | Der gezielte Versuch nach einer neuen Wegsuche scheitert wieder              | A flutet für diesen Partner, bis die Sperre abläuft. Das ist der heutige Zustand                                                                   |
-| Das Ziel ist nicht erreichbar                      | Keine Quittung, auch nicht auf die geflutete Wiederholung                    | wie heute: bis zu 3 Wiederholungen, dann Aufgabe                                                                                                   |
-| Der Weg ist veraltet                               | Alter über der Lebensdauer                                                   | Die nächste Nachricht flutet und sucht neu                                                                                                         |
-| Zwei Knoten in Reichweite tragen denselben Hash    | keine                                                                        | Beide leiten weiter, die Doppelerkennung am nächsten Hop verwirft die zweite Kopie. Das kostet eine Sendung, keinen Verlust                        |
-| Das Ziel liegt hinter einem Gateway                | Der Funkweg endet am Gateway, der Rest läuft über den Server                 | offen: das Gateway als Ende des Wegs behandeln (Abschnitt 8)                                                                                       |
+| Fall                                               | Erkennung                                                                     | Reaktion                                                                                                                                                 |
+| -------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ein Relay auf dem Weg ist ausgefallen              | Der Relay davor hat ihn lange nicht gehört, Lebenszeichen der Nachbartabelle  | Der Relay davor flutet das Frame von hier aus: Bit „gezielt“ aus, Pfad auf die gegangenen Hops gekürzt. B quittiert auf dem neuen Weg, A lernt ihn       |
+| Frame geht unterwegs verloren, alle Relays leben   | Bei A kommt nach etwa 40 s keine Quittung                                     | A verwirft den Weg und wiederholt geflutet. Die Wegsuche läuft dabei neu                                                                                 |
+| Die Quittung geht auf dem Rückweg verloren         | wie oben, A wiederholt geflutet                                               | B erkennt die Wiederholung an Absender und Nummer, zeigt sie nicht noch einmal an und quittiert erneut, diesmal geflutet                                 |
+| Der Rückweg trägt nicht, die Strecke ist einseitig | Der gezielte Versuch nach einer neuen Wegsuche scheitert wieder               | A flutet für diesen Partner, bis die Sperre abläuft. Das ist der heutige Zustand                                                                         |
+| Das Ziel ist nicht erreichbar                      | Keine Quittung, auch nicht auf die geflutete Wiederholung                     | wie heute: bis zu 3 Wiederholungen, dann Aufgabe                                                                                                         |
+| Der Weg ist veraltet                               | Alter über der Lebensdauer                                                    | Die nächste Nachricht flutet und sucht neu                                                                                                               |
+| Zwei Knoten in Reichweite tragen denselben Hash    | Der gemeinsame Nachbar hört beide HEY mit Klartext-Absender und gleichem Hash | Er meldet die Kollision, das größere Rufzeichen wählt einen neuen Salzwert. Bis dahin leiten beide weiter, die Doppelerkennung verwirft die zweite Kopie |
+| Ein Knoten hat seinen Salzwert gewechselt          | Keine Quittung auf dem gespeicherten Weg                                      | wie „Weg veraltet“: die nächste Nachricht flutet und sucht neu                                                                                           |
+| Das Ziel liegt hinter einem Gateway                | Weg endet bei einem Gateway, eingespeiste Frames tragen das Server-Flag       | A sendet gezielt bis G1, der Server wählt das Gateway nach dem Rufzeichen von B, G2 flutet oder sendet gezielt                                           |
+| Server wählt ein fernes Gateway für B              | Keine Quittung von B                                                          | A wiederholt geflutet. Ursache am Server: die letzte HEY-Kopie bestimmt das Gateway, nicht die kürzeste                                                  |
 
 - **Grundsatz:** Jeder Fehler führt zurück zum Fluten. Der schlechteste Fall ist der heutige Zustand plus eine Wartezeit von etwa 40 s.
 - **Wiederholung (Retry):** höchstens ein gezielter Versuch je Nachricht. Schon die erste Wiederholung flutet, mit dem Wiederholungsbit in der ID wie heute (3.1). Die Zahl der Wiederholungen bleibt bei 3 (`src/lora_functions.cpp:3380-3383`).
+- **Variante, offen:** Ein zweiter gezielter Versuch vor dem Fluten. Er spart eine Flutung, wenn nur ein einzelnes Frame verloren ging, und kostet etwa 40 s mehr, wenn der Weg wirklich gebrochen ist. Welche Regel besser ist, hängt an der Verlustrate je Hop, die nicht gemessen ist (Abschnitt 8). Die Regel oben bleibt, bis die Messung vorliegt.
+- **Lebensdauer:** Jede Quittung auf dem gespeicherten Weg frischt sein Alter auf. Ein Weg, der lange nicht benutzt wurde, verfällt.
 - **Sperre nach zwei Fehlschlägen:** Scheitern zwei gezielte Versuche an denselben Partner nacheinander, flutet A für ihn eine feste Zeit und sucht erst danach wieder einen Weg. Die Dauer ist offen (Abschnitt 8).
 - **Rettung durch den Relay:** nur, wenn der nächste Relay laut Lebenszeichen fehlt, nicht bei fehlendem Echo. Anhalt für die Schwelle ist das 60-Minuten-Fenster der Nachbartabelle (`src/nbr_matrix.h:203`). Ein Relay, der erst vor Minuten ausfiel, wird so nicht erkannt. Dann greift die Wiederholung des Absenders.
 - **Quittung je Hop verworfen:** Ein eigenes kurzes ACK je Hop kostete bei SF10 etwa 124 ms je Hop, eigene Rechnung für 5 Byte nach Anhang E. Die Quittung von Ende zu Ende gibt es schon.
@@ -606,21 +686,77 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 - **Sendezeit:** Geflutet senden alle Relays in Reichweite bis zum Hop-Budget, gezielt nur die auf dem Weg. Wie viele Sendungen das je Nachricht spart, ist nicht gerechnet, der Mitschnitt hört nur einen Teil der Kopien.
 - **Laufzeit:** Auf dem Weg gibt es je Hop genau einen Relay. Er muss nicht per Zufallswartezeit gegen andere Relays antreten. Vorschlag für die Zeit nach der Umschaltung (4.8).
 
-| Option                                                       | Bewertung              | Grund                                                                                                                                             |
-| ------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A Weg im Frame, Tabelle beim Absender                        | empfohlen              | Kein Zustand im Relay, der Weg ist in jedem Mitschnitt lesbar, die Pfadfelder gibt es schon. 1 Bit                                                |
-| B Nächster Hop im Frame, Tabelle im Relay                    | verworfen              | Fester Kopf, aber jeder Relay hält eine Tabelle je Ziel, die Neustart und Speichergrenze überstehen muss. Ein Fehler ist von außen nicht zu sehen |
-| C Weg aus der Nachbartabelle rechnen statt aus der Nachricht | später                 | Braucht ein Netzbild über mehrere Hops. Die HEY-Kappung auf 2 Relays nimmt genau dieses Bild weg (Entscheidung 6)                                 |
-| D Eigenes Suchframe mit Anfrage und Antwort                  | verworfen              | Zwei zusätzliche Frame-Typen. Der Weg steht nach der ersten Nachricht ohnehin im Pfad                                                             |
-| E Weiter fluten                                              | Rückfall, bleibt immer | Kein Aufwand. Dateiübertragung und Sprachclips fluten dann jeden Block über alle Relays                                                           |
+| Option                                                       | Bewertung              | Grund                                                                                                                                                       |
+| ------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Weg im Frame, Tabelle beim Absender                        | empfohlen              | Kein Zustand im Relay, der Weg ist in jedem Mitschnitt lesbar, die Pfadfelder gibt es schon. 1 Bit                                                          |
+| B Nächster Hop im Frame, Tabelle im Relay                    | verworfen              | Fester Kopf, aber jeder Relay hält eine Tabelle je Ziel, die Neustart und Speichergrenze überstehen muss. Ein Fehler ist von außen nicht zu sehen           |
+| C Weg aus der Nachbartabelle rechnen statt aus der Nachricht | im Nahbereich, 4.10    | Im Nahbereich bis 3 Hops ergänzt die Tabelle die Wegsuche, mit HN als Beleg in Senderichtung. Weiter reicht sie nach der HEY-Kappung nicht (Entscheidung 6) |
+| D Eigenes Suchframe mit Anfrage und Antwort                  | verworfen              | Zwei zusätzliche Frame-Typen. Der Weg steht nach der ersten Nachricht ohnehin im Pfad                                                                       |
+| E Weiter fluten                                              | Rückfall, bleibt immer | Kein Aufwand. Dateiübertragung und Sprachclips fluten dann jeden Block über alle Relays                                                                     |
 
 **Grenzen:**
 
 - **Entwurf:** Nichts davon ist gebaut, simuliert oder auf dem Bench gelaufen.
-- **Hash-Breite:** 16 Bit gelten für genaues Routing bei Hunderten Stationen als grenzwertig (04 §3.3). Ein falscher Treffer kostet hier eine doppelte Sendung, keinen Verlust. Entscheidung 1 legt die Breite auch für den Weg fest.
+- **Hash-Breite:** 16 Bit gelten für genaues Routing bei Hunderten Stationen als grenzwertig (04 §3.3). Das gilt für netzweite Eindeutigkeit. Der Weg braucht sie nur im 2-Hop-Umkreis, und das Salz stellt sie dort her. Ein falscher Treffer kostet eine doppelte Sendung, keinen Verlust. Entscheidung 1 legt die Breite auch für den Weg fest.
 - **Rückweg:** Für 40,8 % der Strecken zwischen Relays ist die Gegenrichtung nicht belegt. Ob sie fehlt oder nur nicht mitgehört wurde, sagt der Mitschnitt nicht.
 - **Nur persönliche Nachrichten und Transfers:** Gruppennachrichten, Rundrufe, POS und HEY haben kein einzelnes Ziel und fluten weiter.
 - **Fälschung:** Ein gefälschter Pfad in einer Quittung lenkt Nachrichten um. Das gehört zur offenen Frage der Signatur (Abschnitt 8).
+
+### 4.10 Lokale Tabelle als Wegquelle, HN in MC5
+
+**Entscheidung (Empfehlung DK5EN, Teil von Entscheidung 12):** Die vorhandene Nachbartabelle liefert Wege im Nahbereich, bevor die erste Nachricht flutet. Voraussetzung ist der Nachbarschaftsbericht HN als MC5-Frame, gesendet von allen Knoten, auch von Relays und Gateways.
+
+**Begriffe:**
+
+- **Nachbartabelle:** die Topologie aus der MC5-Kampagne, Kanten zwischen Rufzeichen mit SNR und Alter, 64 Zeilen auf klassischem ESP32, 128 auf S3 und nRF52 (Topologie-Kampagne, Beschluss 1).
+- **Beleg in Senderichtung:** Ein Knoten X bestätigt, dass er mich hört. Nur dann weiß ich, dass ein Frame von mir bei X ankommt.
+
+**Prämissen:**
+
+- **Die Tabelle gibt es schon:** Sie ist im Feld gebaut. Für Wege braucht es nur eine weitere Sicht darauf, keinen neuen Speicher.
+- **Weitergeleitete HEY belegen die falsche Richtung:** Jeder Relay hängt an ein HEY seinen Signalbericht an (`src/aprs_functions.cpp:1185`). Das belegt Strecken zum Hörer hin. Ein Weg für eine Nachricht braucht die Gegenrichtung.
+- **Nur HN belegt die Senderichtung:** HN listet, wen ein Knoten direkt hört, mit SNR, höchstens 8 Einträge (4.5).
+- **Gerade Relays senden kein HN:** Heute melden nur Knoten ohne Relay- und Gateway-Betrieb (`src/loop_functions.cpp:6526`). Für Wege über Relays fehlt damit jeder Beleg.
+- **Die Richtungen unterscheiden sich:** im Median um 4 dB, bei einem Zehntel um 11 dB oder mehr (Anhang F). Die Symmetrie-Annahme allein trägt einen Weg darum nicht.
+- **Der Nahbereich bleibt sichtbar:** Auch mit der HEY-Kappung auf 2 Relays (Entscheidung 6) kennt ein Knoten Stationen bis 3 Hops. Weiter reicht diese Wegquelle nicht, dafür gibt es die Wegsuche aus 4.9.
+
+**Wegwahl für eine persönliche Nachricht, in dieser Reihenfolge:**
+
+1. **Weg aus einer Quittung (4.9):** durch eine angekommene Nachricht bestätigt, gilt zuerst.
+2. **Direkter Nachbar mit Beleg in beiden Richtungen:** Ich höre X, und das HN von X nennt mich. Ich sende gezielt mit 0 Relays, kein Relay wiederholt. Heute flutet selbst eine Nachricht an den Nachbarn über alle Relays.
+3. **2 bis 3 Hops aus der Tabelle:** nur, wenn jede Strecke in Senderichtung durch ein HN belegt ist, mit SNR-Reserve über der SF10-Grenze, und das HN nicht älter als 45 min ist. Die 45 min sind die heutige Gültigkeit eines vollständigen HN, 3 Sendeintervalle zu 15 min (`src/nbr_matrix.h:206-211`).
+4. **Ziel unbekannt, Gateway bekannt:** gezielt zum nächsten Gateway aus dem HG-Beacon. Der Server stellt nach Rufzeichen zu (4.9), das ferne Gateway nutzt seine eigene Tabelle.
+5. **Sonst:** fluten wie heute, die Wegsuche aus 4.9 läuft mit.
+
+- **Fehler:** Ein falscher Tabellenweg kostet eine Wartezeit von etwa 40 s, dann flutet die Wiederholung (4.9). Die Schwellen in Schritt 3 entscheiden darum, ob die Tabelle Zeit spart oder kostet.
+- **Hashes:** Die Tabelle hält Rufzeichen und den Hash mit Salz aus dem HEY (4.9). Der Weg im Frame entsteht daraus ohne weitere Abfrage.
+
+**HN als MC5-Frame:**
+
+| Feld         | Breite        | Inhalt                                                                                                 |
+| ------------ | ------------- | ------------------------------------------------------------------------------------------------------ |
+| Art des HEY  | 2 statt 1 Bit | H, HG, HN, eine Stelle reserviert. Kostet 1 Bit je HEY                                                 |
+| Eintragszahl | 4 + 1 Bit     | 0 bis 8 Einträge, dazu ein Bit „gekürzt“ wie das heutige `+`                                           |
+| Je Eintrag   | 25 Bit        | Hash mit Salz des gehörten Knotens 16 Bit, SNR 8 Bit, 1 Bit „Kollision“: zwei Absender mit diesem Hash |
+| Hop-Budget   | 0             | wird nie weitergeleitet, wie heute                                                                     |
+
+- **Größe:** mit Kopf etwa 37 Byte bei 8 Einträgen, 247 ms bei SF10, CR 4/5. Ein heutiges HN mit 8 Einträgen liegt bei etwa 140 Byte und 1.444 ms auf EU8. Eigene Abschätzung mit `tools/lora_corpus/toa.py`, Kopf 86 Bit aus 3.1.
+- **Senderegel:** alle Knoten, auch Relays und Gateways, alle 15 min mit Zufallsversatz wie heute (`src/configuration_global.h:613-615`). Das HN-Intervall bleibt kürzer als das HEY-Intervall aus Entscheidung 7, sonst veralten die Belege.
+- **Kollisionsmeldung:** Hört ein Knoten zwei Absender mit gleichem Hash, setzt er im Eintrag das Bit „Kollision“. Der Knoten mit dem größeren Rufzeichen wählt einen neuen Salzwert (4.9).
+- **Last:** Ein HN je Knoten und 15 min, ohne Relay. Gegenüber dem MC4-HN sinkt die Sendezeit je Bericht auf etwa ein Sechstel. Die Zusatzlast der Relays und Gateways ist nicht gerechnet.
+
+| Option                                       | Bewertung | Grund                                                                                                |
+| -------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| A Tabelle als Wegquelle, HN von allen Knoten | empfohlen | Wege im Nahbereich ohne Flutung, Kollisionsmeldung ohne eigenes Frame. Kostet ein kurzes HN je Relay |
+| B Tabelle nur mit dem HN von heute           | verworfen | Nur Endknoten melden, Wege über Relays bleiben unbelegt. Übrig bliebe nur der direkte Nachbar        |
+| C Keine Tabelle, nur Wegsuche aus 4.9        | Rückfall  | Jede erste Nachricht an einen Partner flutet, auch an den direkten Nachbarn                          |
+
+**Grenzen:**
+
+- **Entwurf:** Nichts davon ist gebaut, simuliert oder auf dem Bench gelaufen.
+- **Nutzen nicht gerechnet:** Wie viele persönliche Nachrichten an Ziele im Nahbereich gehen, ist nicht ausgewertet. Der Mitschnitt hat Absender und Ziel und lässt sich darauf auswerten (Abschnitt 8).
+- **Schwellen:** SNR-Reserve und Höchstalter in Schritt 3 sind Vorschläge, nicht gemessen.
+- **Server:** Ein HN erreicht den Server nie. Der Server braucht es für diese Wegquelle auch nicht.
 
 ## 5. Fehlerszenarien
 
@@ -1041,7 +1177,7 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 
 ### 7.12 Gezielte Weiterleitung: Kopfbit und Relay-Regel jetzt festlegen (unumkehrbar im Format)
 
-**Empfehlung (DK5EN): das Bit „gezielt“ in den MC5-Kopf aufnehmen und die Relay-Regel in jede MC5-Firmware legen. Die Absender-Seite wird erst nach der Umschaltung eingeschaltet, zuerst für persönliche Nachrichten, dann für die Dateiübertragung.**
+**Empfehlung (DK5EN): das Bit „gezielt“ in den MC5-Kopf aufnehmen, die Relay-Regel in jede MC5-Firmware legen und HN als MC5-Frame festlegen, gesendet von allen Knoten, auch von Relays und Gateways. Die Absender-Seite wird erst nach der Umschaltung eingeschaltet, zuerst für persönliche Nachrichten, dann für die Dateiübertragung.**
 
 > **Entscheidung nötig:** A, B oder C.
 
@@ -1051,14 +1187,15 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 - **Morgen:** Dateiübertragung und Sprachclips gehen von Station zu Station. Ein Clip von 9 KB sind bei 200 Byte je Block etwa 45 Blöcke, geflutet wiederholt jeder Relay in Reichweite jeden davon. Die Blockgröße ist eine Annahme, das Transferformat ist offen (4.7).
 - **Warum es eine Formatfrage ist:** Ein Relay muss ein gezieltes Frame am Kopf erkennen. Kennt die MC5-Firmware das Bit nicht, flutet oder verwirft sie das Frame.
 - **Was im Übergang passiert:** nichts. Die MC4-Kopie flutet ohnehin, die Absender-Seite bleibt aus (4.9).
+- **HN gehört dazu:** Wege aus der Nachbartabelle brauchen Belege in Senderichtung, und die liefert nur HN. Heute senden Relays und Gateways kein HN (`src/loop_functions.cpp:6526`). Art des HEY und Senderegel stehen in 4.10.
 
-| Option                                            | Folge                                                                      | Kosten                                       | Risiko und Verlust                                                                                                             |
-| ------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **A Bit und Relay-Regel in MC5, Absender später** | Jeder MC5-Relay gibt gezielte Frames weiter, sobald ein Absender sie nutzt | 1 Bit je Frame, Relay-Regel und Tests in MC5 | Die Regel wird festgeschrieben, bevor sie im Feld lief. Ein Fehler darin kostet ein MC5.1                                      |
-| B Nur das Bit reservieren                         | Das Format bleibt offen, das Verhalten kommt mit MC5.1                     | 1 Bit je Frame                               | Jeder Relay braucht ein weiteres Update. Bis dahin verwirft er Frames mit gesetztem Bit, die Dateiübertragung startet geflutet |
-| C Nichts vorsehen                                 | MC5 flutet alles                                                           | keine                                        | Gezielte Weiterleitung braucht später neue Frame-Typen. Dateiübertragung und Sprachclips fluten jeden Block                    |
+| Option                                                | Folge                                                                      | Kosten                                                                                  | Risiko und Verlust                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **A Bit, Relay-Regel und HN in MC5, Absender später** | Jeder MC5-Relay gibt gezielte Frames weiter und meldet per HN, wen er hört | 1 Bit je Frame, 1 Bit je HEY, ein HN je Knoten und 15 min, Relay-Regel und Tests in MC5 | Die Regel wird festgeschrieben, bevor sie im Feld lief. Ein Fehler darin kostet ein MC5.1                                      |
+| B Nur das Bit reservieren                             | Das Format bleibt offen, das Verhalten kommt mit MC5.1                     | 1 Bit je Frame                                                                          | Jeder Relay braucht ein weiteres Update. Bis dahin verwirft er Frames mit gesetztem Bit, die Dateiübertragung startet geflutet |
+| C Nichts vorsehen                                     | MC5 flutet alles                                                           | keine                                                                                   | Gezielte Weiterleitung braucht später neue Frame-Typen. Dateiübertragung und Sprachclips fluten jeden Block                    |
 
-**Empfehlung mit Grund:** A. Die Relay-Regel ist klein und ohne Zustand: ein Vergleich des eigenen Hashes mit einer Stelle im Pfad. Liegt sie von Anfang an in jedem Knoten, kann die Absender-Seite später wachsen, ohne dass ein Relay ein Update braucht. B wäre besser, wenn die Regel bis zur Spezifikation nicht auf dem Bench gelaufen ist.
+**Empfehlung mit Grund:** A. Die Relay-Regel ist klein und ohne Zustand: ein Vergleich des eigenen Hashes mit einer Stelle im Pfad. Liegt sie von Anfang an in jedem Knoten, kann die Absender-Seite später wachsen, ohne dass ein Relay ein Update braucht. Dasselbe gilt für HN: Senden Relays es von Anfang an, kann die Tabelle als Wegquelle später kommen (4.10). B wäre besser, wenn die Regel bis zur Spezifikation nicht auf dem Bench gelaufen ist.
 
 **Grenzen:**
 
@@ -1106,7 +1243,12 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 | Dateiübertragung spezifizieren                                       | Erwünscht für Text, kleine Bilder und kurze Sprachclips. Format, Sendezeit-Budget, Priorität, Quittung und Serverrolle sind offen. Start erst nach der Umschaltung (4.7)               | Anforderungen von IK5XMK aus Issue #1344 einholen, Frame-Typ reservieren, Budget und Sammel-Quittung auf dem Mitschnitt rechnen                                                                                    |
 | Gezielte Weiterleitung: Lebensdauer, Sperre und Größe der Wegtabelle | Ein alter Weg kostet eine Wartezeit von 40 s, ein zu kurzer Wert flutet unnötig. Die Tabelle braucht etwa 24 Byte je Partner (4.9)                                                     | Wie lange Wege im Mitschnitt gleich bleiben, aus den Pfaden wiederholter Nachrichten zwischen denselben Stationen rechnen                                                                                          |
 | Gezielte Weiterleitung: Ersparnis je Nachricht                       | Geflutet gegen gezielt ist nicht gerechnet, der Mitschnitt hört nur einen Teil der Kopien (4.9)                                                                                        | Flutung und Weg auf dem Streckengraphen aus Anhang F nachrechnen, danach Bench mit drei Knoten in Reihe                                                                                                            |
-| Gezielte Weiterleitung: Ziel hinter einem Gateway                    | Der Funkweg endet am Gateway, der Rest läuft über den Server. Wer quittiert und welcher Weg gilt, ist offen (4.9)                                                                      | Regel festlegen: Gateway als Ende des Wegs. Server-Betreiber fragen                                                                                                                                                |
+| Gezielte Weiterleitung: Ziel hinter einem Gateway                    | Der Server wählt das Gateway je Station nach der letzten hochgeladenen Kopie, bei HEY auch nach Relay-Kopien. Ein fernes Gateway macht den gezielten Weg wertlos (4.9)                 | Mit dem Server-Betreiber: Gateway mit den wenigsten Hops in einem Zeitfenster wählen. Gateway-Quittung mit Weg in der Spezifikation festlegen                                                                      |
+| HN-Bericht in MC5                                                    | MC5 kennt nur H und HG. Ohne HN fehlen die Belege in Senderichtung, und Relays und Gateways melden heute gar nicht, wen sie hören (4.5)                                                | Vorschlag in 4.10: HEY-Art mit 2 Bit, Einträge als Hash, SNR und Kollisionsbit, Senderegel für alle Knoten. Entscheidung 12, Bitlayout in der Spezifikation                                                        |
+| Lokale Tabelle: Nutzen und Schwellen                                 | Wie viele persönliche Nachrichten an Ziele bis 3 Hops gehen, und welche SNR-Reserve einen Tabellenweg trägt, ist nicht ausgewertet (4.10)                                              | Mitschnitt: Absender und Ziel gegen die Hop-Zahl auswerten. Bench: Tabellenweg mit drei Knoten in Reihe gegen Flutung                                                                                              |
+| Briefkasten am Server                                                | Persönliche Nachrichten an Stationen, die 135 min still waren oder deren Gateway nicht verbunden ist, gehen heute verloren. Briefkasten für 7 Tage ist ein Vorschlag (4.9)             | Mit dem Server-Betreiber: Ort, Grenzen, Zeitmarke im Text. Regressionstest: still gewesene Station bekommt die Nachricht beim nächsten Hören                                                                       |
+| Gezielte Weiterleitung: Salz und Kollisionsmeldung                   | Breite des Salzwerts, Ort im HEY und Form der Kollisionsmeldung sind nur entworfen (4.9)                                                                                               | Host-Test: Kollisionen im 2-Hop-Umkreis auf dem Streckengraphen aus Anhang F zählen, mit und ohne Salz. Bitlayout in der Spezifikation festlegen                                                                   |
+| Gezielte Weiterleitung: zweiter gezielter Versuch                    | Ein zweiter Versuch vor dem Fluten lohnt nur bei hoher Verlustrate je Hop (4.9)                                                                                                        | Verlustrate je Hop auf dem Bench mit drei Knoten in Reihe messen, dann Regel festlegen                                                                                                                             |
 | Gezielte Weiterleitung: Wahl des Wegs                                | B nimmt den Weg der ersten Kopie, das ist der schnellste, nicht sicher der beste (4.9)                                                                                                 | Auf dem Streckengraphen vergleichen: erste Kopie gegen kürzesten Weg gegen bestes schwächstes Glied                                                                                                                |
 | Gezielte Weiterleitung: Erkennung eines toten Relays                 | Lebenszeichen erkennen einen Ausfall erst nach vielen Minuten. Das Echo taugt nicht, 37 bis 43 % (4.9)                                                                                 | Schwelle aus der Nachbartabelle festlegen, auf dem Bench messen, wie oft die Rettung durch den Relay greift                                                                                                        |
 
