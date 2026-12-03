@@ -1,6 +1,6 @@
 # Release Notes -- MeshCom Firmware v4.40a
 
-Firmware `4.40a`, `FLASH_VERSION 20261202`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.40a`, `FLASH_VERSION 20261203`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
@@ -8,6 +8,35 @@ Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `releas
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ---
+
+## Release v4.40a.12.03 (Donnerstag, 2026-12-03)
+
+Getaggt am 2026-12-03 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.40a.12.03`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261203, `FLASH_STRUCT_VERSION` 20260724 unverändert.
+
+Handlungsbedarf: Der Web-Schutz ist entfernt. Ohne Web-Passwort kann jedes Gerät und jede Browserseite, die die Weboberfläche des Knotens erreicht, Einstellungen ändern; `--webhost` gibt es nicht mehr. T-Beam 1W: Tiefschlaf unter 6,9 V am Akku (abschaltbar mit `--lowbattsleep off`) und PA-Ansteuerung je nach Versorgung begrenzt.
+
+Inhalt, neu gegenüber `v4.40a.12.02`:
+
+- Web-Schutz entfernt (WEB-GUARD-OFF-01, `5ac4f1f5`, Betreiberentscheidung 2026-12-02): keine Host-Liste, keine Cross-Site-Regeln, keine `X-MC`-Prüfung; `--webhost` und das Feld „Public web host" entfernt. Login mit Web-Passwort bleibt.
+- Zahnrad in der Navigationsleiste wieder 24 px wie die übrigen Icons (WEB-NAV-04, `c812e752`).
+- T-Beam 1W: PA-Ansteuerung begrenzt auf 16 an USB, 18 unter 7,2 V, 19 ab 7,2 V, 100 mV Hysterese (TBEAM1W-PWR-02, `3f622b24`, Messungen DD7MH 2026-12-02).
+- T-Beam 1W: Tiefschlaf nach 60 s unter 6,9 V am Akku, Timer-Wecken alle 10 min, Start wieder ab 7,2 V oder per Taste; Sperre übersteht Resets; Lüfter und GPS im Tiefschlaf aus (TBEAM1W-UVLO-01, `20f945bd`, `33f3d446`).
+- CCS811 blockiert die Hauptschleife nicht mehr (SENS-06, `f15807db`).
+- Upstream-Sync: T114-Positionsliste (#1322, DH1FR, Merge `dd856b3a`) und T114-Piezo-Beeper (#1347, DH1FR, Merge `09d81d10`, dazu `--persiststat` mit `beep`); unser PR #1346 ist upstream gemergt (2026-12-02).
+- Upstream-PR #1349 eröffnet (2026-12-03); sein Inhalt steckt seit `v4.40a.12.02` in diesem Fork.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Keine Bench-Prüfung: kein T-Beam 1W, kein T114 und kein CCS811 auf dem Bench; DK5EN-92 (T-Beam) war am 2026-12-03 im LAN nicht erreichbar, das Idle-Heap-Gate ist nicht gelaufen.
+- 2026-12-03, Host-Gate `tools/regression.sh --stage 1,2` PASS: 4.593 Unity-Fälle in 150 Umgebungen, Golden 48, fünf Board-Builds, 2.346 pytest (drei übersprungen).
+- 2026-12-03, alle 33 ausgelieferten Umgebungen lokal mit `MC_BUILD_TAG=v4.40a.12.03` gebaut.
+- WEB-NAV-04: Zahnrad in Chromium und WebKit (Playwright, 2026-12-02) 24 px am Desktop, 20 px in Handybreite.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- T-Beam 1W: PA-Begrenzung, Tiefschlaf, Timer-Wecken und Ruhestrom (kein 1W auf dem Bench; DD7MH misst mit diesem Release).
+- CCS811 (kein Sensor auf dem Bench), T114-Positionsliste und Beeper (kein T114 auf dem Bench).
+- Zugriff über DynDNS-Namen oder Reverse Proxy ohne Web-Schutz auf echter Hardware.
 
 ## Release v4.40a.12.02 (Mittwoch, 2026-12-02)
 

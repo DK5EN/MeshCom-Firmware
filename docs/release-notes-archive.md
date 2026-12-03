@@ -1,10 +1,67 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.40a.12.02`, moved out of `release-notes.md` on 2026-12-02 (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.40a.12.03`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.40a.11.27` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.40a.12.02` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.40a.12.02</code></strong> — EU runs as EU8, <code>{CET}</code> restamp, relays no longer cut frames, Bluetooth read-back for the app</summary>
+
+**`v4.40a.12.02` retires the country setting EU (it now runs as EU8 with an 8-symbol preamble), stamps `{CET}` time beacons with the sender's own NTP or GPS time, and stops relays from cutting long frames. Nodes set to EU change their preamble at the first boot: read the first box.** Your configuration survives the update; only the country code EU is replaced by EU8.
+
+**Radio: country profiles**
+
+- **EU is retired and runs as EU8** (RF-EU-RETIRE-01).
+  - Cause: EU was the only profile with a 32-symbol preamble; it also served as the default row for unknown codes, the manual mode and fresh ESP32 settings.
+  - Now: `countryCanonical()` maps EU to EU8 in the country setup and in `--setctry`, and the default preamble is 8 symbols. Country settings are applied at every boot, so existing nodes switch after the update.
+- **EA has its own profile with an 8-symbol preamble** (RF-EA-PRE-01) instead of falling to the EU default with 32.
+- **UK and UK8 send coding rate 4/6 on nRF52** (RF-UK-CR-01), as the ESP32 boards always did.
+  - Cause: the nRF52 table used index 1 (4/5).
+  - Background: [`docs/architecture/12-mc5-protokoll.md`](docs/architecture/12-mc5-protokoll.md).
+
+**Clock**
+
+- **A node with NTP or a GPS fix stamps its own time into `{CET}` beacons it sends** (CET-RESTAMP-01, upstream issue #1340).
+  - Cause: a relayed `{CET}` beacon carried the time of its first sender, often 20 s to two minutes old by the time it went out again.
+  - Now: right before the LoRa transmission the node writes its UTC time, rounded to the second and corrected for the air time, into the copy it sends, and recomputes the checksum. Message id, length and dedup are unchanged; nodes without NTP or a GPS fix send the beacon as received. Log `[CET];restamp;...`.
+  - GPS time is corrected by 90 ms of NMEA latency, measured on `DK5EN-92` (T-Beam) against NTP on 2026-12-01.
+
+**Messages and relays**
+
+- **A relay no longer cuts a frame** (WIRE-FIX-01: WIRE-01, WIRE-02, WIRE-05).
+  - Cause: the relay copy and the HEY upload were clamped to 253 bytes, so a 254-byte frame lost its end marker; a relay could also cut a payload that grew on the way.
+  - Now: a 254-byte frame is relayed whole. A frame that would not fit is skipped with the log reason `toolong`, and a gateway does not queue a server frame that is too long for LoRa.
+- **The sender refuses a text that would become too long on the way** (WIRE-FIX-01 wave 2): the frame plus 10 bytes per allowed hop (plus 4 for a DM) must fit. The refusal shows on the console and as a notice in the app or web page that sent the text.
+- **The gateway's Bluetooth copy of a server text carries the "app offline" mark only while no phone is connected** (WIRE-05), as for texts from LoRa.
+
+**Bluetooth and the phone app**
+
+- **The phone app reads back the board LED mode, the anemometer calibration and the UV and wind values** (BLE-FB-01).
+  - Cause: the app got `BLED` on/off only, no value after `--windcal`, and no UV or wind readings.
+  - Now: `BLEDS` in `SN1` (true = steady, false = flash), `WINDC` in `S1`, and `UVI`, `WSPD`, `WGST` in `W`. All new keys are additive. Brief for the app: [`docs/app-handoff-ble-led-wind-20261202.md`](docs/app-handoff-ble-led-wind-20261202.md).
+- **The iOS app shows the right callsign in the device list** (BLE-IOS-NAME-01).
+  - Cause: iOS caches the name of an earlier connection, and the short advert (the default) carried no MeshCom manufacturer data, so the app showed a stale callsign.
+  - Now: the short advert carries `MC-xxxx-CALL` as manufacturer data in the scan response. nRF52 boards still do not send it.
+- **Eight board builds outside the common ESP32 settings get the Bluetooth prepare-write limits** (NIMBLE-PREP-VARIANTS-01, upstream #1330): T-Deck Pro, Vision Master E213 and E290, Wireless Paper, and two builds that are not shipped. This closes the gap listed with `v4.40a.11.27`.
+
+**Web GUI**
+
+- **The Settings cards stay open across reloads** (WEB-CARD-01).
+  - Cause: a card kept its open state only in the page; every reload of the Settings page closed them all, and a refused or refreshing setting reloads the page.
+  - Now: the open cards are kept per browser and reopened after every load.
+- **The pin fields on the Pins page have a checkmark button next to the input**, as on the Settings page (WEB-PINS-01). Before, a "set" text button slipped under the field.
+- **Larger navigation icons, no wide empty strip on the left** (WEB-NAV-03).
+  - Cause: since WEB-NAV-02 the buttons were 75 % of the bar with a colour border, so the icon was 19 px (13.6 px in windows up to 800 px) and 15 px of the bar stayed empty on the left.
+  - Now: the button fills the bar up to a 6 px inset, the icon is 24 px (20 px on phones), the narrow bar is used only up to 600 px. The hidden scrollbar of WEB-NAV-01 stays.
+
+**Position and deep sleep** (our open upstream PR #1346)
+
+- **`--postime` applies when GPS is on but has no position** (#1327). Before, the node fell back to 30 minutes.
+- **Deep sleep with `--button off` wakes on the button again** (#1341): the wake pin gets its pull-up before the wake source is armed, except on boards with an external pull-up.
+
+</details>
 
 <details>
 <summary><strong><code>v4.40a.11.28</code></strong> — spectrum scan on SX1262 boards</summary>
