@@ -150,6 +150,24 @@ check('dark palette overrides the page background',
   check('html font-size follows --fscale in every width class', rules.filter((r) => r.sel === 'html' && 'font-size' in r.decl).every((r) => /var\(--fscale\)/.test(r.decl['font-size'])));
 }
 
+// WEB-A11Y-02: no :disabled rule fades with opacity (it multiplies into the browser's own disabled gray, 1.3:1 on the
+// AU button), and the base disabled rule sets its own text colour so the browser gray never applies.
+{
+  const dis = rules.filter((r) => /:disabled/.test(r.sel));
+  const faded = dis.filter((r) => 'opacity' in r.decl && parseFloat(r.decl.opacity) < 1);
+  check('no :disabled rule uses opacity < 1', faded.length === 0, faded.map((r) => r.sel).join(' | '));
+  const base = dis.find((r) => r.sel === '#content_inner button:disabled' && 'color' in r.decl);
+  check('#content_inner button:disabled sets its own text colour', !!base);
+}
+
+// WEB-NBR-SCROLL-01: a table that scrolls itself as an inline-block gets 1 px right padding, else WebKit's sub-pixel
+// overflow of the last column shows a scroll bar on a matrix that fits (measured 17 of 41 font scales on DK5EN-98).
+{
+  const scrollers = WF.match(/<table[^>]*display:inline-block;overflow-x:auto[^>]*>/g) || [];
+  check('inline-block scroll tables found', scrollers.length > 0);
+  check('every inline-block scroll table has padding-right:1px', scrollers.every((t) => /padding-right:1px/.test(t)), scrollers.join(' | '));
+}
+
 // ---- contrast pairs ---------------------------------------------------------------------------------------------
 const BODY = ['body'];
 const pairs = [
@@ -200,6 +218,10 @@ const pairs = [
   ['neighbours super-node row', BODY, 'color', ['#content_inner tr.nbr-super td'], 'background-color', 4.5],
   ['neighbours E_self row', BODY, 'color', ['#content_inner tr.nbr-eself td'], 'background-color', 4.5],
   ['AU hint text', ['#au_hint'], 'color', BODY, 'background', 4.5],
+  // WEB-A11Y-02: a disabled button keeps readable text (the AU button shows progress in it) and a visible border
+  ['disabled button text', ['#content_inner button', '#content_inner button:disabled'], 'color', ['#content_inner button', '#content_inner button:disabled'], 'background-color', 4.5],
+  ['disabled button border vs green AU row', ['#content_inner button', '#content_inner button:disabled'], 'border-color', ['#content_inner tr.au-green td'], 'background-color', 3],
+  ['disabled button border vs page', ['#content_inner button', '#content_inner button:disabled'], 'border-color', BODY, 'background', 3],
   ['queue bar empty cell vs page', ['.mcq-cell-empty'], 'border-color', BODY, 'background', 1.0],
 ];
 for (const theme of ['light', 'dark']) {
@@ -219,7 +241,7 @@ for (const theme of ['light', 'dark']) {
 // keep 3:1. Extra pairs cover the --mcmute secondary text and control outlines on the table surface. A pair that misses its new
 // target is KNOWN-LOW: reported, not failing. A miss that is NOT listed in KNOWN_LOW fails (the palette must not get worse); a
 // KNOWN_LOW entry that now passes is reported so it can be removed. The palette itself is the operator's call.
-const SECONDARY = new Set(['mailbox legend text', 'mailbox stale text', 'AU hint text', 'remote ok text', 'remote bad text', 'secondary text (--mcmute) on page', 'secondary text (--mcmute) on table']);
+const SECONDARY = new Set(['disabled button text', 'mailbox legend text', 'mailbox stale text', 'AU hint text', 'remote ok text', 'remote bad text', 'secondary text (--mcmute) on page', 'secondary text (--mcmute) on table']);
 const extraPairs = [
   ['secondary text (--mcmute) on page', ['.mbx-legend'], 'color', BODY, 'background', 5.5],
   ['secondary text (--mcmute) on table', ['.mbx-legend'], 'color', ['#content_inner > table'], 'background', 5.5],

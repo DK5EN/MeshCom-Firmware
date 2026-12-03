@@ -2461,7 +2461,11 @@ void sub_page_neighbours()
     // ein Wrapper-div fuer das seitliche Scrollen wuerde die Matrix aus dem
     // Selektor werfen (Bench 2026-09-20: Matrix ohne Rahmen). Deshalb
     // scrollt die Tabelle selbst als Block.
-    web_client.println("<table class=\"table\" style=\"display:inline-block;overflow-x:auto;width:auto;max-width:100%;\">");
+    // WEB-NBR-SCROLL-01: WebKit/Safari rounds the shrink-to-fit width down, so the
+    // last column ends 0.1-0.5 px past the box at many font sizes and Safari draws
+    // a scroll bar for that. 1 px right padding absorbs it; a really wide matrix
+    // still scrolls.
+    web_client.println("<table class=\"table\" style=\"display:inline-block;overflow-x:auto;width:auto;max-width:100%;padding-right:1px;\">");
     web_client.print("<thead><tr class=\"font-bold\">");
     web_client.print("<td></td>");
     web_client.print("<td title=\"Direct: heard by me over the air. Indirect: only via a neighbour.\">D/I</td>");
