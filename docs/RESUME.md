@@ -1,10 +1,22 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-03): upstream synced (#1347), upstream PR #1349 open (`pr/libs-safeboot-dns-wire`); next: build a new fork release `v4.40a.12.03` with all fixes. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
+**Resume here (2026-12-03): `v4.40a.12.03` released (Latest, web flasher live), upstream PR #1349 open (`pr/libs-safeboot-dns-wire`). Next: wait for the maintainers' review of #1349; DD7MH measures the T-Beam 1W on 12.03. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
 Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 [campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
+
+## Released 2026-12-03: `v4.40a.12.03`
+
+- **Shipped:** tag `v4.40a.12.03` on `99f4cb84`, CI run 47076405106, 69 assets, Latest; 28 `.autoupdate` re-inflate
+  byte-exact, tag string and field commands checked. Web flasher on Pages offers only 12.03 (12.02 pruned), `check`
+  31 boards, 0 mismatches; Pages card and PR history updated; `safeboot*.bin` from the release committed.
+- **Content:** WEB-GUARD-OFF-01, WEB-NAV-04, TBEAM1W-PWR-02, TBEAM1W-UVLO-01, SENS-06, upstream #1322 and #1347.
+- **Gate:** `--stage 1,2` PASS (4,593 Unity, 2,346 pytest); 33 of 33 envs built locally with the tag.
+- **Not done:** idle-heap step (DK5EN-92 not on the LAN, no bench board on USB); nothing benched for this release.
+- **Proxy:** single PlatformIO downloads work with the CA bundle, but a full build still loses about one package
+  download per run (`HTTPClientError`, different package each time). Bug report for the proxy agent:
+  operator's Desktop `bug-proxy-pio-httpclienterror-20261203.md`. Workaround: build env by env with retry.
 
 ## Done on 2026-12-03 morning (steps 1 and 2 below)
 
