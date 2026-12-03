@@ -74,6 +74,7 @@ ALIASES = {
     "dht": "node_dht",
     "gwrc": "node_gwrc",
     "gwlab": "node_gwlab",
+    "beep": "node_beep",
 }
 
 

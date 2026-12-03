@@ -116,6 +116,8 @@ size_t fieldCount();
     X("node_gwrc",      CFG_STR, node_gwrc,       CFG_NORANGE, CFG_NOESC)                        \
     /* F1 lab hub "host[:port]" for gateway code LB (--gateway lab); not exported to JSON. */   \
     X("node_gwlab",     CFG_STR, node_gwlab,      CFG_NORANGE, CFG_NOESC)                        \
+    /* T114 piezo beeper (--beep): persisted, not exported. */                    \
+    X("node_beep",      CFG_BOOL, node_beep,      CFG_NORANGE, CFG_NOESC)                        \
     SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X)
 
 /* Platform-only persisted-but-not-exported fields: the 13 T-Deck device
