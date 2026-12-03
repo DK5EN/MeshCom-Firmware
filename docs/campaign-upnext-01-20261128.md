@@ -174,3 +174,7 @@ Shared resources: one `pio` process at a time (global package store, `test/golde
 - **Wave 3:** every new test red on the old code, green after; gate `--changed` green; advisor APPROVED for 3A.
 - **Wave 4:** every bench item has a dated result or is listed as not run, with the reason.
 - **Wave 5:** per PR: all 33 default envs build, overlay host tests with every out-of-scope failure listed, PR-image bench, advisor APPROVED, operator `yes` before `gh pr create`.
+
+## Closed 2026-12-03
+
+- #1349 merged upstream (`8751fa99`), synced into `fork-dev` by merge `30eb5862` (fork side kept, tree unchanged). Branch `pr/libs-safeboot-dns-wire` deleted locally and on origin; worktree `../MeshCom-PR-upnext` detached.
