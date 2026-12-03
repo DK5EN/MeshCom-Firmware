@@ -33,14 +33,38 @@ received so a later decision starts from facts. Pick up only on an operator deci
   change after putting those lines back: 92 lines in `src/` (`api_functions.cpp` 72+/7-,
   `loop_functions.cpp` +6, `nbr_views.cpp` 2/2, `nrf52_ble.cpp` 1/1, `nrf52_main.cpp` +1) plus
   `variants/faketec_v4/`.
-- **Review worktree (2026-11-23):** `../MeshCom-faketec-review`, branch `review/faketec-v4` on
-  `649b5b17`, cleaned tree uncommitted. The pre-image blobs of all patched files match `649b5b17`
-  exactly.
+- **Cleaned tree (2026-12-03):** `faketec-v4-cleaned-649b5b17.patch` (git diff, applies with
+  `git apply` on upstream `649b5b17`; checked: reproduces the review tree exactly). The encoding repair
+  of the comment lines dropped some Polish diacritics. The review worktree `../MeshCom-faketec-review`
+  and branch `review/faketec-v4` were removed after the export.
 - **First finding, root `platformio.ini`:** rewritten as a whole (tabs to spaces, RadioLib exclude
   list reordered, the fork comments dropped). It adds `jgromes/RadioLib@7.6.0` twice and a new
   `[nrf52]` section with an unpinned `platform = nordicnrf52`, which brings back the section
   collision that CFG-01 removed (`[nrf52_base]`). `[env:faketec_v4]` is defined in the root file
   and again in `variants/faketec_v4/platformio.ini`.
+
+### Code review findings (2026-12-03, by reading, not built)
+
+- **RAK4631 broken:** `api_functions.cpp` defines `SPIClass SPI_LORA(NRF_SPIM2, 2, 43, 47)` for every
+  nRF52 board, without the board guard. The SX126x library already defines `SPI_LORA` for the RAK4630
+  variant (SPIM2, 45/43/44), and `lora_rak4630_meshcom_init()` never calls `setPins()`: either a
+  duplicate symbol at link time or the RAK radio on FakeTec pins (pin 47 is the RAK DIO1).
+- **T114 and T-Echo broken:** their init gets `RADIO_RXEN = 17` with `USE_RXEN_ANT_PWR = true`; pin 17
+  is `PIN_LORA_BUSY` on both boards, so the firmware drives the radio's BUSY output.
+- **TCXO voltage changed on foreign boards:** RAK4631, T114 and T-Echo go from the library default
+  3.3 V to 1.8 V (`TCXO_CTRL_VOLTAGE`). Untested there, not needed for the FakeTec.
+- **Every RAK reports as FakeTec:** `ble_dis.setModel("RAK4631 FakeTec")` and the `nbrHwNames` entry
+  for HWID 9 change for all boards, unguarded.
+- **Spec claim false:** the spec says all shared-code changes sit behind `BOARD_FAKETEC_V4`; the four
+  points above do not.
+- **Two env definitions disagree:** the root `[env:faketec_v4]` pins (NSS 24, MOSI 10, MISO 45, DIO1 2)
+  contradict `api_functions.cpp` and `variant.h` (NSS 45, MOSI 47, MISO 2, DIO1 10); its
+  `-D WB_IO2=-1` cannot compile against `static const uint8_t WB_IO2` in `variant.h`, so the root env
+  was likely never built.
+- **Minor:** `variants/faketec_v4/lv_conf.h` (298 lines) is dead on an OLED-only board (`lvgl` is in
+  `lib_ignore`); `WB_IO1`/`WB_IO2` alias the GPS power pin 24, so RAK sensor-power code would switch
+  the GPS; battery divider 1.5 MΩ / 1.0 MΩ against the RAK voltage formula unchecked; LoRa APRS
+  frequency is 434.855 MHz in the spec but 433.775 MHz in `configuration.h`.
 
 ### What the spec gets right
 

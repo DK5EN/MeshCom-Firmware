@@ -1,0 +1,1568 @@
+diff --git a/platformio.ini b/platformio.ini
+index aecbdd07..68103ceb 100644
+--- a/platformio.ini
++++ b/platformio.ini
+@@ -5,276 +5,299 @@
+ ;   Library options: dependencies, extra library storages
+ ;   Advanced options: extra scripting
+ ;
+-;
+ ; Please visit documentation for the other options and examples
+ ; https://docs.platformio.org/page/projectconf.html
+ 
+ [platformio]
+ extra_configs = 
+-	variants/*/platformio.ini
++    variants/*/platformio.ini
+ 
+ default_envs = 
+-	esp32-safeboot
+-	esp32-S3-safeboot
+-
+-	;t5_epaper
+-
+-	LilyGo_T-Beam-1W
+-	LilyGo_T3_S3_V1_3
+-	LilyGo_T_Connect_Pro
+-
+-	E22_1262-DevKitC
+-	E22-DevKitC
+-	E22_XML-DevKitC
+-	E22_1268_S3-DevKitC-1-N16R8
+-	E22_1262_S3-DevKitC-1-N16R8
+-	
+-	heltec_wifi_lora_32_V2
+-	heltec_wifi_lora_32_V3
+-	heltec_wifi_lora_32_V4
+-	heltec_wireless_stick
+-	heltec_wireless_tracker
+-	heltec_t114
+-	vision-master-e290
+-	vision-master-e290-otp
+-	vision-master-e213
+-	wireless-paper
+-
+-	T-ETH-ELITE_1262
+-	
+-	ttgo-lora32-v21
+-	ttgo_tbeam
+-	ttgo_tbeam_SX1262
+-	ttgo_tbeam_SX1268
+-	ttgo_tbeam_supreme
+-	
+-	t_deck
+-	t_deck_plus
+-	t_deck_pro
+-	t_echo
+-
+-	wiscore_rak4631
+-
+-	esp32-loraprs-e22
+-	esp32-loraprs-ra01
++    esp32-safeboot
++    esp32-S3-safeboot
++
++    ;t5_epaper
++
++    LilyGo_T-Beam-1W
++    LilyGo_T3_S3_V1_3
++    LilyGo_T_Connect_Pro
++
++    E22_1262-DevKitC
++    E22-DevKitC
++    E22_XML-DevKitC
++    E22_1268_S3-DevKitC-1-N16R8
++    E22_1262_S3-DevKitC-1-N16R8
++    
++    heltec_wifi_lora_32_V2
++    heltec_wifi_lora_32_V3
++    heltec_wifi_lora_32_V4
++    heltec_wireless_stick
++    heltec_wireless_tracker
++    heltec_t114
++    vision-master-e290
++    vision-master-e290-otp
++    vision-master-e213
++    wireless-paper
++
++    T-ETH-ELITE_1262
++    
++    ttgo-lora32-v21
++    ttgo_tbeam
++    ttgo_tbeam_SX1262
++    ttgo_tbeam_SX1268
++    ttgo_tbeam_supreme
++    
++    t_deck
++    t_deck_plus
++    t_deck_pro
++    t_echo
++
++    wiscore_rak4631
++    faketec_v4
++
++    esp32-loraprs-e22
++    esp32-loraprs-ra01
+ 
+ boards_dir = boards
+ 
+ [libs]
+ lib_deps = 
+-	SPI
+-	https://github.com/icssw-org/NTPClient
+-	mikalhart/TinyGPSPlus @ ^1.1.0
+-	https://github.com/sparkfun/SparkFun_u-blox_GNSS_Arduino_Library
+-	bitbucket-christandlg/BMx280MI@^1.2.3
+-	adafruit/Adafruit BME680 Library@^2.0.5
+-	adafruit/Adafruit CCS811 Library@^1.1.3
+-	bblanchon/ArduinoJson@^7.4.3
+-	paulstoffregen/OneWire@^2.3.8
+-	adafruit/DHT sensor library @ ^1.4.6
+-	sensirion/arduino-sht @ ^1.2.6
+-	adafruit/Adafruit MCP23017 Arduino Library@^2.3.2
+-	https://github.com/RobTillaart/INA226
+-	adafruit/RTClib@^2.1.4
+-	adafruit/Adafruit BMP3XX Library @ 2.1.6
+-	adafruit/Adafruit AHTX0 @ ^2.0.5
+-	mathertel/OneButton@^2.6.1
++    SPI
++    jgromes/RadioLib@7.6.0
++    https://github.com/icssw-org/NTPClient
++    mikalhart/TinyGPSPlus @ ^1.1.0
++    https://github.com/sparkfun/SparkFun_u-blox_GNSS_Arduino_Library
++    bitbucket-christandlg/BMx280MI@^1.2.3
++    adafruit/Adafruit BME680 Library@^2.0.5
++    adafruit/Adafruit CCS811 Library@^1.1.3
++    bblanchon/ArduinoJson@^7.4.3
++    paulstoffregen/OneWire@^2.3.8
++    adafruit/DHT sensor library @ ^1.4.6
++    sensirion/arduino-sht @ ^1.2.6
++    adafruit/Adafruit MCP23017 Arduino Library@^2.3.2
++    https://github.com/RobTillaart/INA226
++    adafruit/RTClib@^2.1.4
++    adafruit/Adafruit BMP3XX Library @ 2.1.6
++    adafruit/Adafruit AHTX0 @ ^2.0.5
++    mathertel/OneButton@^2.6.1
+ 
+ [nrf52libs]
+ lib_deps = 
+-	https://github.com/icssw-org/RAK13800-W5100S#091234f68de0c301bb5493e7dd034e62656c963e
+-	beegee-tokyo/SX126x-Arduino @ ^2.0.32
+-	adafruit/Adafruit SHTC3 Library@^1.0.1
+-	adafruit/Adafruit LPS2X@^2.0.6
+-
+-; Frueher stand dieser Block als eigene, gleichnamige "nrf52"-Section in
+-; jeder der drei nRF52-Variantendateien (wiscore_rak4631, heltec_t114,
+-; t_echo). PlatformIO mergt gleichnamige Sections ueber alle extra_configs
+-; hinweg, wodurch die drei Kopien im Glob-Reihenfolge-Zufall zu einer
+-; einzigen wurden -- ein
+-; stiller Kollisionsfehler (CFG-01). Hier ist das Teilen jetzt explizit und
+-; unabhaengig von der Glob-Reihenfolge.
+-;
+-; -D BOARD_RAK4630 und der Quellfilter +<../variants/wiscore_rak4631/*>
+-; werden von heltec_t114 und t_echo ABSICHTLICH mitgeerbt (das war auch
+-; vorher schon der faktische Effekt des Merges): BOARD_RAK4630 schaltet ueber
+-; 60 nRF52-Codestellen frei, und t_echo kompiliert dadurch wiscore_rak4631s
+-; variant.cpp statt der eigenen (die einen bislang nie gebauten
+-; PIN_LED3-Init enthaelt). Das zu aendern braucht Hardware-Verifikation auf
+-; diesen Boards, nicht nur eine Config-Aufraeumung.
++    https://github.com/icssw-org/RAK13800-W5100S#091234f68de0c301bb5493e7dd034e62656c963e
++    beegee-tokyo/SX126x-Arduino @ ^2.0.32
++    adafruit/Adafruit SHTC3 Library@^1.0.1
++    adafruit/Adafruit LPS2X@^2.0.6
++    jgromes/RadioLib@7.6.0
++
+ [nrf52_base]
+ platform = nordicnrf52@10.12.0
+ framework = arduino
+ extends = upload_settings
+ build_src_filter =
+-	+<*>
+-	-<esp32/*>
+-	-<Displays/*>
+-	-<Fonts/*>
+-	-<GFX_Root/*>
+-	-<Platforms/*>
+-	-<safeboot/*>
+-	-<t-deck/*>
+-	-<t-deck-pro/*>
+-	-<t5-epaper/*>
+-	-<ui_common/*>
+-	-<tinyxml_function.cpp>
+-	+<../variants/wiscore_rak4631/*>
++    +<*>
++    -<esp32/*>
++    -<Displays/*>
++    -<Fonts/*>
++    -<GFX_Root/*>
++    -<Platforms/*>
++    -<safeboot/*>
++    -<t-deck/*>
++    -<t-deck-pro/*>
++    -<t5-epaper/*>
++    -<ui_common/*>
++    -<tinyxml_function.cpp>
++    +<../variants/wiscore_rak4631/*>
+ build_flags =
+-	${common.build_flags}
+-	-D BOARD_RAK4630="RAK4630"
+-	-D MONITOR_SPEED=${upload_settings.monitor_speed}
+-	-D SERIAL_BUFFER_SIZE=250
+-	-Isrc/nrf52
+-; -Wall -Wextra nur fuer src/ (build_src_flags), nicht fuer build_flags: in
+-; build_flags treffen sie auch den Adafruit-nRF52-Core und die SoftDevice-Header
+-; (nrf_soc.h, ble_gap.h ... -- SVCALL-Prototypen ohne Parameternamen) und
+-; erzeugen dort ueber 23.000 -Wunused-parameter-Warnungen pro Vollbuild, die
+-; jede echte Warnung im Log begraben. Der Fremdcode ist nicht unser Code.
++    ${common.build_flags}
++    -D BOARD_RAK4630="RAK4630"
++    -D MONITOR_SPEED=${upload_settings.monitor_speed}
++    -D SERIAL_BUFFER_SIZE=250
++    -Isrc/nrf52
+ build_src_flags =
+-	-Wall -Wextra
+-	-Wformat=2
+-	-Wno-unused-parameter
+-	; same carve-out as [esp32]: -Wextra flags the idiomatic partial struct initialisers
+-	-Wno-missing-field-initializers
+-	-Werror
++    -Wall -Wextra
++    -Wformat=2
++    -Wno-unused-parameter
++    -Wno-missing-field-initializers
++    -Werror
+ 
+ [env]
+-; Auto Update (#1187): MC_ENV_NAME / MC_BUILD_TAG for every env (tools/mc_build_defines.py).
+-; Envs with their own extra_scripts (native tests, Safeboot) override this list.
+-; tools/nimble_patch.py patches the pinned NimBLE-Arduino ble_hs.c against a crash in the
+-; BLE pause before the update check (no-op without NimBLE).
+ extra_scripts =
+-	pre:tools/mc_build_defines.py
+-	pre:tools/nimble_patch.py
++    pre:tools/mc_build_defines.py
++    pre:tools/nimble_patch.py
+ 
+ [common]
+-build_flags =
+-	-DRADIOLIB_EXCLUDE_ADSB=1
+-	-DRADIOLIB_EXCLUDE_AFSK=1
+-	-DRADIOLIB_EXCLUDE_APRS=1
+-	-DRADIOLIB_EXCLUDE_AX25=1
+-	-DRADIOLIB_EXCLUDE_BELL=1
+-	-DRADIOLIB_EXCLUDE_CC1101=1
+-	-DRADIOLIB_EXCLUDE_DIRECT_RECEIVE=1
+-	-DRADIOLIB_EXCLUDE_FSK4=1
+-	-DRADIOLIB_EXCLUDE_HELLSCHREIBER=1
+-	-DRADIOLIB_EXCLUDE_LLCC68=1
+-	-DRADIOLIB_EXCLUDE_LORAWAN=1
+-	-DRADIOLIB_EXCLUDE_LR11X0=1
+-	-DRADIOLIB_EXCLUDE_LR2021=1
+-	-DRADIOLIB_EXCLUDE_MORSE=1
+-	-DRADIOLIB_EXCLUDE_NRF24=1
+-	-DRADIOLIB_EXCLUDE_PAGER=1
+-	-DRADIOLIB_EXCLUDE_RF69=1
+-	-DRADIOLIB_EXCLUDE_RFM2X=1
+-	-DRADIOLIB_EXCLUDE_RTTY=1
+-	-DRADIOLIB_EXCLUDE_SI443X=1
+-	-DRADIOLIB_EXCLUDE_SSTV=1
+-	-DRADIOLIB_EXCLUDE_SX1231=1
+-	-DRADIOLIB_EXCLUDE_SX1233=1
+-	-DRADIOLIB_EXCLUDE_SX128X=1
+-	;-DRADIOLIB_DEBUG_BASIC=1
+-	;-DDO_DEBUG=1
+-
+-	-Wl,--print-memory-usage
++build_flags = 
++    -DRADIOLIB_EXCLUDE_CC1101=1
++    -DRADIOLIB_EXCLUDE_NRF24=1
++    -DRADIOLIB_EXCLUDE_RF69=1
++    -DRADIOLIB_EXCLUDE_SX1231=1
++    -DRADIOLIB_EXCLUDE_SX1233=1
++    -DRADIOLIB_EXCLUDE_SI443X=1
++    -DRADIOLIB_EXCLUDE_RFM2X=1
++    -DRADIOLIB_EXCLUDE_AFSK=1
++    -DRADIOLIB_EXCLUDE_HELLSCHREIBER=1
++    -DRADIOLIB_EXCLUDE_MORSE=1
++    -DRADIOLIB_EXCLUDE_RTTY=1
++    -DRADIOLIB_EXCLUDE_SSTV=1
++    -DRADIOLIB_EXCLUDE_AX25=1
++    -DRADIOLIB_EXCLUDE_DIRECT_RECEIVE=1
++    -DRADIOLIB_EXCLUDE_BELL=1
++    -DRADIOLIB_EXCLUDE_PAGER=1
++    -DRADIOLIB_EXCLUDE_FSK4=1
++    -DRADIOLIB_EXCLUDE_APRS=1
++    -DRADIOLIB_EXCLUDE_LORAWAN=1
++    -DRADIOLIB_EXCLUDE_ADSB=1
++    -DRADIOLIB_EXCLUDE_AFSK=1
++    -DRADIOLIB_EXCLUDE_LLCC68=1
++    -DRADIOLIB_EXCLUDE_LR11X0=1
++    -DRADIOLIB_EXCLUDE_LR2021=1
++    -DRADIOLIB_EXCLUDE_RFM2X=1
++    -DRADIOLIB_EXCLUDE_SX128X=1
++    -Wl,--print-memory-usage
+ 
+ [upload_settings]
+ monitor_speed = 115200
+ 
++[nrf52]
++platform = nordicnrf52
++framework = arduino
++extends = upload_settings
++lib_ldf_mode = deep+
++build_src_filter = 
++    +<*>
++    -<esp32/*>
++    -<Displays/*>
++    -<Fonts/*>
++    -<GFX_Root/*>
++    -<Platforms/*>
++    -<safeboot/*>
++    -<t-deck/*>
++    -<t-deck-pro/*>
++    -<t5-epaper/*>
++    -<ui_common/*>
++    -<tinyxml_function.cpp>
++build_flags = 
++    ${common.build_flags}
++    -D MONITOR_SPEED=${upload_settings.monitor_speed}
++    -D SERIAL_BUFFER_SIZE=250
++    -Isrc/nrf52
++
++; =============================================================================
++; Poprawione srodowisko dla FakeTec v4 (nRF52840 + SX1262)
++; =============================================================================
++[env:faketec_v4]
++extends = nrf52
++board = adafruit_feather_nrf52840
++board_build.variants_dir = variants
++board_build.variant = faketec_v4
++
++lib_ldf_mode = deep+
++
++; KRYTYCZNE: Wykluczamy nrf_eth.cpp oraz caly folder ui_common
++build_src_filter = 
++    ${nrf52.build_src_filter}
++    -<nrf52/nrf_eth.cpp>
++    -<ui_common/*>
++
++lib_ignore =
++    AceButton
++    Adafruit TCA8418
++    es7210
++    ESP32-audioI2S
++    lvgl
++    SensorLibTDECKPro
++    TFT_eSPI
++    epdiy
++    Timeout
++    TinyGSM
++    XPowersLib
++
++lib_deps = 
++    ${libs.lib_deps}
++    ${nrf52libs.lib_deps}
++    jgromes/RadioLib@7.6.0
++    olikraus/U8g2@^2.36.5
++
++lib_archive = no
++build_flags = 
++    ${nrf52.build_flags}
++    -D FAKETEC_V4
++    -D BOARD_FAKETEC_V4=1
++    -D RADIO_SX1262=1
++    -D SX1262_RADIO=1
++    -D USE_RADIOLIB=1
++    -I variants/faketec_v4
++    -D DISABLE_NET_CONSOLE
++    ; Piny radia FakeTec v4
++    -D PIN_LORA_NSS=24
++    -D PIN_LORA_MOSI=10
++    -D PIN_LORA_MISO=45
++    -D PIN_LORA_SCLK=43
++    -D PIN_LORA_RESET=9
++    -D PIN_LORA_BUSY=29
++    -D PIN_LORA_DIO_1=2
++    ; Aliasy pinow radia
++    -D LORA_CS=24
++    -D LORA_IRQ=2
++    -D LORA_RST=9
++    -D LORA_BUSY=29
++    -D USE_LFRC
++    ; Definicje brakujacych stalych RAK dla nrf52_main.cpp
++    -D LED_RED=3
++    -D MIDDLE_BUTTON=-1
++    -D WB_IO5=-1
++    -D WB_IO2=-1
++    -D WB_IO3=-1
++    -D ETH_CS=-1
++monitor_port = COM20
++monitor_speed = 115200
++monitor_dtr = 1
++monitor_rts = 1
+ [esp32libs]
+ lib_deps = 
+-	WiFi
+-	jgromes/RadioLib@7.6.0
+-	h2zero/NimBLE-Arduino@2.2.3
+-	marian-craciunescu/ESP32Ping @ ^1.7
++    WiFi
++    jgromes/RadioLib@7.6.0
++    h2zero/NimBLE-Arduino@2.2.3
++    marian-craciunescu/ESP32Ping @ ^1.7
+ 
+ [esp32]
+ platform = espressif32@^6.13.0
+ framework = arduino
+ extends = upload_settings
+ src_filter = 
+-	+<*>
+-	-<nrf52/*>
+-	-<Displays/*>
+-	-<Fonts/*>
+-	-<GFX_Root/*>
+-	-<Platforms/*>
+-	-<safeboot/*>
+-	-<t-deck/*>
+-	-<t-deck-pro/*>
+-	-<t5-epaper/*>
+-	-<ui_common/*>
+-	-<lvgl/*>
++    +<*>
++    -<nrf52/*>
++    -<Displays/*>
++    -<Fonts/*>
++    -<GFX_Root/*>
++    -<Platforms/*>
++    -<safeboot/*>
++    -<t-deck/*>
++    -<t-deck-pro/*>
++    -<t5-epaper/*>
++    -<ui_common/*>
++    -<lvgl/*>
+ build_flags = 
+-	-D MONITOR_SPEED=${upload_settings.monitor_speed}
+-
+-; Loop-Task-Stack von 8192 B (arduino-esp32-Default, im ganzen Baum stand
+-; bisher kein Override) auf 12288 B. Gemessen am kompilierten Artefakt
+-; (-fstack-usage und die entry-a1-Prologe der Xtensa-Windowed-ABI): die Kette
+-; esp32loop -> commandAction -> ... -> sendExtern -> decodeAPRS -> printfdeb ->
+-; MeshSerial/lwIP braucht 8128 B, ueber sendMessage 9248 B -- und Interrupts
+-; nutzen auf Xtensa den Stack der unterbrochenen Task mit.
+-;
+-; Der Name ist ARDUINO_LOOP_STACK_SIZE, NICHT CONFIG_ARDUINO_LOOP_STACK_SIZE:
+-; letzteres definiert die sdkconfig.h des Frameworks selbst auf 8192 und wird
+-; NACH der Kommandozeile eingebunden, gewinnt also. cores/esp32/main.cpp prueft
+-; ARDUINO_LOOP_STACK_SIZE zuerst -- nur dieser Name greift, und der Unterschied
+-; ist stumm (-Werror steht nur auf build_src_flags).
+-;
+-; [esp32] ist hier flach: die Board-Envs schreiben `extends = esp32` direkt.
+-; Neun ESP32-Envs erben NICHT von hier und tragen die Zeile selbst --
+-; t5_epaper, t_deck_pro, vision-master-e290, wireless-paper,
+-; vision-master-e213 (+ -preview, das build_flags vollstaendig ueberschreibt);
+-; esp32-external-radio erbt sie ueber env:t_deck_pro. Die beiden
+-; *-safeboot-Envs bleiben bewusst aussen vor, sie fahren die App nicht.
+-	-D ARDUINO_LOOP_STACK_SIZE=12288
+-
+-	-DCONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+-	-DCONFIG_BT_NIMBLE_MAX_BONDS=1
+-	-DCONFIG_BT_NIMBLE_MAX_CCCDS=2
+-	-DCONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED
+-	-DCONFIG_BT_NIMBLE_ROLE_OBSERVER_DISABLED
+-	-DCONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=3072
+-	-DCONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT=4
+-	-std=c++17
+-	-std=gnu++17
+-	; optional LTR390 UV sensor and reed anemometer (#999), ESP32 only; nRF52 compiles both out
+-	-D ENABLE_LTR390
+-	-D ENABLE_WIND
+-; -Werror nur fuer src/ (build_src_flags), nicht fuer build_flags: die
+-; Drittanbieter-Libraries unter .pio/libdeps warnen (TinyGPSPlus, BMx280MI,
+-; OneWire) und duerfen den Build nicht brechen. -Wformat=2 haette die
+-; SEC-02-Fundstelle (nicht-literaler Format-String in printfdeb) sofort gemeldet.
+-; -Wmissing-field-initializers (aus -Wextra) trifft die idiomatische
+-; ESP-IDF-Struktur-Initialisierung, z.B. i2s_driver_config_t in
+-; src/esp32/esp32_audio.cpp: die restlichen Felder sind IDF-versionsabhaengig und
+-; bewusst 0. Sie auszuschreiben waere Bruch bei jedem IDF-Update, nicht mehr
+-; Sicherheit -- deshalb gezielt nur diese Teilwarnung aus, statt -Werror zu opfern.
++    -D MONITOR_SPEED=${upload_settings.monitor_speed}
++    -D ARDUINO_LOOP_STACK_SIZE=12288
++    -DCONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
++    -DCONFIG_BT_NIMBLE_MAX_BONDS=1
++    -DCONFIG_BT_NIMBLE_MAX_CCCDS=2
++    -DCONFIG_BT_NIMBLE_ROLE_CENTRAL_DISABLED
++    -DCONFIG_BT_NIMBLE_ROLE_OBSERVER_DISABLED
++    -DCONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=3072
++    -DCONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT=4
++    -std=c++17
++    -std=gnu++17
+ build_src_flags =
+-	-Wall -Wextra
+-	-Wformat=2
+-	-Wno-missing-field-initializers
+-	-Werror
++    -Wall -Wextra
++    -Wformat=2
++    -Wno-missing-field-initializers
++    -Werror
+ board_build.partitions = partitions-4MB-safeboot.csv
+ board_build.app_partition_name = app
+-; upload_protocol esptool statt custom: bei "custom" ruft der espressif32-Builder
+-; keine Port-Erkennung auf, $UPLOAD_PORT im upload_command bleibt dann ohne
+-; upload_port/--upload-port leer und esptool bricht ab. Bei "esptool" laeuft
+-; vorher AutodetectUploadPort (bzw. der manuell angegebene Port wird genommen);
+-; PlatformIO-Core ersetzt UPLOADCMD danach unabhaengig vom Protokoll durch
+-; upload_command, unser esptool-Aufruf bleibt also der Upload-Befehl.
+ upload_protocol = esptool
+ 
+-;  Zwei Baugruppenfamilien innerhalb der ESP32-Boards unterscheiden sich beim
+-;  Flashen nur in der Bootloader-Adresse und der Safeboot-Datei: klassische
+-;  ESP32-Module booten bei 0x1000 mit safeboot.bin, ESP32-S3-Module bei 0x0000
+-;  mit safeboot-s3.bin. Der Build-Ordner steht als SCons-Variable $BUILD_DIR
+-;  im Kommando (= $PROJECT_BUILD_DIR/$PIOENV, vom Upload-Schritt derselben
+-;  Umgebung ersetzt wie "$UPLOAD_PORT"). ${this.__env__} geht hier NICHT:
+-;  PlatformIO wertet jede Section auch fuer sich aus, und in einer Basis-
+-;  Section ohne Env bricht `pio project config` mit ProjectOptionValueError ab
+-;  (W7-II(b), 2026-09-17).
+ [esp32_s3]
+ extends = esp32
+ upload_command = pio pkg exec -p "tool-esptoolpy" -- esptool --port "$UPLOAD_PORT" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin
+@@ -292,36 +315,36 @@ monitor_speed = 115200
+ lib_compat_mode = strict
+ lib_ldf_mode = chain
+ lib_deps = 
+-	mathieucarbou/AsyncTCP @ 3.2.14
+-	mathieucarbou/ESPAsyncWebServer @ 3.3.23
++    mathieucarbou/AsyncTCP @ 3.2.14
++    mathieucarbou/ESPAsyncWebServer @ 3.3.23
+ build_flags = 
+-	-D MC_SAFEBOOT=1
+-	-D HTTPCLIENT_NOSECURE
+-	-D CONFIG_ASYNC_TCP_MAX_ACK_TIME=3000
+-	-D CONFIG_ASYNC_TCP_PRIORITY=10
+-	-D CONFIG_ASYNC_TCP_QUEUE_SIZE=128
+-	-D CONFIG_ASYNC_TCP_RUNNING_CORE=1
+-	-D CONFIG_ASYNC_TCP_STACK_SIZE=4096
+-	-D WS_MAX_QUEUED_MESSAGES=64
+-	-D ELEGANTOTA_USE_ASYNC_WEBSERVER=1
+-	-Wno-missing-field-initializers
+-	-std=c++17
+-	-std=gnu++17
+-	-Oz
++    -D MC_SAFEBOOT=1
++    -D HTTPCLIENT_NOSECURE
++    -D CONFIG_ASYNC_TCP_MAX_ACK_TIME=3000
++    -D CONFIG_ASYNC_TCP_PRIORITY=10
++    -D CONFIG_ASYNC_TCP_QUEUE_SIZE=128
++    -D CONFIG_ASYNC_TCP_RUNNING_CORE=1
++    -D CONFIG_ASYNC_TCP_STACK_SIZE=4096
++    -D WS_MAX_QUEUED_MESSAGES=64
++    -D ELEGANTOTA_USE_ASYNC_WEBSERVER=1
++    -Wno-missing-field-initializers
++    -std=c++17
++    -std=gnu++17
++    -Oz
+ build_unflags = 
+-	-std=gnu++11
++    -std=gnu++11
+ build_type = release
+ board_build.partitions = partitions-4MB-safeboot.csv
+ custom_filename = safeboot
+ extra_scripts =
+-	pre:tools/ensure_tasmota_framework.py
+-	pre:tools/set_custom_name.py
+-	post:tools/safeboot.py
++    pre:tools/ensure_tasmota_framework.py
++    pre:tools/set_custom_name.py
++    post:tools/safeboot.py
+ build_src_filter = 
+-	+<safeboot/*>
+-	+<esp32/esp32_flash.h>
+-	+<esp32/esp32_flash.cpp>
+-	+<settings_schema.cpp>
++    +<safeboot/*>
++    +<esp32/esp32_flash.h>
++    +<esp32/esp32_flash.cpp>
++    +<settings_schema.cpp>
+ 
+ [env:esp32-S3-safeboot]
+ board = heltec_wifi_lora_32_V3
+@@ -332,140 +355,117 @@ monitor_speed = 115200
+ lib_compat_mode = strict
+ lib_ldf_mode = chain
+ lib_deps = 
+-	mathieucarbou/AsyncTCP @ 3.2.14
+-	mathieucarbou/ESPAsyncWebServer @ 3.3.23
++    mathieucarbou/AsyncTCP @ 3.2.14
++    mathieucarbou/ESPAsyncWebServer @ 3.3.23
+ build_flags = 
+-	-D MC_SAFEBOOT=1
+-	-D HTTPCLIENT_NOSECURE
+-	;-D ARDUINO_USB_CDC_ON_BOOT=1   ; opt-in Safeboot-Debug auf Native-USB-Boards
+-	;                               ; (T-Deck): an -> Serial=USB-CDC, aber CP2102-
+-	;                               ; Boards (Heltec) verlieren dann ihr UART0-Log
+-	-D ARDUINO_USB_MODE=1
+-	-D CONFIG_ASYNC_TCP_MAX_ACK_TIME=3000
+-	-D CONFIG_ASYNC_TCP_PRIORITY=10
+-	-D CONFIG_ASYNC_TCP_QUEUE_SIZE=128
+-	-D CONFIG_ASYNC_TCP_RUNNING_CORE=1
+-	-D CONFIG_ASYNC_TCP_STACK_SIZE=4096
+-	-D WS_MAX_QUEUED_MESSAGES=64
+-	-D ELEGANTOTA_USE_ASYNC_WEBSERVER=1
+-	-Wno-missing-field-initializers
+-	-std=c++17
+-	-std=gnu++17
+-	-Oz
++    -D MC_SAFEBOOT=1
++    -D HTTPCLIENT_NOSECURE
++    -D ARDUINO_USB_MODE=1
++    -D CONFIG_ASYNC_TCP_MAX_ACK_TIME=3000
++    -D CONFIG_ASYNC_TCP_PRIORITY=10
++    -D CONFIG_ASYNC_TCP_QUEUE_SIZE=128
++    -D CONFIG_ASYNC_TCP_RUNNING_CORE=1
++    -D CONFIG_ASYNC_TCP_STACK_SIZE=4096
++    -D WS_MAX_QUEUED_MESSAGES=64
++    -D ELEGANTOTA_USE_ASYNC_WEBSERVER=1
++    -Wno-missing-field-initializers
++    -std=c++17
++    -std=gnu++17
++    -Oz
+ build_unflags = 
+-	-std=gnu++11
++    -std=gnu++11
+ build_type = release
+ board_build.partitions = partitions-4MB-safeboot.csv
+ custom_filename = safeboot-s3
+ extra_scripts =
+-	pre:tools/ensure_tasmota_framework.py
+-	pre:tools/set_custom_name.py
+-	post:tools/safeboot.py
++    pre:tools/ensure_tasmota_framework.py
++    pre:tools/set_custom_name.py
++    post:tools/safeboot.py
+ build_src_filter = 
+-	+<safeboot/*>
+-	+<esp32/esp32_flash.h>
+-	+<esp32/esp32_flash.cpp>
+-	+<settings_schema.cpp>
+-
+-; --- Opt-in host test environment (NOT in default_envs; no firmware impact) ---
+-; Runs the hardware-independent external-radio protocol unit tests on the host:
+-;   pio test -e native_extradio
++    +<safeboot/*>
++    +<esp32/esp32_flash.h>
++    +<esp32/esp32_flash.cpp>
++    +<settings_schema.cpp>
++
+ [env:native_safeboot]
+ platform = native
+ test_framework = unity
+ lib_ldf_mode = chain+
+ test_filter =
+-	test_safeboot_state
++    test_safeboot_state
+ build_flags =
+-	-std=gnu++17
+-	-D NATIVE_BUILD=1
+-	-D UNIT_TEST=1
+-	-I src
+-	-Wall
+-	-Wextra
++    -std=gnu++17
++    -D NATIVE_BUILD=1
++    -D UNIT_TEST=1
++    -I src
++    -Wall
++    -Wextra
+ test_build_src = no
+ 
+-; --- Opt-in host test environment (NOT in default_envs; no firmware impact) ---
+-; Runs the PN retry (XOR variant) header-only unit tests on the host:
+-;   pio test -e native_pnretry
+ [env:native_pnretry]
+ platform = native
+ test_framework = unity
+ test_filter =
+-	test_pn_retry
++    test_pn_retry
+ build_flags =
+-	-std=gnu++17
+-	-D NATIVE_BUILD=1
+-	-D UNIT_TEST=1
+-	-I src
+-	-Wall
+-	-Wextra
++    -std=gnu++17
++    -D NATIVE_BUILD=1
++    -D UNIT_TEST=1
++    -I src
++    -Wall
++    -Wextra
+ test_build_src = no
+ 
+-; --- Opt-in host test environment (NOT in default_envs; no firmware impact) ---
+-; Runs the web send buffer header-only unit tests (src/web_functions/web_txbuf.h) on the host:
+-;   pio test -e native_web_txbuf
+ [env:native_web_txbuf]
+ platform = native
+ test_framework = unity
+ test_filter =
+-	test_web_txbuf
++    test_web_txbuf
+ build_flags =
+-	-std=gnu++17
+-	-D NATIVE_BUILD=1
+-	-D UNIT_TEST=1
+-	-I src
+-	-Wall
+-	-Wextra
++    -std=gnu++17
++    -D NATIVE_BUILD=1
++    -D UNIT_TEST=1
++    -I src
++    -Wall
++    -Wextra
+ test_build_src = no
+ 
+ [env:native_web_auth]
+-; Web login (#1241): nonce, HMAC check, cookie sessions and throttle of
+-; src/web_functions/web_auth.h / .cpp, on top of src/hmac_sha256.cpp.
+ platform = native
+ test_framework = unity
+ test_filter = test_web_auth
+ build_flags =
+-	-std=gnu++17
+-	-D NATIVE_BUILD=1
+-	-D UNIT_TEST=1
+-	-I src
+-	-I src/web_functions
+-	-Wall
+-	-Wextra
++    -std=gnu++17
++    -D NATIVE_BUILD=1
++    -D UNIT_TEST=1
++    -I src
++    -I src/web_functions
++    -Wall
++    -Wextra
+ test_build_src = yes
+ build_src_filter =
+-	-<*>
+-	+<hmac_sha256.cpp>
+-	+<web_functions/web_auth.cpp>
++    -<*>
++    +<hmac_sha256.cpp>
++    +<web_functions/web_auth.cpp>
+ 
+ [env:native_extradio]
+ platform = native
+ test_framework = unity
+ test_filter =
+-	test_external_radio_protocol
+-	test_external_radio_tcp
+-	test_external_radio_txq
+-	test_kiss_ax25
++    test_external_radio_protocol
++    test_external_radio_tcp
++    test_external_radio_txq
++    test_kiss_ax25
+ build_flags =
+-	-D EXTERNAL_RADIO=1
+-	-std=c++17
+-
+-; --- Opt-in ESP32 external-radio firmware build (NOT in default_envs) ---
+-; Builds the full firmware with the EXTERNAL_RADIO TCP transport enabled. Extends
+-; a known-good ESP32 board env and only adds the compile flag, so default builds
+-; are untouched. Bridge host/port (and an optional password) are supplied at
+-; build time by an external, untracked overlay (e.g. -D EXTERNAL_RADIO_HOST=...);
+-; both host and port are required — a missing value is a compile error.
+-;   pio run -e esp32-external-radio
++    -D EXTERNAL_RADIO=1
++    -std=c++17
++
+ [env:esp32-external-radio]
+ extends = env:t_deck_pro
+ build_flags =
+-	${env:t_deck_pro.build_flags}
+-	-D EXTERNAL_RADIO=1
+-; t_deck_pro's warning set without -Werror: external_radio_glue.cpp compiles
+-; only here and this env was red before.
++    ${env:t_deck_pro.build_flags}
++    -D EXTERNAL_RADIO=1
+ build_src_flags =
+-	-Wall -Wextra
+-	-Wformat=2
+-	-Wno-missing-field-initializers
++    -Wall -Wextra
++    -Wformat=2
++    -Wno-missing-field-initializers
+diff --git a/src/loop_functions.cpp b/src/loop_functions.cpp
+index af471cd9..dee0437f 100644
+--- a/src/loop_functions.cpp
++++ b/src/loop_functions.cpp
+@@ -650,6 +650,9 @@ U8G2 *u8g2;
+     // Wire selbst haengt auf diesen Boards an den Sensoren (I2C_SDA/I2C_SCL).
+     U8G2_SSD1306_128X64_NONAME_F_2ND_HW_I2C u8g2_1(U8G2_R0, 21);
+     U8G2_SH1106_128X64_NONAME_F_2ND_HW_I2C u8g2_2(U8G2_R0, 21);
++#elif defined(BOARD_FAKETEC_V4)
++    U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2_1(U8G2_R0, U8X8_PIN_NONE, 11, 36);
++    U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2_2(U8G2_R0, U8X8_PIN_NONE, 11, 36);
+ #elif defined(BOARD_RAK4630)
+     U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2_1(U8G2_R0);  //RESET CLOCK DATA
+     U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2_2(U8G2_R0);  //RESET CLOCK DATA
+@@ -1197,6 +1200,9 @@ bool bShowHead = false;;
+ // see https://github.com/olikraus/u8g2/discussions/2088
+ int esp32_isSSD1306(int address)
+ {
++    #if defined(BOARD_FAKETEC_V4)
++        return 1; // 0.96 cala SSD1306 dla Faketec v4
++    #endif
+     byte buffer[1];
+ 
+     #if defined (BOARD_HELTEC_V3) || defined(BOARD_HELTEC_V4)
+diff --git a/src/nbr_views.cpp b/src/nbr_views.cpp
+index e21bc9f9..fed074b1 100644
+--- a/src/nbr_views.cpp
++++ b/src/nbr_views.cpp
+@@ -452,9 +452,9 @@ const char *nbrPayloadTypeName(char plt)
+ // (src/mheard_functions.cpp), T-Deck mit den kurzen Namen.
+ #define NBR_MAX_HARDWARE 36
+ #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+-static const char *const nbrHwNames[NBR_MAX_HARDWARE] = {"no info", "TLO_V2", "TLO_V1", "TLV2_1p6", "TBEAM", "TB_1268", "TB_0p7", "TECHO", "TDECK", "RAK4631", "HELTV21", "HELTV1", "TB_2101", "EB_E22", "HELTV3", "HELT_E290", "TB_1262", "TDECK+", "TB_SUPR", "ES3_E22", "TRACKER_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HETLV4", "T_ETH_EL", "HETL_T114", "T3S3V13", "TCONPRO", "WLPAPER", "HELT_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3"};
++static const char *const nbrHwNames[NBR_MAX_HARDWARE] = {"no info", "TLO_V2", "TLO_V1", "TLV2_1p6", "TBEAM", "TB_1268", "TB_0p7", "TECHO", "TDECK", "RAK4631 FakeTec", "HELTV21", "HELTV1", "TB_2101", "EB_E22", "HELTV3", "HELT_E290", "TB_1262", "TDECK+", "TB_SUPR", "ES3_E22", "TRACKER_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HETLV4", "T_ETH_EL", "HETL_T114", "T3S3V13", "TCONPRO", "WLPAPER", "HELT_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3"};
+ #else
+-static const char *const nbrHwNames[NBR_MAX_HARDWARE] = {"no info", "TLORA_V2", "TLORA_V1", "TLORA_V2_1_1p6", "TBEAM", "TBEAM_1268", "TBEAM_0p7", "T_ECHO", "TDECK", "RAK4631", "HELTEC_V2_1", "HELTEC_V1", "TBEAM_AXP2101", "EBYTE_E22", "HELTEC_V3", "HELTEC_E290", "TBEAM_1262", "TDECK_PLUS", "TBEAM_SUPREME", "ESP_S3_E22", "TRACK_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HELTEC_V4", "T_ETH_ELITE", "HELTEC_T114", "T3_S3_V13", "T_CON_PRO", "WIRELESS_PAPER", "HELTEC_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3"};
++static const char *const nbrHwNames[NBR_MAX_HARDWARE] = {"no info", "TLORA_V2", "TLORA_V1", "TLORA_V2_1_1p6", "TBEAM", "TBEAM_1268", "TBEAM_0p7", "T_ECHO", "TDECK", "RAK4631 FakeTec", "HELTEC_V2_1", "HELTEC_V1", "TBEAM_AXP2101", "EBYTE_E22", "HELTEC_V3", "HELTEC_E290", "TBEAM_1262", "TDECK_PLUS", "TBEAM_SUPREME", "ESP_S3_E22", "TRACK_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HELTEC_V4", "T_ETH_ELITE", "HELTEC_T114", "T3_S3_V13", "T_CON_PRO", "WIRELESS_PAPER", "HELTEC_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3"};
+ #endif
+ 
+ // Alte IDs 39..61 -> Tabellenindex (getHardwareLong(): 39->13, 40->22, 41->20,
+diff --git a/src/nrf52/api_functions.cpp b/src/nrf52/api_functions.cpp
+index 09fe4661..6f33caf2 100644
+--- a/src/nrf52/api_functions.cpp
++++ b/src/nrf52/api_functions.cpp
+@@ -10,6 +10,9 @@
+  */
+ #include "configuration.h"
+ 
++#include <SPI.h>
++// Sprztowa instancja SPI dla moduu LoRa SX1262 (HT-RA62)
++SPIClass SPI_LORA(NRF_SPIM2, 2, 43, 47);
+ #include "WisBlock-API.h"
+ 
+ #include <debugconf.h>
+@@ -45,11 +48,12 @@ uint32_t lora_t114_init(void)
+ 	_hwConfig.PIN_LORA_BUSY = 17;		   // LORA SPI BUSY
+ 	_hwConfig.PIN_LORA_MOSI = 22;		   // LORA SPI MOSI
+ 	_hwConfig.RADIO_TXEN = -1;			   // LORA ANTENNA TX ENABLE
+-	_hwConfig.RADIO_RXEN = -1;			   // LORA ANTENNA RX ENABLE (power for antenna switch)
++	_hwConfig.RADIO_RXEN = 17;			   // LORA ANTENNA RX ENABLE (power for antenna switch)
+ 	_hwConfig.USE_DIO2_ANT_SWITCH = true;  // LORA DIO2 controls antenna
+-	_hwConfig.USE_DIO3_TCXO = true;		   // LORA DIO3 controls oscillator voltage
++	_hwConfig.USE_DIO3_TCXO = true;
++	_hwConfig.TCXO_CTRL_VOLTAGE = TCXO_CTRL_1_8V;		   // LORA DIO3 controls oscillator voltage
+ 	_hwConfig.USE_DIO3_ANT_SWITCH = false; // LORA DIO3 controls antenna
+-	_hwConfig.USE_RXEN_ANT_PWR = false;	   // RXEN is used as power for antenna switch
++	_hwConfig.USE_RXEN_ANT_PWR = true;	   // RXEN is used as power for antenna switch
+ 	_hwConfig.USE_LDO = false;			   // LORA usage of LDO or DCDC power regulator (defaults to DCDC)
+ 
+ 	TimerConfig();
+@@ -103,11 +107,12 @@ uint32_t lora_t_echo_init(void)
+ 	_hwConfig.PIN_LORA_BUSY = 17;		   // LORA SPI BUSY
+ 	_hwConfig.PIN_LORA_MOSI = 22;		   // LORA SPI MOSI
+ 	_hwConfig.RADIO_TXEN = -1;			   // LORA ANTENNA TX ENABLE
+-	_hwConfig.RADIO_RXEN = -1;			   // LORA ANTENNA RX ENABLE (power for antenna switch)
++	_hwConfig.RADIO_RXEN = 17;			   // LORA ANTENNA RX ENABLE (power for antenna switch)
+ 	_hwConfig.USE_DIO2_ANT_SWITCH = true;  // LORA DIO2 controls antenna
+-	_hwConfig.USE_DIO3_TCXO = true;		   // LORA DIO3 controls oscillator voltage
++	_hwConfig.USE_DIO3_TCXO = true;
++	_hwConfig.TCXO_CTRL_VOLTAGE = TCXO_CTRL_1_8V;		   // LORA DIO3 controls oscillator voltage
+ 	_hwConfig.USE_DIO3_ANT_SWITCH = false; // LORA DIO3 controls antenna
+-	_hwConfig.USE_RXEN_ANT_PWR = false;	   // RXEN is used as power for antenna switch
++	_hwConfig.USE_RXEN_ANT_PWR = true;	   // RXEN is used as power for antenna switch
+ 	_hwConfig.USE_LDO = false;			   // LORA usage of LDO or DCDC power regulator (defaults to DCDC)
+ 
+ 	TimerConfig();
+@@ -150,6 +155,62 @@ uint32_t lora_t_echo_init(void)
+ #endif
+ 
+ #if not defined(USE_HELTEC_T114) and not defined (USE_T_ECHO)
++
++#if defined(BOARD_FAKETEC_V4)
++uint32_t lora_faketec_v4_init(void)
++{
++_hwConfig.CHIP_TYPE = SX1262;
++_hwConfig.PIN_LORA_RESET = 9;
++_hwConfig.PIN_LORA_NSS = 45;
++_hwConfig.PIN_LORA_SCLK = 43;
++_hwConfig.PIN_LORA_MISO = 2;
++_hwConfig.PIN_LORA_DIO_1 = 10;
++_hwConfig.PIN_LORA_BUSY = 29;
++_hwConfig.PIN_LORA_MOSI = 47;
++_hwConfig.RADIO_TXEN = -1;
++_hwConfig.RADIO_RXEN = 17;
++_hwConfig.USE_DIO2_ANT_SWITCH = true;
++_hwConfig.USE_DIO3_TCXO = true;
++	_hwConfig.TCXO_CTRL_VOLTAGE = TCXO_CTRL_1_8V;
++_hwConfig.USE_DIO3_ANT_SWITCH = false;
++_hwConfig.USE_RXEN_ANT_PWR = true;
++_hwConfig.USE_LDO = false;
++
++TimerConfig();
++
++SPI_LORA.setPins(_hwConfig.PIN_LORA_MISO, _hwConfig.PIN_LORA_SCLK, _hwConfig.PIN_LORA_MOSI);
++delay(50);
++SPI_LORA.end();
++delay(50);
++SPI_LORA.begin();
++delay(50);
++
++SX126xIoInit();
++
++uint16_t readSyncWord = 0;
++SX126xReadRegisters(REG_LR_SYNCWORD, (uint8_t *)&readSyncWord, 2);
++
++Serial.printf("[FAKETEC]...LoRa SyncWord = %04X\n", readSyncWord);
++
++if (readSyncWord != 0xFFFF && readSyncWord != 0x0000)
++{
++#if defined NRF52_SERIES || defined ESP32 || defined ARDUINO_ARCH_RP2040
++if (start_lora_task())
++{
++return 0;
++}
++else
++{
++return 1;
++}
++#else
++return 0;
++#endif
++}
++return 1;
++}
++#endif
++
+ uint32_t lora_rak4630_meshcom_init(void)
+ {
+ 	_hwConfig.CHIP_TYPE = SX1262;		   // Chip type, SX1261 or SX1262
+@@ -163,7 +224,8 @@ uint32_t lora_rak4630_meshcom_init(void)
+ 	_hwConfig.RADIO_TXEN = -1;			   // LORA ANTENNA TX ENABLE
+ 	_hwConfig.RADIO_RXEN = 37;			   // LORA ANTENNA RX ENABLE (power for antenna switch)
+ 	_hwConfig.USE_DIO2_ANT_SWITCH = true;  // LORA DIO2 controls antenna
+-	_hwConfig.USE_DIO3_TCXO = true;		   // LORA DIO3 controls oscillator voltage
++	_hwConfig.USE_DIO3_TCXO = true;
++	_hwConfig.TCXO_CTRL_VOLTAGE = TCXO_CTRL_1_8V;		   // LORA DIO3 controls oscillator voltage
+ 	_hwConfig.USE_DIO3_ANT_SWITCH = false; // LORA DIO3 controls antenna
+ 	_hwConfig.USE_RXEN_ANT_PWR = true;	   // RXEN is used as power for antenna switch
+ 	_hwConfig.USE_LDO = false;			   // LORA usage of LDO or DCDC power regulator (defaults to DCDC)
+@@ -308,6 +370,9 @@ void api_wake_loop(uint16_t reason)
+ uint32_t api_init_lora(void)
+ {
+ #ifdef NRF52_SERIES
++#if defined(BOARD_FAKETEC_V4)
++	return lora_faketec_v4_init();
++#endif
+ #ifdef _VARIANT_ISP4520_
+ 	return lora_isp4520_init(SX1262);
+ #else
+diff --git a/src/nrf52/nrf52_ble.cpp b/src/nrf52/nrf52_ble.cpp
+index f48e1001..3fbba27d 100644
+--- a/src/nrf52/nrf52_ble.cpp
++++ b/src/nrf52/nrf52_ble.cpp
+@@ -156,7 +156,7 @@ void init_ble(void)
+ #else
+ 	ble_dis.setManufacturer("RAKwireless");
+ 
+-	ble_dis.setModel("RAK4631");
++	ble_dis.setModel("RAK4631 FakeTec");
+ #endif
+ 
+ 	snprintf(helper_string, sizeof(helper_string), "%d.%d.%d", g_sw_ver_1, g_sw_ver_2, g_sw_ver_3);
+diff --git a/src/nrf52/nrf52_main.cpp b/src/nrf52/nrf52_main.cpp
+index 10274a12..455d85d8 100644
+--- a/src/nrf52/nrf52_main.cpp
++++ b/src/nrf52/nrf52_main.cpp
+@@ -1089,6 +1089,7 @@ void nrf52setup()
+ 
+     // I2C init
+     #if not defined(USE_HELTEC_T114)
++        Wire.setPins(PIN_WIRE_SDA, PIN_WIRE_SCL);
+         Wire.begin();
+     #endif
+ 
+diff --git a/variants/faketec_v4/WVariant.h b/variants/faketec_v4/WVariant.h
+new file mode 100644
+index 00000000..8a96443c
+--- /dev/null
++++ b/variants/faketec_v4/WVariant.h
+@@ -0,0 +1,27 @@
++/*
++  Copyright (c) 2015 Arduino LLC.  All right reserved.
++
++  This library is free software; you can redistribute it and/or
++  modify it under the terms of the GNU Lesser General Public
++  License as published by the Free Software Foundation; either
++  version 2.1 of the License, or (at your option) any later version.
++*/
++
++#pragma once
++
++#include <stdint.h>
++#include <stdbool.h>
++#include <nrf.h>
++#include <nrf_soc.h>
++#include <nrf_sdm.h>
++#include <nrf_gpio.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++extern const uint32_t g_ADigitalPinMap[];
++
++#ifdef __cplusplus
++} // extern "C"
++#endif
+\ No newline at end of file
+diff --git a/variants/faketec_v4/configuration.h b/variants/faketec_v4/configuration.h
+new file mode 100644
+index 00000000..7cd81712
+--- /dev/null
++++ b/variants/faketec_v4/configuration.h
+@@ -0,0 +1,44 @@
++/*
++definitions for FakeTec v4 (nRF52840 + SX1262 HT-RA62)
++*/
++
++#pragma once
++
++#include <Arduino.h>
++#include <configuration_global.h>
++
++#define MODUL_HARDWARE RAK4631
++#define RF_FREQUENCY 433175000
++#define LORA_APRS_FREQUENCY 433775000
++#define TX_POWER_MIN 2
++#define ENABLE_SHT21_DISABLED
++
++#define OLED
++#define USE_RAK4630
++
++#ifndef BUTTON_PIN
++#define BUTTON_PIN 32       // P1.00 (UBTN)
++#endif
++
++#define ENABLE_RAK_GPS
++#define ENABLE_GPS_DISABLED
++
++// Parametry LoRa
++#define LORA_APRS_BANDWIDTH 0
++#define LORA_APRS_SPREADING_FACTOR 12
++#define LORA_APRS_CODINGRATE 1
++#define LORA_APRS_PREAMBLE_LENGTH 8
++
++#define LORA_BANDWIDTH 1
++#define LORA_CR 2
++
++#define LORA_SYMBOL_TIMEOUT 0
++#define LORA_FIX_LENGTH_PAYLOAD_ON false
++#define LORA_IQ_INVERSION_ON false
++#define RX_TIMEOUT_VALUE 0
++#define TX_TIMEOUT_VALUE 3000
++
++#define ETH_CS SS
++#define MAX_DEVICE_ID 0xfFfFfFfFfFfF
++
++#include <configuration_default.h>
+\ No newline at end of file
+diff --git a/variants/faketec_v4/lv_conf.h b/variants/faketec_v4/lv_conf.h
+new file mode 100644
+index 00000000..1285d4f5
+--- /dev/null
++++ b/variants/faketec_v4/lv_conf.h
+@@ -0,0 +1,298 @@
++/**
++ * @file lv_conf.h
++ * Configuration file for v8.3.0-dev
++ */
++
++#if 1 /*Set it to "1" to enable content*/
++
++#ifndef LV_CONF_H
++#define LV_CONF_H
++
++#include <stdint.h>
++
++/*====================
++   COLOR SETTINGS
++ *====================*/
++
++#define LV_COLOR_DEPTH 16
++#define LV_COLOR_16_SWAP 1
++#define LV_COLOR_SCREEN_TRANSP 0
++#define LV_COLOR_MIX_ROUND_OFS (LV_COLOR_DEPTH == 32 ? 0: 128)
++#define LV_COLOR_CHROMA_KEY lv_color_hex(0x00ff00)
++
++/*=========================
++   MEMORY SETTINGS
++ *=========================*/
++
++#define LV_MEM_CUSTOM 1
++#if LV_MEM_CUSTOM == 0
++#define LV_MEM_SIZE (48U * 1024U)
++#define LV_MEM_ADR 0
++#else
++#define LV_MEM_CUSTOM_INCLUDE <stdlib.h>
++#define LV_MEM_CUSTOM_ALLOC   malloc
++#define LV_MEM_CUSTOM_FREE    free
++#define LV_MEM_CUSTOM_REALLOC realloc
++#endif
++
++#define LV_MEM_BUF_MAX_NUM 10
++#define LV_MEMCPY_MEMSET_STD 0
++
++/*====================
++   HAL SETTINGS
++ *====================*/
++
++#define LV_DISP_DEF_REFR_PERIOD 16
++#define LV_INDEV_DEF_READ_PERIOD 30
++
++#define LV_TICK_CUSTOM 1
++#if LV_TICK_CUSTOM
++#define LV_TICK_CUSTOM_INCLUDE "Arduino.h"
++#define LV_TICK_CUSTOM_SYS_TIME_EXPR (millis())
++#endif
++
++#define LV_DPI_DEF 130
++
++/*=======================
++ * FEATURE CONFIGURATION
++ *=======================*/
++
++#define LV_DRAW_COMPLEX 1
++#if LV_DRAW_COMPLEX != 0
++#define LV_SHADOW_CACHE_SIZE 0
++#define LV_CIRCLE_CACHE_SIZE 4
++#endif
++
++#define LV_IMG_CACHE_DEF_SIZE   0
++#define LV_GRADIENT_MAX_STOPS   2
++#define LV_GRAD_CACHE_DEF_SIZE  0
++#define LV_DITHER_GRADIENT      0
++#define LV_DISP_ROT_MAX_BUF (10*1024)
++
++#define LV_USE_GPU_ARM2D 0
++#define LV_USE_GPU_STM32_DMA2D 0
++#define LV_USE_GPU_NXP_PXP 0
++#define LV_USE_GPU_NXP_VG_LITE 0
++#define LV_USE_GPU_SDL 0
++
++#define LV_USE_LOG 0
++#define LV_USE_ASSERT_NULL          1
++#define LV_USE_ASSERT_MALLOC        1
++#define LV_USE_ASSERT_STYLE         0
++#define LV_USE_ASSERT_MEM_INTEGRITY 0
++#define LV_USE_ASSERT_OBJ           0
++
++#define LV_ASSERT_HANDLER_INCLUDE <stdint.h>
++#define LV_ASSERT_HANDLER while(1);
++
++#define LV_USE_PERF_MONITOR 0
++#define LV_USE_MEM_MONITOR 0
++#define LV_USE_REFR_DEBUG 0
++
++#define LV_SPRINTF_CUSTOM 0
++#if !LV_SPRINTF_CUSTOM
++#define LV_SPRINTF_USE_FLOAT 0
++#endif
++
++#define LV_USE_USER_DATA 1
++#define LV_ENABLE_GC 0
++
++/*=====================
++ * COMPILER SETTINGS
++ *====================*/
++
++#define LV_BIG_ENDIAN_SYSTEM 0
++#define LV_ATTRIBUTE_TICK_INC
++#define LV_ATTRIBUTE_TIMER_HANDLER
++#define LV_ATTRIBUTE_FLUSH_READY
++#define LV_ATTRIBUTE_MEM_ALIGN_SIZE 1
++#define LV_ATTRIBUTE_MEM_ALIGN
++#define LV_ATTRIBUTE_LARGE_CONST
++#define LV_ATTRIBUTE_LARGE_RAM_ARRAY
++#define LV_ATTRIBUTE_FAST_MEM
++#define LV_ATTRIBUTE_DMA
++#define LV_EXPORT_CONST_INT(int_value) struct _silence_gcc_warning
++#define LV_USE_LARGE_COORD 0
++
++/*==================
++ *  FONT USAGE
++ *===================*/
++
++#define LV_FONT_MONTSERRAT_8  0
++#define LV_FONT_MONTSERRAT_10 0
++#define LV_FONT_MONTSERRAT_12 1
++#define LV_FONT_MONTSERRAT_14 0
++#define LV_FONT_MONTSERRAT_16 0
++#define LV_FONT_MONTSERRAT_18 0
++#define LV_FONT_MONTSERRAT_20 1
++#define LV_FONT_MONTSERRAT_22 0
++#define LV_FONT_MONTSERRAT_24 0
++#define LV_FONT_MONTSERRAT_26 0
++#define LV_FONT_MONTSERRAT_28 0
++#define LV_FONT_MONTSERRAT_30 0
++#define LV_FONT_MONTSERRAT_32 0
++#define LV_FONT_MONTSERRAT_34 0
++#define LV_FONT_MONTSERRAT_36 0
++#define LV_FONT_MONTSERRAT_38 0
++#define LV_FONT_MONTSERRAT_40 0
++#define LV_FONT_MONTSERRAT_42 0
++#define LV_FONT_MONTSERRAT_44 0
++#define LV_FONT_MONTSERRAT_46 0
++#define LV_FONT_MONTSERRAT_48 0
++
++#define LV_FONT_MONTSERRAT_12_SUBPX      1
++#define LV_FONT_MONTSERRAT_28_COMPRESSED 0
++#define LV_FONT_DEJAVU_16_PERSIAN_HEBREW 0
++#define LV_FONT_SIMSUN_16_CJK            0
++
++#define LV_FONT_UNSCII_8  0
++#define LV_FONT_UNSCII_16 1
++#define LV_FONT_CUSTOM_DECLARE
++#define LV_FONT_DEFAULT &lv_font_montserrat_12
++#define LV_FONT_FMT_TXT_LARGE 0
++#define LV_USE_FONT_COMPRESSED 0
++#define LV_USE_FONT_SUBPX 0
++
++/*=================
++ *  TEXT SETTINGS
++ *=================*/
++
++#define LV_TXT_ENC LV_TXT_ENC_UTF8
++#define LV_TXT_BREAK_CHARS " ,.;:-_"
++#define LV_TXT_LINE_BREAK_LONG_LEN 0
++#define LV_TXT_LINE_BREAK_LONG_PRE_MIN_LEN 3
++#define LV_TXT_LINE_BREAK_LONG_POST_MIN_LEN 3
++#define LV_TXT_COLOR_CMD "#"
++#define LV_USE_BIDI 0
++#define LV_USE_ARABIC_PERSIAN_CHARS 0
++
++/*==================
++ *  WIDGET USAGE
++ *================*/
++
++#define LV_USE_ARC        1
++#define LV_USE_ANIMIMG    1
++#define LV_USE_BAR        1
++#define LV_USE_BTN        1
++#define LV_USE_BTNMATRIX  1
++#define LV_USE_CANVAS     1
++#define LV_USE_CHECKBOX   1
++#define LV_USE_DROPDOWN   1
++#define LV_USE_IMG        1
++#define LV_USE_LABEL      1
++#if LV_USE_LABEL
++#define LV_LABEL_TEXT_SELECTION 1
++#define LV_LABEL_LONG_TXT_HINT 1
++#endif
++
++#define LV_USE_LINE       1
++#define LV_USE_ROLLER     1
++#if LV_USE_ROLLER
++#define LV_ROLLER_INF_PAGES 7
++#endif
++
++#define LV_USE_SLIDER     1
++#define LV_USE_SWITCH     1
++#define LV_USE_TEXTAREA   1
++#if LV_USE_TEXTAREA != 0
++#define LV_TEXTAREA_DEF_PWD_SHOW_TIME 1500
++#endif
++
++#define LV_USE_TABLE      1
++
++/*==================
++ * EXTRA COMPONENTS
++ *==================*/
++
++#define LV_USE_CALENDAR   1
++#if LV_USE_CALENDAR
++#define LV_CALENDAR_WEEK_STARTS_MONDAY 0
++#if LV_CALENDAR_WEEK_STARTS_MONDAY
++#define LV_CALENDAR_DEFAULT_DAY_NAMES {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}
++#else
++#define LV_CALENDAR_DEFAULT_DAY_NAMES {"Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"}
++#endif
++#define LV_CALENDAR_DEFAULT_MONTH_NAMES {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
++#define LV_USE_CALENDAR_HEADER_ARROW 1
++#define LV_USE_CALENDAR_HEADER_DROPDOWN 1
++#endif
++
++#define LV_USE_CHART       1
++#define LV_USE_COLORWHEEL  1
++#define LV_USE_IMGBTN      1
++#define LV_USE_KEYBOARD    1
++#define LV_USE_LED         1
++#define LV_USE_LIST        1
++#define LV_USE_MENU        1
++#define LV_USE_METER       1
++#define LV_USE_MSGBOX      1
++#define LV_USE_SPINBOX     1
++#define LV_USE_SPINNER     1
++#define LV_USE_TABVIEW     1
++#define LV_USE_TILEVIEW    1
++#define LV_USE_WIN        1
++#define LV_USE_SPAN       1
++#if LV_USE_SPAN
++#define LV_SPAN_SNIPPET_STACK_SIZE 64
++#endif
++
++/*-----------
++ * Themes
++ *----------*/
++
++#define LV_USE_THEME_DEFAULT 1
++#if LV_USE_THEME_DEFAULT
++#define LV_THEME_DEFAULT_DARK 1
++#define LV_THEME_DEFAULT_GROW 1
++#define LV_THEME_DEFAULT_TRANSITION_TIME 80
++#endif
++
++#define LV_USE_THEME_BASIC 1
++#define LV_USE_THEME_MONO 1
++
++/*-----------
++ * Layouts
++ *----------*/
++
++#define LV_USE_FLEX 1
++#define LV_USE_GRID 1
++
++/*---------------------
++ * 3rd party libraries
++ *--------------------*/
++
++#define LV_USE_FS_STDIO 0
++#define LV_USE_FS_POSIX 0
++#define LV_USE_FS_WIN32 0
++#define LV_USE_FS_FATFS 0
++#define LV_USE_PNG 0
++#define LV_USE_BMP 0
++#define LV_USE_SJPG 0
++#define LV_USE_GIF 1
++#define LV_USE_QRCODE 0
++#define LV_USE_FREETYPE 0
++#define LV_USE_RLOTTIE 0
++#define LV_USE_FFMPEG  0
++
++/*-----------
++ * Others
++ *----------*/
++
++#define LV_USE_SNAPSHOT 0
++#define LV_USE_MONKEY   0
++#define LV_USE_GRIDNAV  0
++#define LV_USE_FRAGMENT 0
++#define LV_USE_IMGFONT  0
++#define LV_USE_MSG      0
++
++#define LV_BUILD_EXAMPLES 0
++
++#define LV_USE_DEMO_WIDGETS        0
++#define LV_USE_DEMO_KEYPAD_AND_ENCODER 0
++#define LV_USE_DEMO_BENCHMARK   0
++#define LV_USE_DEMO_STRESS      0
++#define LV_USE_DEMO_MUSIC       0
++
++#endif /*LV_CONF_H*/
++
++#endif /*End of "Content enable"*/
+\ No newline at end of file
+diff --git a/variants/faketec_v4/platformio.ini b/variants/faketec_v4/platformio.ini
+new file mode 100644
+index 00000000..fb151c25
+--- /dev/null
++++ b/variants/faketec_v4/platformio.ini
+@@ -0,0 +1,38 @@
++[env:faketec_v4]
++extends = nrf52_base
++board = adafruit_feather_nrf52840
++board_build.variants_dir = variants
++board_build.variant = faketec_v4
++
++lib_ignore =
++    AceButton
++    Adafruit TCA8418
++    es7210
++    ESP32-audioI2S
++    lvgl
++    SensorLibTDECKPro
++    TFT_eSPI
++    epdiy
++    Timeout
++    TinyGSM
++    XPowersLib
++
++lib_deps =
++    ${libs.lib_deps}
++    ${nrf52libs.lib_deps}
++    olikraus/U8g2@^2.36.5
++
++build_src_filter =
++    ${nrf52_base.build_src_filter}
++    -<../variants/wiscore_rak4631/*>
++
++build_unflags =
++    -Ofast
++
++build_flags =
++    ${nrf52_base.build_flags}
++    -I variants/${this.__env__}
++    -D BOARD_FAKETEC_V4
++    -D CONFIG_NFCT_PINS_AS_GPIOS
++    -D DISABLE_NET_CONSOLE
++    -Os
+\ No newline at end of file
+diff --git a/variants/faketec_v4/variant.cpp b/variants/faketec_v4/variant.cpp
+new file mode 100644
+index 00000000..0d034455
+--- /dev/null
++++ b/variants/faketec_v4/variant.cpp
+@@ -0,0 +1,52 @@
++#include "variant.h"
++#include "wiring_constants.h"
++#include "wiring_digital.h"
++#include "nrf.h"
++
++#ifdef __cplusplus
++extern "C"
++{
++#endif
++
++const uint32_t g_ADigitalPinMap[] =
++{
++    0,  1,  2,  3,  4,  5,  6,  7,
++    8,  9,  10, 11, 12, 13, 14, 15,
++    16, 17, 18, 19, 20, 21, 22, 23,
++    24, 25, 26, 27, 28, 29, 30, 31,
++
++    32, 33, 34, 35, 36, 37, 38, 39,
++    40, 41, 42, 43, 44, 45, 46, 47
++};
++
++void initVariant()
++{
++    // KRYTYCZNE DLA PRO MICRO: Przeczenie pinów P0.09 i P0.10 z trybu NFC na GPIO
++    if ((NRF_UICR->NFCPINS & 1) == 1)
++    {
++        NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Wen << NVMC_CONFIG_WEN_Pos;
++        while (NRF_NVMC->READY == NVMC_READY_READY_Busy);
++        NRF_UICR->NFCPINS = 0; // 0 = P0.09 i P0.10 dziaaj jako normalne GPIO
++        while (NRF_NVMC->READY == NVMC_READY_READY_Busy);
++        NRF_NVMC->CONFIG = NVMC_CONFIG_WEN_Ren << NVMC_CONFIG_WEN_Pos;
++        while (NRF_NVMC->READY == NVMC_READY_READY_Busy);
++        NVIC_SystemReset(); // Jednorazowy restart sprztowy w celu zaaplikowania zmian
++    }
++
++    // Zaczenie przetwornicy zasilajcej 3.3V (VCC / LoRa / I2C) przez P0.13
++    pinMode(13, OUTPUT);
++    digitalWrite(13, HIGH);
++    delay(100);
++
++    // Zaczenie zasilania GPS (P0.24)
++    pinMode(24, OUTPUT);
++    digitalWrite(24, HIGH);
++
++    // Dioda LED na Nice!Nano (P0.15)
++    pinMode(PIN_LED1, OUTPUT);
++    digitalWrite(PIN_LED1, !LED_STATE_ON);
++}
++
++#ifdef __cplusplus
++}
++#endif
+\ No newline at end of file
+diff --git a/variants/faketec_v4/variant.h b/variants/faketec_v4/variant.h
+new file mode 100644
+index 00000000..92b9a2b2
+--- /dev/null
++++ b/variants/faketec_v4/variant.h
+@@ -0,0 +1,75 @@
++#pragma once
++
++#ifndef _VARIANT_FAKETEC_V4_
++#define _VARIANT_FAKETEC_V4_
++
++#define FAKETEC_V4
++
++#define VARIANT_MCK (64000000ul)
++
++#define USE_LFRC
++
++#include <Arduino.h>
++
++#ifdef __cplusplus
++extern "C"
++{
++#endif
++
++static const uint8_t WB_IO1 = 24;
++static const uint8_t WB_IO2 = 24;
++static const uint8_t WB_IO3 = 0xFF;
++static const uint8_t WB_IO4 = 0xFF;
++static const uint8_t WB_IO5 = 0xFF;
++static const uint8_t WB_IO6 = 32;
++static const uint8_t WB_A0  = 31; // P0.31 (Pomiar baterii Faketec)
++static const uint8_t WB_A1  = 31;
++
++#define PINS_COUNT (48)
++#define NUM_DIGITAL_PINS (48)
++#define NUM_ANALOG_INPUTS (8)
++#define NUM_ANALOG_OUTPUTS (0)
++
++#define PIN_LED1 (15)
++#define PIN_LED2 (0xFF)
++
++#define LED_BUILTIN PIN_LED1
++#define LED_CONN    PIN_LED1
++#define LED_GREEN   PIN_LED1
++#define LED_BLUE    PIN_LED1
++#define BOARD_LED   PIN_LED1
++
++#define LED_STATE_ON 0
++
++#define PIN_A0 (31)
++#define PIN_VBAT (31)
++static const uint8_t A0 = PIN_A0;
++#define ADC_RESOLUTION 14
++
++#define PIN_NFC1 (9)
++#define PIN_NFC2 (10)
++
++#define PIN_SERIAL1_RX (20)
++#define PIN_SERIAL1_TX (22)
++
++#define SPI_INTERFACES_COUNT 1
++#define PIN_SPI_MISO (2)
++#define PIN_SPI_MOSI (47)
++#define PIN_SPI_SCK  (43)
++
++static const uint8_t SS   = 45;
++static const uint8_t MOSI = PIN_SPI_MOSI;
++static const uint8_t MISO = PIN_SPI_MISO;
++static const uint8_t SCK  = PIN_SPI_SCK;
++
++#define WIRE_INTERFACES_COUNT 1
++#define PIN_WIRE_SDA (36)
++#define PIN_WIRE_SCL (11)
++
++#define BUTTON_PIN (32)
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif
+\ No newline at end of file
