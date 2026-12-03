@@ -211,6 +211,7 @@ Zusammen sind das +156.683 und −52.590 Zeilen in 1.498 Dateiänderungen. Die s
   <li>Befehle mit Gedankenstrich statt <code>--</code> werden verstanden (#1292), APRS-Text hat eine feste Grenze von 25 Byte (#1293).</li>
   <li>Auto Update bietet nach einer Rückstufung wieder ein Release an (#1299), eine Fernwartungsantwort geht bei vollem Sendepuffer nicht mehr verloren (#1304), {CET}-Baken verstellen die Uhr nicht mehr (#1310).</li>
   <li>Dazu OLED-Seiten, Autosymbol, Sendeleistung beim Start, DHT-Erkennung und T-Deck-Tastensperre (#1294 bis #1302).</li>
+  <li>T-Beam geht nach 3 s Tastendruck in den Tiefschlaf (#1298).</li>
   </ul></li>
 <li><strong>Auto Update ohne Speicherfehler</strong> (<a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1328">#1328</a>, 26.11.): eigene Prüfung vor dem Download, sparsamer TLS-Client und ein Puffer je Lauf; der T-Beam startet beim Löschen nicht mehr neu (AU-29, AU-30).
   <ul>
@@ -537,7 +538,17 @@ Zusammen sind das +156.683 und −52.590 Zeilen in 1.498 Dateiänderungen. Die s
 <p><strong>Gegenüber dem offiziellen 4.40a.11.22 vom 22.11.2026 bringt der Fork diese Firmware zusätzlich mit:</strong></p>
 <ul>
 <li><strong>Aus upstream <code>dev</code>, dort noch nicht veröffentlicht:</strong> unsere PRs der Runden 12 und 13 (<a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1286">#1286</a> bis <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1349">#1349</a>), darunter Auto Update ohne Speicherfehler, Welle 3 der Fehlerkorrekturen, Safeboot-Prüfung und EU8, dazu die Serverzeile TT (<a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1345">#1345</a>) und vom Team die T114-Positionsliste (<a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1322">#1322</a>) und der T114-Beeper (<a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1347">#1347</a>).</li>
-<li><strong>Nur im Fork, ohne PR:</strong> frühere Weitergabe von ACKs, die Kanalabfragen CSMA-01 und CSMA-05, die Hop-Begrenzung, die Seitenreiter und das GPS-Symbol der T-Deck, der Tiefschlaf per Tastendruck am T-Beam, AppLink (die Telefon-App über das LAN, APPLINK-01) und der Update-Kanal <code>dev</code>.</li>
+<li><strong>Nur im Fork, ohne PR:</strong>
+  <ul>
+  <li><strong>Funkkanal:</strong> ACKs altern schneller und gehen früher auf die Luft (ACK-AGE-01), die Kanalabfrage wird bei höherer Priorität neu gestartet und im Leerlauf neu verankert (CSMA-01, CSMA-05), Relais begrenzen die Hop-Zahl alter Rahmen (IDEE-04).</li>
+  <li><strong>Einstellungen:</strong> <code>--nbrreport</code> ist entfernt, der Nachbarbericht steht fest auf auto (BL-01).</li>
+  <li><strong>T-Beam 1W:</strong> PA-Grenze nach Versorgungsspannung und Tiefschlaf bei leerem Akku (TBEAM1W-PWR-02, TBEAM1W-UVLO-01).</li>
+  <li><strong>T-Deck:</strong> Seitenreiter SKY und TEXT an der GPS-Himmelskarte und das GPS-Symbol in der Kopfzeile, das die GPS-Seite öffnet (TD-NAV-01).</li>
+  <li><strong>Sensoren und Spektrum:</strong> ein CCS811 hält die Hauptschleife nicht mehr an (SENS-06), der Spektrum-Scan auf dem SX1262 endet wieder mit einem Ergebnis (SPECTRUM-TDECKPLUS-01).</li>
+  <li><strong>Weboberfläche:</strong> lesbare deaktivierte Knöpfe, die Nachbarschaftsmatrix scrollt nur bei Überlauf, die WX-Tabelle nennt AHT20, SHT21, BMP390 und INA226 (WEB-A11Y-02, WEB-NBR-SCROLL-01, WEB-WX-01).</li>
+  <li><strong>AppLink:</strong> die Telefon-App über das LAN (APPLINK-01).</li>
+  <li><strong>Update-Kanal <code>dev</code>:</strong> der Code steht auch in upstream, eingeschaltet ist er nur in Fork-Builds (<code>MC_AU_DEV_CHANNEL</code>).</li>
+  </ul></li>
 </ul>
 <p>Upstream hat 4.40a am 02.10.2026, 4.40a.hbserver am 13.10.2026 und 4.40a.spserver am 22.10.2026 veröffentlicht. Der Fork stellte aus dem Quelltext von 4.40a das Release v4.40a.10.02 bereit. Seit dem 19.10. kamen im Fork neunzehn Releases mit wichtigen Fehlerkorrekturen. Die Firmware bis v4.40a.10.25 kam mit #1238 nach upstream und steht seit 28.10.2026 im offiziellen Release 4.40a.10.28.</p>
 <div class="table-wrap"><table><thead><tr><th>Release</th><th>Datum</th><th>Was es behebt oder bringt</th></tr></thead><tbody>
@@ -567,7 +578,7 @@ Zusammen sind das +156.683 und −52.590 Zeilen in 1.498 Dateiänderungen. Die s
 <ul>
 <li><strong>Zeilenanteil nicht neu berechnet:</strong> Die Zahlen im Abschnitt „Wie viel vom Original steckt noch in 4.40a?“ stammen vom 18.10.2026 (<code>git blame</code> auf <code>dev</code> 9669ec99). #1224, #1233, #1235, #1236, #1238, #1239, #1243 bis #1245, #1247 bis #1251, #1257, #1272, #1277, #1280, #1281, #1284 bis #1286, #1313, #1316, #1328, #1329, #1346 und #1349 sind darin nicht enthalten, die Spalte „In 4.40a“ ist für sie leer.</li>
 <li><strong>Beschreibungen der PRs</strong> sind aus den PR-Texten und Titeln übernommen und hier nicht gegen den Code neu geprüft. Zahlen, Anzahl und Zeilen kommen aus der GitHub-API und sind nachgerechnet.</li>
-<li><strong>Fork-Zusätze gegen 4.40a.11.22:</strong> die Liste „Nur im Fork“ ist die vom 20.11.2026, bereinigt um die Punkte, die mit Runde 12 und 13 nach upstream kamen (Rangfolge der Zeitquellen, Fernwartungsantwort, Safeboot-Prüfung, AU-27, ETH-06, CMD-DASH-01). Nicht gegen den Code neu geprüft; einzelne Fork-Änderungen können fehlen (Stand 03.12.2026).</li>
+<li><strong>Fork-Zusätze gegen 4.40a.11.22:</strong> jeder Punkt der Liste „Nur im Fork“ ist am 03.12.2026 gegen den Code geprüft: die Funktion steht in <code>fork-dev</code> und fehlt in upstream <code>dev</code> 8751fa99. Mit den Runden 12 und 13 kamen nach upstream und sind deshalb nicht mehr in der Liste: Rangfolge der Zeitquellen, Fernwartungsantwort bei vollem Sendepuffer, Safeboot-Prüfung, Auto Update nach Rückstufung (AU-27), Ethernet-Fix für RAK4631-Gateways (ETH-06), Befehle mit Gedankenstrich (CMD-DASH-01) und der Tiefschlaf per Tastendruck am T-Beam. Die Liste nennt Firmware-Funktionen, keine Tests, Werkzeuge und Messhilfen der Prüfstands-Builds.</li>
 <li><strong>Frühe Versionsdaten</strong> von 4.35m, 4.35n und 4.35p sind aus der Seite vom 18.10.2026 übernommen. 4.35o und alle Daten ab 4.35s sind gegen die GitHub-Releases geprüft.</li>
 <li><strong>Zeilenbilanz je PR</strong> zählt, was GitHub im PR-Diff sieht. Dateiänderungen sind je PR gezählt, dieselbe Datei kann in mehreren PRs vorkommen.</li>
 </ul>
