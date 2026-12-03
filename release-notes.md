@@ -3,12 +3,27 @@
 
 ## What this release is
 
-**`v4.40a.12.02` retires the country setting EU (it now runs as EU8 with an 8-symbol preamble), stamps `{CET}` time beacons with the sender's own NTP or GPS time, and stops relays from cutting long frames. Nodes set to EU change their preamble at the first boot: read the first box.** Your configuration survives the update; only the country code EU is replaced by EU8.
+**`v4.40a.12.03` removes the web request guard, caps the T-Beam 1W power amplifier by its supply, sends a T-Beam 1W with a flat battery into deep sleep, and brings the T114 position list and beeper from upstream. Without a web password, any device that reaches the node's web page can now change settings: read the first box.** Your configuration survives the update; only the `--webhost` setting is gone.
 
 ### Action needed
 
 > [!WARNING]
-> **Country EU becomes EU8: 8 preamble symbols instead of 32** (RF-EU-RETIRE-01).
+> **The web guard is gone: set a web password if anything you do not trust can reach the node's web page** (WEB-GUARD-OFF-01).
+>
+> - The node no longer checks the host name, the origin of a request or the `X-MC` header. DynDNS names, reverse proxies and scripts work without extra settings.
+> - Without a web password (`--webpwd`), any device in the LAN or behind a port forward, and any web page open in a browser there, can change settings and start an update.
+> - With a web password set, the login protects the pages as before.
+> - `--webhost` and the "Public web host" field are removed; a stored name is ignored.
+
+> [!WARNING]
+> **T-Beam 1W: deep sleep on a flat 2S battery, power amplifier drive capped by the supply** (TBEAM1W-UVLO-01, TBEAM1W-PWR-02).
+>
+> - After 60 s below 6.9 V on battery the node goes into deep sleep and checks the battery every 10 minutes. It boots again at 7.2 V or on a button press. On USB it never sleeps. Switch it off with `--lowbattsleep off`.
+> - The TX power setting is capped at 16 on USB, 18 on a battery below 7.2 V and 19 at 7.2 V and above, the points where the amplifier is still efficient. Your stored setting is kept; `--info` and the web info page show the effective setting and the estimated output.
+> - Fan and GPS are switched off in every deep sleep of the 1W.
+
+> [!WARNING]
+> **Coming from before `v4.40a.12.02`: country EU becomes EU8: 8 preamble symbols instead of 32** (RF-EU-RETIRE-01).
 >
 > - A node set to EU (`--setctry 0`) switches to EU8 at the first boot after the update; frequency, bandwidth, spreading factor and coding rate stay.
 > - Only the preamble gets shorter, so every frame is about 0.2 s shorter on air at SF11. EU8 nodes and EU nodes already share this channel today.
@@ -16,7 +31,7 @@
 > - EA gets its own profile with 8 symbols as well (RF-EA-PRE-01); before, it fell back to the EU default with 32.
 
 > [!WARNING]
-> **UK and UK8 on RAK4631, T114 and T-Echo send coding rate 4/6 like the ESP32 boards** (RF-UK-CR-01). Before, the nRF52 boards sent 4/5. Update every UK nRF52 node of a route together.
+> **Coming from before `v4.40a.12.02`: UK and UK8 on RAK4631, T114 and T-Echo send coding rate 4/6 like the ESP32 boards** (RF-UK-CR-01). Before, the nRF52 boards sent 4/5. Update every UK nRF52 node of a route together.
 
 > [!WARNING]
 > **Coming from before `v4.40a.11.27`: scripts and tools that call the node's web API get clear error codes** (web server B1-B11).
@@ -25,9 +40,6 @@
 > - A malformed request line or `Content-Length` answers `400`, a stalled request `408`.
 > - `/setparam/` without `=`, with a second command in the value (`--`, `&&`, look-alike dashes) or with a value over 200 bytes answers `422`. Numbers at the nine numeric settings must be valid and in range.
 > - The web GUI and the phone apps send correct requests and are not affected.
-
-> [!WARNING]
-> **Coming from before `v4.40a.11.27`, node behind a port forward, reached by a DynDNS name:** set that name once with `--webhost <name>` (#1323). Without it the web guard answers `403 forbidden` to any host name that is not an IP address, a single-label name or a LAN name, as before.
 
 > [!WARNING]
 > **Coming from before `v4.40a.11.25`, RAK4631, T114 and T-Echo:** the LoRa sync word is `0x24B4` since 11.25 (SYNC-NRF-01, upstream #1320). Update all nRF52 nodes of a route that runs only over nRF52 boards together.
@@ -42,75 +54,56 @@
 
 ### Key facts
 
-- **Base:** the official `v4.40a.11.22` plus upstream `dev` up to #1345 (2026-11-27, `99111908`), unchanged since `v4.40a.11.28`. That includes our combined PR [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) and [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329), both merged 2026-11-26. Upstream has released none of them yet.
-- **Fork-only firmware:** everything under "New in", the fork-only items of earlier fork releases, the library patches (FORMAL-01) and the `dev` Auto Update channel. The two fixes of our open upstream PR #1346 (`--postime` without GPS, deep sleep wake pull-up) are in here first. Not byte-identical to any official release.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.40a.12.02` and `FLASH_VERSION 20261202`; `--id` ends in `:v4.40a.12.02`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. The stored country EU is mapped to EU8 at boot.
+- **Base:** the official `v4.40a.11.22` plus upstream `dev` up to #1347 (2026-12-03, `d87b34ff`). That includes our PRs [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) and [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346), and DH1FR's T114 position list (#1322) and beeper (#1347). Upstream has released none of them yet.
+- **Fork-only firmware:** the web guard removal and the T-Beam 1W and CCS811 changes of this release, the fork-only items of earlier fork releases, the library patches (FORMAL-01) and the `dev` Auto Update channel. Our open upstream PR [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}` restamp, Bluetooth, web GUI) is in here first. Not byte-identical to any official release.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.40a.12.03` and `FLASH_VERSION 20261203`; `--id` ends in `:v4.40a.12.03`.
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. A stored `--webhost` name is ignored. New settings: `--lowbattsleep` (T-Beam 1W only, on by default) and `--beep` (T114 only, off by default).
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
-- **Bench status:** the Bluetooth read-back ran on a Heltec V3 with the release image on 2026-12-02, the `{CET}` restamp on four bench nodes with test images on 2026-12-01. The country profile and relay changes are covered by host tests only. "Verification" says what was checked.
+- **Bench status:** nothing of this release ran on our bench: no T-Beam 1W, T114 or CCS811 is on it, and the bench nodes were off the LAN on 2026-12-03. The web guard removal and WEB-NAV-04 are covered by host tests and browser tests against the repo files. "Verification" says what was checked.
 - **Assets (69):** 28 ESP32 application `.bin` plus 28 `.autoupdate` files, the three nRF52 boards as `.uf2` and DFU `.zip`, and seven support files.
 
-## New in `v4.40a.12.02`
-
-**Radio: country profiles**
-
-- **EU is retired and runs as EU8** (RF-EU-RETIRE-01).
-  - Cause: EU was the only profile with a 32-symbol preamble; it also served as the default row for unknown codes, the manual mode and fresh ESP32 settings.
-  - Now: `countryCanonical()` maps EU to EU8 in the country setup and in `--setctry`, and the default preamble is 8 symbols. Country settings are applied at every boot, so existing nodes switch after the update.
-- **EA has its own profile with an 8-symbol preamble** (RF-EA-PRE-01) instead of falling to the EU default with 32.
-- **UK and UK8 send coding rate 4/6 on nRF52** (RF-UK-CR-01), as the ESP32 boards always did.
-  - Cause: the nRF52 table used index 1 (4/5).
-  - Background: [`docs/architecture/12-mc5-protokoll.md`](docs/architecture/12-mc5-protokoll.md).
-
-**Clock**
-
-- **A node with NTP or a GPS fix stamps its own time into `{CET}` beacons it sends** (CET-RESTAMP-01, upstream issue #1340).
-  - Cause: a relayed `{CET}` beacon carried the time of its first sender, often 20 s to two minutes old by the time it went out again.
-  - Now: right before the LoRa transmission the node writes its UTC time, rounded to the second and corrected for the air time, into the copy it sends, and recomputes the checksum. Message id, length and dedup are unchanged; nodes without NTP or a GPS fix send the beacon as received. Log `[CET];restamp;...`.
-  - GPS time is corrected by 90 ms of NMEA latency, measured on `DK5EN-92` (T-Beam) against NTP on 2026-12-01.
-
-**Messages and relays**
-
-- **A relay no longer cuts a frame** (WIRE-FIX-01: WIRE-01, WIRE-02, WIRE-05).
-  - Cause: the relay copy and the HEY upload were clamped to 253 bytes, so a 254-byte frame lost its end marker; a relay could also cut a payload that grew on the way.
-  - Now: a 254-byte frame is relayed whole. A frame that would not fit is skipped with the log reason `toolong`, and a gateway does not queue a server frame that is too long for LoRa.
-- **The sender refuses a text that would become too long on the way** (WIRE-FIX-01 wave 2): the frame plus 10 bytes per allowed hop (plus 4 for a DM) must fit. The refusal shows on the console and as a notice in the app or web page that sent the text.
-- **The gateway's Bluetooth copy of a server text carries the "app offline" mark only while no phone is connected** (WIRE-05), as for texts from LoRa.
-
-**Bluetooth and the phone app**
-
-- **The phone app reads back the board LED mode, the anemometer calibration and the UV and wind values** (BLE-FB-01).
-  - Cause: the app got `BLED` on/off only, no value after `--windcal`, and no UV or wind readings.
-  - Now: `BLEDS` in `SN1` (true = steady, false = flash), `WINDC` in `S1`, and `UVI`, `WSPD`, `WGST` in `W`. All new keys are additive. Brief for the app: [`docs/app-handoff-ble-led-wind-20261202.md`](docs/app-handoff-ble-led-wind-20261202.md).
-- **The iOS app shows the right callsign in the device list** (BLE-IOS-NAME-01).
-  - Cause: iOS caches the name of an earlier connection, and the short advert (the default) carried no MeshCom manufacturer data, so the app showed a stale callsign.
-  - Now: the short advert carries `MC-xxxx-CALL` as manufacturer data in the scan response. nRF52 boards still do not send it.
-- **Eight board builds outside the common ESP32 settings get the Bluetooth prepare-write limits** (NIMBLE-PREP-VARIANTS-01, upstream #1330): T-Deck Pro, Vision Master E213 and E290, Wireless Paper, and two builds that are not shipped. This closes the gap listed with `v4.40a.11.27`.
+## New in `v4.40a.12.03`
 
 **Web GUI**
 
-- **The Settings cards stay open across reloads** (WEB-CARD-01).
-  - Cause: a card kept its open state only in the page; every reload of the Settings page closed them all, and a refused or refreshing setting reloads the page.
-  - Now: the open cards are kept per browser and reopened after every load.
-- **The pin fields on the Pins page have a checkmark button next to the input**, as on the Settings page (WEB-PINS-01). Before, a "set" text button slipped under the field.
-- **Larger navigation icons, no wide empty strip on the left** (WEB-NAV-03).
-  - Cause: since WEB-NAV-02 the buttons were 75 % of the bar with a colour border, so the icon was 19 px (13.6 px in windows up to 800 px) and 15 px of the bar stayed empty on the left.
-  - Now: the button fills the bar up to a 6 px inset, the icon is 24 px (20 px on phones), the narrow bar is used only up to 600 px. The hidden scrollbar of WEB-NAV-01 stays.
+- **The web request guard is removed** (WEB-GUARD-OFF-01).
+  - Cause: the guard refused DynDNS names, reverse proxies and scripts too often, even with `--webhost` set.
+  - Now: no host allowlist, no cross-site rules, no `X-MC` header check on settings and updates. The login with a web password stays, and a `--gpiocontrol` chained into a setting value is still refused. `--webhost` and the "Public web host" field are gone.
+- **The setup cog in the navigation bar has the same size as the other icons again** (WEB-NAV-04). In `v4.40a.12.02` it filled the whole button.
 
-**Position and deep sleep** (our open upstream PR #1346)
+**T-Beam 1W** (measurements by DD7MH, 2026-12-02)
 
-- **`--postime` applies when GPS is on but has no position** (#1327). Before, the node fell back to 30 minutes.
-- **Deep sleep with `--button off` wakes on the button again** (#1341): the wake pin gets its pull-up before the wake source is armed, except on boards with an external pull-up.
+- **The power amplifier drive is capped by the supply voltage** (TBEAM1W-PWR-02).
+  - Cause: beyond chip setting 15 on USB and about 18 to 19 on battery the amplifier is in compression: more drive adds current and heat but little output, and from 21 to 22 the output even drops by 0.2 dB.
+  - Now: setting 16 at most on USB (about 29 dBm), 18 below 7.2 V (about 31 dBm, interpolated), 19 at 7.2 V and above (about 32 dBm), with 100 mV hysteresis. The stored setting stays as entered. One log line per change: `[LoRa]...TX power capped`.
+  - Background: [`docs/tbeam1w-pa-calibration-20261202.md`](docs/tbeam1w-pa-calibration-20261202.md).
+- **A flat 2S battery sends the node into deep sleep** (TBEAM1W-UVLO-01).
+  - Cause: no board has had a low-voltage guard since upstream #1053, so a 1W drained its pack below 6.6 V.
+  - Now: 60 s below 6.9 V on battery, then deep sleep with a timer wake every 10 minutes; the node boots again at 7.2 V or on a button press. Never on USB, never during a transmission. The guard only arms after the pack has shown 7.2 V once, and stays armed across resets. `--lowbattsleep on|off`, on by default on the 1W; other boards answer "not supported".
+- **Fan and GPS are off in deep sleep** (TBEAM1W-UVLO-01). Before, a running fan stayed on through the sleep.
+
+**Sensors**
+
+- **A CCS811 air-quality sensor no longer stalls the node** (SENS-06).
+  - Cause: every read without new data waited 500 ms, and the start waited up to 5 s, also on `--811 on` at runtime.
+  - Now: the node polls without waiting; a sensor that does not answer within 5 s is reported as not found.
+
+**Heltec T114** (upstream code by DH1FR)
+
+- **List of the last heard positions, paged with the button** (#1322): distance in m or km, course, battery and weather values of each station. A received position does not wake a dark display.
+- **Optional piezo beeper** (#1347): `--beep on` gives a tone for a text, two for a group text, a short one for a position, and the sender's callsign in Morse code for a direct message; also tones at start, wake and sleep. Off by default. The piezo goes between header pins 45 and 47 with a 330 ohm resistor. `--beeptest <Hz> [ms]` plays a test tone. Background: [`docs/t114-beeper.md`](docs/t114-beeper.md).
+- **`--persiststat` shows the beeper setting** (`[PERSIST];sound;beep`), so an update check can read it back.
 
 ## Earlier fork releases
 
-The notes of `v4.40a.11.28` and every older fork release, their bench results and the on-air changes shared with older official releases are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
+The notes of `v4.40a.12.02` and every older fork release, their bench results and the on-air changes shared with older official releases are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
 
 ## What changes on the air
 
 With default settings, compared with the official `v4.40a.11.22`:
 
+- **A T-Beam 1W sends with at most chip setting 16 on USB, 18 on a battery below 7.2 V and 19 above** (TBEAM1W-PWR-02): about 29, 31 and 32 dBm. A 1W set higher sends a little less than before, at the same frequency and timing. A 1W asleep on a flat battery sends nothing.
 - **Country EU sends an 8-symbol preamble instead of 32** (RF-EU-RETIRE-01): it runs as EU8. Every frame of a former EU node is about 0.2 s shorter at SF11. EA also moves from 32 to 8 symbols (RF-EA-PRE-01).
 - **UK and UK8 on nRF52 send coding rate 4/6 instead of 4/5** (RF-UK-CR-01), like the ESP32 boards.
 - **`{CET}` beacons from a node with NTP or a GPS fix carry that node's time** (CET-RESTAMP-01). Length and message id are unchanged.
@@ -140,14 +133,11 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 
 ### Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-02): 4,548 Unity test cases in 147 native environments, the golden selftest (48 commands), five board link builds, 2,346 pytest cases (three skipped) plus the Node, nbrlog and tool self-test suites. The country profile fixes, the `{CET}` restamp, WIRE-FIX-01, the scan response, `--postime`, the deep sleep pull-up and the new Bluetooth keys each have tests that fail on the old code.
-- **Build:** all 33 shipped environments built locally from the release tree on 2026-12-02 (33 of 33); CI builds them again from the tagged tree, and the 28 `.autoupdate` files are re-inflated byte-exact after download.
-- **Bluetooth read-back on the release image, 2026-12-02, `DK5EN-1` (Heltec V3, flashed over USB, identity guard passed):** the Mac connected as the phone app does (`tools/bench/ble_golden.py`).
-  - `--board led steady` answered `SN` `BLED:true` and `SN1` `BLEDS:true`; `--board led on` answered `BLEDS:false`; `--board led off` `BLED:false`.
-  - `--windcal 3.1` and `--windcal 2.4` answered `S1` with `WINDC` 3.1 and 2.4; `--windcal 500` (out of range) got no answer, as documented for the app.
-  - With `--windpin 7` and `--wind on` but no anemometer connected, `--wx` answered `W` with `WSPD:0` and `WGST:0` (154 bytes); without a pin set the keys were absent. All settings were restored afterwards.
-- **Idle heap on the T-Beam release image: not run.** `DK5EN-92` was not reachable on the LAN on 2026-12-02.
-- **Still pending:** the EU to EU8 switch against an old-firmware EU node, the new Bluetooth keys in the phone app, WIRE-FIX-01 relay parts on the air, the idle heap of the T-Beam release image.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-03): 4,593 Unity test cases in 150 native environments, the golden selftest (48 commands), five board link builds, 2,346 pytest cases (three skipped) plus the Node, nbrlog and tool self-test suites. The T-Beam 1W power cap (12 cases), the low-battery sleep (29 cases), the CCS811 poll (5 cases), WEB-NAV-04 and the `--persiststat` beep line each have tests that fail on the old code.
+- **Build:** all 33 shipped environments built locally from the release tree with `MC_BUILD_TAG=v4.40a.12.03` on 2026-12-03 (33 of 33); CI builds them again from the tagged tree, and the 28 `.autoupdate` files are re-inflated byte-exact after download.
+- **Browser:** the setup cog measured 24 px on desktop and 20 px on a phone width in Chromium and WebKit (Playwright, 2026-12-02), the same as the other icons.
+- **Idle heap on the T-Beam release image: not run.** `DK5EN-92` was not reachable on the LAN on 2026-12-03.
+- **Still pending:** everything on the T-Beam 1W (DD7MH measures output, sleep current and wake on this release), the T114 beeper and position list on a real T114, and from `v4.40a.12.02` the EU to EU8 switch against an old-firmware EU node, the new Bluetooth keys in the phone app and the WIRE-FIX-01 relay parts on the air.
 
 ### Built and shipped, not on our bench
 
@@ -155,11 +145,12 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 - **RAK4631 L76K detection:** no L76K module on our bench. The probe and the saved module choice are source-pin tests and builds only.
 - **Pins page, pin policy and free GPIO control (GPIO-01 to GPIO-04):** host tests and builds only, no jumper tests; the pages load in the browser on RAK4631 and Heltec V3 (2026-11-19). OMs test the pins in the field after the release (GPIO-07).
 - **T-Deck Pro pins and sky plot (GPIO-06, GPIO-08, GPIO-09, GPS screen 3):** no T-Deck Pro on our bench; keyboard, SD card, touch pins and the sky plot are not tried on the device.
-- **T114 pages and buttons** (status page, GPS page, 10 ms button polling, deep-sleep screen, bootloader skip): upstream code of DH1FR, merged and built here; no T114 on our bench.
+- **T114 pages, buttons, position list and beeper** (status page, GPS page, 10 ms button polling, deep-sleep screen, bootloader skip, #1322, #1347): upstream code of DH1FR, merged and built here; no T114 on our bench.
+- **CCS811** (SENS-06): host tests and builds only, no CCS811 on our bench.
 - **INA226 on Heltec V3, Wireless Stick and Wireless Tracker** (INA226-HELTEC-01): build only, no INA226 module on our bench.
 - **T-Beam deep-sleep press (TBEAM-SLEEP-01):** benched on the T-Beam v1.2 only; AXP192, T-Beam Supreme and 1W variants are built and host-tested.
 - **Spectral scan and `BOARD_COUNTRY` default** (upstream #1268, #1273): built; not run.
-- **T-Beam 1W:** none on our bench. A field operator confirmed on 2026-10-19 that a 1W with the QIO bootloader completed an Auto Update. Marker and flash read not tried on a 1W.
+- **T-Beam 1W:** none on our bench. The power cap and the low-battery sleep are host-tested and built; DD7MH measures output, sleep current and the wake on `v4.40a.12.03`. A field operator confirmed on 2026-10-19 that a 1W with the QIO bootloader completed an Auto Update. Marker and flash read not tried on a 1W.
 - **T-Deck Pro (partition table):** none on our bench. The new partition table is checked by the build only (Safeboot at 0x10000, application at 0xC0000, NVS unchanged at 0x9000).
 - **New LED pins** on T-Echo, T114, T-ETH-Elite, Heltec V4 and the S3 DevKitC come from board documentation; no LED was watched blinking.
 - **GPS filter:** benched stationary on one board only; T-Beam, T-Beam Supreme, T-Deck and other GPS boards run the same code untested.
@@ -176,6 +167,12 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 - **A failed image after the flash erase** leaves the node in Safeboot until a web-flasher upload (single app slot).
 - **Locked settings are reset at boot without asking.** INSTRUMENT bench builds keep them changeable. `--stor on` is refused, so store-and-forward (#1188) is effectively off.
 
+**From `v4.40a.12.03`**
+
+- **Without a web password the web pages are open** to every device and every browser page that reaches the node (WEB-GUARD-OFF-01). The web GUI still runs over plain HTTP.
+- **T-Beam 1W power cap and low-battery sleep are not measured on hardware here.** The output figures come from DD7MH's bench on 2026-12-02; the 18 band is interpolated. Sleep current, the 10-minute wake and the recovery at 7.2 V wait for his run on this release. A recovery shows only in the log, not on the display.
+- **CCS811 and the T114 beeper and position list** are built and host-tested only.
+
 **From `v4.40a.12.02`**
 
 - **The EU retirement was not run against nodes on older firmware set to EU** on the bench: the frame of an EU8 node with 8 preamble symbols has to be heard by an old EU node. EU and EU8 nodes share the channel in the field today.
@@ -188,7 +185,7 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 **From `v4.40a.11.27`**
 
 - **The spectrum scan did not complete on our SX1262 boards** (SPECTRUM-TDECKPLUS-01): on the T-Deck Plus and, checked after the release on 2026-11-28, on a Heltec V3 the chip never finishes a scan step, not even with a 10 s limit in a test build. Fixed in `v4.40a.11.28` (see "New in"). The console `--spectrum` still takes the radio without the busy check of the web path (SPECTRUM-CONSOLE-01).
-- **Web API:** the `400` and `408` answers are checked in host tests and against the recorded request corpus, not with real broken clients. `--webhost` was not tried through a real port forward.
+- **Web API:** the `400` and `408` answers are checked in host tests and against the recorded request corpus, not with real broken clients.
 - **Gateway hold:** a text captured before the first gateway pass after boot, or right after `--gateway on` at runtime, is not held (one loop pass). No real server outage on the bench with the new memory handling.
 - **Bluetooth:** eight board builds that link NimBLE without the common ESP32 settings lacked the prepare-write limits of `v4.40a.11.25` (NIMBLE-PREP-VARIANTS-01); fixed in `v4.40a.12.02`. The mobile app cuts texts of 254 bytes or more before sending them (APP-TEXTLEN-01, app issue [#1343](https://github.com/icssw-org/MeshCom-Firmware/issues/1343)); the firmware is not involved.
 - **nRF52 gateways** now show server DMs and group texts on their display and phone; the RAK4631 ran all night as a gateway, but the display and phone side of this change were not watched.
@@ -350,12 +347,11 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 
 ## Upstream
 
-- **Open upstream:** our PR [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep). WIRE-FIX-01 and the callsign in the scan response go with the next PR below.
-- **In upstream `dev`, not in an official release yet:** our combined PR [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, `--webhost`, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26) and [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26); our wave-3 PR [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (21 issues, merged 2026-11-22), #1320 (nRF52 sync word, merged 2026-11-23), #1321 (T114 display dark on ping and pong, merged 2026-11-25) and #1345 (OE1KBC, `TT` server row, merged 2026-11-27, merged here as `dc9dbc6d`). This release carries all of upstream `dev` as of 2026-11-27.
+- **Open upstream:** our PR [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (opened 2026-12-03): library patches, W5100S, NimBLE, mDNS/DHCP/MTU, Safeboot, the DNS resolver, WIRE-FIX-01, the country profiles, the `{CET}` restamp, the Bluetooth read-back and scan response, web GUI cards and the web guard removal.
+- **In upstream `dev`, not in an official release yet:** our PRs [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), and DH1FR's #1322 (T114 position list) and #1347 (T114 beeper). This release carries all of upstream `dev` as of 2026-12-03.
 - **Official `v4.40a.11.22`** (upstream tag on `5db0a4f5`) shares only its name with our `v4.40a.11.22`; the two are different builds.
-- **Next upstream PR (planned, built locally, not opened):** library patches, W5100S, NimBLE, mDNS/DHCP/MTU, Safeboot, the DNS resolver, WIRE-FIX-01 and the callsign in the scan response; it follows once #1346 is merged.
-- **Not byte-identical:** this release adds the fork-only firmware listed under "New in" to the official `v4.40a.11.22`. The flash stamp in `--info` (`FLASH_VERSION 20261202`, `tag=v4.40a.12.02`) is the distinguishing mark.
+- **Not byte-identical:** this release adds the fork-only firmware to the official `v4.40a.11.22`. The flash stamp in `--info` (`FLASH_VERSION 20261203`, `tag=v4.40a.12.03`) is the distinguishing mark.
 - **Open upstream:** our [#1286](https://github.com/icssw-org/MeshCom-Firmware/pull/1286) (navigation buttons WEB-NAV-02 and unsigned pong id PONG-SIGN-01, since 2026-11-21). The Ethernet fix ETH-06, the dash commands CMD-DASH-01 and AppLink have no PR yet. The Auto Update downgrade fix (AU-27) goes with the Auto Update wave. The next waves (remote management and mesh, gateway, Auto Update and Safeboot, channel access) follow; RAM-WSP-01 goes with the next web PR.
-- **Fork-only, no PR yet:** the radio profile fixes, the `{CET}` restamp and the Bluetooth read-back for the app (BLE-FB-01) of this release, remote channel switch (`upd chan`), `--gateway lab`, E290 refresh default.
+- **Fork-only, no PR yet:** the T-Beam 1W power cap and low-battery sleep, the CCS811 fix, WEB-NAV-04, remote channel switch (`upd chan`), `--gateway lab`, E290 refresh default.
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
 - Please report bugs that also exist in the official firmware to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) directly.
