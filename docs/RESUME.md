@@ -1,13 +1,19 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-03): `v4.40a.12.03` released (Latest, web flasher live), upstream PR #1349 open (`pr/libs-safeboot-dns-wire`). Next: wait for the maintainers' review of #1349; DD7MH measures the T-Beam 1W on 12.03. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
+**Resume here (2026-12-03): `v4.40a.12.03` released (Latest, web flasher live), upstream PR #1349 merged and synced into `fork-dev` (merge `30eb5862`); no open upstream PR. Next: DD7MH measures the T-Beam 1W on 12.03. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
 Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
-[campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (running since 2026-12-01, PR held until #1346),
+[campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (closed 2026-12-03, #1349 merged),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
 ## After the release, 2026-12-03 (fork-dev, not released yet)
 
+- **Upstream synced:** merge `30eb5862` takes #1349 (`pr/libs-safeboot-dns-wire`, merged upstream as `8751fa99`
+  without review changes). All 27 conflicting paths keep the fork-dev side; the merge tree equals the pre-merge tree
+  (no firmware change, so no gate rerun). Cleanup: branch `pr/libs-safeboot-dns-wire` deleted locally and on origin,
+  worktree `../MeshCom-PR-upnext` detached at `upstream/dev` (kept as the slot for the next PR), PR body files of
+  #1346 and #1349 removed from `../`. Upstream holds a tag `v4.40a.11.22` that differs from the fork's (fetch
+  rejects it); no `v4.40a.12.*` tag upstream, so the next fork tag has no clash.
 - **WEB-A11Y-02** (`b503940f`): disabled buttons without opacity, `--mcmute` text and dashed border; the Auto Update
   progress button goes from 1.33:1 to 6.17:1 (light) and from 1.58:1 to 6.74:1 (dark).
 - **WEB-NBR-SCROLL-01** (`2e295b9e`): `nbrFit()` in `mc.js` turns sideways scrolling of the neighbour matrix off when it
