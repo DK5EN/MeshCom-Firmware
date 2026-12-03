@@ -1,7 +1,7 @@
 # MC5 im eigenen Funkprofil mit SF10 hält den Übergang bei etwa 1,27 und kostet 12 bis 24 % der heutigen Strecken
 
 - **Stand:** 03.12.2026, letzte Prüfung gegen den Code.
-  - **Neu am 03.12.2026, gezielte Weiterleitung:** Weg der Hinrichtung, Hash mit Salz und Kollisionserkennung im 2-Hop-Umkreis, Weg über den Server ohne neue Server-Funktion (gegen den Server-Code geprüft), alte Firmware, Hash-Liste statt Via (4.9). Lücke: HN fehlt in MC5 (4.5). MeshCore im Detail, Breite gegen Netzgröße und verworfene Ideen, Briefkasten am Server (4.9). Lokale Tabelle als Wegquelle und HN als MC5-Frame (4.10), Entscheidung 12 um HN von Relays erweitert. Hash-Funktion FNV-1a, auf 16 Bit gefaltet, mit Testvektoren (4.9).
+  - **Neu am 03.12.2026, gezielte Weiterleitung:** Weg der Hinrichtung, Hash mit Salz und Kollisionserkennung im 2-Hop-Umkreis, Weg über den Server ohne neue Server-Funktion (gegen den Server-Code geprüft), alte Firmware, Hash-Liste statt Via (4.9). Lücke: HN fehlt in MC5 (4.5). MeshCore im Detail, Breite gegen Netzgröße und verworfene Ideen, Briefkasten am Server (4.9). Lokale Tabelle als Wegquelle und HN als MC5-Frame (4.10). Ziel der gezielten Weiterleitung, Hop-Grenze 16 für gezielte Frames (4.9), Vergleich mit Meshtastic und MeshCore (7.11), Lastbericht der Knoten an die Karte (4.11), Entscheidung 12 um HN von Relays erweitert. Hash-Funktion FNV-1a, auf 16 Bit gefaltet, mit Testvektoren (4.9).
   - **Neu am 02.12.2026, Beschlüsse:** eigenes Funkprofil für MC5 und Sendefolge im Übergang (4.1), Länderprofile (4.1), Spreizfaktor eine Stufe unter dem Länderprofil, auf EU8 SF10 (7.11).
   - **Neu am 02.12.2026, Prüfung der Reichweite und der Sendefolge:** Streckenbilanz aus den Signalberichten der Relays (7.11, Anhang F), Sperrzeit auf upstream `dev` gelesen (4.1), Schutzlücke vor dem MC5-Frame (4.1).
   - **Neu am 02.12.2026, Prüfung des Übergangs:** Zweck der MC5-Kopie (3.3, Abschnitt 6), kein MC5-Frame ohne MC4-Zwilling (3.3), Laufzeit und Wartezeiten (4.8), erstes Byte ab 0x80 (3.3), Lasten in 7.4 bis 7.10 für das MC5-Profil neu gerechnet.
@@ -67,15 +67,17 @@ _Empfehlung (DK5EN): das Format wie im Prototyp bauen und im eigenen Funkprofil 
 - **Sofort machbar:** Das Zeitbeacon-Intervall ist eine Servereinstellung. Auf 30 Minuten gestellt, für MC4- und MC5-Beacons zugleich, senkt es die Übergangslast ohne Firmware im MC5-Profil von 1,27 auf etwa 1,17. Auf EU8 wären es von 1,53 auf 1,41 mit Textkompression (06a, Zeitbeacons). Eigene Abschätzung nach dem Vorspann zu Abschnitt 7.
 - **Koexistenz:** Im eigenen Funkprofil empfängt ein MC4-Knoten MC5-Frames gar nicht. Als Rückfallschutz gilt weiter: Ein MC4-Knoten verwirft ein Frame mit unbekanntem ersten Byte ohne Relay, Anzeige und ACK. Das ist auf fork-dev, v4.40a und v4.35p im Code gelesen. Auf allen offiziellen Ständen bis v4.40a gibt der Empfang vor der Dekodierung die MC4-Sendung frei, deren ID den Bytes 1 bis 4 des empfangenen Frames gleicht. Bench-Test offen (Abschnitt 5).
 - **Absender im Klartext:** Anforderung DK5EN vom 01.12.2026. Das Rufzeichen des Absenders steht als ASCII direkt nach dem ersten Byte, die SSID folgt als ein Binärbyte, der Rest ist binär. Geschätzte Kosten etwa 1,7 Byte und 15 ms je Frame auf EU8, MC5 zu MC4 etwa 0,57 statt 0,555. Eigene Abschätzung, nicht nachgerechnet (4.3).
-- **Dateiübertragung:** Erwünscht und als MC5-Erweiterung mit eigenem binärem Frame-Typ geplant, Bedarfsträger David IK5XMK (Issue #1344). Der Weg über APRS-Text kam gemessen auf etwa 0,5 Byte/s, KISS Direct RF ist abgelehnt (4.7).
+- **Dateiübertragung:** Erwünscht und als MC5-Erweiterung mit eigenem binärem Frame-Typ geplant, Bedarfsträger David IK5XMK (Issue #1344). Der Weg über APRS-Text kam gemessen auf etwa 0,5 Byte/s, KISS Direct RF ist abgelehnt, IK5XMK hat den Antrag am 03.12.2026 abgeschlossen (4.7).
   - **Start:** Erst nach der Umschaltung auf MC5 allein. Im Übergang empfängt ein Knoten nur MC5-Frames, die auf ein MC4-Frame folgen (3.3).
 - **Durchsatz:** EU8 trägt brutto etwa 900 Bit/s, davon geht viel an Protokoll-Umschlag verloren, dazu kommen Rundruf und Relays. OE1KFR erprobt ein Zwei-Geschwindigkeits-Modem, ein Backbone mit eigenen Repeater-Builds ist eine frühe Idee (4.8).
+- **Auslastung im Feld:** Jeder Knoten misst Kanalauslastung und Sendepuffer schon, aber nichts davon erreicht Server oder Karte. MC5 bekommt dafür ein Feld von knapp 4 Byte im HEY, um die Wirkung des Sendepools im Feld zu sehen (4.11).
 - **Gezielte Weiterleitung (Source Routing):** Heute flutet MeshCom jede Nachricht über alle Relays. MC5 sieht für persönliche Nachrichten einen Weg im Frame vor, den nur die genannten Relays weitergeben (4.9).
   - **Kosten im Format:** 1 Bit im Kopf. Den Weg tragen die vorhandenen Pfadfelder.
   - **Wegsuche:** Die erste Nachricht flutet und sammelt den Weg, die Quittung bringt ihn zurück. Kein zusätzliches Frame.
   - **Hash:** 16 Bit mit Salz, eindeutig nur im 2-Hop-Umkreis. Im Server wird nach Rufzeichen adressiert, nie nach Hash.
   - **Fehler:** Jeder Fehler führt zurück zum Fluten. Der schlechteste Fall ist der heutige Zustand plus eine Wartezeit.
   - **Nutzen heute klein:** Persönliche Nachrichten und ihre Quittungen sind 0,80 % der gehörten Ereignisse. Es zählt für Dateiübertragung und Sprachclips, die von Station zu Station gehen.
+  - **Ziel:** Hashes mit Salz statt Rufzeichen im Via beenden die Flutung fast aller persönlichen Nachrichten, gezielt bis 16 Hops. Nicht Zustellbares hält der Server bis zu 7 Tage (4.9).
   - **Lokale Tabelle:** Im Nahbereich bis 3 Hops liefert die Nachbartabelle den Weg schon vor der ersten Nachricht. Dafür braucht MC5 den Nachbarschaftsbericht HN, gesendet auch von Relays (4.10).
   - **Start:** nach der Umschaltung. Im Übergang flutet die MC4-Kopie ohnehin.
 - **Grenze:** Der Prototyp läuft in Python. Flash, RAM und CPU auf ESP32 und nRF52 sind nicht gemessen, die Frame-Hebel sind gerechnet und nicht simuliert. Die Streckenbilanz ist aus gemeldeten SNR-Werten gerechnet, kein Frame lief mit SF10 (Abschnitt 9).
@@ -145,7 +147,7 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 - **Absender:** Im Klartext im Mittel 54 Bit, bei 5,74 Zeichen je Grundrufzeichen (05a §5.2). Der Prototyp brauchte 40 Bit zur Basis 37, MC4 75,8 Bit.
 - **Ziel:** Das Rufzeichen eines DM-Ziels bleibt zur Basis 37 mit 40 Bit (3.2). Die Anforderung gilt nur für den Absender.
 - **Pfad:** Der Ursprung steht im Klartext, jeder Relay trägt 2 Byte. Das erfüllt das Ziel von höchstens 2 Byte je Hop für Datenframes (05 §3).
-- **Hop:** 3 Bit decken 0 bis 7 ab. Das Firmware-Limit ist 7 (`src/configuration_global.h:408`).
+- **Hop:** 3 Bit decken 0 bis 7 ab. Das Firmware-Limit ist 7 (`src/configuration_global.h:411`). Gezielte Frames brauchen 4 Bit für bis zu 16 Hops (4.9).
 
 ### 3.2 Körper je Typ
 
@@ -380,7 +382,7 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 - **Start erst nach der Umschaltung (DK5EN, 02.12.2026):** Im Übergang empfängt ein Knoten nur MC5-Frames, die auf ein MC4-Frame folgen (3.3). Ein Dateiblock hat kein MC4-Gegenstück. Die Dateiübertragung beginnt darum mit MC5 allein, in Stufe 5.
 - **Verworfen für den Übergang:** Ein kurzes MC4-Frame kündigt den Transfer an, beide Stationen bleiben dann im MC5-Profil. Sie wären so lange taub für MC4, und Relays bräuchten dieselbe Regel.
 
-- **Herkunft:** Upstream-Issue #1344 "KISS Direct RF Mode" vom 27.11.2026, Antwort DK5EN vom 01.12.2026, Label `MeshCom 5.0`. Das Issue bleibt offen.
+- **Herkunft:** Upstream-Issue #1344 "KISS Direct RF Mode" vom 27.11.2026, Antwort DK5EN vom 01.12.2026, Label `MeshCom 5.0`. IK5XMK hat den Antrag am 03.12.2026 abgeschlossen, das Issue kann geschlossen werden.
 - **Bedarfsträger:** David IK5XMK ist ein wichtiger Abnehmer dieser Funktion. Er hat ein eigenes Werkzeug gebaut und auf der Luft getestet. Seine Anforderungen zu Dateigröße, Wartezeit und Gateway-Nähe sind angefragt.
 - **Anwendung:** Strukturierte Daten von A nach B, etwa eine Liste benötigter Güter zwischen zwei hoch gelegenen Stationen ohne Internet. Später kleine Bilder und kurze Sprachclips. Der Schwerpunkt ist Notfunk (EMCOMM).
 
@@ -483,6 +485,16 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 
 </details>
 
+**Abschluss des Antrags (IK5XMK, 03.12.2026):** David verfolgt KISS Direct RF in der ursprünglichen Form nicht weiter und trägt die MC5-Richtung mit. Quelle: sein Schreiben „Final considerations on data transfer via KISS“, 03.12.2026.
+
+- **Zustimmung:** binäre Übertragung ohne Base64, Kompression, Sammel-Quittung mit gezielter Wiederholung fehlender Blöcke, eigene Priorität für Transfers, Sendezeit-Budget, Signatur des Absenders, Unterstützung durch Relays, Gateways und Server. Die Verschlüsselung entfernt er aus seinem Werkzeug.
+- **Sein Kernanliegen löst MC5:** Nicht jeder Relay soll jeden Block wiederholen, auch fern der beiden Stationen. Das leistet die gezielte Weiterleitung (4.9): Nur die Relays auf dem Weg senden.
+- **Dauer ist nicht Belegung:** Ein Transfer über mehrere Minuten belegt den Kanal nicht durchgehend. Verteilt gesendete Blöcke lassen Lücken für andere. Ein Transfer hält die normalen Regeln des Kanalzugriffs ein: Kanalabfrage vor dem Senden, Wartezeit, Priorität. Ziel war nie ein exklusiver Kanal.
+- **KISS-Verkehr regeln, unabhängig von MC5:** Sein Hinweis trifft zu. Heute nimmt ein Knoten bis zu 8 Injektionen je Sekunde über KISS an (`src/kiss_functions.cpp:53`). Jede geht über denselben Weg wie eine Nachricht des Nutzers (`:349`), mit gleicher Priorität und vollem Hop-Budget. Es bremst nur der allgemeine Rückstau des Sendepools. Jede KISS-Anwendung kann so das Netz fluten.
+  - Vorschlag IK5XMK: eigene, niedrigere Priorität für KISS-Frames, Mindestabstand zwischen Sendungen, Sendezeit-Budget je Zeitfenster, Grenze für Wiederholungen, Pause, solange Nachrichten von Nutzern warten. Die Firmware regelt das, nicht die Anwendung.
+  - Geht auf MC4 ohne Formatänderung. Im Backlog als KISS-RATE-01.
+- **Eigene Frequenz für KISS: nicht weiterverfolgt.** Ein Knoten mit einem Funkmodul wäre in diesem Betrieb für das Netz taub. Eine Frequenz zwischen 433,175 und 433,775 MHz braucht eine Prüfung gegen den Bandplan. Der Gedanke gehört zum zweiten Funkprofil und zum Backbone (4.8), nicht zu einem KISS-Schalter.
+
 ### 4.8 Durchsatz: Zwei-Geschwindigkeits-Modem und Backbone
 
 **Stand:** Gedanken DK5EN vom 01.12.2026, frühes Stadium. Nichts davon ist spezifiziert oder entschieden. MC5 soll den Weg dafür offen halten.
@@ -537,6 +549,14 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 
 **Entscheidung (Empfehlung DK5EN, offen als Entscheidung 12):** MC5 bekommt im Kopf ein Bit „gezielt“. Ein gezieltes Frame trägt den ganzen Weg als Liste von Relay-Hashes, und nur die genannten Relays geben es weiter. Die Relay-Regel kommt mit MC5 in jede Firmware, die Absender-Seite wird nach der Umschaltung eingeschaltet.
 
+**Ziel (DK5EN, 03.12.2026):** Der Via kommt zurück, aber nicht als Liste von Rufzeichen, sondern als 16-Bit-Hashes mit Salz. Jeder Hash sperrt nur das Schloss des einen Relays auf. Das soll die Flutung fast aller persönlichen Nachrichten beenden. Geflutet werden nur noch die erste Nachricht an einen unbekannten Partner und jeder Fehlerfall. Was nicht ankommt, hält der Server im Briefkasten. Wie hoch der Anteil der eingesparten Flutungen ist, ist nicht gerechnet (Abschnitt 8).
+
+**Hop-Grenze für gezielte Nachrichten (DK5EN, 03.12.2026):** Gezielt kann eine persönliche Nachricht bis zu 16 Hops weit gehen, weil nur die genannten Relays senden.
+
+- **Format:** Die Relay-Zahl hat 4 Bit, 0 bis 15 Relays, das sind 16 Hops. Der Rest-Hop braucht für gezielte Frames dann ebenfalls 4 Bit statt 3. Kosten: 1 Bit je Frame. Der Weg ist bei 15 Relays 30 Byte lang.
+- **Unumkehrbar:** Die Breite gehört ins Format, wie das Bit „gezielt“ (Entscheidung 12).
+- **Wegsuche bleibt kurz:** Ein Weg entsteht aus einer Flutung, und die bleibt beim Hop-Budget von heute, Text 4, höchstens 7 (`src/configuration_global.h:409-411`). Längere Wege entstehen nur, wenn der Absender gezielt mit höherem Budget flutet. Weite Strecken laufen in der Praxis über Gateway und Server (4.9, „Weg über den Server“).
+
 **Begriffe:**
 
 - **Fluten:** Jeder Relay, der ein Frame hört, sendet es einmal weiter, bis das Hop-Budget verbraucht ist. So arbeitet MeshCom heute für jeden Frame-Typ.
@@ -564,14 +584,14 @@ Nach der Umschaltung läuft der Kanal mit SF10 und CR 4/5 bei brutto 2,0 kBit/s.
 | Bit „gezielt“               | 0                                      | 1                                                     |
 | Relay-Zahl, 4 Bit           | Zahl der bisherigen Relays, wächst     | Länge des ganzen Wegs, bleibt gleich                  |
 | Relay-Pfad, 16 Bit je Relay | wächst je Relay um einen Hash          | der ganze Weg, vom Absender geschrieben               |
-| Rest-Hop, 3 Bit             | sinkt je Relay, bei 0 endet das Fluten | Zahl der noch offenen Relays, zeigt die Stelle im Weg |
+| Rest-Hop, 3 Bit, gezielt 4  | sinkt je Relay, bei 0 endet das Fluten | Zahl der noch offenen Relays, zeigt die Stelle im Weg |
 | Ziel                        | im Körper, Rufzeichen zur Basis 37     | wie geflutet                                          |
 
 - **Kosten:** 1 Bit je Frame. Den Weg tragen die Felder, die es für den Pfad schon gibt. Ein gezieltes Frame ist so lang wie die letzte geflutete Kopie, 2 Byte je Relay.
 - **Relay-Regel:** Ein Relay gibt ein gezieltes Frame genau dann weiter, wenn sein Hash an der Stelle Relay-Zahl minus Rest-Hop steht. Er senkt den Rest-Hop um 1 und lässt den Pfad unverändert.
 - **Alle anderen Knoten:** Sie geben das Frame nicht weiter, halten aber nach dem Empfang ihre Wartezeit ein wie bei jedem Frame.
 - **Schleifen:** Die Regel „eigener Hash im Pfad heißt Schleife“ gilt nur für geflutete Frames. Gezielte Frames schützt die Stelle im Weg und die Doppelerkennung.
-- **Länge:** höchstens 7 Relays, der Rest-Hop hat 3 Bit. Das ist das Firmware-Limit von heute (3.1).
+- **Länge:** höchstens 15 Relays, 16 Hops. Der Rest-Hop hat für gezielte Frames 4 Bit, siehe „Hop-Grenze“ oben. Geflutete Frames bleiben bei 3 Bit und dem Firmware-Limit 7 (3.1).
 - **Kein Zustand im Relay:** Die Wegtabelle steht nur beim Absender. Ein Neustart eines Relays kostet keinen Weg.
 
 **Wegsuche (Path Discovery):**
@@ -757,6 +777,49 @@ Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der We
 - **Nutzen nicht gerechnet:** Wie viele persönliche Nachrichten an Ziele im Nahbereich gehen, ist nicht ausgewertet. Der Mitschnitt hat Absender und Ziel und lässt sich darauf auswerten (Abschnitt 8).
 - **Schwellen:** SNR-Reserve und Höchstalter in Schritt 3 sind Vorschläge, nicht gemessen.
 - **Server:** Ein HN erreicht den Server nie. Der Server braucht es für diese Wegquelle auch nicht.
+
+### 4.11 Auslastung der Knoten an Server und Karte melden
+
+**Entscheidung (Anforderung DK5EN, 03.12.2026):** Jeder Knoten meldet im MC5-HEY, wie ausgelastet sein Kanal und sein Sendepuffer sind. Der Server reicht die Werte an die Karte weiter. So lässt sich im Feld messen, ob der Sendepool und die neuen Regeln für den Kanalzugriff wirken.
+
+**Worum es geht:**
+
+- **Sendepool statt Ring:** Der Sendepuffer wurde vom Ringpuffer auf feste Plätze umgestellt (Kampagne TXP). Dazu kommen die Regeln, wer wann senden darf. Beides soll Puffer und Kanal entlasten. Ob es das im Feld tut, sieht heute niemand außer dem Knoten selbst.
+- **Ziel:** Kanalauslastung und Pufferstand je Knoten auf der Karte, als Zeitreihe, auch für Knoten ohne Gateway.
+
+**Prämissen:**
+
+- **Gemessen wird schon:** Jeder Knoten summiert die Luftzeit von Empfang und Senden in 10-s-Fenstern (`src/loop_functions.cpp:888-892`, `src/esp32/esp32_main.cpp:3906-3925`). Die 5-Minuten-Statuszeile führt Auslastung in %, RX- und TX-Luftzeit, neue IDs, Kopien, RX-Fehler, eigene Sendungen, Abbrüche, den Höchststand des Sendepuffers und Verwerfungen je Priorität (`src/setlog_lines.h:87-100`). Das gilt auf upstream `dev` und fork-dev.
+- **Nichts davon geht auf die Luft:** Die Werte stehen nur im seriellen Log und in der Fernwartung. Server und Karte sehen sie nicht.
+- **MC4 kann es nicht sauber tragen:** Der Server liest das HEY nach Position: nach `R<n>;` folgen die Berichte der Relays, je `RSSI,SNR;`. Ein zusätzliches Feld an dieser Stelle läse er als Relay-Bericht, ebenso die Karte und die Nachbarmatrix. Im Server-Code gelesen, 03.12.2026.
+- **HEY-Takt:** Mit Entscheidung 7 kommt ein eigenes HEY alle 30 min. Ein Wert aus dem letzten 5-Minuten-Fenster wäre zu zufällig, gemeldet wird darum über die Zeit seit dem letzten eigenen HEY.
+
+**Feld im MC5-HEY (Vorschlag):**
+
+| Feld                  | Breite | Inhalt                                                                   |
+| --------------------- | ------ | ------------------------------------------------------------------------ |
+| Vorhanden             | 1 Bit  | Lastbericht folgt                                                        |
+| Auslastung Mittel     | 7 Bit  | RX plus TX in %, über die Zeit seit dem letzten eigenen HEY              |
+| Auslastung Spitze     | 7 Bit  | höchstes 5-Minuten-Fenster in diesem Zeitraum, in %                      |
+| Eigener Sendeanteil   | 7 Bit  | TX-Luftzeit in %, zeigt die Last durch eigene und weitergeleitete Frames |
+| Sendepool Höchststand | 4 Bit  | belegte Plätze im Verhältnis zur Größe, 0 bis 15 Sechzehntel             |
+| Verworfen             | 4 Bit  | verworfene Frames im Zeitraum, ab 15 gekappt                             |
+
+- **Größe:** 30 Bit, knapp 4 Byte je eigenem HEY. Relay-Kopien tragen das Feld mit, es wächst nicht je Hop. Eigene Abschätzung.
+- **Weg zur Karte:** Das Gateway setzt das MC5-HEY in die UDP-Daten um (3.3). Für den Lastbericht braucht es dort ein eigenes, benanntes Feld, keine Stelle im MC4-Text. Der Server gibt es im INTERLINK-JSON des HEY weiter, die Karte legt eine Zeitreihe je Knoten an.
+
+| Option                                         | Bewertung     | Grund                                                                                          |
+| ---------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| A Lastbericht im MC5-HEY, alle Knoten          | empfohlen     | Knapp 4 Byte je HEY, erreicht die Karte auch von Knoten ohne Gateway                           |
+| B Nur Gateways melden über ihren Server-Status | Übergang, MC4 | Kostet keine Sendezeit und geht schon vor MC5. Zeigt nur Gateways, nicht die Relays dazwischen |
+| C Feld im MC4-HEY-Text                         | verworfen     | Server, Karte und Nachbarmatrix läsen es als Relay-Bericht                                     |
+| D Eigenes Telemetrie-Frame                     | verworfen     | Zusätzliche Frames, genau die Last, die gemessen werden soll                                   |
+
+**Grenzen:**
+
+- **Entwurf:** Feldbreiten und Zeitraum sind Vorschläge. Nichts ist gebaut.
+- **Server und Karte:** Beide brauchen eine Änderung, um das Feld zu lesen, zu speichern und anzuzeigen. Das liegt außerhalb dieses Repositorys.
+- **Messung im Knoten:** Die 10-s-Summen sind nicht auf dem Bench gegen ein SDR geprüft.
 
 ## 5. Fehlerszenarien
 
@@ -1162,6 +1225,20 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 
 **Empfehlung mit Grund:** A. SF10 halbiert die Sendezeit je Frame und hält den Übergang unter 1,4. Die verlorenen Strecken tragen 4 bis 13 % der Empfänge an Relays. B verliert zwei- bis dreimal so viele Sender für den Schritt von 1,27 auf 1,13. C wäre besser, wenn der Bench die Datenblattgrenze bestätigt und das Netz 10,9 % der Sender nicht hergeben will.
 
+**Vergleich mit Meshtastic und MeshCore (03.12.2026):** MeshCore empfiehlt in den USA SF7 mit 62,5 kHz, also schmalbandig. MC5 geht auf SF10 mit 250 kHz und CR 4/5: fast dieselbe Datenrate, aber breitbandig.
+
+| Profil                 | SF  | Bandbreite | CR  | Bitrate brutto | Rauschboden | Empfindlichkeit |
+| ---------------------- | --- | ---------- | --- | -------------: | ----------: | --------------: |
+| Meshtastic LongFast    | 11  | 250 kHz    | 4/5 |    1,07 kbit/s |    −120 dBm |      −137,5 dBm |
+| MeshCore US-Empfehlung | 7   | 62,5 kHz   | 4/6 |    2,28 kbit/s |    −126 dBm |      −133,5 dBm |
+| MC4 EU8 heute          | 11  | 250 kHz    | 4/6 |    0,90 kbit/s |    −120 dBm |      −137,5 dBm |
+| MC5-Profil EU8         | 10  | 250 kHz    | 4/5 |    1,95 kbit/s |    −120 dBm |        −135 dBm |
+
+- **Rechnung:** Bitrate = SF × Bandbreite / 2^SF × CR. Rauschboden = −174 dBm + 10 log(Bandbreite), ohne Rauschzahl des Empfängers. Empfindlichkeit = Rauschboden plus Grenz-SNR. Eigene Rechnung, gleiche Konvention wie eine verbreitete Vergleichstabelle; deren MeshCore-Bitrate 2,28 kbit/s passt zu CR 4/6, mit CR 4/5 wären es 2,73 kbit/s.
+- **Datenrate:** MC5 erreicht 86 % der MeshCore-Bitrate, mehr als das Doppelte von MC4.
+- **Empfindlichkeit:** MC5 liegt 1,5 dB besser als die MeshCore-Einstellung und 2,5 dB unter MC4.
+- **Breitbandig (Annahme, DK5EN):** Schmalbandige LoRa-Sensoren, die im selben Band senden, stören ein 250-kHz-Signal mit SF10 weniger als ein 62,5-kHz-Signal. Ein Sensor belegt nur einen Teil der Bandbreite, und LoRa mit anderem SF und anderer Bandbreite ist nahezu orthogonal. Dazu verträgt die breite Bandbreite mehr Frequenzablage einfacher Quarze. Nicht gemessen, gehört zum Bench-Test für SF10 (Abschnitt 8).
+
 **Grenzen:**
 
 - **Gerechnet, nicht gemessen:** Die Bilanz nutzt SNR-Werte, die die Knoten selbst melden, ganzzahlig und nahe der Grenze ungenau. Kein Frame lief mit SF10.
@@ -1189,11 +1266,11 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 - **Was im Übergang passiert:** nichts. Die MC4-Kopie flutet ohnehin, die Absender-Seite bleibt aus (4.9).
 - **HN gehört dazu:** Wege aus der Nachbartabelle brauchen Belege in Senderichtung, und die liefert nur HN. Heute senden Relays und Gateways kein HN (`src/loop_functions.cpp:6526`). Art des HEY und Senderegel stehen in 4.10.
 
-| Option                                                | Folge                                                                      | Kosten                                                                                  | Risiko und Verlust                                                                                                             |
-| ----------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **A Bit, Relay-Regel und HN in MC5, Absender später** | Jeder MC5-Relay gibt gezielte Frames weiter und meldet per HN, wen er hört | 1 Bit je Frame, 1 Bit je HEY, ein HN je Knoten und 15 min, Relay-Regel und Tests in MC5 | Die Regel wird festgeschrieben, bevor sie im Feld lief. Ein Fehler darin kostet ein MC5.1                                      |
-| B Nur das Bit reservieren                             | Das Format bleibt offen, das Verhalten kommt mit MC5.1                     | 1 Bit je Frame                                                                          | Jeder Relay braucht ein weiteres Update. Bis dahin verwirft er Frames mit gesetztem Bit, die Dateiübertragung startet geflutet |
-| C Nichts vorsehen                                     | MC5 flutet alles                                                           | keine                                                                                   | Gezielte Weiterleitung braucht später neue Frame-Typen. Dateiübertragung und Sprachclips fluten jeden Block                    |
+| Option                                                | Folge                                                                      | Kosten                                                                                                      | Risiko und Verlust                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **A Bit, Relay-Regel und HN in MC5, Absender später** | Jeder MC5-Relay gibt gezielte Frames weiter und meldet per HN, wen er hört | 1 Bit je Frame plus 1 Bit Rest-Hop, 1 Bit je HEY, ein HN je Knoten und 15 min, Relay-Regel und Tests in MC5 | Die Regel wird festgeschrieben, bevor sie im Feld lief. Ein Fehler darin kostet ein MC5.1                                      |
+| B Nur das Bit reservieren                             | Das Format bleibt offen, das Verhalten kommt mit MC5.1                     | 1 Bit je Frame                                                                                              | Jeder Relay braucht ein weiteres Update. Bis dahin verwirft er Frames mit gesetztem Bit, die Dateiübertragung startet geflutet |
+| C Nichts vorsehen                                     | MC5 flutet alles                                                           | keine                                                                                                       | Gezielte Weiterleitung braucht später neue Frame-Typen. Dateiübertragung und Sprachclips fluten jeden Block                    |
 
 **Empfehlung mit Grund:** A. Die Relay-Regel ist klein und ohne Zustand: ein Vergleich des eigenen Hashes mit einer Stelle im Pfad. Liegt sie von Anfang an in jedem Knoten, kann die Absender-Seite später wachsen, ohne dass ein Relay ein Update braucht. Dasselbe gilt für HN: Senden Relays es von Anfang an, kann die Tabelle als Wegquelle später kommen (4.10). B wäre besser, wenn die Regel bis zur Spezifikation nicht auf dem Bench gelaufen ist.
 
@@ -1247,6 +1324,9 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 | HN-Bericht in MC5                                                    | MC5 kennt nur H und HG. Ohne HN fehlen die Belege in Senderichtung, und Relays und Gateways melden heute gar nicht, wen sie hören (4.5)                                                | Vorschlag in 4.10: HEY-Art mit 2 Bit, Einträge als Hash, SNR und Kollisionsbit, Senderegel für alle Knoten. Entscheidung 12, Bitlayout in der Spezifikation                                                        |
 | Lokale Tabelle: Nutzen und Schwellen                                 | Wie viele persönliche Nachrichten an Ziele bis 3 Hops gehen, und welche SNR-Reserve einen Tabellenweg trägt, ist nicht ausgewertet (4.10)                                              | Mitschnitt: Absender und Ziel gegen die Hop-Zahl auswerten. Bench: Tabellenweg mit drei Knoten in Reihe gegen Flutung                                                                                              |
 | Briefkasten am Server                                                | Persönliche Nachrichten an Stationen, die 135 min still waren oder deren Gateway nicht verbunden ist, gehen heute verloren. Briefkasten für 7 Tage ist ein Vorschlag (4.9)             | Mit dem Server-Betreiber: Ort, Grenzen, Zeitmarke im Text. Regressionstest: still gewesene Station bekommt die Nachricht beim nächsten Hören                                                                       |
+| Gezielte Weiterleitung: eingesparte Flutungen                        | Ziel ist, fast alle Flutungen persönlicher Nachrichten zu beenden. Der Anteil ist nicht gerechnet (4.9)                                                                                | Auf dem Mitschnitt zählen, wie viele persönliche Nachrichten an Partner gingen, mit denen in den Stunden davor schon ein quittierter Austausch lief                                                                |
+| Breitbandiges Profil gegen Störer                                    | Dass SF10 mit 250 kHz weniger unter schmalbandigen LoRa-Sensoren leidet als SF7 mit 62,5 kHz, ist eine Annahme (7.11)                                                                  | Bench: Paketfehlerrate beider Profile mit einem schmalbandigen LoRa-Sender im Kanal, 2 dBm                                                                                                                         |
+| Lastbericht der Knoten                                               | Feldbreiten, Zeitraum und die Änderung an Server und Karte sind offen (4.11)                                                                                                           | Bitlayout in der Spezifikation, Feld im UDP- und INTERLINK-Format mit dem Server-Betreiber und der Karte abstimmen                                                                                                 |
 | Gezielte Weiterleitung: Salz und Kollisionsmeldung                   | Breite des Salzwerts, Ort im HEY und Form der Kollisionsmeldung sind nur entworfen (4.9)                                                                                               | Host-Test: Kollisionen im 2-Hop-Umkreis auf dem Streckengraphen aus Anhang F zählen, mit und ohne Salz. Bitlayout in der Spezifikation festlegen                                                                   |
 | Gezielte Weiterleitung: zweiter gezielter Versuch                    | Ein zweiter Versuch vor dem Fluten lohnt nur bei hoher Verlustrate je Hop (4.9)                                                                                                        | Verlustrate je Hop auf dem Bench mit drei Knoten in Reihe messen, dann Regel festlegen                                                                                                                             |
 | Gezielte Weiterleitung: Wahl des Wegs                                | B nimmt den Weg der ersten Kopie, das ist der schnellste, nicht sicher der beste (4.9)                                                                                                 | Auf dem Streckengraphen vergleichen: erste Kopie gegen kürzesten Weg gegen bestes schwächstes Glied                                                                                                                |

@@ -1,6 +1,6 @@
 # MC5 risparmia quasi il 45 % del tempo di trasmissione, ma la transizione diventa sostenibile solo con meno frame
 
-> **Traduzione italiana per commenti e discussione.** Questo documento è la traduzione del concetto tedesco [`12-mc5-protokoll.md`](12-mc5-protokoll.md), stato del commit `3930d02e` del 01.12.2026. **Aggiornamento 03.12.2026:** le sezioni 4.9 e 4.10, la decisione 7.12, il blocco HN in 4.5 e le righe sull'inoltro mirato in 8 sono allo stato del 03.12.2026. Il resto è allo stato del 01.12.2026; i rimandi a 4.1 (profilo radio proprio), 7.11 e all'Appendice F rinviano all'originale tedesco. È una proposta di lavoro, non una decisione: commenti, domande e obiezioni sono benvenuti, sia sul formato sia sulle priorità. In caso di dubbio fa fede l'originale tedesco. Contatto: DK5EN.
+> **Traduzione italiana per commenti e discussione.** Questo documento è la traduzione del concetto tedesco [`12-mc5-protokoll.md`](12-mc5-protokoll.md), stato del commit `3930d02e` del 01.12.2026. **Aggiornamento 03.12.2026:** le sezioni 4.9 e 4.10, la decisione 7.12, il blocco HN in 4.5 e le righe sull'inoltro mirato in 8 sono allo stato del 03.12.2026, così come 4.11 (carico dei nodi), l'obiettivo e il limite di 16 Hop in 4.9. Il confronto con Meshtastic e MeshCore sta in 7.11 dell'originale tedesco. La chiusura della richiesta KISS Direct RF in 4.7 è allo stato del 03.12.2026. Il resto è allo stato del 01.12.2026; i rimandi a 4.1 (profilo radio proprio), 7.11 e all'Appendice F rinviano all'originale tedesco. È una proposta di lavoro, non una decisione: commenti, domande e obiezioni sono benvenuti, sia sul formato sia sulle priorità. In caso di dubbio fa fede l'originale tedesco. Contatto: DK5EN.
 
 - **Stato:** 01.12.2026, ultima verifica rispetto al codice. Novità: mittente in testo in chiaro (4.3), trasferimento di file e clip vocali come estensione MC5 (4.7), throughput, modem a doppia velocità, sync word e backbone (4.8)
 - **Stato del firmware:** fork-dev `b8c94f94`, base 4.40a. Situazione sul campo per la coesistenza: release ufficiale v4.40a (02.10.2026) sul 78 % e v4.35p sul 12 % dei 1.887 nodi che inviano dati (statistica firmware di un server di mappe, 30.11.2026)
@@ -45,7 +45,7 @@ _Raccomandazione (DK5EN): costruire il formato come nel prototipo, introdurre le
 - **Fattibile subito:** l'intervallo del beacon orario è un'impostazione del server. Portato a 30 minuti, per i beacon MC4 e MC5 contemporaneamente, riduce il carico della transizione senza firmware da 1,53 a 1,41 con compressione del testo (06a, beacon orari). Senza compressione si passa da 1,56 a circa 1,43, stima propria.
 - **Coesistenza:** un nodo MC4 scarta un frame con primo byte sconosciuto senza Relay, visualizzazione e ACK. Questo è stato letto nel codice su fork-dev, v4.40a e v4.35p. Su tutte le versioni ufficiali fino a v4.40a la ricezione, prima della decodifica, rilascia la trasmissione MC4 il cui ID coincide con i byte da 1 a 4 del frame ricevuto. Test al banco di prova aperto (sezione 5).
 - **Mittente in testo in chiaro:** richiesta di DK5EN del 01.12.2026. Il nominativo del mittente si trova in ASCII subito dopo il primo byte, la SSID segue come un byte binario, il resto è binario. Costo stimato circa 1,7 byte e 15 ms per frame, MC5 rispetto a MC4 circa 0,57 invece di 0,555. Stima propria, non ricalcolata (4.3).
-- **Trasferimento di file:** desiderato e pianificato come estensione MC5 con un proprio tipo di frame binario, richiedente principale David IK5XMK (Issue #1344). La via tramite testo APRS ha raggiunto, misurata, circa 0,5 byte/s, KISS Direct RF è stato respinto (4.7).
+- **Trasferimento di file:** desiderato e pianificato come estensione MC5 con un proprio tipo di frame binario, richiedente principale David IK5XMK (Issue #1344). La via tramite testo APRS ha raggiunto, misurata, circa 0,5 byte/s, KISS Direct RF è stato respinto, IK5XMK ha chiuso la richiesta il 03.12.2026 (4.7).
 - **Throughput:** EU8 porta lordi circa 900 bit/s, di cui molto va perso in overhead di protocollo, a cui si aggiungono broadcast e Relay. OE1KFR sta sperimentando un modem a doppia velocità, un backbone con build di ripetitori dedicate è un'idea iniziale (4.8).
 - **Limite:** il prototipo gira in Python. Flash, RAM e CPU su ESP32 e nRF52 non sono misurati, le leve sul numero di frame sono calcolate e non simulate (sezione 9).
 
@@ -247,7 +247,7 @@ _Raccomandazione (DK5EN): iniziare subito la fase 1, perché non richiede il for
 
 **Direzione:** Il trasferimento di file è desiderato e diventerà un'estensione MC5 con un proprio tipo di Frame binario. Funziona all'interno del protocollo MeshCom, non accanto a esso. Un modem a collegamento diretto tramite KISS non è nella roadmap. Non ancora specificato e non deciso (sezione 8).
 
-- **Origine:** Issue upstream #1344 "KISS Direct RF Mode" del 27.11.2026, risposta di DK5EN del 01.12.2026, etichetta `MeshCom 5.0`. L'issue resta aperta.
+- **Origine:** Issue upstream #1344 "KISS Direct RF Mode" del 27.11.2026, risposta di DK5EN del 01.12.2026, etichetta `MeshCom 5.0`. IK5XMK ha chiuso la richiesta il 03.12.2026, l'issue può essere chiusa.
 - **Richiedente principale:** David IK5XMK è un utente chiave di questa funzione. Ha costruito un proprio strumento e lo ha testato in aria. I suoi requisiti su dimensione dei file, tempo di attesa e vicinanza al Gateway sono stati richiesti.
 - **Applicazione:** Dati strutturati da A a B, per esempio un elenco di beni necessari tra due stazioni in quota senza Internet. In seguito piccole immagini e brevi clip vocali. Il focus sono le comunicazioni di emergenza (EMCOMM).
 
@@ -348,6 +348,16 @@ Calcolo proprio con `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, senza overhead di
 
 </details>
 
+**Chiusura della richiesta (IK5XMK, 03.12.2026):** David non porta avanti KISS Direct RF nella forma originale e sostiene la direzione di MC5. Fonte: il suo scritto "Final considerations on data transfer via KISS", 03.12.2026.
+
+- **Consenso:** trasferimento binario senza Base64, compressione, ACK cumulativo con ritrasmissione mirata dei blocchi mancanti, priorità propria per i trasferimenti, budget di tempo di trasmissione, firma del mittente, supporto da parte di Relay, Gateway e server. Rimuove la cifratura dal suo strumento.
+- **MC5 risolve la sua richiesta di fondo:** Non ogni Relay deve ripetere ogni blocco, anche lontano dalle due stazioni. Questo lo fa l'inoltro mirato (4.9): trasmettono solo i Relay sul percorso.
+- **Durata non è occupazione:** Un trasferimento di diversi minuti non occupa il canale in modo continuo. Blocchi inviati distanziati lasciano finestre per gli altri. Un trasferimento rispetta le normali regole di accesso al canale: rilevamento del canale prima di trasmettere, attesa, priorità. L'obiettivo non è mai stato un canale esclusivo.
+- **Regolare il traffico KISS, indipendentemente da MC5:** La sua osservazione è corretta. Oggi un nodo accetta fino a 8 iniezioni al secondo tramite KISS (`src/kiss_functions.cpp:53`). Ognuna segue la stessa via di un messaggio dell'utente (`:349`), con la stessa priorità e il budget di Hop completo. Frena solo il riflusso generale del pool di trasmissione. Ogni applicazione KISS può così inondare la rete.
+  - Proposta IK5XMK: priorità propria e più bassa per i frame KISS, intervallo minimo tra le trasmissioni, budget di tempo di trasmissione per finestra temporale, limite alle ritrasmissioni, pausa finché attendono messaggi degli utenti. Lo regola il firmware, non l'applicazione.
+  - Funziona su MC4 senza modifiche al formato. Nel backlog come KISS-RATE-01.
+- **Frequenza dedicata per KISS: non portata avanti.** Un nodo con un solo modulo radio sarebbe sordo per la rete in questa modalità. Una frequenza tra 433,175 e 433,775 MHz richiede una verifica rispetto al band plan. L'idea appartiene al secondo profilo radio e al backbone (4.8), non a un interruttore KISS.
+
 ### 4.8 Throughput: modem a doppia velocità e backbone
 
 **Stato:** Riflessioni di DK5EN del 01.12.2026, fase iniziale. Nulla di questo è specificato o deciso. MC5 deve lasciare aperta questa strada.
@@ -394,6 +404,14 @@ Calcolo proprio con `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, senza overhead di
 
 **Decisione (raccomandazione DK5EN, aperta come decisione 12):** MC5 riceve nell'intestazione un bit "mirato". Un frame mirato porta l'intero percorso come lista di hash dei Relay, e solo i Relay indicati lo inoltrano. La regola dei Relay arriva con MC5 in ogni firmware, il lato mittente viene attivato dopo la commutazione.
 
+**Obiettivo (DK5EN, 03.12.2026):** Il Via ritorna, ma non come lista di nominativi, bensì come hash a 16 bit con Salt. Ogni hash apre solo la serratura di un singolo Relay. Questo dovrebbe porre fine al flooding di quasi tutti i messaggi personali. In flooding vanno ormai solo il primo messaggio a un partner sconosciuto e ogni caso di errore. Ciò che non arriva, il server lo conserva nella casella postale. La quota di flooding risparmiati non è calcolata (sezione 8).
+
+**Limite di Hop per i messaggi mirati (DK5EN, 03.12.2026):** Un messaggio personale mirato può percorrere fino a 16 Hop, perché trasmettono solo i Relay indicati.
+
+- **Formato:** Il numero di Relay ha 4 bit, da 0 a 15 Relay, cioè 16 Hop. Gli Hop rimanenti richiedono quindi anche 4 bit invece di 3 per i frame mirati. Costo: 1 bit per frame. Con 15 Relay il percorso è lungo 30 byte.
+- **Irreversibile:** L'ampiezza fa parte del formato, come il bit "mirato" (decisione 12).
+- **La ricerca del percorso resta breve:** Un percorso nasce da un flooding, e questo resta al budget di Hop di oggi, testo 4, al massimo 7 (`src/configuration_global.h:409-411`). Percorsi più lunghi nascono solo se il mittente fa flooding di proposito con un budget più alto. Le lunghe distanze passano in pratica tramite Gateway e server (4.9, "Percorso tramite il server").
+
 **Termini:**
 
 - **Flooding:** Ogni Relay che sente un frame lo ritrasmette una volta, finché il budget di Hop è esaurito. Così funziona oggi MeshCom per ogni tipo di frame.
@@ -421,14 +439,14 @@ Calcolo proprio con `Bitrate = SF mal BW / 2^SF mal 4/(4+CR)`, senza overhead di
 | Bit "mirato"                         | 0                                              | 1                                                                  |
 | Numero di Relay, 4 bit               | Numero dei Relay finora, cresce                | Lunghezza dell'intero percorso, resta uguale                       |
 | Percorso dei Relay, 16 bit per Relay | cresce di un hash per ogni Relay               | l'intero percorso, scritto dal mittente                            |
-| Hop rimanenti, 3 bit                 | scende per ogni Relay, a 0 il flooding termina | Numero dei Relay ancora mancanti, indica la posizione nel percorso |
+| Hop rimanenti, 3 bit, mirato 4       | scende per ogni Relay, a 0 il flooding termina | Numero dei Relay ancora mancanti, indica la posizione nel percorso |
 | Destinazione                         | nel corpo, nominativo in base 37               | come in flooding                                                   |
 
 - **Costi:** 1 bit per frame. Il percorso è portato dai campi che esistono già per il percorso. Un frame mirato è lungo quanto l'ultima copia in flooding, 2 byte per Relay.
 - **Regola dei Relay:** Un Relay inoltra un frame mirato esattamente quando il suo hash si trova nella posizione numero di Relay meno Hop rimanenti. Riduce gli Hop rimanenti di 1 e lascia invariato il percorso.
 - **Tutti gli altri nodi:** Non inoltrano il frame, ma dopo la ricezione rispettano il proprio tempo di attesa come per ogni frame.
 - **Loop:** La regola "proprio hash nel percorso significa loop" vale solo per i frame in flooding. I frame mirati sono protetti dalla posizione nel percorso e dal rilevamento dei duplicati.
-- **Lunghezza:** al massimo 7 Relay, gli Hop rimanenti hanno 3 bit. È il limite del firmware di oggi (3.1).
+- **Lunghezza:** al massimo 15 Relay, 16 Hop. Gli Hop rimanenti hanno 4 bit per i frame mirati, vedi "Limite di Hop" sopra. I frame in flooding restano a 3 bit e al limite del firmware 7 (3.1).
 - **Nessuno stato nel Relay:** La tabella dei percorsi si trova solo presso il mittente. Il riavvio di un Relay non costa alcun percorso.
 
 **Ricerca del percorso (Path Discovery):**
@@ -614,6 +632,49 @@ Se il messaggio raggiunge B tramite il Gateway G1, il server e il Gateway G2, il
 - **Beneficio non calcolato:** Quanti messaggi personali vadano a destinazioni nell'area vicina non è analizzato. La registrazione contiene mittente e destinazione e si può analizzare in tal senso (sezione 8).
 - **Soglie:** Margine di SNR ed età massima del passo 3 sono proposte, non misurate.
 - **Server:** Un HN non raggiunge mai il server. Il server non ne ha nemmeno bisogno per questa fonte di percorsi.
+
+### 4.11 Segnalare il carico dei nodi al server e alla mappa
+
+**Decisione (requisito DK5EN, 03.12.2026):** Ogni nodo segnala nell'HEY MC5 quanto sono carichi il suo canale e il suo buffer di trasmissione. Il server inoltra i valori alla mappa. Così si può misurare sul campo se il pool di trasmissione e le nuove regole di accesso al canale funzionano.
+
+**Di cosa si tratta:**
+
+- **Pool di trasmissione invece del ring:** Il buffer di trasmissione è stato convertito dal ring buffer a posti fissi (campagna TXP). A questo si aggiungono le regole su chi può trasmettere e quando. Entrambi dovrebbero alleggerire buffer e canale. Se lo fanno sul campo, oggi lo vede solo il nodo stesso.
+- **Obiettivo:** carico del canale e livello del buffer per nodo sulla mappa, come serie temporale, anche per nodi senza Gateway.
+
+**Premesse:**
+
+- **La misura esiste già:** Ogni nodo somma il tempo in aria di ricezione e trasmissione in finestre di 10 s (`src/loop_functions.cpp:888-892`, `src/esp32/esp32_main.cpp:3906-3925`). La riga di stato ogni 5 minuti riporta il carico in %, il tempo in aria RX e TX, nuovi ID, copie, errori RX, trasmissioni proprie, interruzioni, il livello massimo del buffer di trasmissione e gli scarti per priorità (`src/setlog_lines.h:87-100`). Vale per upstream `dev` e fork-dev.
+- **Nulla di questo va in aria:** I valori stanno solo nel log seriale e nella manutenzione remota. Server e mappa non li vedono.
+- **MC4 non può trasportarlo in modo pulito:** Il server legge l'HEY per posizione: dopo `R<n>;` seguono i rapporti dei Relay, ciascuno `RSSI,SNR;`. Un campo aggiuntivo in quel punto verrebbe letto come rapporto di un Relay, così anche dalla mappa e dalla matrice dei vicini. Letto nel codice del server, 03.12.2026.
+- **Ritmo degli HEY:** Con la decisione 7 arriva un HEY proprio ogni 30 min. Un valore dell'ultima finestra di 5 minuti sarebbe troppo casuale, per questo si segnala il periodo dall'ultimo HEY proprio.
+
+**Campo nell'HEY MC5 (proposta):**
+
+| Campo                         | Ampiezza | Contenuto                                                           |
+| ----------------------------- | -------- | ------------------------------------------------------------------- |
+| Presente                      | 1 bit    | segue un rapporto di carico                                         |
+| Carico medio                  | 7 bit    | RX più TX in %, sul periodo dall'ultimo HEY proprio                 |
+| Carico di picco               | 7 bit    | finestra di 5 minuti più alta in questo periodo, in %               |
+| Quota di trasmissione propria | 7 bit    | tempo in aria TX in %, mostra il carico da frame propri e inoltrati |
+| Livello massimo del pool      | 4 bit    | posti occupati rispetto alla dimensione, da 0 a 15 sedicesimi       |
+| Scartati                      | 4 bit    | frame scartati nel periodo, limitato a 15                           |
+
+- **Dimensione:** 30 bit, quasi 4 byte per HEY proprio. Le copie dei Relay portano il campo con sé, non cresce per Hop. Stima propria.
+- **Percorso fino alla mappa:** Il Gateway converte l'HEY MC5 nei dati UDP (3.3). Per il rapporto di carico serve lì un campo proprio, con nome, non una posizione nel testo MC4. Il server lo inoltra nel JSON INTERLINK dell'HEY, la mappa crea una serie temporale per nodo.
+
+| Opzione                                            | Valutazione      | Motivo                                                                                                   |
+| -------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| A Rapporto di carico nell'HEY MC5, tutti i nodi    | raccomandata     | Quasi 4 byte per HEY, raggiunge la mappa anche da nodi senza Gateway                                     |
+| B Solo i Gateway segnalano tramite lo stato server | transizione, MC4 | Non costa tempo di trasmissione e funziona già prima di MC5. Mostra solo i Gateway, non i Relay in mezzo |
+| C Campo nel testo dell'HEY MC4                     | scartata         | Server, mappa e matrice dei vicini lo leggerebbero come rapporto di un Relay                             |
+| D Frame di telemetria proprio                      | scartata         | Frame aggiuntivi, proprio il carico che si vuole misurare                                                |
+
+**Limiti:**
+
+- **Bozza:** Ampiezze dei campi e periodo sono proposte. Nulla è costruito.
+- **Server e mappa:** Entrambi richiedono una modifica per leggere, salvare e mostrare il campo. Questo è al di fuori di questo repository.
+- **Misura nel nodo:** Le somme a 10 s non sono verificate al banco contro un SDR.
 
 ## 5. Scenari di errore
 
@@ -929,11 +990,11 @@ I carichi di transizione nelle tabelle da 7.6 a 7.10 partono da 1,527, quindi co
 - **Cosa succede durante la transizione:** nulla. La copia MC4 va comunque in flooding, il lato mittente resta spento (4.9).
 - **HN ne fa parte:** I percorsi dalla tabella dei vicini richiedono prove nella direzione di trasmissione, e solo HN le fornisce. Oggi Relay e Gateway non inviano HN (`src/loop_functions.cpp:6526`). Tipo di HEY e regola di trasmissione sono descritti in 4.10.
 
-| Opzione                                                     | Conseguenza                                                          | Costi                                                                                      | Rischio e perdita                                                                                                                                   |
-| ----------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A Bit, regola dei Relay e HN in MC5, mittente più tardi** | Ogni Relay MC5 inoltra i frame mirati e segnala tramite HN chi sente | 1 bit per frame, 1 bit per HEY, un HN per nodo ogni 15 min, regola dei Relay e test in MC5 | La regola viene fissata prima di essere stata provata sul campo. Un errore al suo interno costa un MC5.1                                            |
-| B Riservare solo il bit                                     | Il formato resta aperto, il comportamento arriva con MC5.1           | 1 bit per frame                                                                            | Ogni Relay ha bisogno di un ulteriore aggiornamento. Fino ad allora scarta i frame con il bit impostato, il trasferimento di file parte in flooding |
-| C Non prevedere nulla                                       | MC5 inoltra tutto in flooding                                        | nessuno                                                                                    | L'inoltro mirato richiede in seguito nuovi tipi di frame. Il trasferimento di file e le clip vocali inondano la rete con ogni blocco                |
+| Opzione                                                     | Conseguenza                                                          | Costi                                                                                                                 | Rischio e perdita                                                                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A Bit, regola dei Relay e HN in MC5, mittente più tardi** | Ogni Relay MC5 inoltra i frame mirati e segnala tramite HN chi sente | 1 bit per frame più 1 bit di Hop rimanenti, 1 bit per HEY, un HN per nodo ogni 15 min, regola dei Relay e test in MC5 | La regola viene fissata prima di essere stata provata sul campo. Un errore al suo interno costa un MC5.1                                            |
+| B Riservare solo il bit                                     | Il formato resta aperto, il comportamento arriva con MC5.1           | 1 bit per frame                                                                                                       | Ogni Relay ha bisogno di un ulteriore aggiornamento. Fino ad allora scarta i frame con il bit impostato, il trasferimento di file parte in flooding |
+| C Non prevedere nulla                                       | MC5 inoltra tutto in flooding                                        | nessuno                                                                                                               | L'inoltro mirato richiede in seguito nuovi tipi di frame. Il trasferimento di file e le clip vocali inondano la rete con ogni blocco                |
 
 **Raccomandazione con motivazione:** A. La regola dei Relay è piccola e senza stato: un confronto del proprio hash con una posizione nel percorso. Se si trova in ogni nodo fin dall'inizio, il lato mittente può crescere in seguito senza che un Relay abbia bisogno di un aggiornamento. Lo stesso vale per HN: se i Relay lo inviano fin dall'inizio, la tabella come fonte dei percorsi può arrivare più tardi (4.10). B sarebbe migliore se la regola non fosse stata provata sul banco di prova prima della specifica.
 
@@ -978,6 +1039,9 @@ I carichi di transizione nelle tabelle da 7.6 a 7.10 partono da 1,527, quindi co
 | Inoltro mirato: secondo tentativo mirato                                           | Un secondo tentativo prima del flooding conviene solo con un alto tasso di perdita per Hop (4.9)                                                                                       | Misurare il tasso di perdita per Hop sul banco di prova con tre nodi in fila, poi stabilire la regola                                                                                                                                                    |
 | Inoltro mirato: scelta del percorso                                                | B prende il percorso della prima copia, è il più veloce, non per forza il migliore (4.9)                                                                                               | Confrontare sul grafo delle tratte: prima copia contro percorso più corto contro anello debole migliore                                                                                                                                                  |
 | Inoltro mirato: rilevamento di un Relay morto                                      | I segni di vita rilevano un guasto solo dopo molti minuti. L'eco non serve, 37-43 % (4.9)                                                                                              | Stabilire la soglia dalla tabella dei vicini, misurare sul banco di prova quanto spesso interviene il salvataggio da parte del Relay                                                                                                                     |
+| Inoltro mirato: flooding risparmiati                                               | L'obiettivo è porre fine a quasi tutti i flooding dei messaggi personali. La quota non è calcolata (4.9)                                                                               | Contare sulla registrazione quanti messaggi personali sono andati a partner con cui nelle ore precedenti c'era già stato uno scambio confermato                                                                                                          |
+| Profilo a banda larga contro i disturbatori                                        | Che SF10 a 250 kHz soffra meno di SF7 a 62,5 kHz per i sensori LoRa a banda stretta è un'ipotesi (7.11 nell'originale tedesco)                                                         | Banco: tasso di errore dei pacchetti di entrambi i profili con un trasmettitore LoRa a banda stretta nel canale, 2 dBm                                                                                                                                   |
+| Rapporto di carico dei nodi                                                        | Ampiezze dei campi, periodo e la modifica a server e mappa sono aperti (4.11)                                                                                                          | Layout dei bit nella specifica, campo nei formati UDP e INTERLINK da concordare con il gestore del server e con la mappa                                                                                                                                 |
 
 ## 9. Limiti dello studio
 
