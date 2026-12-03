@@ -482,3 +482,10 @@ else r.lt.textContent=p.l==1?'HIGH':'LOW';
 }
 }
 // PINS-JS-END
+// NBR-FIT-JS-BEGIN
+// WEB-NBR-SCROLL-01: the neighbour matrix scrolls itself sideways (overflow-x:auto). Safari with classic scroll bars
+// shows a bar for an overflow of a pixel or less on a small matrix; scroll only when it overflows by more than 2 px,
+// measured by the browser itself, and check again when the window size changes.
+function nbrFit(){document.querySelectorAll('#content_inner table[data-xscroll]').forEach(function(t){t.style.overflowX='auto';var r=t.querySelector('tr'),need=t.scrollWidth-t.clientWidth;if(r)need=Math.max(need,r.getBoundingClientRect().width-t.clientWidth);t.style.overflowX=need>2?'auto':'hidden';});}
+window.addEventListener('resize',function(){if(cpage=='neighbours')nbrFit();});
+// NBR-FIT-JS-END
