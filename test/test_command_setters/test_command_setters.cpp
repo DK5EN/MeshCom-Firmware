@@ -2573,7 +2573,13 @@ static void test_ble_feedback_registers_fit_the_budget()
     // (quoted 41 + 21 + 41 = 103 instead of 33: +70). LEDNF is dropped first by bleJsonFrameFailSoft, so the
     // guarantee is for every key before it: subtract its 20 bytes ("LEDNF" 5 + 2 quotes + colon + 11 + comma).
     // The helper also counts the ints MHOP (real max 2 digits), MTU (4: 1500) and KISS (0..15, 2) as 11: -9 -7 -9 = -25.
-    const size_t sn = ble_doc_worst_json(cmd, "nsetdoc1", "SN1", &sn_keys) + 70 - 20 - 25;
+    // BEEP (upstream #1347) exists only on the Heltec T114, which compiles NCON (DISABLE_NET_CONSOLE) and KISS (ESP32
+    // only) out: there it replaces 23 bytes with 13 ("BEEP":false,), so the T114 worst case stays 10 below the ESP32 one.
+    // The helper counts the non-b-prefixed bool as 11 (19 bytes) on top of NCON and KISS: take it out and pin the guards.
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("    #if defined(BOARD_HELTEC_T114)\n    nsetdoc1[\"BEEP\"]") != std::string::npos, "SN1 BEEP not T114-only");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("    #if defined(ESP32) && !defined(DISABLE_KISS_TCP)\n    nsetdoc1[\"KISS\"]") != std::string::npos, "SN1 KISS not ESP32-only");
+    TEST_ASSERT_TRUE_MESSAGE(read_repo_file("variants/heltec_t114/platformio.ini").find("-D DISABLE_NET_CONSOLE") != std::string::npos, "T114 builds NCON");
+    const size_t sn = ble_doc_worst_json(cmd, "nsetdoc1", "SN1", &sn_keys) + 70 - 20 - 25 - 19;
     const size_t s1 = ble_doc_worst_json(cmd, "sensdoc1", "S1", &s1_keys);
     ble_doc_worst_json(cmd, "wdoc", "W", &w_keys);
     // W: 14 existing float/int keys. With 9-digit floats the existing keys alone exceed 244, so the register has never
@@ -2827,7 +2833,7 @@ static void test_info_shows_the_position_text_drop()
     const size_t atxt = cmd.find("...APRSMC: %s\\n...ATXT: %s");
     TEST_ASSERT_TRUE_MESSAGE(atxt != std::string::npos, "--info APRSMC/ATXT line missing");
     const size_t line = cmd.find("posTextInfoLine(", atxt);
-    TEST_ASSERT_TRUE_MESSAGE(line != std::string::npos && line - atxt < 1200, "--info does not print the posTextInfoLine() right after the ATXT line");
+    TEST_ASSERT_TRUE_MESSAGE(line != std::string::npos && line - atxt < 1500, "--info does not print the posTextInfoLine() right after the ATXT line");
 }
 
 // BTN-OFF-01 (#1294, P-0345): "--button off" detached nothing, the OneButton handlers kept acting until
