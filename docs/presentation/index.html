@@ -65,7 +65,7 @@
         <li><strong>T-Beam 1W:</strong> PA-Grenze nach Messungen von DD7MH, Tiefschlaf bei leerem Akku, Lüfter und GPS im Tiefschlaf aus. Kein 1W auf unserem Bench; DD7MH misst mit diesem Release nach.</li>
         <li><strong>Sensoren:</strong> ein CCS811 hält die Hauptschleife nicht mehr an (SENS-06).</li>
         <li><strong>Heltec T114:</strong> Liste der zuletzt gehörten Positionen (#1322) und optionaler Piezo-Beeper mit Rufzeichen als Morsecode (#1347), beides von DH1FR aus upstream <code>dev</code>.</li>
-        <li><strong>Basis:</strong> das offizielle 4.40a.11.22 plus upstream <code>dev</code> bis 03.12.2026, darin unser PR #1346. Unser offener PR #1349 steckt schon drin. Nicht byte-gleich mit einem offiziellen Release; der Flash-Stempel <code>FLASH_VERSION 20261203</code> in <code>--info</code> unterscheidet es.</li>
+        <li><strong>Basis:</strong> das offizielle 4.40a.11.22 plus upstream <code>dev</code> bis 03.12.2026, darin unser PR #1346. Unser PR #1349 steckt schon drin; upstream hat ihn am 03.12.2026 gemergt. Nicht byte-gleich mit einem offiziellen Release; der Flash-Stempel <code>FLASH_VERSION 20261203</code> in <code>--info</code> unterscheidet es.</li>
         <li><strong>Geprüft:</strong> 4.593 Host-Tests, alle 33 Images gebaut. Nicht auf dem Bench: alles an der T-Beam 1W, CCS811, T114, der Leerlauf-Heap auf dem T-Beam. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.03">Release-Text</a>.</li>
       </ul>
       <details>
@@ -260,9 +260,9 @@
     <a class="card" href="pr-history.html">
       <div class="eyebrow">Historie · 77 gemergte Pull Requests</div>
       <h2>77 Pull Requests nach upstream gemergt, keiner mehr offen</h2>
-      <p><strong>Elf Runden von 4.35m bis <code>dev</code> vom 21.11.2026, 22.02. bis 21.11.2026.</strong> Mit Zeilenbilanz je PR und je Runde: 39,8 % der heutigen Kernfirmware sind unverändert das Original von Februar (Stand 18.10.2026).</p>
-      <p>Seit 25.10.2026 ist mit #1238 die Firmware des Forks in upstream <code>dev</code>. Im offiziellen v4.40a.11.14 vom 14.11.2026 stehen zuletzt #1272 und #1277; #1280, #1281 und #1284 vom 19. und 21.11.2026 warten dort noch auf ein Release.</p>
-      <div class="card-meta">GitHub-API, Stand 21.11.2026</div>
+      <p><strong>Dreizehn Runden von 4.35m bis <code>dev</code> vom 03.12.2026, 85 PRs gemergt, keiner offen.</strong> Mit Zeilenbilanz je PR und je Runde: 39,8 % der heutigen Kernfirmware sind unverändert das Original von Februar (Stand 18.10.2026).</p>
+      <p>Seit 25.10.2026 ist mit #1238 die Firmware des Forks in upstream <code>dev</code>. Im offiziellen v4.40a.11.22 vom 22.11.2026 stehen zuletzt #1280, #1281, #1284 und #1285; die sieben PRs von #1286 bis #1349 (21.11. bis 03.12.2026) warten dort noch auf ein Release.</p>
+      <div class="card-meta">GitHub-API, Stand 03.12.2026</div>
     </a>
     <a class="card" href="Nachbarschaftsmatrix.html">
       <div class="eyebrow">Konzept und Umsetzung · Stufe 1 in 4.40a</div>
