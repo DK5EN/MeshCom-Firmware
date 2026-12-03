@@ -6,6 +6,16 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## After the release, 2026-12-03 (fork-dev, not released yet)
+
+- **WEB-A11Y-02** (`b503940f`): disabled buttons without opacity, `--mcmute` text and dashed border; the Auto Update
+  progress button goes from 1.33:1 to 6.17:1 (light) and from 1.58:1 to 6.74:1 (dark).
+- **WEB-NBR-SCROLL-01** (`2e295b9e`): `nbrFit()` in `mc.js` turns sideways scrolling of the neighbour matrix off when it
+  fits (Safari with classic scroll bars drew a bar under a small matrix). Confirmed by the operator in Safari on
+  DK5EN-14 and DK5EN-92.
+- **Flashed OTA:** DK5EN-98 production image of `2e295b9e` (operator OK, reports `running local` until the next
+  release), DK5EN-14 and DK5EN-92 INSTRUMENT images of `2e295b9e`. Both fixes go into the next fork release.
+
 ## Released 2026-12-03: `v4.40a.12.03`
 
 - **Shipped:** tag `v4.40a.12.03` on `99f4cb84`, CI run 47076405106, 69 assets, Latest; 28 `.autoupdate` re-inflate
