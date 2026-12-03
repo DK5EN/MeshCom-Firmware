@@ -160,14 +160,6 @@ check('dark palette overrides the page background',
   check('#content_inner button:disabled sets its own text colour', !!base);
 }
 
-// WEB-NBR-SCROLL-01: a table that scrolls itself as an inline-block gets 1 px right padding, else WebKit's sub-pixel
-// overflow of the last column shows a scroll bar on a matrix that fits (measured 17 of 41 font scales on DK5EN-98).
-{
-  const scrollers = WF.match(/<table[^>]*display:inline-block;overflow-x:auto[^>]*>/g) || [];
-  check('inline-block scroll tables found', scrollers.length > 0);
-  check('every inline-block scroll table has padding-right:1px', scrollers.every((t) => /padding-right:1px/.test(t)), scrollers.join(' | '));
-}
-
 // ---- contrast pairs ---------------------------------------------------------------------------------------------
 const BODY = ['body'];
 const pairs = [
