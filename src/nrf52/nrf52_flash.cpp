@@ -417,7 +417,7 @@ void sanitize_loaded_settings(void)
 	if(sanitize_dht_type(meshcom_settings.node_dht_type, sanitize_log))
 		fixed++;
 
-	// WIFI-TXP-01 (upstream #1353): node_wifi_power is dBm 2..20; the old default 60 (0.25 dBm units) becomes 15
+	// #1353: node_wifi_power is dBm 2..20; the old default 60 (0.25 dBm units) becomes 15
 	if(sanitize_wifi_power(meshcom_settings.node_wifi_power, sanitize_log))
 		fixed++;
 

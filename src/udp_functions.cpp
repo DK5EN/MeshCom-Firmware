@@ -31,7 +31,7 @@
 #include "setlog_lines.h"
 #include "wifi_start_gate.h"
 #include "gw_link_status.h"
-#include <settings_sanitize.h>   // WIFI-TXP-01: wifi_power_idf_arg()
+#include <settings_sanitize.h>   // wifi_power_idf_arg()
 
 #if defined(ENABLE_MSGSTORE)
 #include "stor_announce.h"   // SNF-GW W3: STOR announce of the mailbox calls
@@ -477,7 +477,7 @@ static void wifiInitOnce()
   WiFi.onEvent(wifiEventLog);
 }
 
-// WIFI-TXP-01 (upstream #1353): node_wifi_power is dBm (2..20, settings_sanitize.h); ESP-IDF takes 0.25 dBm
+// #1353: node_wifi_power is dBm (2..20, settings_sanitize.h); ESP-IDF takes 0.25 dBm
 // units in [8, 84] and rejects anything else, so the argument is clamped and a failure is logged.
 static void wifiSetTxPower()
 {
