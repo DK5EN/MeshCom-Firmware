@@ -156,7 +156,7 @@ void test_missing_key_takes_default_on_first_boot(void)
     TEST_ASSERT_EQUAL_STRING("OE", meshcom_settings.node_gwsrv);
     TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_fversion);
     TEST_ASSERT_FALSE(meshcom_settings.node_kbl_sync);
-    TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_wifi_power);   // unseeded: struct default already correct
+    TEST_ASSERT_EQUAL_INT(15, meshcom_settings.node_wifi_power);   // unseeded: struct default already correct (WIFI-TXP-01: dBm)
     TEST_ASSERT_EQUAL_INT(255, meshcom_settings.node_contrast);    // unseeded: struct default already correct
     TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_msgid);         // MC_SAFEBOOT: countersLoad() never runs, struct default stands
     TEST_ASSERT_EQUAL_INT(MAXHOP_TEXT_FALLBACK, meshcom_settings.max_hop_text); // explicit load, MC_SAFEBOOT branch

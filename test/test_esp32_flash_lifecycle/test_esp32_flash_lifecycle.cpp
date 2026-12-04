@@ -224,6 +224,19 @@ void test_sanitized_field_correction_reaches_flash(void)
     TEST_ASSERT_EQUAL_INT(0, (int)FakeNvs::instance().entries().at("node_sf").i); // and on flash
 }
 
+// WIFI-TXP-01 (upstream #1353): a stored node_wifip 60 (the old default, 0.25 dBm units) is migrated to
+// 15 dBm in RAM and the correction is written back to NVS. Fails before the fix with "Expected 15 Was 60".
+void test_wifi_power_legacy_60_migrated_and_persisted(void)
+{
+    FakeNvs::instance().seedInt("node_wifip", 60);
+
+    init_flash();
+
+    TEST_ASSERT_EQUAL_INT(15, meshcom_settings.node_wifi_power);
+    TEST_ASSERT_TRUE(FakeNvs::instance().hasKey("node_wifip"));
+    TEST_ASSERT_EQUAL_INT(15, (int)FakeNvs::instance().entries().at("node_wifip").i);
+}
+
 // ---------------------------------------------------------------------------
 // 2. init_flash() does not write to NVS while its OWN read handle
 //    (the begin()/end() pair at its top/bottom) is still open. Modelled via
@@ -559,6 +572,7 @@ int main(int, char **)
     RUN_TEST(test_late_loaded_field_keeps_stored_value_not_default);
     RUN_TEST(test_field_skipped_by_load_walk_reverts_to_default);
     RUN_TEST(test_sanitized_field_correction_reaches_flash);
+    RUN_TEST(test_wifi_power_legacy_60_migrated_and_persisted);
     RUN_TEST(test_no_write_happens_while_load_handle_is_open);
     RUN_TEST(test_handle_opens_and_closes_exactly_twice);
     RUN_TEST(test_msgid_writeback_survives_the_boot);
