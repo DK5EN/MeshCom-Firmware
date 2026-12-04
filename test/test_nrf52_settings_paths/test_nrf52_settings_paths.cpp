@@ -187,6 +187,35 @@ static void test_keyed_dht_substitution_is_written_back(void)
     TEST_ASSERT_TRUE_MESSAGE(text.find("node_dht=11") != std::string::npos, "keyed file not rewritten with node_dht=11");
 }
 
+// WIFI-TXP-01 (upstream #1353): node_wifi_power is dBm 2..20. A stored 60 (the old default, in 0.25 dBm units)
+// is migrated to 15 on load, and the correction is persisted: the keyed file is rewritten with 15.
+static void test_keyed_wifi_power_legacy_60_migrated_and_written_back(void)
+{
+    auto legacy = make_legacy_blob("LEGACY-W1");
+    g_fake_fs.seed(kLegacyPath, legacy.data(), legacy.size());
+    seed_legacy_blob_crc(legacy);
+
+    s_meshcom_settings s;
+    strncpy(s.node_call, "KEYED-W2", sizeof(s.node_call) - 1);
+    s.max_hop_text = 4;        // valid, so only node_wifi_power can trigger the write-back (see the DHT test above)
+    s.node_sset4 = 6146;
+    s.node_wifi_power = 60;
+    auto keyed = make_keyed_store(s);
+    const std::string before(keyed.begin(), keyed.end());
+    TEST_ASSERT_TRUE_MESSAGE(before.find("node_wifip=60") != std::string::npos, "fixture does not carry node_wifip=60");
+    g_fake_fs.seed(kKeyedPath, keyed.data(), keyed.size());
+
+    init_flash();
+
+    TEST_ASSERT_EQUAL_STRING("KEYED-W2", meshcom_settings.node_call);
+    TEST_ASSERT_EQUAL_INT(15, meshcom_settings.node_wifi_power);
+    const auto *after = g_fake_fs.peek(kKeyedPath);
+    TEST_ASSERT_NOT_NULL(after);
+    const std::string text(after->begin(), after->end());
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_wifip=60") == std::string::npos, "keyed file still holds node_wifip=60");
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_wifip=15") != std::string::npos, "keyed file not rewritten with node_wifip=15");
+}
+
 // ---------------------------------------------------------------------------
 // (b) sanity-gate rejection -- one case per reason, each must fall through to
 // the legacy path (proven by the legacy content winning), never straight to
@@ -766,7 +795,7 @@ static void test_legacy_blob_reads_through_frozen_v1_layout(void)
     stored.node_mcp17out = 111;
     stored.node_mcp17in = 222;
     stored.node_msgid = 555;
-    stored.node_wifi_power = 88;
+    stored.node_wifi_power = 13;   // WIFI-TXP-01: must be a valid dBm value (2..20), the load path migrates anything else
     stored.node_specstart = 440.5f;
     auto legacy = make_legacy_blob_from(stored);
     TEST_ASSERT_EQUAL_UINT32((uint32_t)sizeof(s_ble_settings_v1), (uint32_t)legacy.size());
@@ -781,7 +810,7 @@ static void test_legacy_blob_reads_through_frozen_v1_layout(void)
     TEST_ASSERT_EQUAL_INT32(111, meshcom_settings.node_mcp17out);
     TEST_ASSERT_EQUAL_INT32(222, meshcom_settings.node_mcp17in);
     TEST_ASSERT_EQUAL_INT32(555, meshcom_settings.node_msgid - kMsgIdPersistStep); // countersLoad() advances it
-    TEST_ASSERT_EQUAL_INT32(88, meshcom_settings.node_wifi_power);
+    TEST_ASSERT_EQUAL_INT32(13, meshcom_settings.node_wifi_power);
     // W4 production lock: the legacy blob's specstart 440.5 is outside the locked 432..434 window and loads as 432.0.
     TEST_ASSERT_EQUAL_FLOAT(432.0f, meshcom_settings.node_specstart);
 
@@ -1201,6 +1230,7 @@ int main(void)
     RUN_TEST(test_keyed_fast_path_wins_and_leaves_legacy_untouched);
 
     RUN_TEST(test_keyed_dht_substitution_is_written_back);
+    RUN_TEST(test_keyed_wifi_power_legacy_60_migrated_and_written_back);
     RUN_TEST(test_sanity_gate_rejects_empty_store_file);
     RUN_TEST(test_sanity_gate_rejects_all_unknown_keys);
     RUN_TEST(test_sanity_gate_rejects_blank_node_call);

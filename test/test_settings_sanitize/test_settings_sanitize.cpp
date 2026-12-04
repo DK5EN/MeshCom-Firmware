@@ -12,6 +12,7 @@
 
 #include <string.h>
 #include <math.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string>
 
@@ -559,6 +560,62 @@ static void test_dht_init_has_no_static_found(void)
     TEST_ASSERT_TRUE_MESSAGE(nrf.find("if(dht_found)") == std::string::npos, "nrf52_main.cpp gate");
 }
 
+/* WIFI-TXP-01 (upstream #1353): node_wifi_power is dBm; legacy default 60 was 0.25 dBm units. */
+static int wifi_fix(int v, bool expect_corrected, int expect)
+{
+    g_log_calls = 0;
+    bool r = sanitize_wifi_power(v, capture_log);
+    TEST_ASSERT_EQUAL(expect_corrected, r);
+    TEST_ASSERT_EQUAL_INT(expect, v);
+    TEST_ASSERT_EQUAL_INT(expect_corrected ? 1 : 0, g_log_calls);
+    return v;
+}
+
+static void test_wifi_power_sanitize(void)
+{
+    wifi_fix(60, true, 15);
+    wifi_fix(15, false, 15);
+    wifi_fix(2, false, 2);
+    wifi_fix(20, false, 20);
+    wifi_fix(21, true, 5);
+    wifi_fix(84, true, 20);
+    wifi_fix(85, true, 15);
+    wifi_fix(0, true, 15);
+    wifi_fix(-5, true, 15);
+    wifi_fix(200, true, 15);
+    wifi_fix(INT_MIN, true, 15);
+    wifi_fix(INT_MAX, true, 15);
+    int v = 60;
+    TEST_ASSERT_TRUE(sanitize_wifi_power(v, nullptr));
+    TEST_ASSERT_EQUAL_INT(15, v);
+}
+
+static void test_wifi_power_idf_arg(void)
+{
+    TEST_ASSERT_EQUAL_INT(60, wifi_power_idf_arg(15));
+    TEST_ASSERT_EQUAL_INT(8, wifi_power_idf_arg(2));
+    TEST_ASSERT_EQUAL_INT(80, wifi_power_idf_arg(20));
+    TEST_ASSERT_EQUAL_INT(32, wifi_power_idf_arg(8));
+    for (int d = -300; d <= 300; d++)
+    {
+        int a = wifi_power_idf_arg(d);
+        TEST_ASSERT_TRUE(a >= 8 && a <= 84);
+    }
+    TEST_ASSERT_TRUE(wifi_power_idf_arg(INT_MIN) >= 8 && wifi_power_idf_arg(INT_MIN) <= 84);
+    TEST_ASSERT_TRUE(wifi_power_idf_arg(INT_MAX) >= 8 && wifi_power_idf_arg(INT_MAX) <= 84);
+}
+
+static int8_t wifi_old_arg(int v) { return (int8_t)v * 4; }
+
+static void test_wifi_power_old_formula_regression(void)
+{
+    int old = wifi_old_arg(60);
+    TEST_ASSERT_TRUE(old < 8 || old > 84);
+    int v = 60;
+    sanitize_wifi_power(v, nullptr);
+    TEST_ASSERT_EQUAL_INT(60, wifi_power_idf_arg(v));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -594,5 +651,8 @@ int main(int, char **)
     RUN_TEST(test_dht_found_survives_bad_read);
     RUN_TEST(test_dht_status_words);
     RUN_TEST(test_dht_init_has_no_static_found);
+    RUN_TEST(test_wifi_power_sanitize);
+    RUN_TEST(test_wifi_power_idf_arg);
+    RUN_TEST(test_wifi_power_old_formula_regression);
     return UNITY_END();
 }
