@@ -6,7 +6,8 @@ received so a later decision starts from facts. Pick up only on an operator deci
 ## FakeTec v4 (nRF52840 Pro Micro + Heltec HT-RA62 SX1262)
 
 - **Status 2026-11-23:** code received as a zip instead of a PR; stored for a later code review
-  in a worktree. Not on GitHub. They also build their own companion app.
+  in a worktree. They also build their own companion app. Since 2026-12-04 upstream PR #1351
+  (see below).
 - **Source:** `faketec-v4-port-spec-20261123.md`, the spec as received (Polish operators, first
   mentioned 2026-11-07 in the hardware request from Poland).
 - **Claimed result:** two-way RF, relaying, DM, BLE and OLED work on real hardware. Flash 706 of
@@ -90,6 +91,22 @@ received so a later decision starts from facts. Pick up only on an operator deci
   guard.
 - **Scope:** a new board touches about 20 source files plus CI matrix, web flasher, auto-update
   asset map and the golden variant files (T114 is the reference). We have no FakeTec on the bench.
+
+### Upstream PR #1351 (2026-12-04)
+
+- **Status:** SP6TSE opened #1351 against upstream `dev` (head `70a76101`). Reviewed and commented
+  on 2026-12-04 (changes requested); waiting for the rework.
+- **Fixed against the zip:** `SPI_LORA`, RXEN 17 and the TCXO voltage apply to the FakeTec only;
+  own HWID 62 (assigned by OE1KFR, `nbr_views.cpp` name tables extended); default frequencies
+  433.175 / 433.775 MHz.
+- **Built:** `faketec_v4` (flash 672 696 B, 82.5 %), `wiscore_rak4631`, `t_echo`: all pass.
+- **Still open:** BLE model `"FakeTec v4"` unguarded (present in the built RAK4631 image);
+  `Wire.setPins()` runs on every nRF52 board except T114; root `platformio.ini` rewritten whole,
+  `[env:faketec_v4]` twice (the variant file wins, the root block is dead with wrong pins), unpinned
+  `[nrf52]` section, RadioLib twice; about 24 000 lines of noise (two zips, five `.uf2`, two source
+  copies, `uf2conv.py`, notes); 24 mojibake comment lines in shared files; CI workflow and
+  `tools/download_meshcom.py` not updated; runtime UICR rewrite next to `CONFIG_NFCT_PINS_AS_GPIOS`;
+  dead `lv_conf.h`; `WB_IO1`/`WB_IO2` on the GPS power pin.
 
 ### Way in, if it is picked up
 
