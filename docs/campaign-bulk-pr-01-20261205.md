@@ -201,6 +201,9 @@ full` line).
   stripping them collided with upstream's own blocks), `FLASH_VERSION` kept at upstream's value, only the nRF52
   TinyUSB lines in `platformio.ini`, Safeboot images from the `v4.40a.12.05` CI build. One commit `e5f21e43`; 33 envs
   built without fork flags, upstream's six host envs green (291 cases). PR #1386 opened, 30 closing issues linked.
+- 2026-12-05 23:43: PR #1386 merged upstream (`bb261670`). Wave A5 is the `v4.40a.12.05` release (SP2ONG checks the
+  E290 page on it). Campaign closed; left are field items (backlog WXPAGE-01, NOTIFY-01, DISC-1319) and the
+  `/sync-upstream` of the merge into `fork-dev`.
 
 ## Scope of the PR (operator 2026-12-05)
 

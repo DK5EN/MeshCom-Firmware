@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppLink: Vorschläge für die Firmware</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #5b6472; --line: #dde1e7; --head: #f3f5f8;
+    --accent: #2f6fd1; --card: #f8f9fb; --p1: #1f7a3f; --p2: #2f6fd1; --p3: #8a5a00; --p4: #6b4fa8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181e; --fg: #e6e8ec; --muted: #9aa3b1; --line: #2c323c; --head: #1d2129;
+      --accent: #7aa7ee; --card: #1a1e25; --p1: #6fcf8f; --p2: #7aa7ee; --p3: #e0b45c; --p4: #b9a2ee;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 16px 0 6px; }
+  p, li { max-width: 74ch; }
+  .meta { color: var(--muted); font-size: .9rem; margin: 0 0 24px; }
+  .summary { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 6px; padding: 14px 18px; }
+  .summary p { margin: 0 0 8px; } .summary p:last-child { margin: 0; }
+  a { color: var(--accent); }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--head); padding: 1px 5px; border-radius: 4px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  thead th { background: var(--head); font-weight: 600; }
+  .prio { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 10px;
+    border: 1px solid currentColor; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+  .p1 { color: var(--p1); } .p2 { color: var(--p2); } .p3 { color: var(--p3); } .p4 { color: var(--p4); }
+  .label { font-weight: 600; }
+  ul li, ol li { margin: 6px 0; }
+  .note { color: var(--muted); font-size: .9rem; }
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>AppLink: Vorschläge für die Firmware</h1>
+<p class="meta">Stand 5. Dezember 2026 · Grundlage: Martins Fork <code>fork-dev</code> (<code>0c3f0b7</code>) und der AppLink-Contract v1 · Sicht der MeshCom-App</p>
+
+<div class="summary">
+  <p>Am meisten bringt es, <strong>Nachrichten nach einer Unterbrechung nachzuliefern</strong>. Das löst die beiden größten Schwächen über LAN: Nachrichten, die beim Wiederverbinden verloren gehen, und den fehlenden Empfang unter iOS im Hintergrund.</p>
+  <p>Danach folgen Status und Auffindbarkeit, angekündigte Trennungen, die Übernahme durch BLE und die Sicherheit. Es sind Vorschläge; nichts davon ist umgesetzt.</p>
+</div>
+
+<h2>Übersicht</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Vorschlag</th><th>Nutzen für die App</th><th>Priorität</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Status ins JSON, IP aktuell halten, mDNS-Dienst nur zum Finden</td><td>Einrichtung ohne IP-Eingabe, gespeicherte IP bleibt gültig</td><td><span class="prio p1">1 · wenig Aufwand</span></td></tr>
+    <tr><td>2</td><td>Nachrichten nachliefern</td><td>kein Verlust beim Wiederverbinden, iOS holt beim Öffnen alles nach</td><td><span class="prio p2">2 · größter Gewinn</span></td></tr>
+    <tr><td>3</td><td>Angekündigte Trennungen</td><td>App weiß, ob und wann sie neu verbinden soll</td><td><span class="prio p3">3</span></td></tr>
+    <tr><td>4</td><td>Übernahme durch BLE</td><td>kein ständiges Hin und Her zwischen zwei Telefonen</td><td><span class="prio p3">3</span></td></tr>
+    <tr><td>5</td><td>Sicherheit</td><td>keine Aussperrung durch fremde Geräte, Schutz gegen Übernahme der Sitzung</td><td><span class="prio p4">4</span></td></tr>
+    <tr><td>6</td><td>Kleinere Punkte</td><td>schnellere Erkennung toter Verbindungen, Versionierung über Fähigkeiten</td><td><span class="prio p4">4</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>1. Status und Auffindbarkeit <span class="prio p1">Priorität 1</span></h2>
+<ul>
+  <li><span class="label">AppLink-Status ins JSON</span>, etwa ins <code>SW</code>- oder <code>S2</code>-JSON: an/aus, Port, ob ein Passwort gesetzt ist. Heute sieht die App das nicht und kann die Einrichtung weder anzeigen noch anleiten.</li>
+  <li><span class="label">IP-Wechsel melden.</span> Nach einem neuen DHCP-Lease das <code>SW</code>-JSON neu senden. Die App übernimmt die IP beim ersten BLE-Kontakt aus dem <code>SW</code>-JSON und gleicht sie bei jeder BLE-Verbindung ab. Das ist der Hauptweg zur Node-Adresse.</li>
+  <li><span class="label">Einrichtung in einem Schritt</span>, zum Beispiel <code>--applink on</code> mit einer JSON-Antwort, die IP, Port und Status enthält. Dann reicht in der App ein Tipp auf „über LAN nutzen“.</li>
+  <li><span class="label">mDNS-Dienst anmelden, aber nur zum Finden.</span> Ein Aufruf wie <code>MDNS.addService("meshcom", "tcp", 8002)</code> mit Rufzeichen, Firmware und Board im TXT-Record. Ein Dienst-Browse liefert IP und Port direkt, ohne den langsamen Weg über den Namen. Verbinden sollte die App danach über die gespeicherte IP, nicht über <code>&lt;CALL&gt;.local</code>.</li>
+  <li><span class="label">Fehlende IPv6-Antwort.</span> Wenn mit wenig Aufwand möglich, die AAAA-Frage negativ beantworten (NSEC, RFC 6762), damit Namensauflösungen nicht 5 s warten. Vermutlich liegt das in der ESP32-Bibliothek; nicht entscheidend, wenn die App die IP nutzt.</li>
+</ul>
+
+<h3>Messung an OE1KFR-1 (Heltec, 5.12.2026, vom Mac aus)</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Test</th><th>Normalbetrieb</th><th>OTA-Modus (Safeboot)</th></tr></thead>
+  <tbody>
+    <tr><td>Nur IPv4 abfragen</td><td>10.0.0.106 in 0,01 s, TTL 120 s</td><td>10.0.0.106 in 0,01 s, TTL 120 s</td></tr>
+    <tr><td>IPv6-Abfrage (AAAA)</td><td>keine Antwort</td><td>keine Antwort</td></tr>
+    <tr><td>Normale Abfrage (IPv4 und IPv6)</td><td><strong>5,0 s</strong>, 8 von 8 Versuchen</td><td><strong>5,0 s</strong></td></tr>
+    <tr><td>Angemeldeter Dienst</td><td>keiner</td><td><code>OE1KFR-1._http._tcp</code> → <code>OE1KFR-1.local:80</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Die Safeboot-Firmware ruft <code>MDNS.addService("http", "tcp", port)</code> auf, die normale Firmware nur <code>MDNS.begin()</code>. Einen Dienst anzumelden geht mit der ESP32-Bibliothek also einfach. Die fehlende IPv6-Antwort betrifft dagegen beide Modi und damit jede Namensauflösung über <code>&lt;CALL&gt;.local</code>. Nur vom Mac aus gemessen; Android löst <code>.local</code> in der WebView je nach Version unterschiedlich oder gar nicht auf.</p>
+
+<h2>2. Nachrichten nachliefern <span class="prio p2">Priorität 2</span></h2>
+<h3>Problem</h3>
+<p>Der Node löscht ein Frame, sobald TCP es angenommen hat. Ist die Verbindung in dem Moment schon halbtot (Telefon schläft, WLAN weg), ist die Nachricht verloren. Unter iOS fehlt nach jeder Hintergrundphase alles, was in der Zwischenzeit kam.</p>
+<h3>Ansatzpunkt</h3>
+<p>Der Ringpuffer zum Telefon (<code>src/byte_fifo.h</code>) behält gelesene Frames schon heute als Verlauf, bis der Platz gebraucht wird. Die Web-GUI baut ihre Nachrichtenseite daraus.</p>
+<h3>Vorschlag</h3>
+<ul>
+  <li>Jedes Frame an die App bekommt eine fortlaufende Nummer, die als Steuernachricht (Text-JSON) mitläuft. Die BLE-Frames selbst bleiben unverändert.</li>
+  <li>Beim Wiederverbinden schickt die App mit, welche Nummer sie zuletzt bekommen hat, zum Beispiel <code>{"t":"resume","last":1234}</code>. Der Node liefert alles Neuere aus dem Verlauf nach.</li>
+  <li>Der Node verwirft ein Frame erst, wenn die App es bestätigt hat, nicht schon wenn TCP es annimmt.</li>
+  <li>Für den LAN-Betrieb einen größeren Verlauf vorsehen, wo Speicher da ist (PSRAM-Boards), damit auch eine Stunde im Hintergrund abgedeckt ist.</li>
+</ul>
+<p class="note">Damit wäre iOS ohne Hintergrundempfang akzeptabel: Die App holt beim Öffnen alles nach. Benachrichtigungen im Hintergrund kann die Firmware nicht liefern.</p>
+<p class="note">Das ist eine Erweiterung des Contracts und sollte vor dem Upstream-PR geklärt werden, damit es in v1 landet und nicht erst in v2.</p>
+
+<h2>3. Angekündigte Trennungen <span class="prio p3">Priorität 3</span></h2>
+<p>Befehle wie <code>--reboot</code>, <code>--setssid</code>, <code>--wifiap</code>, <code>--passwd</code>, <code>--deepsleep</code> und <code>--ota-update</code> trennen die LAN-Verbindung.</p>
+<ul>
+  <li>Vorher ein <code>bye</code> mit genauem Grund senden, etwa <code>reboot</code>, <code>wifi-change</code> oder <code>ota</code>, und wenn möglich mit „zurück in ca. N s“. Dann weiß die App, ob und wann sie neu verbinden soll.</li>
+  <li>Festlegen, welche Befehle die LAN-Verbindung kappen: als feste Liste im Contract oder über eine Abfrage, mit der die App vorher fragen kann.</li>
+</ul>
+
+<h2>4. Übernahme durch BLE <span class="prio p3">Priorität 3</span></h2>
+<p>Ein zweites Telefon mit BLE-Auto-Reconnect wirft die LAN-Sitzung immer wieder hinaus.</p>
+<ul>
+  <li>Bei Close-Code 4409 mitteilen, wer übernommen hat (BLE oder LAN, möglichst mit Geräte-Kennung).</li>
+  <li>Optional eine Einstellung wie <code>--applink exclusive</code>, bei der eine bestehende Sitzung Vorrang hat, oder eine Sperrzeit gegen ständiges Hin und Her.</li>
+</ul>
+
+<h2>5. Sicherheit <span class="prio p4">Priorität 4</span></h2>
+<ul>
+  <li><span class="label">Sperre:</span> Heute sperren 5 Fehlversuche den Login für alle. Jedes Gerät im LAN kann die echte App damit eine Minute aussperren. Besser wäre eine Wartezeit pro IP, mit einer globalen Grenze nur als Notbremse.</li>
+  <li><span class="label">Eigenes Passwort:</span> AppLink teilt sich das Passwort mit Konsole und KISS. Ein eigenes <code>--applinkpwd</code> (Standard: <code>--passwd</code>) wäre sauberer.</li>
+  <li><span class="label">Schutz pro Frame (v2):</span> Aus dem Login einen Sitzungsschlüssel ableiten und jedes Frame mit einem MAC versehen. Das schließt das bekannte Übernehmen einer Sitzung im LAN, ohne TLS.</li>
+</ul>
+
+<h2>6. Kleinere Punkte <span class="prio p4">Priorität 4</span></h2>
+<ul>
+  <li><span class="label">Herzschlag:</span> Die App sollte das Intervall beim Login aushandeln können. Ein kürzeres Intervall erkennt halbtote Verbindungen schneller als nach 45 s; dazu TCP-Keepalive am Node.</li>
+  <li><span class="label">Fähigkeiten im Login:</span> Der Node meldet in <code>chal</code> oder <code>ok</code>, was er kann, zum Beispiel <code>"caps":["resume","status"]</code>. Dann kann die App neue Funktionen nutzen, ohne an Firmware-Versionen zu hängen.</li>
+  <li><span class="label">Altlasten:</span> Die beiden Null-Bytes am Ende jedes Frames nur in v2 entfernen; die App kommt mit ihnen klar.</li>
+</ul>
+
+<h2>7. Tests vor dem Upstream-Merge</h2>
+<ul>
+  <li>Frame-für-Frame-Vergleich zwischen BLE und AppLink, ist im Firmware-Plan noch offen.</li>
+  <li>Chat, DMs, Settings-Befehle und Config-Burst über AppLink gegen die echte App.</li>
+  <li>Wiederverbinden nach Telefonschlaf und WLAN-Wechsel, mit Zählung verlorener Nachrichten. Diese Messung begründet Punkt 2.</li>
+  <li>Heap-Verbrauch einer Sitzung auf dem klassischen ESP32, ist noch nicht gemessen.</li>
+</ul>
+
+<h2>Quellen</h2>
+<ul>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/applink-api-contract.md">AppLink API-Contract</a></li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/applink-plan-firmware.md">AppLink Firmware-Plan</a></li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/src/byte_fifo.h">src/byte_fifo.h</a> (Ringpuffer mit Verlauf)</li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/src/web_functions/web_functions.cpp">src/web_functions/web_functions.cpp</a> (mDNS: nur der Hostname, an die Web-GUI gekoppelt)</li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/src/safeboot/main.cpp">src/safeboot/main.cpp</a> (mDNS mit Dienst <code>_http._tcp</code>)</li>
+  <li><a href="https://www.rfc-editor.org/rfc/rfc6762#section-6.1">RFC 6762, Abschnitt 6.1</a> (Negativ-Antworten im mDNS)</li>
+  <li><a href="https://meshtastic.org/docs/software/android/user/connections/">Meshtastic: mDNS-Dienst <code>_meshtastic._tcp</code></a> (Vorbild für die Auffindbarkeit)</li>
+</ul>
+
+<footer>Erstellt mit Claude Code. Vorschläge aus Sicht der App, nicht mit Martin abgestimmt und nicht auf Hardware getestet.</footer>
+</main>
+</body>
+</html>

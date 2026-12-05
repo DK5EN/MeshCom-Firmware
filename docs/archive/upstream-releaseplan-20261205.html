@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upstream-Releaseplan</title>
+<style>
+:root {
+  color-scheme: dark light;
+  --bg: #0f172a; --bg2: #151f36; --bg3: #1c2846; --line: #2a3654;
+  --fg: #e6ecff; --fg2: #a9b8d2; --fg3: #8492ad;
+  --front: #22d3ee; --back: #818cf8; --gate: #34d399; --pr: #e879f9; --field: #a3e635; --risk: #f87171;
+  --risk-bg: rgba(248,113,113,.12);
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --f1: 28px; --f2: 18px; --f3: 15px; --f4: 13px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfcfe; --bg2: #ffffff; --bg3: #eef2f8; --line: #d5dce8;
+    --fg: #111a2b; --fg2: #3e4d66; --fg3: #5b6880;
+    --front: #0e7490; --back: #4f46e5; --gate: #047857; --pr: #a21caf; --field: #4d7c0f; --risk: #b91c1c;
+    --risk-bg: rgba(185,28,28,.07);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: var(--f3)/1.5 var(--sans); }
+main { max-width: 1600px; min-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; }
+.eyebrow { color: var(--fg3); font-size: var(--f4); text-transform: uppercase; letter-spacing: .08em; margin: 0; }
+h1 { font-size: var(--f1); line-height: 1.25; margin: 6px 0 10px; }
+h2 { font-size: var(--f2); margin: 32px 0 10px; }
+.meta { list-style: none; padding: 0; margin: 0 0 16px; color: var(--fg2); font-size: var(--f4); display: flex; gap: 24px; }
+.bluf { background: var(--bg2); border: 1px solid var(--line); border-left: 4px solid var(--front); border-radius: 12px; padding: 14px 18px; max-width: 1100px; }
+.bluf p { margin: 0 0 6px; } .bluf p:last-child { margin: 0; }
+code { font-family: var(--mono); font-size: var(--f4); }
+
+.legend { display: flex; gap: 22px; font-size: var(--f4); color: var(--fg2); margin: 18px 0 10px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 22px; height: 12px; border-radius: 3px; display: inline-block; }
+
+.gantt { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 0 8px; }
+.row { display: grid; grid-template-columns: 400px 1fr; align-items: stretch; border-top: 1px solid var(--line); }
+.row.head { border-top: 0; }
+.row.sect { background: var(--bg3); }
+.row.sect .label { font-weight: 700; padding: 8px 16px; }
+.label { padding: 10px 16px; }
+.label .wn { font-weight: 700; }
+.label .wn small { color: var(--fg3); font-weight: 400; font-size: var(--f4); margin-left: 6px; }
+.label ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--f4); color: var(--fg2); }
+.label li b { font-weight: 600; }
+.label li.f b { color: var(--front); } .label li.b b { color: var(--back); } .label li.x b { color: var(--field); }
+.track { position: relative; min-height: 56px; }
+.wk { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.wk.pause { background: var(--bg3); }
+.head .track { min-height: 44px; }
+.sect .track { min-height: 36px; }
+.wklab { position: absolute; top: 4px; font-size: var(--f4); color: var(--fg3); padding-left: 6px; white-space: nowrap; line-height: 1.3; }
+.wklab b { color: var(--fg2); font-weight: 600; }
+.bar { position: absolute; height: 16px; border-radius: 4px; }
+.bar.front { background: var(--front); } .bar.back { background: var(--back); } .bar.gate { background: var(--gate); }
+.bar.field { background: transparent; border: 2px dotted var(--field); }
+.bar.stab { background: var(--risk); opacity: .8; }
+.bar.soak { background: var(--gate); opacity: .55; }
+.bar.cond { background: transparent; border: 2px dashed var(--fg3); }
+.ms { position: absolute; width: 14px; height: 14px; background: var(--pr); transform: rotate(45deg); }
+.ms.dec { background: var(--risk); }
+.mslab { position: absolute; font-size: var(--f4); color: var(--fg2); white-space: nowrap; }
+.pauselab { position: absolute; font-size: var(--f4); color: var(--fg2); text-align: center; line-height: 1.35; }
+
+table { border-collapse: collapse; width: 100%; font-size: var(--f4); }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--fg2); font-weight: 600; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.callout { background: var(--risk-bg); border: 1px solid var(--line); border-left: 4px solid var(--risk); border-radius: 12px; padding: 12px 18px; }
+.callout ul { margin: 6px 0 0; padding-left: 20px; }
+details { margin-top: 12px; font-size: var(--f4); color: var(--fg2); max-width: 1100px; }
+details summary { cursor: pointer; color: var(--fg); font-weight: 600; }
+.foot { margin-top: 32px; color: var(--fg3); font-size: var(--f4); }
+.toc { font-size: var(--f4); color: var(--fg2); margin: 18px 0 0; }
+.toc a { color: var(--front); margin-right: 18px; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.checks h3 { font-size: var(--f3); margin: 18px 0 6px; }
+.checks h3 small { color: var(--fg3); font-weight: 400; font-size: var(--f4); margin-left: 6px; }
+ul.ck { list-style: none; margin: 0; padding: 0; font-size: var(--f4); }
+ul.ck li { position: relative; padding: 3px 0 3px 24px; }
+ul.ck li::before { content: ""; position: absolute; left: 0; top: 6px; width: 12px; height: 12px; border: 2px solid var(--fg3); border-radius: 3px; }
+ul.ck li.done { color: var(--fg3); }
+ul.ck li.done::before { background: var(--gate); border-color: var(--gate); }
+ul.ck li.me::before { border-color: var(--risk); }
+ul.ck ul { list-style: none; padding: 0; margin: 2px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">Releaseplan · Upstream · Fassung 19, mit Checkliste</p>
+<h1>Der große PR #1386 ist eingereicht, das Fork-Release v4.40a.12.05 ist draußen</h1>
+<ul class="meta">
+  <li>Stand: 05.12.2026 spät, Checkliste gegen Code, Backlog, Ticket-Ablage und GitHub geprüft (Kampagne BULK-PR-01, Phase A und B; <code>docs/campaign-bulk-pr-01-20261205.md</code>)</li>
+  <li>Basis: fork-dev <code>f41e885f</code> (gepusht; <code>ffce0f6b</code> und <code>c63d4ab5</code> lokal) mit upstream/dev <code>ea60d082</code> vollständig enthalten; Latest-Release <code>v4.40a.12.05</code></li>
+  <li>Offener Upstream-PR: <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1386">#1386</a> (ein Commit <code>e5f21e43</code>, schließt 30 Issues)</li>
+  <li>Quellen: docs/campaign-bulk-pr-01-20261205.md, docs/bulk-pr-port-map-20261205.md, RESUME, BACKLOG; Checkliste Desktop <code>bulk-pr-01-checkliste-20261205.html</code></li>
+</ul>
+<div class="bluf">
+  <p><strong>PR #1386 an upstream <code>dev</code> ist eingereicht: alles vom Fork in einem Commit, 314 Dateien, schließt 30 Issues (#1311, #1356 bis #1378, #1380 bis #1385).</strong> <code>src/</code> und <code>variants/</code> sind byte-gleich mit fork-dev; alle 33 Envs bauen ohne Fork-Flags, die sechs Host-Envs von <code>dev</code> sind grün.</p>
+  <p><strong>Fork-Release <code>v4.40a.12.05</code> ist Latest</strong> mit 69 Assets und Web-Flasher (31 Boards per HTTPS geprüft): Phase A (N1 bis N7, darin Summer und E290-Wetterseite für SP2ONG), AppLink-Vertrag v1.1, LIVE-HAZ-01 mit allen Nachträgen. Gate 4.990 Unity und 2.376 pytest.</p>
+  <p><strong>Neue Issues #1380 bis #1385</strong> für LIVE-HAZ-01 und AppLink, dir zugewiesen; kein Verweis auf #1276. Rainer hat den AppLink-Vertrag v1.1.</p>
+  <p><strong>Der Kanalzugriff-Block ist geschlossen:</strong> ACK-Wartezeit, CSMA-03 und Soak gelten nach deiner Entscheidung 1 als erledigt und gehen mit #1311 in PR #1386; ACK-CANCEL-01 ist ohne Umsetzung geschlossen. Welle 6 (#1349) und #1327, #1339, #1340, #1341 sind upstream geschlossen.</p>
+  <p class="reco">Als Nächstes: Review und Merge von #1386 durch die Maintainer, dann <code>/sync-upstream</code>. Offen bei dir: Summer hören, 3-s-Druck auf DK5EN-92 (TBEAM-SLEEP-01), Freigabe der RAM-Kürzungen vom 22.11.</p>
+</div>
+<details>
+  <summary>Stand vom 05.12. früh (Fassung 18)</summary>
+  <div>
+  <p><strong>#1349 ist gemergt und synchronisiert; Upstream-<code>dev</code> <code>ea60d082</code> (mit #1355, WiFi-Sendeleistung) ist in fork-dev.</strong> Kein Upstream-PR offen.</p>
+  <p><strong>BULK-PR-01, Phase A fertig:</strong> sieben neue Funktionen auf fork-dev: INA226-Sendeschalter (N1), EXTUDP-Zustellstatus mit <code>msgid</code> (N2), KISS-Drosselung (N3), BLE-Register SN2 (N4), Relais-Wartezeit nach eigenem Rauschen (N5), ein Summer <code>--beep</code> für alle Boards mit DH1FRs T114-Modul als Kern (N6), Wetterseite am E290 über die BOOT-Taste (N7). Volles Gate, Prüfung von Phase A und Bench A4 grün.</p>
+  <p><strong>Als Nächstes:</strong> A5, Fork-Testrelease für SP2ONG (Wetterseite, Summer); wartet auf dein nächstes Fork-Release, Tag-Push mit deinem Go. Danach Phase B: Zweig <code>pr/bulk-20261205</code> von <code>upstream/dev</code>, Themen B1 bis B5, #1311 geht jetzt mit.</p>
+  <p class="reco">Hören, Ruhestrom und Kaltstart des Summers sind keine Konsolenprüfung und laufen mit A5.</p>
+</div>
+</details>
+<details>
+  <summary>Stand vom 02.12. (Fassung 17)</summary>
+  <div>
+  <p><strong>Kurt hat #1346 am 02.12. unverändert gemergt; damit sind #1327, #1334, #1337, #1338, #1339, #1341 und #1342 geschlossen.</strong> fork-dev ist synchronisiert (mit #1322, T114-Positionsliste von DH1FR), das Host-Gate ist grün (4.547 Unity-Fälle).</p>
+  <p><strong>Der nächste PR ist auf den neuen <code>dev</code> gesetzt, gebaut und gepusht; eingereicht wird er am 03.12. nach deinem Ja.</strong> Er schließt neun Issues: #1309, #1330 bis #1333, #1335, #1336, #1340 und das neue #1348 (LoRa-Rahmenlänge). Neu darin seit 01.12.: <code>{CET}</code>-Restamp, Länderprofile mit EU auf EU8 (als Netzentscheidung markiert), BLE-Rückmeldung für die App, Weboberfläche und der Wegfall des Web-Schutzes. Weitere Inhalte nimmt er nicht mehr auf.</p>
+  <p><strong>Fork-Release <code>v4.40a.12.03</code> am 03.12.:</strong> Zahnrad-Größe, Web-Schutz entfernt, Synchronisation, dazu für den T-Beam 1W die Leistungsgrenze nach Versorgungsspannung (16/18/19, kein Rückgang bei der höchsten Einstellung) und der Tiefentladeschutz unter 6,9 V; Hans misst damit nach. SENS-06 (CO2-Sensor blockiert die Schleife) kommt mit, wenn es rechtzeitig fertig ist.</p>
+  <p class="reco">Vorher zu klären: der Proxy auf osiris fängt die PlatformIO-Downloads ab, ohne Lösung bauen die Safeboot-Envs nicht und das Release kann nicht gebaut werden.</p>
+</div>
+</details>
+<details>
+  <summary>Stand vom 01.12. (Fassung 16)</summary>
+  <div>
+  <p><strong>Der nächste PR an upstream liegt lokal fertig vor: Bibliotheks-Patches, Safeboot, DNS, LoRa-Rahmenlänge und der BLE-Name für iOS, in zehn Commits. Alle 33 Envs bauen.</strong> Er wird erst gepusht und eingereicht, wenn Kurt #1346 gemergt hat; dann Synchronisation, Zweig auf den neuen <code>dev</code> setzen, Gate, Einreichen.</p>
+  <p><strong>Alles, was der PR enthält, lief am 01.12. auf dem Bench mit DK5EN-1, -14, -90 und -92 (2 dBm).</strong> DNS per Hostname, W5100S mit gezogenem Kabel, langes BLE-Schreiben vom Telefon, Safeboot mit falschem Image und abgebrochenem Upload auf ESP32 classic und S3, softAP mit DHCP und mDNS vom iPhone. Nicht gelaufen: APRS-IS-Login per Hostname, Verwerfen eines gestagten Images, Relais-Fälle nahe 254 Byte.</p>
+  <p><strong>Neu im Fork (01.12.):</strong> <code>{CET}</code>-Zeitbaken bekommen beim Senden die eigene Zeit des Knotens (#1340, aus NTP oder GPS, GPS-Verzug 90 ms gemessen); sie kommen jetzt sekundengenau an statt 5 bis 7 s alt. Die NimBLE-Grenzen gelten in allen acht übrigen Envs. Das kurze BLE-Advert trägt das Rufzeichen in der Scan Response, damit die iOS-App den Knoten richtig benennt.</p>
+  <p class="reco">Nächste Schritte: auf den Merge von #1346 warten; Issue-Text für WIRE-FIX-01 freigeben; #1340 sammelt Feldzeit im Fork.</p>
+</div>
+</details>
+<details>
+  <summary>Stand vom 28.11. (Fassung 15)</summary>
+  <div>
+  <p><strong>PR #1346 ist seit 28.11. eingereicht und schließt sieben unserer Issues: #1327, #1334, #1337, #1338, #1339, #1341, #1342.</strong> Alle 33 Envs bauen, Bench mit dem PR-Image auf Heltec V3, T-Beam und RAK4631. Die übrigen Issues (#1333, die Bibliotheks-Patches #1330 bis #1332, #1335, #1336, dazu #1309 und #1340) sind als Kampagne UPNEXT-01 geplant; sie beginnt mit der Synchronisation nach dem Merge von #1346. #1311 folgt ab 29.01.2027.</p>
+  <p><strong>v4.40a.11.28 ist seit 28.11. 13:00 das Latest-Release und läuft auf DK5EN-1, -14, -90, -92 und dem Gateway DK5EN-98; der Web-Flasher bietet nur noch dieses Release an.</strong> Es ist v4.40a.11.27 (FORMAL-02: Webserver, Bluetooth, UDP-Empfang, Halte-Speicher nur auf Gateways, Servereintrag TT aus #1345) plus der Fix für den Spektrum-Scan. Auto Update von 11.27 auf 11.28 aus der Web-Oberfläche einer T-Deck Plus geprüft. Nächster Schritt upstream: die FORMAL-02-Firmware als PR.</p>
+  <p><strong>Vorher: v4.40a.11.25 war seit 25.11. 21:16 das Latest-Release; der Web-Flasher bietet nur noch dieses Release an. Kurt hat am 26.11. #1328 (gemeinsamer PR) und #1329 (Server-Flag, #1324) unverändert gemergt; fork-dev ist synchronisiert.</strong></p>
+  <p>#1328 bringt Auto Update ohne Speicherfehler, die kleinen Korrekturen im Empfangspfad und am INA226, das Halten bei Serverausfall, die Registerabfrage mit EXTUDP-PEER-01, die Fernverwaltung <code>pins</code> und <code>gpio</code>, TD-35 und TD-36, den öffentlichen Web-Hostnamen (#1323) und den Fix für <code>hmac_connect.py</code>. Er schließt #1303, #1305 bis #1308, #1323, #1325 und #1326.</p>
+  <p>Welle 6 ist jetzt upstream sichtbar: zehn Issues (26.11.), je Bibliothek oder Thema, neutral als Härtung formuliert. #1330 NimBLE, #1331 arduino-esp32, #1332 mDNS, DHCP-Server und MTU, #1333 DNS im lwIP-Thread, #1334 TLS beim Auto Update, #1335 W5100S, #1336 Web-Bibliothek in Safeboot, #1337 UDP-Ausgang und EXTUDP-Warteschlange, #1338 APRS-Kodierer und Download-URL, #1339 Netzkonsole. Dazu #1340 Zeitstempel beim Senden (entschieden 26.11.). #1318 ist geschlossen, #1309 hat SB-06 und den Safeboot-Rest. Offen von uns upstream: #1309, #1311, #1327, #1330 bis #1341.</p>
+  <p>Formale Prüfung (27.11., lokal, komplett): TLA+ 56 von 56 und BMC 74 von 74 wie erwartet, kein Werkzeugfehler. Jeder Beweis, der vorher über 15 GB oder in die Zeitgrenze lief, besteht nach einem verhaltensgleichen Umbau: APRS-Decoder bis zum vollen 255-Byte-Frame, Positions-Decoder, Fernsteuerung (Signaturprüfung und Wiederholungsschutz), AppLink. Gefunden und behoben: Netzkonsole (Wettlauf beim Anmelden) und eine Positionsangabe wie <code>1e99</code>, die eine unzulässige Umrechnung auslöste (APRS-POS-RANGE-01).</p>
+  <p class="reco">Nächste Schritte: Bench der Netzkonsole mit mehreren Verbindungen (#1339); Bench je Patch für Welle 6 (FORMAL01-BENCH); Restpunkte der Checkliste.</p>
+</div>
+</details>
+<nav class="toc"><a href="#naechster">PR #1386</a><a href="#gantt">Zeitplan</a><a href="#wellen">Wellen</a><a href="#entscheiden">Zu entscheiden</a><a href="#checkliste">Checkliste</a></nav>
+
+<div class="legend" aria-label="Legende">
+  <span><i class="sw" style="background:var(--front)"></i>Frontend portieren</span>
+  <span><i class="sw" style="background:var(--back)"></i>Backend portieren</span>
+  <span><i class="sw" style="background:var(--gate)"></i>Gate und Bench</span>
+  <span><i class="sw" style="background:var(--pr);transform:rotate(45deg);width:12px"></i>PR an upstream dev</span>
+  <span><i class="sw" style="border:2px dotted var(--field)"></i>Feld-Rückmeldung (fail fast)</span>
+  <span><i class="sw" style="background:var(--risk);opacity:.8"></i>Stabilisierung</span>
+  <span><i class="sw" style="background:var(--risk);transform:rotate(45deg);width:12px"></i>Entscheidung</span>
+  <span><i class="sw" style="border:2px dashed var(--fg3)"></i>nur wenn Bedingung erfüllt</span>
+</div>
+
+<div class="gantt" id="gantt" role="img" aria-label="Gantt-Diagramm, Fassung 19: sieben Wellen und die Stabilisierung des Kanalzugriffs von KW 46 2026 bis KW 5 2027"></div>
+
+<h2 id="naechster">PR #1386 im Detail</h2>
+<p><strong>Ein Commit <code>e5f21e43</code> auf <code>dev</code> <code>ea60d082</code>, 314 Dateien, schließt 30 Issues; eingereicht am 05.12.2026, wartet auf Review.</strong> <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1386">PR #1386</a></p>
+<table>
+  <thead><tr><th>Thema</th><th>Inhalt</th><th>Issue</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Kanalzugriff und Mesh</strong></td><td>ACK-Wartezeit höchstens 6 s, CAD-Recheck auf nRF52, Hop-Grenze 7, Relais-Wartezeit nach eigenem Rauschen, KISS-Drossel</td><td>#1311, #1356, #1357, #1374, #1376</td></tr>
+    <tr><td><strong>Webserver</strong></td><td>Parser und Router mit Fehlercodes, Auslagerung aus <code>web_functions.cpp</code>, Spektrum nur auf Knopfdruck</td><td>#1358, #1359, #1360</td></tr>
+    <tr><td><strong>Netz, UDP, Bluetooth</strong></td><td>ein UDP-Empfang, längengebundene Parser, Haltepuffer nur auf Gateways, EXTUDP-Peer und Zustellstatus, BLE SN2, Befehle erst nach Hello, mehrere App-Texte</td><td>#1361, #1362, #1365, #1371, #1373, #1375, #1382, #1384</td></tr>
+    <tr><td><strong>AppLink</strong></td><td>App über LAN per WebSocket, Vertrag v1.1 mit Wiederaufnahme, ESP32 und RAK4631</td><td>#1385</td></tr>
+    <tr><td><strong>Geräte und Sensoren</strong></td><td>CCS811, T-Beam 1W, nRF52-Ethernet und TinyUSB, T-Deck, Akku, L76K, INA226-Schalter, Summer für alle Boards, E290-Wetterseite</td><td>#1363, #1364, #1366, #1368 bis #1370, #1372, #1377, #1378</td></tr>
+    <tr><td><strong>Härtung</strong></td><td>Restpunkte 2026-10, Uhr und Datum, Zahlenprüfung in Konsole und APRS, Treiberergebnisse geprüft</td><td>#1367, #1380, #1381, #1383</td></tr>
+  </tbody>
+</table>
+<p>Prüfung: 33 Envs ohne Fork-Flags, sechs Host-Envs von <code>dev</code> grün (291 Fälle), Fork-Gate 4.990 Unity und 2.376 pytest, Bench 05.12. auf DK5EN-1, -14, -90, -92. Im Feld seit <code>v4.40a.12.05</code>.</p>
+<details>
+  <summary>PR #1328 im Detail (gemergt 26.11.)</summary>
+  <div>
+<table>
+  <thead><tr><th>Teil</th><th>Inhalt</th><th>Beleg</th><th>Issue</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Auto Update</strong></td><td>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Kein "Not enough free memory" mehr:</strong> Zulassungsregeln vor dem Download, eigener sparsamer TLS-Client, ein Puffer von 33.440 Byte je Update-Lauf, TLS-Allokationsgrenze (OTA-LOWHEAP-01).</li>
+        <li><strong>T-Beam:</strong> kein Watchdog-Neustart beim Löschen (AU-29), Installation aus der Web-Oberfläche mit Prüfung in einem eigenen Start (AU-30).</li>
+        <li><strong>Installationsplan und Hinweis</strong> (AU-22, AU-23); installiert nie selbst.</li>
+      </ul></td>
+      <td>Fork-Images: Nacht 24./25.11., 9 von 9 abgelegt. PR-Zweig selbst 25.11.: Heltec V3 und T-Beam laden das offizielle 11.22 von icssw-org und legen es ab; der T-Beam fing den fehlenden Speicherblock mit dem vorgesehenen Neustart ab.</td>
+      <td>Closes #1325; Refs #1309</td></tr>
+    <tr><td><strong>Kleine Korrekturen</strong></td><td>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Parametertabelle im Flash</strong> (RAM-WSP-01).</li>
+        <li><strong>Empfangspfad:</strong> nur ein dekodierter Rahmen beendet eine Wiederholung, keine alten Bytes in der Kopie, <code>:rej</code>-ID; Sonderziele als Absender verworfen; Hop-Grenze aus <code>{SET}</code> höchstens alle 10 Minuten in den Flash (QA-RX-03, BL-02, QA-RX-07, QA-RX-02).</li>
+        <li><strong>INA226:</strong> Kalibrierung wird geschrieben, <code>--imax</code> wirkt sofort, Web-Etikett (INA226-CAL-01, WEB-INA-01).</li>
+      </ul></td>
+      <td>RAM-WSP-01 seit 20.11. im Fork-Release, Empfangspfad seit 06.11. im Feld; INA226 nur Host-Tests</td>
+      <td>Closes #1305, #1306, #1326</td></tr>
+    <tr><td><strong>Gateway und Fernverwaltung</strong></td><td>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Halten bei Serverausfall</strong>, immer an für Gateways, kein Schalter; nichts auf T114 und T-Echo.</li>
+        <li><strong>EXTUDP-Registerabfrage</strong> mit sofort wirksamem Partnerwechsel (EXT-PEER-01); ein nicht auflösbarer Name wird höchstens alle 30 s erneut versucht.</li>
+        <li><strong>Fernverwaltung <code>pins</code> und <code>gpio</code></strong>, Knotenseite.</li>
+      </ul></td>
+      <td>24.11.: Halten auf DK5EN-1 (Messbuild), Registerabfrage auf DK5EN-92, RM1 über LoRa; alle bestanden</td>
+      <td>Closes #1303, #1307, #1308</td></tr>
+    <tr><td><strong>T-Deck, Web, Werkzeug</strong></td><td>
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>T-Deck:</strong> Tabs bleiben (TD-35), kein grauer Schatten im hellen Theme (TD-36).</li>
+        <li><strong>Öffentlicher Web-Hostname</strong> <code>--webhost</code>.</li>
+        <li><strong><code>hmac_connect.py</code></strong> endet sauber unter Windows (HMAC-WIN-01).</li>
+      </ul></td>
+      <td>TD-36 und <code>--webhost</code> auf DK5EN-14 bestanden; TD-35 und <code>hmac_connect.py</code> nur Host-Tests</td>
+      <td>Closes #1323</td></tr>
+    <tr><td><strong>Bleibt draußen</strong></td><td colspan="3">
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>Bibliotheks-Patches</strong> (NimBLE, HTTP-Client, mDNS, DHCP-Server, W5100S; FORMAL-01) und die strengere Safeboot-Prüfung (SB-06): Welle 6, nur mit Bench je Patch; seit 26.11. mit Issues #1330 bis #1339.</li>
+        <li><strong>DNS ohne Blockieren</strong> für den EXTUDP-Partner (<code>04f475a4</code>).</li>
+        <li><strong>Nie upstream:</strong> Mess- und Debug-Code, der Update-Kanal des Forks, AppLink bis die App-Seite steht.</li>
+      </ul></td></tr>
+  </tbody>
+</table>
+<p style="font-size:var(--f4);color:var(--fg2);max-width:1100px">13 Commits, 59 Dateien, +5.472 / -529 Zeilen. Alle 33 Board-Envs bauen. Eine unabhängige Prüfung fand zwei Portierungsfehler (<code>--imax</code> wirkte erst nach Neustart; blockierende DNS-Wiederholung je Schleife auf ESP32), beide vor dem Einreichen behoben.</p>
+
+</div>
+</details>
+<h2>Reifegrad: was rausgeht und was nicht</h2>
+<table>
+  <thead><tr><th>Stufe</th><th>Bedeutung</th><th>Umgang im Plan</th><th>Beispiele</th></tr></thead>
+  <tbody>
+    <tr><td><strong>A, bench-belegt</strong></td><td>auf Hardware gemessen oder im Soak bestanden</td><td>trägt die Welle</td><td>Uhr, CET-Filter und CET-Rangfolge, Ping-Budget nRF52, Web-Oberfläche hell und dunkel, Gzip kalt (zwei Browser), Pins-Seite und Board-LED, T-Deck Theme, EXTUDP-Peer, Mailbox, RX-Pfad, RM-LOSTREPLY-01, BLE ohne F0A0-Dienst, Web-PR-Image auf Heltec V3 und RAK mit kaltem Cache (19.11.), Nachladen abgelehnter Assets (WEB-LOAD-01), Menüleiste (WEB-NAV-01), T-Deck Schloss-Symbol (TD-LOCK-01), RAK-Hänger nach W5100S-Reset (ETH-06, 21.11.), Ticket-Fixes der Welle 3 auf RAK, Heltec V3 und T-Deck Plus (22.11.), Positionsbake pünktlich (POSINFO-LAG-01, 22.11.), Auto Update auf Heltec V3, T-Beam und T-Deck Plus, eine Nacht mit je drei Läufen (OTA-LOWHEAP-01, AU-29, AU-30, 24./25.11.), Halten bei Serverausfall, EXTUDP-Registerabfrage, RM1 <code>pins</code> und <code>gpio</code> (24.11.), Sync-Word alt gegen neu ohne Nebenwirkung (24.11.), PR-Zweig #1328 lädt und legt ab auf Heltec V3 und T-Beam (25.11.), TD-36 und <code>--webhost</code> auf DK5EN-14 (25.11.)</td></tr>
+    <tr><td><strong>B, Bench offen</strong></td><td>Host-Tests grün, Bench-Check steht aus</td><td>Bench in den Gate-Tagen der Welle, sonst raus aus dem PR</td><td>Mit #1316 gemergt, ohne Bench: Auto Update nach Downgrade (AU-27), Gedankenstrich als <code>--</code> aus Web und App (CMD-DASH-01), 3-s-Tiefschlaf am T-Beam (TBEAM-SLEEP-01). Im Fork ohne Bench: Safeboot SB-06 und neue Web-Bibliothek, Bibliotheks-Patches (FORMAL-01), INA226-Kalibrierung, WX-Tabelle der Web-Oberfläche (WEB-WX-01), T-Deck-Tabs (TD-35, Speicher muss erst unter die Grenze fallen)</td></tr>
+    <tr><td><strong>C, nur im Feld</strong></td><td>Hardware oder Lage fehlt auf dem Bench</td><td>ein Stück je Welle, fail fast</td><td>Heltec V4 GNSS, DHT22, T-Deck Pro, freie GPIO, L76K, Vision Master E290, T-Beam 1 W über 2 dBm (TBEAM1W-PWR-01), DHT mit echtem Sensor, T114-Farben, Gateway-DM gegen den echten Server (GW-DM-01)</td></tr>
+    <tr><td><strong>D, nicht stabil</strong></td><td>offene Designlücke oder Messung</td><td>zurückgehalten, eigene Strecke</td><td>CSMA-01/03/05, ACK-AGE-01, CSMA-02/04, Hop-Klemme; Auto Update auf T-Beam Supreme, Wireless Tracker, E22 und Heltec V4 (nicht gemessen)</td></tr>
+  </tbody>
+</table>
+
+<h2 id="wellen">Wellen im Überblick</h2>
+<table>
+  <thead><tr><th>Welle</th><th>PR an dev</th><th>Frontend (A)</th><th>Backend</th><th>Bench in der Welle (B)</th><th>Feldtest (C)</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table>
+
+<div class="cols">
+  <div>
+    <h2>Regeln für den Feldteil</h2>
+    <ul>
+      <li><strong>Begrenzt:</strong> ein Board oder standardmäßig aus.</li>
+      <li><strong>Nichts verschlechtern:</strong> nur Funktionen, die upstream heute fehlen oder nie liefen.</li>
+      <li><strong>Nie im Feld testen:</strong> Funkpfad, Auto Update, Safeboot. Dort kann ein Fehler einen Knoten kosten.</li>
+      <li><strong>Offen benannt:</strong> PR-Text sagt "nicht auf Hardware geprüft" und was zu melden ist.</li>
+      <li><strong>Rücknahme:</strong> der Feldteil liegt in eigenen Commits und lässt sich einzeln zurückziehen.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Ausstieg der Stabilisierung</h2>
+    <ul>
+      <li><strong>ACK-Wartezeit:</strong> Relay-ACK deutlich besser als im Soak vom 08.11. (Median 6,1 s, Max 24,8 s); kein Zahlenziel (Entscheidung 15.11.).</li>
+      <li><strong>Messung:</strong> CSMA-04 auf drei Knoten, Slot nach CSMA-02 gesetzt.</li>
+      <li><strong>nRF52:</strong> CSMA-03-Schwelle aus neuer p99. Der Strom mit 1-ms-Takt (PWR-01) ist Feldtest und kein Ausstiegskriterium mehr.</li>
+      <li><strong>Soak 24 h</strong> mit ESP32-Gateway und nRF52-Knoten; der Soak vom 08.11. hatte keinen nRF52.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="entscheiden">Zu entscheiden</h2>
+<div class="callout">
+  <ul>
+    <li><strong>Proxy und PlatformIO:</strong> der Proxy auf osiris fängt TLS ab, PlatformIO vertraut dem Caddy-Zertifikat nicht. Empfehlung: <code>*.platformio.org</code>, <code>github.com</code> und <code>release-assets.githubusercontent.com</code> durchreichen. Alternative: pio bekommt ein Zertifikatsbündel mit der Caddy-Wurzel, dann vertraut aber jedes Python-Werkzeug dem Proxy.</li>
+    
+    <li><strong>Ausfallpuffer 1 KB oder 6 KB:</strong> am 22.11. hast du für das Halten bei Serverausfall 1 KB entschieden (D-Reihe zum Speicher beim Auto Update). Im Code und damit in #1328 stehen weiter 6 KB auf ESP32-S3 und RAK4631, 1 KB auf klassischem ESP32. Empfehlung: in #1328 so lassen und die 1 KB erst nach dem Merge im Fork messen, weil der Download auf dem S3 heute mit 6 KB besteht. Folge: der PR-Text nennt 6 KB, eine spätere Kürzung braucht einen eigenen kleinen PR.</li>
+    <li><strong>Ticket-Abschlüsse:</strong> drei Vorschläge "kein Fehler" (P-0053, P-0104, P-0125) warten in der Ablage auf deine Annahme; P-0167 ist bei der nächsten Synchronisation wieder zu öffnen.</li>
+    <li><strong>Alter Sicherungszweig:</strong> <code>origin/backup/fork-dev-code-review-xdxqzv-fbb5e966</code> (19 Commits vom 26.10., nicht in fork-dev) bleibt, bis du entscheidest.</li>
+    <li><strong>Soak auf DK5EN-98 im Januar:</strong> braucht dein OK. Alternative: Soak auf einem Bench-Gateway, dann ohne echten Verkehr.</li>
+    <li><strong>Nächtliche Releases (NIGHTLY-01):</strong> weiter geparkt, nichts umgesetzt. Der Stand vom 16.11. gilt, falls du es freigibst:
+      <ul>
+        <li>Stabiler Zweig <code>fork-nightly</code>; nur du mergst hinein. Releases kommen nur noch von dort. CI baut jede Nacht um 00:05, für einige Wochen auch ohne Änderung, und veröffentlicht wie heute als <code>v4.40a.MM.DD</code> (Latest).</li>
+        <li>Automatische Installation nur auf Wunsch je Knoten, ab Werk aus, nur im Dev-Kanal; jeder Knoten hat seine feste Minute zwischen 03:00 und 04:00.</li>
+        <li>Schutz: nach drei Starts ohne gesunden Betrieb geht der Knoten in Safeboot und schaltet die automatische Installation selbst ab; eine neue Safeboot v4 hält ihn dort sicher fest, wird aber nicht erzwungen; Knoten mit der alten Safeboot bekommen eine begrenzte Ersatzlösung. Fehlendes WLAN zählt nicht als Fehlstart. Neustart vor dem Download nur, wenn BLE-Abschalten nicht genug RAM bringt.</li>
+        <li>Release Notes: jede Nacht kurz und automatisch, ausführlich nur, wenn du <code>fork-nightly</code> weiterschaltest. Rückmeldung über ein GitHub-Issue "Nightly report". Telemetrie zurückgestellt.</li>
+      </ul></li>
+  </ul>
+</div>
+<details>
+  <summary>Entschieden seit Fassung 4</summary>
+  <ul>
+    <li>05.12.: Ein großer PR an upstream <code>dev</code> statt vieler kleiner, ein Commit je Thema mit <code>Closes #NNNN</code>; #1311 geht jetzt mit (Termin 29.01. entfällt); ACK-CANCEL-01 wird nicht umgesetzt; Safeboot-mDNS bleibt wie es ist; 21 Entscheidungen in <code>docs/campaign-bulk-pr-01-20261205.md</code>.</li>
+    <li>02.12.: EU wird EU8 auch im Upstream-PR; <code>{CET}</code>-Restamp #1340 geht im nächsten PR mit; der Web-Schutz fällt komplett weg; Issue #1348 für WIRE-FIX-01 angelegt; PR-Zweig vorab gepusht, eingereicht wird am 03.12.; der PR nimmt nichts mehr auf.</li>
+    <li>02.12.: T-Beam 1W Leistungsgrenze 16/18/19 nach dem Brief (nicht "Maximum ohne Rückgang"), dazu Tiefentladeschutz; beides nur im Fork-Release 12.03, Hans misst nach. SENS-06 umsetzen, RELNOTES-SIZE-01 wird nicht umgesetzt, ACK-CANCEL-01 bekommt ein Konzept mit Gegenprüfung.</li>
+    <li>01.12.: Nächster PR vorbereiten, aber erst nach dem Merge von #1346 einreichen (D0); NimBLE-Grenzen in allen acht übrigen Envs (D1); #1333 mit asynchronem EXTUDP-Resolver (D2); ein gemeinsamer PR statt A und B (D3); #1340 Option B, die Nachrichten-ID bleibt, damit erkennt der Server Duplikate (D4); WIRE-FIX-01 kommt mit (D5); NTP und GPS beim Restamp beide genau; Rufzeichen in der BLE-Scan-Response, auch im PR.</li>
+    <li>15.11.: Dedup eigener Baken nur als Log-Regel (DEDUP-OWN-01); ACK-AGE-01 ohne Zahlenziel; Web-Oberfläche als Option D mit Generator, Termin mit Welle 2.</li>
+    <li>16.11.: Web-Oberfläche komplett mit Wellen-3/4-Karten; 1-ms-Loop-Abfrage bleibt im Ping-Commit; web_setup.cpp mit Neufassung; WEB-DUP-01 im Web-PR; Plan bleibt.</li>
+    <li>16.11.: Uhr-Rangfolge NTP vor GPS vor Telefon vor RTC vor CET; nach NTP oder GPS nimmt ein Knoten keine CET-Zeit mehr.</li>
+    <li>16.11.: Nächtliche Releases aus <code>fork-nightly</code> mit Opt-in-Installation und Absturzschutz (NIGHTLY-01); die Repo-Kopie dieses Plans ist entfernt.</li>
+    <li>16.11. abends: Web-PR wird größer statt zugeschnitten: Web-Dateien wie im Fork plus Pins-Seite, GPIO-Steuerung und Board-LED (frühere Welle 3). Was upstream noch kein Backend hat (Fernverwaltung, Auto Update), bleibt draußen; das ersetzt "alles mitliefern" vom Mittag. Welle 3 wird Puffer.</li>
+    <li>19.11.: Ping mit zwei Nachzügler-Fixes (LAST-PONG-01, PING-FAIL-REPEAT-01) als #1280; Web-PR erst nach Fix im Fork (WEB-LOAD-01, WEB-NAV-01), dann als Draft #1281 angelegt und freigegeben; DK5EN-98 per OTA auf <code>029eb2f5</code>.</li>
+    <li>19.11. spät: #1281 von Kurt unverändert gemergt (<code>45f66dc7</code>); Sync in den Fork per Merge am 20.11., Fork-Stand bleibt.</li>
+    <li>20.11.: Fork-Release v4.40a.11.20 einmalig noch aus <code>fork-dev</code>; danach nur aus <code>fork-nightly</code>. Heap-Prüfung auf dem T-Beam entfallen.</li>
+    <li>21.11.: Fork-Releases v4.40a.11.21 und v4.40a.11.22 noch einmal aus <code>fork-dev</code>. #1284, #1285 und #1286 gemergt.</li>
+    <li>21.11.: Fix-PR bis 26.11. mit den fertigen Fork-Fixes und den Ticket-Fixes, die bis 24.11. bereit sind; zwei bis vier thematische PRs statt eines großen. GitHub-Issues upstream je Thema, englisch, DK5EN zugewiesen.</li>
+    <li>21.11.: Entscheidungen zu den Ticket-Plänen (Maske für <code>bt_code</code> und <code>node_pwd</code>, OTA warnt und läuft weiter, Gateway A, APRS 25 Byte, Autosymbol auch ohne TRACK, <code>PAGE_MAX</code> 6, DHT stoppt nach drei Versuchen) stehen in den Plänen.</li>
+    <li>22.11.: Welle 3 als ein PR mit allen umgesetzten Issues statt zwei bis vier thematischer PRs; "Closes" für die 20 umgesetzten Issues, dazu #1315. Nicht geschlossen: #1303, #1305 bis #1309, #1311.</li>
+    <li>22.11.: Positionsbake (POSINFO-LAG-01) wird in Welle 3 gefixt, als Issue #1315 angelegt. <code>temp(aprswx)</code> durch den echten Fix für #1288 ersetzt.</li>
+    <li>22.11.: Die Bake auf Grund der Nachbarzahl entfällt; die Positionsbake folgt dem Intervall, Nachbarzahl und Signal laufen in den HEY-Rahmen.</li>
+    <li>22.11.: Automatische Baken (Intervall, Track, Smart Beaconing) halten 60 s Abstand zur letzten eigenen Position, damit aprs.fi nicht warnt; manuelle Baken bleiben bei 30 s.</li>
+    <li>22.11.: Das Patch-Skript für die W5100S-Bibliothek geht mit in den PR; upstream nutzt mit <code>nimble_patch.py</code> schon dasselbe Muster.</li>
+    <li>22.11.: Speicher beim Auto Update (D1 bis D10): erst messen, keine reservierten TLS-Puffer, CI bricht über +1 KB statischem RAM ab, Postfach-Speicher nur wenn eingeschaltet, Ausfallpuffer 1 KB, Ringe 2 KB, Nachbartabelle bleibt.</li>
+    <li>23.11.: Bibliotheks-Patches und Modell-Korrekturen (FORMAL-01) erst fertig schreiben, Tests und Bench später; formale Prüfungen nur lokal und nur auf ausdrücklichen Wunsch.</li>
+    <li>23.11.: Test-Gate: Lauf nur über die geänderten Teile für Wellen-Commits, volles Gate vor Release, PR und nach jeder Synchronisation; vier Suiten ohne Schutzwirkung gelöscht; zwei ESP32-Boards im Gate; kein Gate auf GitHub.</li>
+    <li>24.11.: Auto Update ist der nächste PR. Der Umbau der großen Quelldateien für ausführbare Tests (Schritt 3.8) ist zurückgestellt: große Änderungsfläche, hohes Risiko.</li>
+    <li>24.11.: Auto Update ohne mbedTLS-Kopie; ein gemeinsamer PR mit Auto Update, kleinen Korrekturen, Gateway und Fernverwaltung; die TLS-Allokationsgrenze geht mit Auto Update.</li>
+    <li>25.11.: Release v4.40a.11.25 mit TD-35/TD-36 und #1321 aus <code>fork-dev</code>; Issue #3 im Fork geschlossen. PR-Zuschnitt: drei Issues angelegt (#1325 bis #1327), QA-RX-07 und QA-RX-02 gehen mit, #1307 ohne Schalter (immer an), EXTUDP-PEER-01 geht mit, TD-35 und TD-36 als eigene Commits, #1309 nur "Refs", <code>04f475a4</code> bleibt draußen, Bindung an NIGHTLY-01 aufgehoben, #1323 (<code>--webhost</code>) geht mit.</li>
+    <li>27.11. nachts: Mesh-Modell committet (<code>4f6ab492</code>; Regelvorschlag für taube Knoten wartet auf Entscheidung). Webserver-Welle A Schritte 0–2 committet (<code>28eb83bf</code>, <code>1a6c3c63</code>): ein Hex- und ein URL-Decoder statt acht, Speicherleck und uninitialisierter Puffer der Spektrum-Seite behoben, Prüfer: freigegeben. NimBLE-Schreibbeweise 7 von 7 (<code>d8aa2576</code>). Arbeitsbaum sauber; als Nächstes Webserver-Welle A Schritt 3.</li>
+    <li>27.11. abends: Welle 4a (NimBLE-Fixes F1/F2/F6/F10) committet; Webserver-Verhaltensänderungen B1–B10 angenommen; Browser-Korpus an DK5EN-14 aufgenommen; T-Deck-Ruckeln gemessen (Webserver blockiert die Hauptschleife bei schwachem WLAN, TDECK-LAG-01); Mesh-Modell mit asymmetrischen Knoten zeigt: heutige Regel lässt taube Knoten zuerst senden, Vorschlag (Wartezeit nach Rauschpegel plus Abbruch bei gehörter Kopie) hält. Arbeitsregel: Beweis- und Modellläufe startet nur noch der Orchestrator.</li>
+    <li>27.11. später: FORMAL-02 Wellen 1b, 2 und 3 committet: ein UDP-Empfang für ESP32 und nRF52 (Entscheidungen D1 jedes Paket zählt als Lebenszeichen, D2 A, D3 wie ESP32, D5 kurze Pakete), Beweise für ACK-Kern und Handy-Decoder, BLE-Modell mit zwei behobenen Fehlern (stiller Verlust bei voller Queue, Frame der alten Verbindung). Welle 5 bekommt asymmetrische 1–2-W-Knoten (HB9ZG-49).</li>
+    <li>27.11.: Kampagne FORMAL-02 gestartet (Parser prüfbar, Einstellungen, BLE, Webserver der Produktion, Mesh-Modell; alles geht nach upstream; Stromausfall beim Update und Safeboot zurückgestellt). Welle 1 committet; App-Fehler bei langen Texten als #1343 angelegt.</li>
+    <li>27.11.: Formale Prüfung und Umbauten committet (<code>96cd34be</code>); Upstream-Issue #1342 zur Positionsangabe, ohne Nennung der Prüfwerkzeuge.</li>
+    <li>25.11. spät: PR #1328 eingereicht (13 Commits). In der Portierung: Halte-Ring auf T114 und T-Echo 0 Byte (kein Netz), im Fork noch offen (HOLD-NONET-01).</li>
+    <li>26.11.: #1328 und #1329 gemergt und synchronisiert; HOLD-NONET-01 im Fork. Tag <code>v4.40a.11.22</code> gibt es upstream und im Fork mit verschiedenem Ziel: beide bleiben, wie sie sind.</li>
+    <li>26.11.: Upstream-Issues für Welle 6 je Bibliothek oder Thema, neutral formuliert (#1330 bis #1338); die Netzkonsole wird schon vor dem Fix als Härtung gemeldet (#1339). #1318 geschlossen (A/W-Anzeige ist Sache der App), #1309 nur noch SB-06.</li>
+    <li>26.11.: Zeitstempel beim Senden (CET-RESTAMP-01): alle Knoten mit NTP oder GPS mit Fix stempeln neu, GPS zählt, ab Werk an; als Issue #1340 angelegt. Safeboot-Rest (komprimierte Upload-Seite, Web-Upload verwirft ein abgelegtes Image) als Kommentar in #1309. BMC-Jobs über 7 GB werden in kleinere Scheiben zerlegt (FORMAL-SPLIT).</li>
+    <li>26.11.: Formale Prüfung einmal komplett, lokal, ein Werkzeug zur Zeit, höchstens 8 GB RAM (Wächter bei 7,5 GB, BMC-Jobs bei 7 GB).</li>
+    <li>26.11.: Speicher für die Prüfung vorübergehend bis 16 GB; ein Beweis, der mit 15 GB nicht durchkommt, heißt: den Code umbauen, damit er verifizierbar wird (deterministisch, feste Schleifengrenzen).</li>
+    <li>24.11.: Sync-Word auf nRF52 aus einer Quelle (#1320); Bench alt gegen neu ohne Nebenwirkung, Reserve nahe der Empfindlichkeitsgrenze am Tisch nicht testbar; in den Release Notes als Handlungsbedarf für nRF52 benannt.</li>
+    <li>24.11. abends: Der Desk-Commit zur WX-Tabelle (<code>35ae3418</code>) geht als risikoarm und host-getestet ins Release. Die Reserve nahe der Empfindlichkeitsgrenze ist am Tisch nicht testbar und bleibt als Lücke benannt. Auf DK5EN-98 genau ein OTA-Flash, danach nur Logs lesen.</li>
+  </ul>
+</details>
+
+<h2 id="checkliste">Checkliste</h2>
+<p>Ersetzt die Desktop-Checkliste vom 15.11. Rot umrandet: wartet auf dich. Grün: erledigt.</p>
+<div class="checks">
+  <div>
+    <h3>Großer PR BULK-PR-01<small>PR #1386 eingereicht 05.12.; Einzelheiten in <code>bulk-pr-01-checkliste-20261205.html</code></small></h3>
+    <ul class="ck">
+      <li class="done">21 Entscheidungen, sieben Pläne, Port-Karte (05.12.)</li>
+      <li class="done">A0: Synchronisation mit upstream/dev <code>ea60d082</code>, volles Gate grün</li>
+      <li class="done">A1 bis A3c: N1 bis N7 auf fork-dev, Prüfung von Phase A, alle Befunde behoben</li>
+      <li class="done">A4: Bench auf DK5EN-1, -14, -90, -92 (KISS, EXTUDP, SN2, Relais-Wartezeit, Summer über die Konsole)</li>
+      <li class="done">fork-dev gepusht (<code>cbc2e687</code>)</li>
+      <li class="done">A5: Fork-Release <code>v4.40a.12.05</code> mit Wetterseite und Summer für SP2ONG (05.12.)</li>
+      <li class="done">A5: Rückmeldung SP2ONG vom E290 (05.12.)</li>
+      <li class="done">Phase B: fehlende Issues angelegt (05.12.: #1356 bis #1378, dir zugewiesen)</li>
+      <li class="done">Neue Issues #1380 bis #1385 für LIVE-HAZ-01 und AppLink (05.12.)</li>
+      <li class="done">Phase B: Zweig <code>pr/bulk-20261205</code> als ein Commit (deine Entscheidung), 33 Envs gebaut, Host-Envs von <code>dev</code> grün</li>
+      <li class="done">PR #1386 eingereicht (05.12.), alle 30 Issues verknüpft</li>
+      <li>Review und Merge durch die Maintainer, danach <code>/sync-upstream</code></li>
+    </ul>
+  </div>
+  <div>
+    <h3>Welle 4, gemeinsamer PR #1328: Auto Update<small>gemergt 26.11.</small></h3>
+    <ul class="ck">
+      <li class="done">Update wird nicht mehr wegen Speicher abgelehnt: Zulassungsregeln, eigener TLS-Client, 32-KB-Puffer; Heltec V3 und T-Beam (23.11. und 24.11.)</li>
+      <li class="done">Download bricht nicht mehr mit <code>conn -7</code> ab: Ursache war der eigene Patch am HTTP-Client vom 23.11., behoben (AU-28, 24.11.)</li>
+      <li class="done">T-Beam: kein Watchdog-Reset beim Löschen, 10 von 10 Web-Installationen, ein voller Lauf bis zum neuen Image (AU-29, AU-30, 24.11.)</li>
+      <li class="done">Zuschnitt entschieden (24.11.): ohne mbedTLS-Kopie; ein gemeinsamer PR mit Auto Update, kleinen Korrekturen, Gateway und Fernverwaltung</li>
+      <li class="done">Bindung an nächtliche Releases aufgehoben (25.11.)</li>
+      <li class="done">TLS-Client ohne mbedTLS-Kopie (<code>5488f0bc</code>), Puffer je Update-Lauf 33.440 Byte; mit dem RC-Image auf Heltec V3, T-Beam und T-Deck Plus abgelegt (24.11.)</li>
+      <li class="done">T-Deck Plus DK5EN-14 mit dem neuen Weg gemessen (24.11.): Download 1.617.579 Byte in 20,7 s, abgelegt (PSRAM-Weg)</li>
+      <li class="done">Eine Nacht mit dem Release-Kandidaten (24./25.11.): Prüfung und Download je dreimal auf DK5EN-1, -92 und -14, 9 von 9 abgelegt, kein Neustart; DK5EN-98 ohne Neustart; DK5EN-90 auf Image B</li>
+      <li class="done">Host-Gate für das Release grün (24.11. abends): 4.235 Unity-Fälle in 129 Envs, 1.842 pytest-Fälle; ein Test-Isolationsfehler in <code>test_hmac_connect.py</code> behoben</li>
+      <li class="done">Release <code>v4.40a.11.25</code> veröffentlicht (25.11. 21:16, <code>9586d82d</code>): 69 Dateien, Auto-Update-Dateien bytegleich, Web-Flasher 31 Boards ohne Abweichung, Leerlauf-Heap T-Beam 64.440 B; Fork-Issue #3 geschlossen</li>
+      <li class="done">Upstream-Issues angelegt (25.11.): #1325 Auto Update und Speicher, #1326 INA226, #1327 <code>--postime</code></li>
+      <li class="done">Zweig <code>pr/combined</code> fertig (25.11. spät): 13 Commits, 59 Dateien; alle 33 Envs gebaut; unabhängige Prüfung fand zwei Portierungsfehler, beide behoben; mit genau diesem Zweig auf Heltec V3 und T-Beam das offizielle 11.22 geladen und abgelegt; PR-Text in <code>docs/pr-combined-body-20261125.md</code></li>
+      <li class="done">PR eingereicht als <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1328">#1328</a> (25.11.); am 26.11. ohne Änderung gemergt</li>
+      <li class="done">Im PR-Text benannt: knapper Speicher am T-Beam, T-Beam Supreme, Wireless Tracker, E22 und Heltec V4 nicht gemessen, Bibliotheks-Patches fehlen im PR, Downgrade mit abgelegtem Image</li>
+      <li class="done">Synchronisiert (26.11., Merge <code>19d1a628</code>, Baum unverändert); Worktrees und Zweige <code>pr/combined</code> und <code>pr/gw-server-alive-1324</code> entfernt, alte PR-Texte gelöscht</li>
+    </ul>
+    <h3>Welle 4, gemeinsamer PR #1328: weitere Teile<small>gemergt 26.11.</small></h3>
+    <ul class="ck">
+      <li class="done">Parametertabelle im Flash (RAM-WSP-01, #1305)</li>
+      <li class="done">RX-Pfad (QA-RX-03, BL-02, #1306) mit QA-RX-07 und QA-RX-02 (entschieden 25.11.)</li>
+      <li class="done">INA226: Kalibrierung wird geschrieben, Web-Etikett (INA226-CAL-01, WEB-INA-01)</li>
+      <li class="done">Gateway (#1307 immer an, ohne Schalter; #1308 mit EXTUDP-PEER-01, entschieden 25.11.)</li>
+      <li class="done">T-Deck: Tabs bleiben (TD-35), kein Schatten im hellen Theme (TD-36), je ein eigener Commit</li>
+      <li class="done">Öffentlicher Web-Hostname <code>--webhost</code> (#1323, <code>430b6254</code>, Bench auf DK5EN-14 bestanden)</li>
+      <li class="done">Texte von #1306 (QA-RX-07, QA-RX-02) und #1307 (immer an, ohne Schalter) angepasst (25.11.)</li>
+      <li class="done"><code>hmac_connect.py</code> als eigener Commit (HMAC-WIN-01); die Tests bleiben im Fork</li>
+    </ul>
+    <h3>Synchronisation und Fork-Release</h3>
+    <ul class="ck">
+      <li class="done">#1316 gemergt und synchronisiert, Worktree und Zweig <code>pr/wave3</code> entfernt (22.11.)</li>
+      <li class="done">#1320 synchronisiert (24.11.): Sync-Word der nRF52-Boards aus einer Quelle, <code>hmac_connect.py</code> beendet sich sauber; Gate grün</li>
+      <li class="done">Sync-Word-Test (24.11.): RAK alt (0x242B) und neu (0x24B4) gegen Heltec V3, T-Deck Plus und T-Beam, beide Richtungen, 2 und -9 dBm: keine Nebenwirkung, jeder Verlust durch Kanalzugriff oder Kollision erklärt; TRACK ein und aus in Ordnung. Nicht gemessen: nRF52 alt gegen nRF52 neu (ein RAK), Reserve nahe der Empfindlichkeitsgrenze (am Tisch nicht testbar)</li>
+      <li class="done">Alle Board-Envs gebaut (24.11.): 35 von 36, <code>esp32-external-radio</code> scheitert wie upstream an seinem eigenen <code>#error</code></li>
+      <li class="done"><code>hmac_connect.py</code> hängt unter Windows, wenn der Knoten die Verbindung schließt (HMAC-WIN-01): auf fork-dev behoben (<code>732238bd</code>, drei Tests, Windows simuliert), eigener Commit im gemeinsamen PR</li>
+      <li class="done">Tag-Name <code>v4.40a.11.25</code> auf beiden Remotes frei (24.11.)</li>
+      <li class="done">#1321 synchronisiert (25.11., <code>cd262938</code>): T114 bleibt bei Ping und Pong dunkel, <code>MWAKE</code> über BLE; Gate grün nach Aufnahme des Schlüssels in die Geheimnis-Prüfung</li>
+      <li class="done">Release <code>v4.40a.11.25</code> veröffentlicht (25.11.); Bench-Knoten DK5EN-1, -14, -90, -92 darauf; DK5EN-98 aktualisierst du per Auto Update selbst</li>
+      <li class="done">DK5EN-92: Update-Kanal stand auf <code>prod</code>, am 28.11. wieder auf <code>dev</code> gesetzt</li>
+      <li class="done">Release <code>v4.40a.11.27</code> veröffentlicht (28.11., Tag auf 27.11. datiert): FORMAL-02 plus #1345; Gate grün, Leerlauf-Heap T-Beam 64.076 B</li>
+      <li class="done">Spektrum-Scan endet wieder mit Ergebnis (SPECTRUM-TDECKPLUS-01, <code>62a9d5eb</code>): Heltec V3 und T-Deck Plus in 1,9 s</li>
+      <li class="done">Release <code>v4.40a.11.28</code> veröffentlicht (28.11.): 69 Dateien geprüft, Web-Flasher 31 Boards ohne Abweichung, Pages aktuell; Leerlauf-Heap T-Beam 63.256 B</li>
+      <li class="done">Alle fünf Knoten auf 11.28 (28.11.): DK5EN-14 per Auto Update aus der Web-Oberfläche, DK5EN-1, -92 und DK5EN-98 per OTA (dein OK), DK5EN-90 per DFU</li>
+      <li class="done">#1327 (Positionsintervall ohne GPS-Position) und #1341 (Pull-up am Weck-Pin mit <code>--button off</code>) im Fork behoben, Tests rot vorher, Bench auf DK5EN-1 (28.11., <code>d917867c</code>)</li>
+      <li class="done">PR #1346 eingereicht (28.11.): neun Commits, schließt #1327, #1334, #1337, #1338, #1339, #1341, #1342; 33 Envs bauen, Host-Tests 1.171 von 1.178 (Rest sind Fork-Teile), Bench mit dem PR-Image</li>
+      <li class="done">Halte-Ring auf T114 und T-Echo auch im Fork auf 0 Byte (HOLD-NONET-01, <code>624569ef</code>, 26.11.; Gate grün)</li>
+      <li>Größenprüfung für <code>release-notes.md</code> im Gate, GitHub nimmt höchstens 125.000 Zeichen (RELNOTES-SIZE-01)</li>
+      <li class="done">Ticket-Ablage: 13 Fix-Verknüpfungen zu <code>1830d8ed</code> und <code>45732840</code> gesetzt (02.12., geprüft 05.12.)</li>
+      <li class="me">Bench nachholen für Fixes aus #1316: AU-27 erledigt (Soak 28.11., Hinweis statt Installation); offen <code>—info</code> aus Web und App (CMD-DASH-01) und 3-s-Druck mit Tiefschlaf auf DK5EN-92 (TBEAM-SLEEP-01, braucht deine Hand am Knopf)</li>
+      <li class="me">Ticket-Ablage: P-0053, P-0104, P-0125 als "kein Fehler" annehmen; P-0167 wieder öffnen</li>
+    </ul>
+    <h3>Nächste PRs<small>UPNEXT-01, Wellen 1 bis 6, Synchronisation am 02.12.</small></h3>
+    <ul class="ck">
+      <li class="done">Welle 1: Port-Karten auf upstream/dev <code>99111908</code> für Bibliotheks-Patches, #1309, #1333, #1340 und WIRE-FIX-01</li>
+      <li class="done">Welle 2: deine Entscheidungen D0 bis D5 (01.12.)</li>
+      <li class="done">Welle 3: NimBLE-Grenzen in den acht übrigen Envs (<code>497e73f6</code>); <code>{CET}</code>-Restamp #1340 (<code>6779699d</code>): NTP mit Millisekunden aus der Antwort, GPS mit Zeitstempel beim Satzende, RAK eingeschlossen; Gate grün, Opus-Prüfung nach drei Runden ohne Befund</li>
+      <li class="done">Welle 4, Bench (01.12., <code>933878eb</code>): DNS, W5100S, NimBLE, Safeboot, softAP, <code>{CET}</code> auf der Luft bestanden; GPS-Verzug 90 ms gemessen; Rufzeichen in der BLE-Scan-Response (<code>348e90d1</code>), auf dem iPhone bestätigt</li>
+      <li class="done">Welle 5: PR-Zweig <code>pr/libs-safeboot-dns-wire</code> lokal gebaut, zehn Commits, 39 Dateien; Opus-Prüfung ohne Befund außer einer Port-Lücke im BLE-Schreibpfad (wird nachgezogen); PR-Text als Entwurf</li>
+      <li class="done">Build aller 33 Standard-Envs des PR-Zweigs (01.12., 36 min); Safeboot-Images neu gebaut; Port-Lücke im BLE-Schreibpfad nachgezogen (statisches Element, nicht mehr auf dem 3-KB-Host-Stack)</li>
+      <li class="done">Welle 6 (02.12.): Fork-Fixes seit 01.12. auf den PR-Zweig: <code>{CET}</code>-Restamp, UK-Coderate, EA-Präambel, EU auf EU8, BLE-FB-01, Karten, Pins, Navigation, Zahnrad, Web-Schutz entfernt; PR-Text um 1.9, 1.10, 2.2 bis 2.4 und Abschnitt 3 (EU auf EU8) ergänzt</li>
+      <li class="done">Fork-Host-Tests über dem PR-Baum bewusst nicht gelaufen: sie brauchen fork-eigene Dateien; der PR-Text sagt das (Host-Tests im Fork grün)</li>
+      <li class="done">#1346 gemergt (02.12. 13:19); <code>/sync-upstream</code> als Merge <code>dd856b3a</code> mit #1322, Gate grün; alter Zweig <code>pr/hardening-small-fixes</code> lokal und auf origin entfernt</li>
+      <li class="done">PR-Zweig ohne Konflikte auf <code>e95d18f8</code> gesetzt, 31 App-Envs gebaut, Marker in den Images geprüft, mit <code>--force-with-lease</code> gepusht (<code>f25bcefe</code>); Safeboot-Images unverändert (kein Safeboot-Code geändert)</li>
+      <li class="done">Issue für WIRE-FIX-01 angelegt: <a href="https://github.com/icssw-org/MeshCom-Firmware/issues/1348">#1348</a>, dir zugewiesen, im PR-Text verknüpft (02.12.)</li>
+      <li class="done">PR eingereicht und gemergt (#1349, 03.12.), mit <code>/sync-upstream</code> übernommen</li>
+      <li class="done">#1340 nicht mehr als eigener PR: geht im nächsten PR mit (deine Entscheidung 02.12.)</li>
+      <li class="done">#1311 (ACKs beim Weiterleiten): Nachweise reichen, geht im großen PR mit (05.12.)</li>
+    </ul>
+    <h3>Fork-Release v4.40a.12.05<small>veröffentlicht 05.12.</small></h3>
+    <ul class="ck">
+      <li class="done">Release-Texte, volles Gate (4.990 Unity, 2.376 pytest), Tag, CI mit 69 Assets, Auto-Update-Dateien byte-genau</li>
+      <li class="done">Web-Flasher nur mit 12.05 (31 Boards geprüft), Pages-Karte und PR-Historie, Safeboot aus dem Release</li>
+      <li class="done">Leerlauf-Heap auf DK5EN-92 mit dem Release-Image: 61.724 B nach frischem Start, 2.292 B unter der Baseline, bestanden (1.532 B weniger als 11.28)</li>
+      <li class="done">AppLink-Vertrag v1.1 an Rainer (05.12.)</li>
+      <li class="done">Rückmeldung SP2ONG vom E290 (05.12.)</li>
+      <li class="me">Summer hören, Ruhestrom, Kaltstart</li>
+    </ul>
+    <h3>Fork-Release v4.40a.12.03<small>veröffentlicht 03.12.</small></h3>
+    <ul class="ck">
+      <li class="done">Zahnrad in der Navigationsleiste in der festen Icon-Größe (WEB-NAV-04, <code>c812e752</code>)</li>
+      <li class="done">Web-Schutz und Einstellung "Public web host" entfernt (WEB-GUARD-OFF-01, <code>5ac4f1f5</code>, deine Entscheidung "Alles weg"); bleibt: Anmeldung mit Web-Passwort</li>
+      <li class="done">Messblätter von Hans (DD7MH-66) und Umsetzungsbrief in <code>docs/</code>; Backlog TBEAM1W-PWR-02 und TBEAM1W-UVLO-01 (02.12.)</li>
+      <li class="done">T-Beam 1W: Leistungsgrenze nach Versorgung (USB 16, Akku unter 7,2 V 18, ab 7,2 V 19), kein Rückgang bei der höchsten Einstellung, <code>--info</code> und Web zeigen Einstellung, wirksame Einstellung und geschätzte Ausgangsleistung (TBEAM1W-PWR-02, <code>3f622b24</code>)</li>
+      <li class="done">T-Beam 1W: Schlafen unter 6,9 V, Aufwachen alle 10 min, Start ab 7,2 V, <code>--lowbattsleep</code>, ab Werk nur am 1W an (TBEAM1W-UVLO-01, <code>20f945bd</code>); nach der Prüfung: Schutz bleibt nach Neustarts scharf (deine Entscheidung 02.12.), Lüfter und GPS im Schlaf aus (<code>33f3d446</code>)</li>
+      <li class="done">SENS-06: CO2-Sensor (CCS811) blockiert die Hauptschleife nicht mehr (<code>f15807db</code>)</li>
+      <li class="done">Unabhängige Prüfung beider 1W-Pakete: nichts über der Grenze, kein Schlaf an USB; zwei Lücken behoben. Volles Gate grün (4.591 Unity, 2.346 pytest)</li>
+      <li class="done">Release-Gate komplett neu, Leerlauf-Heap T-Beam, Push von <code>fork-dev</code></li>
+      <li class="done">Proxy auf osiris: am 05.12. hing er kurz an pypi.org; danach bauen alle Envs samt Safeboot über den Proxy</li>
+      <li class="done">Tag-Push für <code>v4.40a.12.03</code>, Release Latest, Web-Flasher</li>
+      <li class="me">Hans: Nachmessung beider Geräte (DD7MH-66, -77) mit 12.03 nach Brief Abschnitt 7</li>
+    </ul>
+    <h3>Backlog-Pflege und Konzepte<small>02.12.</small></h3>
+    <ul class="ck">
+      <li class="done">Acht erledigte Zeilen aus der Implement-Tabelle archiviert; RELNOTES-SIZE-01 geschlossen, wird nicht umgesetzt</li>
+      <li class="done">ACK-CANCEL-01: Konzept geschrieben, Gegenprüfung (Fable) eingearbeitet (<code>37a654b7</code>). Empfehlung: erst nur zählen, Streichen erst nach Simulation und Felddaten</li>
+      <li class="done">ACK-CANCEL-01 geschlossen, nicht umgesetzt: ACKs werden nie abgebrochen (deine Entscheidung 2 und 13, 05.12.)</li>
+    </ul>
+    <h3>Test-Gate<small>TESTGATE-01, abgeschlossen 24.11.</small></h3>
+    <ul class="ck">
+      <li class="done">Volles Host-Gate in 162 s statt 696 s, mit zwei ESP32- und drei nRF52-Builds</li>
+      <li class="done">Lauf nur über geänderte Teile: 5 s für eine Suite, 53 s für einen Header; zwei Fehler in der Auswahl gefunden und behoben</li>
+      <li class="done">Speicherfehler-Prüfung auf sechs Parser-Umgebungen, ohne Befund; exakte Zählwerte in drei Replay-Suiten</li>
+      <li class="done">Zeilenabdeckung als Bericht auf Wunsch: 87 % der Zeilen in 237 von 644 Quelldateien; die großen Befehls- und Schleifendateien übersetzt keine Host-Umgebung</li>
+      <li>Zurückgestellt: Logik aus den großen Quelldateien herauslösen (Schritt 3.8)</li>
+    </ul>
+    <h3>Speicher beim Auto Update: Reste<small>OTA-LOWHEAP-01, Fork-Issue #3</small></h3>
+    <ul class="ck">
+      <li class="done">Nachtlauf 22. auf 23.11. auf vier Bench-Knoten: Heap flach, kein Leck</li>
+      <li class="done">CI bricht ab, wenn statischer RAM je Board um mehr als 1 KB wächst (<code>06b3a6db</code>)</li>
+      <li class="done">Bedarf gemessen: der Download braucht 66 bis 69 KB, die Hälfte sind zwei TLS-Puffer (23.11.)</li>
+      <li class="me">Kürzungen vom 22.11., Stand 05.12. im Code: Ausfallpuffer liegt jetzt nur auf Gateways im Heap (#1365), auf S3 und RAK4631 aber noch 6 KB statt 1 KB; Postfach-Tabelle (50 Plätze, etwa 9,5 KB) bleibt fest belegt, auch wenn das Postfach aus ist; Ringe 2 KB auf ESP32 classic, auf S3 und RAK4631 noch 3 KB. Umsetzen mit deinem Go</li>
+      <li>Größter freier Block in die STAT-Zeile</li>
+      <li>T-Beam meldet zur Laufzeit 0 Byte PSRAM, obwohl mit PSRAM gebaut: Ursache offen</li>
+    </ul>
+    <h3>Welle 5: Gateway und Fernverwaltung<small>in #1328 eingereicht</small></h3>
+    <ul class="ck">
+      <li class="done">Halten bei Serverausfall (#1307): bestanden 24.11. auf DK5EN-1 (Messbuild), eine Nachricht gehalten und nach 149 s mit derselben ID nachgesendet</li>
+      <li class="done">EXTUDP-Registerabfrage (#1308): bestanden 24.11. auf DK5EN-92, 16 Register ohne Geheimnis, Begrenzer und Fehlerantwort wirken; Trennung von den Bibliotheks-Patches in docs/pr-combined-scope-20261125.md</li>
+      <li class="done">RM1 <code>pins</code>, <code>gpio</code>, <code>txq</code>, <code>mbox</code>, <code>maxhop</code> über LoRa von DK5EN-92 an DK5EN-1 (#1303, 24.11.); Ablehnung für Button-Pin und ohne GPIO-Hauptschalter</li>
+      <li>Klick auf den Lesen-Knopf der Queues-Karte im Browser (die Anfragen liefen mit denselben Parametern, nicht per Klick)</li>
+      <li>Feldteil RAK4631 mit L76K-GPS</li>
+    </ul>
+    <h3>Danach<small>bis 18.12.</small></h3>
+    <ul class="ck">
+      <li class="done">Welle 6 Safeboot und Bibliotheken: als PR #1349 am 03.12. gemergt; #1309, #1330 bis #1333, #1335, #1336 geschlossen (geprüft 05.12.)</li>
+      <li class="done">Issues für Welle 6 angelegt (26.11.), je Bibliothek oder Thema, neutral formuliert: #1330 NimBLE, #1331 arduino-esp32 (HTTP-Client, UDP/TCP, DNS-Aufruf), #1332 mDNS, DHCP-Server und MTU, #1333 DNS im lwIP-Thread, #1334 TLS beim Auto Update, #1335 W5100S, #1336 Web-Bibliothek in Safeboot, #1337 UDP-Ausgang und EXTUDP-Warteschlange, #1338 APRS-Kodierer und Download-URL; Texte in <code>docs/upstream-issue-drafts-20261126.md</code></li>
+      <li class="done">Upstream-Issues aufgeräumt (26.11.): #1318 geschlossen (Web-Teil in #1328, A/W-Anzeige ist Sache der App); #1309 kommentiert, offen bleibt nur SB-06, kommt mit #1336</li>
+      <li class="done">Netzkonsole als Härtung gemeldet: #1339 (26.11., auf deinen Wunsch vor dem Fix)</li>
+      <li class="done">Netzkonsole: Wettlauf beim Anmelden im Fork behoben (26.11., Arbeitsbaum): nur die aktuelle Verbindung markiert und gibt frei, unter einer Sperre; Regressionstest vorher rot, nachher grün; TLA+-Modell angepasst</li>
+      <li class="done">Netzkonsole: #1339 mit PR #1346 am 02.12. geschlossen</li>
+      <li>Netzkonsole: Bench mit mehreren gleichzeitigen Verbindungen steht noch aus (FORMAL-NETCON-MARK, nur per TLC und Host-Test belegt)</li>
+      <li class="done">Umbau für Verifizierbarkeit (27.11., Arbeitsbaum): APRS-Decoder, Positions-Decoder, Fernsteuerung, AppLink; je ein Differenztest gegen den alten Code, Verhalten identisch; alle Beweise bestehen; Gate grün</li>
+      <li class="done">Commit der Umbauten, Ergebnisdateien und Regressionstests (27.11., <code>96cd34be</code> auf <code>fork-dev</code>)</li>
+      <li class="done">Positionsangabe mit Exponent (APRS-POS-RANGE-01): behoben auf <code>fork-dev</code>, Upstream-Issue #1342 angelegt (27.11.)</li>
+      <li class="done">Formale Prüfung FORMAL01-RUN (27.11.): TLA+ 56 von 56, BMC 74 von 74 wie erwartet (specs/tla/RESULTS.md, specs/cbmc/RESULTS.md)</li>
+      <li class="done">Fund vom 22.11. gemeldet als #1327: mit <code>--gps on</code> ohne GPS-Modul wirkt <code>--postime</code> nicht; behoben, mit PR #1346 am 02.12. geschlossen</li>
+      <li class="done">CET-RESTAMP-01 (Issue #1340): Knoten mit NTP oder GPS stempeln <code>{CET}</code> beim Senden neu; mit PR #1349 am 03.12. geschlossen</li>
+      <li class="done">Tiefschlaf mit ausgeschaltetem Button weckt nicht mehr sofort (SLEEP-PULLUP-01, Issue #1341): Bench auf DK5EN-1 (28.11.), mit PR #1346 am 02.12. geschlossen</li>
+      <li class="done">Safeboot-Rest in #1309 kommentiert (26.11.): komprimierte Upload-Seite, Web-Upload verwirft ein abgelegtes Image</li>
+      <li class="done">Zu große BMC-Jobs verifizierbar gemacht (FORMAL-SPLIT, 27.11.): Code umgebaut oder Beweis in zwei lösbare Teile zerlegt; alle bestehen bei höchstens 11,3 GB</li>
+      <li class="me">NIGHTLY-01 Wellen W1 bis W8, falls du es freigibst (geparkt 16.11., docs/concept-nightly-01-20261116.md)</li>
+      <li>Pause 21.12. bis 03.01.: Fork-Release, Feld-Rückmeldungen der Wellen 1 bis 6</li>
+    </ul>
+    <h3>Stabilisierung Kanalzugriff<small>geschlossen 05.12., #1311 in PR #1386</small></h3>
+    <ul class="ck">
+      <li class="done">Eigene Termine geschlossen (01.12.): ACK-Wartezeit, CSMA-04/02, CSMA-03 und PWR-01 kommen nach dem PR vom 08.12. und werden mit ihm gebündelt; der Termin hängt am Merge von #1346</li>
+      <li class="done">ACK-Wartezeit (ACK-AGE-01): Lastlauf, nRF52-Bench und Soak gelten als erledigt (deine Entscheidung 1, 05.12.); geht mit #1311 in PR #1386</li>
+      <li class="done">Gehörte ACK-Kopie aus der Schlange streichen (ACK-CANCEL-01): geschlossen, nicht umgesetzt (deine Entscheidung 05.12.)</li>
+      <li class="done">CSMA-04 und CSMA-02: geschlossen mit Welle 7 (05.12.); Slot und Jitter bleiben</li>
+      <li class="done">CSMA-03: nRF52 prüft ein veraltetes CAD-Ergebnis neu, ohne weitere Bench-Zählung in PR #1386 (#1356, deine Entscheidung 16)</li>
+      <li class="done">Relay-Stromsparprofil (PWR-02) und Strommessung (PWR-01): geschlossen mit Welle 7 (05.12.)</li>
+      <li class="done">Soak 24 h: gilt als erledigt (deine Entscheidung 1, 05.12.)</li>
+    </ul>
+    <h3>Soak und Produktion auf DK5EN-98<small>jeder Lauf mit deinem OK</small></h3>
+    <ul class="ck">
+      <li class="done">ACK-AGE-01: Abendlauf unter Last gilt als erledigt (deine Entscheidung 1, 05.12.)</li>
+      <li>Danach <code>--setlog off</code> (OK erteilt 15.11.)</li>
+      <li class="done">Release-Kandidat auf DK5EN-98 per OTA (24.11. 15:38, dein OK für genau diesen Flash); Log ohne Neustart bis 25.11. früh</li>
+      <li class="done">Dauerlauf 9,4 h mit DK5EN-98, -90, -14 und -92 (27./28.11.): kein Neustart, Bluetooth mit deinem Telefon die ganze Nacht, jede DM bestätigt</li>
+      <li class="done">DK5EN-98 per OTA auf v4.40a.11.27 und v4.40a.11.28 (28.11., je dein OK); danach Gateway an und mit dem Server verbunden</li>
+      <li class="me">GWRX-01 Nacht im Zählmodus; LoRa QRT Nachtmitschnitt; DUP/OnRxDone Nachtläufe</li>
+      <li class="me">TX-Pool: TTL-Entscheidung</li>
+      <li>Beobachten: REBOOT-98 (bei Wiederholung Reset-Grund lesen), WEB-TX-01 auf dem T-Beam</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Offen auf dem Bench<small>mit dem PR vom 03.12. gebündelt</small></h3>
+    <ul class="ck">
+      <li class="done">Geplant (01.12.): diese Punkte laufen im selben Bench-Block wie die Kanalzugriff-Punkte nach dem PR vom 08.12.; der Termin hängt am Merge von #1346</li>
+      <li>Neu aus dem Bench vom 01.12., nicht gelaufen: Issues #1309, #1332, #1333 sind mit PR #1349 geschlossen, der Bench fehlt weiterhin: APRS-IS-Login per Hostname (#1333), Web-Upload verwirft ein gestagtes Image (#1309), DHCP-Lease-Erneuerung im softAP (#1332), Relais-Fälle nahe 254 Byte (WIRE-BENCH-01, braucht einen Sender, der so lange Rahmen baut)</li>
+      <li>WLAN-Symbol nach <code>--wifi off/on</code> neu zeichnen (TD-34, kosmetisch; der Disptest-Teil ist seit 16.11. bestanden)</li>
+      <li>Watchdog bei LoRa-Verkehr mit USB-Backtrace; Teil mit Update-Prüfung nicht gelaufen (AU-14)</li>
+      <li>QA-Review 8.6 ESP32: WP1, WP5, WP6, WP7, WP11, WP12, WP13 (Telefon, USB-Absturz, OTA oder Gegenstelle); nRF52-Teil</li>
+      <li class="done">ACK-AGE-01 auf nRF52: gilt als erledigt (deine Entscheidung 1, 05.12.)</li>
+      <li>Migration alter Blocklisten-Schlüssel, nur per NVS-Partition testbar (BLK-01)</li>
+      <li class="done">CSMA-05 Restpunkte: im Code seit 08.11. mit Tests; Bench entfällt mit dem Kanalzugriff-Block (05.12.)</li>
+      <li>Doppelte Zustellung über Funk (SNF-ACK-01, optional)</li>
+      <li>Bench-Fixes 06.11.: Safeboot-Seite <code>/ota</code>, manipuliertes <code>.autoupdate</code>, BLE, RAK-Secrets mit echtem Telefon</li>
+      <li>Fork-Hardening: LED- und Deep-Sleep-Prüfungen</li>
+      <li>T-Deck Heap und WLAN: neuer Soak und GUI-Prüfung</li>
+    </ul>
+    <h3>Feld<small>geschlossen, Feldtest im nächsten PR</small></h3>
+    <ul class="ck">
+      <li class="done">Alles ohne eigene Hardware auf dem Bench geht als Feldtest in den nächsten PR und ist hier geschlossen (01.12.). Der PR-Text nennt es unter "nicht auf Hardware geprüft" mit der Bitte um Rückmeldung.</li>
+    </ul>
+    <details>
+      <summary>Geschlossene Feldpunkte (01.12.)</summary>
+      <ul>
+        <li>Neu aus #1316: T114-Farben, T-Beam 1 W über 2 dBm, DHT mit echtem Sensor, Gateway-DM gegen den echten Server</li>
+        <li>ETH-06 Bestätigung bei DB0AIS-12; ETH-04 Feldbestätigung mit Image bei DB0AIS</li>
+        <li>Heltec V4: GNSS-Rückmeldungen auf groups.io (GPSV4-01), Schlafstrom (HV4-VEXT-01), Env für V4 R8 (LED-V4R8)</li>
+        <li>T-Deck Pro oder T5: TD-25, TD-26, TD-32, TD-33, GPIO-06, GPIO-08, GPIO-09, BAT-04b, BOOT-01</li>
+        <li>Sensoren: DHT11 und DS18B20 (SENS-03), DHT22 mit <code>--dht 22</code> (SENS-04), LTR390 und Anemometer (WX-01)</li>
+        <li>Strom mit INA226 auf einem RAK4631 (PWR-01), wartet auf den I2C-Scan; INA226-HELTEC-01 Rückmeldung</li>
+        <li>Wireless Tracker (LED-TRACKER, AU-21); Besitzer anderer Boards (LED-FIELD); GPIO-07 zu T-Beam und Heltec V3</li>
+        <li>Web-Flasher unter Windows (WF-01 bis WF-05); AXP192-Board im Zustand <code>full</code> (BAT-04, #1073)</li>
+        <li>LoRa-APRS mit Prio-2-Baken (LRF)</li>
+      </ul>
+    </details>
+    <h3>Warten auf andere</h3>
+    <ul class="ck">
+      <li>AppLink: App-Seite und unsignierte Pong-IDs mit dem App-Maintainer</li>
+      <li><code>--info</code> und Speicher-Log vom Melder (RM-NVS-01); Melder-Log (TRK-02)</li>
+      <li>Server-Seite für Store-Knoten (SNF-GW); DEF-HN (mcmap MC-319), IDEE-06, IDEE-15, IDEE-16, IDEE-18 bei Kurt</li>
+      <li class="me">Liegt bei uns: Antwort an die App-Maintainer in #1191 (BLC-01 bis 05), späteres Datum als 31.12.2026 an Kurt vorschlagen (IDEE-07), DJ8MEH antworten und Fragen an DARC, BNetzA, OeVSV (EMCOMM-SYN)</li>
+    </ul>
+    <h3>Studien und Dokumente</h3>
+    <ul class="ck">
+      <li>Review-Sitzung der Log-Report-Pipeline (LOGREP-01)</li>
+      <li>Ursache der langsamen Builds, CPU-Zeit je Setup (BUILD-PAR-01)</li>
+      <li>Histogramme und PER je SNR-Bin aus den Repo-Logs (IDEE-01)</li>
+      <li>Entwürfe fertigstellen: <code>hardware-guiding-principles.md</code> (IDEE-19), Marktanalyse Meshtastic und MeshCore (IDEE-20)</li>
+      <li>Fotoserie mit fester Belichtung und DNG (DISP-PAT-01, optional)</li>
+    </ul>
+    <h3>Ideen<small>nicht eingeplant</small></h3>
+    <p style="font-size:var(--f4);color:var(--fg2);margin:0">MC5-TOPO, OPT-W4 bis W7, HASH-TAG, NRF-WEB, CMD-UNIFY, RTC-06, STRUCT, DEF-ARD, DEF-RL8, NBR-FW-01, IDEE-02, 03, 05, 08, 11, 12, 13, 14, 17.</p>
+  </div>
+</div>
+<details>
+  <summary>Erledigt seit 19.11. (aus der alten Checkliste)</summary>
+  <ul>
+    <li>Welle 3: PR #1316 am 22.11. eingereicht und gemergt, 21 Issues geschlossen; #1313 gemergt.</li>
+    <li>Welle 2: Ping #1280 und Web #1281 gemergt (19.11.), synchronisiert; RAK-RAM +3,6 KB erklärt.</li>
+    <li>#1284 TRACK-Bake W/S, #1285 REVIEW.md, #1286 Menüknöpfe und Pong-ID: alle am 21.11. gemergt; #1286 synchronisiert (<code>66aeb04d</code>).</li>
+    <li>Fork-Releases <code>v4.40a.11.20</code>, <code>.11.21</code>, <code>.11.22</code>; ETH-06 und AppLink auf Hardware geprüft (21.11.).</li>
+    <li>Ticket-Triage 21.11.: 33 Tickets geschlossen, zehn Pläne, 22 Backlog-Zeilen; GitHub-Issues #1287 bis #1312 angelegt.</li>
+    <li>TD-LOCK-01 und TD-34 bestanden (16.11.).</li>
+  </ul>
+</details>
+
+<p class="foot">Plan, kein Termin der Maintainer. Merge-Zeit upstream zuletzt unter einem Tag (#1245 bis #1272). Dieser Plan ist die einzige Fassung; die Repo-Kopie wurde am 16.11. entfernt. Ab Fassung 10 trägt er auch die Checkliste; frühere Fassungen (zuletzt 15) und die frühere Desktop-Checkliste liegen in ~/Documents/MeshCom-Archiv/. Wellen-2-Inhalt: docs/upstream-wave2-content-20261115.md; die echte Abhängigkeitsliste steht dort im Abschnitt "Trial build 2026-11-16". Nicht die offizielle MeshCom-Firmware.</p>
+</main>
+
+<script>
+const START = new Date(2026, 10, 9);
+const END = new Date(2027, 1, 1);
+const DAYS = (END - START) / 864e5;
+const d = (y, m, day) => (new Date(y, m - 1, day) - START) / 864e5;
+const pct = x => (x / DAYS * 100) + '%';
+const fmt = o => new Date(START.getTime() + o * 864e5).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+
+const weeks = [];
+for (let i = 0; i < 12; i++) {
+  const s = new Date(START.getTime() + i * 7 * 864e5);
+  const kw = i < 8 ? 46 + i : i - 7;
+  weeks.push({ off: i * 7, kw, label: s.getDate() + '.' + (s.getMonth() + 1) + '.', pause: kw === 52 || kw === 53 });
+}
+
+const W = [
+  { n: 1, t: 'Uhr, T-Deck', port: [d(2026,11,14), 0.6], gate: [d(2026,11,14), 0.8], pr: d(2026,11,14), done: true,
+    f: 'Uhr jede Sekunde, nie rückwärts; T-Deck Theme, Chat, Setup-Tab, GPS-Himmel, WLAN/BLE-Status (CLK-01, TD-THEME-01, TD-CHAT-01, TD-29)',
+    b: 'CET-Filter, keine Exceptions, Debug 0, LVGL schlanker (CET-AGE-01)',
+    g: 'Bench 14.11.: Heltec V3, T-Beam, RAK, T-Deck Plus; gemergt 14.11. als v4.40a.11.14',
+    x: 'Heltec V4 GNSS, DHT22, T-Deck Pro (GPSV4-01, SENS-04/05, GPIO-06/08/09)' },
+  { n: 2, t: 'Ping #1280 und Web #1281', port: [d(2026,11,17), 2], gate: [d(2026,11,19), 1], pr: d(2026,11,19), done: true,
+    f: 'Ping-Bild 10 s auch im TRACK-Modus; Web-Oberfläche wie im Fork mit ausgelagertem CSS/JS (gzip), Generator und README, Neufassung web_setup.cpp, Lat/Lon-Rücklesung, extudp-Feld, Nachladen abgelehnter Assets, Menüleiste ohne Scrollbalken; Pins-Seite live, Board-LED dort (PING-HOLD-01/02, TRACK-PING-01, WEB-LATLON-01, WEB-DUP-01, WEB-PIN-01, WEB-LED-01, WEB-LOAD-01, WEB-NAV-01)',
+    b: 'Ping-Budget nRF52 mit 1-ms-Loop-Abfrage (CSMA-03), Sende-Flag, letzter Ping meldet FAILED, eine Meldung je Ping (PING-NRF-01, PING-STOP-01, LAST-PONG-01, PING-FAIL-REPEAT-01); Pin-Richtlinie für alle Pin-Befehle, RAK-Quarz und Reset geschützt, GPIO-Steuerung, Board-LED dauerhaft an, Web-Sendepuffer (RAK-PIN-01, GPIO-01/02/03)',
+    g: '#1280 eingereicht und gemergt 19.11. (Merge-Commit 4cfa2ac2, im Fork synchronisiert); #1281 eingereicht und gemergt 19.11. (Merge-Commit 45f66dc7, im Fork synchronisiert 20.11.): 35 Envs bauen, Flash -27 bis -31 KB, Upstream-Tests 264/264, PR-Image auf Heltec V3 und RAK im Browser bestanden; RAK-RAM +3,6 KB am 20.11. gemessen und erklärt',
+    x: 'freie GPIO schaltbar, standardmäßig aus (GPIO-01 B); Karten für Fernverwaltung zeigen bis Welle 4 Ablehnungen, Auto-Update-Zeitplan folgt mit Welle 6' },
+  { n: 3, t: 'Fixes, PR #1316', port: [d(2026,11,21), 2], gate: [d(2026,11,22), 1], pr: d(2026,11,22), done: true,
+    f: 'Anzeige und Position: Schloss im Tastatur-Knopf, OLED-Seiten blättern und Knopf aus, Autosymbol und nächste Position, Positionsbake pünktlich mit 60 s Abstand, Temperatur-Offset außen im Web, T-Beam 3 s Tiefschlaf, T-Deck-Kopfzeile in Volt, T114 dunkles Theme (TD-LOCK-01, DISP-PAGE-01..03, BTN-OFF-01, GPS-AUTOSYM-01..03, POSINFO-NEXT-01, POSINFO-LAG-01, WEB-TEMPOFF-01, TBEAM-SLEEP-01, TDECK-VOLT-01, T114-DARK-01)',
+    b: 'Netz und Gateway: RAK-Hänger nach W5100S-Reset, RAK-DNS und Netzmodus, Gateway-Weiterleitung für Gruppe, DM und Rufzeichen, --aprswx-Fix (ETH-06, RAK-ETH-DNS-01, RAK-NETMODE-01, GW-GROUP-01, GW-DM-01, GW-CALL-01). Befehle und APRS: Geheimnisse im nRF52-Dump maskiert, Gedankenstrich als --, APRS-Textgrenzen (SEC-DUMP-01, CMD-DASH-01, APRS-TXT-01..03). Update und Sensoren: Release nach Downgrade, OTA-Warnung ohne Safeboot, Sendeleistung SX1262/LLCC68, DHT-Suche (AU-27, OTA-SAFEBOOT-01, TBEAM1W-PWR-01, DHT-PROBE-01). Vorgezogen: verlorene RM-Antwort (RM-LOSTREPLY-01, #1304), springende Zeitbaken (CET-SCATTER-01, #1310)',
+    g: 'PR #1316 eröffnet und gemergt 22.11., synchronisiert, 21 Issues; 35 von 36 Board-Envs grün, Fork-Gate 4161 Unity-Fälle und 1639 pytest; Bench auf RAK, Heltec V3, T-Deck Plus; Positionsbake auf DK5EN-1 bestanden. Ohne Bench: AU-27, CMD-DASH-01, TBEAM-SLEEP-01',
+    x: 'T-Beam 1 W über 2 dBm, DHT mit echtem Sensor, T114-Farben, Gateway-DM gegen den echten Server' },
+  { n: 4, t: 'Gemeinsamer PR #1328: Auto Update, Korrekturen, Gateway, Fernverwaltung', port: [d(2026,11,25), 1], gate: [d(2026,11,25), 1], pr: d(2026,11,25), done: true,
+    f: 'Installationsplan mit Hinweis, Installation aus der Web-Oberfläche am T-Beam (AU-22, AU-23, AU-30); INA226-Etikett (WEB-INA-01); öffentlicher Web-Hostname (#1323); T-Deck-Tabs und helles Theme (TD-35, TD-36)',
+    b: 'Zulassungsregeln und sparsamer TLS-Client, Puffer je Update-Lauf mit TLS-Allokationsgrenze, kein Watchdog-Reset beim Löschen (OTA-LOWHEAP-01, AU-29); Parametertabelle im Flash, Empfangspfad mit QA-RX-07 und QA-RX-02, INA226-Kalibrierung; Halten bei Serverausfall, EXTUDP-Registerabfrage mit EXT-PEER-01, RM1 pins und gpio; hmac_connect.py',
+    g: 'Eingereicht 25.11. als #1328, am 26.11. unverändert gemergt und synchronisiert: 33 von 33 Envs gebaut, unabhängige Prüfung mit zwei behobenen Funden, PR-Zweig auf Heltec V3 und T-Beam lädt und legt das offizielle 11.22 ab; Fork-Nacht 24./25.11. 9 von 9',
+    x: 'keiner: Update-Pfad wird nie im Feld getestet; INA226 ohne Sensor auf dem Bench, im PR-Text benannt' },
+  { n: 5, t: 'Gateway und Fernverwaltung (in Welle 4)', port: [d(2026,11,24), 1], gate: [d(2026,11,24), 1], pr: d(2026,11,25), merged4: true,
+    f: 'RM-Seite: Queues je Zeile, Timeout-Texte, RM-Karten der Web-Oberfläche; EXTUDP-IP im Web (RM-Q-01, RM-NOANS-01, #1303)',
+    b: 'Halten bei Serverausfall (#1307), EXTUDP-Registerabfrage (#1308), RM1 pins und gpio (#1303)',
+    g: 'bestanden 24.11.: Serverausfall simuliert auf DK5EN-1, Registerabfrage auf DK5EN-92, RM1 pins und gpio über LoRa; eingereicht mit #1328',
+    x: 'RAK4631 mit L76K-GPS' },
+  { n: '6a', t: 'Kleine Fixes, PR #1346', port: [d(2026,11,26), 2], gate: [d(2026,11,28), 1], pr: d(2026,11,28), done: true,
+    f: 'keine Web-Teile',
+    b: 'APRS-Positionsdekoder und Kodierer-Grenze, Download-URL (#1338, #1342); UDP-Ausgang und EXTUDP-Warteschlange (#1337); Netzkonsole Anmeldung und Übergabe (#1339); TLS-Datum und TLS 1.2 beim Auto Update (#1334); Positionsintervall ohne GPS-Position (#1327); Pull-up am Weck-Pin (#1341)',
+    g: 'bestanden 28.11.: 33 Envs bauen, Host-Tests 1.171 von 1.178 (Rest sind Fork-Teile), Bench mit dem PR-Image auf Heltec V3, T-Beam und RAK4631; am 02.12. unverändert gemergt, synchronisiert (dd856b3a), sieben Issues geschlossen',
+    x: 'Positionsintervall ohne GPS-Position und Tiefschlaf mit --button off (#1327, #1341)' },
+  { n: '6b', t: 'Safeboot, Bibliotheken, DNS, Rahmenlänge, CET, Länder, Web, PR #1349', port: [d(2026,12,1), 2], gate: [d(2026,12,2), 1], pr: d(2026,12,3), done: true,
+    f: 'Safeboot-Upload-Seite gzip-komprimiert (12 statt 36 KB), Web-Upload verwirft ein abgelegtes Image (in #1309); Settings-Karten bleiben offen, Häkchen auf der Pins-Seite, Icon-Größen; Web-Schutz und Public web host entfernt',
+    b: 'Safeboot lehnt falsche Images ab (SB-06, #1309), neue Web-Bibliothek (#1336); Patches an NimBLE (#1330), arduino-esp32 (#1331), mDNS, DHCP-Server und MTU (#1332), DNS im lwIP-Thread (#1333), W5100S (#1335); LoRa-Rahmen nie kürzen (WIRE-FIX-01); Rufzeichen in der BLE-Scan-Response. #1334, #1337 bis #1339 stecken in #1346',
+    g: 'bestanden 01.12. auf DK5EN-1, -14, -90, -92 (Fork-Stand); 02.12. Welle 6 (CET, Länder mit EU auf EU8, BLE-FB-01, Web) dazu, auf dev e95d18f8 gesetzt, 31 App-Envs gebaut, gepusht (f25bcefe); schließt #1309, #1330-#1333, #1335, #1336, #1340, #1348; Einreichen 03.12. nach deinem Ja',
+    x: 'keiner: Safeboot wird nie im Feld getestet' },
+
+  { n: '6c', t: 'Großer PR #1386: Härtung, neue Funktionen, AppLink (BULK-PR-01)', port: [d(2026,12,4), 1], gate: [d(2026,12,5), 1], pr: d(2026,12,5), open: true, today: true,
+    f: 'Spektrum nur auf Knopfdruck, Web-Parser und Fehlercodes (#1358 bis #1360), E290-Wetterseite (#1378), T-Deck-Schalter und Positions-Tabs (#1368)',
+    b: 'ACK-Wartezeit (#1311), CAD und Hop-Grenze (#1356, #1357), UDP-Empfang, Parser, EXTUDP, KISS-Drossel, BLE SN2, Relais-Wartezeit, Summer (#1361 bis #1377), LIVE-HAZ-01 (#1380 bis #1384), AppLink v1.1 (#1385)',
+    g: 'bestanden 05.12.: ein Commit e5f21e43 auf dev ea60d082, 314 Dateien; 33 Envs ohne Fork-Flags, sechs Host-Envs von dev grün (291 Fälle); Fork-Gate 4.990 Unity, 2.376 pytest; eingereicht 05.12., schließt 30 Issues',
+    x: 'Fork-Release v4.40a.12.05 seit 05.12. im Feld; Summer und E290-Wetterseite bei SP2ONG' },];
+
+const S = [
+  { t: 'Kanalzugriff (ACK-AGE-01, CSMA-01 bis -04, PWR, Soak): geschlossen 05.12., #1311 in PR #1386', s: [] },
+];
+
+const g = document.getElementById('gantt');
+function el(cls, css, txt) { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css); if (txt) e.innerHTML = txt; return e; }
+function track(extra) {
+  const t = document.createElement('div'); t.className = 'track';
+  weeks.forEach(w => t.appendChild(el('wk' + (w.pause ? ' pause' : ''), { left: pct(w.off), width: pct(7) })));
+  if (extra) extra(t);
+  return t;
+}
+function row(labelHtml, fill, cls) {
+  const r = document.createElement('div'); r.className = 'row' + (cls ? ' ' + cls : '');
+  r.appendChild(el('label', {}, labelHtml)); r.appendChild(track(fill)); g.appendChild(r);
+}
+
+row('<span class="wn">Welle</span>', t => weeks.forEach(w => t.appendChild(el('wklab', { left: pct(w.off) }, '<b>KW ' + w.kw + '</b><br>' + w.label))), 'head');
+row('Wellen mit geprüftem Code', null, 'sect');
+
+W.forEach(w => {
+  row(`<div class="wn">${w.n}. ${w.t}${w.cond ? '<small>bedingt</small>' : ''}${w.today ? '<small>diese Woche</small>' : ''}${w.done ? '<small>gemergt</small>' : ''}${w.open ? '<small>eingereicht, offen</small>' : ''}</div>
+    <ul><li class="f"><b>Front:</b> ${w.f}</li><li class="b"><b>Back:</b> ${w.b}</li><li class="x"><b>Feld:</b> ${w.x}</li></ul>`, t => {
+    if (w.buffer) {
+      t.appendChild(el('bar gate', { left: pct(w.gate[0]), width: pct(w.gate[1]), top: '21px', opacity: '.45' }));
+      t.appendChild(el('mslab', { left: `calc(${pct(w.gate[0] + w.gate[1])} + 8px)`, top: '18px' }, 'kein PR'));
+      return;
+    }
+    if (w.cond) {
+      t.appendChild(el('bar cond', { left: pct(w.port[0]), width: pct(w.pr + 1 - w.port[0]), top: '20px' }));
+    } else {
+      t.appendChild(el('bar front', { left: pct(w.port[0]), width: pct(w.port[1]), top: '12px' }));
+      t.appendChild(el('bar back', { left: pct(w.port[0]), width: pct(w.port[1]), top: '30px' }));
+      t.appendChild(el('bar gate', { left: pct(w.gate[0]), width: pct(w.gate[1]), top: '21px' }));
+      if (!w.x.startsWith('keiner')) t.appendChild(el('bar field', { left: pct(w.pr + 1), width: pct(14), top: '52px', height: '12px' }));
+    }
+    t.appendChild(el('ms', { left: `calc(${pct(w.pr + 0.5)} - 7px)`, top: '21px' }));
+    t.appendChild(el('mslab', { left: `calc(${pct(w.pr + 0.5)} + 12px)`, top: '18px' }, 'PR ' + fmt(w.pr) + (w.open ? ' eingereicht' : '')));
+  });
+  if (w.n === '6c') row('<div class="wn">Pause<small>Feiertage, Annahme</small></div><ul><li>Kein PR; Fork-Release möglich.</li></ul>',
+    t => t.appendChild(el('pauselab', { left: pct(42), width: pct(14), top: '12px' }, '21.12. bis 03.01.<br>kein PR')));
+});
+
+row('Stabilisierung LoRa-Kanalzugriff, geschlossen 05.12.', null, 'sect');
+S.forEach(s => {
+  row(`<div class="wn">${s.t}</div>`, t => {
+    s.s.forEach(([o, len, lab]) => {
+      if (s.pr) {
+        t.appendChild(el('bar cond', { left: pct(o), width: pct(4), top: '20px' }));
+        t.appendChild(el('ms', { left: `calc(${pct(o + 4.5)} - 7px)`, top: '21px' }));
+        t.appendChild(el('mslab', { left: `calc(${pct(o)} - 150px)`, top: '18px' }, 'frühestens PR ' + fmt(o + 4)));
+        return;
+      }
+      t.appendChild(el('bar stab', { left: pct(o), width: pct(len), top: '20px' }));
+      if (lab) t.appendChild(el('mslab', { left: `calc(${pct(o + len)} + 8px)`, top: '18px' }, lab));
+    });
+    if (s.dec !== undefined) t.appendChild(el('ms dec', { left: `calc(${pct(s.dec)} - 7px)`, top: '21px' }));
+    if (s.soak) t.appendChild(el('bar soak', { left: pct(s.soak[0]), width: pct(s.soak[1]), top: '20px' }));
+  });
+});
+
+const tb = document.getElementById('tbl');
+W.forEach(w => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><strong>${w.n}. ${w.t}</strong>${w.cond ? '<br>bedingt' : ''}</td><td>${w.buffer ? 'kein PR' : new Date(START.getTime() + w.pr * 864e5).toLocaleDateString('de-DE')}</td><td>${w.f}</td><td>${w.b}</td><td>${w.g}</td><td>${w.x}</td>`;
+  tb.appendChild(tr);
+});
+const tr = document.createElement('tr');
+tr.innerHTML = '<td><strong>7. Kanalzugriff und Relay</strong><br>in PR #1386</td><td>05.12.2026</td><td>nichts Sichtbares</td><td>CSMA-01/03/05, ACK-AGE-01, Hop-Klemme (IDEE-04); #1311</td><td>Soak 24 h mit nRF52</td><td>keiner: Funkpfad wird nie im Feld getestet</td>';
+tb.appendChild(tr);
+</script>
+</body>
+</html>
