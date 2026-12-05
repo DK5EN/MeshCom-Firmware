@@ -1,9 +1,19 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-05): campaign BULK-PR-01 phase A done (waves A0-A4, N1-N7 on `fork-dev`, pushed `cbc2e687`). Next: wave A5, a fork test release for SP2ONG, waits for the operator's next fork firmware release; then phase B (the large upstream PR). Last release: `v4.40a.12.03` (2026-12-03, Latest).** Release plan and working checklist: operator's Desktop `upstream-releaseplan-20261205.html` (Fassung 18); BULK-PR-01 checklist: Desktop `bulk-pr-01-checkliste-20261205.html`. Active campaigns:
+**Resume here (2026-12-05, late): release `v4.40a.12.05` is out (Latest, 69 assets, web flasher live). The upstream PR branch `pr/bulk-20261205` is assembled in the worktree `../MeshCom-pr-bulk` as one commit (operator decision: subtract, one commit); its 31-env build and upstream's six host envs are next, then the commit and the operator's go for `gh pr create`. Earlier today: campaign BULK-PR-01 phase A done (waves A0-A4, N1-N7 on `fork-dev`, pushed `cbc2e687`). Next: wave A5, a fork test release for SP2ONG, waits for the operator's next fork firmware release; then phase B (the large upstream PR). Last release: `v4.40a.12.03` (2026-12-03, Latest).** Release plan and working checklist: operator's Desktop `upstream-releaseplan-20261205.html` (Fassung 18); BULK-PR-01 checklist: Desktop `bulk-pr-01-checkliste-20261205.html`. Active campaigns:
 [campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
+
+## Release v4.40a.12.05 (2026-12-05)
+
+- Tag on `938dcb07`, CI built and published 69 assets (Latest); 28 `.autoupdate` re-inflate byte-exact; web flasher
+  live with `--keep 1` (12.03 folder pruned), 31 boards checked over HTTPS.
+- Contents: BULK-PR-01 phase A (N1-N7), AppLink v1.1, LIVE-HAZ-01 with LIVE-FU-02. Gate 4,990 Unity, 2,376 pytest.
+- Not run: idle heap on the T-Beam (not on USB; OTA needs the operator), E290 page, buzzer sound.
+- Local build trap: the PlatformIO esptool package flips between the platformio (2.41100) and tasmota (5.1.2)
+  versions per platform and reinstalls from PyPI each time; a stalled proxy on pypi.org breaks every ESP32 build.
+- Upstream issues #1380-#1385 filed for LIVE-HAZ-01 and AppLink (no reference to #1276).
 
 ## Campaign AppLink wishlist (2026-12-05): done
 
