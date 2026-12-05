@@ -33,6 +33,46 @@ static void test_cpu_label_keeps_real_source(void)
     TEST_ASSERT_EQUAL_size_t(s.find(cpu), s.rfind(cpu));
 }
 
+// LIVE-FU-02: extudp sends no position JSON for a payload decodeAPRSPOS() rejects (sendExtern is socket code,
+// not built natively; the decoder's rejection itself is behaviour-tested in test_decodeaprspos)
+static void test_extudp_checks_position_decode(void)
+{
+    const std::string s = repo_slurp("src/extudp_functions.cpp");
+    TEST_ASSERT_TRUE(s.find("if(decodeAPRSPOS(aprsmsg.msg_payload, aprspos) != 0x01)") != std::string::npos);
+    TEST_ASSERT_TRUE(s.find("    decodeAPRSPOS(aprsmsg.msg_payload, aprspos);") == std::string::npos);
+}
+
+// LIVE-FU-02: the battery status getters of both e-paper ports return 0 instead of an uninitialised union
+static void test_battery_status_checked(void)
+{
+    const char *files[] = {"src/t-deck-pro/ui_deckpro_port.cpp", "src/t5-epaper/ui_port.cpp"};
+    for (const char *f : files)
+    {
+        const std::string s = repo_slurp(f);
+        TEST_ASSERT_TRUE_MESSAGE(s.find("if(!bq27220.getBatteryStatus(&batt))\n        return 0;") != std::string::npos, f);
+    }    // the shared driver's charge-finish getter (both taskbars, every 10 s) checks the read too
+    const std::string h = repo_slurp("src/t-deck-pro/bq27220.h");
+    const size_t at = h.find("bool getCharingFinish(void)");
+    TEST_ASSERT_TRUE(at != std::string::npos);
+    TEST_ASSERT_TRUE(h.substr(at, 200).find("if(!getBatteryStatus(&batt))") != std::string::npos);
+}
+
+// LIVE-FU-02 nits: nRF52 AppLink builds the connection info in one helper; no unused second-slot variable
+static void test_nrf52_applink_nits(void)
+{
+    const std::string s = repo_slurp("src/nrf52/applink_nrf52.cpp");
+    size_t n = 0;
+    for (size_t p = s.find("AlConnInfo info;"); p != std::string::npos; p = s.find("AlConnInfo info;", p + 1))
+        n++;
+    TEST_ASSERT_EQUAL_size_t(1, n);
+    TEST_ASSERT_TRUE(s.find("s_rxSlot") == std::string::npos);
+    // the fw/hw scratch exists once, inside AlRxInfo
+    size_t m = 0;
+    for (size_t p = s.find("char fw[16];"); p != std::string::npos; p = s.find("char fw[16];", p + 1))
+        m++;
+    TEST_ASSERT_EQUAL_size_t(1, m);
+}
+
 static void test_source_real(void)
 {
     const char *real[] = {"GPS", "NTP", "RTC", "PHONE", "CMD", "HAND", "CET", "{CET}", "SER"};
@@ -84,5 +124,8 @@ int main(int, char **)
     RUN_TEST(test_ble_gate_pin);
     RUN_TEST(test_phone_time_labels_source);
     RUN_TEST(test_cpu_label_keeps_real_source);
+    RUN_TEST(test_extudp_checks_position_decode);
+    RUN_TEST(test_battery_status_checked);
+    RUN_TEST(test_nrf52_applink_nits);
     return UNITY_END();
 }

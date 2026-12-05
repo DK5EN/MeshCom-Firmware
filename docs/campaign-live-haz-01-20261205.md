@@ -81,6 +81,10 @@ Resume point and fix plan for the hazards in
   hello-first session still applies it; DK5EN-1 start date 21:06:24 after a 21:06:16 reboot (persisted 20:51:58).
   DK5EN-92 (replugged, flashed W8): the same frame without hello is now dropped (`--utcoff` stays 1.0),
   start date 21:10:34 from GPS after the flash.
+- 2026-12-05 LIVE-FU-02 closed: e-paper battery status and the shared `getCharingFinish()` check the bus read;
+  extudp sends no position JSON for a rejected payload; nRF52 AppLink info built in one helper, `s_rxSlot` removed.
+  Advisor: one must-fix (`getCharingFinish()`), fixed with a pin. Gate PASS; `wiscore_rak4631`, `t_deck_pro`,
+  `t5_epaper` build.
 - Campaign complete.
 
 ## W0 findings
