@@ -217,7 +217,7 @@ static void test_happy_path(void)
     TEST_ASSERT_TRUE(alConnAuthed(&C));
     TEST_ASSERT_EQUAL(1, F.authed_calls);
     TEST_ASSERT_TRUE(srvNext(&s));
-    TEST_ASSERT_TRUE(srvTextHas(&s, "{\"t\":\"ok\",\"mtu\":257}"));
+    TEST_ASSERT_TRUE(srvTextHas(&s, "{\"t\":\"ok\",\"mtu\":257,\"caps\":[\"bye\",\"status\"]}"));
     uint8_t ph[4] = {0x04, 0x10, 0x20, 0x30}, b[64];
     rx(b, cframe(AL_OP_BIN, ph, 4, b), 1020);
     TEST_ASSERT_EQUAL(1, F.frames);
@@ -298,7 +298,7 @@ static void test_wrong_mac(void)
     TEST_ASSERT_EQUAL(4401, (s.p[0] << 8) | s.p[1]);
     TEST_ASSERT_EQUAL(4401, C.st.last_close);
     TEST_ASSERT_EQUAL(1, C.st.auth_fail);
-    TEST_ASSERT_EQUAL(1, L.n);
+    TEST_ASSERT_FALSE(alLockoutActive(&L, 0, 1));  // one failure recorded, not locked
     TEST_ASSERT_EQUAL(0, F.violations);
 }
 
@@ -325,6 +325,113 @@ static void test_lockout(void)
     TEST_ASSERT_TRUE(srvTextHas(&s, "locked"));
 }
 
+static void test_ok_carries_boot_id(void)
+{
+    openConn(0);
+    AlConnInfo info = INFO;
+    info.boot_id = 0xCAFEBABEu;
+    rxHttp(0);
+    uint8_t m[32];
+    char hex[65], j[100], tmp[500];
+    alAuthExpectedMac("secret", NONCE, m);
+    hexLower(m, 32, hex);
+    snprintf(j, sizeof(j), "{\"t\":\"auth\",\"mac\":\"%s\"}", hex);
+    uint8_t b[400];
+    alConnRx(&C, b, ctext(j, b), &info, &L, 5);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    Srv s;
+    srvStart(&s, true);
+    TEST_ASSERT_TRUE(srvNext(&s));  // chal
+    TEST_ASSERT_TRUE(srvTextHas(&s, "\"v\":2"));
+    TEST_ASSERT_TRUE(srvNext(&s));
+    snprintf(tmp, sizeof(tmp), "{\"t\":\"ok\",\"mtu\":257,\"caps\":[\"bye\",\"status\"],\"boot\":%u}", 0xCAFEBABEu);
+    TEST_ASSERT_TRUE(srvTextHas(&s, tmp));
+}
+
+static void test_close_unchanged_bytes(void)
+{
+    // alConnClose output pinned byte for byte: bye text frame, then close frame 1001
+    openConn(0);
+    login(0);
+    alConnClose(&C, 1001, "bye now");
+    const char *j = "{\"t\":\"bye\",\"reason\":\"bye now\"}";
+    uint8_t want[96];
+    size_t n = 0;
+    want[n++] = 0x81;
+    want[n++] = (uint8_t)strlen(j);
+    memcpy(want + n, j, strlen(j));
+    n += strlen(j);
+    want[n++] = 0x88;
+    want[n++] = 0x02;
+    want[n++] = 0x03;
+    want[n++] = 0xe9;
+    TEST_ASSERT_EQUAL_UINT32(n, F.wr_len);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(want, F.wr, n);
+}
+
+static void test_close_ex_bye_fields_and_code(void)
+{
+    openConn(0);
+    login(0);
+    alConnCloseEx(&C, 4409, "takeover", 30, "DK5EN-9", "192.168.1.7");
+    Srv s;
+    srvStart(&s, false);
+    TEST_ASSERT_TRUE(srvNext(&s));
+    TEST_ASSERT_TRUE(srvTextHas(&s, "{\"t\":\"bye\",\"reason\":\"takeover\",\"back\":30,\"by\":\"DK5EN-9\",\"ip\":\"192.168.1.7\"}"));
+    TEST_ASSERT_TRUE(srvNext(&s));
+    TEST_ASSERT_EQUAL(AL_OP_CLOSE, s.op);
+    TEST_ASSERT_EQUAL(4409, (s.p[0] << 8) | s.p[1]);
+    TEST_ASSERT_EQUAL(1, F.closes);
+    TEST_ASSERT_EQUAL(1, F.closed_calls);
+    TEST_ASSERT_EQUAL(4409, C.st.last_close);
+    TEST_ASSERT_EQUAL(0, F.violations);
+    // reserved code: nothing on the wire
+    openConn(0);
+    login(0);
+    alConnCloseEx(&C, 1006, "dead", 5, "X", "1.1.1.1");
+    TEST_ASSERT_EQUAL(0, F.wr_len);
+    // before login: no bye, close frame only
+    openConn(0);
+    rxHttp(0);
+    F.wr_len = 0;
+    alConnCloseEx(&C, 1001, "x", 5, "X", "1.1.1.1");
+    srvStart(&s, false);
+    TEST_ASSERT_TRUE(srvNext(&s));
+    TEST_ASSERT_EQUAL(AL_OP_CLOSE, s.op);
+}
+
+static void test_lockout_per_peer_ip(void)
+{
+    openConn(0);
+    C.peer_ip = 0x0A000001u;
+    for (int i = 0; i < 5; i++)
+    {
+        if (i)
+        {
+            reopen(i * 100);
+            C.peer_ip = 0x0A000001u;
+        }
+        rxHttp(i * 100);
+        sendAuth("wrong", i * 100);
+    }
+    // same IP is locked even with the right password
+    reopen(600);
+    C.peer_ip = 0x0A000001u;
+    rxHttp(600);
+    sendAuth("secret", 600);
+    TEST_ASSERT_FALSE(alConnAuthed(&C));
+    TEST_ASSERT_EQUAL(4429, C.st.last_close);
+    // another IP logs in
+    reopen(700);
+    C.peer_ip = 0x0A000002u;
+    rxHttp(700);
+    sendAuth("secret", 700);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    // alConnOpen resets peer_ip to 0 (unknown)
+    reopen(800);
+    TEST_ASSERT_EQUAL_UINT32(0, C.peer_ip);
+}
+
 static void test_binary_before_login(void)
 {
     openConn(0);
@@ -347,7 +454,7 @@ static void test_empty_password(void)
     snprintf(j, sizeof(j), "{\"t\":\"auth\",\"mac\":\"%s\"}", hex);
     alConnRx(&C, b, ctext(j, b), &e, &L, 1);
     TEST_ASSERT_EQUAL(4403, C.st.last_close);
-    TEST_ASSERT_EQUAL(0, L.n);
+    TEST_ASSERT_EQUAL_UINT32(0, alLockoutRemainingMs(&L, 0, 1));
 }
 
 static void test_login_timeout(void)
@@ -610,7 +717,7 @@ static void test_decoder_error(void)
 static void test_sizeof(void)
 {
     char m[64];
-    snprintf(m, sizeof(m), "sizeof(AlConn)=%u", (unsigned)sizeof(AlConn));
+    snprintf(m, sizeof(m), "sizeof(AlConn)=%u sizeof(AlLockout)=%u", (unsigned)sizeof(AlConn), (unsigned)sizeof(AlLockout));
     TEST_MESSAGE(m);
     printf("%s\n", m);
 }
@@ -625,6 +732,10 @@ int main(int, char **)
     RUN_TEST(test_wrong_version_gets_426);
     RUN_TEST(test_wrong_mac);
     RUN_TEST(test_lockout);
+    RUN_TEST(test_ok_carries_boot_id);
+    RUN_TEST(test_close_unchanged_bytes);
+    RUN_TEST(test_close_ex_bye_fields_and_code);
+    RUN_TEST(test_lockout_per_peer_ip);
     RUN_TEST(test_binary_before_login);
     RUN_TEST(test_empty_password);
     RUN_TEST(test_login_timeout);

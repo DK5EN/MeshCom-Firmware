@@ -64,6 +64,7 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_make_autoupdate.py", "tools/tests/test_remote_cmd.py",
     "tools/tests/test_ble_queue_sites.py", "tools/tests/test_web_live_extract.py",
     "tools/tests/test_web_spectrum_leak.py", "tools/tests/test_wx_web_site.py",
+    "tools/tests/test_applink_glue_pins.py",
 )
 
 FULL_GATE = (

@@ -66,6 +66,7 @@ static bool s_gotNoSockLog = false;
 static uint32_t s_lastNoSockLog = 0;
 static uint8_t s_peer[4] = {0, 0, 0, 0};
 static uint32_t s_upSince = 0;
+static uint32_t s_bootId = 0;   // random non-zero per boot, 0 = not drawn yet (retried at the next session)
 // PHY link, read ONCE per applinkLoop pass (Ethernet.linkStatus(): one SPI register read).
 // alIoWrite refuses while it is false: EthernetClient::write() -> socketSend() spins on
 // SEND_OK without a bound, so a pulled cable (hasIPaddress still true) would block the loop.
@@ -281,6 +282,20 @@ static bool alNonce(uint8_t out[16])
     return sd_rand_application_vector_get(out, 16) == NRF_SUCCESS;
 }
 
+// 4 bytes from the same SoftDevice RNG as alNonce(); false when unavailable
+static bool alRand32(uint32_t *out)
+{
+    uint8_t en = 0;
+    sd_softdevice_is_enabled(&en);
+    if (!en)
+        return false;
+    uint8_t avail = 0;
+    sd_rand_application_bytes_available_get(&avail);
+    if (avail < 4)
+        return false;
+    return sd_rand_application_vector_get((uint8_t *)out, 4) == NRF_SUCCESS;
+}
+
 static void alReadPeer()
 {
     SPI.beginTransaction(SPI_ETHERNET_SETTINGS);
@@ -363,7 +378,7 @@ void applinkSetPassword(const char *pw)
         memcpy(s_pw, pw, n);
     s_pw[n] = 0;
     if (n == 0 && s_mem && alConnActive(&s_mem->conn))
-        alConnClose(&s_mem->conn, 4403, "password removed");
+        alConnCloseEx(&s_mem->conn, 4403, "passwd", 0, NULL, NULL);
 }
 
 void applinkApplySetting()
@@ -372,15 +387,21 @@ void applinkApplySetting()
     s_nextOpen = 0;
 }
 
-void applinkClose(uint16_t code, const char *reason)
+// The engine queues the bye and the close frame and flushes once (non-blocking) before io.close.
+void applinkCloseEx(uint16_t code, const char *reason, uint16_t back_s, const char *by, const char *by_ip)
 {
     if (!s_mem)
         return;
     if (alConnActive(&s_mem->conn))
     {
         SpiGuard g;
-        alConnClose(&s_mem->conn, code, reason);
+        alConnCloseEx(&s_mem->conn, code, reason, back_s, by, by_ip);
     }
+}
+
+void applinkClose(uint16_t code, const char *reason)
+{
+    applinkCloseEx(code, reason, 0, NULL, NULL);
 }
 
 // ETH-06: see applink.h. Order matters: s_sock is forgotten first, so the session close below
@@ -479,7 +500,10 @@ void applinkLoop()
     if (!alWanted())
     {
         if (s_mem && alConnActive(&s_mem->conn))
-            alConnClose(&s_mem->conn, 1001, NULL);
+        {
+            // off (or ext-UDP took over): bye "off"; a cleared password was announced by applinkSetPassword
+            alConnCloseEx(&s_mem->conn, 1001, bAPPLINK ? NULL : "off", 0, NULL, NULL);
+        }
         alCloseSocket();
         // AppLink was switched off (or lost its password / ext-UDP took over) while the IP was
         // gone: the forgotten chip socket on 8002 is not reached by alOpenListener()'s sweep.
@@ -558,6 +582,14 @@ void applinkLoop()
                 {
                     alReadPeer();
                     alConnOpen(&s_mem->conn, nonce, now);
+                    s_mem->conn.peer_ip = ((uint32_t)s_peer[0] << 24) | ((uint32_t)s_peer[1] << 16) |
+                                          ((uint32_t)s_peer[2] << 8) | (uint32_t)s_peer[3];
+                    if (s_bootId == 0)
+                    {
+                        uint32_t v = 0;
+                        if (alRand32(&v) && v != 0)
+                            s_bootId = v;   // else retried at the next session, never 0
+                    }
                     memset(nonce, 0, sizeof(nonce));
                 }
                 else if ((uint32_t)(now - s_srSince) > AL_NONCE_MS)
@@ -583,6 +615,7 @@ void applinkLoop()
                     info.fw = fw;
                     info.hw = hw;
                     info.password = s_pw;
+                    info.boot_id = s_bootId;
                     alConnRx(&s_mem->conn, s_mem->rx, (size_t)got, &info, &s_lock, now);
                 }
             }

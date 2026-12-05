@@ -278,14 +278,14 @@ static void test_all_emitted_keys_audit(void)
         "LAT", "LON", "SAT", "SFIX", "HDOP", "RATE", "NEXT", "DIST", "DIRn", "DIRo", "DATE",
         "BME", "BMP", "BMP3", "BMP3F", "AHT", "AHTF", "BMXF", "680", "680F", "811", "811F", "SS", "LPS33", "OW", "OWPIN", "OWF", "USERPIN",
         "INA226", "SHUNT", "IMAX", "SAMP", "SHT", "SHTF", "226", "226F", "226TX", "UV", "UVF", "WIND", "WINDP",
-        "SSID", "IP", "GW", "AP", "DNS", "SUB", "OWNIP", "OWNGW", "OWNMS", "OWNDNS", "OWNNTP", "EUDP", "EUDPIP", "TXPOW",
+        "SSID", "IP", "GW", "AP", "DNS", "SUB", "OWNIP", "OWNGW", "OWNMS", "OWNDNS", "OWNNTP", "EUDP", "EUDPIP", "TXPOW", "AL", "ON", "PORT", "SES",
         "WS", "DISP", "BTN", "MSH", "GPS", "TRACK", "UTCOF", "TXP", "MQRG", "MSF", "MCR", "MBW", "GWNPOS", "NOALL", "NOPMOTHER", "BLED", "CHGLED", "GWS",
         "VIA", "VIACALL", "ASYM", "TZ", "MHOP", "MTU", "VOLT", "MWAKE", "BEEP", "NCON", "KISS", "LEDNF",   // MWAKE: upstream #1321, bool; BEEP: upstream #1347, bool (T114 beeper)
         "BLEDS", "WINDC", "UVI", "WSPD", "WGST",   // BLE-FB-01 (2026-12): LED steady flag, windcal, live UV/wind values; not secret
         "APN", "AFC", "AK", "AFL", "ACK", "ADC", "ADCRAW", "ADCE1", "ADCE2", "ADCSL", "ADCOF", "ADCAT",
         "ATXT", "SYMID", "SYMCD", "NAME"};
     // secrets: must be removed by the filter
-    const char *sec[] = {"BPIN", "WSPWD", "PW"};
+    const char *sec[] = {"BPIN", "WSPWD", "PW", "ALPW"};
 
     std::set<std::string> pubSet(pub, pub + sizeof(pub) / sizeof(pub[0]));
     std::set<std::string> secSet(sec, sec + sizeof(sec) / sizeof(sec[0]));

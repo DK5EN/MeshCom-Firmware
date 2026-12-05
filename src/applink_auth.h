@@ -19,6 +19,10 @@
 #define APPLINK_LOCK_FAILS 5
 #define APPLINK_LOCK_WINDOW_MS 60000
 #define APPLINK_LOCK_MS 60000
+#define APPLINK_LOCK_IPS 8           // tracked source addresses
+#define APPLINK_LOCK_GLOBAL_FAILS 20 // failures from all addresses within the window lock every address
+// capabilities announced in "ok" (contract 3.3 v1.1); one place, later waves append to it
+#define APPLINK_CAPS_JSON "[\"bye\",\"status\"]"
 
 // key = password without trailing spaces (node_passwd is space padded); empty -> false
 static inline bool alAuthExpectedMac(const char *password, const uint8_t nonce[APPLINK_NONCE_LEN], uint8_t out[32])
@@ -123,7 +127,7 @@ static inline size_t alAuthChallengeJson(const uint8_t nonce[APPLINK_NONCE_LEN],
     AlW w = {out, out_size, 0, false};
     char hex[2 * APPLINK_NONCE_LEN + 1];
     hexLower(nonce, APPLINK_NONCE_LEN, hex);
-    alwStr(&w, "{\"t\":\"chal\",\"v\":1,\"nonce\":\"");
+    alwStr(&w, "{\"t\":\"chal\",\"v\":2,\"nonce\":\"");
     alwStr(&w, hex);
     alwStr(&w, "\",\"call\":\"");
     alwEsc(&w, call);
@@ -135,13 +139,20 @@ static inline size_t alAuthChallengeJson(const uint8_t nonce[APPLINK_NONCE_LEN],
     return alwEnd(&w);
 }
 
-static inline size_t alAuthOkJson(uint16_t mtu, char *out, size_t out_size)
+// boot_id 0 = omit "boot"
+static inline size_t alAuthOkJson(uint16_t mtu, uint32_t boot_id, char *out, size_t out_size)
 {
     if (!out || !out_size)
         return 0;
     AlW w = {out, out_size, 0, false};
     alwStr(&w, "{\"t\":\"ok\",\"mtu\":");
     alwUint(&w, mtu);
+    alwStr(&w, ",\"caps\":" APPLINK_CAPS_JSON);
+    if (boot_id)
+    {
+        alwStr(&w, ",\"boot\":");
+        alwUint(&w, boot_id);
+    }
     alwCh(&w, '}');
     return alwEnd(&w);
 }
@@ -166,14 +177,34 @@ static inline size_t alHbJson(char *out, size_t out_size)
     return alwEnd(&w);
 }
 
-static inline size_t alByeJson(const char *reason, char *out, size_t out_size)
+// back_s > 0: "back" (seconds until the node is reachable again); by / by_ip NULL: field omitted
+static inline size_t alByeJson(const char *reason, uint16_t back_s, const char *by, const char *by_ip, char *out,
+                               size_t out_size)
 {
     if (!out || !out_size)
         return 0;
     AlW w = {out, out_size, 0, false};
     alwStr(&w, "{\"t\":\"bye\",\"reason\":\"");
     alwEsc(&w, reason);
-    alwStr(&w, "\"}");
+    alwCh(&w, '"');
+    if (back_s)
+    {
+        alwStr(&w, ",\"back\":");
+        alwUint(&w, back_s);
+    }
+    if (by)
+    {
+        alwStr(&w, ",\"by\":\"");
+        alwEsc(&w, by);
+        alwCh(&w, '"');
+    }
+    if (by_ip)
+    {
+        alwStr(&w, ",\"ip\":\"");
+        alwEsc(&w, by_ip);
+        alwCh(&w, '"');
+    }
+    alwCh(&w, '}');
     return alwEnd(&w);
 }
 
@@ -360,13 +391,20 @@ static inline bool alAuthCheck(const uint8_t mac[32], const char *password, cons
 }
 
 // --- brute-force lockout ------------------------------------------------------
+// Per source address (contract 8): APPLINK_LOCK_FAILS failures within APPLINK_LOCK_WINDOW_MS lock that address
+// for APPLINK_LOCK_MS. Across all addresses APPLINK_LOCK_GLOBAL_FAILS failures within the window lock every
+// address for APPLINK_LOCK_MS. Table of APPLINK_LOCK_IPS addresses; when full, the address whose last failure
+// is the oldest is replaced. A successful login clears only its own address. The IP is an opaque uint32_t
+// (0 = unknown, its own bucket). The lock starts at the failure that filled the list, so no separate lock
+// timestamp is stored. Static state, about 280 bytes.
 
 struct AlLockout
 {
-    uint32_t fail_ms[APPLINK_LOCK_FAILS];
-    uint8_t n;
-    uint8_t locked;
-    uint32_t locked_at;
+    uint32_t ip[APPLINK_LOCK_IPS];
+    uint32_t fail_ms[APPLINK_LOCK_IPS][APPLINK_LOCK_FAILS];  // chronological, [n-1] newest
+    uint8_t n[APPLINK_LOCK_IPS];                             // 0 = slot free
+    uint32_t g_fail_ms[APPLINK_LOCK_GLOBAL_FAILS];
+    uint8_t g_n;
 };
 
 static inline void alLockoutInit(AlLockout *l)
@@ -374,58 +412,101 @@ static inline void alLockoutInit(AlLockout *l)
     memset(l, 0, sizeof(*l));
 }
 
-// Forget failures older than the window. A failure is only ever compared against the 32-bit clock,
-// so a stale entry looks fresh again after 2^32 ms (49.7 days); pruning on every poll (alLockoutActive
-// runs on each connection attempt) keeps entries from surviving that long.
-static inline void alLockoutPrune(AlLockout *l, uint32_t now_ms)
+// One failure list: true = full and still inside the lock time. Otherwise forget what is outside the window.
+// A failure is only ever compared against the 32-bit clock, so a stale entry looks fresh again after 2^32 ms
+// (49.7 days); pruning on every poll (alLockoutActive runs on each connection attempt) keeps entries from
+// surviving that long.
+static inline bool alLockList(uint32_t *f, uint8_t *n, uint8_t cap, uint32_t now_ms)
 {
+    if (*n >= cap)
+    {
+        if ((uint32_t)(now_ms - f[*n - 1]) < APPLINK_LOCK_MS)
+            return true;
+        *n = 0;
+        return false;
+    }
     uint8_t k = 0;
-    for (uint8_t i = 0; i < l->n; i++)
-        if ((uint32_t)(now_ms - l->fail_ms[i]) < APPLINK_LOCK_WINDOW_MS)
-            l->fail_ms[k++] = l->fail_ms[i];
-    l->n = k;
+    for (uint8_t i = 0; i < *n; i++)
+        if ((uint32_t)(now_ms - f[i]) < APPLINK_LOCK_WINDOW_MS)
+            f[k++] = f[i];
+    *n = k;
+    return false;
 }
 
-static inline bool alLockoutActive(AlLockout *l, uint32_t now_ms)
+static inline int alLockoutFind(const AlLockout *l, uint32_t ip)
 {
-    if (!l->locked)
+    for (int i = 0; i < APPLINK_LOCK_IPS; i++)
+        if (l->n[i] && l->ip[i] == ip)
+            return i;
+    return -1;
+}
+
+// milliseconds left of a full list's lock (list known to be locked)
+static inline uint32_t alLockLeft(const uint32_t *f, uint8_t n, uint32_t now_ms)
+{
+    return APPLINK_LOCK_MS - (uint32_t)(now_ms - f[n - 1]);
+}
+
+// prunes every list as a side effect
+static inline uint32_t alLockoutRemainingMs(AlLockout *l, uint32_t ip, uint32_t now_ms)
+{
+    uint32_t left = 0;
+    for (int i = 0; i < APPLINK_LOCK_IPS; i++)
+        if (l->n[i] && alLockList(l->fail_ms[i], &l->n[i], APPLINK_LOCK_FAILS, now_ms) && l->ip[i] == ip)
+            left = alLockLeft(l->fail_ms[i], l->n[i], now_ms);
+    if (alLockList(l->g_fail_ms, &l->g_n, APPLINK_LOCK_GLOBAL_FAILS, now_ms))
     {
-        alLockoutPrune(l, now_ms);
-        return false;
+        uint32_t g = alLockLeft(l->g_fail_ms, l->g_n, now_ms);
+        if (g > left)
+            left = g;
     }
-    if ((uint32_t)(now_ms - l->locked_at) >= APPLINK_LOCK_MS)
-    {
-        l->locked = 0;
-        l->n = 0;
-        return false;
-    }
-    return true;
+    return left;
 }
 
-static inline uint32_t alLockoutRemainingMs(AlLockout *l, uint32_t now_ms)
+static inline bool alLockoutActive(AlLockout *l, uint32_t ip, uint32_t now_ms)
 {
-    if (!alLockoutActive(l, now_ms))
-        return 0;
-    return APPLINK_LOCK_MS - (uint32_t)(now_ms - l->locked_at);
+    return alLockoutRemainingMs(l, ip, now_ms) != 0;
 }
 
-static inline void alLockoutFail(AlLockout *l, uint32_t now_ms)
+static inline void alLockoutFail(AlLockout *l, uint32_t ip, uint32_t now_ms)
 {
-    if (alLockoutActive(l, now_ms))
+    if (alLockoutActive(l, ip, now_ms))
         return;
-    alLockoutPrune(l, now_ms);
-    l->fail_ms[l->n++] = now_ms;
-    if (l->n >= APPLINK_LOCK_FAILS)
+    int s = alLockoutFind(l, ip);
+    if (s < 0)
     {
-        l->locked = 1;
-        l->locked_at = now_ms;
+        // Replace the slot whose last failure is oldest, but never a locked slot while an unlocked one
+        // exists: otherwise 8 fresh addresses would evict a locked IP and hand it new tries.
+        uint32_t worst = 0;
+        bool worst_locked = true;
+        for (int i = 0; i < APPLINK_LOCK_IPS; i++)
+        {
+            if (!l->n[i])
+            {
+                s = i;
+                break;
+            }
+            bool locked = l->n[i] >= APPLINK_LOCK_FAILS;  // lists are pruned by alLockoutActive above
+            uint32_t age = (uint32_t)(now_ms - l->fail_ms[i][l->n[i] - 1]);
+            if (s < 0 || (worst_locked && !locked) || (locked == worst_locked && age > worst))
+            {
+                s = i;
+                worst = age;
+                worst_locked = locked;
+            }
+        }
+        l->ip[s] = ip;
+        l->n[s] = 0;
     }
+    l->fail_ms[s][l->n[s]++] = now_ms;
+    l->g_fail_ms[l->g_n++] = now_ms;
 }
 
-static inline void alLockoutSuccess(AlLockout *l)
+static inline void alLockoutSuccess(AlLockout *l, uint32_t ip)
 {
-    l->n = 0;
-    l->locked = 0;
+    int s = alLockoutFind(l, ip);
+    if (s >= 0)
+        l->n[s] = 0;
 }
 
 #endif // APPLINK_AUTH_H

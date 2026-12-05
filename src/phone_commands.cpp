@@ -406,7 +406,7 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 				if(auth_ok)
 				{
 					if(src == PL_BLE && phoneLinkOwnedBy(&g_phoneLink, PL_NET))
-						applinkClose(4409, "taken over by BLE");   // calls phoneSessionEnded(PL_NET)
+						applinkCloseEx(4409, "takeover", 0, "ble", NULL);   // calls phoneSessionEnded(PL_NET)
 
 					PhoneLinkOwner prev = phoneLinkClaim(&g_phoneLink, src);
 					if(prev == PL_BLE)

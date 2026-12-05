@@ -14,6 +14,8 @@ import struct
 import threading
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("applink_client",
                                               ROOT / "tools" / "bench" / "applink_client.py")
@@ -32,7 +34,7 @@ def _frame(opcode: int, payload: bytes) -> bytes:
 
 
 class FakeNode(threading.Thread):
-    """Contract node side, one connection. mode: ok | lock | disabled."""
+    """Contract node side, one connection. mode: ok | lock | disabled | v2bye."""
 
     def __init__(self, password: str = "secret", mode: str = "ok") -> None:
         super().__init__(daemon=True)
@@ -90,7 +92,7 @@ class FakeNode(threading.Thread):
             if self.mode == "disabled":
                 self._close(4403)
                 return
-            chal = {"t": "chal", "v": 1, "nonce": NONCE.hex(), "call": "DK5EN-1",
+            chal = {"t": "chal", "v": 2 if self.mode == "v2bye" else 1, "nonce": NONCE.hex(), "call": "DK5EN-1",
                     "fw": "4.35a.11.21", "hw": "HELTEC_V3"}
             self.conn.sendall(_frame(0x1, json.dumps(chal).encode()))
             _, auth = self._read()
@@ -101,7 +103,10 @@ class FakeNode(threading.Thread):
                 self.conn.sendall(_frame(0x1, b'{"t":"err","code":"auth"}'))
                 self._close(4429 if self.mode == "lock" else 4401)
                 return
-            self.conn.sendall(_frame(0x1, b'{"t":"ok","mtu":257}'))
+            ok = b'{"t":"ok","mtu":257}'
+            if self.mode == "v2bye":
+                ok = b'{"t":"ok","mtu":257,"caps":["resume","sw"],"boot":7}'
+            self.conn.sendall(_frame(0x1, ok))
             self.conn.sendall(_frame(0x1, b'{"t":"hb"}'))
             while True:  # the client sends its binary frames first, then answers the hb
                 op, data = self._read()
@@ -109,6 +114,12 @@ class FakeNode(threading.Thread):
                     self.hb_answers += 1
                     break
                 self.got_binary.append(data)
+            if self.mode == "v2bye":
+                self.conn.sendall(_frame(
+                    0x1, b'{"t":"bye","reason":"takeover","back":30,"by":"DK5EN-2",'
+                         b'"ip":"192.0.2.7"}'))
+                self._close(4409)
+                return
             self.conn.sendall(_frame(0x2, FRAME_A))
             self.conn.sendall(_frame(0x2, FRAME_B))
             self._close(1000)
@@ -226,3 +237,62 @@ def test_json_output() -> None:
     assert code == 0
     rx = [json.loads(ln) for ln in text.splitlines() if ln.startswith("{")]
     assert [r["hex"] for r in rx if r["dir"] == "rx"] == [FRAME_A.hex(), FRAME_B.hex()]
+
+
+def test_parse_ok_caps_and_boot() -> None:
+    ok = ac.parse_ok({"t": "ok", "mtu": 257, "caps": ["resume", "sw"], "boot": 3})
+    assert ok["caps"] == ["resume", "sw"] and ok["boot"] == 3
+    old = ac.parse_ok({"t": "ok", "mtu": 257})
+    assert old["caps"] == [] and old["boot"] is None
+    odd = ac.parse_ok({"caps": "x", "boot": "3"})
+    assert odd["caps"] == [] and odd["boot"] is None
+
+
+def test_chal_any_minor_accepted_zero_rejected() -> None:
+    assert ac.parse_chal({"v": 1})["v"] == 1
+    assert ac.parse_chal({"v": 2})["v"] == 2
+    assert ac.parse_chal({"v": 3})["v"] == 3  # contract 9: newer minor, same major
+    assert ac.parse_chal({})["v"] == 1
+    with pytest.raises(ac.AppLinkError):
+        ac.parse_chal({"v": 0})
+
+
+def test_parse_bye_optional_fields() -> None:
+    assert ac.parse_bye({"t": "bye", "reason": "idle"}) == {
+        "reason": "idle", "back": None, "by": None, "ip": None}
+    full = ac.parse_bye({"reason": "takeover", "back": 30, "by": "DK5EN-2", "ip": "192.0.2.7"})
+    assert full == {"reason": "takeover", "back": 30, "by": "DK5EN-2", "ip": "192.0.2.7"}
+
+
+def test_decode_phone_json_al_and_sw() -> None:
+    sw = bytes([0x44]) + b'D{"TYP":"SW","AL":1,"ALPW":0}' + b"\x00\x00"
+    al = bytes([0x44]) + b'D{"TYP":"AL","ON":1,"IP":"192.0.2.9","PORT":8002,"PW":1,"SES":2}\x00'
+    assert ac.decode_phone_json(sw) == {"TYP": "SW", "AL": 1, "ALPW": 0}
+    got = ac.decode_phone_json(al)
+    assert got and got["IP"] == "192.0.2.9" and got["PORT"] == 8002 and got["SES"] == 2
+    assert ac.decode_phone_json(FRAME_B) is None          # other TYP
+    assert ac.decode_phone_json(FRAME_A) is None          # not 0x44
+    assert ac.decode_phone_json(b"") is None
+    assert ac.decode_phone_json(bytes([0x44]) + b"D{broken\x00") is None
+
+
+def test_v2_session_ok_fields_and_bye_on_close() -> None:
+    code, text, _ = _run(node_mode="v2bye")
+    assert "caps=resume,sw boot=7" in text
+    assert "closed by node: 4409" in text
+    assert "'reason': 'takeover'" in text and "'back': 30" in text
+    assert "'by': 'DK5EN-2'" in text and "'ip': '192.0.2.7'" in text
+    assert code == 5
+
+
+def test_closed_carries_bye() -> None:
+    node = FakeNode("secret", "v2bye")
+    node.start()
+    ws = ac.WsClient("127.0.0.1", node.port)
+    ac.login(ws, "secret", io.StringIO())
+    with pytest.raises(ac.Closed) as ei:
+        for _ in range(10):
+            ws.recv(2.0)
+            ws.send_text('{"t":"hb"}')
+    assert ei.value.bye and ei.value.bye["reason"] == "takeover" and ei.value.bye["back"] == 30
+    node.join(5)

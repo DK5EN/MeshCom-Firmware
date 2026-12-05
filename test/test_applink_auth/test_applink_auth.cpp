@@ -55,7 +55,7 @@ void test_challenge_exact(void)
     char o[256];
     nonce_seq(n);
     size_t l = alAuthChallengeJson(n, "DK5EN-1", "4.35a.11.21", "HELTEC_V3", o, sizeof(o));
-    const char *want = "{\"t\":\"chal\",\"v\":1,\"nonce\":\"000102030405060708090a0b0c0d0e0f\","
+    const char *want = "{\"t\":\"chal\",\"v\":2,\"nonce\":\"000102030405060708090a0b0c0d0e0f\","
                        "\"call\":\"DK5EN-1\",\"fw\":\"4.35a.11.21\",\"hw\":\"HELTEC_V3\"}";
     TEST_ASSERT_EQUAL_STRING(want, o);
     TEST_ASSERT_EQUAL_UINT32(strlen(want), l);
@@ -77,16 +77,19 @@ void test_challenge_escaping_and_small_buffer(void)
 
 void test_small_messages(void)
 {
-    char o[64];
-    TEST_ASSERT_EQUAL_UINT32(strlen("{\"t\":\"ok\",\"mtu\":257}"), alAuthOkJson(257, o, sizeof(o)));
-    TEST_ASSERT_EQUAL_STRING("{\"t\":\"ok\",\"mtu\":257}", o);
-    alAuthOkJson(0, o, sizeof(o));
-    TEST_ASSERT_EQUAL_STRING("{\"t\":\"ok\",\"mtu\":0}", o);
+    char o[128];
+    const char *ok257 = "{\"t\":\"ok\",\"mtu\":257,\"caps\":[\"bye\",\"status\"],\"boot\":305419896}";
+    TEST_ASSERT_EQUAL_UINT32(strlen(ok257), alAuthOkJson(257, 0x12345678u, o, sizeof(o)));
+    TEST_ASSERT_EQUAL_STRING(ok257, o);
+    alAuthOkJson(0, 0, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"ok\",\"mtu\":0,\"caps\":[\"bye\",\"status\"]}", o);
+    alAuthOkJson(257, 4294967295u, o, sizeof(o));
+    TEST_ASSERT_NOT_NULL(strstr(o, "\"boot\":4294967295}"));
     alAuthErrJson("auth", o, sizeof(o));
     TEST_ASSERT_EQUAL_STRING("{\"t\":\"err\",\"code\":\"auth\"}", o);
     alHbJson(o, sizeof(o));
     TEST_ASSERT_EQUAL_STRING("{\"t\":\"hb\"}", o);
-    alByeJson("takeover", o, sizeof(o));
+    alByeJson("takeover", 0, NULL, NULL, o, sizeof(o));
     TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"takeover\"}", o);
     TEST_ASSERT_EQUAL_UINT32(0, alHbJson(o, 5));
 }
@@ -193,11 +196,11 @@ void test_lockout_four_fails_no_lock_fifth_locks(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, 1000 + i * 1000);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 5000));
-    alLockoutFail(&l, 5000);
-    TEST_ASSERT_TRUE(alLockoutActive(&l, 5001));
-    TEST_ASSERT_EQUAL_UINT32(60000 - 1, alLockoutRemainingMs(&l, 5001));
+        alLockoutFail(&l, 1, 1000 + i * 1000);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 5000));
+    alLockoutFail(&l, 1, 5000);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, 5001));
+    TEST_ASSERT_EQUAL_UINT32(60000 - 1, alLockoutRemainingMs(&l, 1, 5001));
 }
 
 void test_lockout_spread_fails_do_not_lock(void)
@@ -205,8 +208,8 @@ void test_lockout_spread_fails_do_not_lock(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 20; i++)
-        alLockoutFail(&l, i * 20000); // 3 per minute at most
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 20 * 20000));
+        alLockoutFail(&l, 1, i * 20000); // 3 per minute at most
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 20 * 20000));
 }
 
 void test_lockout_expires_after_60s(void)
@@ -214,14 +217,14 @@ void test_lockout_expires_after_60s(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 5; i++)
-        alLockoutFail(&l, 100 + i);
-    TEST_ASSERT_TRUE(alLockoutActive(&l, 100 + 4 + 59999));
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 104 + 60000));
-    TEST_ASSERT_EQUAL_UINT32(0, alLockoutRemainingMs(&l, 104 + 60000));
+        alLockoutFail(&l, 1, 100 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, 100 + 4 + 59999));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 104 + 60000));
+    TEST_ASSERT_EQUAL_UINT32(0, alLockoutRemainingMs(&l, 1, 104 + 60000));
     // fresh count after expiry: 4 more fails do not re-lock
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, 70000 + i);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 70010));
+        alLockoutFail(&l, 1, 70000 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 70010));
 }
 
 void test_lockout_millis_wrap(void)
@@ -230,10 +233,10 @@ void test_lockout_millis_wrap(void)
     alLockoutInit(&l);
     uint32_t t = 0xFFFFFFFFu - 2000u;
     for (int i = 0; i < 5; i++)
-        alLockoutFail(&l, t + (uint32_t)i * 1000u); // crosses the wrap
-    TEST_ASSERT_TRUE(alLockoutActive(&l, t + 5000u));
-    TEST_ASSERT_TRUE(alLockoutActive(&l, t + 4000u + 59999u));
-    TEST_ASSERT_FALSE(alLockoutActive(&l, t + 4000u + 60000u));
+        alLockoutFail(&l, 1, t + (uint32_t)i * 1000u); // crosses the wrap
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, t + 5000u));
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, t + 4000u + 59999u));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, t + 4000u + 60000u));
 }
 
 void test_lockout_stale_failures_pruned_by_poll_before_wrap(void)
@@ -242,16 +245,16 @@ void test_lockout_stale_failures_pruned_by_poll_before_wrap(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, i);
+        alLockoutFail(&l, 1, i);
     // every connection attempt polls alLockoutActive; poll once per 2^28 ms (about 3 days) across the wrap
     for (uint32_t t = 1u << 28; t != 0; t += (1u << 28))
-        TEST_ASSERT_FALSE(alLockoutActive(&l, t));
-    alLockoutFail(&l, 100);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 101));
+        TEST_ASSERT_FALSE(alLockoutActive(&l, 1, t));
+    alLockoutFail(&l, 1, 100);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 101));
     // and the lockout still works afterwards
     for (uint32_t i = 1; i < 5; i++)
-        alLockoutFail(&l, 100 + i);
-    TEST_ASSERT_TRUE(alLockoutActive(&l, 110));
+        alLockoutFail(&l, 1, 100 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, 110));
 }
 
 void test_lockout_poll_inside_window_keeps_failures(void)
@@ -259,17 +262,17 @@ void test_lockout_poll_inside_window_keeps_failures(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, 1000 + i);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 30000));  // poll must not forget fresh failures
-    alLockoutFail(&l, 59999);                       // 5th inside 60 s of the first
-    TEST_ASSERT_TRUE(alLockoutActive(&l, 60000));
+        alLockoutFail(&l, 1, 1000 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 30000));  // poll must not forget fresh failures
+    alLockoutFail(&l, 1, 59999);                       // 5th inside 60 s of the first
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, 60000));
     // poll past the window of 4 failures drops them
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, 1000 + i);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 1000 + 60000));
-    alLockoutFail(&l, 62000);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 62001));
+        alLockoutFail(&l, 1, 1000 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 1000 + 60000));
+    alLockoutFail(&l, 1, 62000);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 62001));
 }
 
 void test_lockout_success_clears(void)
@@ -277,11 +280,178 @@ void test_lockout_success_clears(void)
     AlLockout l;
     alLockoutInit(&l);
     for (uint32_t i = 0; i < 4; i++)
-        alLockoutFail(&l, 1000 + i);
-    alLockoutSuccess(&l);
-    alLockoutFail(&l, 2000);
-    TEST_ASSERT_FALSE(alLockoutActive(&l, 2001));
-    TEST_ASSERT_EQUAL_UINT8(1, l.n);
+        alLockoutFail(&l, 1, 1000 + i);
+    alLockoutSuccess(&l, 1);
+    alLockoutFail(&l, 1, 2000);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 2001));
+    // the success cleared the four: four more still do not lock
+    for (uint32_t i = 0; i < 3; i++)
+        alLockoutFail(&l, 1, 2002 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 2010));
+    alLockoutFail(&l, 1, 2011);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 1, 2012));
+}
+
+void test_bye_fields_and_omissions(void)
+{
+    char o[160];
+    alByeJson("takeover", 30, "DK5EN-9", "192.168.1.7", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"takeover\",\"back\":30,\"by\":\"DK5EN-9\",\"ip\":\"192.168.1.7\"}", o);
+    alByeJson("reboot", 15, NULL, NULL, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"reboot\",\"back\":15}", o);
+    alByeJson("takeover", 0, "X", NULL, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"takeover\",\"by\":\"X\"}", o);
+    alByeJson("takeover", 0, NULL, "10.0.0.1", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"takeover\",\"ip\":\"10.0.0.1\"}", o);
+    alByeJson("a\"b", 65535, "c\\d\n", "e\"", o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"bye\",\"reason\":\"a\\\"b\",\"back\":65535,\"by\":\"c\\\\d\",\"ip\":\"e\\\"\"}", o);
+    TEST_ASSERT_EQUAL_UINT32(0, alByeJson("takeover", 30, "DK5EN-9", "1.2.3.4", o, 20));
+}
+
+void test_challenge_version_2(void)
+{
+    uint8_t n[16];
+    char o[256];
+    nonce_seq(n);
+    alAuthChallengeJson(n, "c", "f", "h", o, sizeof(o));
+    TEST_ASSERT_NOT_NULL(strstr(o, "\"t\":\"chal\",\"v\":2,"));
+    TEST_ASSERT_EQUAL_STRING("[\"bye\",\"status\"]", APPLINK_CAPS_JSON);
+}
+
+void test_lockout_per_ip(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 5; i++)
+        alLockoutFail(&l, 0xA, 1000 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0xA, 1010));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xB, 1010));
+    TEST_ASSERT_EQUAL_UINT32(0, alLockoutRemainingMs(&l, 0xB, 1010));
+    TEST_ASSERT_EQUAL_UINT32(60000 - 6, alLockoutRemainingMs(&l, 0xA, 1010));
+    // B has its own count
+    for (uint32_t i = 0; i < 4; i++)
+        alLockoutFail(&l, 0xB, 2000 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xB, 2010));
+    // ip 0 (unknown) is its own bucket
+    for (uint32_t i = 0; i < 5; i++)
+        alLockoutFail(&l, 0, 3000 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0, 3010));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xC, 3010));
+    // expiry 60 s after the lock
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0xA, 1004 + 59999));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xA, 1004 + 60000));
+}
+
+void test_lockout_global_cap(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    // 20 failures, 2 per IP over 10 IPs (table holds 8, eviction in between), inside 60 s
+    for (uint32_t i = 0; i < 20; i++)
+        alLockoutFail(&l, 100 + (i % 10), 1000 + i * 100);
+    for (uint32_t ip = 100; ip < 110; ip++)
+        TEST_ASSERT_TRUE(alLockoutActive(&l, ip, 4000));
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 777, 4000));  // an IP that never failed
+    TEST_ASSERT_TRUE(alLockoutRemainingMs(&l, 777, 4000) > 0);
+    // 19 are not enough
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 19; i++)
+        alLockoutFail(&l, 100 + (i % 10), 1000 + i * 100);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 777, 4000));
+    // 20 spread over more than 60 s do not lock
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 20; i++)
+        alLockoutFail(&l, 100 + (i % 10), 1000 + i * 4000);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 777, 1000 + 20 * 4000));
+    // global lock expires after 60 s
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 20; i++)
+        alLockoutFail(&l, 100 + i, 1000 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 5, 1019 + 59999));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 5, 1019 + 60000));
+}
+
+void test_lockout_success_clears_only_that_ip(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 4; i++)
+    {
+        alLockoutFail(&l, 0xA, 1000 + i);
+        alLockoutFail(&l, 0xB, 1000 + i);
+    }
+    alLockoutSuccess(&l, 0xA);
+    alLockoutFail(&l, 0xA, 2000);
+    alLockoutFail(&l, 0xB, 2000);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xA, 2001));
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0xB, 2001));
+    // success of an IP that is locked frees it (login cannot happen while locked, but the call must be safe)
+    alLockoutSuccess(&l, 0xB);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 0xB, 2002));
+    alLockoutSuccess(&l, 0xDEAD);  // unknown IP: no-op
+}
+
+// Advisor W1: fresh addresses must not evict a locked IP (that would hand it new tries) while an
+// unlocked slot can go instead. 5 + 8 failures stay below the global cap of 20.
+void test_lockout_eviction_keeps_locked_ip(void)
+{
+    AlLockout L;
+    alLockoutInit(&L);
+    const uint32_t A = 0x0A000001u;
+    uint32_t t = 1000;
+    for (int i = 0; i < APPLINK_LOCK_FAILS; i++)
+        alLockoutFail(&L, A, t++);
+    TEST_ASSERT_TRUE(alLockoutActive(&L, A, t));
+    for (uint32_t ip = 0x0A000100u; ip < 0x0A000100u + APPLINK_LOCK_IPS; ip++)
+        alLockoutFail(&L, ip, t++);
+    TEST_ASSERT_TRUE(alLockoutActive(&L, A, t));
+}
+
+void test_lockout_table_eviction_forgets_oldest(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    // 8 IPs with 1 failure each, IP 1 oldest
+    for (uint32_t ip = 1; ip <= 8; ip++)
+        alLockoutFail(&l, ip, ip * 1000);
+    alLockoutFail(&l, 9, 9000);  // evicts IP 1
+    // IP 2 kept its failure: 4 more lock it; IP 1 lost its: 4 more do not
+    for (uint32_t i = 0; i < 4; i++)
+        alLockoutFail(&l, 2, 10000 + i);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 2, 10010));
+    for (uint32_t i = 0; i < 4; i++)
+        alLockoutFail(&l, 1, 11000 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 1, 11010));
+}
+
+void test_lockout_wrap_per_ip_and_global(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    uint32_t t = 0xFFFFFFFFu - 2000u;
+    for (uint32_t i = 0; i < 5; i++)
+        alLockoutFail(&l, 7, t + i * 1000u);
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 7, t + 5000u));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 8, t + 5000u));
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 7, t + 4000u + 60000u));
+    // stale failures of several IPs are pruned by polling before a full wrap
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 4; i++)
+        alLockoutFail(&l, 20 + i, i);
+    for (uint32_t tt = 1u << 28; tt != 0; tt += (1u << 28))
+        TEST_ASSERT_FALSE(alLockoutActive(&l, 20, tt));
+    for (uint32_t i = 0; i < 4; i++)
+        alLockoutFail(&l, 20, 100 + i);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 20, 110));
+}
+
+void test_lockout_sizeof(void)
+{
+    char m[48];
+    snprintf(m, sizeof(m), "sizeof(AlLockout)=%u", (unsigned)sizeof(AlLockout));
+    TEST_MESSAGE(m);
+    printf("%s\n", m);
+    TEST_ASSERT_TRUE(sizeof(AlLockout) < 300);
 }
 
 // Contract: "hw" is the board name ("HELTEC_V3"). The firmware's name table is nbrHardwareName(); where it has no name
@@ -322,6 +492,15 @@ int main(int, char **)
     RUN_TEST(test_lockout_stale_failures_pruned_by_poll_before_wrap);
     RUN_TEST(test_lockout_poll_inside_window_keeps_failures);
     RUN_TEST(test_lockout_success_clears);
+    RUN_TEST(test_bye_fields_and_omissions);
+    RUN_TEST(test_challenge_version_2);
+    RUN_TEST(test_lockout_per_ip);
+    RUN_TEST(test_lockout_global_cap);
+    RUN_TEST(test_lockout_eviction_keeps_locked_ip);
+    RUN_TEST(test_lockout_success_clears_only_that_ip);
+    RUN_TEST(test_lockout_table_eviction_forgets_oldest);
+    RUN_TEST(test_lockout_wrap_per_ip_and_global);
+    RUN_TEST(test_lockout_sizeof);
     RUN_TEST(test_hw_label_name_or_number);
     return UNITY_END();
 }

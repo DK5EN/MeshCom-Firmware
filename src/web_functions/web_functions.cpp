@@ -284,6 +284,8 @@ void startWebserver()
         }
     }
 
+    applinkMdnsRefresh();   // AppLink: MDNS.end()/begin() above dropped its _meshcom._tcp service
+
     netif_mtu::applyConfiguredMtu(meshcom_settings.node_ethmtu); // NMTU-01: before the first accept
     web_server.begin();
 
@@ -321,6 +323,7 @@ void stopWebserver()
     web_server.stop();
 #endif
     bweb_server_running = false;
+    applinkMdnsRefresh();   // AppLink: MDNS.end() dropped its service; it re-registers and owns mDNS now
 
     if (bDEBUG)
     {

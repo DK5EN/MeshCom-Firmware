@@ -107,6 +107,7 @@ void alConnOpen(AlConn *c, const uint8_t nonce[APPLINK_NONCE_LEN], uint32_t now_
     c->pend_hb = c->pend_pong = false;
     c->announced = false;
     c->pong_len = 0;
+    c->peer_ip = 0;
 }
 
 bool alConnAuthed(const AlConn *c)
@@ -119,7 +120,7 @@ bool alConnActive(const AlConn *c)
     return c->state != ALC_IDLE;
 }
 
-void alConnClose(AlConn *c, uint16_t code, const char *reason)
+void alConnCloseEx(AlConn *c, uint16_t code, const char *reason, uint16_t back_s, const char *by, const char *by_ip)
 {
     if (c->state == ALC_IDLE)
         return;
@@ -134,7 +135,7 @@ void alConnClose(AlConn *c, uint16_t code, const char *reason)
             if (c->state == ALC_AUTHED && reason && *reason)
             {
                 char t[192];
-                size_t n = alByeJson(reason, t, sizeof(t));
+                size_t n = alByeJson(reason, back_s, by, by_ip, t, sizeof(t));
                 alQueueText(c, t, n);
             }
             alCompact(c);
@@ -144,6 +145,11 @@ void alConnClose(AlConn *c, uint16_t code, const char *reason)
         }
     }
     alFinish(c, code);
+}
+
+void alConnClose(AlConn *c, uint16_t code, const char *reason)
+{
+    alConnCloseEx(c, code, reason, 0, NULL, NULL);
 }
 
 static bool alPasswordEmpty(const char *p)
@@ -158,8 +164,8 @@ static bool alPasswordEmpty(const char *p)
 
 static void alHandleAuth(AlConn *c, const uint8_t mac[32], const AlConnInfo *info, AlLockout *lock, uint32_t now)
 {
-    char t[48];
-    if (lock && alLockoutActive(lock, now))
+    char t[96];  // longest: ok with caps and boot
+    if (lock && alLockoutActive(lock, c->peer_ip, now))
     {
         alQueueText(c, t, alAuthErrJson("locked", t, sizeof(t)));
         alConnClose(c, 4429, NULL);
@@ -174,8 +180,8 @@ static void alHandleAuth(AlConn *c, const uint8_t mac[32], const AlConnInfo *inf
     if (alAuthCheck(mac, info->password, c->nonce))
     {
         if (lock)
-            alLockoutSuccess(lock);
-        alQueueText(c, t, alAuthOkJson(APPLINK_MAX_OUT, t, sizeof(t)));
+            alLockoutSuccess(lock, c->peer_ip);
+        alQueueText(c, t, alAuthOkJson(APPLINK_MAX_OUT, info->boot_id, t, sizeof(t)));
         c->state = ALC_AUTHED;
         c->hb_ms = c->last_rx = now;
         alPump(c);
@@ -187,7 +193,7 @@ static void alHandleAuth(AlConn *c, const uint8_t mac[32], const AlConnInfo *inf
         return;
     }
     if (lock)
-        alLockoutFail(lock, now);
+        alLockoutFail(lock, c->peer_ip, now);
     c->st.auth_fail++;
     alQueueText(c, t, alAuthErrJson("auth", t, sizeof(t)));
     alConnClose(c, 4401, NULL);

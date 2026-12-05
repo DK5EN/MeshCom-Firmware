@@ -11,6 +11,7 @@
  */
 #include <Arduino.h>
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
+#include "ip_change_notify.h"   // SW JSON resend on IP change
 #include "beep.h"          // NOTIFY-01: unified beeper
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
 #include "beacon_rate.h"      // POSINFO_AUTO_MIN_MS
@@ -353,6 +354,18 @@ unsigned long config_to_phone_datetime_timer = 0;
 const uint8_t json_configs_cnt = 10;
 const char config_cmds[json_configs_cnt][20] = {"--info", "--seset", "--wifiset", "--nodeset", "--wx", "--pos", "--aprsset", "--io", "--tel", "--analogset"};
 uint8_t config_cmds_index = 0;
+
+// SW JSON resend when the node IP changes (ip_change_notify.h), at most once per second
+static IpNotify g_ipNotify;
+static unsigned long g_ipNotifyMs = 0;
+static void ipChangeNotifyTick()
+{
+    unsigned long now = millis();
+    if (now - g_ipNotifyMs < 1000UL) return;
+    g_ipNotifyMs = now;
+    if (ipNotifyDue(&g_ipNotify, meshcom_settings.node_ip, isPhoneReady == 1))
+        commandAction((char*)"--wifiset", isPhoneReady, true);
+}
 uint8_t iPhoneState=0;
 
 // Bluetooth UUIDs are standardized. For more info: https://www.bluetooth.com/specifications/assigned-numbers/
@@ -5503,6 +5516,7 @@ void esp32loop()
         if ((int32_t)(millis() - rebootAuto) > 0)
         {
             rebootAuto = 0;
+            applinkCloseEx(1001, "reboot", 15, NULL, NULL);   // AppLink: bye before the delayed reboot (--setssid, --wifiap, ...)
 
             #ifdef ESP32
                 ESP.restart();
@@ -5784,6 +5798,7 @@ void esp32loop()
 
     // AppLink (LAN phone link): own lifecycle like KISS, outside the service block
     applinkLoop();
+    ipChangeNotifyTick();
 
     // Net console stop, same reason as KISS above: with the console as the only
     // service the block below is skipped after "--netconsole off", and the

@@ -10,7 +10,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
-#include <netinet/tcp.h>   // TCP_NODELAY
+#include <netinet/tcp.h>   // TCP_NODELAY, TCP_KEEP*
+#include <ESPmDNS.h>
+#include <mdns.h>           // mdns_service_exists / mdns_service_remove
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -40,6 +42,11 @@ static char s_pw[15];
 static bool s_inited = false;
 static uint32_t s_retryAt = 0;
 static uint32_t s_logAt = 0;
+static uint32_t s_bootId = 0;       // random non-zero per boot, 0 = not drawn yet (retried at the next session)
+static uint32_t s_nonceFail = 0;    // sessions refused because the TRNG failed (LIVE-05)
+static bool s_keepaliveLogged = false;
+static bool s_mdnsOwned = false;    // AppLink started mDNS itself (the web server did not)
+extern bool bweb_server_running;    // web_functions.cpp
 // Connection state and receive buffer (about 4 KB) live on the heap only while AppLink is wanted:
 // memEnsure()/memRelease() in applinkLoop(), never in a function the engine can reach through a
 // command (--applink off, --passwd none arrive inside alConnRx). T-Beam idle-heap gate 2026-11-21.
@@ -103,7 +110,7 @@ static void ioOnAuthed(void *ctx)
     // client receives no frames before its own hello re-claims PL_NET.
     int old = s_sessionIdx;
     if (old >= 0 && old != i && s_fd[old] >= 0)
-        alConnClose(&s_mem->conn[old], 4409, "taken over");
+        alConnCloseEx(&s_mem->conn[old], 4409, "takeover", 0, "lan", s_ip[i]);
     s_sessionIdx = i;
     s_authedAt[i] = millis();
 }
@@ -258,8 +265,9 @@ void applinkSetPassword(const char *pw)
     s_pw[n] = 0;
     if (n == 0)
     {
-        closeAll(4403, "no password");
+        closeAll(4403, "passwd");
         stopListener();
+        applinkMdnsRefresh();
     }
 }
 
@@ -268,8 +276,9 @@ void applinkApplySetting()
     slotsInit();
     if (!wanted() || !networkUp())
     {
-        closeAll(1001, wanted() ? "network down" : "off");
+        closeAll(1001, wanted() ? NULL : "off");   // network loss: no bye (the link is gone)
         stopListener();
+        applinkMdnsRefresh();
         return;
     }
     if (s_listen_fd < 0)
@@ -277,6 +286,7 @@ void applinkApplySetting()
         s_retryAt = 0;
         startListener();
     }
+    applinkMdnsRefresh();
 }
 
 static void acceptClients()
@@ -292,6 +302,19 @@ static void acceptClients()
         fcntl(fd, F_SETFL, fl | O_NONBLOCK);
         int one = 1;
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+        // dead peers (phone left the Wi-Fi) are noticed after about 10 + 3 * 5 s
+        int ka = 1, idle = 10, intvl = 5, cnt = 3;
+        if (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &ka, sizeof(ka)) < 0 ||
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)) < 0 ||
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl)) < 0 ||
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt)) < 0)
+        {
+            if (!s_keepaliveLogged)
+            {
+                s_keepaliveLogged = true;
+                Serial.printf("[APPLINK] TCP keepalive setsockopt failed errno %d\n", errno);
+            }
+        }
 
         int slot = -1;
         for (int i = 0; i < AL_SLOTS; i++)
@@ -310,6 +333,20 @@ static void acceptClients()
             alLog("third client refused");
             continue;
         }
+        uint8_t nonce[16];
+        if (!mcRandomFill(nonce, sizeof(nonce)))
+        {
+            s_nonceFail++;
+            Serial.printf("[APPLINK] TRNG failed, connection refused (%lu)\n", (unsigned long)s_nonceFail);
+            ::close(fd);
+            continue;
+        }
+        if (s_bootId == 0)
+        {
+            uint32_t b = 0;
+            if (mcRandomFill((uint8_t *)&b, sizeof(b)) && b != 0)
+                s_bootId = b;   // else retried at the next session, never 0 once drawn
+        }
         s_fd[slot] = fd;
         uint32_t a = cli.sin_addr.s_addr;
         snprintf(s_ip[slot], sizeof(s_ip[slot]), "%u.%u.%u.%u", (unsigned)(a & 0xFF),
@@ -318,9 +355,9 @@ static void acceptClients()
         AlConnIo io;
         makeIo(slot, &io);
         alConnInit(&s_mem->conn[slot], &io);   // reset state
-        uint8_t nonce[16];
-        mcRandomFill(nonce, sizeof(nonce));
         alConnOpen(&s_mem->conn[slot], nonce, millis());
+        s_mem->conn[slot].peer_ip = a;   // network byte order as delivered; opaque to the engine
+        memset(nonce, 0, sizeof(nonce));
     }
 }
 
@@ -333,8 +370,9 @@ void applinkLoop()
     {
         if (s_listen_fd >= 0 || s_fd[0] >= 0 || s_fd[1] >= 0)
         {
-            closeAll(1001, want ? "network down" : "off");
+            closeAll(1001, want ? NULL : "off");
             stopListener();
+            applinkMdnsRefresh();
         }
         memRelease();
         return;
@@ -349,6 +387,7 @@ void applinkLoop()
         startListener();
         if (s_listen_fd < 0)
             return;
+        applinkMdnsRefresh();   // listener (re)started after the network came up
     }
 
     acceptClients();
@@ -362,6 +401,7 @@ void applinkLoop()
     info.fw = fw;
     info.hw = hw;
     info.password = s_pw;
+    info.boot_id = s_bootId;
 
     uint32_t now = millis();
     for (int i = 0; i < AL_SLOTS; i++)
@@ -391,10 +431,68 @@ void applinkLoop()
     }
 }
 
-void applinkClose(uint16_t code, const char *reason)
+// The engine queues the bye and the close frame and flushes once (non-blocking) before io.close.
+void applinkCloseEx(uint16_t code, const char *reason, uint16_t back_s, const char *by, const char *by_ip)
 {
     if (s_mem && s_sessionIdx >= 0 && s_fd[s_sessionIdx] >= 0)
-        alConnClose(&s_mem->conn[s_sessionIdx], code, reason);
+    {
+        bool authed = alConnAuthed(&s_mem->conn[s_sessionIdx]);
+        alConnCloseEx(&s_mem->conn[s_sessionIdx], code, reason, back_s, by, by_ip);
+        // ioClose is a plain close(): lwIP sends the queued bye and close frame from its own task. Callers
+        // restart or deep-sleep right afterwards (rebootAuto, --deepsleep), which would kill them in the TX
+        // queue; 100 ms lets them leave. Only after a bye was possible (an authenticated session).
+        if (authed)
+            delay(100);
+    }
+}
+
+void applinkClose(uint16_t code, const char *reason)
+{
+    applinkCloseEx(code, reason, 0, NULL, NULL);
+}
+
+// _meshcom._tcp on APPLINK_PORT while the server listens. Idempotent; the web server's MDNS.begin()/end()
+// drop every service, so web_functions.cpp calls this after both.
+void applinkMdnsRefresh()
+{
+    bool want = wanted() && networkUp() && s_listen_fd >= 0;
+    // Drop a registered service first (idempotent: never a duplicate). ESP_ERR_INVALID_STATE = mDNS is
+    // not running (mdns_service_exists() would dereference a NULL server in that state).
+    esp_err_t e = mdns_service_remove("_meshcom", "_tcp");
+    bool up = e != ESP_ERR_INVALID_STATE;
+    if (want)
+    {
+        if (!up)
+        {
+            if (!MDNS.begin(meshcom_settings.node_call))
+            {
+                alLog("mDNS start failed");
+                return;
+            }
+            s_mdnsOwned = true;
+        }
+        char fw[16];
+        char hw[24];
+        snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);
+        alHwLabel(nbrHardwareName(BOARD_HARDWARE), BOARD_HARDWARE, hw, sizeof(hw));
+        char svc[] = "meshcom", proto[] = "tcp";
+        char kc[] = "call", kf[] = "fw", kh[] = "hw";
+        if (!MDNS.addService(svc, proto, APPLINK_PORT))
+        {
+            alLog("mDNS addService failed");
+            return;
+        }
+        MDNS.addServiceTxt(svc, proto, kc, meshcom_settings.node_call);
+        MDNS.addServiceTxt(svc, proto, kf, fw);
+        MDNS.addServiceTxt(svc, proto, kh, hw);
+        return;
+    }
+    if (s_mdnsOwned)
+    {
+        if (!bweb_server_running)
+            MDNS.end();
+        s_mdnsOwned = false;
+    }
 }
 
 bool applinkSessionUp()

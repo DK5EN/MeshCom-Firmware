@@ -75,10 +75,64 @@ class AppLinkError(Exception):
 
 
 class Closed(Exception):
-    def __init__(self, code: int, reason: str = "") -> None:
+    def __init__(self, code: int, reason: str = "", bye: dict | None = None) -> None:
         super().__init__(f"closed {code}")
         self.code = code
         self.reason = reason
+        # parse_bye() result of the "bye" text frame that preceded the close, if any
+        self.bye = bye
+
+
+# --------------------------------------------------------------- v1.1 parsing
+
+
+
+def parse_chal(obj: dict) -> dict:
+    """Challenge frame; any minor `v` >= 1 is accepted (contract 9, same major), a missing `v` counts as 1."""
+    v = obj.get("v", 1)
+    if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+        raise AppLinkError(f"unsupported chal.v {v!r}")
+    return {**obj, "v": v}
+
+
+def parse_ok(obj: dict) -> dict:
+    """ok frame: `caps` is a list of strings (empty when absent), `boot` an int or None."""
+    caps = obj.get("caps", [])
+    if not isinstance(caps, list):
+        caps = []
+    boot = obj.get("boot")
+    if isinstance(boot, bool) or not isinstance(boot, int):
+        boot = None
+    return {**obj, "caps": [c for c in caps if isinstance(c, str)], "boot": boot}
+
+
+def parse_bye(obj: dict) -> dict:
+    """bye frame: `reason` plus the optional `back` (retry seconds), `by` and `ip`."""
+    back = obj.get("back")
+    if isinstance(back, bool) or not isinstance(back, int):
+        back = None
+    return {"reason": obj.get("reason"), "back": back, "by": obj.get("by"),
+            "ip": obj.get("ip")}
+
+
+def decode_phone_json(frame: bytes) -> dict | None:
+    """Decode an incoming 0x44 JSON phone frame; the dict for TYP AL or SW, else None.
+
+    SW carries `AL` and `ALPW`; AL carries `ON`, `IP`, `PORT`, `PW` and `SES`.
+    """
+    if not frame or frame[0] != 0x44:
+        return None
+    body = frame[1:].rstrip(b"\x00")
+    start, end = body.find(b"{"), body.rfind(b"}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        obj = json.loads(body[start:end + 1].decode("utf-8"))
+    except ValueError:
+        return None
+    if isinstance(obj, dict) and obj.get("TYP") in ("AL", "SW"):
+        return obj
+    return None
 
 
 # --------------------------------------------------------------- frames
@@ -208,6 +262,16 @@ class WsClient:
         out, self.buf = self.buf[:n], self.buf[n:]
         return out
 
+    last_bye: dict | None = None
+
+    def _note_bye(self, payload: bytes) -> None:
+        try:
+            obj = json.loads(payload)
+        except ValueError:
+            return
+        if isinstance(obj, dict) and obj.get("t") == "bye":
+            self.last_bye = parse_bye(obj)
+
     def recv(self, timeout: float) -> tuple[str, bytes] | None:
         """Next data message ("text"/"binary", payload); None on timeout.
 
@@ -231,7 +295,7 @@ class WsClient:
                     data = bytes(b ^ mask[i % 4] for i, b in enumerate(data))
                 if opcode == 0x8:
                     code = struct.unpack(">H", data[:2])[0] if len(data) >= 2 else 1005
-                    raise Closed(code, data[2:].decode("utf-8", "replace"))
+                    raise Closed(code, data[2:].decode("utf-8", "replace"), self.last_bye)
                 if opcode == 0x9:
                     self._send(0xA, data)
                     continue
@@ -241,6 +305,8 @@ class WsClient:
                     kind = "text" if opcode == 0x1 else "binary"
                 msg += data
                 if b0 & 0x80:
+                    if kind == "text":
+                        self._note_bye(bytes(msg))
                     return kind, bytes(msg)
         except (socket.timeout, TimeoutError):
             return None
@@ -261,6 +327,7 @@ def login(ws: WsClient, password: str, out) -> dict:
             obj = json.loads(payload)
             if obj.get("t") == "chal":
                 chal = obj
+    chal = parse_chal(chal)
     print(f"node: call={chal.get('call')} fw={chal.get('fw')} hw={chal.get('hw')} "
           f"v={chal.get('v')}", file=out)
     ws.send_text(json.dumps({"t": "auth", "mac": compute_mac(password,
@@ -274,7 +341,9 @@ def login(ws: WsClient, password: str, out) -> dict:
             continue
         obj = json.loads(payload)
         if obj.get("t") == "ok":
-            print(f"login ok, mtu={obj.get('mtu')}", file=out)
+            obj = parse_ok(obj)
+            print(f"login ok, mtu={obj.get('mtu')} caps={','.join(obj['caps'])} "
+                  f"boot={obj['boot']}", file=out)
             return obj
         if obj.get("t") == "err":
             print(f"login refused: {obj.get('code')}", file=out)
@@ -330,7 +399,7 @@ def run(args: argparse.Namespace, password: str, out=None) -> int:
                     if obj.get("t") == "hb":
                         ws.send_text('{"t":"hb"}')
                     elif obj.get("t") == "bye":
-                        print(f"bye: {obj.get('reason')}", file=out)
+                        print(f"bye: {parse_bye(obj)}", file=out)
                     continue
                 frames.append((t, payload))
                 if args.json:
@@ -361,6 +430,8 @@ def run(args: argparse.Namespace, password: str, out=None) -> int:
 def _report_close(exc: Closed, out) -> int:
     meaning = CLOSE_MEANING.get(exc.code, "unknown")
     print(f"closed by node: {exc.code} ({meaning})", file=out)
+    if exc.bye:
+        print(f"bye: {exc.bye}", file=out)
     return EXIT_FOR_CLOSE.get(exc.code, 5)
 
 
