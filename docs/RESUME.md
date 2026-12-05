@@ -1,6 +1,6 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Last release: `v4.40a.12.05`.**
+**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Last release: `v4.40a.12.05`.**
 
 ## Next steps, in order
 
@@ -43,6 +43,13 @@
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
 - **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. No open upstream PR of
   ours. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
+- **Foreign PR #1351 (SP6TSE, FakeTec v4, HW ID 62), 2026-12-06:** second review passed, every point of the first
+  review fixed. Since #1386 every nRF52 env must set `HAS_NRF_ETH`, so we pushed the one-line fix `8a183208`
+  (`-D HAS_NRF_ETH=0` in `variants/faketec_v4/platformio.ini`) to the PR branch. Merged locally with `upstream/dev`
+  `bb261670`: merges cleanly and `faketec_v4`, `wiscore_rak4631`, `t_echo`, `heltec_t114` build (FakeTec flash 461,908 B,
+  56.7 %). Our comment says "ready to merge" and lists six non-blocking follow-ups; the maintainers merge. Once it lands
+  and we sync: extend the frozen hardware-name table in `test/test_nbr_views` by ID 62 `FAKETEC_V4`, otherwise
+  `test_name_helpers_match_old_tables` fails.
 - **Upstream sync 2026-12-06:** merge `b71c6171` takes `upstream/dev` `bb261670` (#1386 merged without review
   changes); every path keeps fork-dev, the merge tree equals the pre-merge tree, so no gate rerun (the tree is the
   gated `v4.40a.12.05` tree plus docs). Worktrees `../MeshCom-pr-bulk`, `../MeshCom-PR-next` and the branches
