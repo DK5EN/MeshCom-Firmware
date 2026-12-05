@@ -12,8 +12,9 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
   table, wave plan A0-A5 (new features on `fork-dev`) and B0-B5 (PR branch from `upstream/dev`, one commit per topic
   with `Closes #NNNN`). Port map: [bulk-pr-port-map-20261205.md](bulk-pr-port-map-20261205.md). Operator checklist:
   Desktop `bulk-pr-01-checkliste-20261205.html`, tick after every wave.
-- **Done:** SPECTRUM-CONSOLE-01 and FORMAL01-GAPS (`83a251c0`). Upstream merged #1355 (WiFi TX power) on 2026-12-05;
-  `fork-dev` still has to merge `upstream/dev` `ea60d082` (wave A0).
+- **Done:** SPECTRUM-CONSOLE-01 and FORMAL01-GAPS (`83a251c0`). Wave A0 (2026-12-05): `upstream/dev` `ea60d082` merged
+  (`7c3cab7c`), lab gateway setter behind `INSTRUMENT_ENABLED` (`ecd22caf`), `--changed` pytest selection fixed
+  (`5662c69f`); full gate PASS. **Next: wave A1** (campaign doc wave table).
 - **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
   (phase B), any work on DK5EN-98.
 
