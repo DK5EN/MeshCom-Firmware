@@ -149,13 +149,109 @@ static void test_render_three_steps(void)
         "<line x1=\"69\" y1=\"10\" x2=\"69\" y2=\"340\" style=\"stroke:rgba(114, 0, 129, 0.2); stroke-width:1\"/>\n";
     TEST_ASSERT_EQUAL_STRING(want.c_str(), out.substr(0, want.size()).c_str());
 
-    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<text x=\"20\" y=\"16\" style=\"color: black;\">-11</text>\n"));
+    // Bins 0 and 32 are both occupied: the window is the full scan range -9..-141 dBm (2.5 px per dB), so the
+    // bins keep the 10 px rows of the old fixed axis; the grid is every 20 dB (-20 at y = 10 + 11*2.5 = 37.5 -> 38).
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<text x=\"20\" y=\"44\" style=\"color: black;\">-20</text>\n"));
+    TEST_ASSERT_EQUAL(std::string::npos, out.find(">-11</text>"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("within the scan range: -9 to -141 dBm.</p>"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<rect width=\"10\" height=\"10\" x=\"60\" y=\"10\" fill=\"rgba(0,0,0,1.000)\"/>"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<rect width=\"10\" height=\"10\" x=\"70\" y=\"30\" fill=\"rgba(0,0,0,0.533)\"/>"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<rect width=\"10\" height=\"10\" x=\"80\" y=\"330\" fill=\"rgba(0,0,0,0.200)\"/>"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<line x1=\"60\" y1=\"340\" x2=\"60\" y2=\"350\" style=\"stroke:grey; stroke-width:1\"/>\n"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<text x=\"50\" y=\"365\" style=\"color: black;\">432.000</text>\n"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("</svg>\r\n<p>The Node scans the frequency range (432.000MHz - 432.075MHz) in small steps using a given scan bandwith (0.025MHz).</p>\n<p>It performs 2048 measurements each step and puts them into 33 power-bins."));
+}
+
+// ---- SPECTRUM-AUTOSCALE-01: Y axis = measured levels +-10 dB --------------------------------------------------
+
+// A 433 MHz noise floor as on DK5EN-98 (2026-12-05): samples only in bins 24..26 (-107, -111, -115 dBm).
+static SpecSweepResult &noiseFloorResult(void)
+{
+    static SpecSweepResult r;
+    memset(&r, 0, sizeof r);
+    r.start = 432.0f;
+    r.end = 432.075f;
+    r.step = 0.025f;
+    r.samples = 2048;
+    r.steps = 3;
+    r.own_freq = 432.025f;
+    r.own_bw_khz = 125.0f;
+    specSweepSetNibble(r.packed + 0 * SPS_BYTES_PER_STEP, 24, 3);
+    specSweepSetNibble(r.packed + 1 * SPS_BYTES_PER_STEP, 25, 15);
+    specSweepSetNibble(r.packed + 2 * SPS_BYTES_PER_STEP, 26, 2);
+    return r;
+}
+
+static void test_autoscale_window_noise_floor(void)
+{
+    const SpecSweepWindow w = specSweepWindow(noiseFloorResult());
+    TEST_ASSERT_TRUE(w.autoscaled);
+    TEST_ASSERT_EQUAL_INT(-97, w.top_dbm);      // -107 + 10
+    TEST_ASSERT_EQUAL_INT(-125, w.bottom_dbm);  // -115 - 10
+    TEST_ASSERT_EQUAL_INT(5, specSweepTickDb(w));
+}
+
+static void test_autoscale_render_noise_floor(void)
+{
+    std::string out;
+    specSweepRenderText(sink, &out, noiseFloorResult());
+    // 28 dB on 330 px. Grid -100..-125 every 5 dB; -100 sits 3 dB below the top: y = 10 + round(3*330/28) = 45.
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<text x=\"20\" y=\"51\" style=\"color: black;\">-100</text>\n"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find(">-125</text>"));
+    TEST_ASSERT_EQUAL(std::string::npos, out.find(">-95</text>"));   // above the window
+    TEST_ASSERT_EQUAL(std::string::npos, out.find(">-130</text>"));  // below the window
+    TEST_ASSERT_EQUAL(std::string::npos, out.find(">-11</text>"));   // the old fixed axis is gone
+    // Bin 25 (-111 dBm) is the band -109..-113: y = 10 + round(12*330/28) = 151 to 10 + round(16*330/28) = 199.
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<rect width=\"10\" height=\"48\" x=\"70\" y=\"151\" fill=\"rgba(0,0,0,1.000)\"/>"));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<p>The RSSI axis is scaled to the measured power bins plus 10 dB margin, within the scan range: -97 to -125 dBm.</p>"));
+}
+
+static void test_autoscale_empty_keeps_full_range(void)
+{
+    SpecSweepResult &r = noiseFloorResult();
+    memset(r.packed, 0, sizeof r.packed);
+    const SpecSweepWindow w = specSweepWindow(r);
+    TEST_ASSERT_FALSE(w.autoscaled);
+    TEST_ASSERT_EQUAL_INT(-9, w.top_dbm);
+    TEST_ASSERT_EQUAL_INT(-141, w.bottom_dbm);
+    std::string out;
+    specSweepRenderText(sink, &out, r);
+    TEST_ASSERT_EQUAL(std::string::npos, out.find("The RSSI axis is scaled"));
+}
+
+static void test_autoscale_strong_signal_widens(void)
+{
+    SpecSweepResult &r = noiseFloorResult();
+    specSweepSetNibble(r.packed + 1 * SPS_BYTES_PER_STEP, 12, 1);  // one hit at -59 dBm
+    const SpecSweepWindow w = specSweepWindow(r);
+    TEST_ASSERT_EQUAL_INT(-49, w.top_dbm);
+    TEST_ASSERT_EQUAL_INT(-125, w.bottom_dbm);
+    TEST_ASSERT_EQUAL_INT(10, specSweepTickDb(w));
+    std::string out;
+    specSweepRenderText(sink, &out, r);
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find(">-50</text>"));  // highest multiple of 10 <= -49
+    TEST_ASSERT_EQUAL(std::string::npos, out.find(">-40</text>"));
+}
+
+static void test_autoscale_clamps_to_scan_range(void)
+{
+    SpecSweepResult &r = noiseFloorResult();
+    memset(r.packed, 0, sizeof r.packed);
+    specSweepSetNibble(r.packed, 1, 4);    // -15 dBm: +10 would be -5, above the scan range
+    specSweepSetNibble(r.packed, 31, 4);   // -135 dBm: -10 would be -145, below it
+    const SpecSweepWindow w = specSweepWindow(r);
+    TEST_ASSERT_TRUE(w.autoscaled);
+    TEST_ASSERT_EQUAL_INT(-9, w.top_dbm);
+    TEST_ASSERT_EQUAL_INT(-141, w.bottom_dbm);
+}
+
+static void test_autoscale_y_mapping(void)
+{
+    const SpecSweepWindow w = {-97, -125, true};
+    TEST_ASSERT_EQUAL_INT(10, specSweepY(w, -97.0f, 10, 330));
+    TEST_ASSERT_EQUAL_INT(340, specSweepY(w, -125.0f, 10, 330));
+    TEST_ASSERT_EQUAL_INT(10, specSweepY(w, -50.0f, 10, 330));    // clamped
+    TEST_ASSERT_EQUAL_INT(340, specSweepY(w, -140.0f, 10, 330));  // clamped
 }
 
 // ---- source pins: the hardware path has no native harness (RadioLib, SPI) ----------------------------------
@@ -291,6 +387,12 @@ int main(int, char **)
     RUN_TEST(test_old_formula_was_flat);
     RUN_TEST(test_nibble_roundtrip);
     RUN_TEST(test_render_three_steps);
+    RUN_TEST(test_autoscale_window_noise_floor);
+    RUN_TEST(test_autoscale_render_noise_floor);
+    RUN_TEST(test_autoscale_empty_keeps_full_range);
+    RUN_TEST(test_autoscale_strong_signal_widens);
+    RUN_TEST(test_autoscale_clamps_to_scan_range);
+    RUN_TEST(test_autoscale_y_mapping);
     RUN_TEST(test_pin_setup_uses_chip_helpers);
     RUN_TEST(test_pin_finish_scan_restores_setup_state);
     RUN_TEST(test_pin_rearm_checks_start_receive);

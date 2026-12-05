@@ -106,6 +106,78 @@ struct SpecSweepResult {
     uint8_t packed[SPS_MAX_STEPS * SPS_BYTES_PER_STEP];
 };
 
+// SPECTRUM-AUTOSCALE-01 (operator 2026-12-05): the Y axis covers the measured levels plus a margin
+// instead of the whole -11..-139 dBm scan range (the noise floor filled only the bottom rows).
+// Bin i is the level -11 - 4*i dBm (RadioLib); it is drawn as the 4 dB band around that level.
+#define SPS_BIN0_DBM   (-11)
+#define SPS_BIN_DB     4
+#define SPS_MARGIN_DB  10
+#define SPS_AXIS_TOP_DBM    (SPS_BIN0_DBM + SPS_BIN_DB / 2)                                  // -9
+#define SPS_AXIS_BOTTOM_DBM (SPS_BIN0_DBM - (SPS_BINS - 1) * SPS_BIN_DB - SPS_BIN_DB / 2)   // -141
+
+static inline int specSweepBinDbm(uint8_t bin)
+{
+    return SPS_BIN0_DBM - SPS_BIN_DB * (int)bin;
+}
+
+struct SpecSweepWindow {
+    int top_dbm;     // level at the top of the plot
+    int bottom_dbm;  // level at the bottom of the plot, always below top_dbm
+    bool autoscaled; // false: no bin had a sample, the full scan range is shown
+};
+
+// 10 dB above the strongest and 10 dB below the weakest bin with any sample, over all steps,
+// clamped to the scan range. No sample at all: the full scan range.
+static inline SpecSweepWindow specSweepWindow(const SpecSweepResult &r)
+{
+    int strongest = -1, weakest = -1;  // bin indices; bin 0 is the strongest level
+    for (uint16_t s = 0; s < r.steps && s < SPS_MAX_STEPS; s++)
+    {
+        const uint8_t *row = r.packed + (size_t)s * SPS_BYTES_PER_STEP;
+        for (uint8_t i = 0; i < SPS_BINS; i++)
+        {
+            if (specSweepGetNibble(row, i) == 0)
+                continue;
+            if (strongest < 0 || i < strongest)
+                strongest = i;
+            if (weakest < 0 || i > weakest)
+                weakest = i;
+        }
+    }
+    SpecSweepWindow w = {SPS_AXIS_TOP_DBM, SPS_AXIS_BOTTOM_DBM, false};
+    if (strongest < 0)
+        return w;
+    w.autoscaled = true;
+    const int top = specSweepBinDbm((uint8_t)strongest) + SPS_MARGIN_DB;
+    const int bottom = specSweepBinDbm((uint8_t)weakest) - SPS_MARGIN_DB;
+    if (top < SPS_AXIS_TOP_DBM)
+        w.top_dbm = top;
+    if (bottom > SPS_AXIS_BOTTOM_DBM)
+        w.bottom_dbm = bottom;
+    return w;
+}
+
+// Grid spacing for the window: about 4..9 labelled lines on the 330 px plot.
+static inline int specSweepTickDb(const SpecSweepWindow &w)
+{
+    const int span = w.top_dbm - w.bottom_dbm;
+    if (span <= 40)
+        return 5;
+    if (span <= 80)
+        return 10;
+    return 20;
+}
+
+// Pixel row of a level inside the plot [y0, y0 + h], clamped to the plot.
+static inline int specSweepY(const SpecSweepWindow &w, float dbm, int y0, int h)
+{
+    if (dbm > (float)w.top_dbm)
+        dbm = (float)w.top_dbm;
+    if (dbm < (float)w.bottom_dbm)
+        dbm = (float)w.bottom_dbm;
+    return y0 + (int)lroundf(((float)w.top_dbm - dbm) * (float)h / (float)(w.top_dbm - w.bottom_dbm));
+}
+
 typedef void (*SpecSweepEmit)(void *ctx, const char *text);
 
 // The SVG plus the two explanatory paragraphs, same element order, attributes and number
@@ -113,7 +185,7 @@ typedef void (*SpecSweepEmit)(void *ctx, const char *text);
 static inline void specSweepRenderText(SpecSweepEmit emit, void *ctx, const SpecSweepResult &r)
 {
     char b[400];
-    const uint16_t pw = 10, ph = 10;
+    const uint16_t pw = 10, ph = 10;  // ph: the 330 px plot height is SPS_BINS * ph
     const float spec_step = r.step;
     const uint16_t num_fsteps = (uint16_t)roundf((r.end - r.start) / spec_step);
     const uint16_t start_x = 60, start_y = 10;
@@ -138,15 +210,18 @@ static inline void specSweepRenderText(SpecSweepEmit emit, void *ctx, const Spec
     snprintf(b, sizeof b, "<line x1=\"%d\" y1=\"%d\" x2=\"%d\" y2=\"%d\" style=\"stroke:rgba(114, 0, 129, 0.2); stroke-width:1\"/>\n", mc, start_y, mc, end_y);
     emit(ctx, b);
 
-    for (uint8_t i = 0; i < SPS_BINS; i++)
+    // Y axis: grid on round levels inside the window (SPECTRUM-AUTOSCALE-01).
+    const SpecSweepWindow win = specSweepWindow(r);
+    const int plot_h = end_y - start_y;
+    const int tick = specSweepTickDb(win);
+    const int first = win.top_dbm - (((win.top_dbm % tick) + tick) % tick);  // highest multiple of tick <= top (% keeps the sign)
+    for (int lv = first; lv >= win.bottom_dbm; lv -= tick)
     {
-        if (i % 3 == 0)
-        {
-            snprintf(b, sizeof b, "<line x1=\"%d\" y1=\"%d\" x2=\"%d\" y2=\"%d\" style=\"stroke:grey; stroke-width:1\"/>\n", start_x - 10, start_y + (i * ph), end_x, start_y + (i * ph));
-            emit(ctx, b);
-            snprintf(b, sizeof b, "<text x=\"%d\" y=\"%d\" style=\"color: black;\">-%d</text>\n", start_x - 40, start_y + (i * ph) + 6, 11 + (i * 4));
-            emit(ctx, b);
-        }
+        const int y = specSweepY(win, (float)lv, start_y, plot_h);
+        snprintf(b, sizeof b, "<line x1=\"%d\" y1=\"%d\" x2=\"%d\" y2=\"%d\" style=\"stroke:grey; stroke-width:1\"/>\n", start_x - 10, y, end_x, y);
+        emit(ctx, b);
+        snprintf(b, sizeof b, "<text x=\"%d\" y=\"%d\" style=\"color: black;\">%d</text>\n", start_x - 40, y + 6, lv);
+        emit(ctx, b);
     }
 
     float cur = r.start;
@@ -158,8 +233,14 @@ static inline void specSweepRenderText(SpecSweepEmit emit, void *ctx, const Spec
             uint8_t lv = specSweepGetNibble(row, i);
             if (lv > 0)
             {
-                snprintf(b, sizeof b, "<rect width=\"%d\" height=\"%d\" x=\"%d\" y=\"%d\" fill=\"rgba(0,0,0,%0.3f)\"/>", pw, ph, start_x + (s * pw), start_y + (i * ph), (double)specSweepAlpha(lv));
-                emit(ctx, b);
+                const float c = (float)specSweepBinDbm(i);
+                const int y1 = specSweepY(win, c + SPS_BIN_DB / 2.0f, start_y, plot_h);
+                const int y2 = specSweepY(win, c - SPS_BIN_DB / 2.0f, start_y, plot_h);
+                if (y2 > y1)  // a band outside the window has height 0 and is skipped
+                {
+                    snprintf(b, sizeof b, "<rect width=\"%d\" height=\"%d\" x=\"%d\" y=\"%d\" fill=\"rgba(0,0,0,%0.3f)\"/>", pw, y2 - y1, start_x + (s * pw), y1, (double)specSweepAlpha(lv));
+                    emit(ctx, b);
+                }
             }
         }
         if (s % 5 == 0)
@@ -180,6 +261,11 @@ static inline void specSweepRenderText(SpecSweepEmit emit, void *ctx, const Spec
     emit(ctx, b);
     snprintf(b, sizeof b, "<p>It performs %i measurements each step and puts them into %i power-bins. That is why you will see several measurement-dots for each step. The darker the dot, the more measurements have been put into that certain power bin.</p>", r.samples, SPS_BINS);
     emit(ctx, b);
+    if (win.autoscaled)
+    {
+        snprintf(b, sizeof b, "<p>The RSSI axis is scaled to the measured power bins plus %d dB margin, within the scan range: %d to %d dBm.</p>", SPS_MARGIN_DB, win.top_dbm, win.bottom_dbm);
+        emit(ctx, b);
+    }
 }
 
 // Glue (spectral_sweep.cpp).

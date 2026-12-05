@@ -11,6 +11,9 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 - **WIFI-TXP-01** (2026-12-04, upstream issue #1353): WiFi TX power default 60 was sent to ESP-IDF as -16 and
   rejected silently. Default now 15 dBm, stored values migrated on load and written back, apply argument clamped,
   error logged. Full host gate PASS. Upstream PR #1355 (`pr/wifi-txpower`, worktree `../MeshCom-PR-next`) open; fork-dev carries its exact lines (comments aligned). Upstream #1350 (DH1FR) merged into fork-dev 2026-12-04, gate PASS.
+- **SPECTRUM-AUTOSCALE-01** (2026-12-05): the spectrum RSSI axis scales to the measured power bins +-10 dB
+  (clamped to -9..-141 dBm) instead of the fixed -11..-139 dBm. Fork only (`src/spectral_sweep.h`). Opus advisor
+  APPROVED, `--changed` gate PASS. DK5EN-98 flashed OTA (operator OK); operator verifies.
 - **Upstream synced:** merge `30eb5862` takes #1349 (`pr/libs-safeboot-dns-wire`, merged upstream as `8751fa99`
   without review changes). All 27 conflicting paths keep the fork-dev side; the merge tree equals the pre-merge tree
   (no firmware change, so no gate rerun). Cleanup: branch `pr/libs-safeboot-dns-wire` deleted locally and on origin,
