@@ -6,6 +6,17 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## Campaign BULK-PR-01 (2026-12-05): one large upstream PR, ready for `/orchestrate-waves`
+
+- **Start here:** [campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md): operator decisions 1-21, plan
+  table, wave plan A0-A5 (new features on `fork-dev`) and B0-B5 (PR branch from `upstream/dev`, one commit per topic
+  with `Closes #NNNN`). Port map: [bulk-pr-port-map-20261205.md](bulk-pr-port-map-20261205.md). Operator checklist:
+  Desktop `bulk-pr-01-checkliste-20261205.html`, tick after every wave.
+- **Done:** SPECTRUM-CONSOLE-01 and FORMAL01-GAPS (`83a251c0`). Upstream merged #1355 (WiFi TX power) on 2026-12-05;
+  `fork-dev` still has to merge `upstream/dev` `ea60d082` (wave A0).
+- **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
+  (phase B), any work on DK5EN-98.
+
 ## After the release, 2026-12-03 (fork-dev, not released yet)
 
 - **WIFI-TXP-01** (2026-12-04, upstream issue #1353): WiFi TX power default 60 was sent to ESP-IDF as -16 and
