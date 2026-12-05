@@ -62,6 +62,8 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_w5100s_patch.py", "tools/tests/test_arduino_esp32_patch.py",
     "tools/tests/test_lwip_wrap.py", "tools/tests/test_pages_flasher.py",
     "tools/tests/test_make_autoupdate.py", "tools/tests/test_remote_cmd.py",
+    "tools/tests/test_ble_queue_sites.py", "tools/tests/test_web_live_extract.py",
+    "tools/tests/test_web_spectrum_leak.py", "tools/tests/test_wx_web_site.py",
 )
 
 FULL_GATE = (
@@ -481,6 +483,15 @@ def self_test() -> int:
     checks.append((s["mode"] == "full", "one full-gate path makes the whole run full"))
     s = sel("src/web_functions/web/mc.js")
     checks.append(({"pages", "mjs"} <= set(s["steps"]), "a web asset runs the page tests"))
+    # A pytest file that reads the firmware tree must be in PYTEST_FIRMWARE, or a src change skips it
+    # (test_web_live_extract went stale unseen after 10850593; the full gate found it 2026-12-05).
+    src_reader = re.compile(r'ROOT\s*/\s*"src"|"test"\s*/\s*"test_web_diff"')
+    unlisted = sorted(
+        p.relative_to(ROOT).as_posix()
+        for p in (ROOT / "tools" / "tests").glob("test_*.py")
+        if src_reader.search(p.read_text(encoding="utf-8")) and p.relative_to(ROOT).as_posix() not in PYTEST_FIRMWARE
+    )
+    checks.append((not unlisted, "every pytest file reading src/ is in PYTEST_FIRMWARE" + (f": missing {unlisted}" if unlisted else "")))
     every = {s for _, st in (*STEP_RULES, *READ_BY_A_STEP) for s in st} | {"unity"}
     checks.append((every - {"pytest_fw"} <= set(ALL_STEPS), "every rule names a known step"))
     for ok, what in checks:
