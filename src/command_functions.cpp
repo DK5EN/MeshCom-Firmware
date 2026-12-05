@@ -1850,7 +1850,9 @@ void commandAction(char *umsg_text, bool ble)
                 char _gwl[24];
                 gwCodesList(_gwl, sizeof(_gwl), '/');
                 printfdeb("--gateway srv %s  gateway server, reboots\n", _gwl);
+                #if INSTRUMENT_ENABLED
                 printdeb("--gateway lab <host[:port]>  lab server (instrumentation), reboots; --gateway srv OE restores\n");
+                #endif
             }
             printdeb("--setudpcall <call>     UDP callsign\n--setnet auto/inet/hamnet  gateway network (auto: Hamnet if own IP is 44.x)\n--setnet                show network mode\n--sethamnet on/off      deprecated alias of --setnet hamnet/inet\n--setinet on/off        deprecated alias of --setnet inet/hamnet\n--extudp on/off         external UDP\n--extudpip a.b.c.d/none external UDP peer\n--nopmother on/off      no foreign DMs to EXTUDP peer\n--webserver on/off      web server\n--webpwd <pwd>/none     web password\n--webtimer 0            reset web session timer\n");
             #ifndef DISABLE_NET_CONSOLE
@@ -3527,6 +3529,8 @@ void commandAction(char *umsg_text, bool ble)
 
         save_settings();
     }
+#if INSTRUMENT_ENABLED
+    // BULK-PR-01 Q4: the lab gateway setter is instrumentation only; a stored LB still resolves.
     else
     if(commandCheck(msg_text+2, (char*)"gateway lab ") == 0)
     {
@@ -3565,6 +3569,7 @@ void commandAction(char *umsg_text, bool ble)
             #endif
         }
     }
+#endif
     else
     if(commandCheck(msg_text+2, (char*)"gateway srv ") == 0)
     {
