@@ -44,7 +44,7 @@
   [archive/live-haz-01-fable-verdict.md](archive/live-haz-01-fable-verdict.md).
 - **W8:** BLE PIN bypass closed (frames before the PIN hello are dropped), start date only from a real clock
   source, APRS 0/0 from garbage rejected, AppLink slot fairness. Bench DK5EN-1/-90/-92 green.
-- **Open:** LIVE-06 I2C as `LIVE-I2C-01`; `LIVE-FU-02` (leftover leads), `LIVE-FU-03` (hardening, census leads,
+- **Open:** LIVE-06 I2C as `LIVE-I2C-01`; `LIVE-FU-03` (hardening, census leads,
   upstream port).
 - **Archived:** the evidence base of the audit checklist extension, 6,572 defect rows and 687 failure patterns from
   the fork's history ([audit/research-20261205/](audit/research-20261205/README.md)). The checklist itself stays

@@ -59,7 +59,6 @@ struct AlMem
 static AlMem *s_mem = nullptr;
 static AlLockout s_lock;
 static uint16_t s_rxLeft = 0;      // bytes of s_mem->rx held back while a phone text is pending (A1)
-static uint8_t s_rxSlot = 0;       // slot of the held bytes (one slot on nRF52)
 static bool s_inited = false;
 static char s_pw[16] = {0};
 static uint8_t s_sock = 0xFF;      // socket index, 0xFF = none
@@ -250,6 +249,26 @@ static void alOpenListener(uint32_t now)
 static bool alOwnsSock()
 {
     return s_sock != 0xFF && EthernetServer::server_port[s_sock] == AL_PORT;
+}
+
+// Connection info for alConnRx(): built in one place (LIVE-FU-02). The struct owns the fw/hw text, so the
+// pointers in .info stay valid as long as the caller's AlRxInfo lives.
+struct AlRxInfo
+{
+    AlConnInfo info;
+    char fw[16];
+    char hw[24];
+};
+
+static void alRxInfo(AlRxInfo *ri)
+{
+    snprintf(ri->fw, sizeof(ri->fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);   // "4.40a", as ESP32
+    alHwLabel(nbrHardwareName(BOARD_HARDWARE), BOARD_HARDWARE, ri->hw, sizeof(ri->hw));   // contract: name, else number
+    ri->info.call = meshcom_settings.node_call;
+    ri->info.fw = ri->fw;
+    ri->info.hw = ri->hw;
+    ri->info.password = s_pw;
+    ri->info.boot_id = s_bootId;
 }
 
 // non-blocking: FIN (DISCON), then immediate CLOSE; frees the slot for a new listener
@@ -647,17 +666,9 @@ void applinkLoop()
             int avail = s_rxLeft ? 0 : cl.available();   // A1: no read while bytes are held back
             if (s_rxLeft && !hasMsgFromPhone)
             {
-                AlConnInfo info;
-                char fw[16];
-                char hw[24];
-                snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);
-                alHwLabel(nbrHardwareName(BOARD_HARDWARE), BOARD_HARDWARE, hw, sizeof(hw));
-                info.call = meshcom_settings.node_call;
-                info.fw = fw;
-                info.hw = hw;
-                info.password = s_pw;
-                info.boot_id = s_bootId;
-                size_t used = alConnRx(&s_mem->conn, s_mem->rx, s_rxLeft, &info, &s_lock, now);
+                AlRxInfo ri;
+                alRxInfo(&ri);
+                size_t used = alConnRx(&s_mem->conn, s_mem->rx, s_rxLeft, &ri.info, &s_lock, now);
                 if (used >= s_rxLeft)
                     s_rxLeft = 0;
                 else
@@ -671,22 +682,13 @@ void applinkLoop()
                 int got = cl.read(s_mem->rx, avail < AL_RX_CHUNK ? (size_t)avail : (size_t)AL_RX_CHUNK);
                 if (got > 0)
                 {
-                    AlConnInfo info;
-                    char fw[16];
-                    char hw[24];
-                    snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);   // "4.40a", as ESP32
-                    alHwLabel(nbrHardwareName(BOARD_HARDWARE), BOARD_HARDWARE, hw, sizeof(hw));   // contract: name, else number
-                    info.call = meshcom_settings.node_call;
-                    info.fw = fw;
-                    info.hw = hw;
-                    info.password = s_pw;
-                    info.boot_id = s_bootId;
-                    size_t used = alConnRx(&s_mem->conn, s_mem->rx, (size_t)got, &info, &s_lock, now);
+                    AlRxInfo ri;
+                    alRxInfo(&ri);
+                    size_t used = alConnRx(&s_mem->conn, s_mem->rx, (size_t)got, &ri.info, &s_lock, now);
                     if (used < (size_t)got)
                     {
                         memmove(s_mem->rx, s_mem->rx + used, (size_t)got - used);
                         s_rxLeft = (uint16_t)((size_t)got - used);
-                        s_rxSlot = 0;
                     }
                 }
             }

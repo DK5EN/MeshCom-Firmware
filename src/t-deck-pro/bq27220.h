@@ -125,7 +125,8 @@ public:
     bool getCharingFinish(void)
     {
         BQ27220BatteryStatus batt;
-        getBatteryStatus(&batt);
+        if(!getBatteryStatus(&batt))
+            return false;   // LIVE-FU-02: failed bus read -- not "finished" from an uninitialised union
         if(!(batt.reg.DSG || getCurrent()) )
             return true;
         return false;

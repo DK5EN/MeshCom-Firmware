@@ -982,7 +982,12 @@ void sendExtern(bool bUDP, char *src_type, uint8_t buffer[500], uint16_t buflen,
   // Position
   if(msg_type_b_lora == 0x21)
   {
-    decodeAPRSPOS(aprsmsg.msg_payload, aprspos);
+    // LIVE-FU-02: a payload the decoder rejects is no position -- no "pos" JSON with default 0/0 to the peer
+    if(decodeAPRSPOS(aprsmsg.msg_payload, aprspos) != 0x01)
+    {
+      Serial.printf("[EXT] pos dropped: src;%s;payload is no valid position\n", aprsmsg.msg_source_path);
+      return;
+    }
 
     escape_symbol[0] = aprspos.aprs_symbol;
     if(aprspos.aprs_symbol == 0x5c)
