@@ -188,13 +188,19 @@ full` line).
   with five merged pairs (P04+P05, P07+P08, P13+P21, P14+P15, P18+P24); numbers in the port map table. #1311 closes
   with P01. Not closed by the PR: #1343 (app bug), #1344 (N3 only `Refs`).
 - Next: wave A5 waits for the operator's next fork firmware release; tag push needs the operator's go.
+- 2026-12-05 decision 22 (operator): LIVE-HAZ-01 and AppLink join the PR. New topics without an issue: L1 clock and
+  date, L2 checked console/serial/APRS input, L3 BLE commands only after hello plus nonce refusal, L4 driver and
+  storage results, L5 every app text of one burst goes on air, AL1 AppLink (base, contract v1.1, resume, A1-A4).
+  Waves B6 (L1-L5) and B7 (AL1); the F2 AppLink cuts of P10, P11, P12, `phone_commands` and `ble_session.h` no
+  longer apply. Not in the PR: LIVE-I2C-01, LIVE-FU-03. Open: whether the PR references #1276 (memory rule: no posts
+  there). Checklist Fassung 2 on the Desktop.
 
 ## Scope of the PR (operator 2026-12-05)
 
 - Everything on `fork-dev` that is not upstream yet and not fork-only: hardening and formal-check fixes (FORMAL-02
   refactors and fixes), sensor work (SENS-06), INA226 work, relayed ACKs (#1311), web fixes.
 - Plus the open backlog items decided below.
-- Still fork-only: instrumentation, AppLink (until the app side exists), AU dev channel, T-Deck debug code.
+- Still fork-only: instrumentation, AU dev channel, T-Deck debug code. AppLink joins the PR (decision 22).
 
 ## Decisions
 
