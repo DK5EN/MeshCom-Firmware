@@ -78,6 +78,13 @@ void applinkLoop();
 // when a BLE hello took the phone session over. Calls phoneSessionEnded(PL_NET).
 void applinkClose(uint16_t code, const char *reason);
 
+// Contract 3.3 (v1.1): close with a fixed bye reason ("reboot", "ota", "wifi-change", "passwd", "deepsleep",
+// "off", "takeover"), the expected time until the node is back (back_s, 0 = unknown, omitted) and who took
+// the session over (by = "ble"/"lan"/NULL, by_ip = dotted IPv4 for "lan" or NULL). Writes the bye and the
+// close frame synchronously (best effort) so a caller may restart right afterwards. applinkClose(code,
+// reason) is applinkCloseEx(code, reason, 0, NULL, NULL).
+void applinkCloseEx(uint16_t code, const char *reason, uint16_t back_s, const char *by, const char *by_ip);
+
 // A session has completed the login (contract 3.1 "ok").
 bool applinkSessionUp();
 
@@ -95,6 +102,7 @@ static inline void applinkSetPassword(const char *) {}
 static inline void applinkApplySetting() {}
 static inline void applinkLoop() {}
 static inline void applinkClose(uint16_t, const char *) {}
+static inline void applinkCloseEx(uint16_t, const char *, uint16_t, const char *, const char *) {}
 static inline bool applinkSessionUp() { return false; }
 static inline BlePhoneSend applinkSendFrame(const uint8_t *, uint16_t) { return BLE_SEND_DOWN; }
 static inline size_t applinkStatus(char *out, size_t out_size)
@@ -104,6 +112,15 @@ static inline size_t applinkStatus(char *out, size_t out_size)
     return 0;
 }
 
+#endif
+
+// mDNS service _meshcom._tcp (port 8002, TXT call/fw/hw) while AppLink runs. ESP32 only: starts mDNS itself
+// when the web server does not run it; web_functions.cpp calls this after its own MDNS.begin()/MDNS.end(),
+// which drop every registered service. No-op elsewhere (the RAK has no mDNS).
+#if defined(HAS_APPLINK) && defined(ESP32)
+void applinkMdnsRefresh();
+#else
+static inline void applinkMdnsRefresh() {}
 #endif
 
 // ETH-06: nrf_eth.cpp initETH_HW() calls this right before a W5100S hardware reset. The reset wipes every chip

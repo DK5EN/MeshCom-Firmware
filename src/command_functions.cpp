@@ -53,6 +53,9 @@
 #include "ble_json_frame.h"
 #include "ble_phone_drain.h"   // BLE-N1/N2: blePhoneStatsFormat(), g_blePhoneStats
 #include "applink.h"           // AppLink: bAPPLINK, applinkSetPassword/ApplySetting/Status, APPLINK_SSET_WORD / APPLINK_SSET_BIT
+#if defined(HAS_APPLINK)
+#include "applink_ws.h"      // APPLINK_PORT
+#endif
 #include "ble_session.h"       // BLC-03: BleStats, g_bleStats, bleStatsFormat()
 #include "rm_runtime.h"       // RM-06: RmStats, g_rmStats for the --info RM line
 #include "board_led.h"       // LED-04/09/10: boardLedPinFree, ledFitted, ledNotFittedList
@@ -252,6 +255,32 @@ static void sendBleJsonRegister(JsonDocument &doc)
     }
 }
 
+#if defined(HAS_APPLINK)
+// AppLink password set? (non-empty after the trailing-space strip, same rule as "--applink on")
+static bool applinkPasswordSet(void)
+{
+    for(size_t i = 0; i < sizeof(meshcom_settings.node_passwd) && meshcom_settings.node_passwd[i] != 0x00; i++)
+    {
+        if(meshcom_settings.node_passwd[i] != ' ')
+            return true;
+    }
+    return false;
+}
+
+// --applink [on|off] from the phone: the resulting state as one JSON register frame.
+static void sendApplinkJson(void)
+{
+    JsonDocument aldoc;
+    aldoc["TYP"] = "AL";
+    aldoc["ON"] = bAPPLINK ? 1 : 0;
+    aldoc["IP"] = meshcom_settings.node_ip;
+    aldoc["PORT"] = APPLINK_PORT;
+    aldoc["PW"] = applinkPasswordSet() ? 1 : 0;
+    aldoc["SES"] = applinkSessionUp() ? 1 : 0;
+    sendBleJsonRegister(aldoc);
+}
+#endif
+
 // Both the case-insensitive compare and the matching rule now live in
 // src/command_match.h so that native_command_match can test them; this file
 // is not compiled by any native env. See that header for the rule and why it
@@ -319,6 +348,7 @@ bool auRebootToSafeboot(void)
     // would reboot into the app again and, with a staged record, hand over again at every boot.
     if (esp_ota_set_boot_partition(partition) != ESP_OK)
         return false;
+    applinkCloseEx(1001, "ota", 0, NULL, NULL);   // AppLink: bye, the reboot into safeboot is certain now (waits for the bye to leave)
     loopCrumbClear();   // INS-05: deliberate reboot into safeboot
     esp_restart();
     return true;   // not reached
@@ -1605,6 +1635,8 @@ void commandAction(char *umsg_text, bool ble)
             addBLECommandBack((char*)"--reboot now");
         }
 
+        applinkCloseEx(1001, "reboot", 15, NULL, NULL);   // AppLink: bye before the link drops
+
         delay(2000);
         
         #ifdef ESP32
@@ -1680,6 +1712,8 @@ void commandAction(char *umsg_text, bool ble)
             stopNetConsole();
         }
         #endif
+
+        applinkCloseEx(1001, "reboot", 15, NULL, NULL);   // AppLink: bye before the link drops
 
         delay(3000);
 
@@ -2141,6 +2175,8 @@ void commandAction(char *umsg_text, bool ble)
         // generic ESP32 branch below now calls. GPS_SWITCH stays here: it also
         // has to fire on the WP_DISP (Vision Master E213) branch just below,
         // which is out of scope for this pass and must not change.
+        applinkCloseEx(1001, "deepsleep", 0, NULL, NULL);   // AppLink: bye; wake is by button, no known duration
+
         #if defined(GPS_SWITCH)
             digitalWrite(GPS_SWITCH, LOW);   // externes GPS im deepsleep ausschalten, Flashwerte aber für wakeup bestehen lassen
         #endif
@@ -3807,6 +3843,8 @@ void commandAction(char *umsg_text, bool ble)
                 sendNodeSetting();
             printfdeb("...AppLink on (port 8002)\n");
         }
+        if(ble)
+            sendApplinkJson();
         #endif
         return;
     }
@@ -3823,6 +3861,8 @@ void commandAction(char *umsg_text, bool ble)
         if(ble)
             sendNodeSetting();
         printfdeb("...AppLink off\n");
+        if(ble)
+            sendApplinkJson();
         #endif
         return;
     }
@@ -3835,6 +3875,8 @@ void commandAction(char *umsg_text, bool ble)
         char _alst[160];
         applinkStatus(_alst, sizeof(_alst));
         printfdeb("...%s\n", _alst);
+        if(ble)
+            sendApplinkJson();
         #endif
         return;
     }
@@ -9369,6 +9411,11 @@ void commandAction(char *umsg_text, bool ble)
         swdoc["AP"] = bWIFIAP;
         swdoc["DNS"] = meshcom_settings.node_dns;
         swdoc["SUB"] = meshcom_settings.node_subnet;
+        #if defined(HAS_APPLINK)
+        // AppLink status for the app: last keys, so fail-soft trimming drops them first
+        swdoc["AL"] = bAPPLINK ? 1 : 0;
+        swdoc["ALPW"] = applinkPasswordSet() ? 1 : 0;
+        #endif
 
         sendBleJsonRegister(swdoc); // JSN-01
 

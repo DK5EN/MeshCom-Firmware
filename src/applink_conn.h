@@ -26,6 +26,7 @@ struct AlConnInfo
     const char *fw;
     const char *hw;
     const char *password;
+    uint32_t boot_id;  // random per boot, sent in "ok"; 0 = omit
 };
 
 enum AlConnState : uint8_t { ALC_IDLE = 0, ALC_HTTP, ALC_CHAL, ALC_AUTHED };
@@ -41,6 +42,7 @@ struct AlConn
     AlConnState state;
     AlConnIo io;
     AlConnStats st;
+    uint32_t peer_ip;  // remote IPv4 as delivered by the glue (opaque), 0 = unknown; the glue writes it after alConnOpen
     uint8_t nonce[APPLINK_NONCE_LEN];
     uint32_t open_ms;  // alConnOpen time (login timeout)
     uint32_t last_rx;  // last byte received (silence timeout)
@@ -67,6 +69,8 @@ void alConnOpen(AlConn *c, const uint8_t nonce[APPLINK_NONCE_LEN], uint32_t now_
 void alConnRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now_ms);
 void alConnPoll(AlConn *c, uint32_t now_ms);  // flush output, heartbeat, timeouts; call every loop pass
 BlePhoneSend alConnSendFrame(AlConn *c, const uint8_t *frame, uint16_t len, uint32_t now_ms);
-void alConnClose(AlConn *c, uint16_t code, const char *reason);  // reason -> {"t":"bye"} best effort, close frame, io.close, onClosed
+// bye with back_s (0 = omit), by / by_ip (NULL = omit); otherwise as alConnClose
+void alConnCloseEx(AlConn *c, uint16_t code, const char *reason, uint16_t back_s, const char *by, const char *by_ip);
+void alConnClose(AlConn *c, uint16_t code, const char *reason);  // = alConnCloseEx(c, code, reason, 0, NULL, NULL); reason -> {"t":"bye"} best effort, close frame, io.close, onClosed
 bool alConnAuthed(const AlConn *c);
 bool alConnActive(const AlConn *c);  // state != ALC_IDLE

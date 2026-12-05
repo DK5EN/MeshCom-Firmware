@@ -3191,6 +3191,9 @@
    "pre:tools/arduino_esp32_patch.py",
    "pre:tools/lwip_wrap.py"
   ],
+  "lib_deps": [
+   "bblanchon/ArduinoJson@^7.4.3"
+  ],
   "platform": "native",
   "test_build_src": "True",
   "test_filter": [
@@ -4447,6 +4450,32 @@
   "test_build_src": "False",
   "test_filter": [
    "test_ina226_cal"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_ip_change_notify": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "build_src_filter": [
+   "-<*>"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_ip_change_notify"
   ],
   "test_framework": "unity"
  },

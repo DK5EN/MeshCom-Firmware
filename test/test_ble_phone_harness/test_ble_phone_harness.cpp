@@ -27,9 +27,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <vector>
+#include <string>
 
 #include <configuration.h>     // RING_BYTES_*, MAX_MSG_LEN_PHONE, UDP_TX_BUF_SIZE
 #include "ble_phone_drain.h"
+#include "ble_json_frame.h"   // bleJsonFrameFailSoft, BLE_JSON_PAYLOAD_MAX (needs ArduinoJson in the env lib_deps)
 
 // The header declares the firmware's global counters; the harness keeps its
 // own and never touches this one.
@@ -231,6 +233,7 @@ void tearDown(void) {}
 
 struct Reg { const char *name; uint16_t len; };
 
+// SW = 145 since the AppLink status fields: 129 + 7 (,"AL":1) + 9 (,"ALPW":1) on AppLink boards.
 // SN1 = 99 since TZ-01 (was 65): the frame is the type byte plus the JSON, and
 // 65 + 34 = 99, where 34 = len(,"TZ":"<tz>") = 7 + 26 + 1 for the ESP32 default
 // rule "CET-1CEST,M3.5.0,M10.5.0/3" (26 chars). The characters of a POSIX TZ
@@ -240,12 +243,12 @@ struct Reg { const char *name; uint16_t len; };
 // IS2 (BAT-04 charge state, after IS1) is sent only by AXP192/AXP2101 boards (T-Beam, T-Beam Supreme); neither profile below has
 // one, so their bursts are unchanged. Worst case IS2: {"TYP":"IS2","CHG":"discharging","CHGMA":-32768} = 1 + 48.
 static const Reg HELTEC[] = {
-    {"I", 223}, {"IS1", 42}, {"SE", 224}, {"S1", 113}, {"SW", 129}, {"S2", 112},
+    {"I", 223}, {"IS1", 42}, {"SE", 224}, {"S1", 113}, {"SW", 145}, {"S2", 112},
     {"SN", 228}, {"SN1", 99}, {"W", 139}, {"G", 162}, {"SA", 59}, {"IO", 108},
     {"TM", 99}, {"AN", 132}, {"CONFFIN", 20}};
 
 static const Reg RAK[] = {
-    {"I", 223}, {"IS1", 42}, {"SE", 224}, {"S1", 113}, {"SW", 129}, {"S2", 112},
+    {"I", 223}, {"IS1", 42}, {"SE", 224}, {"S1", 113}, {"SW", 145}, {"S2", 112},
     {"SN", 228}, {"SN1", 99}, {"W", 139}, {"G", 162}, {"SA", 59}, {"IO", 108},
     {"TM", 99}, {"MH1", 206}, {"MH2", 207}, {"CONFFIN", 20}};
 
@@ -840,6 +843,55 @@ void test_net_sink_down_never_pops(void)
     TEST_ASSERT_TRUE(bf_empty(&phoneRingT));
 }
 
+// --- SW with the AppLink status fields (campaign-applink-wish-20261205) ----------
+// Mirrors the SW document of commandAction (bWifiSetting block, command_functions.cpp):
+// AL and ALPW are the LAST keys, and the frame must stay within BLE_JSON_PAYLOAD_MAX.
+static uint16_t build_sw(const char *ssid, bool ap, const char *ip, const char *gw, const char *dns,
+                         const char *sub, std::string *payload)
+{
+    JsonDocument swdoc;
+    swdoc["TYP"] = "SW";
+    swdoc["SSID"] = ssid;
+    swdoc["IP"] = ip;
+    swdoc["GW"] = gw;
+    swdoc["AP"] = ap;
+    swdoc["DNS"] = dns;
+    swdoc["SUB"] = sub;
+    swdoc["AL"] = 1;
+    swdoc["ALPW"] = 1;
+    uint8_t buf[300];
+    memset(buf, 0, sizeof(buf));
+    buf[0] = 0x44;
+    uint16_t len = bleJsonFrameFailSoft(swdoc, buf, sizeof(buf), BLE_JSON_PAYLOAD_MAX);
+    payload->assign((const char *)buf + 1, len > 0 ? len - 1 : 0);
+    return len;
+}
+
+static void test_sw_applink_fields_fit_worst_case_station()
+{
+    std::string p;
+    // 32-char SSID, four 15-char IPv4 strings
+    uint16_t len = build_sw("0123456789012345678901234567890A", false, "255.255.255.255", "255.255.255.255",
+                            "255.255.255.255", "255.255.255.255", &p);
+    TEST_ASSERT_TRUE_MESSAGE(len > 1 && (size_t)(len - 1) <= BLE_JSON_PAYLOAD_MAX, p.c_str());
+    TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"AL\":1"));
+    TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"ALPW\":1"));
+    TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"SUB\":"));
+}
+
+static void test_sw_applink_fields_fit_worst_case_ap()
+{
+    // cBLEName = "M%s-%02x%02x-%s": g_ble_dev_name "MC" (nRF52, longest in use), node_call up to 9 chars
+    char name[60];
+    snprintf(name, sizeof(name), "M%s-%02x%02x-%s", "MC", 0xab, 0xcd, "DK5EN-999");
+    std::string p;
+    uint16_t len = build_sw(name, true, "255.255.255.255", "255.255.255.255", "255.255.255.255",
+                            "255.255.255.255", &p);
+    TEST_ASSERT_TRUE_MESSAGE(len > 1 && (size_t)(len - 1) <= BLE_JSON_PAYLOAD_MAX, p.c_str());
+    TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"AL\":1"));
+    TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"ALPW\":1"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -869,6 +921,8 @@ int main(int, char **)
     RUN_TEST(test_net_sink_mtu0_never_counts_truncated);
     RUN_TEST(test_net_sink_busy_keeps_frame_and_resends);
     RUN_TEST(test_net_sink_down_never_pops);
+    RUN_TEST(test_sw_applink_fields_fit_worst_case_station);
+    RUN_TEST(test_sw_applink_fields_fit_worst_case_ap);
     RUN_TEST(test_old_logic_loses_a_frame_on_busy);
     RUN_TEST(test_old_logic_wraps_the_length_of_a_max_text_frame);
     return UNITY_END();

@@ -3,6 +3,7 @@
 // 20230326: Version 4.00: START
 
 #include "configuration.h"
+#include "ip_change_notify.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
 #include "beacon_rate.h"      // POSINFO_AUTO_MIN_MS
@@ -376,6 +377,20 @@ unsigned long config_to_phone_prepare_timer = 0;
 unsigned long config_to_phone_datetime_timer = 0;
 const uint8_t json_configs_cnt = 9;
 const char config_cmds[json_configs_cnt][20] = {"--info", "--seset", "--wifiset", "--nodeset", "--wx", "--pos", "--aprsset", "--io", "--tel"};
+
+#if HAS_NRF_ETH
+// SW JSON resend when the node IP changes (ip_change_notify.h), at most once per second
+static IpNotify g_ipNotify;
+static unsigned long g_ipNotifyMs = 0;
+static void ipChangeNotifyTick()
+{
+    unsigned long now = millis();
+    if (now - g_ipNotifyMs < 1000UL) return;
+    g_ipNotifyMs = now;
+    if (ipNotifyDue(&g_ipNotify, meshcom_settings.node_ip, isPhoneReady == 1))
+        commandAction((char*)"--wifiset", isPhoneReady, true);
+}
+#endif
 uint8_t config_cmds_index = 0;
 
 /**
@@ -2691,6 +2706,8 @@ void nrf52loop()
         if ((int32_t)(millis() - rebootAuto) > 0)
         {
             rebootAuto = 0;
+            // AppLink: bye before the delayed reboot (--setssid, --wifiap, ...); --dfu stays in the UF2 bootloader
+            applinkCloseEx(1001, bEnterDfu ? "ota" : "reboot", bEnterDfu ? 0 : 15, NULL, NULL);
 
             #ifdef ESP32
                 ESP.restart();
@@ -2962,6 +2979,7 @@ void nrf52loop()
     bSPI_ETH_Active = true;   // SPI guard: Ethernet owns bus
     { INSTR_SECTION("applink_loop"); applinkLoop(); }
     bSPI_ETH_Active = false;  // SPI guard: release bus
+    ipChangeNotifyTick();
     if(bPendingRadioRx) { bPendingRadioRx = false; startRadioReceive(); }
 #endif
 
