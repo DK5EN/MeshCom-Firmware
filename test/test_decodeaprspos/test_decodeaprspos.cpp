@@ -217,7 +217,7 @@ static void test_hemisphaere_sued_west(void)
     TEST_ASSERT_FLOAT_WITHIN(0.0001, 151.205666, pos.lon_d);
 }
 
-// Leerer Payload: darf nicht abstuerzen, muss 0x01 liefern und alle Felder
+// Leerer Payload: darf nicht abstuerzen, liefert 0x00 (LIVE-HAZ-01 W8) und alle Felder
 // auf dem initAPRSPOS()-Default belassen (lat_c/aprs_group etc. werden nur
 // im Erfolgsfall der inneren Schleifen gesetzt).
 static void test_leerer_payload(void)
@@ -225,23 +225,31 @@ static void test_leerer_payload(void)
     struct aprsPosition pos;
     uint16_t r = decodeAPRSPOS("", pos);
 
-    TEST_ASSERT_EQUAL_UINT16(0x01, r);
+    // LIVE-HAZ-01 W8: no hemisphere = no position (was 0x01 with a 0/0 position that callers stored)
+    TEST_ASSERT_EQUAL_UINT16(0x00, r);
     TEST_ASSERT_EQUAL_FLOAT(0.0, pos.lat);
     TEST_ASSERT_EQUAL_CHAR(0x00, pos.lat_c);
     TEST_ASSERT_EQUAL_CHAR('/', pos.aprs_group);    // initAPRSPOS()-Default, nie erreicht
     TEST_ASSERT_EQUAL_CHAR('&', pos.aprs_symbol);   // initAPRSPOS()-Default, nie erreicht
 }
 
+// LIVE-HAZ-01 W8: a latitude without a longitude hemisphere is no position either (lon would read 0)
+static void test_breite_ohne_laengen_hemisphaere_wird_abgelehnt(void)
+{
+    struct aprsPosition pos;
+    TEST_ASSERT_EQUAL_UINT16(0x00, decodeAPRSPOS("4825.35N/0114", pos));
+    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("4825.35N/01147.19E-", pos));
+}
+
 // Abgeschnittener Payload: kein 'N'/'S' im ganzen String (Frame endete
-// mitten in der Breitenangabe). Darf nicht abstuerzen, muss 0x01 liefern
-// und lat_c auf dem Default belassen -- derselbe Zustand wie beim leeren
-// Payload, weil die aeussere Schleife nie auf N/S trifft.
+// mitten in der Breitenangabe). Darf nicht abstuerzen, liefert 0x00 (LIVE-HAZ-01 W8:
+// keine Hemisphaere = keine Position) und laesst lat_c auf dem Default.
 static void test_abgeschnittener_payload_ohne_hemisphaere(void)
 {
     struct aprsPosition pos;
     uint16_t r = decodeAPRSPOS("482", pos);
 
-    TEST_ASSERT_EQUAL_UINT16(0x01, r);
+    TEST_ASSERT_EQUAL_UINT16(0x00, r);   // LIVE-HAZ-01 W8
     TEST_ASSERT_EQUAL_CHAR(0x00, pos.lat_c);
     TEST_ASSERT_EQUAL_CHAR('/', pos.aprs_group);
 }
@@ -457,6 +465,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_hemisphaere_sued_west);
     RUN_TEST(test_leerer_payload);
     RUN_TEST(test_abgeschnittener_payload_ohne_hemisphaere);
+    RUN_TEST(test_breite_ohne_laengen_hemisphaere_wird_abgelehnt);
     RUN_TEST(test_ueberlanger_payload_ohne_hemisphaere_terminiert);
     RUN_TEST(test_ipt_notbremse_ohne_hemisphaere_wird_abgelehnt);
     RUN_TEST(test_ueberlanger_kommentartext_wird_gekappt);

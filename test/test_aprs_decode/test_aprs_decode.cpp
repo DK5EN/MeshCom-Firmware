@@ -496,16 +496,18 @@ static void test_live_haz_gueltige_tagwerte_wie_vorher(void)
 
 static void test_live_haz_lat_lon_nicht_numerisch_wird_abgelehnt(void)
 {
-    // No number reads as the 0.0 default (decoded as before, the pos_scan oracle pins it); non-finite and out of range stay rejected.
-    static const char *const bad[] = {"infN/01147.19E-", "4825.35N/-infE-", "nanN/01147.19E-"};
+    // Non-finite, out of range and no-number fields are rejected.
+    // LIVE-HAZ-01 W8: a field without a number rejects too (0x00), a numeric zero stays valid.
+    static const char *const bad[] = {"infN/01147.19E-", "4825.35N/-infE-", "nanN/01147.19E-", "xN/01147.19E-",
+                                      "4825.35N/yE-",    "N/01147.19E-",     "4825.35N/E-"};
     for (const char *p : bad)
     {
         struct aprsPosition pos;
         TEST_ASSERT_EQUAL_UINT16_MESSAGE(0x00, decodeAPRSPOS(p, pos), p);
     }
     struct aprsPosition pos;
-    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("xN/01147.19E-", pos));
-    TEST_ASSERT_TRUE(pos.lat == 0.0);
+    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("0000.00N/00000.00E-", pos));
+    TEST_ASSERT_TRUE(pos.lat == 0.0 && pos.lon == 0.0);
 }
 
 int main(int argc, char **argv)

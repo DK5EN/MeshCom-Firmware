@@ -304,6 +304,8 @@ void phoneSessionEnded(PhoneLinkOwner who)
 static_assert(PHONE_FRAME_MAX == MAX_MSG_LEN_PHONE, "phone_frame.h bound out of sync with the phone buffer");
 static_assert(PHONE_FRAME_SSID_CAP >= sizeof(meshcom_settings.node_ssid) && PHONE_FRAME_PWD_CAP >= sizeof(meshcom_settings.node_pwd), "phone_frame.h wifi caps");
 
+static bool s_bleGateLogged = false;	// gate log line: once per unauthenticated stretch, cleared by an accepted hello
+
 void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 {
 	/**
@@ -348,6 +350,20 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 		Serial.printf("[BLE] Frame dropped: %s len %u msg_len %u\n",
 			fr.status == PF_TOO_SHORT ? "too short" : fr.status == PF_TOO_LONG ? "too long" : fr.status == PF_CLAIMS_MORE ? "header claims more than received" : "field past end",
 			(unsigned)len, (unsigned)fr.msg_len);
+		return;
+	}
+
+	// F2 (LIVE-FU-02): app-level PIN gate. A BLE client that has not passed the hello (PIN hash when bt_code is
+	// set, open hello when bt_code == 0) owns no phone session: every frame except the hello is dropped, so a
+	// dash command (--btcode, --passwd), PFC_WIFI, PFC_CALL or PFC_SAVE_RESET cannot bypass the PIN.
+	// AppLink (PL_NET) is authenticated by its own login and unchanged.
+	if(src == PL_BLE && fr.cmd != PFC_HELLO && !(isPhoneReady == 1 && phoneLinkOwnedBy(&g_phoneLink, PL_BLE)))
+	{
+		if(!s_bleGateLogged)
+		{
+			s_bleGateLogged = true;
+			Serial.println("[BLE] Frame dropped: no authenticated hello yet");
+		}
 		return;
 	}
 
@@ -424,6 +440,7 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 					if(prev == PL_BLE)
 						ble_disconnect_requested = true;   // drop the BLE central
 
+					s_bleGateLogged = false;
 					isPhoneReady = 1;
 					config_to_phone_prepare = true;
 					conffin_sent = false;
@@ -489,6 +506,7 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 				{
 					CLK_SRC("PHONE");
 					MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);
+					snprintf(cTimeSource, sizeof(cTimeSource), (char*)"PHONE");   // LIVE-HAZ-01 W8: a real source, so the start date gets stamped
 					bPhoneTimeValid=true;
 				}
 			}

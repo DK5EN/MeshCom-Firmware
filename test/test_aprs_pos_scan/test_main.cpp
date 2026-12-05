@@ -67,7 +67,9 @@ static void both(const char *payload, const char *what)
     snprintf(msg, sizeof(msg), "%s: \"%.300s\"", what, payload);
     // APRS-POS-RANGE-01: the former decoder took a lat/lon such as "1e99" (sscanf reads exponents) and then cast an
     // out-of-range double to int; the decoder now rejects that position. Everything else must stay identical.
-    if (ra == 1 && !(a.lat > -2.0e11 && a.lat < 2.0e11 && a.lon > -2.0e11 && a.lon < 2.0e11))
+    // LIVE-HAZ-01 W8: the reference may now also return 0 later (no E/W hemisphere) with the out-of-range lat already
+    // stored, while the decoder rejected at the range check before storing anything: same rule, whatever ra is.
+    if (!(a.lat > -2.0e11 && a.lat < 2.0e11 && a.lon > -2.0e11 && a.lon < 2.0e11))
     {
         g_range++;
         TEST_ASSERT_EQUAL_UINT16_MESSAGE(0, rb, msg);

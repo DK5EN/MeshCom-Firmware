@@ -1,6 +1,9 @@
 // Reference for test_aprs_pos_scan: decodeAPRSPOS(const char *) and its tag helper as they stood before
 // B-APRS-POS-01 (src/aprs_functions.cpp at fork-dev cdfc76ea plus B-APRS-PATH-01), verbatim, renamed refDecodeAPRSPOS /
 // refExtractTag. It calls the unchanged initAPRSPOS() and CheckGroup(String) of the firmware.
+// Deliberate edits (LIVE-HAZ-01 W4/W8): non-finite float tags keep the default; non-numeric lat/lon and a missing
+// N/S or E/W reject the position. Those rules are checked independently in test_aprs_decode and test_decodeaprspos,
+// not by this oracle.
 #ifndef APRS_POS_REF_H
 #define APRS_POS_REF_H
 #include <stdio.h>
@@ -90,7 +93,9 @@ static uint16_t refDecodeAPRSPOS(const char *Payload, struct aprsPosition &aprsp
 
             decode_text[ipt]=0x00;
 
-            sscanf(decode_text, "%lf", &aprspos.lat);
+            // LIVE-HAZ-01 W8: non-numeric lat/lon rejects the position
+            if (sscanf(decode_text, "%lf", &aprspos.lat) != 1)
+                return 0x00;
 
             aprspos.lat_c = PayloadBuffer[itxt];
             itxt++;
@@ -109,6 +114,10 @@ static uint16_t refDecodeAPRSPOS(const char *Payload, struct aprsPosition &aprsp
         }
     }
 
+    // LIVE-HAZ-01 W8: no N/S found = no latitude, no position (an empty or cut payload gave 0/0)
+    if(aprspos.lat_c == 0x00)
+        return 0x00;
+
     memset(decode_text, 0x00, sizeof(decode_text));
     ipt=0;
 
@@ -122,7 +131,9 @@ static uint16_t refDecodeAPRSPOS(const char *Payload, struct aprsPosition &aprsp
 
             decode_text[ipt]=0x00;
 
-            sscanf(decode_text, "%lf", &aprspos.lon);
+            // LIVE-HAZ-01 W8: non-numeric lat/lon rejects the position
+            if (sscanf(decode_text, "%lf", &aprspos.lon) != 1)
+                return 0x00;
             aprspos.lon_c = PayloadBuffer[itxt];
             itxt++;
             aprspos.aprs_symbol = PayloadBuffer[itxt];
@@ -139,6 +150,10 @@ static uint16_t refDecodeAPRSPOS(const char *Payload, struct aprsPosition &aprsp
             }
         }
     }
+
+    // LIVE-HAZ-01 W8: no E/W found = no longitude, no position (lon was left at 0)
+    if(aprspos.lon_c == 0x00)
+        return 0x00;
 
     ipt=0;
 

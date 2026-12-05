@@ -46,6 +46,7 @@ static uint32_t s_logAt = 0;
 static uint32_t s_bootId = 0;       // random non-zero per boot, 0 = not drawn yet (retried at the next session)
 static uint16_t s_rxLeft = 0;       // bytes of s_mem->rx held back while a phone text is pending (A1)
 static uint8_t s_rxSlot = 0;        // slot of the held bytes
+static uint8_t s_rxNext = 0;        // W8: slot the recv loop starts at; rotates, no slot always reads first
 static bool s_keepaliveLogged = false;
 static bool s_mdnsOwned = false;    // AppLink started mDNS itself (the web server did not)
 extern bool bweb_server_running;    // web_functions.cpp
@@ -452,7 +453,10 @@ void applinkLoop()
         {
             size_t used = alConnRx(&s_mem->conn[s_rxSlot], s_mem->rx, s_rxLeft, &info, &s_lock, now);
             if (used >= s_rxLeft)
+            {
                 s_rxLeft = 0;
+                s_rxNext = (uint8_t)((s_rxSlot + 1) % AL_SLOTS);   // W8: the other slot reads first now
+            }
             else
             {
                 memmove(s_mem->rx, s_mem->rx + used, s_rxLeft - used);
@@ -460,8 +464,10 @@ void applinkLoop()
             }
         }
     }
-    for (int i = 0; i < AL_SLOTS; i++)
+    // W8: the start slot rotates, so a busy client on slot 0 cannot starve the login on slot 1
+    for (int n = 0; n < AL_SLOTS; n++)
     {
+        int i = (s_rxNext + n) % AL_SLOTS;
         for (int k = 0; k < 2 && s_fd[i] >= 0 && !s_rxLeft && !hasMsgFromPhone; k++)
         {
             int r = ::recv(s_fd[i], s_mem->rx, sizeof(s_mem->rx), MSG_DONTWAIT);
@@ -492,6 +498,7 @@ void applinkLoop()
         if (s_fd[i] >= 0)
             alConnPoll(&s_mem->conn[i], now);
     }
+    s_rxNext = (uint8_t)((s_rxNext + 1) % AL_SLOTS);
 }
 
 // The engine queues the bye and the close frame and flushes once (non-blocking) before io.close.
