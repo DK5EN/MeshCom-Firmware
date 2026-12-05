@@ -1,10 +1,47 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.40a.12.03`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.40a.12.05`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.40a.12.02` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.40a.12.03` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.40a.12.03</code></strong> — web request guard removed, T-Beam 1W power cap and low-battery sleep, CCS811 no longer stalls, T114 position list and beeper</summary>
+
+**`v4.40a.12.03` removes the web request guard, caps the T-Beam 1W power amplifier by its supply, sends a T-Beam 1W with a flat battery into deep sleep, and brings the T114 position list and beeper from upstream. Without a web password, any device that reaches the node's web page can now change settings: read the first box.** Your configuration survives the update; only the `--webhost` setting is gone.
+
+**Web GUI**
+
+- **The web request guard is removed** (WEB-GUARD-OFF-01).
+  - Cause: the guard refused DynDNS names, reverse proxies and scripts too often, even with `--webhost` set.
+  - Now: no host allowlist, no cross-site rules, no `X-MC` header check on settings and updates. The login with a web password stays, and a `--gpiocontrol` chained into a setting value is still refused. `--webhost` and the "Public web host" field are gone.
+- **The setup cog in the navigation bar has the same size as the other icons again** (WEB-NAV-04). In `v4.40a.12.02` it filled the whole button.
+
+**T-Beam 1W** (measurements by DD7MH, 2026-12-02)
+
+- **The power amplifier drive is capped by the supply voltage** (TBEAM1W-PWR-02).
+  - Cause: beyond chip setting 15 on USB and about 18 to 19 on battery the amplifier is in compression: more drive adds current and heat but little output, and from 21 to 22 the output even drops by 0.2 dB.
+  - Now: setting 16 at most on USB (about 29 dBm), 18 below 7.2 V (about 31 dBm, interpolated), 19 at 7.2 V and above (about 32 dBm), with 100 mV hysteresis. The stored setting stays as entered. One log line per change: `[LoRa]...TX power capped`.
+  - Background: [`docs/tbeam1w-pa-calibration-20261202.md`](docs/tbeam1w-pa-calibration-20261202.md).
+- **A flat 2S battery sends the node into deep sleep** (TBEAM1W-UVLO-01).
+  - Cause: no board has had a low-voltage guard since upstream #1053, so a 1W drained its pack below 6.6 V.
+  - Now: 60 s below 6.9 V on battery, then deep sleep with a timer wake every 10 minutes; the node boots again at 7.2 V or on a button press. Never on USB, never during a transmission. The guard only arms after the pack has shown 7.2 V once, and stays armed across resets. `--lowbattsleep on|off`, on by default on the 1W; other boards answer "not supported".
+- **Fan and GPS are off in deep sleep** (TBEAM1W-UVLO-01). Before, a running fan stayed on through the sleep.
+
+**Sensors**
+
+- **A CCS811 air-quality sensor no longer stalls the node** (SENS-06).
+  - Cause: every read without new data waited 500 ms, and the start waited up to 5 s, also on `--811 on` at runtime.
+  - Now: the node polls without waiting; a sensor that does not answer within 5 s is reported as not found.
+
+**Heltec T114** (upstream code by DH1FR)
+
+- **List of the last heard positions, paged with the button** (#1322): distance in m or km, course, battery and weather values of each station. A received position does not wake a dark display.
+- **Optional piezo beeper** (#1347): `--beep on` gives a tone for a text, two for a group text, a short one for a position, and the sender's callsign in Morse code for a direct message; also tones at start, wake and sleep. Off by default. The piezo goes between header pins 45 and 47 with a 330 ohm resistor. `--beeptest <Hz> [ms]` plays a test tone. Background: [`docs/t114-beeper.md`](docs/t114-beeper.md).
+- **`--persiststat` shows the beeper setting** (`[PERSIST];sound;beep`), so an update check can read it back.
+
+</details>
 
 <details>
 <summary><strong><code>v4.40a.12.02</code></strong> — EU runs as EU8, <code>{CET}</code> restamp, relays no longer cut frames, Bluetooth read-back for the app</summary>

@@ -194,6 +194,8 @@ full` line).
   Waves B6 (L1-L5) and B7 (AL1); the F2 AppLink cuts of P10, P11, P12, `phone_commands` and `ble_session.h` no
   longer apply. Not in the PR: LIVE-I2C-01, LIVE-FU-03. Open: whether the PR references #1276 (memory rule: no posts
   there). Checklist Fassung 2 on the Desktop.
+- 2026-12-05 issues filed (operator OK), assigned to DK5EN: #1380 L1, #1381 L2, #1382 L3, #1383 L4, #1384 L5,
+  #1385 AL1. No reference to #1276.
 
 ## Scope of the PR (operator 2026-12-05)
 
