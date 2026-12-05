@@ -1,0 +1,21 @@
+# Bench 2026-12-05: AppLink wishlist (contract v1.1), fork-dev aa604214
+# Nodes: Heltec V3 DK5EN-1 (WiFi), RAK4631 DK5EN-90 (Ethernet), T-Beam DK5EN-92 (classic ESP32, heap only).
+# Identity guard ok on all three (own call, 2 dBm). Test traffic: DMs DK5EN-90 -> DK5EN-1 only.
+# Client: tools/bench/applink_client.py. AppLink switched off again on all three afterwards.
+
+login        DK5EN-1  chal v=2; ok caps=bye,status,resume boot=2993508277                    PASS
+login        DK5EN-90 chal v=2; ok caps=bye,status,resume boot=1045543714                    PASS
+SW status    DK5EN-1  {"TYP":"SW",...,"AL":1,"ALPW":1} (145 B frame)                          PASS
+SW status    DK5EN-90 {"TYP":"SW","SSID":"","IP":"192.168.68.78",...,"AL":1,"ALPW":1}        PASS
+AL JSON      DK5EN-1  --applink from the app -> {"TYP":"AL","ON":1,"IP":"192.168.68.70","PORT":8002,"PW":1,"SES":1}  PASS
+mDNS         DK5EN-1  dns-sd -B _meshcom._tcp -> DK5EN-1; -L -> DK5EN-1.local.:8002 TXT hw=HELTEC_V3 fw=4.40a call=DK5EN-1  PASS
+bye          DK5EN-1  --reboot over AppLink -> bye {reason: reboot, back: 15}, close 1001     PASS
+resume       DK5EN-1  same boot, last = node's last -> 0 replayed, 0 duplicates               PASS
+resume       DK5EN-1  claim last-3 -> exactly seq 2..4 replayed before hello; DM bytes equal to the live copy  PASS
+resume       DK5EN-90 claim last-2 -> exactly seq 9..10 replayed                              PASS
+half-dead    DK5EN-1  client frozen (SIGSTOP) 2 DMs sent, killed (SIGKILL), reconnect:
+                      without resume: 0 of 2 DMs reach the app (node had them: full-history replay shows both)
+                      with resume:    2 of 2 DMs, gaps 0, holes 0, duplicates 0              PASS
+heap         DK5EN-92 free heap: AppLink off 58604, on idle 52596, in session 52604, after 53048; min 42220 unchanged
+observation  DK5EN-90 three 0xA0 text frames sent in the same millisecond: only the third went on air (sender side,
+                      pre-existing, not AppLink-specific; one frame per send in the tests)

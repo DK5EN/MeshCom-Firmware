@@ -5,7 +5,8 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
 
 ## Status
 
-- W0, W1, W2 done (commits "applink-wish W1", "applink-wish W2"). Next: W3 bench (DK5EN-1 WiFi, DK5EN-90 Ethernet).
+- Done: W0-W3 (commits "applink-wish W1", "applink-wish W2", bench and docs). Contract v1.1 goes to the app
+  maintainer (operator handover). Open: see "Open after the campaign".
 
 ## Operator decisions (2026-12-05)
 
@@ -76,6 +77,27 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
 - Advisor: 2 rounds (command frames refused during replay, frames lost without gap, 556 B static RAM, weak test,
   BUSY on full buffer), all fixed with fail-before tests.
 
+## W3 result (bench, `tools/bench/runs/harness/bench-20261205-applink-wish.summary`)
+
+- Login v2 with caps and boot, `SW` `AL`/`ALPW` and the `AL` JSON, mDNS service with TXT, `bye reboot back 15`:
+  pass on DK5EN-1; login, `SW`, resume on DK5EN-90.
+- Resume: exact replay of the claimed range on both platforms; half-dead link (client frozen, killed): without
+  resume 0 of 2 DMs reach the app, with resume 2 of 2, no gap, no hole, no duplicate.
+- Heap, classic ESP32 (DK5EN-92): AppLink on costs about 6 KB while on, a session adds nothing measurable; min
+  heap unchanged.
+
+## Open after the campaign
+
+- App side: contract v1.1 (section 10 lists the changes) to the app maintainer.
+- Upstream PR for AppLink (with v1.1) not cut yet.
+- LIVE-05 AppLink site carries a failure counter in its log line; LIVE-HAZ-01 decision D4 says "no counter" for
+  its own sites. Keep or drop: operator.
+- Nits left: a full lockout list is pruned only by auth attempts (49.7-day wrap, false lock up to 60 s);
+  `--applink off` sent over AppLink queues the `AL` JSON for the next owner; `bf_read_seq` is O(n) per call
+  under the ring lock (replay O(n^2) over 1-3 KB).
+- Sender observation: three text frames in the same millisecond from the app side -> only the last goes on air
+  (pre-existing, not AppLink-specific).
+
 ## Waves
 
 | Wave | Content                                                                | State |
@@ -84,7 +106,7 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
 | W1   | status/IP/mDNS, bye, 4409 by, per-IP lockout, caps, keepalive, LIVE-05 | done  |
 | W2a  | byte_fifo seq + history API, resume protocol in the engine             | done  |
 | W2b  | glue wiring (history = phoneRing, sink gets seq), Python client        | done  |
-| W3   | bench DK5EN-1 (WiFi), DK5EN-90 (Ethernet)                              | open  |
+| W3   | bench DK5EN-1 (WiFi), DK5EN-90 (Ethernet), DK5EN-92 heap               | done  |
 
 ## Resume steps
 
