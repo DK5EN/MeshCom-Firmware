@@ -5,6 +5,7 @@
 #include "configuration.h"
 #include "ip_change_notify.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
 #include "beacon_rate.h"      // POSINFO_AUTO_MIN_MS
 #include "gps_interval.h"     // #1327: --postime while GPS gives no position
@@ -1484,7 +1485,7 @@ void nrf52loop()
 
         if(posinfo_fix) // GPS hat Vorang zur RTC und setzt RTC
         {
-            if(!bClkGated && MyClock.Year() > 2023 && rtcRefreshDue(millis(), rtc_refresh_timer))
+            if(!bClkGated && mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__)) && rtcRefreshDue(millis(), rtc_refresh_timer))
             {
                 //only every minute
                 // RTC haelt UTC, MyClock haelt Knotenzeit (RTC-1). Nicht node_date_*:
@@ -1513,7 +1514,7 @@ void nrf52loop()
 
 
             // check valid Date & Time
-            if(Year > 2023)
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
             {
                 CLK_SRC("RTC");
                 MyClock.setCurrentTime(0.0, Year, Month, Day, Hour, Minute, Second);
@@ -1555,7 +1556,7 @@ void nrf52loop()
             uint16_t Second = (uint16_t)strTime.substring(6, 8).toInt();
         
             // check valid Date & Time
-            if(Year > 2023 && strTime.compareTo("none") != 0)
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)) && strTime.compareTo("none") != 0)
             {
                 CLK_SRC("NTP");
                 MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);
@@ -1597,11 +1598,11 @@ void nrf52loop()
         MyClock.CheckEvent();
         
         syncNodeDateFromClock();
-        if(MyClock.Year() <= 2023)
+        if(!mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__)))
             meshcom_settings.node_date_year = 0;
 
         // Starttime setzen
-        if(meshcom_settings.node_date_year > 2023 && meshcom_settings.node_update[0] == 0x00)
+        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00)
         {
             snprintf(meshcom_settings.node_update, sizeof(meshcom_settings.node_update), "%04i-%02i-%02i %02i:%02i:%02i",
              meshcom_settings.node_date_year, meshcom_settings.node_date_month, meshcom_settings.node_date_day, meshcom_settings.node_date_hour, meshcom_settings.node_date_minute, meshcom_settings.node_date_second);

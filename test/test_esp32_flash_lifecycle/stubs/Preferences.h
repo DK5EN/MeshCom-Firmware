@@ -133,7 +133,14 @@ public:
         openCount_ = 0;
         closeCount_ = 0;
         globalGeneration_ = 0;
+        failBegin = false;
+        failPutKeys = 0;
     }
+
+    // Fault injection (LIVE-04): begin() returns false without opening; the
+    // next `failPutKeys` put*() calls store nothing and return 0 bytes.
+    bool failBegin = false;
+    int failPutKeys = 0;
 
     bool hasKey(const char *key, const char *ns = "Credentials") const
     {
@@ -241,6 +248,8 @@ public:
     bool begin(const char *name, bool readOnly = false, const char *partition_label = nullptr)
     {
         (void)partition_label;
+        if (FakeNvs::instance().failBegin)
+            return false;
         if (_started)
             return false; // real semantics: does NOT reopen, does not touch _readOnly or the namespace
         ns_ = name ? name : "";
@@ -318,6 +327,11 @@ public:
         FakeNvs::instance().recordWrite(ns_.c_str(), key, gen);
         if (!_started || _readOnly)
             return 0;
+        if (FakeNvs::instance().failPutKeys > 0)
+        {
+            FakeNvs::instance().failPutKeys--;
+            return 0;
+        }
         FakeNvs::Entry e;
         e.kind = FakeNvs::Kind::Str;
         e.s = value.c_str();
@@ -347,6 +361,11 @@ private:
         FakeNvs::instance().recordWrite(ns_.c_str(), key, gen);
         if (!_started || _readOnly)
             return 0;
+        if (FakeNvs::instance().failPutKeys > 0)
+        {
+            FakeNvs::instance().failPutKeys--;
+            return 0;
+        }
         FakeNvs::Entry e;
         e.kind = kind;
         e.*field = value;

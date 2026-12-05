@@ -119,7 +119,7 @@ bool settingsStoreSave()
 	if (buf == nullptr)
 	{
 		DEBUG_MSG("SETST", "save: malloc(%u) failed", (unsigned)kSettingsBufferCap);
-		Serial.printf("[SETST];save;malloc_failed;cap=%u\n", (unsigned)kSettingsBufferCap);
+		Serial.printf("[SETST];save;fail;malloc_failed;cap=%u\n", (unsigned)kSettingsBufferCap);
 		return false;
 	}
 
@@ -136,7 +136,7 @@ bool settingsStoreSave()
 		// failure mode of Fable verdict Finding 1 -- settingsStoreSave() is about to return false and
 		// none of save_settings()'s 234 call sites check it, so this line is the only trace this
 		// overflow leaves anywhere.
-		Serial.printf("[SETST];save;overflow;cap=%u\n", (unsigned)kSettingsBufferCap);
+		Serial.printf("[SETST];save;fail;overflow;cap=%u\n", (unsigned)kSettingsBufferCap);
 		free(buf);
 		return false;
 	}
@@ -223,7 +223,7 @@ bool writeFileAtomic(const char *path, const char *tmp_path, const void *data, s
 
 	if (!write_ok)
 	{
-		Serial.printf("[SETST];save;write_failed;bytes=%u\n", (unsigned)len);
+		Serial.printf("[SETST];save;fail;write_failed;bytes=%u\n", (unsigned)len);
 		InternalFS.remove(tmp_path);
 		return false;
 	}
@@ -231,7 +231,7 @@ bool writeFileAtomic(const char *path, const char *tmp_path, const void *data, s
 	if (!InternalFS.rename(tmp_path, path))
 	{
 		DEBUG_MSG("SETST", "save: rename of temp file onto live path failed");
-		Serial.printf("[SETST];save;rename_failed;bytes=%u\n", (unsigned)len);
+		Serial.printf("[SETST];save;rename_failed;bytes=%u\n", (unsigned)len);   // first attempt: the retry may still save; fail line only below
 
 		// Inventory BEFORE the temp file is removed: on the space hypothesis
 		// the temp file is exactly what pushed the filesystem over, so a
@@ -289,7 +289,7 @@ bool writeFileAtomic(const char *path, const char *tmp_path, const void *data, s
 			return true;
 		}
 
-		Serial.printf("[SETST];save;rename_failed_twice;bytes=%u\n", (unsigned)len);
+		Serial.printf("[SETST];save;fail;rename_failed_twice;bytes=%u\n", (unsigned)len);
 		InternalFS.remove(tmp_path);
 		return false;
 	}

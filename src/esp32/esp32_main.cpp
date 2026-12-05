@@ -11,6 +11,7 @@
  */
 #include <Arduino.h>
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "ip_change_notify.h"   // SW JSON resend on IP change
 #include "beep.h"          // NOTIFY-01: unified beeper
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
@@ -4615,7 +4616,7 @@ void esp32loop()
             uint16_t Second = (uint16_t)strTime.substring(6, 8).toInt();
         
             // check valid Date & Time
-            if(Year > 2023 && strTime.compareTo("none") != 0)
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)) && strTime.compareTo("none") != 0)
             {
                 CLK_SRC("NTP");
                 MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);
@@ -4643,7 +4644,7 @@ void esp32loop()
 
         if(posinfo_fix) // GPS hat Vorang zur RTC und setzt RTC
         {
-            if(!bClkGated && meshcom_settings.node_date_year > 2023 && rtcRefreshDue(millis(), rtc_refresh_timer))
+            if(!bClkGated && mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && rtcRefreshDue(millis(), rtc_refresh_timer))
             {
                 //only every minute
                 // RTC haelt UTC, node_date_* sind Knotenzeit (RTC-1)
@@ -4670,7 +4671,7 @@ void esp32loop()
             //printfdeb("%04i.%02i.%02i %02i:%02i:%02i\n", Year, Month, Day, Hour, Minute, Second);
 
             // check valid Date & Time
-            if(Year > 2013)
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
             {
                 CLK_SRC("RTC");
                 MyClock.setCurrentTime(0.0, Year, Month, Day, Hour, Minute, Second);
@@ -4696,11 +4697,11 @@ void esp32loop()
         MyClock.CheckEvent();
         
         syncNodeDateFromClock();
-        if(MyClock.Year() <= 2023)
+        if(!mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__)))
             meshcom_settings.node_date_year = 2000;
 
         // Starttime setzen
-        if(meshcom_settings.node_date_year > 2023 && meshcom_settings.node_update[0] == 0x00 && memcmp(cTimeSource, "INIT", 4) != 0)
+        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00 && memcmp(cTimeSource, "INIT", 4) != 0)
         {
             char ctemp[80];
             snprintf(ctemp, sizeof(ctemp), "%04i-%02i-%02i %02i:%02i:%02i",
@@ -4727,7 +4728,7 @@ void esp32loop()
         #if defined(ENABLE_RTC)
         // Ausserhalb des Einmal-pro-Boot-Blocks: gueltige NTP-Zeit frischt den RTC
         // einmal pro Minute auf (RTC-3), und zwar in UTC (RTC-1).
-        if(!bClkGated && bRTCON && bNTPDateTimeValid && meshcom_settings.node_date_year > 2023) // NTP hat Vorang zur RTC und setzt RTC
+        if(!bClkGated && bRTCON && bNTPDateTimeValid && mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__))) // NTP hat Vorang zur RTC und setzt RTC
         {
             if(rtcRefreshDue(millis(), rtc_refresh_timer))
             {

@@ -531,6 +531,34 @@ void test_guard_refuses_position_save_during_load(void)
 }
 
 // ---------------------------------------------------------------------------
+// LIVE-04 (D3): save_settings() reports every failure on one always-on line.
+// ---------------------------------------------------------------------------
+void test_save_settings_logs_nvs_open_failure(void)
+{
+    FakeNvs::instance().failBegin = true;
+    save_settings();
+    TEST_ASSERT_TRUE(Serial.captured().find("[SETST];save;fail;nvs_open") != std::string::npos);
+    TEST_ASSERT_FALSE(FakeNvs::instance().hasKey("node_call"));
+}
+
+void test_save_settings_logs_one_line_for_put_failures(void)
+{
+    strncpy(meshcom_settings.node_call, "DK5EN-9", sizeof(meshcom_settings.node_call) - 1);
+    FakeNvs::instance().failPutKeys = 3;
+    save_settings();
+    const std::string &log = Serial.captured();
+    TEST_ASSERT_TRUE(log.find("[SETST];save;fail;nvs_write;3\n") != std::string::npos);
+    TEST_ASSERT_EQUAL_size_t(log.find("[SETST];save;fail;"), log.rfind("[SETST];save;fail;")); // exactly one line
+}
+
+void test_save_settings_success_prints_no_fail_line(void)
+{
+    save_settings();
+    TEST_ASSERT_TRUE(Serial.captured().find("[SETST];save;fail") == std::string::npos);
+    TEST_ASSERT_TRUE(FakeNvs::instance().hasKey("node_call"));
+}
+
+// ---------------------------------------------------------------------------
 // 7. D1/D14 (AU web GUI): "off" (0) no longer exists. A stored node_autoupd 0 becomes 1 (RAM and flash);
 //    a stored 2 stays 2 (no migration of auto); a stored 1 stays 1; a wiped node starts at 1.
 // ---------------------------------------------------------------------------
@@ -582,6 +610,9 @@ int main(int, char **)
     RUN_TEST(test_init_flash_writes_no_msgid_into_credentials);
     RUN_TEST(test_guard_refuses_save_during_load_and_logs);
     RUN_TEST(test_guard_refuses_position_save_during_load);
+    RUN_TEST(test_save_settings_logs_nvs_open_failure);
+    RUN_TEST(test_save_settings_logs_one_line_for_put_failures);
+    RUN_TEST(test_save_settings_success_prints_no_fail_line);
     RUN_TEST(test_autoupd_stored_off_becomes_notify);
     RUN_TEST(test_autoupd_stored_auto_and_notify_stay);
     RUN_TEST(test_autoupd_default_on_wiped_node_is_notify);

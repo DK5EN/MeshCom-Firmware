@@ -10,6 +10,7 @@
 
 #include <Arduino.h>
 #include "utilities.h"
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include <GxEPD2_BW.h>
 #include <TouchDrvCSTXXX.hpp>
 #include <TinyGPS++.h>
@@ -630,7 +631,7 @@ unsigned int tdeck_get_gps()
     ui_gps_get_speed(&speed);
     ui_gps_get_fix(&fix);
 
-    if(year > 2023)
+    if(mcClockYearValid(year, mcBuildYear(__DATE__)))
     {
         CLK_SRC("GPS");
         MyClock.setCurrentTime(meshcom_settings.node_utcoff, year, month, day, (uint16_t)hour, (uint16_t)min, (uint16_t)sec);

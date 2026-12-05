@@ -75,6 +75,7 @@ struct TlsOwnerTag
 #include "../tz_rule.h"        // tzParse/tzOffsetSec: local time of the schedule
 #include "fw_update_net.h"
 #include "rm_au_go.h"      // rmAuAutoGates(): the same "clock is valid" definition as the auto gate
+#include "../clock_valid.h"
 
 // Measurement stub (-DFWNET_STUB): the five entry points as no-ops, so the flash cost of
 // the real layer (TLS, HTTPClient, mbedtls) is the difference between the two builds.
@@ -2369,7 +2370,7 @@ int64_t schedNowUtc(bool &ok)
 {
     bool tv = false, ph = false;
     rmAuAutoGates(&tv, &ph);
-    ok = tv && meshcom_settings.node_date_year > 2023;
+    ok = tv && mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__));
     if (!ok)
         return 0;
     return rtcUtcFromLocalFields(meshcom_settings.node_date_year, meshcom_settings.node_date_month,

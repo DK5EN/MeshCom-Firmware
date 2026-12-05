@@ -45,6 +45,7 @@
 #include <Arduino.h>
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "clock.h"
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "clock_tick.h"   // CLK-01: tick arithmetic (test_clock_tick)
 
 #include <time.h>
@@ -410,7 +411,7 @@ bool Clock::SetClock(/*const*/ time_t tsNow, /*const*/ bool boUseUTC /*= true*/)
 			struct tm suNew;
 			time_t    tsTmp = tsNow;
 			localtime_r(&tsTmp, &suNew);
-			if (suNew.tm_year + 1900 > 2023)
+			if (mcClockYearValid(suNew.tm_year + 1900, mcBuildYear(__DATE__)))
 				meshcom_settings.node_date_year = suNew.tm_year + 1900;
 			meshcom_settings.node_date_month  = suNew.tm_mon + 1;
 			meshcom_settings.node_date_day    = suNew.tm_mday;
@@ -603,7 +604,7 @@ bool tzApplyNow()
 
 	// clock never set (still at the 2023 default): nothing to anchor, the
 	// first real time source goes through the SetClock() funnel anyway
-	if (MyClock.Year() <= 2023)
+	if (!mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__)))
 		return false;
 
 	// current node epoch from the public clock fields (tsClock_m is protected;
