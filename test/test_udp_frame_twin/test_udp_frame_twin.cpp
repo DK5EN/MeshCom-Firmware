@@ -3181,6 +3181,94 @@ static void test_extern_ack_json_is_valid_at_its_edges(void)
 }
 
 
+// EXTUDP-STATUS-01 W1-A: msgid reply datagram (plan 4.1, D5) and the ack
+// builder for the two new states (3 given up, 4 held by a store node).
+static void test_extern_msgid_json_exact_bytes(void)
+{
+    char o[160];
+    size_t n = buildExternMsgIdJson(o, sizeof(o), 0x11223344u, "9999", "b1");
+    const char *want = "{\"type\":\"msgid\",\"msg_id\":\"11223344\",\"dst\":\"9999\",\"ref\":\"b1\"}";
+    TEST_ASSERT_EQUAL_size_t(strlen(want), n);
+    TEST_ASSERT_EQUAL_STRING(want, o);
+
+    // dst "*" is valid, ref and dst optional
+    n = buildExternMsgIdJson(o, sizeof(o), 0x0000ABCDu, "*", nullptr);
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"0000ABCD\",\"dst\":\"*\"}", o);
+    TEST_ASSERT_EQUAL_size_t(strlen(o), n);
+    n = buildExternMsgIdJson(o, sizeof(o), 0x0000ABCDu, nullptr, "r_-9");
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"0000ABCD\",\"ref\":\"r_-9\"}", o);
+    n = buildExternMsgIdJson(o, sizeof(o), 1u, nullptr, nullptr);
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"00000001\"}", o);
+    TEST_ASSERT_EQUAL_size_t(strlen(o), n);
+}
+
+static void test_extern_msgid_json_gates_dst_and_ref(void)
+{
+    char o[160];
+    const char *bad[] = {"a\"b", "a\\b", "a\nb", "a\x01" "b", "a b", "a/b", "", "ABCDEFGHIJKLMNOPQ" /* 17: too long for dst and ref */};
+    for(size_t i = 0; i < sizeof(bad)/sizeof(bad[0]); i++)
+    {
+        size_t n = buildExternMsgIdJson(o, sizeof(o), 5, bad[i], bad[i]);
+        TEST_ASSERT_TRUE(n > 0);
+        TEST_ASSERT_NULL_MESSAGE(strstr(o, "\"dst\""), "bad dst embedded");
+        TEST_ASSERT_NULL_MESSAGE(strstr(o, "\"ref\""), "bad ref embedded");
+        TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"00000005\"}", o);
+    }
+    // '*' is allowed in dst but not in ref
+    buildExternMsgIdJson(o, sizeof(o), 5, "*", "*");
+    TEST_ASSERT_NOT_NULL(strstr(o, "\"dst\":\"*\""));
+    TEST_ASSERT_NULL(strstr(o, "\"ref\""));
+    // length limits: dst 9 ok / 10 out, ref 16 ok / 17 out
+    buildExternMsgIdJson(o, sizeof(o), 5, "123456789", "0123456789ABCDEF");
+    TEST_ASSERT_NOT_NULL(strstr(o, "\"dst\":\"123456789\""));
+    TEST_ASSERT_NOT_NULL(strstr(o, "\"ref\":\"0123456789ABCDEF\""));
+    buildExternMsgIdJson(o, sizeof(o), 5, "1234567890", "0123456789ABCDEFG");
+    TEST_ASSERT_NULL(strstr(o, "\"dst\""));
+    TEST_ASSERT_NULL(strstr(o, "\"ref\""));
+}
+
+static void test_extern_msgid_json_small_buffer_and_null(void)
+{
+    char tiny[30];
+    TEST_ASSERT_EQUAL_size_t(0, buildExternMsgIdJson(tiny, sizeof(tiny), 1, "9999", "b1"));
+    TEST_ASSERT_EQUAL_size_t(0, buildExternMsgIdJson(nullptr, 100, 1, "9999", "b1"));
+    char o[8];
+    TEST_ASSERT_EQUAL_size_t(0, buildExternMsgIdJson(o, 0, 1, "9999", "b1"));
+    // exact fit: n bytes + NUL
+    char big[160];
+    size_t n = buildExternMsgIdJson(big, sizeof(big), 1, "9999", "b1");
+    char fit[160];
+    TEST_ASSERT_EQUAL_size_t(n, buildExternMsgIdJson(fit, n + 1, 1, "9999", "b1"));
+    TEST_ASSERT_EQUAL_size_t(0, buildExternMsgIdJson(fit, n, 1, "9999", "b1"));
+}
+
+static void test_extern_msgid_and_ack_share_msg_id_format(void)
+{
+    char a[160], m[160];
+    buildExternAckJson(a, sizeof(a), 0x0ABC1234u, 1, "DK5EN-90", "udp");
+    buildExternMsgIdJson(m, sizeof(m), 0x0ABC1234u, nullptr, nullptr);
+    TEST_ASSERT_NOT_NULL(strstr(a, "\"msg_id\":\"0ABC1234\""));
+    TEST_ASSERT_NOT_NULL(strstr(m, "\"msg_id\":\"0ABC1234\""));
+}
+
+static void test_extern_ack_json_states_3_and_4_via_lora(void)
+{
+    char o[160];
+    size_t n = buildExternAckJson(o, sizeof(o), 0x11223344u, 3, "DK5EN-90", "lora");
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"ack\",\"msg_id\":\"11223344\",\"status\":3,\"from\":\"DK5EN-90\",\"via\":\"lora\"}", o);
+    TEST_ASSERT_EQUAL_size_t(strlen(o), n);
+    n = buildExternAckJson(o, sizeof(o), 0x11223344u, 4, "OE1ABC-1", "lora");
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"ack\",\"msg_id\":\"11223344\",\"status\":4,\"from\":\"OE1ABC-1\",\"via\":\"lora\"}", o);
+    // A1: no from, via lora, status 1 -> from omitted
+    n = buildExternAckJson(o, sizeof(o), 0x11223344u, 1, "", "lora");
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"ack\",\"msg_id\":\"11223344\",\"status\":1,\"via\":\"lora\"}", o);
+    TEST_ASSERT_EQUAL_size_t(strlen(o), n);
+    // status 0 and udp unchanged
+    buildExternAckJson(o, sizeof(o), 2, 0, nullptr, "udp");
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"ack\",\"msg_id\":\"00000002\",\"status\":0,\"via\":\"udp\"}", o);
+}
+
+
 // ===========================================================================
 // MeshCom 5 (Konzept docs/meshcom5-topologie/ 4.11, Anhang E, Stufe 3):
 // a frame injected from the server leaves the gateway with its destination
@@ -3924,6 +4012,11 @@ int main(int, char **)
     RUN_TEST(test_agreement_server_pm_to_exact_own_call_not_stored_on_both);
     RUN_TEST(test_agreement_extudp_ack_json_mirrors_ble_ack_on_both);
     RUN_TEST(test_extern_ack_json_is_valid_at_its_edges);
+    RUN_TEST(test_extern_msgid_json_exact_bytes);
+    RUN_TEST(test_extern_msgid_json_gates_dst_and_ref);
+    RUN_TEST(test_extern_msgid_json_small_buffer_and_null);
+    RUN_TEST(test_extern_msgid_and_ack_share_msg_id_format);
+    RUN_TEST(test_extern_ack_json_states_3_and_4_via_lora);
     RUN_TEST(test_agreement_max_zeros_returns_1_without_resetting_on_both);
 
     RUN_TEST(test_drift_kiss_server_relay_tap_is_esp32_only);

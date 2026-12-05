@@ -14,7 +14,8 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
   Desktop `bulk-pr-01-checkliste-20261205.html`, tick after every wave.
 - **Done:** SPECTRUM-CONSOLE-01 and FORMAL01-GAPS (`83a251c0`). Wave A0 (2026-12-05): `upstream/dev` `ea60d082` merged
   (`7c3cab7c`), lab gateway setter behind `INSTRUMENT_ENABLED` (`ecd22caf`), `--changed` pytest selection fixed
-  (`5662c69f`); full gate PASS. **Next: wave A1** (campaign doc wave table).
+  (`5662c69f`); full gate PASS. Wave A1 done: six pure headers with native suites (not wired yet).
+  **Next: wave A2** (campaign doc status notes "Carry into A2/A3" and "A2 ownership").
 - **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
   (phase B), any work on DK5EN-98.
 

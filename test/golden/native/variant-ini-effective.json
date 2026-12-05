@@ -3072,6 +3072,29 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_beep_core": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_beep_core"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_ble_adv": {
   "build_flags": [
    "-std=gnu++17",
@@ -4406,6 +4429,29 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_kiss_rate": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_kiss_rate"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_loop_scheduler": {
   "build_flags": [
    "-std=gnu++17",
@@ -5212,6 +5258,29 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_pos_ina226_tx": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_pos_ina226_tx"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_prod_lock": {
   "build_flags": [
    "-std=gnu++17",
@@ -5260,6 +5329,29 @@
   "test_build_src": "False",
   "test_filter": [
    "test_reboot_defer"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_relay_noise": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_relay_noise"
   ],
   "test_framework": "unity"
  },
@@ -6647,6 +6739,29 @@
   "test_build_src": "False",
   "test_filter": [
    "test_wx_avg"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_wx_btn_page": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_wx_btn_page"
   ],
   "test_framework": "unity"
  },
