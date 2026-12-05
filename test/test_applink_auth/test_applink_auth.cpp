@@ -510,6 +510,33 @@ void test_lockout_wrap_per_ip_and_global(void)
     TEST_ASSERT_FALSE(alLockoutActive(&l, 20, 110));
 }
 
+void test_lockout_tick_prunes_before_wrap(void)
+{
+    // A2: no connection attempt for 49.7 days. Without a tick the 5 failures of t=0..4000 look fresh again at
+    // now = 2^32 + 10000 (wrapped 10000); a tick during the quiet time has pruned them.
+    AlLockout l, m;
+    alLockoutInit(&l);
+    alLockoutInit(&m);
+    for (uint32_t i = 0; i < 5; i++)
+    {
+        alLockoutFail(&l, 7, i * 1000u);
+        alLockoutFail(&m, 7, i * 1000u);
+    }
+    alLockoutTick(&l, 200000u);
+    for (int i = 0; i < APPLINK_LOCK_IPS; i++)
+        TEST_ASSERT_EQUAL(0, l.n[i]);
+    TEST_ASSERT_FALSE(alLockoutActive(&l, 7, 10000u));  // 2^32 + 10000 wrapped
+    TEST_ASSERT_TRUE(alLockoutActive(&m, 7, 10000u));   // the failure being fixed: stale entry looks fresh
+    // tick prunes expired entries of several IPs and the global list
+    alLockoutInit(&l);
+    for (uint32_t i = 0; i < 3; i++)
+        alLockoutFail(&l, 20 + i, i * 100u);
+    alLockoutTick(&l, 1000000u);
+    for (int i = 0; i < APPLINK_LOCK_IPS; i++)
+        TEST_ASSERT_EQUAL(0, l.n[i]);
+    TEST_ASSERT_EQUAL(0, l.g_n);
+}
+
 void test_lockout_sizeof(void)
 {
     char m[48];
@@ -565,6 +592,7 @@ int main(int, char **)
     RUN_TEST(test_lockout_success_clears_only_that_ip);
     RUN_TEST(test_lockout_table_eviction_forgets_oldest);
     RUN_TEST(test_lockout_wrap_per_ip_and_global);
+    RUN_TEST(test_lockout_tick_prunes_before_wrap);
     RUN_TEST(test_lockout_sizeof);
     RUN_TEST(test_resume_parse);
     RUN_TEST(test_resume_parse_bad);

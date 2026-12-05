@@ -23,6 +23,9 @@ struct AlConnIo
     uint16_t (*history)(void *ctx, uint32_t seq, uint8_t *out, uint16_t outmax);
     // oldest = oldest seq still stored, live = seq of the next frame the live drain sends
     void (*histBounds)(void *ctx, uint32_t *oldest, uint32_t *live);
+    // optional flow hold (NULL = never): checked after each binary dispatch; true = stop feeding, alConnRx returns
+    // the bytes consumed so far and the glue offers the rest again later
+    bool (*rxHold)(void *ctx);
 };
 
 struct AlConnInfo
@@ -78,7 +81,8 @@ struct AlConn
 
 void alConnInit(AlConn *c, const AlConnIo *io);
 void alConnOpen(AlConn *c, const uint8_t nonce[APPLINK_NONCE_LEN], uint32_t now_ms);  // new TCP connection
-void alConnRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now_ms);
+// returns the input bytes consumed (== len unless io.rxHold asked to hold the rest)
+size_t alConnRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now_ms);
 void alConnPoll(AlConn *c, uint32_t now_ms);  // flush output, heartbeat, timeouts; call every loop pass
 BlePhoneSend alConnSendFrame(AlConn *c, const uint8_t *frame, uint16_t len, uint32_t now_ms);  // = alConnSendFrameSeq(..., 0, ...)
 // seq != 0 and resume on: {"t":"sq","n":seq} + frame queued atomically (BUSY if both do not fit).

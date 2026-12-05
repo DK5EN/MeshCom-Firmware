@@ -74,6 +74,8 @@ static void fframe(void *, uint8_t *f, size_t n)
     if (F.close_in_frame)
         alConnClose(&C, F.close_in_frame, "taken over");
 }
+static bool HOLD_AFTER_FIRST;
+static bool frhold(void *) { return HOLD_AFTER_FIRST; }
 static void fauthed(void *)
 {
     if (F.io_closed)
@@ -695,6 +697,48 @@ static void test_close_inside_onframe_stops_rx_loop(void)
     TEST_ASSERT_TRUE(F.closed_was_authed);
     TEST_ASSERT_EQUAL(4409, C.st.last_close);
     TEST_ASSERT_EQUAL(0, F.violations);
+}
+
+static void test_rx_hold_stops_feeding_and_resumes(void)
+{
+    // A1: three binary frames in one read; rxHold = true after the first dispatch -> only frame 1 is delivered and
+    // alConnRx reports its bytes; the glue feeds the remainder later, frame by frame.
+    openConn(0);
+    C.io.rxHold = frhold;
+    login(0);
+    uint8_t p1[4] = {0x04, 1, 2, 3}, p2[4] = {0x04, 4, 5, 6}, p3[4] = {0x04, 7, 8, 9}, b[128];
+    size_t n1 = cframe(AL_OP_BIN, p1, 4, b);
+    size_t n2 = cframe(AL_OP_BIN, p2, 4, b + n1);
+    size_t n3 = cframe(AL_OP_BIN, p3, 4, b + n1 + n2);
+    HOLD_AFTER_FIRST = true;
+    int f0 = F.frames;
+    size_t used = alConnRx(&C, b, n1 + n2 + n3, &INFO, &L, 10);
+    TEST_ASSERT_EQUAL(f0 + 1, F.frames);
+    TEST_ASSERT_EQUAL(n1, used);
+    TEST_ASSERT_EQUAL(1, F.last_frame[1]);
+    used = alConnRx(&C, b + n1, n2 + n3, &INFO, &L, 11);
+    TEST_ASSERT_EQUAL(2, F.frames);
+    TEST_ASSERT_EQUAL(n2, used);
+    TEST_ASSERT_EQUAL(4, F.last_frame[1]);
+    HOLD_AFTER_FIRST = false;
+    used = alConnRx(&C, b + n1 + n2, n3, &INFO, &L, 12);
+    TEST_ASSERT_EQUAL(3, F.frames);
+    TEST_ASSERT_EQUAL(n3, used);
+    TEST_ASSERT_EQUAL(7, F.last_frame[1]);
+    TEST_ASSERT_EQUAL(0, F.violations);
+}
+
+static void test_rx_hold_null_delivers_all(void)
+{
+    openConn(0);
+    login(0);
+    uint8_t p[4] = {0x04, 1, 2, 3}, b[128];
+    size_t n = cframe(AL_OP_BIN, p, 4, b);
+    n += cframe(AL_OP_BIN, p, 4, b + n);
+    n += cframe(AL_OP_BIN, p, 4, b + n);
+    int f0 = F.frames;
+    TEST_ASSERT_EQUAL(n, alConnRx(&C, b, n, &INFO, &L, 10));
+    TEST_ASSERT_EQUAL(f0 + 3, F.frames);
 }
 
 static void test_io_dead_on_ok_flush_no_onauthed(void)
@@ -1379,6 +1423,8 @@ int main(int, char **)
     RUN_TEST(test_resume_without_history_ignored);
     RUN_TEST(test_resume_before_ok_ignored);
     RUN_TEST(test_malformed_resume_ignored);
+    RUN_TEST(test_rx_hold_stops_feeding_and_resumes);
+    RUN_TEST(test_rx_hold_null_delivers_all);
     RUN_TEST(test_second_resume_restarts);
     RUN_TEST(test_sent_then_died_is_replayed);
     RUN_TEST(test_alok_bound_fits_handle_auth_buffer);

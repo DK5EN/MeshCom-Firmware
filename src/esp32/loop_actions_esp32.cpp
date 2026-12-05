@@ -429,9 +429,11 @@ void loopAction_battCheck(void)
                 s_lastBqRead = bq_now ? bq_now : 1;
                 BQ27220BatteryStatus bq_bs;
                 bq_bs.full = 0xFFFF;
-                bq27220.getBatteryStatus(&bq_bs);
-                const bool bq_batt = battBqPresent(bq_bs.full, bq27220.getVoltage());   // BATTPRES bit; voltage only if the read failed
-                global_batt_charge = battChargeFromBq(PPM.isVbusIn(), bq_batt, PPM.isCharging(), bq27220.getCurrent());
+                const bool bq_read_ok = bq27220.getBatteryStatus(&bq_bs);
+                // LIVE-14: bq values only when the read succeeded (BATTPRES bit), else keep the old charge state
+                const bool bq_batt = bq_read_ok && battBqPresent(bq_bs.full, bq27220.getVoltage());
+                if(bq_read_ok)
+                    global_batt_charge = battChargeFromBq(PPM.isVbusIn(), bq_batt, PPM.isCharging(), bq27220.getCurrent());
             }
         }
         #endif

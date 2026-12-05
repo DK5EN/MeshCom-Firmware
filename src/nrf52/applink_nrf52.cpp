@@ -58,6 +58,8 @@ struct AlMem
 };
 static AlMem *s_mem = nullptr;
 static AlLockout s_lock;
+static uint16_t s_rxLeft = 0;      // bytes of s_mem->rx held back while a phone text is pending (A1)
+static uint8_t s_rxSlot = 0;       // slot of the held bytes (one slot on nRF52)
 static bool s_inited = false;
 static char s_pw[16] = {0};
 static uint8_t s_sock = 0xFF;      // socket index, 0xFF = none
@@ -131,6 +133,7 @@ static void alMemRelease()
         return;
     free(s_mem);
     s_mem = nullptr;
+    s_rxLeft = 0;
 }
 
 // MSS: same rule as webApplyEthMss (web_functions.cpp): Sn_MSSR is latched at OPEN, so
@@ -252,6 +255,7 @@ static bool alOwnsSock()
 // non-blocking: FIN (DISCON), then immediate CLOSE; frees the slot for a new listener
 static void alCloseSocket()
 {
+    s_rxLeft = 0;   // closing the slot drops its held remainder
     if (s_sock == 0xFF)
         return;
     const bool owned = alOwnsSock();   // a taken slot is forgotten, never touched
@@ -377,6 +381,12 @@ static void alIoHistBounds(void *, uint32_t *oldest, uint32_t *live)
     *live = bf_seq_tail(&phoneRing);
 }
 
+// A1: a text from the phone waits in the single textbuff_phone until the main loop sent it; do not hand over a second one
+static bool alIoRxHold(void *)
+{
+    return hasMsgFromPhone;
+}
+
 static void applinkBindIo(AlConnIo *io)
 {
     io->write = alIoWrite;
@@ -386,6 +396,7 @@ static void applinkBindIo(AlConnIo *io)
     io->onClosed = alIoOnClosed;
     io->history = alIoHistory;
     io->histBounds = alIoHistBounds;
+    io->rxHold = alIoRxHold;
     io->ctx = nullptr;
 }
 
@@ -497,6 +508,8 @@ size_t applinkStatus(char *out, size_t out_size)
 
 void applinkLoop()
 {
+    alEnsureInit();
+    alLockoutTick(&s_lock, millis());   // A2: every pass, also while offline, so no entry outlives 2^32 ms
     // N-20: no W5100S access without an initialised, addressed Ethernet
     if (!neth.hasIPaddress)
     {
@@ -629,7 +642,28 @@ void applinkLoop()
         }
         else
         {
-            int avail = cl.available();
+            int avail = s_rxLeft ? 0 : cl.available();   // A1: no read while bytes are held back
+            if (s_rxLeft && !hasMsgFromPhone)
+            {
+                AlConnInfo info;
+                char fw[16];
+                char hw[24];
+                snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);
+                alHwLabel(nbrHardwareName(BOARD_HARDWARE), BOARD_HARDWARE, hw, sizeof(hw));
+                info.call = meshcom_settings.node_call;
+                info.fw = fw;
+                info.hw = hw;
+                info.password = s_pw;
+                info.boot_id = s_bootId;
+                size_t used = alConnRx(&s_mem->conn, s_mem->rx, s_rxLeft, &info, &s_lock, now);
+                if (used >= s_rxLeft)
+                    s_rxLeft = 0;
+                else
+                {
+                    memmove(s_mem->rx, s_mem->rx + used, s_rxLeft - used);
+                    s_rxLeft = (uint16_t)(s_rxLeft - used);
+                }
+            }
             if (avail > 0)
             {
                 int got = cl.read(s_mem->rx, avail < AL_RX_CHUNK ? (size_t)avail : (size_t)AL_RX_CHUNK);
@@ -645,10 +679,16 @@ void applinkLoop()
                     info.hw = hw;
                     info.password = s_pw;
                     info.boot_id = s_bootId;
-                    alConnRx(&s_mem->conn, s_mem->rx, (size_t)got, &info, &s_lock, now);
+                    size_t used = alConnRx(&s_mem->conn, s_mem->rx, (size_t)got, &info, &s_lock, now);
+                    if (used < (size_t)got)
+                    {
+                        memmove(s_mem->rx, s_mem->rx + used, (size_t)got - used);
+                        s_rxLeft = (uint16_t)((size_t)got - used);
+                        s_rxSlot = 0;
+                    }
                 }
             }
-            if (alConnActive(&s_mem->conn) && sr == SnSR::CLOSE_WAIT && cl.available() <= 0)
+            if (alConnActive(&s_mem->conn) && sr == SnSR::CLOSE_WAIT && cl.available() <= 0 && !s_rxLeft)   // held texts first
                 alConnClose(&s_mem->conn, 1001, NULL);
         }
     }

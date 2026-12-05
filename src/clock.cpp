@@ -557,7 +557,8 @@ void Clock::setCurrentTime(float fUTC, uint16_t Year, uint16_t Month, uint16_t D
 		return;
 #endif
 
-	struct tm suNow;
+	struct tm suNow = {};
+	suNow.tm_isdst = 0;   // LIVE-09
 
 	suNow.tm_year = Year - 1900;
 	suNow.tm_mon = Month - 1;

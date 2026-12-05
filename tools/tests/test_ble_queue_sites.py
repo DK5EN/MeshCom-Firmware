@@ -55,7 +55,7 @@ def test_esp32_queue_create_is_checked_and_drain_skips_missing_queue():
     t = _read("esp32/esp32_main.cpp")
     i = t.index("bleQueue = xQueueCreate(")
     assert "if(bleQueue == NULL)" in t[i:i + 300]
-    assert "while (bleQueue != NULL && xQueueReceive(bleQueue" in t
+    assert "while (bleQueue != NULL && !hasMsgFromPhone && xQueueReceive(bleQueue" in t   # A1: one text per pass
 
 
 def test_nrf52_overflow_callback_registered_and_counts_only():

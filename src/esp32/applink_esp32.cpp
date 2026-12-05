@@ -44,7 +44,8 @@ static bool s_inited = false;
 static uint32_t s_retryAt = 0;
 static uint32_t s_logAt = 0;
 static uint32_t s_bootId = 0;       // random non-zero per boot, 0 = not drawn yet (retried at the next session)
-static uint32_t s_nonceFail = 0;    // sessions refused because the TRNG failed (LIVE-05)
+static uint16_t s_rxLeft = 0;       // bytes of s_mem->rx held back while a phone text is pending (A1)
+static uint8_t s_rxSlot = 0;        // slot of the held bytes
 static bool s_keepaliveLogged = false;
 static bool s_mdnsOwned = false;    // AppLink started mDNS itself (the web server did not)
 extern bool bweb_server_running;    // web_functions.cpp
@@ -89,6 +90,8 @@ static void ioClose(void *ctx)
         return;
     ::close(s_fd[i]);
     s_fd[i] = -1;
+    if (s_rxLeft && s_rxSlot == i)
+        s_rxLeft = 0;   // closing the slot drops its held remainder
 }
 
 static void ioOnFrame(void *ctx, uint8_t *frame, size_t len)
@@ -100,6 +103,13 @@ static void ioOnFrame(void *ctx, uint8_t *frame, size_t len)
         len = sizeof(buf);
     memcpy(buf, frame, len);
     readPhoneCommand(buf, len, PL_NET);   // len clamped to the buffer above
+}
+
+// A1: a text from the phone waits in the single textbuff_phone until the main loop sent it; do not hand over a second one
+static bool ioRxHold(void *ctx)
+{
+    (void)ctx;
+    return hasMsgFromPhone;
 }
 
 static void ioOnAuthed(void *ctx)
@@ -161,6 +171,7 @@ static void makeIo(int i, AlConnIo *io)
     io->onClosed = ioOnClosed;
     io->history = alIoHistory;
     io->histBounds = alIoHistBounds;
+    io->rxHold = ioRxHold;
     io->ctx = (void *)(intptr_t)i;
 }
 
@@ -206,6 +217,7 @@ static void memRelease()
             return;
     free(s_mem);
     s_mem = nullptr;
+    s_rxLeft = 0;
     s_sessionIdx = -1;
 }
 
@@ -360,8 +372,7 @@ static void acceptClients()
         uint8_t nonce[16];
         if (!mcRandomFill(nonce, sizeof(nonce)))
         {
-            s_nonceFail++;
-            Serial.printf("[APPLINK] TRNG failed, connection refused (%lu)\n", (unsigned long)s_nonceFail);
+            Serial.printf("[APPLINK] TRNG failed, connection refused\n");
             ::close(fd);
             continue;
         }
@@ -388,6 +399,7 @@ static void acceptClients()
 void applinkLoop()
 {
     slotsInit();
+    alLockoutTick(&s_lock, millis());   // A2: every pass, also while off or offline, so no entry outlives 2^32 ms
     bool want = wanted();
     bool up = want && networkUp();
     if (!up)
@@ -428,14 +440,38 @@ void applinkLoop()
     info.boot_id = s_bootId;
 
     uint32_t now = millis();
+    // A1: bytes held back by rxHold go first; no recv on any slot while some are left
+    if (s_rxLeft)
+    {
+        if (s_fd[s_rxSlot] < 0 || !alConnActive(&s_mem->conn[s_rxSlot]))
+            s_rxLeft = 0;   // slot closed: the remainder is dropped
+        else if (!hasMsgFromPhone)
+        {
+            size_t used = alConnRx(&s_mem->conn[s_rxSlot], s_mem->rx, s_rxLeft, &info, &s_lock, now);
+            if (used >= s_rxLeft)
+                s_rxLeft = 0;
+            else
+            {
+                memmove(s_mem->rx, s_mem->rx + used, s_rxLeft - used);
+                s_rxLeft = (uint16_t)(s_rxLeft - used);
+            }
+        }
+    }
     for (int i = 0; i < AL_SLOTS; i++)
     {
-        for (int k = 0; k < 2 && s_fd[i] >= 0; k++)
+        for (int k = 0; k < 2 && s_fd[i] >= 0 && !s_rxLeft && !hasMsgFromPhone; k++)
         {
             int r = ::recv(s_fd[i], s_mem->rx, sizeof(s_mem->rx), MSG_DONTWAIT);
             if (r > 0)
             {
-                alConnRx(&s_mem->conn[i], s_mem->rx, (size_t)r, &info, &s_lock, now);
+                size_t used = alConnRx(&s_mem->conn[i], s_mem->rx, (size_t)r, &info, &s_lock, now);
+                if (used < (size_t)r)
+                {
+                    memmove(s_mem->rx, s_mem->rx + used, (size_t)r - used);
+                    s_rxLeft = (uint16_t)((size_t)r - used);
+                    s_rxSlot = (uint8_t)i;
+                    break;
+                }
                 if (r < (int)sizeof(s_mem->rx))
                     break;
             }

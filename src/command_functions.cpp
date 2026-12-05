@@ -1803,7 +1803,7 @@ void commandAction(char *umsg_text, bool ble)
 
             printdeb("\n== Node ==\n--setcall <call>        callsign (OE0XXX-1)\n--setname <name>/none   operator first name (alias --operatorname)\n--setctry 0-99          country -> LoRa preset\n--setgrc 9;..9;         groups\n--utcoff +/-99.9        UTC offset h (clears --settz)\n--settz <rule>|none    POSIX TZ rule, e.g. CET-1CEST,M3.5.0,M10.5.0/3\n--settime yyyy.mm.dd hh:mm:ss  set clock\n");
             #if defined(ENABLE_RTC)
-            printdeb("--setrtc yyyy.mm.dd hh:mm:ss  set RTC chip\n");
+            printdeb("--setrtc d.m.yyyy h:m:s  set RTC chip\n");
             #endif
             printdeb("--btcode 999999         BLE pairing code\n--bleshort              BLE advertising short, reboots\n--blelong               BLE advertising long, reboots\n--all                   display: all frames\n--msg                   display: messages only\n--save                  write settings to flash\n--reboot                reboot\n--deepsleep             enter deep sleep\n--cleanflash            wipe settings flash (recovery)\n");
             #if defined(NRF52_SERIES)
@@ -3854,14 +3854,16 @@ void commandAction(char *umsg_text, bool ble)
         #if !defined(HAS_APPLINK)
         printfdeb("...AppLink not available on this board\n");
         #else
+        // A3: sent over AppLink itself, the session closes below; its JSON reply would wait in the ring for the next owner
+        const bool _viaNet = phoneLinkOwnedBy(&g_phoneLink, PL_NET);
         bAPPLINK = false;
         APPLINK_SSET_WORD(meshcom_settings) = applinkSettingWrite(APPLINK_SSET_WORD(meshcom_settings), false);
         save_settings();
         applinkApplySetting();
-        if(ble)
+        if(ble && !_viaNet)
             sendNodeSetting();
         printfdeb("...AppLink off\n");
-        if(ble)
+        if(ble && !_viaNet)
             sendApplinkJson();
         #endif
         return;

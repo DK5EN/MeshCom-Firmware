@@ -45,3 +45,57 @@ def test_esp32_close_waits_for_the_bye_before_returning():
     src = (ROOT / "src" / "esp32" / "applink_esp32.cpp").read_text()
     body = src.split("void applinkCloseEx(", 1)[1].split("\n}\n", 1)[0]
     assert "delay(" in body, "applinkCloseEx returns before the bye can leave"
+
+
+# LIVE-HAZ-01 A1: several texts handed over before the main loop sent the first one overwrite each other
+# in the single textbuff_phone. The BLE drain stops while one is pending, the AppLink glue holds the rest.
+def test_ble_drain_loops_stop_while_a_phone_text_is_pending():
+    for rel in ("src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"):
+        src = (ROOT / rel).read_text()
+        assert "while (bleQueue != NULL && !hasMsgFromPhone && xQueueReceive(bleQueue, &bleItem, 0) == pdTRUE)" in src, rel
+
+
+def test_glue_holds_rx_remainder_while_a_phone_text_is_pending():
+    for rel in ("src/esp32/applink_esp32.cpp", "src/nrf52/applink_nrf52.cpp"):
+        src = (ROOT / rel).read_text()
+        assert re.search(r"io->rxHold\s*=\s*\w+;", src), rel
+        hold = re.search(r"static bool \w*[rR]xHold\([^)]*\)\s*\{[^}]*return hasMsgFromPhone;", src)
+        assert hold, f"{rel}: rxHold must return hasMsgFromPhone"
+        assert "size_t used = alConnRx(" in src, rel
+        assert "memmove(s_mem->rx, s_mem->rx + used" in src, rel
+        assert "s_rxLeft" in src and "!hasMsgFromPhone" in src, rel
+        assert "s_rxLeft = 0" in src, f"{rel}: the remainder must be dropped when the slot closes"
+    esp = (ROOT / "src/esp32/applink_esp32.cpp").read_text()
+    # a text frame that ends exactly at the end of a read leaves no remainder, so the pending flag itself must
+    # stop the next recv (advisor W2 item 1)
+    assert "&& !s_rxLeft && !hasMsgFromPhone;" in esp, "esp32: no recv while a remainder is held or a text is pending"
+    nrf = (ROOT / "src/nrf52/applink_nrf52.cpp").read_text()
+    assert "s_rxLeft ? 0 : cl.available()" in nrf, "nrf52: no read while a remainder is held"
+    assert re.search(r"sr == SnSR::CLOSE_WAIT && cl\.available\(\) <= 0 && !s_rxLeft", nrf), \
+        "nrf52: a half-close must not drop held texts"
+
+
+def test_lockout_tick_called_by_both_glues():
+    # every pass, before any early return: a glue that is off or offline for weeks must still prune (advisor W2 item 2)
+    for rel in ("src/esp32/applink_esp32.cpp", "src/nrf52/applink_nrf52.cpp"):
+        src = (ROOT / rel).read_text()
+        body = src[src.index("void applinkLoop()"):]
+        assert "alLockoutTick(&s_lock, millis());" in body, rel
+        assert body.index("alLockoutTick(&s_lock, millis());") < body.index("return;"), f"{rel}: tick after an early return"
+        assert "s_lockTickAt" not in src, f"{rel}: the signed-delta tick timer stalls after 2^31 ms"
+
+
+def test_trng_refusal_log_has_no_failure_counter():
+    src = (ROOT / "src/esp32/applink_esp32.cpp").read_text()
+    assert "s_nonceFail" not in src
+    assert "TRNG failed, connection refused" in src  # the refusal itself stays
+
+
+def test_applink_off_over_applink_queues_no_json_for_the_next_owner():
+    src = (ROOT / "src/command_functions.cpp").read_text()
+    body = src.split('"applink off") == 0)', 1)[1].split("return;", 1)[0]
+    assert "phoneLinkOwnedBy(&g_phoneLink, PL_NET)" in body
+    assert re.search(r"if\(ble && !_viaNet\)\s*sendApplinkJson\(\);", body)
+    assert re.search(r"if\(ble && !_viaNet\)\s*sendNodeSetting\(\);", body), "node settings queued for the next owner"
+    # the owner is read before applinkApplySetting() closes the session
+    assert body.index("_viaNet =") < body.index("applinkApplySetting()")

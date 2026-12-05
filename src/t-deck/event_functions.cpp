@@ -25,6 +25,7 @@
 #include <esp32/esp32_flash.h>
 #include <lora_setchip.h>
 #include <SD.h>
+#include "num_parse.h"   // LIVE-HAZ-01: checked parsing of UI text fields
 #include "nbr_matrix.h"   // nbrReset(), nbrMatrix -- btn_event_handler_clear_mheards()
 
 #include <Arduino.h>
@@ -46,6 +47,35 @@ extern TFT_eSPI tft;
 #ifdef GPS_L76K
 #include "gps_l76k.h"
 #endif 
+
+
+// LIVE-HAZ-01 D6: the setup text fields are user input. Parse into a temporary and
+// write the setting only on success; a rejected field leaves the setting unchanged.
+static bool tdeckFieldInt(const char *txt, int32_t lo, int32_t hi, int32_t *out)
+{
+    const char *p = txt;
+    size_t n = strlen(txt);
+    mcTrimSpan(&p, &n);
+    return mcParseInt(p, n, lo, hi, out);
+}
+
+static bool tdeckFieldDec3(const char *txt, int32_t lo_milli, int32_t hi_milli, int32_t *milli)
+{
+    const char *p = txt;
+    size_t n = strlen(txt);
+    mcTrimSpan(&p, &n);
+    return mcParseDec3(p, n, lo_milli, hi_milli, milli);
+}
+
+// Coordinates keep full precision (mcParseDec3 stops at 3 decimals): count-checked sscanf, range-checked.
+static bool tdeckFieldCoord(const char *txt, double lim, double *out)
+{
+    double v = 0.0;
+    if(sscanf(txt, "%lf", &v) != 1 || !(v >= -lim && v <= lim))
+        return false;
+    *out = v;
+    return true;
+}
 
 /**
  * handler for APRS setup
@@ -549,7 +579,11 @@ void btn_event_handler_setup(lv_event_t * e)
         strVar = lv_textarea_get_text(setup_lat);
         char cNew[15] = {0};
         snprintf(cNew, sizeof(cNew), "%s", strVar.c_str());
-        sscanf(cNew, "%lf", &meshcom_settings.node_lat);
+        {
+            double dNew;
+            if(tdeckFieldCoord(cNew, 90.0, &dNew))
+                meshcom_settings.node_lat = dNew;
+        }
 
         strVar = lv_textarea_get_text(setup_lat_c);
         meshcom_settings.node_lat_c = strVar.charAt(0);
@@ -557,7 +591,11 @@ void btn_event_handler_setup(lv_event_t * e)
         // LON
         strVar = lv_textarea_get_text(setup_lon);
         snprintf(cNew, sizeof(cNew), "%s", strVar.c_str());
-        sscanf(cNew, "%lf", &meshcom_settings.node_lon);
+        {
+            double dNew;
+            if(tdeckFieldCoord(cNew, 180.0, &dNew))
+                meshcom_settings.node_lon = dNew;
+        }
 
         strVar = lv_textarea_get_text(setup_lon_c);
         meshcom_settings.node_lon_c = strVar.charAt(0);
@@ -566,14 +604,20 @@ void btn_event_handler_setup(lv_event_t * e)
         // ALT
         strVar = lv_textarea_get_text(setup_alt);
         snprintf(cNew, sizeof(cNew), "%s", strVar.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_alt);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -1000, 40000, &iNew))
+                meshcom_settings.node_alt = iNew;
+        }
 
         // UTC
         String strNewUtc = lv_textarea_get_text(setup_utc);
         snprintf(cNew, sizeof(cNew), "%s", strNewUtc.c_str());
         {
             float fNewUtc = meshcom_settings.node_utcoff;
-            sscanf(cNew, "%f", &fNewUtc);
+            int32_t utcMilli;
+            if(tdeckFieldDec3(cNew, -12000, 14000, &utcMilli))
+                fNewUtc = (float)utcMilli / 1000.0f;
 
             // TZ-01 D1: a manually changed offset wins over a TZ rule. Only a real
             // change clears node_tz: with a rule set, node_utcoff is the derived
@@ -655,46 +699,70 @@ void btn_event_handler_setup(lv_event_t * e)
         String strNewGrc = lv_textarea_get_text(setup_grc0);
 
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[0]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[0] = iNew;   // out of range -> 0 below
+        }
         if(meshcom_settings.node_gcb[0] < 0 || meshcom_settings.node_gcb[0] > 99999)
             meshcom_settings.node_gcb[0]=0;
 
         strNewGrc = lv_textarea_get_text(setup_grc1);
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[1]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[1] = iNew;   // out of range -> 0 below
+        }
         if (meshcom_settings.node_gcb[1] < 0 || meshcom_settings.node_gcb[1] > 99999)
             meshcom_settings.node_gcb[1]=0;
 
         strNewGrc = lv_textarea_get_text(setup_grc2);
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[2]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[2] = iNew;   // out of range -> 0 below
+        }
         if(meshcom_settings.node_gcb[2] < 0 || meshcom_settings.node_gcb[2] > 99999)
             meshcom_settings.node_gcb[2]=0;
 
         strNewGrc = lv_textarea_get_text(setup_grc3);
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[3]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[3] = iNew;   // out of range -> 0 below
+        }
         if(meshcom_settings.node_gcb[3] < 0 || meshcom_settings.node_gcb[3] > 99999)
             meshcom_settings.node_gcb[3]=0;
 
         strNewGrc = lv_textarea_get_text(setup_grc4);
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[4]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[4] = iNew;   // out of range -> 0 below
+        }
         if(meshcom_settings.node_gcb[4] < 0 || meshcom_settings.node_gcb[4] > 99999)
             meshcom_settings.node_gcb[4]=0;
 
         strNewGrc = lv_textarea_get_text(setup_grc5);
         snprintf(cNew, sizeof(cNew), "%s", strNewGrc.c_str());
-        sscanf(cNew, "%i", &meshcom_settings.node_gcb[5]);
+        {
+            int32_t iNew;
+            if(tdeckFieldInt(cNew, -2147483647, 2147483647, &iNew))
+                meshcom_settings.node_gcb[5] = iNew;   // out of range -> 0 below
+        }
         if(meshcom_settings.node_gcb[5] < 0 || meshcom_settings.node_gcb[5] > 99999)
             meshcom_settings.node_gcb[5]=0;
 
         // TX POWER
         strVar = lv_textarea_get_text(setup_txpower);
         snprintf(cNew, sizeof(cNew), "%s", strVar.c_str());
-        int iNewPower;
-        sscanf(cNew, "%i", &iNewPower);
-        if(iNewPower != meshcom_settings.node_power)
+        int32_t iNewPower;
+        // same range as the console setter (--txpower); a rejected field leaves node_power unchanged
+        if(tdeckFieldInt(cNew, TX_POWER_MIN, TX_POWER_MAX, &iNewPower) && iNewPower != meshcom_settings.node_power)
         {
              meshcom_settings.node_power = iNewPower;
         }
