@@ -119,7 +119,7 @@
         }
       ],
       "hashes": {
-        "src/byte_fifo.cpp::bf_push2": "96b0b7614d5496b3",
+        "src/byte_fifo.cpp::bf_push2": "be83dfd070f94781",
         "src/byte_fifo.cpp::bf_peek_gen": "bf75e5afc34c0a39",
         "src/byte_fifo.cpp::bf_pop_if": "96fb063470920f39",
         "src/byte_fifo.cpp::bf_pop": "3a0f86ca77a8f290",
@@ -128,7 +128,7 @@
         "src/esp32/udp_drain_esp32.cpp::*": "1da7005e61278243",
         "src/nrf52/udp_drain_nrf52.cpp::*": "7781ee034b54a8c1"
       },
-      "reviewed": "2026-11-27",
+      "reviewed": "2026-12-05",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {

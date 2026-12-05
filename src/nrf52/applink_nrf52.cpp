@@ -35,6 +35,7 @@
 #include "applink_auth.h"
 #include "nbr_views.h"      // nbrHardwareName()
 #include "applink_conn.h"
+#include "ble_phone_drain.h"   // blePhoneCellToWire
 
 extern NrfETH neth;   // nrf52_main.cpp
 
@@ -53,6 +54,7 @@ struct AlMem
 {
     AlConn conn;
     uint8_t rx[AL_RX_CHUNK];
+    uint8_t cell[BLE_PHONE_SNAP_SIZE];   // ring cell scratch of the resume history callback
 };
 static AlMem *s_mem = nullptr;
 static AlLockout s_lock;
@@ -355,6 +357,26 @@ static void alIoOnClosed(void *, bool wasAuthed)
     phoneSessionEnded(PL_NET);
 }
 
+// Resume history (AppLink "resume"): the wire telegram of ring frame `seq`, built by the same
+// helper as the live drain, so the replayed bytes equal the live bytes. The cell scratch lives in
+// AlMem (on demand, nothing static); the wire frame is built straight into the engine's out buffer
+// (APPLINK_MAX_OUT = 257 >= BLE_PHONE_WIRE_MIN). 0 = evicted / not appended / does not fit.
+static uint16_t alIoHistory(void *, uint32_t seq, uint8_t *out, uint16_t outmax)
+{
+    if (!out || !s_mem)
+        return 0;
+    uint8_t n = bf_read_seq(&phoneRing, seq, s_mem->cell, sizeof(s_mem->cell));
+    if (n == 0)
+        return 0;
+    return blePhoneCellToWire(s_mem->cell, n, out, outmax);
+}
+
+static void alIoHistBounds(void *, uint32_t *oldest, uint32_t *live)
+{
+    *oldest = bf_seq_oldest(&phoneRing);
+    *live = bf_seq_tail(&phoneRing);
+}
+
 static void applinkBindIo(AlConnIo *io)
 {
     io->write = alIoWrite;
@@ -362,6 +384,8 @@ static void applinkBindIo(AlConnIo *io)
     io->onFrame = alIoOnFrame;
     io->onAuthed = alIoOnAuthed;
     io->onClosed = alIoOnClosed;
+    io->history = alIoHistory;
+    io->histBounds = alIoHistBounds;
     io->ctx = nullptr;
 }
 
@@ -426,11 +450,16 @@ bool applinkSessionUp()
     return s_mem && alConnAuthed(&s_mem->conn);
 }
 
-BlePhoneSend applinkSendFrame(const uint8_t *buf, uint16_t len)
+BlePhoneSend applinkSendFrameSeq(const uint8_t *buf, uint16_t len, uint32_t seq)
 {
     if (!s_mem || !alConnAuthed(&s_mem->conn))
         return BLE_SEND_DOWN;
-    return alConnSendFrame(&s_mem->conn, buf, len, millis());
+    return alConnSendFrameSeq(&s_mem->conn, buf, len, seq, millis());
+}
+
+BlePhoneSend applinkSendFrame(const uint8_t *buf, uint16_t len)
+{
+    return applinkSendFrameSeq(buf, len, 0);
 }
 
 size_t applinkStatus(char *out, size_t out_size)

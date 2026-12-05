@@ -70,6 +70,97 @@ static void alDead(AlConn *c)
     alFinish(c, 1006);
 }
 
+static inline size_t alEncLen(size_t len)
+{
+    return len + (len < 126 ? 2 : 4);
+}
+
+static inline bool alHasHistory(const AlConn *c)
+{
+    return c->io.history && c->io.histBounds;
+}
+
+// replay: queue as much as fits (gap message, then sq + frame pairs). One call per pump.
+static void alReplayFill(AlConn *c)
+{
+    uint8_t buf[APPLINK_MAX_OUT];
+    char t[48];
+    for (;;)
+    {
+        if (c->pend_gap)
+        {
+            size_t n = alGapJson(c->gap_from, c->gap_to, t, sizeof(t));
+            if (alEncLen(n) > alFree(c) || !alQueueText(c, t, n))
+                return;
+            c->pend_gap = false;
+        }
+        if (c->rp_next >= c->rp_end)
+        {
+            c->replay = false;
+            return;
+        }
+        uint32_t seq = c->rp_next;
+        uint16_t n = c->io.history(c->io.ctx, seq, buf, sizeof(buf));
+        if (!n || n > sizeof(buf))
+        {
+            // evicted meanwhile: coalesce consecutive misses into one gap
+            c->gap_from = c->gap_to = seq;
+            c->pend_gap = true;
+            c->rp_next = seq + 1;
+            while (c->rp_next < c->rp_end)
+            {
+                uint16_t m = c->io.history(c->io.ctx, c->rp_next, buf, sizeof(buf));
+                if (m && m <= sizeof(buf))
+                    break;
+                c->gap_to = c->rp_next++;
+            }
+            continue;
+        }
+        size_t sn = alSqJson(seq, t, sizeof(t));
+        if (alEncLen(sn) + alEncLen(n) > alFree(c))
+            return;  // next pump, once the socket drained
+        alQueueText(c, t, sn);
+        alQueueFrame(c, AL_OP_BIN, buf, n);
+        c->st.frames_out++;
+        c->rp_next = seq + 1;
+    }
+}
+
+static void alResumeStart(AlConn *c, uint32_t boot, uint32_t last, const AlConnInfo *info)
+{
+    uint32_t oldest = 0, live = 0;
+    c->io.histBounds(c->io.ctx, &oldest, &live);
+    c->live_next = live;  // the live drain continues here; alConnSendFrameSeq() keeps it in step
+    // a different boot (or a node without boot id) means the app's numbers mean nothing here
+    uint32_t n = (info && info->boot_id && boot == info->boot_id) ? last : 0;
+    c->resume_on = true;
+    c->replay = false;
+    c->pend_gap = false;
+    uint32_t first = n + 1;
+    if (n == 0xFFFFFFFFu || first >= live)
+        return;  // nothing to replay
+    if (first < oldest)
+    {
+        c->pend_gap = true;
+        c->gap_from = first;
+        c->gap_to = (oldest < live ? oldest : live) - 1;
+        first = oldest;
+    }
+    c->rp_next = first;
+    c->rp_end = live;
+    c->replay = c->rp_next < c->rp_end;
+}
+
+// queue sq tag + frame as one unit; false (nothing queued) if both do not fit
+static bool alQueueTagged(AlConn *c, const uint8_t *frame, uint16_t len, uint32_t seq)
+{
+    char t[48];
+    size_t sn = alSqJson(seq, t, sizeof(t));
+    if (!sn || alEncLen(sn) + alEncLen(len) > alFree(c))
+        return false;
+    return alQueueText(c, t, sn) && alQueueFrame(c, AL_OP_BIN, frame, len);
+}
+
 // flush, queue pending pong/hb that fit, flush again; handles a dead connection
 static void alPump(AlConn *c)
 {
@@ -86,6 +177,8 @@ static void alPump(AlConn *c)
         if (alQueueText(c, t, n))
             c->pend_hb = false;
     }
+    if (c->replay || c->pend_gap)
+        alReplayFill(c);
     if (!alFlush(c))
         alDead(c);
 }
@@ -108,6 +201,8 @@ void alConnOpen(AlConn *c, const uint8_t nonce[APPLINK_NONCE_LEN], uint32_t now_
     c->announced = false;
     c->pong_len = 0;
     c->peer_ip = 0;
+    c->resume_on = c->replay = c->pend_gap = false;
+    c->rp_next = c->rp_end = c->gap_from = c->gap_to = c->live_next = 0;
 }
 
 bool alConnAuthed(const AlConn *c)
@@ -181,7 +276,7 @@ static void alHandleAuth(AlConn *c, const uint8_t mac[32], const AlConnInfo *inf
     {
         if (lock)
             alLockoutSuccess(lock, c->peer_ip);
-        alQueueText(c, t, alAuthOkJson(APPLINK_MAX_OUT, info->boot_id, t, sizeof(t)));
+        alQueueText(c, t, alAuthOkJson(APPLINK_MAX_OUT, info->boot_id, alHasHistory(c), t, sizeof(t)));
         c->state = ALC_AUTHED;
         c->hb_ms = c->last_rx = now;
         alPump(c);
@@ -219,6 +314,13 @@ static void alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *
                 uint8_t mac[32];
                 if (alCtlParse((const char *)d->msg, d->msg_len, mac) == AL_CTL_AUTH)
                     alHandleAuth(c, mac, info, lock, now);
+            }
+            else if (alHasHistory(c))
+            {
+                uint8_t mac[32];
+                uint32_t boot = 0, last = 0;
+                if (alCtlParseEx((const char *)d->msg, d->msg_len, mac, &boot, &last) == AL_CTL_RESUME)
+                    alResumeStart(c, boot, last, info);
             }
             break;
         case AL_WS_BINARY:
@@ -349,6 +451,11 @@ void alConnPoll(AlConn *c, uint32_t now_ms)
 
 BlePhoneSend alConnSendFrame(AlConn *c, const uint8_t *frame, uint16_t len, uint32_t now_ms)
 {
+    return alConnSendFrameSeq(c, frame, len, 0, now_ms);
+}
+
+BlePhoneSend alConnSendFrameSeq(AlConn *c, const uint8_t *frame, uint16_t len, uint32_t seq, uint32_t now_ms)
+{
     (void)now_ms;
     if (c->state != ALC_AUTHED)
         return BLE_SEND_DOWN;
@@ -357,17 +464,42 @@ BlePhoneSend alConnSendFrame(AlConn *c, const uint8_t *frame, uint16_t len, uint
         alDead(c);
         return BLE_SEND_DOWN;
     }
-    size_t enc = len + (len < 126 ? 2 : 4);
-    if (enc > alFree(c))
+    const bool tag = c->resume_on && seq != 0;
+    if (tag)
+    {
+        // Numbered data frames: the app must see every seq once, in order, or a gap for the rest.
+        const int32_t d = (int32_t)(seq - c->live_next);
+        if (d < 0)
+            return BLE_SEND_SENT;  // the replay already covers it (history copy): report it sent, queue nothing
+        if (d > 0 || c->replay || c->pend_gap)
+        {
+            // d > 0: producers evicted [live_next, seq) before the drain read it. The replay delivers what the
+            // history still holds and turns the rest into a gap. DOWN = not the frame's fault: the drain neither
+            // counts a retry nor pops, the frame is offered again after the replay. Each fill queues a frame or
+            // a gap, so the replay ends and the frame goes out.
+            if (d > 0)
+            {
+                if (!c->replay)
+                    c->rp_next = c->live_next;
+                c->rp_end = seq;
+                c->replay = true;
+                c->live_next = seq;
+            }
+            return BLE_SEND_DOWN;
+        }
+    }
+    // seq 0 (command ring, config burst) is not history and needs no order against the replay: it goes
+    // out between the sq + frame pairs, each pair is queued in one call
+    if (tag ? !alQueueTagged(c, frame, len, seq) : (alEncLen(len) > alFree(c) || !alQueueFrame(c, AL_OP_BIN, frame, len)))
     {
         c->st.busy++;
-        return BLE_SEND_BUSY;
+        // A numbered frame waits with DOWN (no retry counted, not popped): BUSY would let the drain drop it
+        // after its retry cap, and only a later replay or nothing would bring it back. An sq + frame pair is
+        // at most 287 B and always fits the emptied 512 B buffer, so it cannot block the ring for good.
+        return tag ? BLE_SEND_DOWN : BLE_SEND_BUSY;
     }
-    if (!alQueueFrame(c, AL_OP_BIN, frame, len))
-    {
-        c->st.busy++;
-        return BLE_SEND_BUSY;
-    }
+    if (tag)
+        c->live_next = seq + 1;
     c->st.frames_out++;
     if (!alFlush(c))
         alDead(c);  // frame counted as sent; connection is gone now

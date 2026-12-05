@@ -23,6 +23,8 @@
 #define APPLINK_LOCK_GLOBAL_FAILS 20 // failures from all addresses within the window lock every address
 // capabilities announced in "ok" (contract 3.3 v1.1); one place, later waves append to it
 #define APPLINK_CAPS_JSON "[\"bye\",\"status\"]"
+// the same with the optional "resume" capability (history callbacks present)
+#define APPLINK_CAPS_RESUME_JSON "[\"bye\",\"status\",\"resume\"]"
 
 // key = password without trailing spaces (node_passwd is space padded); empty -> false
 static inline bool alAuthExpectedMac(const char *password, const uint8_t nonce[APPLINK_NONCE_LEN], uint8_t out[32])
@@ -139,20 +141,45 @@ static inline size_t alAuthChallengeJson(const uint8_t nonce[APPLINK_NONCE_LEN],
     return alwEnd(&w);
 }
 
-// boot_id 0 = omit "boot"
-static inline size_t alAuthOkJson(uint16_t mtu, uint32_t boot_id, char *out, size_t out_size)
+// boot_id 0 = omit "boot"; resume = announce the "resume" capability
+static inline size_t alAuthOkJson(uint16_t mtu, uint32_t boot_id, bool resume, char *out, size_t out_size)
 {
     if (!out || !out_size)
         return 0;
     AlW w = {out, out_size, 0, false};
     alwStr(&w, "{\"t\":\"ok\",\"mtu\":");
     alwUint(&w, mtu);
-    alwStr(&w, ",\"caps\":" APPLINK_CAPS_JSON);
+    alwStr(&w, resume ? ",\"caps\":" APPLINK_CAPS_RESUME_JSON : ",\"caps\":" APPLINK_CAPS_JSON);
     if (boot_id)
     {
         alwStr(&w, ",\"boot\":");
         alwUint(&w, boot_id);
     }
+    alwCh(&w, '}');
+    return alwEnd(&w);
+}
+
+// sequence tag in front of a data frame (resume mode) and the "frames lost" notice
+static inline size_t alSqJson(uint32_t n, char *out, size_t out_size)
+{
+    if (!out || !out_size)
+        return 0;
+    AlW w = {out, out_size, 0, false};
+    alwStr(&w, "{\"t\":\"sq\",\"n\":");
+    alwUint(&w, n);
+    alwCh(&w, '}');
+    return alwEnd(&w);
+}
+
+static inline size_t alGapJson(uint32_t from, uint32_t to, char *out, size_t out_size)
+{
+    if (!out || !out_size)
+        return 0;
+    AlW w = {out, out_size, 0, false};
+    alwStr(&w, "{\"t\":\"gap\",\"from\":");
+    alwUint(&w, from);
+    alwStr(&w, ",\"to\":");
+    alwUint(&w, to);
     alwCh(&w, '}');
     return alwEnd(&w);
 }
@@ -215,7 +242,8 @@ enum AlCtl : uint8_t
     AL_CTL_BAD = 0,
     AL_CTL_UNKNOWN,
     AL_CTL_AUTH,
-    AL_CTL_HB
+    AL_CTL_HB,
+    AL_CTL_RESUME
 };
 
 static inline void alSkipWs(const char *j, size_t len, size_t *i)
@@ -279,7 +307,29 @@ static inline bool alSkipValue(const char *j, size_t len, size_t *i)
     return false;
 }
 
-static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32])
+// unsigned decimal at j[*i] up to , } or whitespace; false on sign, fraction, exponent, overflow, no digit
+static inline bool alScanUint32(const char *j, size_t len, size_t *i, uint32_t *out)
+{
+    uint64_t v = 0;
+    size_t d = 0;
+    while (*i < len && j[*i] >= '0' && j[*i] <= '9')
+    {
+        v = v * 10 + (uint64_t)(j[*i] - '0');
+        if (v > 0xFFFFFFFFull)
+            return false;
+        (*i)++;
+        d++;
+    }
+    if (!d)
+        return false;
+    if (*i < len && j[*i] != ',' && j[*i] != '}' && j[*i] != ' ' && j[*i] != '\t' && j[*i] != '\r' && j[*i] != '\n')
+        return false;
+    *out = (uint32_t)v;
+    return true;
+}
+
+// boot_out / last_out may be NULL; they are written only for AL_CTL_RESUME
+static inline AlCtl alCtlParseEx(const char *json, size_t len, uint8_t mac_out[32], uint32_t *boot_out, uint32_t *last_out)
 {
     if (!json || !len)
         return AL_CTL_BAD;
@@ -289,8 +339,10 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
         return AL_CTL_BAD;
     i++;
 
-    bool have_t = false, t_auth = false, t_hb = false;
+    bool have_t = false, t_auth = false, t_hb = false, t_resume = false;
     bool have_mac = false;
+    bool have_boot = false, have_last = false;
+    uint32_t rboot = 0, rlast = 0;
     uint8_t mac[32];
 
     alSkipWs(json, len, &i);
@@ -312,6 +364,8 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
 
         bool is_t = alSpanIs(json, ks, kl, "t");
         bool is_mac = alSpanIs(json, ks, kl, "mac");
+        const bool is_boot = alSpanIs(json, ks, kl, "boot");
+        const bool is_last = alSpanIs(json, ks, kl, "last");
         if (json[i] == '"')
         {
             size_t vs, vl;
@@ -322,7 +376,12 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
                 have_t = true;
                 t_auth = alSpanIs(json, vs, vl, "auth");
                 t_hb = alSpanIs(json, vs, vl, "hb");
+                t_resume = alSpanIs(json, vs, vl, "resume");
             }
+            else if (is_boot)
+                have_boot = false;
+            else if (is_last)
+                have_last = false;
             else if (is_mac)
             {
                 have_mac = false;
@@ -348,11 +407,27 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
             if (is_t)
             {
                 have_t = true;
-                t_auth = t_hb = false;
+                t_auth = t_hb = t_resume = false;
             }
             if (is_mac)
                 have_mac = false;
-            if (!alSkipValue(json, len, &i))
+            if (is_boot || is_last)
+            {
+                uint32_t v = 0;
+                const size_t i0 = i;
+                bool ok = alScanUint32(json, len, &i, &v);
+                if (!ok)
+                {
+                    i = i0;  // not a clean uint32: skip it like any value, resume turns BAD below
+                    if (!alSkipValue(json, len, &i))
+                        return AL_CTL_BAD;
+                }
+                if (is_boot)
+                    have_boot = ok, rboot = v;
+                else
+                    have_last = ok, rlast = v;
+            }
+            else if (!alSkipValue(json, len, &i))
                 return AL_CTL_BAD;
         }
         alSkipWs(json, len, &i);
@@ -372,6 +447,16 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
         return AL_CTL_BAD;
     if (t_hb)
         return AL_CTL_HB;
+    if (t_resume)
+    {
+        if (!have_boot || !have_last)
+            return AL_CTL_BAD;
+        if (boot_out)
+            *boot_out = rboot;
+        if (last_out)
+            *last_out = rlast;
+        return AL_CTL_RESUME;
+    }
     if (t_auth)
     {
         if (!have_mac || !mac_out)
@@ -380,6 +465,11 @@ static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32]
         return AL_CTL_AUTH;
     }
     return AL_CTL_UNKNOWN;
+}
+
+static inline AlCtl alCtlParse(const char *json, size_t len, uint8_t mac_out[32])
+{
+    return alCtlParseEx(json, len, mac_out, NULL, NULL);
 }
 
 static inline bool alAuthCheck(const uint8_t mac[32], const char *password, const uint8_t nonce[APPLINK_NONCE_LEN])
