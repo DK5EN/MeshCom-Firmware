@@ -5,6 +5,17 @@
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
+## Campaign AppLink wishlist (2026-12-05): done
+
+- App wishlist implemented as AppLink contract v1.1 (all additive): status in `SW` and an `AL` JSON, `SW` resent
+  on IP change, mDNS service `_meshcom._tcp`, `bye` with reasons and `back`, 4409 with `by`, lockout per IP plus
+  global cap, `caps` and `boot` in `ok`, TCP keepalive (ESP32), resume (numbered data frames, replay from the
+  message ring). Dropped by the operator: exclusive mode, separate AppLink password.
+- Commits `8b2ef2b6` (W1), `aa604214` (W2); full gate and bench (`bench-20261205-applink-wish.summary`): with
+  resume a half-dead link loses 0 of 2 DMs, without 2 of 2.
+- Next: contract v1.1 to the app maintainer (operator), upstream PR later. Details and open nits:
+  [campaign-applink-wish-20261205.md](campaign-applink-wish-20261205.md).
+
 ## Campaign BULK-PR-01 (2026-12-05): one large upstream PR, phase A done
 
 - **Start here:** [campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md): operator decisions 1-21, plan
