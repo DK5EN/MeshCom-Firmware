@@ -1,0 +1,79 @@
+{
+ "checks": {
+  "K1": {
+   "id": "K1",
+   "result": "PASS",
+   "evidence": "20 frames in 0.87s: 1 accepted, 19 refused 0x05, results=20; ...KISS TX gate accepted 2 / refused: interval 7 budget 0 busy 0 retry 0 / airtime used 1218 ms"
+  },
+  "K2": {
+   "id": "K2",
+   "result": "PASS",
+   "evidence": "8 accepted (10.5 s apart, 110-char text), then 0x07(wait=114s); other refusals ['0x06', '0x06', '0x06', '0x06', '0x06', '0x06', '0x07(wait=114s)']; ...KISS TX gate accepted 10 / refused: interval 7 budget 1 busy 6 retry 0 / airtime used 13954 ms"
+  },
+  "K3": {
+   "id": "K3",
+   "result": "PASS",
+   "evidence": "same {77 x5, 10.5 s apart: ['0x01(id=1090970416)', '0x01(id=1090970417)', '0x01(id=1090970418)', '0x01(id=1090970419)', '0x08']; ...KISS TX gate accepted 14 / refused: interval 7 budget 1 busy 6 retry 1 / airtime used 2436 ms"
+  },
+  "K4": {
+   "id": "K4",
+   "result": "PASS",
+   "evidence": "A=0x01 B=0x01 queued 10.9 s, DM typed at +21.6 s: KISS C -> 0x06 (DM in ring +0.42 s, C 0.03 s later; log '[KISS] TX throttled: busy wait=0s'); air order: kiss A (ring empty, 1.6 s), DM (+8 s after write), kiss B (queued 49 s earlier, aired last at 60.5 s)"
+  },
+  "K5": {
+   "id": "K5",
+   "result": "PASS",
+   "evidence": "msg 0x01(id=1090970431), 2nd msg during pause 0x05(wait=9s), :ack123 to DK5EN-14 0x01(id=1090970432); ...KISS TX gate accepted 22 / refused: interval 9 budget 1 busy 7 retry 1 / airtime used 3654 ms"
+  },
+  "K6": {
+   "id": "K6",
+   "result": "PASS",
+   "evidence": "booked >= on-air (CHANNEL_UTIL tx= in 10 s windows, --loradebug): 36-39 B frame booked 609 ms vs 518 ms on air; 146 B frames booked mean 1592 ms ((13954-1218)/8) vs 1505 ms on air (4 observed); ~6-18% upper bound. Note: no TX time in [MC-STAT]; [MC-DBG] CHANNEL_UTIL tx= used"
+  },
+  "N5-DK5EN-92": {
+   "id": "N5-DK5EN-92",
+   "result": "PASS",
+   "evidence": "toggle PASS: '...RELAYNOISE on / none / n 0 / age 0 s' -> off -> '...RELAYNOISE off / none / n 0 / age 0 s' -> on (verbatim lines). CONTRADICTS plan: no estimate ('none', n 0), not 'near the floor': bench frames have SNR 9..12 > RELAY_NOISE_SNR_MAX_DB 4, so relayNoiseSampleOk() drops them (by design); no penalty field in the line (none -> penalty 0 by code)"
+  },
+  "N5-DK5EN-14": {
+   "id": "N5-DK5EN-14",
+   "result": "PASS",
+   "evidence": "toggle PASS: '...RELAYNOISE on / none / n 0 / age 0 s' -> off -> '...RELAYNOISE off / none / n 0 / age 0 s' -> on (verbatim lines). CONTRADICTS plan: no estimate ('none', n 0), not 'near the floor': bench frames have SNR 9..12 > RELAY_NOISE_SNR_MAX_DB 4, so relayNoiseSampleOk() drops them (by design); no penalty field in the line (none -> penalty 0 by code)"
+  },
+  "N6-beep": {
+   "id": "N6-beep",
+   "result": "PASS",
+   "evidence": "--beep -> ['--beep', '--beep: the T-Deck plays its sound file, use --mute', '16:23:02 [LOG] 012 A x0181B7EF H83 x4106E33F 01 00 RSSI:-34 SNR:6 DUP:d OWN:- t=1450439', '[INS] ONRX seq=319 total_us=1373 print_us=866 bytes=88 len=12 irq_to_read_us=2382 ph=ack:1313,exit:58 uart_us=23 tcp_us=843 lost=0 txbuf=0/0']"
+  },
+  "N6-pins": {
+   "id": "N6-pins",
+   "result": "FAIL",
+   "evidence": "GET /pinassign on DK5EN-14 lists beeper rows: {\"id\":\"buz\",\"param\":\"beeppin\",\"avail\":0,...},{\"id\":\"bled\",\"param\":\"beepled\",\"avail\":0,...}; mc.js pnAsgRender (mc.js:366) draws every row, avail 0 shown disabled 'not on this board' (same as 'an'); /pinstatus and /gpiostatus have none. Plan/campaign line 158 says 'T-Deck Pins page has no beeper rows'"
+  },
+  "N6-audio": {
+   "id": "N6-audio",
+   "result": "PASS",
+   "evidence": "DM 92->14 (x4106E341) and 9999 text (x4106E342) received on DK5EN-14 (RX-LoRa2 lines); no audio/beep/sound trigger line logged, only '[INSTR-LOOP];gap;...in;display_rx' (nobody listened)"
+  }
+ },
+ "settings": {
+  "DK5EN-92_before": {
+   "loradebug": "off",
+   "setlog": "on",
+   "relaynoise": "on",
+   "kiss": "off",
+   "kiss_tx": "off"
+  },
+  "DK5EN-92_after": {
+   "loradebug": "off",
+   "setlog": "on",
+   "relaynoise": "on",
+   "kiss": "off",
+   "kiss_tx": "off"
+  }
+ },
+ "k2_window_wait_s": 114,
+ "k2_pre": "...KISS TX gate accepted 2 / refused: interval 7 budget 0 busy 0 retry 0 / airtime used 1218 ms",
+ "k2_post": "...KISS TX gate accepted 10 / refused: interval 7 budget 1 busy 6 retry 0 / airtime used 13954 ms",
+ "k2_accepted": 8
+}

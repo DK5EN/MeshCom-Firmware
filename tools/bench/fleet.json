@@ -8,7 +8,7 @@
       "family": "esp32",
       "usb_serial": "0001",
       "host": "192.168.68.70",
-      "last_ip_verified": "2026-11-28 (--info over the 2323 console; gateway server set to TT)"
+      "last_ip_verified": "2026-12-05 (identity_guard, LAN sweep)"
     },
     "t-deck-14": {
       "call": "DK5EN-14",
@@ -16,7 +16,7 @@
       "family": "esp32",
       "usb_serial": "E0:72:A1:AD:65:E0",
       "host": "192.168.68.77",
-      "last_ip_verified": "2026-11-28 (--info over the 2323 console; gateway server set to TT)"
+      "last_ip_verified": "2026-12-05 (identity_guard, LAN sweep)"
     },
     "t-beam-92": {
       "call": "DK5EN-92",
@@ -24,16 +24,16 @@
       "family": "esp32",
       "usb_serial": "573C000584",
       "host": "192.168.68.61",
-      "last_ip_verified": "2026-11-28 (--info over the 2323 console; gateway server set to TT)"
+      "last_ip_verified": "2026-12-05 (identity_guard, LAN sweep)"
     },
     "rak-90": {
       "call": "DK5EN-90",
       "board": "wiscore_rak4631",
       "family": "nrf52",
       "usb_serial": "230D6EBB3266D20E",
-      "host": "192.168.68.69",
-      "last_ip": "192.168.68.69",
-      "last_ip_verified": "2026-11-28 (identity_guard + --info over USB; gateway server set to TT)"
+      "host": "192.168.68.78",
+      "last_ip": "192.168.68.78",
+      "last_ip_verified": "2026-12-05 (identity_guard --port, LAN sweep)"
     }
   },
   "taken_ssids": {

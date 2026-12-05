@@ -156,7 +156,33 @@ full` line).
   operator: non-RTC beeper pads get no deep-sleep hold (verdict doc).
 - **Carry into A4** (added by A3c): Wireless Paper `--sleep` plays the power-off tones before the radio sleeps; a stored
   strapping beeper pin prints `[BEEP] stored gpio ... not usable` at boot; T-Deck Pins page has no beeper rows.
-- Next: wave A4 (bench).
+- 2026-12-05 **wave A4 done** (bench, commit after this line). All four bench nodes on HEAD `ea425785` INSTRUMENT
+  (T-Deck via operator OTA). Summaries `tools/bench/runs/harness/a4-*.json`; scripts `relay_latency_bench.py`,
+  `a4_net_checks.py`, `a4_kiss_checks.py`.
+  - N5: baseline on the Dec 3 build, DK5EN-92 relaying (`--mesh on` for the two relay runs only, operator OK, back
+    off). Forced image (`RELAY_NOISE_REF_DBM=-140`, `RELAY_NOISE_SNR_MAX_DB=30`, bench frames have SNR +6..+12 and
+    are dropped otherwise): est -64 dBm, `pen=4500`. Median ring latency on DK5EN-92, baseline -> forced: relay prio 3
+    23.8 s (n 6) -> 38.5 s (n 23); relayed ACK 10.1 s (n 35) -> 9.8 s (n 52); own beacon 6.5 s -> 5.2 s. Penalty
+    shows in relays only (acceptance met). Quiet nodes: `RELAYNOISE on / none / n 0` (no sample passes the SNR
+    filter on the bench), `--relaynoise off/on` toggles. DM ACK latency spreads 5-88 s in every run (CSMA on the ACK).
+  - N3 KISS (DK5EN-92 host): K1-K6 PASS (20 frames in 0.9 s: 1 OK, 19 x 0x05; 0x07 at 13.95 s booked; 5th `{77`
+    0x08; console DM refuses KISS with 0x06 and airs first; `:ack` passes; booked airtime above on-air).
+  - N2 EXTUDP (DK5EN-90 -> DK5EN-1): B2, B4 PASS (status arrives `via udp`: both nodes are gateways). B5: 16 of 20
+    `msgid`, the other 4 refused by back-pressure (`[BP];refuse;depth;16`) with the nack, no ring overflow, no reset;
+    plan wording "20 msgid" was wrong, behaviour accepted. B3 not provable while the destination is a gateway
+    (airgap blocks LoRa only). B1 not run (needs a non-gateway relay path).
+  - N1: no INA226 on the bench; switch accepted, S1 shows `INA226:false`; the frame comparison waits for a node with
+    the sensor. N4 SN2 over EXTUDP: RAK 81 bytes (no beeper keys), Heltec 116 bytes; SN/SN1 unchanged; BLE skipped.
+  - N6 console (DK5EN-1): whole `--beep` family as planned, strapping pins refused at entry; settings restored.
+    T-Deck answers "use --mute"; its `/pinassign` lists `beeppin`/`beepled` with `avail 0` (drawn "not on this board",
+    as the analog pin), so the A3c carry line "no beeper rows" means "no editable rows".
+  - Nits (no rework): `--beep <unknown>` prints the status (console prefix match, same as every command); bare
+    `--beep` omits pin/led/pol (in `--info`).
+  - Bench rule incident: the KISS client injected as `DK5EN-7` (SSID 92 does not fit AX.25), unregistered SSID, to
+    9999 and own nodes only; reported to the operator. Future KISS tests use a registered SSID <= 15.
+  - Deferred to A5 / operator (decision 2026-12-05): buzzer/LED audibility, sleep current, active-low cold boot, T114
+    `--beep pin 5`, Wireless Paper power-off tones, E290 page.
+- Next: wave A5 (fork test release for SP2ONG; tag push needs the operator's go).
 
 ## Scope of the PR (operator 2026-12-05)
 
