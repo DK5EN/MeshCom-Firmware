@@ -14,6 +14,11 @@ void sendExtern(bool bUDP, char *src_type, uint8_t buffer[500], uint16_t buflen,
 // but leaving 500 here advertises a capacity that no longer exists.
 void queueExtern(char *src_type, uint8_t buffer[264], uint16_t buflen, int16_t rssi, int8_t snr);
 void flushExternQueue();
+// EXTUDP-STATUS-01: drains both deferred ack rings (externAckMirror(), udp_frame.h); main loop only.
+void externAckFlush();
+uint32_t externAckDrops();   // acks dropped on a full ring (sum of both rings)
+uint32_t externAckDropsRing(bool radio);   // one ring: radio = OnRxDone/LoRa task side, else main-loop side
+void externAckDiscard();     // main loop only: drops every queued ack (resetExternUDP() calls it)
 uint32_t externQueueDrops();  // F2-14: frames dropped by queueExtern() on a full ring
 void sendExternHeartbeat();
 void resetExternUDP();

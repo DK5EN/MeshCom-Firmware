@@ -139,7 +139,7 @@ Every site that builds a BLE status frame (`buildAckPhoneFrame()`), its context 
 - Producer call: `externAckMirror(bool fromRadio, msg_id, status, from, via)`, declared in `udp_frame.h` beside
   `queueExternAck()`, one-line hook at each site. A full ring: drop, count, one console line
   `[EXT] ack ring full, dropped (total N)`.
-- `flushExternQueue()` drains both rings after the existing frame ring, building with `buildExternAckJson()` and
+- `flushExternQueue()` drains both rings (implemented in A3a before the existing frame ring; the msgid reply goes out inline in `getExtern()`, so it still precedes a drained ack), building with `buildExternAckJson()` and
   sending via `sendExternJson()`.
 - `via` per table 3.1: `lora` for A1-A6, `udp` for A7-A9. `from` empty where the phone frame has none (A1), so the
   builder omits it.

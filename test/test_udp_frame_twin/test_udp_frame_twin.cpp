@@ -609,6 +609,16 @@ void sendExtern(bool bUDP, char *src_type, uint8_t *buffer, uint16_t buflen, int
 // DR-18 part 2: real definition lives in extudp_functions.cpp, which this
 // native env does not build (build_src_filter has neither the TU nor an
 // ArduinoJson lib_dep) -- stubbed here exactly like sendExtern() above.
+// N2 (EXTUDP-STATUS-01): deferred mirror of a BLE status frame; the real one is in
+// extudp_functions.cpp. Recorded separately from g_extern_ack (no record_sink line, so
+// the frozen-original differential in test_udp_frame_diff sees no new sink traffic).
+struct ExternMirrorCall { bool fromRadio; uint32_t msg_id; uint8_t status; std::string from; std::string via; };
+static std::vector<ExternMirrorCall> g_extern_mirror;
+void externAckMirror(bool fromRadio, uint32_t msg_id, uint8_t status, const char *from, const char *via)
+{
+    g_extern_mirror.push_back(ExternMirrorCall{fromRadio, msg_id, status, from ? from : "", via ? via : ""});
+}
+
 void queueExternAck(uint32_t msg_id, uint8_t status, const char *from, const char *via)
 {
     ExternAckCall c;
@@ -735,6 +745,7 @@ static void recorder_reset()
     g_kiss.clear();
     g_extern.clear();
     g_extern_ack.clear();
+    g_extern_mirror.clear();
     g_sink_log.clear();
     g_own_tx_known.clear();
     g_insert_calls.clear();
@@ -2620,6 +2631,40 @@ static void test_regression_sto_notice_consumed_yields_held_status_on_both(void)
     }
 }
 
+// N2 (EXTUDP-STATUS-01, site A8): the HELD notice also reaches the EXTUDP peer, once,
+// status 4, origin "udp", loop-side ring (this runs in the main loop, not in OnRxDone).
+static void test_n2_held_notice_mirrors_one_status4_ack_origin_udp_on_both(void)
+{
+    const uint16_t nnn = 42;
+    const char *holder = "DK5EN-93";
+    char payload[64];
+    snprintf(payload, sizeof(payload), "%-9.9s:sto%03u %s", holder, (unsigned)nnn, "DK5EN-14");
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, holder, "DK5EN-1", ':', payload, 0x9101);
+    uint32_t expected_msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (nnn & 0x3FF);
+
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        g_own_tx_known.push_back(expected_msg_id);
+        uint8_t buf[BUF_CAP];
+        copy_into(buf, tmpl, len);
+        if (side) handleUdpFrame_nrf52(buf, len, IPAddress(1, 2, 3, 4));
+        else      handleUdpFrame_esp32(buf, len, IPAddress(1, 2, 3, 4));
+
+        char msg[96];
+        snprintf(msg, sizeof(msg), "%s: HELD notice must record exactly one EXTUDP mirror", name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_extern_mirror.size(), msg);
+        TEST_ASSERT_EQUAL_UINT8(ACK_STATUS_HELD, g_extern_mirror[0].status);
+        TEST_ASSERT_EQUAL_UINT32(expected_msg_id, g_extern_mirror[0].msg_id);
+        TEST_ASSERT_EQUAL_STRING(holder, g_extern_mirror[0].from.c_str());
+        TEST_ASSERT_EQUAL_STRING("udp", g_extern_mirror[0].via.c_str());
+        TEST_ASSERT_FALSE(g_extern_mirror[0].fromRadio);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // SNF-GW-04 (#1188): server ingress of the store node. A GATE text frame for a
 // callsign that is not this node's exact call runs the same ack/store
@@ -4004,6 +4049,7 @@ int main(int, char **)
     RUN_TEST(test_regression_server_late_ack_upgrades_status_row_on_both);
     RUN_TEST(test_regression_server_rej_own_dm_counts_nothing_on_both);
     RUN_TEST(test_regression_sto_notice_consumed_yields_held_status_on_both);
+    RUN_TEST(test_n2_held_notice_mirrors_one_status4_ack_origin_udp_on_both);
     RUN_TEST(test_regression_server_pm_to_sibling_ssid_is_stored_on_both);
     RUN_TEST(test_agreement_server_pm_with_own_call_in_path_not_stored_on_both);
     RUN_TEST(test_agreement_server_ack_for_held_pm_reaches_msgstore_on_both);

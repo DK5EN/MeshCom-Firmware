@@ -26,6 +26,8 @@
 
 #include <Arduino.h>
 #include <extudp_functions.h>
+#include <udp_frame.h>   // N2: externAckMirror()
+#include "repo_file.h"
 #include <nrf52/WisBlock-API.h>   // Shim aus test/test_getextern/stubs (Obermenge von test/support)
 
 // ---- Stubs fuer die Link-Abhaengigkeiten von aprs_functions.cpp -----------
@@ -63,14 +65,34 @@ static int g_sendMessage_calls = 0;
 // itself, not by this caller).
 // src_override / out_msg_id: added by the 2026-09-25 upstream merge (KISS
 // #1151), default nullptr in loop_functions.h, never passed by getExtern().
+static int g_sendMessage_rc = BP_SEND_OK;           // N2: result the stub reports
+static unsigned int g_sendMessage_id = 0xAB000042u;  // N2: msg_id written on BP_SEND_OK
+
 int sendMessage(char *msg_text, int len, const char *src_override, unsigned int *out_msg_id)
 {
     (void)src_override;
-    (void)out_msg_id;
+    if(out_msg_id && g_sendMessage_rc == BP_SEND_OK)
+        *out_msg_id = g_sendMessage_id;
     g_sent_msg_text.assign(msg_text, msg_text + len);
     g_sent_msg_len = len;
     g_sendMessage_calls++;
-    return BP_SEND_OK;
+    return g_sendMessage_rc;
+}
+
+// N2 (EXTUDP-STATUS-01): bEXTUDP is defined in loop_functions.cpp (not linked here);
+// externTestJsonSink() is the NATIVE_BUILD seam of sendExternJson() in
+// extudp_functions.cpp and records every datagram the node would send to the peer.
+bool bEXTUDP = true;
+static std::vector<std::string> g_json_out;
+static bool g_reset_in_send = false;   // simulates a failed socket write: extSendDatagram() -> resetExternUDP()
+void externTestJsonSink(const uint8_t *json, uint16_t len)
+{
+    g_json_out.emplace_back((const char *)json, (size_t)len);
+    if(g_reset_in_send)
+    {
+        g_reset_in_send = false;
+        externAckDiscard();   // what resetExternUDP() does first
+    }
 }
 
 // ---- Recording-Stub fuer sendPosition() ------------------------------------
@@ -116,6 +138,9 @@ void setUp(void)
     g_sent_msg_text.clear();
     g_sent_msg_len = -1;
     g_sendMessage_calls = 0;
+    g_sendMessage_rc = BP_SEND_OK;
+    g_json_out.clear();
+    bEXTUDP = true;
     g_sendPosition_calls = 0;
     g_last_sendPosition = SendPositionArgs{};
     posinfo_timer_min = 0;
@@ -572,6 +597,168 @@ static void test_eingebettetes_nul_im_dst_wird_verworfen_und_geloggt(void)
     TEST_ASSERT_TRUE(serialContains("[EXT] NUL in payload"));
 }
 
+// ------------------------------------------- N2: msgid reply (D5, plan W2)
+
+static void test_n2_accepted_msg_sends_one_msgid_with_dst_and_ref(void)
+{
+    callGetExtern(R"({"type":"msg","dst":"OE5BYE-1","msg":"hallo","ref":"c-42_A"})");
+    TEST_ASSERT_EQUAL_INT(1, g_sendMessage_calls);
+    TEST_ASSERT_EQUAL_INT(1, (int)g_json_out.size());
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"AB000042\",\"dst\":\"OE5BYE-1\",\"ref\":\"c-42_A\"}",
+                             g_json_out[0].c_str());
+}
+
+static void test_n2_msgid_without_ref_echoes_dst_only(void)
+{
+    callGetExtern(R"({"type":"msg","dst":"*","msg":"an alle"})");
+    TEST_ASSERT_EQUAL_INT(1, (int)g_json_out.size());
+    TEST_ASSERT_EQUAL_STRING("{\"type\":\"msgid\",\"msg_id\":\"AB000042\",\"dst\":\"*\"}", g_json_out[0].c_str());
+}
+
+static void test_n2_bad_ref_is_left_out_but_msgid_still_sent(void)
+{
+    callGetExtern(R"({"type":"msg","dst":"9999","msg":"x","ref":"this ref is way too long!"})");
+    TEST_ASSERT_EQUAL_INT(1, (int)g_json_out.size());
+    TEST_ASSERT_NULL(strstr(g_json_out[0].c_str(), "ref"));
+    TEST_ASSERT_NOT_NULL(strstr(g_json_out[0].c_str(), "\"msg_id\":\"AB000042\""));
+}
+
+static void test_n2_no_msgid_on_refused_dropped_invalid(void)
+{
+    const int rcs[] = {BP_SEND_REFUSED, BP_SEND_DROPPED, BP_SEND_INVALID};
+    for(int rc : rcs)
+    {
+        g_sendMessage_rc = rc;
+        g_json_out.clear();
+        callGetExtern(R"({"type":"msg","dst":"9999","msg":"x","ref":"r1"})");
+        TEST_ASSERT_EQUAL_INT(0, (int)g_json_out.size());
+    }
+}
+
+static void test_n2_no_msgid_on_invalid_tele_and_malformed(void)
+{
+    callGetExtern(R"({"type":"msg","dst":"","msg":"x"})");
+    callGetExtern(R"({"type":"msg","dst":"9999"})");
+    callGetExtern(R"({"type":"tele","temp":23.3})");
+    callGetExtern("not json");
+    TEST_ASSERT_EQUAL_INT(0, (int)g_json_out.size());
+}
+
+// ------------------------------- N2: deferred ack rings, drained by externAckFlush()
+
+static void test_n2_msgid_precedes_a_drained_ack_for_the_same_message(void)
+{
+    externAckFlush();                 // start from empty rings
+    g_json_out.clear();
+    // the ack is already queued (radio side) when the msg datagram is accepted
+    externAckMirror(true, 0xAB000042u, 0x01, "DK5EN-14", "lora");
+    callGetExtern(R"({"type":"msg","dst":"9999","msg":"x"})");
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(2, (int)g_json_out.size());
+    TEST_ASSERT_NOT_NULL(strstr(g_json_out[0].c_str(), "\"type\":\"msgid\""));
+    TEST_ASSERT_NOT_NULL(strstr(g_json_out[1].c_str(), "\"type\":\"ack\""));
+    TEST_ASSERT_NOT_NULL(strstr(g_json_out[1].c_str(), "AB000042"));
+    TEST_ASSERT_NOT_NULL(strstr(g_json_out[1].c_str(), "\"via\":\"lora\""));
+}
+
+static void test_n2_mirror_is_gated_on_bEXTUDP(void)
+{
+    externAckFlush();
+    g_json_out.clear();
+    bEXTUDP = false;
+    externAckMirror(false, 0x11u, 0x02, "DK5EN-1", "lora");
+    bEXTUDP = true;
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(0, (int)g_json_out.size());
+}
+
+static void test_n2_both_rings_drain_and_full_ring_counts_a_drop(void)
+{
+    externAckFlush();
+    g_json_out.clear();
+    uint32_t d0 = externAckDrops();
+    for(uint32_t i = 0; i < 5; i++)           // ring of 4: the 5th is dropped and counted
+        externAckMirror(true, 0x100u + i, 0x01, "DK5EN-14", "lora");
+    externAckMirror(false, 0x200u, 0x04, "DK5EN-93", "udp");
+    TEST_ASSERT_EQUAL_UINT32(d0 + 1, externAckDrops());
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(5, (int)g_json_out.size());
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(5, (int)g_json_out.size());   // drained, nothing repeats
+}
+
+// Each ring owns its drop counter (radio: LoRa task, loop: main loop), so no counter has two
+// writers; externAckDrops() is the sum. Overflowing one ring must not touch the other's count.
+static void test_n2_each_ring_counts_its_own_drops(void)
+{
+    externAckFlush();
+    g_json_out.clear();
+    const uint32_t r0 = externAckDropsRing(true), l0 = externAckDropsRing(false), s0 = externAckDrops();
+    for(uint32_t i = 0; i < 6; i++)           // radio ring of 4: 2 dropped
+        externAckMirror(true, 0x300u + i, 0x01, "DK5EN-14", "lora");
+    TEST_ASSERT_EQUAL_UINT32(r0 + 2, externAckDropsRing(true));
+    TEST_ASSERT_EQUAL_UINT32(l0, externAckDropsRing(false));
+    for(uint32_t i = 0; i < 7; i++)           // loop ring of 4: 3 dropped
+        externAckMirror(false, 0x400u + i, 0x04, "DK5EN-93", "udp");
+    TEST_ASSERT_EQUAL_UINT32(r0 + 2, externAckDropsRing(true));
+    TEST_ASSERT_EQUAL_UINT32(l0 + 3, externAckDropsRing(false));
+    TEST_ASSERT_EQUAL_UINT32(s0 + 5, externAckDrops());
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(8, (int)g_json_out.size());
+}
+
+// resetExternUDP() (socket builds only, not linked here) calls externAckDiscard() first: an ack queued
+// for the old peer must not reach the next one.
+static void test_n2_discard_drops_queued_acks_on_both_rings(void)
+{
+    externAckFlush();
+    g_json_out.clear();
+    externAckMirror(true, 0x501u, 0x01, "DK5EN-14", "lora");
+    externAckMirror(false, 0x502u, 0x04, "DK5EN-93", "udp");
+    externAckDiscard();
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(0, (int)g_json_out.size());
+    externAckMirror(true, 0x503u, 0x01, "DK5EN-14", "lora");   // the rings still work afterwards
+    externAckMirror(false, 0x504u, 0x04, "DK5EN-93", "udp");
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT(2, (int)g_json_out.size());
+}
+
+// A failed socket write inside the ack drain resets EXTUDP (extSendDatagram(..., resetOnError=true) ->
+// resetExternUDP() -> externAckDiscard()). The nested discard must not run a second drain on the ring the
+// flush is still draining: that left the read index one slot past the producer's, so the next ack sat
+// unseen in the ring (advisor A3a rework round 2).
+static void test_n2_reset_during_flush_keeps_the_ring_in_step(void)
+{
+    externAckFlush();
+    g_json_out.clear();
+    externAckMirror(true, 0x601u, 0x01, "DK5EN-14", "lora");
+    externAckMirror(true, 0x602u, 0x02, "DK5EN-14", "lora");
+    g_reset_in_send = true;
+    externAckFlush();                      // first send "fails" and resets; the rest of the ring is dropped
+    g_reset_in_send = false;
+    g_json_out.clear();
+    externAckMirror(true, 0x603u, 0x02, "DK5EN-14", "lora");
+    externAckFlush();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_json_out.size(), "the ack queued after the reset must go out on the next flush");
+    TEST_ASSERT_TRUE(g_json_out[0].find("00000603") != std::string::npos);
+}
+
+// native_extern does not link the socket half, so pin the call site in the source.
+static void test_n2_reset_extern_udp_discards_the_ack_rings(void)
+{
+    const std::string src = repo_slurp("src/extudp_functions.cpp");
+    const size_t b = src.find("\nvoid resetExternUDP()\n{");
+    TEST_ASSERT_TRUE(b != std::string::npos);
+    const size_t e = src.find("\n}\n", b);
+    TEST_ASSERT_TRUE(e != std::string::npos);
+    const std::string body = src.substr(b, e - b);
+    const size_t d = body.find("externAckDiscard();");
+    TEST_ASSERT_TRUE_MESSAGE(d != std::string::npos, "resetExternUDP() must call externAckDiscard()");
+    const size_t w = body.find("bWIFIAP");
+    TEST_ASSERT_TRUE_MESSAGE(w == std::string::npos || d < w, "discard must come before the bWIFIAP early return");
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -620,6 +807,20 @@ int main(int argc, char **argv)
     RUN_TEST(test_maximale_dst_und_msg_laenge_kommt_vollstaendig_an);
     RUN_TEST(test_eingebettetes_nul_im_msg_wird_verworfen_und_geloggt);
     RUN_TEST(test_eingebettetes_nul_im_dst_wird_verworfen_und_geloggt);
+
+    RUN_TEST(test_n2_accepted_msg_sends_one_msgid_with_dst_and_ref);
+    RUN_TEST(test_n2_msgid_without_ref_echoes_dst_only);
+    RUN_TEST(test_n2_bad_ref_is_left_out_but_msgid_still_sent);
+    RUN_TEST(test_n2_no_msgid_on_refused_dropped_invalid);
+    RUN_TEST(test_n2_no_msgid_on_invalid_tele_and_malformed);
+
+    RUN_TEST(test_n2_msgid_precedes_a_drained_ack_for_the_same_message);
+    RUN_TEST(test_n2_mirror_is_gated_on_bEXTUDP);
+    RUN_TEST(test_n2_both_rings_drain_and_full_ring_counts_a_drop);
+    RUN_TEST(test_n2_each_ring_counts_its_own_drops);
+    RUN_TEST(test_n2_discard_drops_queued_acks_on_both_rings);
+    RUN_TEST(test_n2_reset_during_flush_keeps_the_ring_in_step);
+    RUN_TEST(test_n2_reset_extern_udp_discards_the_ack_rings);
 
     return UNITY_END();
 }

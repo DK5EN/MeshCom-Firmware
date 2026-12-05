@@ -13,7 +13,7 @@
 #include "instrument.h"
 #if defined(BOARD_HELTEC_T114)
 #include "t114_backlight.h"
-#include "t114_beep.h"
+#include "beep.h"
 #endif
 #include "track_warning.h" // TRK-01: Warnhinweis bei aktivem Track
 #include <maxhop.h>         // CS-01: plausibility of the persisted text hop limit
@@ -2668,7 +2668,7 @@ void nrf52loop()
     t114BacklightTick();   // dims in the second half of the off timer, back to full on activity
     {
         // Boot tones: started on the first main loop pass, not in setup(), so that their length is not
-        // stretched by the rest of the setup (radio init etc.) before t114BeepTick() first runs.
+        // stretched by the rest of the setup (radio init etc.) before beepTick() first runs.
         // Wake-up from deep sleep (System OFF): RESETREAS bit 16 = GPIO DETECT (button), bit 20 = VBUS (USB plugged in).
         static bool s_bootBeepDone = false;
         if(!s_bootBeepDone)
@@ -2676,12 +2676,12 @@ void nrf52loop()
             s_bootBeepDone = true;
             extern uint32_t readResetReason(void);
             if(readResetReason() & (0x00010000u | 0x00100000u))
-                t114BeepWake();
+                beepWake();
             else
-                t114BeepStart();   // power-on / any other reset
+                beepStart();   // power-on / any other reset
         }
     }
-    t114BeepTick();   // piezo beeper: advances a running tone sequence
+    beepTick();   // piezo beeper: advances a running tone sequence
     #endif
     
     // rebootAuto

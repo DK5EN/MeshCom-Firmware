@@ -30,6 +30,7 @@ typedef struct
     char node_atxt[40] = {0};
     char node_aprsmc[10] = {0};
     int  node_gcb[6] = {0};
+    int  node_beep_emgrp = 0;   // CheckOwnGroup(): --beep emgrp passes the group filter (BULK-PR-01 decision 21)
     int  node_country = 0;
     int  max_hop_text = 0;
     int  max_hop_pos = 0;

@@ -104,6 +104,11 @@ bool CheckOwnGroup(String callsign)
     if(checkgroup == 0)
         return false;
 
+    // NOTIFY-01 (decision 21): the --beep emgrp group counts as part of the --setgrp filter, so a text to it
+    // is displayed (and alarms) even when the filter would hide it
+    if(meshcom_settings.node_beep_emgrp > 0 && checkgroup == meshcom_settings.node_beep_emgrp)
+        return true;
+
     bool bHasGroup=false;
 
     for(int ig=0;ig<6;ig++)

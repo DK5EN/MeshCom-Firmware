@@ -322,7 +322,7 @@ wave commit.
   `audio_play_file_or_cw()`; `beepAlarmClear()` is the first statement of `singleClick()`; no `t114Beep*` symbol
   left outside `t114_beep.*`.
 - Gate: `pio run` for `vision-master-e290`, `heltec_wifi_lora_32_V3`, `ttgo_tbeam`, `t-deck`, `heltec_t114`,
-  `wiscore_rak4631` (compile only), RAM/flash against the previous commit (T114 within a few hundred bytes),
+  `wiscore_rak4631` (compile only), RAM/flash against the previous commit (T114: measured +1.4 kB flash, +304 B RAM in A3a for alarm, classifier and test pattern; accepted),
   `tools/regression.sh --changed`.
 
 ### W3 - docs and full gate (orchestrator)

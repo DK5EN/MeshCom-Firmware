@@ -498,6 +498,7 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                         uint8_t stoPrintBuff[30];
                         uint16_t stoPlen = buildAckPhoneFrame(stoPrintBuff, msg_counter, ACK_STATUS_HELD, aprsmsg.msg_source_call);
                         addBLEOutBuffer(stoPrintBuff, stoPlen);
+                        externAckMirror(false, msg_counter, ACK_STATUS_HELD, aprsmsg.msg_source_call, "udp");   // EXTUDP-STATUS-01 A8: loop ring
 
                         if(bDisplayInfo)
                             printfdeb("[HELD] by %s nnn:%03u\n", aprsmsg.msg_source_call, (unsigned)stoNnn);

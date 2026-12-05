@@ -11,6 +11,7 @@
  */
 #include <Arduino.h>
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
+#include "beep.h"          // NOTIFY-01: unified beeper
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
 #include "beacon_rate.h"      // POSINFO_AUTO_MIN_MS
 #include "gps_interval.h"     // #1327: --postime while GPS gives no position
@@ -1694,6 +1695,12 @@ void esp32setup()
 
     if(bClear)
         init_flash();
+
+    // NOTIFY-01: beeper output right after the settings load (init_flash() has repaired a forbidden pin by now), long
+    // before radio, PMU and display init: an active-low buzzer on a floating pin would sound for the whole setup.
+    // pinBoardLoadedUsable() reads only compile-time tables (chip, board table), so nothing else has to be up yet;
+    // a stored forbidden pin is never driven, the idle level is written before the pin becomes an output.
+    beepOutputApply();
 
     meshcom_settings.node_fversion = FLASH_STRUCT_VERSION;
     meshcom_settings.node_mversion = MODUL_HARDWARE;
@@ -3686,6 +3693,24 @@ void esp32loop()
     // TEMPORARY -- measures the period between successive loop entries, so a
     // stall is caught regardless of which call site blocked. See src/instrument.h
     INSTR_LOOPTICK();
+    {
+        // NOTIFY-01 (--beep on, output configured): start tone on the first pass, wake tone after a button wake
+        // (EXT0/EXT1); a timer wake stays silent
+        static bool s_beepBootDone = false;
+        if (!s_beepBootDone)
+        {
+            s_beepBootDone = true;
+            if (esp_reset_reason() == ESP_RST_DEEPSLEEP)
+            {
+                const esp_sleep_source_t wc = esp_sleep_get_wakeup_cause();
+                if (wc == ESP_SLEEP_WAKEUP_EXT0 || wc == ESP_SLEEP_WAKEUP_EXT1)
+                    beepWake();
+            }
+            else
+                beepStart();
+        }
+        beepTick();
+    }
     gwRegTick();   // gateway registration state: call-change check (rate-limited to 1 s)
     rebootDeferService();   // B9: a reboot armed by a request handler (config import); every pass, before anything can return
 #if INSTRUMENT_ENABLED
