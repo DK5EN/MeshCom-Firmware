@@ -7,6 +7,7 @@
 #include "gfx_charmap.h"
 
 #include "onebutton_functions.h"
+#include "beep.h"   // NOTIFY-01: beepAlarmClear() in singleClick()
 
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
 #include <lvgl.h>
@@ -38,6 +39,8 @@ extern bool wpLiveNewest;   // loop_functions.cpp: the panel shows the newest me
 
 void singleClick()
 {
+  if(beepAlarmClear()) return;   // NOTIFY-01: the click that ends a beeper alarm does nothing else
+
   if(bDisplayCont)
     Serial.println("SingleClick");
 

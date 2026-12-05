@@ -31,7 +31,7 @@ struct BeepSeq
     uint32_t dur;     // length of the current step in ms
 };
 
-enum BeepPattern { BEEP_PAT_MSG, BEEP_PAT_GROUP, BEEP_PAT_POS, BEEP_PAT_START, BEEP_PAT_WAKE, BEEP_PAT_SLEEP, BEEP_PAT_MORSE };
+enum BeepPattern { BEEP_PAT_MSG, BEEP_PAT_GROUP, BEEP_PAT_POS, BEEP_PAT_START, BEEP_PAT_WAKE, BEEP_PAT_SLEEP, BEEP_PAT_MORSE, BEEP_PAT_TEST };
 enum BeepAlarmKind { BEEP_ALARM_NONE = 0, BEEP_ALARM_DM, BEEP_ALARM_EMC };
 enum BeepKind { BEEP_K_NONE = 0, BEEP_K_MSG, BEEP_K_GROUP, BEEP_K_DM, BEEP_K_DM_ALARM, BEEP_K_EMC_ALARM };
 
@@ -171,22 +171,36 @@ inline void beepBuildMorse(BeepSeq &s, const char *call)
     }
 }
 
-// DM: Morse of the sender, then a silent pause. Emergency: 3 x (100 on, 100 off), 400 pause.
+// Emergency cycle steps: 3 x (100 on, 100 off), 400 pause. Appended, the sequence is not cleared.
+inline void beepAppendEmcCycle(BeepSeq &s)
+{
+    for(int k = 0; k < 3; k++)
+    {
+        beepSeqAdd(s, BEEP_HZ, 100);
+        beepSeqAdd(s, 0, 100);
+    }
+    beepSeqAdd(s, 0, 400);
+}
+
+// DM: Morse of the sender, then a silent pause. Emergency: see beepAppendEmcCycle.
 inline void beepBuildAlarmCycle(BeepSeq &s, BeepAlarmKind kind, const char *call)
 {
     if(kind == BEEP_ALARM_EMC)
     {
         beepSeqClear(s);
-        for(int k = 0; k < 3; k++)
-        {
-            beepSeqAdd(s, BEEP_HZ, 100);
-            beepSeqAdd(s, 0, 100);
-        }
-        beepSeqAdd(s, 0, 400);
+        beepAppendEmcCycle(s);
         return;
     }
     beepBuildMorse(s, call);
     beepSeqAdd(s, 0, BEEP_ALARM_DM_PAUSE_MS);
+}
+
+// --beep test: one DM cycle with the own call, then one emergency cycle; no timeout, no alarm state.
+// Appended straight to s: no second BeepSeq (~524 B) on the nRF52 loop stack.
+inline void beepBuildTest(BeepSeq &s, const char *call)
+{
+    beepBuildAlarmCycle(s, BEEP_ALARM_DM, call);
+    beepAppendEmcCycle(s);
 }
 
 // ---- core: single tones and alarm --------------------------------------------------------
@@ -219,6 +233,7 @@ inline BeepOut beepCorePlay(BeepCore &c, BeepPattern p, const char *call, uint32
         case BEEP_PAT_WAKE:  beepBuildWake(c.seq);  break;
         case BEEP_PAT_SLEEP: beepBuildSleep(c.seq); break;
         case BEEP_PAT_MORSE: beepBuildMorse(c.seq, call); break;
+        case BEEP_PAT_TEST:  beepBuildTest(c.seq, call);  break;
         default:             return none;
     }
     return beepSeqBegin(c.seq, now);

@@ -77,7 +77,42 @@ full` line).
 - **Open for the operator (advisor A2 nit 4):** the KISS retry key of a position frame leaves out the APRS timestamp,
   so a fixed station beaconing the same position more often than every 150 s gets 0x08 on its 5th beacon within
   600 s. Literal P5; confirm or exempt positions from the retry cap.
-- Next: wave A3.
+- 2026-12-05 **wave A3a done** (commit after this line): A3 split in A3a (EXTUDP status + beeper glue, no
+  command/web hunks) and A3b (all `command_functions.cpp`, web and remaining `loop_functions.cpp` hunks, N7, test gaps).
+  - N2: `externAckMirror()` with two 4-slot rings (radio ring A1-A5 from `OnRxDone`/`handleACK`, loop ring A6 and
+    A8), one drop counter per ring, drained first in `flushExternQueue()`; msgid reply inline in `getExtern()` on
+    `BP_SEND_OK` (ref/dst echo); `externAckDiscard()` in `resetExternUDP()`, deferred while a flush drains (a failed
+    write inside the drain resets EXTUDP). Strict per-site pin `test_extudp_ack_mirror` (status, via, ring per plan
+    table 3.1). `specs/drift.py --accept extqueue` after reading the `flushExternQueue()` diff (frame loop unchanged).
+  - N6: `beep.h`/`beep.cpp` glue (API `beepTick/Tone/Wake/Start/Sleep/Pos/OnText/AlarmClear/AlarmTest/OutputApply`),
+    `esp32/beep_esp32.*` (LEDC ch 4, idle level first, `gpio_hold_en` on RTC pins only, no global hold),
+    `t114_beep.*` slimmed to DH1FR's PWM output (`t114BeepTone()` kept as wrapper for `--beeptest` until A3b),
+    one trigger in `sendDisplayText()` (before the display-busy return), `beepPos()` on every board, click clears the
+    alarm first, T-Deck audio moved from `msg_focus_and_alert()` to the beeper output, `beepOutputApply()` right
+    after `init_flash()`. Decision 21: `CheckOwnGroup()` lets the emergency group pass the `--setgrp` filter.
+    `beepBuildTest` in the core. T114 flash +1.4 kB (alarm, classifier, test pattern), RAM +304 B.
+  - Gate `--changed` (full, unknown paths): see the commit. Opus advisor: two rounds; the second round's re-entrancy
+    item fixed by the orchestrator with a test that failed before.
+- **Carry into A3b** (from A3a):
+  - A9: `externAckMirror(false, ...)` at the phone status 0x01 in `sendMessage()` (`loop_functions.cpp` ~:5473),
+    outside the `hasMsgFromPhone` gate (D6); add the A9 row to `test_extudp_ack_mirror`. Confirm `sendMessage()` never
+    runs from the web or BLE task on ESP32 (else the loop ring gets a second producer).
+  - Console: `--beep off/pin/pol/led` must call `beepOutputApply()` (a running alarm keeps sounding otherwise);
+    `--beeptest` -> `beepTone()`, then drop the `t114BeepTone()` wrapper and the `nrf52/t114_beep.h` include in
+    `command_functions.cpp`.
+  - Known gap: the UDP gateway path (`udp_frame.cpp` ~:396) has no group filter at all, so decision 21 needs nothing
+    there.
+  - Bench (A4): sleep current on a Heltec V3 with a buzzer pin set; active-low module silent at cold boot.
+- **A3b plan** (parallel, after the A3a commit): writer "cmd" owns `command_functions.cpp`, `src/ext_reg.h` and the
+  command/BLE suites (N1 `--ina226 tx` + S1 `226TX`, N3 `--kiss` counters, N5 `--relaynoise` + `--info`, N6 `--beep`
+  family, N4 SN2); writer "loopweb" owns `loop_functions.cpp`, `web_functions.cpp`, `web_setup.cpp`,
+  `Web-API_documentation.txt` (N1 `posTagSet()` in `PositionToAPRS()`, N2 A9, N3 `kiss_msg` label + one-shot, beeper
+  and INA226 setup rows, `/setparam` `beeppin`/`beepled`); writer "wx" owns `onebutton_functions.cpp` E290 branch and
+  `esp32_main.cpp` (N7, `sendDisplayWX()` at `loop_functions.cpp` ~:2206 is read-only for it); writer "gaps" owns the
+  N5 test gaps (`test_txring`, `test_csma_timing`, `test_esp32_settings_nvs`) and `lora_functions.cpp` if a seam is
+  needed. Orchestrator: settings triage rows for the 6 UNCLASSIFIED fields (`settings_schema_lint.py`
+  `FIELD_CLASSIFICATION`, d1-04 doc section 3).
+- Next: wave A3b.
 
 ## Scope of the PR (operator 2026-12-05)
 

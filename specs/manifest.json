@@ -58,9 +58,9 @@
       "hashes": {
         "src/ext_queue_core.h::extQueueWrite": "bf9db3f0e4af12e4",
         "src/extudp_functions.cpp::queueExtern": "ead6c975f6416d9b",
-        "src/extudp_functions.cpp::flushExternQueue": "c0c4d645a831f735"
+        "src/extudp_functions.cpp::flushExternQueue": "aaeae38e09010491"
       },
-      "reviewed": "2026-11-23",
+      "reviewed": "2026-12-05",
       "review_depth": "writer and the single-producer claim read; reader anchored only"
     },
     {

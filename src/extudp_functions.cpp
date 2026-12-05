@@ -22,6 +22,7 @@
 // buildExternAckJson() live in udp_frame.h (see that header for why -- not
 // extudp_functions.h, which is outside the U1 carve's file set).
 #include "udp_frame.h"
+#include "extern_ack_queue.h"   // EXTUDP-STATUS-01: deferred ack rings (D7)
 
 // nRF52 without Ethernet (HAS_NRF_ETH=0, T114/t_echo): there is no socket to
 // open, so the EthernetUDP object and every function touching it compile to
@@ -489,6 +490,94 @@ static void handleExternTelemetry(JsonDocument &inputJson)
                meshcom_settings.node_press_alt, meshcom_settings.node_press_asl);
 }
 
+// EXTUDP-STATUS-01 (plan 4.2): one finished JSON datagram to the EXTUDP peer.
+// NATIVE_BUILD has no socket; the host test provides externTestJsonSink() instead.
+#ifdef NATIVE_BUILD
+void externTestJsonSink(const uint8_t *json, uint16_t jlen);
+static void extJsonOut(const uint8_t *json, uint16_t jlen) { externTestJsonSink(json, jlen); }
+#else
+static void sendExternJson(const uint8_t *json, uint16_t jlen);   // Definition weiter unten
+static void extJsonOut(const uint8_t *json, uint16_t jlen) { sendExternJson(json, jlen); }
+#endif
+
+// D7: two single-producer rings of EXTERN_ACK_RING_N slots (radio side = OnRxDone / LoRa
+// task, loop side = main loop), one consumer (externAckFlush(), main loop). A full ring
+// drops and counts, with a console line, never silently.
+static ExternAckSlot s_ackRingRadio[EXTERN_ACK_RING_N];
+static ExternAckSlot s_ackRingLoop[EXTERN_ACK_RING_N];
+static int s_ackWrRadio = 0, s_ackWrLoop = 0;   // producer index, each owned by its task
+static int s_ackRdRadio = 0, s_ackRdLoop = 0;   // consumer index, main loop only
+static uint32_t s_ackDropsRadio = 0, s_ackDropsLoop = 0;   // one counter per ring, each written only by its producer
+
+void externAckMirror(bool fromRadio, uint32_t msg_id, uint8_t status, const char *from, const char *via)
+{
+  if(!bEXTUDP)
+    return;
+
+  bool ok = fromRadio
+    ? externAckEnqueue(s_ackRingRadio, EXTERN_ACK_RING_N, s_ackWrRadio, s_ackDropsRadio, msg_id, status, from, via)
+    : externAckEnqueue(s_ackRingLoop,  EXTERN_ACK_RING_N, s_ackWrLoop,  s_ackDropsLoop,  msg_id, status, from, via);
+
+  if(!ok)
+    Serial.printf("[EXT] %s ack ring full, status %02X for %08X dropped (%u on this ring)\n",
+                  fromRadio ? "radio" : "loop", (unsigned)status, (unsigned)msg_id,
+                  (unsigned)(fromRadio ? s_ackDropsRadio : s_ackDropsLoop));
+}
+
+uint32_t externAckDropsRing(bool radio) { return radio ? s_ackDropsRadio : s_ackDropsLoop; }
+uint32_t externAckDrops() { return s_ackDropsRadio + s_ackDropsLoop; }
+
+static void externAckSendSlot(ExternAckSlot &s)
+{
+  char c_json[160];
+  size_t jlen = buildExternAckJson(c_json, sizeof(c_json), s.msg_id, s.status, s.from, s.via);
+  if(jlen > 0)
+    extJsonOut((const uint8_t *)c_json, (uint16_t)jlen);
+}
+
+// Main loop. A msgid reply (getExtern()) goes out directly, before this runs, so it
+// always precedes a drained ack of the same message.
+// A failed socket write inside the drain resets EXTUDP (extSendDatagram(..., resetOnError=true) ->
+// resetExternUDP() -> externAckDiscard()). A second drain nested inside the first would run on the same
+// ring and the same read index and leave it one slot past the producer's. So a discard requested during a
+// flush only sets a flag; the flush discards once its own drains have returned.
+static bool s_ackFlushing = false;
+static bool s_ackDiscardPending = false;
+
+static void externAckDiscardNow()
+{
+  auto drop = [](ExternAckSlot &) {};
+  externAckDrain(s_ackRingRadio, EXTERN_ACK_RING_N, s_ackRdRadio, drop);
+  externAckDrain(s_ackRingLoop,  EXTERN_ACK_RING_N, s_ackRdLoop,  drop);
+}
+
+void externAckFlush()
+{
+  s_ackFlushing = true;
+  externAckDrain(s_ackRingRadio, EXTERN_ACK_RING_N, s_ackRdRadio, externAckSendSlot);
+  externAckDrain(s_ackRingLoop,  EXTERN_ACK_RING_N, s_ackRdLoop,  externAckSendSlot);
+  s_ackFlushing = false;
+  if(s_ackDiscardPending)
+  {
+    s_ackDiscardPending = false;
+    externAckDiscardNow();
+  }
+}
+
+// Main loop (resetExternUDP()). Consumer-side only: pops and discards what is queued, exactly like a
+// flush that sends nothing. It never writes a producer index, so no lock is needed against the LoRa
+// task; an ack queued concurrently with the reset simply stays for the next flush (it belongs to the
+// new peer). The ring holds at most EXTERN_ACK_RING_N slots, one drain pass empties it.
+void externAckDiscard()
+{
+  if(s_ackFlushing)
+  {
+    s_ackDiscardPending = true;   // called from inside externAckFlush(): discard after its drains
+    return;
+  }
+  externAckDiscardNow();
+}
+
 void getExtern(unsigned char incoming[], int len)
 {
   #ifdef ESP32
@@ -602,10 +691,23 @@ void getExtern(unsigned char incoming[], int len)
 #ifndef NATIVE_BUILD
   setMsgOrigin(ORIGIN_EXTUDP);
 #endif
-  (void)sendMessage(val, strlen(val));
+  unsigned int newMsgId = 0;
+  int sendRc = sendMessage(val, strlen(val), nullptr, &newMsgId);
 #ifndef NATIVE_BUILD
   setMsgOrigin(ORIGIN_NONE);
 #endif
+
+  // EXTUDP-STATUS-01 (D5): an accepted message gets its msg_id back, with the client's
+  // optional "ref" and the "dst" echoed (both gated in buildExternMsgIdJson()). Refused,
+  // dropped and invalid messages already got their own QRS/QRT/QTA notice.
+  if(sendRc == BP_SEND_OK && newMsgId != 0)
+  {
+    char id_json[120];
+    const char *ref = inputJson["ref"].is<const char*>() ? inputJson["ref"].as<const char*>() : nullptr;
+    size_t idlen = buildExternMsgIdJson(id_json, sizeof(id_json), newMsgId, dst, ref);
+    if(idlen > 0 && bEXTUDP)
+      extJsonOut((const uint8_t *)id_json, (uint16_t)idlen);
+  }
 }
 
 // PT-01: getExternUDP() only reads the UdpExtern socket (guarded above) and
@@ -1365,6 +1467,8 @@ void extRegSinkFrame(const uint8_t *json, uint16_t len) { (void)json; (void)len;
 
 void flushExternQueue()
 {
+    externAckFlush();   // EXTUDP-STATUS-01: deferred phone-status mirrors (both rings)
+
     for(int i = 0; i < MAX_EXTERN_QUEUE; i++)
     {
         if(externQueue[i].used.load(std::memory_order_acquire))
@@ -1451,6 +1555,7 @@ void sendExternNotice(const char *text, const char *dst)
 #if !defined(EXT_NO_SOCKET)
 void resetExternUDP()
 {
+  externAckDiscard();   // acks queued for the old peer must not reach the next one
   // before the bWIFIAP return: "--extudp off" ends up here, and so must a pending register query
   extRegReset();
 

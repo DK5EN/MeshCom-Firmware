@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <string.h>
 #include "beep_core.h"
+#include "../support/repo_file.h"
+#include <string>
 
 void setUp() {}
 void tearDown() {}
@@ -594,6 +596,369 @@ void test_led_follows_sequence_hz()
     TEST_ASSERT_FALSE(beepLedOn(beepCurrentHz(c)));
 }
 
+// ---- test sequence (--beep test) ---------------------------------------------------------
+
+void test_build_test_is_dm_cycle_then_emc_cycle()
+{
+    BeepSeq t = {}, dm = {}, em = {};
+    beepBuildTest(t, "DK5EN-14");
+    beepBuildAlarmCycle(dm, BEEP_ALARM_DM, "DK5EN-14");
+    beepBuildAlarmCycle(em, BEEP_ALARM_EMC, "DK5EN-14");
+    TEST_ASSERT_EQUAL_UINT(dm.n + em.n, t.n);
+    TEST_ASSERT_EQUAL_MEMORY(dm.step, t.step, sizeof(BeepStep) * dm.n);
+    TEST_ASSERT_EQUAL_MEMORY(em.step, t.step + dm.n, sizeof(BeepStep) * em.n);
+}
+
+void test_build_test_plays_once_without_alarm()
+{
+    BeepCore c = {};
+    BeepOut o = beepCorePlay(c, BEEP_PAT_TEST, "E", 0);
+    TEST_ASSERT_TRUE(o.change);
+    TEST_ASSERT_EQUAL_UINT16(3400, o.hz);
+    TEST_ASSERT_FALSE(beepAlarmActive(c));
+    uint32_t now = 0;
+    while(c.seq.run && now < 20000)
+    {
+        now++;
+        beepCoreTick(c, now);
+    }
+    TEST_ASSERT_FALSE(c.seq.run);
+    TEST_ASSERT_FALSE(beepAlarmActive(c));
+    TEST_ASSERT_EQUAL_UINT32(50 + 50 + 100 + 3000 + 6 * 100 + 400, now);   // DM cycle of "E", then the EMC cycle, then over
+}
+
+void test_build_test_null_call_still_builds_emc()
+{
+    BeepSeq t = {};
+    beepBuildTest(t, NULL);
+    TEST_ASSERT_TRUE(t.n >= 8);
+}
+
+// ---- source pins (W2-A): the board glue stays wired the way the plan says ----------------
+
+static std::string funcBody(const std::string &src, const char *head)
+{
+    size_t a = src.find(head);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, head);
+    size_t b = src.find("\n}\n", a);
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, head);
+    return src.substr(a, b - a);
+}
+
+// preprocessor nesting depth at the first occurrence of `needle` in `body`
+static int guardDepthAt(const std::string &body, const char *needle)
+{
+    size_t at = body.find(needle);
+    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, needle);
+    int depth = 0;
+    size_t i = 0;
+    while(i < at)
+    {
+        size_t e = body.find('\n', i);
+        if(e == std::string::npos || e > at) e = at;
+        size_t k = body.find_first_not_of(" \t", i);
+        if(k != std::string::npos && k < e && body[k] == '#')
+        {
+            if(body.compare(k, 3, "#if") == 0) depth++;
+            else if(body.compare(k, 6, "#endif") == 0) depth--;
+        }
+        i = e + 1;
+    }
+    return depth;
+}
+
+void test_pin_send_display_text_trigger_after_returns_outside_guards()
+{
+    std::string src = repo_slurp("src/loop_functions.cpp");
+    std::string body = funcBody(src, "void sendDisplayText(struct aprsMessage &aprsmsg");
+    size_t t = body.find("beepOnText(aprsmsg, CheckGroup(aprsmsg.msg_destination_call));");
+    TEST_ASSERT_TRUE_MESSAGE(t != std::string::npos, "beepOnText trigger missing");
+    TEST_ASSERT_TRUE(body.find("beepOnText(", t + 1) == std::string::npos);   // one site
+    size_t pong = body.find("{pong}");
+    size_t mcp = body.find("{MCP}");
+    size_t set = body.find("{SET}");
+    size_t cet = body.rfind("{CET}", t);
+    TEST_ASSERT_TRUE(pong != std::string::npos && mcp != std::string::npos && set != std::string::npos && cet != std::string::npos);
+    TEST_ASSERT_TRUE(pong < t && mcp < t && set < t && cet < t);
+    TEST_ASSERT_TRUE_MESSAGE(body.find("return;", cet) < t, "a return; must close the {CET} block before the trigger");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, guardDepthAt(body, "beepOnText("), "trigger sits inside a board guard");
+    TEST_ASSERT_TRUE(body.find("t114Beep") == std::string::npos);
+    TEST_ASSERT_TRUE(src.find("#include \"beep.h\"") != std::string::npos);
+}
+
+void test_pin_send_display_position_beeps_on_every_board()
+{
+    std::string body = funcBody(repo_slurp("src/loop_functions.cpp"), "void sendDisplayPosition(struct aprsMessage &aprsmsg");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("beepPos();") != std::string::npos, "beepPos() missing");
+    TEST_ASSERT_EQUAL_INT(0, guardDepthAt(body, "beepPos();"));
+    TEST_ASSERT_TRUE(body.find("t114Beep") == std::string::npos);
+}
+
+void test_pin_tdeck_focus_and_alert_has_no_audio()
+{
+    std::string body = funcBody(repo_slurp("src/t-deck/lv_obj_functions.cpp"), "static void msg_focus_and_alert(bool bWithAudio)\n{");
+    TEST_ASSERT_TRUE(body.find("audio_play_file_or_cw") == std::string::npos);
+    TEST_ASSERT_TRUE(body.find("tft_on()") != std::string::npos);   // wake and focus stay
+    TEST_ASSERT_TRUE(body.find("lv_tabview_set_act") != std::string::npos);
+}
+
+void test_pin_single_click_starts_with_alarm_clear()
+{
+    std::string src = repo_slurp("src/onebutton_functions.cpp");
+    size_t a = src.find("void singleClick()\n{");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    size_t b = src.find_first_not_of(" \t\r\n", a + strlen("void singleClick()\n{"));
+    TEST_ASSERT_TRUE(b != std::string::npos);
+    TEST_ASSERT_EQUAL_INT(0, (int)src.compare(b, strlen("if(beepAlarmClear()) return;"), "if(beepAlarmClear()) return;"));
+}
+
+void test_pin_no_t114_beep_symbol_outside_t114_beep_files()
+{
+    const char *files[] = { "src/loop_functions.cpp", "src/beep.cpp", "src/beep.h", "src/nrf52/nrf52_main.cpp", "src/nrf52/nrf52_sleep.cpp",
+                            "src/t-deck/lv_obj_functions.cpp", "src/esp32/esp32_main.cpp", "src/esp32/esp32_sleep.cpp",
+                            "src/esp32/beep_esp32.cpp", "src/esp32/beep_esp32.h", "src/onebutton_functions.cpp" };
+    for(size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++)
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(files[i]).find("t114Beep") == std::string::npos, files[i]);
+    // t114_beep.h keeps one documented compatibility wrapper for the --beeptest console (A3b rewires it), nothing else
+    std::string h = repo_slurp("src/nrf52/t114_beep.h");
+    TEST_ASSERT_TRUE(h.find("t114BeepTone") != std::string::npos);
+    const char *gone[] = { "t114BeepTick", "t114BeepWake", "t114BeepStart", "t114BeepSleep", "t114BeepMsg", "t114BeepGroup", "t114BeepPos", "t114BeepMorse" };
+    for(size_t i = 0; i < sizeof(gone) / sizeof(gone[0]); i++)
+        TEST_ASSERT_TRUE_MESSAGE(h.find(gone[i]) == std::string::npos, gone[i]);
+}
+
+void test_pin_t114_output_keeps_dh1fr_and_drops_own_sequencer()
+{
+    std::string c = repo_slurp("src/nrf52/t114_beep.cpp");
+    TEST_ASSERT_TRUE(c.find("DH1FR") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("pwmOn(") != std::string::npos && c.find("pwmOff(") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("beepOutTone(") != std::string::npos && c.find("beepOutOff(") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("struct BeepStep") == std::string::npos);
+    TEST_ASSERT_TRUE(c.find("g_seq") == std::string::npos);
+    TEST_ASSERT_TRUE(c.find("morseOf") == std::string::npos);
+    TEST_ASSERT_TRUE(c.find("MAX_STEPS") == std::string::npos);
+}
+
+// ---- hook and output pins (A3a): each checker runs on the real source and on an in-memory mutated copy ----
+
+static bool hasStmtLine(const std::string &s, const char *stmt)
+{
+    // a line that starts (after blanks) with the statement: a commented-out call does not count
+    const size_t n = strlen(stmt);
+    size_t at = 0;
+    while((at = s.find(stmt, at)) != std::string::npos)
+    {
+        size_t ls = s.rfind('\n', at);
+        ls = (ls == std::string::npos) ? 0 : ls + 1;
+        if(s.find_first_not_of(" \t", ls) == at)
+            return true;
+        at += n;
+    }
+    return false;
+}
+
+static size_t stmtLinePos(const std::string &s, const char *stmt)
+{
+    const size_t n = strlen(stmt);
+    size_t at = 0;
+    while((at = s.find(stmt, at)) != std::string::npos)
+    {
+        size_t ls = s.rfind('\n', at);
+        ls = (ls == std::string::npos) ? 0 : ls + 1;
+        if(s.find_first_not_of(" \t", ls) == at)
+            return at;
+        at += n;
+    }
+    return std::string::npos;
+}
+
+static std::string replaceFirst(std::string s, const char *from, const char *to)
+{
+    const size_t a = s.find(from);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, from);
+    s.replace(a, strlen(from), to);
+    return s;
+}
+
+static bool before(size_t a, size_t b)
+{
+    return a != std::string::npos && b != std::string::npos && a < b;
+}
+
+// the first statement of the function body that starts at `head` (comments and blank lines skipped)
+static bool firstStatementIs(const std::string &src, const char *head, const char *stmt)
+{
+    size_t a = src.find(head);
+    if(a == std::string::npos)
+        return false;
+    a += strlen(head);
+    for(;;)
+    {
+        a = src.find_first_not_of(" \t\r\n", a);
+        if(a == std::string::npos)
+            return false;
+        if(src.compare(a, 2, "//") != 0)
+            break;
+        a = src.find('\n', a);
+        if(a == std::string::npos)
+            return false;
+    }
+    return src.compare(a, strlen(stmt), stmt) == 0;
+}
+
+static bool checkSleepHook(const std::string &src)
+{
+    return firstStatementIs(src, "void esp32EnterDeepSleep()\n{", "beepSleep();");
+}
+
+static bool checkTickInFunc(const std::string &src, const char *head)
+{
+    return hasStmtLine(funcBody(src, head), "beepTick();");
+}
+
+static bool checkEarlyOutputApply(const std::string &src)
+{
+    const std::string body = funcBody(src, "void esp32setup()\n{");
+    const size_t fl = stmtLinePos(body, "init_flash();");
+    const size_t ap = stmtLinePos(body, "beepOutputApply();");
+    if(ap == std::string::npos || stmtLinePos(body.substr(ap + 1), "beepOutputApply();") != std::string::npos)
+        return false;   // missing, or called twice
+    return before(fl, ap)
+        && before(ap, body.find("_GW_ID = getMacAddr();"))
+        && before(ap, stmtLinePos(body, "setupPMU();"))
+        && before(ap, stmtLinePos(body, "initDisplay();"));
+}
+
+static bool checkWakeToneGate(const std::string &src)
+{
+    const size_t w = src.find("beepWake();");
+    if(w == std::string::npos)
+        return false;
+    const size_t c = src.rfind("if (", w);
+    if(c == std::string::npos)
+        return false;
+    const std::string cond = src.substr(c, w - c);
+    return cond.find("== ESP_SLEEP_WAKEUP_EXT0") != std::string::npos
+        && cond.find("|| wc == ESP_SLEEP_WAKEUP_EXT1") != std::string::npos
+        && cond.find("TIMER") == std::string::npos && cond.find("UNDEFINED") == std::string::npos;
+}
+
+static bool checkIdleBeforeOutput(const std::string &src)
+{
+    const std::string body = funcBody(src, "void beepOutInit()\n{");
+    return before(body.find("gpio_hold_dis((gpio_num_t)g_pin);"), body.find("digitalWrite(g_pin,"))
+        && before(body.find("digitalWrite(g_pin,"), body.find("pinMode(g_pin, OUTPUT);"))
+        && before(body.find("gpio_hold_dis((gpio_num_t)g_led);"), body.find("digitalWrite(g_led,"))
+        && before(body.find("digitalWrite(g_led,"), body.find("pinMode(g_led, OUTPUT);"));
+}
+
+static bool checkHoldPerPin(const std::string &src)
+{
+    // no global deep-sleep hold from the beeper (it latches every digital pad); a pin is held only when it is
+    // an RTC pad or the board arms the global hold itself
+    if(hasStmtLine(src, "gpio_deep_sleep_hold_en();"))
+        return false;
+    const std::string body = funcBody(src, "static void holdPin(int pin)\n{");
+    const std::string hold = funcBody(src, "void beepOutHold()\n{");
+    return before(body.find("rtc_gpio_is_valid_gpio("), body.find("gpio_hold_en("))
+        && hold.find("gpio_hold_en(") == std::string::npos && hold.find("holdPin(g_pin)") != std::string::npos
+        && hold.find("holdPin(g_led)") != std::string::npos;
+}
+
+static bool checkOwnGroupEmgrp(const std::string &src)
+{
+    const std::string body = funcBody(src, "bool CheckOwnGroup(String callsign)\n{");
+    const size_t e = body.find("meshcom_settings.node_beep_emgrp > 0 && checkgroup == meshcom_settings.node_beep_emgrp");
+    return before(body.find("strcmp(callsign.c_str(), \"*\") == 0"), e)
+        && before(body.find("if(checkgroup == 0)"), e)
+        && before(e, body.find("node_gcb[ig]"))
+        && before(e, body.find("return true;"));
+}
+
+void test_pin_check_own_group_lets_the_emergency_group_pass_the_filter()
+{
+    const std::string src = repo_slurp("src/aprs_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkOwnGroupEmgrp(src), "CheckOwnGroup must pass the --beep emgrp group (decision 21)");
+    TEST_ASSERT_FALSE(checkOwnGroupEmgrp(replaceFirst(src, "meshcom_settings.node_beep_emgrp > 0 && checkgroup == meshcom_settings.node_beep_emgrp",
+                                                      "false")));
+    TEST_ASSERT_TRUE_MESSAGE(src.find("strcmp(callsign.c_str(), \"*\") == 0") != std::string::npos, "the \"*\" case stays false");
+}
+
+void test_pin_sleep_hook_is_first_statement_of_deep_sleep()
+{
+    const std::string src = repo_slurp("src/esp32/esp32_sleep.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkSleepHook(src), "beepSleep(); must be the first statement of esp32EnterDeepSleep()");
+    TEST_ASSERT_FALSE(checkSleepHook(replaceFirst(src, "    beepSleep();\n", "    delay(1);\n    beepSleep();\n")));
+    TEST_ASSERT_FALSE(checkSleepHook(replaceFirst(src, "    beepSleep();\n", "    // beepSleep();\n")));
+}
+
+void test_pin_beep_tick_in_esp32_and_nrf52_loops()
+{
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkTickInFunc(e, "void esp32loop()\n{"), "beepTick(); missing in esp32loop()");
+    TEST_ASSERT_FALSE(checkTickInFunc(replaceFirst(e, "        beepTick();\n", "        // beepTick();\n"), "void esp32loop()\n{"));
+    const std::string n = repo_slurp("src/nrf52/nrf52_main.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkTickInFunc(n, "void nrf52loop()\n{"), "beepTick(); missing in nrf52loop()");
+    TEST_ASSERT_FALSE(checkTickInFunc(replaceFirst(n, "    beepTick();   //", "    //"), "void nrf52loop()\n{"));
+}
+
+void test_pin_beep_output_apply_runs_before_radio_and_display_init()
+{
+    const std::string src = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkEarlyOutputApply(src), "beepOutputApply(); belongs right after the settings load, before PMU, radio and display init");
+    TEST_ASSERT_FALSE(checkEarlyOutputApply(replaceFirst(src, "    beepOutputApply();\n", "")));
+    TEST_ASSERT_FALSE(checkEarlyOutputApply(replaceFirst(src, "    _GW_ID = getMacAddr();\n", "    _GW_ID = getMacAddr();\n    beepOutputApply();\n")));
+}
+
+void test_pin_beep_wake_tone_only_after_button_wake()
+{
+    const std::string src = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkWakeToneGate(src), "beepWake(); must be gated on ESP_SLEEP_WAKEUP_EXT0 / EXT1 only");
+    TEST_ASSERT_FALSE(checkWakeToneGate(replaceFirst(src, "|| wc == ESP_SLEEP_WAKEUP_EXT1", "|| wc == ESP_SLEEP_WAKEUP_TIMER")));
+}
+
+void test_pin_beep_output_writes_idle_level_before_it_becomes_an_output()
+{
+    const std::string src = repo_slurp("src/esp32/beep_esp32.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkIdleBeforeOutput(src), "beepOutInit: gpio_hold_dis, then the idle level, then pinMode OUTPUT");
+    TEST_ASSERT_FALSE(checkIdleBeforeOutput(replaceFirst(replaceFirst(src, "        pinMode(g_pin, OUTPUT);\n", ""),
+                                                         "        digitalWrite(g_pin, beepIdleLevel(g_low) ? HIGH : LOW);   // idle level before the pin becomes an output\n",
+                                                         "        pinMode(g_pin, OUTPUT);\n        digitalWrite(g_pin, beepIdleLevel(g_low) ? HIGH : LOW);\n")));
+}
+
+void test_pin_beep_output_holds_only_rtc_pins_and_arms_no_global_hold()
+{
+    const std::string src = repo_slurp("src/esp32/beep_esp32.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(checkHoldPerPin(src), "beep_esp32.cpp: per-pin hold of RTC pads only, no global deep-sleep hold");
+    TEST_ASSERT_FALSE(checkHoldPerPin(src + "\n    gpio_deep_sleep_hold_en();\n"));
+    TEST_ASSERT_FALSE(checkHoldPerPin(replaceFirst(src, "rtc_gpio_is_valid_gpio((gpio_num_t)pin) || ", "")));
+}
+
+void test_pin_beep_glue_led_active_high_and_buzzer_polarity()
+{
+    // behaviour: the LED never inverts, the buzzer idles at its own polarity
+    TEST_ASSERT_FALSE(beepLedLevel(false, false));
+    TEST_ASSERT_TRUE(beepLedLevel(true, false));
+    TEST_ASSERT_TRUE(beepIdleLevel(true));
+    TEST_ASSERT_FALSE(beepIdleLevel(false));
+    // wiring: the LED output passes polarity false, the buzzer output uses the stored polarity
+    const std::string c = repo_slurp("src/esp32/beep_esp32.cpp");
+    const std::string led = funcBody(c, "void beepOutLed(bool on)\n{");
+    TEST_ASSERT_TRUE(led.find("beepLedLevel(on, false)") != std::string::npos);
+    TEST_ASSERT_TRUE(led.find("g_low") == std::string::npos);
+    TEST_ASSERT_TRUE(funcBody(c, "void beepOutOff()\n{").find("beepIdleLevel(g_low)") != std::string::npos);
+    const std::string init = funcBody(c, "void beepOutInit()\n{");
+    TEST_ASSERT_TRUE(init.find("digitalWrite(g_pin, beepIdleLevel(g_low)") != std::string::npos);
+    TEST_ASSERT_TRUE(init.find("digitalWrite(g_led, beepLedLevel(false, false)") != std::string::npos);
+}
+
+void test_pin_build_test_keeps_no_temporary_sequence()
+{
+    const std::string h = repo_slurp("src/beep_core.h");
+    const std::string body = funcBody(h, "inline void beepBuildTest(BeepSeq &s, const char *call)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("BeepSeq ", body.find('{')) == std::string::npos, "beepBuildTest must append to s, no ~524 B BeepSeq on the stack");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -650,5 +1015,23 @@ int main(int, char **)
     RUN_TEST(test_led_level_polarity);
     RUN_TEST(test_led_follows_hz);
     RUN_TEST(test_led_follows_sequence_hz);
+    RUN_TEST(test_build_test_is_dm_cycle_then_emc_cycle);
+    RUN_TEST(test_build_test_plays_once_without_alarm);
+    RUN_TEST(test_build_test_null_call_still_builds_emc);
+    RUN_TEST(test_pin_send_display_text_trigger_after_returns_outside_guards);
+    RUN_TEST(test_pin_send_display_position_beeps_on_every_board);
+    RUN_TEST(test_pin_tdeck_focus_and_alert_has_no_audio);
+    RUN_TEST(test_pin_single_click_starts_with_alarm_clear);
+    RUN_TEST(test_pin_no_t114_beep_symbol_outside_t114_beep_files);
+    RUN_TEST(test_pin_t114_output_keeps_dh1fr_and_drops_own_sequencer);
+    RUN_TEST(test_pin_check_own_group_lets_the_emergency_group_pass_the_filter);
+    RUN_TEST(test_pin_sleep_hook_is_first_statement_of_deep_sleep);
+    RUN_TEST(test_pin_beep_tick_in_esp32_and_nrf52_loops);
+    RUN_TEST(test_pin_beep_output_apply_runs_before_radio_and_display_init);
+    RUN_TEST(test_pin_beep_wake_tone_only_after_button_wake);
+    RUN_TEST(test_pin_beep_output_writes_idle_level_before_it_becomes_an_output);
+    RUN_TEST(test_pin_beep_output_holds_only_rtc_pins_and_arms_no_global_hold);
+    RUN_TEST(test_pin_beep_glue_led_active_high_and_buzzer_polarity);
+    RUN_TEST(test_pin_build_test_keeps_no_temporary_sequence);
     return UNITY_END();
 }

@@ -16,6 +16,7 @@
 #include "printfdeb_functions.h"
 #include "lora_functions.h"
 #include "esp32_pmu.h"
+#include "beep.h"   // NOTIFY-01: sleep tone and pin hold
 #include "batt_functions.h"
 #include "loop_functions_extern.h"   // remoteLedForceOff()
 #include "sleep_wake_pull.h"   // #1341: wake pin pull-up also with --button off
@@ -190,6 +191,10 @@ void esp32LowBattResleep(void)
 
 void esp32EnterDeepSleep()
 {
+    // The beeper first, while everything else still runs: the power-on tones reversed (--beep on), then the pins
+    // are held at their idle level through the sleep (an active-low module must not sound from a floating pin).
+    beepSleep();
+
     // (a) Radio to sleep first, so it stops burning RX current while the
     // rest of this sequence runs. Guarded exactly like the loraDeepSleep()
     // declaration in lora_functions.h: only compiled where lora_functions.cpp

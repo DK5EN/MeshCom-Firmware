@@ -4848,15 +4848,7 @@ static void msg_focus_and_alert(bool bWithAudio)
         }
     }
 
-    if(bWithAudio)
-    {
-        if (bDEBUG)
-            Serial.println("[TDECK]...msg_focus_and_alert: Playing audio...");
-
-        // Einreihen, nicht abspielen: die SD-Suche und der Ton laufen im
-        // Audio-Task, loopTask (LVGL) steht dafuer nicht mehr 1.1 s still.
-        audio_play_file_or_cw(meshcom_settings.node_audio_msg, 12, 'r');
-    }
+    // NOTIFY-01: the sound moved to beepOnText() (src/beep.cpp), the one trigger of sendDisplayText().
 }
 
 // Timer used to clear the temporary "POSITION SENT" text

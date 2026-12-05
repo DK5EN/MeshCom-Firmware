@@ -121,6 +121,7 @@
 #include <batt_functions.h>
 #include <udp_functions.h>
 #include <extudp_functions.h>
+#include <udp_frame.h>   // EXTUDP-STATUS-01: externAckMirror()
 #include <kiss_functions.h>
 #include <lora_setchip.h>
 
@@ -645,6 +646,7 @@ static bool handleACK(uint8_t *payload, uint16_t size, int rssi, int snr)
                 uint8_t phone_buff[ACK_PHONE_MAX_LEN];
                 uint16_t plen = buildAckPhoneFrame(phone_buff, msg_id, 0x01, "");
                 addBLEOutBuffer(phone_buff, plen);
+                externAckMirror(true, msg_id, 0x01, "", "lora");   // EXTUDP-STATUS-01 A1: LoRa task -> radio ring
                 dmstat_gw_ack.fetch_add(1);   // 0.3: itxcheck >= 0 already gates this block
 
                 if(bDisplayInfo)
@@ -1810,6 +1812,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                         uint16_t plen = buildAckPhoneFrame(print_buff, heardMsgId, 0x00, aprsmsg.msg_source_last);
 
                         addBLEOutBuffer(print_buff, plen);
+                        externAckMirror(true, heardMsgId, 0x00, aprsmsg.msg_source_last, "lora");   // EXTUDP-STATUS-01 A2
 
                         if(bDisplayInfo)
                         {
@@ -2026,6 +2029,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                         msg_counter = ((_GW_ID & 0x3FFFFF) << 10) | (iAckId & 0x3FF);
 
                                         uint16_t plen = buildAckPhoneFrame(print_buff, msg_counter, 0x02, aprsmsg.msg_source_call);
+                                        externAckMirror(true, msg_counter, 0x02, aprsmsg.msg_source_call, "lora");   // EXTUDP-STATUS-01 A3
 
                                         if(bDisplayInfo)
                                         {
@@ -2084,6 +2088,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
 
                                             uint16_t stoPlen = buildAckPhoneFrame(print_buff, msg_counter, ACK_STATUS_HELD, aprsmsg.msg_source_call);
                                             addBLEOutBuffer(print_buff, stoPlen);
+                                            externAckMirror(true, msg_counter, ACK_STATUS_HELD, aprsmsg.msg_source_call, "lora");   // EXTUDP-STATUS-01 A4
 
                                             if(bDisplayInfo)
                                             {
@@ -2386,6 +2391,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                                 uint8_t phone_buff[ACK_PHONE_MAX_LEN];
                                                 uint16_t plen = buildAckPhoneFrame(phone_buff, aprsmsg.msg_id, 0x01, meshcom_settings.node_call);
                                                 addBLEOutBuffer(phone_buff, plen);
+                                                externAckMirror(true, aprsmsg.msg_id, 0x01, meshcom_settings.node_call, "lora");   // EXTUDP-STATUS-01 A5
                                                 dmstat_gw_ack.fetch_add(1);   // 0.3: checkOwnTx >= 0 already gates this block
                                             }
                                         }
@@ -3658,6 +3664,7 @@ bool updateRetransmissionStatus()
                                         uint8_t giveupPhoneBuff[ACK_PHONE_MAX_LEN];
                                         uint16_t giveupPlen = buildAckPhoneFrame(giveupPhoneBuff, ring_msg_id, ACK_STATUS_FAILED, giveupMsg.msg_destination_call);
                                         addBLEOutBuffer(giveupPhoneBuff, giveupPlen);
+                                        externAckMirror(false, ring_msg_id, ACK_STATUS_FAILED, giveupMsg.msg_destination_call, "lora");   // EXTUDP-STATUS-01 A6: main loop -> loop ring
                                     }
                                 }
 
