@@ -41,7 +41,16 @@ Resume point and fix plan for the hazards in
   the read hint, so a replay then falls back to the scan; a build made just after New Year UTC treats the clock of
   nodes west of UTC as invalid for up to about 12 h (the floor comes from `__DATE__`); nRF52 counter and legacy CRC
   file write failures also print the `[SETST];save;fail` line (shared `writeFileAtomic`, still a lost write).
-- Next: wave W4.
+- 2026-12-05 W4 done (D6): `command_functions.cpp` 20 console sites and `aprs_functions.cpp` 6 received-payload
+  sites check the parse result and keep the setting/field on bad input. `--btcode` garbage (and `0abc`, `0x...`) no
+  longer switches BLE security off (0 only from 1..6 zeros); `--maxv`, `--softser` baud/pins enforce the
+  `config_json.h` ranges; `--touch tap|down` needs coordinates; APRS float tags ignore inf/nan (differential oracle
+  `test_aprs_pos_scan` follows). Already checked: 12 command sites. LIVE-11 done early: the millis detector in
+  `code-quality-2.0.md` also sees a digit before the operator (old pattern 0 hits at the W1 commit, new 1 = LIVE-10;
+  0 at HEAD). Advisor APPROVED, nits applied. Gate `--changed` 434 steps OK, 4974 Unity cases.
+- W4 known limits: a non-numeric APRS lat/lon still decodes as 0.0 (old behaviour, pinned by the oracle); `--btcode
+0` is still not limited to an authenticated connection (old).
+- Next: wave W5 (bench).
 
 ## W0 findings
 

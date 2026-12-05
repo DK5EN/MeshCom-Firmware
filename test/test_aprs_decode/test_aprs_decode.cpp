@@ -455,6 +455,59 @@ static void test_lat_lon_ausserhalb_des_int_bereichs_wird_abgelehnt(void)
     TEST_ASSERT_TRUE(pos.lon_d > 11.7864 && pos.lon_d < 11.7866); // 11 + 47.19 / 60
 }
 
+// LIVE-HAZ-01 W4 (D6): malformed tag values leave the destination at its default, valid ones decode as before.
+static void test_live_haz_tagwerte_defekt_lassen_ziel_unveraendert(void)
+{
+    static const char *const bad[] = {"/T=/", "/T=x/", "/T=1e999/", "/T=-1e999/", "/T=nan/", "/T=inf/"};
+    for (const char *t : bad)
+    {
+        char pl[80];
+        snprintf(pl, sizeof(pl), "4825.35N/01147.19E-%s", t);
+        struct aprsPosition pos;
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(0x01, decodeAPRSPOS(pl, pos), pl);
+        TEST_ASSERT_TRUE_MESSAGE(pos.temp == 0.0f, pl);
+    }
+    static const char *const badi[] = {"/A=/", "/A=x/", "/A=-/"};
+    for (const char *t : badi)
+    {
+        char pl[80];
+        snprintf(pl, sizeof(pl), "4825.35N/01147.19E-%s", t);
+        struct aprsPosition pos;
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(0x01, decodeAPRSPOS(pl, pos), pl);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, pos.alt, pl);
+    }
+    {
+        struct aprsPosition pos;   // overlong value: the tag reader cuts it at 7 characters
+        TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("4825.35N/01147.19E-/A=12345678901/", pos));
+        TEST_ASSERT_EQUAL_INT(1234567, pos.alt);
+    }
+}
+
+static void test_live_haz_gueltige_tagwerte_wie_vorher(void)
+{
+    struct aprsPosition pos;
+    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("4825.35N/01147.19E-/A=000123/T=21.5/", pos));
+    TEST_ASSERT_EQUAL_INT(123, pos.alt);
+    TEST_ASSERT_TRUE(pos.temp == 21.5f);
+    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("4825.35N/01147.19E-/A=-12/N7/", pos));
+    TEST_ASSERT_EQUAL_INT(-12, pos.alt);
+    TEST_ASSERT_EQUAL_INT(7, pos.ncnt);
+}
+
+static void test_live_haz_lat_lon_nicht_numerisch_wird_abgelehnt(void)
+{
+    // No number reads as the 0.0 default (decoded as before, the pos_scan oracle pins it); non-finite and out of range stay rejected.
+    static const char *const bad[] = {"infN/01147.19E-", "4825.35N/-infE-", "nanN/01147.19E-"};
+    for (const char *p : bad)
+    {
+        struct aprsPosition pos;
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(0x00, decodeAPRSPOS(p, pos), p);
+    }
+    struct aprsPosition pos;
+    TEST_ASSERT_EQUAL_UINT16(0x01, decodeAPRSPOS("xN/01147.19E-", pos));
+    TEST_ASSERT_TRUE(pos.lat == 0.0);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -475,5 +528,8 @@ int main(int argc, char **argv)
     RUN_TEST(test_ueberlange_nutzlast_sprengt_den_zwischenpuffer_nicht);
     RUN_TEST(test_checkgroup_wie_atoi);
     RUN_TEST(test_lat_lon_ausserhalb_des_int_bereichs_wird_abgelehnt);
+    RUN_TEST(test_live_haz_tagwerte_defekt_lassen_ziel_unveraendert);
+    RUN_TEST(test_live_haz_gueltige_tagwerte_wie_vorher);
+    RUN_TEST(test_live_haz_lat_lon_nicht_numerisch_wird_abgelehnt);
     return UNITY_END();
 }

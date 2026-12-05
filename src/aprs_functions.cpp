@@ -1,4 +1,6 @@
 #include "mc_text.h"
+#include <math.h>
+#include <cmath>   // std::isfinite (LIVE-HAZ-01 W4)
 #include "aprs_path_scan.h"
 #include <aprs_functions.h>
 #include <loop_functions.h>
@@ -32,8 +34,9 @@ uint8_t shortVERSION()
 {
     char cfw[5]={0};
     memcpy(cfw, SOURCE_VERSION+2, 2);
-    int iversion;
-    sscanf(cfw, "%d", &iversion);
+    int iversion = 0;
+    if(sscanf(cfw, "%d", &iversion) != 1)   // build constant, but never return an unset value
+        iversion = 0;
     return (uint8_t)iversion;
 }
 
@@ -648,9 +651,29 @@ static void aprsExtractTag(const char *PayloadBuffer, size_t PayloadLen, int pos
         {
             switch(type)
             {
-                case APRS_TAG_INT:          sscanf(decode_text, "%d", (int *)target);   break;
-                case APRS_TAG_INT_AUTOBASE: sscanf(decode_text, "%i", (int *)target);   break;
-                case APRS_TAG_FLOAT:        sscanf(decode_text, "%f", (float *)target); break;
+                // LIVE-HAZ-01 W4 (D6): the destination is written only when exactly one field was converted
+                // (and, for a float, only when it is finite: "1e999" reads as inf); else the tag counts as absent.
+                case APRS_TAG_INT:
+                {
+                    int v = 0;
+                    if(sscanf(decode_text, "%d", &v) == 1)
+                        *(int *)target = v;
+                    break;
+                }
+                case APRS_TAG_INT_AUTOBASE:
+                {
+                    int v = 0;
+                    if(sscanf(decode_text, "%i", &v) == 1)
+                        *(int *)target = v;
+                    break;
+                }
+                case APRS_TAG_FLOAT:
+                {
+                    float v = 0.0f;
+                    if(sscanf(decode_text, "%f", &v) == 1 && std::isfinite(v))
+                        *(float *)target = v;
+                    break;
+                }
             }
             return;
         }
@@ -700,8 +723,9 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
 
             decode_text[ipt]=0x00;
 
-            double raw = 0.0; // aprspos.lat is 0.0 from initAPRSPOS(), sscanf() without a number leaves it so
-            sscanf(decode_text, "%lf", &raw);
+            double raw = 0.0; // no number: raw stays 0.0 = the initAPRSPOS() default of aprspos.lat (decoded as before)
+            if (sscanf(decode_text, "%lf", &raw) != 1)
+                raw = 0.0;
             if (!aprsPosRawInRange(raw))
                 return 0x00;
             aprspos.lat = raw;
@@ -736,8 +760,9 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
 
             decode_text[ipt]=0x00;
 
-            double raw = 0.0; // aprspos.lon is 0.0 from initAPRSPOS(), sscanf() without a number leaves it so
-            sscanf(decode_text, "%lf", &raw);
+            double raw = 0.0; // no number: raw stays 0.0 = the initAPRSPOS() default of aprspos.lon (decoded as before)
+            if (sscanf(decode_text, "%lf", &raw) != 1)
+                raw = 0.0;
             if (!aprsPosRawInRange(raw))
                 return 0x00;
             aprspos.lon = raw;
@@ -865,7 +890,9 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
                 break;
             decode_text[k]=PayloadBuffer[id];
         }
-        sscanf(decode_text, "%d", &aprspos.ncnt);
+        int nv = 0;
+        if(sscanf(decode_text, "%d", &nv) == 1 && nv >= 0 && nv <= 999)   // 1..3 digits from the tag, so always in range
+            aprspos.ncnt = nv;
     }
 
     // check CO2
