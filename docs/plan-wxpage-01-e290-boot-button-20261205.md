@@ -84,9 +84,9 @@ File ownership is exclusive per wave. One `pio` process at a time (`piolock.sh`)
 
 ### W1 - pure logic and tests (one writer)
 
-| Owner | Files                                                                                                                               |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| W1-A  | `src/wx_btn_page.h` (new), `test/test_wx_btn_page/test_wx_btn_page.cpp` (new), `platformio.ini` (new env `native_wx_btn_page` only) |
+| Owner | Files                                                                                                                                                                                                                                                                                   |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1-A  | `src/wx_btn_page.h` (new), `test/test_wx_btn_page/test_wx_btn_page.cpp` (new), `platformio.ini` (new env `native_wx_btn_page` only), `test/golden/native/variant-ini-effective.json` (regenerated with `python3 test/golden/variant_ini_effective.py --generate`, precedent `d516b02b`) |
 
 Brief: implement section 4 "pure logic". Tests at least: gate OK on defaults with analog off; refused with analog on
 and analog pin unset (default 0) or set to 0; allowed with analog on another pin; refused when button, 1-Wire or wind
