@@ -1,18 +1,15 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-05, night): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is not synced with them yet. Last release: `v4.40a.12.05`.**
+**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Last release: `v4.40a.12.05`.**
 
 ## Next steps, in order
 
-1. **Sync upstream** (`/sync-upstream`, merge, never rebase): `upstream/dev` `bb261670` is the #1386 merge on top of
-   `e5f21e43`. Full host gate. Then remove the worktrees `../MeshCom-pr-bulk` (`pr/bulk-20261205`) and
-   `../MeshCom-PR-next` (`pr/wifi-txpower`) and both branches, local and on origin.
-2. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
+1. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
    static RAM budget per board in `tools/regression.sh`. Without it no saving holds.
-3. **Free flash and heap**, lever by measured gain: FLASH-STR-01 (log levels on nRF52, tokenized debug log),
+2. **Free flash and heap**, lever by measured gain: FLASH-STR-01 (log levels on nRF52, tokenized debug log),
    CMD-TABLE-01 (golden tests that pin every command's output first, then one command group at a time), NRF-WEB,
    DRY-TWINS-01; heap: TBEAM-HEAP-01, TD-37, WEB-WIPE-COPIES-01.
-4. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
+3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
 
@@ -46,6 +43,10 @@
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
 - **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. No open upstream PR of
   ours. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
+- **Upstream sync 2026-12-06:** merge `b71c6171` takes `upstream/dev` `bb261670` (#1386 merged without review
+  changes); every path keeps fork-dev, the merge tree equals the pre-merge tree, so no gate rerun (the tree is the
+  gated `v4.40a.12.05` tree plus docs). Worktrees `../MeshCom-pr-bulk`, `../MeshCom-PR-next` and the branches
+  `pr/bulk-20261205`, `pr/wifi-txpower` removed, local and on origin. No `v4.40a.12.*` tag upstream.
 - **Campaigns closed today:** BULK-PR-01 ([campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md), field
   feedback only), LIVE-HAZ-01, AppLink wishlist. Leftovers are backlog rows (LIVE-I2C-01, LIVE-FU-03, APPLINK-01).
 - **Housekeeping 2026-12-05:** 25 backlog rows closed (shipped, merged upstream or superseded) into
