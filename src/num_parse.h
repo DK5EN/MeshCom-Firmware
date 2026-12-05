@@ -185,3 +185,79 @@ inline size_t mcFormatDec3(int32_t milli, char *out, size_t cap)
     out[o] = 0;
     return o;
 }
+
+// ---- date/time (LIVE-HAZ-01 W1, LIVE-01 / LIVE-02) -------------------------------------------
+// Strict calendar-checked parsers for the two clock-set stamps. On any failure *out is untouched.
+// Range: year 1970..2099, month 1..12, day 1..days-in-month (Gregorian leap rule), hour 0..23,
+// minute 0..59, second 0..59. The whole span (s, n) must be consumed; no whitespace tolerated.
+struct McDateTime
+{
+    int16_t y;
+    uint8_t mo, d, h, mi, s;
+};
+
+inline bool mcDtValid(int32_t y, int32_t mo, int32_t d, int32_t h, int32_t mi, int32_t s, McDateTime *out)
+{
+    if (y < 1970 || y > 2099 || mo < 1 || mo > 12 || h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 59)
+        return false;
+    static const uint8_t dim[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int32_t maxd = dim[mo - 1];
+    if (mo == 2 && ((y % 4 == 0 && y % 100 != 0) || y % 400 == 0))
+        maxd = 29;
+    if (d < 1 || d > maxd)
+        return false;
+    out->y = (int16_t)y;
+    out->mo = (uint8_t)mo;
+    out->d = (uint8_t)d;
+    out->h = (uint8_t)h;
+    out->mi = (uint8_t)mi;
+    out->s = (uint8_t)s;
+    return true;
+}
+
+// "YYYYMMDDhhmmss": exactly 14 digits (softser time stamp).
+inline bool mcParseCompactDateTime(const char *s, size_t n, McDateTime *out)
+{
+    if (s == 0 || out == 0 || n != 14)
+        return false;
+    static const uint8_t off[6] = {0, 4, 6, 8, 10, 12};
+    static const uint8_t len[6] = {4, 2, 2, 2, 2, 2};
+    int32_t f[6];
+    for (int i = 0; i < 6; i++)
+        if (!mcParseInt(s + off[i], len[i], 0, 9999, &f[i]))
+            return false; // a '-' sign is refused below: all 14 must be digits
+    for (size_t i = 0; i < n; i++)
+        if (s[i] < '0' || s[i] > '9')
+            return false;
+    return mcDtValid(f[0], f[1], f[2], f[3], f[4], f[5], out);
+}
+
+// "d.m.yyyy h:m:s": 1-2 digit day, month, hour, minute, second; 4-digit year; one space (RTC set).
+inline bool mcParseDotDateTime(const char *s, size_t n, McDateTime *out)
+{
+    if (s == 0 || out == 0 || n == 0)
+        return false;
+    static const char sep[6] = {'.', '.', ' ', ':', ':', 0};
+    int32_t f[6];
+    size_t i = 0;
+    for (int k = 0; k < 6; k++)
+    {
+        const size_t st = i;
+        while (i < n && s[i] >= '0' && s[i] <= '9')
+            i++;
+        const size_t l = i - st;
+        if (l < 1 || l > (k == 2 ? 4u : 2u) || (k == 2 && l != 4))
+            return false;
+        if (!mcParseInt(s + st, l, 0, 9999, &f[k]))
+            return false;
+        if (k < 5)
+        {
+            if (i >= n || s[i] != sep[k])
+                return false;
+            i++;
+        }
+    }
+    if (i != n)
+        return false;
+    return mcDtValid(f[2], f[1], f[0], f[3], f[4], f[5], out);
+}

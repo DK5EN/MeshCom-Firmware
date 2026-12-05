@@ -11,7 +11,34 @@ Resume point and fix plan for the hazards in
 - 2026-12-05: operator decisions D1-D8 recorded below.
 - 2026-12-05: AppLink follow-ups A1-A4 added (operator, after the AppLink wishlist campaign), decisions D9, D10.
   Campaign runs in the AppLink session on `fork-dev`.
-- Next: wave W0.
+- 2026-12-05 W0 done (findings below). W1 done: `num_parse.h` date parsers (strict: the dot format no longer
+  accepts extra spaces, a sign or trailing text), `clock_valid.h`, `softser_rx.h`; gate `--changed` 414 steps OK.
+- Next: wave W2.
+
+## W0 findings
+
+- s1 drivers: no `bq27220` getter checks the I2C result; the four status getters (`:440-463`) always return true;
+  callers (`ui_deckpro_port.cpp:315-328`, `t5-epaper/ui_port.cpp:448-461`, `ui_deckpro.cpp`,
+  `loop_actions_esp32.cpp:432-434`) use the values without an error path. `touch_gt911_init()`
+  (`t5epaper_main.cpp:315-336`) returns true when `touch.begin()` fails; the peripheral table (`:642`) records it.
+  `udpWriteRaw_nrf52()` always returns true; its only caller (`nrf_eth.cpp:452`) discards it. No shared sensor clamp
+  helper exists (inline `isnan`/`isfinite` in `bmx280.cpp`, `settings_store.cpp`).
+- s3 settings: ESP32 `save_settings()` (`esp32_flash.cpp:746`) is silent on every failure (`preferences.begin`, the
+  `put*` results in `saveFieldToPreferences` `:151-184`, no commit check); only the load-window refusal logs. nRF52
+  already logs `[SETST];save;<reason>` on malloc, overflow, write, rename (`settings_store_nrf52.cpp:116ff`); its
+  read-side open failure (`:89-90`) is silent. Suites: `native_esp32_flash_lifecycle`, `native_esp32_settings_nvs`,
+  `native_nrf52_settings_paths`, `native_settings_store`; fake `Serial.captured()`. No ESP32 test forces an NVS write
+  failure yet (the `Preferences` stub may need an injection switch).
+- s4 phone text (A1): every inbound path is affected, not only AppLink. ESP32 BLE (`esp32_main.cpp:5043`) and nRF52
+  BLE (`nrf52_main.cpp:2096`) drain the whole `bleQueue` (depth 5) before the consumer (`esp32_main.cpp:5056`,
+  `nrf52_main.cpp:2119`); AppLink ESP32 and nRF52 dispatch every frame of one read. D9 applies: applink-b also owns the
+  two BLE drain loops in W2. Lead (not fixed): the web send path (`web_functions.cpp:4553-4557`) sets and clears
+  `hasMsgFromPhone` around its own send and can clear a pending phone text's flag.
+- s2 `sscanf` census: 54 sites outside the three planned ones; 29 read outside input without a field-count check:
+  `command_functions.cpp` 19 (1436, 1517, 2316, 2367, 4346, 4468, 4477, 4486, 4563 `--btcode`, 5680, 5747, 5834,
+  5904, 6049, 6076, 7802, 7853, 7863, 7902), `aprs_functions.cpp` 6 (651, 652, 653, 704, 740, 868),
+  `loop_functions.cpp` 4 (3878, 3911, 3960, 4007; to W2 writer `time`). Also `command_functions.cpp:7780` (`--touch`)
+  checks only `>= 1`. W4: writer `cmd` (`command_functions.cpp`, 20 sites), writer `aprs` (`aprs_functions.cpp`, 6).
 
 ## Scope
 
