@@ -451,6 +451,16 @@ def _self_test() -> int:
         failures += 1
         print(f"FAIL: nested guard lost its parenthesisation: {srvip[0].guard}")
 
+    # BULK-PR-01 decision 16 Q4: the lab gateway is instrumentation, so its setter exists only in an
+    # INSTRUMENT_ENABLED image (makes the upstream cut mechanical).
+    gwlab = [c for c in commands if c.name.strip() == "gateway lab"]
+    if not gwlab:
+        failures += 1
+        print("FAIL: gateway lab not found")
+    elif "INSTRUMENT_ENABLED" not in gwlab[0].guard:
+        failures += 1
+        print(f"FAIL: gateway lab is not behind INSTRUMENT_ENABLED: {gwlab[0].guard!r}")
+
     # Order must be the file order, which is what makes the prefix match
     # deterministic.
     if [c.line for c in commands] != sorted(c.line for c in commands):
