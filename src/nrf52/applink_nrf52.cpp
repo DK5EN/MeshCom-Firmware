@@ -255,6 +255,8 @@ static bool alOwnsSock()
 // non-blocking: FIN (DISCON), then immediate CLOSE; frees the slot for a new listener
 static void alCloseSocket()
 {
+    if (s_rxLeft)
+        Serial.printf("[APPLINK];rx_held_dropped;bytes=%u\n", (unsigned)s_rxLeft);
     s_rxLeft = 0;   // closing the slot drops its held remainder
     if (s_sock == 0xFF)
         return;

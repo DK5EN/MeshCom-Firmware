@@ -59,7 +59,17 @@ Resume point and fix plan for the hazards in
 - W5 finding (old, not fixed): the ESP32 start date is stamped from the clock restored from flash before NTP answers
   (DK5EN-1: boot 20:06, start date 18:18:08), because the clock source then reads `CPU`, not `INIT`
   (`LIVE-FU-01`).
-- Next: wave W6 (full gate, T-Deck builds, `/fable-review`).
+- 2026-12-05 W6 done: full host gate `--stage 1,2` 434 steps OK (pytest 2375 passed), `t_deck`, `t_deck_pro`,
+  `t5_epaper` build. `/fable-review` of `2bac29d4~1..b1f85a82`: six finders, about 40 candidates, four Opus verifiers;
+  verdict [archive/live-haz-01-fable-verdict.md](archive/live-haz-01-fable-verdict.md).
+- 2026-12-05 W7 done (review fixes): `--utcoff` and the station-file timezone accept only -12..+14 h (the clamp in
+  `getUnixClock()` and the raw add-back in MHeard disagreed, a W2 regression); `--settime` and phone time no longer
+  write the RTC chip without the build-year floor and field ranges (old); the ESP32 web send keeps a pending phone
+  text instead of clearing its flag (old lead); `[APPLINK];rx_held_dropped;bytes=N` on close; `bf_reset`/`bf_attach`/
+  `bf_detach` clear the read hint; six weak pins tightened, each shown red on its reverting mutation. Advisor: one
+  must-fix (RTC pin did not require the reject to leave the handler), fixed and shown red on three mutations. Gate
+  `--changed` PASS, 4980 Unity cases; `t_deck`, `t_deck_pro`, `t5_epaper` build.
+- Campaign complete.
 
 ## W0 findings
 

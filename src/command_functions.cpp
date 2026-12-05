@@ -3,6 +3,7 @@
 #include "posinfo_next.h"   // POSINFO-NEXT-01: clamped NEXT countdown
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
+#include "num_parse.h"     // LIVE-HAZ-01 W7: mcDtValid
 #include "netmode_label.h" // RAK-NETMODE-01: --info NETWORK label
 #include "capture_functions.h"
 #include "loop_functions.h"
@@ -1355,7 +1356,13 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"utcoff") == 0)
     {
-        const bool bUtcParsed = (sscanf(msg_text+9, "%f", &meshcom_settings.node_utcoff) == 1);
+        // LIVE-HAZ-01 W7: parse into a temp; only a finite value in -12..14 (as config_json.h node_utcof) is taken
+        float fUtcoff = 0.0f;
+        const bool bUtcParsed = (sscanf(msg_text+9, "%f", &fUtcoff) == 1 && isfinite(fUtcoff) && fUtcoff >= -12.0f && fUtcoff <= 14.0f);
+        if(bUtcParsed)
+            meshcom_settings.node_utcoff = fUtcoff;
+        else
+            printfdeb("utcoff: value must be -12.0 .. 14.0, setting unchanged\n");
         // TODO: adapt node_time accordingly!
 
         // TZ-01 D1: a manual offset wins over a TZ rule -- the rule would
@@ -1480,6 +1487,13 @@ void commandAction(char *umsg_text, bool ble)
         #if defined(ENABLE_RTC)
         if(bRTCON)
         {
+            // LIVE-HAZ-01 W7: gate before the RTC chip is written (build-year floor, 2099 cap, calendar fields)
+            McDateTime mcDt;
+            if(!mcClockYearValid(Year, mcBuildYear(__DATE__)) || !mcDtValid(Year, Month, Day, Hour, Minute, Second, &mcDt))
+            {
+                printfdeb("settime: invalid date/time, RTC unchanged\n");
+                return;
+            }
             setRTCNow(Year, Month, Day, Hour, Minute, Second);
             
             DateTime utc = getRTCNow();
@@ -1499,7 +1513,8 @@ void commandAction(char *umsg_text, bool ble)
         {
             // check valid Date & Time
 
-            if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
+            McDateTime mcDt;   // LIVE-HAZ-01 W7: field ranges next to the year check
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)) && mcDtValid(Year, Month, Day, Hour, Minute, Second, &mcDt))
             {
                 CLK_SRC("CMD");
                 MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);
@@ -1811,7 +1826,7 @@ void commandAction(char *umsg_text, bool ble)
             #endif
             delay(100);
 
-            printdeb("\n== Node ==\n--setcall <call>        callsign (OE0XXX-1)\n--setname <name>/none   operator first name (alias --operatorname)\n--setctry 0-99          country -> LoRa preset\n--setgrc 9;..9;         groups\n--utcoff +/-99.9        UTC offset h (clears --settz)\n--settz <rule>|none    POSIX TZ rule, e.g. CET-1CEST,M3.5.0,M10.5.0/3\n--settime yyyy.mm.dd hh:mm:ss  set clock\n");
+            printdeb("\n== Node ==\n--setcall <call>        callsign (OE0XXX-1)\n--setname <name>/none   operator first name (alias --operatorname)\n--setctry 0-99          country -> LoRa preset\n--setgrc 9;..9;         groups\n--utcoff -12..14        UTC offset h (clears --settz)\n--settz <rule>|none    POSIX TZ rule, e.g. CET-1CEST,M3.5.0,M10.5.0/3\n--settime yyyy.mm.dd hh:mm:ss  set clock\n");
             #if defined(ENABLE_RTC)
             printdeb("--setrtc d.m.yyyy h:m:s  set RTC chip\n");
             #endif

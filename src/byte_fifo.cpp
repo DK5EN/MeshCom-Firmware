@@ -67,6 +67,7 @@ void bf_reset(byte_fifo_t *f)
     f->used = f->frames = f->unread = 0;
     f->tail_gen++;
     f->evict_gen++;
+    f->hint_seq = 0;   // LIVE-HAZ-01 W7: no read hint (0 = none) after reset/attach/detach
     BF_UNLOCK();
 }
 
@@ -319,6 +320,7 @@ uint8_t *bf_detach(byte_fifo_t *f)
     f->used = f->frames = f->unread = 0;
     f->tail_gen++;
     f->evict_gen++;
+    f->hint_seq = 0;   // LIVE-HAZ-01 W7: no read hint (0 = none) after reset/attach/detach
     BF_UNLOCK();
     return old;
 }
@@ -330,6 +332,7 @@ void bf_attach(byte_fifo_t *f, uint8_t *storage, uint16_t cap)
     f->used = f->frames = f->unread = 0;
     f->tail_gen++;
     f->evict_gen++;
+    f->hint_seq = 0;   // LIVE-HAZ-01 W7: no read hint (0 = none) after reset/attach/detach
     f->buf = storage;
     f->cap = cap;
     BF_UNLOCK();

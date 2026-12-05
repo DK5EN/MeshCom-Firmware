@@ -4551,11 +4551,14 @@ void send_message(const WebReq &wr)
             // new massage has to be different from previous message
             if (iml > 0)
             {
+                // LIVE-HAZ-01 W7: the flag marks "text came from a phone" for sendMessage; restore it so a
+                // pending AppLink text from this loop pass is not erased by the web send
+                const bool prevMsgFromPhone = hasMsgFromPhone;
                 hasMsgFromPhone = true;
                 setMsgOrigin(ORIGIN_WEB);   // BP-01: notice goes back to the web GUI
                 int bp_rc = sendMessage(message_text, iml);
                 setMsgOrigin(ORIGIN_NONE);
-                hasMsgFromPhone = false;
+                hasMsgFromPhone = prevMsgFromPhone;
                 // Serial.print("Message send: ");
                 // Serial.println(message_text);
 

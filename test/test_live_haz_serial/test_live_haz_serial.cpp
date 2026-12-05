@@ -29,14 +29,22 @@ void test_softser_stamp_uses_checked_parser(void)
     TEST_ASSERT_TRUE_MESSAGE(has(s, "reject"), "no reject log");
 }
 
-// a rejected stamp must not claim the soft serial as time source
+// a rejected stamp must not claim the soft serial as time source: the one cTimeSource write sits inside the
+// braces of the if(mcParseCompactDateTime( success branch, which is followed by an else
 void test_softser_time_source_only_on_success(void)
 {
     std::string s = repo_slurp("src/softser_functions.cpp");
-    size_t parse = at(s, "mcParseCompactDateTime(");
-    size_t els = s.find("else", parse);
-    size_t src = at(s, "snprintf(cTimeSource");
-    TEST_ASSERT_TRUE_MESSAGE(els != std::string::npos && src < els, "cTimeSource set outside the success branch");
+    const size_t parse = at(s, "if(mcParseCompactDateTime(");
+    const size_t open = s.find('{', parse);
+    const size_t close = s.find('}', open);
+    TEST_ASSERT_TRUE_MESSAGE(open != std::string::npos && close != std::string::npos, "no success block");
+    TEST_ASSERT_TRUE_MESSAGE(has(s.substr(open, close - open), "snprintf(cTimeSource"), "cTimeSource not set in the success branch");
+    size_t n = 0;
+    for (size_t p = s.find("snprintf(cTimeSource"); p != std::string::npos; p = s.find("snprintf(cTimeSource", p + 1))
+        n++;
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(1, (uint32_t)n, "cTimeSource written outside the success branch");
+    const size_t nx = s.find_first_not_of(" \t\r\n", close + 1);
+    TEST_ASSERT_TRUE_MESSAGE(nx != std::string::npos && s.compare(nx, 4, "else") == 0, "no else (reject) after the success branch");
 }
 
 void test_rtc_set_uses_checked_parser(void)
