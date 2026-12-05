@@ -24,6 +24,17 @@
 - **Stops for the operator:** tag push of the SP2ONG test release (A5) and `gh pr create`
   (phase B), any work on DK5EN-98.
 
+## Source census 2026-12-05: 19 live hazards open, failure-pattern research archived
+
+- **Open:** 19 hazards confirmed in the live source at `f09c1263`, none fixed
+  ([code-audit-20261205-live-hazards.md](code-audit-20261205-live-hazards.md), BACKLOG `LIVE-HAZ-01`). Start with
+  LIVE-01..08 (unchecked `sscanf` into clock, RTC and TX power; settings write result unseen; nRF52 auth nonce; I2C
+  without timeout or lock; blocking serial reader; `mktime` and UTC offset).
+- **Archived:** the evidence base of the audit checklist extension, 6,572 defect rows and 687 failure patterns from
+  the fork's history ([audit/research-20261205/](audit/research-20261205/README.md)). The checklist itself stays
+  outside the repository (`../software-audit.md`, 5,761 lines).
+- Independent of BULK-PR-01; no firmware, test or tool file changed.
+
 ## After the release, 2026-12-03 (fork-dev, not released yet)
 
 - **WIFI-TXP-01** (2026-12-04, upstream issue #1353): WiFi TX power default 60 was sent to ESP-IDF as -16 and
