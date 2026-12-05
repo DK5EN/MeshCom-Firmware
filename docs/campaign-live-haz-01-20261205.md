@@ -79,7 +79,8 @@ Resume point and fix plan for the hazards in
   login. Gate `--changed` PASS twice; `t_deck`, `t_deck_pro`, `t5_epaper` build. Bench: BLE frame without hello
   changed `--utcoff` on the old firmware (DK5EN-92), is dropped on the new one (DK5EN-1 ESP32, DK5EN-90 nRF52), a
   hello-first session still applies it; DK5EN-1 start date 21:06:24 after a 21:06:16 reboot (persisted 20:51:58).
-  DK5EN-92 stays on W4 firmware: its USB port no longer enumerates (cable or hub), OTA needs the operator.
+  DK5EN-92 (replugged, flashed W8): the same frame without hello is now dropped (`--utcoff` stays 1.0),
+  start date 21:10:34 from GPS after the flash.
 - Campaign complete.
 
 ## W0 findings
