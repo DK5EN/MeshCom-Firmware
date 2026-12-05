@@ -118,6 +118,10 @@ size_t fieldCount();
     X("node_gwlab",     CFG_STR, node_gwlab,      CFG_NORANGE, CFG_NOESC)                        \
     /* T114 piezo beeper (--beep): persisted, not exported. */                    \
     X("node_beep",      CFG_BOOL, node_beep,      CFG_NORANGE, CFG_NOESC)                        \
+    /* NOTIFY-01 unified beeper (--beep): alarm 0/1, timeout s, emergency group; persisted, not exported. */ \
+    X("node_beepalarm", CFG_INT, node_beep_alarm, 0.0, 1.0,        CFG_NOESC)                        \
+    X("node_beeptime",  CFG_INT, node_beep_time,  10.0, 3600.0,    CFG_NOESC)                        \
+    X("node_beepemg",   CFG_INT, node_beep_emgrp, 0.0, 99999.0,    CFG_NOESC)                        \
     SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X)
 
 /* Platform-only persisted-but-not-exported fields: the 13 T-Deck device
@@ -148,7 +152,11 @@ size_t fieldCount();
         X("node_aprsisprt", CFG_INT, node_aprsisport,   1.0, 65535.0,   CFG_NOESC)                   \
         X("node_aprsispas", CFG_STR, node_aprsispass,   CFG_NORANGE,    CFG_NOESC)                   \
         X("node_gpioctl", CFG_INT, node_gpioctl, 0.0, 1.0,     CFG_NOESC)                        \
-        X("node_lbsleep", CFG_INT, node_lowbattsleep, 0.0, 1.0, CFG_NOESC)
+        X("node_lbsleep", CFG_INT, node_lowbattsleep, 0.0, 1.0, CFG_NOESC)                       \
+        /* NOTIFY-01: beeper pin / LED pin (0 = none) and polarity; persisted, not exported. */      \
+        X("node_beeppin", CFG_INT, node_beep_pin, 0.0, 48.0, CFG_NOESC)                          \
+        X("node_beepled", CFG_INT, node_beep_led, 0.0, 48.0, CFG_NOESC)                          \
+        X("node_beeppol", CFG_INT, node_beep_pol, 0.0, 1.0,  CFG_NOESC)
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO)
         #define SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X)                                           \
             SETTINGS_PERSIST_WX(X)                                                               \

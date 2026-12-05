@@ -2019,7 +2019,7 @@ void nrf52loop()
             // (csmaRearmOnEnqueue() may run in the LORA task, hence the critical section).
             taskENTER_CRITICAL();
             csma_armed_prio = 0xFF;
-            csma_timeout = csmaIdleCeilingMs(cad_attempt);
+            csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs();   // RELAY-NOISE-HOLD-01
             taskEXIT_CRITICAL();
             iReceiveTimeOutTime = millis();
         }

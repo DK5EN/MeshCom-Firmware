@@ -25,14 +25,14 @@
         }
       ],
       "hashes": {
-        "src/txring_functions.cpp::addTxRingEntryCore": "e1c197160e0f0e9b",
+        "src/txring_functions.cpp::addTxRingEntryCore": "acbabf19ccad5ebd",
         "src/txring_functions.cpp::txRingBeginTx": "5763d221825a9032",
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "56059e77700d2980",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "828027d68d0e2647",
         "src/lora_functions.cpp::doTX": "f0b8b1898c3207d2"
       },
-      "reviewed": "2026-12-01",
+      "reviewed": "2026-12-05",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {

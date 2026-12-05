@@ -164,11 +164,16 @@ void instrument_irq_drop(void);                  /* frame read but OnRxDone not 
 #define INSTR_FLUSH(v)   instrument_note_flush((uint32_t)(micros() - (v)))
 #define INSTR_LOOPTICK() instrument_note_loop_tick()
 
+/* RELAY-NOISE-HOLD-01: penalty histogram of armed RF relays, one [INS] RELAYNOISE line per 5 min. */
+void instrument_relaynoise_note(uint32_t pen_ms);
+#define INSTR_RELAYNOISE(pen_ms) instrument_relaynoise_note(pen_ms)
+
 #else   /* INSTRUMENT_ENABLED == 0 */
 
 #define INSTR_T0(v)      do {} while (0)
 #define INSTR_FLUSH(v)   do {} while (0)
 #define INSTR_LOOPTICK() do {} while (0)
+#define INSTR_RELAYNOISE(pen_ms) do {} while (0)
 #define INSTR_SECTION(name) do {} while (0)
 #define INSTR_ONRX 0
 #define INSTR_ONRX_BEGIN(len)  do {} while (0)

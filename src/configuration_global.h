@@ -497,6 +497,10 @@ static inline bool flashLayoutCompatible(int stored)
 #define MSG_PRIO_NORMAL     3   // Mesh-Relay (weitergeleitete Pakete)
 #define MSG_PRIO_LOW        4   // Position (0x21)
 #define MSG_PRIO_BACKGROUND 5   // HEY (0x40)
+// KISS-RATE-01 W2: frames injected over KISS ("kiss_msg"/"kiss_pos"), below HEY; ACKs stay prio 1.
+#ifndef MSG_PRIO_KISS
+#define MSG_PRIO_KISS       6
+#endif
 
 // BP-03 (DJ8MEH-RCA 2026-08-31, Teil 2): max age (ms) a BACKGROUND (HEY,
 // prio 5) ring entry may sit unsent before txRingAgeBackground()
@@ -520,6 +524,9 @@ static inline bool flashLayoutCompatible(int stored)
 #endif
 #ifndef RING_TTL_POS_MS
 #define RING_TTL_POS_MS   120000UL   // prio 4 (Position): 2 min
+#endif
+#ifndef RING_TTL_KISS_MS
+#define RING_TTL_KISS_MS  180000UL   // prio 6 (KISS), every status: 3 min
 #endif
 
 // Priority-dependent CSMA base timeouts (ms)

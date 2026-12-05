@@ -76,6 +76,10 @@ uint8_t ringSource[MAX_RING] = {0};
 NbrMask  ringNeed[MAX_RING]  = {};
 NbrMask  ringAlone[MAX_RING] = {};
 uint8_t  ringKind[MAX_RING]  = {0};
+bool     ringRxRelay[MAX_RING] = {false};   // RELAY-ORDER-01 W2
+
+// RELAY-ORDER-01: default penalty source; the radio glue overrides it (strong definition).
+__attribute__((weak)) uint32_t relayNoiseCurrentPenaltyMs(void) { return 0; }
 
 //////////////////////////////////////////////////////////////////////////
 // LoRa TX functions
@@ -500,6 +504,27 @@ int txRingDepth(void)
 }
 
 /**
+ * KISS-RATE-01 W2 (P6 a): see txring_functions.h. Same lock-free scan as txRingDepth().
+ */
+bool txRingUserWaiting(void)
+{
+    for(int i = 0; i < MAX_RING; i++)
+    {
+        if(ringBuffer[i][0] == 0)
+            continue;
+        uint8_t st = ringBuffer[i][1];
+        uint8_t prio = ringPriority[i];
+        if(prio == MSG_PRIO_CRITICAL && st == RING_STATUS_READY &&
+           !txRingFrameIsAck(ringBuffer[i] + 2, ringBuffer[i][0]))
+            return true;
+        if(prio == MSG_PRIO_HIGH && (st == RING_STATUS_READY || st == RING_STATUS_DONE) &&
+           ringBuffer[i][2] == MSG_TYPE_TEXT)
+            return true;
+    }
+    return false;
+}
+
+/**
  * WQ-01 (2026-09-05): queue panel on the rxlog web page. Per-priority
  * occupancy count for the TX pool, using the exact same lock-free scan as
  * txRingDepth() above (all MAX_RING slots, occupied == ringBuffer[i][0] > 0,
@@ -759,7 +784,7 @@ static inline bool supersedeStatusOk(uint8_t st)
 // in the LORA task while the loop reads it, so the read-modify-write sits in a critical section
 // (a 32-bit store is atomic, the section keeps the min() from overwriting a concurrent re-arm).
 // On ESP32 OnRxDone, the enqueue callers and the expiry check all run in the Arduino loop task.
-static void csmaRearmOnEnqueue(uint8_t prio)
+static void csmaRearmOnEnqueue(uint8_t prio, uint32_t extra_ms)
 {
 #if defined(NRF52_SERIES)
     taskENTER_CRITICAL();
@@ -771,7 +796,8 @@ static void csmaRearmOnEnqueue(uint8_t prio)
         long jit = (csma_armed_prio == 0xFF) ? (long)random(0, maxj + 1) : csma_armed_jitter;
         if(jit > maxj) jit = maxj;
         unsigned long before = csma_timeout;
-        csma_timeout = csmaRearm(csma_timeout, csmaTimeoutPrio(cad_attempt, prio, jit));
+        csma_timeout = csmaRearm(csma_timeout,
+                                csmaTimeoutPrio(cad_attempt, prio, jit) + extra_ms);
         if(csma_timeout != before)
             csma_armed_prio = prio;
     }
@@ -911,6 +937,9 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
     // ringBuffer[slot][2..] = frame, so frame[k] = ringBuffer[slot][k+2].
     prio = classifyFrame(frame, len, classify_status,
                          txRingSourceIsOwnBeacon(source));
+    // KISS-RATE-01 W2: a KISS-injected frame gets the KISS class, except an ACK (stays prio 1)
+    if(txRingSourceIsKiss(source) && !txRingFrameIsAck(frame, len))
+        prio = MSG_PRIO_KISS;
     msgType = frame[0];
     mid = ((uint32_t)frame[4] << 24) | ((uint32_t)frame[3] << 16) |
           ((uint32_t)frame[2] << 8)  |  (uint32_t)frame[1];
@@ -1106,6 +1135,7 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
         // neuen Eintrag stillschweigend behalten (Regression: der Mithoer-Scan
         // in lora_functions.cpp bricht dann gegen die FALSCHE Nachricht ab).
         ringKind[w]  = kind;
+        ringRxRelay[w] = txRingSourceIsRxRelay(source);   // RELAY-ORDER-01 W2
         ringNeed[w]  = need  ? *need  : nbrMaskNone();
         ringAlone[w] = alone ? *alone : nbrMaskNone();
         // Length last: the slot only counts as occupied once it is complete.
@@ -1120,7 +1150,11 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
     // ---- Ab hier ausserhalb des Locks ----
 
     if(resultSlot >= 0)
-        csmaRearmOnEnqueue(prio);   // CSMA-01
+    {
+        // RELAY-ORDER-01 W2: an RF relay keeps its noise penalty on a shortened wait
+        uint32_t extra = txRingSourceIsRxRelay(source) ? relayNoiseCurrentPenaltyMs() : 0;
+        csmaRearmOnEnqueue(prio, extra);   // CSMA-01
+    }
 
     if(supKeepNew)
     {
@@ -1256,7 +1290,7 @@ bool txRingRearmRetry(int slot, const uint8_t *frame, uint16_t len, uint8_t expe
     // CSMA-05: the slot is READY again, like a fresh enqueue. After an idle re-anchor the wait is
     // the ceiling (armed prio 0xFF); pull it down to this entry's class (shorten-only).
     if(ok)
-        csmaRearmOnEnqueue(ringPriority[slot]);
+        csmaRearmOnEnqueue(ringPriority[slot], ringRxRelay[slot] ? relayNoiseCurrentPenaltyMs() : 0);
 
     if(ok)
     {

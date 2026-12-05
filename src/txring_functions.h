@@ -43,6 +43,13 @@ extern uint8_t ringSource[MAX_RING];
 extern NbrMask ringNeed[MAX_RING];
 extern NbrMask ringAlone[MAX_RING];
 extern uint8_t  ringKind[MAX_RING];
+// RELAY-ORDER-01 W2: slot holds the RF relay of a received frame (source "rx_relay"). Written
+// only in addTxRingEntryCore() under its lock, cleared by every other enqueue.
+extern bool     ringRxRelay[MAX_RING];
+
+// RELAY-ORDER-01: current relay-noise hold penalty in ms (0 = none). Weak default 0 in
+// txring_functions.cpp; the radio glue (lora_functions.cpp) provides the strong definition.
+uint32_t relayNoiseCurrentPenaltyMs(void);
 
 // ringKind-Werte. RING_KIND_COUNTED ist ein Kennbit (ORed auf RING_KIND_*),
 // das eine bereits geloggte Zaehlentscheidung markiert (CANCEL?/REFUSE),
@@ -126,6 +133,11 @@ unsigned long txringCaseBackoffSlot(int slot, int attempt, uint32_t now_ms);
 // state machine (src/backpressure.h) needs the depth from outside this file,
 // both after an enqueue and on the per-loop drain check.
 int txRingDepth(void);
+
+// KISS-RATE-01 W2 (P6 a): a user is waiting on the pool: an own READY DM (prio 1, not an ACK)
+// or an own group text (prio 2 text, READY or DONE). False for ACK, relay, KISS, beacons and
+// parked SENT / INFLIGHT / EXT_PENDING slots. Lock-free read-only scan like txRingDepth().
+bool txRingUserWaiting(void);
 
 // WQ-01 (2026-09-05): queue panel on the rxlog web page. Same occupied-slot
 // scan as txRingDepth() (see its doc comment for the counting rationale),

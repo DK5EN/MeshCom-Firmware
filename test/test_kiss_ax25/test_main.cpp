@@ -14,6 +14,7 @@
 #include <string>
 
 #include "kiss_ax25.h"
+#include "../support/repo_file.h"
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -380,6 +381,50 @@ void test_ackmap_put_ignores_zero_id_and_empty_nn(void)
 void setUp(void) {}
 void tearDown(void) {}
 
+// ---- KISS-RATE-01 W3: source pins of the glue in kiss_functions.cpp (no host seam into the radio) ----
+static size_t pinAt(const std::string &s, const char *needle, size_t from = 0)
+{
+    size_t p = s.find(needle, from);
+    TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, needle);
+    return p;
+}
+
+void test_kiss_rate_glue_order_and_codes(void)
+{
+    const std::string s = repo_slurp("src/kiss_functions.cpp");
+    // the verdict/BP-result -> code mapping and the payload encoding are behaviour-tested in
+    // test_kiss_rate; here only that the glue goes through those helpers
+    pinAt(s, "kissRateVerdictCode(v)");
+    pinAt(s, "kissRateSendResultCode(sres)");
+    pinAt(s, "kissTxResEncode(p, status, msg_id, wait_s)");
+    // the 8/s cap stays first, then admission, then the send
+    const size_t cap = pinAt(s, "kissInjectRateOk()", s.find("static void handleInboundAx25"));
+    pinAt(s, "kissRateAdmit(");
+    const size_t adm = pinAt(s, "kissRateGate(", cap);
+    const size_t snd = pinAt(s, "sendMessage(out", adm);
+    TEST_ASSERT_TRUE(cap < adm && adm < snd);
+    const size_t pos_adm = pinAt(s, "kissRateGate(", snd);
+    pinAt(s, "sendInjectedPosition(srcCall", pos_adm);
+    pinAt(s, "txRingUserWaiting()");
+    pinAt(s, "bpCurrentState()");
+    pinAt(s, "kissRateCharge(");
+    pinAt(s, "lora_time_on_air_ms(");
+}
+
+void test_kiss_rate_counters_exported(void)
+{
+    const std::string h = repo_slurp("src/kiss_functions.h");
+    pinAt(h, "kissRateCounters");
+}
+
+void test_kiss_protocol_doc_lists_new_codes(void)
+{
+    const std::string d = repo_slurp("docs/kiss_tcp_protocol.md");
+    pinAt(d, "0x06");
+    pinAt(d, "0x07");
+    pinAt(d, "0x08");
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -413,6 +458,10 @@ int main(int, char**)
     RUN_TEST(test_ackmap_wrong_dst_no_match);
     RUN_TEST(test_ackmap_ring_eviction);
     RUN_TEST(test_ackmap_put_ignores_zero_id_and_empty_nn);
+
+    RUN_TEST(test_kiss_rate_glue_order_and_codes);
+    RUN_TEST(test_kiss_rate_counters_exported);
+    RUN_TEST(test_kiss_protocol_doc_lists_new_codes);
 
     return UNITY_END();
 }

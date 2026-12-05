@@ -6813,6 +6813,10 @@ void commandAction(char *umsg_text, bool ble)
         Serial.printf("[PERSIST];sens;dht;%d\n", meshcom_settings.node_dht_type);   // SENS-04
 
         Serial.printf("[PERSIST];sound;beep;%d\n", meshcom_settings.node_beep ? 1 : 0);   // T114 beeper (upstream #1347), member exists on every board
+        Serial.printf("[PERSIST];sound;beepalarm;%d;beeptime;%d;beepemg;%d\n", meshcom_settings.node_beep_alarm, meshcom_settings.node_beep_time, meshcom_settings.node_beep_emgrp);   // NOTIFY-01
+        #ifdef ESP32
+        Serial.printf("[PERSIST];sound;beeppin;%d;beepled;%d;beeppol;%d\n", meshcom_settings.node_beep_pin, meshcom_settings.node_beep_led, meshcom_settings.node_beep_pol);   // NOTIFY-01
+        #endif
 
         Serial.printf("[PERSIST];gw;gwrf;%d;gwrc;%s;gwlab;%s\n", meshcom_settings.node_gwrf, meshcom_settings.node_gwrc, meshcom_settings.node_gwlab);
 

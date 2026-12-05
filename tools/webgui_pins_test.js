@@ -80,7 +80,9 @@ function freshAssign() {
     { id: 'ow', param: 'onewiregpio', avail: 1, pin: 0, def: 4, eff: 4, on: 1, restart: 0, ok: maskOf(all) },
     { id: 'btn', param: 'buttongpio', avail: 1, pin: 38, def: 38, eff: 38, on: 0, restart: 1, ok: maskOf(all) },
     { id: 'an', param: 'angpio', avail: 1, pin: 0, def: 36, eff: 36, on: 0, restart: 0, ok: maskOf(all, false) },   // the setter takes no 0
-    { id: 'wind', param: 'windpin', avail: 0, pin: 0, def: 0, eff: 0, on: 0, restart: 0, ok: maskOf([]) } ] };
+    { id: 'wind', param: 'windpin', avail: 0, pin: 0, def: 0, eff: 0, on: 0, restart: 0, ok: maskOf([]) },
+    { id: 'buz', param: 'beeppin', avail: 1, pin: 0, def: -1, eff: -1, on: 0, restart: 0, ok: maskOf(all) },
+    { id: 'bled', param: 'beepled', avail: 1, pin: 0, def: -1, eff: -1, on: 0, restart: 0, ok: maskOf(all) } ] };
 }
 let pinAssign = freshAssign();
 function freshStatus() {
@@ -183,9 +185,9 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   check('assign: table has caption "Pin assignments"', />Pin assignments<\/caption>/.test(html));
   check('assign: one /pinassign request per poll', assigns() === 1, assigns());
   check('assign: chained, one connection at a time (every /pinassign follows a /pinstatus)', calls.filter((c) => c.url === '/pinstatus' || c.url === '/pinassign').every((c, i) => c.url === (i % 2 ? '/pinassign' : '/pinstatus')));
-  check('assign: section shown with the four rows', !$('pn_asg').hidden && arows().length === 4, arows().length);
+  check('assign: section shown with the six rows', !$('pn_asg').hidden && arows().length === 6, arows().length);
   const lab = [...arows()].map((r) => r.querySelector('th').textContent);
-  check('assign: rows 1-Wire, Button, Analog, Anemometer', lab.join('|') === '1-Wire|Button|Analog|Anemometer', lab.join('|'));
+  check('assign: rows 1-Wire, Button, Analog, Anemometer, Buzzer, Beep LED', lab.join('|') === '1-Wire|Button|Analog|Anemometer|Buzzer|Beep LED', lab.join('|'));
   check('assign: pin input, board default and pin in use shown', arows()[0].querySelector('input').value === '0' && arows()[0].querySelectorAll('td')[1].textContent === '4' && arows()[0].querySelectorAll('td')[2].textContent === '4' && arows()[1].querySelector('input').value === '38');
   // WEB-PINS-01: the set button looks like the Settings page (input, then a checkmark button on the same line)
   const aIn = arows()[0].querySelector('input'), aBtn = arows()[0].querySelector('button');
@@ -263,7 +265,7 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   check('assign: the section hint no longer claims 0 for every field', !/Pin 0 = board default/.test($('pn_asg_hint').textContent), $('pn_asg_hint').textContent);
   pinAssign.fn[1].pin = 4; pinAssign.fn[1].eff = 4; pinAssign.fn[0].avail = 0;
   runTimers(5000); await settle();
-  check('assign: poll refreshes values in place (4 rows kept)', arows().length === 4 && arows()[1].querySelector('input').value === '4' && arows()[1].querySelectorAll('td')[2].textContent === '4');
+  check('assign: poll refreshes values in place (6 rows kept)', arows().length === 6 && arows()[1].querySelector('input').value === '4' && arows()[1].querySelectorAll('td')[2].textContent === '4');
   check('assign: avail turning 0 locks the row', arows()[0].querySelector('input').disabled);
   pinAssign = freshAssign(); pinAssign.fn[2].pin = 99;
   runTimers(5000); await settle();
@@ -271,7 +273,7 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   pinAssign = freshAssign();
   assignFail = 'net';
   runTimers(5000); await settle();
-  check('assign: a failed /pinassign keeps the rows and polling goes on', arows().length === 4 && timers.length === 1);
+  check('assign: a failed /pinassign keeps the rows and polling goes on', arows().length === 6 && timers.length === 1);
   assignFail = null;
   runTimers(5000); await settle();
   check('assign: recovery re-reads', !arows()[0].querySelector('input').disabled);
@@ -480,7 +482,7 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   check('no MCP: no "none" notice while the LED exists', $('pn_none').hidden);
   pinStatus.led.fitted = 0;
   runTimers(5000); await settle();
-  check('no LED/MCP but assignment rows: the notice stays hidden (it would contradict the table)', $('pn_led').hidden && $('pn_none').hidden && !$('pn_asg').hidden && arows().length === 4, 'none.hidden=' + $('pn_none').hidden);
+  check('no LED/MCP but assignment rows: the notice stays hidden (it would contradict the table)', $('pn_led').hidden && $('pn_none').hidden && !$('pn_asg').hidden && arows().length === 6, 'none.hidden=' + $('pn_none').hidden);
   pinAssign.fn.forEach((f) => { f.avail = 0; });
   runTimers(5000); await settle();
   check('nothing fitted and no assignment available: notice shown', !$('pn_none').hidden && /switchable outputs/.test($('pn_none').textContent), $('pn_none').textContent);

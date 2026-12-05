@@ -187,6 +187,39 @@ static void test_keyed_dht_substitution_is_written_back(void)
     TEST_ASSERT_TRUE_MESSAGE(text.find("node_dht=11") != std::string::npos, "keyed file not rewritten with node_dht=11");
 }
 
+// NOTIFY-01 / EXTUDP-STATUS-01: the three common beeper rows round-trip through the keyed store; a store
+// that lacks the new keys (upgraded node) decodes to the struct defaults (inatx/relaynoise true, beep_time 60).
+static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
+{
+    s_meshcom_settings s;
+    s.node_beep_alarm = 1;
+    s.node_beep_time = 120;
+    s.node_beep_emgrp = 262;
+    s.node_inatx = false;
+    s.node_relaynoise = false;
+    auto keyed = make_keyed_store(s);
+    const std::string text(keyed.begin(), keyed.end());
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_beepalarm=1") != std::string::npos, "no node_beepalarm");
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_beeptime=120") != std::string::npos, "no node_beeptime");
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_beepemg=262") != std::string::npos, "no node_beepemg");
+
+    s_meshcom_settings d;
+    settings_store::decode(settings_schema::fields(), settings_schema::fieldCount(), &d,
+                           (const char *)keyed.data(), keyed.size());
+    TEST_ASSERT_EQUAL_INT(1, d.node_beep_alarm);
+    TEST_ASSERT_EQUAL_INT(120, d.node_beep_time);
+    TEST_ASSERT_EQUAL_INT(262, d.node_beep_emgrp);
+    TEST_ASSERT_FALSE(d.node_inatx);
+    TEST_ASSERT_FALSE(d.node_relaynoise);
+
+    const char *old_store = "node_call=OLD-1\n";
+    s_meshcom_settings o;
+    settings_store::decode(settings_schema::fields(), settings_schema::fieldCount(), &o, old_store, strlen(old_store));
+    TEST_ASSERT_TRUE(o.node_inatx);
+    TEST_ASSERT_TRUE(o.node_relaynoise);
+    TEST_ASSERT_EQUAL_INT(60, o.node_beep_time);
+}
+
 // WIFI-TXP-01 (upstream #1353): node_wifi_power is dBm 2..20. A stored 60 (the old default, in 0.25 dBm units)
 // is migrated to 15 on load, and the correction is persisted: the keyed file is rewritten with 15.
 static void test_keyed_wifi_power_legacy_60_migrated_and_written_back(void)
@@ -1230,6 +1263,7 @@ int main(void)
     RUN_TEST(test_keyed_fast_path_wins_and_leaves_legacy_untouched);
 
     RUN_TEST(test_keyed_dht_substitution_is_written_back);
+    RUN_TEST(test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults);
     RUN_TEST(test_keyed_wifi_power_legacy_60_migrated_and_written_back);
     RUN_TEST(test_sanity_gate_rejects_empty_store_file);
     RUN_TEST(test_sanity_gate_rejects_all_unknown_keys);

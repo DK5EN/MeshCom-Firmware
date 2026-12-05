@@ -4200,7 +4200,7 @@ void sub_page_pins()
  * ###########################################################################################################################
  * GET /pinassign -- the four user pin assignments with board default, pin in use and the pins the policy accepts
  * (src/pin_assign_json.h documents the shape). Read-only and GET only; behind the WEB-AUTH gate like the pages.
- * Writes go through /setparam/ (onewiregpio, buttongpio, angpio, windpin) -> console setters -> pinCanAssign().
+ * Writes go through /setparam/ (onewiregpio, buttongpio, angpio, windpin, beeppin, beepled) -> console setters -> pinCanAssign().
  */
 static void __attribute__((noinline)) sub_pin_assign()
 {
@@ -4228,6 +4228,10 @@ static void __attribute__((noinline)) sub_pin_assign()
 #if defined(ESP32)
     in.fn[PIN_FN_WIND].pin = meshcom_settings.node_wind_pin;
     in.fn[PIN_FN_WIND].on = bWINDON;
+    in.fn[PIN_FN_BUZZER].pin = meshcom_settings.node_beep_pin;
+    in.fn[PIN_FN_BUZZER].on = meshcom_settings.node_beep_pin > 0;
+    in.fn[PIN_FN_BEEPLED].pin = meshcom_settings.node_beep_led;
+    in.fn[PIN_FN_BEEPLED].on = meshcom_settings.node_beep_led > 0;
 #endif
 
 #if defined(NRF52_SERIES)

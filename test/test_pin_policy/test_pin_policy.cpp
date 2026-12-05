@@ -1,7 +1,10 @@
 // Unity tests of src/pin_policy.h. Host only. Motivating defect: the RAK4631 brick (P0.00/P0.01 on the 32 kHz crystal).
 #include <unity.h>
 #include <string.h>
+#include <string>
+#include "../support/repo_file.h"
 #include "../../src/pin_policy.h"
+#include "../../src/gpio_control.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -206,6 +209,63 @@ void test_names(void)
     TEST_ASSERT_EQUAL_STRING("wind", pinFuncName(PIN_FN_WIND));
 }
 
+// NOTIFY-01: the beeper output (PIN_FN_BUZZER) and its LED (PIN_FN_BEEPLED) are output functions.
+void test_beeper_functions(void)
+{
+    TEST_ASSERT_EQUAL_STRING("buz", pinFuncName(PIN_FN_BUZZER));
+    TEST_ASSERT_EQUAL_STRING("bled", pinFuncName(PIN_FN_BEEPLED));
+    TEST_ASSERT_EQUAL_INT(6, (int)PIN_FN_COUNT);
+    const PinFunc fns[] = {PIN_FN_BUZZER, PIN_FN_BEEPLED};
+    for (PinFunc f : fns)
+    {
+        PinContext c = ctx(PIN_CHIP_ESP32, false, NULL);
+        TEST_ASSERT_TRUE(pinCanAssign(c, f, 0, 0));    // 0 = off
+        TEST_ASSERT_TRUE(pinCanAssign(c, f, 13, 0));   // an unreviewed pin
+        TEST_ASSERT_TRUE(pinCanAssign(c, f, 25, 0));
+        TEST_ASSERT_FALSE(pinCanAssign(c, f, 6, 0));   // SPI flash
+        TEST_ASSERT_FALSE(pinCanAssign(c, f, 34, 0));  // input-only: an output needs a driver
+        TEST_ASSERT_FALSE(pinCanAssign(c, f, 36, 0));
+        PinContext hard = ctx(PIN_CHIP_ESP32, false, NULL, B(18));   // board pin (radio)
+        TEST_ASSERT_FALSE(pinCanAssign(hard, f, 18, 0));
+        PinContext soft = ctx(PIN_CHIP_ESP32, false, NULL, 0, 0, B(21));   // board pin (I2C)
+        TEST_ASSERT_FALSE(pinCanAssign(soft, f, 21, 0));
+        PinContext other = ctx(PIN_CHIP_ESP32, false, NULL, 0, B(13));     // pin of another enabled function
+        TEST_ASSERT_FALSE(pinCanAssign(other, f, 13, 0));
+        // load repair: a forbidden stored pin goes back to 0, a usable one stays
+        TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(hard, 18, 0));
+        TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(c, 6, 0));
+        TEST_ASSERT_EQUAL_INT(25, pinRepairLoaded(c, 25, 0));
+    }
+}
+
+// --gpio checks against pinBoardContext(PIN_FN_COUNT): a claimed beeper pin is refused, an unclaimed one is free.
+void test_beeper_pin_refused_by_gpio_when_claimed(void)
+{
+    GpioCtl g;
+    gpioSetMaster(g, true);
+    PinClass why = PIN_FREE;
+    PinContext claimed = ctx(PIN_CHIP_ESP32, false, pinBoardFor("ttgo_tbeam"), 0, B(25) | B(26));   // buzzer + LED pins
+    TEST_ASSERT_EQUAL(GPIO_REFUSED_CLASS, gpioDo(g, claimed, 25, GPIO_OP_ON, &why));
+    TEST_ASSERT_EQUAL(PIN_CLAIMED, why);
+    TEST_ASSERT_EQUAL(GPIO_REFUSED_CLASS, gpioDo(g, claimed, 26, GPIO_OP_ON, &why));
+    PinContext unset = ctx(PIN_CHIP_ESP32, false, pinBoardFor("ttgo_tbeam"));   // 0 = not claimed
+    TEST_ASSERT_EQUAL(GPIO_OK, gpioDo(g, unset, 25, GPIO_OP_ON, &why));
+}
+
+// src/pin_board.cpp and esp32_flash.cpp need the board macros and are not compiled natively: pin the plumbing in the source.
+void test_beeper_board_plumbing_in_source(void)
+{
+    const std::string pb = repo_slurp("src/pin_board.cpp");
+    TEST_ASSERT_TRUE(pb.find("case PIN_FN_BUZZER: v = meshcom_settings.node_beep_pin; break;") != std::string::npos);
+    TEST_ASSERT_TRUE(pb.find("case PIN_FN_BEEPLED: v = meshcom_settings.node_beep_led; break;") != std::string::npos);
+    TEST_ASSERT_TRUE(pb.find("f == PIN_FN_BUZZER || f == PIN_FN_BEEPLED") != std::string::npos);   // 0 = off, no default
+    TEST_ASSERT_TRUE(pb.find("except != PIN_FN_BUZZER") != std::string::npos);                   // claimed while set
+    TEST_ASSERT_TRUE(pb.find("except != PIN_FN_BEEPLED") != std::string::npos);
+    const std::string fl = repo_slurp("src/esp32/esp32_flash.cpp");
+    TEST_ASSERT_TRUE(fl.find("&meshcom_settings.node_beep_pin, PIN_FN_BUZZER") != std::string::npos);
+    TEST_ASSERT_TRUE(fl.find("&meshcom_settings.node_beep_led, PIN_FN_BEEPLED") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -223,5 +283,8 @@ int main(int, char **)
     RUN_TEST(test_repair_hard_pin_reset);
     RUN_TEST(test_soft_pin_refused_by_can_assign);
     RUN_TEST(test_names);
+    RUN_TEST(test_beeper_functions);
+    RUN_TEST(test_beeper_pin_refused_by_gpio_when_claimed);
+    RUN_TEST(test_beeper_board_plumbing_in_source);
     return UNITY_END();
 }

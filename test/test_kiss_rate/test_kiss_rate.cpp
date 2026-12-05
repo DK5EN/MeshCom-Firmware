@@ -2,6 +2,7 @@
 //   /tmp/bulkpr/piolock.sh pio test -e native_kiss_rate
 #include <unity.h>
 #include <stdint.h>
+#include <string.h>
 #include <kiss_rate.h>
 
 void setUp(void) {}
@@ -125,6 +126,59 @@ static void test_millis_wrap(void) {
     TEST_ASSERT_EQUAL(KR_OK, adm(r, t0 + KISS_RETRY_WINDOW_MS, 10, 77));
 }
 
+// ---- TX-result mapping and payload encoding (the KISS glue calls these) ----
+
+static void test_verdict_code_every_verdict(void) {
+    TEST_ASSERT_EQUAL_UINT8(0x05, kissRateVerdictCode(KR_INTERVAL));
+    TEST_ASSERT_EQUAL_UINT8(0x06, kissRateVerdictCode(KR_BUSY));
+    TEST_ASSERT_EQUAL_UINT8(0x07, kissRateVerdictCode(KR_BUDGET));
+    TEST_ASSERT_EQUAL_UINT8(0x08, kissRateVerdictCode(KR_RETRYCAP));
+    TEST_ASSERT_EQUAL_UINT8(0x00, kissRateVerdictCode(KR_OK));   // no refusal
+}
+
+static void test_send_result_code_every_bp_result(void) {
+    TEST_ASSERT_EQUAL_UINT8(0x01, kissRateSendResultCode(BP_SEND_OK));
+    TEST_ASSERT_EQUAL_UINT8(0x06, kissRateSendResultCode(BP_SEND_REFUSED));
+    TEST_ASSERT_EQUAL_UINT8(0x06, kissRateSendResultCode(BP_SEND_DROPPED));
+    TEST_ASSERT_EQUAL_UINT8(0x04, kissRateSendResultCode(BP_SEND_INVALID));
+}
+
+static void test_encode_ok_carries_msg_id_le(void) {
+    uint8_t b[8]; memset(b, 0xEE, sizeof b);
+    TEST_ASSERT_EQUAL_UINT32(5, kissTxResEncode(b, 0x01, 0x04030201u, 0));
+    const uint8_t want[] = {0x01, 0x01, 0x02, 0x03, 0x04};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(want, b, 5);
+    TEST_ASSERT_EQUAL_UINT8(0xEE, b[5]);                          // nothing past the payload
+    // OK never carries wait bytes, even when one is given
+    TEST_ASSERT_EQUAL_UINT32(5, kissTxResEncode(b, 0x01, 0xA1B2C3D4u, 99));
+    const uint8_t want2[] = {0x01, 0xD4, 0xC3, 0xB2, 0xA1};
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(want2, b, 5);
+}
+
+static void test_encode_wait_for_5_6_7(void) {
+    const uint8_t codes[] = {0x05, 0x06, 0x07};
+    for (uint8_t c : codes) {
+        uint8_t b[8]; memset(b, 0xEE, sizeof b);
+        TEST_ASSERT_EQUAL_UINT32(3, kissTxResEncode(b, c, 0, 0x0102));
+        TEST_ASSERT_EQUAL_UINT8(c, b[0]);
+        TEST_ASSERT_EQUAL_UINT8(0x02, b[1]);   // low byte first
+        TEST_ASSERT_EQUAL_UINT8(0x01, b[2]);
+        TEST_ASSERT_EQUAL_UINT8(0xEE, b[3]);
+        TEST_ASSERT_EQUAL_UINT32(1, kissTxResEncode(b, c, 0, 0));   // wait 0: status byte only
+        TEST_ASSERT_EQUAL_UINT8(c, b[0]);
+    }
+}
+
+static void test_encode_no_wait_for_other_codes(void) {
+    const uint8_t codes[] = {0x02, 0x03, 0x04, 0x08};
+    for (uint8_t c : codes) {
+        uint8_t b[8]; memset(b, 0xEE, sizeof b);
+        TEST_ASSERT_EQUAL_UINT32(1, kissTxResEncode(b, c, 0x11223344u, 300));
+        TEST_ASSERT_EQUAL_UINT8(c, b[0]);
+        TEST_ASSERT_EQUAL_UINT8(0xEE, b[1]);
+    }
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_first_ok);
@@ -136,5 +190,10 @@ int main(int, char**) {
     RUN_TEST(test_refused_changes_no_state);
     RUN_TEST(test_budget_single_frame_too_big);
     RUN_TEST(test_millis_wrap);
+    RUN_TEST(test_verdict_code_every_verdict);
+    RUN_TEST(test_send_result_code_every_bp_result);
+    RUN_TEST(test_encode_ok_carries_msg_id_le);
+    RUN_TEST(test_encode_wait_for_5_6_7);
+    RUN_TEST(test_encode_no_wait_for_other_codes);
     return UNITY_END();
 }

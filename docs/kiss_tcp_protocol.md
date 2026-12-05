@@ -165,6 +165,13 @@ Send a `type 0x00` KISS frame containing an AX.25 UI frame:
 
 Rate: the node caps injections at 8 per second (a burst over that is rejected
 with result `0x05`); and LoRa airtime is ~1–2 s per frame — don't burst.
+Message (not ACK) and position frames are also admission-checked (KISS-RATE-01):
+at least 10 s between accepted frames (`0x05`), at most 15 s of airtime per
+300 s (`0x07`), no injection while the node has user traffic waiting or
+backpressure is active (`0x06`), and the same frame (addressee + text incl.
+`{nn`) at most 3 more times within 600 s (`0x08`). A standard KISS client
+ignores port 15; the frame is then simply not sent and its own APRS retry
+tries again later.
 
 ### TX result (`type 0xF0`, node → client)
 
@@ -174,6 +181,8 @@ node-echo:
 
 ```
 [ status : 1 byte ]  [ msg_id : 4 bytes LE ]   (msg_id only when status = 0x01)
+[ status : 1 byte ]  [ wait_s : 2 bytes LE ]   (optional, only for 0x05/0x06/0x07
+                                                 when a retry-after is known)
 
 0x01  accepted — queued for LoRa TX (msg_id follows; matches the msg_id the
       node will use on the air and, if ext-udp is also connected, in the
@@ -183,7 +192,14 @@ node-echo:
 0x04  rejected — unparseable frame / unsupported payload type / empty text
       (also: address field not terminated, or control/PID != 0x03/0xF0 —
        connected-mode AX.25 is not accepted, only UI frames)
-0x05  rejected — injection rate cap (8/s) exceeded
+0x05  rejected — injection rate cap (8/s) exceeded, or the 10 s minimum
+      interval between frames (optional wait_s = seconds until a retry can pass)
+0x06  rejected — busy: user traffic waiting, backpressure active, or the TX
+      pool refused/dropped the frame (wait_s is 0 and therefore omitted)
+0x07  rejected — airtime budget of the 300 s window used up (wait_s = seconds
+      to the window end; omitted when the frame alone exceeds the budget)
+0x08  rejected — retry cap: the same frame was already accepted 1 + 3 times
+      within 600 s (no wait_s)
 ```
 
 `0x01` means *handed to the LoRa TX ring*, not *delivered* — end-to-end
@@ -288,7 +304,7 @@ for raw in frames(s):
         if st==0x01:
             print("tx accepted, msg_id", int.from_bytes(f[2:6],"little"))
         else:
-            print("tx rejected", {2:"bad call",3:"tx off",4:"bad frame",5:"rate limit"}.get(st,st))
+            print("tx rejected", {2:"bad call",3:"tx off",4:"bad frame",5:"rate limit",6:"busy",7:"budget",8:"retry cap"}.get(st,st))
         continue
     b=f[1:]; p=0; addrs=[]
     while p+7<=len(b):

@@ -4,6 +4,7 @@
 // A refused frame changes no state except its counter; kissRateCharge() books an accepted one.
 // Constants are overridable (-D or configuration_global.h); KISS_RATE_ENABLE 0 is read by the caller.
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include "backpressure.h"   // BP_QUIET, BackPressure::QRS_MIN_DEPTH (P6 b, c)
 
@@ -131,4 +132,58 @@ static inline void kissRateCharge(KissRate& s, uint32_t now, uint32_t airtime_ms
     s.retry[pick].key = key;
     s.retry[pick].first_ms = now;
     s.retry[pick].count = 1;
+}
+
+// ---- TX-result codes (KISS port 15) and their mapping, shared with kiss_functions.cpp ----
+// KISS_TYPE_TXRES payload: [status] (+ [msg_id: 4 B LE] when status == OK)
+//                          (+ [wait_s: 2 B LE] for 0x05/0x06/0x07 when a retry-after is known, KISS-RATE-01)
+#define KISS_TXRES_OK         0x01   // accepted, queued for LoRa TX
+#define KISS_TXRES_BADCALL    0x02   // rejected: src base call != node call
+#define KISS_TXRES_TXOFF      0x03   // rejected: --kiss tx off
+#define KISS_TXRES_BADFRAME   0x04   // rejected: unparseable / unsupported payload
+#define KISS_TXRES_RATELIMIT  0x05   // rejected: 8/s cap or the minimum interval between frames
+#define KISS_TXRES_BUSY       0x06   // rejected: user traffic waiting / backpressure / pool refused or dropped it
+#define KISS_TXRES_BUDGET     0x07   // rejected: airtime budget of the window used up
+#define KISS_TXRES_RETRYCAP   0x08   // rejected: same frame seen too often (retry cap)
+
+// Refusal verdict -> TX-result code; KR_OK is no refusal and maps to 0.
+static inline uint8_t kissRateVerdictCode(KissRateVerdictT v)
+{
+    switch (v) {
+        case KR_INTERVAL: return KISS_TXRES_RATELIMIT;
+        case KR_BUSY:     return KISS_TXRES_BUSY;
+        case KR_BUDGET:   return KISS_TXRES_BUDGET;
+        case KR_RETRYCAP: return KISS_TXRES_RETRYCAP;
+        default:          return 0;
+    }
+}
+
+// sendMessage() result (BpSendResult, backpressure.h) -> TX-result code.
+// BP_SEND_OK (and any value the glue does not know) falls through to KISS_TXRES_OK:
+// the final result frame is still decided by the msg_id the send handed back.
+static inline uint8_t kissRateSendResultCode(int sres)
+{
+    if (sres == BP_SEND_REFUSED || sres == BP_SEND_DROPPED) return KISS_TXRES_BUSY;   // pool refused/dropped: busy, not a bad frame
+    if (sres == BP_SEND_INVALID) return KISS_TXRES_BADFRAME;
+    return KISS_TXRES_OK;
+}
+
+// Encode the KISS_TYPE_TXRES payload into out[7]; returns the length.
+// msg_id (4 B LE) only for OK; wait_s (2 B LE) only for 0x05/0x06/0x07 and only when > 0.
+static inline size_t kissTxResEncode(uint8_t* out, uint8_t status, uint32_t msg_id, uint16_t wait_s)
+{
+    out[0] = status;
+    if (status == KISS_TXRES_OK) {
+        out[1] = (uint8_t)(msg_id & 0xFF);
+        out[2] = (uint8_t)((msg_id >> 8) & 0xFF);
+        out[3] = (uint8_t)((msg_id >> 16) & 0xFF);
+        out[4] = (uint8_t)((msg_id >> 24) & 0xFF);
+        return 5;
+    }
+    if (wait_s > 0 && (status == KISS_TXRES_RATELIMIT || status == KISS_TXRES_BUSY || status == KISS_TXRES_BUDGET)) {
+        out[1] = (uint8_t)(wait_s & 0xFF);
+        out[2] = (uint8_t)((wait_s >> 8) & 0xFF);
+        return 3;
+    }
+    return 1;
 }

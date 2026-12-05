@@ -543,6 +543,8 @@ int pinBoardEffective(PinFunc f)
     case PIN_FN_ANALOG: v = meshcom_settings.node_analog_pin; break;
 #if defined(ESP32)
     case PIN_FN_WIND: v = meshcom_settings.node_wind_pin; break;
+    case PIN_FN_BUZZER: v = meshcom_settings.node_beep_pin; break;
+    case PIN_FN_BEEPLED: v = meshcom_settings.node_beep_led; break;
 #endif
     default: break;
     }
@@ -551,7 +553,7 @@ int pinBoardEffective(PinFunc f)
 #if defined(BOARD_TBEAM)
     if (f == PIN_FN_ONEWIRE && v == 16) v = 0;  // onewire_functions.cpp: stored 16 -> 0 -> OneWire_GPIO
 #endif
-    if (f == PIN_FN_WIND) return v > 0 ? v : -1; // wind: 0 = off, no default
+    if (f == PIN_FN_WIND || f == PIN_FN_BUZZER || f == PIN_FN_BEEPLED) return v > 0 ? v : -1; // 0 = off, no default
     if (v <= 0) v = pinBoardDefault(f);
     return v;
 }
@@ -580,6 +582,9 @@ uint64_t pinBoardClaimed(PinFunc except)
     if (except != PIN_FN_ANALOG && bAnalogCheck) m |= pinBit(pinBoardEffective(PIN_FN_ANALOG));
 #if defined(ESP32)
     if (except != PIN_FN_WIND && bWINDON) m |= pinBit(pinBoardEffective(PIN_FN_WIND));
+    // beeper pins: claimed while set (NOTIFY-01); pinBit() is 0 for -1 = off
+    if (except != PIN_FN_BUZZER) m |= pinBit(pinBoardEffective(PIN_FN_BUZZER));
+    if (except != PIN_FN_BEEPLED) m |= pinBit(pinBoardEffective(PIN_FN_BEEPLED));
 #endif
 #if defined(BOARD_LED)
     m |= pinBit((int)(BOARD_LED + 0));
@@ -612,13 +617,13 @@ PinContext pinBoardContext(PinFunc except)
     return c;
 }
 
-// A stored pin that the loader may keep: not forbidden and, for the wind input, not input-only (no pull-up).
+// A stored pin that the loader may keep: not forbidden and, for the wind input (pull-up) and the beeper outputs, not input-only.
 // Strapping / claimed / unreviewed pins stay usable so no working setup breaks (GPIO-01).
 bool pinBoardLoadedUsable(PinFunc f, int pin)
 {
     if (pin == 0) return false;
     const PinClass k = pinClassify(pinBoardContext(f), pin);
-    return k != PIN_FORBIDDEN && (k != PIN_INPUT_ONLY || f != PIN_FN_WIND);
+    return k != PIN_FORBIDDEN && (k != PIN_INPUT_ONLY || (f != PIN_FN_WIND && f != PIN_FN_BUZZER && f != PIN_FN_BEEPLED));
 }
 
 // GPIO-01 Part B: the pins the board lists as free (PIN_FREE when no function claims anything), at most `max`. A pin that an
@@ -700,6 +705,13 @@ bool pinAssignAvail(PinFunc f)
     case PIN_FN_WIND:
 #if defined(ENABLE_WIND) && defined(ESP32)
         return true;
+#else
+        return false;
+#endif
+    case PIN_FN_BUZZER:
+    case PIN_FN_BEEPLED:
+#if defined(ESP32)
+        return true;   // the stored pins exist on ESP32 only (meshcom_settings.h)
 #else
         return false;
 #endif
