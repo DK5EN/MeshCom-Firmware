@@ -9,11 +9,15 @@ Resume point and fix plan for the hazards in
 - 2026-12-05: plan written. Sites re-checked at `0a89159c` (no `src/` change since the audit commit `f09c1263`):
   LIVE-01, -02, -03, -05, -10, -12, -13, -17, -18, -19 match the audit's lines.
 - 2026-12-05: operator decisions D1-D8 recorded below.
+- 2026-12-05: AppLink follow-ups A1-A4 added (operator, after the AppLink wishlist campaign), decisions D9, D10.
+  Campaign runs in the AppLink session on `fork-dev`.
 - Next: wave W0.
 
 ## Scope
 
 - **Fixed here:** LIVE-01 to LIVE-05, LIVE-07 to LIVE-19, plus every other `sscanf` site that reads outside input (D6).
+- **Also fixed here:** the AppLink follow-ups A1-A4 (table below) from
+  [campaign-applink-wish-20261205.md](campaign-applink-wish-20261205.md).
 - **Deferred:** LIVE-06 (I2C) as its own backlog row (D1).
 - **Backlog only, no code:** the hardening gaps and the census leads of the audit (D7).
 - **Upstream:** not part of this campaign (D8). The fixes land on `fork-dev` only; an upstream port is a later
@@ -47,6 +51,8 @@ Resume point and fix plan for the hazards in
 | D6  | The other `sscanf` sites                     | Fix every site that reads outside input (external serial, network, BLE/phone, console, web, files) in this campaign. Sites on constants or own formatted strings stay.                                                                                                                                  |
 | D7  | Hardening gaps and census leads              | Backlog only, no code.                                                                                                                                                                                                                                                                                  |
 | D8  | Upstream                                     | Later; not part of this campaign.                                                                                                                                                                                                                                                                       |
+| D9  | A1 on BLE                                    | If W0 (s4) finds the same text-buffer overwrite on a BLE path, fix it in this campaign with the same fix (writer applink-b, `src/phone_commands.cpp`).                                                                                                                                                  |
+| D10 | D4 counter in the AppLink login log line     | Remove it, so all three login sites follow D4.                                                                                                                                                                                                                                                          |
 
 Defaults that need no decision: `tm_isdst = 0` (the fields are UTC, no TZ is set on the nodes); `nodetype` (LIVE-13)
 initialised to an empty string, which keeps the one-column layout (`%-1.1s` prints a space) unless the history shows an
@@ -76,6 +82,16 @@ intended value.
 | LIVE-19 | W2   | drivers-a    | `src/t-deck-pro/bq27220.cpp:96`                                                                                                | `memcmp(old_data, &buffer[2], 4)`; the `printf` operands through `memcpy` into `uint32_t`                                                | Source pin                                                                                                                                                                                                |
 | SSCANF  | W4   | per W0 list  | per W0 list                                                                                                                    | Every outside-input `sscanf` checks the field count, writes the destination only on success, range-checks (`num_parse.h` or `cmdArgInt`) | One case per site in the parser's suite where a seam exists, else a source pin per file                                                                                                                   |
 
+## AppLink follow-ups
+
+| Id  | Wave | Writer    | Problem                                                                           | Cause                                                                                                                                                                                          | Fix                                                                                                                                                                                       | Regression test                                                              |
+| --- | ---- | --------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A1  | W2   | applink-b | Three text frames from the app in one TCP read: only the last goes on air         | `alConnRx` dispatches every frame of one read synchronously (`applink_conn.cpp:332` to `readPhoneCommand`); each `0xA0` overwrites `textbuff_phone` before the loop consumes `hasMsgFromPhone` | Engine stops dispatching while a phone text is pending; the unread rest stays in the existing rx buffer, the glue does not `recv` again until it is drained. No new RAM. BLE paths per D9 | Harness: 3 text frames in one read give 3 distinct messages in order         |
+| A2  | W2   | applink-b | False lockout up to 60 s after 49.7 days without connection attempts              | Lockout entries are pruned only on a connection attempt; the `millis()` stamp wraps                                                                                                            | Prune expired entries from the AppLink poll about once a second                                                                                                                           | `test_applink_auth`: entry 2^32 - 30 s old does not lock                     |
+| A3  | W2   | applink-b | `--applink off` sent over AppLink queues the `AL` JSON for the next owner         | `sendApplinkJson()` queues the reply while the requesting session closes                                                                                                                       | No queue when the requesting session is the one being closed (`command_functions.cpp`, function `sendApplinkJson` and its `--applink` caller only)                                        | Source pin plus a harness case                                               |
+| A4  | W3   | applink-a | Replay is O(n^2): `bf_read_seq` scans the ring from the oldest cell on every call | No cursor                                                                                                                                                                                      | Seq/offset hint in `byte_fifo_t`, invalidated on pop and overwrite; signature unchanged; formal drift reviewed and accepted by the orchestrator                                           | `test_byte_fifo`: cursor hit, reset after overwrite, bytes equal to the scan |
+| D10 | W2   | applink-b | Failure counter in the AppLink LIVE-05 log line                                   | W1 of the AppLink campaign                                                                                                                                                                     | Remove the counter (`src/esp32/applink_esp32.cpp`, `src/nrf52/applink_nrf52.cpp`)                                                                                                         | Glue pin updated                                                             |
+
 ## Waves
 
 ### W0: recon (orchestrator plus scouts, no writers)
@@ -87,6 +103,8 @@ Scouts (Haiku 5.5, low, read-only, one message):
 - s2: all `sscanf` sites in `src/` except the three named ones (vendored code excluded): file:line, input source
   (external serial, network, BLE/phone, console, web, file, constant, own string), return checked or not. The
   outside-input rows with an unchecked return are the W4 work list.
+- s4: every inbound phone path (ESP32 BLE, nRF52 BLE, AppLink ESP32 and nRF52): can two `0xA0` frames reach
+  `readPhoneCommand()` before the loop consumes `hasMsgFromPhone`? file:line of the dispatch and of the consumer.
 - s3: the LIVE-04 failure paths in `esp32_flash.cpp` and `nrf52_flash.cpp` (every early return and error branch of
   `save_settings()`), and the existing refusal hook and its tests.
 
@@ -110,14 +128,15 @@ file is touched in this wave.
 
 ### W2: point fixes (parallel, six writers)
 
-| Writer    | Owns                                                                           | Items                                                    |
-| --------- | ------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| serial    | `src/softser_functions.cpp`, `src/rtc_functions.cpp`                           | LIVE-01, -02, -07                                        |
-| tdeck     | `src/t-deck/event_functions.cpp`, `src/t-deck/lv_obj_functions.cpp`            | LIVE-03, -09 (T-Deck site), -10, -12 (site `:5296` only) |
-| time      | `src/loop_functions.cpp`, `src/clock.cpp`                                      | LIVE-08, -09 (clock site), -13                           |
-| auth      | `src/net_console.cpp`, `src/kiss_functions.cpp`, `src/esp32/applink_esp32.cpp` | LIVE-05                                                  |
-| drivers-a | `src/t-deck-pro/bq27220.cpp`, `src/t5-epaper/t5epaper_main.cpp`                | LIVE-14, -15, -19                                        |
-| drivers-b | `src/nrf52/nrf_eth.cpp`, `src/extudp_functions.cpp`, `src/bme680.cpp`          | LIVE-16, -17, -18                                        |
+| Writer    | Owns                                                                                                                                                                                                                                                                                                                               | Items                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| serial    | `src/softser_functions.cpp`, `src/rtc_functions.cpp`                                                                                                                                                                                                                                                                               | LIVE-01, -02, -07                                        |
+| tdeck     | `src/t-deck/event_functions.cpp`, `src/t-deck/lv_obj_functions.cpp`                                                                                                                                                                                                                                                                | LIVE-03, -09 (T-Deck site), -10, -12 (site `:5296` only) |
+| time      | `src/loop_functions.cpp`, `src/clock.cpp`                                                                                                                                                                                                                                                                                          | LIVE-08, -09 (clock site), -13                           |
+| auth      | `src/net_console.cpp`, `src/kiss_functions.cpp`                                                                                                                                                                                                                                                                                    | LIVE-05                                                  |
+| applink-b | `src/applink_conn.{h,cpp}`, `src/applink_auth.h`, `src/esp32/applink_esp32.cpp`, `src/nrf52/applink_nrf52.cpp`, `src/command_functions.cpp` (`sendApplinkJson` and its caller only), `src/phone_commands.cpp` (D9 only), `test/test_applink_{auth,conn}/`, `test/test_ble_phone_harness/`, `tools/tests/test_applink_glue_pins.py` | A1, A2, A3, D10                                          |
+| drivers-a | `src/t-deck-pro/bq27220.cpp`, `src/t5-epaper/t5epaper_main.cpp`                                                                                                                                                                                                                                                                    | LIVE-14, -15, -19                                        |
+| drivers-b | `src/nrf52/nrf_eth.cpp`, `src/extudp_functions.cpp`, `src/bme680.cpp`                                                                                                                                                                                                                                                              | LIVE-16, -17, -18                                        |
 
 - Source-pin suites: each writer owns `test/test_live_haz_<writer>/`; the orchestrator adds the env sections at the
   gate.
@@ -130,6 +149,7 @@ file is touched in this wave.
 | Writer      | Owns                                                                                                                                                                                                                                                                                                                               | Items             |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
 | save        | `src/esp32/esp32_flash.cpp`, `src/nrf52/nrf52_flash.cpp`, their settings suites                                                                                                                                                                                                                                                    | LIVE-04           |
+| applink-a   | `src/byte_fifo.{h,cpp}`, `test/test_byte_fifo/`, the ring initialisers in `src/loop_functions.cpp`                                                                                                                                                                                                                                 | A4                |
 | clockpolicy | `src/command_functions.cpp` (site `:8078` only), `src/mh_phone.cpp`, `src/lora_functions.cpp`, `src/topo_ui.cpp`, `src/t-deck-pro/ui_deckpro.cpp`, `src/web_functions/web_functions.cpp`, `src/esp32/fw_update_net.cpp`, `src/esp32/rm_au_esp32.cpp`, `src/esp32/esp32_main.cpp`, `src/nrf52/nrf52_main.cpp`, `src/rm_runtime.cpp` | LIVE-12, 15 sites |
 
 - `fw_update.h:638` documents the old threshold in a comment: `clockpolicy` updates the comment, read-only otherwise.
@@ -153,6 +173,8 @@ file is touched in this wave.
 - Bench (load `/bench` first; INSTRUMENT builds on DK5EN-1/-14/-90/-92 only; baseline on the W1 commit):
   - Settings: setters still work and print no `[SETST];save;fail` line on ESP32 and RAK.
   - nRF52 net console and KISS login: 20 logins in a row succeed (no false refusals).
+  - A1: DK5EN-90 sends 3 text frames in one write as DMs to DK5EN-1: 3 on air, 3 received; full-history replay still
+    exact.
   - Clock: `--info` time and the RTC refresh on a node with RTC, after a reboot; auto-update check still runs.
 - LIVE-11: fix the detector regex in `docs/code-quality-2.0.md:400`, re-run, record the count.
 - Docs: audit doc gets a status column (fixed in `<commit>`), defect catalogue rows, `BACKLOG.md` (close LIVE-HAZ-01,
@@ -186,7 +208,7 @@ file is touched in this wave.
 | W5   | orchestrator                                     | Opus 5.5, medium                           | 1-2 h (bench)          | $5-10    |
 | W6   | `/fable-review` (Sonnet finders, Opus verifiers) | per skill                                  | 30 min + 6 min gate    | $10-20   |
 
-Total about $65-110 and 5-7 hours including gates, without rework rounds. W4 is the uncertain one until s2 is in.
+AppLink follow-ups add $12-20 (applink-b in W2, applink-a in W3). Total about $80-130 and 6-8 hours including gates, without rework rounds. W4 is the uncertain one until s2 is in.
 
 ## Follow-up backlog rows this campaign creates (W5)
 
