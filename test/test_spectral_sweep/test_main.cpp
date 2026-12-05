@@ -355,7 +355,9 @@ static void test_pin_sweep_reports_failed_restore(void)
     const std::string web = repo_slurp("src/web_functions/web_functions.cpp");
     TEST_ASSERT_TRUE(has(web, "The radio could not be restored after the scan (see the serial log). Reboot the node."));
     TEST_ASSERT_TRUE(has(web, "<p>No radio.</p>"));
-    TEST_ASSERT_TRUE(has(web, ".then(function(){if(cpage=='spectrum')loadPage('spectrum',csender,false);})"));
+    // the page reloads after every scan, failed ones too, so the error text shows (SPECTRUM-AUTO-01: in mc.js specRun())
+    TEST_ASSERT_TRUE(has(web, "onclick=\\\"specToggle()\\\""));
+    TEST_ASSERT_TRUE(has(repo_slurp("src/web_functions/web/mc.js"), "if(cpage=='spectrum')loadPage('spectrum',csender,false);"));
     TEST_ASSERT_TRUE(has(repo_slurp("src/web_functions/Web-API_documentation.txt"), "/callfunction/?spectrumscan"));
 }
 

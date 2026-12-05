@@ -1291,7 +1291,7 @@ void deliver_scaffold(bool bget_password)
     // WEB-AUTH-01: login(), logout(), mcLoginFocus() -- challenge-response, must stay after the X-MC wrapper (mc.js above)
     webLoginScaffoldJs();
     // this function is used to load content depending on the navigation button pressed
-    web_client.println("function loadPage(page,sender,useSpinner) {" AU_LP_LEAVE "if(typeof rmPageLeave=='function')rmPageLeave();if(typeof pinsLeave=='function')pinsLeave();cpage=page;csender=sender;if(useSpinner){document.getElementById(\"content_layer\").innerHTML=\"<span class=\\\"loader\\\"></span>\"};var xhttp = new XMLHttpRequest(); xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200){document.getElementById(\"content_layer\").innerHTML=this.responseText;if(typeof mcLoginFocus=='function')mcLoginFocus();if(typeof mcClockTick=='function')mcClockTick();if(typeof mcCardsApply=='function')mcCardsApply();mcRenderQueue();if(page=='messages' && document.getElementById('messages_panel'))mcRenderHistory();if(page=='remote'&&cpage=='remote')rmPageInit();if(page=='pins'&&cpage=='pins'&&typeof pinsInit=='function')pinsInit();if(page=='neighbours'&&cpage=='neighbours'&&typeof nbrFit=='function')nbrFit();" AU_LP_INIT "if(page=='setup'&&typeof raSt=='function')raSt();if(page=='setup'&&typeof mcLookMark=='function')mcLookMark();}else if(this.readyState==4&&useSpinner)document.getElementById('content_layer').innerHTML='Node did not answer completely. Please reload.';};xhttp.open(\"GET\",\"?page=\"+page,true);xhttp.send();Array.from(document.querySelectorAll('.nav_button.nbactive ')).forEach((el) => el.classList.remove('nbactive')); sender.classList.add('nbactive');}\n");
+    web_client.println("function loadPage(page,sender,useSpinner) {" AU_LP_LEAVE "if(typeof rmPageLeave=='function')rmPageLeave();if(typeof pinsLeave=='function')pinsLeave();if(cpage=='spectrum'&&page!='spectrum'&&typeof specLeave=='function')specLeave();cpage=page;csender=sender;if(useSpinner){document.getElementById(\"content_layer\").innerHTML=\"<span class=\\\"loader\\\"></span>\"};var xhttp = new XMLHttpRequest(); xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200){document.getElementById(\"content_layer\").innerHTML=this.responseText;if(typeof mcLoginFocus=='function')mcLoginFocus();if(typeof mcClockTick=='function')mcClockTick();if(typeof mcCardsApply=='function')mcCardsApply();mcRenderQueue();if(page=='messages' && document.getElementById('messages_panel'))mcRenderHistory();if(page=='remote'&&cpage=='remote')rmPageInit();if(page=='pins'&&cpage=='pins'&&typeof pinsInit=='function')pinsInit();if(page=='neighbours'&&cpage=='neighbours'&&typeof nbrFit=='function')nbrFit();if(page=='spectrum'&&cpage=='spectrum'&&typeof specAfterLoad=='function')specAfterLoad();" AU_LP_INIT "if(page=='setup'&&typeof raSt=='function')raSt();if(page=='setup'&&typeof mcLookMark=='function')mcLookMark();}else if(this.readyState==4&&useSpinner)document.getElementById('content_layer').innerHTML='Node did not answer completely. Please reload.';};xhttp.open(\"GET\",\"?page=\"+page,true);xhttp.send();Array.from(document.querySelectorAll('.nav_button.nbactive ')).forEach((el) => el.classList.remove('nbactive')); sender.classList.add('nbactive');}\n");
     web_client.println("</script>\n");
 #if defined(ESP32)
     web_client.println("<script src=\"/mcau.js?v=" WEB_MC_AU_JS_TAG "\" onerror=\"mcRe(this)\"></script>"); // AU web GUI: Info page Auto update row
@@ -3712,13 +3712,12 @@ void sub_page_spectrum()
     web_client.println("<div id=\"content_inner\">");
     // B8 (FORMAL-02 wave 8, operator 2026-11-27): opening the page shows the last result only; the sweep runs on
     // "Scan now" (/callfunction/?spectrumscan, guarded like every state-changing request) as one blocking run in
-    // src/spectral_sweep.cpp, which also re-arms LoRa RX afterwards. The page reloads itself when the scan returns.
+    // src/spectral_sweep.cpp, which also re-arms LoRa RX afterwards. The page reloads itself after every scan.
     if (spectralSweepSupported())
     {
-        web_client.println("<p><button onclick=\"this.disabled=true;this.textContent='Scanning ...';"
-                           "fetch('/callfunction/?spectrumscan=').then(function(r){return r.json();}).catch(function(){})"
-                           ".then(function(){if(cpage=='spectrum')loadPage('spectrum',csender,false);});\">Scan now</button> "
-                           "LoRa is off the air while the scan runs.</p>");
+        // SPECTRUM-AUTO-01: the button latches (specToggle() in mc.js): up to 10 scans back to back, a second click stops.
+        web_client.println("<p><button id=\"spec_btn\" aria-pressed=\"false\" onclick=\"specToggle()\">Scan now</button> "
+                           "LoRa is off the air while a scan runs. A click starts up to 10 scans in a row, a second click stops.</p>");
         const int8_t rc = spectralSweepLastRc();
         if (rc == SPS_BUSY)
             web_client.println("<p>The radio was busy with a packet. Try again.</p>");
