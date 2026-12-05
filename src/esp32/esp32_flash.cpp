@@ -254,7 +254,7 @@ bool sanitize_loaded_settings(void)
     if(sanitize_wifi_power(meshcom_settings.node_wifi_power, sanitize_log))
         fixed++;
 
-    // LRF 2.1 (D1): ping target must be a plain callsign (no group, special target, own call)
+    // Ping target must be a plain callsign (no group, special target, own call)
     if(sanitize_ping_target(meshcom_settings.node_pingcall, sizeof(meshcom_settings.node_pingcall), meshcom_settings.node_call, sanitize_log))
         fixed++;
 
