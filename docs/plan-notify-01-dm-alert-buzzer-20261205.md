@@ -1,8 +1,34 @@
 # NOTIFY-01: DM and emergency alert on buzzer and LED - implementation plan
 
-**Status:** planned 2026-12-05, not started. Run with `/orchestrate-waves` after WXPAGE-01. Backlog row `NOTIFY-01`.
+**Status:** planned 2026-12-05, not started. **Revised 2026-12-05 (section 0): unification with the T114 beeper
+(`--beep`, upstream #1347) replaces the separate `--notify` design; sections 2 and 4 hold only where section 0
+does not override them.** Run with `/orchestrate-waves` after WXPAGE-01. Backlog row `NOTIFY-01`.
 **Source:** [upstream discussion #1254](https://github.com/icssw-org/MeshCom-Firmware/discussions/1254) (SP2ONG,
 Heltec Vision Master E290). Code facts checked against `fork-dev` `a41102a2`.
+
+## 0. Revision 2026-12-05: one beeper for all boards (operator decision)
+
+Operator: "die große Vereinigung, nicht alles neu erfinden". NOTIFY-01 is no longer a separate `--notify` feature.
+DH1FR's T114 beeper (`src/nrf52/t114_beep.cpp`, upstream #1347) is split and reused on every board.
+
+| Layer                                  | Content                                                                                                                                                                                            | Source                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Common core, all boards, host-testable | Step sequencer (hz, ms; non-blocking, ticked from the main loop), patterns msg, group, pos, start, wake, sleep, Morse of the callsign, switch `--beep` (`node_beep`)                               | DH1FR's code; tones and Morse unchanged |
+| Alarm layer in the core                | Repeat a pattern until a single click or a timeout; LED follows the tone; one emergency group                                                                                                      | New (the remainder of NOTIFY-01)        |
+| Output T114 (nRF52)                    | HwPWM on `PIN_BEEPER`, antiphase with `PIN_BEEPER2`                                                                                                                                                | DH1FR's code unchanged                  |
+| Output ESP32 (not T-Deck)              | LEDC tone on a user-chosen pin, polarity setting; LED on a second user pin                                                                                                                         | New, small                              |
+| Output T-Deck (operator: option B)     | Events map to the existing audio path (`audio_play_file_or_cw()`, sound file or CW); `--mute` stays; tones stay the T-Deck's own                                                                   | Existing `esp32_audio.cpp`              |
+| Trigger                                | One site for all boards: today's T114 hook in the message display path (`loop_functions.cpp:3259`); the T-Deck trigger in `msg_focus_and_alert()` (`t-deck/lv_obj_functions.cpp:4858`) moves to it | Existing                                |
+
+- Function names become neutral (`beepMsg()` instead of `t114BeepMsg()`); T114 behaviour stays byte-for-byte the same
+  in timing and pitch. The PR text credits DH1FR's module.
+- `node_beep` already exists on every board (flash, settings schema, BLE `BEEP` key in SN1): no new layout for the
+  master switch.
+- Out of scope stays: RAK4631, T-Echo and other nRF52 boards without a beeper (no GPIO control), remote management
+  `pins`, an emergency message type on the air.
+- The defaults D1-D10 of section 2 are replaced by V1-V12, confirmed by the operator 2026-12-05: see
+  [campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md) decision 12. Section 2 D2/D3 (own tone and
+  pattern) are void.
 
 ## 1. Goal
 

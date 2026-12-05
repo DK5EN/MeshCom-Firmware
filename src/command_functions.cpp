@@ -78,6 +78,7 @@
 #include "lora_setchip.h"
 #include "country_profile.h"   // RF-EU-RETIRE-01: countryCanonical()
 #include "spectral_scan.h"
+#include "spectral_sweep.h"   // SPECTRUM-CONSOLE-01: --spectrum goes through the guarded sweep
 #include "rtc_functions.h"
 #include "time_functions.h" // W4b: convertUNIXtoString() fuer --mheard
 #include "maxhop.h"
@@ -1698,10 +1699,10 @@ void commandAction(char *umsg_text, bool ble)
     if(commandCheck(msg_text+2, (char*)"spectrum") == 0)
     {
         
-        #ifndef BOARD_T_DECK_PRO
-        //extern hardware
-        sx126x_spectral_scan();
-        #endif
+        // SPECTRUM-CONSOLE-01: same guarded run as the web "Scan now" (busy check, RX disarm,
+        // re-arm); the old direct radio scan call could cut a running TX/RX and left RX unarmed.
+        // T-Deck Pro and boards without the scan patch answer "SCAN ERR unsupported".
+        (void)spectralSweepConsole(Serial);
 
         #ifdef ESP32
             //ESP.restart();

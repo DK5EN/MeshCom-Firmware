@@ -61,6 +61,41 @@ static void test_pos_at_or_after_end_stops(void)
     TEST_ASSERT_EQUAL_INT(0, dhcps_opt_step(o, sizeof(o), 200, &code, &len, &next));
 }
 
+static void test_empty_buffer_stops(void)
+{
+    const uint8_t o[1] = {53};   // content must never be read at avail 0
+    uint8_t code = 7, len = 7;
+    uint16_t next = 7;
+    TEST_ASSERT_EQUAL_INT(0, dhcps_opt_step(o, 0, 0, &code, &len, &next));
+    TEST_ASSERT_EQUAL_UINT8(7, code);
+    TEST_ASSERT_EQUAL_UINT8(7, len);
+    TEST_ASSERT_EQUAL_UINT16(7, next);
+}
+
+// Walk like the server loop: normal options, PAD, END, then stop at the first refusal.
+static void test_full_walk_visits_options_in_order(void)
+{
+    const uint8_t o[] = {53, 1, 3, 0, 50, 4, 10, 0, 0, 5, 12, 0, 255, 99};
+    const uint8_t want_code[] = {53, 0, 50, 12, 255};
+    const uint8_t want_len[] = {1, 0, 4, 0, 0};
+    uint16_t pos = 0, next = 0;
+    uint8_t code = 0, len = 0;
+    unsigned n = 0;
+    while (dhcps_opt_step(o, sizeof(o), pos, &code, &len, &next))
+    {
+        TEST_ASSERT_TRUE(n < sizeof(want_code));
+        TEST_ASSERT_EQUAL_UINT8(want_code[n], code);
+        TEST_ASSERT_EQUAL_UINT8(want_len[n], len);
+        TEST_ASSERT_TRUE(next > pos);
+        n++;
+        pos = next;
+        if (code == 255)
+            break;
+    }
+    TEST_ASSERT_EQUAL_UINT(5, n);
+    TEST_ASSERT_EQUAL_UINT16(13, pos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -69,5 +104,7 @@ int main(int, char **)
     RUN_TEST(test_length_byte_missing_is_refused);
     RUN_TEST(test_pad_and_end_are_one_byte);
     RUN_TEST(test_pos_at_or_after_end_stops);
+    RUN_TEST(test_empty_buffer_stops);
+    RUN_TEST(test_full_walk_visits_options_in_order);
     return UNITY_END();
 }

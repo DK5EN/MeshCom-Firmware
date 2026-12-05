@@ -178,6 +178,48 @@ static inline int specSweepY(const SpecSweepWindow &w, float dbm, int y0, int h)
     return y0 + (int)lroundf(((float)w.top_dbm - dbm) * (float)h / (float)(w.top_dbm - w.bottom_dbm));
 }
 
+// Console name of a SpecSweepRc ("--spectrum" prints it as "SCAN ERR <name>").
+static inline const char *specSweepRcName(int8_t rc)
+{
+    switch (rc)
+    {
+    case SPS_OK:          return "ok";
+    case SPS_UNSUPPORTED: return "unsupported";
+    case SPS_BUSY:        return "busy";
+    case SPS_INIT:        return "init";
+    case SPS_TIMEOUT:     return "timeout";
+    case SPS_NOMEM:       return "nomem";
+    case SPS_REINIT:      return "reinit";
+    case SPS_NORADIO:     return "noradio";
+    default:              return "unknown";
+    }
+}
+
+// One console line for step s: "SCAN <freq MHz> <level0>,...,<level32>, END" (levels 0..15 as stored,
+// same shape as the old RadioLib-style "SCAN <res>, ... END" line). Returns the length, 0 when s is out of range.
+static inline size_t specSweepConsoleLine(char *out, size_t cap, const SpecSweepResult &r, uint8_t s)
+{
+    if (out == nullptr || cap == 0 || s >= r.steps || s >= SPS_MAX_STEPS)
+        return 0;
+    size_t n = 0;
+    int w = snprintf(out, cap, "SCAN %.3f ", (double)(r.start + r.step * (float)s));
+    if (w < 0 || (size_t)w >= cap)
+        return 0;
+    n = (size_t)w;
+    const uint8_t *row = r.packed + (size_t)s * SPS_BYTES_PER_STEP;
+    for (uint8_t i = 0; i < SPS_BINS; i++)
+    {
+        w = snprintf(out + n, cap - n, "%u,", (unsigned)specSweepGetNibble(row, i));
+        if (w < 0 || (size_t)w >= cap - n)
+            return 0;
+        n += (size_t)w;
+    }
+    w = snprintf(out + n, cap - n, " END");
+    if (w < 0 || (size_t)w >= cap - n)
+        return 0;
+    return n + (size_t)w;
+}
+
 typedef void (*SpecSweepEmit)(void *ctx, const char *text);
 
 // The SVG plus the two explanatory paragraphs, same element order, attributes and number
@@ -272,6 +314,10 @@ static inline void specSweepRenderText(SpecSweepEmit emit, void *ctx, const Spec
 // Returns SPS_*; on SPS_OK the new result is stored. The RX path is re-armed on every path that
 // touched the radio. "Scan now" must be a guarded (non-GET-from-link) action; the page itself only renders.
 int8_t spectralSweepRun(void);
+// "--spectrum": runs spectralSweepRun() (same busy check, RX disarm and re-arm as the web action) and
+// prints "SCAN <freq> <levels> END" per step then "SCAN END", or "SCAN ERR <name>" when the run failed.
+// Returns the SPS_* code.
+int8_t spectralSweepConsole(Print &out);
 // Writes the stored result (SVG + two paragraphs) or one "No scan yet" paragraph. No subheader,
 // no content div, no button.
 void spectralSweepRender(Print &out);
