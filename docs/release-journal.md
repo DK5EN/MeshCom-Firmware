@@ -1,11 +1,58 @@
 # Release Notes -- MeshCom Firmware v4.40a
 
-Firmware `4.40a`, `FLASH_VERSION 20261203`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.40a`, `FLASH_VERSION 20261205`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.40a.12.05 (Samstag, 2026-12-05)
+
+Getaggt am 2026-12-05 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.40a.12.05`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261205, `FLASH_STRUCT_VERSION` 20260724 unverändert.
+
+Handlungsbedarf: Bluetooth-Befehle gelten erst nach dem Hello der App; Skripte, die sofort Befehle schreiben, müssen zuerst das Hello senden. KISS-Clients werden gedrosselt und bekommen neue Ablehnungscodes. EXTUDP-Clients bekommen alle fünf Zustände und eine Antwort mit der Nachrichten-ID. Einige Konsolenwerte, die vorher durchgingen, werden jetzt abgewiesen.
+
+Inhalt, neu gegenüber `v4.40a.12.03`:
+
+- Phase A der Kampagne BULK-PR-01 (Wellen A1 bis A3c, `a229ec7d` bis `ea425785`), Issues #1372 bis #1378:
+  - INA226-Schalter `--ina226 tx`, Standard an (N1, #1372).
+  - EXTUDP-Zustände 0 bis 4 für alle eigenen Nachrichten und `msgid`-Antwort (N2, #1373).
+  - KISS-Ratenbegrenzung mit eigener Prioritätsklasse und Ablehnungscodes (N3, #1374).
+  - BLE-Register SN2 mit höchstens 111 Byte (N4, #1375).
+  - Relais-Wartezeit nach eigenem Empfängerrauschen, `--relaynoise`, Standard an; ACKs nie verlängert (N5, #1376).
+  - Ein `--beep` für alle Boards mit Alarm für DM und Notfallgruppe, ESP32-Summer und -LED, T-Deck nur Auslöser (N6, #1377, auf Basis von DH1FRs #1347).
+  - E290-Wetterseite per BOOT-Taste, 30 s (N7, #1378).
+- `--gateway lab` nur noch in INSTRUMENT-Images (`ecd22caf`).
+- AppLink-Wunschliste: Vertrag v1.1 mit Status, Abmeldegründen, Sperre je IP, mDNS und Keepalive (`8b2ef2b6`); Wiederaufnahme mit nummerierten Frames aus dem Telefon-Ringpuffer (`aa604214`).
+- LIVE-HAZ-01 (`2bac29d4` bis `8e8ac233`), Issues #1380 bis #1385:
+  - Datums-Parser, Uhr gültig ab Baujahr, Startdatum nur aus echter Zeitquelle, `--utcoff` −12 bis +14, RTC-Schreiben nur mit gültigem Datum.
+  - `sscanf`-Durchgang über alle Stellen mit Außeneingabe; APRS-Position ohne gültige Breite oder Länge abgewiesen, EXTUDP meldet sie nicht.
+  - BLE-Befehle erst nach dem Hello; Anmeldung an Netzkonsole und KISS abgelehnt, wenn der Zufallsgenerator versagt.
+  - Treiberergebnisse geprüft (Einstellungen speichern, bq27220 inklusive Ladeende, T5-Touch, W5100S-UDP, BME680); Soft-Serial-Puffer auf 256 Byte begrenzt.
+  - Mehrere App-Texte in einem Empfang gehen alle raus; Web-Senden lässt einen wartenden App-Text stehen.
+  - AppLink-Nachträge A1 bis A4, gerechter Empfang zwischen zwei Clients.
+- Spektrum: „Scan now“ rastet ein, bis zu 10 Scans (`10850593`); Pegelachse skaliert (`25e1f167`); Konsole `--spectrum` mit Belegtprüfung (SPECTRUM-CONSOLE-01, `83a251c0`).
+- Web: lesbare deaktivierte Knöpfe, Nachbarmatrix scrollt nur bei Überlauf (`b503940f`, `2e295b9e`).
+- WiFi-Sendeleistung Standard 60 richtig an ESP-IDF (`7424f241`, upstream #1355 gemergt).
+- Upstream-Sync: #1350 (DH1FR: DS18B20 auf nRF52, nRF52-Heap in `--info`, Track-Dreifachklick, Merge `4f7f595b`), #1352 (DH1FR: T114-DM-Liste, Hintergrundlicht, Wetterseite), #1354 (OE1KBC: T-Deck ohne LED), Merge `7c3cab7c`.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- 2026-12-05 mit Vorab-Builds: EXTUDP-ID und Zustand 2 auf DK5EN-1 und DK5EN-90; `--beep`-Befehle über die serielle Konsole auf DK5EN-1, T-Deck Plus DK5EN-14 antwortet „use --mute“; KISS-Drosselung, alle sechs Prüfungen grün; Relais-Aufschlag verlängert nur Relais.
+- LIVE-HAZ-01: BLE-Frames vor dem Hello verworfen auf DK5EN-1, DK5EN-90 und DK5EN-92, Gegenprobe mit Hello klappt; 20/20 Konsolen-Logins; AppLink-Wiederaufnahme byteidentisch; Startdatum passt zum Neustart.
+- Idle-Heap auf dem T-Beam: nicht vor dem Tag gelaufen; DK5EN-92 hing nicht am USB, und OTA-Flashen macht der Betreiber. Folgt auf dem CI-Image.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- E290-Wetterseite (kein E290 auf dem Bench; SP2ONG prüft dieses Release).
+- Summer hörbar, Ruhestrom, Kaltstart mit Low-aktivem Modul, T114-Alarm.
+- EXTUDP-Zustand 3 (beide Bench-Knoten sind Gateways); McApp kennt Zustand 3 und 4 noch nicht.
+- Relais-Wartezeit im Feld; verdeckte Knoten sind auf dem Bench nicht nachbaubar.
+- T-Deck Pro und T5 e-paper: nur gebaut.
+- Die finalen CI-Images liefen vor dem Tag auf keinem Knoten.
 
 ---
 
