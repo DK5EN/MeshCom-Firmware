@@ -50,7 +50,16 @@ Resume point and fix plan for the hazards in
   0 at HEAD). Advisor APPROVED, nits applied. Gate `--changed` 434 steps OK, 4974 Unity cases.
 - W4 known limits: a non-numeric APRS lat/lon still decodes as 0.0 (old behaviour, pinned by the oracle); `--btcode
 0` is still not limited to an authenticated connection (old).
-- Next: wave W5 (bench).
+- 2026-12-05 W5 done, bench on `3b5107c1` (normal builds, 2 dBm, identity guard ok on all three): A1 DK5EN-90 sent
+  three DMs to DK5EN-1 in one TCP write, all three received; a setter on DK5EN-1 (ESP32) and DK5EN-90 (nRF52) prints no
+  `[SETST];save;fail` line (RAK: `save;ok`); 20/20 net console logins on DK5EN-92; clocks valid (DK5EN-1 NTP after
+  boot, DK5EN-90 NTP, DK5EN-92 GPS); two full AppLink replays on DK5EN-90 byte-identical (10 frames, no gap, no hole).
+  AppLink off again on every node. Docs: audit status column, defect catalogue section 2o, BACKLOG row closed into
+  the archive, follow-up rows `LIVE-I2C-01`, `LIVE-FU-01..03`, RESUME.
+- W5 finding (old, not fixed): the ESP32 start date is stamped from the clock restored from flash before NTP answers
+  (DK5EN-1: boot 20:06, start date 18:18:08), because the clock source then reads `CPU`, not `INIT`
+  (`LIVE-FU-01`).
+- Next: wave W6 (full gate, T-Deck builds, `/fable-review`).
 
 ## W0 findings
 

@@ -35,12 +35,13 @@
 - **Stops for the operator:** tag push of the SP2ONG test release (A5) and `gh pr create`
   (phase B), any work on DK5EN-98.
 
-## Source census 2026-12-05: 19 live hazards open, failure-pattern research archived
+## LIVE-HAZ-01 closed 2026-12-05: 18 of 19 live hazards fixed
 
-- **Open:** 19 hazards confirmed in the live source at `f09c1263`, none fixed
-  ([code-audit-20261205-live-hazards.md](code-audit-20261205-live-hazards.md), BACKLOG `LIVE-HAZ-01`). Start with
-  LIVE-01..08 (unchecked `sscanf` into clock, RTC and TX power; settings write result unseen; nRF52 auth nonce; I2C
-  without timeout or lock; blocking serial reader; `mktime` and UTC offset).
+- **Done:** campaign [campaign-live-haz-01-20261205.md](campaign-live-haz-01-20261205.md), commits `2bac29d4` (W1
+  building blocks), `a639fb76` (W2 point fixes and AppLink A1-A3), `a763b73b` (W3 save failure line, build-year clock
+  floor, replay hint A4), `3b5107c1` (W4 `sscanf` sweep, LIVE-11 detector). Bench on DK5EN-1/-90/-92 green.
+- **Open:** LIVE-06 I2C as `LIVE-I2C-01`; follow-ups `LIVE-FU-01` (start date stamped from the persisted clock),
+  `LIVE-FU-02` (leftover leads), `LIVE-FU-03` (hardening, census leads, upstream port).
 - **Archived:** the evidence base of the audit checklist extension, 6,572 defect rows and 687 failure patterns from
   the fork's history ([audit/research-20261205/](audit/research-20261205/README.md)). The checklist itself stays
   outside the repository (`../software-audit.md`, 5,761 lines).
