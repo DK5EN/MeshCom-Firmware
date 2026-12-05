@@ -43,7 +43,7 @@ Inhalt, neu gegenüber `v4.40a.12.03`:
 
 - 2026-12-05 mit Vorab-Builds: EXTUDP-ID und Zustand 2 auf DK5EN-1 und DK5EN-90; `--beep`-Befehle über die serielle Konsole auf DK5EN-1, T-Deck Plus DK5EN-14 antwortet „use --mute“; KISS-Drosselung, alle sechs Prüfungen grün; Relais-Aufschlag verlängert nur Relais.
 - LIVE-HAZ-01: BLE-Frames vor dem Hello verworfen auf DK5EN-1, DK5EN-90 und DK5EN-92, Gegenprobe mit Hello klappt; 20/20 Konsolen-Logins; AppLink-Wiederaufnahme byteidentisch; Startdatum passt zum Neustart.
-- Idle-Heap auf dem T-Beam: nicht vor dem Tag gelaufen; DK5EN-92 hing nicht am USB, und OTA-Flashen macht der Betreiber. Folgt auf dem CI-Image.
+- 2026-12-05 nach dem Tag, Leerlauf-Heap DK5EN-92 (T-Beam, CI-Image `v4.40a.12.05`, frisch neu gestartet): 61.724 B frei, 2.292 B unter der Baseline von 64.016 B, Grenze 3.072 B: bestanden (`tools/bench/runs/harness/heap-idle-v4.40a.12.05.json`). 1.532 B weniger als `v4.40a.11.28` (63.256 B). Ein erster Lauf nach 20 min Betrieb zeigte 55.512 B; ohne Neustart zählt er nicht (TBEAM-HEAP-01).
 
 ### Was ausdrücklich NICHT geprüft wurde
 
