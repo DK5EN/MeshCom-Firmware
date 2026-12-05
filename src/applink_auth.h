@@ -553,6 +553,12 @@ static inline uint32_t alLockoutRemainingMs(AlLockout *l, uint32_t ip, uint32_t 
     return left;
 }
 
+// A2: prune without a connection attempt; the glue calls this about once per second so no entry outlives 2^32 ms
+static inline void alLockoutTick(AlLockout *l, uint32_t now_ms)
+{
+    (void)alLockoutRemainingMs(l, 0, now_ms);
+}
+
 static inline bool alLockoutActive(AlLockout *l, uint32_t ip, uint32_t now_ms)
 {
     return alLockoutRemainingMs(l, ip, now_ms) != 0;

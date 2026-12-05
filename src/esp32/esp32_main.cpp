@@ -5040,7 +5040,7 @@ void esp32loop()
     // BLE Queue: process data from NimBLE task in Main Loop context
     {
         BleQueueItem bleItem;
-        while (bleQueue != NULL && xQueueReceive(bleQueue, &bleItem, 0) == pdTRUE) {
+        while (bleQueue != NULL && !hasMsgFromPhone && xQueueReceive(bleQueue, &bleItem, 0) == pdTRUE) {   // A1: a pending phone text must go on air first
             if(!bleQueueAccept(g_bleQ, bleItem))   // BLE-STALE-01: frame of an earlier connection
                 continue;
             { INSTR_SECTION("ble_cmd"); LOOP_SECTION(LSEC_BLE_CMD); readPhoneCommand(bleItem.data, bleItem.length); }

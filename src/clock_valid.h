@@ -8,30 +8,23 @@
 
 // Build year from __DATE__ ("Sep 25 2026", day space-padded; same format fwTlsBuildFloor in fw_tls_time.h
 // parses). Returns the 4-digit year, 0 when the string does not parse. NULL is allowed and returns 0.
+// C++11 constexpr (the board toolchains compile gnu++11): single-return helpers, no loops or locals.
+constexpr bool mcBdMonthAt(const char *d, const char *m, int i)
+{
+    return i < 12 && ((d[0] == m[i * 3] && d[1] == m[i * 3 + 1] && d[2] == m[i * 3 + 2]) || mcBdMonthAt(d, m, i + 1));
+}
+constexpr bool mcBdDigit(char c)
+{
+    return c >= '0' && c <= '9';
+}
 constexpr int mcBuildYear(const char *date)
 {
-    if (date == nullptr)
-        return 0;
-    const char *months = "JanFebMarAprMayJunJulAugSepOctNovDec";
-    bool mo_ok = false;
-    for (int i = 0; i < 12 && !mo_ok; i++)
-        mo_ok = date[0] == months[i * 3] && date[1] == months[i * 3 + 1] && date[2] == months[i * 3 + 2];
-    if (!mo_ok || date[3] != ' ')
-        return 0;
-    // day: " 5" or "05"/"25"; then a space, then 4 digits (reads stop at the first NUL, never beyond it)
-    for (int i = 4; i < 6; i++) {
-        if (date[i] == '\0')
-            return 0;
-    }
-    if (date[6] != ' ')
-        return 0;
-    int y = 0;
-    for (int i = 7; i < 11; i++) {
-        if (date[i] < '0' || date[i] > '9')
-            return 0;
-        y = y * 10 + (date[i] - '0');
-    }
-    return y;
+    // reads stop at the first mismatch, so a short string never reads past its NUL
+    return (date != nullptr && mcBdMonthAt(date, "JanFebMarAprMayJunJulAugSepOctNovDec", 0) && date[3] == ' ' &&
+            date[4] != '\0' && date[5] != '\0' && date[6] == ' ' && mcBdDigit(date[7]) && mcBdDigit(date[8]) &&
+            mcBdDigit(date[9]) && mcBdDigit(date[10]))
+               ? (date[7] - '0') * 1000 + (date[8] - '0') * 100 + (date[9] - '0') * 10 + (date[10] - '0')
+               : 0;
 }
 
 // D2: the clock is valid when its year is at least the firmware's build year. floor_year 0 (unparsable build

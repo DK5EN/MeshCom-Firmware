@@ -187,8 +187,15 @@ static void authTask(void* arg)
     else
     {
         // 1. Generate 16-byte nonce via hardware TRNG
-        uint8_t nonce[16];
-        mcRandomFill(nonce, sizeof(nonce));
+        uint8_t nonce[16] = {0};
+        if (!mcRandomFill(nonce, sizeof(nonce)))
+        {
+            ::close(fd);
+            s_hwSerial.println("[CON ]...TRNG failed, connection refused.");
+            freeSlot();
+            vTaskDelete(nullptr);
+            return;
+        }
 
         // 2. Send challenge: "NONCE: <32 hex chars>\r\n"
         char chalBuf[48];

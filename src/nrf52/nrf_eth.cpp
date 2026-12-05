@@ -421,12 +421,13 @@ bool udpWriteRaw_nrf52(const uint8_t *buf, uint16_t len)
   if (len >= 4 && memcmp(buf, "KEEP", 4) == 0)
     gwRegNoteKeep((uint32_t)neth.udp_dest_addr, millis());
 
+  size_t written = 0;
   for (int i=0; i<len; i++)
   {
-    Udp.write(buf[i]);
+    written += Udp.write(buf[i]);
   }
 
-  return true;
+  return written == len;
 }
 
 bool udpEndRaw_nrf52()
@@ -449,9 +450,9 @@ bool NrfETH::sendUDP(uint8_t buffer [UDP_TX_BUF_SIZE], uint16_t rx_buf_size)
     printBuffer(buffer, rx_buf_size);
   }
 
-  udpWriteRaw_nrf52(buffer, rx_buf_size);
+  bool wrote = udpWriteRaw_nrf52(buffer, rx_buf_size);
 
-  bool ok = udpEndRaw_nrf52();
+  bool ok = udpEndRaw_nrf52() && wrote;
   uint32_t d = (uint32_t)(millis() - t0);
   if(d > s_ethUdpTxMaxMs) s_ethUdpTxMaxMs = d;
   if(!ok) s_ethUdpTxFail++;

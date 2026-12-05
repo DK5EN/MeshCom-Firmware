@@ -592,7 +592,12 @@ static void kissDropClient(const char *why)
 
 static void kissBeginAuth()
 {
-    mcRandomFill(s_auth_nonce, sizeof(s_auth_nonce));
+    memset(s_auth_nonce, 0, sizeof(s_auth_nonce));
+    if (!mcRandomFill(s_auth_nonce, sizeof(s_auth_nonce)))
+    {
+        kissDropClient("TRNG failed, connection refused");
+        return;
+    }
     char line[48];
     strcpy(line, "NONCE: ");
     bytesToHex(s_auth_nonce, sizeof(s_auth_nonce), line + 7);

@@ -1334,7 +1334,7 @@ static bool regPeerReady()
 
 static void regLog(const char *what)
 {
-  #if defined(INSTRUMENT)
+  #if INSTRUMENT_ENABLED
     Serial.printf("[EXT] reg: %s\n", what);
   #else
     if(bLORADEBUG)

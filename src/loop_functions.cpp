@@ -46,6 +46,8 @@
 #include "cet_filter.h" // CET-SCATTER-01 Part A: forward-only {CET} filter
 #include "time_rank.h"  // CET-SCATTER-01 Part B: time-source rank with holdover
 #include "board_led.h"
+#include "clock_valid.h"   // LIVE-08: mcUtcOffsetSeconds
+#include "num_parse.h"     // LIVE-HAZ-01: mcParseInt for received position fields
 #if defined(ESP32)
 #include "esp32/esp32_pmu.h"   // chargeLedFitted()
 #endif
@@ -998,7 +1000,8 @@ unsigned long web_timer = 0;
 // Function that gets current epoch time
 unsigned long getUnixClock()
 {
-	struct tm timeinfo;
+	struct tm timeinfo = {};
+	timeinfo.tm_isdst = 0;   // LIVE-08: no stack garbage into mktime
 
 
     timeinfo.tm_year = meshcom_settings.node_date_year - 1900;
@@ -1010,12 +1013,12 @@ unsigned long getUnixClock()
     timeinfo.tm_sec = meshcom_settings.node_date_second;
 
     unsigned long ut = (unsigned long)mktime(&timeinfo);
-    unsigned long ot = (unsigned long)(meshcom_settings.node_utcoff * 3600.0); // utcoff in sec
+    int32_t ot = mcUtcOffsetSeconds(meshcom_settings.node_utcoff); // utcoff in sec, signed (LIVE-08)
 
     //printfdeb("Date: %i.%i.%i %i:%i:%i %lu %f %lu\n",timeinfo.tm_year, timeinfo.tm_mon, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec, ut, meshcom_settings.node_utcoff, ot);
 
 
-	return ut - ot;
+	return (unsigned long)((long)ut - (long)ot);
 }
 
 /** @brief Function adding messages into outgoing BLE ringbuffer
@@ -2492,7 +2495,7 @@ void sendDisplayMainline()
 
     char cbatt[10];
     char cstatus[10];
-    char nodetype[5];
+    char nodetype[5] = "";   // LIVE-13: was never set; empty keeps the one-column layout
 
     // TDECK-VOLT-01 (#1312): one label helper for OLED, TFT and T-Deck; OLED output unchanged
     #if defined (HAS_TFT) || defined(HAS_TFT_114) || defined(HAS_TFT_CONNECT) || defined(BOARD_T_ECHO)
@@ -3875,7 +3878,12 @@ void sendDisplayPosition(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
     {
         if((aprsmsg.msg_payload[itxt] == 'N' || aprsmsg.msg_payload[itxt] == 'S'))
         {
-            sscanf(scan_text, "%lf", &lat);
+            // LIVE-HAZ-01: network input, write only on a complete, finite, in-range parse
+            {
+                double dlat = 0.0;
+                if(sscanf(scan_text, "%lf", &dlat) == 1 && isfinite(dlat) && dlat >= -90.0 && dlat <= 90.0)
+                    lat = dlat;
+            }
 
             #if defined(BOARD_T_ECHO)
             snprintf(msg_text, sizeof(msg_text), "LAT: %s%c", scan_text, aprsmsg.msg_payload[itxt]);
@@ -3908,7 +3916,11 @@ void sendDisplayPosition(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
     {
         if((aprsmsg.msg_payload[itxt] == 'W' || aprsmsg.msg_payload[itxt] == 'E'))
         {
-            sscanf(scan_text, "%lf", &lon);
+            {
+                double dlon = 0.0;
+                if(sscanf(scan_text, "%lf", &dlon) == 1 && isfinite(dlon) && dlon >= -180.0 && dlon <= 180.0)
+                    lon = dlon;
+            }
 
             float von_dir_to[10]     = {0.0, 22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5, 360.0};
             char von_c_dir_to[10][4] = {"",  "N",  "NE",  "E",  "SE",  "S",   "SW",   "W",   "NW",  "N"} ;
@@ -3942,6 +3954,7 @@ void sendDisplayPosition(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
     }
 
     int bat = 0;
+    (void)bat;   // read only on the display boards below; -Werror=unused-but-set-variable on the others
     int alt = 0;
 
     memset(scan_text, 0x00, sizeof(scan_text));
@@ -3957,7 +3970,11 @@ void sendDisplayPosition(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
                 // ENDE
                 if(aprsmsg.msg_payload[id] == '/' || aprsmsg.msg_payload[id] == ' ' || id == strlen(aprsmsg.msg_payload))
                 {
-                    sscanf(scan_text, "%d", &bat);
+                    {
+                        int32_t ibat = 0;
+                        if(mcParseInt(scan_text, strlen(scan_text), 0, 100, &ibat))
+                            bat = (int)ibat;
+                    }
                     break;
                 }
 
@@ -4004,7 +4021,13 @@ void sendDisplayPosition(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
                 // ENDE
                 if(aprsmsg.msg_payload[id] == '/' || aprsmsg.msg_payload[id] == ' ' || id == strlen(aprsmsg.msg_payload))
                 {
-                    sscanf(scan_text, "%d", &alt);
+                    // raw value is feet for fw > 13, metres otherwise; -2000..300000 covers both
+                    // (about -600..91000 m); out of range keeps the default 0
+                    {
+                        int32_t ialt = 0;
+                        if(mcParseInt(scan_text, strlen(scan_text), -2000, 300000, &ialt))
+                            alt = (int)ialt;
+                    }
 
                     if(aprsmsg.msg_source_fw_version > 13)
                         alt = (int)((float)alt * 0.3048);

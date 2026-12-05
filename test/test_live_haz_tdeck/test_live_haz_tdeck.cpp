@@ -1,0 +1,77 @@
+// LIVE-HAZ-01 W2 (tdeck): source pins for LIVE-03, D6, LIVE-09, LIVE-10, LIVE-12 on the T-Deck sources.
+#include <unity.h>
+#include <string>
+#include "repo_file.h"
+
+static std::string ev, lv;
+
+void setUp(void)
+{
+    ev = repo_slurp("src/t-deck/event_functions.cpp");
+    lv = repo_slurp("src/t-deck/lv_obj_functions.cpp");
+}
+void tearDown(void) {}
+
+static bool has(const std::string &h, const char *n) { return h.find(n) != std::string::npos; }
+
+void test_d6_no_unchecked_sscanf(void)
+{
+    // every remaining sscanf must be compared against its field count
+    size_t pos = 0;
+    int seen = 0;
+    while((pos = ev.find("sscanf(", pos)) != std::string::npos)
+    {
+        size_t eol = ev.find('\n', pos);
+        std::string line = ev.substr(pos, eol - pos);
+        if(line.find("//") == std::string::npos || line.find("//") > line.find("sscanf"))
+        {
+            seen++;
+            TEST_ASSERT_TRUE_MESSAGE(line.find("!= 1") != std::string::npos, line.c_str());
+        }
+        pos = eol;
+    }
+    TEST_ASSERT_TRUE(seen <= 1);
+}
+
+void test_d6_no_sscanf_into_settings(void)
+{
+    TEST_ASSERT_FALSE(has(ev, "&meshcom_settings.node_"));
+    TEST_ASSERT_FALSE(has(ev, "sscanf(cNew"));
+}
+
+void test_live03_txpower_range_checked(void)
+{
+    TEST_ASSERT_TRUE(has(ev, "tdeckFieldInt(cNew, TX_POWER_MIN, TX_POWER_MAX, &iNewPower)"));
+    TEST_ASSERT_TRUE(has(ev, "mcParseInt("));
+    TEST_ASSERT_TRUE(has(ev, "mcParseDec3("));
+}
+
+void test_live09_tm_zero_init(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "struct tm tm = {};"));
+    TEST_ASSERT_TRUE(has(lv, "tm.tm_isdst = 0;"));
+}
+
+void test_live10_wrap_safe(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "(uint32_t)(millis() - lastsavePOSPersistence) < 30000"));
+    TEST_ASSERT_FALSE(has(lv, "lastsavePOSPersistence + 30000"));
+}
+
+void test_live12_clock_valid(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__))"));
+    TEST_ASSERT_FALSE(has(lv, "node_date_year >= 2025"));
+}
+
+int main(int, char **)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_d6_no_unchecked_sscanf);
+    RUN_TEST(test_d6_no_sscanf_into_settings);
+    RUN_TEST(test_live03_txpower_range_checked);
+    RUN_TEST(test_live09_tm_zero_init);
+    RUN_TEST(test_live10_wrap_safe);
+    RUN_TEST(test_live12_clock_valid);
+    return UNITY_END();
+}

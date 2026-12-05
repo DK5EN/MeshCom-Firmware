@@ -13,7 +13,25 @@ Resume point and fix plan for the hazards in
   Campaign runs in the AppLink session on `fork-dev`.
 - 2026-12-05 W0 done (findings below). W1 done: `num_parse.h` date parsers (strict: the dot format no longer
   accepts extra spaces, a sign or trailing text), `clock_valid.h`, `softser_rx.h`; gate `--changed` 414 steps OK.
-- Next: wave W2.
+- 2026-12-05 W2 done: LIVE-01, -02, -03, -05, -07 to -10, -12 (T-Deck site), -13 to -19, the 11 T-Deck and 4
+  `sendDisplayPosition` `sscanf` sites, AppLink A1 (BLE drain loops and AppLink stop while a phone text is pending;
+  `alConnRx` returns the bytes consumed, the glue keeps the rest), A2 (lockout tick every pass), A3 (`--applink off`
+  over AppLink queues neither the AL JSON nor the node settings), D10. Advisor: two must-fix (ESP32 recv after a text
+  that ends a read; tick placement) plus five smaller items fixed, re-check APPROVED. Gate `--changed` 426 steps OK,
+  4922 Unity cases; `t_deck`, `t_deck_pro`, `t5_epaper` build. Formal drift `netconsole` accepted (the TRNG refusal is
+  the model's FAIL path without the send).
+- W2 notes: `mcBuildYear()` had to be C++11 (boards compile gnu++11); `native_clock_valid` now builds gnu++11. LIVE-08:
+  UTC = local - offset (subtract; the plan's "added" was wrong); negative offsets were ignored before. LIVE-17:
+  `#if INSTRUMENT_ENABLED` (the macro is always defined, 0 or 1). `--setrtc` help text now `d.m.yyyy h:m:s` (the
+  parser always read that order). Stricter input: T-Deck fields refuse `+2` and hex, `010` is now 10; `--setrtc`
+  refuses extra spaces. LIVE-02 reply goes to the serial log (`setRTCNow` has no reply channel).
+- W3 scope change: the read-ahead found 37 year-literal comparisons, not 16; 32 are clock gates and follow D2, the 5
+  date-range checks (`cet_restamp.h`, `cet_age.h`, `gps_filter.cpp`, the upper bound in `topo_ui.cpp`) stay. W3 gets
+  two clock writers (clock-a 19 sites, clock-b 13 sites).
+- Follow-ups (not fixed): `ui_deckpro_port.cpp:314`, `t5-epaper/ui_port.cpp:447` return an uninitialised struct on a
+  failed bq27220 read (old); web send path clears a pending phone text flag (lead from W0); nRF52 AppLink glue builds
+  `AlConnInfo` twice and `s_rxSlot` is unused there (nits).
+- Next: wave W3.
 
 ## W0 findings
 

@@ -294,7 +294,8 @@ static void alHandleAuth(AlConn *c, const uint8_t mac[32], const AlConnInfo *inf
     alConnClose(c, 4401, NULL);
 }
 
-static void alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now)
+// returns the input bytes NOT consumed (non-zero only when io.rxHold held the rest)
+static size_t alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now)
 {
     AlWsDecoder *d = &c->u.dec;
     while (len > 0 && c->state >= ALC_CHAL)
@@ -307,7 +308,7 @@ static void alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *
         {
         case AL_WS_ERROR:
             alConnClose(c, d->error_code, NULL);
-            return;
+            return 0;
         case AL_WS_TEXT:
             if (c->state == ALC_CHAL)
             {
@@ -330,6 +331,8 @@ static void alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *
             {
                 c->st.frames_in++;
                 c->io.onFrame(c->io.ctx, d->msg, d->msg_len);
+                if (c->state >= ALC_CHAL && c->io.rxHold && c->io.rxHold(c->io.ctx))
+                    return len;
             }
             break;
         case AL_WS_PING:
@@ -339,13 +342,14 @@ static void alWsRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *
             break;
         case AL_WS_CLOSE:
             alConnClose(c, d->close_code == 1005 ? 1000 : d->close_code, NULL);
-            return;
+            return 0;
         default:
             break;
         }
         if (used == 0 && ev == AL_WS_NONE)
             break;
     }
+    return 0;
 }
 
 static void alHttpRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now)
@@ -412,19 +416,21 @@ static void alHttpRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo
     if (c->state == ALC_IDLE)
         return;
     if (n < len && c->state >= ALC_CHAL)
-        alWsRx(c, buf + n, len - n, info, lock, now);
+        (void)alWsRx(c, buf + n, len - n, info, lock, now);   // never holds: the session is not authed yet, no frame is dispatched
 }
 
-void alConnRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now_ms)
+size_t alConnRx(AlConn *c, const uint8_t *buf, size_t len, const AlConnInfo *info, AlLockout *lock, uint32_t now_ms)
 {
     if (c->state == ALC_IDLE || !len)
-        return;
+        return len;
     c->last_rx = now_ms;
+    size_t left = 0;   // the HTTP path never holds: frames before the login are not dispatched
     if (c->state == ALC_HTTP)
         alHttpRx(c, buf, len, info, lock, now_ms);
     else
-        alWsRx(c, buf, len, info, lock, now_ms);
+        left = alWsRx(c, buf, len, info, lock, now_ms);
     alPump(c);
+    return len - left;
 }
 
 void alConnPoll(AlConn *c, uint32_t now_ms)

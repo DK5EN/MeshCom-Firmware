@@ -2093,7 +2093,7 @@ void nrf52loop()
     // BLE Queue: process data from the BLE task in Main Loop context (CONC-14)
     {
         BleQueueItem bleItem;
-        while (bleQueue != NULL && xQueueReceive(bleQueue, &bleItem, 0) == pdTRUE) {
+        while (bleQueue != NULL && !hasMsgFromPhone && xQueueReceive(bleQueue, &bleItem, 0) == pdTRUE) {   // A1: a pending phone text must go on air first
             if(!bleQueueAccept(g_bleQ, bleItem))   // BLE-STALE-01: frame of an earlier connection
                 continue;
             { INSTR_SECTION("ble_cmd"); readPhoneCommand(bleItem.data, bleItem.length); }

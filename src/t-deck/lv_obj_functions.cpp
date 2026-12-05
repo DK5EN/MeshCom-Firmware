@@ -11,6 +11,7 @@
 
 #include "lv_obj_functions.h"
 #include "posinfo_next.h"   // POSINFO-NEXT-01: clamped NEXT countdown
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "batt_label.h"   // TDECK-VOLT-01: shared battery label formatter
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include <configuration.h>
@@ -4461,7 +4462,7 @@ void savePosPersistence()
         }
 
         // check to save to SD only every 30 sec
-        if(lastsavePOSPersistence + 30000 > millis())
+        if((uint32_t)(millis() - lastsavePOSPersistence) < 30000)
             return;
 
         lastsavePOSPersistence = millis();
@@ -5258,7 +5259,8 @@ void tdeck_hide_tab_menu(void)
 static unsigned long parseTimestamp(String ts) {
     // Format: YYYY.MM.DD HH:MM:SS
     if (ts.length() != 19) return 0;
-    struct tm tm;
+    struct tm tm = {};
+    tm.tm_isdst = 0;
     tm.tm_year = ts.substring(0, 4).toInt() - 1900;
     tm.tm_mon = ts.substring(5, 7).toInt() - 1;
     tm.tm_mday = ts.substring(8, 10).toInt();
@@ -5293,7 +5295,7 @@ unsigned long getLatestMessageTimestamp()
 
 static bool tdeckClockValid()
 {
-    return meshcom_settings.node_date_year >= 2025;
+    return mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__));
 }
 
 // HH:MM Ortszeit aus einem Alter in Minuten, oder "<age>m" ohne gueltige Uhr.
