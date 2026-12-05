@@ -112,6 +112,27 @@ int8_t spectralSweepLastRc(void)
     return s_last_rc;
 }
 
+int8_t spectralSweepConsole(Print &out)
+{
+    const int8_t rc = spectralSweepRun();
+    if (rc != SPS_OK || !s_have || s_result == nullptr)
+    {
+        out.print("SCAN ERR ");
+        out.println(specSweepRcName(rc));
+        return rc;
+    }
+    char line[SPS_BINS * 3 + 40];
+    for (uint8_t s = 0; s < s_result->steps; s++)
+    {
+        if (specSweepConsoleLine(line, sizeof line, *s_result, s) > 0)
+            out.println(line);
+        yield();
+        meshcom_wdt_feed();
+    }
+    out.println("SCAN END");
+    return rc;
+}
+
 static void emitToPrint(void *ctx, const char *text)
 {
     static_cast<Print *>(ctx)->print(text);
@@ -131,6 +152,13 @@ void spectralSweepRender(Print &out)
 
 int8_t spectralSweepRun(void)
 {
+    return SPS_UNSUPPORTED;
+}
+
+int8_t spectralSweepConsole(Print &out)
+{
+    out.print("SCAN ERR ");
+    out.println(specSweepRcName(SPS_UNSUPPORTED));
     return SPS_UNSUPPORTED;
 }
 

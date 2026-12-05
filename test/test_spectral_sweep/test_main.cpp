@@ -377,6 +377,45 @@ static void test_pin_scan_waits_before_first_status_read(void)
     TEST_ASSERT_TRUE(has(scan, "#define SPECTRAL_POLL_MS 10UL"));
 }
 
+// SPECTRUM-CONSOLE-01: "--spectrum" must go through the guarded sweep (busy check, RX disarm, re-arm),
+// never straight to sx126x_spectral_scan(). No host seam reaches the radio, so this pins the source.
+static void test_pin_console_spectrum_uses_guarded_sweep(void)
+{
+    const std::string cf = repo_slurp("src/command_functions.cpp");
+    const size_t a = cf.find("commandCheck(msg_text+2, (char*)\"spectrum\")");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    const size_t b = cf.find("return;", a);
+    TEST_ASSERT_TRUE(b != std::string::npos);
+    const std::string blk = cf.substr(a, b - a);
+    TEST_ASSERT_TRUE(has(blk, "spectralSweepConsole("));
+    TEST_ASSERT_FALSE(has(blk, "sx126x_spectral_scan("));
+    const std::string sw = repo_slurp("src/spectral_sweep.cpp");
+    const std::string con = fnBody(sw, "int8_t spectralSweepConsole(Print &out)");
+    TEST_ASSERT_TRUE(has(con, "spectralSweepRun()"));
+    TEST_ASSERT_TRUE(has(con, "SCAN ERR "));
+}
+
+static void test_console_line_and_rc_names(void)
+{
+    static SpecSweepResult r;
+    memset(&r, 0, sizeof r);
+    r.start = 863.0f;
+    r.step = 0.1f;
+    r.steps = 2;
+    specSweepSetNibble(r.packed + SPS_BYTES_PER_STEP, 0, 15);
+    specSweepSetNibble(r.packed + SPS_BYTES_PER_STEP, 32, 3);
+    char line[SPS_BINS * 3 + 40];
+    TEST_ASSERT_TRUE(specSweepConsoleLine(line, sizeof line, r, 0) > 0);
+    TEST_ASSERT_EQUAL_STRING("SCAN 863.000 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, END", line);
+    TEST_ASSERT_TRUE(specSweepConsoleLine(line, sizeof line, r, 1) > 0);
+    TEST_ASSERT_EQUAL_STRING("SCAN 863.100 15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3, END", line);
+    TEST_ASSERT_EQUAL_UINT(0, specSweepConsoleLine(line, sizeof line, r, 2));   // beyond steps
+    TEST_ASSERT_EQUAL_UINT(0, specSweepConsoleLine(line, 20, r, 0));            // buffer too small
+    TEST_ASSERT_EQUAL_STRING("busy", specSweepRcName(SPS_BUSY));
+    TEST_ASSERT_EQUAL_STRING("unsupported", specSweepRcName(SPS_UNSUPPORTED));
+    TEST_ASSERT_EQUAL_STRING("unknown", specSweepRcName(-100));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -401,5 +440,7 @@ int main(int, char **)
     RUN_TEST(test_pin_disarm_refuses_midair_and_no_radio);
     RUN_TEST(test_pin_sweep_reports_failed_restore);
     RUN_TEST(test_pin_scan_waits_before_first_status_read);
+    RUN_TEST(test_pin_console_spectrum_uses_guarded_sweep);
+    RUN_TEST(test_console_line_and_rc_names);
     return UNITY_END();
 }
