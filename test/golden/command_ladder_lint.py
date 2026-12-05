@@ -99,6 +99,9 @@ RUNG = re.compile(r'commandCheck\([^,]*,\s*\(char\*\)\s*"([^"]*)"\s*\)')
 ARCH_GUARDS = frozenset({"defined(NRF52_SERIES)", "defined(ESP32)"})
 BOARD_EXCLUSIVE_GUARDS = (
     ("defined(HAS_TFT_114)", "defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)"),
+    # NOTIFY-01: the beeper's bare "beep" status rung and the T-Deck's "beep" (use --mute) rung
+    ("defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))",
+     "defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)"),
 )
 
 

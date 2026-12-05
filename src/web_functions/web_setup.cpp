@@ -16,6 +16,7 @@ This file contains all web-based setup functions
 #include <msgstore_api.h> // stage 3 store node: store/storecall/storetime/storeslots/storenotice setparam mapping
 #endif
 #include <blocked_calls.h> // BLK-01
+#include "beep.h" // NOTIFY-01: beepOutputApply() after a change of on / pin / pol / led
 #include <mcpout_refusal.h> // WEB-PIN-01
 #include "web_guard.h" // webGuardIsGpioParam
 #include "web_coord.h" // P-0124 webCoordMatches (setlat/setlon read-back)
@@ -210,6 +211,22 @@ static constexpr WsParam wsParams[] = {
     WSP_ONOFF ("kissmeta", "kiss meta", bKISSMETA),
     WSP_ONOFF ("kissauth", "kiss auth", bKISSAUTH),
     #endif
+    // NOTIFY-01 beeper (the console's --beep family does the validation, pinCanAssign() included, and the
+    // read-back shows a refusal). beepalarm and beeppol (stored as int, set with words) are explicit below.
+    // Web only on ESP32 (and the RAK4631 Ethernet build, which has no beeper); the T-Deck uses --mute.
+    #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+    WSP_ONOFF ("beep", "beep", meshcom_settings.node_beep),
+    WSP_INT   ("beeptime", "beep time", meshcom_settings.node_beep_time),
+    WSP_INT   ("beepemgrp", "beep emgrp", meshcom_settings.node_beep_emgrp),
+    WSP_INT   ("beeppin", "beep pin", meshcom_settings.node_beep_pin),
+    WSP_INT   ("beepled", "beep led", meshcom_settings.node_beep_led),
+    #endif
+    // EXTUDP-STATUS-01 S5: transmit the INA226 values in the position frame (--ina226 tx)
+    #if defined(ENABLE_INA226)
+    WSP_ONOFF ("inatx", "ina226 tx", meshcom_settings.node_inatx),
+    #else
+    WSP_ONOFF_RO("inatx", meshcom_settings.node_inatx),
+    #endif
 };
 
 static const WsParam *wsFindParam(const String &name){
@@ -273,10 +290,44 @@ void webSetup_setParam(setupStruct *setupData){
     if(wsRow && wsRow->settable) {
         snprintf(message_text, sizeof(message_text), "--%s %s", wsRow->cmd, setupData->paramValue.c_str());
         commandAction(message_text, bPhoneReady);
+        if((setupData->paramName.equals("beep") || setupData->paramName.equals("beeppin") || setupData->paramName.equals("beepled")))
+            beepOutputApply();   // a running alarm / the pin level follows the change at once
         setupData->returnCode = wsMatches(*wsRow, setupData->paramValue)?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
         setupData->returnValue = wsReadback(*wsRow);
         return;
     }
+
+    // NOTIFY-01: alarm (stored 0/1) and polarity (stored 0 high / 1 low) are set with words
+    #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+    if(setupData->paramName.equals("beepalarm")) {
+        const bool bOn = setupData->paramValue.equals("on");
+        if(!bOn && !setupData->paramValue.equals("off")) {   // unknown word: refuse, change nothing
+            setupData->returnCode = WS_RETURNCODE_FAIL;
+            setupData->returnValue = (meshcom_settings.node_beep_alarm != 0) ? "on" : "off";
+            return;
+        }
+        snprintf(message_text, sizeof(message_text), "--beep alarm %s", bOn ? "on" : "off");
+        commandAction(message_text, bPhoneReady);
+        setupData->returnCode = ((meshcom_settings.node_beep_alarm != 0) == bOn)?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
+        setupData->returnValue = (meshcom_settings.node_beep_alarm != 0) ? "on" : "off";
+        return;
+    }
+    if(setupData->paramName.equals("beeppol")) {
+        const bool bLow = setupData->paramValue.equals("low") || setupData->paramValue.equals("on");   // the page switch sends on = active low
+        const bool bHigh = setupData->paramValue.equals("high") || setupData->paramValue.equals("off");
+        if(!bLow && !bHigh) {   // unknown word: refuse, change nothing
+            setupData->returnCode = WS_RETURNCODE_FAIL;
+            setupData->returnValue = (meshcom_settings.node_beep_pol != 0) ? "low" : "high";
+            return;
+        }
+        snprintf(message_text, sizeof(message_text), "--beep pol %s", bLow ? "low" : "high");
+        commandAction(message_text, bPhoneReady);
+        beepOutputApply();
+        setupData->returnCode = ((meshcom_settings.node_beep_pol != 0) == bLow)?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
+        setupData->returnValue = (meshcom_settings.node_beep_pol != 0) ? "low" : "high";
+        return;
+    }
+    #endif
 
     if(setupData->paramName.equals("manualcommand")) {        
         snprintf(message_text, sizeof(message_text), "%s", setupData->paramValue.c_str());                             // set command string
@@ -932,6 +983,17 @@ void webSetup_getParam(setupStruct *setupData){
         setupData->returnValue = wsReadback(*wsRow);
         return;
     }
+
+    #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+    if(setupData->paramName.equals("beepalarm")) {
+        setupData->returnValue = (meshcom_settings.node_beep_alarm != 0) ? "on" : "off";
+        return;
+    }
+    if(setupData->paramName.equals("beeppol")) {
+        setupData->returnValue = (meshcom_settings.node_beep_pol != 0) ? "low" : "high";
+        return;
+    }
+    #endif
 
     if(setupData->paramName.equals("setcall")) {        
         setupData->returnValue = meshcom_settings.node_call;    // send back the current used value

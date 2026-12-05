@@ -2920,6 +2920,114 @@ void test_t114_theme_branch(void)
                              "nrf52_main does not read bDisplayDark from node_sset2 0x2000");
 }
 
+// ---- BULK-PR-01 wave A3b (cmd): console rungs for N1 N3 N5 N6, BLE SN2 (N4). Pinned-source: no host seam reaches
+// the ladder, so each case slices the real rung out of src/command_functions.cpp. ----
+static std::string a3b_slice(const std::string &cmd, const char *needle, size_t len)
+{
+    const size_t a = cmd.find(needle);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, needle);
+    return cmd.substr(a, len);
+}
+
+// N1 (decision 17 D2/D4): --ina226 tx on/off sets node_inatx and saves; --info shows it; S1 carries 226TX.
+static void test_a3b_ina226_tx_console_info_and_s1_key()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string on = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"ina226 tx on\") == 0", 400);
+    TEST_ASSERT_TRUE_MESSAGE(on.find("node_inatx = true") != std::string::npos && on.find("save_settings()") != std::string::npos, "--ina226 tx on");
+    const std::string off = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"ina226 tx off\") == 0", 400);
+    TEST_ASSERT_TRUE_MESSAGE(off.find("node_inatx = false") != std::string::npos && off.find("save_settings()") != std::string::npos, "--ina226 tx off");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("...INA226 TX") != std::string::npos, "--info has no INA226 TX line");
+    const std::string s1 = a3b_slice(cmd, "sensdoc1[\"TYP\"] = \"S1\"", 2400);
+    TEST_ASSERT_TRUE_MESSAGE(s1.find("sensdoc1[\"226TX\"] = meshcom_settings.node_inatx;") != std::string::npos, "S1 has no 226TX");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--ina226 tx on/off") != std::string::npos, "no help line for --ina226 tx");
+}
+
+// N3 (KISS-RATE P9): the --kiss status rung prints the admission counters.
+static void test_a3b_kiss_status_prints_rate_counters()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string k = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"kiss\") == 0", 1500);
+    TEST_ASSERT_TRUE_MESSAGE(k.find("kissRateCounters(") != std::string::npos, "--kiss does not read the counters");
+    TEST_ASSERT_TRUE_MESSAGE(k.find("airtime") != std::string::npos, "--kiss does not print the airtime");
+}
+
+// N5 (decision 20 P8): --relaynoise on/off, the --info line from relayNoiseInfo().
+static void test_a3b_relaynoise_console_and_info_line()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string on = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"relaynoise on\") == 0", 400);
+    TEST_ASSERT_TRUE_MESSAGE(on.find("node_relaynoise = true") != std::string::npos && on.find("save_settings()") != std::string::npos, "--relaynoise on");
+    const std::string off = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"relaynoise off\") == 0", 400);
+    TEST_ASSERT_TRUE_MESSAGE(off.find("node_relaynoise = false") != std::string::npos && off.find("save_settings()") != std::string::npos, "--relaynoise off");
+    const std::string info = a3b_slice(cmd, "...RELAYNOISE", 900);
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("relayNoiseInfo(") != std::string::npos, "--info does not call relayNoiseInfo()");
+    TEST_ASSERT_TRUE_MESSAGE(info.find("none") != std::string::npos, "no 'none' for a missing estimate");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--relaynoise on/off") != std::string::npos, "no help line");
+}
+
+// N6 (decision 12): the --beep family; every change of on/off, pin, pol, led calls beepOutputApply().
+static void test_a3b_beep_family_rungs()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"beep.h\"") != std::string::npos, "beep.h not included");
+    for(const char *c : {"beep on", "beep off", "beep pin ", "beep pol ", "beep led ", "beep alarm on", "beep alarm off", "beep time ", "beep emgrp ", "beep test", "beep clear"})
+        TEST_ASSERT_TRUE_MESSAGE(cmd.find(std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0") != std::string::npos, c);
+    // the five output-changing rungs re-apply the output
+    for(const char *c : {"beep on", "beep off", "beep pin ", "beep pol ", "beep led "})
+    {
+        const std::string r = a3b_slice(cmd, (std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0").c_str(), 1600);
+        const size_t save = r.find("save_settings()");
+        const size_t apply = r.find("beepOutputApply()");
+        TEST_ASSERT_TRUE_MESSAGE(save != std::string::npos && apply != std::string::npos, c);
+    }
+    const std::string pin = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep pin \") == 0", 1600);
+    TEST_ASSERT_TRUE_MESSAGE(pin.find("pinSetterRefuses(PIN_FN_BUZZER") != std::string::npos, "--beep pin skips the pin policy");
+    const std::string led = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep led \") == 0", 1600);
+    TEST_ASSERT_TRUE_MESSAGE(led.find("pinSetterRefuses(PIN_FN_BEEPLED") != std::string::npos, "--beep led skips the pin policy");
+    const std::string tm = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep time \") == 0", 900);
+    TEST_ASSERT_TRUE_MESSAGE(tm.find("10.0, 3600.0") != std::string::npos && tm.find("node_beep_time") != std::string::npos, "--beep time range");
+    TEST_ASSERT_TRUE_MESSAGE(a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep test\") == 0", 500).find("beepAlarmTest()") != std::string::npos, "--beep test");
+    TEST_ASSERT_TRUE_MESSAGE(a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep clear\") == 0", 500).find("beepAlarmClear()") != std::string::npos, "--beep clear");
+    const std::string bt = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beeptest \") == 0", 700);
+    TEST_ASSERT_TRUE_MESSAGE(bt.find("beepTone(") != std::string::npos, "--beeptest does not call beepTone()");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("t114BeepTone") == std::string::npos, "t114BeepTone still called");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("nrf52/t114_beep.h") == std::string::npos, "t114_beep.h still included");
+    TEST_ASSERT_TRUE_MESSAGE(read_repo_file("src/nrf52/t114_beep.h").find("t114BeepTone") == std::string::npos, "wrapper still declared");
+    TEST_ASSERT_TRUE_MESSAGE(read_repo_file("src/nrf52/t114_beep.cpp").find("t114BeepTone") == std::string::npos, "wrapper still defined");
+}
+
+// N4 (decision 19): SN2 register after SN/SN1, same call; worst case within the budget.
+static void test_a3b_sn2_register_keys_guards_and_budget()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    std::vector<std::string> keys;
+    size_t w = ble_doc_worst_json(cmd, "nsetdoc2", "SN2", &keys);
+    for(const char *k : {"TYP", "GWS", "BLED", "CHGLED", "BLEDS", "LEDNF", "NCON", "KISS", "BEEP"})
+        TEST_ASSERT_TRUE_MESSAGE(std::find(keys.begin(), keys.end(), k) != keys.end(), k);
+    // the helper counts GWS (2-char string) 11 -> 4, LEDNF ("BLED,CHGLED" quoted) 11 -> 13, KISS (0..15) 11 -> 2, BEEP (bool) 11 -> 5,
+    // BLED/CHGLED (b-prefixed names with an underscore are counted 11) -> 5 each
+    w = w - 7 + 2 - 9 - 6 - 12;
+    char msg[96];
+    snprintf(msg, sizeof(msg), "SN2 worst case %u != 124 (111 of plan P4 + 13 for BEEP, P6)", (unsigned)w);
+    TEST_ASSERT_TRUE_MESSAGE(w == 124, msg);
+    TEST_ASSERT_TRUE_MESSAGE(w <= 244, "SN2 over BLE_JSON_PAYLOAD_MAX");
+    // keys stay in SN / SN1 (add first, remove later)
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("nsetdoc[\"GWS\"]") != std::string::npos && cmd.find("nsetdoc1[\"NCON\"]") != std::string::npos && cmd.find("nsetdoc1[\"KISS\"]") != std::string::npos && cmd.find("nsetdoc1[\"LEDNF\"]") != std::string::npos, "a key left SN/SN1");
+    // guards as at the old places; BEEP on every board with the beeper, not the T-Deck (P4)
+    const std::string b = a3b_slice(cmd, "nsetdoc2[\"TYP\"] = \"SN2\"", 2600);
+    TEST_ASSERT_TRUE_MESSAGE(b.find("    #ifndef DISABLE_NET_CONSOLE\n    nsetdoc2[\"NCON\"]") != std::string::npos, "SN2 NCON guard");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("    #if defined(ESP32) && !defined(DISABLE_KISS_TCP)\n    nsetdoc2[\"KISS\"]") != std::string::npos, "SN2 KISS guard");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("#if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))\n    nsetdoc2[\"BEEP\"]") != std::string::npos, "SN2 BEEP guard");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("if(ledfit.board)\n        nsetdoc2[\"BLED\"]") != std::string::npos && b.find("if(ledfit.charge)\n        nsetdoc2[\"CHGLED\"]") != std::string::npos, "SN2 LED guards");
+    // sent right after SN1 from the same function, after it in source order
+    const size_t sn1 = cmd.find("sendBleJsonRegister(nsetdoc1);");
+    const size_t sn2 = cmd.find("nsetdoc2[\"TYP\"] = \"SN2\"");
+    const size_t fin = cmd.find("sendBleJsonRegister(nsetdoc2);");
+    const size_t fn_end = cmd.find("void sendAnalogSetting()");
+    TEST_ASSERT_TRUE_MESSAGE(sn1 != std::string::npos && sn2 > sn1 && fin > sn2 && fin < fn_end, "SN2 not sent after SN1 in sendNodeSetting()");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -3006,5 +3114,10 @@ int main(int, char **)
     RUN_TEST(test_info_shows_the_position_text_drop);
     RUN_TEST(test_button_off_row_detaches);
     RUN_TEST(test_deinit_detaches_every_attached_handler);
+    RUN_TEST(test_a3b_ina226_tx_console_info_and_s1_key);
+    RUN_TEST(test_a3b_kiss_status_prints_rate_counters);
+    RUN_TEST(test_a3b_relaynoise_console_and_info_line);
+    RUN_TEST(test_a3b_beep_family_rungs);
+    RUN_TEST(test_a3b_sn2_register_keys_guards_and_budget);
     return UNITY_END();
 }

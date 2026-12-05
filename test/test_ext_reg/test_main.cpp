@@ -41,6 +41,17 @@ static void test_lookup_names(void)
     TEST_ASSERT_EQUAL_INT(EXT_REG_ALL, extRegLookup("ALL"));
     TEST_ASSERT_EQUAL_INT(11, extRegLookup("sn"));
     TEST_ASSERT_EQUAL_INT(12, extRegLookup("sn1"));
+    TEST_ASSERT_EQUAL_INT(13, extRegLookup("sn2"));   // BLE SN2 (decision 19), right after SN1
+}
+
+static void test_sn2_frame_and_all_run_include_it(void)
+{
+    const char *f = "{\"TYP\":\"SN2\",\"GWS\":\"1\",\"BEEP\":false}";
+    char t[EXT_REG_NAME_MAX + 1];
+    TEST_ASSERT_TRUE(extRegFrameTyp(f, strlen(f), t, sizeof(t)));
+    TEST_ASSERT_EQUAL_STRING("SN2", t);
+    TEST_ASSERT_EQUAL_STRING("--nodeset", EXT_REG_TABLE[extRegLookup("SN2")].cmd);
+    TEST_ASSERT_EQUAL_INT(17, EXT_REG_COUNT);   // the "all" run asks 17 registers (SN2 included)
 }
 
 static void test_lookup_unknown(void)
@@ -48,7 +59,7 @@ static void test_lookup_unknown(void)
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup(nullptr));
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup(""));
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("S"));     // no prefix match
-    TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("SN2"));
+    TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("SN3"));
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("SN "));
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("CONFFINX"));
     TEST_ASSERT_EQUAL_INT(EXT_REG_UNKNOWN, extRegLookup("--info"));
@@ -266,7 +277,7 @@ static void test_all_emitted_keys_audit(void)
         "BDATE", "CHG", "CHGMA",
         "LAT", "LON", "SAT", "SFIX", "HDOP", "RATE", "NEXT", "DIST", "DIRn", "DIRo", "DATE",
         "BME", "BMP", "BMP3", "BMP3F", "AHT", "AHTF", "BMXF", "680", "680F", "811", "811F", "SS", "LPS33", "OW", "OWPIN", "OWF", "USERPIN",
-        "INA226", "SHUNT", "IMAX", "SAMP", "SHT", "SHTF", "226", "226F", "UV", "UVF", "WIND", "WINDP",
+        "INA226", "SHUNT", "IMAX", "SAMP", "SHT", "SHTF", "226", "226F", "226TX", "UV", "UVF", "WIND", "WINDP",
         "SSID", "IP", "GW", "AP", "DNS", "SUB", "OWNIP", "OWNGW", "OWNMS", "OWNDNS", "OWNNTP", "EUDP", "EUDPIP", "TXPOW",
         "WS", "DISP", "BTN", "MSH", "GPS", "TRACK", "UTCOF", "TXP", "MQRG", "MSF", "MCR", "MBW", "GWNPOS", "NOALL", "NOPMOTHER", "BLED", "CHGLED", "GWS",
         "VIA", "VIACALL", "ASYM", "TZ", "MHOP", "MTU", "VOLT", "MWAKE", "BEEP", "NCON", "KISS", "LEDNF",   // MWAKE: upstream #1321, bool; BEEP: upstream #1347, bool (T114 beeper)
@@ -570,6 +581,7 @@ int main(int, char **)
     UNITY_BEGIN();
     RUN_TEST(test_lookup_names);
     RUN_TEST(test_lookup_unknown);
+    RUN_TEST(test_sn2_frame_and_all_run_include_it);
     RUN_TEST(test_table_commands_are_console_commands);
     RUN_TEST(test_frame_typ);
     RUN_TEST(test_key_is_secret);

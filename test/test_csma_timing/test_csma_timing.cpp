@@ -321,6 +321,57 @@ static void test_csma03_nrf52loop_delay_nutzt_helper(void)
     TEST_ASSERT_TRUE(s.find("    delay(100);\n\n    yield();") == std::string::npos);
 }
 
+// ---- RELAY-NOISE-HOLD-01 (BULK-PR-01 A3b): pinned-source guards -------------------------------
+// No host seam reaches csma_compute_timeout_slot_nofloor() (lora_functions.cpp pulls in the radio
+// stack) nor the two idle re-anchor lines (esp32_main / nrf52_main). The arithmetic itself,
+// relayNoiseApply(), is native-tested in test_relay_noise; these guard the glue.
+static std::string rn_slice(const std::string &src, const char *start, size_t len)
+{
+    const size_t a = src.find(start);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, start);
+    return src.substr(a, len);
+}
+
+// true when the idle re-anchor adds the relay penalty to the ceiling
+static bool rn_idle_line_ok(const std::string &src)
+{
+    return src.find("csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs();") !=
+           std::string::npos;
+}
+
+static void test_relaynoise_idle_ceiling_plus_penalty_beide_plattformen(void)
+{
+    const std::string esp = repo_slurp("src/esp32/esp32_main.cpp");
+    const std::string nrf = repo_slurp("src/nrf52/nrf52_main.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(rn_idle_line_ok(esp), "esp32_main idle ceiling lost the relay penalty");
+    TEST_ASSERT_TRUE_MESSAGE(rn_idle_line_ok(nrf), "nrf52_main idle ceiling lost the relay penalty");
+    // the matcher itself: a line without the penalty must not pass
+    TEST_ASSERT_FALSE(rn_idle_line_ok("csma_timeout = csmaIdleCeilingMs(cad_attempt);"));
+    // arithmetic of that line: ceiling + penalty, penalty 0 = today's ceiling
+}
+
+static void test_relaynoise_slot_nofloor_wrapper_einmal_penalty(void)
+{
+    const std::string src = repo_slurp("src/lora_functions.cpp");
+    const std::string w = rn_slice(src,
+        "static unsigned long csma_compute_timeout_slot_nofloor(int attempt, int slot) {", 1400);
+    // inner "today" computation first, then the penalty exactly once on top of it
+    TEST_ASSERT_TRUE(w.find("csma_compute_timeout_slot_nofloor_today(attempt, slot)") != std::string::npos);
+    TEST_ASSERT_TRUE(w.find("if(slot < 0 || !ringRxRelay[slot] || attempt >= CSMA_MAX_ATTEMPTS)") !=
+                     std::string::npos);
+    TEST_ASSERT_TRUE(w.find("txRingFrameIsAck(ringBuffer[slot] + 2, ringBuffer[slot][0])") != std::string::npos);
+    TEST_ASSERT_TRUE(w.find("uint32_t pen = relayNoiseCurrentPenaltyMs();") != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(w.find("relayNoiseApply((uint32_t)today, true, is_ack, attempt, CSMA_MAX_ATTEMPTS, pen,") !=
+                                 std::string::npos,
+                             "relay hold must be relayNoiseApply(today, ..., pen, ...)");
+    TEST_ASSERT_TRUE(w.find("meshcom_settings.node_relaynoise);") != std::string::npos);
+    // the penalty is not applied a second time inside the "today" body
+    const std::string t = rn_slice(src,
+        "static unsigned long csma_compute_timeout_slot_nofloor_today(int attempt, int slot) {", 2500);
+    TEST_ASSERT_TRUE(t.find("relayNoiseCurrentPenaltyMs") == std::string::npos);
+    TEST_ASSERT_TRUE(t.find("relayNoiseApply") == std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -351,6 +402,8 @@ int main(int, char **)
     RUN_TEST(test_csma03_alter_ist_micros_wrap_sicher);
     RUN_TEST(test_csma03_loop_delay_1ms_waehrend_cad);
     RUN_TEST(test_csma03_nrf52loop_delay_nutzt_helper);
+    RUN_TEST(test_relaynoise_idle_ceiling_plus_penalty_beide_plattformen);
+    RUN_TEST(test_relaynoise_slot_nofloor_wrapper_einmal_penalty);
     RUN_TEST(test_csma05_nach_idle_erbt_niedrige_prio_keine_kurze_wartezeit);
     return UNITY_END();
 }

@@ -301,6 +301,42 @@ void test_new_notify_keys_default_and_roundtrip(void)
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_beep_pol);
 }
 
+// BULK-PR-01 A3b: upgrade from an OLDER store. The store holds other keys but none of the
+// NOTIFY-01 / RELAY-NOISE-HOLD-01 ones (node_inatx, node_relaynoise, node_beep*). The new keys must
+// load their defaults (inatx on, relaynoise on, beeper off) and the old keys must survive. A missing
+// key leaves the boot-time struct default in place (as on a real boot); the set values below prove
+// the old keys were read from the store, not defaulted.
+void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
+{
+    strncpy(meshcom_settings.node_call, "DK5EN-9", sizeof(meshcom_settings.node_call) - 1);
+    meshcom_settings.node_alt = 321;
+    meshcom_settings.node_maxv = 4.1f;
+    save_settings();
+
+    // make it an older store: drop every key the new rows own
+    static const char *const kNew[] = {"node_inatx", "node_relaynoise", "node_beep", "node_beepalarm",
+                                       "node_beeptime", "node_beepemg", "node_beeppin", "node_beepled",
+                                       "node_beeppol"};
+    for (const char *k : kNew)
+        FakeNvs::instance().entries().erase(k);
+    for (const char *k : kNew)
+        TEST_ASSERT_FALSE_MESSAGE(FakeNvs::instance().hasKey(k), k);
+    TEST_ASSERT_TRUE(FakeNvs::instance().hasKey("node_call"));
+
+    meshcom_settings = s_meshcom_settings();
+    init_flash();
+
+    TEST_ASSERT_TRUE(meshcom_settings.node_inatx);
+    TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
+    TEST_ASSERT_FALSE(meshcom_settings.node_beep);
+    TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_beep_alarm);
+    TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_beep_time);
+    TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_beep_emgrp);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-9", meshcom_settings.node_call);
+    TEST_ASSERT_EQUAL_INT32(321, meshcom_settings.node_alt);
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 4.1f, meshcom_settings.node_maxv);
+}
+
 // ---------------------------------------------------------------------------
 // 6. The char[] audio fields (D1-04 W3 Task 2) round-trip normally, and
 //    truncate SAFELY (bounded, NUL-terminated, no overflow) instead of
@@ -363,5 +399,6 @@ int main(int, char **)
     RUN_TEST(test_every_emitted_nvs_key_is_at_most_15_chars);
     RUN_TEST(test_audio_fields_roundtrip_and_truncate_safely);
     RUN_TEST(test_new_notify_keys_default_and_roundtrip);
+    RUN_TEST(test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys);
     return UNITY_END();
 }

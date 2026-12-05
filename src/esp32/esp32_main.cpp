@@ -3728,6 +3728,9 @@ void esp32loop()
     #if not defined(BOARD_T_DECK_PRO)
     btn.tick();
     #endif
+    #if defined(BOARD_E290)
+    wxBtnPageTick();   // WXPAGE-01
+    #endif
 
     if(bDEEP_SLEEP)
     {

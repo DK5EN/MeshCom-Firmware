@@ -2915,6 +2915,47 @@ static void test_rearm_mit_extra_nie_unter_klassenwartezeit_plus_extra(void)
     g_relayPenaltyMs = 0;
 }
 
+// BULK-PR-01 A3b: txRingRearmRetry() carries the same relay extra as a fresh enqueue (ringRxRelay[]
+// survives on the slot). The slot is parked on the SENT ladder (0x15) before the re-arm.
+static void test_rearm_retry_relay_bekommt_extra_nichtrelay_nicht(void)
+{
+    g_relayPenaltyMs = 1500;
+    BuiltFrame t = buildTextFrame("DK5EN-91", "rel", 0x20B0UL);
+    int s = addTxRingEntry(t.bytes, t.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_TRUE(s >= 0);
+    TEST_ASSERT_TRUE(ringRxRelay[s]);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_NORMAL, ringPriority[s]);
+    ringBuffer[s][1] = 0x15;
+    csma05_arm(MSG_PRIO_BACKGROUND, 9000UL, 1);
+    BuiltFrame r = t;
+    TEST_ASSERT_TRUE(txRingRearmRetry(s, r.bytes, r.len, 0x15));
+    TEST_ASSERT_EQUAL_UINT32(csmaTimeoutPrio(0, MSG_PRIO_NORMAL, 1) + 1500UL, csma_timeout);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_NORMAL, csma_armed_prio);
+
+    // shorten only: an armed wait already below class wait + extra is kept
+    resetRing();
+    g_relayPenaltyMs = 1500;
+    BuiltFrame t1 = buildTextFrame("DK5EN-91", "rel1", 0x20B1UL);
+    int s1 = addTxRingEntry(t1.bytes, t1.len, RING_STATUS_DONE, "rx_relay");
+    ringBuffer[s1][1] = 0x15;
+    csma05_arm(MSG_PRIO_BACKGROUND, 100UL, 1);
+    TEST_ASSERT_TRUE(txRingRearmRetry(s1, t1.bytes, t1.len, 0x15));
+    TEST_ASSERT_EQUAL_UINT32(100UL, csma_timeout);
+
+    // a non-relay slot of the same penalty setting gets no extra
+    resetRing();
+    g_relayPenaltyMs = 1500;
+    BuiltFrame t2 = buildTextFrame("DK5EN-92", "dm", 0x20B2UL);
+    int s2 = addTxRingEntry(t2.bytes, t2.len, 0x00, "user_msg", 0);
+    TEST_ASSERT_TRUE(s2 >= 0);
+    TEST_ASSERT_FALSE(ringRxRelay[s2]);
+    ringBuffer[s2][1] = 0x15;
+    csma05_arm(MSG_PRIO_BACKGROUND, 9000UL, 1);
+    TEST_ASSERT_TRUE(txRingRearmRetry(s2, t2.bytes, t2.len, 0x15));
+    TEST_ASSERT_EQUAL_UINT32(csmaTimeoutPrio(0, ringPriority[s2], 1), csma_timeout);
+    g_relayPenaltyMs = 0;
+}
+
 static void test_getNextTxSlot_reihenfolge_unveraendert(void)
 {
     mc_test_set_millis(10);
@@ -3050,6 +3091,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_ringRxRelay_gesetzt_nur_fuer_rx_relay);
     RUN_TEST(test_ringRxRelay_wiederverwendeter_slot_verliert_flag);
     RUN_TEST(test_rearm_mit_extra_nie_unter_klassenwartezeit_plus_extra);
+    RUN_TEST(test_rearm_retry_relay_bekommt_extra_nichtrelay_nicht);
     RUN_TEST(test_getNextTxSlot_reihenfolge_unveraendert);
     return UNITY_END();
 }

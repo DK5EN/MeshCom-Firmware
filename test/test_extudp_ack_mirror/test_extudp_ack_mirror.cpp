@@ -59,6 +59,9 @@ static const SiteExpect LORA_SITES[] = {
     {"A5", "externAckMirror(", "true",  "0x01",              0x01, "\"lora\""},
     {"A6", "externAckMirror(", "false", "ACK_STATUS_FAILED", 0x03, "\"lora\""},
 };
+static const SiteExpect LOOP_SITES[] = {
+    {"A9", "externAckMirror(", "false", "0x01",              0x01, "\"udp\""},   // sendMessage(), loop task
+};
 static const SiteExpect UDP_SITES[] = {
     {"A7", "queueExternAck(",  "",      "ack_status",        -1,   "\"udp\""},
     {"A8", "externAckMirror(", "false", "ACK_STATUS_HELD",   0x04, "\"udp\""},
@@ -172,6 +175,77 @@ static void test_every_udp_frame_status_site_has_an_extudp_mirror(void)
     pinFile("src/udp_frame.cpp", UDP_SITES, sizeof(UDP_SITES) / sizeof(UDP_SITES[0]));   // A7, A8
 }
 
+static void test_sendmessage_status_site_has_an_extudp_mirror_outside_the_phone_gate(void)
+{
+    pinFile("src/loop_functions.cpp", LOOP_SITES, sizeof(LOOP_SITES) / sizeof(LOOP_SITES[0]));   // A9
+    // D6: the mirror is not inside the hasMsgFromPhone block (an EXTUDP-originated text has no phone)
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    const size_t m = src.find("externAckMirror(false, aprsmsg.msg_id");
+    TEST_ASSERT_TRUE(m != std::string::npos);
+    const std::string before = src.substr(m > 400 ? m - 400 : 0, m > 400 ? 400 : m);
+    // top-level gate (4 spaces), not the nested one inside `if(hasMsgFromPhone)` (8 spaces)
+    TEST_ASSERT_TRUE_MESSAGE(before.find("\n    if(!bKissOrigin && gwLinkServerAlive(") != std::string::npos, "A9 is not on its own top-level server-alive gate (D6)");
+    TEST_ASSERT_TRUE_MESSAGE(before.find("!bDM") != std::string::npos, "A9 lost the !bDM gate");
+    // decision 8: own messages only; a KISS client's text (src_override) is not one
+    TEST_ASSERT_TRUE_MESSAGE(before.find("!bKissOrigin") != std::string::npos, "A9 mirrors a KISS client's text (decision 8: own messages only)");
+}
+
+// ---- BULK-PR-01 wave A3b (loopweb): pinned-source cases for the loop_functions / web hunks ----
+static size_t spanOf(const std::string &src, const char *startMark, const char *endMark, std::string &out)
+{
+    const size_t b = src.find(startMark);
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, startMark);
+    const size_t e = src.find(endMark, b);
+    TEST_ASSERT_TRUE_MESSAGE(e != std::string::npos, endMark);
+    out = src.substr(b, e - b);
+    return b;
+}
+
+// N3: a KISS-originated text is sent once and labelled kiss_msg (MSG_PRIO_KISS in the ring core)
+static void test_sendmessage_labels_a_kiss_text_kiss_msg_and_sends_it_once(void)
+{
+    std::string body;
+    spanOf(repo_slurp("src/loop_functions.cpp"), "int sendMessage(char *msg_text", "bpRoute(bp_state.onSend(txRingDepth(), false", body);
+    TEST_ASSERT_TRUE_MESSAGE(body.find("\"kiss_msg\"") != std::string::npos, "sendMessage() has no kiss_msg label");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("bKissOrigin ||") != std::string::npos || body.find("bKissOrigin||") != std::string::npos,
+                             "a KISS text is not forced to the send-once path");
+}
+
+// N1: the tag family comes from posTagSet()
+static void test_position_frame_picks_its_tags_with_postagset(void)
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("posTagSet(") != std::string::npos, "PositionToAPRS() does not call posTagSet()");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("meshcom_settings.node_inatx") != std::string::npos, "node_inatx not passed to posTagSet()");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("posTags == POS_TAGS_INA226") != std::string::npos, "INA226 branch not driven by posTags");
+}
+
+// WXPAGE-01 D1: sendDisplayWX() says "no sensor" when no weather sensor is on
+static void test_wx_page_says_no_sensor_without_a_sensor(void)
+{
+    std::string body;
+    spanOf(repo_slurp("src/loop_functions.cpp"), "void sendDisplayWX()", "void sendDisplayTime()", body);
+    const size_t n = body.find("no sensor"), t = body.find("TEMP : ");
+    TEST_ASSERT_TRUE_MESSAGE(n != std::string::npos, "sendDisplayWX() has no 'no sensor' branch");
+    TEST_ASSERT_TRUE_MESSAGE(n < t, "'no sensor' branch must come before the TEMP line");
+}
+
+// N6 + S5 web: setparam rows, the alarm / polarity handlers and the apply call
+static void test_web_setparam_has_the_beeper_and_inatx_rows(void)
+{
+    const std::string src = repo_slurp("src/web_functions/web_setup.cpp");
+    const char *need[] = {"\"beeppin\"", "\"beepled\"", "\"beeptime\"", "\"beepemgrp\"", "\"inatx\"",
+                          "equals(\"beepalarm\")", "equals(\"beeppol\")", "beepOutputApply()"};
+    for (const char *n : need)
+        TEST_ASSERT_TRUE_MESSAGE(src.find(n) != std::string::npos, n);
+    const std::string page = repo_slurp("src/web_functions/web_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(page.find("\"beepalarm\"") != std::string::npos && page.find("\"inatx\"") != std::string::npos,
+                             "setup page rows missing");
+    const std::string doc = repo_slurp("src/web_functions/Web-API_documentation.txt");
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("/setparam/?beeppin=") != std::string::npos && doc.find("/setparam/?inatx=") != std::string::npos,
+                             "Web-API_documentation.txt lacks the new params");
+}
+
 // Replaces the first `from` after the k-th mirror call of `src` by `to` (in memory only).
 static std::string mutateSite(std::string src, size_t k, const char *from, const char *to)
 {
@@ -219,12 +293,37 @@ static void test_onrxdone_has_no_direct_extudp_send(void)
     pinNoDirectSend("static bool handleACK(");
 }
 
+// Advisor A3b: /setparam beepalarm and beeppol refuse an unknown word (FAIL, no command) instead of
+// taking it as off / high.
+static void test_web_beep_word_params_refuse_unknown_values(void)
+{
+    const std::string src = repo_slurp("src/web_functions/web_setup.cpp");
+    const char *names[] = { "beepalarm", "beeppol" };
+    for(size_t i = 0; i < 2; i++)
+    {
+        const std::string head = std::string("if(setupData->paramName.equals(\"") + names[i] + "\")) {";
+        const size_t b = src.find(head);
+        TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, names[i]);
+        const size_t c = src.find("commandAction(", b);
+        TEST_ASSERT_TRUE(c != std::string::npos);
+        const std::string pre = src.substr(b, c - b);
+        TEST_ASSERT_TRUE_MESSAGE(pre.find("equals(\"off\")") != std::string::npos, names[i]);
+        TEST_ASSERT_TRUE_MESSAGE(pre.find("WS_RETURNCODE_FAIL") != std::string::npos, names[i]);
+    }
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_every_lora_status_site_has_an_extudp_mirror);
     RUN_TEST(test_every_udp_frame_status_site_has_an_extudp_mirror);
+    RUN_TEST(test_sendmessage_status_site_has_an_extudp_mirror_outside_the_phone_gate);
+    RUN_TEST(test_sendmessage_labels_a_kiss_text_kiss_msg_and_sends_it_once);
+    RUN_TEST(test_position_frame_picks_its_tags_with_postagset);
+    RUN_TEST(test_wx_page_says_no_sensor_without_a_sensor);
+    RUN_TEST(test_web_setparam_has_the_beeper_and_inatx_rows);
     RUN_TEST(test_onrxdone_has_no_direct_extudp_send);
     RUN_TEST(test_pin_rejects_a_wrong_status_via_or_ring);
+    RUN_TEST(test_web_beep_word_params_refuse_unknown_values);
     return UNITY_END();
 }

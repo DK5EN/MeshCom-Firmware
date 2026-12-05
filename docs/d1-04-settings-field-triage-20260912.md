@@ -246,6 +246,13 @@ classification is `FIELD_CLASSIFICATION` in `test/golden/settings_schema_lint.py
 carry the same entry (`"node_tz": PERSIST`, and its entry-count assert raised by one; see the TZ-01
 row in `BACKLOG.md`).
 
+**Addendum 2026-12-05 (BULK-PR-01).** Six bool/int fields added in waves A2/A3, all **PERSIST**
+(user switches set by console, web or BLE and kept across reboots): `node_inatx` (transmit INA226,
+exported), `node_relaynoise` (relay hold by receiver noise, exported), `node_beep`,
+`node_beep_alarm`, `node_beep_time`, `node_beep_emgrp` (unified beeper). The board-specific beeper
+pins (`node_beep_pin`, `node_beep_led`, `node_beep_pol`) are persisted but not exported (decision
+12 V12). `FIELD_CLASSIFICATION` carries the six entries, count 172.
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**
