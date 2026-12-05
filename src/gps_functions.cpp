@@ -13,6 +13,7 @@
 #include "configuration.h"
 
 #include "gps_functions.h"
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "cet_restamp.h"   // CET-RESTAMP-01: gpsStampFromSentence(), gpsStampNowMs(), GPS_NMEA_LATENCY_MS
 
 // GSV (satellites in view) feeds the graphic GPS page: Heltec T114 and T-Deck / T-Deck Plus
@@ -1152,7 +1153,7 @@ int WZ_GPS_Loop() {
             // 00:18:34, "999999.99" zu h=99). mktime() nimmt beides
             // widerspruchslos an -- nur eine eigene Bereichspruefung faengt es
             // ab, bevor die Systemzeit verstellt wird.
-            if(gpsData.year > 2023 && gps.time.isValid()
+            if(mcClockYearValid(gpsData.year, mcBuildYear(__DATE__)) && gps.time.isValid()
                && gpsDatePlausible((int)gpsData.year, (int)gpsData.month, (int)gpsData.day)
                && gpsTimePlausible((int)gpsData.hour, (int)gpsData.minute, (int)gpsData.second))
             {
@@ -1299,7 +1300,7 @@ int WZ_GPS_Loop() {
             // daneben). Ist NTP gueltig, setzt esp32loop/nrf52loop die Uhr bei jedem Durchlauf aus
             // NTP; dann darf dieser Zweig sie nicht zurueckstellen, sonst springt die sekuendliche
             // Uhrzeile zwischen beiden Quellen hin und her. Rangfolge: GPS mit Fix, NTP, GPS ohne Fix.
-            if(!bNTPDateTimeValid && gpsData.year > 2024 && gps.time.isValid()
+            if(!bNTPDateTimeValid && mcClockYearValid(gpsData.year, mcBuildYear(__DATE__)) && gps.time.isValid()
                && gpsDatePlausible((int)gpsData.year, (int)gpsData.month, (int)gpsData.day)
                && gpsTimePlausible((int)gpsData.hour, (int)gpsData.minute, (int)gpsData.second))
             {
@@ -1360,7 +1361,7 @@ bool WZ_GPS_HasFix() {
 // gpsData.* holds the last copy; TinyGPS date/time accessors are not read here (year() clears isUpdated).
 bool WZ_GPS_TimeLive() {
     return bGPSON && gpsDetected && gps.date.isValid() && gps.time.isValid() && gps.time.age() < 5000
-        && gpsData.year > 2023
+        && mcClockYearValid(gpsData.year, mcBuildYear(__DATE__))
         && gpsDatePlausible((int)gpsData.year, (int)gpsData.month, (int)gpsData.day)
         && gpsTimePlausible((int)gpsData.hour, (int)gpsData.minute, (int)gpsData.second);
 }

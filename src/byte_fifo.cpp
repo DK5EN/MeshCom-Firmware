@@ -263,8 +263,17 @@ uint8_t bf_iter_next(byte_fifo_t *f, bf_iter_t *it, uint8_t *out, uint16_t outma
     return l;
 }
 
-// Cost: the walk to `seq` visits up to f->frames entries INSIDE the critical section (interrupts off
-// on nRF52). AppLink resume replays a whole ring this way, O(n^2) over a 1-3 KB ring: acceptable.
+#ifdef BF_TEST_LOCK_HOOK
+uint32_t bf_test_scan_steps = 0;
+#define BF_SCAN_STEP() (bf_test_scan_steps++)
+#else
+#define BF_SCAN_STEP() ((void)0)
+#endif
+
+// Cost: a read hint (hint_seq/hint_pos, valid for one evict_gen) remembers the frame after the one
+// returned last, so AppLink resume reading seq = from..to walks O(1) per call. Without a usable hint
+// (first call, seq before the hint, any eviction/reset/attach/detach: they all bump evict_gen) the walk
+// starts at the oldest frame, as before. pop never moves frames, so it leaves the hint alone.
 uint8_t bf_read_seq(byte_fifo_t *f, uint32_t seq, uint8_t *out, uint16_t outmax)
 {
     uint8_t l = 0;
@@ -275,12 +284,26 @@ uint8_t bf_read_seq(byte_fifo_t *f, uint32_t seq, uint8_t *out, uint16_t outmax)
     {
         // Same step as bf_iter_next (length byte, then 1+len), under the lock taken here.
         uint16_t pos = f->oldest;
-        for (uint32_t i = 0; i < skip; i++)
+        uint32_t cur = first;
+        // hint_seq >= first also rules out a stale hint after the 16-bit evict_gen wrapped.
+        if (f->hint_seq != 0 && f->hint_gen == f->evict_gen && f->hint_seq >= first &&
+            f->hint_seq <= seq && f->hint_seq - first < f->frames)
+        {
+            pos = f->hint_pos;
+            cur = f->hint_seq;
+        }
+        for (; cur != seq; cur++)
+        {
+            BF_SCAN_STEP();
             pos = bf_adv(f, pos, (uint16_t)(1 + f->buf[pos]));
+        }
         l = f->buf[pos];
         uint16_t n = (l < outmax) ? l : outmax;
         if (n)
             bf_read_at(f, bf_adv(f, pos, 1), out, n);
+        f->hint_pos = bf_adv(f, pos, (uint16_t)(1 + l));
+        f->hint_seq = seq + 1u;
+        f->hint_gen = f->evict_gen;
     }
     BF_UNLOCK();
     return l;

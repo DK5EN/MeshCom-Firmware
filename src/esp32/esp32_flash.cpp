@@ -148,7 +148,8 @@ void loadFieldFromPreferences(const settings_store::FieldDescriptor &d, void *ba
     }
 }
 
-void saveFieldToPreferences(const settings_store::FieldDescriptor &d, void *base)
+// Returns false when the put wrote nothing although it had a value to write (LIVE-04).
+bool saveFieldToPreferences(const settings_store::FieldDescriptor &d, void *base)
 {
     void *field = (uint8_t *)base + d.offset;
     switch (d.type)
@@ -156,29 +157,23 @@ void saveFieldToPreferences(const settings_store::FieldDescriptor &d, void *base
     case settings_store::FieldType::STRING:
     {
         String v = (char *)field;
-        preferences.putString(d.key, v);
-        break;
+        return preferences.putString(d.key, v) > 0 || v.length() == 0;
     }
     case settings_store::FieldType::I8:
     case settings_store::FieldType::U8:
-        preferences.putChar(d.key, *(int8_t *)field);
-        break;
+        return preferences.putChar(d.key, *(int8_t *)field) > 0;
     case settings_store::FieldType::I32:
-        preferences.putInt(d.key, *(int32_t *)field);
-        break;
+        return preferences.putInt(d.key, *(int32_t *)field) > 0;
     case settings_store::FieldType::U32:
-        preferences.putUInt(d.key, *(uint32_t *)field);
-        break;
+        return preferences.putUInt(d.key, *(uint32_t *)field) > 0;
     case settings_store::FieldType::FLOAT:
-        preferences.putFloat(d.key, *(float *)field);
-        break;
+        return preferences.putFloat(d.key, *(float *)field) > 0;
     case settings_store::FieldType::DOUBLE:
-        preferences.putDouble(d.key, *(double *)field);
-        break;
+        return preferences.putDouble(d.key, *(double *)field) > 0;
     case settings_store::FieldType::BOOL:
-        preferences.putBool(d.key, *(bool *)field);
-        break;
+        return preferences.putBool(d.key, *(bool *)field) > 0;
     }
+    return true;
 }
 
 // Keys the LOAD walk skips -- both for reasons that only apply to loading;
@@ -754,12 +749,21 @@ void save_settings(void)
         return;
     }
 
-    preferences.begin("Credentials", false);
+    if (!preferences.begin("Credentials", false))
+    {
+        // LIVE-04 (D3): always-on, one line per failed save; callers ignore the void
+        Serial.printf("[SETST];save;fail;nvs_open\n");
+        return;
+    }
 
+    unsigned write_failures = 0;
     for (size_t i = 0; i < settings_schema::fieldCount(); i++)
     {
-        saveFieldToPreferences(settings_schema::fields()[i], &meshcom_settings);
+        if (!saveFieldToPreferences(settings_schema::fields()[i], &meshcom_settings))
+            write_failures++;
     }
+    if (write_failures)
+        Serial.printf("[SETST];save;fail;nvs_write;%u\n", write_failures);
 
     //printfdeb("[INIT]...FLASH #entries %i after write\n", (int)preferences.freeEntries());
     preferences.end();

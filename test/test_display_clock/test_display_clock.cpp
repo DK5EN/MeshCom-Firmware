@@ -516,9 +516,9 @@ void test_status_line_clock_uses_the_held_time(void)
 void test_gps_without_fix_leaves_ntp_time_alone(void)
 {
     const std::string src = read_repo_file("src/gps_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(src.find("if(!bNTPDateTimeValid && gpsData.year > 2024 && gps.time.isValid()") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(src.find("if(!bNTPDateTimeValid && mcClockYearValid(gpsData.year, mcBuildYear(__DATE__)) && gps.time.isValid()") != std::string::npos,
                              "the no-fix GPS branch sets the clock even with valid NTP");
-    TEST_ASSERT_TRUE_MESSAGE(src.find("if(gpsData.year > 2023 && gps.time.isValid()") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(src.find("if(mcClockYearValid(gpsData.year, mcBuildYear(__DATE__)) && gps.time.isValid()") != std::string::npos,
                              "the GPS fix branch must still set the clock (GPS with fix wins over NTP)");
 }
 

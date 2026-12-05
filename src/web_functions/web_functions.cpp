@@ -162,6 +162,7 @@ WebHeadAcc *web_head_acc_get(void)
 
 // WEB-AUTH-01: login nonces and session tokens draw from mcRandomFill (hw_random.h, WebAuthRng signature)
 #include "hw_random.h"
+#include "clock_valid.h"
 #include "tbeam1w_pa_cap.h"  // TBEAM1W-PWR-02: effective TX power text (T-Beam 1W)
 
 // WEB-AUTH-01: client address for the serial log lines (IPAddress::toString() does not exist on nRF52)
@@ -1731,10 +1732,10 @@ void sub_page_mheard()
     // dieselbe Uhr.
     uint16_t now_min = uptimeMin16();
 
-    // Konzept 4.6, Regel 2: ohne gueltige Uhr (Jahr < 2025, wie bisher
+    // Konzept 4.6, Regel 2: ohne gueltige Uhr (Jahr vor dem Firmware-Baujahr, wie bisher
     // isWallClockValid() in mheard_functions.cpp) bleibt die Topologie
     // gueltig -- DATE/TIME zeigt dann nur das Alter in Minuten.
-    bool bClockValid = (meshcom_settings.node_date_year >= 2025);
+    bool bClockValid = (mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)));
     unsigned long nowEpoch = bClockValid ? getUnixClock() : 0;
 
     _create_meshcom_subheader("MHeard Information");

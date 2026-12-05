@@ -634,8 +634,9 @@ inline uint32_t fwNodeStamp(bool clockOk, int64_t utc)
 }
 // Minutes since the last successful check ("upd" ck=), -1 when unknown. lastCheckEpoch and now are node UTC
 // (fwNodeStamp), 0 while the node clock is not valid. Unknown: no check yet, the check ran before the clock was
-// set (stored 0), the clock is unset now (0), or the clock went back. A value below the node-clock floor
-// (node_date_year > 2023, i.e. 2024-01-01) is no UTC stamp and counts as unknown.
+// set (stored 0), the clock is unset now (0), or the clock went back. A value below 2024-01-01 (kUtcMin) is no
+// UTC stamp and counts as unknown. The stamps themselves are written only while the node clock passes the build-year
+// floor (mcClockYearValid, LIVE-12), so older stamps from earlier firmware still count as real ages.
 inline int32_t fwCheckAgeMin(uint32_t lastCheckEpoch, int64_t now)
 {
     const int64_t kUtcMin = 1704067200; // 2024-01-01T00:00:00Z

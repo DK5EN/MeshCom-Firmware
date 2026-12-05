@@ -2,6 +2,7 @@
 #include "command_functions.h"
 #include "posinfo_next.h"   // POSINFO-NEXT-01: clamped NEXT countdown
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include "netmode_label.h" // RAK-NETMODE-01: --info NETWORK label
 #include "capture_functions.h"
 #include "loop_functions.h"
@@ -1497,7 +1498,7 @@ void commandAction(char *umsg_text, bool ble)
         {
             // check valid Date & Time
 
-            if(Year > 2023)
+            if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
             {
                 CLK_SRC("CMD");
                 MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);
@@ -8119,7 +8120,7 @@ void commandAction(char *umsg_text, bool ble)
         // (src/nbr_views.h), 12h-Fenster, neueste zuerst, dieselben Felder wie
         // die Web-MHeard-Seite (web_functions.cpp: sub_page_mheard()).
         uint16_t now_min = uptimeMin16();
-        bool bClockValid = (meshcom_settings.node_date_year >= 2025);
+        bool bClockValid = (mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)));
         unsigned long nowEpoch = bClockValid ? getUnixClock() : 0;
 
         uint8_t *mh_idx = (uint8_t *)malloc((size_t)NBR_MAX_ROWS);

@@ -131,6 +131,7 @@
 
 #include "via_functions.h"
 #include "gw_link_status.h"
+#include "clock_valid.h"
 
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
 #include <t-deck/lv_obj_functions.h>
@@ -738,10 +739,10 @@ static NbrDirectInfo nbrBuildDirectInfo(const struct aprsMessage &aprsmsg, int16
     info.rssi = rssi_here;
 
     // Sekunde aus der Wanduhr, wenn sie steht (gleicher Jahres-Test wie
-    // frueher das MHeard (bis Welle 4): "< 2025" heisst
+    // frueher das MHeard (bis Welle 4): "vor dem Firmware-Baujahr" heisst
     // "noch kein NTP/GPS/Telefon-Sync seit Boot"), sonst aus millis() (CONTRACT
     // in nbr_matrix.h).
-    info.sec = (meshcom_settings.node_date_year >= 2025)
+    info.sec = (mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)))
                    ? (uint8_t)meshcom_settings.node_date_second
                    : (uint8_t)((millis() / 1000UL) % 60);
 

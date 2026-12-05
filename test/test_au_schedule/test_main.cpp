@@ -785,7 +785,7 @@ void test_schedule_reads_the_node_clock_not_the_libc_clock(void)
     for (size_t i = 0; i < sizeof(clocks) / sizeof(clocks[0]); i++)
         TEST_ASSERT_TRUE_MESSAGE(sec.find(clocks[i]) == std::string::npos, clocks[i]);
     TEST_ASSERT_TRUE_MESSAGE(sec.find("rtcUtcFromLocalFields(meshcom_settings.node_date_year") != std::string::npos, "schedule clock is not the node time");
-    TEST_ASSERT_TRUE_MESSAGE(sec.find("node_date_year > 2023") != std::string::npos, "no year plausibility gate");
+    TEST_ASSERT_TRUE_MESSAGE(sec.find("mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__))") != std::string::npos, "no year plausibility gate");
     TEST_ASSERT_TRUE_MESSAGE(sec.find("meshcom_settings.node_utcoff") != std::string::npos, "node_utcoff is not applied");
     const std::string h = readRepoFile("src/fw_schedule.h");
     TEST_ASSERT_TRUE(h.find("time(nullptr)") == std::string::npos && h.find("time(NULL)") == std::string::npos);

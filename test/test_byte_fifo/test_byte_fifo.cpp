@@ -608,8 +608,8 @@ static void alloc_reset(int fail_at)
 
 static void test_attach_all_or_nothing(void)
 {
-    byte_fifo_t ra = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    byte_fifo_t rb = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    byte_fifo_t ra = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    byte_fifo_t rb = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     byte_fifo_t *const rings[2] = {&ra, &rb};
     const uint16_t caps[2] = {100, 300};
 
@@ -814,6 +814,101 @@ static void test_seq_functions_take_the_lock_once(void)
     TEST_ASSERT_EQUAL_INT(0, lock_depth);
 }
 
+// --- bf_read_seq read hint ---------------------------------------------------------------
+
+// Reference: the frame with this seq has length 5 + seq % 11 and content seed = seq.
+static uint8_t ref_len(uint32_t seq) { return (uint8_t)(5 + seq % 11); }
+
+static void push_ref(uint32_t seq)
+{
+    uint8_t b[32];
+    fill(b, ref_len(seq), (uint8_t)seq);
+    bf_push(&f, b, ref_len(seq));
+}
+
+static void expect_seq(uint32_t seq)
+{
+    uint8_t out[32];
+    TEST_ASSERT_EQUAL_UINT8(ref_len(seq), bf_read_seq(&f, seq, out, sizeof(out)));
+    expect_frame(out, ref_len(seq), (uint8_t)seq, "read_seq content");
+}
+
+static void test_read_seq_sequential_is_one_step_per_frame(void)
+{
+    for (uint32_t s = 1; s <= 5; s++)
+        push_ref(s);
+    TEST_ASSERT_EQUAL_UINT16(5, bf_frames(&f));
+    bf_test_scan_steps = 0;
+    expect_seq(5); // first call walks 4 frames from oldest
+    TEST_ASSERT_EQUAL_UINT32(4, bf_test_scan_steps);
+    bf_test_scan_steps = 0;
+    for (uint32_t s = 1; s <= 5; s++)
+        expect_seq(s);
+    // The hint points at the next frame itself: consecutive reads cost 0 steps (the scan costs 0+1+2+3+4).
+    TEST_ASSERT_EQUAL_UINT32(0, bf_test_scan_steps);
+}
+
+static void test_read_seq_hint_matches_scan_across_wrap_and_eviction(void)
+{
+    uint32_t next = 1;
+    uint8_t out[32];
+    for (int round = 0; round < 40; round++)
+    {
+        push_ref(next++);
+        uint32_t first = bf_seq_oldest(&f), last = bf_seq_next(&f) - 1;
+        // forward replay (hint path), then backwards (scan path), then forward again
+        for (uint32_t s = first; s <= last; s++)
+            expect_seq(s);
+        for (uint32_t s = last; s >= first && s != 0; s--)
+            expect_seq(s);
+        for (uint32_t s = first; s <= last; s++)
+            expect_seq(s);
+        // evicted and future seqs stay 0
+        if (first > 1)
+            TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, first - 1, out, sizeof(out)));
+        TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, last + 1, out, sizeof(out)));
+    }
+}
+
+static void test_read_seq_hint_survives_push_and_dies_on_eviction(void)
+{
+    uint32_t next = 1;
+    for (; next <= 3; next++)
+        push_ref(next);
+    expect_seq(1);
+    expect_seq(2);
+    push_ref(next++); // no eviction (64 B fits 4 frames of this size): hint stays usable
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_oldest(&f));
+    bf_test_scan_steps = 0;
+    expect_seq(3);
+    TEST_ASSERT_EQUAL_UINT32(0, bf_test_scan_steps);
+    // push until seq 2 (the next hint) and several more are evicted, then read
+    while (bf_seq_oldest(&f) <= 4)
+        push_ref(next++);
+    TEST_ASSERT_TRUE(bf_seq_oldest(&f) > 4);
+    uint8_t out[32];
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 4, out, sizeof(out)));
+    for (uint32_t s = bf_seq_oldest(&f); s < next; s++)
+        expect_seq(s);
+}
+
+static void test_read_seq_hint_invalid_after_reset_and_pop_keeps_it(void)
+{
+    for (uint32_t s = 1; s <= 3; s++)
+        push_ref(s);
+    expect_seq(1);
+    bf_pop(&f); // history unchanged
+    expect_seq(2);
+    expect_seq(3);
+    bf_reset(&f);
+    uint8_t out[32];
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 4, out, sizeof(out)));
+    push_ref(4);
+    push_ref(5);
+    expect_seq(5);
+    expect_seq(4);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -851,5 +946,9 @@ int main(int, char **)
     RUN_TEST(test_failed_push_does_not_count);
     RUN_TEST(test_peek_gen_seq_matches_peek_gen);
     RUN_TEST(test_seq_functions_take_the_lock_once);
+    RUN_TEST(test_read_seq_sequential_is_one_step_per_frame);
+    RUN_TEST(test_read_seq_hint_matches_scan_across_wrap_and_eviction);
+    RUN_TEST(test_read_seq_hint_survives_push_and_dies_on_eviction);
+    RUN_TEST(test_read_seq_hint_invalid_after_reset_and_pop_keeps_it);
     return UNITY_END();
 }

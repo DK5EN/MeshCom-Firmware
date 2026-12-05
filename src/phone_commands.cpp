@@ -1,6 +1,7 @@
 #include "ble_phone_frame.h"
 #include "ble_phone_drain.h"
 #include "phone_frame.h"
+#include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
 #include <loop_functions.h>
 #include <loop_functions_extern.h>
 #include <phone_commands.h>
@@ -475,7 +476,7 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 			{
 				// check valid Date & Time
 
-				if(Year > 2020)
+				if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
 				{
 					CLK_SRC("PHONE");
 					MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);

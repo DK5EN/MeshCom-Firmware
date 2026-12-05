@@ -18,6 +18,7 @@
 #include "../rm_au.h"
 #include "fw_update_net.h"
 #include "rm_au_go.h"
+#include "../clock_valid.h"
 
 void save_settings(void); // esp32_flash.cpp
 
@@ -58,7 +59,7 @@ void rmAuAutoGates(bool *timeValid, bool *phoneConnected)
     // TLS needs a real clock: NTP (bNTPDateTimeValid is cleared every 5 min while a phone is
     // ready, which AU skips anyway) or a clock that GPS / RTC / NTP has set since boot.
     *timeValid = bNTPDateTimeValid ||
-                 (meshcom_settings.node_date_year > 2023 &&
+                 (mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) &&
                   (memcmp(cTimeSource, "GPS", 3) == 0 || memcmp(cTimeSource, "RTC", 3) == 0 || memcmp(cTimeSource, "NTP", 3) == 0));
     *phoneConnected = (isPhoneReady == 1) || auBleGuardActive(); // spec 7.5: an active BLE guard counts as a phone
 }

@@ -408,6 +408,18 @@ static void test_save_atomicity_live_path_held_old_content_until_rename(void)
 // flash error, which is exactly the open question.
 // ---------------------------------------------------------------------------
 
+// LIVE-04 (D3): a failed write prints the one always-on `[SETST];save;fail;<reason>` line.
+static void test_write_failure_logs_save_fail_line(void)
+{
+    strncpy(meshcom_settings.node_call, "NEW-CALL2", sizeof(meshcom_settings.node_call) - 1);
+    Serial.clear();
+    g_fake_fs.force_short_write = 3;
+
+    TEST_ASSERT_FALSE(settingsStoreSave());
+    TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "[SETST];save;fail;write_failed"));
+    TEST_ASSERT_NULL(strstr(Serial.captured().c_str(), "[SETST];save;write_failed"));
+}
+
 static void test_rename_failure_keeps_old_file_and_reports_the_filesystem(void)
 {
     auto old_bytes = make_keyed_store("OLD-CALL1");
@@ -431,7 +443,7 @@ static void test_rename_failure_keeps_old_file_and_reports_the_filesystem(void)
     TEST_ASSERT_FALSE(g_fake_fs.exists(kKeyedTmpPath));
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_failed"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed"));
     // The inventory reached the root file AND the one three levels down
     // under /adafruit/bond_prph/, which is the depth the real filesystem
     // uses for BLE bonds -- a two-level walk would have missed it.
@@ -445,7 +457,7 @@ static void test_rename_failure_keeps_old_file_and_reports_the_filesystem(void)
     TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];fs;rename_failed;total;files;3;dirs;2;"));
     // 224 is the real geometry: 7 x 4096 B in 128 B blocks (InternalFileSystem.cpp).
     TEST_ASSERT_NOT_NULL(strstr(log.c_str(), ";of;224;"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_failed_twice"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed_twice"));
 }
 
 // The other half of the same branch: a rename that fails once and works on
@@ -476,6 +488,8 @@ static void test_rename_failure_recovers_on_the_retry(void)
     const std::string &log = Serial.captured();
     TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_retry_ok"));
     TEST_ASSERT_NULL(strstr(log.c_str(), "rename_failed_twice"));
+    // a first rename failure that the retry repairs is no failed save (D3: the fail line marks a lost write)
+    TEST_ASSERT_NULL(strstr(log.c_str(), "[SETST];save;fail;"));
 }
 
 // The third case, and the one hardware actually produced: rename() performs
@@ -543,7 +557,7 @@ static void test_rename_failure_that_lost_the_content_still_fails(void)
 
     const std::string &log = Serial.captured();
     TEST_ASSERT_NULL(strstr(log.c_str(), "rename_false_negative"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_failed_twice"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed_twice"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1275,6 +1289,7 @@ int main(void)
 
     RUN_TEST(test_save_skip_if_unchanged_performs_no_second_write);
     RUN_TEST(test_save_atomicity_live_path_held_old_content_until_rename);
+    RUN_TEST(test_write_failure_logs_save_fail_line);
     RUN_TEST(test_rename_failure_keeps_old_file_and_reports_the_filesystem);
     RUN_TEST(test_rename_failure_recovers_on_the_retry);
     RUN_TEST(test_rename_false_negative_is_accepted_when_the_file_landed);

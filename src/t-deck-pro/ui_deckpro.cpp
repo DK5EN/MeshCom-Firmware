@@ -16,6 +16,7 @@
 #include <command_functions.h>
 #include "regex_functions.h"
 #include "msg_input_budget.h"   // TD-25 byte budget of the message input
+#include "clock_valid.h"
 #include <esp32/esp32_main.h>   // TD-32: esp32SetBleEnabled
 #include "tdeck_pro_gps_sky.h"   // GPS-SKY W4
 
@@ -1264,7 +1265,7 @@ static bool bMhShown = false;
 
 static bool tdeckProClockValid()
 {
-    return meshcom_settings.node_date_year >= 2025;
+    return mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__));
 }
 
 // HH:MM Ortszeit aus einem Alter in Minuten, oder "<age>m" ohne gueltige Uhr
