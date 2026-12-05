@@ -81,13 +81,20 @@
 // "via":...}. Declared HERE rather than in extudp_functions.h (its natural
 // home) because that header is outside this carve's file set; udp_frame.cpp
 // already includes this one.
-// Defined in extudp_functions.cpp, queued through the SAME ring buffer
-// queueExtern() uses (flushed once per main loop pass, never sent from
-// OnRxDone) -- an entry marked JSON is sent verbatim on flush instead of
-// going through sendExtern()'s decodeAPRS()-based type switch, which is
-// deliberately NOT widened for 0x41 (see the DR-18 bullet above; that
-// widening was considered and withdrawn).
+// Defined in extudp_functions.cpp. queueExternAck() sends DIRECTLY
+// (sendExternJson()), not through externQueue[]: W6b found a cross-task race on
+// the 2-slot frame ring (its producer queueExtern() runs in OnRxDone, on nRF52 the
+// LoRa task). Callers must therefore be in the loop task / inside the SPI guard
+// (today: the server :ack/:rej text frame in udp_frame.cpp). Producers in other
+// tasks use externAckMirror() below, which goes through the deferred ack rings of
+// extern_ack_queue.h (EXTUDP-STATUS-01, drained in flushExternQueue()).
 void queueExternAck(uint32_t msg_id, uint8_t status, const char *from, const char *via);
+
+// EXTUDP-STATUS-01 (plan 4.2): deferred mirror of a BLE status frame. Enqueues one
+// ack datagram into the radio-side ring (fromRadio: OnRxDone, LoRa task) or the
+// loop-side ring; flushExternQueue() sends it. A full ring drops and counts.
+// Defined in extudp_functions.cpp (wave A2/A3), gated on bEXTUDP by the callee.
+void externAckMirror(bool fromRadio, uint32_t msg_id, uint8_t status, const char *from, const char *via);
 
 // Pure JSON builder queueExternAck() uses -- declared here, not in
 // extudp_functions.cpp only, so it is also reachable (and native-pinnable)
@@ -152,6 +159,50 @@ static inline size_t buildExternAckJson(char *out, size_t out_len, uint32_t msg_
         n = snprintf(out, out_len,
                      "{\"type\":\"ack\",\"msg_id\":\"%s\",\"status\":%u,\"via\":\"%s\"}",
                      c_msg_id, (unsigned)status, via_safe);
+
+    if(n <= 0 || (size_t)n >= out_len)
+        return 0;
+
+    return (size_t)n;
+}
+
+// EXTUDP-STATUS-01 (plan 4.1, S3/D5): the reply to an accepted EXTUDP `msg` datagram,
+// {"type":"msgid","msg_id":"1A2B3C4D","dst":"9999","ref":"b1"}. msg_id is %08X like
+// buildExternAckJson(). `dst` ([A-Za-z0-9_*-], 1..9 chars) and `ref` ([A-Za-z0-9_-],
+// 1..16 chars) are echoed only when they pass their gate and are otherwise left out
+// (never cut, never escaped). Returns the bytes written (excluding the NUL), 0 if
+// `out` is NULL, too small or the encoding failed.
+static inline bool externJsonTokenOk(const char *s, size_t max_len, bool allow_star)
+{
+    if(s == nullptr || s[0] == '\0')
+        return false;
+    size_t i = 0;
+    for(; s[i]; i++)
+    {
+        char c = s[i];
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+               || (c >= '0' && c <= '9') || c == '-' || c == '_' || (allow_star && c == '*');
+        if(!ok || i >= max_len)
+            return false;
+    }
+    return true;
+}
+
+static inline size_t buildExternMsgIdJson(char *out, size_t out_len, uint32_t msg_id,
+                                          const char *dst, const char *ref)
+{
+    if(out == nullptr || out_len == 0)
+        return 0;
+
+    char dst_part[24] = {0};
+    char ref_part[32] = {0};
+    if(externJsonTokenOk(dst, 9, true))
+        snprintf(dst_part, sizeof(dst_part), ",\"dst\":\"%s\"", dst);
+    if(externJsonTokenOk(ref, 16, false))
+        snprintf(ref_part, sizeof(ref_part), ",\"ref\":\"%s\"", ref);
+
+    int n = snprintf(out, out_len, "{\"type\":\"msgid\",\"msg_id\":\"%08X\"%s%s}",
+                     (unsigned)msg_id, dst_part, ref_part);
 
     if(n <= 0 || (size_t)n >= out_len)
         return 0;

@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdint.h>
 #include "ext_queue_core.h"
+#include "extern_ack_queue.h"
 
 struct Slot { uint8_t buf[8]; std::atomic<bool> used{false}; };
 static Slot q[2];
@@ -50,9 +51,102 @@ void test_reader_frees_slot() {
     TEST_ASSERT_EQUAL_UINT8(4, q[0].buf[0]);
     TEST_ASSERT_EQUAL(1, wr);
 }
+
+// ---- EXTUDP-STATUS-01 W1-A: deferred ack ring (src/extern_ack_queue.h, D7) ----
+static ExternAckSlot aq[EXTERN_ACK_RING_N];
+static int awr, ard;
+static uint32_t adrops;
+
+static void ackReset() {
+    for (auto &s : aq) s.used = false;
+    awr = 0; ard = 0; adrops = 0;
+}
+static bool ackPut(uint32_t id, uint8_t st, const char *from, const char *via) {
+    return externAckEnqueue(aq, EXTERN_ACK_RING_N, awr, adrops, id, st, from, via);
+}
+struct Got { uint32_t id; uint8_t st; char from[ACK_ATTR_CALL_MAX + 1]; char via[8]; };
+static Got got[8];
+static int ngot;
+static int ackDrain() {
+    ngot = 0;
+    return externAckDrain(aq, EXTERN_ACK_RING_N, ard, [](const ExternAckSlot &s) {
+        Got &g = got[ngot++];
+        g.id = s.msg_id; g.st = s.status;
+        memcpy(g.from, s.from, sizeof(g.from)); memcpy(g.via, s.via, sizeof(g.via));
+    });
+}
+
+void test_ack_ring_has_four_slots() {
+    TEST_ASSERT_EQUAL(4, EXTERN_ACK_RING_N);
+}
+void test_ack_ring_fifo_order() {
+    ackReset();
+    TEST_ASSERT_TRUE(ackPut(1, 0, "A", "lora"));
+    TEST_ASSERT_TRUE(ackPut(2, 1, "B", "lora"));
+    TEST_ASSERT_TRUE(ackPut(3, 3, "C", "udp"));
+    TEST_ASSERT_EQUAL(3, ackDrain());
+    TEST_ASSERT_EQUAL_UINT32(1, got[0].id); TEST_ASSERT_EQUAL_UINT32(2, got[1].id);
+    TEST_ASSERT_EQUAL_UINT32(3, got[2].id);
+    TEST_ASSERT_EQUAL_UINT8(3, got[2].st);
+    TEST_ASSERT_EQUAL_STRING("C", got[2].from);
+    TEST_ASSERT_EQUAL_STRING("udp", got[2].via);
+}
+void test_ack_ring_fifth_drops_and_counts() {
+    ackReset();
+    for (uint32_t i = 1; i <= 4; i++) TEST_ASSERT_TRUE(ackPut(i, 1, "X", "lora"));
+    TEST_ASSERT_FALSE(ackPut(5, 1, "X", "lora"));
+    TEST_ASSERT_EQUAL_UINT32(1, adrops);
+    TEST_ASSERT_FALSE(ackPut(6, 1, "X", "lora"));
+    TEST_ASSERT_EQUAL_UINT32(2, adrops);
+    TEST_ASSERT_EQUAL(4, ackDrain());
+    TEST_ASSERT_EQUAL_UINT32(1, got[0].id);          // oldest kept, newest dropped
+    TEST_ASSERT_EQUAL_UINT32(4, got[3].id);
+}
+void test_ack_ring_from_truncated_to_call_max() {
+    ackReset();
+    ackPut(1, 1, "ABCDEFGHIJKLMNOP", "lora");        // 16 chars
+    ackDrain();
+    TEST_ASSERT_EQUAL(ACK_ATTR_CALL_MAX, (int)strlen(got[0].from));
+    TEST_ASSERT_EQUAL_STRING("ABCDEFGHIJ", got[0].from);
+    TEST_ASSERT_EQUAL_CHAR('\0', got[0].from[ACK_ATTR_CALL_MAX]);
+    // NULL from / via become empty strings
+    ackPut(2, 1, nullptr, nullptr);
+    ackDrain();
+    TEST_ASSERT_EQUAL_STRING("", got[0].from);
+    TEST_ASSERT_EQUAL_STRING("", got[0].via);
+    // via longer than its field is truncated and terminated
+    ackPut(3, 1, "A", "toolonglonglong");
+    ackDrain();
+    TEST_ASSERT_EQUAL(7, (int)strlen(got[0].via));
+}
+void test_ack_ring_drain_clears_used_and_reuses_slot() {
+    ackReset();
+    for (uint32_t i = 1; i <= 4; i++) ackPut(i, 1, "X", "lora");
+    TEST_ASSERT_EQUAL(4, ackDrain());
+    for (auto &s : aq) TEST_ASSERT_FALSE(s.used.load());
+    TEST_ASSERT_EQUAL(0, ackDrain());                // empty ring drains nothing
+    TEST_ASSERT_TRUE(ackPut(9, 4, "Y", "lora"));     // slot reused, no drop
+    TEST_ASSERT_EQUAL_UINT32(0, adrops);
+    TEST_ASSERT_EQUAL(1, ackDrain());
+    TEST_ASSERT_EQUAL_UINT32(9, got[0].id);
+    TEST_ASSERT_EQUAL_UINT8(4, got[0].st);
+}
+void test_ack_ring_wraps_over_many_cycles() {
+    ackReset();
+    uint32_t next = 1, want = 1;
+    for (int round = 0; round < 7; round++) {
+        for (int k = 0; k < 3; k++) TEST_ASSERT_TRUE(ackPut(next++, 1, "X", "lora"));
+        TEST_ASSERT_EQUAL(3, ackDrain());
+        for (int k = 0; k < 3; k++) TEST_ASSERT_EQUAL_UINT32(want++, got[k].id);
+    }
+    TEST_ASSERT_EQUAL_UINT32(0, adrops);
+}
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_fill_two_then_ok); RUN_TEST(test_full_ring_not_overwritten);
     RUN_TEST(test_burst_of_five); RUN_TEST(test_reader_frees_slot);
+    RUN_TEST(test_ack_ring_has_four_slots); RUN_TEST(test_ack_ring_fifo_order);
+    RUN_TEST(test_ack_ring_fifth_drops_and_counts); RUN_TEST(test_ack_ring_from_truncated_to_call_max);
+    RUN_TEST(test_ack_ring_drain_clears_used_and_reuses_slot); RUN_TEST(test_ack_ring_wraps_over_many_cycles);
     return UNITY_END();
 }
