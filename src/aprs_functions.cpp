@@ -723,10 +723,9 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
 
             decode_text[ipt]=0x00;
 
-            double raw = 0.0; // no number: raw stays 0.0 = the initAPRSPOS() default of aprspos.lat (decoded as before)
-            if (sscanf(decode_text, "%lf", &raw) != 1)
-                raw = 0.0;
-            if (!aprsPosRawInRange(raw))
+            double raw = 0.0;
+            // LIVE-HAZ-01 W8: no number rejects the position, like out of range (was a valid 0.0)
+            if (sscanf(decode_text, "%lf", &raw) != 1 || !aprsPosRawInRange(raw))
                 return 0x00;
             aprspos.lat = raw;
 
@@ -747,6 +746,10 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
         }
     }
 
+    // LIVE-HAZ-01 W8: no N/S found = no latitude, no position (an empty or cut payload gave 0/0)
+    if(aprspos.lat_c == 0x00)
+        return 0x00;
+
     memset(decode_text, 0x00, sizeof(decode_text));
     ipt=0;
 
@@ -760,10 +763,9 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
 
             decode_text[ipt]=0x00;
 
-            double raw = 0.0; // no number: raw stays 0.0 = the initAPRSPOS() default of aprspos.lon (decoded as before)
-            if (sscanf(decode_text, "%lf", &raw) != 1)
-                raw = 0.0;
-            if (!aprsPosRawInRange(raw))
+            double raw = 0.0;
+            // LIVE-HAZ-01 W8: no number rejects the position, like out of range (was a valid 0.0)
+            if (sscanf(decode_text, "%lf", &raw) != 1 || !aprsPosRawInRange(raw))
                 return 0x00;
             aprspos.lon = raw;
             aprspos.lon_c = PayloadBuffer[itxt];
@@ -782,6 +784,10 @@ uint16_t decodeAPRSPOS(const char *Payload, struct aprsPosition &aprspos)
             }
         }
     }
+
+    // LIVE-HAZ-01 W8: no E/W found = no longitude, no position (lon was left at 0)
+    if(aprspos.lon_c == 0x00)
+        return 0x00;
 
     ipt=0;
 

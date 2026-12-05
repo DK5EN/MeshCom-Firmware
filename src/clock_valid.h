@@ -45,3 +45,23 @@ inline int32_t mcUtcOffsetSeconds(float hours)
         hours = 14.0f;
     return (int32_t)lroundf(hours * 3600.0f);
 }
+
+// LIVE-FU-01: the clock comes from a real time source (not the INIT placeholder and not the CPU free-run that
+// starts from the time restored from flash). cTimeSource values: GPS, NTP, RTC, PHONE (phone_commands), CMD and
+// HAND (--setdate / command_functions), {CET} (loop_functions, written with braces; CLK_SRC name "CET"), SER
+// (softser) are real; INIT and CPU are not. NULL/unknown -> false. Header-only, gnu++11.
+inline bool mcClockSourceReal(const char *src)
+{
+    if (src == nullptr)
+        return false;
+    const char *const real[] = {"GPS", "NTP", "RTC", "PHONE", "CMD", "HAND", "CET", "{CET}", "SER"};
+    for (size_t i = 0; i < sizeof(real) / sizeof(real[0]); i++)
+    {
+        size_t k = 0;
+        while (real[i][k] != '\0' && src[k] == real[i][k])
+            k++;
+        if (real[i][k] == '\0' && src[k] == '\0')
+            return true;
+    }
+    return false;
+}

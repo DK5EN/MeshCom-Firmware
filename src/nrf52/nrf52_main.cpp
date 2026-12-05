@@ -1602,7 +1602,7 @@ void nrf52loop()
             meshcom_settings.node_date_year = 0;
 
         // Starttime setzen
-        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00)
+        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00 && mcClockSourceReal(cTimeSource))
         {
             snprintf(meshcom_settings.node_update, sizeof(meshcom_settings.node_update), "%04i-%02i-%02i %02i:%02i:%02i",
              meshcom_settings.node_date_year, meshcom_settings.node_date_month, meshcom_settings.node_date_day, meshcom_settings.node_date_hour, meshcom_settings.node_date_minute, meshcom_settings.node_date_second);

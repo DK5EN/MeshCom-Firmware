@@ -4629,7 +4629,9 @@ void esp32loop()
         }
         else
         {
-            snprintf(cTimeSource, sizeof(cTimeSource), (char*)"CPU");
+            // LIVE-HAZ-01 W8: no NTP time yet; keep a real source (phone, mesh {CET}) instead of relabelling it CPU
+            if(!mcClockSourceReal(cTimeSource))
+                snprintf(cTimeSource, sizeof(cTimeSource), (char*)"CPU");
             bNTPDateTimeValid = false;
         }
 
@@ -4701,7 +4703,7 @@ void esp32loop()
             meshcom_settings.node_date_year = 2000;
 
         // Starttime setzen
-        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00 && memcmp(cTimeSource, "INIT", 4) != 0)
+        if(mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && meshcom_settings.node_update[0] == 0x00 && mcClockSourceReal(cTimeSource))
         {
             char ctemp[80];
             snprintf(ctemp, sizeof(ctemp), "%04i-%02i-%02i %02i:%02i:%02i",

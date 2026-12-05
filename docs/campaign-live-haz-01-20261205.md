@@ -69,6 +69,17 @@ Resume point and fix plan for the hazards in
   `bf_detach` clear the read hint; six weak pins tightened, each shown red on its reverting mutation. Advisor: one
   must-fix (RTC pin did not require the reject to leave the handler), fixed and shown red on three mutations. Gate
   `--changed` PASS, 4980 Unity cases; `t_deck`, `t_deck_pro`, `t5_epaper` build.
+- 2026-12-05 W8 done (follow-ups, operator "fix it"): start date only from a real clock source (`LIVE-FU-01`, both
+  platforms; phone time labels its source; ESP32 keeps a real source instead of relabelling it `CPU` while NTP is
+  silent, advisor must-fix). BLE PIN bypass closed: the app PIN was checked only in the hello, so any BLE client could
+  send `--btcode 0`, `--passwd`, WiFi credentials or callsign without it; BLE frames other than the hello are now
+  dropped until the PIN hello passed (AppLink, serial, console unchanged). APRS: non-numeric lat/lon and a missing
+  hemisphere reject the position (was 0/0); the pos-scan oracle follows, its range rule now applies whatever the
+  reference returns. AppLink ESP32: the receive loop start slot rotates, so a busy client cannot starve a second
+  login. Gate `--changed` PASS twice; `t_deck`, `t_deck_pro`, `t5_epaper` build. Bench: BLE frame without hello
+  changed `--utcoff` on the old firmware (DK5EN-92), is dropped on the new one (DK5EN-1 ESP32, DK5EN-90 nRF52), a
+  hello-first session still applies it; DK5EN-1 start date 21:06:24 after a 21:06:16 reboot (persisted 20:51:58).
+  DK5EN-92 stays on W4 firmware: its USB port no longer enumerates (cable or hub), OTA needs the operator.
 - Campaign complete.
 
 ## W0 findings

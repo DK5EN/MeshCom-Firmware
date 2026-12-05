@@ -105,3 +105,17 @@ def test_applink_off_over_applink_queues_no_json_for_the_next_owner():
     assert re.search(r"if\(ble && !_viaNet\)\s*sendNodeSetting\(\);", body), "node settings queued for the next owner"
     # the owner is read before applinkApplySetting() closes the session
     assert body.index("_viaNet =") < body.index("applinkApplySetting()")
+
+
+def test_esp32_recv_loop_rotates_its_start_slot():
+    # W8: with a held remainder, slot 0 was recv'd first on every pass, so a busy client on slot 0 starved the
+    # login of a client on slot 1. The start slot rotates; a drained hold hands the next pass to the following slot.
+    esp = (ROOT / "src/esp32/applink_esp32.cpp").read_text()
+    body = esp[esp.index("void applinkLoop()"):]
+    assert "static uint8_t s_rxNext" in esp, "esp32: rotating start slot missing"
+    assert re.search(r"for \(int n = 0; n < AL_SLOTS; n\+\+\)\s*\{\s*int i = \(s_rxNext \+ n\) % AL_SLOTS;", body), \
+        "esp32: recv loop does not start at s_rxNext"
+    assert "s_rxNext = (uint8_t)((s_rxSlot + 1) % AL_SLOTS);" in body, "esp32: a drained hold must hand over to the next slot"
+    assert "s_rxNext = (uint8_t)((s_rxNext + 1) % AL_SLOTS);" in body, "esp32: start slot not advanced per pass"
+    # alConnPoll stays inside the rotation: exactly once per slot per pass
+    assert body.count("alConnPoll(&s_mem->conn[i], now);") == 1
