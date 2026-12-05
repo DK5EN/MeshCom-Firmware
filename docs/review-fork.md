@@ -345,8 +345,10 @@ RM DEV/MAIN, RX-Stille, Upstream-Sync #1240). Jede Regel nennt den Fall, der sie
 
 ## 13. Audit-Methode (aus `../software-audit.md`)
 
-Die Audit-Checkliste (`/Users/martinwerner/WebDev/software-audit.md`, 2868 Zeilen, Stand
-2026-07-12) bleibt das Nachschlagewerk für Voll-Audits. Für PR-Reviews gilt daraus:
+Die Audit-Checkliste (`/Users/martinwerner/WebDev/software-audit.md`, 5761 Zeilen, Stand
+2026-12-05) bleibt das Nachschlagewerk für Voll-Audits. Die Erweiterung vom 2026-12-05 beruht auf
+687 Fehlermustern aus der Projektgeschichte; Belege und Mustertexte liegen im Repo unter
+[`audit/research-20261205/`](audit/research-20261205/README.md). Für PR-Reviews gilt daraus:
 
 - **Zwei Modi.** Voll-Audit (alle Linsen über den ganzen Baum, Meilensteine) und **PR-Delta-Audit**
   (nur geänderte Dateien gegen `upstream/dev`; jedes Finding ist "neu durch diesen PR" oder
@@ -426,6 +428,7 @@ gh pr list -R icssw-org/MeshCom-Firmware --state open
 - `.claude/commands/code-audit.md`, `.claude/commands/release-firmware.md` (lokal, nicht versioniert)
 - `REVIEW.md`: Review-Standard R1-R4 (upstream-gleich)
 - `../software-audit.md`: Audit-Checkliste ESP32/nRF52 (lokal, außerhalb des Repos)
+- `docs/audit/research-20261205/`: Fehlermuster und Belegzeilen hinter der Checkliste (Stand 2026-12-05)
 
 ## Anhang C: PR-Body-Vorlage (deutsch)
 
