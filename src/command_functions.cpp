@@ -1434,7 +1434,8 @@ void commandAction(char *umsg_text, bool ble)
         // ADDITIV auf die Werks-Basisrotation. "--rotate " = 9 Zeichen -> Wert ab msg_text+9.
         // Nur Wireless Paper + Vision Master E213. Hinweis: 0/180 = Querformat, 90/270 = Hochformat.
         int iRot = -1;
-        sscanf(msg_text+9, "%d", &iRot);
+        if(!cmdArgInt(msg_text+9, &iRot))
+            iRot = -1;   // LIVE-HAZ-01: not a number -> the usage branch below
 
         if(iRot == 0 || iRot == 90 || iRot == 180 || iRot == 270)
         {
@@ -1515,7 +1516,15 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"maxv") == 0)
     {
-        sscanf(msg_text+7, "%f", &meshcom_settings.node_maxv);
+        float fMaxv = 0.0F;
+        if(!cmdArgFloat(msg_text+7, &fMaxv) || !isfinite(fMaxv) || fMaxv < 0.0f || fMaxv > 20.0f)   // LIVE-HAZ-01: setting unchanged; range as config_json.h
+        {
+            printlndeb("Wrong MAXV value");
+
+            return;
+        }
+
+        meshcom_settings.node_maxv = fMaxv;
 
         setMaxBatt(meshcom_settings.node_maxv * 1000.0F);
 
@@ -2314,7 +2323,8 @@ void commandAction(char *umsg_text, bool ble)
     {
         int ibt = meshcom_settings.node_button_pin;
 
-        sscanf(msg_text+14, "%d", &meshcom_settings.node_button_pin);
+        if(!cmdArgInt(msg_text+14, &meshcom_settings.node_button_pin))
+            meshcom_settings.node_button_pin = -1;   // LIVE-HAZ-01: not a number -> the range check below refuses and restores
 
         if(meshcom_settings.node_button_pin < 0 || meshcom_settings.node_button_pin > 99)
         {
@@ -2365,7 +2375,8 @@ void commandAction(char *umsg_text, bool ble)
     {
         int iap = meshcom_settings.node_analog_pin;
 
-        sscanf(msg_text+14, "%d", &meshcom_settings.node_analog_pin);
+        if(!cmdArgInt(msg_text+14, &meshcom_settings.node_analog_pin))
+            meshcom_settings.node_analog_pin = -1;   // LIVE-HAZ-01: not a number -> the range check below refuses and restores
 
         if(meshcom_settings.node_analog_pin <= 0 || meshcom_settings.node_analog_pin >= 99)
         {
@@ -4346,8 +4357,15 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"gpsdebug ") == 0)
     {
-        sscanf(msg_text+11, "%d", &iGPSDEBUG);
+        int iGpsDbgNew = 0;
+        if(!cmdArgInt(msg_text+11, &iGpsDbgNew))   // LIVE-HAZ-01: not a number -> unchanged
+        {
+            printlndeb("Wrong GPSDEBUG value");
 
+            return;
+        }
+
+        iGPSDEBUG = iGpsDbgNew;
         meshcom_settings.node_gpsdebug = iGPSDEBUG;
 
         if(ble)
@@ -4468,7 +4486,15 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"softser baud ") == 0)
     {
-        sscanf(msg_text+15, "%d", &meshcom_settings.node_ss_baud);
+        int iSsNew = 0;
+        if(!cmdArgInt(msg_text+15, &iSsNew) || iSsNew < 0 || iSsNew > 1000000)   // LIVE-HAZ-01: range of config_json node_ss_bd
+        {
+            printlndeb("Wrong SOFTSER baud only >= 0 and <= 1000000");
+
+            return;
+        }
+
+        meshcom_settings.node_ss_baud = iSsNew;
 
         save_settings();
 
@@ -4477,7 +4503,15 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"softser rxpin ") == 0)
     {
-        sscanf(msg_text+16, "%d", &meshcom_settings.node_ss_rx_pin);
+        int iSsNew = 0;
+        if(!cmdArgInt(msg_text+16, &iSsNew) || iSsNew < 0 || iSsNew > 99)   // LIVE-HAZ-01: range of config_json node_ss_rx
+        {
+            printlndeb("Wrong SOFTSER rxpin only >= 0 and <= 99");
+
+            return;
+        }
+
+        meshcom_settings.node_ss_rx_pin = iSsNew;
 
         save_settings();
 
@@ -4486,7 +4520,15 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"softser txpin ") == 0)
     {
-        sscanf(msg_text+16, "%d", &meshcom_settings.node_ss_tx_pin);
+        int iSsNew = 0;
+        if(!cmdArgInt(msg_text+16, &iSsNew) || iSsNew < 0 || iSsNew > 99)   // LIVE-HAZ-01: range of config_json node_ss_tx
+        {
+            printlndeb("Wrong SOFTSER txpin only >= 0 and <= 99");
+
+            return;
+        }
+
+        meshcom_settings.node_ss_tx_pin = iSsNew;
 
         save_settings();
 
@@ -4563,11 +4605,28 @@ void commandAction(char *umsg_text, bool ble)
     if(commandCheck(msg_text+2, (char*)"btcode ") == 0)
     {
         int new_bt_code = 0;
-        sscanf(msg_text+9, "%d", &new_bt_code);
+        if(!cmdArgInt(msg_text+9, &new_bt_code))   // LIVE-HAZ-01: garbage must not read as 0 = security off
+        {
+            printfdeb("Wrong BT Code only >= 100000 and <= 999999\n");
+            return;
+        }
 
         // 000000 disables BLE security — only allowed on an already-authenticated connection
         if(new_bt_code == 0)
         {
+            // strtol reads "0abc" or "0x1E240" as 0 too: security off only for an argument of 1..6 zeros
+            const char *z = msg_text+9;
+            while(*z == ' ' || *z == '\t')
+                z++;
+            const size_t nz = strspn(z, "0");
+            const char *ze = z + nz;
+            while(*ze == ' ' || *ze == '\t' || *ze == '\r' || *ze == '\n')
+                ze++;
+            if(nz == 0 || nz > 6 || *ze != 0)
+            {
+                printfdeb("Wrong BT Code only >= 100000 and <= 999999\n");
+                return;
+            }
 
             printfdeb("BT Code reset to 000000 - BLE security disabled\n");
 
@@ -5680,7 +5739,8 @@ void commandAction(char *umsg_text, bool ble)
         if(msg_text[9] == 'a' || msg_text[9] == 'b' || msg_text[9] == 'A' || msg_text[9] == 'B')
         {
             snprintf(_owner_c, sizeof(_owner_c), "%-1.1s", msg_text+10);
-            sscanf(_owner_c, "%d", &iVar);
+            if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01
+                iVar = 99;
         }
 
         if(iVar >= 0 && iVar <= 7)
@@ -5747,7 +5807,8 @@ void commandAction(char *umsg_text, bool ble)
         if(msg_text[8] == 'a' || msg_text[8] == 'b' || msg_text[8] == 'A' || msg_text[8] == 'B')
         {
             snprintf(_owner_c, sizeof(_owner_c), "%-1.1s", msg_text+9);
-            sscanf(_owner_c, "%d", &iVar);
+            if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01
+                iVar = 99;
         }
 
         if(iVar >= 0 && iVar <= 7)
@@ -5834,7 +5895,8 @@ void commandAction(char *umsg_text, bool ble)
 
         if(iVar < 0)
         {
-            sscanf(_owner_c, "%d", &iVar);
+            if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01: not a number stays "none"
+                iVar = -1;
         }
 
         // RF-EU-RETIRE-01: EU is retired, --setctry EU sets EU8.
@@ -5904,7 +5966,8 @@ void commandAction(char *umsg_text, bool ble)
     {
         snprintf(_owner_c, sizeof(_owner_c), "%s", msg_text+9);
         iVar = 0;
-        sscanf(_owner_c, "%d", &iVar);
+        if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01: 0 is out of range below
+            iVar = 0;
 
         if(!maxHopTextValid(iVar))
         {
@@ -6049,7 +6112,8 @@ void commandAction(char *umsg_text, bool ble)
     {
         snprintf(_owner_c, sizeof(_owner_c), "%s", msg_text+12);
         iVar = 0;
-        sscanf(_owner_c, "%d", &iVar);
+        if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01: 0 is out of range below
+            iVar = 0;
 
         if(iVar < 1 || iVar > MSGSTORE_HOLD_MAX_H)
         {
@@ -6076,7 +6140,8 @@ void commandAction(char *umsg_text, bool ble)
     {
         snprintf(_owner_c, sizeof(_owner_c), "%s", msg_text+13);
         iVar = 0;
-        sscanf(_owner_c, "%d", &iVar);
+        if(!cmdArgInt(_owner_c, &iVar))   // LIVE-HAZ-01: 0 is out of range below
+            iVar = 0;
 
         if(iVar < 1 || iVar > MSGSTORE_SLOTS_MAX)
         {
@@ -7780,7 +7845,8 @@ void commandAction(char *umsg_text, bool ble)
         // --touch tap <x> <y> [ms] | --touch down <x> <y> | --touch up
         char subcmd[8] = {0};
         int  x = 0, y = 0, ms = 0;
-        if(sscanf(msg_text+8, "%7s %d %d %d", subcmd, &x, &y, &ms) >= 1)
+        const int nf = sscanf(msg_text+8, "%7s %d %d %d", subcmd, &x, &y, &ms);   // LIVE-HAZ-01: subcmd alone, or with x y
+        if((nf == 1 && strcmp(subcmd, "up") == 0) || nf >= 3)   // tap/down need coordinates
             tdeck_touch_inject(subcmd, x, y, ms);
         else
             Serial.println("[TOUCH];err;usage");
@@ -7802,7 +7868,8 @@ void commandAction(char *umsg_text, bool ble)
     if(commandCheck(msg_text+2, (char*)"tab ") == 0)
     {
         int idx = -1;
-        sscanf(msg_text+6, "%d", &idx);
+        if(!cmdArgInt(msg_text+6, &idx))
+            idx = -1;
         tdeck_dbg_tab(idx);
         return;
     }
@@ -7853,7 +7920,8 @@ void commandAction(char *umsg_text, bool ble)
     if(commandCheck(msg_text+2, (char*)"blink ") == 0)
     {
         int n = 10;
-        sscanf(msg_text+8, "%d", &n);
+        if(!cmdArgInt(msg_text+8, &n))
+            n = 10;
         tdeck_dbg_blink(n);
         return;
     }
@@ -7863,7 +7931,8 @@ void commandAction(char *umsg_text, bool ble)
         // TM-41: --disptest [full|invert|colors|square|circle|triangle] [stride]
         char phase[16] = {0};
         int stride = 0;
-        sscanf(msg_text+10, "%15s %d", phase, &stride);
+        if(sscanf(msg_text+10, "%15s %d", phase, &stride) < 2)   // LIVE-HAZ-01
+            stride = 0;
         tdeck_dbg_disptest(phase, stride);
         return;
     }
@@ -7902,7 +7971,9 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"audiodbg ") == 0)
     {
-        sscanf(msg_text+11, "%d", &audio_dbg_mode);
+        int iAudNew = 0;
+        if(cmdArgInt(msg_text+11, &iAudNew))   // LIVE-HAZ-01: not a number -> mode unchanged
+            audio_dbg_mode = iAudNew;
         Serial.printf("[AUDIO];dbg;mode;%d\n", audio_dbg_mode);
         return;
     }

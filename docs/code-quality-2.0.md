@@ -397,7 +397,7 @@ floor, BP-03 plan review.
 **Detector.**
 
 ```sh
-grep -rnaE '[A-Za-z_\)]\s*[<>]=?\s*millis\(\)|millis\(\)\s*[<>]=?\s*[A-Za-z_]' src --include='*.cpp' | grep -v '(uint32_t)\|(int32_t)'   # 0 hits since 2026-09-02
+grep -rnaE '[A-Za-z0-9_\)]\s*[<>]=?\s*millis\(\)|millis\(\)\s*[<>]=?\s*[A-Za-z_]' src --include='*.cpp' | grep -v '(uint32_t)\|(int32_t)'   # 0 hits since 2026-12-05; the digit catches `stamp + 30000 > millis()` (LIVE-11: the old class missed LIVE-10)
 grep -rnaE '(mheard|Path)Epoch\[[^]]*\]\s*\+\s*[0-9* ]+\s*>\s*getUnixClock\(\)' src   # must be 0
 grep -rna 'getUnixClock()' src | grep -E '[<>]|-\s*[A-Za-z]'   # epoch in arithmetic is wall-clock ageing
 grep -rnaE 'msg_id\s*=\s*(\(unsigned int\))?millis\(\)' src    # every hit goes through a monotonic allocator

@@ -4,6 +4,7 @@
 #ifndef APRS_POS_REF_H
 #define APRS_POS_REF_H
 #include <stdio.h>
+#include <cmath>
 #include <string.h>
 #include <Arduino.h>
 #include <aprs_functions.h>
@@ -34,7 +35,12 @@ static void refExtractTag(const char *PayloadBuffer, size_t PayloadLen, unsigned
                     {
                         case REF_TAG_INT:          sscanf(decode_text, "%d", (int *)target);   break;
                         case REF_TAG_INT_AUTOBASE: sscanf(decode_text, "%i", (int *)target);   break;
-                        case REF_TAG_FLOAT:        sscanf(decode_text, "%f", (float *)target); break;
+                        case REF_TAG_FLOAT: {      // LIVE-HAZ-01 W4: a non-finite value (1e999, inf, nan) keeps the default
+                            float fv = 0.0f;
+                            if (sscanf(decode_text, "%f", &fv) == 1 && std::isfinite(fv))
+                                *(float *)target = fv;
+                            break;
+                        }
                     }
                     break;
                 }
