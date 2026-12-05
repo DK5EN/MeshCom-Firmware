@@ -2,6 +2,7 @@
 #include "ble_phone_drain.h"
 #include "phone_frame.h"
 #include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
+#include "num_parse.h"     // LIVE-HAZ-01 W7: mcDtValid
 #include <loop_functions.h>
 #include <loop_functions_extern.h>
 #include <phone_commands.h>
@@ -457,6 +458,13 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 		    #if defined(ENABLE_RTC)
 			if(bRTCON)
 			{
+				// LIVE-HAZ-01 W7: gate before the RTC chip is written (build-year floor, 2099 cap, calendar fields)
+				McDateTime mcDt;
+				if(!mcClockYearValid(Year, mcBuildYear(__DATE__)) || !mcDtValid(Year, Month, Day, Hour, Minute, Second, &mcDt))
+				{
+					Serial.printf("[BLE] time rejected, RTC unchanged\n");
+					break;   // leaves case PFC_TIME
+				}
 				setRTCNow(Year, Month, Day, Hour, Minute, Second);
 				
 				DateTime utc = getRTCNow();
@@ -476,7 +484,8 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 			{
 				// check valid Date & Time
 
-				if(mcClockYearValid(Year, mcBuildYear(__DATE__)))
+				McDateTime mcDt;   // LIVE-HAZ-01 W7: field ranges next to the year check
+				if(mcClockYearValid(Year, mcBuildYear(__DATE__)) && mcDtValid(Year, Month, Day, Hour, Minute, Second, &mcDt))
 				{
 					CLK_SRC("PHONE");
 					MyClock.setCurrentTime(meshcom_settings.node_utcoff, Year, Month, Day, Hour, Minute, Second);

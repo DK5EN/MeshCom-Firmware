@@ -66,10 +66,16 @@ def test_glue_holds_rx_remainder_while_a_phone_text_is_pending():
         assert "s_rxLeft" in src and "!hasMsgFromPhone" in src, rel
         assert "s_rxLeft = 0" in src, f"{rel}: the remainder must be dropped when the slot closes"
     esp = (ROOT / "src/esp32/applink_esp32.cpp").read_text()
+    # the held remainder is fed only while no text is pending: alWsRx checks rxHold after onFrame, so an
+    # unconditional feed delivers one more frame over the pending textbuff_phone
+    assert re.search(
+        r"else if \(!hasMsgFromPhone\)\s*\{\s*size_t used = alConnRx\(&s_mem->conn\[s_rxSlot\], s_mem->rx, s_rxLeft", esp
+    ), "esp32: remainder fed without the !hasMsgFromPhone hold"
     # a text frame that ends exactly at the end of a read leaves no remainder, so the pending flag itself must
     # stop the next recv (advisor W2 item 1)
     assert "&& !s_rxLeft && !hasMsgFromPhone;" in esp, "esp32: no recv while a remainder is held or a text is pending"
     nrf = (ROOT / "src/nrf52/applink_nrf52.cpp").read_text()
+    assert "if (s_rxLeft && !hasMsgFromPhone)" in nrf, "nrf52: remainder fed without the !hasMsgFromPhone hold"
     assert "s_rxLeft ? 0 : cl.available()" in nrf, "nrf52: no read while a remainder is held"
     assert re.search(r"sr == SnSR::CLOSE_WAIT && cl\.available\(\) <= 0 && !s_rxLeft", nrf), \
         "nrf52: a half-close must not drop held texts"

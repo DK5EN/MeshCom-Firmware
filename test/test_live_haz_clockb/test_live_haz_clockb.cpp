@@ -1,5 +1,7 @@
 // LIVE-HAZ-01 W3 writer "clock-b": source pins for LIVE-12 (D2): no literal 20xx clock floor, build-year floor instead.
 #include <unity.h>
+#include <cstring>
+#include <regex>
 #include <string>
 #include "repo_file.h"
 #include "clock_valid.h"
@@ -15,32 +17,65 @@ static int countOf(const std::string &s, const char *n)
     return c;
 }
 
-// A clock-year comparison against a literal 20xx floor (upper bound "<= 2100" stays allowed).
-// expectedNeg: how many of the calls are negated (the old "<" gates); pins the polarity of each conversion
-static void checkFile(const char *rel, int expected, int expectedNeg = 0)
+// code without // and /* */ comments: a pin must not be satisfied (or hidden) by a comment
+static std::string stripComments(const std::string &s)
 {
-    std::string s = repo_slurp(rel);
-    static const char *const bad[] = {"year > 20", "year >= 20", "year < 20", "1900 < 20", "1900 >= 20", "1900 > 20"};
-    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
-        TEST_ASSERT_EQUAL_INT_MESSAGE(0, countOf(s, bad[i]), (std::string(rel) + ": literal year floor '" + bad[i] + "'").c_str());
-    TEST_ASSERT_EQUAL_INT_MESSAGE(expected, countOf(s, "mcClockYearValid("), rel);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(expected, countOf(s, "mcBuildYear(__DATE__)"), rel);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(expectedNeg, countOf(s, "!mcClockYearValid("), rel);
-    TEST_ASSERT_TRUE_MESSAGE(s.find("clock_valid.h\"") != std::string::npos, rel);
+    std::string out;
+    for (size_t i = 0; i < s.size();)
+    {
+        if (s.compare(i, 2, "//") == 0)
+        {
+            while (i < s.size() && s[i] != '\n')
+                i++;
+        }
+        else if (s.compare(i, 2, "/*") == 0)
+        {
+            const size_t e = s.find("*/", i + 2);
+            i = (e == std::string::npos) ? s.size() : e + 2;
+        }
+        else
+            out += s[i++];
+    }
+    return out;
 }
 
-void test_fw_update_net(void) { checkFile("src/esp32/fw_update_net.cpp", 1); }
-void test_rm_au_esp32(void) { checkFile("src/esp32/rm_au_esp32.cpp", 1); }
-void test_rm_runtime(void) { checkFile("src/rm_runtime.cpp", 1, 1); }
-void test_ui_deckpro(void) { checkFile("src/t-deck-pro/ui_deckpro.cpp", 1); }
-void test_web_functions(void) { checkFile("src/web_functions/web_functions.cpp", 1); }
+// polarity of every mcClockYearValid( call in source order: 'p' plain, 'n' negated with a directly preceding '!'.
+// A swap of two gates keeps the counts but changes this string.
+static std::string polarityOf(const std::string &code)
+{
+    std::string pol;
+    const std::string key = "mcClockYearValid(";
+    for (size_t p = code.find(key); p != std::string::npos; p = code.find(key, p + 1))
+        pol += (p > 0 && code[p - 1] == '!') ? 'n' : 'p';
+    return pol;
+}
+
+// No literal 20xx floor on a clock year (the upper bound "<= 2100" stays allowed); one mcBuildYear(__DATE__) per
+// call; pol = expected polarity string, one letter per call.
+static void checkFile(const char *rel, const char *pol)
+{
+    const std::string code = stripComments(repo_slurp(rel));
+    const std::regex lit("(node_date_year|Year\\(\\)|Year|gpsData\\.year|year|tm_year\\s*\\+\\s*1900)\\s*(>=|<=|>|<)\\s*20[0-9][0-9](?![0-9])");
+    for (std::sregex_iterator it(code.begin(), code.end(), lit), end; it != end; ++it)
+        if (it->str(0).find("2100") == std::string::npos)
+            TEST_FAIL_MESSAGE((std::string(rel) + ": literal year floor '" + it->str(0) + "'").c_str());
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(pol, polarityOf(code).c_str(), rel);
+    TEST_ASSERT_EQUAL_INT_MESSAGE((int)strlen(pol), countOf(code, "mcBuildYear(__DATE__)"), rel);
+    TEST_ASSERT_TRUE_MESSAGE(repo_slurp(rel).find("clock_valid.h\"") != std::string::npos, rel);
+}
+
+void test_fw_update_net(void) { checkFile("src/esp32/fw_update_net.cpp", "p"); }
+void test_rm_au_esp32(void) { checkFile("src/esp32/rm_au_esp32.cpp", "p"); }
+void test_rm_runtime(void) { checkFile("src/rm_runtime.cpp", "n"); }
+void test_ui_deckpro(void) { checkFile("src/t-deck-pro/ui_deckpro.cpp", "p"); }
+void test_web_functions(void) { checkFile("src/web_functions/web_functions.cpp", "p"); }
 void test_topo_ui(void)
 {
-    checkFile("src/topo_ui.cpp", 4, 2);
+    checkFile("src/topo_ui.cpp", "pnnp");
     TEST_ASSERT_TRUE(repo_slurp("src/topo_ui.cpp").find("year <= 2100") != std::string::npos);
 }
-void test_mh_phone(void) { checkFile("src/mh_phone.cpp", 2, 2); }
-void test_lora_functions(void) { checkFile("src/lora_functions.cpp", 1); }
+void test_mh_phone(void) { checkFile("src/mh_phone.cpp", "nn"); }
+void test_lora_functions(void) { checkFile("src/lora_functions.cpp", "p"); }
 
 void test_fw_update_h_comment(void)
 {

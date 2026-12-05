@@ -91,7 +91,10 @@ static void ioClose(void *ctx)
     ::close(s_fd[i]);
     s_fd[i] = -1;
     if (s_rxLeft && s_rxSlot == i)
-        s_rxLeft = 0;   // closing the slot drops its held remainder
+    {
+        Serial.printf("[APPLINK];rx_held_dropped;bytes=%u\n", (unsigned)s_rxLeft);
+        s_rxLeft = 0;
+    }   // closing the slot drops its held remainder
 }
 
 static void ioOnFrame(void *ctx, uint8_t *frame, size_t len)

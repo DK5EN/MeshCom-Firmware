@@ -39,7 +39,9 @@
 
 - **Done:** campaign [campaign-live-haz-01-20261205.md](campaign-live-haz-01-20261205.md), commits `2bac29d4` (W1
   building blocks), `a639fb76` (W2 point fixes and AppLink A1-A3), `a763b73b` (W3 save failure line, build-year clock
-  floor, replay hint A4), `3b5107c1` (W4 `sscanf` sweep, LIVE-11 detector). Bench on DK5EN-1/-90/-92 green.
+  floor, replay hint A4), `3b5107c1` (W4 `sscanf` sweep, LIVE-11 detector), W7 review fixes (UTC offset range, RTC write gate, web send
+  keeps a pending phone text). Bench on DK5EN-1/-90/-92 green; review verdict in
+  [archive/live-haz-01-fable-verdict.md](archive/live-haz-01-fable-verdict.md).
 - **Open:** LIVE-06 I2C as `LIVE-I2C-01`; follow-ups `LIVE-FU-01` (start date stamped from the persisted clock),
   `LIVE-FU-02` (leftover leads), `LIVE-FU-03` (hardening, census leads, upstream port).
 - **Archived:** the evidence base of the audit checklist extension, 6,572 defect rows and 687 failure patterns from

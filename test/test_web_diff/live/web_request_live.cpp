@@ -961,7 +961,7 @@ void send_http_header_live(uint16_t http_status_code, uint8_t content_type, cons
     webTxBeginChunked(web_client);                                            // WEB-TX-01: every flush from here on is one chunk
 }
 
-// ==== send_message (web_functions.cpp) lines 4481-4581 (working tree) ====
+// ==== send_message (web_functions.cpp) lines 4481-4584 (working tree) ====
 /**
  * ###########################################################################################################################
  * handles incoming sendmessage request
@@ -1035,11 +1035,14 @@ void send_message_live(const WebReq &wr)
             // new massage has to be different from previous message
             if (iml > 0)
             {
+                // LIVE-HAZ-01 W7: the flag marks "text came from a phone" for sendMessage; restore it so a
+                // pending AppLink text from this loop pass is not erased by the web send
+                const bool prevMsgFromPhone = hasMsgFromPhone;
                 hasMsgFromPhone = true;
                 setMsgOrigin(ORIGIN_WEB);   // BP-01: notice goes back to the web GUI
                 int bp_rc = sendMessage(message_text, iml);
                 setMsgOrigin(ORIGIN_NONE);
-                hasMsgFromPhone = false;
+                hasMsgFromPhone = prevMsgFromPhone;
                 // Serial.print("Message send: ");
                 // Serial.println(message_text);
 
@@ -1064,7 +1067,7 @@ void send_message_live(const WebReq &wr)
     web_client.println(); // The HTTP response ends with another blank line
 }
 
-// ==== call_function (web_functions.cpp) lines 4600-4647 (working tree) ====
+// ==== call_function (web_functions.cpp) lines 4603-4650 (working tree) ====
 /**
  * ###########################################################################################################################
  * Tries to execute a Web-API function call.
@@ -1114,7 +1117,7 @@ void call_function_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(functionData.functionName);
 }
 
-// ==== webSetparamValueVerdict (web_functions.cpp) lines 4649-4684 (working tree) ====
+// ==== webSetparamValueVerdict (web_functions.cpp) lines 4652-4687 (working tree) ====
 /**
  * B7 (step 5b): may this decoded setparam value reach the setter? 0 = yes, else a refusal (1 too long, 2 "--", 3 leading
  * "&&"). A value over 200 bytes is refused for every name (the setters' own buffers may still cut a value near that
@@ -1152,7 +1155,7 @@ static uint8_t webSetparamValueVerdict(const char *name, const char *value, size
     return dashes ? 2 : 0;
 }
 
-// ==== setparam (web_functions.cpp) lines 4686-4827 (working tree) ====
+// ==== setparam (web_functions.cpp) lines 4689-4830 (working tree) ====
 /**
  * ###########################################################################################################################
  * Set the Value of a parameter (if known)
@@ -1296,7 +1299,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(setupData.returnValue);
 }
 
-// ==== getparam (web_functions.cpp) lines 4829-4894 (working tree) ====
+// ==== getparam (web_functions.cpp) lines 4832-4897 (working tree) ====
 /**
  * ###########################################################################################################################
  * Get the Value of a parameter (if known)
@@ -2306,11 +2309,14 @@ void send_message(const WebReq &wr)
             // new massage has to be different from previous message
             if (iml > 0)
             {
+                // LIVE-HAZ-01 W7: the flag marks "text came from a phone" for sendMessage; restore it so a
+                // pending AppLink text from this loop pass is not erased by the web send
+                const bool prevMsgFromPhone = hasMsgFromPhone;
                 hasMsgFromPhone = true;
                 setMsgOrigin(ORIGIN_WEB);   // BP-01: notice goes back to the web GUI
                 int bp_rc = sendMessage(message_text, iml);
                 setMsgOrigin(ORIGIN_NONE);
-                hasMsgFromPhone = false;
+                hasMsgFromPhone = prevMsgFromPhone;
                 // Serial.print("Message send: ");
                 // Serial.println(message_text);
 

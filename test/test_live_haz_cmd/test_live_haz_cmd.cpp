@@ -18,7 +18,7 @@ static std::string src()
 void setUp(void) {}
 void tearDown(void) {}
 
-// no statement that starts with sscanf( -- its result would be discarded
+// no statement that starts with sscanf( (also behind a (void) cast) -- its result would be discarded
 static void test_no_discarded_sscanf(void)
 {
     const std::string s = src();
@@ -32,6 +32,8 @@ static void test_no_discarded_sscanf(void)
             eol = s.size();
         std::string line = s.substr(pos, eol - pos);
         size_t i = line.find_first_not_of(" \t");
+        if (i != std::string::npos && line.compare(i, 6, "(void)") == 0)   // a cast does not use the result
+            i = line.find_first_not_of(" \t", i + 6);
         if (i != std::string::npos && line.compare(i, 7, "sscanf(") == 0)
         {
             if (first.empty())
@@ -43,19 +45,28 @@ static void test_no_discarded_sscanf(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, bare, first.c_str());
 }
 
-// the checked form sits in the first 700 characters after the command's rung
-static void pin_site(const char *name)
+// The checked form sits in the command's own rung (anchor up to the next commandCheck( rung), so a neighbour's
+// check cannot satisfy it. allow_assign: the site keeps the count in a variable and pins it in its own test (touch).
+static void pin_site(const char *name, bool allow_assign = false)
 {
     const std::string s = src();
     const std::string anchor = std::string("commandCheck(msg_text+2, (char*)\"") + name + "\"";
     const size_t at = s.find(anchor);
     TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, name);
-    const std::string win = s.substr(at, 700);
-    const std::regex checked("(if\\s*\\(\\s*!?|=\\s*)cmdArg(Int|Float)\\(|(if\\s*\\(|=\\s*)sscanf\\(");   // the result must be used
-    TEST_ASSERT_TRUE_MESSAGE(std::regex_search(win, checked), name);
-    // the unchecked statement form must not be in the window either
-    const std::regex bare("[;{}\\n]\\s*sscanf\\(");
-    TEST_ASSERT_FALSE_MESSAGE(std::regex_search(win, bare), name);
+    const size_t next = s.find("commandCheck(msg_text+2,", at + anchor.size());
+    const std::string win = s.substr(at, (next == std::string::npos ? s.size() : next) - at);
+    // the result must be used: cmdArg* as the if condition, or a sscanf count compared against a field count >= 1
+    const std::regex checked("if\\s*\\(\\s*!?\\s*cmdArg(Int|Float)\\(|sscanf\\([^;]*\\)\\s*(==|!=|<|>=)\\s*[1-9]");
+    const std::regex kept("const\\s+int\\s+nf\\s*=\\s*sscanf\\(");   // touch: nf is compared in its own pin
+    TEST_ASSERT_TRUE_MESSAGE(std::regex_search(win, checked) || (allow_assign && std::regex_search(win, kept)), name);
+    // discarded: a statement of its own (also behind (void)) or a stored-and-ignored count
+    const std::regex discarded("[;{}\\n]\\s*(\\(void\\)\\s*)?(sscanf|cmdArg(Int|Float))\\(");
+    TEST_ASSERT_FALSE_MESSAGE(std::regex_search(win, discarded), name);
+    if (!allow_assign)
+    {
+        const std::regex stored("=\\s*sscanf\\(");
+        TEST_ASSERT_FALSE_MESSAGE(std::regex_search(win, stored), name);
+    }
 }
 
 static void test_site_rotate(void)      { pin_site("rotate "); }
@@ -88,7 +99,7 @@ static void test_site_storetime(void)   { pin_site("storetime "); }
 static void test_site_storeslots(void)  { pin_site("storeslots "); }
 static void test_site_touch(void)
 {
-    pin_site("touch ");
+    pin_site("touch ", true);
     // only "up" may come without coordinates; "tap"/"down" alone injected a touch at (0,0)
     const std::string s = src();
     TEST_ASSERT_TRUE(s.substr(s.find("commandCheck(msg_text+2, (char*)\"touch \""), 700).find("(nf == 1 && strcmp(subcmd, \"up\") == 0)") != std::string::npos);
