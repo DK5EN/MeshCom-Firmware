@@ -131,7 +131,7 @@ To set a parameter to the node, use:
 	/setparam/?beeppin=<gpio>|0			Beeper GPIO, 0 = none (ESP32 only; the pin policy may refuse, read back shows it); --beep pin
 	/setparam/?beepled=<gpio>|0			Beeper LED GPIO, 0 = none (ESP32 only); --beep led
 	/setparam/?beeppol=low|high			Beeper polarity (ESP32 only); on is accepted as low; --beep pol
-	  /getparam/ answers the same names; beepalarm on|off, beeppol low|high (any other word: FAIL, nothing changes). All beeper names exist only on ESP32 boards except the T-Deck. beep, beeppin, beepled and beeppol call beepOutputApply().
+	  /getparam/ answers the same names; beepalarm on|off, beeppol low|high (any other word: FAIL, nothing changes). All beeper names exist only on ESP32 boards except the T-Deck. The console setter behind beep, beeppin, beepled and beeppol calls beepOutputApply() on success only; a refused pin leaves a running alarm alone.
 	/setparam/?kissauth=on|off 			Require HMAC-SHA256 auth on port 8001 (uses --passwd; standard KISS clients need auth off)
 	/setparam/?manualcommand=COMMAND	Executes a Command. The commands parameters are usually seperated by space. You may need to percent-code spaces and other characters that otherwise are not allowed in a GET request
 

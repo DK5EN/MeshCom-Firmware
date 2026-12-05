@@ -2847,6 +2847,13 @@ static void test_user_waiting_faelle(void)
     int sd = addTxRingEntry(d.bytes, d.len, RING_STATUS_READY, "user_msg");
     TEST_ASSERT_TRUE(sd >= 0);
     TEST_ASSERT_TRUE(txRingUserWaiting());
+    // own one-shot DM (prio 1, DONE): still waiting (plan P6 a: READY or DONE)
+    resetRing();
+    int so = addTxRingEntryOnce(d.bytes, d.len, "user_msg");
+    TEST_ASSERT_TRUE(so >= 0);
+    TEST_ASSERT_EQUAL_UINT8(RING_STATUS_DONE, ringBuffer[so][1]);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_CRITICAL, ringPriority[so]);
+    TEST_ASSERT_TRUE(txRingUserWaiting());
 }
 
 static void test_ringRxRelay_gesetzt_nur_fuer_rx_relay(void)

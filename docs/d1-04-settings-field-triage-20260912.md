@@ -253,6 +253,14 @@ exported), `node_relaynoise` (relay hold by receiver noise, exported), `node_bee
 pins (`node_beep_pin`, `node_beep_led`, `node_beep_pol`) are persisted but not exported (decision
 12 V12). `FIELD_CLASSIFICATION` carries the six entries, count 172.
 
+**Addendum 2026-12-05 (BULK-PR-01, S1).** `settings_schema_lint.py` now expands the nested
+`SETTINGS_PERSIST_WX(X)` rows, which it had never parsed. All 14 rows are **PERSIST** (persisted
+configuration, not exported): the three beeper pins above (`node_beep_pin`, `node_beep_led`,
+`node_beep_pol`), `node_wx_flags`, `node_wind_pin`, `node_wind_cal`, `node_aprswx`,
+`node_aprswxint`, `node_aprswxcall`, `node_aprsisserver`, `node_aprsisport`, `node_aprsispass`,
+`node_gpioctl`, `node_lowbattsleep`. `FIELD_CLASSIFICATION` count 186. A schema member missing from
+the table now fails the lint (it was a warning).
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**

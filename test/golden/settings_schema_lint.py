@@ -377,12 +377,26 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "node_beep_alarm": PERSIST,
     "node_beep_time": PERSIST,
     "node_beep_emgrp": PERSIST,
+    "node_beep_pin": PERSIST,
+    "node_beep_led": PERSIST,
+    "node_beep_pol": PERSIST,
+    "node_wx_flags": PERSIST,
+    "node_wind_pin": PERSIST,
+    "node_wind_cal": PERSIST,
+    "node_aprswx": PERSIST,
+    "node_aprswxint": PERSIST,
+    "node_aprswxcall": PERSIST,
+    "node_aprsisserver": PERSIST,
+    "node_aprsisport": PERSIST,
+    "node_aprsispass": PERSIST,
+    "node_gpioctl": PERSIST,
+    "node_lowbattsleep": PERSIST,
     "valid_mark_1": RUNTIME,
     "valid_mark_2": RUNTIME,
 }
-assert len(FIELD_CLASSIFICATION) == 172, (
+assert len(FIELD_CLASSIFICATION) == 186, (
     f"FIELD_CLASSIFICATION has {len(FIELD_CLASSIFICATION)} entries, expected "
-    f"172 (166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
+    f"186 (172 + the 14 SETTINGS_PERSIST_WX rows, once the lint expanded the nested macro: node_beep_pin/led/pol, node_wx_flags, node_wind_pin/cal, node_aprswx*/node_aprsis*, node_gpioctl, node_lowbattsleep; 166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
     f"send_repeat_time and node_ackid, removed from struct s_meshcom_settings "
     f"outright in the D1-04 W3 struct merge (see the comment above this table), "
     f"plus node_ethmtu (2026-10-01, #1183), node_tz (2026-10-04, TZ-01) and "
@@ -497,20 +511,58 @@ def _all_backslash_macro_bodies(text: str, macro_name: str) -> List[Tuple[int, s
 _BRANCH_MARKER_RE = re.compile(r'^\s*#\s*(ifdef\s+ESP32\b|else\b|endif\b)', re.I)
 
 
+_COND_OPEN_RE = re.compile(r'^\s*#\s*(if|ifdef|ifndef)\b(.*)$')
+_COND_ELSE_RE = re.compile(r'^\s*#\s*(else|elif)\b')
+_COND_END_RE = re.compile(r'^\s*#\s*endif\b')
+_ESP32_IFDEF_RE = re.compile(r'^\s*#\s*ifdef\s+ESP32\b')
+
+
 def _branch_before(lines: List[str], idx: int) -> Optional[str]:
-    """Nearest of '#ifdef ESP32' / '#else' / '#endif' strictly before line
-    `idx` -- 'esp32', 'nrf52' (the #else of that same ifdef), or None (an
-    '#endif', or nothing -- unguarded at this point)."""
-    for j in range(idx - 1, -1, -1):
-        m = _BRANCH_MARKER_RE.search(lines[j])
-        if m:
-            kind = m.group(1).lower()
-            if kind.startswith("ifdef"):
-                return "esp32"
-            if kind == "else":
-                return "nrf52"
-            return None
+    """Branch of the enclosing '#ifdef ESP32 / #else' pair at line `idx`:
+    'esp32' (its #ifdef side), 'nrf52' (its #else side) or None (outside).
+    Nesting-aware: a differently-worded #if/#else/#endif pair inside the
+    ESP32 side (BOARD_T_DECK*) does not flip the answer."""
+    stack: List[Optional[str]] = []   # per open conditional: None, 'esp32' or 'nrf52'
+    for line in lines[:idx]:
+        if _COND_OPEN_RE.match(line):
+            stack.append("esp32" if _ESP32_IFDEF_RE.match(line) else None)
+        elif _COND_ELSE_RE.match(line):
+            if stack and stack[-1] == "esp32":
+                stack[-1] = "nrf52"
+        elif _COND_END_RE.match(line):
+            if stack:
+                stack.pop()
+    for b in reversed(stack):
+        if b:
+            return b
     return None
+
+
+_NESTED_CALL_RE = re.compile(r'\b([A-Z][A-Z0-9_]*)\(X\)')
+
+
+def expand_nested_macros(body: str, text: str, skip: Set[str],
+                         _depth: int = 0) -> str:
+    """`body` with every nested `NAME(X)` invocation of a macro that `text`
+    itself defines (SETTINGS_PERSIST_WX(X) inside the persist-only lists)
+    replaced by that macro's own body, recursively. Names in `skip` stay
+    unexpanded (they are loaded separately; expanding them here would count
+    their rows twice)."""
+    if _depth > 4:
+        return body
+
+    def repl(m: "re.Match[str]") -> str:
+        name = m.group(1)
+        if name in skip:
+            return m.group(0)
+        bodies = _all_backslash_macro_bodies(text, name)
+        if not bodies:
+            return m.group(0)
+        inner = bodies[0][1]
+        inner = re.sub(r'^\s*#define\s+' + re.escape(name) + r'\([^)]*\)', '', inner)
+        return expand_nested_macros(inner, text, skip | {name}, _depth + 1)
+
+    return _NESTED_CALL_RE.sub(repl, body)
 
 
 def extract_platform_macro(text: str, macro_name: str) -> Tuple[str, str]:
@@ -555,6 +607,21 @@ def load_config_json_schema(text: str) -> Tuple[List[Row], List[Row]]:
         parse_rows(common) + parse_rows(nrf52_plat)
 
 
+# rows that must show up once SETTINGS_PERSIST_WX(X) is expanded (one weather row, one beeper row)
+WX_PROBE_KEYS = ("node_wxflags", "node_beeppin")
+PERSIST_ONLY_SKIP = {"SETTINGS_PERSIST_ONLY_LIST", "SETTINGS_PERSIST_ONLY_LIST_PLATFORM"}
+
+
+def persist_only_bodies(text: str) -> Tuple[str, str, str]:
+    """(common, esp32, nrf52) macro bodies with nested row macros expanded
+    (SETTINGS_PERSIST_WX(X): beeper pins, weather rows)."""
+    common_bodies = _all_backslash_macro_bodies(text, "SETTINGS_PERSIST_ONLY_LIST")
+    common = common_bodies[0][1] if common_bodies else ""
+    esp32_plat, nrf52_plat = extract_platform_macro(text, "SETTINGS_PERSIST_ONLY_LIST_PLATFORM")
+    return tuple(expand_nested_macros(b, text, PERSIST_ONLY_SKIP)  # type: ignore[return-value]
+                 for b in (common, esp32_plat, nrf52_plat))
+
+
 def load_persist_only_schema(text: str) -> Tuple[List[Row], List[Row]]:
     """(esp32_rows, nrf52_rows) of SETTINGS_PERSIST_ONLY_LIST from
     src/settings_schema.h. `text` == "" (file missing, or not yet written by
@@ -575,9 +642,7 @@ def load_persist_only_schema(text: str) -> Tuple[List[Row], List[Row]]:
     to it). If SETTINGS_PERSIST_ONLY_LIST_PLATFORM does not exist at all
     (e.g. a simpler, unsplit future version of this file), `extract_platform_macro`
     returns ("", "") for it and the common rows alone still come through."""
-    common_bodies = _all_backslash_macro_bodies(text, "SETTINGS_PERSIST_ONLY_LIST")
-    common = common_bodies[0][1] if common_bodies else ""
-    esp32_plat, nrf52_plat = extract_platform_macro(text, "SETTINGS_PERSIST_ONLY_LIST_PLATFORM")
+    common, esp32_plat, nrf52_plat = persist_only_bodies(text)
     return parse_rows(common) + parse_rows(esp32_plat), \
         parse_rows(common) + parse_rows(nrf52_plat)
 
@@ -1165,6 +1230,11 @@ def check(repo: Path = REPO) -> Tuple[AnalysisResult, bool]:
     schema_text = schema_p.read_text() if schema_present else ""
     persist_esp32_rows, persist_nrf52_rows = load_persist_only_schema(schema_text)
 
+    wx_missing: List[str] = []
+    if "#define SETTINGS_PERSIST_WX(" in schema_text:
+        wx_keys = {row.key for row in persist_esp32_rows}
+        wx_missing = [k for k in WX_PROBE_KEYS if k not in wx_keys]
+
     esp32_struct_members = parse_esp32_struct_members(h_p.read_text())
     cpp_text = cpp_p.read_text()
 
@@ -1183,6 +1253,10 @@ def check(repo: Path = REPO) -> Tuple[AnalysisResult, bool]:
 
     r = analyze(x_esp32_rows, x_nrf52_rows, persist_esp32_rows,
                 persist_nrf52_rows, esp32_struct_members, put_keys)
+    for k in wx_missing:
+        r.violations.append(
+            f'SETTINGS_PERSIST_WX is defined but its row "{k}" was not parsed into the ESP32 '
+            f"schema union: the nested macro is not being expanded (S1)")
     if schema_driven:
         r.notes.append(
             "esp32_flash.cpp is schema-driven (settings_schema::fields() "
@@ -1222,11 +1296,9 @@ def check(repo: Path = REPO) -> Tuple[AnalysisResult, bool]:
     raw_calls += collect_raw_calls("CFG_FIELD_LIST_PLATFORM[esp32]", cfg_esp32_plat)
     raw_calls += collect_raw_calls("CFG_FIELD_LIST_PLATFORM[nrf52]", cfg_nrf52_plat)
     if schema_present:
-        common_persist = _all_backslash_macro_bodies(schema_text, "SETTINGS_PERSIST_ONLY_LIST")
+        common_persist, p_esp32_plat, p_nrf52_plat = persist_only_bodies(schema_text)
         if common_persist:
-            raw_calls += collect_raw_calls("SETTINGS_PERSIST_ONLY_LIST", common_persist[0][1])
-        p_esp32_plat, p_nrf52_plat = extract_platform_macro(
-            schema_text, "SETTINGS_PERSIST_ONLY_LIST_PLATFORM")
+            raw_calls += collect_raw_calls("SETTINGS_PERSIST_ONLY_LIST", common_persist)
         raw_calls += collect_raw_calls("SETTINGS_PERSIST_ONLY_LIST_PLATFORM[esp32]", p_esp32_plat)
         raw_calls += collect_raw_calls("SETTINGS_PERSIST_ONLY_LIST_PLATFORM[nrf52]", p_nrf52_plat)
 
@@ -1581,6 +1653,35 @@ def self_test() -> int:
            and any("node_ntctemp" in e and "EXCLUDED" in e for e in r_excl.excluded),
            str(r_excl.excluded))
 
+    # nested row macro (S1): rows reached through SETTINGS_PERSIST_WX(X) are parsed, ESP32 side only
+    nested = (
+        "#ifdef ESP32\n"
+        "    #define SETTINGS_PERSIST_WX(X) \\\n"
+        '        X("node_wxa", CFG_INT, node_wx_a, 0.0, 3.0, CFG_NOESC) \\\n'
+        '        X("node_wxb", CFG_INT, node_wx_b, 0.0, 3.0, CFG_NOESC)\n'
+        "    #if defined(BOARD_T_DECK)\n"
+        "        #define SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X) \\\n"
+        "            SETTINGS_PERSIST_WX(X) \\\n"
+        '            X("node_td", CFG_INT, node_td, CFG_NORANGE, CFG_NOESC)\n'
+        "    #else\n"
+        "        #define SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X) SETTINGS_PERSIST_WX(X)\n"
+        "    #endif\n"
+        "#else\n"
+        "    #define SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X)\n"
+        "#endif\n"
+        "#define SETTINGS_PERSIST_ONLY_LIST(X) \\\n"
+        '    X("node_c", CFG_INT, node_c, 0.0, 1.0, CFG_NOESC) \\\n'
+        "    SETTINGS_PERSIST_ONLY_LIST_PLATFORM(X)\n")
+    ne, nn = load_persist_only_schema(nested)
+    kne = sorted(r.key for r in ne)
+    knn = sorted(r.key for r in nn)
+    report("loader: nested SETTINGS_PERSIST_WX rows reach the ESP32 side once, never nRF52, no double count",
+           kne == ["node_c", "node_td", "node_wxa", "node_wxb"] and knn == ["node_c"], f"esp32={kne} nrf52={knn}")
+    dup_nested = nested.replace('X("node_wxb"', 'X("node_wxa"')
+    de, _dn = load_persist_only_schema(dup_nested)
+    report("loader: a duplicated key inside the nested macro is seen by the duplicate check",
+           bool(find_duplicates(de, "esp32")), str(find_duplicates(de, "esp32")))
+
     # check 4 (unclassified variant): schema member the 147-field table has
     # never heard of at all
     unknown_rows = list(clean_x_esp32) + [Row("node_zzz", "CFG_INT", "node_totally_unknown", "node_totally_unknown")]
@@ -1591,6 +1692,8 @@ def self_test() -> int:
            not r.fatal and not any("node_totally_unknown" in v for v in r.violations)
            and any("node_totally_unknown" in u for u in r.unclassified),
            str(r.unclassified))
+    report("check 4: an unclassified member fails the gate (exit code 1), not just a warning",
+           exit_code(r) == 1, str(exit_code(r)))
 
     # check 5: X() row with a real ESP32 member but no preferences.put* call
     missing_put_rows = list(clean_x_esp32) + [Row("node_owgpio", "CFG_INT", "node_owgpio", "node_owgpio")]
@@ -1769,11 +1872,15 @@ def main() -> int:
     for n in result.notes:
         print(f"\nNOTE: {n}")
 
+    unclassified_fail = False
     if result.unclassified:
         print(f"\n{len(result.unclassified)} schema member(s) not found in "
               f"{TRIAGE_DOC} section 3 at all:")
         for u in result.unclassified:
             print(f"  UNCLASSIFIED {u}")
+        # A new schema member must be classified here (and in the triage doc) in the same change.
+        # It was a warning once, and 14 nested-macro rows sat unclassified unseen.
+        unclassified_fail = True
 
     if result.unresolved:
         print(f"\n{len(result.unresolved)} row(s) check 6.2 could not "
@@ -1792,10 +1899,18 @@ def main() -> int:
         print(f"\n{len(result.violations)} violation(s):")
         for v in result.violations:
             print(f"  VIOLATION {v}")
+    if unclassified_fail:
+        print("\nsettings schema: FAILED, unclassified member(s) above")
+    if exit_code(result):
         return 1
 
     print("\nsettings schema: clean")
     return 0
+
+
+def exit_code(result) -> int:
+    """Gate verdict: a violation or an unclassified schema member fails (A3c S1: unclassified was a warning once)."""
+    return 1 if (result.violations or result.unclassified) else 0
 
 
 if __name__ == "__main__":

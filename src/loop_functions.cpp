@@ -38,6 +38,9 @@
 #include "udp_frame.h"   // EXTUDP-STATUS-01 A9: externAckMirror()
 #include "kiss_functions.h"
 #include "configuration.h"
+#if defined(BOARD_E290)
+#include "onebutton_functions.h"   // WXPAGE-01: wxBtnForeignDraw()
+#endif
 #include "loop_functions_extern.h"   // REMOTE_LED_PIN rule + RM LED levels
 #include "cet_age.h"   // CET-AGE-01: back-step limits used by cet_filter.h
 #include "cet_filter.h" // CET-SCATTER-01 Part A: forward-only {CET} filter
@@ -3058,6 +3061,9 @@ void sendDisplayText(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
         fdur=fdur/1000;
         snprintf(cdur, sizeof(cdur), "D:%.3f s", fdur);
 
+        #if defined(BOARD_E290)
+        wxBtnForeignDraw();   // WXPAGE-01: the pong replaces the BOOT weather page
+        #endif
         DisplayPong((char*)cmsg, (char*)aprsmsg.msg_source_call, (char*)cset, (char*)cdur);
 
         // text immer meshcom_settings.node_pingtime stehenlassen und Display immer ON
@@ -3300,6 +3306,9 @@ void sendDisplayText(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)
         return;
 
     bSetDisplay=true;
+    #if defined(BOARD_E290)
+    wxBtnForeignDraw();   // WXPAGE-01: the message replaces the BOOT weather page
+    #endif
 
     ///////////////////////////////////////////////////////////
     // text immer 30 sec stehenlassen und Display immer ON

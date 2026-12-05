@@ -403,11 +403,16 @@ void test_kiss_rate_glue_order_and_codes(void)
     const size_t adm = pinAt(s, "kissRateGate(", cap);
     const size_t snd = pinAt(s, "sendMessage(out", adm);
     TEST_ASSERT_TRUE(cap < adm && adm < snd);
-    const size_t pos_adm = pinAt(s, "kissRateGate(", snd);
-    pinAt(s, "sendInjectedPosition(srcCall", pos_adm);
+    // the retry-cap key carries the client message number (plan P5)
+    pinAt(s, "kissRateKey(':', addr, text, haveNn ? clientNn : \"\")", cap);
+    // each send is followed by its own charge: message path, then position path
+    const size_t chg_msg = pinAt(s, "kissRateCharge(", snd);
+    const size_t pos_adm = pinAt(s, "kissRateGate(", chg_msg);
+    const size_t pos_snd = pinAt(s, "sendInjectedPosition(srcCall", pos_adm);
+    const size_t chg_pos = pinAt(s, "kissRateCharge(", pos_snd);
+    TEST_ASSERT_TRUE(snd < chg_msg && chg_msg < pos_adm && pos_adm < pos_snd && pos_snd < chg_pos);
     pinAt(s, "txRingUserWaiting()");
     pinAt(s, "bpCurrentState()");
-    pinAt(s, "kissRateCharge(");
     pinAt(s, "lora_time_on_air_ms(");
 }
 

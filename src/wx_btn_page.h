@@ -61,8 +61,10 @@ inline const char *wxBtnGateText(WxBtnGate r)
     return "?";
 }
 
-enum WxBtnEvent : uint8_t { WXB_EV_PRESS = 0, WXB_EV_TICK };
-enum WxBtnAction : uint8_t { WXB_ACT_NONE = 0, WXB_ACT_OPEN, WXB_ACT_CLOSE };
+// WXB_EV_FOREIGN: another screen (a text message, a pong) was drawn over the page. The page is gone
+// without a redraw: WXB_ACT_RELEASE tells the glue to drop its page hold, nothing is repainted.
+enum WxBtnEvent : uint8_t { WXB_EV_PRESS = 0, WXB_EV_TICK, WXB_EV_FOREIGN };
+enum WxBtnAction : uint8_t { WXB_ACT_NONE = 0, WXB_ACT_OPEN, WXB_ACT_CLOSE, WXB_ACT_RELEASE };
 
 struct WxBtnState
 {
@@ -80,6 +82,11 @@ inline WxBtnAction wxBtnStep(WxBtnState &s, WxBtnEvent ev, uint32_t now)
         s.shown = true;
         s.openedMs = now;
         return WXB_ACT_OPEN;
+    }
+    if (ev == WXB_EV_FOREIGN)
+    {
+        s.shown = false;
+        return WXB_ACT_RELEASE;
     }
     // SHOWN: second press or hold elapsed (unsigned subtraction survives the millis() wrap)
     if (ev == WXB_EV_PRESS || (uint32_t)(now - s.openedMs) >= (uint32_t)WX_BTN_HOLD_S * 1000u)

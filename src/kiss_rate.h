@@ -134,6 +134,20 @@ static inline void kissRateCharge(KissRate& s, uint32_t now, uint32_t airtime_ms
     s.retry[pick].count = 1;
 }
 
+// P5: retry-cap key = FNV-1a over a tag byte, the addressee (may be empty), 0xFF, the text
+// (without "{nn") and the client message number (empty when none): same text with a new nn is a new key.
+static inline uint32_t kissRateKey(char tag, const char* addr, const char* text, const char* nn)
+{
+    uint32_t h = 2166136261UL;
+    h = (h ^ (uint8_t)tag) * 16777619UL;
+    for (const char* c = addr; c && *c; c++) h = (h ^ (uint8_t)*c) * 16777619UL;
+    h = (h ^ 0xFFu) * 16777619UL;
+    for (const char* c = text; c && *c; c++) h = (h ^ (uint8_t)*c) * 16777619UL;
+    h = (h ^ 0xFEu) * 16777619UL;   // separates the text from the client message number
+    for (const char* c = nn; c && *c; c++) h = (h ^ (uint8_t)*c) * 16777619UL;
+    return h;
+}
+
 // ---- TX-result codes (KISS port 15) and their mapping, shared with kiss_functions.cpp ----
 // KISS_TYPE_TXRES payload: [status] (+ [msg_id: 4 B LE] when status == OK)
 //                          (+ [wait_s: 2 B LE] for 0x05/0x06/0x07 when a retry-after is known, KISS-RATE-01)

@@ -742,6 +742,75 @@ static void test_real_led_surfaces_are_wired()
     TEST_ASSERT_TRUE_MESSAGE(w != std::string::npos && src.find("boardLedForceOff();", w) < w + 400, "LED-12: WP_DISP sleep path must call boardLedForceOff()");
 }
 
+// NOTIFY-01 F5: the --sleep deep-sleep branch of a WP_DISP board plays the power-off tones (beepSleep()) before
+// esp_deep_sleep_start(), like esp32EnterDeepSleep() and the nRF52 sleep path.
+static void test_notify01_wp_disp_sleep_calls_beepsleep()
+{
+    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    const size_t h = src.find("remoteLedForceOff();   // RM `led on` must not outlive the node");
+    TEST_ASSERT_TRUE_MESSAGE(h != std::string::npos, "WP_DISP sleep anchor missing");
+    const size_t wp = src.rfind("#if defined(WP_DISP)", h);
+    const size_t es = src.find("esp_deep_sleep_start();", wp);
+    TEST_ASSERT_TRUE_MESSAGE(wp != std::string::npos && es != std::string::npos, "WP_DISP deep-sleep branch not found");
+    // A3c advisor: the tones play while VEXT still feeds the beeper, i.e. before the radio sleeps and before prepareToSleep()
+    const size_t wp0 = src.rfind("#if defined(WP_DISP)", src.rfind("Platform::loraToSleep();", h));
+    const size_t bs0 = src.find("beepSleep();", wp0);
+    const size_t ls = src.find("Platform::loraToSleep();", wp0);
+    const size_t ps = src.find("Platform::prepareToSleep();", wp0);
+    TEST_ASSERT_TRUE_MESSAGE(wp0 != std::string::npos && ls != std::string::npos && ps != std::string::npos, "WP_DISP sleep sequence not found");
+    TEST_ASSERT_TRUE_MESSAGE(bs0 != std::string::npos && bs0 < es, "NOTIFY-01 F5: WP_DISP sleep branch must call beepSleep() before esp_deep_sleep_start()");
+    TEST_ASSERT_TRUE_MESSAGE(bs0 < ls && bs0 < ps, "NOTIFY-01 F5: beepSleep() must run before Platform::loraToSleep() and Platform::prepareToSleep()");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("beepSleep();", bs0 + 1) > es, "NOTIFY-01 F5: one beepSleep() in the WP_DISP branch");
+    // the other sleep paths
+    TEST_ASSERT_TRUE_MESSAGE(read_whole_file(repo_root() + "/src/esp32/esp32_sleep.cpp").find("beepSleep();") != std::string::npos, "esp32EnterDeepSleep lost beepSleep()");
+    TEST_ASSERT_TRUE_MESSAGE(read_whole_file(repo_root() + "/src/nrf52/nrf52_sleep.cpp").find("beepSleep();") != std::string::npos, "nrf52 sleep lost beepSleep()");
+}
+
+// NOTIFY-01 F8: --beep pin / --beep led release the pad from --gpio control like the button/analog/wind/1-Wire setters.
+// A3c F9: the --beep help names the T-Deck Pro exception (no click ends an alarm), inside its own board guard.
+static void test_notify01_beep_help_tdeck_pro_line()
+{
+    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    const size_t l = src.find("T-Deck Pro: no button click ends an alarm, only clear or the timeout");
+    TEST_ASSERT_TRUE_MESSAGE(l != std::string::npos, "F9: T-Deck Pro help line missing");
+    const size_t g = src.rfind("#if defined(BOARD_T_DECK_PRO)", l);
+    TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos && src.substr(g, l - g).find("#endif") == std::string::npos, "F9: line not inside the T-Deck Pro guard");
+    TEST_ASSERT_TRUE_MESSAGE(src.rfind("--beep", l) != std::string::npos && l - src.rfind("--beep", l) < 600, "F9: line not in the --beep help block");
+}
+
+// A3c F11: the relay-noise hook is one line, not wrapped in #if INSTRUMENT_ENABLED; the dead lazy-init flag is gone.
+static void test_relaynoise_hook_one_line()
+{
+    const std::string src = read_whole_file(repo_root() + "/src/lora_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("s_relayNoiseInited") == std::string::npos, "F11: dead s_relayNoiseInited is back");
+    const size_t c = src.find("if(!is_ack) INSTR_RELAYNOISE(pen);");
+    TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, "F11: one-line INSTR_RELAYNOISE hook missing");
+    const size_t ifs = src.rfind("#if", c), ends = src.rfind("#endif", c);
+    const bool enclosed = ifs != std::string::npos && (ends == std::string::npos || ends < ifs);
+    TEST_ASSERT_TRUE_MESSAGE(!enclosed || src.substr(ifs, 22) != "#if INSTRUMENT_ENABLED",
+                             "F11: the hook sits inside #if INSTRUMENT_ENABLED");
+}
+
+static void test_notify01_beep_pin_led_call_gpiofnwins()
+{
+    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    for(const char *c : {"beep pin ", "beep led "})
+    {
+        const std::string needle = std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0";
+        const size_t a = src.find(needle);
+        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, c);
+        size_t e = src.find("commandCheck(", a + needle.size());
+        if(e == std::string::npos) e = src.size();
+        const std::string r = src.substr(a, e - a);
+        const bool pin = std::string(c) == "beep pin ";
+        const char *fn = pin ? "gpioFnWins(PIN_FN_BUZZER)" : "gpioFnWins(PIN_FN_BEEPLED)";
+        const size_t g = r.find(fn);
+        const size_t asg = r.find(pin ? "node_beep_pin = newPin" : "node_beep_led = newPin");
+        TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos, fn);
+        TEST_ASSERT_TRUE_MESSAGE(r.find("pinSetterRefuses(") < g && g < asg, "gpioFnWins must come after the pin policy and before the store");
+    }
+}
+
 // The text of `src` from the first `marker` to the next `end` (or +limit chars); npos markers fail the test.
 static std::string led_span(const std::string &src, const char *marker, const char *end, size_t limit = 2500)
 {
@@ -1000,6 +1069,10 @@ int main(int, char **)
     RUN_TEST(test_real_uv_wind_rows_use_node_wx_flags_bits);
     RUN_TEST(test_real_charge_led_rows_mark_node_dirty);
     RUN_TEST(test_real_led_surfaces_are_wired);
+    RUN_TEST(test_notify01_wp_disp_sleep_calls_beepsleep);
+    RUN_TEST(test_notify01_beep_pin_led_call_gpiofnwins);
+    RUN_TEST(test_notify01_beep_help_tdeck_pro_line);
+    RUN_TEST(test_relaynoise_hook_one_line);
     RUN_TEST(test_real_led_guards_are_wired);
     return UNITY_END();
 }

@@ -442,8 +442,24 @@ static void test_beeper_page_and_route_sources(void)
     const std::string wf = repo_slurp("src/web_functions/web_functions.cpp");
     TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BUZZER].pin = meshcom_settings.node_beep_pin;") != std::string::npos);
     TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BEEPLED].pin = meshcom_settings.node_beep_led;") != std::string::npos);
+    // pinAssignAvail() body only: "case PIN_FN_BUZZER:" first occurs in pinBoardEffective() (A3c T6)
     const std::string pb = repo_slurp("src/pin_board.cpp");
-    TEST_ASSERT_TRUE(pb.find("case PIN_FN_BUZZER:") != std::string::npos);   // pinAssignAvail
+    const size_t b = pb.find("bool pinAssignAvail(PinFunc f)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, "pinAssignAvail() not found");
+    const size_t e = pb.find("\n}\n", b);
+    TEST_ASSERT_TRUE(e != std::string::npos);
+    const std::string body = pb.substr(b, e - b);
+    const size_t c = body.find("    case PIN_FN_BUZZER:\n    case PIN_FN_BEEPLED:\n");
+    TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, "pinAssignAvail() has no BUZZER/BEEPLED case");
+    // A3c F7: the next line is the board guard, the same one as the web_setup.cpp beeper rows (T-Deck / T-Deck Plus excluded)
+    const size_t g = body.find("#if ", c);
+    TEST_ASSERT_TRUE(g != std::string::npos);
+    const size_t ge = body.find('\n', g);
+    TEST_ASSERT_EQUAL_STRING("#if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)",
+                             body.substr(g, ge - g).c_str());
+    const std::string ws = repo_slurp("src/web_functions/web_setup.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(ws.find("#if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)\n    WSP_ONOFF (\"beep\"") != std::string::npos,
+                             "web_setup.cpp beeper guard changed: keep pinAssignAvail() in step");
 }
 
 static void test_assign_chip_names(void)

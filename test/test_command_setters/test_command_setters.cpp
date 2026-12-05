@@ -14,6 +14,8 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cstdlib>
+#include <iterator>
 #include <fstream>
 #include <regex>
 #include <sstream>
@@ -2929,14 +2931,57 @@ static std::string a3b_slice(const std::string &cmd, const char *needle, size_t 
     return cmd.substr(a, len);
 }
 
+// One rung of the ladder: from its commandCheck() to the next commandCheck(), comments stripped, so a window never
+// runs into the neighbouring rung and a word in a comment never satisfies a pin. Env MC_A3B_SRC points the slicer at
+// a mutated copy (used by the throwaway red proofs; unset in the gate).
+static std::string a3b_cmd_src()
+{
+    const char *o = getenv("MC_A3B_SRC");
+    if(o && *o)
+    {
+        std::ifstream f(o, std::ios::binary);
+        TEST_ASSERT_TRUE_MESSAGE(f.good(), "MC_A3B_SRC unreadable");
+        return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    }
+    return read_repo_file("src/command_functions.cpp");
+}
+static std::string a3b_rung(const std::string &cmd, const char *check)
+{
+    const std::string needle = std::string("commandCheck(msg_text+2, (char*)\"") + check + "\") == 0";
+    const size_t a = cmd.find(needle);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, needle.c_str());
+    size_t e = cmd.find("commandCheck(", a + needle.size());
+    if(e == std::string::npos) e = cmd.size();
+    const std::string raw = cmd.substr(a, e - a);
+    std::string out;
+    for(size_t i = 0; i < raw.size(); i++)
+    {
+        if(raw.compare(i, 2, "//") == 0) { while(i < raw.size() && raw[i] != '\n') i++; out += '\n'; }
+        else if(raw.compare(i, 2, "/*") == 0) { const size_t c = raw.find("*/", i + 2); i = (c == std::string::npos) ? raw.size() : c + 1; }
+        else out += raw[i];
+    }
+    return out;
+}
+
+// every token present, in the given order, first occurrence each
+static void a3b_order(const std::string &r, const char *what, std::initializer_list<const char *> toks)
+{
+    size_t prev = 0;
+    for(const char *t : toks)
+    {
+        const size_t p = r.find(t, prev);
+        const std::string m = std::string(what) + ": '" + t + "' missing or out of order";
+        TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, m.c_str());
+        prev = p + 1;
+    }
+}
+
 // N1 (decision 17 D2/D4): --ina226 tx on/off sets node_inatx and saves; --info shows it; S1 carries 226TX.
 static void test_a3b_ina226_tx_console_info_and_s1_key()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const std::string on = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"ina226 tx on\") == 0", 400);
-    TEST_ASSERT_TRUE_MESSAGE(on.find("node_inatx = true") != std::string::npos && on.find("save_settings()") != std::string::npos, "--ina226 tx on");
-    const std::string off = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"ina226 tx off\") == 0", 400);
-    TEST_ASSERT_TRUE_MESSAGE(off.find("node_inatx = false") != std::string::npos && off.find("save_settings()") != std::string::npos, "--ina226 tx off");
+    const std::string cmd = a3b_cmd_src();
+    a3b_order(a3b_rung(cmd, "ina226 tx on"), "--ina226 tx on", {"node_inatx = true", "save_settings()"});
+    a3b_order(a3b_rung(cmd, "ina226 tx off"), "--ina226 tx off", {"node_inatx = false", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("...INA226 TX") != std::string::npos, "--info has no INA226 TX line");
     const std::string s1 = a3b_slice(cmd, "sensdoc1[\"TYP\"] = \"S1\"", 2400);
     TEST_ASSERT_TRUE_MESSAGE(s1.find("sensdoc1[\"226TX\"] = meshcom_settings.node_inatx;") != std::string::npos, "S1 has no 226TX");
@@ -2946,7 +2991,7 @@ static void test_a3b_ina226_tx_console_info_and_s1_key()
 // N3 (KISS-RATE P9): the --kiss status rung prints the admission counters.
 static void test_a3b_kiss_status_prints_rate_counters()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = a3b_cmd_src();
     const std::string k = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"kiss\") == 0", 1500);
     TEST_ASSERT_TRUE_MESSAGE(k.find("kissRateCounters(") != std::string::npos, "--kiss does not read the counters");
     TEST_ASSERT_TRUE_MESSAGE(k.find("airtime") != std::string::npos, "--kiss does not print the airtime");
@@ -2955,11 +3000,9 @@ static void test_a3b_kiss_status_prints_rate_counters()
 // N5 (decision 20 P8): --relaynoise on/off, the --info line from relayNoiseInfo().
 static void test_a3b_relaynoise_console_and_info_line()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const std::string on = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"relaynoise on\") == 0", 400);
-    TEST_ASSERT_TRUE_MESSAGE(on.find("node_relaynoise = true") != std::string::npos && on.find("save_settings()") != std::string::npos, "--relaynoise on");
-    const std::string off = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"relaynoise off\") == 0", 400);
-    TEST_ASSERT_TRUE_MESSAGE(off.find("node_relaynoise = false") != std::string::npos && off.find("save_settings()") != std::string::npos, "--relaynoise off");
+    const std::string cmd = a3b_cmd_src();
+    a3b_order(a3b_rung(cmd, "relaynoise on"), "--relaynoise on", {"node_relaynoise = true", "save_settings()"});
+    a3b_order(a3b_rung(cmd, "relaynoise off"), "--relaynoise off", {"node_relaynoise = false", "save_settings()"});
     const std::string info = a3b_slice(cmd, "...RELAYNOISE", 900);
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("relayNoiseInfo(") != std::string::npos, "--info does not call relayNoiseInfo()");
     TEST_ASSERT_TRUE_MESSAGE(info.find("none") != std::string::npos, "no 'none' for a missing estimate");
@@ -2969,26 +3012,22 @@ static void test_a3b_relaynoise_console_and_info_line()
 // N6 (decision 12): the --beep family; every change of on/off, pin, pol, led calls beepOutputApply().
 static void test_a3b_beep_family_rungs()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = a3b_cmd_src();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"beep.h\"") != std::string::npos, "beep.h not included");
     for(const char *c : {"beep on", "beep off", "beep pin ", "beep pol ", "beep led ", "beep alarm on", "beep alarm off", "beep time ", "beep emgrp ", "beep test", "beep clear"})
         TEST_ASSERT_TRUE_MESSAGE(cmd.find(std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0") != std::string::npos, c);
-    // the five output-changing rungs re-apply the output
-    for(const char *c : {"beep on", "beep off", "beep pin ", "beep pol ", "beep led "})
-    {
-        const std::string r = a3b_slice(cmd, (std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0").c_str(), 1600);
-        const size_t save = r.find("save_settings()");
-        const size_t apply = r.find("beepOutputApply()");
-        TEST_ASSERT_TRUE_MESSAGE(save != std::string::npos && apply != std::string::npos, c);
-    }
-    const std::string pin = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep pin \") == 0", 1600);
-    TEST_ASSERT_TRUE_MESSAGE(pin.find("pinSetterRefuses(PIN_FN_BUZZER") != std::string::npos, "--beep pin skips the pin policy");
-    const std::string led = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep led \") == 0", 1600);
-    TEST_ASSERT_TRUE_MESSAGE(led.find("pinSetterRefuses(PIN_FN_BEEPLED") != std::string::npos, "--beep led skips the pin policy");
-    const std::string tm = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep time \") == 0", 900);
-    TEST_ASSERT_TRUE_MESSAGE(tm.find("10.0, 3600.0") != std::string::npos && tm.find("node_beep_time") != std::string::npos, "--beep time range");
-    TEST_ASSERT_TRUE_MESSAGE(a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep test\") == 0", 500).find("beepAlarmTest()") != std::string::npos, "--beep test");
-    TEST_ASSERT_TRUE_MESSAGE(a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beep clear\") == 0", 500).find("beepAlarmClear()") != std::string::npos, "--beep clear");
+    // refuse < assign < save < apply, per rung (comments stripped, the slice ends at the next rung)
+    a3b_order(a3b_rung(cmd, "beep on"), "--beep on", {"node_beep = true", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung(cmd, "beep off"), "--beep off", {"node_beep = false", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung(cmd, "beep pin "), "--beep pin", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BUZZER", "gpioFnWins(PIN_FN_BUZZER)", "node_beep_pin = newPin", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung(cmd, "beep led "), "--beep led", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BEEPLED", "gpioFnWins(PIN_FN_BEEPLED)", "node_beep_led = newPin", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung(cmd, "beep pol "), "--beep pol", {"node_beep_pol = 0", "node_beep_pol = 1", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung(cmd, "beep alarm on"), "--beep alarm on", {"node_beep_alarm = 1", "save_settings()"});
+    a3b_order(a3b_rung(cmd, "beep alarm off"), "--beep alarm off", {"node_beep_alarm = 0", "save_settings()", "beepAlarmClear()"});
+    a3b_order(a3b_rung(cmd, "beep time "), "--beep time", {"cmdStoreInt(", "10.0, 3600.0", "CMD_SET_RANGE", "node_beep_time = newTime", "save_settings()"});
+    a3b_order(a3b_rung(cmd, "beep emgrp "), "--beep emgrp", {"cmdStoreInt(", "0.0, 99999.0", "CMD_SET_RANGE", "node_beep_emgrp = newGrp", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(a3b_rung(cmd, "beep test").find("beepAlarmTest()") != std::string::npos, "--beep test");
+    TEST_ASSERT_TRUE_MESSAGE(a3b_rung(cmd, "beep clear").find("beepAlarmClear()") != std::string::npos, "--beep clear");
     const std::string bt = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beeptest \") == 0", 700);
     TEST_ASSERT_TRUE_MESSAGE(bt.find("beepTone(") != std::string::npos, "--beeptest does not call beepTone()");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("t114BeepTone") == std::string::npos, "t114BeepTone still called");

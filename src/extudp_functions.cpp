@@ -511,6 +511,10 @@ static uint32_t s_ackDropsRadio = 0, s_ackDropsLoop = 0;   // one counter per ri
 
 void externAckMirror(bool fromRadio, uint32_t msg_id, uint8_t status, const char *from, const char *via)
 {
+#if defined(EXT_NO_SOCKET)
+  (void)fromRadio; (void)msg_id; (void)status; (void)from; (void)via;
+  return;   // no socket on this board: a stale stored EXTUDP bit must not fill the rings (nothing drains them)
+#endif
   if(!bEXTUDP)
     return;
 

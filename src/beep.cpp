@@ -1,5 +1,9 @@
 // NOTIFY-01: unified beeper glue. See beep.h; the logic is src/beep_core.h.
 
+#if defined(BEEP_DISPATCH_HOST)
+// host test seam (test/test_beep_dispatch): stub environment and a recorder instead of the board headers
+#include <beep_dispatch_env.h>
+#else
 #include <Arduino.h>
 
 #include "configuration.h"
@@ -16,6 +20,7 @@
 #elif defined(ESP32)
 #include "esp32/beep_esp32.h"
 #define BEEP_OUT_LEDC 1
+#endif
 #endif
 
 // after the board includes: Audio.h changes the GCC optimize level, which must not split the declarations from their definitions

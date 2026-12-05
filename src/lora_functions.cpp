@@ -882,11 +882,10 @@ bool pnRxIsRepeat(const struct aprsMessage &aprsmsg, uint8_t msg_type)
 // takes no lock and prints nothing: it is called after the txring lock is released
 // (txring_functions.cpp, resultSlot >= 0 block) and inside the nRF52 CSMA critical
 // section at the idle re-anchor (nrf52_main.cpp).
-static RelayNoise s_relayNoise;
+static RelayNoise s_relayNoise;   // static zero state == relayNoiseInit()
 static volatile int16_t  s_rnPubMedian = 0;
 static volatile uint8_t  s_rnPubN      = 0;
 static volatile uint32_t s_rnPubLastMs = 0;
-static bool s_relayNoiseInited = false;
 
 static void relayNoiseOnRx(int16_t rssi, int8_t snr)
 {
@@ -895,11 +894,6 @@ static void relayNoiseOnRx(int16_t rssi, int8_t snr)
 #if defined(BOARD_RAK4630)
     taskENTER_CRITICAL();
 #endif
-    if(!s_relayNoiseInited)
-    {
-        relayNoiseInit(s_relayNoise);
-        s_relayNoiseInited = true;
-    }
     relayNoisePush(s_relayNoise, rssi, snr, (uint32_t)millis());
     s_rnPubMedian = s_relayNoise.median;
     s_rnPubN      = s_relayNoise.n;
@@ -4171,11 +4165,7 @@ static unsigned long csma_compute_timeout_slot_nofloor(int attempt, int slot) {
     uint32_t pen = relayNoiseCurrentPenaltyMs();
     unsigned long res = relayNoiseApply((uint32_t)today, true, is_ack, attempt, CSMA_MAX_ATTEMPTS, pen,
                                         meshcom_settings.node_relaynoise);
-#if INSTRUMENT_ENABLED
-    // counts arms (CAD-busy and post-TX re-arms included), not distinct relays
-    if(!is_ack)
-        INSTR_RELAYNOISE(meshcom_settings.node_relaynoise ? pen : 0);
-#endif
+    if(!is_ack) INSTR_RELAYNOISE(pen);   // counts arms (CAD-busy and post-TX re-arms included); pen is 0 when the setting is off
     if(bLORADEBUG && res != today)
     {
         int16_t est = 0;
