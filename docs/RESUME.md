@@ -20,7 +20,8 @@
   cold boot go with A5. Backlog: N1-N7 rows moved to "Upstream PR", four rows closed
   ([archive/backlog-closed-20261205.md](archive/backlog-closed-20261205.md)).
   **Next: wave A5 (fork test release for SP2ONG), waits for the operator's next fork firmware release.**
-- **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
+- **Upstream issues filed** 2026-12-05: #1356-#1378 (assigned to DK5EN), numbers in the port map.
+- **Stops for the operator:** tag push of the SP2ONG test release (A5) and `gh pr create`
   (phase B), any work on DK5EN-98.
 
 ## After the release, 2026-12-03 (fork-dev, not released yet)

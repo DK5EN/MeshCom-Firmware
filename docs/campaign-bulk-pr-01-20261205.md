@@ -184,6 +184,9 @@ full` line).
     `--beep pin 5`, Wireless Paper power-off tones, E290 page.
 - 2026-12-05 operator: the N6 bench item counts as done (every console check ran on DK5EN-1 and DK5EN-14);
   hearing, sleep current and cold boot are not console checks and travel with A5.
+- 2026-12-05 upstream issues filed (operator OK): 23 issues #1356-#1378, all assigned to DK5EN, one per topic
+  with five merged pairs (P04+P05, P07+P08, P13+P21, P14+P15, P18+P24); numbers in the port map table. #1311 closes
+  with P01. Not closed by the PR: #1343 (app bug), #1344 (N3 only `Refs`).
 - Next: wave A5 waits for the operator's next fork firmware release; tag push needs the operator's go.
 
 ## Scope of the PR (operator 2026-12-05)
