@@ -567,6 +567,87 @@ static void test_gpio_no_difference(void)
     TEST_ASSERT_EQUAL_UINT(1110, n);
 }
 
+// LIVE-HAZ-01 W1 (LIVE-01/-02): calendar-checked date/time parsers.
+static void dtCheck(bool ok, const McDateTime &o, int y, int mo, int d, int h, int mi, int s)
+{
+    TEST_ASSERT_TRUE(ok);
+    TEST_ASSERT_EQUAL_INT(y, o.y);
+    TEST_ASSERT_EQUAL_INT(mo, o.mo);
+    TEST_ASSERT_EQUAL_INT(d, o.d);
+    TEST_ASSERT_EQUAL_INT(h, o.h);
+    TEST_ASSERT_EQUAL_INT(mi, o.mi);
+    TEST_ASSERT_EQUAL_INT(s, o.s);
+}
+
+static bool dtC(const char *s, McDateTime *o) { return mcParseCompactDateTime(s, s ? strlen(s) : 0, o); }
+static bool dtD(const char *s, McDateTime *o) { return mcParseDotDateTime(s, s ? strlen(s) : 0, o); }
+
+static void test_datetime_compact(void)
+{
+    McDateTime o;
+    memset(&o, 0, sizeof o);
+    dtCheck(dtC("20261205134502", &o), o, 2026, 12, 5, 13, 45, 2);
+    dtCheck(dtC("19700101000000", &o), o, 1970, 1, 1, 0, 0, 0);
+    dtCheck(dtC("20991231235959", &o), o, 2099, 12, 31, 23, 59, 59);
+    dtCheck(dtC("20240229120000", &o), o, 2024, 2, 29, 12, 0, 0);
+    dtCheck(dtC("20000229120000", &o), o, 2000, 2, 29, 12, 0, 0);
+
+    const char *bad[] = {"", "2026120513450", "202612051345022", "2026120513450x", "2026-205134502",
+                         "20261305134502", "20260005134502", "20260230134502", "20250229134502",
+                         "21000229134502", "20260431134502", "20261205240000", "20261205136002",
+                         "20261205134560", "20261205134502 ", " 20261205134502", "19691231235959",
+                         "21000101000000", "20260100134502", "20260132134502"};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+    {
+        McDateTime k;
+        memset(&k, 0x5a, sizeof k);
+        McDateTime ref = k;
+        TEST_ASSERT_FALSE_MESSAGE(dtC(bad[i], &k), bad[i]);
+        TEST_ASSERT_EQUAL_MEMORY(&ref, &k, sizeof k);
+    }
+    McDateTime k;
+    memset(&k, 0x5a, sizeof k);
+    McDateTime ref = k;
+    TEST_ASSERT_FALSE(mcParseCompactDateTime(NULL, 14, &k));
+    TEST_ASSERT_FALSE(mcParseCompactDateTime("20261205134502", 14, NULL));
+    TEST_ASSERT_FALSE(mcParseCompactDateTime("20261205134502", 13, &k)); // length is n, not NUL
+    TEST_ASSERT_FALSE(mcParseCompactDateTime("20261205134502x", 15, &k));
+    TEST_ASSERT_EQUAL_MEMORY(&ref, &k, sizeof k);
+    // n limits the span: trailing bytes after n are ignored
+    TEST_ASSERT_TRUE(mcParseCompactDateTime("20261205134502xyz", 14, &k));
+}
+
+static void test_datetime_dot(void)
+{
+    McDateTime o;
+    memset(&o, 0, sizeof o);
+    dtCheck(dtD("5.12.2026 13:45:2", &o), o, 2026, 12, 5, 13, 45, 2);
+    dtCheck(dtD("05.12.2026 13:45:02", &o), o, 2026, 12, 5, 13, 45, 2);
+    dtCheck(dtD("1.1.1970 0:0:0", &o), o, 1970, 1, 1, 0, 0, 0);
+    dtCheck(dtD("31.12.2099 23:59:59", &o), o, 2099, 12, 31, 23, 59, 59);
+    dtCheck(dtD("29.2.2024 1:2:3", &o), o, 2024, 2, 29, 1, 2, 3);
+
+    const char *bad[] = {"", "5.12.2026", "5.12.2026 13:45", "5.12.2026 13:45:", "5.12.26 13:45:02",
+                         "5.12.20261 13:45:02", "5.12.2026 13:45:02 ", " 5.12.2026 13:45:02",
+                         "5.12.2026 13:45:02x", "a.12.2026 13:45:02", "5.13.2026 13:45:02",
+                         "5.0.2026 13:45:02", "0.12.2026 13:45:02", "32.1.2026 0:0:0", "30.2.2026 1:1:1",
+                         "29.2.2025 1:1:1", "29.2.2100 1:1:1", "31.4.2026 1:1:1", "5.12.2026 24:0:0",
+                         "5.12.2026 1:60:0", "5.12.2026 1:1:60", "5.12.2026 123:1:1", "5.12.1969 1:1:1",
+                         "5.12.2100 1:1:1", "5-12-2026 13:45:02", "5.12.2026  13:45:02", "5.12.2026 -1:0:0"};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+    {
+        McDateTime k;
+        memset(&k, 0x5a, sizeof k);
+        McDateTime ref = k;
+        TEST_ASSERT_FALSE_MESSAGE(dtD(bad[i], &k), bad[i]);
+        TEST_ASSERT_EQUAL_MEMORY(&ref, &k, sizeof k);
+    }
+    McDateTime k;
+    TEST_ASSERT_FALSE(mcParseDotDateTime(NULL, 5, &k));
+    TEST_ASSERT_FALSE(mcParseDotDateTime("5.12.2026 13:45:02", 18, NULL));
+    TEST_ASSERT_TRUE(mcParseDotDateTime("5.12.2026 13:45:02xyz", 18, &k));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -580,5 +661,7 @@ int main(int, char **)
     RUN_TEST(test_b5);
     RUN_TEST(test_b5_edges);
     RUN_TEST(test_gpio_no_difference);
+    RUN_TEST(test_datetime_compact);
+    RUN_TEST(test_datetime_dot);
     return UNITY_END();
 }
