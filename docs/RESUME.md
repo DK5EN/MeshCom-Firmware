@@ -126,8 +126,8 @@
   operator decision; fan and GPS off in sleep). Independent Opus review: no path above the cap, no sleep on USB.
   Full gate `--stage 1,2` PASS before the review fixes (4,591 Unity, 2,346 pytest); the fixes passed `--changed`
   and four board builds; the release gate reruns it in full.
-- **ACK-CANCEL-01 concept** `37a654b7`, adversarial review applied: stage 1 count-only recommended; six open
-  operator questions in its section 8.
+- **ACK-CANCEL-01 concept** `37a654b7`: closed 2026-12-05, not implemented (operator: ACKs are never cancelled,
+  BULK-PR-01 decisions 2 and 13); the six questions in its section 8 are void.
 - **Pushed:** `fork-dev` at `0af16437` is on origin (2026-12-02 evening).
 
 ## Tomorrow (2026-12-03): sync, upstream PR, release
