@@ -317,6 +317,9 @@ void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
     static const char *const kNew[] = {"node_inatx", "node_relaynoise", "node_beep", "node_beepalarm",
                                        "node_beeptime", "node_beepemg", "node_beeppin", "node_beepled",
                                        "node_beeppol"};
+    // precondition: save_settings() wrote each key, so the erase below really makes the store older
+    for (const char *k : kNew)
+        TEST_ASSERT_TRUE_MESSAGE(FakeNvs::instance().hasKey(k), k);
     for (const char *k : kNew)
         FakeNvs::instance().entries().erase(k);
     for (const char *k : kNew)

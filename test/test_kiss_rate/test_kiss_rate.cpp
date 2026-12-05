@@ -3,6 +3,7 @@
 #include <unity.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
 #include <kiss_rate.h>
 
 void setUp(void) {}
@@ -179,9 +180,41 @@ static void test_encode_no_wait_for_other_codes(void) {
     }
 }
 
+static void test_key_includes_client_nn(void)
+{
+    const uint32_t a = kissRateKey(':', "DK5EN-1", "hello", "01");
+    const uint32_t b = kissRateKey(':', "DK5EN-1", "hello", "02");
+    TEST_ASSERT_NOT_EQUAL_UINT32(a, b);
+    TEST_ASSERT_EQUAL_UINT32(a, kissRateKey(':', "DK5EN-1", "hello", "01"));
+    TEST_ASSERT_NOT_EQUAL_UINT32(kissRateKey(':', "DK5EN-1", "hello", ""), a);
+
+    // same text, new nn each time: never hits the retry cap (5 accepted within 600 s)
+    KissRate s; kissRateInit(s);
+    uint32_t now = 1000;
+    char nn[8];
+    for (int i = 0; i < 6; i++) {
+        snprintf(nn, sizeof(nn), "%02d", i);
+        const uint32_t k = kissRateKey(':', "DK5EN-1", "hello", nn);
+        TEST_ASSERT_EQUAL(KR_OK, kissRateAdmit(s, now, 100, k, false, 0, BP_QUIET));
+        kissRateCharge(s, now, 100, k);
+        now += KISS_MIN_INTERVAL_MS + 1;
+    }
+    // same text, same nn: capped after 1 + KISS_RETRY_MAX copies
+    KissRate c; kissRateInit(c);
+    now = 1000;
+    const uint32_t k = kissRateKey(':', "DK5EN-1", "hello", "07");
+    for (int i = 0; i < 1 + KISS_RETRY_MAX; i++) {
+        TEST_ASSERT_EQUAL(KR_OK, kissRateAdmit(c, now, 100, k, false, 0, BP_QUIET));
+        kissRateCharge(c, now, 100, k);
+        now += KISS_MIN_INTERVAL_MS + 1;
+    }
+    TEST_ASSERT_EQUAL(KR_RETRYCAP, kissRateAdmit(c, now, 100, k, false, 0, BP_QUIET));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_first_ok);
+    RUN_TEST(test_key_includes_client_nn);
     RUN_TEST(test_interval);
     RUN_TEST(test_budget_and_window_roll);
     RUN_TEST(test_busy_beats_all);

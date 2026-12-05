@@ -29,7 +29,12 @@ static bool g_tone = false;  // the LEDC channel is attached to g_pin
 
 static int usablePin(PinFunc f, int pin)
 {
-    return pinBoardLoadedUsable(f, pin) ? pin : -1;   // 0 = off; a forbidden pin is never driven
+    if(pin != 0 && !pinBoardLoadedUsable(f, pin))
+    {
+        Serial.printf("[BEEP] stored gpio %i not usable for the %s on this board, output off\n", pin, f == PIN_FN_BUZZER ? "buzzer" : "beep LED");
+        return -1;
+    }
+    return pin != 0 ? pin : -1;   // 0 = off; a forbidden or strapping pin is never driven
 }
 
 static void releasePin(int pin)

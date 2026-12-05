@@ -266,9 +266,31 @@ void test_beeper_board_plumbing_in_source(void)
     TEST_ASSERT_TRUE(fl.find("&meshcom_settings.node_beep_led, PIN_FN_BEEPLED") != std::string::npos);
 }
 
+// A3c F10: the loader refuses strapping pads for BUZZER / BEEPLED, like the setter (pinCanAssign); a module on a strap pin
+// can change the boot mode. (Non-RTC pads get no deep-sleep hold: accepted gap, see the phase A verdict.)
+// (pin_board.cpp is not compiled natively: pin the body, and the policy fact it relies on).
+void test_beeper_loader_refuses_strapping_pins(void)
+{
+    for (int pin : {0, 2, 5, 12, 15})
+        TEST_ASSERT_EQUAL(PIN_STRAPPING, pinClassify(ctx(PIN_CHIP_ESP32, false, NULL), pin));
+    const std::string pb = repo_slurp("src/pin_board.cpp");
+    const size_t b = pb.find("bool pinBoardLoadedUsable(PinFunc f, int pin)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, "pinBoardLoadedUsable() not found");
+    const size_t e = pb.find("\n}\n", b);
+    TEST_ASSERT_TRUE(e != std::string::npos);
+    const std::string body = pb.substr(b, e - b);
+    TEST_ASSERT_TRUE_MESSAGE(
+        body.find("if (k == PIN_STRAPPING && (f == PIN_FN_BUZZER || f == PIN_FN_BEEPLED)) return false;") != std::string::npos,
+        "pinBoardLoadedUsable() does not refuse strapping pins for the beeper outputs");
+    // before the final verdict, and the wind input keeps its strapping pins (no working setup breaks)
+    TEST_ASSERT_TRUE(body.find("PIN_STRAPPING") < body.find("return k != PIN_FORBIDDEN"));
+    TEST_ASSERT_TRUE(body.find("PIN_FN_WIND") > body.find("return k != PIN_FORBIDDEN"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_beeper_loader_refuses_strapping_pins);
     RUN_TEST(test_tables_consistent);
     RUN_TEST(test_exact_sets);
     RUN_TEST(test_unknown_env_no_output);

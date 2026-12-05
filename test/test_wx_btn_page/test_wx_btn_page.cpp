@@ -70,10 +70,39 @@ static void test_gate_display_off(void)
 }
 static void test_gate_reason_text(void)
 {
-    TEST_ASSERT_NOT_NULL(wxBtnGateText(WXB_OK));
-    TEST_ASSERT_NOT_NULL(wxBtnGateText(WXB_OFF_DISPLAY));
-    TEST_ASSERT_NOT_NULL(wxBtnGateText(WXB_PIN_CLASH));
-    TEST_ASSERT_NOT_NULL(wxBtnGateText(WXB_NO_BOARD));
+    TEST_ASSERT_EQUAL_STRING("ok", wxBtnGateText(WXB_OK));
+    TEST_ASSERT_EQUAL_STRING("display off", wxBtnGateText(WXB_OFF_DISPLAY));
+    TEST_ASSERT_EQUAL_STRING("GPIO 0 in use by another pin function", wxBtnGateText(WXB_PIN_CLASH));
+    TEST_ASSERT_EQUAL_STRING("board has no BOOT weather page", wxBtnGateText(WXB_NO_BOARD));
+}
+// Precedence: no board beats display off beats a pin clash.
+static void test_gate_precedence(void)
+{
+    WxBtnGateIn g = defaults();
+    g.boardHasFeature = false; g.displayOn = false; g.buttonPin = 0;
+    TEST_ASSERT_EQUAL(WXB_NO_BOARD, wxBtnGate(g));
+    g.boardHasFeature = true;
+    TEST_ASSERT_EQUAL(WXB_OFF_DISPLAY, wxBtnGate(g));
+    g.displayOn = true;
+    TEST_ASSERT_EQUAL(WXB_PIN_CLASH, wxBtnGate(g));
+}
+
+// F6: a message drawn over the weather page ends the page without a redraw.
+static void test_foreign_draw_releases_page(void)
+{
+    WxBtnState s;
+    const uint32_t hold = (uint32_t)WX_BTN_HOLD_S * 1000u;
+    TEST_ASSERT_EQUAL(WXB_ACT_OPEN, wxBtnStep(s, WXB_EV_PRESS, 1000));
+    TEST_ASSERT_EQUAL(WXB_ACT_RELEASE, wxBtnStep(s, WXB_EV_FOREIGN, 5000));
+    TEST_ASSERT_FALSE(s.shown);
+    TEST_ASSERT_EQUAL(WXB_ACT_NONE, wxBtnStep(s, WXB_EV_TICK, 1000 + hold)); // no redraw over the message
+    TEST_ASSERT_EQUAL(WXB_ACT_OPEN, wxBtnStep(s, WXB_EV_PRESS, 1000 + hold + 1)); // next press opens
+}
+static void test_foreign_draw_idle_is_noop(void)
+{
+    WxBtnState s;
+    TEST_ASSERT_EQUAL(WXB_ACT_NONE, wxBtnStep(s, WXB_EV_FOREIGN, 100));
+    TEST_ASSERT_FALSE(s.shown);
 }
 
 static void test_press_opens_second_closes(void)
@@ -172,7 +201,27 @@ void test_glue_wiring_pinned()
     const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
     const size_t t = m.find("wxBtnPageTick();");
     TEST_ASSERT_TRUE(t != std::string::npos);
-    TEST_ASSERT_TRUE(m.rfind("#if defined(BOARD_E290)", t) > m.rfind("#endif", t));
+    // the call sits inside an open BOARD_E290 block: slice from that #if to the call holds no #endif
+    const size_t i = m.rfind("#if defined(BOARD_E290)", t);
+    TEST_ASSERT_TRUE(i != std::string::npos);
+    TEST_ASSERT_TRUE(m.substr(i, t - i).find("#endif") == std::string::npos);
+    // F6 hook: sendDisplayText() tells the page, inside the E290 guard
+    const std::string lf = repo_slurp("src/loop_functions.cpp");
+    TEST_ASSERT_TRUE(has(repo_slurp("src/onebutton_functions.h"), "void wxBtnForeignDraw();"));
+    // A3c advisor: exactly two hooks (pong and text), each inside its own E290 guard; the text hook after bSetDisplay=true
+    const size_t h = lf.find("wxBtnForeignDraw();");
+    TEST_ASSERT_TRUE(h != std::string::npos);
+    const size_t h2 = lf.find("wxBtnForeignDraw();", h + 1);
+    TEST_ASSERT_TRUE_MESSAGE(h2 != std::string::npos, "F6: the text hook in sendDisplayText() is missing");
+    TEST_ASSERT_TRUE(lf.find("wxBtnForeignDraw();", h2 + 1) == std::string::npos);
+    for (size_t at : {h, h2})
+    {
+        const size_t hi = lf.rfind("#if defined(BOARD_E290)", at);
+        TEST_ASSERT_TRUE(hi != std::string::npos && lf.substr(hi, at - hi).find("#endif") == std::string::npos);
+    }
+    const size_t sd = lf.rfind("bSetDisplay=true;", h2);
+    TEST_ASSERT_TRUE_MESSAGE(sd != std::string::npos && sd > h && h2 - sd < 80, "F6: the text hook must follow bSetDisplay=true");
+    TEST_ASSERT_TRUE(has(ob, "wxBtnStep(wxBtnState, WXB_EV_FOREIGN"));
 }
 
 // Advisor A3b: the stock E290 (ANALOG_PIN 0, stored analog pin 99 = board default) with the analog
@@ -204,6 +253,9 @@ int main(int, char **)
     RUN_TEST(test_gate_other_function_on_pin0);
     RUN_TEST(test_gate_display_off);
     RUN_TEST(test_gate_reason_text);
+    RUN_TEST(test_gate_precedence);
+    RUN_TEST(test_foreign_draw_releases_page);
+    RUN_TEST(test_foreign_draw_idle_is_noop);
     RUN_TEST(test_press_opens_second_closes);
     RUN_TEST(test_tick_idle_none);
     RUN_TEST(test_timeout_exact);

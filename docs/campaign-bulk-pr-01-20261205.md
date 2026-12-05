@@ -140,7 +140,23 @@ full` line).
   - Weak pins to keep in mind: web beeper rows are pinned by name only; the NVS old-store test cannot fail on a
     missing default (the loader keeps the RAM value).
   - Before A4: full host gate `--stage 1,2` and `/fable-review` of phase A (wave table row A3).
-- Next: full gate and phase A review, then wave A4.
+- 2026-12-05 **full gate and phase A review done**: `--stage 1,2` PASS on `53e4e853` (156 envs, 4790 Unity cases;
+  `tools/bench/runs/harness/gate-phaseA-full-20261205.log`). `/fable-review` (8 finders, 5 Opus verifiers): no wire
+  format defect; 11 firmware findings (F1 medium: KISS retry-cap key drops `{nn`; rest low) and 11 test holes (T3, T5
+  high). Verdict and refuted list: [review-bulk-pr-01-phase-a-verdict-20261205.md](review-bulk-pr-01-phase-a-verdict-20261205.md).
+- **A3c done** (commit after this line): writers radio (F1 F2 F11 T8: `kiss_rate.h`, `kiss_functions.cpp`, `txring_functions.cpp`,
+  `lora_functions.cpp`), cmd (F5 F8 F9 T3 T4: `command_functions.cpp`), webpins (F3 F4 F7 F10 T1 T2 T6 T7 T10:
+  `extudp_functions.cpp`, `web_setup.cpp`, `pin_board.*`), e290schema (F6 T9 S1: `wx_btn_page.h`, `sendDisplayText`
+  hook, schema lints), beepdispatch (T5: new `native_beep_dispatch` env). Orchestrator: effective-config golden, suite
+  inventory, gate, advisor, commit.
+  Advisor round 1 REWORK (F5 placement before `loraToSleep()`, missing pins for F6 text hook, F9, F11, S1 exit code,
+  F10 reason wrong), fixed by the orchestrator; round 2 APPROVED. Gate `--changed` PASS (157 envs, 4816 Unity cases,
+  2352 pytest, five board links; `tools/bench/runs/harness/gate-a3c-20261205-r2.log` plus inventory regen), plus
+  `vision-master-e290`, `wireless-paper`, `t_deck`, `t_deck_pro` builds (`build-a3c-*.log`). Accepted gap for the
+  operator: non-RTC beeper pads get no deep-sleep hold (verdict doc).
+- **Carry into A4** (added by A3c): Wireless Paper `--sleep` plays the power-off tones before the radio sleeps; a stored
+  strapping beeper pin prints `[BEEP] stored gpio ... not usable` at boot; T-Deck Pins page has no beeper rows.
+- Next: wave A4 (bench).
 
 ## Scope of the PR (operator 2026-12-05)
 

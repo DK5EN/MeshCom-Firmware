@@ -592,6 +592,11 @@ static void wxBtnApply(WxBtnAction a)
         sendDisplayWX();
         Serial.println("[WXB]...weather page opened");
     }
+    else if(a == WXB_ACT_RELEASE)
+    {
+        pageHold = 0;   // a message was drawn over the page: no redraw, only drop the hold
+        Serial.println("[WXB]...weather page replaced by a new screen");
+    }
     else if(a == WXB_ACT_CLOSE)
     {
         pageHold = 0;
@@ -620,6 +625,13 @@ void wxBtnPageTick()
     btnWx.tick();
     if(wxBtnState.shown)
         wxBtnApply(wxBtnStep(wxBtnState, WXB_EV_TICK, millis()));
+}
+
+// Called by sendDisplayText() when it draws a message or pong over whatever is on screen.
+void wxBtnForeignDraw()
+{
+    if(wxBtnState.shown)
+        wxBtnApply(wxBtnStep(wxBtnState, WXB_EV_FOREIGN, millis()));
 }
 
 static void wxBtnInit()

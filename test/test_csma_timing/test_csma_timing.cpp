@@ -325,16 +325,52 @@ static void test_csma03_nrf52loop_delay_nutzt_helper(void)
 // No host seam reaches csma_compute_timeout_slot_nofloor() (lora_functions.cpp pulls in the radio
 // stack) nor the two idle re-anchor lines (esp32_main / nrf52_main). The arithmetic itself,
 // relayNoiseApply(), is native-tested in test_relay_noise; these guard the glue.
+// drop // and /* */ comments (string and char literals are skipped) so a pin cannot be satisfied
+// by a commented-out line
+static std::string rn_strip_comments(const std::string &in)
+{
+    std::string out;
+    for (size_t i = 0; i < in.size();)
+    {
+        const char c = in[i];
+        if (c == '"' || c == '\'')
+        {
+            out += c;
+            i++;
+            while (i < in.size() && in[i] != c)
+            {
+                if (in[i] == '\\' && i + 1 < in.size()) out += in[i++];
+                out += in[i++];
+            }
+            if (i < in.size()) out += in[i++];
+        }
+        else if (c == '/' && i + 1 < in.size() && in[i + 1] == '/')
+        {
+            while (i < in.size() && in[i] != '\n') i++;
+        }
+        else if (c == '/' && i + 1 < in.size() && in[i + 1] == '*')
+        {
+            i += 2;
+            while (i + 1 < in.size() && !(in[i] == '*' && in[i + 1] == '/')) i++;
+            i = (i + 1 < in.size()) ? i + 2 : in.size();
+        }
+        else
+            out += in[i++];
+    }
+    return out;
+}
+
 static std::string rn_slice(const std::string &src, const char *start, size_t len)
 {
     const size_t a = src.find(start);
     TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, start);
-    return src.substr(a, len);
+    return rn_strip_comments(src.substr(a, len));
 }
 
 // true when the idle re-anchor adds the relay penalty to the ceiling
-static bool rn_idle_line_ok(const std::string &src)
+static bool rn_idle_line_ok(const std::string &raw)
 {
+    const std::string src = rn_strip_comments(raw);
     return src.find("csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs();") !=
            std::string::npos;
 }
@@ -347,6 +383,8 @@ static void test_relaynoise_idle_ceiling_plus_penalty_beide_plattformen(void)
     TEST_ASSERT_TRUE_MESSAGE(rn_idle_line_ok(nrf), "nrf52_main idle ceiling lost the relay penalty");
     // the matcher itself: a line without the penalty must not pass
     TEST_ASSERT_FALSE(rn_idle_line_ok("csma_timeout = csmaIdleCeilingMs(cad_attempt);"));
+    TEST_ASSERT_FALSE(rn_idle_line_ok("// csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs();"));
+    TEST_ASSERT_FALSE(rn_idle_line_ok("/* csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs(); */"));
     // arithmetic of that line: ceiling + penalty, penalty 0 = today's ceiling
 }
 

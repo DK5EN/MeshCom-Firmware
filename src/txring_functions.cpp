@@ -514,7 +514,7 @@ bool txRingUserWaiting(void)
             continue;
         uint8_t st = ringBuffer[i][1];
         uint8_t prio = ringPriority[i];
-        if(prio == MSG_PRIO_CRITICAL && st == RING_STATUS_READY &&
+        if(prio == MSG_PRIO_CRITICAL && (st == RING_STATUS_READY || st == RING_STATUS_DONE) &&
            !txRingFrameIsAck(ringBuffer[i] + 2, ringBuffer[i][0]))
             return true;
         if(prio == MSG_PRIO_HIGH && (st == RING_STATUS_READY || st == RING_STATUS_DONE) &&

@@ -290,8 +290,7 @@ void webSetup_setParam(setupStruct *setupData){
     if(wsRow && wsRow->settable) {
         snprintf(message_text, sizeof(message_text), "--%s %s", wsRow->cmd, setupData->paramValue.c_str());
         commandAction(message_text, bPhoneReady);
-        if((setupData->paramName.equals("beep") || setupData->paramName.equals("beeppin") || setupData->paramName.equals("beepled")))
-            beepOutputApply();   // a running alarm / the pin level follows the change at once
+        // beepOutputApply() is the console setter's job, on success only (a refused pin must not end a running alarm)
         setupData->returnCode = wsMatches(*wsRow, setupData->paramValue)?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
         setupData->returnValue = wsReadback(*wsRow);
         return;

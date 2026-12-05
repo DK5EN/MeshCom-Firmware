@@ -211,17 +211,6 @@ void kissRateCounters(uint32_t *accepted, uint32_t *interval, uint32_t *budget, 
     if (airtime_used_ms) *airtime_used_ms = kissRateWindowExpired(s_kissrate, now) ? 0 : s_kissrate.airtime_used_ms;
 }
 
-// P5: key = FNV-1a over a tag byte, the addressee (may be empty) and the full text incl. "{nn".
-static uint32_t kissRateKey(char tag, const char *addr, const char *text)
-{
-    uint32_t h = 2166136261UL;
-    h = (h ^ (uint8_t)tag) * 16777619UL;
-    for (const char *c = addr; c && *c; c++) h = (h ^ (uint8_t)*c) * 16777619UL;
-    h = (h ^ 0xFFu) * 16777619UL;
-    for (const char *c = text; c && *c; c++) h = (h ^ (uint8_t)*c) * 16777619UL;
-    return h;
-}
-
 // P4: airtime of an upper-bound length: info field + source call + 16 bytes header/path overhead.
 static uint32_t kissRateAirtimeMs(size_t ilen, const char *srcCall)
 {
@@ -407,7 +396,7 @@ static void handleInboundAx25(const uint8_t *f, size_t len)
             // back via the out-param, and only on BP_SEND_OK.
             unsigned int mid = 0;
 #if KISS_RATE_ENABLE
-            const uint32_t rkey = kissRateKey(':', addr, text);
+            const uint32_t rkey = kissRateKey(':', addr, text, haveNn ? clientNn : "");
             const uint32_t rair = kissRateAirtimeMs(ilen, srcCall);
             if (!kissRateGate(rair, rkey))
                 return;
@@ -447,7 +436,7 @@ static void handleInboundAx25(const uint8_t *f, size_t len)
                 Serial.printf("[KISS] inject pos as %s: %s\n", srcCall, pos);
 
 #if KISS_RATE_ENABLE
-            const uint32_t rkey = kissRateKey('!', "", pos);
+            const uint32_t rkey = kissRateKey('!', "", pos, "");
             const uint32_t rair = kissRateAirtimeMs(ilen, srcCall);
             if (!kissRateGate(rair, rkey))
                 return;

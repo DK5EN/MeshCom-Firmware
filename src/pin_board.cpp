@@ -618,11 +618,13 @@ PinContext pinBoardContext(PinFunc except)
 }
 
 // A stored pin that the loader may keep: not forbidden and, for the wind input (pull-up) and the beeper outputs, not input-only.
-// Strapping / claimed / unreviewed pins stay usable so no working setup breaks (GPIO-01).
+// Strapping (except for the beeper outputs, A3c F10) / claimed / unreviewed pins stay usable so no working setup breaks (GPIO-01).
 bool pinBoardLoadedUsable(PinFunc f, int pin)
 {
     if (pin == 0) return false;
     const PinClass k = pinClassify(pinBoardContext(f), pin);
+    // the loader matches the setter (pinCanAssign refuses strapping pads): a module on a strap pin can change the boot mode
+    if (k == PIN_STRAPPING && (f == PIN_FN_BUZZER || f == PIN_FN_BEEPLED)) return false;
     return k != PIN_FORBIDDEN && (k != PIN_INPUT_ONLY || (f != PIN_FN_WIND && f != PIN_FN_BUZZER && f != PIN_FN_BEEPLED));
 }
 
@@ -710,8 +712,8 @@ bool pinAssignAvail(PinFunc f)
 #endif
     case PIN_FN_BUZZER:
     case PIN_FN_BEEPLED:
-#if defined(ESP32)
-        return true;   // the stored pins exist on ESP32 only (meshcom_settings.h)
+#if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+        return true;   // the stored pins exist on ESP32 only (meshcom_settings.h); the T-Deck uses --mute (web_setup.cpp)
 #else
         return false;
 #endif

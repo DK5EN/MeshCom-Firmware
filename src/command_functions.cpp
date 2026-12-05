@@ -1923,6 +1923,9 @@ void commandAction(char *umsg_text, bool ble)
             printdeb("\n== Display ==\n--display on/off        display\n--nomsgall on/off       hide '*' messages\n--contrast 1-255        OLED contrast\n--msgwake on/off        message wakes an off display\n");
             #if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))
             printdeb("--beep on/off          beeper: tone for a message, DM = callsign in Morse\n--beep alarm on/off    repeat the alarm for a DM or the emergency group\n--beep time 10..3600  alarm timeout s\n--beep emgrp <n>       emergency group (0 = none)\n--beep test|clear      test alarm / end the alarm\n--beeptest <Hz> [ms]  test tone\n");
+            #if defined(BOARD_T_DECK_PRO)
+            printdeb("                       T-Deck Pro: no button click ends an alarm, only clear or the timeout\n");
+            #endif
             #if defined(ESP32)
             printdeb("--beep pin <gpio>      beeper pin (0 = none)\n--beep led <gpio>      beep LED pin (0 = none)\n--beep pol high|low   output polarity\n");
             #endif
@@ -2155,6 +2158,7 @@ void commandAction(char *umsg_text, bool ble)
             nrf52EnterDeepSleep();
         #else
             #if defined(WP_DISP)
+            beepSleep();           // NOTIFY-01: power-off tones first, while VEXT still feeds the beeper; waits until played
             // GRAU-FIX (v.a. Akku-leer-Pfad): Bei fast leerem Akku konkurriert der energiehungrige
             // E-Ink-Voll-Refresh (OTP-Waveform) mit dem noch laufenden SX1262-RX (~mehrere mA) um die
             // schwache Akkuspannung -> der interne Display-Boost schwingt nicht an, der Refresh wird
@@ -4939,6 +4943,8 @@ void commandAction(char *umsg_text, bool ble)
         if(pinSetterRefuses(PIN_FN_BUZZER, "beep pin", newPin))
             return;
 
+        gpioFnWins(PIN_FN_BUZZER);
+
         meshcom_settings.node_beep_pin = newPin;
         save_settings();
         beepOutputApply();
@@ -4963,6 +4969,8 @@ void commandAction(char *umsg_text, bool ble)
 
         if(pinSetterRefuses(PIN_FN_BEEPLED, "beep led", newPin))
             return;
+
+        gpioFnWins(PIN_FN_BEEPLED);
 
         meshcom_settings.node_beep_led = newPin;
         save_settings();
