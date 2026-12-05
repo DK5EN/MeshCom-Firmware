@@ -187,7 +187,7 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
   - Relay hold: a forced noise penalty lengthens relays only, ACKs unchanged.
   - Bluetooth: frames before the hello dropped on DK5EN-1, DK5EN-90 and DK5EN-92; the hello-first app path works. The old firmware accepted `--utcoff` without a hello (checked on DK5EN-92).
   - Net console: 20 of 20 logins. AppLink resume replays byte-identical. The start date matches the reboot time.
-- **Idle heap on the T-Beam release image:** not run before the tag. `DK5EN-92` was not on USB and an OTA flash needs the operator; it follows on the CI image.
+- **Idle heap on the T-Beam release image:** measured after the tag on the CI image (2026-12-05, `DK5EN-92`, fresh boot): 61,724 B, 2,292 B below the baseline, inside the 3,072 B tolerance. 1,532 B less than `v4.40a.11.28`.
 - **Still pending:** the E290 weather page (SP2ONG tests it on this release), the beeper sound, sleep current and active-low cold boot on a real buzzer, the T114 alarm, everything on the T-Beam 1W (DD7MH), and from `v4.40a.12.02` the EU to EU8 switch against an old-firmware EU node, the new Bluetooth keys in the phone app and the WIRE-FIX-01 relay parts on the air.
 
 ### Built and shipped, not on our bench

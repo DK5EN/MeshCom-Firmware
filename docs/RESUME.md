@@ -10,7 +10,7 @@
 - Tag on `938dcb07`, CI built and published 69 assets (Latest); 28 `.autoupdate` re-inflate byte-exact; web flasher
   live with `--keep 1` (12.03 folder pruned), 31 boards checked over HTTPS.
 - Contents: BULK-PR-01 phase A (N1-N7), AppLink v1.1, LIVE-HAZ-01 with LIVE-FU-02. Gate 4,990 Unity, 2,376 pytest.
-- Not run: idle heap on the T-Beam (not on USB; OTA needs the operator), E290 page, buzzer sound.
+- Idle heap on the T-Beam CI image (fresh boot, after the tag): 61,724 B, -2,292 B against the baseline, pass; 1,532 B below 11.28. Not run: buzzer sound.
 - Local build trap: the PlatformIO esptool package flips between the platformio (2.41100) and tasmota (5.1.2)
   versions per platform and reinstalls from PyPI each time; a stalled proxy on pypi.org breaks every ESP32 build.
 - Upstream issues #1380-#1385 filed for LIVE-HAZ-01 and AppLink (no reference to #1276).
