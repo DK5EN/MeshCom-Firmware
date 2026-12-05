@@ -1806,6 +1806,35 @@ evidence: [`log-reports/2026-11-16-db0ais-14d/db0ais_14d.html`](../log-reports/2
 socket;dropped`, session closed, listener back, new login ok. Summary
   `tools/bench/runs/harness/bench-20261121-eth06-applink.summary`.
 
+## 2o. LIVE-HAZ-01 — live source census hazards (2026-12-05)
+
+Source census of `f09c1263` ([../code-audit-20261205-live-hazards.md](../code-audit-20261205-live-hazards.md)), fixed in
+campaign [../campaign-live-haz-01-20261205.md](../campaign-live-haz-01-20261205.md). Each fix has a pin or a behaviour
+test that fails on the old code. W4 also checked 26 further outside-input `sscanf` sites (20 console commands, 6
+received APRS fields).
+
+| ID      | Sev.   | Site                                                                 | Finding                                                                    | Status                          |
+| ------- | ------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
+| LIVE-01 | Medium | `src/softser_functions.cpp:96`                                       | Node clock set from stack garbage when the serial time line does not parse | Fixed W2 `a639fb76`             |
+| LIVE-02 | Medium | `src/rtc_functions.cpp:90`                                           | RTC written from stack garbage on a malformed date string                  | Fixed W2 `a639fb76`             |
+| LIVE-03 | Medium | `src/t-deck/event_functions.cpp:696`                                 | T-Deck setup page stores an unparsed TX power                              | Fixed W2 `a639fb76`             |
+| LIVE-04 | Medium | `src/esp32/esp32_flash.cpp:746`, `src/nrf52/nrf52_flash.cpp:739`     | A failed settings write is never seen by any of about 240 callers          | Fixed W3 `a763b73b`             |
+| LIVE-05 | Medium | `src/net_console.cpp:191`, `src/kiss_functions.cpp:595`              | Auth nonce used although the random source reported failure (nRF52)        | Fixed W2 `a639fb76`             |
+| LIVE-06 | Medium | `src/bmx280.cpp:60-65`, all `Wire` users                             | I2C has no timeout, no lock, no recovery; a NACK is read as data 0xFF      | Deferred, BACKLOG `LIVE-I2C-01` |
+| LIVE-07 | Medium | `src/softser_functions.cpp:227-272`                                  | Serial reader holds the loop up to 6 s and grows a String without a cap    | Fixed W2 `a639fb76`             |
+| LIVE-08 | Medium | `src/loop_functions.cpp:999-1013`                                    | `tm_isdst` never set before `mktime`; negative UTC offset cast to unsigned | Fixed W2 `a639fb76`             |
+| LIVE-09 | Low    | `src/clock.cpp:560-569`, `src/t-deck/lv_obj_functions.cpp:5261-5268` | Two more `mktime` calls on a `struct tm` with `tm_isdst` unset             | Fixed W2 `a639fb76`             |
+| LIVE-10 | Low    | `src/t-deck/lv_obj_functions.cpp:4464`                               | Position persistence to SD stops for up to 49.7 days after the millis wrap | Fixed W2 `a639fb76`             |
+| LIVE-11 | Low    | `docs/code-quality-2.0.md:400`                                       | The millis-wrap detector cannot see LIVE-10 and reports 0 hits             | Fixed W4 `3b5107c1`             |
+| LIVE-12 | Low    | 16 sites, list below                                                 | "Clock is valid" uses two different year thresholds (2024 and 2025)        | Fixed W3 `a763b73b`             |
+| LIVE-13 | Low    | `src/loop_functions.cpp:2495`                                        | `nodetype[5]` is printed and never assigned                                | Fixed W2 `a639fb76`             |
+| LIVE-14 | Low    | `src/t-deck-pro/bq27220.cpp:440-463`                                 | Four fuel-gauge getters return `true` whatever the bus did                 | Fixed W2 `a639fb76`             |
+| LIVE-15 | Low    | `src/t5-epaper/t5epaper_main.cpp:315-336`                            | Touch init logs "Failed", then "success", and returns `true`               | Fixed W2 `a639fb76`             |
+| LIVE-16 | Low    | `src/nrf52/nrf_eth.cpp:418-430`                                      | `udpWriteRaw_nrf52` returns `true` and ignores `Udp.write`                 | Fixed W2 `a639fb76`             |
+| LIVE-17 | Low    | `src/extudp_functions.cpp:1337`                                      | `#if defined(INSTRUMENT)` names a macro nobody defines                     | Fixed W2 `a639fb76`             |
+| LIVE-18 | Low    | `src/bme680.cpp:159`                                                 | Altitude float assigned to `int` with no finite or range check             | Fixed W2 `a639fb76`             |
+| LIVE-19 | Low    | `src/t-deck-pro/bq27220.cpp:96`                                      | 32-bit read through a cast at `buffer[2]`                                  | Fixed W2 `a639fb76`             |
+
 ## 3. Refuted claims — do not re-investigate
 
 | Claim                                                                                                                           | Refuting evidence                                                                                                                                                                                                                                                                                                                                                   |
