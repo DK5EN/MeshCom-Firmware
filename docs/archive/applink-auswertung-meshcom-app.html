@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppLink in der MeshCom-App: Auswertung</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #5b6472; --line: #dde1e7; --head: #f3f5f8;
+    --accent: #2f6fd1; --warn: #b3261e; --card: #f8f9fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181e; --fg: #e6e8ec; --muted: #9aa3b1; --line: #2c323c; --head: #1d2129;
+      --accent: #7aa7ee; --warn: #f08a82; --card: #1a1e25;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 22px 0 8px; }
+  p, li { max-width: 74ch; }
+  .meta { color: var(--muted); font-size: .9rem; margin: 0 0 24px; }
+  .summary { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 6px; padding: 14px 18px; }
+  .summary p { margin: 0 0 8px; } .summary p:last-child { margin: 0; }
+  a { color: var(--accent); }
+  code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--head); padding: 1px 5px; border-radius: 4px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  thead th { background: var(--head); font-weight: 600; }
+  tbody th { font-weight: 600; }
+  td.num { white-space: nowrap; }
+  tr.total td, tr.total th { font-weight: 700; border-top: 2px solid var(--line); }
+  ol li, ul li { margin: 6px 0; }
+  .note { color: var(--muted); font-size: .9rem; }
+  .sources li { font-size: .92rem; }
+  footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>AppLink in der MeshCom-App: Auswertung</h1>
+<p class="meta">Stand 5. Dezember 2026 · Grundlage: Martins AppLink-Dokumente und Firmware-Fork <code>fork-dev</code>, Quellcode der MeshCom-App (<code>main</code>)</p>
+
+<div class="summary">
+  <p>Ein Schalter „Bluetooth | LAN“ im Connect-Tab ist machbar und für Nodes am Dach, im Keller oder sonst außer BLE-Reichweite sinnvoll.</p>
+  <p><strong>Volle Gleichwertigkeit mit BLE gibt es aber nicht:</strong> Unter iOS kommt im Hintergrund nichts an, und gesendete Nachrichten können verloren gehen, ohne dass die App es merkt. Der Aufwand liegt bei etwa 12–13 Tagen, auch weil der Chat umgebaut werden muss.</p>
+</div>
+
+<h2>1. Was AppLink ist</h2>
+<ul>
+  <li>Dieselben Binärframes wie über BLE, ein WebSocket-Binärframe pro BLE-Frame, über <code>ws://&lt;node&gt;:8002/applink</code>.</li>
+  <li>Anmeldung per Challenge/Response (HMAC-SHA256) mit dem Node-Passwort <code>--passwd</code>. Die BLE-PIN entfällt.</li>
+  <li>Heartbeat alle 15 s, nach 45 s ohne Lebenszeichen ist die Sitzung beendet. Close-Codes sagen der App, ob sie neu verbinden soll.</li>
+  <li>Pro Node gibt es eine Telefon-Sitzung, die neueste Anmeldung gewinnt (BLE oder LAN).</li>
+  <li>Vom Node zur App gehen bis 257 Bytes, also keine abgeschnittenen Frames wie bei BLE (244).</li>
+</ul>
+
+<h2>2. Stand der Firmware</h2>
+<p>AppLink ist derzeit nur in Martins Fork enthalten (seit <code>v4.40a.11.22</code>) und soll nach den Tests upstream kommen.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Punkt</th><th>Befund</th></tr></thead>
+  <tbody>
+    <tr><th>Boards</th><td>ESP32 mit WLAN oder W5500 und RAK4631 mit Ethernet. T114 und T-Echo können es nicht.</td></tr>
+    <tr><th>Auf Hardware getestet</th><td>Login und Empfang des Config-Bursts (Heltec V3, RAK4631). Chat, Settings-Befehle und ein Vergleich mit BLE sind nicht als getestet dokumentiert.</td></tr>
+    <tr><th>ext-UDP</th><td>Laut Code schließen sich ext-UDP und AppLink nur auf dem RAK aus. Martins Kommentar im Issue klingt allgemeiner.</td></tr>
+    <tr><th>Speicher</th><td>Eingeschaltet kostet AppLink auf dem ESP32 rund 4,3 KB Heap. Der Telefon-Puffer im Node fasst je nach Board nur 1–3 KB.</td></tr>
+    <tr><th>Status für die App</th><td>Ob AppLink an ist, meldet der Node nicht per JSON, nur in der Konsole und in der Web-GUI.</td></tr>
+    <tr><th>RAK-Sonderfall</th><td>Startet der Ethernet-Chip neu, endet die Sitzung ohne Close-Frame. Die App merkt das erst nach dem Heartbeat-Timeout von 45 s.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>3. Betroffene Stellen in der App</h2>
+<p>Direkt mit <code>BleClient</code> sprechen nur <code>BleHandler.ts</code> und <code>Connect.tsx</code>. <strong>Senden tun aber sieben Dateien</strong>, alle über <code>useBLE()</code> und die BLE-Geräte-ID.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Datei</th><th>Was gesendet wird</th><th>Was über LAN zu ändern ist</th></tr></thead>
+  <tbody>
+    <tr><th><code>Chat.tsx</code></th><td>Texte und DMs: baut das <code>0xA0</code>-Frame selbst und ruft <code>sendDV(…, getBleDevId())</code></td><td>siehe Abschnitt Chat</td></tr>
+    <tr><th><code>Connect.tsx</code></th><td>Hello, Zeitsync, Config-Watchdog, Reboot</td><td>Verbindungsaufbau als eigener Pfad, gemeinsamer Teil <code>onLinkUp()</code></td></tr>
+    <tr><th><code>Settings.tsx</code></th><td>alle <code>--</code>-Befehle</td><td>Warnung vor Befehlen, die die LAN-Verbindung kappen</td></tr>
+    <tr><th><code>Map.tsx</code>, <code>Info.tsx</code></th><td><code>--pos</code> und Info-Abfragen, Gating über <code>ble_connected</code></td><td>nur umleiten</td></tr>
+    <tr><th><code>PhoneGps.ts</code></th><td>Position vom Telefon</td><td>nur umleiten</td></tr>
+    <tr><th><code>BleDiscoAlert.tsx</code></th><td>Hinweis bei Verbindungsverlust</td><td>Text und Aktion je Transport</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Chat</h3>
+<ol>
+  <li><strong>Die Fehlererkennung fällt weg.</strong> Heute meldet der Chat einen Fehler, wenn <code>BleClient.write</code> scheitert, und behält den Text im Eingabefeld. Ein WebSocket wirft bei <code>send()</code> auf eine schließende oder geschlossene Verbindung keinen Fehler, die Daten werden still verworfen. Der LAN-Transport muss vor dem Senden selbst prüfen, ob die Sitzung steht, und sonst einen Fehler werfen.</li>
+  <li><strong>Halbtote Verbindung.</strong> Hat der Node die Verbindung schon verloren (WLAN weg, RAK-Chip-Reset), landet die Nachricht im TCP-Puffer und gilt bis zu 45 s lang als gesendet. Verlässlich ist nur die Quittung des Nodes (<code>0x41</code>), nicht ein erfolgreiches <code>send()</code>.</li>
+  <li><strong>Doppelter Frame-Bau.</strong> Der Chat baut das Textframe selbst, <code>sendTxtCmdNode</code> noch einmal. Beides sollte in eine Funktion zusammenwandern.</li>
+  <li><strong>Gating und Texte.</strong> Senden, Eingabefeld und Favoriten hängen an <code>ble_connected</code>. Das Flag kann als „Node-Verbindung steht“ weiterleben, Meldungen wie „BLE not connected“ müssen neutral werden.</li>
+  <li><strong>Benachrichtigungen.</strong> Sie entstehen beim Empfang. Ohne Empfang im Hintergrund (iOS) gibt es über LAN auch keine.</li>
+  <li><strong>Länge.</strong> Das Eingabefeld ist auf 150 Zeichen begrenzt, der Node nimmt über LAN bis 300 Bytes an. Kein Problem.</li>
+</ol>
+
+<h3>Weitere Punkte</h3>
+<ul>
+  <li>BLE-PIN und Reconnect-Zustand werden pro BLE-Geräte-ID gespeichert. LAN-Nodes brauchen einen eigenen Schlüssel (Host) und eine sichere Ablage für das Passwort.</li>
+  <li><code>AutoReconnectManager</code> ist ganz auf BLE-Scans ausgelegt (RSSI, Advert-Treffer). Für LAN braucht es einen eigenen, einfachen Pfad: neu verbinden mit Backoff, Stopp bei 4401, 4403 und 4409.</li>
+  <li>Die Node-IP kommt schon heute im <code>SW</code>-JSON. „Diesen Node über LAN nutzen“ ginge aus einer BLE-Verbindung heraus mit einem Tipp, nach <code>--passwd</code> und <code>--applink on</code>.</li>
+</ul>
+
+<h2>4. Plattformen</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Thema</th><th>iOS</th><th>Android</th></tr></thead>
+  <tbody>
+    <tr><th>Hintergrund</th><td>Nur BLE hält die App wach (<code>bluetooth-central</code>). Eine gesperrte App wird suspendiert, ihr Socket stirbt. Kein Weg, der in den Store kommt.</td><td>Mit einem Foreground-Service vermutlich machbar, 3–5 Tage extra, nicht gemessen.</td></tr>
+    <tr><th>Lokales Netz</th><td>Systemabfrage für das lokale Netz, <code>NSLocalNetworkUsageDescription</code> nötig.</td><td>Ab Android 17 und Ziel-API 37 Berechtigung <code>ACCESS_LOCAL_NETWORK</code>. Heute zielt die App auf 36.</td></tr>
+    <tr><th>Unverschlüsselt (<code>ws://</code>)</th><td><code>NSAllowsLocalNetworking</code> in der ATS-Konfiguration, Spike nötig.</td><td>Die App läuft auf <code>https://localhost</code>, <code>ws://</code> ist Mixed Content. Ob <code>allowMixedContent</code> reicht, ist nicht belegt. Die Network-Security-Config kennt einzelne Hosts und IPs, aber keine Bereiche; ohne bekannte Node-IP heißt das Klartext für die ganze App.</td></tr>
+    <tr><th><code>&lt;CALL&gt;.local</code></th><td>löst vermutlich auf</td><td>unklar, Spike nötig</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>5. Grenzen der Gleichwertigkeit</h2>
+<ol>
+  <li><strong>Kein Empfang im Hintergrund unter iOS</strong>, also auch keine Benachrichtigungen.</li>
+  <li><strong>Nachrichtenverlust</strong> in beide Richtungen: Der Node verwirft ein Frame, sobald TCP es angenommen hat, und puffert nur 1–3 KB. Die App erkennt einen Verlust beim Senden erst an der fehlenden Quittung.</li>
+  <li><strong>Sich selbst aussperren.</strong> <code>--setssid</code>, <code>--wifiap</code>, <code>--passwd</code>, <code>--deepsleep</code>, <code>--reboot</code> und <code>--ota-update</code> aus Settings kappen die LAN-Verbindung. Vorher braucht es eine Warnung.</li>
+  <li><strong>Übernahme.</strong> Ein zweites Telefon mit BLE-Auto-Reconnect übernimmt die LAN-Sitzung immer wieder (Close-Code 4409).</li>
+  <li><strong>Einrichtung.</strong> Zuerst müssen Passwort und <code>--applink on</code> gesetzt sein, und die App sieht den AppLink-Status nicht.</li>
+  <li><strong>Sicherheit.</strong> Der Inhalt läuft im Klartext. Nur fürs LAN oder VPN geeignet, nie ins Internet.</li>
+</ol>
+
+<h2>6. Aufwand</h2>
+<p class="note">Geschätzt, nicht gemessen.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Schritt</th><th>Tage</th></tr></thead>
+  <tbody>
+    <tr><td>Spike: <code>ws://</code> aus der WebView, <code>.local</code>, Hintergrund</td><td class="num">1</td></tr>
+    <tr><td>Transport-Schicht: alle sieben Sender über einen <code>TransportStore</code>, ein gemeinsamer Frame-Bau, Chat ohne eigenes Frame, BLE verhält sich unverändert</td><td class="num">3</td></tr>
+    <tr><td>LAN-Transport: Login, Heartbeat, Close-Codes, Prüfung vor dem Senden, Tests</td><td class="num">2</td></tr>
+    <tr><td>Connect-Tab: Schalter, Host und Passwort, gespeicherte Nodes, „über LAN nutzen“</td><td class="num">2–3</td></tr>
+    <tr><td>Reconnect und App-Lebenszyklus, Warnungen in Settings, neutrale Texte</td><td class="num">2</td></tr>
+    <tr><td>Plattform-Konfiguration, Tests auf iOS und Android mit ESP32 und RAK</td><td class="num">2</td></tr>
+    <tr class="total"><td>Summe</td><td class="num">ca. 12–13</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Ein Android-Foreground-Service für den Hintergrund käme mit 3–5 Tagen dazu.</p>
+
+<h2>7. Korrekturen an Martins App-Plan</h2>
+<ul>
+  <li>Der Chat fehlt in der Tabelle „What exists“. Er baut eigene Frames und verlässt sich darauf, dass ein fehlgeschlagenes Schreiben einen Fehler wirft.</li>
+  <li>Die Annahme, eine <code>network_security_config.xml</code> könne private IP-Bereiche freigeben, stimmt nicht.</li>
+  <li>Die Android-17-Berechtigung für das lokale Netz fehlt.</li>
+  <li>Das Contract-Feld <code>hw</code> liefert inzwischen einen Boardnamen. T-Deck Plus meldet sich als <code>TDECK+</code>.</li>
+</ul>
+
+<h2>8. Offene Fragen an Martin</h2>
+<ol>
+  <li>Gilt „ext-UDP oder AppLink“ nur für den RAK, wie im Code, oder allgemein?</li>
+  <li>Kann der Node den AppLink-Status (an/aus, Port) ins JSON aufnehmen, etwa ins <code>SW</code>- oder <code>S2</code>-JSON?</li>
+  <li>Sind ein Vergleich Frame für Frame mit BLE und ein Test von Chat und Settings über AppLink Teil der geplanten Tests?</li>
+</ol>
+
+<h2>9. Vorgehen</h2>
+<ol>
+  <li><strong>Spike</strong> (ca. 1 Tag): Öffnet die App unter iOS und Android eine <code>ws://</code>-Verbindung ins LAN? Löst <code>&lt;CALL&gt;.local</code> auf? Wie lange überlebt der Socket im Hintergrund? Dafür muss ein Test-Node mit Martins Firmware laufen.</li>
+  <li><strong>Transport-Schicht</strong> als eigene Änderung ohne neue Funktion, Chat eingeschlossen.</li>
+  <li><strong>LAN-Transport und Oberfläche</strong>, zeitlich passend zum Upstream-Merge der Firmware, mit dem Hinweis, dass unter iOS im Hintergrund nichts ankommt.</li>
+</ol>
+
+<h2>Quellen</h2>
+<h3>AppLink</h3>
+<ul class="sources">
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/applink-api-contract.md">Martin: API-Contract</a></li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/applink-plan-app.md">Martin: App-Plan</a></li>
+  <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/applink-plan-firmware.md">Martin: Firmware-Plan</a></li>
+  <li><a href="https://github.com/icssw-org/MeshCom-Firmware/issues/1276">Upstream-Issue #1276</a></li>
+</ul>
+<h3>Plattformen</h3>
+<ul class="sources">
+  <li><a href="https://developer.android.com/privacy/local-network-permission">Android: Local network permission</a></li>
+  <li><a href="https://developer.android.com/training/articles/security-config">Android: Network security configuration</a></li>
+  <li><a href="https://devblogs.microsoft.com/xamarin/cleartext-http-android-network-security/">Xamarin-Blog: Cleartext HTTP und Android Network Security</a></li>
+  <li><a href="https://forum.ionicframework.com/t/mixed-content-error-in-http-calls/249325">Ionic-Forum: Mixed content error</a></li>
+  <li><a href="https://developer.apple.com/library/prerelease/mac/technotes/tn2277/_index.html">Apple TN2277: Networking and Multitasking</a></li>
+  <li><a href="https://developer.apple.com/forums/thread/97824">Apple-Forum: TCP-Verbindung im Hintergrund</a></li>
+  <li><a href="https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy.md">Apple TN3179: Understanding local network privacy</a></li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/send">MDN: WebSocket.send()</a></li>
+</ul>
+
+<footer>Erstellt mit Claude Code. Nichts davon wurde auf Hardware getestet; Aufwandsangaben sind Schätzungen.</footer>
+</main>
+</body>
+</html>
