@@ -182,7 +182,9 @@ full` line).
     9999 and own nodes only; reported to the operator. Future KISS tests use a registered SSID <= 15.
   - Deferred to A5 / operator (decision 2026-12-05): buzzer/LED audibility, sleep current, active-low cold boot, T114
     `--beep pin 5`, Wireless Paper power-off tones, E290 page.
-- Next: wave A5 (fork test release for SP2ONG; tag push needs the operator's go).
+- 2026-12-05 operator: the N6 bench item counts as done (every console check ran on DK5EN-1 and DK5EN-14);
+  hearing, sleep current and cold boot are not console checks and travel with A5.
+- Next: wave A5 waits for the operator's next fork firmware release; tag push needs the operator's go.
 
 ## Scope of the PR (operator 2026-12-05)
 
