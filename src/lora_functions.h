@@ -57,6 +57,10 @@ unsigned long csma_compute_timeout_prio(int attempt, uint8_t priority);
 void csma_reset(void);
 unsigned long lora_time_on_air_ms(int len);
 
+// RELAY-NOISE-HOLD-01: receiver noise estimate (published snapshot, lock-free). True when an
+// estimate exists; n (sample count) and age_s (since the newest sample) are filled either way.
+bool relayNoiseInfo(int16_t *est, uint8_t *n, uint32_t *age_s);
+
 // getMessagePriority/getNextTxSlot: siehe txring_functions.h (verschoben,
 // QA-Welle 2026-08-22, N-14).
 

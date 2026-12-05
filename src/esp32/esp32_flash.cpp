@@ -328,6 +328,8 @@ bool sanitize_loaded_settings(void)
             { "node_button_pin", &meshcom_settings.node_button_pin, PIN_FN_BUTTON },
             { "node_analog_pin", &meshcom_settings.node_analog_pin, PIN_FN_ANALOG },
             { "node_wind_pin", &meshcom_settings.node_wind_pin, PIN_FN_WIND },
+            { "node_beep_pin", &meshcom_settings.node_beep_pin, PIN_FN_BUZZER },
+            { "node_beep_led", &meshcom_settings.node_beep_led, PIN_FN_BEEPLED },
         };
         for(const PinRepair &r : reps)
         {

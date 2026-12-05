@@ -666,6 +666,70 @@ static void test_import_without_node_stor_keeps_current_value(void)
     }
 }
 
+/* EXTUDP-STATUS-01 / RELAY-ORDER-01: node_inatx and node_relaynoise are exported, default true,
+ * and an older file without the keys leaves the node's own value alone. */
+static std::string build_doc_inatx(const char *extra_canon, const char *extra_json)
+{
+    char fw[24];
+    snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);
+    char head[128];
+    snprintf(head, sizeof(head), "MC-CFG-1\nlayout=%d\nfw=%s\nhw=%d\n",
+             (int)FLASH_STRUCT_VERSION, fw, BOARD_HARDWARE);
+    std::string canonical = head;
+    canonical += "node_call=TEST-1\n";
+    canonical += extra_canon;
+    char crc[16];
+    snprintf(crc, sizeof(crc), "%08x", (unsigned int)crc32_buf(canonical.data(), canonical.size()));
+    char doc[640];
+    snprintf(doc, sizeof(doc),
+             "{\"meshcom_config\":{\"layout\":%d,\"fw\":\"%s\",\"hw\":%d,"
+             "\"settings\":{\"node_call\":\"TEST-1\"%s},\"crc32\":\"%s\"}}",
+             (int)FLASH_STRUCT_VERSION, fw, BOARD_HARDWARE, extra_json, crc);
+    return std::string(doc);
+}
+
+static void test_inatx_relaynoise_exported_and_default_true(void)
+{
+    s_meshcom_settings def;
+    TEST_ASSERT_TRUE(def.node_inatx);
+    TEST_ASSERT_TRUE(def.node_relaynoise);
+    fill_settings();
+    meshcom_settings.node_inatx = true;
+    meshcom_settings.node_relaynoise = true;
+    std::string doc = do_export();
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_inatx\":\"1\"") != std::string::npos, "node_inatx not exported");
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_relaynoise\":\"1\"") != std::string::npos, "node_relaynoise not exported");
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"layout\":" + std::to_string((int)FLASH_STRUCT_VERSION)) != std::string::npos,
+                             "layout is not FLASH_STRUCT_VERSION");
+}
+
+static void test_import_without_inatx_relaynoise_keeps_true(void)
+{
+    std::string doc = build_doc_inatx("", "");
+    wipe_settings();
+    meshcom_settings.max_hop_text = 4;
+    meshcom_settings.node_gpsbaud = 38400;
+    meshcom_settings.node_inatx = true;
+    meshcom_settings.node_relaynoise = true;
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_TRUE(meshcom_settings.node_inatx);
+    TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
+}
+
+static void test_import_inatx_relaynoise_false_applies(void)
+{
+    std::string doc = build_doc_inatx("node_inatx=0\nnode_relaynoise=0\n",
+                                      ",\"node_inatx\":\"0\",\"node_relaynoise\":\"0\"");
+    wipe_settings();
+    meshcom_settings.max_hop_text = 4;
+    meshcom_settings.node_gpsbaud = 38400;
+    meshcom_settings.node_inatx = true;
+    meshcom_settings.node_relaynoise = true;
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_FALSE(meshcom_settings.node_inatx);
+    TEST_ASSERT_FALSE(meshcom_settings.node_relaynoise);
+}
+
 /* RM-06 (#1189): node_rm has the schema bounds 0..1 -- an import outside
  * (2 and -1) refuses the whole file and leaves the value untouched. */
 static void test_rm_out_of_range_is_refused(void)
@@ -1180,6 +1244,9 @@ int main(int, char **)
     RUN_TEST(test_stor_out_of_range_is_refused);
     RUN_TEST(test_dht_type_is_not_part_of_the_json_config);
     RUN_TEST(test_import_without_node_stor_keeps_current_value);
+    RUN_TEST(test_inatx_relaynoise_exported_and_default_true);
+    RUN_TEST(test_import_without_inatx_relaynoise_keeps_true);
+    RUN_TEST(test_import_inatx_relaynoise_false_applies);
     RUN_TEST(test_rm_out_of_range_is_refused);
     RUN_TEST(test_import_without_node_rm_keeps_current_value);
     RUN_TEST(test_rmstrict_out_of_range_is_refused);

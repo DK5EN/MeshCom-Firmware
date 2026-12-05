@@ -75,6 +75,12 @@ ALIASES = {
     "gwrc": "node_gwrc",
     "gwlab": "node_gwlab",
     "beep": "node_beep",
+    "beepalarm": "node_beepalarm",
+    "beeptime": "node_beeptime",
+    "beepemg": "node_beepemg",
+    "beeppin": "node_beeppin",
+    "beepled": "node_beepled",
+    "beeppol": "node_beeppol",
 }
 
 

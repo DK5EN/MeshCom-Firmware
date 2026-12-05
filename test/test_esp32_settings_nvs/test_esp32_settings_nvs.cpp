@@ -271,6 +271,36 @@ void test_every_emitted_nvs_key_is_at_most_15_chars(void)
     }
 }
 
+// NOTIFY-01 / EXTUDP-STATUS-01: an upgraded node (store without the new keys) keeps today's behaviour; the new
+// keys round-trip. node_relaynoise is exactly 15 chars (the NVS limit).
+void test_new_notify_keys_default_and_roundtrip(void)
+{
+    init_flash();
+    TEST_ASSERT_TRUE(meshcom_settings.node_inatx);
+    TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
+    TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_beep_time);
+
+    meshcom_settings.node_inatx = false;
+    meshcom_settings.node_relaynoise = false;
+    meshcom_settings.node_beep_alarm = 1;
+    meshcom_settings.node_beep_time = 300;
+    meshcom_settings.node_beep_emgrp = 262;
+    meshcom_settings.node_beep_pin = 12;
+    meshcom_settings.node_beep_led = 13;
+    meshcom_settings.node_beep_pol = 1;
+    save_settings();
+    meshcom_settings = s_meshcom_settings();
+    init_flash();
+    TEST_ASSERT_FALSE(meshcom_settings.node_inatx);
+    TEST_ASSERT_FALSE(meshcom_settings.node_relaynoise);
+    TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_beep_alarm);
+    TEST_ASSERT_EQUAL_INT(300, meshcom_settings.node_beep_time);
+    TEST_ASSERT_EQUAL_INT(262, meshcom_settings.node_beep_emgrp);
+    TEST_ASSERT_EQUAL_INT(12, meshcom_settings.node_beep_pin);
+    TEST_ASSERT_EQUAL_INT(13, meshcom_settings.node_beep_led);
+    TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_beep_pol);
+}
+
 // ---------------------------------------------------------------------------
 // 6. The char[] audio fields (D1-04 W3 Task 2) round-trip normally, and
 //    truncate SAFELY (bounded, NUL-terminated, no overflow) instead of
@@ -332,5 +362,6 @@ int main(int, char **)
     RUN_TEST(test_unknown_key_ignored_real_fields_unaffected);
     RUN_TEST(test_every_emitted_nvs_key_is_at_most_15_chars);
     RUN_TEST(test_audio_fields_roundtrip_and_truncate_safely);
+    RUN_TEST(test_new_notify_keys_default_and_roundtrip);
     return UNITY_END();
 }

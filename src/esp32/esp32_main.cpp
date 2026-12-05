@@ -4510,7 +4510,7 @@ void esp32loop()
                 // Nothing to send — restart timeout cycle
                 // CSMA-05: drop the armed priority and the shortened wait with the old anchor
                 csma_armed_prio = 0xFF;
-                csma_timeout = csmaIdleCeilingMs(cad_attempt);
+                csma_timeout = csmaIdleCeilingMs(cad_attempt) + relayNoiseCurrentPenaltyMs();   // RELAY-NOISE-HOLD-01
                 iReceiveTimeOutTime = millis();
             }
         }

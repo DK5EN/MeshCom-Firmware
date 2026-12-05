@@ -407,8 +407,43 @@ static void test_assign_shape_and_order(void)
         "{\"id\":\"ow\",\"param\":\"onewiregpio\",\"avail\":1,\"pin\":0,\"def\":4,\"eff\":4,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"},"
         "{\"id\":\"btn\",\"param\":\"buttongpio\",\"avail\":1,\"pin\":0,\"def\":0,\"eff\":0,\"on\":1,\"restart\":1,\"ok\":\"0x0000000000000001\"},"
         "{\"id\":\"an\",\"param\":\"angpio\",\"avail\":0,\"pin\":0,\"def\":0,\"eff\":0,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"},"
-        "{\"id\":\"wind\",\"param\":\"windpin\",\"avail\":0,\"pin\":0,\"def\":0,\"eff\":0,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"}]}",
+        "{\"id\":\"wind\",\"param\":\"windpin\",\"avail\":0,\"pin\":0,\"def\":0,\"eff\":0,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"},"
+        "{\"id\":\"buz\",\"param\":\"beeppin\",\"avail\":0,\"pin\":0,\"def\":0,\"eff\":0,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"},"
+        "{\"id\":\"bled\",\"param\":\"beepled\",\"avail\":0,\"pin\":0,\"def\":0,\"eff\":0,\"on\":0,\"restart\":0,\"ok\":\"0x0000000000000001\"}]}",
         g_ab);
+}
+
+// NOTIFY-01: the Pins JSON carries the beeper entries last, in PinFunc order; the page names them; web_functions fills them.
+static void test_assign_beeper_entries(void)
+{
+    PinAssignIn in = assignBase();
+    in.fn[PIN_FN_BUZZER].avail = true;
+    in.fn[PIN_FN_BUZZER].pin = 25;
+    in.fn[PIN_FN_BUZZER].eff = 25;
+    in.fn[PIN_FN_BUZZER].def = -1;
+    in.fn[PIN_FN_BUZZER].on = true;
+    in.fn[PIN_FN_BEEPLED].avail = true;
+    TEST_ASSERT_TRUE(pinAssignJson(in, g_ab, sizeof(g_ab)) > 0);
+    TEST_ASSERT_TRUE(validJson(g_ab));
+    const char *w = strstr(g_ab, "\"id\":\"wind\"");
+    const char *b = strstr(g_ab, "{\"id\":\"buz\",\"param\":\"beeppin\",\"avail\":1,\"pin\":25,\"def\":-1,\"eff\":25,\"on\":1,");
+    const char *l = strstr(g_ab, "{\"id\":\"bled\",\"param\":\"beepled\",\"avail\":1,");
+    TEST_ASSERT_NOT_NULL(w);
+    TEST_ASSERT_NOT_NULL(b);
+    TEST_ASSERT_NOT_NULL(l);
+    TEST_ASSERT_TRUE(w < b && b < l);
+}
+
+static void test_beeper_page_and_route_sources(void)
+{
+    const std::string js = repo_slurp("src/web_functions/web/mc.js");
+    TEST_ASSERT_TRUE(js.find("buz:'Buzzer'") != std::string::npos);
+    TEST_ASSERT_TRUE(js.find("bled:'Beep LED'") != std::string::npos);
+    const std::string wf = repo_slurp("src/web_functions/web_functions.cpp");
+    TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BUZZER].pin = meshcom_settings.node_beep_pin;") != std::string::npos);
+    TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BEEPLED].pin = meshcom_settings.node_beep_led;") != std::string::npos);
+    const std::string pb = repo_slurp("src/pin_board.cpp");
+    TEST_ASSERT_TRUE(pb.find("case PIN_FN_BUZZER:") != std::string::npos);   // pinAssignAvail
 }
 
 static void test_assign_chip_names(void)
@@ -550,7 +585,7 @@ static void test_assign_worst_case_fits_max(void)
         if (n > worst) worst = n;
     }
     // pinned: the true worst case (nrf52840, everything at its widest); the buffer stays close and under the 1 KB stack rule
-    TEST_ASSERT_EQUAL_UINT32(495, worst);
+    TEST_ASSERT_EQUAL_UINT32(728, worst);
     TEST_ASSERT_TRUE(PIN_ASSIGN_JSON_MAX >= worst + 1);
     TEST_ASSERT_TRUE(PIN_ASSIGN_JSON_MAX <= worst + 64);
     TEST_ASSERT_TRUE(PIN_ASSIGN_JSON_MAX <= 1024);
@@ -732,5 +767,7 @@ int main(int, char **)
     RUN_TEST(test_gpio_status_level_unknown_is_minus_one);
     RUN_TEST(test_gpio_status_buffer_too_small_fails);
     RUN_TEST(test_gpio_status_worst_case_fits_max);
+    RUN_TEST(test_assign_beeper_entries);
+    RUN_TEST(test_beeper_page_and_route_sources);
     return UNITY_END();
 }

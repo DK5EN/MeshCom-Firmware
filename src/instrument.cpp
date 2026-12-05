@@ -198,6 +198,27 @@ void instrument_heaplog_set(uint32_t s)
     s_heaplog_last_ms = millis();
 }
 
+// RELAY-NOISE-HOLD-01: histogram of the penalties applied to armed RF relay slots.
+// Counters only (no lock: a lost count in a measurement build is acceptable); the line is
+// printed from the call that finds the 5 min period over, then the counters restart.
+#define INSTR_RN_PERIOD_MS 300000UL
+static uint32_t s_rn_bucket[5];      // 0 ms, 1..1500, 1501..3000, 3001..4499, >= 4500
+static uint32_t s_rn_last_ms = 0;
+
+void instrument_relaynoise_note(uint32_t pen_ms)
+{
+    int b = (pen_ms == 0) ? 0 : (pen_ms <= 1500) ? 1 : (pen_ms <= 3000) ? 2 : (pen_ms < 4500) ? 3 : 4;
+    s_rn_bucket[b]++;
+    uint32_t now = millis();
+    if ((uint32_t)(now - s_rn_last_ms) < INSTR_RN_PERIOD_MS)
+        return;
+    s_rn_last_ms = now;
+    printfdeb("[INS] RELAYNOISE pen_ms 0:%lu 1-1500:%lu 1501-3000:%lu 3001-4499:%lu 4500+:%lu per 5min\n",
+              (unsigned long)s_rn_bucket[0], (unsigned long)s_rn_bucket[1], (unsigned long)s_rn_bucket[2],
+              (unsigned long)s_rn_bucket[3], (unsigned long)s_rn_bucket[4]);
+    for (int i = 0; i < 5; i++) s_rn_bucket[i] = 0;
+}
+
 static void instrument_heaplog_tick(void)
 {
     if (s_heaplog_s == 0)

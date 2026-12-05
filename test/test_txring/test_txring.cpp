@@ -74,6 +74,7 @@ static void resetRing(void)
     memset(ringNeed, 0, sizeof(ringNeed));
     memset(ringAlone, 0, sizeof(ringAlone));
     memset(ringKind, 0, sizeof(ringKind));
+    memset(ringRxRelay, 0, sizeof(ringRxRelay));
     memset(stat_drop_count, 0, sizeof(stat_drop_count));
     stat_queue_hwm = 0;
     stat_supersede_count = 0;
@@ -1408,10 +1409,11 @@ static void test_d2_own_beacon_ist_prio2_relay_bleibt_4_5(void)
     resetRing();
     sp = addTxRingEntry(p.bytes, p.len, RING_STATUS_DONE, "udp_rx");
     TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_LOW, ringPriority[sp]);
-    // kiss_pos is a KISS-injected position (other SSID), not an own beacon: stays 4
+    // kiss_pos is a KISS-injected position (other SSID), not an own beacon:
+    // not prio 2; KISS-RATE-01 W2 gives it the KISS class 6 (was 4)
     resetRing();
     sp = addTxRingEntry(p.bytes, p.len, 0xFF, "kiss_pos");
-    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_LOW, ringPriority[sp]);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[sp]);
 }
 
 static void test_d2_own_beacon_ttl_bleibt_nach_frametyp(void)
@@ -2723,6 +2725,209 @@ static void test_cet_age_log01_cet_sweep_uses_real_time(void)
                              "CET-only sweep must pass the real millis()");
 }
 
+// ---- KISS-RATE-01 W2 / RELAY-ORDER-01 W2 ------------------------------------------------------
+// Strong override of the weak default in txring_functions.cpp: the penalty the radio glue will
+// supply (relay noise hold), settable here.
+static uint32_t g_relayPenaltyMs = 0;
+uint32_t relayNoiseCurrentPenaltyMs(void) { return g_relayPenaltyMs; }
+
+static int kissEnqueue(const char *label, const BuiltFrame &f, uint8_t status = 0xFF)
+{
+    return addTxRingEntry(f.bytes, f.len, status, label);
+}
+
+static void test_kiss_text_und_position_prio6(void)
+{
+    BuiltFrame t = buildTextFrame("DK5EN-91", "hallo", 0x2001UL);
+    int st = kissEnqueue("kiss_msg", t, RING_STATUS_DONE);
+    TEST_ASSERT_TRUE(st >= 0);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[st]);
+    BuiltFrame p = buildPositionFrame(0x2002UL);
+    int sp = kissEnqueue("kiss_pos", p);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[sp]);
+    BuiltFrame g = buildTextFrame("9999", "gruppe", 0x2003UL);
+    int sg = kissEnqueue("kiss_msg", g, RING_STATUS_DONE);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[sg]);
+    TEST_ASSERT_TRUE(txRingSourceIsKiss("kiss_msg"));
+    TEST_ASSERT_TRUE(txRingSourceIsKiss("kiss_pos"));
+    TEST_ASSERT_FALSE(txRingSourceIsKiss("user_msg"));
+    TEST_ASSERT_FALSE(txRingSourceIsKiss(NULL));
+}
+
+static void test_kiss_ack_bleibt_prio1(void)
+{
+    BuiltFrame a = buildAckFrame(0x2010UL);
+    int s = kissEnqueue("kiss_msg", a, RING_STATUS_DONE);
+    TEST_ASSERT_TRUE(s >= 0);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_CRITICAL, ringPriority[s]);
+}
+
+static void test_kiss_hey_vor_kiss_im_getNextTxSlot(void)
+{
+    BuiltFrame p = buildPositionFrame(0x2020UL);
+    BuiltFrame h = buildHeyFrame(0x2021UL);
+    mc_test_set_millis(10);
+    int sk = kissEnqueue("kiss_pos", p);
+    mc_test_set_millis(20);
+    int sh = addTxRingEntry(h.bytes, h.len, RING_STATUS_READY, "auto_pos_x");
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_BACKGROUND, ringPriority[sh]);
+    TEST_ASSERT_EQUAL_INT(sh, getNextTxSlot());
+    TEST_ASSERT_TRUE(sk != sh);
+}
+
+static void test_kiss_voller_pool_evict_kiss_vor_hey(void)
+{
+    BuiltFrame h = buildHeyFrame(0x2030UL);
+    int sh = addTxRingEntry(h.bytes, h.len, RING_STATUS_READY, "hey_fill");
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_BACKGROUND, ringPriority[sh]);
+    for(int i = 1; i < MAX_RING; i++)
+    {
+        BuiltFrame t = buildTextFrame("DK5EN-91", "k", 0x2100UL + i);
+        TEST_ASSERT_TRUE(kissEnqueue("kiss_msg", t, RING_STATUS_DONE) >= 0);
+    }
+    TEST_ASSERT_EQUAL_INT(MAX_RING, txRingDepth());
+    BuiltFrame r = buildPositionFrame(0x2031UL);
+    int s = addTxRingEntry(r.bytes, r.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_TRUE(s >= 0);
+    TEST_ASSERT_TRUE(s != sh);
+    TEST_ASSERT_NOT_EQUAL(0, ringBuffer[sh][0]);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_BACKGROUND, ringPriority[sh]);
+}
+
+static void test_kiss_ttl_180s_ready_und_done(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(RING_TTL_KISS_MS, txRingTtlMs(MSG_PRIO_KISS, RING_STATUS_READY, false));
+    TEST_ASSERT_EQUAL_UINT32(RING_TTL_KISS_MS, txRingTtlMs(MSG_PRIO_KISS, RING_STATUS_DONE, false));
+    TEST_ASSERT_EQUAL_UINT32(RING_TTL_KISS_MS, txRingTtlMs(MSG_PRIO_KISS, RING_STATUS_SENT, false));
+    TEST_ASSERT_EQUAL_UINT32(0, txRingTtlMs(MSG_PRIO_KISS, RING_STATUS_EXT_PENDING, false));
+    TEST_ASSERT_EQUAL_UINT32(180000UL, RING_TTL_KISS_MS);
+    mc_test_set_millis(1000);
+    BuiltFrame a = buildTextFrame("DK5EN-91", "a", 0x2040UL);
+    BuiltFrame b = buildTextFrame("DK5EN-91", "b", 0x2041UL);
+    int sr = kissEnqueue("kiss_msg", a, RING_STATUS_READY);
+    int sd = kissEnqueue("kiss_msg", b, RING_STATUS_DONE);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[sr]);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_KISS, ringPriority[sd]);
+    sweepAt(1000UL + 180000UL);
+    TEST_ASSERT_NOT_EQUAL(0, ringBuffer[sr][0]);
+    TEST_ASSERT_NOT_EQUAL(0, ringBuffer[sd][0]);
+    sweepAt(1000UL + 180001UL);
+    TEST_ASSERT_EQUAL_UINT8(0, ringBuffer[sr][0]);
+    TEST_ASSERT_EQUAL_UINT8(0, ringBuffer[sd][0]);
+}
+
+static void test_user_waiting_faelle(void)
+{
+    TEST_ASSERT_FALSE(txRingUserWaiting());
+    // ACK, relay, KISS, own beacon: no user waiting
+    BuiltFrame a = buildAckFrame(0x2050UL);
+    addTxRingEntry(a.bytes, a.len, RING_STATUS_DONE, "rx_ack_fwd");
+    BuiltFrame r = buildTextFrame("DK5EN-91", "rel", 0x2051UL);
+    addTxRingEntry(r.bytes, r.len, RING_STATUS_DONE, "rx_relay");
+    BuiltFrame k = buildTextFrame("DK5EN-91", "kiss", 0x2052UL);
+    kissEnqueue("kiss_msg", k, RING_STATUS_DONE);
+    BuiltFrame pb = buildPositionFrame(0x2053UL);
+    addTxRingEntry(pb.bytes, pb.len, RING_STATUS_DONE, "user_pos");
+    TEST_ASSERT_FALSE(txRingUserWaiting());
+    // parked SENT own DM: not waiting for the pool
+    resetRing();
+    BuiltFrame d = buildTextFrame("DK5EN-91", "dm", 0x2054UL);
+    int s = addTxRingEntry(d.bytes, d.len, RING_STATUS_READY, "user_msg");
+    TEST_ASSERT_TRUE(txRingUserWaiting());     // READY
+    ringBuffer[s][1] = RING_STATUS_SENT;
+    TEST_ASSERT_FALSE(txRingUserWaiting());    // parked
+    // own DONE group text
+    resetRing();
+    BuiltFrame g = buildTextFrame("9999", "grp", 0x2055UL);
+    int sg = addTxRingEntryOnce(g.bytes, g.len, "user_msg");
+    TEST_ASSERT_EQUAL_UINT8(RING_STATUS_DONE, ringBuffer[sg][1]);
+    TEST_ASSERT_TRUE(txRingUserWaiting());
+    // own READY DM
+    resetRing();
+    int sd = addTxRingEntry(d.bytes, d.len, RING_STATUS_READY, "user_msg");
+    TEST_ASSERT_TRUE(sd >= 0);
+    TEST_ASSERT_TRUE(txRingUserWaiting());
+}
+
+static void test_ringRxRelay_gesetzt_nur_fuer_rx_relay(void)
+{
+    BuiltFrame t = buildTextFrame("DK5EN-91", "x", 0x2060UL);
+    int s = addTxRingEntry(t.bytes, t.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_TRUE(ringRxRelay[s]);
+    TEST_ASSERT_TRUE(txRingSourceIsRxRelay("rx_relay"));
+    TEST_ASSERT_FALSE(txRingSourceIsRxRelay("rx_ack_fwd"));
+    TEST_ASSERT_FALSE(txRingSourceIsRxRelay(NULL));
+    const char *others[] = {"rx_ack_fwd", "udp_rx", "user_msg", "user_pos", "auto_pos"};
+    for(size_t k = 0; k < sizeof(others) / sizeof(others[0]); k++)
+    {
+        resetRing();
+        memset(ringRxRelay, 1, sizeof(ringRxRelay));   // stale flags everywhere
+        BuiltFrame f = (strcmp(others[k], "user_pos") == 0 || strcmp(others[k], "auto_pos") == 0)
+                           ? buildPositionFrame(0x2070UL + k) : buildTextFrame("DK5EN-91", "y", 0x2070UL + k);
+        int sl = addTxRingEntry(f.bytes, f.len, RING_STATUS_DONE, others[k]);
+        TEST_ASSERT_TRUE_MESSAGE(sl >= 0, others[k]);
+        TEST_ASSERT_FALSE_MESSAGE(ringRxRelay[sl], others[k]);
+    }
+}
+
+static void test_ringRxRelay_wiederverwendeter_slot_verliert_flag(void)
+{
+    BuiltFrame t = buildTextFrame("DK5EN-91", "x", 0x2080UL);
+    int s = addTxRingEntry(t.bytes, t.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_TRUE(ringRxRelay[s]);
+    ringBuffer[s][0] = 0;   // slot freed
+    BuiltFrame u = buildTextFrame("DK5EN-91", "z", 0x2081UL);
+    int s2 = addTxRingEntry(u.bytes, u.len, RING_STATUS_READY, "user_msg");
+    TEST_ASSERT_EQUAL_INT(s, s2);
+    TEST_ASSERT_FALSE(ringRxRelay[s2]);
+}
+
+static void test_rearm_mit_extra_nie_unter_klassenwartezeit_plus_extra(void)
+{
+    g_relayPenaltyMs = 1500;
+    csma05_arm(MSG_PRIO_BACKGROUND, 9000UL, 1);   // longer than class wait + extra
+    BuiltFrame t = buildTextFrame("DK5EN-91", "rel", 0x2090UL);
+    int s = addTxRingEntry(t.bytes, t.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_NORMAL, ringPriority[s]);
+    unsigned long want = csmaTimeoutPrio(0, MSG_PRIO_NORMAL, 1) + 1500UL;
+    TEST_ASSERT_EQUAL_UINT32(want, csma_timeout);
+    TEST_ASSERT_TRUE(csma_timeout >= csmaTimeoutPrio(0, MSG_PRIO_NORMAL, 0) + 1500UL);
+    TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_NORMAL, csma_armed_prio);
+    // an armed wait already below class wait + extra is kept (never lengthened)
+    resetRing();
+    csma05_arm(MSG_PRIO_BACKGROUND, CSMA_PRIO_BASE_5 + CSMA_SLOT_SIZE, 1);
+    BuiltFrame t1 = buildTextFrame("DK5EN-91", "rel1", 0x2093UL);
+    addTxRingEntry(t1.bytes, t1.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_EQUAL_UINT32(CSMA_PRIO_BASE_5 + CSMA_SLOT_SIZE, csma_timeout);
+    // an already shorter armed wait is kept (shorten only)
+    resetRing();
+    unsigned long shorter = 100UL;
+    csma05_arm(MSG_PRIO_BACKGROUND, shorter, 1);
+    BuiltFrame t2 = buildTextFrame("DK5EN-91", "rel2", 0x2091UL);
+    addTxRingEntry(t2.bytes, t2.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_EQUAL_UINT32(shorter, csma_timeout);
+    // a non-relay of the same class gets no extra
+    resetRing();
+    csma05_arm(MSG_PRIO_BACKGROUND, 9000UL, 1);
+    BuiltFrame t3 = buildTextFrame("DK5EN-91", "rel3", 0x2092UL);
+    addTxRingEntry(t3.bytes, t3.len, RING_STATUS_DONE, "udp_rx");
+    TEST_ASSERT_EQUAL_UINT32(csmaTimeoutPrio(0, MSG_PRIO_NORMAL, 1), csma_timeout);
+    g_relayPenaltyMs = 0;
+}
+
+static void test_getNextTxSlot_reihenfolge_unveraendert(void)
+{
+    mc_test_set_millis(10);
+    BuiltFrame r = buildTextFrame("DK5EN-91", "rel", 0x20A0UL);
+    int sr = addTxRingEntry(r.bytes, r.len, RING_STATUS_DONE, "rx_relay");
+    mc_test_set_millis(20);
+    BuiltFrame d = buildTextFrame("DK5EN-92", "dm", 0x20A1UL);
+    int sd = addTxRingEntry(d.bytes, d.len, RING_STATUS_READY, "user_msg");
+    TEST_ASSERT_EQUAL_INT(sd, getNextTxSlot());      // prio 1 before prio 3
+    ringBuffer[sd][0] = 0;
+    TEST_ASSERT_EQUAL_INT(sr, getNextTxSlot());
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -2836,5 +3041,15 @@ int main(int argc, char **argv)
     RUN_TEST(test_csma05_rearm_retry_ohne_armed_wait_aendert_nichts);
     RUN_TEST(test_csma05_relay_backoff_meldet_jitter);
     RUN_TEST(test_cet_age_log01_cet_sweep_uses_real_time);
+    RUN_TEST(test_kiss_text_und_position_prio6);
+    RUN_TEST(test_kiss_ack_bleibt_prio1);
+    RUN_TEST(test_kiss_hey_vor_kiss_im_getNextTxSlot);
+    RUN_TEST(test_kiss_voller_pool_evict_kiss_vor_hey);
+    RUN_TEST(test_kiss_ttl_180s_ready_und_done);
+    RUN_TEST(test_user_waiting_faelle);
+    RUN_TEST(test_ringRxRelay_gesetzt_nur_fuer_rx_relay);
+    RUN_TEST(test_ringRxRelay_wiederverwendeter_slot_verliert_flag);
+    RUN_TEST(test_rearm_mit_extra_nie_unter_klassenwartezeit_plus_extra);
+    RUN_TEST(test_getNextTxSlot_reihenfolge_unveraendert);
     return UNITY_END();
 }

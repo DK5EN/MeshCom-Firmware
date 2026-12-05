@@ -368,6 +368,9 @@ struct CfgField
     X("node_audelay",  CFG_INT,  node_audelay,          0.0, 7.0,           CFG_NOESC)        \
     X("node_auday",    CFG_INT,  node_auday,            0.0, 7.0,           CFG_NOESC)        \
     X("node_autime",   CFG_INT,  node_autime,           0.0, 1439.0,        CFG_NOESC)        \
+    /* EXTUDP-STATUS-01 / RELAY-ORDER-01: both default true, an older file without the keys keeps the node's value. */ \
+    X("node_inatx",    CFG_BOOL, node_inatx,            CFG_NORANGE,        CFG_NOESC)        \
+    X("node_relaynoise", CFG_BOOL, node_relaynoise,     CFG_NORANGE,        CFG_NOESC)        \
     CFG_FIELD_LIST_PLATFORM(X)
 
 /* Platform-only persisted fields.

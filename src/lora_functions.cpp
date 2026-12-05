@@ -2,6 +2,7 @@
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "node_position.h"   // nodeSignedLat/Lon: own position as signed degrees (#1279)
 #include "csma_timing.h"   // W0.6: CSMA back-off arithmetic, native-tested
+#include "relay_noise.h"   // RELAY-NOISE-HOLD-01: noise estimate and relay hold, native-tested
 #include "txring_ttl.h"    // ACK-AGE-01: txRingFrameIsAck() for the earlier ACK age stage
 #include "mesh_policy.h"   // BL-01: meshTxAllowed(), --mesh off = nur kein Repeat fremder Frames
 #include "maxhop.h"      // IDEE-04: relayHopNext(), native-tested
@@ -872,11 +873,73 @@ bool pnRxIsRepeat(const struct aprsMessage &aprsmsg, uint8_t msg_type)
     return false;
 }
 
+// RELAY-NOISE-HOLD-01: receiver noise estimate from the RSSI of frames that are
+// (nearly) noise-level. The sample ring is written only here (OnRxDone; LoRa task on
+// nRF52, so the push runs in a critical section); readers take the published snapshot
+// (median, sample count, newest sample time) and never the ring, so the getter below
+// takes no lock and prints nothing: it is called after the txring lock is released
+// (txring_functions.cpp, resultSlot >= 0 block) and inside the nRF52 CSMA critical
+// section at the idle re-anchor (nrf52_main.cpp).
+static RelayNoise s_relayNoise;
+static volatile int16_t  s_rnPubMedian = 0;
+static volatile uint8_t  s_rnPubN      = 0;
+static volatile uint32_t s_rnPubLastMs = 0;
+static bool s_relayNoiseInited = false;
+
+static void relayNoiseOnRx(int16_t rssi, int8_t snr)
+{
+    if(!relayNoiseSampleOk(rssi, snr))
+        return;
+#if defined(BOARD_RAK4630)
+    taskENTER_CRITICAL();
+#endif
+    if(!s_relayNoiseInited)
+    {
+        relayNoiseInit(s_relayNoise);
+        s_relayNoiseInited = true;
+    }
+    relayNoisePush(s_relayNoise, rssi, snr, (uint32_t)millis());
+    s_rnPubMedian = s_relayNoise.median;
+    s_rnPubN      = s_relayNoise.n;
+    s_rnPubLastMs = s_relayNoise.last_ms;
+#if defined(BOARD_RAK4630)
+    taskEXIT_CRITICAL();
+#endif
+}
+
+// Snapshot for the penalty getter and the --info line. Returns true when an estimate
+// exists (>= min samples, not stale); n and age_s are filled either way (any pointer may be null).
+bool relayNoiseInfo(int16_t *est, uint8_t *n, uint32_t *age_s)
+{
+    RelayNoise snap;
+    relayNoiseInit(snap);
+    snap.n       = s_rnPubN;
+    snap.median  = s_rnPubMedian;
+    snap.last_ms = s_rnPubLastMs;
+    uint32_t now = (uint32_t)millis();
+    if(n) *n = snap.n;
+    if(age_s) *age_s = snap.n ? (uint32_t)(now - snap.last_ms) / 1000UL : 0;
+    return relayNoiseEstimate(snap, now, est);
+}
+
+// Strong definition of the weak default in txring_functions.cpp. Called after the txring
+// lock is released and inside the nRF52 CSMA critical section (idle re-anchor), so it
+// must never take a lock or print: published snapshot only.
+uint32_t relayNoiseCurrentPenaltyMs(void)
+{
+    if(!meshcom_settings.node_relaynoise)
+        return 0;
+    int16_t est = 0;
+    bool have = relayNoiseInfo(&est, nullptr, nullptr);
+    return relayNoisePenaltyMs(have, est);
+}
+
 void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
 {
 #if INSTRUMENT_ENABLED
     INSTR_ONRX_BEGIN(size);     // R1-F: print/total split, see instrument.h
 #endif
+    relayNoiseOnRx(rssi, snr);  // RELAY-NOISE-HOLD-01: noise sample for the relay hold
     // Testfang-Hook (Katalog doc 08 §4, Mechanismus 2): akzeptierte Frames als
     // Rohbytes — das Gegenstueck zum CRC_PAYLOAD-Dump der VERWORFENEN Frames
     // in checkRX (esp32_main.cpp). OnRxDone ist auf beiden Plattformen der
@@ -4091,7 +4154,31 @@ void OnHeaderDetect(void)
 // 5.1 -- Menschen warten darauf) sowie der generische Fallback rufen
 // csma_compute_timeout_prio() direkt; alles andere delegiert an
 // txringCaseBackoffSlot().
+static unsigned long csma_compute_timeout_slot_nofloor_today(int attempt, int slot);
 static unsigned long csma_compute_timeout_slot_nofloor(int attempt, int slot) {
+    unsigned long today = csma_compute_timeout_slot_nofloor_today(attempt, slot);
+    if(slot < 0 || !ringRxRelay[slot] || attempt >= CSMA_MAX_ATTEMPTS)
+        return today;
+    // RELAY-NOISE-HOLD-01: noisy receiver, longer hold for a relayed RF frame (never an ACK).
+    bool is_ack = txRingFrameIsAck(ringBuffer[slot] + 2, ringBuffer[slot][0]);
+    uint32_t pen = relayNoiseCurrentPenaltyMs();
+    unsigned long res = relayNoiseApply((uint32_t)today, true, is_ack, attempt, CSMA_MAX_ATTEMPTS, pen,
+                                        meshcom_settings.node_relaynoise);
+#if INSTRUMENT_ENABLED
+    // counts arms (CAD-busy and post-TX re-arms included), not distinct relays
+    if(!is_ack)
+        INSTR_RELAYNOISE(meshcom_settings.node_relaynoise ? pen : 0);
+#endif
+    if(bLORADEBUG && res != today)
+    {
+        int16_t est = 0;
+        relayNoiseInfo(&est, nullptr, nullptr);
+        printfdeb("[MC-DBG] RELAY_NOISE slot=%d est=%d pen=%lu hold=%lu\n", slot, (int)est, (unsigned long)pen, res);
+    }
+    return res;
+}
+
+static unsigned long csma_compute_timeout_slot_nofloor_today(int attempt, int slot) {
     if(attempt >= CSMA_MAX_ATTEMPTS)
         return CSMA_RAPID_RX_MS; // rapid-fire with preamble check, wie csma_compute_timeout_prio()
 
