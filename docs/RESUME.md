@@ -1,6 +1,6 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Last release: `v4.40a.12.05`.**
+**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Discussions #1253 and #1319 closed as delivered, #1282 answered and left open. Last release: `v4.40a.12.05`.**
 
 ## Next steps, in order
 
@@ -50,6 +50,10 @@
   56.7 %). Our comment says "ready to merge" and lists six non-blocking follow-ups; the maintainers merge. Once it lands
   and we sync: extend the frozen hardware-name table in `test/test_nbr_views` by ID 62 `FAKETEC_V4`, otherwise
   `test_name_helpers_match_old_tables` fails.
+- **Upstream discussions, 2026-12-06:** #1253 (E290 weather page, WXPAGE-01) and #1319 (INA226 TX switch, EXTUDP
+  status and `msgid`, DISC-1319) answered with what landed in #1386 and closed as resolved; both point to
+  `v4.40a.12.05` for early testing. Field feedback stays open in the backlog rows. #1282 (EoRa-S3-400TB board request)
+  answered with the variant how-to (#1351 as template) and left open until the contributor's PR (HW-REQ).
 - **Upstream sync 2026-12-06:** merge `b71c6171` takes `upstream/dev` `bb261670` (#1386 merged without review
   changes); every path keeps fork-dev, the merge tree equals the pre-merge tree, so no gate rerun (the tree is the
   gated `v4.40a.12.05` tree plus docs). Worktrees `../MeshCom-pr-bulk`, `../MeshCom-PR-next` and the branches
