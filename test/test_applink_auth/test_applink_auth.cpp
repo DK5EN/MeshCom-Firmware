@@ -79,11 +79,11 @@ void test_small_messages(void)
 {
     char o[128];
     const char *ok257 = "{\"t\":\"ok\",\"mtu\":257,\"caps\":[\"bye\",\"status\"],\"boot\":305419896}";
-    TEST_ASSERT_EQUAL_UINT32(strlen(ok257), alAuthOkJson(257, 0x12345678u, o, sizeof(o)));
+    TEST_ASSERT_EQUAL_UINT32(strlen(ok257), alAuthOkJson(257, 0x12345678u, false, o, sizeof(o)));
     TEST_ASSERT_EQUAL_STRING(ok257, o);
-    alAuthOkJson(0, 0, o, sizeof(o));
+    alAuthOkJson(0, 0, false, o, sizeof(o));
     TEST_ASSERT_EQUAL_STRING("{\"t\":\"ok\",\"mtu\":0,\"caps\":[\"bye\",\"status\"]}", o);
-    alAuthOkJson(257, 4294967295u, o, sizeof(o));
+    alAuthOkJson(257, 4294967295u, false, o, sizeof(o));
     TEST_ASSERT_NOT_NULL(strstr(o, "\"boot\":4294967295}"));
     alAuthErrJson("auth", o, sizeof(o));
     TEST_ASSERT_EQUAL_STRING("{\"t\":\"err\",\"code\":\"auth\"}", o);
@@ -318,6 +318,71 @@ void test_challenge_version_2(void)
     TEST_ASSERT_EQUAL_STRING("[\"bye\",\"status\"]", APPLINK_CAPS_JSON);
 }
 
+static AlCtl parseR(const char *s, uint32_t *boot, uint32_t *last)
+{
+    uint8_t mac[32];
+    return alCtlParseEx(s, strlen(s), mac, boot, last);
+}
+
+void test_resume_parse(void)
+{
+    uint32_t b = 99, l = 99;
+    TEST_ASSERT_EQUAL_INT(AL_CTL_RESUME, parseR("{\"t\":\"resume\",\"boot\":305419896,\"last\":42}", &b, &l));
+    TEST_ASSERT_EQUAL_UINT32(305419896u, b);
+    TEST_ASSERT_EQUAL_UINT32(42u, l);
+    TEST_ASSERT_EQUAL_INT(AL_CTL_RESUME, parseR("{ \"last\" : 4294967295 , \"t\":\"resume\", \"boot\":0}", &b, &l));
+    TEST_ASSERT_EQUAL_UINT32(4294967295u, l);
+    TEST_ASSERT_EQUAL_UINT32(0u, b);
+    TEST_ASSERT_EQUAL_INT(AL_CTL_RESUME, parseR("{\"t\":\"resume\",\"boot\":1,\"last\":2,\"x\":[1,2]}", &b, &l));
+    // the three-argument alCtlParse still works for every other type
+    uint8_t mac[32];
+    TEST_ASSERT_EQUAL_INT(AL_CTL_HB, alCtlParse("{\"t\":\"hb\"}", 10, mac));
+}
+
+void test_resume_parse_bad(void)
+{
+    uint32_t b, l;
+    const char *bad[] = {
+        "{\"t\":\"resume\"}",
+        "{\"t\":\"resume\",\"boot\":1}",
+        "{\"t\":\"resume\",\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":-1,\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":1,\"last\":-5}",
+        "{\"t\":\"resume\",\"boot\":4294967296,\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":1,\"last\":99999999999999999999}",
+        "{\"t\":\"resume\",\"boot\":\"1\",\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":1,\"last\":1.5}",
+        "{\"t\":\"resume\",\"boot\":1,\"last\":1e3}",
+        "{\"t\":\"resume\",\"boot\":true,\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":,\"last\":1}",
+        "{\"t\":\"resume\",\"boot\":1,\"last\":}",
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+        TEST_ASSERT_EQUAL_INT_MESSAGE(AL_CTL_BAD, parseR(bad[i], &b, &l), bad[i]);
+}
+
+void test_ok_resume_cap_and_bound(void)
+{
+    char o[96];  // the buffer alHandleAuth uses
+    const char *want = "{\"t\":\"ok\",\"mtu\":257,\"caps\":[\"bye\",\"status\",\"resume\"],\"boot\":1}";
+    TEST_ASSERT_EQUAL_UINT32(strlen(want), alAuthOkJson(257, 1, true, o, sizeof(o)));
+    TEST_ASSERT_EQUAL_STRING(want, o);
+    size_t n = alAuthOkJson(65535, 0xFFFFFFFFu, true, o, sizeof(o));
+    TEST_ASSERT_TRUE(n > 0 && n < sizeof(o));
+}
+
+void test_sq_gap_json(void)
+{
+    char o[64];
+    TEST_ASSERT_EQUAL_UINT32(strlen("{\"t\":\"sq\",\"n\":7}"), alSqJson(7, o, sizeof(o)));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"sq\",\"n\":7}", o);
+    alSqJson(4294967295u, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"sq\",\"n\":4294967295}", o);
+    alGapJson(3, 9, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("{\"t\":\"gap\",\"from\":3,\"to\":9}", o);
+    TEST_ASSERT_EQUAL_UINT32(0, alSqJson(7, o, 5));
+}
+
 void test_lockout_per_ip(void)
 {
     AlLockout l;
@@ -501,6 +566,10 @@ int main(int, char **)
     RUN_TEST(test_lockout_table_eviction_forgets_oldest);
     RUN_TEST(test_lockout_wrap_per_ip_and_global);
     RUN_TEST(test_lockout_sizeof);
+    RUN_TEST(test_resume_parse);
+    RUN_TEST(test_resume_parse_bad);
+    RUN_TEST(test_ok_resume_cap_and_bound);
+    RUN_TEST(test_sq_gap_json);
     RUN_TEST(test_hw_label_name_or_number);
     return UNITY_END();
 }

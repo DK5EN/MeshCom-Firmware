@@ -50,7 +50,7 @@ unknown `t` is ignored by both sides (forward compatibility).
 ```
 node -> app   {"t":"chal","v":2,"nonce":"<32 hex>","call":"DK5EN-1","fw":"4.35a.11.21","hw":"HELTEC_V3"}
 app  -> node  {"t":"auth","mac":"<64 hex>"}
-node -> app   {"t":"ok","mtu":257,"caps":["bye","status"],"boot":3141592653}
+node -> app   {"t":"ok","mtu":257,"caps":["bye","status","resume"],"boot":3141592653}
            or {"t":"err","code":"auth"}      followed by close 4401
 ```
 
@@ -100,6 +100,37 @@ node -> app   {"t":"bye","reason":"<reason>","back":15,"by":"lan","ip":"192.168.
 `back` is the node's estimate in seconds until AppLink accepts connections again. A network loss sends no
 `bye` (the socket just dies, close 1006 on the app side): the heartbeat timeout detects it. `--setssid`,
 `--setpwd` and `--wifiap` do not drop the link themselves; the reboot they schedule does.
+
+### 3.4 Resume (v1.1, cap `resume`)
+
+Without resume the node drops a data frame once TCP took it; a half-dead link (phone asleep, WLAN gone)
+loses it. With resume the app can ask for what it missed after a reconnect.
+
+```
+app  -> node  {"t":"resume","boot":3141592653,"last":1234}    after "ok", before the hello
+node -> app   {"t":"gap","from":1200,"to":1219}                frames the node no longer has
+node -> app   {"t":"sq","n":1235}                              followed by the binary frame 1235
+node -> app   <binary frame 1235>
+```
+
+- Sequence numbers (`seq`) count the node's data frames (text messages, positions, acks, `MH`: the frames of
+  the message ring) from 1 since boot. Config and command answers (the config burst, `--` replies) carry no
+  number and are never replayed.
+- The app opts in by sending `resume` after `ok` and before the hello; `boot` is the `ok.boot` of the
+  session where it received `last`, `last` the highest number it has received without a hole (0/0 on the
+  first connect). From then on the node sends `{"t":"sq","n":N}` directly before each data frame.
+- If `boot` is not the node's current boot, the node treats `last` as 0 (it rebooted, its numbers started over).
+- The node replays the frames after `last` it still has, tagged the same way, then continues with live frames.
+  Frames it no longer has are announced with one `gap` message per range. History is the message ring
+  (1-3 KB, depending on the board): a gap of minutes is covered, an hour on a busy mesh is not. On the classic
+  ESP32 the ring is released during an auto-update BLE pause; afterwards the older range is a gap.
+- A frame the node sent before the app's `resume` arrived (untagged) can come again in the replay: the app
+  de-duplicates by number (or by message id).
+- If the app sees a number jump without a `gap` (a frame lost on the link), it reconnects or sends `resume`
+  again with its last number without a hole; a second `resume` restarts the replay.
+- Replayed frames may include frames a BLE phone received before the handover (accepted, operator
+  2026-12-05).
+- Background on iOS: the node cannot notify a sleeping app; the app catches up with `resume` when it opens.
 
 ## 4. Phone frames (binary)
 
@@ -199,7 +230,7 @@ hash alike and ignores the hash on AppLink.
   and AppLink alike.
 - Optional features are announced in `ok.caps` (v1.1); the app uses a feature only when the node lists it,
   independent of firmware versions: `bye` (reason list, `back`, `by` in section 3.3), `status` (section 5
-  status JSON and IP resend).
+  status JSON and IP resend), `resume` (section 3.4).
 
 ## 10. Changes in v1.1 (for the app)
 
@@ -213,3 +244,4 @@ All additive; an app built for v1 keeps working (`chal.v` 2 is a minor version, 
 | Discovery   | mDNS service `_meshcom._tcp` (ESP32); TCP keepalive (ESP32)                                | 2       |
 | Security    | lockout per IP with a global cap                                                           | 8       |
 | Versioning  | `caps` instead of firmware version checks                                                  | 9       |
+| Resume      | numbered data frames, `resume` after reconnect, replay from the message ring, `gap`        | 3.4     |

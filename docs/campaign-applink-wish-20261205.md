@@ -5,8 +5,7 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
 
 ## Status
 
-- W0, W1 done (W1 commit: see git log, "applink-wish W1"). Next: W2a (I5 byte_fifo seq + drain variant, I6 resume
-  protocol in the engine), then W2b, W3 bench.
+- W0, W1, W2 done (commits "applink-wish W1", "applink-wish W2"). Next: W3 bench (DK5EN-1 WiFi, DK5EN-90 Ethernet).
 
 ## Operator decisions (2026-12-05)
 
@@ -63,14 +62,28 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
   owner; `ok` buffer bound test goes into W2 (caps grows).
 - RAK keepalive not possible (library); RAK relies on the heartbeat.
 
+## W2 result
+
+- `byte_fifo`: `pushed` counter (never reset), `bf_seq_oldest/tail/next`, `bf_peek_gen_seq`, `bf_read_seq`; formal
+  drift of `bf_push2` (one counter increment, write-only for the model's invariants) reviewed and accepted.
+- Drain: one body `blePhoneDrainCore` for `blePhoneDrainOne` (BLE, unchanged) and `blePhoneDrainOneSeq` (AppLink);
+  `blePhoneCellToWire` shared by drain and replay (replayed bytes = live bytes, harness test).
+- Engine: `resume`/`sq`/`gap`, replay paced in `alPump`, cap `resume` only with history callbacks; `live_next`:
+  a numbered frame after an unread eviction starts a replay/gap for the skipped range; numbered frames wait with
+  DOWN (no retry counted) during a replay or on a full buffer; command frames (seq 0) are never held back.
+- Glue: history = `phoneRing` (scratch in the on-demand `AlMem`, no static RAM); `applinkSendFrameSeq`.
+- Client: `--resume-state`, dedup, gap/hole accounting.
+- Advisor: 2 rounds (command frames refused during replay, frames lost without gap, 556 B static RAM, weak test,
+  BUSY on full buffer), all fixed with fail-before tests.
+
 ## Waves
 
 | Wave | Content                                                                | State |
 | ---- | ---------------------------------------------------------------------- | ----- |
 | W0   | recon (2 scouts)                                                       | done  |
 | W1   | status/IP/mDNS, bye, 4409 by, per-IP lockout, caps, keepalive, LIVE-05 | done  |
-| W2a  | byte_fifo seq + history API, resume protocol in the engine             | open  |
-| W2b  | glue wiring (history = phoneRing, sink gets seq), Python client        | open  |
+| W2a  | byte_fifo seq + history API, resume protocol in the engine             | done  |
+| W2b  | glue wiring (history = phoneRing, sink gets seq), Python client        | done  |
 | W3   | bench DK5EN-1 (WiFi), DK5EN-90 (Ethernet)                              | open  |
 
 ## Resume steps

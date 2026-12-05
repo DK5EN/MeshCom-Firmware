@@ -49,6 +49,8 @@ class FakeNode(threading.Thread):
         self.hb_answers = 0
         self.close_code: int | None = None
         self.subprotocol = ""
+        self.script: list[tuple[int, bytes]] | None = None  # replaces FRAME_A/B when set
+        self.caps = ""
 
     def _need(self, n: int) -> bytes:
         while len(self.buf) < n:
@@ -106,6 +108,8 @@ class FakeNode(threading.Thread):
             ok = b'{"t":"ok","mtu":257}'
             if self.mode == "v2bye":
                 ok = b'{"t":"ok","mtu":257,"caps":["resume","sw"],"boot":7}'
+            if self.caps:
+                ok = b'{"t":"ok","mtu":257,"caps":[' + self.caps.encode() + b'],"boot":7}'
             self.conn.sendall(_frame(0x1, ok))
             self.conn.sendall(_frame(0x1, b'{"t":"hb"}'))
             while True:  # the client sends its binary frames first, then answers the hb
@@ -120,8 +124,8 @@ class FakeNode(threading.Thread):
                          b'"ip":"192.0.2.7"}'))
                 self._close(4409)
                 return
-            self.conn.sendall(_frame(0x2, FRAME_A))
-            self.conn.sendall(_frame(0x2, FRAME_B))
+            for op, data in self.script or [(0x2, FRAME_A), (0x2, FRAME_B)]:
+                self.conn.sendall(_frame(op, data))
             self._close(1000)
             self.conn.settimeout(1)
             try:
@@ -139,7 +143,8 @@ class FakeNode(threading.Thread):
 
 def _args(port: int, **kw) -> argparse.Namespace:
     base = dict(host="127.0.0.1", port=port, hello=False, pin_hash=False, pin_env="X",
-                time=False, cmd=[], capture=3.0, out=None, json=False)
+                time=False, cmd=[], capture=3.0, out=None, json=False,
+                resume_state=None)
     base.update(kw)
     return argparse.Namespace(**base)
 
@@ -296,3 +301,107 @@ def test_closed_carries_bye() -> None:
             ws.send_text('{"t":"hb"}')
     assert ei.value.bye and ei.value.bye["reason"] == "takeover" and ei.value.bye["back"] == 30
     node.join(5)
+
+
+# ---------------------------------------------------------------- resume
+
+
+def _sq(n: int) -> tuple[int, bytes]:
+    return 0x1, json.dumps({"t": "sq", "n": n}, separators=(",", ":")).encode()
+
+
+def _gap(a: int, b: int) -> tuple[int, bytes]:
+    return 0x1, json.dumps({"t": "gap", "from": a, "to": b}, separators=(",", ":")).encode()
+
+
+def _data(tag: int) -> tuple[int, bytes]:
+    return 0x2, bytes([0x40, 0x3A]) + f"m{tag}".encode() + b"\x00\x00"
+
+
+def _resume_run(tmp_path: Path, script, state: dict | None = None, caps: str = '"resume"',
+                **kw) -> tuple[int, str, FakeNode, Path]:
+    path = tmp_path / "state.json"
+    if state is not None:
+        path.write_text(json.dumps(state))
+    node = FakeNode("secret", "ok")
+    node.script, node.caps = script, caps
+    node.start()
+    buf = io.StringIO()
+    code = ac.run(_args(node.port, resume_state=str(path), **kw), "secret", out=buf)
+    node.join(5)
+    return code, buf.getvalue(), node, path
+
+
+def test_resume_sent_before_hello_with_stored_values(tmp_path: Path) -> None:
+    _, text, node, _ = _resume_run(tmp_path, [], {"boot": 7, "last": 41}, hello=True)
+    assert node.got_binary[0] == b'{"t":"resume","boot":7,"last":41}'
+    assert node.got_binary[1] == ac.build_hello()
+    assert "resume sent: boot=7 last=41" in text
+
+
+def test_resume_zero_when_state_file_missing(tmp_path: Path) -> None:
+    _, _, node, _ = _resume_run(tmp_path, [], None)
+    assert node.got_binary[0] == b'{"t":"resume","boot":0,"last":0}'
+
+
+def test_resume_not_sent_without_cap_or_option(tmp_path: Path) -> None:
+    _, text, node, path = _resume_run(tmp_path, [], {"boot": 7, "last": 3}, caps='"sw"')
+    assert node.got_binary == [] and "resume" not in text
+    code, text, node = _run(hello=True)  # no option at all
+    assert node.got_binary == [ac.build_hello()] and "resume" not in text
+
+
+def test_resume_sq_associates_with_next_binary_and_dedups(tmp_path: Path) -> None:
+    script = [_sq(5), _data(5), _sq(6), _data(6), _sq(6), _data(6), _data(99)]
+    _, text, _, path = _resume_run(tmp_path, script, {"boot": 7, "last": 4})
+    assert text.count("m5") == 1 and text.count("m6") == 1 and "m99" in text
+    assert "tagged=3 duplicates=1 gaps=0 holes=0 boot=7 last=6" in text
+    assert json.loads(path.read_text()) == {"boot": 7, "last": 6}
+
+
+def test_resume_gap_accounting_advances_last(tmp_path: Path) -> None:
+    script = [_gap(5, 9), _sq(10), _data(10)]
+    _, text, _, path = _resume_run(tmp_path, script, {"boot": 7, "last": 4})
+    assert "gaps=5 holes=0" in text and "last=10" in text
+    assert json.loads(path.read_text())["last"] == 10
+
+
+def test_resume_hole_keeps_last(tmp_path: Path) -> None:
+    script = [_sq(5), _data(5), _sq(8), _data(8), _sq(9), _data(9)]
+    _, text, _, path = _resume_run(tmp_path, script, {"boot": 7, "last": 4})
+    assert "holes=2" in text and "last=5" in text and "HOLE 6..7" in text
+    assert "m8" in text and "m9" in text  # still delivered
+    assert json.loads(path.read_text()) == {"boot": 7, "last": 5}
+
+
+def test_resume_late_fill_of_hole_advances(tmp_path: Path) -> None:
+    t = ac.ResumeTracker()
+    for n in (1, 3):
+        t.on_text({"t": "sq", "n": n})
+        assert t.on_binary()
+    assert t.last == 1 and t.holes == 1
+    t.on_text({"t": "sq", "n": 2})
+    assert t.on_binary() and t.last == 3
+
+
+def test_resume_boot_change_accepted(tmp_path: Path) -> None:
+    script = [_sq(1), _data(1)]
+    _, text, node, path = _resume_run(tmp_path, script, {"boot": 3, "last": 50})
+    assert node.got_binary[0] == b'{"t":"resume","boot":3,"last":50}'
+    assert "m1" in text and "duplicates=0" in text
+    assert json.loads(path.read_text()) == {"boot": 7, "last": 1}
+
+
+def test_state_file_roundtrip_and_atomic(tmp_path: Path, monkeypatch) -> None:
+    path = str(tmp_path / "s.json")
+    assert ac.load_resume_state(path) == (0, 0)
+    ac.save_resume_state(path, 9, 12)
+    assert ac.load_resume_state(path) == (9, 12)
+    assert not (tmp_path / "s.json.tmp").exists()
+    calls: list[tuple[str, str]] = []
+    real = ac.os.replace
+    monkeypatch.setattr(ac.os, "replace", lambda a, b: (calls.append((a, b)), real(a, b)))
+    ac.save_resume_state(path, 9, 13)
+    assert calls == [(path + ".tmp", path)]
+    (tmp_path / "bad.json").write_text("{nope")
+    assert ac.load_resume_state(str(tmp_path / "bad.json")) == (0, 0)

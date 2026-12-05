@@ -3,12 +3,14 @@
 #include <string.h>
 #include <stdio.h>
 #include <string>
+#include <vector>
 #include "applink_conn.h"
 
 // ---------------------------------------------------------------- fake io
+static uint8_t FR[100];  // data frame the tests send live
 struct Fake
 {
-    uint8_t wr[4096];
+    uint8_t wr[16384];
     size_t wr_len;
     long budget;  // bytes the next writes accept in total, <0 unlimited
     bool dead;    // write returns -1
@@ -86,11 +88,49 @@ static void fclosed(void *, bool was)
     F.closed_was_authed = was;
 }
 
+// fake phone-ring history: frames oldest..live-1, each flen bytes, byte 0 = seq (low 8 bit), rest 0x55
+struct Hist
+{
+    bool on;
+    uint32_t oldest, live;
+    uint16_t flen;
+    uint32_t hole_from, hole_to;  // evicted meanwhile (inclusive), 0/0 = none
+    int calls;
+};
+static Hist H;
+static uint16_t hfn(void *, uint32_t seq, uint8_t *out, uint16_t outmax)
+{
+    H.calls++;
+    if (seq < H.oldest || seq >= H.live || (H.hole_from && seq >= H.hole_from && seq <= H.hole_to) || H.flen > outmax)
+        return 0;
+    memset(out, 0x55, H.flen);
+    out[0] = (uint8_t)seq;
+    return H.flen;
+}
+static void hbounds(void *, uint32_t *oldest, uint32_t *live)
+{
+    *oldest = H.oldest;
+    *live = H.live;
+}
+static void histSet(uint32_t oldest, uint32_t live, uint16_t flen)
+{
+    memset(&H, 0, sizeof(H));
+    H.on = true;
+    H.oldest = oldest;
+    H.live = live;
+    H.flen = flen;
+}
+
 static void openConn(uint32_t now)
 {
     memset(&F, 0, sizeof(F));
     F.budget = -1;
-    AlConnIo io = {fwrite_, fclose_, fframe, fauthed, fclosed, NULL};
+    AlConnIo io = {fwrite_, fclose_, fframe, fauthed, fclosed, NULL, NULL, NULL};
+    if (H.on)
+    {
+        io.history = hfn;
+        io.histBounds = hbounds;
+    }
     alConnInit(&C, &io);
     alConnOpen(&C, NONCE, now);
 }
@@ -103,6 +143,9 @@ static void reopen(uint32_t now)  // new connection, same lockout
 void setUp(void)
 {
     alLockoutInit(&L);
+    memset(&H, 0, sizeof(H));
+    memset(FR, 0, sizeof(FR));
+    INFO.boot_id = 0;
 }
 void tearDown(void) {}
 
@@ -714,6 +757,569 @@ static void test_decoder_error(void)
     TEST_ASSERT_EQUAL(1002, C.st.last_close);
 }
 
+// ---------------------------------------------------------------- resume
+// server output as events: "T:<json>" for text, "B:<seq byte>" for binary; consumes F.wr
+static std::vector<std::string> evs(void)
+{
+    std::vector<std::string> v;
+    Srv s;
+    srvStart(&s, false);
+    while (srvNext(&s))
+    {
+        if (s.op == AL_OP_TEXT)
+            v.push_back("T:" + std::string((const char *)s.p, s.n));
+        else if (s.op == AL_OP_BIN)
+            v.push_back("B:" + std::to_string((unsigned)s.p[0]) + "/" + std::to_string((unsigned)s.n));
+    }
+    F.wr_len = 0;
+    return v;
+}
+static std::string sq(unsigned n) { return "T:{\"t\":\"sq\",\"n\":" + std::to_string(n) + "}"; }
+static std::string bin(unsigned n, unsigned len = 100) { return "B:" + std::to_string(n) + "/" + std::to_string(len); }
+static std::string gap(unsigned a, unsigned b) { return "T:{\"t\":\"gap\",\"from\":" + std::to_string(a) + ",\"to\":" + std::to_string(b) + "}"; }
+static void sendResume(uint32_t boot, uint32_t last, uint32_t now = 1)
+{
+    char j[80];
+    snprintf(j, sizeof(j), "{\"t\":\"resume\",\"boot\":%u,\"last\":%u}", (unsigned)boot, (unsigned)last);
+    rxText(j, now);
+}
+static void expectEv(const std::vector<std::string> &want, const std::vector<std::string> &got)
+{
+    std::string w, g;
+    for (auto &x : want)
+        w += x + " ";
+    for (auto &x : got)
+        g += x + " ";
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), g.c_str());
+}
+static void pollAll(std::vector<std::string> &acc, int max, uint32_t t0 = 10)
+{
+    for (int i = 0; i < max; i++)
+    {
+        alConnPoll(&C, t0 + (uint32_t)i);
+        auto e = evs();
+        acc.insert(acc.end(), e.begin(), e.end());
+    }
+}
+static const uint32_t BOOT = 0x1234;
+
+static void test_resume_cap_only_with_history(void)
+{
+    openConn(0);
+    rxHttp(0);
+    sendAuth("secret", 0);
+    TEST_ASSERT_NOT_NULL(strstr((const char *)F.wr, "\"caps\":[\"bye\",\"status\"]"));
+    TEST_ASSERT_NULL(strstr((const char *)F.wr, "resume"));
+    histSet(1, 1, 100);
+    openConn(0);
+    rxHttp(0);
+    sendAuth("secret", 0);
+    TEST_ASSERT_NOT_NULL(strstr((const char *)F.wr, "\"caps\":[\"bye\",\"status\",\"resume\"]"));
+}
+
+static void test_no_tag_before_resume_tag_after(void)
+{
+    histSet(1, 1, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    memset(FR, 9, sizeof(FR));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 5, 0));
+    expectEv({"B:9/100"}, evs());
+    histSet(1, 6, 100);  // the live drain stands at 6 when the app resumes
+    sendResume(BOOT, 5);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 6, 1));
+    expectEv({sq(6), "B:9/100"}, evs());
+    // seq 0 (command/config frames) and the legacy entry stay untagged
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 0, 1));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrame(&C, FR, 100, 1));
+    expectEv({"B:9/100", "B:9/100"}, evs());
+}
+
+static void test_tag_is_atomic(void)
+{
+    histSet(1, 1, 100);
+    openConn(0);
+    login(0);
+    sendResume(0, 0);
+    F.budget = 0;
+    // 4 * (18 + 102) = 480 fit in 512; the fifth needs sq + frame together (120), neither goes out
+    int sent = 0;
+    while (alConnSendFrameSeq(&C, FR, 100, (uint32_t)(sent + 1), 0) == BLE_SEND_SENT)
+        sent++;
+    TEST_ASSERT_EQUAL(4, sent);
+    TEST_ASSERT_EQUAL(1, C.st.busy);
+    F.budget = -1;
+    alConnPoll(&C, 1);
+    expectEv({sq(1), "B:0/100", sq(2), "B:0/100", sq(3), "B:0/100", sq(4), "B:0/100"}, evs());
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 5, 2));
+    expectEv({sq(5), "B:0/100"}, evs());
+}
+
+static void test_replay_missing_range(void)
+{
+    histSet(1, 11, 100);  // stored 1..10, live drain continues at 11
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 6);
+    std::vector<std::string> got;
+    pollAll(got, 4);
+    // the first pump (inside the resume rx) already queued the first frames
+    expectEv({sq(7), bin(7), sq(8), bin(8), sq(9), bin(9), sq(10), bin(10)}, got.empty() ? evs() : got);
+}
+
+static void test_replay_nothing_when_up_to_date(void)
+{
+    histSet(1, 11, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 10);
+    alConnPoll(&C, 2);
+    expectEv({}, evs());
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 11, 3));
+    expectEv({sq(11), "B:0/100"}, evs());
+    // last beyond live (app saw frames this boot never had): nothing either
+    sendResume(BOOT, 500);
+    alConnPoll(&C, 4);
+    expectEv({}, evs());
+}
+
+static void test_boot_mismatch_replays_from_oldest(void)
+{
+    histSet(3, 6, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT + 1, 4);  // old boot: N := 0 -> from 1, but history starts at 3
+    std::vector<std::string> got = evs();
+    pollAll(got, 3);
+    expectEv({gap(1, 2), sq(3), bin(3), sq(4), bin(4), sq(5), bin(5)}, got);
+}
+
+static void test_boot_zero_never_matches(void)
+{
+    histSet(1, 4, 100);
+    INFO.boot_id = 0;  // node without boot id: a stale N cannot be trusted
+    openConn(0);
+    login(0);
+    sendResume(0, 2);
+    std::vector<std::string> got = evs();
+    pollAll(got, 3);
+    expectEv({sq(1), bin(1), sq(2), bin(2), sq(3), bin(3)}, got);
+}
+
+static void test_gap_when_n_below_oldest(void)
+{
+    histSet(5, 8, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 1);
+    std::vector<std::string> got = evs();
+    pollAll(got, 3);
+    expectEv({gap(2, 4), sq(5), bin(5), sq(6), bin(6), sq(7), bin(7)}, got);
+}
+
+static void test_gap_whole_history_gone(void)
+{
+    histSet(9, 9, 100);  // empty history, live = 9: everything 3..8 is gone
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 2);
+    std::vector<std::string> got = evs();
+    pollAll(got, 2);
+    expectEv({gap(3, 8)}, got);
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 9, 3));  // replay over
+}
+
+static void test_eviction_during_replay_becomes_gap(void)
+{
+    histSet(1, 21, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    F.budget = 0;  // nothing leaves the node: the first pump fills the buffer only
+    sendResume(BOOT, 0);
+    F.budget = -1;
+    alConnPoll(&C, 2);
+    std::vector<std::string> got = evs();
+    // 1..4 are out and 5..8 queued (4 pairs fit per fill); the ring drops 12..15 before they are fetched
+    H.hole_from = 12;
+    H.hole_to = 15;
+    pollAll(got, 12);
+    std::vector<std::string> want;
+    for (unsigned n = 1; n <= 20; n++)
+    {
+        if (n == 12)
+            want.push_back(gap(12, 15));
+        if (n >= 12 && n <= 15)
+            continue;
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    expectEv(want, got);
+}
+
+static void test_replay_spreads_over_polls_in_order(void)
+{
+    histSet(1, 21, 100);  // 20 frames * 129 B = 2580 B, buffer 512
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    F.budget = 0;
+    sendResume(BOOT, 0);
+    TEST_ASSERT_TRUE(C.out_len <= APPLINK_OUT_BUF);
+    std::vector<std::string> got;
+    int polls = 0, got_frames = 0;
+    F.budget = -1;
+    while (got_frames < 20 && polls < 40)
+    {
+        alConnPoll(&C, 10 + (uint32_t)polls);
+        auto e = evs();
+        for (auto &x : e)
+            if (x[0] == 'B')
+                got_frames++;
+        got.insert(got.end(), e.begin(), e.end());
+        polls++;
+    }
+    TEST_ASSERT_TRUE(polls >= 3);
+    std::vector<std::string> want;
+    for (unsigned n = 1; n <= 20; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    expectEv(want, got);
+}
+
+static void test_live_tagged_frame_waits_down_during_replay(void)
+{
+    histSet(1, 11, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    F.budget = 0;
+    sendResume(BOOT, 0);
+    // a tagged data frame waits behind the replay: DOWN = "not the frame's fault", the drain neither
+    // counts a retry nor pops it
+    TEST_ASSERT_EQUAL(BLE_SEND_DOWN, alConnSendFrameSeq(&C, FR, 100, 11, 1));
+    F.budget = -1;
+    std::vector<std::string> got;
+    int guard = 0;
+    while (alConnSendFrameSeq(&C, FR, 100, 11, 5) == BLE_SEND_DOWN && guard++ < 30)
+    {
+        alConnPoll(&C, 10 + (uint32_t)guard);
+        auto e = evs();
+        got.insert(got.end(), e.begin(), e.end());
+    }
+    TEST_ASSERT_TRUE(guard < 30);
+    auto e = evs();
+    got.insert(got.end(), e.begin(), e.end());
+    std::vector<std::string> want;
+    for (unsigned n = 1; n <= 11; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n, 100));
+    }
+    // frame 11 was sent by the live path with FR (byte 0 = 0)
+    want[21] = "B:0/100";
+    expectEv(want, got);
+}
+
+// ---------------------------------------------------------------- resume: live path next to a replay
+// sq numbers of an event list, in order; gaps counted separately
+static std::vector<uint32_t> sqNums(const std::vector<std::string> &ev, int *gaps)
+{
+    std::vector<uint32_t> v;
+    const std::string pre = "T:{\"t\":\"sq\",\"n\":";
+    for (auto &x : ev)
+    {
+        if (x.compare(0, pre.size(), pre) == 0)
+            v.push_back((uint32_t)strtoul(x.c_str() + pre.size(), NULL, 10));
+        else if (x.compare(0, 11, "T:{\"t\":\"gap\"") == 0 && gaps)
+            (*gaps)++;
+    }
+    return v;
+}
+
+// The decision table of blePhoneDrainCore for one tail frame: SENT pops, DOWN keeps it and counts
+// nothing, BUSY counts against BLE_PHONE_MAX_RETRIES and drops the frame after the cap.
+struct SimDrain
+{
+    uint32_t tail;
+    unsigned fails, dropped;
+};
+static void simWindow(SimDrain *d, uint32_t pushed_live, uint32_t now)
+{
+    if (d->tail >= pushed_live)
+        return;
+    BlePhoneSend r = alConnSendFrameSeq(&C, FR, 100, d->tail, now);
+    if (r == BLE_SEND_SENT)
+    {
+        d->tail++;
+        d->fails = 0;
+    }
+    else if (r == BLE_SEND_BUSY && ++d->fails > BLE_PHONE_MAX_RETRIES)
+    {
+        d->tail++;
+        d->fails = 0;
+        d->dropped++;
+    }
+}
+
+static void test_seq0_frame_goes_out_during_replay(void)
+{
+    histSet(1, 11, 100);  // replay 1..10, 4 pairs per fill
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 0);  // first fill queued and flushed, replay still running
+    std::vector<std::string> got = evs();
+    // command ring frames (config burst) are not history: they must not be held back
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrame(&C, FR, 50, 2));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 40, 0, 2));
+    TEST_ASSERT_EQUAL(0, (int)C.st.busy);
+    std::vector<std::string> e = evs();
+    got.insert(got.end(), e.begin(), e.end());
+    pollAll(got, 6, 3);
+    std::vector<std::string> want;
+    for (unsigned n = 1; n <= 4; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    want.push_back("B:0/50");
+    want.push_back("B:0/40");
+    for (unsigned n = 5; n <= 10; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    expectEv(want, got);
+}
+
+static void test_long_replay_with_arriving_frames_loses_nothing(void)
+{
+    histSet(1, 11, 100);  // 1..10 stored, the live drain stands at 11
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    F.budget = 65;  // slow link: one write budget per flush, two flushes per pass, about one frame pair (longer than the retry cap); writes split frames, so parse once at the end
+    sendResume(BOOT, 0);
+    SimDrain d = {11, 0, 0};
+    for (int it = 0; it < 60; it++)
+    {
+        if (it < 30)
+            H.live++;  // a producer frame per pass, the history keeps it
+        F.budget = 65;
+        alConnPoll(&C, 10 + (uint32_t)it);
+        simWindow(&d, H.live, 10 + (uint32_t)it);
+    }
+    F.budget = -1;
+    for (int it = 0; it < 30 && (d.tail < H.live || C.replay); it++)
+    {
+        alConnPoll(&C, 100 + (uint32_t)it);
+        simWindow(&d, H.live, 100 + (uint32_t)it);
+    }
+    std::vector<std::string> got = evs();
+    int gaps = 0;
+    std::vector<uint32_t> nums = sqNums(got, &gaps);
+    TEST_ASSERT_EQUAL(0, (int)d.dropped);
+    TEST_ASSERT_EQUAL(0, gaps);
+    TEST_ASSERT_EQUAL((int)(H.live - 1), (int)nums.size());
+    for (size_t i = 0; i < nums.size(); i++)
+        TEST_ASSERT_EQUAL((int)(i + 1), (int)nums[i]);  // strictly increasing, nothing skipped, nothing twice
+    TEST_ASSERT_EQUAL((int)H.live, (int)d.tail);
+}
+
+// Advisor W2 N1: a tagged frame refused for a full output buffer (no replay running) must not burn the
+// drain's retry budget (BUSY -> dropped after BLE_PHONE_MAX_RETRIES, re-sent only by a later replay or
+// lost to eviction). DOWN keeps it unread; it goes out once the socket drains.
+static void test_tagged_frame_on_full_buffer_is_down_not_busy(void)
+{
+    histSet(1, 1, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 0);
+    F.budget = 0;
+    uint32_t seq = 1;
+    BlePhoneSend r;
+    while ((r = alConnSendFrameSeq(&C, FR, 100, seq, 1)) == BLE_SEND_SENT)
+        seq++;
+    TEST_ASSERT_TRUE(seq > 1);
+    TEST_ASSERT_EQUAL(BLE_SEND_DOWN, r);
+    F.budget = -1;
+    alConnPoll(&C, 2);
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, seq, 3));
+}
+
+static void test_unread_eviction_between_sends_becomes_gap(void)
+{
+    histSet(1, 1, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 0);
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 1, 1));
+    expectEv({sq(1), "B:0/100"}, evs());
+    // 2..4 were evicted unread; the drain now offers 5. Not sent, not counted, not popped.
+    histSet(5, 5, 100);
+    TEST_ASSERT_EQUAL(BLE_SEND_DOWN, alConnSendFrameSeq(&C, FR, 100, 5, 2));
+    TEST_ASSERT_EQUAL(0, (int)C.st.busy);
+    std::vector<std::string> got;
+    pollAll(got, 3);
+    expectEv({gap(2, 4)}, got);
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 5, 6));
+    expectEv({sq(5), "B:0/100"}, evs());
+    // 6 evicted, 7 and 8 still in the history, the drain offers 9: gap for exactly 6, then 7 and 8
+    histSet(7, 9, 100);
+    TEST_ASSERT_EQUAL(BLE_SEND_DOWN, alConnSendFrameSeq(&C, FR, 100, 9, 7));
+    got.clear();
+    pollAll(got, 4, 8);
+    expectEv({gap(6, 6), sq(7), bin(7), sq(8), bin(8)}, got);
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 9, 12));
+    expectEv({sq(9), "B:0/100"}, evs());
+}
+
+static void test_live_frame_the_replay_delivered_is_a_duplicate(void)
+{
+    histSet(1, 6, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 0);
+    std::vector<std::string> got = evs();
+    pollAll(got, 3);
+    std::vector<std::string> want;
+    for (unsigned n = 1; n <= 5; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    expectEv(want, got);
+    // the drain offers a frame below the live bound again (its replay copy is out): report it sent so
+    // the drain pops it, put nothing on the wire
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 3, 5));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 5, 5));
+    expectEv({}, evs());
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 6, 6));
+    expectEv({sq(6), "B:0/100"}, evs());
+}
+
+static void test_resume_without_history_ignored(void)
+{
+    openConn(0);  // no history callbacks
+    login(0);
+    sendResume(0, 0);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 3, 1));
+    expectEv({"B:0/100"}, evs());
+}
+
+static void test_resume_before_ok_ignored(void)
+{
+    histSet(1, 5, 100);
+    openConn(0);
+    rxHttp(0);
+    sendResume(0, 0);  // before login: ignored like any text that is not auth
+    TEST_ASSERT_TRUE(alConnActive(&C));
+    F.wr_len = 0;
+    sendAuth("secret", 0);
+    F.wr_len = 0;
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 3, 1));
+    expectEv({"B:0/100"}, evs());
+}
+
+static void test_malformed_resume_ignored(void)
+{
+    histSet(1, 5, 100);
+    openConn(0);
+    login(0);
+    rxText("{\"t\":\"resume\",\"boot\":1}", 1);
+    rxText("{\"t\":\"resume\",\"boot\":-1,\"last\":0}", 1);
+    rxText("{\"t\":\"resume\",\"boot\":1,\"last\":\"x\"}", 1);
+    rxText("{\"t\":\"resume\",\"boot\":1,\"last\":99999999999}", 1);
+    alConnPoll(&C, 2);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    TEST_ASSERT_EQUAL(0, H.calls);
+    expectEv({}, evs());
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 3, 3));
+    expectEv({"B:0/100"}, evs());  // still untagged
+}
+
+static void test_second_resume_restarts(void)
+{
+    histSet(1, 21, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    F.budget = 0;
+    sendResume(BOOT, 0);
+    F.budget = -1;
+    alConnPoll(&C, 2);
+    std::vector<std::string> got = evs();  // first frames of the replay from 1
+    TEST_ASSERT_TRUE(got.size() >= 2);
+    sendResume(BOOT, 15, 3);               // restart from 16
+    got = evs();
+    pollAll(got, 6);
+    // after the restart nothing below 16 appears (the first replay's tail is gone) and 16..20 come in order
+    std::vector<std::string> want;
+    for (unsigned n = 16; n <= 20; n++)
+    {
+        want.push_back(sq(n));
+        want.push_back(bin(n));
+    }
+    expectEv(want, got);
+    // and the live path is free again
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 21, 20));
+}
+
+static void test_sent_then_died_is_replayed(void)
+{
+    histSet(1, 1, 100);
+    INFO.boot_id = BOOT;
+    openConn(0);
+    login(0);
+    sendResume(BOOT, 0);
+    F.wr_len = 0;
+    for (uint32_t s = 1; s <= 4; s++)
+        TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, s, s));
+    evs();
+    // frame 5: counted as sent, then the write fails
+    F.dead = true;
+    TEST_ASSERT_EQUAL(BLE_SEND_SENT, alConnSendFrameSeq(&C, FR, 100, 5, 5));
+    TEST_ASSERT_FALSE(alConnActive(&C));
+    // new session: the app saw 4 (5 never arrived). The history holds 1..5, live = 6.
+    histSet(1, 6, 100);
+    reopen(100);
+    login(100);
+    sendResume(BOOT, 4, 101);
+    std::vector<std::string> got = evs();
+    pollAll(got, 2, 102);
+    expectEv({sq(5), bin(5)}, got);
+}
+
+static void test_alok_bound_fits_handle_auth_buffer(void)
+{
+    histSet(1, 1, 100);
+    INFO.boot_id = 0xFFFFFFFFu;
+    openConn(0);
+    rxHttp(0);
+    sendAuth("secret", 0);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    char t[96];
+    size_t n = alAuthOkJson(APPLINK_MAX_OUT, 0xFFFFFFFFu, true, t, sizeof(t));
+    TEST_ASSERT_TRUE(n > 0 && n < sizeof(t));
+    n = alAuthOkJson(65535, 0xFFFFFFFFu, true, t, sizeof(t));
+    TEST_ASSERT_TRUE(n > 0 && n < sizeof(t));
+}
+
+
 static void test_sizeof(void)
 {
     char m[64];
@@ -753,5 +1359,28 @@ int main(int, char **)
     RUN_TEST(test_millis_wrap);
     RUN_TEST(test_decoder_error);
     RUN_TEST(test_sizeof);
+    RUN_TEST(test_resume_cap_only_with_history);
+    RUN_TEST(test_no_tag_before_resume_tag_after);
+    RUN_TEST(test_tag_is_atomic);
+    RUN_TEST(test_replay_missing_range);
+    RUN_TEST(test_replay_nothing_when_up_to_date);
+    RUN_TEST(test_boot_mismatch_replays_from_oldest);
+    RUN_TEST(test_boot_zero_never_matches);
+    RUN_TEST(test_gap_when_n_below_oldest);
+    RUN_TEST(test_gap_whole_history_gone);
+    RUN_TEST(test_eviction_during_replay_becomes_gap);
+    RUN_TEST(test_replay_spreads_over_polls_in_order);
+    RUN_TEST(test_live_tagged_frame_waits_down_during_replay);
+    RUN_TEST(test_seq0_frame_goes_out_during_replay);
+    RUN_TEST(test_long_replay_with_arriving_frames_loses_nothing);
+    RUN_TEST(test_tagged_frame_on_full_buffer_is_down_not_busy);
+    RUN_TEST(test_unread_eviction_between_sends_becomes_gap);
+    RUN_TEST(test_live_frame_the_replay_delivered_is_a_duplicate);
+    RUN_TEST(test_resume_without_history_ignored);
+    RUN_TEST(test_resume_before_ok_ignored);
+    RUN_TEST(test_malformed_resume_ignored);
+    RUN_TEST(test_second_resume_restarts);
+    RUN_TEST(test_sent_then_died_is_replayed);
+    RUN_TEST(test_alok_bound_fits_handle_auth_buffer);
     return UNITY_END();
 }

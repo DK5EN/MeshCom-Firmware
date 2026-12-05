@@ -120,6 +120,7 @@ int bf_push2(byte_fifo_t *f, const uint8_t *a, uint8_t alen, const uint8_t *b, u
     f->used = (uint16_t)(f->used + need);
     f->frames++;
     f->unread++;
+    f->pushed++;
 
     BF_UNLOCK();
     return lost;
@@ -154,6 +155,47 @@ uint8_t bf_peek_gen(byte_fifo_t *f, uint8_t *out, uint16_t outmax, uint16_t *gen
     *gen = f->tail_gen;
     BF_UNLOCK();
     return l;
+}
+
+uint8_t bf_peek_gen_seq(byte_fifo_t *f, uint8_t *out, uint16_t outmax, uint16_t *gen, uint32_t *seq)
+{
+    uint8_t l = 0;
+    BF_LOCK();
+    if (f->cap && f->unread)
+    {
+        l = f->buf[f->tail];
+        uint16_t n = (l < outmax) ? l : outmax;
+        if (n)
+            bf_read_at(f, bf_adv(f, f->tail, 1), out, n);
+        *seq = f->pushed - f->unread + 1u;
+    }
+    *gen = f->tail_gen;
+    BF_UNLOCK();
+    return l;
+}
+
+uint32_t bf_seq_oldest(byte_fifo_t *f)
+{
+    BF_LOCK();
+    uint32_t s = f->pushed - f->frames + 1u;
+    BF_UNLOCK();
+    return s;
+}
+
+uint32_t bf_seq_tail(byte_fifo_t *f)
+{
+    BF_LOCK();
+    uint32_t s = f->pushed - f->unread + 1u;
+    BF_UNLOCK();
+    return s;
+}
+
+uint32_t bf_seq_next(byte_fifo_t *f)
+{
+    BF_LOCK();
+    uint32_t s = f->pushed + 1u;
+    BF_UNLOCK();
+    return s;
 }
 
 bool bf_pop_if(byte_fifo_t *f, uint16_t gen)
@@ -216,6 +258,29 @@ uint8_t bf_iter_next(byte_fifo_t *f, bf_iter_t *it, uint8_t *out, uint16_t outma
     else
     {
         it->left = 0;
+    }
+    BF_UNLOCK();
+    return l;
+}
+
+// Cost: the walk to `seq` visits up to f->frames entries INSIDE the critical section (interrupts off
+// on nRF52). AppLink resume replays a whole ring this way, O(n^2) over a 1-3 KB ring: acceptable.
+uint8_t bf_read_seq(byte_fifo_t *f, uint32_t seq, uint8_t *out, uint16_t outmax)
+{
+    uint8_t l = 0;
+    BF_LOCK();
+    uint32_t first = f->pushed - f->frames + 1u;
+    uint32_t skip = seq - first; // unsigned: seq < first wraps to a huge value
+    if (f->cap && f->frames && skip < f->frames)
+    {
+        // Same step as bf_iter_next (length byte, then 1+len), under the lock taken here.
+        uint16_t pos = f->oldest;
+        for (uint32_t i = 0; i < skip; i++)
+            pos = bf_adv(f, pos, (uint16_t)(1 + f->buf[pos]));
+        l = f->buf[pos];
+        uint16_t n = (l < outmax) ? l : outmax;
+        if (n)
+            bf_read_at(f, bf_adv(f, pos, 1), out, n);
     }
     BF_UNLOCK();
     return l;

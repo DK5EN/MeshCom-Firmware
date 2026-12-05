@@ -93,6 +93,10 @@ bool applinkSessionUp();
 // retries), DOWN when no authenticated session exists.
 BlePhoneSend applinkSendFrame(const uint8_t *buf, uint16_t len);
 
+// Resume (contract v1.1): same as applinkSendFrame for a data-ring frame with its sequence number
+// (byte_fifo push index, 0 = untagged). With resume on, the engine sends {"t":"sq","n":seq} before it.
+BlePhoneSend applinkSendFrameSeq(const uint8_t *buf, uint16_t len, uint32_t seq);
+
 // One-line status for --applink and --info, NUL-terminated. Returns length.
 size_t applinkStatus(char *out, size_t out_size);
 
@@ -105,6 +109,7 @@ static inline void applinkClose(uint16_t, const char *) {}
 static inline void applinkCloseEx(uint16_t, const char *, uint16_t, const char *, const char *) {}
 static inline bool applinkSessionUp() { return false; }
 static inline BlePhoneSend applinkSendFrame(const uint8_t *, uint16_t) { return BLE_SEND_DOWN; }
+static inline BlePhoneSend applinkSendFrameSeq(const uint8_t *, uint16_t, uint32_t) { return BLE_SEND_DOWN; }
 static inline size_t applinkStatus(char *out, size_t out_size)
 {
     if (out && out_size)

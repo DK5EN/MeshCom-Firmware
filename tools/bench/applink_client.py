@@ -312,6 +312,114 @@ class WsClient:
             return None
 
 
+# --------------------------------------------------------------- resume
+
+
+def load_resume_state(path: str) -> tuple[int, int]:
+    """(boot, last) from the state file; (0, 0) when missing or unreadable."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            obj = json.load(fh)
+        boot, last = obj["boot"], obj["last"]
+        if all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in (boot, last)):
+            return boot, last
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return 0, 0
+
+
+def save_resume_state(path: str, boot: int, last: int) -> None:
+    """Atomic write: temp file in the same directory, then rename."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({"boot": boot, "last": last}, fh)
+    os.replace(tmp, path)
+
+
+class ResumeTracker:
+    """Sequence bookkeeping for the node's resume mode (contract: sq / gap / resume).
+
+    `last` is the highest seq received (or declared lost by a gap) without a hole
+    below it; it is what the next connect sends. A forward jump without a gap message
+    is a hole: counted, reported, and `last` stays below it.
+    """
+
+    def __init__(self, path: str | None = None) -> None:
+        self.path = path
+        self.boot, self.last = load_resume_state(path) if path else (0, 0)
+        self.high = self.last          # highest seq seen or covered by a gap
+        self.above: set[int] = set()   # received seqs above `last` (behind a hole)
+        self.gap_ranges: list[tuple[int, int]] = []
+        self.pending: int | None = None
+        self.tagged = self.duplicates = self.gaps = self.holes = 0
+        self.hole_ranges: list[tuple[int, int]] = []
+
+    def resume_msg(self) -> str:
+        return json.dumps({"t": "resume", "boot": self.boot, "last": self.last},
+                          separators=(",", ":"))
+
+    def on_ok(self, boot: int | None) -> None:
+        """A different boot restarts the node's numbering: forget the old sequence state."""
+        if boot is not None and boot != self.boot:
+            self.boot, self.last, self.high = boot, 0, 0
+            self.above.clear()
+            self.gap_ranges.clear()
+            self._save()
+
+    def on_text(self, obj: dict) -> None:
+        if obj.get("t") == "sq" and isinstance(obj.get("n"), int):
+            self.pending = obj["n"]
+        elif obj.get("t") == "gap" and isinstance(obj.get("from"), int) \
+                and isinstance(obj.get("to"), int) and obj["to"] >= obj["from"]:
+            a, b = obj["from"], obj["to"]
+            self.gaps += b - a + 1
+            self.gap_ranges.append((a, b))
+            self.high = max(self.high, b)
+            self._advance()
+
+    def on_binary(self) -> bool:
+        """Account one data frame; False when it is a duplicate (do not deliver again)."""
+        n, self.pending = self.pending, None
+        if n is None:
+            return True
+        self.tagged += 1
+        if n <= self.last or n in self.above:
+            self.duplicates += 1
+            return False
+        if n > self.high + 1:
+            self.holes += n - self.high - 1
+            self.hole_ranges.append((self.high + 1, n - 1))
+        self.high = max(self.high, n)
+        self.above.add(n)
+        self._advance()
+        return True
+
+    def _advance(self) -> None:
+        before = self.last
+        while True:
+            nxt = self.last + 1
+            if nxt in self.above:
+                self.above.discard(nxt)
+                self.last = nxt
+                continue
+            rng = next((r for r in self.gap_ranges if r[0] <= nxt <= r[1]), None)
+            if rng is None:
+                break
+            self.last = rng[1]
+            self.above = {x for x in self.above if x > self.last}
+        if self.last != before:
+            self._save()
+
+    def _save(self) -> None:
+        if self.path:
+            save_resume_state(self.path, self.boot, self.last)
+
+    def summary(self, received: int) -> str:
+        return (f"resume: received={received} tagged={self.tagged} "
+                f"duplicates={self.duplicates} gaps={self.gaps} holes={self.holes} "
+                f"boot={self.boot} last={self.last}")
+
+
 # --------------------------------------------------------------- session
 
 
@@ -359,12 +467,18 @@ def run(args: argparse.Namespace, password: str, out=None) -> int:
         print(f"connect failed: {exc}", file=sys.stderr)
         return 5
     frames: list[tuple[float, bytes]] = []
+    tracker: ResumeTracker | None = None
     code = 0
     try:
         try:
-            login(ws, password, out)
+            ok = login(ws, password, out)
         except Closed as exc:
             return _report_close(exc, out)
+        if getattr(args, "resume_state", None) and "resume" in ok["caps"]:
+            tracker = ResumeTracker(args.resume_state)
+            ws.send_text(tracker.resume_msg())
+            print(f"resume sent: boot={tracker.boot} last={tracker.last}", file=out)
+            tracker.on_ok(ok["boot"])
         t0 = time.monotonic()
         sends: list[tuple[str, bytes]] = []
         if args.hello or args.pin_hash:
@@ -400,6 +514,13 @@ def run(args: argparse.Namespace, password: str, out=None) -> int:
                         ws.send_text('{"t":"hb"}')
                     elif obj.get("t") == "bye":
                         print(f"bye: {parse_bye(obj)}", file=out)
+                    elif tracker and isinstance(obj, dict):
+                        tracker.on_text(obj)
+                        if obj.get("t") == "gap":
+                            print(f"{t:9.3f} gap         {obj.get('from')}..{obj.get('to')}",
+                                  file=out)
+                    continue
+                if tracker and not tracker.on_binary():
                     continue
                 frames.append((t, payload))
                 if args.json:
@@ -424,6 +545,11 @@ def run(args: argparse.Namespace, password: str, out=None) -> int:
     finally:
         if args.out:
             write_capture(args.out, frames)
+        if tracker:
+            tracker._save()
+            print(tracker.summary(len(frames)), file=out)
+            for a, b in tracker.hole_ranges:
+                print(f"resume: HOLE {a}..{b} (no gap message)", file=out)
     return code
 
 
@@ -461,6 +587,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     ap.add_argument("--capture", type=float, default=10.0, help="seconds to listen (default 10)")
     ap.add_argument("--out", help="write raw frames (ble-frames.bin format) to FILE, rows to "
                                   "FILE.txt")
+    ap.add_argument("--resume-state", metavar="PATH",
+                    help='JSON {"boot":B,"last":N}; when the node offers cap "resume", send the '
+                         "resume message after ok, de-duplicate by seq and update the file")
     ap.add_argument("--json", action="store_true", help="print one JSON object per event")
     args = ap.parse_args(list(argv) if argv is not None else None)
 

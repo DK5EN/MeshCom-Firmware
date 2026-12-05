@@ -31,6 +31,7 @@
 
 #include <configuration.h>     // RING_BYTES_*, MAX_MSG_LEN_PHONE, UDP_TX_BUF_SIZE
 #include "ble_phone_drain.h"
+#include "applink_ws.h"        // APPLINK_MAX_OUT: the out buffer the engine hands the history callback
 #include "ble_json_frame.h"   // bleJsonFrameFailSoft, BLE_JSON_PAYLOAD_MAX (needs ArduinoJson in the env lib_deps)
 
 // The header declares the firmware's global counters; the harness keeps its
@@ -645,6 +646,124 @@ void test_eviction_during_send_does_not_pop_the_next_frame(void)
     TEST_ASSERT_EQUAL_UINT8_ARRAY(b.data(), snap, 120);
 }
 
+// --- seq variant (AppLink resume) ---------------------------------------------
+
+static std::vector<uint32_t> seq_rx;
+static BlePhoneSend fake_seq_sink(void *ctx, const uint8_t *buf, uint16_t len, uint32_t seq)
+{
+    BlePhoneSend r = fake_sink(ctx, buf, len);
+    seq_rx.push_back(seq);   // every call, busy ones included
+    return r;
+}
+
+static BlePhoneDrain run_drain_seq(byte_fifo_t *ring, BlePhoneDrainState *state)
+{
+    uint8_t wire[MAX_MSG_LEN_PHONE];
+    return blePhoneDrainOneSeq(ring, state, &st, fake_seq_sink, NULL, phone.mtu, wire, sizeof(wire), NULL);
+}
+
+void test_seq_sink_gets_the_seq_of_each_frame_and_busy_repeats_it(void)
+{
+    static uint8_t store[512];
+    byte_fifo_t ring = BYTE_FIFO_INIT(store);
+    BlePhoneDrainState state = {0, 0, 0};
+    seq_rx.clear();
+    for (int i = 0; i < 3; i++)
+    {
+        Bytes f = make_frame(0x44, 20, (uint8_t)i);
+        TEST_ASSERT_EQUAL_INT(0, bf_push(&ring, f.data(), 20));
+    }
+    phone.busy_calls = 1;   // first attempt of seq 1 is busy
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_RETRY, run_drain_seq(&ring, &state));
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&ring, &state));
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&ring, &state));
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&ring, &state));
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_EMPTY, run_drain_seq(&ring, &state));
+    TEST_ASSERT_EQUAL_UINT32(4, (uint32_t)seq_rx.size()); // the empty window calls no sink
+    TEST_ASSERT_EQUAL_UINT32(1, seq_rx[0]);
+    TEST_ASSERT_EQUAL_UINT32(1, seq_rx[1]);
+    TEST_ASSERT_EQUAL_UINT32(2, seq_rx[2]);
+    TEST_ASSERT_EQUAL_UINT32(3, seq_rx[3]);
+}
+
+void test_seq_sink_eviction_during_retry_moves_to_next_seq(void)
+{
+    static uint8_t tiny[260];
+    byte_fifo_t ring = BYTE_FIFO_INIT(tiny);
+    BlePhoneDrainState state = {0, 0, 0};
+    seq_rx.clear();
+    Bytes a = make_frame(0x44, 120, 1);
+    Bytes b = make_frame(0x44, 120, 2);
+    Bytes c = make_frame(0x44, 120, 3);
+    bf_push(&ring, a.data(), 120);
+    bf_push(&ring, b.data(), 120);
+
+    phone.busy_calls = 1;
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_RETRY, run_drain_seq(&ring, &state));  // seq 1 busy
+    bf_push(&ring, c.data(), 120);                                         // evicts unread seq 1
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&ring, &state));   // now seq 2
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&ring, &state));   // seq 3
+    TEST_ASSERT_EQUAL_UINT32(3, (uint32_t)seq_rx.size());
+    TEST_ASSERT_EQUAL_UINT32(1, seq_rx[0]);
+    TEST_ASSERT_EQUAL_UINT32(2, seq_rx[1]);
+    TEST_ASSERT_EQUAL_UINT32(3, seq_rx[2]);
+    TEST_ASSERT_EQUAL_UINT32(2, (uint32_t)phone.rx.size());
+}
+
+void test_seq_variant_bytes_equal_plain_variant(void)
+{
+    static uint8_t s1[512], s2[512];
+    byte_fifo_t r1 = BYTE_FIFO_INIT(s1), r2 = BYTE_FIFO_INIT(s2);
+    BlePhoneDrainState a = {0, 0, 0}, b = {0, 0, 0};
+    Bytes f = make_frame(0x40, 30, 9);
+    bf_push(&r1, f.data(), 30);
+    bf_push(&r2, f.data(), 30);
+    seq_rx.clear();
+    phone.rx.clear();
+    uint8_t wire[MAX_MSG_LEN_PHONE];
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, blePhoneDrainOne(&r1, &a, &st, fake_sink, NULL, phone.mtu, wire, sizeof(wire), NULL));
+    TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&r2, &b));
+    TEST_ASSERT_EQUAL_UINT32(2, (uint32_t)phone.rx.size());
+    assert_bytes(phone.rx[0], phone.rx[1], "seq variant frames like the plain one");
+}
+
+// Resume (W2b): the glue's history callback reads a sent frame back by seq (bf_read_seq) and frames
+// it with blePhoneCellToWire. Replayed bytes must equal what the live drain sent for that seq, for
+// text, JSON, MH and a full 255 B cell.
+void test_history_replay_bytes_equal_live_bytes(void)
+{
+    static uint8_t s[2048];
+    byte_fifo_t r = BYTE_FIFO_INIT(s);
+    BlePhoneDrainState d = {0, 0, 0};
+    const Bytes cells[] = {make_frame(0x40, 30, 1), make_frame(0x44, 120, 2), make_frame(0x91, 50, 3),
+                           make_frame('D', 255, 4)};
+    phone_reset(600);   // AppLink path: no BLE MTU cut (the fake sink cuts at mtu-3)
+    seq_rx.clear();
+    for (const Bytes &c : cells)
+    {
+        TEST_ASSERT_EQUAL_INT(0, bf_push(&r, c.data(), (uint8_t)c.size()));
+        TEST_ASSERT_EQUAL_INT(BLE_DRAIN_SENT, run_drain_seq(&r, &d));
+    }
+    TEST_ASSERT_EQUAL_UINT32(4, (uint32_t)phone.rx.size());
+    TEST_ASSERT_EQUAL_UINT32(4, (uint32_t)seq_rx.size());
+    for (size_t i = 0; i < 4; i++)
+    {
+        // exactly the glue's history callback: bf_read_seq, then blePhoneCellToWire straight into the
+        // engine's out buffer (APPLINK_MAX_OUT = 257 >= BLE_PHONE_WIRE_MIN)
+        uint8_t cell[BLE_PHONE_SNAP_SIZE];
+        uint8_t wire[APPLINK_MAX_OUT];
+        uint8_t l = bf_read_seq(&r, seq_rx[i], cell, sizeof(cell));
+        TEST_ASSERT_EQUAL_UINT8((uint8_t)cells[i].size(), l);
+        uint16_t n = blePhoneCellToWire(cell, l, wire, APPLINK_MAX_OUT);
+        TEST_ASSERT_TRUE(n > 0);
+        assert_bytes(phone.rx[i], Bytes(wire, wire + n), "replayed frame equals the live frame");
+        assert_bytes(expected_wire(cells[i]), Bytes(wire, wire + n), "replayed frame matches the wire contract");
+    }
+    uint8_t small[BLE_PHONE_WIRE_MIN - 1];
+    uint8_t one[1] = {0x40};
+    TEST_ASSERT_EQUAL_UINT16(0, blePhoneCellToWire(one, 1, small, sizeof(small)));
+}
+
 // The message ring gets flooded with mesh text while the 15-frame config burst
 // drains at the real cadence (ESP32 esp32loop: com ring first, one frame per
 // 300 ms; message ring one frame per 400 ms, only when the com ring is empty).
@@ -915,6 +1034,10 @@ int main(int, char **)
     RUN_TEST(test_overrun_link_down_mid_burst_pops_nothing);
     RUN_TEST(test_retry_budget_follows_the_frame);
     RUN_TEST(test_eviction_during_send_does_not_pop_the_next_frame);
+    RUN_TEST(test_seq_sink_gets_the_seq_of_each_frame_and_busy_repeats_it);
+    RUN_TEST(test_seq_sink_eviction_during_retry_moves_to_next_seq);
+    RUN_TEST(test_seq_variant_bytes_equal_plain_variant);
+    RUN_TEST(test_history_replay_bytes_equal_live_bytes);
     RUN_TEST(test_overrun_flood_5_per_s_burst_intact_no_eviction);
     RUN_TEST(test_overrun_flood_10_per_s_burst_intact_evicts);
     RUN_TEST(test_overrun_flood_20_per_s_burst_intact_evicts);

@@ -835,7 +835,7 @@ byte_fifo_t udpOutRing = BYTE_FIFO_INIT(udpOutStore);
 // phoneRingsAttach() allocates 2 + 3 KB at BLE start and esp32BlePause() releases them, so the
 // TLS job gets the 5 KB (heap verdict 2026-10-18, lever 3).
 #if PHONE_RINGS_DYNAMIC
-byte_fifo_t phoneRing = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+byte_fifo_t phoneRing = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 #else
 static uint8_t phoneStore[RING_BYTES_PHONE];
 byte_fifo_t phoneRing = BYTE_FIFO_INIT(phoneStore);
@@ -851,7 +851,7 @@ static uint8_t phoneComStore[RING_BYTES_PHONECOM];
 static_assert(RING_BYTES_PHONECOM >= 12 * (245 + 1),
               "phoneComRing must hold the whole BLE config burst (12 x 246 B)");
 #if PHONE_RINGS_DYNAMIC
-byte_fifo_t phoneComRing = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+byte_fifo_t phoneComRing = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 bool phoneRingsAttach(void)
 {

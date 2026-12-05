@@ -34,6 +34,7 @@ void setUp(void)
     lock_depth = 0;
     memset(store, 0xEE, sizeof(store));
     bf_reset(&f);
+    f.pushed = 0; // never reset by the API; the suite starts every case at seq 1
 }
 
 void tearDown(void) {}
@@ -607,8 +608,8 @@ static void alloc_reset(int fail_at)
 
 static void test_attach_all_or_nothing(void)
 {
-    byte_fifo_t ra = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    byte_fifo_t rb = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    byte_fifo_t ra = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    byte_fifo_t rb = {NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     byte_fifo_t *const rings[2] = {&ra, &rb};
     const uint16_t caps[2] = {100, 300};
 
@@ -665,6 +666,154 @@ static void test_attach_all_or_nothing(void)
     TEST_ASSERT_EQUAL_INT(2, g_frees);
 }
 
+// --- Sequence numbers (AppLink resume) ----------------------------------------
+
+static void test_seq_counts_pushes_across_wrap(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_tail(&f));
+    uint8_t b[40];
+    uint8_t out[64];
+    // 64 B store, 21 B per frame: wraps and evicts several times.
+    for (uint8_t i = 1; i <= 10; i++)
+    {
+        fill(b, 20, i);
+        bf_push(&f, b, 20);
+        TEST_ASSERT_EQUAL_UINT32((uint32_t)i + 1, bf_seq_next(&f));
+        // newest frame is always readable under its own seq
+        TEST_ASSERT_EQUAL_UINT8(20, bf_read_seq(&f, i, out, sizeof(out)));
+        expect_frame(out, 20, i, "newest by seq");
+    }
+    // 3 frames fit (63 B): seqs 8..10 remain
+    TEST_ASSERT_EQUAL_UINT16(3, bf_frames(&f));
+    TEST_ASSERT_EQUAL_UINT32(8, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT32(8, bf_seq_tail(&f));
+    for (uint8_t s = 8; s <= 10; s++)
+    {
+        TEST_ASSERT_EQUAL_UINT8(20, bf_read_seq(&f, s, out, sizeof(out)));
+        expect_frame(out, 20, s, "history by seq");
+    }
+}
+
+static void test_seq_after_eviction_read_and_unread(void)
+{
+    uint8_t b[40], out[64];
+    for (uint8_t i = 1; i <= 3; i++)
+    {
+        fill(b, 20, i);
+        bf_push(&f, b, 20);
+    }
+    bf_pop(&f); // seq 1 read
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_tail(&f));
+    TEST_ASSERT_EQUAL_UINT8(20, bf_read_seq(&f, 1, out, sizeof(out))); // read, still history
+    fill(b, 20, 4);
+    TEST_ASSERT_EQUAL_INT(0, bf_push(&f, b, 20)); // evicts read seq 1
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_tail(&f));
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 1, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_UINT8(20, bf_read_seq(&f, 2, out, sizeof(out)));
+    expect_frame(out, 20, 2, "seq 2 unchanged");
+    fill(b, 20, 5);
+    TEST_ASSERT_EQUAL_INT(1, bf_push(&f, b, 20)); // evicts UNREAD seq 2
+    TEST_ASSERT_EQUAL_UINT32(3, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT32(3, bf_seq_tail(&f));
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 2, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_UINT8(20, bf_read_seq(&f, 5, out, sizeof(out)));
+    expect_frame(out, 20, 5, "seq 5");
+}
+
+static void test_read_seq_future_zero_and_truncation(void)
+{
+    uint8_t b[40], out[64];
+    fill(b, 10, 7);
+    bf_push(&f, b, 10);
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 2, out, sizeof(out)));  // not yet pushed
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 0, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 0xFFFFFFFFu, out, sizeof(out)));
+    memset(out, 0, sizeof(out));
+    TEST_ASSERT_EQUAL_UINT8(10, bf_read_seq(&f, 1, out, 4)); // full length, 4 copied
+    TEST_ASSERT_EQUAL_UINT8(7, out[0]);
+    TEST_ASSERT_EQUAL_UINT8(0, out[4]);
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_tail(&f));
+    bf_pop(&f);
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_tail(&f)); // nothing unread -> next
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_oldest(&f));
+}
+
+static void test_pushed_survives_reset_detach_attach(void)
+{
+    uint8_t b[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+    uint8_t out[16];
+    bf_push(&f, b, 8);
+    bf_push(&f, b, 8);
+    bf_reset(&f);
+    TEST_ASSERT_EQUAL_UINT32(3, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_UINT32(3, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 2, out, sizeof(out)));
+    bf_push(&f, b, 8);
+    uint8_t *old = bf_detach(&f);
+    TEST_ASSERT_EQUAL_UINT32(4, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_UINT32(4, bf_seq_oldest(&f));
+    TEST_ASSERT_EQUAL_UINT8(0, bf_read_seq(&f, 3, out, sizeof(out))); // no storage
+    TEST_ASSERT_EQUAL_INT(-1, bf_push(&f, b, 8));                    // failed push
+    TEST_ASSERT_EQUAL_UINT32(4, bf_seq_next(&f));
+    bf_attach(&f, old, sizeof(store));
+    TEST_ASSERT_EQUAL_UINT32(4, bf_seq_next(&f));
+    bf_push(&f, b, 8);
+    TEST_ASSERT_EQUAL_UINT32(5, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_UINT8(8, bf_read_seq(&f, 4, out, sizeof(out)));
+}
+
+static void test_failed_push_does_not_count(void)
+{
+    uint8_t b[80] = {0};
+    TEST_ASSERT_EQUAL_INT(-1, bf_push(&f, b, 0));
+    TEST_ASSERT_EQUAL_INT(-1, bf_push(&f, b, 64)); // does not fit 64 B ring (needs 65)
+    TEST_ASSERT_EQUAL_UINT32(1, bf_seq_next(&f));
+    TEST_ASSERT_EQUAL_INT(0, bf_push(&f, b, 5));
+    TEST_ASSERT_EQUAL_UINT32(2, bf_seq_next(&f));
+}
+
+static void test_peek_gen_seq_matches_peek_gen(void)
+{
+    uint8_t b[40], o1[64], o2[64];
+    uint16_t g1 = 0, g2 = 0;
+    uint32_t seq = 99;
+    TEST_ASSERT_EQUAL_UINT8(0, bf_peek_gen_seq(&f, o2, sizeof(o2), &g2, &seq));
+    for (uint8_t i = 1; i <= 5; i++)
+    {
+        fill(b, 20, i);
+        bf_push(&f, b, 20);
+    }
+    bf_pop(&f); // seq 3 is oldest unread? frames 3..5 remain, tail on 3
+    uint8_t l1 = bf_peek_gen(&f, o1, sizeof(o1), &g1);
+    lock_calls = 0;
+    uint8_t l2 = bf_peek_gen_seq(&f, o2, sizeof(o2), &g2, &seq);
+    TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    TEST_ASSERT_EQUAL_INT(0, lock_depth);
+    TEST_ASSERT_EQUAL_UINT8(l1, l2);
+    TEST_ASSERT_EQUAL_UINT16(g1, g2);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(o1, o2, l1);
+    TEST_ASSERT_EQUAL_UINT32(bf_seq_tail(&f), seq);
+    expect_frame(o2, 20, (uint8_t)seq, "frame matches its seq");
+}
+
+static void test_seq_functions_take_the_lock_once(void)
+{
+    uint8_t o[8];
+    uint16_t g;
+    uint32_t s;
+    lock_calls = 0; bf_seq_oldest(&f); TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    lock_calls = 0; bf_seq_tail(&f);   TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    lock_calls = 0; bf_seq_next(&f);   TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    lock_calls = 0; bf_read_seq(&f, 1, o, sizeof(o)); TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    lock_calls = 0; bf_peek_gen_seq(&f, o, sizeof(o), &g, &s); TEST_ASSERT_EQUAL_INT(1, lock_calls);
+    TEST_ASSERT_EQUAL_INT(0, lock_depth);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -695,5 +844,12 @@ int main(int, char **)
     RUN_TEST(test_attach_twice_resets_and_keeps_last_storage);
     RUN_TEST(test_readers_and_stale_gen_on_detached_ring);
     RUN_TEST(test_attach_all_or_nothing);
+    RUN_TEST(test_seq_counts_pushes_across_wrap);
+    RUN_TEST(test_seq_after_eviction_read_and_unread);
+    RUN_TEST(test_read_seq_future_zero_and_truncation);
+    RUN_TEST(test_pushed_survives_reset_detach_attach);
+    RUN_TEST(test_failed_push_does_not_count);
+    RUN_TEST(test_peek_gen_seq_matches_peek_gen);
+    RUN_TEST(test_seq_functions_take_the_lock_once);
     return UNITY_END();
 }

@@ -117,6 +117,12 @@ static BlePhoneSend applinkPhoneSink(void *, const uint8_t *buf, uint16_t len)
     return applinkSendFrame(buf, len);
 }
 
+/** AppLink seq sink for the data ring: the frame's ring seq goes to the resume history. */
+static BlePhoneSend applinkPhoneSeqSink(void *, const uint8_t *buf, uint16_t len, uint32_t seq)
+{
+    return applinkSendFrameSeq(buf, len, seq);
+}
+
 /**
  * @brief Method to send incoming LoRa messages to BLE connected device
  * 
@@ -163,9 +169,13 @@ void sendToPhone()
 		uint8_t toPhoneBuff [MAX_MSG_LEN_PHONE];
 		BlePhoneDrainInfo info;
 
-		BlePhoneDrain r = blePhoneDrainOne(&phoneRing, &s_phoneDrain, &g_blePhoneStats,
-		                                   sinkFn, NULL, sinkMtu,
-		                                   toPhoneBuff, sizeof(toPhoneBuff), &info);
+		BlePhoneDrain r = (g_phoneLink.owner == PL_NET)
+		    ? blePhoneDrainOneSeq(&phoneRing, &s_phoneDrain, &g_blePhoneStats,
+		                          applinkPhoneSeqSink, NULL, sinkMtu,
+		                          toPhoneBuff, sizeof(toPhoneBuff), &info)
+		    : blePhoneDrainOne(&phoneRing, &s_phoneDrain, &g_blePhoneStats,
+		                       sinkFn, NULL, sinkMtu,
+		                       toPhoneBuff, sizeof(toPhoneBuff), &info);
 
 		blePhoneDrainReport("msg", r, info);
 
