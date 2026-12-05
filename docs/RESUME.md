@@ -1,12 +1,11 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-03): `v4.40a.12.03` released (Latest, web flasher live), upstream PR #1349 merged and synced into `fork-dev` (merge `30eb5862`); no open upstream PR. Next: DD7MH measures the T-Beam 1W on 12.03. Plan: "Tomorrow (2026-12-03)" below. Last release: `v4.40a.12.02` (2026-12-02, Latest). `fork-dev` has two unreleased firmware commits (WEB-NAV-04 `c812e752`, WEB-GUARD-OFF-01 `5ac4f1f5`).** Release plan and working checklist: operator's
-Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
-[campaign-upnext-01-20261128.md](campaign-upnext-01-20261128.md) (closed 2026-12-03, #1349 merged),
+**Resume here (2026-12-05): campaign BULK-PR-01 phase A done (waves A0-A4, N1-N7 on `fork-dev`, pushed `cbc2e687`). Next: wave A5, a fork test release for SP2ONG, waits for the operator's next fork firmware release; then phase B (the large upstream PR). Last release: `v4.40a.12.03` (2026-12-03, Latest).** Release plan and working checklist: operator's Desktop `upstream-releaseplan-20261205.html` (Fassung 18); BULK-PR-01 checklist: Desktop `bulk-pr-01-checkliste-20261205.html`. Active campaigns:
+[campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md),
 [campaign-ota-lowheap-01-20261122.md](campaign-ota-lowheap-01-20261122.md),
 [campaign-release-train-20261115.md](campaign-release-train-20261115.md) (waves).
 
-## Campaign BULK-PR-01 (2026-12-05): one large upstream PR, ready for `/orchestrate-waves`
+## Campaign BULK-PR-01 (2026-12-05): one large upstream PR, phase A done
 
 - **Start here:** [campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md): operator decisions 1-21, plan
   table, wave plan A0-A5 (new features on `fork-dev`) and B0-B5 (PR branch from `upstream/dev`, one commit per topic
@@ -17,7 +16,10 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
   (`5662c69f`); full gate PASS. Wave A1 done: six pure headers with native suites (not wired yet).
   Waves A2, A3a, A3b, A3c done: N1-N7 wired into the firmware, full gate and phase A review done. Wave A4 (bench)
   done: KISS, EXTUDP, SN2, relay penalty and beeper console checked on the bench; hardware-only items deferred to A5.
-  **Next: wave A5 (fork test release for SP2ONG)**; campaign doc status "wave A4 done".
+  Operator 2026-12-05: the beeper bench item counts as done (all console checks ran); hearing, sleep current and
+  cold boot go with A5. Backlog: N1-N7 rows moved to "Upstream PR", four rows closed
+  ([archive/backlog-closed-20261205.md](archive/backlog-closed-20261205.md)).
+  **Next: wave A5 (fork test release for SP2ONG), waits for the operator's next fork firmware release.**
 - **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
   (phase B), any work on DK5EN-98.
 
