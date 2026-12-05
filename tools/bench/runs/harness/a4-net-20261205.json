@@ -1,0 +1,87 @@
+{
+  "checks": {
+    "B2": {
+      "id": "B2",
+      "status": "PASS",
+      "evidence": "msgid {\"type\":\"msgid\",\"msg_id\":\"91A435F4\",\"dst\":\"DK5EN-1\",\"ref\":\"b2\"} then ack {\"type\":\"ack\",\"msg_id\":\"91A435F4\",\"status\":2,\"from\":\"DK5EN-1\",\"via\":\"udp\"}",
+      "note": "ack status 2 arrived via \"udp\" not \"lora\": both nodes are internet gateways, DM took the server path"
+    },
+    "B3": {
+      "id": "B3",
+      "status": "FAIL(setup)",
+      "evidence": "msgid={\"type\":\"msgid\",\"msg_id\":\"91A435F5\",\"dst\":\"DK5EN-1\",\"ref\":\"b3\"} acks={\"type\":\"msgid\",\"msg_id\":\"91A435F5\",\"dst\":\"DK5EN-1\",\"ref\":\"b3\"} | {\"type\":\"ack\",\"msg_id\":\"91A435F5\",\"status\":2,\"from\":\"DK5EN-1\",\"via\":\"udp\"}",
+      "airgap_restore": "[AIRGAP];off / [AIRGAP];off",
+      "note": "airgap on blocks LoRa only; DM still delivered via gateway/UDP path, status 2 via udp, no status 3. Needs a gateway-off node (not changed here)"
+    },
+    "B4": {
+      "id": "B4",
+      "status": "PASS",
+      "evidence": "datagrams: {\"type\":\"ack\",\"msg_id\":\"91A435F7\",\"status\":2,\"from\":\"DK5EN-1\",\"via\":\"udp\"}"
+    },
+    "B5": {
+      "id": "B5",
+      "status": "FAIL",
+      "evidence": "sent 20 in 9.1s, msgid=16 distinct refs=16, ring-full lines=0, boot lines=0, uptime 478255->548801 ms",
+      "note": "16 msgid; refs b5-16..19 refused by TX back-pressure [BP];refuse;depth;16;max;20 (QRT NOT SENT), no msgid/ack datagram for refused ones; no ring-full line, no reset"
+    },
+    "B6": {
+      "id": "B6",
+      "status": "PARTIAL",
+      "evidence": "console toggles {'90': '--ina226 tx off', '90_on': '-ina226 tx on', '1_off': '--ina226 tx off', '1_on': '--ina226 tx on'}; INA226 TX info line 90='' 1='' (line printed only when INA226 active)",
+      "note": "neither node has an INA226 (reg S1 INA226:false); tags cannot be shown; --info INA226 TX line only printed when INA226 active"
+    },
+    "N4": {
+      "id": "N4",
+      "status": "PASS",
+      "evidence": "{\"90\": {\"len\": 81, \"keys\": [\"BLED\", \"BLEDS\", \"GWS\", \"LEDNF\"]}, \"1\": {\"len\": 116, \"keys\": [\"BEEP\", \"BLED\", \"BLEDS\", \"GWS\", \"KISS\", \"LEDNF\", \"NCON\"]}}",
+      "note": "90 SN2 81 B keys GWS BLED BLEDS LEDNF; 1 SN2 116 B plus NCON KISS BEEP; CHGLED not fitted; BLE skipped"
+    },
+    "restore_1": {
+      "id": "restore_1",
+      "status": "INFO",
+      "evidence": "off / alarm off / time 60 s / emgrp 0 / pin 0 / led 0 / pol high",
+      "airgap": "[AIRGAP];off",
+      "beep_status": "...BEEP off / alarm off / time 60 s / emgrp 0",
+      "extudp": "off"
+    },
+    "restore_90": {
+      "id": "restore_90",
+      "status": "INFO",
+      "evidence": "extudp=off ip=192.168.68.58 inatx="
+    },
+    "N6": {
+      "id": "N6",
+      "status": "PARTIAL",
+      "evidence": "{\"on_nopin\": \"--beep on / --beep on / --beep on, but no pin set: use --beep pin <gpio>\", \"--beep\": \"--beep / ...BEEP on / alarm off / time 60 s / emgrp 0\", \"--beep pin 5\": \"--beep pin 5 / beep pin:5\", \"--beep alarm on\": \"--beep alarm on / --beep alarm on\", \"--beep time 10\": \"--beep time 10 / beep time:10 s / receiveflag / [LoRa]...Received packet: RSSI:\\t\\t-44 dBm / SNR:\\t\\t6 dB / Frequency error:\\t2213.59 Hz / 16:18:43 MH-LoRa 039 : x4106E339 H04 S0 T0 M00 DK5EN-7>9999:A4K4 k\", \"--beep emgrp 9999\": \"--beep emgrp 9999 / beep emgrp:9999 / beep emgrp: group messages of that group raise the emergency alarm, also when --setgrp does not list it\", \"--beep test\": \"--beep test\", \"--beep clear\": \"--beep clear / --beep clear: no alarm running\", \"--beep bogus\": \"--beep bogus / ...BEEP on / alarm on / time 10 s / emgrp 9999\", \"pin3\": \"--beep pin 3 / beep pin gpio 3 refused: strapping / receiveflag / [LoRa]...Received packet: RSSI:\\t\\t-28 dBm / SNR:\\t\\t6 dB / Frequency error:\\t402.03 Hz /  This packet to mesh\", \"pin45\": \"[INS] ONRX seq=9 total_us=731 print_us=194 bytes=270 len=12 irq_to_read_us=1771 ph=ack:611,exit:118 uart_us=185 tcp_us=9 lost=0 txbuf=2048/1 / --beep pin 45 / beep pin gpio 45 refused: strapping\"}",
+      "note": "strapping-pin stored-boot message SKIPPED: --beep pin 3/45 refused (\"refused: strapping\"), cannot be stored via console; \"--beep bogus\" is NOT refused, prefix-matches bare --beep and prints status"
+    }
+  },
+  "changed": [
+    "90 --extudp on (restore off)",
+    "90 --reboot once (socket bring-up)",
+    "90 --debug on (restore off)",
+    "1 --airgap on (restore off)",
+    "90 --ina226 tx off/on (restore: original default on)",
+    "1 --ina226 tx off/on (restore: default on)",
+    "1 --extudp on (restore off), --reboot once",
+    "1 beep settings (restore from start: off / alarm off / time 60 s / emgrp 0 / pin 0 / led 0 / pol high)"
+  ],
+  "orig": {
+    "90": {
+      "extudp": "off",
+      "extip": "192.168.68.58",
+      "time": "1393760",
+      "inatx": "",
+      "reset": "",
+      "beep": ""
+    },
+    "1": {
+      "extudp": "off",
+      "extip": "192.168.68.58",
+      "time": "12601",
+      "inatx": "",
+      "reset": "1",
+      "beep": "off / alarm off / time 60 s / emgrp 0 / pin 0 / led 0 / pol high"
+    }
+  }
+}
