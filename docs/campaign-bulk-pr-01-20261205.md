@@ -196,6 +196,11 @@ full` line).
   there). Checklist Fassung 2 on the Desktop.
 - 2026-12-05 issues filed (operator OK), assigned to DK5EN: #1380 L1, #1381 L2, #1382 L3, #1383 L4, #1384 L5,
   #1385 AL1. No reference to #1276.
+- 2026-12-05 phase B (operator decision: subtract, one commit): branch `pr/bulk-20261205` = `upstream/dev` `ea60d082`
+  plus fork-dev `src/` and `variants/` unchanged (instrumentation, dev channel and test hooks stay in, compiled out;
+  stripping them collided with upstream's own blocks), `FLASH_VERSION` kept at upstream's value, only the nRF52
+  TinyUSB lines in `platformio.ini`, Safeboot images from the `v4.40a.12.05` CI build. One commit `e5f21e43`; 33 envs
+  built without fork flags, upstream's six host envs green (291 cases). PR #1386 opened, 30 closing issues linked.
 
 ## Scope of the PR (operator 2026-12-05)
 
