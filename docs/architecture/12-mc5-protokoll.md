@@ -660,6 +660,11 @@ Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der We
 - **Hashes zentral vom Server vergeben:** Der Server kennt alle Knoten, aber Wege hingen dann am Internet. Ein Knoten ohne Server-Verbindung bekäme keinen Hash. Das Salz löst die Kollision im Nahbereich ohne Zentrale.
 - **Reservierter Hashwert als Server-Marke im Pfad:** nicht nötig. Der Weg endet beim Gateway, das Server-Flag gibt es schon.
 - **Weg aus dem Rückweg der Quittung lernen:** belegt die falsche Richtung, siehe „Weg der Hinrichtung“ oben.
+- **Weg aus der HEY-Pfadtabelle als MC4-Via-Liste (Vorschlag DH8ND, [Diskussion #1146](https://github.com/icssw-org/MeshCom-Firmware/discussions/1146), 16.09.2026):** Der Absender baut aus dem gelernten HEY-Pfad eine Via-Liste aus Rufzeichen, ohne Quittung eine gezielte Wiederholung, dann Flutung. Drei Gründe dagegen:
+  - Der HEY-Pfad zeigt, wie das Ziel beim Absender ankam, also die Gegenrichtung (4.10, „Weitergeleitete HEY belegen die falsche Richtung“).
+  - Der MC4-Via gilt nur für einen Hop: Jeder Relay setzt den Zielpfad auf das Ziel zurück, ab dem ersten Relay flutet die Nachricht wieder. Genannte Relays senden zudem in beliebiger Reihenfolge, nicht nach ihrer Stelle in der Liste.
+  - Firmware vor dem 09.06.2026 liest das erste Via-Rufzeichen als Ziel, ein nicht genannter Alt-Relay verwirft das Frame (Topologie-Konzept).
+  - Übernommen: die Rückkehr zum Fluten nach einem gescheiterten gezielten Versuch und die neue ID der Wiederholung, die es seit PR #1168 gibt. Seine gezielte Wiederholung vor dem Fluten ist die offene Variante unter „Fehlerfälle und Wiederholung“.
 - **Kollision über Entschlüsseln auflösen wie MeshCore:** MeshCom hat keine Verschlüsselung je Knoten, es gibt keine Prüfsumme, die einen falschen Treffer verwirft. Darum steht das Ziel als volles Rufzeichen im Frame.
 - **1-Byte-Hash:** 99,4 % der Rufzeichen kollidieren (7.1).
 - **3-Byte-Hash:** netzweit fast eindeutig, kostet aber 1 Byte mehr je Hop. Eindeutigkeit wird nur im Nahbereich gebraucht, das leisten 2 Byte mit Salz.
