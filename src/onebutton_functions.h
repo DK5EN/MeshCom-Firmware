@@ -9,6 +9,10 @@ void deinit_onebutton(void);   // BTN-OFF-01: --button off detaches the handlers
 #include <OneButton.h>
 extern OneButton btn;
 
+#if defined(BOARD_E290)
+void wxBtnPageTick();   // WXPAGE-01: tick the BOOT button and the weather page timeout
+#endif
+
 void singleClick();
 void doubleClick();
 void tripleClick();

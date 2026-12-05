@@ -3363,6 +3363,16 @@ void sub_page_setup()
     _create_setup_textinput_element("windpin", "Anemometer GPIO", String(meshcom_settings.node_wind_pin), "0", "windpin", 2, false, false);
     _create_setup_textinput_element("windcal", "Anemometer km/h per Hz", String(meshcom_settings.node_wind_cal, 2), "2.4", "windcal", 6, false, false);
     #endif
+    // NOTIFY-01 beeper (ESP32 boards with the beeper; the T-Deck uses --mute, no other web board has one)
+    #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+    _create_setup_switch_element("beep", "Beeper", "tone for a new message, callsign in Morse for a DM", meshcom_settings.node_beep);
+    _create_setup_switch_element("beepalarm", "Beeper alarm", "repeat the DM pattern until a click or the time-out", meshcom_settings.node_beep_alarm != 0);
+    _create_setup_textinput_element("beeptime", "Beeper alarm time (s)", String(meshcom_settings.node_beep_time), "60", "beeptime", 4, false, false);
+    _create_setup_textinput_element("beepemgrp", "Beeper emergency group", String(meshcom_settings.node_beep_emgrp), "0", "beepemgrp", 6, false, false);
+    _create_setup_textinput_element("beeppinf", "Beeper GPIO", String(meshcom_settings.node_beep_pin), "0", "beeppin", 2, false, false);
+    _create_setup_textinput_element("beepledf", "Beeper LED GPIO", String(meshcom_settings.node_beep_led), "0", "beepled", 2, false, false);
+    _create_setup_switch_element("beeppol", "Beeper active low", "buzzer module triggered by a low level", meshcom_settings.node_beep_pol != 0);
+    #endif
 
     web_client.println("</div><div class=\"grid grid2\">");
 
@@ -3417,6 +3427,7 @@ void sub_page_setup()
     #endif
     #if defined (ENABLE_INA226)
     _create_setup_switch_element("ina226", "INA226", "enable INA226 sensor", bINA226ON);                   // create Switch-Element inclucing Label and Description
+    _create_setup_switch_element("inatx", "INA226 transmit", "send the INA226 values in the position frame (off: weather tags)", meshcom_settings.node_inatx);
     #endif
     #if defined(ENABLE_AHT20)
     _create_setup_switch_element("aht20", "AHT20", "enable AHT20 sensor", bAHT20ON);                       // create Switch-Element inclucing Label and Description
@@ -3867,6 +3878,12 @@ void sub_page_info()
     #endif
     #if defined (ENABLE_INA226)
     web_client.printf("INA226: %s<br>", (bINA226ON ? "on" : "off"));
+    web_client.printf("INA226 transmit: %s<br>", (meshcom_settings.node_inatx ? "on" : "off"));
+    #endif
+    #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
+    web_client.printf("Beeper: %s<br>", (meshcom_settings.node_beep ? "on" : "off"));
+    web_client.printf("Beeper alarm: %s<br>", (meshcom_settings.node_beep_alarm ? "on" : "off"));
+    web_client.printf("Beeper active low: %s<br>", (meshcom_settings.node_beep_pol ? "on" : "off"));
     #endif
     #if defined(ENABLE_AHT20)
     web_client.printf("AHT20: %s<br>", (bAHT20ON ? "on" : "off"));

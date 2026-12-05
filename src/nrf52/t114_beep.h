@@ -13,6 +13,5 @@
 
 void beepOutTone(uint16_t hz);                      // restart the PWM at hz (100..8000 Hz); anything else = silence
 void beepOutOff();                                  // PWM off, both pins LOW
-void t114BeepTone(uint16_t freq_hz, uint16_t ms);   // compatibility wrapper = beepTone(); the --beeptest console calls it until it is rewired
 
 #endif

@@ -1,6 +1,8 @@
 // WXPAGE-01 W1: E290 BOOT-button weather page, pure gate and state machine.
 #include <unity.h>
 #include "wx_btn_page.h"
+#include "../support/repo_file.h"
+#include <string>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -145,6 +147,52 @@ void test_analog_pin_in_use(void)
     TEST_ASSERT_EQUAL_INT(WXB_PIN_CLASH, wxBtnGate(in));
 }
 
+// WXPAGE-01 W2: the glue sits behind the E290 guard; no host seam reaches it, so pin the wiring in the sources.
+static bool has(const std::string &s, const char *n) { return s.find(n) != std::string::npos; }
+
+void test_glue_wiring_pinned()
+{
+    const std::string ob = repo_slurp("src/onebutton_functions.cpp");
+    TEST_ASSERT_TRUE(has(ob, "#include \"wx_btn_page.h\""));
+    TEST_ASSERT_TRUE(has(ob, "wxBtnGate(g)"));
+    TEST_ASSERT_TRUE(has(ob, "wxBtnGateText(gate)"));
+    TEST_ASSERT_TRUE(has(ob, "wxBtnStep(wxBtnState, WXB_EV_PRESS"));
+    TEST_ASSERT_TRUE(has(ob, "wxBtnStep(wxBtnState, WXB_EV_TICK"));
+    TEST_ASSERT_TRUE(has(ob, "wxAnalogPinInUse(meshcom_settings.node_analog_pin, ANALOG_PIN)"));
+    TEST_ASSERT_TRUE(has(ob, "pinBoardInUse(PIN_FN_BUTTON)"));
+    TEST_ASSERT_TRUE(has(ob, "sendDisplayWX();"));
+    // the E290 glue lives behind the board guard; the alarm-clearing click comes first
+    const size_t g = ob.find("#if defined(BOARD_E290)\n// WXPAGE-01");
+    TEST_ASSERT_TRUE(g != std::string::npos);
+    TEST_ASSERT_TRUE(ob.find("wxBtnGate(g)") > g);
+    const size_t c = ob.find("static void wxBtnClick()");
+    TEST_ASSERT_TRUE(c != std::string::npos);
+    TEST_ASSERT_TRUE(ob.find("beepAlarmClear()", c) < ob.find("wxBtnGateNow(bAnalogCheck)", c));
+    TEST_ASSERT_TRUE(has(repo_slurp("src/onebutton_functions.h"), "wxBtnPageTick"));
+    const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t t = m.find("wxBtnPageTick();");
+    TEST_ASSERT_TRUE(t != std::string::npos);
+    TEST_ASSERT_TRUE(m.rfind("#if defined(BOARD_E290)", t) > m.rfind("#endif", t));
+}
+
+// Advisor A3b: the stock E290 (ANALOG_PIN 0, stored analog pin 99 = board default) with the analog
+// check off must arm the BOOT page; the boot gate follows the stored --analog check, never a forced "on".
+void test_stock_e290_boot_gate_is_open()
+{
+    WxBtnGateIn g;
+    g.boardHasFeature = true;
+    g.analogCheckOn = false;
+    g.analogPin = wxAnalogPinInUse(99, 0);
+    TEST_ASSERT_EQUAL_INT(0, g.analogPin);
+    TEST_ASSERT_EQUAL_INT(WXB_OK, wxBtnGate(g));
+    std::string ob = repo_slurp("src/onebutton_functions.cpp");
+    size_t a = ob.find("static void wxBtnInit()");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    std::string init = ob.substr(a, ob.find("\n}\n", a) - a);
+    TEST_ASSERT_TRUE_MESSAGE(init.find("wxBtnGateNow(bAnalogCheck)") != std::string::npos, "boot gate must read bAnalogCheck");
+    TEST_ASSERT_TRUE_MESSAGE(init.find("wxBtnGateNow(true)") == std::string::npos, "boot gate must not force the analog check on");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -163,5 +211,7 @@ int main(int, char **)
     RUN_TEST(test_press_after_timeout_tick_reopens);
     RUN_TEST(test_press_while_shown_past_timeout_closes_once);
     RUN_TEST(test_analog_pin_in_use);
+    RUN_TEST(test_glue_wiring_pinned);
+    RUN_TEST(test_stock_e290_boot_gate_is_open);
     return UNITY_END();
 }

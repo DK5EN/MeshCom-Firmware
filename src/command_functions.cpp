@@ -6,9 +6,8 @@
 #include "capture_functions.h"
 #include "loop_functions.h"
 #include "loop_functions_extern.h"
-#if defined(BOARD_HELTEC_T114)
-#include "nrf52/t114_beep.h"
-#endif
+#include "beep.h"            // NOTIFY-01: --beep family, --beeptest (all boards; boards without an output compile stubs)
+#include "lora_functions.h"   // RELAY-NOISE-01: relayNoiseInfo() for --info
 #if defined(HAS_TFT)
 #include "tft_display_functions.h"   // #1182: tftBacklight()
 #endif
@@ -1905,6 +1904,7 @@ void commandAction(char *umsg_text, bool ble)
             printdeb("--onewire on/off        1-Wire DSxxxx\n--onewire gpio 99       1-Wire pin\n--dht 11|22             1-Wire DHT type\n");
             #endif
             #if defined (ENABLE_INA226)
+            printdeb("--ina226 tx on/off      INA226 values in the position frame\n");
             printdeb("--ina226 on/off         INA226\n--shunt 9.999           INA226 shunt ohms\n--imax 9.9              INA226 max current A\n--isamp 9               INA226 sample count\n");
             #endif
             #if defined(ANALOG_PIN)
@@ -1921,9 +1921,16 @@ void commandAction(char *umsg_text, bool ble)
             delay(100);
 
             printdeb("\n== Display ==\n--display on/off        display\n--nomsgall on/off       hide '*' messages\n--contrast 1-255        OLED contrast\n--msgwake on/off        message wakes an off display\n");
-            #if defined(BOARD_HELTEC_T114)
-            printdeb("--beep on/off          piezo: tone for a message, DM = callsign in Morse\n--beeptest <Hz> [ms]  test tone\n");
+            #if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))
+            printdeb("--beep on/off          beeper: tone for a message, DM = callsign in Morse\n--beep alarm on/off    repeat the alarm for a DM or the emergency group\n--beep time 10..3600  alarm timeout s\n--beep emgrp <n>       emergency group (0 = none)\n--beep test|clear      test alarm / end the alarm\n--beeptest <Hz> [ms]  test tone\n");
+            #if defined(ESP32)
+            printdeb("--beep pin <gpio>      beeper pin (0 = none)\n--beep led <gpio>      beep LED pin (0 = none)\n--beep pol high|low   output polarity\n");
             #endif
+            #endif
+            #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+            printdeb("--beep                 T-Deck: the message sound is switched with --mute\n");
+            #endif
+            printdeb("--relaynoise on/off    relay hold grows with the own receiver noise\n");
             #if defined(HAS_TFT_114)
             printdeb("--theme auto|dark|light  display theme (auto = light)\n");
             #endif
@@ -3748,6 +3755,13 @@ void commandAction(char *umsg_text, bool ble)
         if(bKISS)
             printfdeb(" (%s port %d)", meshcom_settings.node_ip, KISS_TCP_PORT);
         printfdeb("  TX:%s  RxMeta:%s  Auth:%s\n", bKISSTX ? "on" : "off", bKISSMETA ? "on" : "off", bKISSAUTH ? "on" : "off");
+        {
+            // KISS-RATE-01 (P9): admission counters of the TX gate
+            uint32_t kAcc = 0, kInt = 0, kBud = 0, kBusy = 0, kRetry = 0, kAir = 0;
+            kissRateCounters(&kAcc, &kInt, &kBud, &kBusy, &kRetry, &kAir);
+            printfdeb("...KISS TX gate accepted %u / refused: interval %u budget %u busy %u retry %u / airtime used %u ms\n",
+                      (unsigned)kAcc, (unsigned)kInt, (unsigned)kBud, (unsigned)kBusy, (unsigned)kRetry, (unsigned)kAir);
+        }
         return;
     }
     else
@@ -4838,13 +4852,60 @@ void commandAction(char *umsg_text, bool ble)
         return;
     }
     else
-    #if defined(BOARD_HELTEC_T114)
-    // --beep on|off: piezo beeper (tone for a new message, the callsign in Morse code for a DM to this node)
+    #if defined(ENABLE_INA226)
+    // EXTUDP-STATUS-01 (decision 17 D2): --ina226 tx on|off = the INA226 values go into the position frame (node_inatx).
+    // A plain bool setting, not a bit of the toggle table's flag words, so it is a rung of its own.
+    if(commandCheck(msg_text+2, (char*)"ina226 tx on") == 0)
+    {
+        meshcom_settings.node_inatx = true;
+        save_settings();
+        printdeb("--ina226 tx on\n");
+        if(ble)
+            bSensSetting = true;
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"ina226 tx off") == 0)
+    {
+        meshcom_settings.node_inatx = false;
+        save_settings();
+        printdeb("--ina226 tx off\n");
+        if(ble)
+            bSensSetting = true;
+        return;
+    }
+    else
+    #endif
+    // RELAY-NOISE-HOLD-01 (decision 20 P8): --relaynoise on|off, default on; the state is in --info (RELAYNOISE).
+    if(commandCheck(msg_text+2, (char*)"relaynoise on") == 0)
+    {
+        meshcom_settings.node_relaynoise = true;
+        save_settings();
+        printdeb("--relaynoise on\n");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"relaynoise off") == 0)
+    {
+        meshcom_settings.node_relaynoise = false;
+        save_settings();
+        printdeb("--relaynoise off\n");
+        return;
+    }
+    else
+    #if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))
+    // NOTIFY-01 (decision 12 V1-V12): --beep on|off|pin|pol|led|alarm|time|emgrp|test|clear. A change of on/off, pin,
+    // polarity or LED re-applies the output at once (beepOutputApply(): a running alarm stops, the idle level is set).
     if(commandCheck(msg_text+2, (char*)"beep on") == 0)
     {
         meshcom_settings.node_beep = true;
         save_settings();
+        beepOutputApply();
         printdeb("--beep on\n");
+    #if defined(ESP32)
+        if(meshcom_settings.node_beep_pin <= 0)
+            printdeb("--beep on, but no pin set: use --beep pin <gpio>\n");
+    #endif
         if(ble)
             sendNodeSetting();
         return;
@@ -4854,13 +4915,159 @@ void commandAction(char *umsg_text, bool ble)
     {
         meshcom_settings.node_beep = false;
         save_settings();
+        beepOutputApply();
         printdeb("--beep off\n");
         if(ble)
             sendNodeSetting();
         return;
     }
     else
-    // --beeptest <Hz> [ms]: one test tone on the piezo beeper (PIN_BEEPER), to find out which pitches it plays well
+    #if defined(ESP32)
+    if(commandCheck(msg_text+2, (char*)"beep pin ") == 0)
+    {
+        int newPin = meshcom_settings.node_beep_pin;
+        CmdSetResult setres = cmdStoreInt(msg_text+11, &newPin, 0.0, 48.0, &iVar);
+
+        if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep pin", msg_text+11); return; }
+
+        if(setres == CMD_SET_RANGE)
+        {
+            printfdeb("beep pin %i out of range (0..48), ignored\n", iVar);
+            return;
+        }
+
+        if(pinSetterRefuses(PIN_FN_BUZZER, "beep pin", newPin))
+            return;
+
+        meshcom_settings.node_beep_pin = newPin;
+        save_settings();
+        beepOutputApply();
+        printfdeb("beep pin:%i\n", meshcom_settings.node_beep_pin);
+        return;
+    }
+    else
+    #endif
+    #if defined(ESP32)
+    if(commandCheck(msg_text+2, (char*)"beep led ") == 0)
+    {
+        int newPin = meshcom_settings.node_beep_led;
+        CmdSetResult setres = cmdStoreInt(msg_text+11, &newPin, 0.0, 48.0, &iVar);
+
+        if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep led", msg_text+11); return; }
+
+        if(setres == CMD_SET_RANGE)
+        {
+            printfdeb("beep led %i out of range (0..48), ignored\n", iVar);
+            return;
+        }
+
+        if(pinSetterRefuses(PIN_FN_BEEPLED, "beep led", newPin))
+            return;
+
+        meshcom_settings.node_beep_led = newPin;
+        save_settings();
+        beepOutputApply();
+        printfdeb("beep led:%i\n", meshcom_settings.node_beep_led);
+        return;
+    }
+    else
+    #endif
+    #if defined(ESP32)
+    if(commandCheck(msg_text+2, (char*)"beep pol ") == 0)
+    {
+        sVar = msg_text+11;
+        sVar.trim();
+        sVar.toLowerCase();
+
+        if(sVar.compareTo("high") == 0)
+            meshcom_settings.node_beep_pol = 0;
+        else
+        if(sVar.compareTo("low") == 0)
+            meshcom_settings.node_beep_pol = 1;
+        else
+        {
+            printdeb("--beep pol high|low\n");
+            return;
+        }
+
+        save_settings();
+        beepOutputApply();
+        printfdeb("beep pol:%s\n", meshcom_settings.node_beep_pol ? "low" : "high");
+        return;
+    }
+    else
+    #endif
+    if(commandCheck(msg_text+2, (char*)"beep alarm on") == 0)
+    {
+        meshcom_settings.node_beep_alarm = 1;
+        save_settings();
+        printdeb("--beep alarm on\n");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep alarm off") == 0)
+    {
+        meshcom_settings.node_beep_alarm = 0;
+        save_settings();
+        beepAlarmClear();   // a running alarm ends with the switch
+        printdeb("--beep alarm off\n");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep time ") == 0)
+    {
+        int newTime = meshcom_settings.node_beep_time;
+        CmdSetResult setres = cmdStoreInt(msg_text+12, &newTime, 10.0, 3600.0, &iVar);
+
+        if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep time", msg_text+12); return; }
+
+        if(setres == CMD_SET_RANGE)
+        {
+            printfdeb("beep time %i out of range (10..3600 s), ignored\n", iVar);
+            return;
+        }
+
+        meshcom_settings.node_beep_time = newTime;
+        save_settings();
+        printfdeb("beep time:%i s\n", meshcom_settings.node_beep_time);
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep emgrp ") == 0)
+    {
+        int newGrp = meshcom_settings.node_beep_emgrp;
+        CmdSetResult setres = cmdStoreInt(msg_text+13, &newGrp, 0.0, 99999.0, &iVar);
+
+        if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep emgrp", msg_text+13); return; }
+
+        if(setres == CMD_SET_RANGE)
+        {
+            printfdeb("beep emgrp %i out of range (0..99999), ignored\n", iVar);
+            return;
+        }
+
+        meshcom_settings.node_beep_emgrp = newGrp;
+        save_settings();
+        printfdeb("beep emgrp:%i\n", meshcom_settings.node_beep_emgrp);
+        if(newGrp != 0)
+            printdeb("beep emgrp: group messages of that group raise the emergency alarm, also when --setgrp does not list it\n");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep test") == 0)
+    {
+        beepAlarmTest();   // one DM cycle with the own call, then one emergency cycle; works with the alarm off
+        printdeb("--beep test\n");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep clear") == 0)
+    {
+        printdeb(beepAlarmClear() ? "--beep clear: alarm ended\n" : "--beep clear: no alarm running\n");
+        return;
+    }
+    else
+    // --beeptest <Hz> [ms]: one test tone on the beeper, to find out which pitches it plays well
     if(commandCheck(msg_text+2, (char*)"beeptest ") == 0)
     {
         int bf = 0, bd = 200;
@@ -4869,7 +5076,23 @@ void commandAction(char *umsg_text, bool ble)
             printdeb("--beeptest <100..8000 Hz> [1..2000 ms]\n");
             return;
         }
-        t114BeepTone((uint16_t)bf, (uint16_t)bd);
+        beepTone((uint16_t)bf, (uint16_t)bd);
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"beep") == 0)
+    {
+        printfdeb("...BEEP %s / alarm %s / time %i s / emgrp %i\n", meshcom_settings.node_beep ? "on" : "off", meshcom_settings.node_beep_alarm ? "on" : "off", meshcom_settings.node_beep_time, meshcom_settings.node_beep_emgrp);
+        return;
+    }
+    else
+    #endif
+    #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+    // NOTIFY-01 P4: the T-Deck plays its sound file, --mute is its switch; the --beep family is not offered
+    // (after the beeper block: both blocks never compile into one build, command_ladder_lint BOARD_EXCLUSIVE_GUARDS)
+    if(commandCheck(msg_text+2, (char*)"beep") == 0)
+    {
+        printdeb("--beep: the T-Deck plays its sound file, use --mute\n");
         return;
     }
     else
@@ -8726,9 +8949,6 @@ void commandAction(char *umsg_text, bool ble)
             #endif
 
             printfdeb("...MSGWAKE %s\n", (bMsgWake?"on":"off"));   // T114-DARK-01
-            #if defined(BOARD_HELTEC_T114)
-            printfdeb("...BEEP %s\n", (meshcom_settings.node_beep?"on":"off"));
-            #endif
             #if defined(HAS_TFT_114)
             printfdeb("...THEME %s\n", (bDisplayDark?"dark":"light"));
             #endif
@@ -8740,6 +8960,22 @@ void commandAction(char *umsg_text, bool ble)
                     printfdeb("...%s\n", _ptxt);
             }
 
+            #if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))
+            printfdeb("...BEEP %s / alarm %s / time %i s / emgrp %i", (meshcom_settings.node_beep?"on":"off"), (meshcom_settings.node_beep_alarm?"on":"off"), meshcom_settings.node_beep_time, meshcom_settings.node_beep_emgrp);
+            #if defined(ESP32)
+            printfdeb(" / pin %i / led %i / pol %s", meshcom_settings.node_beep_pin, meshcom_settings.node_beep_led, meshcom_settings.node_beep_pol ? "low" : "high");
+            #endif
+            printfdeb("\n");
+            #endif
+            {
+                // RELAY-NOISE-HOLD-01: switch, estimate (dBm or none), sample count, age of the newest sample
+                int16_t rnEst = 0; uint8_t rnN = 0; uint32_t rnAge = 0;
+                const bool rnHave = relayNoiseInfo(&rnEst, &rnN, &rnAge);
+                if(rnHave)
+                    printfdeb("...RELAYNOISE %s / %i dBm / n %u / age %u s\n", meshcom_settings.node_relaynoise ? "on" : "off", (int)rnEst, (unsigned)rnN, (unsigned)rnAge);
+                else
+                    printfdeb("...RELAYNOISE %s / none / n %u / age %u s\n", meshcom_settings.node_relaynoise ? "on" : "off", (unsigned)rnN, (unsigned)rnAge);
+            }
             #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
             printfdeb("...LOWBATTSLEEP %s (sleep below %.1f V, wake above %.1f V)\n", (meshcom_settings.node_lowbattsleep?"on":"off"), BAT_CUTOFF_VOLTAGE, BAT_RECOVER_VOLTAGE);   // TBEAM1W-UVLO-01
             #endif
@@ -8841,6 +9077,7 @@ void commandAction(char *umsg_text, bool ble)
                 printfdeb("...vSHUNT   %.2f mV\n", meshcom_settings.node_vshunt);
                 printfdeb("...vCURRENT %.1f mA\n", meshcom_settings.node_vcurrent);
                 printfdeb("...vPOWER   %.1f mW\n", meshcom_settings.node_vpower);
+                printfdeb("...INA226 TX %s\n", meshcom_settings.node_inatx ? "on" : "off");   // --ina226 tx
                 printfdeb("");
             }
 
@@ -9080,6 +9317,7 @@ void commandAction(char *umsg_text, bool ble)
         #if defined(ENABLE_INA226)
         sensdoc1["226"] = bINA226ON;
         sensdoc1["226F"] = ina226_found;
+        sensdoc1["226TX"] = meshcom_settings.node_inatx;   // EXTUDP-STATUS-01 D4: --ina226 tx
         #endif
         // WX-01: UV and wind keys sit in S1, not SE: SE alone is 241 of the BLE_JSON_PAYLOAD_MAX 244 JSON bytes in
         // the worst case, so +47..56 there would make bleJsonFrameFailSoft drop USERPIN. S1 with these keys: 199, 219 with WINDC (BLE-FB-01).
@@ -9318,6 +9556,34 @@ void sendNodeSetting()
         nsetdoc1["LEDNF"] = ledNf;   // LED-10: worst case SN1 167 + 71 (MHOP..KISS) + 14 (BLEDS) + 22 = 274, only with VIACALL 39 + WSPWD 19 + TZ 39 together; LEDNF is dropped first then
 
     sendBleJsonRegister(nsetdoc1); // JSN-01
+
+    // BLE-SN2 (decision 19): third node settings register, sent right after SN1 from the same call. Keys stay in
+    // SN/SN1 too (add first, remove later). Same guards and value expressions as at the old places.
+    // Worst case 111 bytes (P4) + BEEP 13 (P6) = 124, pinned by test_command_setters.
+    JsonDocument nsetdoc2;
+
+    nsetdoc2["TYP"] = "SN2";
+    nsetdoc2["GWS"] = meshcom_settings.node_gwsrv;
+    if(ledfit.board)
+        nsetdoc2["BLED"] = bUSER_BOARD_LED;
+    if(ledfit.charge)
+        nsetdoc2["CHGLED"] = bCHARGE_LED;
+    if(ledfit.board)
+        nsetdoc2["BLEDS"] = (meshcom_settings.node_sset4 & BOARD_LED_STEADY_BIT) != 0;
+    if(ledNotFittedList(ledfit, ledNf, sizeof(ledNf)) > 0)
+        nsetdoc2["LEDNF"] = ledNf;
+    #ifndef DISABLE_NET_CONSOLE
+    nsetdoc2["NCON"] = bNETCONSOLE;
+    #endif
+    #if defined(ESP32) && !defined(DISABLE_KISS_TCP)
+    nsetdoc2["KISS"] = (bKISS ? 1 : 0) | (bKISSTX ? 2 : 0) | (bKISSMETA ? 4 : 0) | (bKISSAUTH ? 8 : 0);
+    #endif
+    // P6: the master switch on every board with the beeper (not the T-Deck, P4); pins, LED, polarity, emgrp stay off BLE
+    #if defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))
+    nsetdoc2["BEEP"] = meshcom_settings.node_beep;
+    #endif
+
+    sendBleJsonRegister(nsetdoc2); // JSN-01
 }
 
 void sendAnalogSetting()

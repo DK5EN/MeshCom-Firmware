@@ -74,16 +74,10 @@ void beepOutOff()
     pwmOff();
 }
 
-void t114BeepTone(uint16_t freq_hz, uint16_t ms)
-{
-    beepTone(freq_hz, ms);   // compatibility for the --beeptest console until it calls beepTone() itself
-}
-
 #else
 
 void beepOutTone(uint16_t) {}
 void beepOutOff() {}
-void t114BeepTone(uint16_t, uint16_t) {}
 
 #endif
 

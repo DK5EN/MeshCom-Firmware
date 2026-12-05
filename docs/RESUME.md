@@ -15,7 +15,9 @@ Desktop `upstream-releaseplan-20261202.html` (Fassung 17). Active campaigns:
 - **Done:** SPECTRUM-CONSOLE-01 and FORMAL01-GAPS (`83a251c0`). Wave A0 (2026-12-05): `upstream/dev` `ea60d082` merged
   (`7c3cab7c`), lab gateway setter behind `INSTRUMENT_ENABLED` (`ecd22caf`), `--changed` pytest selection fixed
   (`5662c69f`); full gate PASS. Wave A1 done: six pure headers with native suites (not wired yet).
-  **Next: wave A3b** (A0-A2 and A3a done; campaign doc status notes "Carry into A3b" and "A3b plan").
+  Waves A2, A3a, A3b done: N1-N7 wired into the firmware, `--changed` gate PASS.
+  **Next: the full host gate `--stage 1,2`, a `/fable-review` of phase A, then wave A4 (bench)**; campaign doc
+  status notes "Carry into A4".
 - **Stops for the operator:** tag push of the SP2ONG test release (A5), new upstream issues and `gh pr create`
   (phase B), any work on DK5EN-98.
 

@@ -50,7 +50,7 @@ static const ExtRegDef EXT_REG_TABLE[] = {
     {"TM", "--tel"},       {"W", "--weather"},    {"IO", "--io"},       {"I", "--info"},
     {"IS1", "--info"},     {"IS2", "--info"},     {"G", "--pos"},       {"SE", "--seset"},
     {"S1", "--seset"},     {"SW", "--wifiset"},   {"S2", "--wifiset"},  {"SN", "--nodeset"},
-    {"SN1", "--nodeset"},  {"AN", "--analogset"}, {"SA", "--aprsset"},  {"CONFFIN", "--conffin"},
+    {"SN1", "--nodeset"},  {"SN2", "--nodeset"},  {"AN", "--analogset"}, {"SA", "--aprsset"},  {"CONFFIN", "--conffin"},
 };
 #define EXT_REG_COUNT ((int)(sizeof(EXT_REG_TABLE) / sizeof(EXT_REG_TABLE[0])))
 

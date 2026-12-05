@@ -110,6 +110,7 @@ To set a parameter to the node, use:
 	/setparam/?680=on|off				Enables BME680 sensor support
 	/setparam/?811=on|off				Enables CMCU811 sensor support
 	/setparam/?ina226=on|off			Enables INA226 sensor support
+	/setparam/?inatx=on|off			INA226 values in the position frame (off: weather tags, INA226 stays local); same as --ina226 tx
 	/setparam/?softser=on|off			Enables the software Serial interface
 	/setparam/?setgrc=XXX;XXX;XXX;XXX;XXX;XXX	Sets a List of six groups we wish to listen to.
 	/setparam/?setssid=SSID				Sets the WiFi SSID
@@ -123,6 +124,14 @@ To set a parameter to the node, use:
 	/setparam/?kiss=on|off 				Enables the KISS/TCP interface (ESP32, port 8001)
 	/setparam/?kisstx=on|off 			Allows transmit from connected KISS clients
 	/setparam/?kissmeta=on|off 			Sends RSSI/SNR RxMeta frames (KISS port 1)
+	/setparam/?beep=on|off				Beeper (ESP32 boards except the T-Deck); same as --beep on|off
+	/setparam/?beepalarm=on|off			Beeper alarm: repeat the DM pattern until a click or the time-out; --beep alarm
+	/setparam/?beeptime=10..3600			Beeper alarm time-out in seconds; --beep time
+	/setparam/?beepemgrp=<n>			Beeper emergency group, 0 = none; --beep emgrp
+	/setparam/?beeppin=<gpio>|0			Beeper GPIO, 0 = none (ESP32 only; the pin policy may refuse, read back shows it); --beep pin
+	/setparam/?beepled=<gpio>|0			Beeper LED GPIO, 0 = none (ESP32 only); --beep led
+	/setparam/?beeppol=low|high			Beeper polarity (ESP32 only); on is accepted as low; --beep pol
+	  /getparam/ answers the same names; beepalarm on|off, beeppol low|high (any other word: FAIL, nothing changes). All beeper names exist only on ESP32 boards except the T-Deck. beep, beeppin, beepled and beeppol call beepOutputApply().
 	/setparam/?kissauth=on|off 			Require HMAC-SHA256 auth on port 8001 (uses --passwd; standard KISS clients need auth off)
 	/setparam/?manualcommand=COMMAND	Executes a Command. The commands parameters are usually seperated by space. You may need to percent-code spaces and other characters that otherwise are not allowed in a GET request
 

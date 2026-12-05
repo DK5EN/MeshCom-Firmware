@@ -34,6 +34,8 @@
 #include "batt_functions.h"
 #include "udp_functions.h"
 #include "extudp_functions.h"
+#include "pos_ina226_tx.h"   // EXTUDP-STATUS-01 N1: posTagSet()
+#include "udp_frame.h"   // EXTUDP-STATUS-01 A9: externAckMirror()
 #include "kiss_functions.h"
 #include "configuration.h"
 #include "loop_functions_extern.h"   // REMOTE_LED_PIN rule + RM LED levels
@@ -2243,6 +2245,14 @@ void sendDisplayWX()
     iDisplayType=9;
 
     sendDisplayMainline();
+
+    // WXPAGE-01 D1: no weather sensor on -> say so (a BOOT press must be visibly registered)
+    if(!(bBMPON || bBMP3ON || bBMEON || bBME680ON || bMCU811ON || bAHT20ON || bSHT21ON || bLPS33 || bONEWIRE))
+    {
+        sendDisplay1306(false, true, 3, dzeile[1], (char*)"no sensor");
+        bSetDisplay=false;
+        return;
+    }
 
     #if MC_HAS_U8G2   // CHARS-01: u8g2 drawStr takes Latin-1 bytes, the degree sign is 0xB0 (not UTF-8 C2 B0)
     snprintf(msg_text, sizeof(msg_text), "TEMP : %.1f \xB0" "C", meshcom_settings.node_temp);
@@ -5385,9 +5395,12 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
     // 4500 ms) und kollidiert mit den Relays der Nachbarn; Hintergrund siehe
     // addTxRingEntryOnce()-Doku in txring_functions.cpp.
     bool bUseOnce = false;
+    // KISS-RATE-01 W3: a KISS client's frame (src_override) is sent once and labelled "kiss_msg"
+    // (MSG_PRIO_KISS in addTxRingEntryCore(); a retry ladder would keep it at prio 1 READY)
+    const bool bKissOrigin = (src_override && src_override[0]);
     if (msg_buffer[0] == 0x3A) // only Messages
     {
-        if(dmTextSendOnce(aprsmsg.msg_payload, bDM))
+        if(bKissOrigin || dmTextSendOnce(aprsmsg.msg_payload, bDM))
             bUseOnce = true;
         else
             user_msg_status = 0x00; // retransmission active (PN, RM1 command: 40 s ladder)
@@ -5402,7 +5415,7 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
     if(bUseOnce && bDM && !(src_override && src_override[0]) && dmTextIsRm1Reply(aprsmsg.msg_payload))
         w = addTxRingEntryRmReply(msg_buffer, (uint16_t)aprsmsg.msg_len, "user_msg");   // RM-LOSTREPLY-01
     else
-        w = bUseOnce ? addTxRingEntryOnce(msg_buffer, (uint16_t)aprsmsg.msg_len, "user_msg", 0)
+        w = bUseOnce ? addTxRingEntryOnce(msg_buffer, (uint16_t)aprsmsg.msg_len, bKissOrigin ? "kiss_msg" : "user_msg", 0)
                       : addTxRingEntry(msg_buffer, (uint16_t)aprsmsg.msg_len, user_msg_status, "user_msg", 0);
 
     if(bDisplayRetx && w >= 0)
@@ -5474,6 +5487,15 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
             }
         }
 
+    }
+
+    // EXTUDP-STATUS-01 A9 (D6): the same status for the EXTUDP client, also when the text came from
+    // EXTUDP itself (no hasMsgFromPhone). Own messages only (decision 8): not a KISS client's text.
+    // Loop task only: the loop ring.
+    if(!bKissOrigin && gwLinkServerAlive(bGATEWAY, meshcom_settings.node_hasIPaddress, millis()))
+    {
+        if(!bDM && (strcmp(aprsmsg.msg_destination_call, "*") == 0 || CheckGroup(strDestinationCall)))
+            externAckMirror(false, aprsmsg.msg_id, 0x01, meshcom_settings.node_call, "udp");   // EXTUDP-STATUS-01 A9: loop ring
     }
 
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
@@ -5714,12 +5736,16 @@ String PositionToAPRS(bool bConvPos, bool bSsendTele, bool bFuss, double plat, c
     //meshcom_settings.node_vcurrent=meshcom_settings.node_vcurrent+1.0;
     //////////
 
-    if(strlen(meshcom_settings.node_parm) != 0 && strcmp(meshcom_settings.node_parm, "none") != 0)
+    // EXTUDP-STATUS-01 S5/D1: tag family via posTagSet(); INA226 on with "transmit INA226" off
+    // keeps the INA226 local and sends the weather tags
+    const PosTagSet posTags = posTagSet(strlen(meshcom_settings.node_parm) != 0 && strcmp(meshcom_settings.node_parm, "none") != 0,
+                                        bINA226ON, meshcom_settings.node_inatx);
+    if(posTags == POS_TAGS_NONE)
     {
         // keine automatischen Werte
     }
     else
-    if(bINA226ON)
+    if(posTags == POS_TAGS_INA226)
     {
         snprintf(cversion, sizeof(cversion), "%s", "/V=5");
         if(alt > 0)
