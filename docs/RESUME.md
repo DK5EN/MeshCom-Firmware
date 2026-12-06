@@ -12,6 +12,8 @@
 3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
+4. **Field fix SPECTRUM-RANGE-01** (UK scan window) once the operator approves the plan; it goes ahead of the focus
+   work because a user reported it.
 
 ## Focus: MeshCom 5 and resources
 
@@ -43,26 +45,22 @@
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
 - **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. No open upstream PR of
   ours. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
-- **Foreign PR #1351 (SP6TSE, FakeTec v4, HW ID 62), 2026-12-06:** second review passed, every point of the first
-  review fixed. Since #1386 every nRF52 env must set `HAS_NRF_ETH`, so we pushed the one-line fix `8a183208`
-  (`-D HAS_NRF_ETH=0` in `variants/faketec_v4/platformio.ini`) to the PR branch. Merged locally with `upstream/dev`
-  `bb261670`: merges cleanly and `faketec_v4`, `wiscore_rak4631`, `t_echo`, `heltec_t114` build (FakeTec flash 461,908 B,
-  56.7 %). Our comment says "ready to merge" and lists six non-blocking follow-ups; the maintainers merge. Once it lands
-  and we sync: extend the frozen hardware-name table in `test/test_nbr_views` by ID 62 `FAKETEC_V4`, otherwise
-  `test_name_helpers_match_old_tables` fails.
-- **Upstream discussions, 2026-12-06:** #1253 (E290 weather page, WXPAGE-01) and #1319 (INA226 TX switch, EXTUDP
-  status and `msgid`, DISC-1319) answered with what landed in #1386 and closed as resolved; both point to
-  `v4.40a.12.05` for early testing. Field feedback stays open in the backlog rows. #1282 (EoRa-S3-400TB board request)
-  answered with the variant how-to (#1351 as template) and left open until the contributor's PR (HW-REQ).
-- **Upstream sync 2026-12-06:** merge `b71c6171` takes `upstream/dev` `bb261670` (#1386 merged without review
-  changes); every path keeps fork-dev, the merge tree equals the pre-merge tree, so no gate rerun (the tree is the
-  gated `v4.40a.12.05` tree plus docs). Worktrees `../MeshCom-pr-bulk`, `../MeshCom-PR-next` and the branches
-  `pr/bulk-20261205`, `pr/wifi-txpower` removed, local and on origin. No `v4.40a.12.*` tag upstream.
-- **Campaigns closed today:** BULK-PR-01 ([campaign-bulk-pr-01-20261205.md](campaign-bulk-pr-01-20261205.md), field
-  feedback only), LIVE-HAZ-01, AppLink wishlist. Leftovers are backlog rows (LIVE-I2C-01, LIVE-FU-03, APPLINK-01).
-- **Housekeeping 2026-12-05:** 25 backlog rows closed (shipped, merged upstream or superseded) into
-  [archive/backlog-closed-20261205.md](archive/backlog-closed-20261205.md); the RESUME day log 2026-11-22 to
-  2026-12-05 moved to [archive/resume-journal-20261122-20261205.md](archive/resume-journal-20261122-20261205.md).
+- **Foreign PR #1351 (SP6TSE, FakeTec v4, HW ID 62):** second review passed, our `HAS_NRF_ETH` fix `8a183208` is on
+  the PR branch, ready to merge; the maintainers merge. After the sync: add ID 62 to the frozen table in
+  `test/test_nbr_views` (FAKETEC-REV-01). Review detail in the archived journal.
+- **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
+  #1387, PR to follow, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). None is in the
+  tree yet; an ID touches `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`
+  and `tools/berglog.py` (HW-REQ).
+- **Open field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan sweeps the EU8 window. Cause
+  read in the code (`specSweepRangeFor()` has two fixed windows); fix plan proposed, waiting for the operator's OK.
+- **Docs 2026-12-06** (`7a276f91`): EXTUDP client contract
+  [client-integration-extudp-delivery-status.md](client-integration-extudp-delivery-status.md), four German reference
+  pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a).
+- **Housekeeping 2026-12-06:** two backlog rows closed into
+  [archive/backlog-closed-20261206.md](archive/backlog-closed-20261206.md); 13 rows no longer say "upstream PR (wave
+  3)" (upstream in #1316); the RESUME state of 2026-12-05/06 moved to
+  [archive/resume-journal-20261206.md](archive/resume-journal-20261206.md).
 - **Operator open:** contract v1.1 to the app maintainer (APPLINK-01); `fork-nightly` (NIGHTLY-01); remote branch
   `origin/backup/fork-dev-code-review-xdxqzv-fbb5e966` kept until decided.
 
