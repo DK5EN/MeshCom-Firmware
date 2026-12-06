@@ -1,6 +1,6 @@
 # Campaign AU-31: auto-update on ESP32-S3 without PSRAM
 
-Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **W1 done (A, B, heap map, bench switch); W2 next**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
+Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **W1 and W2 done (A, B, heap map, C); W3 bench next**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
 
 ## Trigger
 
@@ -120,7 +120,8 @@ W1 and W2 share `fw_update.h`, `fw_update_net.cpp`, `esp32_main.cpp` and the tes
 - **W3** (real surface, DK5EN-1, USB capture, identity guard first, `--airgap on`, 2 dBm):
   1. INSTRUMENT image: boot line `psram;found;0`; a CHECK prints the heap map at `chk0` and `get200`.
   2. `--update bleguardcycle 100` with no phone linked: no panic, heap after vs before.
-  3. 10 x `--update checknow`: each CHECK pauses and resumes BLE (`[AU];ble;...` lines), no panic; after the last
+  3. 20 x `--update checknow` (spaced past the check cooldown; the plain pause runs only on a real CHECK, the 100
+     cycles of step 2 are the forced pause): each CHECK pauses and resumes BLE (`[AU];ble;...` lines), no panic; after the last
      one a BLE scan from the Mac sees DK5EN-1 advertising.
   4. Stored TX power <= 2 dBm checked. `--update drynomem`, then install from the dev channel: `dry;defer;nomem`,
      staged, verify boot ok, safeboot handover, node boots `v4.41a.12.06`.
@@ -148,11 +149,27 @@ W1 and W2 share `fw_update.h`, `fw_update_net.cpp`, `esp32_main.cpp` and the tes
   `--changed` gate PASS (30 Unity envs, 1058 cases, 5 board links). V3 and Supreme release images: boot and heap-map
   strings present, `drynomem` absent; INSTRUMENT V3 contains it. RAM 40.4 % (V3), 40.5 % (Supreme).
 
+- **W2** (2026-12-06): `fwJobPlainBlePause(classic, psram)` (`classic || !psram`); the `#else` branch of the job
+  body's `#if AU_BLE_PAUSE` block pauses the plain NimBLE stack on an S3 without PSRAM (`esp32BlePause`, declines while
+  a phone is linked); shed, error tokens and the resume loop follow from `blePaused` / `phoneHeld` unchanged. BLE share
+  `[AU];hm;ble;f;<f0>;<f1>;b;<b0>;<b1>`. Web: `data-blepause` = plain pause on this board (hint), new `data-bleguard`
+  = forced pause exists; state G without the guard says "disconnect it, then check again" + Check now instead of
+  "Pause Bluetooth and check" (`mcau.js`, `web_assets.h` regenerated). The implementer's proposal to zero `in.phone`
+  on the S3 (`au_web.cpp`) was rejected: it would show "phone has disconnected" while it is linked. Its silent early
+  return in the `ble` click handler was reverted (the handler already fails with a logged refusal).
+  Tests: helper truth table red against the old rule and a `!psram`-only mutation; source pin bounded to the `#else`
+  branch, red on the W1 tree and on a mutation; webgui check "G without BLE guard" red against the old blob.
+  Deviation: no new shed / token test, the code there is unchanged, so nothing can be red before (advisor
+  should-fix, recorded). Advisor (Opus): APPROVED; two nits applied (pin bound, TD-30 comment). Supreme and T-Deck
+  Plus build. Generated: `test/test_web_diff/live/web_request_live.cpp`, `docs/test-suite-inventory.md`.
+
 ## Follow-ups (not in this campaign)
 
 - W1 advisor nits deferred: `classicTarget` in `fwDryDeferOk` no longer decides (dead parameter, kept to name the
   target at the call site); no test pins that the call site passes `psramFound()`; `[AU];hm;us` includes the serial
   time of the first map, not only the heap walk.
+- W2 advisor nit: `data-blepause` uses `AU_BLE_PAUSE != 0` as the classic flag, the job `FWNET_CLASSIC_TARGET`; they
+  differ only in a `-DAU_BLE_PAUSE=0` build on a classic board with PSRAM.
 
 - Supreme PSRAM: if Helmut's boot line shows `found;0`, check whether the unit has PSRAM at all.
 - Upstream PR of A/B/C after Helmut's log.

@@ -11,8 +11,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 
 #include <fw_update.h>
+#include "../support/repo_file.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -1696,6 +1698,39 @@ static void test_shed_allowed_not_while_a_phone_holds_ble(void)
     TEST_ASSERT_TRUE(fwShedAllowed(false, false, false));
 }
 
+// AU-31 fix C: the plain job pause (no phone linked) also runs on a target without PSRAM, classic or not.
+static void test_job_plain_ble_pause_truth_table(void)
+{
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(false, false));  // ESP32-S3 without PSRAM: new
+    TEST_ASSERT_FALSE(fwJobPlainBlePause(false, true));  // ESP32-S3 with PSRAM (T-Deck): unchanged, BLE stays up
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, false));   // classic ESP32 without PSRAM: unchanged
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, true));    // classic ESP32 with PSRAM: unchanged
+}
+
+// AU-31 fix C source pin: the non-classic (#else of AU_BLE_PAUSE) branch of the job body pauses through the helper.
+static void test_job_body_non_classic_branch_pauses_plain_ble(void)
+{
+    const std::string net = repo_slurp("src/esp32/fw_update_net.cpp");
+    const size_t anchor = net.find("bool phoneHeld = false;");
+    TEST_ASSERT_TRUE(anchor != std::string::npos);
+    const size_t end = net.find("s_shedAllowed = fwShedAllowed(", anchor);
+    TEST_ASSERT_TRUE(end != std::string::npos);
+    const std::string body = net.substr(anchor, end - anchor);
+    const size_t els = body.find("#else");
+    TEST_ASSERT_TRUE_MESSAGE(els != std::string::npos, "job body has no non-classic (#else) branch");
+    // bounded at the #endif that closes this #else: a call moved into a later classic-only block must not pass
+    const size_t endif = body.find("#endif", els);
+    TEST_ASSERT_TRUE_MESSAGE(endif != std::string::npos, "the non-classic (#else) branch has no #endif");
+    const std::string nonClassic = body.substr(els, endif - els);
+    const size_t h = nonClassic.find("fwJobPlainBlePause(FWNET_CLASSIC_TARGET, psramFound())");
+    TEST_ASSERT_TRUE_MESSAGE(h != std::string::npos, "non-classic branch does not call fwJobPlainBlePause");
+    const size_t p = nonClassic.find("esp32BlePause()", h);
+    TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, "non-classic branch does not call esp32BlePause() after the helper");
+    TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("phoneHeld = !blePaused && fwNetPhoneHeld()") != std::string::npos,
+                             "non-classic branch does not set phoneHeld");
+    TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("esp32BleForcePause") == std::string::npos, "non-classic branch force-pauses");
+}
+
 // A refusal with enough free heap: the job's own stack splits the big block, one restart on a new stack (DK5EN-92, 2026-11-06)
 static void test_job_restart_once_only_for_a_split_heap(void)
 {
@@ -2126,6 +2161,8 @@ int main(int, char **)
     RUN_TEST(test_bleguard_watchdog_cap_and_wrap);
     RUN_TEST(test_bleguard_release_words_and_phone_rule);
     RUN_TEST(test_shed_allowed_not_while_a_phone_holds_ble);
+    RUN_TEST(test_job_plain_ble_pause_truth_table);
+    RUN_TEST(test_job_body_non_classic_branch_pauses_plain_ble);
     RUN_TEST(test_job_restart_once_only_for_a_split_heap);
     RUN_TEST(test_job_early_restart_only_for_a_missing_au_buffer);
     RUN_TEST(test_dry_defer_on_any_esp32_without_psram_for_nomem_with_a_verified_digest);

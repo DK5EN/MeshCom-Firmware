@@ -146,7 +146,7 @@ async function mkPage(node, opts) {
   const st = { confirm: 0, reload: 0 };
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { console.log('jsdomError: ' + e.message); failures++; });
-  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('BLE', opts.ble ? '1' : '0') + '</div></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('BLE', opts.ble ? '1' : '0').replace('data-blepause', opts.noguard ? 'data-bleguard="0" data-blepause' : 'data-blepause') + '</div></body></html>', {
     url: 'http://dk5en-1.local/', runScripts: 'outside-only', virtualConsole: vc,
     beforeParse(w) {
       const RealDate = w.Date;
@@ -188,7 +188,7 @@ async function mkPage(node, opts) {
   // ---- source pins ---------------------------------------------------------------------------------------
   check('JS has no confirm() and no innerHTML (tag text goes through textContent)', !/confirm\(/.test(JS) && !/innerHTML/.test(JS));
   const assetsH = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_assets.h'), 'utf8');
-  check('the mcau.js blob and its <script> tag sit inside #if defined(ESP32)', /#if defined\(ESP32\)\n\/\/ mcau\.js[^\n]*\n#define WEB_MC_AU_JS_TAG[\s\S]*?\n#endif/.test(assetsH) && /#if defined\(ESP32\)\n\s+web_client\.println\("<script src=\\"\/mcau\.js\?v=" WEB_MC_AU_JS_TAG/.test(cpp) && /data-blepause/.test(cpp));
+  check('the mcau.js blob and its <script> tag sit inside #if defined(ESP32)', /#if defined\(ESP32\)\n\/\/ mcau\.js[^\n]*\n#define WEB_MC_AU_JS_TAG[\s\S]*?\n#endif/.test(assetsH) && /#if defined\(ESP32\)\n\s+web_client\.println\("<script src=\\"\/mcau\.js\?v=" WEB_MC_AU_JS_TAG/.test(cpp) && /data-blepause/.test(cpp) && /data-bleguard/.test(cpp));
   check('the row ids the JS needs exist in the C++ row', ['au_tr', 'au_row', 'au_msg', 'au_sched', 'au_err', 'au_hint', 'au_btn'].every((i) => cpp.indexOf('id=\\"' + i + '\\"') >= 0));
   { // the install plan fields emit label + input + button: in a 2 column grid the buttons wrap onto their own rows
     const planGrid = (id) => { const head = cpp.slice(0, cpp.indexOf('_create_setup_textinput_element("' + id + '"')); return head.slice(head.lastIndexOf('</div><div class=\\"grid grid')).slice(0, 31); };
@@ -331,6 +331,13 @@ async function mkPage(node, opts) {
     await P.T.advance(30000);
     check('G2: polling stops', node.statusCalls === n2);
     P.w.auPageLeave();
+    // AU-31: a board without the forced pause (ESP32-S3 without PSRAM) never offers it: disconnect hint, Check now
+    {
+      const R = await mkPage(mkNode(J('G')), { noguard: true });
+      await R.init();
+      check('G without BLE guard: disconnect hint and Check now, no Pause Bluetooth', /connected phone uses the memory/.test(R.view().msg) && /disconnect it, then check again/.test(R.view().msg) && R.view().btn === 'Check now' && R.view().act === 'check', JSON.stringify(R.view()));
+      R.w.auPageLeave();
+    }
     // Pause Bluetooth: the hook answers FAIL until W4
     const node2 = mkNode(J('G'));
     node2.check = 'failed';
@@ -401,7 +408,7 @@ async function mkPage(node, opts) {
     const R = await mkPage(node3);
     await R.init();
     await R.click();
-    check('updcheck FAIL (cooldown): hint shown, button usable again', /try again in a minute/.test(R.view().err) && !R.view().dis && R.view().btn === 'Check now', JSON.stringify(R.view()));
+    check('updcheck FAIL (cooldown): hint shown, button usable again', /try again in a minute/.test(R.view().err) && !R.view().dis && R.view().btn === 'Check now' && R.view().act === 'check', JSON.stringify(R.view()));
     R.w.auPageLeave();
   }
 
