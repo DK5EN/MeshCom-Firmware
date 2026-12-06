@@ -41,7 +41,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-# The 33 release environments, minus the two safeboot helper envs, which are
+# The 34 release environments, minus the two safeboot helper envs, which are
 # inputs rather than boards. Mirrors the Fallback appendix of
 # .claude/commands/release-firmware.md; t5_epaper and esp32-external-radio are
 # deliberately absent.
@@ -77,6 +77,7 @@ RELEASE_ENVS = [
     "heltec_t114",
     "t_echo",
     "wiscore_rak4631",
+    "faketec_v4",
 ]
 
 # env -> (vendor group, board name). The radio chip is NOT in here: it is
@@ -106,6 +107,7 @@ DISPLAY = {
     "t_deck_pro": ("LilyGo", "T-Deck Pro"),
     "t_echo": ("LilyGo", "T-Echo"),
     "wiscore_rak4631": ("RAKwireless", "WisBlock RAK4631"),
+    "faketec_v4": ("DIY", "FakeTec v4 (nRF52840 + HT-RA62)"),
     "E22-DevKitC": ("DevKit", "ESP32 DevKitC + E22"),
     "E22_1262-DevKitC": ("DevKit", "ESP32 DevKitC + E22-900M22S"),
     "E22_XML-DevKitC": ("DevKit", "ESP32 DevKitC + E22 (XML)"),
@@ -301,9 +303,11 @@ def detect_table(repo: Path = REPO, envs=None) -> dict:
     for env in envs:
         family = chip_family(cfg, env, repo)
         sym = modul_hardware(cfg, env, repo)
-        if sym not in ids:
+        # a variant may write the bare ID (faketec_v4: 62) instead of the table symbol
+        hwid = int(sym) if sym.isdigit() else ids.get(sym)
+        if hwid is None or hwid not in ids.values():
             raise SystemExit(f"{env}: MODUL_HARDWARE {sym} is not in the Hardware Types table")
-        boards[env] = {"hwid": ids[sym], "radio": radio_chip(cfg, env, family, repo),
+        boards[env] = {"hwid": hwid, "radio": radio_chip(cfg, env, family, repo),
                        "chipFamily": family}
         if env in VARIANT_LABEL:
             boards[env]["variant"] = VARIANT_LABEL[env]
