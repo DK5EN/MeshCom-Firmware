@@ -12,7 +12,8 @@
 3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
-4. **Upstream PR SPECTRUM-RANGE-01 plus HW IDs 62-64** (operator 2026-12-06), then the bench check of the UK scan.
+4. **Upstream PRs #1388 (SPECTRUM-RANGE-01 plus HW IDs 62-64) and #1389 (docs: HW IDs, four reference pages)**, opened
+   2026-12-06: wait for the maintainers, then `/sync-upstream`; bench check of the UK scan.
 
 ## Focus: MeshCom 5 and resources
 
@@ -54,7 +55,7 @@
   Desktop document (HW-REQ).
 - **Field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan swept 432-434 MHz. Fixed on fork-dev:
   the window follows the node's channel where the old fixed window does not hold it (UK, UK8, VR2, 435, 436, 442,
-  915, MAN). Upstream PR with the HW IDs is the next step; bench check open.
+  915, MAN). Upstream in PR #1388 (open); bench check open.
 - **Docs 2026-12-06** (`7a276f91`): EXTUDP client contract
   [client-integration-extudp-delivery-status.md](client-integration-extudp-delivery-status.md), four German reference
   pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a).
