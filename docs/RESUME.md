@@ -1,9 +1,11 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Discussions #1253 and #1319 closed as delivered, #1282 answered and left open. On 2026-12-06 the spectrum-scan fix for UK and other countries (SPECTRUM-RANGE-01) and the hardware IDs 62-64 landed on `fork-dev` and went upstream as PR #1388, the docs as PR #1389; both open. Last release: `v4.40a.12.05`; the two fixes are not in a fork release yet.**
+**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (title "MeshCom 4.41") is not synced yet: next release. Bench run of this release is open (bench nodes were offline). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
 
 ## Next steps, in order
 
+0. **Sync upstream #1390** (official `v4.41a`: title "MeshCom 4.41") into fork-dev for the next release; bench run of
+   `v4.41a.12.06` (UK spectrum scan, `--applinkdebug` on DK5EN-1/-90, T-Beam idle heap) once the bench is back.
 1. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
    static RAM budget per board in `tools/regression.sh`. Without it no saving holds.
 2. **Free flash and heap**, lever by measured gain: FLASH-STR-01 (log levels on nRF52, tokenized debug log),
@@ -42,6 +44,11 @@
 
 ## State
 
+- **Release `v4.41a.12.06`** (tag on `6cd8a4c5`, 71 assets, Latest, web flasher 32 boards): host gate 5,002 Unity,
+  2,377 pytest; no bench run. The first tag run failed at the RAM gate (no FakeTec baseline, fixed `6cd8a4c5`, tag
+  moved with operator OK before anything was published); the second failed at the asset count (`--total 69`, fixed
+  `9088edf4`); the draft was verified locally with the same tool and published by hand. The notes body was corrected
+  after upstream's own `v4.41a` (operator choice: publish, then fix).
 - **Release `v4.40a.12.05`** (tag on `938dcb07`, 69 assets, Latest, web flasher live): BULK-PR-01 phase A (N1-N7),
   AppLink v1.1, LIVE-HAZ-01. Gate 4,990 Unity, 2,376 pytest; T-Beam idle heap 61,724 B, pass. SP2ONG checks the E290
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
