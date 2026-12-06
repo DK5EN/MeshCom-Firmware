@@ -3,30 +3,37 @@
 
 ## What this release is
 
-**`v4.40a.12.05` brings a beeper with alarm for every board, delivery status for EXTUDP clients, a rate limit for KISS clients, a relay hold that grows with the node's own receiver noise and a weather page on the E290, and closes 19 input and clock hazards found in a source review. Phone apps over Bluetooth, KISS clients and EXTUDP clients should read the boxes below.** Your configuration survives the update.
+**`v4.41a.12.06` is the first fork release with its own version number 4.41a: it adds the FakeTec v4 board, the spectrum scan for UK and other countries sweeps the node's own channel again, three new hardware IDs are known, and AppLink can log logins and takeovers on the serial console. Only nodes that should go back to the official firmware later need to read the box below.** Your configuration survives the update.
 
 ### Action needed
 
 > [!WARNING]
-> **Bluetooth: a phone or script must send the hello before any command** (LIVE-HAZ-01).
+> **The fork now reports version 4.41a; the official firmware is still 4.40a**.
+>
+> - `--info`, the web page, the server datagrams and the version byte in every LoRa frame carry 4.41a instead of 4.40a. Phone apps, the server map and other nodes show what the node reports.
+> - Auto Update counts 4.41a as newer than every official 4.40a release. A node on this release is offered no official 4.40a release over Auto Update; to go back to the official firmware, flash it with the web flasher or over USB.
+> - On the `dev` channel, nodes on `v4.40a.12.05` and older are offered this release as usual.
+
+> [!WARNING]
+> **Coming from before `v4.40a.12.05`: Bluetooth: a phone or script must send the hello before any command** (LIVE-HAZ-01).
 >
 > - Frames that arrive before the app's hello are dropped; the node logs `[BLE] Frame dropped: no authenticated hello yet` once per connection.
 > - The MeshCom app sends the hello first and is not affected. A script that writes commands straight after connecting must send the hello first.
 
 > [!WARNING]
-> **KISS clients: injected frames are rate-limited and can be refused** (KISS-RATE-01).
+> **Coming from before `v4.40a.12.05`: KISS clients: injected frames are rate-limited and can be refused** (KISS-RATE-01).
 >
 > - At most one message or position frame per 10 s and 15 s of own airtime per 5 minutes; refused while an own user message waits or 5 or more frames are queued. Client retries are capped at 3 per 10 minutes. KISS ACKs are exempt.
 > - A refused frame gets a new result code on KISS port 15 (busy, budget, retry cap) with an optional retry-after in seconds. `--kiss` shows the counters.
 
 > [!WARNING]
-> **EXTUDP clients: new delivery states and a message id answer** (EXTUDP-STATUS-01).
+> **Coming from before `v4.40a.12.05`: EXTUDP clients: new delivery states and a message id answer** (EXTUDP-STATUS-01).
 >
 > - Every own message reports the five states known from Bluetooth: 0 node heard, 1 gateway or server, 2 destination, 3 given up, 4 held. Before, only some states reached EXTUDP.
 > - On a `msg` datagram the node answers once with `{"type":"msgid","msg_id":"..."}`; an optional client `ref` and `dst` are echoed. Clients should ignore types they do not know.
 
 > [!WARNING]
-> **Console: some values that were accepted before are now refused** (LIVE-HAZ-01).
+> **Coming from before `v4.40a.12.05`: Console: some values that were accepted before are now refused** (LIVE-HAZ-01).
 >
 > - Every number read from the console, the serial line and APRS payloads is checked for count and range. A malformed value answers with an error and changes nothing.
 > - `--utcoff` takes -12 to +14 only; `--btcode` needs six digits; `--maxv` takes 0 to 20; `--touch tap` and `down` need coordinates.
@@ -78,64 +85,40 @@
 
 ### Key facts
 
-- **Base:** the official `v4.40a.11.22` plus upstream `dev` up to #1355 (2026-12-05, `ea60d082`). That includes our PRs [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) and [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355), DH1FR's T114 work (#1322, #1347, #1350, #1352) and OE1KBC's #1354. Upstream has released none of them yet.
-- **Fork-only firmware:** the new features and fixes of this release (issues #1372 to #1378 and #1380 to #1385, all planned for one upstream PR), AppLink, the fork-only items of earlier fork releases and the `dev` Auto Update channel. Not byte-identical to any official release.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.40a.12.05` and `FLASH_VERSION 20261205`; `--id` ends in `:v4.40a.12.05`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. New settings, all with today's behaviour as default: `--beep` on every board (off), `--ina226 tx` (on), `--relaynoise` (on, changes relay timing, see "What changes on the air").
+- **Base:** the official `v4.40a.11.22` plus upstream `dev` up to #1351 (2026-12-06, `4af567d7`). That includes our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (both merged 2026-12-06), SP6TSE's FakeTec v4 board [#1351](https://github.com/icssw-org/MeshCom-Firmware/pull/1351) (merged 2026-12-06) and the earlier PRs listed under "Upstream". Upstream has released none of them yet.
+- **Fork-only firmware:** the version number 4.41a, the AppLink serial log (`--applinkdebug`) and the `dev` Auto Update channel. Everything else in this release is in upstream `dev`. Not byte-identical to any official release.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.06` and `FLASH_VERSION 20261206`; `--id` ends in `:v4.41a.12.06`.
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. The new switch `--applinkdebug` is not stored and is off after every boot.
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
-- **Bench status:** the EXTUDP states, the `--beep` commands, the KISS limit, the relay hold, AppLink and the LIVE-HAZ-01 fixes ran on our bench nodes (Heltec V3, T-Deck Plus, RAK4631, T-Beam) on 2026-12-05 with pre-release builds. The E290 page and the beeper sound did not. "Verification" says what was checked.
-- **Assets (69):** 28 ESP32 application `.bin` plus 28 `.autoupdate` files, the three nRF52 boards as `.uf2` and DFU `.zip`, and seven support files.
+- **Bench status:** this release did not run on our bench. The bench nodes were offline on 2026-12-06; the UK spectrum scan and the AppLink log are checked by host tests and builds only. "Verification" says what was checked.
+- **Assets (71):** 28 ESP32 application `.bin` plus 28 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files.
 
-## New in `v4.40a.12.05`
+## New in `v4.41a.12.06`
 
-**Beeper and alarm** (#1377, builds on DH1FR's T114 beeper #1347)
+**Version**
 
-- **One `--beep` for every board** (NOTIFY-01).
-  - ESP32 boards drive a buzzer on a free GPIO (`--beep pin <gpio>`, `--beep pol high|low`) and an optional LED that follows the tone (`--beep led <gpio>`); the T114 keeps its piezo. Off by default.
-  - `--beep alarm on` turns a direct message to the own call into the sender's call in Morse code, repeated, and a message to the emergency group (`--beep emgrp <n>`) into a fast triple tone. The alarm stops after `--beep time` seconds (default 60) or with one click on the main button. `--beep test` plays one alarm cycle.
-  - The T-Deck keeps its speaker and answers "use --mute"; the web setup page has the same fields.
-  - Background: [`docs/plan-notify-01-dm-alert-buzzer-20261205.md`](docs/plan-notify-01-dm-alert-buzzer-20261205.md).
+- **The fork reports 4.41a** (see "Action needed"). The official firmware stays at 4.40a; the higher number keeps fork and official builds apart in `--info`, on the map and in Auto Update.
 
-**Radio and mesh**
+**Spectrum scan**
 
-- **A relay with a noisy receiver waits longer before it relays** (RELAY-ORDER-01, #1376).
-  - Cause: a noisy node hears neighbours poorly and relayed as early as a quiet one, producing duplicates.
-  - Now: the noise is estimated from received frames (median of 16); above -118 dBm the relay hold grows by 1.5 s per full 10 dB, at most 4.5 s. ACKs are never held longer. `--relaynoise off` turns it off.
-- **KISS clients are rate-limited and go on air last** (KISS-RATE-01, #1374; see "Action needed").
-- **A position frame without valid latitude or longitude is no longer read as 0/0** (LIVE-HAZ-01). The node drops it instead of showing or forwarding a position at 0/0.
+- **The scan sweeps the node's own channel in every country** (SPECTRUM-RANGE-01, upstream #1388).
+  - Cause: the scan window was fixed at 432 to 434 MHz, so a node set to UK swept a band it does not use.
+  - Now: where the fixed window does not hold the node's channel (UK, UK8, VR2, 435, 436, 442, 915 and the manual mode), the window follows the channel.
 
-**EXTUDP, Bluetooth and AppLink**
+**Boards and hardware IDs**
 
-- **EXTUDP clients get every delivery state and the assigned message id** (EXTUDP-STATUS-01, #1373; see "Action needed").
-- **Switch "transmit INA226"** (#1372): `--ina226 tx off` keeps INA226 values local and the weather fields in the position frame. Default on, as before.
-- **New Bluetooth register `SN2`** (BLE-SN-01, #1375): carries the keys that no longer fit into `SN`/`SN1` (LED modes, gateway, net console, KISS, beeper), at most 111 bytes. The keys stay in `SN`/`SN1` until the app reads `SN2`.
-- **Bluetooth commands only after the hello** (LIVE-HAZ-01, #1382; see "Action needed").
-- **AppLink, the app connection over LAN, gets contract v1.1** (APPLINK-01, #1385): status fields, a reason in every `bye`, a lockout per IP address, an mDNS service, TCP keepalive and a resume that replays missed messages from the phone history. Several texts sent at once all go on air, and two clients share the link fairly.
+- **New board: FakeTec v4** (nRF52840 with HT-RA62, SP6TSE, upstream #1351). Shipped as `faketec_v4.uf2` and `faketec_v4.zip` and offered in the web flasher; it reports hardware ID 62.
+- **Three new hardware IDs** (upstream #1388): 62 FakeTec v4, 63 Ebyte EoRa-S3, 64 KFR-LR2012-V1. Nodes show the names in the neighbour lists and the web GUI. Only the FakeTec v4 image sends its ID so far.
+  - Background: [`docs/hardware-ids-62-64.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.06/docs/hardware-ids-62-64.md).
 
-**Clock and input checks** (LIVE-HAZ-01, #1380 to #1384)
+**AppLink**
 
-- **The clock counts as set only from the firmware's build year on**, and the start date in `--info` comes only from a real time source; without one the source shows `CPU`.
-  - Cause: a fixed year threshold and the CPU counter could produce a plausible but wrong date.
-- **Date and time stamps from the soft-serial line, the RTC and the T-Deck are parsed with checks**; the RTC is written only with a valid date.
-- **Every number from the console, the serial line and APRS payloads is checked** (20 places; see "Action needed").
-- **Several texts from the app in one burst all go on air.** Before, only the last one was sent. Sending from the web page no longer drops a text the app is waiting to send.
-- **Driver results are checked:** a failed settings write prints `[SETST];save;fail;<reason>`; the T-Deck Pro and T5 battery status and "charge finished" icon read 0 after a bus error instead of random data; T5 touch init, W5100S UDP writes and the BME680 altitude report failures; the soft-serial input is bounded to 256 bytes.
-- **Net console and KISS logins are refused when the random source fails.**
-
-**Displays**
-
-- **E290: the BOOT button shows a weather page for 30 s** (WXPAGE-01, #1378), with "no sensor" when none is active. Values are a snapshot at the press.
-- **T114** (upstream code by DH1FR, #1350, #1352): unread direct messages are kept until paged to, the backlight dims in the second half of the display-off timer, a weather page for the active sensors; DS18B20 values update again on nRF52; `--info` shows the nRF52 heap; leaving Track with the triple click keeps a GPS that was on before.
-- **T-Deck and T-Deck Plus: no status LED** (upstream #1354).
-
-**Web GUI and WiFi**
-
-- **"Scan now" on the spectrum page repeats up to 10 scans back to back** until stopped (SPECTRUM-AUTO-01), and the level axis scales to the measured values (SPECTRUM-AUTOSCALE-01).
-- **Console `--spectrum` uses the same guarded scan as the web page** (SPECTRUM-CONSOLE-01): it no longer interrupts a transmission and switches receive back on. Output is now the web format (`SCAN <MHz> <levels>`); nRF52 and T-Deck Pro answer `SCAN ERR unsupported`.
-- **Readable disabled buttons; the neighbour matrix scrolls sideways only when it overflows** (WEB-A11Y-02, WEB-NBR-SCROLL-01).
-- **WiFi TX power default 60 is applied correctly** (#1353, upstream #1355). Before, ESP-IDF got -16.
-- **`--gateway lab` exists only in bench images.** A node that already stores it keeps using it; `--gateway srv OE` restores the default.
+- **`--applinkdebug on` logs AppLink logins and sessions on the serial console** (APPLINK-LOG-01). Off by default and not stored.
+  - One `[APPLINK]` line per event: login ok, wrong password, start of a lockout for one address or for all, a refused login while locked or without a password, a session taken over by another LAN client or by Bluetooth, and the closed session with its close code.
+  - Refusals during a lockout are merged: the first is printed, further ones within 10 s are counted into the next line.
+  - A LAN hello prints `[APPLINK] hello from phone` instead of the Bluetooth hello text.
+  - RAK4631: the former `[APPLINK] session up` and `session closed` lines now appear only with the switch on.
 
 ## Earlier fork releases
 
@@ -145,6 +128,7 @@ The notes of `v4.40a.12.03` and every older fork release, their bench results an
 
 With default settings, compared with the official `v4.40a.11.22`:
 
+- **Every frame carries firmware version 41 instead of 40** in its version byte (new in `v4.41a.12.06`). Length and format are unchanged; receivers drop only versions below 35. The spectrum scan fix only changes what the node listens to, and the AppLink log stays on the serial console.
 - **A relay with a noisy receiver waits up to 4.5 s longer before it relays** (RELAY-ORDER-01). Quiet relays and every ACK keep their timing. `--relaynoise off` restores the old timing.
 - **Frames injected by KISS clients go on air last and less often** (KISS-RATE-01). Frame format and length are unchanged.
 - **A node with `--ina226 tx off` sends a shorter position frame** without the INA226 fields. Default on: unchanged.
@@ -178,20 +162,14 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 
 ### Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-05): 4,990 Unity test cases in 172 native environments, the golden selftest (48 commands), the board link builds, 2,376 pytest cases (three skipped) plus the formal self-test. Every LIVE-HAZ-01 fix and every new feature has tests that fail on the old code.
-- **Build:** CI builds all 33 shipped environments from the tagged tree; the 28 `.autoupdate` files are re-inflated byte-exact after download. Locally, the gate builds Heltec V3, T-Beam, RAK4631, T114 and T-Echo; T-Deck Pro and T5 e-paper built after the last battery fix (2026-12-05).
-- **Bench, 2026-12-05, pre-release builds:**
-  - EXTUDP with a listener on DK5EN-1 and DK5EN-90: message id answer and state 2 arrive; 4 of 20 refused under overload. State 3 not reachable, both nodes are gateways.
-  - The whole `--beep` command family over the serial console on DK5EN-1 (Heltec V3); the T-Deck Plus DK5EN-14 answers "use --mute".
-  - KISS: all six checks of the rate limit pass, user messages go first.
-  - Relay hold: a forced noise penalty lengthens relays only, ACKs unchanged.
-  - Bluetooth: frames before the hello dropped on DK5EN-1, DK5EN-90 and DK5EN-92; the hello-first app path works. The old firmware accepted `--utcoff` without a hello (checked on DK5EN-92).
-  - Net console: 20 of 20 logins. AppLink resume replays byte-identical. The start date matches the reboot time.
-- **Idle heap on the T-Beam release image:** measured after the tag on the CI image (2026-12-05, `DK5EN-92`, fresh boot): 61,724 B, 2,292 B below the baseline, inside the 3,072 B tolerance. 1,532 B less than `v4.40a.11.28`.
-- **Still pending:** the E290 weather page (SP2ONG tests it on this release), the beeper sound, sleep current and active-low cold boot on a real buzzer, the T114 alarm, everything on the T-Beam 1W (DD7MH), and from `v4.40a.12.02` the EU to EU8 switch against an old-firmware EU node, the new Bluetooth keys in the phone app and the WIRE-FIX-01 relay parts on the air.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-06): 5,002 Unity test cases in 172 native environments, the golden selftest (48 commands), the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,377 pytest cases (three skipped) plus the formal self-test. The AppLink log has tests that fail on the old code.
+- **Build:** CI builds all 34 shipped environments from the tagged tree; the 28 `.autoupdate` files are re-inflated byte-exact after download. Locally, `faketec_v4` builds (2026-12-06: RAM 35.7 %, flash 56.7 %).
+- **Bench:** none for this release. The bench nodes were offline on 2026-12-06, so the idle heap of the T-Beam release image was not measured either. The code paths shared with `v4.40a.12.05` were benched for that release (see the archive).
+- **Still pending:** the UK spectrum scan on a real UK node, the AppLink log lines on DK5EN-1 and DK5EN-90, the Bluetooth takeover line (app maintainer), the FakeTec v4 on a board, the T-Beam idle heap, and the open items of `v4.40a.12.05`: the E290 weather page, the beeper sound, sleep current and active-low cold boot on a real buzzer, the T114 alarm and everything on the T-Beam 1W.
 
 ### Built and shipped, not on our bench
 
+- **FakeTec v4** (upstream #1351): none on our bench. Built here and reviewed in the upstream PR; flashing, radio and battery reading are not tried on a board.
 - **Heltec V4 GNSS (GPSV4-01):** no Heltec V4 on our bench. Pins, power lines and the I2C move are checked by the build and a failing-before test only.
 - **RAK4631 L76K detection:** no L76K module on our bench. The probe and the saved module choice are source-pin tests and builds only.
 - **Pins page, pin policy and free GPIO control (GPIO-01 to GPIO-04):** host tests and builds only, no jumper tests; the pages load in the browser on RAK4631 and Heltec V3 (2026-11-19). OMs test the pins in the field after the release (GPIO-07).
@@ -219,6 +197,12 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 - **T-Deck Pro not web-flashed since `v4.40a.10.21`** still has the old partition table without a Safeboot slot. Run the web flasher once (no erase needed); the SPIFFS area moves and is formatted once on first boot.
 - **A failed image after the flash erase** leaves the node in Safeboot until a web-flasher upload (single app slot).
 - **Locked settings are reset at boot without asking.** INSTRUMENT bench builds keep them changeable. `--stor on` is refused, so store-and-forward (#1188) is effectively off.
+
+**From `v4.41a.12.06`**
+
+- **The version number 4.41a is not checked against the server, the map or the phone apps.** They receive a version they have not seen from the official firmware; nothing in the firmware depends on it.
+- **Not on the bench:** the UK spectrum scan on a real UK node and the AppLink log lines on DK5EN-1 and DK5EN-90; the Bluetooth takeover line is checked by the app maintainer.
+- **AppLink log:** a merged refusal count is printed only with the next refusal and is lost if none follows; refusals from other addresses inside the 10 s are counted, not named. A link that dies at the instant of login can leave a `login ok` without a `session closed`.
 
 **From `v4.40a.12.05`**
 
@@ -405,15 +389,15 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 - **[Web flasher](https://dk5en.github.io/MeshCom-Firmware/flash/)** (recommended): flash over USB from the browser, board detection built in, includes Safeboot v3 and the bootloader. For a silent ESP32 board use "Aus dem Flash lesen". Only the latest release is offered.
   - **Required once for T-Beam 1W** (if not web-flashed with `v4.40a.10.20`) and **T-Deck Pro** (if not web-flashed with `v4.40a.10.21`).
 - **ESP32, manual:** the `.bin` for your board over USB, or over WiFi with `tools/webflash.py` (application only, Safeboot unchanged).
-- **nRF52** (`wiscore_rak4631`, `heltec_t114`, `t_echo`): `.uf2` (double-tap reset, copy the file to the volume that appears) or the DFU `.zip` with `adafruit-nrfutil` over serial.
+- **nRF52** (`wiscore_rak4631`, `heltec_t114`, `t_echo`, `faketec_v4`): `.uf2` (double-tap reset, copy the file to the volume that appears) or the DFU `.zip` with `adafruit-nrfutil` over serial.
 - **`<board>.autoupdate`** files are for Auto Update; no manual handling.
 
 ## Upstream
 
-- **Next upstream PR:** one large PR with everything on this fork that upstream lacks, one commit per issue (#1311, #1356 to #1378, #1380 to #1385), AppLink included.
-- **In upstream `dev`, not in an official release yet:** our PRs [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355) (WiFi TX power, merged 2026-12-05), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}`, Bluetooth, web GUI; merged 2026-12-03), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), DH1FR's #1322, #1347, #1350 and #1352 (T114), and OE1KBC's #1354. This release carries all of upstream `dev` as of 2026-12-05.
+- **Merged upstream, not in an official release yet:** our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) (spectrum window, hardware IDs) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (docs), both merged 2026-12-06.
+- **Not offered upstream for now:** the AppLink serial log and the version number 4.41a stay on this fork.
+- **Earlier PRs in upstream `dev`, not in an official release yet:** our PRs [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355) (WiFi TX power, merged 2026-12-05), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}`, Bluetooth, web GUI; merged 2026-12-03), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), DH1FR's #1322, #1347, #1350 and #1352 (T114), and OE1KBC's #1354. This release carries all of upstream `dev` as of 2026-12-06.
 - **Official `v4.40a.11.22`** (upstream tag on `5db0a4f5`) shares only its name with our `v4.40a.11.22`; the two are different builds.
-- **Not byte-identical:** this release adds the fork-only firmware to the official `v4.40a.11.22`. The flash stamp in `--info` (`FLASH_VERSION 20261205`, `tag=v4.40a.12.05`) is the distinguishing mark.
-- **Fork-only until the next PR:** everything listed under "New in" apart from the upstream T114 and T-Deck items, the T-Beam 1W power cap and low-battery sleep, the CCS811 fix, remote channel switch (`upd chan`), E290 refresh default.
+- **Not byte-identical:** this release adds the fork-only firmware to the official `v4.40a.11.22` and upstream `dev`. The version 4.41a and the flash stamp in `--info` (`FLASH_VERSION 20261206`, `tag=v4.41a.12.06`) are the distinguishing marks.
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
 - Please report bugs that also exist in the official firmware to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) directly.

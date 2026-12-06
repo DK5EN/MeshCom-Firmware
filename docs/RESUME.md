@@ -68,6 +68,12 @@
   [archive/backlog-closed-20261206.md](archive/backlog-closed-20261206.md); 13 rows no longer say "upstream PR (wave
   3)" (upstream in #1316); the RESUME state of 2026-12-05/06 moved to
   [archive/resume-journal-20261206.md](archive/resume-journal-20261206.md).
+- **Upstream sync 2026-12-06:** our PRs #1388 and #1389 merged upstream (merge `763e7376`, `src/` unchanged), then
+  SP6TSE's FakeTec v4 #1351 (new nRF52 env `faketec_v4` in `default_envs`, hardware ID 62; CI workflow hand-merged,
+  web flasher board list, ini and macro goldens regenerated). PR worktrees `MeshCom-PR-next` and `MeshCom-PR-docs`
+  removed with their local branches; the remote `pr/*` branches on origin are still there.
+- **Version 4.41a (operator 2026-12-06):** `SOURCE_VERSION` 4.41 on fork-dev; upstream stays 4.40a. Every frame carries
+  version byte 41; Auto Update no longer offers official 4.40a releases to a 4.41a node. APRS corpus golden updated.
 - **AppLink serial log (APPLINK-LOG-01, 2026-12-06):** `--applinkdebug on/off` (runtime only, off by default) prints
   login, lockout, takeover and session-closed lines for AppLink. On fork-dev, host gate PASS; bench on DK5EN-1 and
   DK5EN-90 open (both offline), BLE takeover check by the app maintainer; upstream deferred.

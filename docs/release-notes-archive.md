@@ -1,10 +1,65 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.40a.12.05`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.41a.12.06`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.40a.12.03` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.40a.12.05` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.40a.12.05</code></strong> — beeper and alarm on every board, EXTUDP delivery states, KISS rate limit, relay hold by receiver noise, E290 weather page, 19 input and clock hazards closed</summary>
+
+**`v4.40a.12.05` brings a beeper with alarm for every board, delivery status for EXTUDP clients, a rate limit for KISS clients, a relay hold that grows with the node's own receiver noise and a weather page on the E290, and closes 19 input and clock hazards found in a source review. Phone apps over Bluetooth, KISS clients and EXTUDP clients should read the boxes below.** Your configuration survives the update.
+
+**Beeper and alarm** (#1377, builds on DH1FR's T114 beeper #1347)
+
+- **One `--beep` for every board** (NOTIFY-01).
+  - ESP32 boards drive a buzzer on a free GPIO (`--beep pin <gpio>`, `--beep pol high|low`) and an optional LED that follows the tone (`--beep led <gpio>`); the T114 keeps its piezo. Off by default.
+  - `--beep alarm on` turns a direct message to the own call into the sender's call in Morse code, repeated, and a message to the emergency group (`--beep emgrp <n>`) into a fast triple tone. The alarm stops after `--beep time` seconds (default 60) or with one click on the main button. `--beep test` plays one alarm cycle.
+  - The T-Deck keeps its speaker and answers "use --mute"; the web setup page has the same fields.
+  - Background: [`docs/plan-notify-01-dm-alert-buzzer-20261205.md`](docs/plan-notify-01-dm-alert-buzzer-20261205.md).
+
+**Radio and mesh**
+
+- **A relay with a noisy receiver waits longer before it relays** (RELAY-ORDER-01, #1376).
+  - Cause: a noisy node hears neighbours poorly and relayed as early as a quiet one, producing duplicates.
+  - Now: the noise is estimated from received frames (median of 16); above -118 dBm the relay hold grows by 1.5 s per full 10 dB, at most 4.5 s. ACKs are never held longer. `--relaynoise off` turns it off.
+- **KISS clients are rate-limited and go on air last** (KISS-RATE-01, #1374; see "Action needed").
+- **A position frame without valid latitude or longitude is no longer read as 0/0** (LIVE-HAZ-01). The node drops it instead of showing or forwarding a position at 0/0.
+
+**EXTUDP, Bluetooth and AppLink**
+
+- **EXTUDP clients get every delivery state and the assigned message id** (EXTUDP-STATUS-01, #1373; see "Action needed").
+- **Switch "transmit INA226"** (#1372): `--ina226 tx off` keeps INA226 values local and the weather fields in the position frame. Default on, as before.
+- **New Bluetooth register `SN2`** (BLE-SN-01, #1375): carries the keys that no longer fit into `SN`/`SN1` (LED modes, gateway, net console, KISS, beeper), at most 111 bytes. The keys stay in `SN`/`SN1` until the app reads `SN2`.
+- **Bluetooth commands only after the hello** (LIVE-HAZ-01, #1382; see "Action needed").
+- **AppLink, the app connection over LAN, gets contract v1.1** (APPLINK-01, #1385): status fields, a reason in every `bye`, a lockout per IP address, an mDNS service, TCP keepalive and a resume that replays missed messages from the phone history. Several texts sent at once all go on air, and two clients share the link fairly.
+
+**Clock and input checks** (LIVE-HAZ-01, #1380 to #1384)
+
+- **The clock counts as set only from the firmware's build year on**, and the start date in `--info` comes only from a real time source; without one the source shows `CPU`.
+  - Cause: a fixed year threshold and the CPU counter could produce a plausible but wrong date.
+- **Date and time stamps from the soft-serial line, the RTC and the T-Deck are parsed with checks**; the RTC is written only with a valid date.
+- **Every number from the console, the serial line and APRS payloads is checked** (20 places; see "Action needed").
+- **Several texts from the app in one burst all go on air.** Before, only the last one was sent. Sending from the web page no longer drops a text the app is waiting to send.
+- **Driver results are checked:** a failed settings write prints `[SETST];save;fail;<reason>`; the T-Deck Pro and T5 battery status and "charge finished" icon read 0 after a bus error instead of random data; T5 touch init, W5100S UDP writes and the BME680 altitude report failures; the soft-serial input is bounded to 256 bytes.
+- **Net console and KISS logins are refused when the random source fails.**
+
+**Displays**
+
+- **E290: the BOOT button shows a weather page for 30 s** (WXPAGE-01, #1378), with "no sensor" when none is active. Values are a snapshot at the press.
+- **T114** (upstream code by DH1FR, #1350, #1352): unread direct messages are kept until paged to, the backlight dims in the second half of the display-off timer, a weather page for the active sensors; DS18B20 values update again on nRF52; `--info` shows the nRF52 heap; leaving Track with the triple click keeps a GPS that was on before.
+- **T-Deck and T-Deck Plus: no status LED** (upstream #1354).
+
+**Web GUI and WiFi**
+
+- **"Scan now" on the spectrum page repeats up to 10 scans back to back** until stopped (SPECTRUM-AUTO-01), and the level axis scales to the measured values (SPECTRUM-AUTOSCALE-01).
+- **Console `--spectrum` uses the same guarded scan as the web page** (SPECTRUM-CONSOLE-01): it no longer interrupts a transmission and switches receive back on. Output is now the web format (`SCAN <MHz> <levels>`); nRF52 and T-Deck Pro answer `SCAN ERR unsupported`.
+- **Readable disabled buttons; the neighbour matrix scrolls sideways only when it overflows** (WEB-A11Y-02, WEB-NBR-SCROLL-01).
+- **WiFi TX power default 60 is applied correctly** (#1353, upstream #1355). Before, ESP-IDF got -16.
+- **`--gateway lab` exists only in bench images.** A node that already stores it keeps using it; `--gateway srv OE` restores the default.
+
+</details>
 
 <details>
 <summary><strong><code>v4.40a.12.03</code></strong> — web request guard removed, T-Beam 1W power cap and low-battery sleep, CCS811 no longer stalls, T114 position list and beeper</summary>

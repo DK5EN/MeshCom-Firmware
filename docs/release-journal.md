@@ -1,11 +1,40 @@
-# Release Notes -- MeshCom Firmware v4.40a
+# Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.40a`, `FLASH_VERSION 20261205`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261206`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.06 (Sonntag, 2026-12-06)
+
+Getaggt am 2026-12-06 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.06`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261206, `FLASH_STRUCT_VERSION` 20260724 unverändert, Einstellungen bleiben.
+
+Handlungsbedarf: Der Fork meldet ab jetzt die Version 4.41a, die offizielle Firmware bleibt 4.40a. Auto Update bietet einem Knoten auf 4.41a kein offizielles 4.40a-Release mehr an; zurück zur offiziellen Firmware nur per Web-Flasher oder USB.
+
+Inhalt, neu gegenüber `v4.40a.12.05`:
+
+- Versionsnummer `SOURCE_VERSION` 4.40 auf 4.41 (Anweisung des Betreibers). Jeder LoRa-Frame trägt im Versionsbyte 41 statt 40; Länge und Format unverändert.
+- Spektrum-Scan folgt dem eigenen Kanal, wo das feste Fenster 432 bis 434 MHz ihn nicht enthält: UK, UK8, VR2, 435, 436, 442, 915 und manueller Modus (SPECTRUM-RANGE-01, `60b16031`, upstream #1388).
+- Hardware-IDs 62 FakeTec v4, 63 Ebyte EoRa-S3, 64 KFR-LR2012-V1 in den Namenstabellen (`60b16031`, upstream #1388); nur das FakeTec-v4-Image sendet seine ID.
+- AppLink-Log auf der seriellen Konsole mit `--applinkdebug on`, Standard aus, nicht gespeichert: Login, Sperre, Ablehnung, Übernahme durch LAN oder Bluetooth, Sitzungsende mit Code (APPLINK-LOG-01, `648675a6`).
+- Neues Board FakeTec v4 (nRF52840 mit HT-RA62, SP6TSE, upstream #1351): Env `faketec_v4` in `default_envs`, `.uf2` und `.zip` im Release (71 Assets), Web-Flasher mit Hardware-ID 62.
+- Upstream-Sync: #1388 und #1389 gemergt (Merge `763e7376`, `src/` dadurch unverändert), danach #1351.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Nichts. Die Bench-Knoten waren am 2026-12-06 nicht erreichbar (kein USB, kein Netz); Leerlauf-Heap auf DK5EN-92 deshalb nicht gemessen.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Spektrum-Scan auf einem Knoten mit Land UK.
+- FakeTec v4: kein Board auf dem Bench, nur gebaut.
+- AppLink-Logzeilen auf DK5EN-1 und DK5EN-90; die Bluetooth-Übernahme prüft der App-Entwickler.
+- Wie Server, Karte und Apps auf die Version 4.41a reagieren.
+- Die CI-Images liefen vor dem Tag auf keinem Knoten.
 
 ---
 
