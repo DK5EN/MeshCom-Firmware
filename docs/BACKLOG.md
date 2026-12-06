@@ -8,7 +8,7 @@ there, what is still open. The dated campaign journal (2026-08-18 to 2026-09-29)
 
 - **Branch model, gates, bench rules:** [`../CLAUDE.md`](../CLAUDE.md). Hand-over: [`RESUME.md`](RESUME.md).
 - **Last release:** `v4.40a.12.05` (2026-12-05, CI). Release history: [`release-journal.md`](release-journal.md).
-  Wave 3 fixes are on `fork-dev` and upstream in PR #1316 (merged 2026-11-22).
+  Since then on `fork-dev`, unreleased: SPECTRUM-RANGE-01 and HW IDs 62-64 (upstream PR #1388, docs PR #1389).
 - **Open work:** section 3.2, the MeshCom 5 and resources focus first, then one table per kind. Closed rows move to the archive:
   since 2026-12-06 [`archive/backlog-closed-20261206.md`](archive/backlog-closed-20261206.md), then
   `backlog-closed-20261205`,
@@ -312,7 +312,7 @@ Reporter, maintainers, McApp, OE1KBC/OE1KFR talk. Nothing to do until they answe
 
 #### Upstream PR (0)
 
-None open. PR #1386 (merged 2026-12-05) took fork-dev `src/` and `variants/` whole, so "then upstream PR" in an older next-step cell is done; only fork-only code (instrumentation, AU dev channel, T-Deck debug) stays off upstream. New rows start with the next `/submit-pr`.
+Open since 2026-12-06, tracked in their own rows: #1388 (SPECTRUM-RANGE-01 and HW IDs 62-64, rows SPECTRUM-RANGE-01 and HW-REQ) and #1389 (docs). PR #1386 (merged 2026-12-05) took fork-dev `src/` and `variants/` whole, so "then upstream PR" in an older next-step cell is done; only fork-only code (instrumentation, AU dev channel, T-Deck debug) stays off upstream. New rows start with the next `/submit-pr`.
 
 #### Studies and documents (23)
 
