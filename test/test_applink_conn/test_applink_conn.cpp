@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "applink_conn.h"
+#include "applink_log.h"
 
 // ---------------------------------------------------------------- fake io
 static uint8_t FR[100];  // data frame the tests send live
@@ -123,11 +124,31 @@ static void histSet(uint32_t oldest, uint32_t live, uint16_t flen)
     H.flen = flen;
 }
 
+struct Ev
+{
+    int n;
+    AlAuthEvent ev[8];
+    uint32_t arg[8];
+};
+static Ev EV;
+static bool EV_ON = true;
+static void fev(void *, AlAuthEvent e, uint32_t arg)
+{
+    if (EV.n < 8)
+    {
+        EV.ev[EV.n] = e;
+        EV.arg[EV.n] = arg;
+    }
+    EV.n++;
+}
+
 static void openConn(uint32_t now)
 {
     memset(&F, 0, sizeof(F));
     F.budget = -1;
-    AlConnIo io = {fwrite_, fclose_, fframe, fauthed, fclosed, NULL, NULL, NULL};
+    AlConnIo io = {fwrite_, fclose_, fframe, fauthed, fclosed, NULL, NULL, NULL, NULL, NULL};
+    if (EV_ON)
+        io.onAuthEvent = fev;
     if (H.on)
     {
         io.history = hfn;
@@ -145,6 +166,8 @@ static void reopen(uint32_t now)  // new connection, same lockout
 void setUp(void)
 {
     alLockoutInit(&L);
+    memset(&EV, 0, sizeof(EV));
+    EV_ON = true;
     memset(&H, 0, sizeof(H));
     memset(FR, 0, sizeof(FR));
     INFO.boot_id = 0;
@@ -1364,6 +1387,172 @@ static void test_alok_bound_fits_handle_auth_buffer(void)
 }
 
 
+// ---------------------------------------------------------------- APPLINK-LOG-01
+static void test_event_login_ok(void)
+{
+    openConn(0);
+    rxHttp(0);
+    sendAuth("secret", 0);
+    TEST_ASSERT_EQUAL(1, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_LOGIN_OK, EV.ev[0]);
+}
+static void test_event_login_fail(void)
+{
+    openConn(0);
+    rxHttp(0);
+    sendAuth("wrong", 0);
+    TEST_ASSERT_EQUAL(1, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_LOGIN_FAIL, EV.ev[0]);
+}
+static void test_event_lockout_on_fifth_failure_once(void)
+{
+    openConn(0);
+    for (int i = 0; i < 5; i++)
+    {
+        if (i)
+            reopen(i * 100);
+        rxHttp(i * 100);
+        sendAuth("wrong", i * 100);
+    }
+    int fails = 0, locked = 0;
+    for (int i = 0; i < EV.n; i++)
+    {
+        fails += EV.ev[i] == AL_EV_LOGIN_FAIL;
+        locked += EV.ev[i] == AL_EV_LOCKED_NOW;
+    }
+    TEST_ASSERT_EQUAL(5, fails);
+    TEST_ASSERT_EQUAL(1, locked);
+    TEST_ASSERT_EQUAL(AL_EV_LOCKED_NOW, EV.ev[EV.n - 1]);  // after the 5th failure, not before
+    TEST_ASSERT_EQUAL_UINT32(0, EV.arg[EV.n - 1]);         // per address, not global
+}
+// one failed login from ip at now (same lockout table)
+static void failFrom(uint32_t ip, uint32_t now)
+{
+    reopen(now);
+    C.peer_ip = ip;
+    rxHttp(now);
+    sendAuth("wrong", now);
+}
+// the 20th failure from all addresses locks every address: arg 1, no address reached its own 5
+static void test_event_lockout_global_arg(void)
+{
+    openConn(0);
+    uint32_t t = 0;
+    for (int k = 0; k < 5; k++)
+        for (int j = 0; j < 4; j++)
+        {
+            if (k == 4 && j == 3)
+                memset(&EV, 0, sizeof(EV));
+            failFrom(0x0A000010u + (uint32_t)k, t += 100);
+        }
+    TEST_ASSERT_EQUAL(2, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_LOGIN_FAIL, EV.ev[0]);
+    TEST_ASSERT_EQUAL(AL_EV_LOCKED_NOW, EV.ev[1]);
+    TEST_ASSERT_EQUAL_UINT32(1, EV.arg[1]);
+}
+// the 20th failure is also this address's 5th: the global lock wins (every address is locked now)
+static void test_event_lockout_combined_reports_global(void)
+{
+    openConn(0);
+    uint32_t t = 0;
+    for (int k = 0; k < 5; k++)
+        for (int j = 0; j < 3; j++)
+            failFrom(0x0A000010u + (uint32_t)k, t += 100);   // 15, no address at 5
+    for (int j = 0; j < 5; j++)
+    {
+        if (j == 4)
+            memset(&EV, 0, sizeof(EV));
+        failFrom(0x0A000099u, t += 100);                     // 16..20, the 20th is its 5th
+    }
+    TEST_ASSERT_EQUAL(2, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_LOCKED_NOW, EV.ev[1]);
+    TEST_ASSERT_EQUAL_UINT32(1, EV.arg[1]);
+}
+static void test_event_refused_locked_carries_ms_left(void)
+{
+    openConn(0);
+    for (int i = 0; i < 5; i++)
+    {
+        if (i)
+            reopen(i * 100);
+        rxHttp(i * 100);
+        sendAuth("wrong", i * 100);
+    }
+    memset(&EV, 0, sizeof(EV));
+    reopen(10400);
+    rxHttp(10400);
+    sendAuth("secret", 10400);
+    TEST_ASSERT_EQUAL(1, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_REFUSED_LOCKED, EV.ev[0]);
+    TEST_ASSERT_EQUAL_UINT32(APPLINK_LOCK_MS - 10000, EV.arg[0]);  // lock started at the 5th failure (t=400)
+}
+static void test_event_refused_disabled(void)
+{
+    openConn(0);
+    AlConnInfo e = {"A", "f", "h", ""};
+    rxHttp(0);
+    uint8_t m[32] = {0}, b[200];
+    char hex[65], j[100];
+    hexLower(m, 32, hex);
+    snprintf(j, sizeof(j), "{\"t\":\"auth\",\"mac\":\"%s\"}", hex);
+    alConnRx(&C, b, ctext(j, b), &e, &L, 1);
+    TEST_ASSERT_EQUAL(1, EV.n);
+    TEST_ASSERT_EQUAL(AL_EV_REFUSED_DISABLED, EV.ev[0]);
+}
+static void test_event_null_callback_is_safe(void)
+{
+    EV_ON = false;
+    openConn(0);
+    rxHttp(0);
+    sendAuth("wrong", 0);
+    TEST_ASSERT_EQUAL(4401, C.st.last_close);
+    reopen(10);
+    rxHttp(10);
+    sendAuth("secret", 10);
+    TEST_ASSERT_TRUE(alConnAuthed(&C));
+    TEST_ASSERT_EQUAL(0, EV.n);
+}
+static void test_log_formats(void)
+{
+    char o[160];
+    size_t n = alLogLoginOk(o, sizeof(o), "192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login ok from 192.168.1.20", o);
+    TEST_ASSERT_EQUAL(strlen(o), n);
+    alLogLoginFail(o, sizeof(o), "192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login failed from 192.168.1.20 (wrong password)", o);
+    alLogLockout(o, sizeof(o), "192.168.1.20", false);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] lockout 192.168.1.20 for 60 s (5 failures)", o);
+    alLogLockout(o, sizeof(o), "192.168.1.20", true);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] lockout all addresses for 60 s (20 failures)", o);
+    alLogRefusedDisabled(o, sizeof(o), "192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: no password set", o);
+    alLogTakeover(o, sizeof(o), "192.168.1.20", "192.168.1.21");
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] session 192.168.1.20 taken over by LAN 192.168.1.21", o);
+    alLogTakeover(o, sizeof(o), "192.168.1.20", NULL);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] session 192.168.1.20 taken over by BLE", o);
+    alLogClosed(o, sizeof(o), "192.168.1.20", 4409);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] session closed 192.168.1.20 (4409 takeover)", o);
+    alLogClosed(o, sizeof(o), "192.168.1.20", 1000);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] session closed 192.168.1.20 (1000)", o);
+    n = alLogLoginOk(o, 8, "192.168.1.20");  // truncation stays terminated and reports the written length
+    TEST_ASSERT_EQUAL(7, n);
+    TEST_ASSERT_EQUAL(0, o[7]);
+}
+static void test_log_refusal_coalescing(void)
+{
+    AlRefuseLog r;
+    alRefuseLogInit(&r);
+    char o[160];
+    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 42000, 1000) > 0);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 42 s left", o);
+    TEST_ASSERT_EQUAL(0, alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 41000, 2000));
+    TEST_ASSERT_EQUAL(0, alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 40000, 3000));
+    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 30000, 11000) > 0);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 30 s left (+2 refused since last line)", o);
+    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 10000, 30000) > 0);
+    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 10 s left", o);
+}
+
 static void test_sizeof(void)
 {
     char m[64];
@@ -1375,6 +1564,16 @@ static void test_sizeof(void)
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_event_login_ok);
+    RUN_TEST(test_event_login_fail);
+    RUN_TEST(test_event_lockout_on_fifth_failure_once);
+    RUN_TEST(test_event_lockout_global_arg);
+    RUN_TEST(test_event_lockout_combined_reports_global);
+    RUN_TEST(test_event_refused_locked_carries_ms_left);
+    RUN_TEST(test_event_refused_disabled);
+    RUN_TEST(test_event_null_callback_is_safe);
+    RUN_TEST(test_log_formats);
+    RUN_TEST(test_log_refusal_coalescing);
     RUN_TEST(test_happy_path);
     RUN_TEST(test_http_one_byte_chunks);
     RUN_TEST(test_http_plus_ws_frame);

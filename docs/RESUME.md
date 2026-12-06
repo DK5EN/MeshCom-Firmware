@@ -14,6 +14,8 @@
    plan with a flash and heap budget per board.
 4. **Upstream PRs #1388 (SPECTRUM-RANGE-01 plus HW IDs 62-64) and #1389 (docs: HW IDs, four reference pages)**, opened
    2026-12-06: wait for the maintainers, then `/sync-upstream`; bench check of the UK scan.
+5. **Bench APPLINK-LOG-01** on DK5EN-1 (WiFi) and DK5EN-90 (Ethernet): `--applinkdebug on`, five wrong passwords
+   with `tools/bench/applink_client.py`, refusal while locked, LAN takeover by a second client; read the lines.
 
 ## Focus: MeshCom 5 and resources
 
@@ -66,6 +68,9 @@
   [archive/backlog-closed-20261206.md](archive/backlog-closed-20261206.md); 13 rows no longer say "upstream PR (wave
   3)" (upstream in #1316); the RESUME state of 2026-12-05/06 moved to
   [archive/resume-journal-20261206.md](archive/resume-journal-20261206.md).
+- **AppLink serial log (APPLINK-LOG-01, 2026-12-06):** `--applinkdebug on/off` (runtime only, off by default) prints
+  login, lockout, takeover and session-closed lines for AppLink. On fork-dev, host gate PASS; bench on DK5EN-1 and
+  DK5EN-90 open (both offline), BLE takeover check by the app maintainer; upstream deferred.
 - **Operator open:** contract v1.1 to the app maintainer (APPLINK-01); `fork-nightly` (NIGHTLY-01); remote branch
   `origin/backup/fork-dev-code-review-xdxqzv-fbb5e966` kept until decided.
 
