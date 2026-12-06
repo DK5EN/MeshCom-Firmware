@@ -185,6 +185,9 @@ HARDWARE_TYPES: dict[int, str] = {
     59: "ESP32_LORAPRS_E22",
     60: "ESP32_LORAPRS_RA01",
     61: "T_WATCH_S3",
+    62: "FAKETEC_V4",
+    63: "EBYTE_EORA_S3",
+    64: "KFR_LR2012_V1",
 }
 
 #: Firmware sub-version letters that already carry CSMA/CAD.

@@ -67,6 +67,54 @@ static void test_step_counts_match_old_loop(void)
     TEST_ASSERT_TRUE(oldPageStepCount(b.start, b.end, b.step) <= SPS_MAX_STEPS);
 }
 
+// SPECTRUM-RANGE-01: every country row's centre frequency (src/country_profile.cpp kCountryRfProfiles,
+// ESP32 column) must lie inside the scanned window with its widest channel (250 kHz) and the window
+// must fit the result store. Before the fix only the 432-434 and 863-870 MHz windows existed, so UK,
+// UK8, VR2, 435, 436, 442 and 915 scanned a window that does not contain their channel.
+static void test_every_country_channel_inside_window(void)
+{
+    static const struct { const char *name; float mhz; float bw; } rows[] = {
+        {"EU8/EU/EA/PL/US", 433.175f, 250}, {"ON", 433.175f, 125}, {"UK", 439.9125f, 125},
+        {"UK8", 439.9125f, 125}, {"LA", 433.925f, 125}, {"868", 869.525f, 250}, {"915", 906.875f, 250},
+        {"VR2", 435.775f, 250}, {"435", 435.750f, 250}, {"436", 436.250f, 250}, {"442", 442.000f, 250},
+        {"MAN low", 430.100f, 250}, {"MAN 439", 439.000f, 125}, {"edge 433.95/125", 433.95f, 125},
+    };
+    for (unsigned i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
+    {
+        const SpecSweepRange r = specSweepRangeFor(rows[i].mhz, rows[i].bw);
+        const float half = rows[i].bw / 2000.0f;
+        TEST_ASSERT_TRUE_MESSAGE(r.start <= rows[i].mhz - half, rows[i].name);
+        TEST_ASSERT_TRUE_MESSAGE(r.end >= rows[i].mhz + half, rows[i].name);
+        TEST_ASSERT_TRUE_MESSAGE(oldPageStepCount(r.start, r.end, r.step) <= SPS_MAX_STEPS, rows[i].name);
+    }
+}
+
+// The windows that already fit stay byte-for-byte as before (no change for EU8, LA, 868 users).
+static void test_fitting_windows_unchanged(void)
+{
+    const float in433[] = {433.175f, 433.925f};
+    const float bw433[] = {250.0f, 125.0f};
+    for (unsigned i = 0; i < 2; i++)
+    {
+        SpecSweepRange r = specSweepRangeFor(in433[i], bw433[i]);
+        TEST_ASSERT_EQUAL_FLOAT(432.0f, r.start);
+        TEST_ASSERT_EQUAL_FLOAT(434.0f, r.end);
+    }
+    SpecSweepRange r = specSweepRangeFor(869.525f, 250.0f);
+    TEST_ASSERT_EQUAL_FLOAT(863.0f, r.start);
+    TEST_ASSERT_EQUAL_FLOAT(870.0f, r.end);
+    // UK: 439.9125 MHz, 125 kHz -> 438.900..440.900 (start on the 25 kHz grid)
+    r = specSweepRangeFor(439.9125f, 125.0f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 438.900f, r.start);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 440.900f, r.end);
+    TEST_ASSERT_EQUAL_FLOAT(0.025f, r.step);
+    // 915: 906.875 MHz -> 903.300..910.300 (100 kHz grid)
+    r = specSweepRangeFor(906.875f, 250.0f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 903.300f, r.start);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 910.300f, r.end);
+    TEST_ASSERT_EQUAL_FLOAT(0.100f, r.step);
+}
+
 static void test_level_table(void)
 {
     TEST_ASSERT_EQUAL_UINT8(0, specSweepLevel(0, 2048));
@@ -422,6 +470,8 @@ int main(int, char **)
     RUN_TEST(test_range_433);
     RUN_TEST(test_range_869);
     RUN_TEST(test_step_counts_match_old_loop);
+    RUN_TEST(test_every_country_channel_inside_window);
+    RUN_TEST(test_fitting_windows_unchanged);
     RUN_TEST(test_level_table);
     RUN_TEST(test_alpha_table);
     RUN_TEST(test_shading_regression);

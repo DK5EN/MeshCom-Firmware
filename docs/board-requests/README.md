@@ -8,6 +8,7 @@ received so a later decision starts from facts. Pick up only on an operator deci
 - **Status 2026-11-23:** code received as a zip instead of a PR; stored for a later code review
   in a worktree. They also build their own companion app. Since 2026-12-04 upstream PR #1351
   (see below).
+- **Hardware ID 62** (Rainer, 2026-12-06); on fork-dev in the name tables since 2026-12-06.
 - **Source:** `faketec-v4-port-spec-20261123.md`, the spec as received (Polish operators, first
   mentioned 2026-11-07 in the hardware request from Poland).
 - **Claimed result:** two-way RF, relaying, DM, BLE and OLED work on real hardware. Flash 706 of
@@ -116,6 +117,8 @@ test. We do not build it from the spec.
 ## Ebyte EoRa-S3-400TB (ESP32-S3 + SX1268, 433 MHz)
 
 - **Status 2026-11-23:** contributor has a working build and offered a PR (discussion #1282).
+- **Hardware ID 63** (Rainer, 2026-12-06): name `EBYTE_EORA_S3`; the contributor requested it in issue
+  #1387 and integrates after that. "EoRa" is Ebyte's product name, not a typo.
 - **Closest existing board:** `E22_1268_S3-DevKitC-1-N16R8`.
 - **Main risk:** 4 MB flash. Our S3 images are about 1.80 MB; a layout with two OTA slots on 4 MB
   is tight. The PR must name its partition table and show that an online update works.
