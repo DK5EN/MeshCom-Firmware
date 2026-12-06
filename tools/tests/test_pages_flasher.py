@@ -271,6 +271,7 @@ def test_every_release_env_has_a_hardware_id():
         ("ttgo_tbeam_SX1268", 5),
         ("ttgo_tbeam_supreme", 47),
         ("t_deck_plus", 46),
+        ("faketec_v4", 62),   # MODUL_HARDWARE is the bare number, not a table symbol
     ],
 )
 def test_hardware_id_per_env(env, hwid):
