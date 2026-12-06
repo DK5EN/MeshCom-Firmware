@@ -13,11 +13,11 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 Getaggt am 2026-12-06 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.06`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261206, `FLASH_STRUCT_VERSION` 20260724 unverändert, Einstellungen bleiben.
 
-Handlungsbedarf: Der Fork meldet ab jetzt die Version 4.41a, die offizielle Firmware bleibt 4.40a. Auto Update bietet einem Knoten auf 4.41a kein offizielles 4.40a-Release mehr an; zurück zur offiziellen Firmware nur per Web-Flasher oder USB.
+Handlungsbedarf: Auto Update bietet einem Knoten auf `v4.41a.12.06` weder das offizielle `v4.41a` noch ein offizielles 4.40a-Release an; zurück zur offiziellen Firmware nur per Web-Flasher oder USB.
 
 Inhalt, neu gegenüber `v4.40a.12.05`:
 
-- Versionsnummer `SOURCE_VERSION` 4.40 auf 4.41 (Anweisung des Betreibers). Jeder LoRa-Frame trägt im Versionsbyte 41 statt 40; Länge und Format unverändert.
+- Versionsnummer `SOURCE_VERSION` 4.40 auf 4.41 (Anweisung des Betreibers), gleich wie das offizielle `v4.41a` vom selben Tag (upstream #1390, kam nach unserem Tag). Jeder LoRa-Frame trägt im Versionsbyte 41 statt 40; Länge und Format unverändert. Der Titel „MeshCom 4.41“ aus #1390 fehlt noch, hier steht „MeshCom 4.4“.
 - Spektrum-Scan folgt dem eigenen Kanal, wo das feste Fenster 432 bis 434 MHz ihn nicht enthält: UK, UK8, VR2, 435, 436, 442, 915 und manueller Modus (SPECTRUM-RANGE-01, `60b16031`, upstream #1388).
 - Hardware-IDs 62 FakeTec v4, 63 Ebyte EoRa-S3, 64 KFR-LR2012-V1 in den Namenstabellen (`60b16031`, upstream #1388); nur das FakeTec-v4-Image sendet seine ID.
 - AppLink-Log auf der seriellen Konsole mit `--applinkdebug on`, Standard aus, nicht gespeichert: Login, Sperre, Ablehnung, Übernahme durch LAN oder Bluetooth, Sitzungsende mit Code (APPLINK-LOG-01, `648675a6`).

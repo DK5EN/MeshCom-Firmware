@@ -3,16 +3,15 @@
 
 ## What this release is
 
-**`v4.41a.12.06` is the first fork release with its own version number 4.41a: it adds the FakeTec v4 board, the spectrum scan for UK and other countries sweeps the node's own channel again, three new hardware IDs are known, and AppLink can log logins and takeovers on the serial console. Only nodes that should go back to the official firmware later need to read the box below.** Your configuration survives the update.
+**`v4.41a.12.06` brings the fork to version 4.41a, like the official `v4.41a` released the same day: it adds the FakeTec v4 board, the spectrum scan for UK and other countries sweeps the node's own channel again, three new hardware IDs are known, and AppLink can log logins and takeovers on the serial console. Only nodes that should go back to the official firmware later need to read the box below.** Your configuration survives the update.
 
 ### Action needed
 
 > [!WARNING]
-> **The fork now reports version 4.41a; the official firmware is still 4.40a**.
+> **Going back to the official firmware: flash it by hand.**
 >
-> - `--info`, the web page, the server datagrams and the version byte in every LoRa frame carry 4.41a instead of 4.40a. Phone apps, the server map and other nodes show what the node reports.
-> - Auto Update counts 4.41a as newer than every official 4.40a release. A node on this release is offered no official 4.40a release over Auto Update; to go back to the official firmware, flash it with the web flasher or over USB.
-> - On the `dev` channel, nodes on `v4.40a.12.05` and older are offered this release as usual.
+> - Auto Update counts a dated fork tag such as `v4.41a.12.06` as newer than the official `v4.41a` and every official 4.40a release, so it offers none of them to a node on this release.
+> - To return to the official firmware, use the web flasher of the official project or flash the `.bin` over USB.
 
 > [!WARNING]
 > **Coming from before `v4.40a.12.05`: Bluetooth: a phone or script must send the hello before any command** (LIVE-HAZ-01).
@@ -85,8 +84,8 @@
 
 ### Key facts
 
-- **Base:** the official `v4.40a.11.22` plus upstream `dev` up to #1351 (2026-12-06, `4af567d7`). That includes our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (both merged 2026-12-06), SP6TSE's FakeTec v4 board [#1351](https://github.com/icssw-org/MeshCom-Firmware/pull/1351) (merged 2026-12-06) and the earlier PRs listed under "Upstream". Upstream has released none of them yet.
-- **Fork-only firmware:** the version number 4.41a, the AppLink serial log (`--applinkdebug`) and the `dev` Auto Update channel. Everything else in this release is in upstream `dev`. Not byte-identical to any official release.
+- **Base:** upstream `dev` up to #1351 (2026-12-06, `4af567d7`), which is the official `v4.41a` apart from its title change #1390. That includes our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (both merged 2026-12-06), SP6TSE's FakeTec v4 board [#1351](https://github.com/icssw-org/MeshCom-Firmware/pull/1351) (merged 2026-12-06) and the earlier PRs listed under "Upstream".
+- **Fork-only firmware:** the AppLink serial log (`--applinkdebug`) and the `dev` Auto Update channel. Everything else in this release is in upstream `dev`. Not byte-identical to any official release.
 - **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.06` and `FLASH_VERSION 20261206`; `--id` ends in `:v4.41a.12.06`.
 - **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. The new switch `--applinkdebug` is not stored and is off after every boot.
 - **Safeboot** stays at capability v3.
@@ -98,7 +97,7 @@
 
 **Version**
 
-- **The fork reports 4.41a** (see "Action needed"). The official firmware stays at 4.40a; the higher number keeps fork and official builds apart in `--info`, on the map and in Auto Update.
+- **The fork reports 4.41a**, the same version as the official `v4.41a` (upstream #1390, 2026-12-06). Only the boot and web title differ: this release still shows "MeshCom 4.4", the official image "MeshCom 4.41". The next fork release takes the title over.
 
 **Spectrum scan**
 
@@ -126,9 +125,11 @@ The notes of `v4.40a.12.03` and every older fork release, their bench results an
 
 ## What changes on the air
 
-With default settings, compared with the official `v4.40a.11.22`:
+**Compared with the official `v4.41a`, nothing changes on the air:** the fork-only parts of this release (AppLink log, `dev` channel) stay on the node.
 
-- **Every frame carries firmware version 41 instead of 40** in its version byte (new in `v4.41a.12.06`). Length and format are unchanged; receivers drop only versions below 35. The spectrum scan fix only changes what the node listens to, and the AppLink log stays on the serial console.
+With default settings, compared with the official `v4.40a.11.22` (all of this is in the official `v4.41a` too):
+
+- **Every frame carries firmware version 41 instead of 40** in its version byte (new in `v4.41a.12.06`, as in the official `v4.41a`). Length and format are unchanged; receivers drop only versions below 35. The spectrum scan fix only changes what the node listens to, and the AppLink log stays on the serial console.
 - **A relay with a noisy receiver waits up to 4.5 s longer before it relays** (RELAY-ORDER-01). Quiet relays and every ACK keep their timing. `--relaynoise off` restores the old timing.
 - **Frames injected by KISS clients go on air last and less often** (KISS-RATE-01). Frame format and length are unchanged.
 - **A node with `--ina226 tx off` sends a shorter position frame** without the INA226 fields. Default on: unchanged.
@@ -200,7 +201,7 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 
 **From `v4.41a.12.06`**
 
-- **The version number 4.41a is not checked against the server, the map or the phone apps.** They receive a version they have not seen from the official firmware; nothing in the firmware depends on it.
+- **Boot and web title:** this release shows "MeshCom 4.4", the official `v4.41a` "MeshCom 4.41" (upstream #1390 came after our tag). Cosmetic only.
 - **Not on the bench:** the UK spectrum scan on a real UK node and the AppLink log lines on DK5EN-1 and DK5EN-90; the Bluetooth takeover line is checked by the app maintainer.
 - **AppLink log:** a merged refusal count is printed only with the next refusal and is lost if none follows; refusals from other addresses inside the 10 s are counted, not named. A link that dies at the instant of login can leave a `login ok` without a `session closed`.
 
@@ -394,10 +395,10 @@ Since the official `v4.40a.11.14`, unchanged from the previous fork release:
 
 ## Upstream
 
-- **Merged upstream, not in an official release yet:** our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) (spectrum window, hardware IDs) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (docs), both merged 2026-12-06.
-- **Not offered upstream for now:** the AppLink serial log and the version number 4.41a stay on this fork.
-- **Earlier PRs in upstream `dev`, not in an official release yet:** our PRs [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355) (WiFi TX power, merged 2026-12-05), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}`, Bluetooth, web GUI; merged 2026-12-03), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), DH1FR's #1322, #1347, #1350 and #1352 (T114), and OE1KBC's #1354. This release carries all of upstream `dev` as of 2026-12-06.
+- **In the official `v4.41a` (2026-12-06):** our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) (spectrum window, hardware IDs) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (docs), both merged 2026-12-06.
+- **Not offered upstream for now:** the AppLink serial log stays on this fork.
+- **Earlier PRs, all in the official `v4.41a`:** our PRs [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355) (WiFi TX power, merged 2026-12-05), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}`, Bluetooth, web GUI; merged 2026-12-03), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), DH1FR's #1322, #1347, #1350 and #1352 (T114), and OE1KBC's #1354. This release carries all of upstream `dev` as of 2026-12-06.
 - **Official `v4.40a.11.22`** (upstream tag on `5db0a4f5`) shares only its name with our `v4.40a.11.22`; the two are different builds.
-- **Not byte-identical:** this release adds the fork-only firmware to the official `v4.40a.11.22` and upstream `dev`. The version 4.41a and the flash stamp in `--info` (`FLASH_VERSION 20261206`, `tag=v4.41a.12.06`) are the distinguishing marks.
+- **Not byte-identical:** this release adds the fork-only firmware to upstream `dev`, which is the official `v4.41a` apart from its title. The flash stamp in `--info` (`FLASH_VERSION 20261206`, `tag=v4.41a.12.06`) are the distinguishing marks.
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
 - Please report bugs that also exist in the official firmware to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) directly.
