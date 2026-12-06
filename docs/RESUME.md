@@ -1,6 +1,6 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Discussions #1253 and #1319 closed as delivered, #1282 answered and left open. Last release: `v4.40a.12.05`.**
+**Resume here (2026-12-06): the work concentrates on MeshCom 5 and on freeing flash and heap so the new LoRa protocol fits next to MC4 (operator decision 2026-12-05). Upstream merged both of our open PRs on 2026-12-05: #1386 (bulk PR, all of fork-dev `src/` and `variants/`) and #1355 (WiFi TX power). `fork-dev` is synced (merge `b71c6171`, tree unchanged). Foreign PR #1351 (FakeTec v4) reviewed and marked ready to merge, with our `HAS_NRF_ETH` fix pushed to it. Discussions #1253 and #1319 closed as delivered, #1282 answered and left open. On 2026-12-06 the spectrum-scan fix for UK and other countries (SPECTRUM-RANGE-01) and the hardware IDs 62-64 landed on `fork-dev` and went upstream as PR #1388, the docs as PR #1389; both open. Last release: `v4.40a.12.05`; the two fixes are not in a fork release yet.**
 
 ## Next steps, in order
 
@@ -43,22 +43,25 @@
 - **Release `v4.40a.12.05`** (tag on `938dcb07`, 69 assets, Latest, web flasher live): BULK-PR-01 phase A (N1-N7),
   AppLink v1.1, LIVE-HAZ-01. Gate 4,990 Unity, 2,376 pytest; T-Beam idle heap 61,724 B, pass. SP2ONG checks the E290
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
-- **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. No open upstream PR of
-  ours. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
+- **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. Open PRs of ours:
+  #1388 (spectrum window, HW IDs; worktree `../MeshCom-PR-next`, branch `pr/spectrum-range-hwid`) and #1389 (docs;
+  worktree `../MeshCom-PR-docs`, branch `pr/docs-20261206`), both opened 2026-12-06. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
 - **Foreign PR #1351 (SP6TSE, FakeTec v4, HW ID 62):** second review passed, our `HAS_NRF_ETH` fix `8a183208` is on
-  the PR branch, ready to merge; the maintainers merge. After the sync: add ID 62 to the frozen table in
-  `test/test_nbr_views` (FAKETEC-REV-01). Review detail in the archived journal.
+  the PR branch, ready to merge; the maintainers merge. #1388 adds ID 62 with the same lines, so whichever lands
+  second has a small conflict in `configuration_global.h` and `nbr_views.cpp`; the frozen table in
+  `test/test_nbr_views` already has 62 (FAKETEC-REV-01). Review detail in the archived journal.
 - **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
   #1387, PR to follow, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
   2026-12-06: defines in `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`,
-  `tools/berglog.py`, frozen table in `test/test_nbr_views`. Handover note for server, app and McApp went out as a
-  Desktop document (HW-REQ).
+  `tools/berglog.py`, frozen table in `test/test_nbr_views`. Handover note for server, app and McApp:
+  [hardware-ids-62-64.md](hardware-ids-62-64.md), upstream in docs PR #1389 (HW-REQ).
 - **Field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan swept 432-434 MHz. Fixed on fork-dev:
   the window follows the node's channel where the old fixed window does not hold it (UK, UK8, VR2, 435, 436, 442,
   915, MAN). Upstream in PR #1388 (open); bench check open.
 - **Docs 2026-12-06** (`7a276f91`): EXTUDP client contract
   [client-integration-extudp-delivery-status.md](client-integration-extudp-delivery-status.md), four German reference
-  pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a).
+  pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a). Cleaned
+  copies without fork references and with masked callsigns went upstream in docs PR #1389.
 - **Housekeeping 2026-12-06:** two backlog rows closed into
   [archive/backlog-closed-20261206.md](archive/backlog-closed-20261206.md); 13 rows no longer say "upstream PR (wave
   3)" (upstream in #1316); the RESUME state of 2026-12-05/06 moved to
