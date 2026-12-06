@@ -11,7 +11,7 @@
 #include <sdkconfig.h>
 #endif
 
-#define SOURCE_VERSION "4.40"
+#define SOURCE_VERSION "4.41"
 #define SOURCE_VERSION_SUB "a"
 #define SOURCE_VERSION_WEB_SUB "a"
 
@@ -156,7 +156,7 @@ inline bool makeDhcpHostname(char *out, unsigned long n, const char *call)
 // kamen hinzu. Alles seither (auch die neuen Features wie max_hop_text) nutzt
 // auf ESP32 eigene NVS-Keys bzw. freie Bits bestehender Felder und aendert
 // das Struct-Layout nicht.
-#define FLASH_VERSION 20261205
+#define FLASH_VERSION 20261206
 #define FLASH_STRUCT_VERSION 20260724
 
 // Bestandsschutz. Diese Staende tragen dasselbe Layout wie
