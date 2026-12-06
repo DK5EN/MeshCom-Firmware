@@ -178,6 +178,13 @@
     "ram_total": 327680,
     "ram_used": 48556
   },
+  "faketec_v4": {
+    "date": "2026-12-06",
+    "flash_total": 815104,
+    "flash_used": 462180,
+    "ram_total": 248832,
+    "ram_used": 88924
+  },
   "heltec_t114": {
     "date": "2026-11-22",
     "flash_total": 815104,
