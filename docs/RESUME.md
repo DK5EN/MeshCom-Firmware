@@ -1,11 +1,11 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (title "MeshCom 4.41") is not synced yet: next release. Bench run of this release is open (bench nodes were offline). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
+**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (official `v4.41a`, title "MeshCom 4.41") is merged into fork-dev (06.12.2026, evening); the PR history on Pages now covers all 89 merged PRs (round 14) and a fresh `git blame` measurement on 4.41a: 67.3 % of the core firmware comes from fork commits, 21.6 % is unchanged February original. Bench run of this release is open (bench nodes were offline). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
 
 ## Next steps, in order
 
-0. **Sync upstream #1390** (official `v4.41a`: title "MeshCom 4.41") into fork-dev for the next release; bench run of
-   `v4.41a.12.06` (UK spectrum scan, `--applinkdebug` on DK5EN-1/-90, T-Beam idle heap) once the bench is back.
+0. **Bench run of `v4.41a.12.06`** (UK spectrum scan, `--applinkdebug` on DK5EN-1/-90, T-Beam idle heap) once the
+   bench is back. Upstream #1390 is synced (06.12.2026).
 1. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
    static RAM budget per board in `tools/regression.sh`. Without it no saving holds.
 2. **Free flash and heap**, lever by measured gain: FLASH-STR-01 (log levels on nRF52, tokenized debug log),
@@ -14,8 +14,7 @@
 3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
-4. **Upstream PRs #1388 (SPECTRUM-RANGE-01 plus HW IDs 62-64) and #1389 (docs: HW IDs, four reference pages)**, opened
-   2026-12-06: wait for the maintainers, then `/sync-upstream`; bench check of the UK scan.
+4. **Bench check of the UK scan** (#1388, merged upstream 2026-12-06 and in the official `v4.41a`).
 5. **Bench APPLINK-LOG-01** on DK5EN-1 (WiFi) and DK5EN-90 (Ethernet): `--applinkdebug on`, five wrong passwords
    with `tools/bench/applink_client.py`, refusal while locked, LAN takeover by a second client; read the lines.
 
@@ -79,7 +78,7 @@
   SP6TSE's FakeTec v4 #1351 (new nRF52 env `faketec_v4` in `default_envs`, hardware ID 62; CI workflow hand-merged,
   web flasher board list, ini and macro goldens regenerated). PR worktrees `MeshCom-PR-next` and `MeshCom-PR-docs`
   removed with their local branches; the remote `pr/*` branches on origin are still there.
-- **Version 4.41a (operator 2026-12-06):** `SOURCE_VERSION` 4.41 on fork-dev; upstream released the official `v4.41a` the same day (#1390, also sets the title "MeshCom 4.41"; not synced yet, next release). Every frame carries
+- **Version 4.41a (operator 2026-12-06):** `SOURCE_VERSION` 4.41 on fork-dev; upstream released the official `v4.41a` the same day (#1390, also sets the title "MeshCom 4.41"; merged into fork-dev 2026-12-06). Every frame carries
   version byte 41; Auto Update offers neither the official `v4.41a` nor 4.40a releases to a node on a dated fork tag. APRS corpus golden updated.
 - **AppLink serial log (APPLINK-LOG-01, 2026-12-06):** `--applinkdebug on/off` (runtime only, off by default) prints
   login, lockout, takeover and session-closed lines for AppLink. On fork-dev, host gate PASS; bench on DK5EN-1 and
