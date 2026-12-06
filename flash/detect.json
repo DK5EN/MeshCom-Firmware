@@ -156,6 +156,11 @@
       "hwid": 9,
       "radio": "SX1262",
       "chipFamily": "NRF52"
+    },
+    "faketec_v4": {
+      "hwid": 62,
+      "radio": "SX1262",
+      "chipFamily": "NRF52"
     }
   },
   "aliases": {

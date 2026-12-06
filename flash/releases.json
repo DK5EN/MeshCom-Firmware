@@ -1,9 +1,9 @@
 {
   "releases": [
     {
-      "version": "v4.40a.12.05",
-      "date": "2026-12-05",
-      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05",
+      "version": "v4.41a.12.06",
+      "date": "2026-12-06",
+      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06",
       "boards": [
         {
           "env": "E22-DevKitC",
@@ -221,6 +221,13 @@
           "env": "wiscore_rak4631",
           "group": "RAKwireless",
           "name": "WisBlock RAK4631",
+          "radio": "SX1262",
+          "chipFamily": "NRF52"
+        },
+        {
+          "env": "faketec_v4",
+          "group": "DIY",
+          "name": "FakeTec v4 (nRF52840 + HT-RA62)",
           "radio": "SX1262",
           "chipFamily": "NRF52"
         }
