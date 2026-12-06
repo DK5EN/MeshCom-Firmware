@@ -88,6 +88,8 @@ Source: wishlist from the app side (`applink-firmware-vorschlaege.html`, 2026-12
 
 ## Open after the campaign
 
+- Follow-up APPLINK-LOG-01 (2026-12-06): serial log for login, lockout and takeover behind `--applinkdebug`; see
+  BACKLOG.
 - App side: contract v1.1 (section 10 lists the changes) to the app maintainer.
 - Upstream PR for AppLink (with v1.1) not cut yet.
 - LIVE-05 AppLink site carries a failure counter in its log line; LIVE-HAZ-01 decision D4 says "no counter" for
