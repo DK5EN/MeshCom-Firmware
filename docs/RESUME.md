@@ -12,8 +12,7 @@
 3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
-4. **Field fix SPECTRUM-RANGE-01** (UK scan window) once the operator approves the plan; it goes ahead of the focus
-   work because a user reported it.
+4. **Upstream PR SPECTRUM-RANGE-01 plus HW IDs 62-64** (operator 2026-12-06), then the bench check of the UK scan.
 
 ## Focus: MeshCom 5 and resources
 
@@ -49,11 +48,13 @@
   the PR branch, ready to merge; the maintainers merge. After the sync: add ID 62 to the frozen table in
   `test/test_nbr_views` (FAKETEC-REV-01). Review detail in the archived journal.
 - **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
-  #1387, PR to follow, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). None is in the
-  tree yet; an ID touches `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`
-  and `tools/berglog.py` (HW-REQ).
-- **Open field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan sweeps the EU8 window. Cause
-  read in the code (`specSweepRangeFor()` has two fixed windows); fix plan proposed, waiting for the operator's OK.
+  #1387, PR to follow, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
+  2026-12-06: defines in `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`,
+  `tools/berglog.py`, frozen table in `test/test_nbr_views`. Handover note for server, app and McApp went out as a
+  Desktop document (HW-REQ).
+- **Field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan swept 432-434 MHz. Fixed on fork-dev:
+  the window follows the node's channel where the old fixed window does not hold it (UK, UK8, VR2, 435, 436, 442,
+  915, MAN). Upstream PR with the HW IDs is the next step; bench check open.
 - **Docs 2026-12-06** (`7a276f91`): EXTUDP client contract
   [client-integration-extudp-delivery-status.md](client-integration-extudp-delivery-status.md), four German reference
   pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a).

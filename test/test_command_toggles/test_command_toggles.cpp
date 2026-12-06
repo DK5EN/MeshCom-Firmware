@@ -967,7 +967,7 @@ static void test_real_web_spectrum_page_writes_no_spec_settings()
     }
     TEST_ASSERT_TRUE_MESSAGE(sh.find("SpecSweepRange r = {432.0f, 434.0f, 0.025f, 2048};") != std::string::npos,
                              "spectrum sweep lost its local scan window");
-    TEST_ASSERT_TRUE_MESSAGE(sc.find("specSweepRangeFor(getFreq())") != std::string::npos, "the sweep does not take its window from specSweepRangeFor");
+    TEST_ASSERT_TRUE_MESSAGE(sc.find("specSweepRangeFor(getFreq(), getBW())") != std::string::npos, "the sweep does not take its window from specSweepRangeFor");
 }
 
 // LoRa {SET}: both fields go through prod_lock.h, and the position field is applied only behind
