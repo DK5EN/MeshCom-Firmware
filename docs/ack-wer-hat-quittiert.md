@@ -301,6 +301,15 @@ Nachricht also der msg_id zuordnen. DMs bekommen dabei automatisch die ACK-Anfor
 
 ### 6.3 Status-Datagramm fuer Zustellstatus (DR-18)
 
+**Stand 2026-12-06 (EXTUDP-STATUS-01, `v4.40a.12.05`, upstream #1386):** Der Text unten
+beschreibt den Stand von W6. Zwei Punkte sind ueberholt: `queueExternAck()` teilt den Ringpuffer
+nicht mehr, sondern sendet direkt (W6b, Wettlauf mit dem Erzeuger in `OnRxDone`); und das
+Datagramm entsteht nicht mehr nur an der Server-Stelle, sondern an jeder Stelle, die den
+BLE-Statusframe baut, mit Status 0..4, ueber `externAckMirror()` und zwei Ringe zu je 4 Plaetzen.
+Dazu kommt die `msgid`-Antwort auf ein angenommenes `msg`-Datagramm. Vertrag fuer Clients:
+`docs/client-integration-extudp-delivery-status.md`; Plan:
+`docs/plan-extudp-status-01-20261205.md`.
+
 **Entschieden 2026-09-12** (Drift-Matrix-Review, `docs/testplan/drift-matrix.csv` Zeile
 DR-18, Finding 4 in `docs/testplan/drift-matrix-review-verdict-20260912.md`); **umgesetzt
 2026-09-17 (Welle W6)** an den beiden Stellen, die `buildAckPhoneFrame()`/

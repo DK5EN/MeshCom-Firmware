@@ -90,10 +90,14 @@ remain unchanged (no value in the JSON = no change to that variable).
   This prevents an injection from colliding with the values of real, onboard
   sensor hardware — on a node with no sensor hardware at all (the intended
   use case for this extension), this guard does not trigger.
-- **No acknowledgement over UDP.** The protocol is "fire and forget" — there
-  is no response/ACK on port 1799. Success or rejection is only visible in
+- **No acknowledgement for `tele`.** A `tele` datagram is "fire and forget" —
+  there is no response on port 1799. Success or rejection is only visible in
   the node's serial log (`[EXT] tele accepted: ...` resp.
   `[EXT] tele ignored: ...` / `[EXT] tele missing recognized fields ...`).
+  A `msg` datagram, in contrast, is answered since `v4.40a.12.05`: one
+  `msgid` datagram on acceptance, then `ack` datagrams with the delivery
+  status 0..4 (EXTUDP-STATUS-01, see §7 and
+  `docs/client-integration-extudp-delivery-status.md`).
 - **No sender validation.** Like the existing `dst`/`msg` message, this
   channel is reachable by any device on the same LAN (no IP allowlist). No
   new security risk compared to the status quo, but no additional protection
@@ -162,12 +166,13 @@ node sends back out on port `1799` also carries a `"type"` key, but until now th
 contract had no single written answer — this section is it (DR-18,
 `docs/testplan/drift-matrix.csv`).
 
-| `type`   | Built in                                                                 | Sent from                                                                                                                                                              | Trigger                                                                                         |
-| -------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `"pos"`  | `sendExtern()` (`src/extudp_functions.cpp`, 0x21 branch)                 | `sendExtern()` directly, or deferred via `queueExtern()`                                                                                                               | A GATE frame carrying a position (`msg_type_b`/`msg_type_b_lora` 0x21) reaches EXTUDP           |
-| `"msg"`  | `sendExtern()` (0x3A branch)                                             | same                                                                                                                                                                   | A GATE frame carrying text (0x3A) reaches EXTUDP                                                |
-| `"tele"` | `externTeleJsonNode()`/`externTeleJsonLora()` (`src/extern_tele_json.h`) | `sendExtern()`, alongside a `"pos"` datagram, for `src_type "node"`/`"lora"`                                                                                           | See §6 above                                                                                    |
-| `"ack"`  | `buildExternAckJson()` (`src/udp_frame.h`)                               | `queueExternAck()`/`sendExternJson()` (`src/extudp_functions.cpp`), deferred through the same ring buffer as `queueExtern()`, NOT through `sendExtern()`'s type switch | A UDP GATE-relayed text frame carrying `:ack`/`:rej` triggers the BLE ack echo (both platforms) |
+| `type`    | Built in                                                                 | Sent from                                                                                                                                                                                                  | Trigger                                                                                             |
+| --------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `"pos"`   | `sendExtern()` (`src/extudp_functions.cpp`, 0x21 branch)                 | `sendExtern()` directly, or deferred via `queueExtern()`                                                                                                                                                   | A GATE frame carrying a position (`msg_type_b`/`msg_type_b_lora` 0x21) reaches EXTUDP               |
+| `"msg"`   | `sendExtern()` (0x3A branch)                                             | same                                                                                                                                                                                                       | A GATE frame carrying text (0x3A) reaches EXTUDP                                                    |
+| `"tele"`  | `externTeleJsonNode()`/`externTeleJsonLora()` (`src/extern_tele_json.h`) | `sendExtern()`, alongside a `"pos"` datagram, for `src_type "node"`/`"lora"`                                                                                                                               | See §6 above                                                                                        |
+| `"ack"`   | `buildExternAckJson()` (`src/udp_frame.h`)                               | `queueExternAck()` sends directly (server `:ack`/`:rej`); every other site goes through `externAckMirror()` and two 4-slot rings drained in `flushExternQueue()`; NOT through `sendExtern()`'s type switch | Every site that builds the BLE 0x41 status frame for an own message, status 0..4 (EXTUDP-STATUS-01) |
+| `"msgid"` | `buildExternMsgIdJson()` (`src/udp_frame.h`)                             | `getExtern()` (`src/extudp_functions.cpp`), directly, before any ack of the same id                                                                                                                        | An inbound `msg` datagram accepted by `sendMessage()` (`BP_SEND_OK`), once                          |
 
 `"ack"` is the DR-18 part 2 addition (implemented 2026-09-17, wave W6):
 
@@ -182,9 +187,11 @@ contract had no single written answer — this section is it (DR-18,
 ```
 
 `status` matches `ack_attribution.h`'s BLE ack status byte verbatim (0 Node ACK, 1
-Gateway/Server, 2 Peer ACK). Full contract, including why it is a separate sender rather than a
-widened `sendExtern()` type switch, and what is and is not covered yet:
-`docs/ack-wer-hat-quittiert.md` §6.3.
+Gateway/Server, 2 Peer ACK, 3 failed, 4 held by a store node). Until `v4.40a.12.05` only 1 and 2
+were sent, and only for server-relayed acks. The client contract (`msgid` reply, statuses,
+ordering, matching rules): `docs/client-integration-extudp-delivery-status.md`. Why the ack is a
+separate sender rather than a widened `sendExtern()` type switch: `docs/ack-wer-hat-quittiert.md`
+§6.3.
 
 Every outbound type above is sent unauthenticated to whatever IP `meshcom_settings.node_extern`
 resolves to — same "no sender/receiver validation" caveat as §3 for the inbound side.
