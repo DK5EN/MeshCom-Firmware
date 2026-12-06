@@ -1,11 +1,22 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (official `v4.41a`, title "MeshCom 4.41") is merged into fork-dev (06.12.2026, evening); the PR history on Pages now covers all 89 merged PRs (round 14) and a fresh `git blame` measurement on 4.41a: 67.3 % of the core firmware comes from fork commits, 21.6 % is unchanged February original. Bench run of this release is open (bench nodes were offline). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
+**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (official `v4.41a`, title "MeshCom 4.41") is merged into fork-dev (06.12.2026, evening); the PR history on Pages now covers all 89 merged PRs (round 14) and a fresh `git blame` measurement on 4.41a: 67.3 % of the core firmware comes from fork commits, 21.6 % is unchanged February original. Bench run of this release done on 2026-12-06 evening (item 0). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
 
 ## Next steps, in order
 
-0. **Bench run of `v4.41a.12.06`** (UK spectrum scan, `--applinkdebug` on DK5EN-1/-90, T-Beam idle heap) once the
-   bench is back. Upstream #1390 is synced (06.12.2026).
+0. **Bench run done (2026-12-06, evening)** on fork-dev `65fcfc44` (firmware = `v4.41a.12.06` plus the #1390 version
+   string), flashed over USB to DK5EN-1, DK5EN-92 and DK5EN-90; identity guard ok on all, 2 dBm.
+   - **UK spectrum scan (SPECTRUM-RANGE-01):** DK5EN-14 (T-Deck Plus, official `v4.41a`) set to UK (439.9125 MHz):
+     the console scan starts at 438.900 MHz, centred on the channel (before the fix: 432-434 MHz). Country restored
+     to EU8, `--info` unchanged apart from counters. The capture ended before `SCAN END`.
+   - **AppLink log (APPLINK-LOG-01):** DK5EN-1 (WiFi) and DK5EN-90 (Ethernet) print `login ok`, `session closed`,
+     five `login failed (wrong password)`, `lockout ... for 60 s (5 failures)` and `login refused ... locked`; a
+     second refusal within 10 s is coalesced. LAN takeover on DK5EN-1: old client gets `bye` takeover/4409, log
+     `session ... taken over by LAN`. DK5EN-90 refuses a second client at TCP level while a session runs, as
+     documented (`docs/applink-api-contract.md`). AppLink on DK5EN-1 is off again; on DK5EN-90 it is left on.
+   - **T-Beam idle heap (DK5EN-92):** 62,204 B after a fresh reboot, baseline 64,016 B, delta -1,812 B, pass
+     (`tools/bench/runs/harness/heap-idle-forkdev-65fcfc44-20261206.json`). 12.05: 61,724 B.
+   - BLE takeover stays with Rainer.
 1. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
    static RAM budget per board in `tools/regression.sh`. Without it no saving holds.
 2. **Free flash and heap**, lever by measured gain: FLASH-STR-01 (log levels on nRF52, tokenized debug log),
@@ -14,9 +25,6 @@
 3. **MC5 decisions (MC5-IMPL-01):** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
-4. **Bench check of the UK scan** (#1388, merged upstream 2026-12-06 and in the official `v4.41a`).
-5. **Bench APPLINK-LOG-01** on DK5EN-1 (WiFi) and DK5EN-90 (Ethernet): `--applinkdebug on`, five wrong passwords
-   with `tools/bench/applink_client.py`, refusal while locked, LAN takeover by a second client; read the lines.
 
 ## Focus: MeshCom 5 and resources
 
@@ -65,7 +73,7 @@
   [hardware-ids-62-64.md](hardware-ids-62-64.md), upstream in docs PR #1389 (HW-REQ).
 - **Field bug SPECTRUM-RANGE-01 (2026-12-06):** with country UK the spectrum scan swept 432-434 MHz. Fixed on fork-dev:
   the window follows the node's channel where the old fixed window does not hold it (UK, UK8, VR2, 435, 436, 442,
-  915, MAN). Upstream in PR #1388 (open); bench check open.
+  915, MAN). Upstream in #1388 (merged, official `v4.41a`); benched 2026-12-06 on DK5EN-14 (scan starts at 438.900 MHz).
 - **Docs 2026-12-06** (`7a276f91`): EXTUDP client contract
   [client-integration-extudp-delivery-status.md](client-integration-extudp-delivery-status.md), four German reference
   pages in `archive/` (ACK status over EXTUDP, commands since v4.40a, AppLink v1.1, changes since v4.40a). Cleaned
