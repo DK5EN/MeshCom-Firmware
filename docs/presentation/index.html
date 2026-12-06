@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MeshCom-Fork von DK5EN: Firmware zum Flashen und sechs belegte Analysen</title>
-<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.40a.12.05 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
+<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.41a.12.06 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,12 +26,12 @@
   <h1>Fork-Firmware zum Flashen und sechs belegte Analysen dazu</h1>
   <ul class="meta">
     <li>Stand: 28.11.2026, Aussagen geprüft gegen den Quellcode von <code>fork-dev</code></li>
-    <li>Firmware: Release v4.40a.12.05 vom 05.12.2026</li>
+    <li>Firmware: Release v4.41a.12.06 vom 06.12.2026</li>
     <li>Quellen: Quellcode, Repo-Dokumente, GitHub-API; jede Seite nennt ihre Quellen am Ende</li>
   </ul>
 
   <div class="bluf">
-    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.40a.12.05 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
+    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.41a.12.06 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
     <p class="reco">Wer die Web-API aus Skripten aufruft, einen Knoten hinter einer Portweiterleitung betreibt, von vor v4.40a.11.25 kommt oder ein T-Beam 1W oder T-Deck Pro hat, liest zuerst den Handlungsbedarf in der Release-Karte.</p>
   </div>
 
@@ -47,31 +47,32 @@
 
   <div class="cards">
     <div class="card wide">
-      <div class="eyebrow">Aktuelles Release · 05.12.2026</div>
-      <h2>v4.40a.12.05: Summer mit Alarm für alle Boards, EXTUDP-Zustände, KISS-Drossel, Relais-Wartezeit nach Rauschen, E290-Wetterseite</h2>
-      <p><strong>Ein <code>--beep</code> mit Alarm für DM und Notfallgruppe auf allen Boards, alle Zustellzustände für EXTUDP-Clients, eine Drossel für KISS-Clients, eine Relais-Wartezeit, die mit dem eigenen Empfängerrauschen wächst, und eine Wetterseite auf der E290; dazu 19 Eingabe- und Uhr-Fehler aus einer Quelltext-Durchsicht behoben. Bluetooth-Skripte, KISS- und EXTUDP-Clients sollten den Kasten lesen.</strong> Die Einstellungen bleiben erhalten.</p>
+      <div class="eyebrow">Aktuelles Release · 06.12.2026</div>
+      <h2>v4.41a.12.06: Version 4.41a wie das offizielle Release, FakeTec v4, Spektrum-Scan auf dem eigenen Kanal, AppLink-Log</h2>
+      <p><strong>Der Fork zieht mit dem offiziellen v4.41a vom selben Tag auf Version 4.41a, bringt das Board FakeTec v4 mit, scannt das Spektrum auch in UK und anderen Ländern auf dem eigenen Kanal und schreibt AppLink-Anmeldungen und Übernahmen auf Wunsch ins serielle Log.</strong> Die Einstellungen bleiben erhalten.</p>
       <div class="callout warn">
-        <p><strong>Handlungsbedarf: Bluetooth-Skripte, KISS- und EXTUDP-Clients; ältere Stände wie bisher</strong></p>
+        <p><strong>Handlungsbedarf: nur wer später zur offiziellen Firmware zurück will</strong></p>
         <ul>
-          <li><strong>Bluetooth:</strong> Befehle gelten erst nach dem Hello der App. Die MeshCom-App ist nicht betroffen; Skripte müssen zuerst das Hello senden (LIVE-HAZ-01).</li>
-          <li><strong>KISS:</strong> höchstens ein Frame je 10 s und 15 s Sendezeit je 5 Minuten; abgelehnte Frames bekommen einen neuen Code auf Port 15 (KISS-RATE-01).</li>
-          <li><strong>EXTUDP:</strong> alle fünf Zustände 0 bis 4 und einmal die Nachrichten-ID als <code>msgid</code>-Datagramm (EXTUDP-STATUS-01).</li>
-          <li><strong>Konsole:</strong> Zahlenwerte werden geprüft; <code>--utcoff</code> nur −12 bis +14.</li>
-          <li><strong>Von vor v4.40a.12.03:</strong> Web-Schutz entfernt (Web-Passwort setzen), T-Beam 1W mit PA-Grenze und Tiefschlaf; von vor v4.40a.12.02: EU wird EU8, UK auf nRF52 mit Coderate 4/6. Details im <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05">Release-Text</a>.</li>
+          <li><strong>Zurück zur offiziellen Firmware nur von Hand:</strong> Auto Update hält v4.41a.12.06 für neuer als das offizielle v4.41a und bietet es deshalb nicht an. Zurück geht es mit dem Web-Flasher des offiziellen Projekts oder per USB.</li>
+          <li><strong>Von vor v4.40a.12.05:</strong> Bluetooth-Befehle erst nach dem Hello, KISS-Drossel, neue EXTUDP-Zustände, geprüfte Zahlenwerte auf der Konsole. Details im <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">Release-Text</a>.</li>
           <li><strong>Alle anderen:</strong> wie gewohnt aktualisieren (Web-Flasher, <code>.bin</code> per USB, <code>tools/webflash.py</code> oder Auto Update im Kanal <code>dev</code>).</li>
         </ul>
       </div>
       <h3>Kernfakten</h3>
       <ul>
-        <li><strong>Summer:</strong> ESP32-Boards mit Summer und LED an freien Pins, T114 mit Piezo; Alarm mit Rufzeichen als Morsecode für eine DM, Dreifachton für die Notfallgruppe, Ende per Klick oder nach 60 s (NOTIFY-01, auf Basis von DH1FRs #1347).</li>
-        <li><strong>Funk:</strong> Relais mit verrauschtem Empfänger warten bis zu 4,5 s länger, ACKs nie (<code>--relaynoise</code>, Standard an); KISS-Frames gehen zuletzt.</li>
-        <li><strong>App und Netz:</strong> neues Bluetooth-Register SN2, Schalter „INA226 senden“, AppLink mit Vertrag v1.1 und Wiederaufnahme.</li>
-        <li><strong>Härtung:</strong> Uhr gilt erst ab dem Baujahr der Firmware, geprüfte Datums- und Zahlenparser, Treiberfehler werden gemeldet, mehrere App-Texte gehen alle raus (LIVE-HAZ-01).</li>
-        <li><strong>Basis:</strong> das offizielle 4.40a.11.22 plus upstream <code>dev</code> bis 05.12.2026, darin unsere PRs #1349 und #1355 und DH1FRs T114-Arbeit. Nicht byte-gleich mit einem offiziellen Release; der Flash-Stempel <code>FLASH_VERSION 20261205</code> in <code>--info</code> unterscheidet es.</li>
-        <li><strong>Geprüft:</strong> 4.990 Host-Tests, alle 33 Images von CI gebaut; Bench auf Heltec V3, T-Deck Plus, RAK4631 und T-Beam mit Vorab-Builds. Nicht auf dem Bench: E290-Seite, Summerton, Leerlauf-Heap auf dem T-Beam. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05">Release-Text</a>.</li>
+        <li><strong>Version:</strong> 4.41a wie das offizielle v4.41a (upstream #1390); nur der Titel unterscheidet sich, hier „MeshCom 4.4“, offiziell „MeshCom 4.41“.</li>
+        <li><strong>Neues Board:</strong> FakeTec v4 (nRF52840 mit HT-RA62, SP6TSE, upstream #1351), als <code>.uf2</code> und <code>.zip</code> und im Web-Flasher; Hardware-ID 62.</li>
+        <li><strong>Spektrum-Scan:</strong> folgt dem eigenen Kanal, wo das feste Fenster 432 bis 434 MHz ihn nicht enthält, etwa bei UK (SPECTRUM-RANGE-01, upstream #1388).</li>
+        <li><strong>AppLink:</strong> <code>--applinkdebug on</code> zeigt Anmeldung, Sperre, Übernahme und Sitzungsende auf der seriellen Konsole; Standard aus, nicht gespeichert (APPLINK-LOG-01).</li>
+        <li><strong>Basis:</strong> upstream <code>dev</code> bis #1351 vom 06.12.2026, also das offizielle v4.41a ohne dessen Titeländerung, darin unser Sammel-PR #1386. Der Flash-Stempel <code>FLASH_VERSION 20261206</code> in <code>--info</code> unterscheidet es.</li>
+        <li><strong>Geprüft:</strong> 5.002 Host-Tests, alle 34 Images von CI gebaut, 71 Dateien geprüft. Nicht auf dem Bench: die Bench-Knoten waren am 06.12.2026 nicht erreichbar. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">Release-Text</a>.</li>
       </ul>
       <details>
         <summary>Was seit v4.40a.10.16 dazukam</summary>
+        <h4>v4.40a.12.05</h4>
+        <ul>
+          <li><strong>Summer mit Alarm für alle Boards</strong>, alle Zustellzustände für EXTUDP-Clients, Drossel für KISS-Clients, Relais-Wartezeit nach eigenem Empfängerrauschen, E290-Wetterseite, BLE-Register SN2, AppLink-Vertrag v1.1 und 19 behobene Eingabe- und Uhr-Fehler (LIVE-HAZ-01).</li>
+        </ul>
         <h4>v4.40a.12.03</h4>
         <ul>
           <li><strong>Web-Schutz entfernt</strong> (Login mit Web-Passwort bleibt), T-Beam 1W mit PA-Grenze nach Versorgung und Tiefschlaf bei leerem Akku, CCS811 hält die Hauptschleife nicht mehr an, T114-Positionsliste und Piezo-Beeper von DH1FR.</li>
