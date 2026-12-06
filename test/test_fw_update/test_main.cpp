@@ -1717,14 +1717,19 @@ static void test_job_early_restart_only_for_a_missing_au_buffer(void)
     TEST_ASSERT_FALSE(fwJobEarlyRestartDue(true, false, false, true));   // the AU buffer is there
 }
 
-// OTA-LOWHEAP-01 / AU-30: T-Beam, the dry run's 32 KB + 11.4 KB never exist after WiFi start. Only a memory failure on a
-// classic ESP32 without PSRAM, with the bytes proven against the release digest, is deferred to a verify boot.
-static void test_dry_defer_only_for_nomem_on_classic_with_a_verified_digest(void)
+// OTA-LOWHEAP-01 / AU-30 / AU-31: the dry run's 32 KB + 11.4 KB never exist after WiFi start on an ESP32 without PSRAM
+// (classic T-Beam, ESP32-S3 without PSRAM). Only a memory failure there, with the bytes proven against the release
+// digest, is deferred to a verify boot.
+static void test_dry_defer_on_any_esp32_without_psram_for_nomem_with_a_verified_digest(void)
 {
-    TEST_ASSERT_TRUE(fwDryDeferOk(true, true, true));
-    TEST_ASSERT_FALSE(fwDryDeferOk(false, true, true)); // S3 / PSRAM: unchanged, the refusal stays
-    TEST_ASSERT_FALSE(fwDryDeferOk(true, false, true)); // inflate_chk / image / env: a real verdict, never deferred
-    TEST_ASSERT_FALSE(fwDryDeferOk(true, true, false)); // STAGELAN: no release digest to lean on
+    TEST_ASSERT_TRUE(fwDryDeferOk(false, false, true, true));  // AU-31: S3 without PSRAM, nomem, verified -> defer
+    TEST_ASSERT_TRUE(fwDryDeferOk(true, false, true, true));   // classic without PSRAM -> defer
+    TEST_ASSERT_FALSE(fwDryDeferOk(true, true, true, true));   // PSRAM present: the refusal stays
+    TEST_ASSERT_FALSE(fwDryDeferOk(false, true, true, true));  // S3 with PSRAM: the refusal stays
+    TEST_ASSERT_FALSE(fwDryDeferOk(true, false, false, true)); // inflate_chk / image / env: a real verdict, never deferred
+    TEST_ASSERT_FALSE(fwDryDeferOk(false, false, false, true));
+    TEST_ASSERT_FALSE(fwDryDeferOk(true, false, true, false)); // STAGELAN: no release digest to lean on
+    TEST_ASSERT_FALSE(fwDryDeferOk(false, false, true, false));
 }
 
 // AU-30: the apply goes through the verify boot only when the mark names exactly the staged tag; no mark (records from
@@ -2123,7 +2128,7 @@ int main(int, char **)
     RUN_TEST(test_shed_allowed_not_while_a_phone_holds_ble);
     RUN_TEST(test_job_restart_once_only_for_a_split_heap);
     RUN_TEST(test_job_early_restart_only_for_a_missing_au_buffer);
-    RUN_TEST(test_dry_defer_only_for_nomem_on_classic_with_a_verified_digest);
+    RUN_TEST(test_dry_defer_on_any_esp32_without_psram_for_nomem_with_a_verified_digest);
     RUN_TEST(test_apply_needs_verify_boot_only_for_the_marked_tag);
     RUN_TEST(test_stage_commit_mark_first_then_record_then_guard);
     RUN_TEST(test_stage_commit_failure_leaves_no_key);
