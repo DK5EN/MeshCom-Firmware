@@ -42,7 +42,7 @@ details > h3:first-of-type{margin-top:.4rem}
 <li>Stand: 06.12.2026, PR-Zahlen aus der GitHub-API (<code>gh pr list -R icssw-org/MeshCom-Firmware --author DK5EN --state all</code>)</li>
 <li>Zeitraum: 22.02.2026 bis 06.12.2026, letzter Merge ist #1388 (06.12.2026)</li>
 <li>Zeilenanteil in der Firmware: <code>git blame</code> auf dem offiziellen 4.41a (upstream <code>dev</code> 96a1b99e), Stand 06.12.2026</li>
-<li>Fork-Release: <code>v4.41a.12.06</code> (06.12.2026); letztes offizielles Release: <code>v4.41a</code> (06.12.2026)</li>
+<li>Fork-Release: <code>v4.41a.12.07</code> (07.12.2026); letztes offizielles Release: <code>v4.41a</code> (06.12.2026)</li>
 </ul>
 
 <div class="bluf">
@@ -561,12 +561,12 @@ Zusammen sind das +183.441 und −59.034 Zeilen in 1.829 Dateiänderungen. Runde
 </details>
 
 <h2 id="fork">Was der Fork darüber hinaus liefert</h2>
-<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">v4.41a.12.06</a> vom 06.12.2026.</strong> Es ist upstream <code>dev</code> bis #1351, also das offizielle v4.41a vom selben Tag ohne dessen Titeländerung, dazu das AppLink-Log und der Update-Kanal für Fork-Releases.</p>
+<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">v4.41a.12.07</a> vom 07.12.2026.</strong> Es ist upstream <code>dev</code> bis #1390, also das offizielle v4.41a, dazu der Auto-Update-Fix für ESP32-S3 ohne PSRAM, das AppLink-Log und der Update-Kanal für Fork-Releases.</p>
 <p><strong>Gegenüber dem offiziellen v4.41a vom 06.12.2026 bringt der Fork nur noch wenig zusätzlich mit</strong>, weil upstream mit unserem Sammel-PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1386">#1386</a> alles übernommen hat, was der Fork bis v4.40a.12.05 hatte:</p>
 <ul>
 <li><strong>AppLink-Log:</strong> <code>--applinkdebug on</code> zeigt Anmeldung, Sperre, Übernahme und Sitzungsende auf der seriellen Konsole (APPLINK-LOG-01).</li>
 <li><strong>Update-Kanal <code>dev</code>:</strong> der Code steht auch in upstream, eingeschaltet ist er nur in Fork-Builds.</li>
-<li><strong>Titel:</strong> der Fork zeigt noch „MeshCom 4.4“, das offizielle v4.41a „MeshCom 4.41“ (#1390, folgt im nächsten Fork-Release).</li>
+<li><strong>Auto Update auf ESP32-S3 ohne PSRAM:</strong> Bluetooth-Pause bei Check und Download und Prüfung nach dem Neustart als Rückfall, mit Start- und Speicherzeilen im Log (AU-31, seit v4.41a.12.07).</li>
 </ul>
 <p>Upstream hat 4.40a am 02.10.2026, 4.40a.hbserver am 13.10.2026 und 4.40a.spserver am 22.10.2026 veröffentlicht. Der Fork stellte aus dem Quelltext von 4.40a das Release v4.40a.10.02 bereit. Seit dem 19.10. kamen im Fork neunzehn Releases mit wichtigen Fehlerkorrekturen. Die Firmware bis v4.40a.10.25 kam mit #1238 nach upstream und steht seit 28.10.2026 im offiziellen Release 4.40a.10.28.</p>
 <div class="table-wrap"><table><thead><tr><th>Release</th><th>Datum</th><th>Was es behebt oder bringt</th></tr></thead><tbody>
@@ -590,6 +590,7 @@ Zusammen sind das +183.441 und −59.034 Zeilen in 1.829 Dateiänderungen. Runde
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.03">v4.40a.12.03</a></td><td>03.12.2026</td><td><b>Web-Schutz entfernt, T-Beam 1W mit PA-Grenze und Tiefschlaf bei leerem Akku:</b> dazu ein CCS811, der die Hauptschleife nicht mehr anhält, das Zahnrad in der Navigationsleiste wieder in Icon-Größe und aus upstream <code>dev</code> die T114-Positionsliste (#1322) und der T114-Beeper (#1347).</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05">v4.40a.12.05</a></td><td>05.12.2026</td><td><b>Summer mit Alarm für alle Boards, EXTUDP-Zustände, KISS-Drossel:</b> dazu Relais-Wartezeit nach eigenem Empfängerrauschen, BLE-Register SN2, Schalter „INA226 senden“, E290-Wetterseite per BOOT-Taste, AppLink-Vertrag v1.1 und 19 behobene Eingabe- und Uhr-Fehler (LIVE-HAZ-01); aus upstream <code>dev</code> #1350, #1352, #1354 und unser #1355.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">v4.41a.12.06</a></td><td>06.12.2026</td><td><b>Version 4.41a wie das offizielle Release, Board FakeTec v4:</b> dazu der Spektrum-Scan auf dem eigenen Kanal (UK und andere Länder), die Hardware-IDs 62 bis 64 und ein AppLink-Log auf der seriellen Konsole (<code>--applinkdebug</code>).</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">v4.41a.12.07</a></td><td>07.12.2026</td><td><b>Auto Update auf ESP32-S3 ohne PSRAM:</b> Bluetooth-Pause bei Check und Download, Prüfung nach dem Neustart als Rückfall, Start- und Speicherzeilen im Log; Titel „MeshCom 4.41“ aus upstream #1390.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.28">v4.40a.11.28</a></td><td>28.11.2026</td><td><b>Spektrum-Scan endet wieder mit einem Ergebnis:</b> die Statusabfrage direkt nach dem Start hielt den Scan des SX1262 an, jetzt wartet die Firmware 10 ms vor jeder Abfrage (SPECTRUM-TDECKPLUS-01). Sonst gleicher Inhalt wie v4.40a.11.27.</td></tr>
 </tbody></table></div>
 
