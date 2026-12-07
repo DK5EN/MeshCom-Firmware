@@ -46,38 +46,6 @@ The notes of `v4.41a.12.06` and every older fork release, their bench results an
 
 **Compared with the official `v4.41a`, nothing changes on the air:** the fork-only parts of this release (Auto Update fix, AppLink log, `dev` channel) stay on the node.
 
-With default settings, compared with the official `v4.40a.11.22` (all of this is in the official `v4.41a` too):
-
-- **Every frame carries firmware version 41 instead of 40** in its version byte (since `v4.41a.12.06`, as in the official `v4.41a`). Length and format are unchanged; receivers drop only versions below 35. The spectrum scan fix only changes what the node listens to, and the AppLink log stays on the serial console.
-- **A relay with a noisy receiver waits up to 4.5 s longer before it relays** (RELAY-ORDER-01). Quiet relays and every ACK keep their timing. `--relaynoise off` restores the old timing.
-- **Frames injected by KISS clients go on air last and less often** (KISS-RATE-01). Frame format and length are unchanged.
-- **A node with `--ina226 tx off` sends a shorter position frame** without the INA226 fields. Default on: unchanged.
-- **A T-Beam 1W sends with at most chip setting 16 on USB, 18 on a battery below 7.2 V and 19 above** (TBEAM1W-PWR-02): about 29, 31 and 32 dBm. A 1W set higher sends a little less than before, at the same frequency and timing. A 1W asleep on a flat battery sends nothing.
-- **Country EU sends an 8-symbol preamble instead of 32** (RF-EU-RETIRE-01): it runs as EU8. Every frame of a former EU node is about 0.2 s shorter at SF11. EA also moves from 32 to 8 symbols (RF-EA-PRE-01).
-- **UK and UK8 on nRF52 send coding rate 4/6 instead of 4/5** (RF-UK-CR-01), like the ESP32 boards.
-- **`{CET}` beacons from a node with NTP or a GPS fix carry that node's time** (CET-RESTAMP-01). Length and message id are unchanged.
-- **A relay forwards a 254-byte frame whole and skips a frame it would have to cut** (WIRE-FIX-01). The sender refuses a text that would not fit after its allowed hops.
-- **A gateway marks a relayed frame as "already on the server" only while the server answers** (#1324, upstream #1329): with WiFi up but the Internet down, the flag (byte 5, `0x80`) is no longer set, so a neighbouring gateway uploads the frame instead. Nothing else from `v4.40a.11.27` changes what goes on LoRa.
-- **RAK4631, T114 and T-Echo send sync word `0x24B4`** (SYNC-NRF-01, upstream #1320): the second sync symbol now sits where every ESP32 SX1262 board puts it. In TRACK mode the APRS sync word is unchanged.
-- **Track frames carry up to 25 bytes of comment** instead of 16, without a `#name` (APRS-TXT-01, #1293).
-- **Automatic position beacons go out on time**, at least 60 s apart; manual beacons keep 30 s (POSINFO-LAG-01, #1315).
-
-Since the official `v4.40a.11.14`, unchanged from the previous fork release:
-
-- **Pong ids with the top bit set go out unsigned** (PONG-SIGN-01): `{pong}{3867557991}` instead of `{pong}{-427409305}`. Ids below 2^31 are unchanged.
-- **A RAK4631 gateway keeps sending after an Ethernet chip reset** (ETH-06) instead of falling silent until a reboot.
-- **TRACK turn beacons west of Greenwich or south of the equator carry W and S again** (upstream #1284). Nodes in the north-east send what they sent before.
-- **APRS-IS weather goes over Wi-Fi, not LoRa** (upstream #1269), and only after `--aprswx on`.
-- **Relayed ACKs leave after 6 s of waiting instead of 20 s** (ACK-AGE-01). Expect shorter ACK delays at a busy relay. Frame format and length are unchanged. Seen on one gateway in a quiet night only.
-- **An RM1 reply on a full TX ring may evict the oldest queued ACK** (RM-LOSTREPLY-01). One ACK is lost for the reply; nothing changes while the ring has room.
-- **A higher-priority frame shortens a CSMA wait that is already running** (CSMA-01). Expect a reply to a received frame to go out earlier at a busy node. Benched on a mock server only.
-- **nRF52 nodes check the channel with a shorter blind window** (CSMA-03, CSMA-05; CSMA-03 is in upstream #1280): the loop polls every 1 ms while a CAD is pending. Frame format and length are unchanged.
-- **A relay clamps a hop counter of 8 to 15 to 7 before it decrements** (IDEE-04): frames of old firmware with such a counter stop circling.
-- **nRF52 nodes ping only after `--ping start`** and stop at `--pingmax` (upstream #1280): fewer pings than before on RAK4631, T114 and T-Echo.
-- **The neighbour report is automatic** (BL-01): sent only when neither `--mesh` nor `--gateway` is on; the `--nbrreport` setting is gone.
-- **Auto Update `dev` channel:** fork builds can follow this fork's releases (`--updchan dev`, also by remote management); official builds know `prod` only.
-- **Nothing else new on LoRa by default.** The clock ranking (a node with NTP or GPS ignores `{CET}`), the ping display, the T-Deck and T114 pages and the Pins page are local. Free GPIO control is off until the master switch is turned on at the console or on the Pins page.
-
 ## Supported Hardware
 
 ### Verification for this release
