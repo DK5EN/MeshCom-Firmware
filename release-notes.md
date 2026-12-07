@@ -3,19 +3,17 @@
 
 ## What this release is
 
-**`v4.41a.12.07` lets Auto Update finish on ESP32-S3 boards without PSRAM, such as a T-Beam Supreme whose PSRAM is not found and the Heltec V3, and shows the title "MeshCom 4.41" like the official `v4.41a`. Nobody needs to act beyond the usual update; disconnect the phone app before an Auto Update on an ESP32-S3.** Your configuration survives the update.
+**`v4.41a.12.07` is the official `v4.41a` plus one fix: Auto Update finishes on ESP32 boards without PSRAM, such as a T-Beam Supreme whose PSRAM is not found and the Heltec V3. On an ESP32-S3, disconnect the phone app before an Auto Update.** Your configuration survives the update.
 
-Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel. Coming from an older release: its notes in the archive ("Earlier fork releases") list what changed since.
+Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel.
 
 ### Key facts
 
-- **Base:** upstream `dev` up to #1390 (2026-12-06, `e3907be8`), which is the official `v4.41a`. That includes our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (both merged 2026-12-06), SP6TSE's FakeTec v4 board [#1351](https://github.com/icssw-org/MeshCom-Firmware/pull/1351) (merged 2026-12-06) and the earlier PRs listed under "Upstream".
-- **Fork-only firmware:** the Auto Update fix for ESP32-S3 without PSRAM with its boot and memory log lines (AU-31), the AppLink serial log (`--applinkdebug`) and the `dev` Auto Update channel. Everything else in this release is in upstream `dev`. Not byte-identical to any official release.
+- **Base:** the official `v4.41a` (upstream `dev` up to #1390, `e3907be8`), plus the fork-only firmware below, so the images are not byte-identical to the official ones.
+- **Fork-only firmware:** the Auto Update fix for ESP32 without PSRAM with its boot and memory log lines (AU-31). Also fork-only, as before: the AppLink serial log (`--applinkdebug`) and the `dev` Auto Update channel.
 - **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.07` and `FLASH_VERSION 20261207`; `--id` ends in `:v4.41a.12.07`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept.
-- **Safeboot** stays at capability v3.
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. Safeboot stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
-- **Bench status:** the Auto Update fix ran on our Heltec V3 (DK5EN-1, 2026-12-06/07) and on a T-Beam Supreme in the field (2026-12-07). The rest of the release is unchanged from `v4.41a.12.06`, which did not run on our bench. "Verification" says what was checked.
 - **Assets (71):** 28 ESP32 application `.bin` plus 28 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files.
 
 ## New in `v4.41a.12.07`
@@ -23,7 +21,7 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
 **Auto Update on ESP32-S3 without PSRAM**
 
 - **Auto Update finishes on ESP32-S3 boards that run without PSRAM** (AU-31).
-  - Cause: after the download, the check of the compressed image needs about 11.4 KB in one piece. On an S3 without PSRAM that block was missing while Bluetooth held its memory, the update stopped with `nomem`, and the two remedies the classic ESP32 has (Bluetooth pause, check after a restart) were limited to the classic ESP32. Seen on a T-Beam Supreme whose 8 MB PSRAM is not found at boot.
+  - Cause: after the download, the check of the compressed image needs about 11.4 KB in one piece. On an S3 without PSRAM that block was missing while Bluetooth held its memory, the update stopped with `nomem`, The Bluetooth pause and the check after a restart existed only on the classic ESP32. Seen on a T-Beam Supreme whose 8 MB PSRAM is not found at boot.
   - Now: during the check and the download, Bluetooth pauses on every ESP32-S3 without PSRAM while no phone is connected, which frees about 45 KB. If the memory is still short, the image is kept and checked at the next restart, before WiFi and Bluetooth start. This applies to every ESP32 without PSRAM.
   - With a phone connected, Bluetooth does not pause on an S3. The web page then says "A connected phone uses the memory the update needs -- disconnect it, then check again" instead of offering a pause button.
   - Measured: Heltec V3 (DK5EN-1, 2026-12-06/07), 20 checks with pause and resume, an image check moved to the restart, then Safeboot installed it. T-Beam Supreme in the field (2026-12-07): the pause freed 45,272 B, the check fit, the node updated to `v4.41a.12.06`.
@@ -36,263 +34,39 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
 
 **Version**
 
-- **Boot screens, the TFT splash and the web logo show "MeshCom 4.41"**, like the official `v4.41a` (upstream #1390). `v4.41a.12.06` still showed "MeshCom 4.4".
-
-## Earlier fork releases
-
-The notes of `v4.41a.12.06` and every older fork release, their bench results and the on-air changes shared with older official releases are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
+- **Boot screens, the TFT splash and the web logo show "MeshCom 4.41"**, like the official `v4.41a` (upstream #1390).
 
 ## What changes on the air
 
-**Compared with the official `v4.41a`, nothing changes on the air:** the fork-only parts of this release (Auto Update fix, AppLink log, `dev` channel) stay on the node.
+**Compared with the official `v4.41a`, nothing changes on the air.**
 
-## Supported Hardware
+## Verification for this release
 
-### Verification for this release
-
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-07): 5,006 Unity test cases in 172 native environments, the golden selftest (48 commands), the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,377 pytest cases (three skipped) plus the formal self-test. The Auto Update fix has tests that fail on the old code (image check after restart on every ESP32 without PSRAM, Bluetooth pause rule, web hint without the guard).
-- **Build:** CI builds all 34 shipped environments from the tagged tree; the 28 `.autoupdate` files are re-inflated byte-exact after download. Locally, 32 of the 33 ESP32 environments built on the fix (2026-12-07); `esp32-external-radio` needs a build overlay and is not shipped.
-- **Bench:** the Auto Update fix on the Heltec V3 DK5EN-1 (2026-12-06/07): 100 forced Bluetooth pauses, 20 checks with pause and resume, an image check moved to the restart and installed by Safeboot, and the release image of the fix with its boot lines and memory map. In the field on a T-Beam Supreme (2026-12-07): pause freed 45,272 B, update to `v4.41a.12.06` installed. Summary: [`w3.summary`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.07/tools/bench/runs/harness/au31-20261206/w3.summary).
-- **Not measured:** the T-Beam idle heap of this release image; the bench T-Beam was not flashed for this release.
-- **Still pending:** the first Auto Update check of an S3 gateway with the pause, the fix on other S3 boards without PSRAM, and everything still open from `v4.41a.12.06`: the UK spectrum scan on a real UK node, the AppLink log lines on hardware, the FakeTec v4 on a board, the E290 weather page, the beeper sound, sleep current and active-low cold boot on a real buzzer, the T114 alarm and everything on the T-Beam 1W.
-
-### Built and shipped, not on our bench
-
-- **FakeTec v4** (upstream #1351): none on our bench. Built here and reviewed in the upstream PR; flashing, radio and battery reading are not tried on a board.
-- **Heltec V4 GNSS (GPSV4-01):** no Heltec V4 on our bench. Pins, power lines and the I2C move are checked by the build and a failing-before test only.
-- **RAK4631 L76K detection:** no L76K module on our bench. The probe and the saved module choice are source-pin tests and builds only.
-- **Pins page, pin policy and free GPIO control (GPIO-01 to GPIO-04):** host tests and builds only, no jumper tests; the pages load in the browser on RAK4631 and Heltec V3 (2026-11-19). OMs test the pins in the field after the release (GPIO-07).
-- **T-Deck Pro pins and sky plot (GPIO-06, GPIO-08, GPIO-09, GPS screen 3):** no T-Deck Pro on our bench; keyboard, SD card, touch pins and the sky plot are not tried on the device.
-- **T114 pages, buttons, position list, beeper, DM list, backlight and weather page** (#1322, #1347, #1350, #1352): upstream code of DH1FR, merged and built here; no T114 on our bench.
-- **E290 weather page on the BOOT button** (WXPAGE-01): built and host-tested; no E290 on our bench.
-- **ESP32 buzzer and alarm sound** (NOTIFY-01): commands checked on the console; no buzzer was heard, sleep current and cold boot with an active-low module are not measured.
-- **CCS811** (SENS-06): host tests and builds only, no CCS811 on our bench.
-- **INA226 on Heltec V3, Wireless Stick and Wireless Tracker** (INA226-HELTEC-01): build only, no INA226 module on our bench.
-- **T-Beam deep-sleep press (TBEAM-SLEEP-01):** benched on the T-Beam v1.2 only; AXP192, T-Beam Supreme and 1W variants are built and host-tested.
-- **Spectral scan and `BOARD_COUNTRY` default** (upstream #1268, #1273): built; not run.
-- **T-Beam 1W:** none on our bench. The power cap and the low-battery sleep are host-tested and built; DD7MH measures output, sleep current and the wake on `v4.40a.12.03`. A field operator confirmed on 2026-10-19 that a 1W with the QIO bootloader completed an Auto Update. Marker and flash read not tried on a 1W.
-- **T-Deck Pro (partition table):** none on our bench. The new partition table is checked by the build only (Safeboot at 0x10000, application at 0xC0000, NVS unchanged at 0x9000).
-- **New LED pins** on T-Echo, T114, T-ETH-Elite, Heltec V4 and the S3 DevKitC come from board documentation; no LED was watched blinking.
-- **GPS filter:** benched stationary on one board only; T-Beam, T-Beam Supreme, T-Deck and other GPS boards run the same code untested.
-- **Web firmware column:** host tests only.
-- **All other boards:** E22 family, Heltec V2/V4/Wireless Stick/Tracker, T-Beam Supreme and SX1262/SX1268 variants, T-Deck, T-Deck Plus and Pro, T3-S3, T-Connect Pro, lora32 v2.1, E213, E290 (both images), Wireless Paper, LoRa-APRS boards, T-ETH-Elite (Ethernet), T114 and T-Echo, including network mode and server table.
-- `t5_epaper` is not shipped.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-07): 5,006 Unity test cases in 172 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,377 pytest cases. The fix has tests that fail on the old code.
+- **Build:** CI builds all 34 shipped environments from the tagged tree; the 28 `.autoupdate` files are re-inflated byte-exact after download.
+- **Bench:** Heltec V3 DK5EN-1 (2026-12-06/07): 100 forced Bluetooth pauses, 20 checks with pause and resume, an image check moved to the restart and installed by Safeboot. Field: a T-Beam Supreme (2026-12-07), pause freed 45,272 B, update installed. Summary: [`w3.summary`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.07/tools/bench/runs/harness/au31-20261206/w3.summary).
 
 ## Known gaps, stated plainly
 
-**Could cost you settings or a working node**
-
-- **T-Beam 1W in the field** keeps its DIO bootloader and blocked Auto Update until its owner runs the web flasher once (no erase needed). Do not update it over the air before that: older firmware hands over to Safeboot and the node loses its settings. A 1W already stuck in Safeboot needs the web flasher too.
-- **T-Deck Pro not web-flashed since `v4.40a.10.21`** still has the old partition table without a Safeboot slot. Run the web flasher once (no erase needed); the SPIFFS area moves and is formatted once on first boot.
-- **A failed image after the flash erase** leaves the node in Safeboot until a web-flasher upload (single app slot).
-- **Locked settings are reset at boot without asking.** INSTRUMENT bench builds keep them changeable. `--stor on` is refused, so store-and-forward (#1188) is effectively off.
-
-**From `v4.41a.12.07`**
-
-- **Auto Update on an ESP32-S3 with a phone connected:** Bluetooth does not pause while the phone app is connected, so an S3 without PSRAM can still stop with `nomem`. Disconnect the phone and check again; the web page says so.
-- **Measured on two boards only:** the S3 Auto Update fix ran on a Heltec V3 and on one T-Beam Supreme. Wireless Tracker, T3-S3, Heltec V4 and the other S3 boards without PSRAM run the same code untested.
-- **Gateways on an ESP32-S3 without PSRAM now pause Bluetooth for each update check** (a few seconds each). A connected phone blocks the pause, so the phone keeps its link.
-- **A node that goes back to an older or official build** loses the fix; its next Auto Update can stop with `nomem` again.
-
-**From `v4.41a.12.06`**
-
-- **Not on the bench:** the UK spectrum scan on a real UK node and the AppLink log lines on DK5EN-1 and DK5EN-90; the Bluetooth takeover line is checked by the app maintainer.
-- **AppLink log:** a merged refusal count is printed only with the next refusal and is lost if none follows; refusals from other addresses inside the 10 s are counted, not named. A link that dies at the instant of login can leave a `login ok` without a `session closed`.
-
-**From `v4.40a.12.05`**
-
-- **Bluetooth scripts that send commands without the hello stop working** (see "Action needed").
-- **KISS clients that do not understand the new refusal codes** see their frames refused without a reason. Older clients keep working within the limits.
-- **EXTUDP clients** must accept states 3 and 4 and the `msgid` datagram; McApp is not updated yet.
-- **The phone app does not read `SN2` yet**; the moved keys stay in `SN`/`SN1` meanwhile.
-- **Relay hold:** the effect on duplicates shows only in the field; hidden nodes cannot be rebuilt on our bench.
-- **RAK4631:** AppLink or EXTUDP, not both (four sockets on the W5100S).
-- **I2C bus errors** are still not handled centrally (LIVE-I2C-01, open): a stuck bus can stall a sensor read.
-
-**From `v4.40a.12.03`**
-
-- **Without a web password the web pages are open** to every device and every browser page that reaches the node (WEB-GUARD-OFF-01). The web GUI still runs over plain HTTP.
-- **T-Beam 1W power cap and low-battery sleep are not measured on hardware here.** The output figures come from DD7MH's bench on 2026-12-02; the 18 band is interpolated. Sleep current, the 10-minute wake and the recovery at 7.2 V wait for his run on this release. A recovery shows only in the log, not on the display.
-- **CCS811 and the T114 beeper and position list** are built and host-tested only.
-
-**From `v4.40a.12.02`**
-
-- **The EU retirement was not run against nodes on older firmware set to EU** on the bench: the frame of an EU8 node with 8 preamble symbols has to be heard by an old EU node. EU and EU8 nodes share the channel in the field today.
-- **The phone app does not show the new Bluetooth keys yet** (BLE-FB-01). `BLEDS` is left out in one extreme case: via call sign, web password and time zone all near their maximum length. The `SN` register can exceed the Bluetooth frame in its worst case and then drops `GWS` (BLE-SN-01, older than this release).
-- **The `{CET}` restamp on the air** ran on our bench nodes on 2026-12-01 (INSTRUMENT images), not on release images in the field. GPS time uses the 90 ms latency of one T-Beam GPS module.
-- **WIRE-FIX-01 relay parts** (254-byte frame relayed whole, `toolong` skip) are covered by host tests only.
-- **nRF52 boards** do not send the callsign as manufacturer data (BLE-IOS-NAME-01 is ESP32 only).
-- **`--wind on` without `--windpin`** answers "no pin set" on the console but still stores the switch as on, so `S1` reports `WIND:true` while nothing is measured (seen on the bench 2026-12-02, older than this release).
-
-**From `v4.40a.11.27`**
-
-- **The spectrum scan did not complete on our SX1262 boards** (SPECTRUM-TDECKPLUS-01): on the T-Deck Plus and, checked after the release on 2026-11-28, on a Heltec V3 the chip never finishes a scan step, not even with a 10 s limit in a test build. Fixed in `v4.40a.11.28` (see "New in"). The console `--spectrum` still takes the radio without the busy check of the web path (SPECTRUM-CONSOLE-01).
-- **Web API:** the `400` and `408` answers are checked in host tests and against the recorded request corpus, not with real broken clients.
-- **Gateway hold:** a text captured before the first gateway pass after boot, or right after `--gateway on` at runtime, is not held (one loop pass). No real server outage on the bench with the new memory handling.
-- **Bluetooth:** eight board builds that link NimBLE without the common ESP32 settings lacked the prepare-write limits of `v4.40a.11.25` (NIMBLE-PREP-VARIANTS-01); fixed in `v4.40a.12.02`. The mobile app cuts texts of 254 bytes or more before sending them (APP-TEXTLEN-01, app issue [#1343](https://github.com/icssw-org/MeshCom-Firmware/issues/1343)); the firmware is not involved.
-- **nRF52 gateways** now show server DMs and group texts on their display and phone; the RAK4631 ran all night as a gateway, but the display and phone side of this change were not watched.
-- **Web request buffer:** the 2.4 KB the web server keeps for the request head is heap, not measured on a running node.
-
-**From `v4.40a.11.25`**
-
-- **Library patches (FORMAL-01) were not benched one by one.** They ran on the bench nodes the whole day (WiFi, web, BLE advertising, Auto Update download over TLS, Ethernet on the RAK), but no patch has a targeted test on hardware. One of them broke the Auto Update download on 2026-11-23 (AU-28, fixed before this release). Report anything new around BLE, mDNS, the access point, Ethernet or downloads.
-- **Sync word:** an nRF52 node with the old value against one with the new value is not measured (one RAK on our bench), and the margin near the sensitivity limit is not testable on our bench table. See "Action needed".
-- **Auto Update not measured on** Wireless Tracker, T-Deck, T-Deck Plus, the E22 boards and Heltec V4. The T-Beam stays tight: the largest free block at the start of a run was between 34.8 KB and 57.3 KB on our board, for a 33.4 KB buffer.
-- **A node can miss the frame that makes its own channel check busy** (CAD-RXLOSS-01, open, found during the sync-word test): a node with frames queued runs CAD before sending; if a frame starts during that check, the node does not decode it and gets it only as a relay copy. Seen mostly on a RAK4631 gateway with ACKs from the server queued. Not new in this release.
-- **Wave-3 fixes not on our bench:** phone path of the gateway rule (GW-DM-01), the `/` hint (GW-CALL-01), the OTA warning on an old Safeboot (OTA-SAFEBOOT-01), the user-button switch (BTN-OFF-01), Wireless Paper paging (DISP-PAGE-03), APRS frames on air, DHT probe, GPS autosymbol in motion, T-Beam 1W PA. Host tests and builds only.
-- **INA226 calibration and the WX table:** host tests only, no sensor on the bench.
-- **Upstream #1321 (T114 ping and pong, `MWAKE`):** no T114 on our bench; builds and host gate only. The PR author tested it on a T114.
-- **T-Deck tabs (TD-35):** the fix has a host test but was not forced on the bench, because the memory must fall below the floor first. Old messages are still trimmed at the current floor; re-tuning it is open (TD-37).
-- **Remote management Queues card:** the three requests of its Read buttons were answered over LoRa; the button click itself was not tried in a browser.
-
-**AppLink (new in `v4.40a.11.22`)**
-
-- **A node can start with AppLink on by accident** if it ever had both `--gpsdebug on` (removed in 2026-04) and `--checkmesh on` (v4.35p, May to June 2026) set, and has a console password. The boot log then says `[APPLINK] on (port 8002)`; `--applink off` ends it. Accepted by the operator; the login still needs the password.
-- **No encryption:** like the web GUI, AppLink runs over plain TCP. The password never travels, but the session content does.
-- **A session that dies with the RAK's Ethernet chip sends no close:** the app learns it from its own heartbeat timeout.
-- **RAK4631:** after `--extudp off`, AppLink stays off until `--applink on` or a reboot, although the saved setting says on.
-- **T-Deck Plus** names itself `TDECK+` in the login, not `TDECK_PLUS` (short-name table of the T-Deck builds).
-- **Not measured:** heap use of an AppLink session on ESP32, and a frame-by-frame comparison with a Bluetooth capture.
-
-**Not on the bench in this release**
-
-- **Dash commands, unsigned pong id and the 75 % navigation buttons:** host tests and builds only; the button size was measured in Chrome on a saved node page.
-
-**Web login (since `v4.40a.10.30`)**
-
-- **No encryption:** the web GUI still runs over plain HTTP. Someone who can sniff the network can take over an open session cookie, and settings changed after login travel in plain text.
-- **Use a long random web password:** a sniffed login challenge can be attacked offline.
-- **Any device on the LAN can lock the login for a minute** with five wrong guesses; open sessions stay valid.
-- **A login page cached by the browser from older firmware** sends the old plain-text login and gets an error; reload the page.
-
-**New in this release (not benched, or limits found)**
-
-- **APRS-IS weather** (upstream #1269) is host-tested and built, not run on our bench. The passcode is stored on the node in plain form; it is never printed or exported.
-- **`--aprswx on/off` carries a temporary fork fix** for the reply to a phone over BLE; it is reverted when upstream fixes it.
-- **W/S fixes, not done yet:** setting a negative position from the T-Deck position entry or a config import, and lowercase hemisphere letters from the T-Deck setup.
-- **Auto Update downgrade fix** helps from this release on; the downgrade itself was not repeated on a node.
-- **Heltec V4 GNSS, RAK4631 L76K, Pins page, T-Deck Pro pins and sky plot, T114 pages, INA226 on Heltec** are built and host-tested only: see "Built and shipped, not on our bench".
-- **ACK-AGE-01:** the 14.2 h night on `DK5EN-98` was quiet (1.9 % channel use), so the shorter ACK wait is not proven under load. Four long waits came from one burst of four ACKs queued behind each other.
-  - **ACK-CANCEL-01 (open):** a queued relay ACK is not cancelled when a neighbour forwards the same ACK first. Needs a concept; deferred by the operator.
-- **Clock sources:** `{CET}` can no longer step a clock that NTP or GPS has set, but a node with neither still follows LoRa beacons that can differ by seconds; part A holds those within about 1.7 s on the bench.
-  - **CET-RESTAMP-01 (concept only):** a gateway with NTP would write its own time into the `{CET}` beacon right before transmit, so receivers lose the server and queue delay. That changes what goes on air; no code exists.
-- **CSMA-01, CSMA-05 and the relay hop clamp (IDEE-04):** CSMA-01 ran against a mock server (14 of 14), CSMA-05 and the clamp are host tests only; the shorter CSMA wait was not repeated on air.
-  - **CSMA-03 threshold:** `CSMA_CAD_MAX_AGE_US` stays at 5 ms; CAD age was measured at 1-2 ms on `DK5EN-90`.
-- **RM1 `pins` and `gpio`, RM Queues card (RM-Q-01):** benched over LoRa on 2026-11-24 (see "Verification"); a real pin change with a jumper and the card's button click were not tried.
-- **DHT22 (SENS-04):** no DHT22 on our bench; the pin and type handling is host-tested.
-- **Safeboot (SB-06-DESC):** benched on one T-Beam. Nodes that never took a web-flasher install keep an older Safeboot without these checks.
-- **Clock every second:** measured on Heltec V3 and T-Beam OLEDs. No separate record for the T-Deck, e-paper, T114 and T-Echo displays, which run the same logic.
-- **T-Deck:** the sky plot and SKY/TEXT tabs were checked by screenshot; the tap path of the header GPS icon has no separate record.
-  - **TD-34 (open, cosmetic):** switching WLAN off or on at the console may not repaint the header icon.
-  - **TD-NAV-01 nits:** the hidden GPS button leaves a stub of about 3 px in the tab bar; while the GPS page is active no tab is highlighted; the 8 px click area of the GPS icon overlaps the WLAN icon.
-- **TRACK display:** after the 10 s hold the track page stays frozen until the ping time ends (no countdown, no clock); widening the gate would break the 30 s text-message hold (TRACK-PING-01 follow-up).
-- **Web contrast:** the light-theme label on green is 5.08:1, below the 7:1 body-text target (operator informed).
-- **RAM-WSP-01:** measured at build, not on a running node.
-
-**Open since `v4.40a.11.06`**
-
-- **Less memory on classic ESP32:** T-Beam idle heap 64.0 KB against 68.7 KB on `v4.40a.11.01` (measured 2026-11-06). After 150 web requests the T-Beam holds 53.3 KB (TBEAM-HEAP-01); the `v4.40a.11.08` release image shows the same, so this is no regression since then.
-  - About 2.5 KB are new static buffers (hold ring, web settings table, register query); the rest is not itemised. Measured with about 1 KB of the drop possibly caused by the first web request after boot.
-  - Check now passed 20 of 20 on a T-Beam. Accepted by the operator.
-  - Seen again in the `v4.40a.11.27` soak: about 57 KB after 20 web requests right after boot, against 64.1 KB at idle without web traffic on the release image.
-- **Web password:** no prompt for the current one, so an open session can change or clear it. It crosses the network in plain text.
-- **Auto Update restart on a split heap with a phone held:** the phone path works, but this run may not have hit a split heap (AU-23).
-- **Message hold:** one simulated outage on the bench, no real server failure. A single lost `BEAT` may replay the few held frames (about 1 per 4 h, measured), by decision.
-- **MCP23017 pins on the Pins page:** host tests only, no expander on our bench.
-- **AU-24 and AU-25 are resolved in `v4.40a.11.25`:** both were the low-memory failure (OTA-LOWHEAP-01) and the T-Beam erase watchdog (AU-29); see "New in".
-- **Mailbox echo fix (SNF-ECHO-01):** benched on one Heltec V3 with injected copies, not with a real second gateway and the server, and not on nRF52 (built only). The counters of the node from the field report were not read, so the link to that report rests on timing and code.
-  - **Still open:** two mailbox nodes serving the same call can re-open a slot after it expires, about one run per hold time and node. A node that keeps hearing the recipient without an ack can therefore start over.
-  - **Accepted:** after the first pause a message gets one frame per pause instead of nine. This differs from the concept but keeps airtime down (about 30 instead of up to 216 frames in 24 hours).
-- **UV and wind sensors, charge state over BLE:** see the upstream PRs; not repeated on the bench since `v4.40a.11.06`.
-- **Display fixes on E290, Wireless Paper, E213, T-Echo and T114:** no such board on our bench unless listed under "Verification".
-
-**Not benched (host tests or builds only)**
-
-- **Vision Master E290 OTP image:** no E290 on our bench; built only. Its display behaviour, including the new default without periodic full refresh, is the upstream author's test; ghosting after long partial-only runs is not ruled out.
-- **Own beacons at priority 2:** host tests only; no field capture yet shows the effect on a busy node. Own beacons now share priority 2 with own group texts.
-- **Ping target clean-up at boot:** host tests only; a stored `255.` or group value was not loaded on hardware.
-- **Receive-silence logging:** the chip-state fields were read on a quiet channel only; a real deaf phase (OE3XIA-12 type) has not been caught with it yet. The cause of those silences stays open until it is.
-- **Remote channel switch:** benched between two nodes; not tried with McApp, which still needs its own command.
-- **`--gateway lab`:** host tests and a build check; not run against a lab server on hardware.
-- **HEY path cap and relay `pathfull` skip:** host tests only; a 119-character path was not produced on air.
-
-- **Remote-management repeat stop for client commands:** host tests and builds only; not yet run over the air between two nodes.
-- **Wireless Tracker memory fix (AU-21):** no tracker on our bench; display-buffer release and re-acquire are host tests and builds only until the first field report. Since `v4.41a.12.07` an S3 without PSRAM pauses Bluetooth during the check and the download (AU-31); not measured on a tracker.
-- **Mailbox double delivery (SNF-ACK-01):** host tests and builds only; not run over the air. Classic ESP32 boards have no mailbox and are not affected.
-- **WiFi watchdog:** benched on one T-Deck Plus only. The network reset and reboot stages ran in host tests only. After a heavy memory shortage the link can also drop completely; then the older watchdog reconnects after its 180 s grace time (seen on the bench, not shortened).
-- **T-Deck memory fixes:** no 24 h soak after the fixes yet; the message tabs were checked by eye (operator, 2026-11-15).
-- **Transmit queue in the field:** the 24 h capture on the gateway `DK5EN-98` (2026-10-24/25) found the own-text bug fixed in `v4.40a.10.25`; a 93 h soak of `v4.40a.10.25` on the same gateway (2026-10-25 to 10-29) then showed 0 queue drops and every frame sent well within its expiry time; the expiry times (300/120/90 s) are not re-tuned yet. In a small older sample (27 relayed frames, 2026-10-18) the slowest 10 % waited longer than 300 s and would now be dropped. The relay-side time-beacon gate was not seen on air (host tests only).
-- **Call blocklist:** taking over the DM3KS build's stored list was not benched on hardware.
-- **Queue work of `v4.40a.10.19`:** host tests (including the golden corpus) and builds only. The locked `--nbrrelay on` rests on one gateway's field data. The age-escalated hold is counted only since boot (`[MC-HWM]`), not per 5-minute window.
-- **Auto Update:** the BLE guard runs on classic ESP32 only (a forced NimBLE restart crashed an ESP32-S3); an ESP32-S3 without PSRAM pauses Bluetooth only while no phone is connected (AU-31). The guard was tested with a BLE client script, not the McApp phone app. Stale-click and stuck-in-Safeboot handling in the web row is host-tested only.
-- **RM1 `upd go`:** the download path is host-tested only. `upd go` installs even with `--autoupdate off`; remote management itself stays off by default and needs the password.
-- **RAK4631 static IP:** cable pull and a real UDP error streak not benched; ESP32 Ethernet boards not benched with the new table.
-- **LEDs:** deep-sleep LED, remote `chgled` over the air and the phone app view not benched.
-- **Net console:** the AP-mode start and the keepalive drop of a half-open peer not benched. In pure AP mode the 5-minute offline recovery drops the console session (will not be fixed).
-- **GPS filter:** no drive test. A 30-45 m multipath step held for 15 s can still look like motion and move the position by one cell (at most 9 per day in host tests). Smart beaconing with `--track on` still calls a still node stationary on speed alone.
-- **Web flasher:** not tested on Windows, nor with a CP210x bridge for the restart path. The Safeboot v3 hint is covered by unit tests and a script harness only.
-
-**Open defects**
-
-- **Remember-password failure on an E22** (RM-NVS-01): only instrumented; waits for the reporter's `--info` and log.
-- **One T-Beam reboot during an Auto Update download** (AU-14, `TASK_WDT` 13 s in, classic ESP32); the retry passed. Open.
-- **No marker check in CI:** only the web flasher publish step refuses an image without a marker.
-- **Heltec V4 Vext in deep sleep** (HV4-VEXT-01): the pad hold should keep it off; no current measurement yet.
-
-**Accepted behaviour**
-
-- **Ping id repeats after reboots** (DEDUP-LAP-01, won't fix, operator 2026-11-15): the message id grows by 100 per boot, so frequent reboots can repeat an id inside a neighbour's duplicate ring. One bench ping was dropped as a duplicate.
-- **A `{CET}` beacon never corrects a clock that NTP or GPS has set:** the clock follows those sources until a reboot.
-- **T-Deck under memory pressure:** the oldest messages of an inactive tab disappear from the display, and a 17th conversation closes the least recently used tab.
-- **WiFi round trip of 80-100 ms** on ESP32 nodes with Bluetooth on: WiFi modem sleep, not a memory problem (WIFI-PS-01). Switching modem sleep off needs Bluetooth off.
-- **T-Beams first booted on V4.21 or later keep TRACK on** if the old default set it. Not migrated: a TRACK the owner wanted cannot be told apart. Use `--track off` / `--gps on`.
-- **The message page shows no clock line:** it is frozen by design and redrawn when the page changes (CLK-01).
-- **Wireless Tracker:** a message page held on the display returns to the main page after an update check.
-- **Slow browser links get truncated pages** (2 s without progress or 15 s total; at 1.2 s reply delay the 94 kB main page is cut at about 73-87 kB). Not checked in Chrome on the bench. On the RAK4631 the send library can still wait without a timeout for a chip acknowledgement; no hang seen.
-- **Web message history is empty** after each update check on classic ESP32 (phone rings freed during the BLE pause).
-- **Server frames with the own call** are no longer queued for LoRa; the phone copy is lost too when the node does not follow that group.
-- **Status line for IT with Hamnet forced** says `in use: hamnet` while the Italian server is reached over the Internet; `[GW];srv` shows the real path.
-- **nRF52 uses literal server addresses** (no DNS); the HB address follows a dynamic-DNS name upstream and can go stale.
-- **NTP with a GPS fix:** ESP32 asks NTP only without a GPS fix (unchanged).
-- **Firmware column after store-and-forward** can show the store node's version until the sender's next own frame.
-- **T-Beam Supreme without PSRAM:** a field unit reports `[BOOT];psram;found;0` although its board is sold with 8 MB PSRAM; the firmware initialises PSRAM at boot but finds none. Whether the chip is missing or does not start is open. Auto Update then uses internal RAM, which works since `v4.41a.12.07`.
-- **Safeboot v3 only via web flasher:** nodes updated over the air keep v2 and stay unnamed in Safeboot; harmless.
-- **Web flasher offers only this release:** images up to `v4.40a.10.20` carry no marker and cannot be published there.
-
-**Downgrade and migration**
-
-- A configuration exported with network mode 2 or 3 cannot be imported into older firmware; a downgrade with mode 2 stored behaves like Internet (ESP32, nRF52 DHCP) or Hamnet (static nRF52).
-- A bad `--via` value stored before the update survives it (re-enter it); a JSON import does not validate `node_via`.
-
-<details>
-<summary>Carried over from <code>v4.40a.10.11</code></summary>
-
-- Auto Update on classic ESP32 has a thin heap margin.
-- The `prod` channel had nothing to install until the official `v4.40a.10.28`; installing from it is not tried by us yet.
-- Auto Update needs the new Safeboot.
-- RM sync limiter and duplicate ring not benched on hardware; gateways upload RM1 command messages to the public server.
-- BLE queued messages go to the next phone.
-- ETH-04 field confirmation pending.
-- Relays on older firmware strip the ZWJ in compound emoji.
-
-</details>
-
-**Not in this release:** `t5_epaper`, France and USA servers (no addresses yet).
+- **A connected phone blocks the Bluetooth pause on an ESP32-S3:** without PSRAM the update can still stop with `nomem`. Disconnect the phone and check again; the web page says so.
+- **Measured on two boards only:** Heltec V3 and one T-Beam Supreme. Wireless Tracker, T3-S3, Heltec V4 and the other S3 boards without PSRAM run the same code untested.
+- **Gateways on an ESP32-S3 without PSRAM pause Bluetooth for each update check** (a few seconds). A connected phone keeps its link, because the pause then does not happen.
+- **T-Beam Supreme without PSRAM:** a field unit reports `[BOOT];psram;found;0` although the board is sold with 8 MB PSRAM. Whether the chip is missing or does not start is open.
+- **Going back to an official build** removes the fix; its next Auto Update can stop with `nomem` again. Auto Update does not offer the official `v4.41a` to this release; flash it by hand.
+- Everything else is the official `v4.41a`: report its issues to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware).
 
 ## Installing
 
-- **[Web flasher](https://dk5en.github.io/MeshCom-Firmware/flash/)** (recommended): flash over USB from the browser, board detection built in, includes Safeboot v3 and the bootloader. For a silent ESP32 board use "Aus dem Flash lesen". Only the latest release is offered.
-  - **Required once for T-Beam 1W** (if not web-flashed with `v4.40a.10.20`) and **T-Deck Pro** (if not web-flashed with `v4.40a.10.21`).
+- **[Web flasher](https://dk5en.github.io/MeshCom-Firmware/flash/)** (recommended): flash over USB from the browser, board detection built in, includes Safeboot v3 and the bootloader.
 - **ESP32, manual:** the `.bin` for your board over USB, or over WiFi with `tools/webflash.py` (application only, Safeboot unchanged).
 - **nRF52** (`wiscore_rak4631`, `heltec_t114`, `t_echo`, `faketec_v4`): `.uf2` (double-tap reset, copy the file to the volume that appears) or the DFU `.zip` with `adafruit-nrfutil` over serial.
 - **`<board>.autoupdate`** files are for Auto Update; no manual handling.
 
 ## Upstream
 
-- **In the official `v4.41a` (2026-12-06):** our bulk PR [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386) (everything of the fork up to `v4.40a.12.05`, merged 2026-12-05), [#1388](https://github.com/icssw-org/MeshCom-Firmware/pull/1388) (spectrum window, hardware IDs) and [#1389](https://github.com/icssw-org/MeshCom-Firmware/pull/1389) (docs), both merged 2026-12-06.
-- **Not offered upstream yet:** the Auto Update fix for ESP32-S3 without PSRAM (AU-31) and the AppLink serial log.
-- **Earlier PRs, all in the official `v4.41a`:** our PRs [#1355](https://github.com/icssw-org/MeshCom-Firmware/pull/1355) (WiFi TX power, merged 2026-12-05), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349) (library patches, Safeboot, DNS, frame length, country profiles, `{CET}`, Bluetooth, web GUI; merged 2026-12-03), [#1346](https://github.com/icssw-org/MeshCom-Firmware/pull/1346) (small fixes: APRS, UDP/EXTUDP, net console, TLS date, `--postime`, deep sleep; merged 2026-12-02), [#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328) (Auto Update memory work, gateway hold, register query, remote-management node side, INA226, T-Deck TD-35 and TD-36, small fixes; merged 2026-11-26), [#1329](https://github.com/icssw-org/MeshCom-Firmware/pull/1329) (server flag only while the server answers, #1324; merged 2026-11-26) and [#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316) (wave 3, merged 2026-11-22); #1320 (nRF52 sync word), #1321 (T114 display dark on ping and pong), #1345 (OE1KBC, `TT` server row), DH1FR's #1322, #1347, #1350 and #1352 (T114), and OE1KBC's #1354. This release carries all of upstream `dev` as of 2026-12-06.
-- **Official `v4.40a.11.22`** (upstream tag on `5db0a4f5`) shares only its name with our `v4.40a.11.22`; the two are different builds.
-- **Not byte-identical:** this release adds the fork-only firmware to upstream `dev`, which is the official `v4.41a`. The flash stamp in `--info` (`FLASH_VERSION 20261207`, `tag=v4.41a.12.07`) are the distinguishing marks.
-- **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
-- Please report bugs that also exist in the official firmware to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) directly.
+- **Not offered upstream yet:** the Auto Update fix for ESP32 without PSRAM (AU-31).
+- **Fork-only by design:** the AppLink serial log, the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
+
+## Earlier fork releases
+
+The notes of `v4.41a.12.06` and every older fork release are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
