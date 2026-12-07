@@ -316,6 +316,8 @@ Reporter, maintainers, McApp, OE1KBC/OE1KFR talk. Nothing to do until they answe
 
 Open since 2026-12-06, tracked in their own rows: #1388 (SPECTRUM-RANGE-01 and HW IDs 62-64, rows SPECTRUM-RANGE-01 and HW-REQ) and #1389 (docs). PR #1386 (merged 2026-12-05) took fork-dev `src/` and `variants/` whole, so "then upstream PR" in an older next-step cell is done; only fork-only code (instrumentation, AU dev channel, T-Deck debug) stays off upstream. New rows start with the next `/submit-pr`.
 
+For the next upstream docs PR (operator 2026-12-07): delete `v435p_updates/` (Kurt's v4.35p notes from 2026-03/05, unused). Removed on `fork-dev` the same day, so `fork-dev` differs from upstream there until the PR lands.
+
 #### Studies and documents (23)
 
 Analysis or writing, no firmware.
