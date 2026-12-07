@@ -1,10 +1,41 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.41a.12.06`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.41a.12.07`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.40a.12.05` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.41a.12.06` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.41a.12.06</code></strong> — version 4.41a, FakeTec v4, spectrum scan follows the channel, hardware IDs 62-64, AppLink serial log</summary>
+
+**`v4.41a.12.06` brought the fork to version 4.41a, like the official `v4.41a` released the same day: it added the FakeTec v4 board, the spectrum scan for UK and other countries swept the node's own channel again, three new hardware IDs became known, and AppLink could log logins and takeovers on the serial console.**
+
+**Version**
+
+- **The fork reports 4.41a**, the same version as the official `v4.41a` (upstream #1390, 2026-12-06). Only the boot and web title differ: this release still shows "MeshCom 4.4", the official image "MeshCom 4.41". The next fork release takes the title over.
+
+**Spectrum scan**
+
+- **The scan sweeps the node's own channel in every country** (SPECTRUM-RANGE-01, upstream #1388).
+  - Cause: the scan window was fixed at 432 to 434 MHz, so a node set to UK swept a band it does not use.
+  - Now: where the fixed window does not hold the node's channel (UK, UK8, VR2, 435, 436, 442, 915 and the manual mode), the window follows the channel.
+
+**Boards and hardware IDs**
+
+- **New board: FakeTec v4** (nRF52840 with HT-RA62, SP6TSE, upstream #1351). Shipped as `faketec_v4.uf2` and `faketec_v4.zip` and offered in the web flasher; it reports hardware ID 62.
+- **Three new hardware IDs** (upstream #1388): 62 FakeTec v4, 63 Ebyte EoRa-S3, 64 KFR-LR2012-V1. Nodes show the names in the neighbour lists and the web GUI. Only the FakeTec v4 image sends its ID so far.
+  - Background: [`docs/hardware-ids-62-64.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.06/docs/hardware-ids-62-64.md).
+
+**AppLink**
+
+- **`--applinkdebug on` logs AppLink logins and sessions on the serial console** (APPLINK-LOG-01). Off by default and not stored.
+  - One `[APPLINK]` line per event: login ok, wrong password, start of a lockout for one address or for all, a refused login while locked or without a password, a session taken over by another LAN client or by Bluetooth, and the closed session with its close code.
+  - Refusals during a lockout are merged: the first is printed, further ones within 10 s are counted into the next line.
+  - A LAN hello prints `[APPLINK] hello from phone` instead of the Bluetooth hello text.
+  - RAK4631: the former `[APPLINK] session up` and `session closed` lines now appear only with the switch on.
+
+</details>
 
 <details>
 <summary><strong><code>v4.40a.12.05</code></strong> — beeper and alarm on every board, EXTUDP delivery states, KISS rate limit, relay hold by receiver noise, E290 weather page, 19 input and clock hazards closed</summary>
