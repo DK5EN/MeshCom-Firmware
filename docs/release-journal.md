@@ -1,11 +1,41 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261206`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261207`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.07 (Montag, 2026-12-07)
+
+Getaggt am 2026-12-07 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.07`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261207, `FLASH_STRUCT_VERSION` 20260724 unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: keiner über das normale Update hinaus. Vor einem Auto Update auf einem ESP32-S3 die Handy-App trennen, sonst pausiert Bluetooth nicht.
+
+Inhalt, neu gegenüber `v4.41a.12.06`:
+
+- Auto Update auf ESP32-S3 ohne PSRAM (AU-31, `9b9c1a20`, `12f50013`, nur im Fork):
+  - Ursache: Nach dem Download fehlten für die Prüfung des komprimierten Images rund 11,4 KB am Stück, solange Bluetooth seinen Speicher hielt. Bluetooth-Pause und Prüfung nach dem Neustart gab es nur auf dem klassischen ESP32. Gemeldet von einem T-Beam Supreme, der sein PSRAM beim Start nicht findet.
+  - Jetzt: Bluetooth pausiert bei Check und Download auf jedem ESP32-S3 ohne PSRAM, solange kein Handy verbunden ist (rund 45 KB frei). Reicht der Speicher trotzdem nicht, wird das Image abgelegt und nach dem Neustart vor WLAN und Bluetooth geprüft; das gilt auf jedem ESP32 ohne PSRAM.
+  - Mit verbundenem Handy pausiert ein S3 nicht; die Weboberfläche sagt dann "disconnect it, then check again" statt eine Pause anzubieten.
+- Zwei Startzeilen `[BOOT];psram;found;...;size;...` und `[BOOT];chip;...;rev;...;pkg;...;flash;...` auf jedem ESP32.
+- Speicherübersicht im Auto Update (`[AU];hm;<Schritt>;...`): frei, größter Block, Minimum seit Start, Blockzahlen je Speicherklasse, bei jedem Schritt; `[AU];hm;ble;...` zeigt, was die Bluetooth-Pause freigibt.
+- Titel "MeshCom 4.41" auf Startbildschirm, TFT-Splash und Web-Logo wie im offiziellen `v4.41a` (upstream #1390, `e3907be8`, Merge `19d182d4`).
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-1 (Heltec V3, ESP32-S3 ohne PSRAM), 2026-12-06/07, Branch-Stand `12f50013`: 100 erzwungene Bluetooth-Pausen, alle fortgesetzt; 20 echte Checks mit Pause und Fortsetzung, kein Neustart; erzwungenes `nomem` nach dem Download, Prüfung beim Neustart ok, Safeboot installierte `v4.41a.12.06`; Release-Image mit Startzeilen und Speicherübersicht. Zusammenfassung: `tools/bench/runs/harness/au31-20261206/w3.summary`.
+- T-Beam Supreme im Feld (Helmut), 2026-12-07: `[BOOT];psram;found;0`, Bluetooth-Pause gab 45.272 B frei, Prüfung passte ohne Verschieben, Safeboot installierte `v4.41a.12.06`.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Auto-Update-Fix auf Wireless Tracker, T3-S3, Heltec V4 und den übrigen S3-Boards ohne PSRAM.
+- Gateway DK5EN-98 mit der Bluetooth-Pause im Betrieb; der erste Check nach dem Update wird beobachtet.
+- Ob dem Supreme das PSRAM fehlt oder es nicht startet.
+- Alles, was schon bei `v4.41a.12.06` offen war (UK-Spektrum-Scan, AppLink-Log auf Hardware, FakeTec v4 auf einem Board).
 
 ---
 
