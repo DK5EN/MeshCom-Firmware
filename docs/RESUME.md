@@ -1,6 +1,6 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-06, afternoon): release `v4.41a.12.06` is out (Latest, 71 assets, web flasher with 32 boards live). It follows the official `v4.41a` that upstream released the same day (#1390) and adds FakeTec v4 (#1351), the spectrum window fix (#1388), HW IDs 62-64 and the AppLink serial log (`--applinkdebug`). Upstream #1390 (official `v4.41a`, title "MeshCom 4.41") is merged into fork-dev (06.12.2026, evening); the PR history on Pages now covers all 89 merged PRs (round 14) and a fresh `git blame` measurement on 4.41a: 67.3 % of the core firmware comes from fork commits, 21.6 % is unchanged February original. Bench run of this release done on 2026-12-06 evening (item 0). Focus otherwise unchanged: MeshCom 5 and freeing flash and heap.**
+**Resume here (2026-12-07): release `v4.41a.12.07` is out (Latest, 71 assets, web flasher 32 boards live). It is the official `v4.41a` plus one fix: Auto Update finishes on ESP32 without PSRAM (AU-31, Bluetooth pause on S3 without PSRAM, image check after the restart as fallback, `[BOOT];psram`/`chip` lines, `[AU];hm` memory map). Field-confirmed on a T-Beam Supreme the same day. Next: watch the first update check of DK5EN-98 once it runs this release.**
 
 ## Next steps, in order
 
@@ -51,6 +51,7 @@
 
 ## State
 
+- **Release `v4.41a.12.07`** (tag on `2e65dfd7`, 71 assets, Latest, web flasher 32 boards, 0 mismatches): AU-31 (campaign [campaign-au31-s3-nopsram-20261206.md](campaign-au31-s3-nopsram-20261206.md)) and the title "MeshCom 4.41" from #1390. Gate 5,006 Unity, 2,377 pytest; T-Beam idle heap not measured (bench T-Beam not flashed, operator). Release notes cut to the delta against the official `v4.41a` (operator: no history, no warning boxes; older notes in `release-notes-archive.md`).
 - **Release `v4.41a.12.06`** (tag on `6cd8a4c5`, 71 assets, Latest, web flasher 32 boards): host gate 5,002 Unity,
   2,377 pytest; no bench run. The first tag run failed at the RAM gate (no FakeTec baseline, fixed `6cd8a4c5`, tag
   moved with operator OK before anything was published); the second failed at the asset count (`--total 69`, fixed
@@ -59,9 +60,8 @@
 - **Release `v4.40a.12.05`** (tag on `938dcb07`, 69 assets, Latest, web flasher live): BULK-PR-01 phase A (N1-N7),
   AppLink v1.1, LIVE-HAZ-01. Gate 4,990 Unity, 2,376 pytest; T-Beam idle heap 61,724 B, pass. SP2ONG checks the E290
   weather page on this release (WXPAGE-01); buzzer, sleep current and cold boot stay open as NOTIFY-01.
-- **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. Open PRs of ours:
-  #1388 (spectrum window, HW IDs; worktree `../MeshCom-PR-next`, branch `pr/spectrum-range-hwid`) and #1389 (docs;
-  worktree `../MeshCom-PR-docs`, branch `pr/docs-20261206`), both opened 2026-12-06. Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
+- **Upstream:** #1386 merged 2026-12-05 23:43 (30 closing issues), #1355 merged the same day. #1388 and #1389
+  merged 2026-12-06, #1391 (CI actions on their Node 24 majors) merged 2026-12-07 and synced into `fork-dev` (`c6a16d45`, tree unchanged). No open PR of ours. Next upstream docs PR: delete `v435p_updates/` (already gone on `fork-dev`). Fork-only code that stays off upstream: instrumentation, AU dev channel, T-Deck debug.
 - **Foreign PR #1351 (SP6TSE, FakeTec v4, HW ID 62):** second review passed, our `HAS_NRF_ETH` fix `8a183208` is on
   the PR branch, ready to merge; the maintainers merge. #1388 adds ID 62 with the same lines, so whichever lands
   second has a small conflict in `configuration_global.h` and `nbr_views.cpp`; the frozen table in
