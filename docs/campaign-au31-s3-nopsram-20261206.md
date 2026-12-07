@@ -1,6 +1,6 @@
 # Campaign AU-31: auto-update on ESP32-S3 without PSRAM
 
-Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **W1-W4 done; Supreme image handed over, waiting for Helmut's log**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
+Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **done; field test on Helmut's Supreme passed 2026-12-07, merge into `fork-dev` next**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
 
 ## Trigger
 
@@ -192,12 +192,28 @@ W1 and W2 share `fw_update.h`, `fw_update_net.cpp`, `esp32_main.cpp` and the tes
   - Deviations: `docs/RESUME.md` not updated (the operator's uncommitted edit from before this session is still
     open); no entry in `08-defect-catalogue.md` (AU items are tracked in campaign docs and BACKLOG, as AU-30 was).
 
+## Field result (2026-12-07, Helmut's T-Beam Supreme)
+
+Serial log from the OTA install of the branch image through the AU to the official dev build (raw log kept off the
+repo: it carries a callsign, a position and a WiFi name).
+
+- `[BOOT];psram;found;0;size;0`, `[BOOT];chip;ESP32-S3;rev;0;pkg;0;flash;8388608`: PSRAM is not seen at runtime;
+  package 0 has no in-package PSRAM, so an 8 MB PSRAM on this board would be an external chip that is either missing or
+  does not start.
+- CHECK: plain BLE pause freed 35,012 B (77,080 -> 112,092 B internal free), `check;tag;v4.41a.12.06;newer;1`, resume
+  ok.
+- DOWNLOAD: pause freed 45,272 B (74,180 -> 119,452 B), 1,251,789 B in 11.2 s, at `dry0` 83,264 B free with a largest
+  block of 29,684 B, so the 11.4 KB dry-run state fit: `dry;dict;buf32`, `stage;ok`, no deferral. Fix C did the work;
+  A stayed the safety net and was not needed. `alloc;end;fails;0`.
+- Install: `handover`, `[SAFEBOOT];apply;ok;bytes;1859888;ms;10733`, the official build (Dec 6) came up and reached
+  WiFi and the gateway server. No panic, no backtrace.
+
 ## Next
 
-1. Helmut's serial log: boot lines (PSRAM found?), heap map, BLE share, deferral or normal staging, verify boot,
-   safeboot apply.
-2. Merge `feat/au-s3-nopsram` into `fork-dev` (operator), then `fork-nightly` (operator).
-3. Before C reaches DK5EN-98 with a nightly: the W3 evidence above is the bar; watch the first gateway CHECK.
+1. Merge `feat/au-s3-nopsram` into `fork-dev` (operator), then `fork-nightly` (operator). Until then Helmut's next AU
+   runs the official code without C and can fail with `nomem` again.
+2. Before C reaches DK5EN-98 with a nightly: watch the first gateway CHECK.
+3. Optional: ask Helmut for the PSRAM chip marking next to the S3 (missing chip vs. failed init).
 
 ## Follow-ups (not in this campaign)
 
