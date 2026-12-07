@@ -1,6 +1,6 @@
 # Campaign AU-31: auto-update on ESP32-S3 without PSRAM
 
-Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **W1 and W2 done (A, B, heap map, C); W3 bench next**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
+Branch `feat/au-s3-nopsram` from `fork-dev` `9245542c`. Status: **W1-W4 done; Supreme image handed over, waiting for Helmut's log**. Approved by the operator 2026-12-06. Wave-start snapshot: HEAD `9245542c`, `git status`: ` M docs/RESUME.md` (not ours, stays unstaged), `?? docs/campaign-au31-...` (this doc).
 
 ## Trigger
 
@@ -162,6 +162,42 @@ W1 and W2 share `fw_update.h`, `fw_update_net.cpp`, `esp32_main.cpp` and the tes
   Deviation: no new shed / token test, the code there is unchanged, so nothing can be red before (advisor
   should-fix, recorded). Advisor (Opus): APPROVED; two nits applied (pin bound, TD-30 comment). Supreme and T-Deck
   Plus build. Generated: `test/test_web_diff/live/web_request_live.cpp`, `docs/test-suite-inventory.md`.
+
+- **W3** (2026-12-06/07, DK5EN-1, summary `tools/bench/runs/harness/au31-20261206/w3.summary`):
+  - INSTRUMENT image: `[BOOT];psram;found;0;size;0`, `[BOOT];chip;ESP32-S3;rev;0;pkg;0;flash;8388608`. 100 forced BLE
+    cycles, 100/100 resumed, heap 96,560 -> 96,652 B, no panic.
+  - 20 real CHECKs with the plain pause: 20 started, 20 paused, 20 resumed, no reboot or panic. BLE holds 44,876 to
+    44,976 B of internal heap. One heap map takes 600 us. BLE from the Mac afterwards: connect, notifications, advert
+    again after 357 ms.
+  - Dev channel, `--update drynomem`, install, apply: download 1,239,268 B in 9.9 s, `[AU];dry;defer;nomem`,
+    `apply;verify_boot`, `verify_boot;ok` (213,408 B free on the verify boot), safeboot applied 1,838,832 B in 11 s,
+    the node came up on `v4.41a.12.06` and reached the gateway server.
+  - Release image of the branch: boot lines, heap map at `chk0` and `api200`, pause +44.9 KB, resume ok, BLE advert
+    after 109 ms. It stays on DK5EN-1.
+  - Learned on the way (no code change): the prod channel lists the undated official `v4.41a` (`newer;0` for an
+    untagged 4.41a); on the S3 `--update install` first runs a check and the second install starts the download (the
+    chained download needs the classic BLE guard); `--update checknow` exists only in INSTRUMENT images; an untagged
+    image that installed a tag by AU does not offer it again (`fwShouldInstall` reinstall guard, `fw_update.h:428`).
+    DK5EN-1 now stays on the dev channel (`--updchan dev` is saved).
+  - Deviation: the planned Sonnet evaluator was not used; the verdicts above were counted from the raw logs by the
+    orchestrator (`/tmp/au31/w3_summary.py` logic, reproduced in the summary file).
+
+- **W4** (2026-12-07): 32 of 33 ESP32 envs build, both safeboots included (release flags, `MC_AU_DEV_CHANNEL=1`; the
+  tracked `safeboot*.bin` restored afterwards). `esp32-external-radio` stops at its `#error` that needs
+  `EXTERNAL_RADIO_HOST`/`_PORT` from a build overlay; the file is untouched here (last change `67c13ac2`). Full host
+  gate `tools/regression.sh --stage 1,2`: PASS, 172 Unity envs, 5006 cases. Handover on the Desktop:
+  `MeshCom-AU31-ttgo_tbeam_supreme-firmware.bin` (SHA-256 `bb33592d9fe7fdb0...`, from `12f50013`, untagged, dev
+  channel compiled in, no INSTRUMENT), the `.elf` for crash decoding, and the German note
+  `AU-31 T-Beam Supreme - Anleitung fuer Helmut.md`. BACKLOG row AU-31 (Field).
+  - Deviations: `docs/RESUME.md` not updated (the operator's uncommitted edit from before this session is still
+    open); no entry in `08-defect-catalogue.md` (AU items are tracked in campaign docs and BACKLOG, as AU-30 was).
+
+## Next
+
+1. Helmut's serial log: boot lines (PSRAM found?), heap map, BLE share, deferral or normal staging, verify boot,
+   safeboot apply.
+2. Merge `feat/au-s3-nopsram` into `fork-dev` (operator), then `fork-nightly` (operator).
+3. Before C reaches DK5EN-98 with a nightly: the W3 evidence above is the bar; watch the first gateway CHECK.
 
 ## Follow-ups (not in this campaign)
 
