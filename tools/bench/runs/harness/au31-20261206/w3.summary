@@ -1,0 +1,51 @@
+AU-31 W3 bench, DK5EN-1 (Heltec V3, ESP32-S3, no PSRAM), branch feat/au-s3-nopsram 12f50013, 2026-12-06/07
+identity_guard: DK5EN-1 ok, 2 dBm stored; airgap on during the INSTRUMENT phases
+
+[1] INSTRUMENT image, --update bleguardcycle 100 (forced pause), w3-guard.log
+[BOOT];psram;found;0;size;0
+[BOOT];chip;ESP32-S3;rev;0;pkg;0;flash;8388608
+cycles 1..100 with resume;1: 100/100; heap cycle 0 -> 100: 96560 -> 96652; panic lines: 0
+
+[2] INSTRUMENT image, 20 x --update checknow (plain pause), w3-checks2.log
+    (w3-checks.log: first attempt; pool.ntp.org gave a server that did not answer, no valid clock, no check started)
+checks started 20, plain pauses 20, resume ok 20, resume fail 0, reboots 0, panic lines 0
+BLE share (internal free after pause minus before): min 44876, max 44976 B over 20 pauses
+[AU];hm;chk0;i8;f;84000;b;73716;m;82524
+[AU];hm;us;600
+[AU];hm;api200;i8;f;65508;b;40948;m;60896
+BLE from the Mac after the 20 checks: connected, 7 notifications, advert again after 357 ms
+
+[3] INSTRUMENT image, dev channel, --update drynomem, install (twice: the first runs the check), apply, w3-install.log
+    (w3-install-prodchan.log: prod channel lists the undated official v4.41a, newer;0;
+     w3-install-checkfirst.log: the driver did not yet send the second install)
+[AU];chan;dev
+[AU];install;check_first;retry_when_done
+[AU];check;tag;v4.41a.12.06;newer;1
+[AU];install;started;v4.41a.12.06;handover;manual
+[AU];erase;ok;ms;2879;maxblk;258;maxgap;20;idle0max;151
+[AU];dl;bytes;1239268;ms;9890
+[AU];hm;dlend;i8;f;89624;b;29684;m;58620
+[AU];hm;dry0;i8;f;90244;b;29684;m;58620
+[AU];inject;drynomem
+[AU];dry;defer;nomem
+[AU];apply;verify_boot;v4.41a.12.06
+[AU];dry;dict;heap;buf32;0;live;0;lent;0
+[AU];verify_boot;ok;v4.41a.12.06;free;213408;blk;188404
+[AU];handover;v4.41a.12.06
+[SAFEBOOT];ver;3
+[SAFEBOOT];apply;start;tag;v4.41a.12.06;zlen;1239268;ilen;1838832;try;1
+[SAFEBOOT];app;image;valid;rc;0
+[SAFEBOOT];apply;ok;bytes;1838832;ms;11057
+panic lines: 0
+
+[4] release image (MC_AU_DEV_CHANNEL=1, no INSTRUMENT), --update check, w3-release2.log
+    (w3-release.log: --update checknow exists only in INSTRUMENT images)
+[BOOT];psram;found;0;size;0
+[BOOT];chip;ESP32-S3;rev;0;pkg;0;flash;8388608
+[AU];hm;chk0;i8;f;90912;b;81908;m;89436
+[AU];hm;ble;f;90912;135788;b;81908;81908
+[AU];hm;api200;i8;f;75084;b;47092;m;71668
+[AU];check;tag;v4.41a.12.06;newer;0
+[AU];ble;resume;ok
+newer;0 here: reinstall guard (fwShouldInstall, fw_update.h:428); DK5EN-1 last installed v4.41a.12.06 by AU in [3]
+BLE from the Mac: connected, advert again after 109 ms. Panic lines: 0
