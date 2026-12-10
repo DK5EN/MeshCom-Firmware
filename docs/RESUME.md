@@ -68,8 +68,16 @@
   the PR branch, ready to merge; the maintainers merge. #1388 adds ID 62 with the same lines, so whichever lands
   second has a small conflict in `configuration_global.h` and `nbr_views.cpp`; the frozen table in
   `test/test_nbr_views` already has 62 (FAKETEC-REV-01). Review detail in the archived journal.
+- **Foreign PR [#1394](https://github.com/icssw-org/MeshCom-Firmware/pull/1394) (EBYTE EoRa-S3-400TB, HW ID 63,
+  ESP32-S3 + SX1268 433 MHz, OLED on Wire1):** reviewed 2026-12-10, approved and commented "ready to be merged"; the
+  maintainers merge. All shared-code changes are behind `BOARD_EORA_S3_400TB`; merges cleanly onto `upstream/dev`.
+  Contributor tested two-node LoRa, OLED, BLE and web console on hardware; battery scaling, external I2C and
+  boot/recovery are unverified. Our follow-up `3cb16973` is on the PR branch: BOM removed from the variant
+  `configuration.h`, redundant `LORA_RST` pulse dropped (RadioLib `begin()` resets), `extern gps` guard on
+  `ENABLE_GPS_DISABLED`; built EoRa, faketec_v4, wiscore_rak4631, wireless-paper, t5_epaper (5 of 5), not re-flashed.
+  After the merge, `/sync-upstream` must add the board to the fork's web flasher, AU board mapping and bench tables.
 - **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
-  #1387, PR to follow, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
+  #1387, board PR #1394, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
   2026-12-06: defines in `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`,
   `tools/berglog.py`, frozen table in `test/test_nbr_views`. Handover note for server, app and McApp:
   [hardware-ids-62-64.md](hardware-ids-62-64.md), upstream in docs PR #1389 (HW-REQ).
