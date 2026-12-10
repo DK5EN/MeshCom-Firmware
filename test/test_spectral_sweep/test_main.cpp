@@ -207,7 +207,7 @@ static void test_render_three_steps(void)
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<rect width=\"10\" height=\"10\" x=\"80\" y=\"330\" fill=\"rgba(0,0,0,0.200)\"/>"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<line x1=\"60\" y1=\"340\" x2=\"60\" y2=\"350\" style=\"stroke:grey; stroke-width:1\"/>\n"));
     TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("<text x=\"50\" y=\"365\" style=\"color: black;\">432.000</text>\n"));
-    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("</svg>\r\n<p>The Node scans the frequency range (432.000MHz - 432.075MHz) in small steps using a given scan bandwith (0.025MHz).</p>\n<p>It performs 2048 measurements each step and puts them into 33 power-bins."));
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, out.find("</svg>\r\n<p>The node scans the frequency range (432.000 MHz - 432.075 MHz) in steps of 0.025 MHz. Each step is measured with a fixed 234 kHz receive filter, so neighbouring columns overlap and a narrow signal appears about 234 kHz wide.</p>\n<p>It performs 2048 measurements each step and puts them into 33 power-bins."));
 }
 
 // ---- SPECTRUM-AUTOSCALE-01: Y axis = measured levels +-10 dB --------------------------------------------------
@@ -443,6 +443,32 @@ static void test_pin_console_spectrum_uses_guarded_sweep(void)
     TEST_ASSERT_TRUE(has(con, "SCAN ERR "));
 }
 
+// Spectrum text: the step is not a bandwidth; the fixed receive filter is one constant for scan and text.
+static void test_render_text_step_wider_than_filter_drops_overlap(void)
+{
+    static SpecSweepResult r;
+    memset(&r, 0, sizeof r);
+    r.start = 432.0f;
+    r.end = 432.5f;
+    r.step = 0.25f;
+    r.samples = 2048;
+    r.steps = 3;
+    r.own_freq = 432.25f;
+    r.own_bw_khz = 125.0f;
+    std::string out;
+    specSweepRenderText(sink, &out, r);
+    TEST_ASSERT_TRUE(has(out, "<p>The node scans the frequency range (432.000 MHz - 432.500 MHz) in steps of 0.250 MHz. Each step is measured with a fixed 234 kHz receive filter.</p>\n"));
+    TEST_ASSERT_FALSE(has(out, "overlap"));
+    TEST_ASSERT_FALSE(has(out, "bandwith"));
+}
+
+static void test_pin_scan_filter_uses_shared_constant(void)
+{
+    const std::string sc = repo_slurp("src/spectral_scan.cpp");
+    TEST_ASSERT_TRUE(has(sc, "radio.setRxBandwidth(SPS_RX_BW_KHZ)"));
+    TEST_ASSERT_FALSE(has(sc, "setRxBandwidth(234"));
+}
+
 static void test_console_line_and_rc_names(void)
 {
     static SpecSweepResult r;
@@ -491,6 +517,8 @@ int main(int, char **)
     RUN_TEST(test_pin_sweep_reports_failed_restore);
     RUN_TEST(test_pin_scan_waits_before_first_status_read);
     RUN_TEST(test_pin_console_spectrum_uses_guarded_sweep);
+    RUN_TEST(test_render_text_step_wider_than_filter_drops_overlap);
+    RUN_TEST(test_pin_scan_filter_uses_shared_constant);
     RUN_TEST(test_console_line_and_rc_names);
     return UNITY_END();
 }

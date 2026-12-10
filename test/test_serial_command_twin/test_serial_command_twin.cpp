@@ -330,8 +330,10 @@ static std::vector<Scenario> scenarios()
     };
 }
 
-// SER-JUNK-01: the ESP32 reader asks whether LoRa transmits; the twin feeds bytes with the radio idle.
-bool serialLoraTxBusy(void) { return false; }
+// SER-JUNK-01: the ESP32 reader asks whether LoRa transmits; the twin feeds bytes with the radio idle
+// unless a test sets g_tx_busy.
+static bool g_tx_busy = false;
+bool serialLoraTxBusy(void) { return g_tx_busy; }
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -546,6 +548,29 @@ static void test_drift_net_console_esp32_only_nrf52_ignores_it(void)
 #endif
 }
 
+// P-0423: a line typed while LoRa transmits is dropped whole (SER-JUNK-01 step 2, ESP32 only). The
+// notice must tell the user to send it again, not only count bytes.
+static void test_line_dropped_during_lora_tx_asks_to_resend(void)
+{
+#if HAS_NET_CONSOLE
+    resetRecorders();
+    g_tx_busy = true;
+    Serial.clearIn();
+    Serial.feed("--info\r", 7);
+    pump(3);            // radio busy: nothing is read
+    g_tx_busy = false;
+    pump(1);            // TX end: the pending bytes are flushed
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_commandAction_calls.size(), "a line received during TX ran");
+    bool found = false;
+    for (auto &m : g_printfdeb_calls)
+        if (m.find("please send it again") != std::string::npos && m.find("7 byte") != std::string::npos)
+            found = true;
+    TEST_ASSERT_TRUE_MESSAGE(found, "drop notice does not ask to resend (or lost the byte count)");
+#else
+    TEST_PASS_MESSAGE("nRF52 has no TX gate");
+#endif
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -554,6 +579,7 @@ int main(int, char **)
     RUN_TEST(test_origin_bracket_set_and_cleared_around_sendmessage);
     RUN_TEST(test_stale_buffer_content_does_not_leak_between_calls);
     RUN_TEST(test_drift_net_console_esp32_only_nrf52_ignores_it);
+    RUN_TEST(test_line_dropped_during_lora_tx_asks_to_resend);
     RUN_TEST(test_overflow_line_stays_terminated_no_silent_reset);   // must stay last, see its comment
     return UNITY_END();
 }

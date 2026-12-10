@@ -3,6 +3,7 @@
 #include "posinfo_next.h"   // POSINFO-NEXT-01: clamped NEXT countdown
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
+#include "auto_reboot.h"   // P-0423: announce-once auto-reboot plan
 #include "num_parse.h"     // LIVE-HAZ-01 W7: mcDtValid
 #include "netmode_label.h" // RAK-NETMODE-01: --info NETWORK label
 #include "capture_functions.h"
@@ -1133,6 +1134,17 @@ static void cmdPosRange(const char *label, const char *range, const char *msg_te
     }
 }
 
+// P-0423: arm the console auto-reboot (rebootAuto deadline, last arm wins) and tell the real delay once per command line.
+static void armAutoReboot(uint32_t delay_ms, bool announce)
+{
+    static uint32_t s_announcedAt = 0;   // deadline of the last announced arm
+    uint32_t deadline = (uint32_t)rebootAuto;
+    const bool print = autoRebootArm(&deadline, &s_announcedAt, (uint32_t)millis(), delay_ms, announce);
+    rebootAuto = deadline;
+    if(print)
+        printfdeb("Auto. Reboot after %u sec.", (unsigned)((delay_ms + 999) / 1000));
+}
+
 // Auto-reboot after a --setown* change once ip/gw/ms are either all set or all empty (the setown* rungs).
 static void cmdOwnNetRebootCheck()
 {
@@ -1140,8 +1152,7 @@ static void cmdOwnNetRebootCheck()
        (strlen(meshcom_settings.node_ownip) < 7 && strlen(meshcom_settings.node_owngw) < 7 && strlen(meshcom_settings.node_ownms) < 7))
     {
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        printfdeb("Auto. Reboot after 15 sec.");
-        rebootAuto = millis() + 15 * 1000;
+        armAutoReboot(15000, true);
         #endif
     }
 }
@@ -1153,8 +1164,7 @@ inline void cmdWifiRebootCheck()
        (strlen(meshcom_settings.node_pwd) == 0 && strlen(meshcom_settings.node_ssid) == 0))
     {
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        printfdeb("Auto. Reboot after 15 sec.");
-        rebootAuto = millis() + 15 * 1000;
+        armAutoReboot(15000, true);
         #endif
     }
 }
@@ -1181,7 +1191,7 @@ static void cmdSetHamnetOnly(int mode, bool ble, const char *msg_text)
     save_settings();
 
     #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-    rebootAuto = millis() + 5 * 1000;
+    armAutoReboot(5000, false);
     #endif
 }
 
@@ -1699,7 +1709,7 @@ void commandAction(char *umsg_text, bool ble)
         printfdeb("...starte in den UF2-Bootloader, Board meldet sich als USB-Laufwerk\n");
 
         bEnterDfu = true;
-        rebootAuto = millis() + 2000;   // 2 s, damit BLE/Seriell die Quittung noch senden
+        armAutoReboot(2000, false);   // 2 s, damit BLE/Seriell die Quittung noch senden
 
         return;
     }
@@ -2819,7 +2829,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, false); // 5 Sekunden
         #endif
 
         return;
@@ -2839,7 +2849,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, false); // 5 Sekunden
         #endif
 
         return;
@@ -3640,8 +3650,8 @@ void commandAction(char *umsg_text, bool ble)
         if(bGATEWAY)
         {
             #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-            printfdeb("Gateway lab %s. Auto. Reboot after 5 sec.", meshcom_settings.node_gwlab);
-            rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+            printfdeb("Gateway lab %s. ", meshcom_settings.node_gwlab);
+            armAutoReboot(5000, true); // 5 Sekunden
             #endif
         }
     }
@@ -3685,8 +3695,7 @@ void commandAction(char *umsg_text, bool ble)
         if(bGATEWAY)
         {
             #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-            printfdeb("Auto. Reboot after 5 sec.");
-            rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+            armAutoReboot(5000, true); // 5 Sekunden
             #endif
         }
     }
@@ -4256,8 +4265,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        printfdeb("Auto. Reboot after 5 sec.");
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, true); // 5 Sekunden
         #endif
 
     }
@@ -4278,8 +4286,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        printfdeb("Auto. Reboot after 5 sec.");
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, true); // 5 Sekunden
         #endif
     }
     #endif
@@ -4903,7 +4910,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        rebootAuto = millis() + 15 * 1000; // 15 Sekunden
+        armAutoReboot(15000, false); // 15 Sekunden
         #endif
         
         return;
@@ -5383,7 +5390,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            rebootAuto = millis() + 5000;
+            armAutoReboot(5000, false);
 
             bReturn = true;
         }
@@ -5397,7 +5404,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            rebootAuto = millis() + 5000;
+            armAutoReboot(5000, false);
 
             bReturn = true;
         } 
@@ -5460,8 +5467,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        printfdeb("Auto. Reboot after 15 sec.");
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, true); // 5 Sekunden
         #endif
     }
     else
@@ -5480,7 +5486,7 @@ void commandAction(char *umsg_text, bool ble)
         save_settings();
 
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-        rebootAuto = millis() + 5 * 1000; // 5 Sekunden
+        armAutoReboot(5000, false); // 5 Sekunden
         #endif
     }
     else
@@ -5941,8 +5947,7 @@ void commandAction(char *umsg_text, bool ble)
             save_settings();
 
             #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-            printfdeb("Auto. Reboot after 15 sec.");
-            rebootAuto = millis() + 15 * 1000; // 15 Sekunden
+            armAutoReboot(15000, true); // 15 Sekunden
             #endif
         }
         
@@ -5968,8 +5973,7 @@ void commandAction(char *umsg_text, bool ble)
             save_settings();
             
             #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
-            printfdeb("Auto. Reboot after 15 sec.");
-            rebootAuto = millis() + 15 * 1000; // 15 Sekunden
+            armAutoReboot(15000, true); // 15 Sekunden
             #endif
         }
 
@@ -9056,6 +9060,9 @@ void commandAction(char *umsg_text, bool ble)
             // F3: why the node last booted, readable over the net console too.
             printfdeb("...BOOT %s\n", loopCrumbBootSummary());
             #endif
+
+            if(rebootAuto != 0)
+                printfdeb("...REBOOT pending in %u s\n", (unsigned)autoRebootSecondsLeft((uint32_t)rebootAuto, (uint32_t)millis()));
             
             printfdeb("...DisplayInfo %s ...DisplayCont %s ...DisplyLog %s ...contrast %i ...ackinfo %s\n",
                 (bDisplayInfo?"on":"off"), (bDisplayCont?"on":"off"), (bDisplayLog?"on":"off"), meshcom_settings.node_contrast, (bAckInfo?"on":"off"));
