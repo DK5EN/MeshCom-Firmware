@@ -1,10 +1,35 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.41a.12.07`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.41a.12.10`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.41a.12.06` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.41a.12.07` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.41a.12.07</code></strong> — Auto Update on ESP32 without PSRAM, boot lines for chip and PSRAM, Auto Update memory map, title "MeshCom 4.41"</summary>
+
+**`v4.41a.12.07` was the official `v4.41a` plus one fix: Auto Update finished on ESP32 boards without PSRAM, such as a T-Beam Supreme whose PSRAM is not found and the Heltec V3.**
+
+**Auto Update on ESP32-S3 without PSRAM**
+
+- **Auto Update finishes on ESP32-S3 boards that run without PSRAM** (AU-31).
+  - Cause: after the download, the check of the compressed image needs about 11.4 KB in one piece. On an S3 without PSRAM that block was missing while Bluetooth held its memory, the update stopped with `nomem`, The Bluetooth pause and the check after a restart existed only on the classic ESP32. Seen on a T-Beam Supreme whose 8 MB PSRAM is not found at boot.
+  - Now: during the check and the download, Bluetooth pauses on every ESP32-S3 without PSRAM while no phone is connected, which frees about 45 KB. If the memory is still short, the image is kept and checked at the next restart, before WiFi and Bluetooth start. This applies to every ESP32 without PSRAM.
+  - With a phone connected, Bluetooth does not pause on an S3. The web page then says "A connected phone uses the memory the update needs -- disconnect it, then check again" instead of offering a pause button.
+  - Measured: Heltec V3 (DK5EN-1, 2026-12-06/07), 20 checks with pause and resume, an image check moved to the restart, then Safeboot installed it. T-Beam Supreme in the field (2026-12-07): the pause freed 45,272 B, the check fit, the node updated to `v4.41a.12.06`.
+  - Background: [`docs/campaign-au31-s3-nopsram-20261206.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.07/docs/campaign-au31-s3-nopsram-20261206.md).
+
+**Diagnostics in the serial log**
+
+- **Two boot lines name the chip and whether PSRAM was found:** `[BOOT];psram;found;<0|1>;size;<bytes>` and `[BOOT];chip;<model>;rev;<n>;pkg;<n>;flash;<bytes>`, on every ESP32 board.
+- **Auto Update prints a memory map at each step** (`[AU];hm;<step>;...`): free memory, largest free block, lowest value since boot and block counts for internal and DMA memory, at the start of a check or install, after each HTTP answer, after the download and before the image check. `[AU];hm;ble;...` shows what the Bluetooth pause freed. Each map takes about 0.6 ms.
+
+**Version**
+
+- **Boot screens, the TFT splash and the web logo show "MeshCom 4.41"**, like the official `v4.41a` (upstream #1390).
+
+</details>
 
 <details>
 <summary><strong><code>v4.41a.12.06</code></strong> — version 4.41a, FakeTec v4, spectrum scan follows the channel, hardware IDs 62-64, AppLink serial log</summary>

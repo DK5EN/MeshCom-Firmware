@@ -1,11 +1,40 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261207`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261210`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.10 (Donnerstag, 2026-12-10)
+
+Getaggt am 2026-12-10 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.10`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261210, `FLASH_STRUCT_VERSION` 20260724 unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: keiner über das normale Update hinaus.
+
+Inhalt, neu gegenüber `v4.41a.12.07` (`8746accf`, upstream angeboten als #1399):
+
+- Neustart-Hinweis auf der Konsole (upstream #1395):
+  - Ursache: `--wifiap on` meldete 15 s und startete nach 5 s neu; `--setssid` und `--setpwd` in einer Zeile meldeten den Neustart doppelt. Zeilenweise eingefügte Konfigurationen sahen aus wie eine Boot-Schleife (Meldung Heltec V3 nach 4.41a).
+  - Jetzt: Der Text nennt die echte Wartezeit, höchstens einmal pro Zeile; stumme Befehle bleiben stumm. `--info` zeigt `...REBOOT pending in N s`.
+- Befehl während LoRa-TX verworfen (upstream #1396): Die Meldung sagt jetzt `...command dropped while LoRa was transmitting (N byte(s)), please send it again`. Das Verwerfen bleibt (SER-JUNK-01).
+- Spectrum-Seite (upstream #1397): nennt Schrittweite und das feste 234-kHz-Filter statt „scan bandwith“; eine Konstante für Scan und Text.
+- App-Link-Suche im LAN (P-0428, upstream #1398): `_meshcom._tcp` immer, sobald ein ESP32-Knoten Netz hat, mit TXT `al` = `on`, `nopw`, `off` oder `down`; Änderungen an Ort und Stelle, fehlgeschlagener mDNS-Start nach 5 s wiederholt.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-1 (Heltec V3), 2026-12-10, 2 dBm, Stand `8746accf`: Neustart-Text einmal, Countdown 11 s, Neustart nach 16 s; `--wifiap on/off` 5 s; Drop-Meldung nach einer Gruppe-9999-Nachricht; Spectrum-Seite vom Knoten mit neuem Text; `al` per `dns-sd` vom Mac `off`, `on`, `nopw`, `on`, `off` innerhalb von 2 bis 4 s; Leerlauf-Heap mit Webserver und App Link aus rund 6,3 KB unter `v4.41a.12.07`.
+- Meldung „Heltec V3 startet alle 30 s neu“ (P-0423): offizielle `v4.41a` und `v4.41a.12.07` nach Erase mit den Befehlen des Melders nachgespielt; keine Boot-Schleife, jeder Neustart kam von einem Befehl oder vom Öffnen des Ports. Kampagne: `docs/campaign-p0423-small-fixes-20261210.md`.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- `al=down`, Ethernet-Boards, mDNS im reinen AP-Modus, die App-Seite.
+- Gateway on mit Server HB in der Nachstellung der Meldung (bewusst nicht mit dem Testknoten).
+- Windows, Edge und der Web-Installer im Browser als Ursache der Meldung.
+- Alles, was schon bei `v4.41a.12.07` offen war (Auto-Update-Fix auf weiteren S3-Boards, PSRAM des Supreme).
 
 ---
 
