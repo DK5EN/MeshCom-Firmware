@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MeshCom-Fork von DK5EN: Firmware zum Flashen und sechs belegte Analysen</title>
-<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.41a.12.07 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
+<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.41a.12.10 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,13 +25,13 @@
   <div class="eyebrow">MeshCom · Fork DK5EN</div>
   <h1>Fork-Firmware zum Flashen und sechs belegte Analysen dazu</h1>
   <ul class="meta">
-    <li>Stand: 06.12.2026, Aussagen geprüft gegen den Quellcode von <code>fork-dev</code></li>
-    <li>Firmware: Release v4.41a.12.07 vom 07.12.2026</li>
+    <li>Stand: 10.12.2026, Aussagen geprüft gegen den Quellcode von <code>fork-dev</code></li>
+    <li>Firmware: Release v4.41a.12.10 vom 10.12.2026</li>
     <li>Quellen: Quellcode, Repo-Dokumente, GitHub-API; jede Seite nennt ihre Quellen am Ende</li>
   </ul>
 
   <div class="bluf">
-    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.41a.12.07 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
+    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.41a.12.10 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
     <p class="reco">Wer die Web-API aus Skripten aufruft, einen Knoten hinter einer Portweiterleitung betreibt, von vor v4.40a.11.25 kommt oder ein T-Beam 1W oder T-Deck Pro hat, liest zuerst den Handlungsbedarf in der Release-Karte.</p>
   </div>
 
@@ -47,28 +47,32 @@
 
   <div class="cards">
     <div class="card wide">
-      <div class="eyebrow">Aktuelles Release · 07.12.2026</div>
-      <h2>v4.41a.12.07: Auto Update auf ESP32-S3 ohne PSRAM, Titel „MeshCom 4.41“</h2>
-      <p><strong>Auto Update läuft jetzt auch auf ESP32-S3-Boards ohne PSRAM durch, etwa einem T-Beam Supreme, der sein PSRAM nicht findet, und dem Heltec V3. Start- und Webtitel heißen „MeshCom 4.41“ wie im offiziellen v4.41a.</strong> Die Einstellungen bleiben erhalten.</p>
+      <div class="eyebrow">Aktuelles Release · 10.12.2026</div>
+      <h2>v4.41a.12.10: Neustart-Hinweis auf der Konsole, Spectrum-Filter erklärt, App-Link-Suche im LAN</h2>
+      <p><strong>Die Konsole sagt, wann und warum der Knoten neu startet, die Spectrum-Seite erklärt ihr 234-kHz-Filter, und die LAN-Suche der App findet jeden ESP32-Knoten mit Netz.</strong> Die Einstellungen bleiben erhalten.</p>
       <div class="callout warn">
-        <p><strong>Handlungsbedarf: vor einem Auto Update auf einem ESP32-S3 die Handy-App trennen</strong></p>
+        <p><strong>Handlungsbedarf: keiner über das normale Update hinaus</strong></p>
         <ul>
-          <li><strong>Handy trennen:</strong> mit verbundenem Handy pausiert Bluetooth auf einem S3 nicht, und das Update kann ohne PSRAM weiter an <code>nomem</code> scheitern. Die Weboberfläche sagt das dann.</li>
-          <li><strong>Zurück zur offiziellen Firmware nur von Hand:</strong> Auto Update hält v4.41a.12.07 für neuer als das offizielle v4.41a. Zurück geht es mit dem Web-Flasher des offiziellen Projekts oder per USB.</li>
-          <li><strong>Von vor v4.40a.12.05:</strong> Bluetooth-Befehle erst nach dem Hello, KISS-Drossel, neue EXTUDP-Zustände, geprüfte Zahlenwerte auf der Konsole. Details im <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">Release-Text</a>.</li>
+          <li><strong>Handy trennen vor Auto Update auf ESP32-S3 ohne PSRAM:</strong> gilt weiter seit v4.41a.12.07.</li>
+          <li><strong>Zurück zur offiziellen Firmware nur von Hand:</strong> Auto Update hält v4.41a.12.10 für neuer als das offizielle v4.41a. Zurück geht es mit dem Web-Flasher des offiziellen Projekts oder per USB.</li>
           <li><strong>Alle anderen:</strong> wie gewohnt aktualisieren (Web-Flasher, <code>.bin</code> per USB, <code>tools/webflash.py</code> oder Auto Update im Kanal <code>dev</code>).</li>
         </ul>
       </div>
       <h3>Kernfakten</h3>
       <ul>
-        <li><strong>Auto Update auf ESP32-S3 ohne PSRAM:</strong> Bluetooth pausiert bei Check und Download, solange kein Handy verbunden ist, und gibt rund 45 KB frei. Reicht der Speicher trotzdem nicht, wird das Image nach dem Neustart geprüft (AU-31, nur im Fork).</li>
-        <li><strong>Neue Logzeilen:</strong> beim Start <code>[BOOT];psram</code> und <code>[BOOT];chip</code>, im Auto Update eine Speicherübersicht je Schritt (<code>[AU];hm;…</code>).</li>
-        <li><strong>Titel:</strong> „MeshCom 4.41“ auf Startbildschirm und Web-Logo wie im offiziellen v4.41a (upstream #1390).</li>
-        <li><strong>Basis:</strong> upstream <code>dev</code> bis #1390 vom 06.12.2026, also das offizielle v4.41a, darin unser Sammel-PR #1386. Der Flash-Stempel <code>FLASH_VERSION 20261207</code> in <code>--info</code> unterscheidet es.</li>
-        <li><strong>Geprüft:</strong> Host-Tests und alle Images von CI gebaut; der Auto-Update-Fix lief auf dem Heltec V3 DK5EN-1 (06./07.12.2026) und auf einem T-Beam Supreme im Feld (07.12.2026). Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">Release-Text</a>.</li>
+        <li><strong>Neustart-Hinweis:</strong> „Auto. Reboot after N sec.“ nennt die echte Wartezeit, höchstens einmal pro Zeile; <code>--info</code> zeigt <code>...REBOOT pending in N s</code>. Vorher meldete <code>--wifiap on</code> 15 s und startete nach 5 s neu.</li>
+        <li><strong>Verworfener Befehl:</strong> kommt eine Zeile während einer LoRa-Aussendung an, sagt die Konsole jetzt „please send it again“.</li>
+        <li><strong>Spectrum-Seite:</strong> nennt Schrittweite und das feste 234-kHz-Filter statt einer „scan bandwith“; benachbarte Spalten überlappen.</li>
+        <li><strong>App-Link-Suche:</strong> <code>_meshcom._tcp</code> immer, sobald ein ESP32-Knoten Netz hat, mit TXT <code>al</code> = <code>on</code>, <code>nopw</code>, <code>off</code> oder <code>down</code>. Mit Webserver und App Link aus rund 6 KB weniger freier Speicher.</li>
+        <li><strong>Basis:</strong> das offizielle v4.41a plus Fork-Firmware; die vier Fixes liegen upstream als PR #1399. Der Flash-Stempel <code>FLASH_VERSION 20261210</code> in <code>--info</code> unterscheidet es.</li>
+        <li><strong>Geprüft:</strong> Host-Tests, alle Images von CI gebaut, Heltec V3 DK5EN-1 am 10.12.2026. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">Release-Text</a>.</li>
       </ul>
       <details>
         <summary>Was seit v4.40a.10.16 dazukam</summary>
+        <h4>v4.41a.12.07</h4>
+        <ul>
+          <li><strong>Auto Update auf ESP32-S3 ohne PSRAM</strong> mit Bluetooth-Pause und Prüfung nach dem Neustart, Start- und Speicherzeilen im Log, Titel „MeshCom 4.41“.</li>
+        </ul>
         <h4>v4.41a.12.06</h4>
         <ul>
           <li><strong>Version 4.41a wie das offizielle Release</strong>, Board FakeTec v4, Spektrum-Scan auf dem eigenen Kanal (UK und andere Länder), Hardware-IDs 62 bis 64 und AppLink-Log auf der seriellen Konsole.</li>
@@ -244,7 +248,7 @@
           <li><strong>Offizielles v4.40a.hbserver</strong> plus die Fork-Funktionen aus #1187 bis #1189: Auto Update über GitHub, Speichern-und-Weiterleiten über den Server (seit v4.40a.10.19 in Release-Builds gesperrt) und HMAC-gesicherte Fernsteuerung per LoRa (ab Werk aus).</li>
         </ul>
       </details>
-      <div class="card-meta"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">Release v4.41a.12.07</a> · <a href="flash/">Web-Flasher</a> · <a href="pr-history.html">Historie der Pull Requests</a></div>
+      <div class="card-meta"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">Release v4.41a.12.10</a> · <a href="flash/">Web-Flasher</a> · <a href="pr-history.html">Historie der Pull Requests</a></div>
     </div>
 
     <a class="card" href="meshcom-protocol.html">
@@ -298,16 +302,16 @@
     </a>
     <a class="card" href="flash/">
       <div class="eyebrow">Werkzeug · 32 Boards</div>
-      <h2>Web-Flasher: v4.41a.12.07 direkt aus dem Browser</h2>
+      <h2>Web-Flasher: v4.41a.12.10 direkt aus dem Browser</h2>
       <p><strong>Das aktuelle Release per USB auf den Knoten, ohne Installation und ohne esptool.</strong> Bootloader, Partitionstabelle, Safeboot und Anwendung gehen in einem Durchgang; das Board wird am Knoten erkannt oder aus dem Flash gelesen.</p>
       <p>Ohne Löschen bleiben die Einstellungen erhalten. Läuft in Chrome, Edge und Opera auf dem Desktop.</p>
-      <div class="card-meta">v4.41a.12.07 · Web Serial</div>
+      <div class="card-meta">v4.41a.12.10 · Web Serial</div>
     </a>
   </div>
 
   <div class="foot">
     <p>Quellcode und Release Notes: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a>
-    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">v4.41a.12.07</a> (07.12.2026)
+    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">v4.41a.12.10</a> (10.12.2026)
     · Web-Flasher <a href="https://dk5en.github.io/MeshCom-Firmware/flash/">dk5en.github.io/MeshCom-Firmware/flash</a></p>
     <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
     ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>89 Pull Requests nach upstream gemergt, keiner offen (DK5EN)</title>
+<title>89 Pull Requests nach upstream gemergt, einer offen (DK5EN)</title>
 <meta name="description" content="Alle Beiträge von DK5EN an die offizielle MeshCom-Firmware: 89 gemergte Pull Requests in vierzehn Runden von 4.35m bis zum offiziellen v4.41a vom 06.12.2026, mit Zeilenbilanz je PR und Runde.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,18 +42,18 @@ details > h3:first-of-type{margin-top:.4rem}
 <li>Stand: 06.12.2026, PR-Zahlen aus der GitHub-API (<code>gh pr list -R icssw-org/MeshCom-Firmware --author DK5EN --state all</code>)</li>
 <li>Zeitraum: 22.02.2026 bis 06.12.2026, letzter Merge ist #1388 (06.12.2026)</li>
 <li>Zeilenanteil in der Firmware: <code>git blame</code> auf dem offiziellen 4.41a (upstream <code>dev</code> 96a1b99e), Stand 06.12.2026</li>
-<li>Fork-Release: <code>v4.41a.12.07</code> (07.12.2026); letztes offizielles Release: <code>v4.41a</code> (06.12.2026)</li>
+<li>Fork-Release: <code>v4.41a.12.10</code> (10.12.2026); letztes offizielles Release: <code>v4.41a</code> (06.12.2026)</li>
 </ul>
 
 <div class="bluf">
-<p class="lead"><strong>DK5EN hat bis 06.12.2026 insgesamt 89 Pull Requests in die offizielle MeshCom-Firmware gemergt, verteilt auf vierzehn Runden von 4.35m bis zum offiziellen v4.41a vom 06.12.2026; keiner ist offen, und alle stehen in einem offiziellen Release.</strong>
+<p class="lead"><strong>DK5EN hat bis 06.12.2026 insgesamt 89 Pull Requests in die offizielle MeshCom-Firmware gemergt, verteilt auf vierzehn Runden von 4.35m bis zum offiziellen v4.41a vom 06.12.2026; alle stehen in einem offiziellen Release. Offen ist seit 10.12.2026 <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1399">#1399</a> (Neustart-Hinweis, Drop-Meldung, Spectrum-Text, App-Link-Suche).</strong>
 Zusammen sind das +183.441 und −59.034 Zeilen in 1.829 Dateiänderungen. Runde 14 bringt mit dem Sammel-PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1386">#1386</a> alles nach upstream, was der Fork bis <code>v4.40a.12.05</code> hatte; das offizielle v4.41a enthält es.</p>
 <p>Die Zeilenbilanz unten zeigt, wie viel davon heute noch steht: 67,3 % der Kernfirmware des offiziellen 4.41a stammen aus Commits dieses Forks, 21,6 % sind unverändert das Original von Februar.</p>
 </div>
 
 <h2>Kernfakten</h2>
 <ul class="keyfacts">
-<li><strong>Umfang:</strong> 89 PRs gemergt, 4 geschlossen und ersetzt oder nicht übernommen (<a href="#r1">#709</a>, <a href="#r2">#742, #749, #776</a>), keiner offen. Stand GitHub-API, 06.12.2026.</li>
+<li><strong>Umfang:</strong> 89 PRs gemergt, 4 geschlossen und ersetzt oder nicht übernommen (<a href="#r1">#709</a>, <a href="#r2">#742, #749, #776</a>), offen: <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1399">#1399</a> (seit 10.12.2026). Stand GitHub-API, 06.12.2026, offener PR am 10.12.2026 ergänzt.</li>
 <li><strong>Größter Beitrag:</strong> <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1186">#1186</a> mit der Version 4.40a vom 02.10.2026, +34.238 und −29.304 Zeilen in 288 Dateien.
   <ul><li>Davon stehen im offiziellen 4.41a noch 26.322 Zeilen, das sind 12,6 % der Kernfirmware (Stand 06.12.2026). Danach folgen #1238 mit 22.830 und der Sammel-PR #1386 mit 21.487 Zeilen.</li></ul></li>
 <li><strong>Original lebt weiter:</strong> 21,6 % der heutigen Kernfirmware sind unverändert die Zeilen von Februar. 69,8 % der damaligen Zeilen haben überlebt; die Firmware ist von 64.292 auf 208.148 Zeilen gewachsen (Stand 06.12.2026).</li>
@@ -561,7 +561,7 @@ Zusammen sind das +183.441 und −59.034 Zeilen in 1.829 Dateiänderungen. Runde
 </details>
 
 <h2 id="fork">Was der Fork darüber hinaus liefert</h2>
-<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">v4.41a.12.07</a> vom 07.12.2026.</strong> Es ist upstream <code>dev</code> bis #1390, also das offizielle v4.41a, dazu der Auto-Update-Fix für ESP32-S3 ohne PSRAM, das AppLink-Log und der Update-Kanal für Fork-Releases.</p>
+<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">v4.41a.12.10</a> vom 10.12.2026.</strong> Es ist upstream <code>dev</code> bis #1391, also das offizielle v4.41a, dazu der Auto-Update-Fix für ESP32-S3 ohne PSRAM, das AppLink-Log, der Update-Kanal für Fork-Releases und die vier Fixes aus PR #1399 (Neustart-Hinweis, Drop-Meldung, Spectrum-Text, App-Link-Suche).</p>
 <p><strong>Gegenüber dem offiziellen v4.41a vom 06.12.2026 bringt der Fork nur noch wenig zusätzlich mit</strong>, weil upstream mit unserem Sammel-PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1386">#1386</a> alles übernommen hat, was der Fork bis v4.40a.12.05 hatte:</p>
 <ul>
 <li><strong>AppLink-Log:</strong> <code>--applinkdebug on</code> zeigt Anmeldung, Sperre, Übernahme und Sitzungsende auf der seriellen Konsole (APPLINK-LOG-01).</li>
@@ -591,6 +591,7 @@ Zusammen sind das +183.441 und −59.034 Zeilen in 1.829 Dateiänderungen. Runde
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05">v4.40a.12.05</a></td><td>05.12.2026</td><td><b>Summer mit Alarm für alle Boards, EXTUDP-Zustände, KISS-Drossel:</b> dazu Relais-Wartezeit nach eigenem Empfängerrauschen, BLE-Register SN2, Schalter „INA226 senden“, E290-Wetterseite per BOOT-Taste, AppLink-Vertrag v1.1 und 19 behobene Eingabe- und Uhr-Fehler (LIVE-HAZ-01); aus upstream <code>dev</code> #1350, #1352, #1354 und unser #1355.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">v4.41a.12.06</a></td><td>06.12.2026</td><td><b>Version 4.41a wie das offizielle Release, Board FakeTec v4:</b> dazu der Spektrum-Scan auf dem eigenen Kanal (UK und andere Länder), die Hardware-IDs 62 bis 64 und ein AppLink-Log auf der seriellen Konsole (<code>--applinkdebug</code>).</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">v4.41a.12.07</a></td><td>07.12.2026</td><td><b>Auto Update auf ESP32-S3 ohne PSRAM:</b> Bluetooth-Pause bei Check und Download, Prüfung nach dem Neustart als Rückfall, Start- und Speicherzeilen im Log; Titel „MeshCom 4.41“ aus upstream #1390.</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">v4.41a.12.10</a></td><td>10.12.2026</td><td><b>Konsole, Spectrum, App Link:</b> Neustart-Hinweis mit echter Wartezeit und Countdown in <code>--info</code>, Meldung bei verworfenem Befehl, Spectrum-Seite nennt das 234-kHz-Filter, <code>_meshcom._tcp</code> mit TXT <code>al</code> in jedem Zustand mit Netz (upstream PR #1399).</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.28">v4.40a.11.28</a></td><td>28.11.2026</td><td><b>Spektrum-Scan endet wieder mit einem Ergebnis:</b> die Statusabfrage direkt nach dem Start hielt den Scan des SX1262 an, jetzt wartet die Firmware 10 ms vor jeder Abfrage (SPECTRUM-TDECKPLUS-01). Sonst gleicher Inhalt wie v4.40a.11.27.</td></tr>
 </tbody></table></div>
 
