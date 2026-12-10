@@ -6,6 +6,8 @@
 #include <vector>
 #include "applink_conn.h"
 #include "applink_log.h"
+#include "applink_mdns.h"
+#include "repo_file.h"
 
 // ---------------------------------------------------------------- fake io
 static uint8_t FR[100];  // data frame the tests send live
@@ -1561,9 +1563,87 @@ static void test_sizeof(void)
     printf("%s\n", m);
 }
 
+// P-0428 review: a failed mDNS start is retried after APPLINK_MDNS_RETRY_MS, not on every pass and not never.
+static void test_mdns_refresh_retry_and_change(void)
+{
+    const AlMdnsPlan offUp = alMdnsPlan(false, false, true, false);
+    const AlMdnsPlan onUp = alMdnsPlan(true, true, true, true);
+    TEST_ASSERT_FALSE(alMdnsShouldRefresh(true, offUp, offUp, 1000, 0));        // applied, unchanged
+    TEST_ASSERT_TRUE(alMdnsShouldRefresh(true, offUp, onUp, 1000, 0));          // al changed
+    TEST_ASSERT_FALSE(alMdnsShouldRefresh(false, offUp, offUp, 1000, 5000));    // failed, retry not due
+    TEST_ASSERT_TRUE(alMdnsShouldRefresh(false, offUp, offUp, 5000, 5000));     // failed, retry due
+    TEST_ASSERT_TRUE(alMdnsShouldRefresh(false, offUp, offUp, 0x00000010u, 0xFFFFFFF0u));   // due across wrap
+    TEST_ASSERT_FALSE(alMdnsShouldRefresh(false, offUp, offUp, 0xFFFFFFE0u, 0x00000010u));  // not due across wrap
+}
+
+// P-0428 bench 2026-12-10: --passwd / --applink off re-registered the service (browser Rmv/Add) with "al" unchanged.
+// A registered service is only updated in place; the remove/re-add path runs only when that update fails.
+static void test_mdns_refresh_updates_in_place_first(void)
+{
+    const std::string src = repo_slurp("src/esp32/applink_esp32.cpp");
+    const size_t fn = src.find("void applinkMdnsRefresh()");
+    TEST_ASSERT_TRUE(fn != std::string::npos);
+    const size_t inplace = src.find("mdns_service_txt_item_set(\"_meshcom\", \"_tcp\", \"al\", av) == ESP_OK", fn);
+    const size_t remove = src.find("mdns_service_remove(\"_meshcom\", \"_tcp\")", fn);
+    TEST_ASSERT_TRUE(inplace != std::string::npos && remove != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(inplace < remove, "in-place TXT update must come before the remove/re-add path");
+    const std::string cond = src.substr(fn, inplace - fn);
+    TEST_ASSERT_TRUE_MESSAGE(cond.find("s_mdnsPlan.al != plan.al") == std::string::npos,
+                             "in-place update must not be limited to a changed al (unchanged al re-registered)");
+}
+
+static void test_mdns_plan_rows(void)
+{
+    for (int on = 0; on < 2; on++)
+        for (int pw = 0; pw < 2; pw++)
+            for (int net = 0; net < 2; net++)
+                for (int lis = 0; lis < 2; lis++)
+                {
+                    AlMdnsPlan p = alMdnsPlan(on, pw, net, lis);
+                    TEST_ASSERT_EQUAL(net != 0, p.advertise);
+                    AlMdnsState want = !on ? AL_MDNS_OFF : !pw ? AL_MDNS_NOPW : lis ? AL_MDNS_ON : AL_MDNS_DOWN;
+                    TEST_ASSERT_EQUAL((int)want, (int)p.al);
+                }
+    TEST_ASSERT_EQUAL_STRING("on", alMdnsStateText(AL_MDNS_ON));
+    TEST_ASSERT_EQUAL_STRING("nopw", alMdnsStateText(AL_MDNS_NOPW));
+    TEST_ASSERT_EQUAL_STRING("off", alMdnsStateText(AL_MDNS_OFF));
+    TEST_ASSERT_EQUAL_STRING("down", alMdnsStateText(AL_MDNS_DOWN));
+}
+
+static void test_mdns_source_pins(void)
+{
+    std::string s = repo_slurp("src/esp32/applink_esp32.cpp");
+    size_t r = s.find("void applinkMdnsRefresh()");
+    size_t l = s.find("void applinkLoop()");
+    TEST_ASSERT_TRUE(r != std::string::npos && l != std::string::npos);
+    std::string refresh = s.substr(r, s.find("\nbool applinkSessionUp", r) - r);
+    TEST_ASSERT_TRUE(s.find("return alMdnsPlan(bAPPLINK, s_pw[0] != 0, networkUp(), s_listen_fd >= 0)") != std::string::npos);
+    TEST_ASSERT_TRUE(refresh.find("currentMdnsPlan()") != std::string::npos);
+    TEST_ASSERT_TRUE(refresh.find("ka[] = \"al\"") != std::string::npos);
+    TEST_ASSERT_TRUE(refresh.find("alMdnsStateText(") != std::string::npos);
+    size_t adv = refresh.find("if (plan.advertise)");
+    size_t end = refresh.find("MDNS.end()");
+    TEST_ASSERT_TRUE(adv != std::string::npos && end != std::string::npos);
+    TEST_ASSERT_TRUE(end > adv);
+    TEST_ASSERT_TRUE(refresh.find("MDNS.end()", end + 1) == std::string::npos);
+    // the advertise branch ends in a return before the not-advertise tail that holds MDNS.end()
+    size_t ret = refresh.find("return;\n    }\n", adv);
+    TEST_ASSERT_TRUE(ret != std::string::npos && ret < end);
+    std::string loop = s.substr(l, 1500);
+    size_t chk = loop.find("applinkMdnsRefresh()");
+    size_t early = loop.find("if (!up)");
+    TEST_ASSERT_TRUE(chk != std::string::npos && early != std::string::npos);
+    TEST_ASSERT_TRUE(chk < early);
+    TEST_ASSERT_TRUE(loop.find("currentMdnsPlan()") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_mdns_plan_rows);
+    RUN_TEST(test_mdns_refresh_retry_and_change);
+    RUN_TEST(test_mdns_refresh_updates_in_place_first);
+    RUN_TEST(test_mdns_source_pins);
     RUN_TEST(test_event_login_ok);
     RUN_TEST(test_event_login_fail);
     RUN_TEST(test_event_lockout_on_fifth_failure_once);

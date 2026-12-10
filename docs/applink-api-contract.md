@@ -23,10 +23,13 @@ same frames it speaks over BLE; only the transport and the login change.
 - WebSocket, RFC 6455, unencrypted: `ws://<host>:8002/applink`.
 - `<host>` is the node IP. On ESP32 `<CALL>.local` also works where the phone resolves mDNS (the
   node registers `node_call` as its mDNS name). The RAK has no mDNS: IP only.
-- Discovery (v1.1, ESP32): while AppLink is on, the node registers the mDNS service `_meshcom._tcp`, port
-  8002, TXT `call`, `fw`, `hw`. A service browse yields IP and port directly. The app should store the IP and
-  connect to it, not to `<CALL>.local` (the node does not answer AAAA queries, so a combined name lookup can
-  wait about 5 s on some resolvers).
+- Discovery (v1.1, ESP32): whenever the node has a network (AppLink on or off, password set or not), it
+  registers the mDNS service `_meshcom._tcp`, port 8002, TXT `call`, `fw`, `hw`, `al`. `al` (additive) says
+  whether a login can work: `on` (listening, password set), `nopw` (AppLink on, no password), `off`
+  (AppLink off), `down` (on with password, but the listener is not up). Only `on` accepts a login. Older
+  apps ignore `al` and may list nodes they cannot log in to. A service browse yields IP and port directly.
+  The app should store the IP and connect to it, not to `<CALL>.local` (the node does not answer AAAA
+  queries, so a combined name lookup can wait about 5 s on some resolvers).
 - ESP32 sets TCP keepalive on the session socket (idle 10 s, interval 5 s, 3 probes). The RAK does not.
 - Subprotocol: the client offers `Sec-WebSocket-Protocol: meshcom-applink.1`. The node answers with
   the same value or refuses the upgrade with HTTP 400. A future v2 gets a new subprotocol string.
@@ -241,7 +244,7 @@ All additive; an app built for v1 keeps working (`chal.v` 2 is a minor version, 
 | Login       | `chal.v` = 2; `ok` carries `caps` and `boot`                                               | 3.1     |
 | Session end | `bye` with a fixed `reason` list, optional `back`, `by`, `ip`; 4409 names who took over    | 3.3, 7  |
 | Status      | `SW` carries `AL`, `ALPW`; `--applink` answers with an `AL` JSON; `SW` resent on IP change | 5       |
-| Discovery   | mDNS service `_meshcom._tcp` (ESP32); TCP keepalive (ESP32)                                | 2       |
+| Discovery   | mDNS `_meshcom._tcp` with TXT `al` (ESP32, with a network); TCP keepalive (ESP32)          | 2       |
 | Security    | lockout per IP with a global cap                                                           | 8       |
 | Versioning  | `caps` instead of firmware version checks                                                  | 9       |
 | Resume      | numbered data frames, `resume` after reconnect, replay from the message ring, `gap`        | 3.4     |
