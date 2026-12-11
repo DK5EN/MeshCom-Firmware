@@ -64,6 +64,11 @@ import mc_console  # .env machinery (sits next to this file)
 APP_INVALID_NOTE = ("node reports: firmware image incomplete -- the node stays in the bootloader, "
                      "upload a complete firmware to recover")
 
+UPLOAD_FAILED_NOTE = ("the upload started, so the node is in safeboot and its old app may already be "
+                      "overwritten; it stays there until a complete image arrives. Retry (it resumes from "
+                      "safeboot); a proxy 5xx above means the node's answer never reached us, use a .local name "
+                      "or fix the route.")
+
 DEFAULT_HOST = "dk5en-98.local"
 DEFAULT_ENV = "heltec_wifi_lora_32_V3"
 SAFEBOOT_POLL_S = 120
@@ -273,7 +278,69 @@ def poll(check: Callable[[], Any], deadline_s: float, interval: float = 3.0,
     return None
 
 
-def upload_multipart(url: str, path: Path, timeout: float = 180.0) -> tuple[int, str]:
+EXPECT_WAIT_S = 3.0  # how long the upload waits for "100 Continue" before it sends the body anyway
+
+
+def proxy_for(url: str) -> Optional[str]:
+    """The HTTP proxy urllib would use for `url`, or None for a direct connection.
+
+    Python's no_proxy matching compares host names only: a CIDR entry such as 192.168.68.0/22 does not
+    exempt the IP 192.168.68.65, so an IP target goes through the proxy where a `.local` name goes direct
+    (DK5EN-98, 2026-12-11). Reported in every upload error so a proxy 5xx is not taken for the node's."""
+    host = urlsplit(url).hostname or ""
+    if urllib.request.proxy_bypass(host):
+        return None
+    return urllib.request.getproxies().get("http")
+
+
+def _read_response(sock: socket.socket, deadline: float, first: bytes = b"") -> tuple[int, dict[str, str], bytes]:
+    """Read one HTTP/1.x response (status, lower-case headers, body) from `sock`, skipping interim 1xx."""
+    buf = first
+    while True:
+        while b"\r\n\r\n" not in buf:
+            sock.settimeout(max(0.1, deadline - time.monotonic()))
+            chunk = sock.recv(4096)
+            if not chunk:
+                raise ConnectionError(f"connection closed before a complete response header ({len(buf)} bytes)")
+            buf += chunk
+        head, buf = buf.split(b"\r\n\r\n", 1)
+        lines = head.decode("iso-8859-1").split("\r\n")
+        parts = lines[0].split(" ", 2)
+        status = int(parts[1])
+        headers = {}
+        for ln in lines[1:]:
+            if ":" in ln:
+                k, v = ln.split(":", 1)
+                headers[k.strip().lower()] = v.strip()
+        if 100 <= status < 200:
+            continue
+        n = int(headers.get("content-length", "-1"))
+        while n < 0 or len(buf) < n:
+            sock.settimeout(max(0.1, deadline - time.monotonic()))
+            try:
+                chunk = sock.recv(65536)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            buf += chunk
+        return status, headers, buf if n < 0 else buf[:n]
+
+
+def _route(host: str) -> str:
+    proxy = proxy_for(f"http://{host}/")
+    return f"through HTTP proxy {proxy}" if proxy else "direct"
+
+
+def upload_multipart_ex(url: str, path: Path, timeout: float = 180.0,
+                        expect_wait: float = EXPECT_WAIT_S) -> tuple[int, str, dict[str, str], Optional[str]]:
+    """POST `path` as multipart field "file" with `Expect: 100-continue`.
+
+    The node (or a proxy in between) can refuse before the body goes out and its reason reaches us,
+    instead of a connection reset mid-body that a proxy can only turn into a bare 502. Without a 100
+    within `expect_wait` the body is sent anyway (servers that ignore Expect). Honours the HTTP proxy
+    urllib would use (absolute-form request line). Returns (status, body, headers, proxy or None);
+    raises OSError on a transport failure."""
     boundary = uuid.uuid4().hex
     head = (
         f"--{boundary}\r\n"
@@ -282,24 +349,48 @@ def upload_multipart(url: str, path: Path, timeout: float = 180.0) -> tuple[int,
     ).encode()
     tail = f"\r\n--{boundary}--\r\n".encode()
     body = head + path.read_bytes() + tail
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read().decode(errors="replace")
-    except urllib.error.HTTPError as e:
-        # A 4xx from /ota/upload is the safeboot's verdict (e.g. 400
-        # incomplete_upload, docs/safeboot-ota-contract.md), not a transport
-        # failure -- return it like any other status.
+    u = urlsplit(url)
+    proxy = proxy_for(url)
+    if proxy:
+        pu = urlsplit(proxy)
+        conn_host, conn_port, target = pu.hostname or "", pu.port or 3128, url
+    else:
+        conn_host, conn_port = u.hostname or "", u.port or 80
+        target = (u.path or "/") + (f"?{u.query}" if u.query else "")
+    req = (f"POST {target} HTTP/1.1\r\nHost: {u.netloc}\r\nUser-Agent: webflash.py\r\n"
+           f"Content-Type: multipart/form-data; boundary={boundary}\r\nContent-Length: {len(body)}\r\n"
+           f"Expect: 100-continue\r\nConnection: close\r\n\r\n").encode()
+    deadline = time.monotonic() + timeout
+    with socket.create_connection((conn_host, conn_port), timeout=min(10.0, timeout)) as sock:
+        sock.sendall(req)
+        early = b""
+        sock.settimeout(expect_wait)
         try:
-            body = e.read().decode(errors="replace")
-        except Exception:  # noqa: BLE001
-            body = str(e)
-        return e.code, body
+            early = sock.recv(4096)
+        except socket.timeout:
+            pass  # no interim answer: the server ignores Expect, send the body
+        if early and not early.startswith((b"HTTP/1.1 100", b"HTTP/1.0 100")):
+            # a final answer before the body: the refusal and its reason
+            status, headers, data = _read_response(sock, deadline, early)
+            return status, data.decode(errors="replace"), headers, proxy
+        if early:
+            early = early.split(b"\r\n\r\n", 1)[1] if b"\r\n\r\n" in early else b""
+        sock.settimeout(max(1.0, deadline - time.monotonic()))
+        sock.sendall(body)
+        status, headers, data = _read_response(sock, deadline, early)
+        return status, data.decode(errors="replace"), headers, proxy
+
+
+def upload_multipart(url: str, path: Path, timeout: float = 180.0) -> tuple[int, str]:
+    """POST `path` as multipart field "file"; (status, body). A 4xx from /ota/upload is the safeboot's
+    verdict (e.g. 400 incomplete_upload, docs/safeboot-ota-contract.md), not a transport failure. A
+    non-200 answer is tagged with the route (proxy or direct) and the Server/Via headers."""
+    status, body, headers, proxy = upload_multipart_ex(url, path, timeout)
+    if status != 200:
+        route = f"through HTTP proxy {proxy}" if proxy else "direct"
+        hdr = ", ".join(f"{k}: {headers[k]}" for k in ("server", "via") if k in headers)
+        body = (body.strip() + f" [route: {route}" + (f"; {hdr}" if hdr else "") + "]").strip()
+    return status, body
 
 
 def upload_multipart_controlled(url: str, path: Path, *, stop_after_fraction: Optional[float] = None,
@@ -648,7 +739,7 @@ def flash(host: str, fw: Path, *, expect_hw: Optional[str] = None, force: bool =
         state = fetch_ota_state(host, get=get)
         return OtaResult(ok=False, stage="upload_failed", fw_path=str(fw), fw_size=fw_size,
                           md5=md5, before=info, timings=timings,
-                          error=f"upload failed: {e}{detail}", **_state_fields(state))
+                          error=f"upload failed: {e}{detail} [route: {_route(host)}]", **_state_fields(state))
     timings["upload_s"] = time.monotonic() - t
     if status != 200:
         timings["total_s"] = time.monotonic() - t_all
@@ -991,6 +1082,10 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"  {state_line}")
         if result.app_valid is False:
             print(f"  {APP_INVALID_NOTE}")
+        if result.stage == "upload_failed":
+            print(f"  {UPLOAD_FAILED_NOTE}")
+            print(f"  retry: python3 tools/webflash.py {args.host} --env {args.env} --bin {fw}"
+                  + (f" --call {args.call}" if args.call else ""))
         return 1
     a = result.after or {}
     if result.stage == "done_unverified":
