@@ -174,3 +174,11 @@ Wave 1 file ownership:
   host gate `--stage 1,2` before a release; PSRAM moves (`nbrMatrix`, msgstore) only if the field log still shows a
   gap. Follow-up candidates: suppress sounds while an AU job runs; data-blepause attribute now unused
   (`web_functions.cpp`); `--heapmarks` help line on nRF52 INSTRUMENT prints nothing.
+
+## Closed (2026-12-11)
+
+- **Field-confirmed:** the owner of the reporting T-Deck checked the update; the sound (I2S driver kept installed)
+  was the cause. Released in `v4.41a.12.11`, upstream PR #1403 (closes #1402). BACKLOG rows AU-32 and AU-33 moved to
+  `archive/backlog-closed-20261206.md`.
+- **Not done, not needed:** PSRAM moves (`nbrMatrix`, msgstore) and wave 2.
+- **Left as follow-up candidate:** suppress sounds while an Auto Update job runs.

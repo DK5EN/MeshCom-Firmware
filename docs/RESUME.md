@@ -1,10 +1,10 @@
 # RESUME -- pick up here
 
-**Resume here (2026-12-11): release `v4.41a.12.11` is out (Latest, 73 assets, tag on `3af7f2f0`; the first tag of that name on `cac33d7d` was deleted unpublished after the web grid bug). Content: T-Deck update RAM (AU-32/33, PR #1403), `--tempswap` (PR #1401), EoRa-S3-400TB (#1394), web setup grid and App Link refusal reason (added to #1401). DK5EN-98 runs an untagged USB build of the same fixes (operator: leave it). Open: field log of the reporting T-Deck (INSTRUMENT image on the Desktop), why the Heltec safeboot aborted two proxied uploads (needs a classic ESP32 with serial log; `webflash.py` now uses Expect and names the route).**
+**Resume here (2026-12-11): release `v4.41a.12.11` is out (Latest, 73 assets, tag on `3af7f2f0`; the first tag of that name on `cac33d7d` was deleted unpublished after the web grid bug). Content: T-Deck update RAM (AU-32/33, PR #1403), `--tempswap` (PR #1401), EoRa-S3-400TB (#1394), web setup grid and App Link refusal reason (added to #1401). DK5EN-98 runs an untagged USB build of the same fixes (operator: leave it). AU-33 field-confirmed 2026-12-11 (the sound was the cause), rows AU-32/AU-33 closed; web grid checked on DK5EN-98. The Heltec safeboot abort of two proxied uploads was not reproducible and is not pursued further (`webflash.py` now uses Expect and names the route).**
 
 ## Next steps, in order
 
-- **AU-31/32/33 T-Deck update RAM (2026-12-11):** upstream issue #1402, PR #1403 open (`pr/tdeck-update-ram`, carries AU-31 W1/W2 as prerequisite); field confirmation with the INSTRUMENT image pending (`docs/campaign-au33-tdeck-heap-20261211.md`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-au33`.
+- **AU-31/32/33 T-Deck update RAM (2026-12-11):** upstream issue #1402, PR #1403 open (`pr/tdeck-update-ram`, carries AU-31 W1/W2 as prerequisite); field-confirmed 2026-12-11, rows closed (`docs/campaign-au33-tdeck-heap-20261211.md`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-au33`.
 - **TEMP-SWAP-01 (2026-12-11):** `--tempswap on/off` on fork-dev, upstream issue #1400, PR #1401 open (`pr/temp-swap`, plus the web grid / App Link reason commit `6875f46f`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-next`.
 
 0. **Bench run done (2026-12-06, evening)** on fork-dev `65fcfc44` (firmware = `v4.41a.12.06` plus the #1390 version
