@@ -20,6 +20,11 @@
       "radio": "SX1268",
       "chipFamily": "ESP32-S3"
     },
+    "EoRa-S3-400TB": {
+      "hwid": 63,
+      "radio": "SX1268",
+      "chipFamily": "ESP32-S3"
+    },
     "E22_XML-DevKitC": {
       "hwid": 39,
       "radio": "SX1268",

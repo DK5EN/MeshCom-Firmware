@@ -1,9 +1,9 @@
 {
   "releases": [
     {
-      "version": "v4.41a.12.10",
-      "date": "2026-12-10",
-      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10",
+      "version": "v4.41a.12.11",
+      "date": "2026-12-11",
+      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.11",
       "boards": [
         {
           "env": "E22-DevKitC",
@@ -30,6 +30,13 @@
           "env": "E22_1268_S3-DevKitC-1-N16R8",
           "group": "DevKit",
           "name": "ESP32-S3 DevKitC-1 + E22-400M30S",
+          "radio": "SX1268",
+          "chipFamily": "ESP32-S3"
+        },
+        {
+          "env": "EoRa-S3-400TB",
+          "group": "Ebyte",
+          "name": "EoRa-S3-400TB",
           "radio": "SX1268",
           "chipFamily": "ESP32-S3"
         },
