@@ -125,7 +125,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   check('card title Remote Admin', /<label class="cardlabel">Remote Admin<\/label>/.test(html));
   check('handlers wired', ['raOn()', 'raSet()', 'raClr()'].every((h) => html.indexOf('="' + h + '"') >= 0));
   check('N1 hint sits in its own full-width row, not in the narrow middle column', /id="ra_hint"[^>]*style="grid-column:1\/-1"/.test(html) && !/<label for="ra_on">Remote management<\/label><span id="ra_hint"/.test(html));
-  check('2323/KISS note present', html.indexOf('This password also protects the net console (port 2323) and the KISS port, not only remote management.') >= 0);
+  check('App Link/2323/KISS note present', html.indexOf('This one node password is also the App Link password (app over LAN, port 8002) and protects the net console (port 2323) and the KISS port.') >= 0);
 
   const shown = (id) => w.getComputedStyle($(id)).display !== 'none';
   check('empty hint and message rows take no space (no gap above the note)', !shown('ra_hint') && !shown('ra_msg'), shown('ra_hint') + '|' + shown('ra_msg'));
@@ -133,7 +133,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   check('the hint row shows once it has text', shown('ra_hint'));
   check('toggle disabled without password', $('ra_on').disabled === true);
   check('hint without password', $('ra_hint').textContent === 'Set a password first, then switch remote management on.');
-  check('status text not set', $('ra_st').textContent === 'password: not set');
+  check('status text not set', $('ra_st').textContent === 'node password (remote management, App Link): not set');
 
   // invalid password: error shown, no request
   let n = calls.length;
@@ -154,7 +154,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   check('Set shows success', $('ra_msg').textContent === 'Password set.');
   check('password field cleared', $('ra_pw').value === '');
   check('toggle enabled after Set', $('ra_on').disabled === false);
-  check('status text set', $('ra_st').textContent === 'password: set');
+  check('status text set', $('ra_st').textContent === 'node password (remote management, App Link): set');
   check('hint gone after Set', $('ra_hint').textContent === '');
 
   // toggle
@@ -198,7 +198,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     const sender = w.document.createElement('button');
     n = calls.length;
     w.loadPage('setup', sender, false); await settle();
-    check('loadPage(setup) calls raSt: /rmstatus is read and the toggle shows the state', calls.slice(n).some((c) => c.url === '/rmstatus') && $('ra_on') && $('ra_on').checked === true && $('ra_st').textContent === 'password: set', JSON.stringify(calls.slice(n)));
+    check('loadPage(setup) calls raSt: /rmstatus is read and the toggle shows the state', calls.slice(n).some((c) => c.url === '/rmstatus') && $('ra_on') && $('ra_on').checked === true && $('ra_st').textContent === 'node password (remote management, App Link): set', JSON.stringify(calls.slice(n)));
     n = calls.length;
     w.loadPage('remote', sender, false); await settle();
     check('loadPage(other page) does not read /rmstatus for the card', !calls.slice(n).some((c) => c.url === '/rmstatus'));
@@ -232,7 +232,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     t = await stText({ lock: 1, lockS: 0 });
     check('W1d lock with 0 s shows "1 s"', /blocked for 1 s after/.test(t), t);
     t = await stText({ lock: 0, lockS: 42 });
-    check('W1d not locked: no lock text, never "not locked"', t === 'password: set' && !/not locked/.test(t), t);
+    check('W1d not locked: no lock text, never "not locked"', t === 'node password (remote management, App Link): set' && !/not locked/.test(t), t);
     status = { on: 0, pw: 1, lock: 0, lockS: 0 };
   }
 
