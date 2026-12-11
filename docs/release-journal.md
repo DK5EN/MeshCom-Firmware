@@ -24,6 +24,8 @@ Inhalt, neu gegenüber `v4.41a.12.10`:
   - Nur in INSTRUMENT-Builds: Heap-Marken `[HMARK]` für jeden Startschritt, Tasks, Audio und Karte, `--heapmarks` (`300197c0` räumt Web-Attribut und Hilfezeile nach).
 - `--tempswap on/off` (upstream Issue #1400, PR #1401, `6e4ea8d9`, `a0d695d3`): Hauptsensor als Außentemperatur `/O=`, DS18B20 als Innentemperatur `/T=`. Standard `off`, Funkformat unverändert.
 - Neues Board EBYTE EoRa-S3-400TB (ESP32-S3 mit SX1268, Hardware-ID 63, upstream #1394, Merge `4a8245a1`).
+- Web-Setup (`1bed83bd`, upstream angehängt an #1401): Beeper-Schalter im richtigen Raster (Knöpfe und Felder in „External Hardware Settings“ verrutschten seit `v4.40a.12.05`); „AppLink“ ohne Knotenpasswort nennt den Grund statt „Value could not be set.“; die Karte „Remote Admin“ sagt, dass ihr Passwort auch das App-Link-Passwort ist.
+- Werkzeug, nicht Firmware: `tools/webflash.py` lädt mit `Expect: 100-continue` hoch und nennt bei jedem Fehler den Weg (direkt oder Proxy). Anlass: zwei Uploads an DK5EN-98 per IP liefen über den HTTP-Proxy, endeten mit 502 und ließen den Knoten in Safeboot, bis er per USB neu geflasht wurde (`916dde4a`).
 - Seit `v4.41a.12.10` upstream übernommen: #1399 (Konsole, Spectrum, App Link), Sync `8745fd80`.
 
 ### Was für dieses Release auf Hardware geprüft wurde
@@ -39,6 +41,7 @@ Inhalt, neu gegenüber `v4.41a.12.10`:
 - `--tempswap` auf Hardware mit echtem DHT11.
 - EoRa-S3-400TB auf Hardware.
 - Leerlauf-Heap auf der T-Beam DK5EN-92 (nicht geflasht).
+- Warum die Safeboot des Heltec V3 die beiden Uploads über den Proxy abbrach (der T-Deck nahm denselben Weg an); dafür fehlt das serielle Log.
 
 ---
 
