@@ -1,11 +1,44 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261210`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261211`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.11 (Freitag, 2026-12-11)
+
+Getaggt am 2026-12-11 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.11`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261211, `FLASH_STRUCT_VERSION` 20260724 unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: Ein T-Deck, das das Auto Update mit „Not enough free memory“ ablehnt, braucht einmal ein Update von Hand (Web-Flasher oder `.bin`), oder vorher `--mute on` und einen Neustart. Danach läuft das Auto Update auch mit Ton.
+
+Inhalt, neu gegenüber `v4.41a.12.10`:
+
+- T-Deck: Auto Update hat wieder genug RAM (upstream Issue #1402, PR #1403, Kampagne `docs/campaign-au33-tdeck-heap-20261211.md`):
+  - Ursache 1: Mit Ton blieb der I2S-Audiotreiber nach dem Start dauerhaft installiert, 33 bis 37 KB interner RAM. Das Feld-T-Deck stand bei 19,8 KB frei, das Update verlangt 24 KB.
+  - Ursache 2: Die Bluetooth-Pause im Update lief nur auf dem klassischen ESP32 und auf S3 ohne PSRAM; mit verbundenem Handy wurde sie ganz übersprungen.
+  - Jetzt: Der Audiotreiber kommt nur für die Dauer eines Tons und geht 3 s danach (`b1ee3510`, `1e58d128`). Das Update pausiert Bluetooth auf jedem Board und trennt ein verbundenes Handy vorher sauber. „Bluetooth aus“ in der Kopfzeile stoppt den Stack wirklich (+48 KB), auch beim Start.
+  - Nur in INSTRUMENT-Builds: Heap-Marken `[HMARK]` für jeden Startschritt, Tasks, Audio und Karte, `--heapmarks` (`300197c0` räumt Web-Attribut und Hilfezeile nach).
+- `--tempswap on/off` (upstream Issue #1400, PR #1401, `6e4ea8d9`, `a0d695d3`): Hauptsensor als Außentemperatur `/O=`, DS18B20 als Innentemperatur `/T=`. Standard `off`, Funkformat unverändert.
+- Neues Board EBYTE EoRa-S3-400TB (ESP32-S3 mit SX1268, Hardware-ID 63, upstream #1394, Merge `4a8245a1`).
+- Seit `v4.41a.12.10` upstream übernommen: #1399 (Konsole, Spectrum, App Link), Sync `8745fd80`.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-14 (T-Deck Plus), 2026-12-11, INSTRUMENT-Build desselben Firmware-Stands, Ton an: Start endet bei 62,9 KB frei (vorher rund 24 KB); ein Ton installiert den Treiber (-33,7 KB), 3 s später ist er wieder weg.
+- Handy (BLE-Testclient) verbunden plus Update-Prüfung: Trennen nach 50 ms, Prüfung bei 93 KB frei bestanden, Bluetooth danach wieder an; ebenso bei künstlich knappem RAM (`--heapeat 28`) und mit Ton während der TLS-Verbindung.
+- Prüfung, Download (1,66 MB in 18 s) und Installation einer neueren Version (Stand AU-32). „Bluetooth aus“ +48 KB, „an“ startet den Stack wieder; zehn Zyklen ohne Heap-Verlust. Kein Absturz.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- T-Deck ohne Plus und T-Deck Pro, nur gebaut; das Feld-T-Deck aus #1402 hat ein Debug-Image, das Ergebnis steht aus.
+- Die MeshCom-App als Bluetooth-Gegenstelle (getestet mit einem BLE-Testclient).
+- `--tempswap` auf Hardware mit echtem DHT11.
+- EoRa-S3-400TB auf Hardware.
+- Leerlauf-Heap auf der T-Beam DK5EN-92 (nicht geflasht).
 
 ---
 
