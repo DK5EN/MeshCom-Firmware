@@ -478,6 +478,38 @@ static void test_au_schedule_esp32_load_path_calls_the_repair(void)
                              "sanitize_loaded_settings() does not repair the install schedule settings");
 }
 
+/* TEMP-SWAP-01: node_temp_swap is 0 or 1; ESP32 NVS does not clamp, so both load paths normalise anything else to 0. */
+static void test_temp_swap_sanitize(void)
+{
+    const int bad[] = {2, 5, -1, 255};
+    for (unsigned i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+    {
+        int v = bad[i];
+        TEST_ASSERT_TRUE(sanitize_temp_swap(v, capture_log));
+        TEST_ASSERT_EQUAL_INT(0, v);
+        TEST_ASSERT_EQUAL_STRING("node_tswap", g_last_field);
+    }
+    int v = 1;
+    TEST_ASSERT_FALSE(sanitize_temp_swap(v, capture_log));
+    TEST_ASSERT_EQUAL_INT(1, v);
+    v = 0;
+    TEST_ASSERT_FALSE(sanitize_temp_swap(v, capture_log));
+    TEST_ASSERT_EQUAL_INT(0, v);
+
+    const struct { const char *file; const char *fn; } paths[] = {
+        {"src/esp32/esp32_flash.cpp", "bool sanitize_loaded_settings(void)"},
+        {"src/nrf52/nrf52_flash.cpp", "void sanitize_loaded_settings(void)"},
+    };
+    for (const auto &p : paths)
+    {
+        const std::string src = read_src(p.file);
+        const size_t at = src.find(p.fn);
+        TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, p.file);
+        const size_t end = src.find("\n}\n", at);
+        TEST_ASSERT_TRUE_MESSAGE(src.substr(at, end - at).find("sanitize_temp_swap(meshcom_settings.node_temp_swap") != std::string::npos, p.file);
+    }
+}
+
 /* SENS-05: both settings load paths run sanitize_dht_type(), so a stored 15 never shows in --info/--persiststat. */
 static void test_dht_type_sanitised_on_both_load_paths(void)
 {
@@ -646,6 +678,7 @@ int main(int, char **)
     RUN_TEST(test_nrf52_load_path_repairs_reserved_pins);
     RUN_TEST(test_console_refuses_reserved_pins);
     RUN_TEST(test_dht_type_sanitised_on_both_load_paths);
+    RUN_TEST(test_temp_swap_sanitize);
     RUN_TEST(test_dht_probe_no_sensor_never_found);
     RUN_TEST(test_dht_probe_valid_read_found);
     RUN_TEST(test_dht_found_survives_bad_read);
