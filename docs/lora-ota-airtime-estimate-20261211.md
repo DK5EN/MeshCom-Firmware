@@ -112,7 +112,69 @@ Rounded ratios used below: maintenance 21 % (heatshrink) / 15 % (lzma), feature 
 - **Spatial reuse.** If distant hops may transmit at the same time, it gets faster, at best by
   about a factor of 2, assuming a chain without hidden-node collisions.
 
-## 7. Reproduce
+## 7. Comparison: MeshCore FUOTA
+
+Source: [marcelverdult.github.io/meshcore_fuota](https://marcelverdult.github.io/meshcore_fuota/einfach.html),
+pages `einfach`, `index`, `funk`, `sicherheit`, `kosten`, `tests`, read 2026-12-11. The firmware
+source is closed; nothing below was checked against code.
+
+### Verdict
+
+The architecture is right and better than the flood model in sections 3 and 4. Its short times
+come from small nRF52 images (about 300 KB) and a pinned toolchain. Applied to MeshCom's ESP32
+deltas, the same scheme takes weeks per hop. Measured and calculated figures on the site do not
+fully match.
+
+### What it does well
+
+- **Delta, not full image:** bsdiff against the archived release binary. Small release patches are
+  10 to 35 KB. Confirms section 4: full images over LoRa are not practical.
+- **Pull, not push:** each receiver requests exactly the missing fragments per block with a 2-byte
+  bitmask. That solves the packet-loss problem left open in section 6, without FEC.
+- **Hop-by-hop store and forward:** a node pulls from its neighbour, verifies every 4 KB page
+  against the signed manifest, and only then offers it on. No fivefold relay cost per packet as in
+  section 3; each extra hop costs about one page of delay.
+- **Signing and rollback:** Ed25519-signed manifest, SHA-256 over source, target and patch, an
+  8-byte hash per page. The new image is built in a second slot and confirmed only after a healthy
+  test boot; otherwise rollback after 3 attempts.
+- **Channel courtesy:** fixed 0.3 % airtime budget per node, lowest TX priority. Section 3 assumed
+  100 % channel load, which is not acceptable in operation.
+
+### Weak points and inconsistencies
+
+- **Measured vs calculated:** 9 h 21 min measured for 145 fragments. At SF8 and 0.3 % about 15 h
+  would be expected, at SF7 about 8.6 h. The measurement likely ran with a different radio setting
+  than the SF8 mesh calculation next to it; the site does not say.
+- **No real multi-hop field test:** no complete update has crossed a normal repeater yet. The
+  Hamburg model ignores collisions, hidden nodes, normal traffic and packet loss.
+- **Security gaps:** the Stage-0 loader checks no signature; the release image ships without an
+  admin password; closed source, so the signature check cannot be verified independently.
+- **Toolchain dependency:** a compiler change inflated a 32.6 KB patch to 219 KB.
+- **Smaller errors:** the ticket is stated as 108 bytes but its fields sum to 104; 138 and 145
+  packets are given for the same release; as-of dates predate the events described; the factory
+  duty cycle of 10 % vs the fixed 0.3 % update budget is not explained.
+
+### Applied to MeshCom (measured ESP32 deltas, Heltec V3)
+
+Per hop, hop-by-hop transfer, MeshCom radio settings (SF11, 250 kHz), 149-byte payload, 2.08 s per
+packet:
+
+| Release type            | Delta  | Packets | Airtime | At 0.3 % | At 1 % |
+| ----------------------- | ------ | ------- | ------- | -------- | ------ |
+| Maintenance, lzma       | 189 KB | 1,270   | 44 min  | ~10 d    | ~3 d   |
+| Maintenance, heatshrink | 257 KB | 1,726   | 60 min  | ~14 d    | ~4 d   |
+| Feature, heatshrink     | 450 KB | 3,023   | 105 min | ~24 d    | ~7 d   |
+
+- **Why MeshCom is slower:** ESP32 deltas are 10 to 20 times larger than their nRF52 patches
+  (1.8 MB images instead of 300 KB, builds not reproducible, version strings in the binary). Per
+  payload byte, SF11/250 kHz is about half as fast as SF8/62.5 kHz.
+- **Where it could fit:** the RAK4631 (nRF52). MeshCom's RAK image size was not checked.
+- **Prerequisites for ESP32:** reproducible builds with a pinned toolchain and a stable layout
+  first, then measure the deltas again.
+- **New infrastructure:** MeshCom has no per-node keys and no signing chain today. Signing is
+  allowed in amateur radio, encryption is not.
+
+## 8. Reproduce
 
 ```sh
 mkdir -p /tmp/delta-up && cd /tmp/delta-up
