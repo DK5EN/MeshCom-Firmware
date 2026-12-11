@@ -74,11 +74,12 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
   - Phone connected plus update check: phone disconnected after 50 ms, check passed at 93 KB free, Bluetooth back on. The same with RAM eaten down to field level, and with a message sound during the TLS connection.
   - Check, download (1.66 MB in 18 s) and install of a newer image: passed (AU-32 stage).
   - "Bluetooth off" +48 KB, "on" starts the stack again. Ten Bluetooth on/off cycles left the heap flat. No crash in any run.
+- **Field confirmation (2026-12-11):** the owner of the T-Deck that reported the problem checked the update with this release; the sound was the cause.
+- **Web setup:** the External Hardware Settings layout was checked on a Heltec V3 (DK5EN-98).
 - **Idle heap on the T-Beam (DK5EN-92):** not measured for this release (the T-Beam was not flashed).
 
 ### Still pending
 
-- **Field confirmation** on the T-Deck that reported the problem: a debug image is with its owner.
 - **`--tempswap` with a real DHT11 outdoors.**
 
 ## Known gaps, stated plainly
@@ -86,7 +87,7 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
 **New in this release**
 
 - **Sounds during an update:** a sound that plays while an update runs still costs 33 KB for 3 s. The bench run with a sound during the TLS connection passed, but the margin is smaller.
-- **The web setup fixes are checked by tests (grid cells, refusal text); on hardware only one Heltec V3 runs them.**
+- **The web setup fixes are checked by tests (grid cells, refusal text) and on one Heltec V3; other boards not looked at.**
 - **Not on the bench:** the T-Deck (without Plus) and the T-Deck Pro, only built; `--tempswap` on hardware; the EoRa-S3-400TB.
 - **The app has no `--tempswap` switch yet**; use the console or the web setup.
 

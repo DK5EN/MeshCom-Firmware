@@ -33,15 +33,16 @@ Inhalt, neu gegenüber `v4.41a.12.10`:
 - DK5EN-14 (T-Deck Plus), 2026-12-11, INSTRUMENT-Build desselben Firmware-Stands, Ton an: Start endet bei 62,9 KB frei (vorher rund 24 KB); ein Ton installiert den Treiber (-33,7 KB), 3 s später ist er wieder weg.
 - Handy (BLE-Testclient) verbunden plus Update-Prüfung: Trennen nach 50 ms, Prüfung bei 93 KB frei bestanden, Bluetooth danach wieder an; ebenso bei künstlich knappem RAM (`--heapeat 28`) und mit Ton während der TLS-Verbindung.
 - Prüfung, Download (1,66 MB in 18 s) und Installation einer neueren Version (Stand AU-32). „Bluetooth aus“ +48 KB, „an“ startet den Stack wieder; zehn Zyklen ohne Heap-Verlust. Kein Absturz.
+- Web-Setup auf DK5EN-98 (Heltec V3): Raster von „External Hardware Settings“ vom Betreiber geprüft, in Ordnung.
 
 ### Was ausdrücklich NICHT geprüft wurde
 
-- T-Deck ohne Plus und T-Deck Pro, nur gebaut; das Feld-T-Deck aus #1402 hat ein Debug-Image, das Ergebnis steht aus.
+- T-Deck ohne Plus und T-Deck Pro, nur gebaut. Nachtrag 2026-12-11: Der Besitzer des Feld-T-Decks aus #1402 hat das Update geprüft, die Ursache war der Ton; bestätigt.
 - Die MeshCom-App als Bluetooth-Gegenstelle (getestet mit einem BLE-Testclient).
 - `--tempswap` auf Hardware mit echtem DHT11.
 - EoRa-S3-400TB auf Hardware.
 - Leerlauf-Heap auf der T-Beam DK5EN-92 (nicht geflasht).
-- Warum die Safeboot des Heltec V3 die beiden Uploads über den Proxy abbrach (der T-Deck nahm denselben Weg an); dafür fehlt das serielle Log.
+- Warum die Safeboot des Heltec V3 die beiden Uploads über den Proxy abbrach (der T-Deck nahm denselben Weg an); nicht reproduzierbar, wird nicht weiter verfolgt.
 
 ---
 
