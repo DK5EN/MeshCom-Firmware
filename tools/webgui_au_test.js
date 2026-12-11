@@ -137,7 +137,7 @@ function mkNode(status) {
   return n;
 }
 
-const ROW = '<table><tr id="au_tr"><td>Auto update</td><td id="au_row" data-blepause="BLE">mode notify, channel dev<br>env x, running v4.40a.10.17' +
+const ROW = '<table><tr id="au_tr"><td>Auto update</td><td id="au_row">mode notify, channel dev<br>env x, running v4.40a.10.17' +
   '<div id="au_msg"></div><div id="au_sched"></div><div id="au_err"></div><div id="au_hint"></div><button type="button" id="au_btn" disabled>Check now</button></td></tr></table>';
 
 async function mkPage(node, opts) {
@@ -146,7 +146,7 @@ async function mkPage(node, opts) {
   const st = { confirm: 0, reload: 0 };
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { console.log('jsdomError: ' + e.message); failures++; });
-  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('BLE', opts.ble ? '1' : '0').replace('data-blepause', opts.noguard ? 'data-bleguard="0" data-blepause' : 'data-bleguard="1" data-blepause') + '</div></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('id="au_row"', opts.noguard ? 'id="au_row" data-bleguard="0"' : 'id="au_row" data-bleguard="1"') + '</div></body></html>', {
     url: 'http://dk5en-1.local/', runScripts: 'outside-only', virtualConsole: vc,
     beforeParse(w) {
       const RealDate = w.Date;
@@ -188,7 +188,7 @@ async function mkPage(node, opts) {
   // ---- source pins ---------------------------------------------------------------------------------------
   check('JS has no confirm() and no innerHTML (tag text goes through textContent)', !/confirm\(/.test(JS) && !/innerHTML/.test(JS));
   const assetsH = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_assets.h'), 'utf8');
-  check('the mcau.js blob and its <script> tag sit inside #if defined(ESP32)', /#if defined\(ESP32\)\n\/\/ mcau\.js[^\n]*\n#define WEB_MC_AU_JS_TAG[\s\S]*?\n#endif/.test(assetsH) && /#if defined\(ESP32\)\n\s+web_client\.println\("<script src=\\"\/mcau\.js\?v=" WEB_MC_AU_JS_TAG/.test(cpp) && /data-blepause/.test(cpp) && /data-bleguard/.test(cpp));
+  check('the mcau.js blob and its <script> tag sit inside #if defined(ESP32)', /#if defined\(ESP32\)\n\/\/ mcau\.js[^\n]*\n#define WEB_MC_AU_JS_TAG[\s\S]*?\n#endif/.test(assetsH) && /#if defined\(ESP32\)\n\s+web_client\.println\("<script src=\\"\/mcau\.js\?v=" WEB_MC_AU_JS_TAG/.test(cpp) && !/data-blepause/.test(cpp) && /data-bleguard/.test(cpp));
   check('the row ids the JS needs exist in the C++ row', ['au_tr', 'au_row', 'au_msg', 'au_sched', 'au_err', 'au_hint', 'au_btn'].every((i) => cpp.indexOf('id=\\"' + i + '\\"') >= 0));
   { // the install plan fields emit label + input + button: in a 2 column grid the buttons wrap onto their own rows
     const planGrid = (id) => { const head = cpp.slice(0, cpp.indexOf('_create_setup_textinput_element("' + id + '"')); return head.slice(head.lastIndexOf('</div><div class=\\"grid grid')).slice(0, 31); };

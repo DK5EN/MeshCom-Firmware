@@ -17,7 +17,7 @@ function check(name, cond, detail) {
 }
 const JS = loadAssets().MC_AU_JS;
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r)); };
-const ROW = '<table><tr id="au_tr"><td id="au_row" data-blepause="0"><div id="au_msg"></div><div id="au_err"></div><div id="au_hint"></div>' +
+const ROW = '<table><tr id="au_tr"><td id="au_row"><div id="au_msg"></div><div id="au_err"></div><div id="au_hint"></div>' +
   '<button type="button" id="au_btn" disabled>Check now</button></td></tr></table>';
 const BODY = { st: 'idle', job: 'none', run: 'v4.40a.10.17', avail: '', newer: 0, inst: 0, staged: '', err: '', pct: 0, phone: 0, guard: 0, sbok: 0, mode: 'notify', chan: 'dev', etaS: 35, ifree: 57000, iblk: 31000 };
 const DIO_TEXT = '! Bootloader (DIO) cannot start the Safeboot: renew bootloader and Safeboot with the Webflasher';
