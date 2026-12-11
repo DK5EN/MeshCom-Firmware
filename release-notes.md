@@ -43,6 +43,15 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
   - Cause: a DHT11/DHT22, BME280, AHT20 or SHT21 always went out as indoor `/T=`; only a DS18B20 reached outdoor `/O=`. A sensor mounted outdoors showed up as indoor on map and app.
   - Now: with `--tempswap on` the main sensor goes out as `/O=` and the DS18B20 (or second sensor) as `/T=`. Default `off`, as before. Console, web setup ("External Hardware Settings"), info page, `--info` and the JSON export know it.
 
+**Web setup**
+
+- **External Hardware Settings line up again** (upstream #1401).
+  - Cause: the three beeper switches sat in the block for input fields, so from the beeper on every button moved left and every field right. In since `v4.40a.12.05`, on every ESP32 board except the T-Decks.
+  - Now: beeper fields with their buttons, the switches below in the switch block.
+- **App Link says why it cannot be switched on** (upstream #1401).
+  - Cause: without a node password the web page answered only "Value could not be set.".
+  - Now: "AppLink needs a password: set it first (Remote Admin, Password, or --passwd)". The Remote Admin card says that its password is also the App Link password.
+
 **New board**
 
 - **EBYTE EoRa-S3-400TB** (ESP32-S3 with SX1268, hardware ID 63, upstream #1394 by sq9appea5kdh-ui): built and shipped, in the web flasher as "Ebyte EoRa-S3-400TB".
@@ -58,7 +67,7 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-11): 5,053 Unity test cases passed (1 skipped) in 174 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,377 pytest cases. Every fix has tests that fail on the old code.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-11): 5,053 Unity test cases passed (1 skipped) in 174 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,388 pytest cases. Every fix has tests that fail on the old code.
 - **Build:** CI builds all 35 shipped environments from the tagged tree; the 29 `.autoupdate` files are re-inflated byte-exact after download.
 - **Bench:** T-Deck Plus DK5EN-14 (2026-12-11), on an INSTRUMENT build of the same firmware, sound on:
   - Boot ends at 62.9 KB internal RAM free. A sound installs the driver (-33.7 KB), 3 s later it is gone again.
@@ -77,6 +86,7 @@ Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Upda
 **New in this release**
 
 - **Sounds during an update:** a sound that plays while an update runs still costs 33 KB for 3 s. The bench run with a sound during the TLS connection passed, but the margin is smaller.
+- **The web setup fixes are checked by tests (grid cells, refusal text); on hardware only one Heltec V3 runs them.**
 - **Not on the bench:** the T-Deck (without Plus) and the T-Deck Pro, only built; `--tempswap` on hardware; the EoRa-S3-400TB.
 - **The app has no `--tempswap` switch yet**; use the console or the web setup.
 
