@@ -935,7 +935,7 @@ static WebSpan webParamText(const WebReq &wr, bool legacyWindow, uint16_t skip =
     return webCutAtNul(w);
 }
 
-// ==== send_http_header (web_functions.cpp) lines 4359-4382 (working tree) ====
+// ==== send_http_header (web_functions.cpp) lines 4363-4386 (working tree) ====
 /**
  * ###########################################################################################################################
  * Sends a valid HTTP header. Takes care of the status code.
@@ -961,7 +961,7 @@ void send_http_header_live(uint16_t http_status_code, uint8_t content_type, cons
     webTxBeginChunked(web_client);                                            // WEB-TX-01: every flush from here on is one chunk
 }
 
-// ==== send_message (web_functions.cpp) lines 4486-4589 (working tree) ====
+// ==== send_message (web_functions.cpp) lines 4490-4593 (working tree) ====
 /**
  * ###########################################################################################################################
  * handles incoming sendmessage request
@@ -1067,7 +1067,7 @@ void send_message_live(const WebReq &wr)
     web_client.println(); // The HTTP response ends with another blank line
 }
 
-// ==== call_function (web_functions.cpp) lines 4608-4655 (working tree) ====
+// ==== call_function (web_functions.cpp) lines 4612-4659 (working tree) ====
 /**
  * ###########################################################################################################################
  * Tries to execute a Web-API function call.
@@ -1117,7 +1117,7 @@ void call_function_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(functionData.functionName);
 }
 
-// ==== webSetparamValueVerdict (web_functions.cpp) lines 4657-4692 (working tree) ====
+// ==== webSetparamValueVerdict (web_functions.cpp) lines 4661-4696 (working tree) ====
 /**
  * B7 (step 5b): may this decoded setparam value reach the setter? 0 = yes, else a refusal (1 too long, 2 "--", 3 leading
  * "&&"). A value over 200 bytes is refused for every name (the setters' own buffers may still cut a value near that
@@ -1155,7 +1155,7 @@ static uint8_t webSetparamValueVerdict(const char *name, const char *value, size
     return dashes ? 2 : 0;
 }
 
-// ==== setparam (web_functions.cpp) lines 4694-4835 (working tree) ====
+// ==== setparam (web_functions.cpp) lines 4698-4848 (working tree) ====
 /**
  * ###########################################################################################################################
  * Set the Value of a parameter (if known)
@@ -1273,6 +1273,13 @@ void setparam_live(const WebReq &wr, const String &full_header)
     else
 #endif
     webSetup_setParam(&setupData);
+    // a refused "AppLink on" says why (password missing, RAK with ext UDP) instead of "Value could not be set."
+    if (setupData.returnCode == WS_RETURNCODE_FAIL && setupData.paramName == "applink" && param_value == "on")
+    {
+        const char *why = applinkOnRefusal();
+        if (why != NULL)
+            setupData.why = why;
+    }
 
     //Serial.printf("pName: %s\n", setupData.paramName);
     //Serial.printf("pValue: %s\n", setupData.paramValue);
@@ -1291,6 +1298,8 @@ void setparam_live(const WebReq &wr, const String &full_header)
     JsonDocument doc;
     doc["returncode"] = setupData.returnCode;
     doc[setupData.paramName] = setupData.returnValue;
+    if (setupData.why.length() > 0)
+        doc["why"] = setupData.why;
     serializeJson(doc, web_client);
     web_client.println();
     // WEB-WIPE-COPIES-01: the decoded value (a setpwd password) and its copies must not stay in freed heap
@@ -1299,7 +1308,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(setupData.returnValue);
 }
 
-// ==== getparam (web_functions.cpp) lines 4837-4902 (working tree) ====
+// ==== getparam (web_functions.cpp) lines 4850-4915 (working tree) ====
 /**
  * ###########################################################################################################################
  * Get the Value of a parameter (if known)
@@ -2541,6 +2550,13 @@ void setparam(const WebReq &wr, const String &full_header)
     else
 #endif
     webSetup_setParam(&setupData);
+    // a refused "AppLink on" says why (password missing, RAK with ext UDP) instead of "Value could not be set."
+    if (setupData.returnCode == WS_RETURNCODE_FAIL && setupData.paramName == "applink" && param_value == "on")
+    {
+        const char *why = applinkOnRefusal();
+        if (why != NULL)
+            setupData.why = why;
+    }
 
     //Serial.printf("pName: %s\n", setupData.paramName);
     //Serial.printf("pValue: %s\n", setupData.paramValue);
@@ -2559,6 +2575,8 @@ void setparam(const WebReq &wr, const String &full_header)
     JsonDocument doc;
     doc["returncode"] = setupData.returnCode;
     doc[setupData.paramName] = setupData.returnValue;
+    if (setupData.why.length() > 0)
+        doc["why"] = setupData.why;
     serializeJson(doc, web_client);
     web_client.println();
     // WEB-WIPE-COPIES-01: the decoded value (a setpwd password) and its copies must not stay in freed heap
