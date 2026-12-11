@@ -1,0 +1,10 @@
+AU-32 bench, DK5EN-14 (T-Deck Plus), 2026-12-11, INSTRUMENT t_deck_plus, net console 2323 + USB capture
+base 3c53c536  field heap (--heapeat 28)  check: refuse;lowheap;ifree;20848;iblk;7668            REPRODUCED
+AU-32          T3 field heap, no phone     check: ble pause 17884->62776, gate ok, tag, resume ok   PASS
+AU-32          T2 phone held, field heap   task;nostack;iblk;12276, "[ERR] busy or no WiFi", no crash PASS (pre-existing limit)
+AU-32          T4 10 checks vs BLE cycler  9x pause;skip;phone, 1x pause+resume, 0 crashes          PASS
+AU-32          T5 --ble off + check        pause, resume ok, advertising stays off (TD-30)          PASS
+AU-32          T5 10 pause/resume cycles   ifree after resume 50432-50540, flat                     PASS
+AU-32          BLE burst after cycles      17 frames, CONFFIN (tool FAIL = INA226/BLED not in build) PASS
+AU-32          T6 download, field heap     ble pause, 1655428 B in 18.1 s, stage ok, resume ok      PASS
+AU-32          T7 apply                    handover, Safeboot installed v4.41a.12.10 (Dec 10)        PASS

@@ -1698,13 +1698,13 @@ static void test_shed_allowed_not_while_a_phone_holds_ble(void)
     TEST_ASSERT_TRUE(fwShedAllowed(false, false, false));
 }
 
-// AU-31 fix C: the plain job pause (no phone linked) also runs on a target without PSRAM, classic or not.
+// AU-31 fix C / AU-32: the plain job pause (no phone linked) runs on every target, PSRAM or not.
 static void test_job_plain_ble_pause_truth_table(void)
 {
-    TEST_ASSERT_TRUE(fwJobPlainBlePause(false, false));  // ESP32-S3 without PSRAM: new
-    TEST_ASSERT_FALSE(fwJobPlainBlePause(false, true));  // ESP32-S3 with PSRAM (T-Deck): unchanged, BLE stays up
-    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, false));   // classic ESP32 without PSRAM: unchanged
-    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, true));    // classic ESP32 with PSRAM: unchanged
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(false, false));  // ESP32-S3 without PSRAM (AU-31)
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(false, true));   // ESP32-S3 with PSRAM (T-Deck): AU-32, was false
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, false));   // classic ESP32 without PSRAM
+    TEST_ASSERT_TRUE(fwJobPlainBlePause(true, true));    // classic ESP32 with PSRAM
 }
 
 // AU-31 fix C source pin: the non-classic (#else of AU_BLE_PAUSE) branch of the job body pauses through the helper.
