@@ -1,0 +1,10 @@
+AU-33 wave 1 bench, DK5EN-14 (T-Deck Plus), 2026-12-11, INSTRUMENT t_deck_plus (final tree), net console + USB capture
+heap marks   boot init 148,604 / after BLE 116,028 (BLE -45,180) / after WiFi (WiFi -37,4xx) / ready 63,380 muted
+root cause   --mute off (old code): i2s install -37,124 -> 23,696 free (field picture); --mute on: +33,448
+audio fix    --mute off: no install (59,836); --playtone msg: install -33,676, idle uninstall after 3 s +39,976
+audio fix    sound on, boot sound: install at 4.9 s, idle uninstall at 10.5 s, boot ready 62,864 (old code ~24 KB)
+F1 drop      phone held + check: ble;drop;phone;ok;ms;50-51, gate ok 90,968-93,208, tag, resume ok
+F1 drop      phone held + --heapeat 28: drop, gate ok 59,944, tag, resume ok
+F1 drop      phone held + chime during TLS: drop, gate ok 93,156, tag, resume ok
+F2 ble off   53,372 -> 101,612 (+48,240), stack down; on: resume ok (-44,900); final tree off: 102,332
+crashes      none (USB capture, all runs)
