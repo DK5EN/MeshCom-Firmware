@@ -733,6 +733,7 @@ td.pr { white-space: nowrap; font-family: var(--mono); font-size: 0.82em; color:
     <tr><td><code>--windpin &lt;gpio&gt;</code></td><td>GPIO des Windmessers.</td><td>ESP32</td><td class="pr">#1251</td></tr>
     <tr><td><code>--windcal &lt;km/h je Hz&gt;</code></td><td>Kalibrierung des Windmessers, etwa <code>2.4</code>.</td><td>ESP32</td><td class="pr">#1251</td></tr>
     <tr><td><code>--dht 11|22</code></td><td>Typ des 1-Wire-DHT-Sensors. Andere Werte werden abgelehnt.</td><td>alle</td><td class="pr">#1277<br>14.11.2026</td></tr>
+    <tr><td><code>--tempswap on|off</code></td><td>Temperatur des Hauptsensors (DHT/BME/AHT ...) im Positionsbeacon als Aussentemperatur <code>/O=</code> senden, den Zweitsensor (DS18B20/SHT21) als Innentemperatur <code>/T=</code>. Aus (Standard): wie bisher.</td><td>alle</td><td class="pr">TEMP-SWAP-01</td></tr>
     <tr><td><code>--ina226 tx on|off</code></td><td>INA226-Messwerte im Positionsbeacon senden. Aus: Wetterfelder statt INA226-Werte. Standard an.</td><td>Builds mit INA226</td><td class="pr">#1386<br>05.12.2026</td></tr>
     <tr><td><code>--lowbattsleep on|off</code></td><td>Tiefschlaf bei leerem Akku.</td><td>T-Beam 1W; andere melden "not supported"</td><td class="pr">#1386</td></tr>
   </tbody>

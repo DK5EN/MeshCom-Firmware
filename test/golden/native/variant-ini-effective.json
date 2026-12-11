@@ -2873,6 +2873,7 @@
    "test_posinfo_next",
    "test_posinfo_timer",
    "test_pos_text_budget",
+   "test_pos_temp_slots",
    "test_csma_timing",
    "test_ack_validate",
    "test_ack_replay",

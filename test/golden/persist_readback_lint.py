@@ -72,6 +72,7 @@ ALIASES = {
     "msg": "node_audmsg",
     "gwrf": "node_gwrf",
     "dht": "node_dht",
+    "tswap": "node_tswap",
     "gwrc": "node_gwrc",
     "gwlab": "node_gwlab",
     "beep": "node_beep",
