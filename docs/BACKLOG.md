@@ -476,6 +476,7 @@ by construction.** Treat the distilled documents as current and these as provena
 | HEY storms and Trickle-HEY suppression                            | `archive/hey-storm-analysis-20260827.md`, `hey-supp.md`                                                      |
 | BLE: inventory and TX latency                                     | `archive/ble-review.md`, `archive/report-ble-tx-latency.md`, `archive/NimBLE.md`                             |
 | Ping on the T-Beam 1W (track mode, not a board defect)            | `archive/ping-fix.md`                                                                                        |
+| Relay strategy of HB9VQQ checked against our plan and MeshCom 5   | `relay-strategy-review-hb9vqq-20261211.md`, first check `archive/Relay-Prioritaeten-Verdict.html`            |
 | OE3 mountain nodes / adaptive relay slot (German, HTML)           | `archive/report-2026-09-02-oe3-bergknoten.htm`, `archive/report-2026-09-02-adaptiver-relay-slot.htm`         |
 | All 355 upstream issues, harvested                                | `archive/upstream-issue-harvest-20260829.md`                                                                 |
 | Review of upstream PR #1114 (KISS/TCP, merged + reverted)         | `archive/pr1114-kiss-review-20260901.md`                                                                     |
