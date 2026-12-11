@@ -4,7 +4,7 @@
 
 ## Next steps, in order
 
-- **TEMP-SWAP-01 (2026-12-11):** `--tempswap on/off` on fork-dev, upstream issue #1400, PR from `pr/temp-swap` next.
+- **TEMP-SWAP-01 (2026-12-11):** `--tempswap on/off` on fork-dev, upstream issue #1400, PR #1401 open (`pr/temp-swap`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-next`.
 
 0. **Bench run done (2026-12-06, evening)** on fork-dev `65fcfc44` (firmware = `v4.41a.12.06` plus the #1390 version
    string), flashed over USB to DK5EN-1, DK5EN-92 and DK5EN-90; identity guard ok on all, 2 dBm.
