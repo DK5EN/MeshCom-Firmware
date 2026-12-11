@@ -76,8 +76,16 @@
   },
   "EoRa-S3-400TB": {
     "date": "2026-12-11",
+    "dram0_0_seg": {
+      "length": 345856,
+      "used": 205080
+    },
     "flash_total": 3403776,
     "flash_used": 1807225,
+    "iram0_0_seg": {
+      "length": 362240,
+      "used": 89092
+    },
     "ram_total": 327680,
     "ram_used": 132356
   },

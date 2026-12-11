@@ -79,6 +79,15 @@
   `--pairs 29 --total 73`), the web flasher (`tools/pages_flasher.py`, 33 boards), `tools/resource_baseline.json`;
   AU needs no mapping (asset name = env name). Not in the bench fleet (no hardware). The next release is the first
   with 73 assets.
+  - **RAM baseline completed (2026-12-11):** the EoRa row lacked the ESP32 regions `dram0_0_seg` / `iram0_0_seg`,
+    so the CI RAM gate would have failed the next tag. Refreshed from a local build (DRAM 205,080 B, IRAM 89,092 B).
+    Full fork-dev build 35 of 35, local `resource_watch.py gate` on it: pass (largest growth +352 B on
+    `ttgo-lora32-v21`, budget 1 KB). FakeTec v4 (nRF52, RAM line) was already complete.
+  - **Host gate after the sync:** `regression.sh --stage 1,2` PASS, 5,023 Unity in 173 envs, 2,377 pytest.
+- **Foreign PR [#1392](https://github.com/icssw-org/MeshCom-Firmware/pull/1392) (ChristianAmmer, T114 ST7789
+  panel sleep, shared `displaySleep()` / `displayWake()`):** third review 2026-12-11, commented "can be merged"
+  with a replacement PR description (R1-R4). All 34 envs built at `e9e55755`. Our follow-up `84192b98` on the PR
+  branch: `displayWake()` on the T114 ping/pong wake paths. Built, not flashed; contributor asked to check one ping.
 - **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
   #1387, board PR #1394, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
   2026-12-06: defines in `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`,
