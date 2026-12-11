@@ -547,6 +547,137 @@ static void test_wiring_ble_header_repaint_goes_through_the_loop(void)
     TEST_ASSERT_TRUE(clr < upd);
 }
 
+// AU-33 / TD-30: the BLE drop sequence and the user-off stack stop (esp32_main.cpp cannot run on the host).
+static void test_wiring_ble_drop_and_pause_never_deinits_with_a_link(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string fn = function_body(src, "static bool bleDropAndPause(uint32_t waitMs, TickType_t lockTicks)\n{");
+    const size_t adv = find_after(fn, "advertiseOnDisconnect(false)", 0, "no advertiseOnDisconnect(false)");
+    const size_t stop = find_after(fn, "stopAdvertising()", adv, "no stopAdvertising after it");
+    const size_t term = find_after(fn, "disconnect(", stop, "no link terminate after the advertising stop");
+    const size_t gone = find_after(fn, "while(bleLinkUp())", term, "no link-gone check after the terminate");
+    const size_t wait = find_after(fn, "vTaskDelay(", gone, "no bounded wait inside the link-gone loop");
+    const size_t pause = find_after(fn, "bleStopStack(", wait, "the stack is not stopped after the link-gone wait");
+    TEST_ASSERT_TRUE(adv < stop && stop < term && term < gone && gone < wait && wait < pause);
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("NimBLEDevice::deinit") == std::string::npos, "the drop path must reach deinit only through the shared stop helper");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("[AU];ble;drop;phone;timeout") != std::string::npos, "no timeout log");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("[AU];ble;drop;phone;ok;ms;%u") != std::string::npos, "no ok log");
+    // the shared helper is the only deinit site next to the guard force pause; it rechecks the link under s_bleLife
+    const std::string st = function_body(src, "static bool bleStopStack(void)\n{");
+    const size_t chk = find_after(st, "bleLinkUp()", 0, "the stop helper does not recheck the link");
+    const size_t di = find_after(st, "NimBLEDevice::deinit(true)", 0, "the stop helper does not deinit");
+    TEST_ASSERT_TRUE(chk < di);
+}
+
+static void test_wiring_ble_off_stops_the_stack_and_on_resumes(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string fn = function_body(src, "void esp32SetBleEnabled(bool on)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("bleDropAndPause(") != std::string::npos, "off does not drop the phone and stop the stack");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("esp32BleResume()") != std::string::npos, "on does not resume the stack");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("s_bleHeaderDirty = true;") != std::string::npos, "dirty flag");
+}
+
+// AU-33: the I2S driver (~37 KB internal DMA RAM) is installed lazily and dropped after an idle period.
+static void test_wiring_audio_i2s_is_lazy_and_idle_uninstalled(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_audio.cpp");
+    const std::string init = function_body(src, "void init_audio()\n{");
+    TEST_ASSERT_TRUE(init.find("audio_i2s_install") == std::string::npos);
+    TEST_ASSERT_TRUE(init.find("i2s_driver_uninstall(i2s_num);") != std::string::npos);
+    TEST_ASSERT_TRUE(init.find("if (meshcom_settings.node_mute)") == std::string::npos);
+    const std::string task = function_body(src, "static void play_function(void *parameter)\n{");
+    TEST_ASSERT_TRUE(task.find("AUDIO_I2S_IDLE_MS") != std::string::npos);
+    TEST_ASSERT_TRUE(task.find("portMAX_DELAY") == std::string::npos);
+    const size_t idle = task.find("audio:i2s-idle-uninst");
+    TEST_ASSERT_TRUE(idle != std::string::npos);
+    TEST_ASSERT_TRUE(task.rfind("i2s_driver_uninstall", idle) != std::string::npos);
+    TEST_ASSERT_TRUE(task.rfind("audio.isRunning()", idle) != std::string::npos);
+    // unmute no longer installs; the first sound does
+    const size_t mute = task.find("AUDIO_REQ_MUTE");
+    const size_t mend = task.find("continue;", mute);
+    TEST_ASSERT_TRUE(task.substr(mute, mend - mute).find("audio_i2s_install") == std::string::npos);
+    TEST_ASSERT_TRUE(task.find("audio_i2s_install", mend) != std::string::npos);
+}
+
+static void test_wiring_ble_resume_honours_user_off(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string fn = function_body(src, "bool esp32BleResume(void)\n{");
+    const size_t skip = find_after(fn, "[BLE ];resume;skip;user_off", 0, "no user_off skip");
+    const size_t start = find_after(fn, "bleStackStart(true)", 0, "no stack start");
+    TEST_ASSERT_TRUE_MESSAGE(skip < start, "the user-off check must come before the stack start");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("!bleAdvWanted()") != std::string::npos, "the skip does not ask the user intent");
+}
+
+static void test_wiring_boot_skips_the_ble_stack_when_user_off(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const size_t c = find_after(src, "s_bleLife = xSemaphoreCreateMutex();", 0, "boot BLE init not found");
+    const size_t start = find_after(src, "bleStackStart(bleAdvNow);", c, "boot stack start not found");
+    const std::string seg = src.substr(c, start - c);   // everything between the mutex and the stack start
+    TEST_ASSERT_TRUE_MESSAGE(seg.find("if(!bleAdvWanted())") != std::string::npos && seg.find("s_bleDown = true;") != std::string::npos &&
+                             seg.find("boot;skip;user_off") != std::string::npos,
+                             "boot does not skip the stack (down, logged) when the user switched BLE off");
+    TEST_ASSERT_TRUE_MESSAGE(seg.find("else") != std::string::npos, "the stack start is not the else branch of the user-off check");
+}
+
+// AU-33 review M4: isPhoneReady is also 1 for an AppLink LAN session (no BLE link). The BLE stop/pause/drop code asks the
+// BLE link only (deviceConnected / getConnectedCount), else an AppLink session blocks the pause and the drop wait never ends.
+static void test_wiring_ble_stop_paths_ask_the_ble_link_only(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const size_t a = src.find("static bool bleStopStack(void)\n{");
+    const size_t b = src.find("#if AU_BLE_PAUSE || INSTRUMENT_ENABLED\nbool esp32BleForcePause");
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos && a < b, "BLE stop region not found");
+    const std::string region = src.substr(a, b - a);   // bleStopStack, esp32BlePause, the drop (the classic forced pause only logs it)
+    TEST_ASSERT_TRUE_MESSAGE(region.find("isPhoneReady") == std::string::npos,
+                             "a BLE stop/pause/drop path tests isPhoneReady (true for an AppLink session without a BLE link)");
+    const std::string pause = function_body(src, "bool esp32BlePause(void)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(pause.find("bleLinkUp()") != std::string::npos, "esp32BlePause() does not ask the BLE link");
+}
+
+// AU-33 review M3: esp32SetBleEnabled(false) runs on the loop task (task watchdog 5 s, panic): bounded lock take, a short
+// drop wait, the watchdog fed in the wait loop, never portMAX_DELAY.
+static void test_wiring_ble_off_setter_never_blocks_near_the_watchdog(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string set = function_body(src, "void esp32SetBleEnabled(bool on)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(set.find("portMAX_DELAY") == std::string::npos, "the setter takes a lock without a bound");
+    TEST_ASSERT_TRUE_MESSAGE(set.find("DropAndPause(3000") == std::string::npos, "the setter waits 3 s for the disconnect (WDT 5 s)");
+    TEST_ASSERT_TRUE_MESSAGE(set.find("bleDropAndPause(1500, pdMS_TO_TICKS(500))") != std::string::npos,
+                             "the setter does not use the short, lock-bounded drop");
+    const std::string fn = function_body(src, "static bool bleDropAndPause(uint32_t waitMs, TickType_t lockTicks)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("xSemaphoreTake(s_bleLife, lockTicks)") != std::string::npos, "the drop does not use the caller's lock bound");
+    const size_t d = fn.find("vTaskDelay(pdMS_TO_TICKS(50))");
+    TEST_ASSERT_TRUE_MESSAGE(d != std::string::npos, "no poll delay in the drop");
+    const size_t w = fn.rfind("esp_task_wdt_reset()", d);
+    TEST_ASSERT_TRUE_MESSAGE(w != std::string::npos && d - w < 700, "the drop wait loop does not feed the task watchdog");
+}
+
+// AU-33 review M5/S8: an "on" while an AU job runs is kept as a pending resume (the loop retry path takes it); a user-off
+// stack that is still up (the drop timed out) is stopped by the loop backstop once the link is gone.
+static void test_wiring_ble_on_during_a_job_is_not_lost_and_off_is_finished_by_the_loop(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string set = function_body(src, "void esp32SetBleEnabled(bool on)\n{");
+    const size_t busy = find_after(set, "fst.state == FWS_BUSY", 0, "the busy check is gone");
+    const size_t ret = find_after(set, "return;", busy, "no return after the busy check");
+    TEST_ASSERT_TRUE_MESSAGE(set.substr(busy, ret - busy).find("s_bleResumeFailed = true") != std::string::npos,
+                             "a deferred 'on' does not leave a pending resume for the loop retry");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("if(s_bleDown && s_bleResumeFailed && !s_bleGuard") != std::string::npos, "loop retry path moved");
+    const std::string res = function_body(src, "bool esp32BleResume(void)\n{");
+    const size_t skip = find_after(res, "[BLE ];resume;skip;user_off", 0, "no user_off skip");
+    TEST_ASSERT_TRUE_MESSAGE(res.substr(skip > 300 ? skip - 300 : 0, 300).find("s_bleResumeFailed = false") != std::string::npos,
+                             "the user_off skip leaves the pending-resume flag set");
+    const size_t bs = find_after(src, "TD-30 backstop: user off, stack still up", 0, "no loop backstop that finishes a timed-out off");
+    const size_t st = find_after(src, "&& bleStopStack())", bs, "the backstop does not stop the stack");
+    TEST_ASSERT_TRUE_MESSAGE(st - bs < 900, "the stop is not inside the backstop");
+    TEST_ASSERT_TRUE_MESSAGE(src.substr(bs, st - bs).find("FWS_BUSY") != std::string::npos, "the backstop stops under a running AU job");
+    TEST_ASSERT_TRUE_MESSAGE(set.find("s_bleDown ? \"[BLE ];enabled;0;stack;down\\n\"") != std::string::npos,
+                             "the timeout log claims stack;up although a job may have paused BLE meanwhile");
+}
+
 static void test_error_and_done_json(void)
 {
     char b[64];
@@ -574,6 +705,26 @@ static void test_limiter(void)
     ExtRegLimiter w = {0xFFFFFF00u, true};
     TEST_ASSERT_FALSE(extRegAllow(w, 0x00000010u));  // 272 ms later
     TEST_ASSERT_TRUE(extRegAllow(w, 0x00000400u));   // 1.3 s later
+}
+
+// AU-33 review round 2: (1) the BLE stop keeps the phone rings while an AppLink LAN session owns the link (classic
+// ESP32 drains both from the same dynamic rings); (2) a failed I2S install is not taken for an installed driver; (3) a
+// deferred "on" during a job gets a fresh loop-retry budget.
+static void test_wiring_review2_rings_i2s_retry(void)
+{
+    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string stop = function_body(src, "static bool bleStopStack(void)\n{");
+    const size_t g = stop.find("if(!phoneLinkOwnedBy(&g_phoneLink, PL_NET))\n        phoneRingsDetach();");
+    TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos, "bleStopStack() detaches the phone rings under an AppLink session");
+    const std::string set = function_body(src, "void esp32SetBleEnabled(bool on)\n{");
+    const size_t f = set.find("s_bleResumeFailed = true;");
+    TEST_ASSERT_TRUE_MESSAGE(f != std::string::npos && set.find("s_bleRetries = 0;", f) != std::string::npos,
+                             "a deferred on does not reset the loop retry budget");
+    const std::string au = read_repo_file("src/esp32/esp32_audio.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(au.find("s_i2sInstalled = audio_i2s_install();") != std::string::npos,
+                             "the audio task marks the driver installed without checking the install result");
+    const std::string inst = function_body(au, "static bool audio_i2s_install()\n{");
+    TEST_ASSERT_TRUE_MESSAGE(inst.find("if (err != ESP_OK)") != std::string::npos, "audio_i2s_install() ignores the install result");
 }
 
 int main(int, char **)
@@ -611,6 +762,15 @@ int main(int, char **)
     RUN_TEST(test_wiring_no_wifi_log_is_rate_limited);
     RUN_TEST(test_wiring_web_mcpout_checks_the_port_before_the_command);
     RUN_TEST(test_wiring_ble_header_repaint_goes_through_the_loop);
+    RUN_TEST(test_wiring_ble_drop_and_pause_never_deinits_with_a_link);
+    RUN_TEST(test_wiring_ble_off_stops_the_stack_and_on_resumes);
+    RUN_TEST(test_wiring_audio_i2s_is_lazy_and_idle_uninstalled);
+    RUN_TEST(test_wiring_ble_resume_honours_user_off);
+    RUN_TEST(test_wiring_boot_skips_the_ble_stack_when_user_off);
+    RUN_TEST(test_wiring_ble_stop_paths_ask_the_ble_link_only);
+    RUN_TEST(test_wiring_ble_off_setter_never_blocks_near_the_watchdog);
+    RUN_TEST(test_wiring_ble_on_during_a_job_is_not_lost_and_off_is_finished_by_the_loop);
+    RUN_TEST(test_wiring_review2_rings_i2s_retry);
     RUN_TEST(test_error_and_done_json);
     RUN_TEST(test_limiter);
     return UNITY_END();

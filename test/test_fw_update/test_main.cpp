@@ -1724,11 +1724,45 @@ static void test_job_body_non_classic_branch_pauses_plain_ble(void)
     const std::string nonClassic = body.substr(els, endif - els);
     const size_t h = nonClassic.find("fwJobPlainBlePause(FWNET_CLASSIC_TARGET, psramFound())");
     TEST_ASSERT_TRUE_MESSAGE(h != std::string::npos, "non-classic branch does not call fwJobPlainBlePause");
-    const size_t p = nonClassic.find("esp32BlePause()", h);
-    TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, "non-classic branch does not call esp32BlePause() after the helper");
+    // AU-33: the pause is esp32BleDropAndPause() (drops a linked phone first, then the plain pause), no longer a bare esp32BlePause()
+    const size_t p = nonClassic.find("esp32BleDropAndPause(", h);
+    TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, "non-classic branch does not call esp32BleDropAndPause() after the helper");
     TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("phoneHeld = !blePaused && fwNetPhoneHeld()") != std::string::npos,
                              "non-classic branch does not set phoneHeld");
     TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("esp32BleForcePause") == std::string::npos, "non-classic branch force-pauses");
+}
+
+// AU-33: the S3 branch drops a linked phone before the plain pause (a phone no longer skips the pause).
+static void test_job_body_non_classic_branch_drops_phone_then_pauses(void)
+{
+    const std::string net = repo_slurp("src/esp32/fw_update_net.cpp");
+    const size_t anchor = net.find("bool phoneHeld = false;");
+    TEST_ASSERT_TRUE(anchor != std::string::npos);
+    const size_t end = net.find("s_shedAllowed = fwShedAllowed(", anchor);
+    TEST_ASSERT_TRUE(end != std::string::npos);
+    const std::string body = net.substr(anchor, end - anchor);
+    const size_t els = body.find("#else");
+    TEST_ASSERT_TRUE(els != std::string::npos);
+    const size_t endif = body.find("#endif", els);
+    TEST_ASSERT_TRUE(endif != std::string::npos);
+    const std::string nonClassic = body.substr(els, endif - els);
+    TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("blePaused = esp32BleDropAndPause(") != std::string::npos,
+                             "non-classic branch does not drop the phone and pause through esp32BleDropAndPause()");
+    TEST_ASSERT_TRUE_MESSAGE(nonClassic.find("esp32BleForcePause") == std::string::npos, "non-classic branch force-pauses");
+    const std::string hdr = repo_slurp("src/esp32/fw_update_net.h");
+    TEST_ASSERT_TRUE_MESSAGE(hdr.find("bool esp32BleDropAndPause(uint32_t waitMs);") != std::string::npos,
+                             "esp32BleDropAndPause() is not declared in fw_update_net.h");
+}
+
+// AU-33 review M4: isPhoneReady is 1 for an AppLink LAN session too; "a phone holds BLE" is the BLE link only.
+static void test_phone_held_asks_the_ble_link_only(void)
+{
+    const std::string net = repo_slurp("src/esp32/fw_update_net.cpp");
+    const size_t a = net.find("bool fwNetPhoneHeld(void) {", net.find("#endif", net.find("bool fwNetPhoneHeld(void) { return false; }")));
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    const size_t e = net.find('\n', a);
+    TEST_ASSERT_TRUE_MESSAGE(net.substr(a, e - a).find("isPhoneReady") == std::string::npos,
+                             "fwNetPhoneHeld() reports an AppLink session as a phone holding BLE");
 }
 
 // A refusal with enough free heap: the job's own stack splits the big block, one restart on a new stack (DK5EN-92, 2026-11-06)
@@ -2163,6 +2197,8 @@ int main(int, char **)
     RUN_TEST(test_shed_allowed_not_while_a_phone_holds_ble);
     RUN_TEST(test_job_plain_ble_pause_truth_table);
     RUN_TEST(test_job_body_non_classic_branch_pauses_plain_ble);
+    RUN_TEST(test_job_body_non_classic_branch_drops_phone_then_pauses);
+    RUN_TEST(test_phone_held_asks_the_ble_link_only);
     RUN_TEST(test_job_restart_once_only_for_a_split_heap);
     RUN_TEST(test_job_early_restart_only_for_a_missing_au_buffer);
     RUN_TEST(test_dry_defer_on_any_esp32_without_psram_for_nomem_with_a_verified_digest);

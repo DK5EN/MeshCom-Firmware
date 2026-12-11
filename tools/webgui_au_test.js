@@ -146,7 +146,7 @@ async function mkPage(node, opts) {
   const st = { confirm: 0, reload: 0 };
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { console.log('jsdomError: ' + e.message); failures++; });
-  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('BLE', opts.ble ? '1' : '0').replace('data-blepause', opts.noguard ? 'data-bleguard="0" data-blepause' : 'data-blepause') + '</div></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><body><div id="content_layer">' + ROW.replace('BLE', opts.ble ? '1' : '0').replace('data-blepause', opts.noguard ? 'data-bleguard="0" data-blepause' : 'data-bleguard="1" data-blepause') + '</div></body></html>', {
     url: 'http://dk5en-1.local/', runScripts: 'outside-only', virtualConsole: vc,
     beforeParse(w) {
       const RealDate = w.Date;
@@ -239,9 +239,13 @@ async function mkPage(node, opts) {
   {
     const P = await mkPage(mkNode(J('A').replace('"phone":0', '"phone":1')), { ble: true });
     await P.init();
-    check('D13 hint line only on a board with the BLE pause, with a phone, no block', /A connected phone may block the update/.test(P.view().hint) && !P.view().dis);
+    check('D13 hint line only on a classic board (BLE guard), with a phone, no block', /A connected phone may block the update/.test(P.view().hint) && !P.view().dis);
     P.w.auPageLeave();
-    const Q = await mkPage(mkNode(J('A').replace('"phone":0', '"phone":1')), { ble: false });
+    const S3 = await mkPage(mkNode(J('A').replace('"phone":0', '"phone":1')), { ble: true, noguard: true });
+    await S3.init();
+    check('no hint on an S3 (no BLE guard): the job drops the phone itself (AU-33)', S3.view().hint === '');
+    S3.w.auPageLeave();
+    const Q = await mkPage(mkNode(J('A').replace('"phone":0', '"phone":1')), { ble: false, noguard: true });
     await Q.init();
     check('no hint on a board without the BLE pause', Q.view().hint === '');
     Q.w.auPageLeave();
