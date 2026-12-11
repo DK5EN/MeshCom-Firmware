@@ -41,7 +41,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-# The 34 release environments, minus the two safeboot helper envs, which are
+# The 35 release environments, minus the two safeboot helper envs, which are
 # inputs rather than boards. Mirrors the Fallback appendix of
 # .claude/commands/release-firmware.md; t5_epaper and esp32-external-radio are
 # deliberately absent.
@@ -50,6 +50,7 @@ RELEASE_ENVS = [
     "E22_1262-DevKitC",
     "E22_1262_S3-DevKitC-1-N16R8",
     "E22_1268_S3-DevKitC-1-N16R8",
+    "EoRa-S3-400TB",
     "E22_XML-DevKitC",
     "esp32-loraprs-e22",
     "esp32-loraprs-ra01",
@@ -113,6 +114,7 @@ DISPLAY = {
     "E22_XML-DevKitC": ("DevKit", "ESP32 DevKitC + E22 (XML)"),
     "E22_1262_S3-DevKitC-1-N16R8": ("DevKit", "ESP32-S3 DevKitC-1 + E22-900M30S"),
     "E22_1268_S3-DevKitC-1-N16R8": ("DevKit", "ESP32-S3 DevKitC-1 + E22-400M30S"),
+    "EoRa-S3-400TB": ("Ebyte", "EoRa-S3-400TB"),
     "esp32-loraprs-e22": ("DevKit", "LoRa-APRS ESP32 + E22"),
     "esp32-loraprs-ra01": ("DevKit", "LoRa-APRS ESP32 + RA-01"),
 }

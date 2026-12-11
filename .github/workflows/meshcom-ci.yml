@@ -116,6 +116,7 @@ jobs:
         mv .pio/build/E22_XML-DevKitC/firmware.bin .pio/build/E22_XML-DevKitC/E22_XML-DevKitC.bin
         mv .pio/build/E22_1262_S3-DevKitC-1-N16R8/firmware.bin .pio/build/E22_1262_S3-DevKitC-1-N16R8/E22_1262_S3-DevKitC-1-N16R8.bin
         mv .pio/build/E22_1268_S3-DevKitC-1-N16R8/firmware.bin .pio/build/E22_1268_S3-DevKitC-1-N16R8/E22_1268_S3-DevKitC-1-N16R8.bin
+        mv .pio/build/EoRa-S3-400TB/firmware.bin .pio/build/EoRa-S3-400TB/EoRa-S3-400TB.bin
         mv .pio/build/heltec_wifi_lora_32_V2/firmware.bin .pio/build/heltec_wifi_lora_32_V2/heltec_wifi_lora_32_V2.bin
         mv .pio/build/heltec_wifi_lora_32_V3/firmware.bin .pio/build/heltec_wifi_lora_32_V3/heltec_wifi_lora_32_V3.bin
         mv .pio/build/heltec_wifi_lora_32_V4/firmware.bin .pio/build/heltec_wifi_lora_32_V4/heltec_wifi_lora_32_V4.bin
@@ -188,6 +189,7 @@ jobs:
         .pio/build/E22_XML-DevKitC/E22_XML-DevKitC.bin,
         .pio/build/E22_1262_S3-DevKitC-1-N16R8/E22_1262_S3-DevKitC-1-N16R8.bin,
         .pio/build/E22_1268_S3-DevKitC-1-N16R8/E22_1268_S3-DevKitC-1-N16R8.bin,
+        .pio/build/EoRa-S3-400TB/EoRa-S3-400TB.bin,
         .pio/build/heltec_wifi_lora_32_V2/heltec_wifi_lora_32_V2.bin,
         .pio/build/heltec_wifi_lora_32_V3/heltec_wifi_lora_32_V3.bin,
         .pio/build/heltec_wifi_lora_32_V4/heltec_wifi_lora_32_V4.bin,
@@ -243,10 +245,10 @@ jobs:
           gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "$RUNNER_TEMP/rel/$name"
         done < "$RUNNER_TEMP/assets.txt"
         # (stage headroom ran on the build dirs above; the release dir has one partitions.bin only)
-        # 28 app bins + 28 .autoupdate + 4 zip + 4 uf2 (RAK, T114, T-Echo, FakeTec v4) + 7 safeboot/bootloader/bootloader-s3-4/partitions/otadata
+        # 29 app bins + 29 .autoupdate + 4 zip + 4 uf2 (RAK, T114, T-Echo, FakeTec v4) + 7 safeboot/bootloader/bootloader-s3-4/partitions/otadata
         tag_arg=""
         if [[ "${{ github.ref_name }}" == v* ]]; then tag_arg="--tag ${{ github.ref_name }}"; fi
-        python3 tools/verify_release_assets.py "$RUNNER_TEMP/rel" $tag_arg --pairs 28 --total 71
+        python3 tools/verify_release_assets.py "$RUNNER_TEMP/rel" $tag_arg --pairs 29 --total 73
 
     - name: Publish release
       # v* only; ci-proof-* stays a draft
