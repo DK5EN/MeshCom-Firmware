@@ -74,6 +74,13 @@
     "ram_total": 532480,
     "ram_used": 109104
   },
+  "EoRa-S3-400TB": {
+    "date": "2026-12-11",
+    "flash_total": 3403776,
+    "flash_used": 1807225,
+    "ram_total": 327680,
+    "ram_used": 132356
+  },
   "LilyGo_T-Beam-1W": {
     "date": "2026-11-22",
     "dram0_0_seg": {

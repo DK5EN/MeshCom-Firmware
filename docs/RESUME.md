@@ -75,7 +75,10 @@
   boot/recovery are unverified. Our follow-up `3cb16973` is on the PR branch: BOM removed from the variant
   `configuration.h`, redundant `LORA_RST` pulse dropped (RadioLib `begin()` resets), `extern gps` guard on
   `ENABLE_GPS_DISABLED`; built EoRa, faketec_v4, wiscore_rak4631, wireless-paper, t5_epaper (5 of 5), not re-flashed.
-  After the merge, `/sync-upstream` must add the board to the fork's web flasher, AU board mapping and bench tables.
+  Merged upstream 2026-12-11 and synced into `fork-dev`: board added to the fork CI (rename, artifact, counts now
+  `--pairs 29 --total 73`), the web flasher (`tools/pages_flasher.py`, 33 boards), `tools/resource_baseline.json`;
+  AU needs no mapping (asset name = env name). Not in the bench fleet (no hardware). The next release is the first
+  with 73 assets.
 - **New hardware IDs (Rainer, 2026-12-06):** 62 FakeTec v4 (#1351), 63 Ebyte EoRa-S3 (contributor asked in issue
   #1387, board PR #1394, discussion #1282), 64 KFR-LR2012-V1 (Rainer's LR2012 board, not finished). On fork-dev since
   2026-12-06: defines in `src/configuration_global.h`, both name tables and the legacy map in `src/nbr_views.cpp`,
