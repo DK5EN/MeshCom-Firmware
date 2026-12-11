@@ -4,6 +4,7 @@
 
 ## Next steps, in order
 
+- **AU-31/32/33 T-Deck update RAM (2026-12-11):** upstream issue #1402, PR #1403 open (`pr/tdeck-update-ram`, carries AU-31 W1/W2 as prerequisite); field confirmation with the INSTRUMENT image pending (`docs/campaign-au33-tdeck-heap-20261211.md`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-au33`.
 - **TEMP-SWAP-01 (2026-12-11):** `--tempswap on/off` on fork-dev, upstream issue #1400, PR #1401 open (`pr/temp-swap`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-next`.
 
 0. **Bench run done (2026-12-06, evening)** on fork-dev `65fcfc44` (firmware = `v4.41a.12.06` plus the #1390 version
