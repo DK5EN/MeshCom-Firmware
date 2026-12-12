@@ -11,6 +11,10 @@
 #include <backpressure.h>
 #include <web_txbuf.h>
 
+// OTA-BTN-01: when set, "otaupdate" answers like a refused auRebootToSafeboot() ("dio" / "nopart" / "bootset"):
+// FAIL plus the reason, the way the production webFunctionCall reports it. Null (default) = the plain success rule.
+const char *webRigOtaRefuseWhy = nullptr;
+
 // webFunctionCall: record name/parameter, answer by a fixed rule (the known actions succeed)
 void webFunctionCall(funCallStruct *d)
 {
@@ -21,6 +25,11 @@ void webFunctionCall(funCallStruct *d)
     for (const char *k : known)
         if (d->functionName.equals(k))
             d->returnCode = WF_RETURNCODE_OKAY;
+    if (webRigOtaRefuseWhy != nullptr && d->functionName.equals("otaupdate"))
+    {
+        d->returnCode = WF_RETURNCODE_FAIL;
+        d->why = webRigOtaRefuseWhy;
+    }
 }
 
 // webSetup_setParam / getParam: record, read-back = what was set (so JSON escaping of hostile values is exercised)

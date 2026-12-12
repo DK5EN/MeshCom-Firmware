@@ -371,12 +371,18 @@ static_assert(MAXHOP_TEXT_MAX < MAX_HOP_LIMIT,
 // one copy of the sequence. Safeboot applies a staged update if it finds an FWS2 record,
 // otherwise it starts the OTA web page. Declared in esp32/fw_update_net.h. Returns false, without
 // restarting, if there is no Safeboot partition or it cannot be made the boot partition.
+static const char *s_auSafebootWhy = "";   // OTA-BTN-01: reason of the last refusal
+const char *auSafebootRefuseWhy(void) { return s_auSafebootWhy; }
+void auSafebootRefuseReset(void) { s_auSafebootWhy = ""; }
+
 bool auRebootToSafeboot(void)
 {
+    s_auSafebootWhy = "";
     // AU-16: refuse before any display, otadata or NVS write; callers check fwNetBootloaderQio() to
     // tell this from "no safeboot partition". No override.
     if(!fwNetBootloaderQio())
     {
+        s_auSafebootWhy = "dio";
         Serial.printf("[ERR];safeboot;bootloader_dio;renew with the web flasher\n");
         return false;
     }
@@ -388,12 +394,20 @@ bool auRebootToSafeboot(void)
     delay(2000);
     const esp_partition_t* partition = esp_partition_find_first(esp_partition_type_t::ESP_PARTITION_TYPE_APP, esp_partition_subtype_t::ESP_PARTITION_SUBTYPE_APP_FACTORY, "safeboot");
     if (!partition)
+    {
+        s_auSafebootWhy = "nopart";
+        Serial.printf("[ERR];safeboot;nopart\n");
         return false;
+    }
 
     // AU-08 R1: a boot partition that did not take must not be followed by a restart: the node
     // would reboot into the app again and, with a staged record, hand over again at every boot.
     if (esp_ota_set_boot_partition(partition) != ESP_OK)
+    {
+        s_auSafebootWhy = "bootset";
+        Serial.printf("[ERR];safeboot;bootset\n");
         return false;
+    }
     applinkCloseEx(1001, "ota", 0, NULL, NULL);   // AppLink: bye, the reboot into safeboot is certain now (waits for the bye to leave)
     loopCrumbClear();   // INS-05: deliberate reboot into safeboot
     esp_restart();

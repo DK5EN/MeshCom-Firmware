@@ -163,7 +163,7 @@ def test_setup_sensor_switches_are_alphabetical() -> None:
     """Operator 2026-12-12: BMP390 sat far below BMP280; the sensor switches are sorted A-Z."""
     t = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
     i = t.index('setupCardOpen("Sensors"')
-    j = t.index("#if defined(LPS33) || defined(ENABLE_BMP390)", i)   # the restart hint ends the sensor list
+    j = t.index("#if defined(ENABLE_SOFTSER)", i)   # SoftSer (a console, not a sensor) follows the sensor list
     labels = re.findall(r'_create_setup_switch_element\("[^"]+", "([^"]+)"', t[i:j])
     assert labels == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
                       "LPS33", "MCU811", "SHT21", "UV (LTR390)"], labels
@@ -246,3 +246,27 @@ def test_qnh_is_computed_before_the_altitude() -> None:
         asl = t.index("node_press_asl = getPressASL(")
         alt = t.index("node_press_alt = getPressALT()")
         assert asl < alt, p
+
+
+def test_wx_row_names_the_sensor_role() -> None:
+    """Operator 2026-12-12: the value table said "Temperature swap off"; it now uses the card's wording."""
+    body = _body()
+    assert "<tr><td>Temperature swap</td>" not in body
+    assert '<tr><td>Main sensor sent as</td><td>%s</td></tr>' in body and '"outdoor (/O=)" : "indoor (/T=)"' in body
+
+
+def test_restart_hint_sits_in_the_sensor_row() -> None:
+    """Operator 2026-12-12: the BMP390 restart hint stood below UV (LTR390); it belongs to its own row."""
+    t = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+    assert "if the sensor is not found after switching it on, restart the node" not in t
+    for sw in ('"bmp390", "BMP390", "enable BMP390 sensor; restart the node if it is not found after switching on"',
+               '"lps33", "LPS33", "enable LPS33 pressure sensor; restart the node if it is not found after switching on"'):
+        assert sw in t, sw
+
+
+def test_switch_focus_keeps_the_switch_colours() -> None:
+    """Operator 2026-12-12: a switch turned off stayed light red while focused (input:focus background), and the
+    focus ring was cut at the card edge (open card clipped its content)."""
+    css = (SRC / "web_functions" / "web" / "mc.css").read_text(errors="replace")
+    assert "input:not([role=switch]):focus" in css and "select:focus,input:focus," not in css
+    assert ".cardopen>div {overflow:visible;" in css

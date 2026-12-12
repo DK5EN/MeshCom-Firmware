@@ -271,12 +271,12 @@ void test_every_emitted_nvs_key_is_at_most_15_chars(void)
     }
 }
 
-// NOTIFY-01 / EXTUDP-STATUS-01: an upgraded node (store without the new keys) keeps today's behaviour; the new
+// NOTIFY-01 / EXTUDP-STATUS-01: an upgraded node (store without the new keys) loads the struct defaults; the new
 // keys round-trip. node_relaynoise is exactly 15 chars (the NVS limit).
 void test_new_notify_keys_default_and_roundtrip(void)
 {
     init_flash();
-    TEST_ASSERT_TRUE(meshcom_settings.node_inatx);
+    TEST_ASSERT_FALSE(meshcom_settings.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_beep_time);
 
@@ -303,7 +303,7 @@ void test_new_notify_keys_default_and_roundtrip(void)
 
 // BULK-PR-01 A3b: upgrade from an OLDER store. The store holds other keys but none of the
 // NOTIFY-01 / RELAY-NOISE-HOLD-01 ones (node_inatx, node_relaynoise, node_beep*). The new keys must
-// load their defaults (inatx on, relaynoise on, beeper off) and the old keys must survive. A missing
+// load their defaults (inatx off, relaynoise on, beeper off) and the old keys must survive. A missing
 // key leaves the boot-time struct default in place (as on a real boot); the set values below prove
 // the old keys were read from the store, not defaulted.
 void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
@@ -329,7 +329,7 @@ void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
     meshcom_settings = s_meshcom_settings();
     init_flash();
 
-    TEST_ASSERT_TRUE(meshcom_settings.node_inatx);
+    TEST_ASSERT_FALSE(meshcom_settings.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_FALSE(meshcom_settings.node_beep);
     TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_beep_alarm);
