@@ -1,0 +1,30 @@
+bench 2026-12-12 DK5EN-14 (t_deck_plus), fork-dev e27113e2, MC_AU_DEV_CHANNEL=1, OTA via webflash.py (44 s)
+identity_guard t-deck-14: ok -- DK5EN-14, 2 dBm, web on, clock NTP
+
+CMD-REFUSE-01 (console, net console 2323)
+  --wifitxpower 25   -> "wifitxpower 25 not between 2dBm and max 20 dBm"      PASS
+  --wifitxpower abc  -> "wifitxpower: <abc> is not a number"                   PASS
+  --maxhop 99        -> "maxhop 99 not between 1 and 6"                        PASS
+CMD-REFUSE-01 (phone route, App Link :8002, commands sent after the hello config burst)
+  --wifitxpower 25   -> response frame "wifitxpower 25 not between 2dBm and max 20 dBm"  PASS
+  --wifitxpower abc  -> response frame "wifitxpower: <abc> is not a number"              PASS
+  --maxhop 99        -> response frame "maxhop 99 not between 1 and 6"                   PASS
+  control: --xyzzy   -> response frame "--wrong command --xyzzy" (existing path)          PASS
+  note: commands sent in the same burst as the hello run before the phone is ready; their
+        response frames arrive later from the phone ring (seen in the next session)
+
+WIFI-TXP-02 (web config import, POST /config with node_call + node_wifip "60", CRC per config_json)
+  answer: "2 fields applied, 0 unknown key(s) ignored", node reboots, up after ~12 s
+  node_wifip after reboot (GET /config.json): 15                                  PASS
+  S2.TXPOW over App Link: 15                                                       PASS
+  not observable on the bench: the ~2 s window between import and reboot (no USB serial on DK5EN-14);
+  covered by test_import_legacy_wifi_power_is_sanitized_before_save
+
+APPLINK-STATE-01 (fork issue #4)
+  password set, --applink on: Info "AppLink: on", --applink "AppLink on :8002 no session"   PASS
+  --passwd none: Info "AppLink: on, stopped: no password",
+                 --applink "AppLink on, stopped: no password"                                PASS
+  password set again (no --applink on): --applink "AppLink on :8002 no session", Info "on"   PASS
+APPLINK-LOG-01: --applinkdebug on/off accepted                                               PASS
+
+restored: --applink off, --passwd none (state before the test); Info "AppLink: off"
