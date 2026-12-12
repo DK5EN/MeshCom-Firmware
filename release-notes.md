@@ -95,7 +95,7 @@ Everyone else: update as usual.
 
 - **E-paper boards reach the OTA updater again** (OTA-EPD-01, field report Wireless Paper).
   - Cause: "Reboot into OTA updater" drew the OTA screen first (e-paper: several seconds), waited 2 s, and only then switched to the updater. The 5 s watchdog restarted the node before the switch, so it came back in the normal firmware. Auto Update used the same path.
-  - Now: the switch comes first, the screen after it, and nothing blocks. Offered upstream as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405).
+  - Now: the switch comes first, the screen after it, and nothing blocks. Merged upstream as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405) (2026-12-12).
 - **Vision Master E290 (OTP panel) image is 160 KB smaller** and fits an Auto Update stage again: four build flags of the base E290 were missing.
 - **T114 and other TFT boards put the display to sleep when it is off** (upstream #1392, Christian Ammer).
 
@@ -169,7 +169,7 @@ Everyone else: update as usual.
 
 ## Upstream
 
-- **Offered upstream, open:** the e-paper OTA fix and the E290 OTP build flags as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405).
+- **Merged upstream after this release was tagged:** the e-paper OTA fix and the E290 OTP build flags as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405) (2026-12-12, in `dev`, not yet in an official release).
 - **Not yet offered upstream:** the web rework, the telemetry setter, the OTA button, the barometer fix, the band check, position precision, only own DMs and the KISS authentication guard of this release.
 - **Merged upstream, not yet in an official release:** the console, Spectrum and App Link fixes of `v4.41a.12.10` (#1399), the EoRa-S3-400TB board (#1394), temperature swap (#1401), the T-Deck update RAM fixes (#1403), the App Link refusals and WiFi TX power (#1404).
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
