@@ -5,6 +5,8 @@ One campaign (operator D9) for the web UI cleanup and the telemetry card. Concep
 [concept-tele-web-02-20261212.md](concept-tele-web-02-20261212.md). Run with `/orchestrate-waves`. Branch `fork-dev`,
 start `24b50b42` (clean tree).
 
+**Status 2026-12-12: closed, released as `v4.41a.12.13`** (tag on `1461687b`). Wave 3 added the operator review fixes, OTA-BTN-01 (`b1f25a15`), INA226 transmit default off, the APRS-IS weather and analog cards, and the T-Beam no-battery fix. Follow-ups: HEAP-TBEAM-01, POS-PARM-01, POS-NAN-01, POS-CFG-01 (BACKLOG).
+
 ## Operator decisions of 2026-12-12 (on top of the concepts)
 
 - **Goal:** slimmer web interface. Merge redundant parts, one place per setting. The orchestrator decides the merges
@@ -25,22 +27,22 @@ start `24b50b42` (clean tree).
 
 ## Bug status at start
 
-| Item                         | State                                                                                                                         |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| WiFi TX power (3 issues)     | fixed in `9f28e7e1` (v4.41a.12.12); wave 0 scout checks for import paths other than `web_config.cpp`                          |
-| `--txfreq` float/double edge | open: `command_functions.cpp` txfreq branch, same at start/end frequency; refusal is `printfdeb` only. Wave 1                  |
-| TELE-WEB-01 card title       | open; removed with the telemetry card (wave 2)                                                                                |
-| Foreign DMs at McApp         | open: EXTUDP forwards everything unless `--nopmother on`; becomes the D1 all-paths filter. Wave 1                              |
+| Item                         | State                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| WiFi TX power (3 issues)     | fixed in `9f28e7e1` (v4.41a.12.12); wave 0 scout checks for import paths other than `web_config.cpp`          |
+| `--txfreq` float/double edge | open: `command_functions.cpp` txfreq branch, same at start/end frequency; refusal is `printfdeb` only. Wave 1 |
+| TELE-WEB-01 card title       | open; removed with the telemetry card (wave 2)                                                                |
+| Foreign DMs at McApp         | open: EXTUDP forwards everything unless `--nopmother on`; becomes the D1 all-paths filter. Wave 1             |
 
 ## Waves
 
-| Wave | Content                                                                                                                                                                                                                                       | Writers (Sonnet 5.5 medium) |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 0    | Mechanical split of `web_functions.cpp` into `web_page_{setup,info,wx,pins,mailbox}.cpp` + `web_page_common.h`, all path-reading suites and lints follow. Scouts: redundancy list, DM path map, settings bits, wave-1 recon                    | 1                           |
-| 1    | B command/settings (txfreq, KISS guard, posprec setter, nopmother scope), C1 payload golden rig, D DM filter apply, E `telApplyAll` + handler, F telemetry JS                                                                                | 5                           |
-| 1.5  | C2 side-effect-free position/telemetry builders, precision applied                                                                                                                                                                           | 1                           |
-| 2    | A setup re-layout + slimming, B `mc.js`, C info page + frames, D WX + pins, E mailbox store node                                                                                                                                            | 5                           |
-| 3    | Heltec V3 build, OTA DK5EN-98, Chrome check, rendering fixes, final gate, review, docs                                                                                                                                                        | orchestrator                |
+| Wave | Content                                                                                                                                                                                                                     | Writers (Sonnet 5.5 medium) |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 0    | Mechanical split of `web_functions.cpp` into `web_page_{setup,info,wx,pins,mailbox}.cpp` + `web_page_common.h`, all path-reading suites and lints follow. Scouts: redundancy list, DM path map, settings bits, wave-1 recon | 1                           |
+| 1    | B command/settings (txfreq, KISS guard, posprec setter, nopmother scope), C1 payload golden rig, D DM filter apply, E `telApplyAll` + handler, F telemetry JS                                                               | 5                           |
+| 1.5  | C2 side-effect-free position/telemetry builders, precision applied                                                                                                                                                          | 1                           |
+| 2    | A setup re-layout + slimming, B `mc.js`, C info page + frames, D WX + pins, E mailbox store node                                                                                                                            | 5                           |
+| 3    | Heltec V3 build, OTA DK5EN-98, Chrome check, rendering fixes, final gate, review, docs                                                                                                                                      | orchestrator                |
 
 ## Wave state
 
@@ -64,20 +66,20 @@ kiss_functions.cpp:460, no gate; LoRa RX lora_functions.cpp:1897, server RX udp_
 
 **Slimming list (orchestrator decides, wave 2 executes, each merge listed in the wave report).**
 
-| #  | Item                                                                                      | Est. flash  | Wave / owner |
-| -- | ----------------------------------------------------------------------------------------- | ----------- | ------------ |
-| 1  | MCP23017 page merged into the Pins page (`pn_mcp` table); route, nav button go            | 3 KB        | 2 D          |
-| 2  | Charge LED only on the Pins page; setup shows a hint                                      | small       | 2 A          |
-| 3  | Setup card header helper `setupCardOpen/Close` (14 copies)                                | 3 KB        | 2 A          |
-| 4  | Info `infoOnOff(label, bool)` helper (42 rows), lint adapted                              | 1.5 KB      | 2 C          |
-| 5  | Info rows merged per sensor/feature (gateway, INA226, analog); WX/Position drop repeats   | 1 KB        | 2 C / 2 D    |
-| 7  | mc.js twins: RA/WP password blocks one `pwSet(prefix)`; `tdMark`/`tdSet` removed; fetch   | 2 KB JS     | 2 B          |
-| 8  | Segmented-button row helper `segRow` (8 copies)                                           | 1.5 KB      | 2 A / 2 D    |
-| 9  | Dead code: `_create_setup_led_mode_element`, commented rows                               | up to 0.4KB | 2 A          |
-| 10 | Dead CSS `.font-large`, `.font-xlarge`                                                    | 80 B        | 2 A          |
-| 11 | `_create_setup_numberinput_element` goes with the TX power dropdown                       | 0.4 KB      | 2 A          |
-| 12 | Select checkmark button helper; hint paragraphs as CSS class `.hint`                      | 0.8 KB      | 2 A          |
-| 13 | Text input helper with "empty sends none" (replaces TELE-WEB-01 hand-built rows)          | 0.5 KB      | 2 A          |
+| #   | Item                                                                                    | Est. flash  | Wave / owner |
+| --- | --------------------------------------------------------------------------------------- | ----------- | ------------ |
+| 1   | MCP23017 page merged into the Pins page (`pn_mcp` table); route, nav button go          | 3 KB        | 2 D          |
+| 2   | Charge LED only on the Pins page; setup shows a hint                                    | small       | 2 A          |
+| 3   | Setup card header helper `setupCardOpen/Close` (14 copies)                              | 3 KB        | 2 A          |
+| 4   | Info `infoOnOff(label, bool)` helper (42 rows), lint adapted                            | 1.5 KB      | 2 C          |
+| 5   | Info rows merged per sensor/feature (gateway, INA226, analog); WX/Position drop repeats | 1 KB        | 2 C / 2 D    |
+| 7   | mc.js twins: RA/WP password blocks one `pwSet(prefix)`; `tdMark`/`tdSet` removed; fetch | 2 KB JS     | 2 B          |
+| 8   | Segmented-button row helper `segRow` (8 copies)                                         | 1.5 KB      | 2 A / 2 D    |
+| 9   | Dead code: `_create_setup_led_mode_element`, commented rows                             | up to 0.4KB | 2 A          |
+| 10  | Dead CSS `.font-large`, `.font-xlarge`                                                  | 80 B        | 2 A          |
+| 11  | `_create_setup_numberinput_element` goes with the TX power dropdown                     | 0.4 KB      | 2 A          |
+| 12  | Select checkmark button helper; hint paragraphs as CSS class `.hint`                    | 0.8 KB      | 2 A          |
+| 13  | Text input helper with "empty sends none" (replaces TELE-WEB-01 hand-built rows)        | 0.5 KB      | 2 A          |
 
 **Wave-1 recon.**
 
@@ -136,15 +138,15 @@ Fixed API (declared in `src/loop_functions.h` by writer P, called by writer C):
 - `bool telemetryPreview(char *out, size_t outLen);` text of the next telemetry frame (PARM/UNIT/EQNS/BITS/T#) for
   ID 0 without advancing iNextTelemetry, without the wx reset and the SOFTSER wipe; false if telemetry is off.
 
-| Writer | Exclusive files                                                                   | Content                                                                                                                                                       |
-| ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P      | `src/loop_functions.cpp`, `src/loop_functions.h`, new source-grep suite           | D5 builders above; send paths call the same code; beacon bytes unchanged                                                                                      |
-| A      | `src/web_functions/web_page_setup.cpp`, `src/web_functions/web/mc.css`            | concept section 3 card order, telemetry card markup (contract in TELE concept + W1-F CSS list), slimming items 2, 3, 8-13, switch helper with disabled state |
-| B      | `src/web_functions/web/mc.js` (not the TELE block), `tools/webgui_*_test.js`      | RM password repeat via shared `pwSet`, via row, KISS greying (`/rmstatus` `j.pw`), TX power select, pins JS, slimming item 7, drop `DOMContentLoaded` line    |
-| C      | `src/web_functions/web_page_info.cpp`, `test/golden/info_switch_lint.py`          | info page in setup order, compact (`infoOnOff` helper), missing values, frame preview rows, slimming items 4-5                                                 |
-| D      | `src/web_functions/web_page_wx.cpp`, `src/web_functions/web_page_pins.cpp`        | WX order + UV + wind rows; pins own all GPIO numbers; MCP23017 page merged into pins (`mcpclear` moved)                                                        |
-| E      | `src/web_functions/web_page_mailbox.cpp`                                          | store node settings block moved from setup (A deletes it there)                                                                                               |
-| orch.  | `web_functions.cpp` (route, nav, `loadPage` `telInit()` hook), `web_setup.cpp`, `web_assets.h`, goldens, lints, docs | integration at the gate                                                                                                                                       |
+| Writer | Exclusive files                                                                                                      | Content                                                                                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P      | `src/loop_functions.cpp`, `src/loop_functions.h`, new source-grep suite                                              | D5 builders above; send paths call the same code; beacon bytes unchanged                                                                                     |
+| A      | `src/web_functions/web_page_setup.cpp`, `src/web_functions/web/mc.css`                                               | concept section 3 card order, telemetry card markup (contract in TELE concept + W1-F CSS list), slimming items 2, 3, 8-13, switch helper with disabled state |
+| B      | `src/web_functions/web/mc.js` (not the TELE block), `tools/webgui_*_test.js`                                         | RM password repeat via shared `pwSet`, via row, KISS greying (`/rmstatus` `j.pw`), TX power select, pins JS, slimming item 7, drop `DOMContentLoaded` line   |
+| C      | `src/web_functions/web_page_info.cpp`, `test/golden/info_switch_lint.py`                                             | info page in setup order, compact (`infoOnOff` helper), missing values, frame preview rows, slimming items 4-5                                               |
+| D      | `src/web_functions/web_page_wx.cpp`, `src/web_functions/web_page_pins.cpp`                                           | WX order + UV + wind rows; pins own all GPIO numbers; MCP23017 page merged into pins (`mcpclear` moved)                                                      |
+| E      | `src/web_functions/web_page_mailbox.cpp`                                                                             | store node settings block moved from setup (A deletes it there)                                                                                              |
+| orch.  | `web_functions.cpp` (route, nav, `loadPage` `telInit()` hook), `web_setup.cpp`, `web_assets.h`, goldens, lints, docs | integration at the gate                                                                                                                                      |
 
 Wave 2 writers may build `heltec_wifi_lora_32_V3` through `/tmp/piolock.sh` (one at a time). Gate: setup + info
 together (info_switch_lint), producer_match_lint inventory before/after, advisor + UI lens, then wave 3 (Heltec V3
