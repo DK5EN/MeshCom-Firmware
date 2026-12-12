@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MC_TEST_ROOT", Path(__file__).resolve().parents[2]))
-SRC = ROOT / "src" / "web_functions" / "web_functions.cpp"
+SRC = ROOT / "src" / "web_functions" / "web_page_setup.cpp"  # WEB-UI-02: sub_page_setup() moved here
 
 CELLS = {
     "_create_setup_textinput_element": 3,
@@ -32,7 +32,7 @@ def misplaced() -> list[str]:
                 grid = None
         c = CALL.match(line)
         if c and grid is not None and CELLS[c.group(1)] != grid:
-            bad.append(f"web_functions.cpp:{n} {c.group(2)} ({CELLS[c.group(1)]} cells) in grid{grid}")
+            bad.append(f"web_page_setup.cpp:{n} {c.group(2)} ({CELLS[c.group(1)]} cells) in grid{grid}")
     return bad
 
 

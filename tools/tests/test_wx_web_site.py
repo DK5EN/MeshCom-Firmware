@@ -17,7 +17,7 @@ SRC = Path(os.environ.get("WX_WEB_SRC_ROOT", ROOT / "src"))
 
 
 def _body() -> str:
-    t = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    t = (SRC / "web_functions" / "web_page_wx.cpp").read_text(errors="replace")
     i = t.index("void sub_page_wx()")
     j = t.index("\n}\n", i)
     return t[i:j]

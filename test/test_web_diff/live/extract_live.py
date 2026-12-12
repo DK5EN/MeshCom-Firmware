@@ -109,7 +109,7 @@ def generate():
     src = {WF: wf, RH: rh, UD: ud, IO: io, NF: nf, WC: wc}
     segs = {
         "pre": [
-            seg_line(WF, wf, r"^static bool web_cors_ok = true;", "web_cors_ok"),
+            seg_line(WF, wf, r"^bool web_cors_ok = true;", "web_cors_ok"),
             seg_range(WF, wf, r"^String web_header;", r"^bool bweb_server_running = false;", "web_header + clock globals"),
         ],
     }

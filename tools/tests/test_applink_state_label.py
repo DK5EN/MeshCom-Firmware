@@ -15,7 +15,7 @@ def _read(rel: str) -> str:
 
 
 def test_info_line_uses_the_state_label() -> None:
-    web = _read("src/web_functions/web_functions.cpp")
+    web = _read("src/web_functions/web_functions.cpp") + _read("src/web_functions/web_page_info.cpp")  # WEB-UI-02: info page split out
     assert 'web_client.printf("AppLink: %s<br>", applinkStateLabel());' in web
     assert '"AppLink: %s<br>", (bAPPLINK ?' not in web
 

@@ -14,6 +14,13 @@ const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const SRC = process.env.PINS_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web_functions.cpp');
+// WEB-UI-02 wave 0: the pages moved out of web_functions.cpp into web_page_*.cpp; read them all as one text
+function readWebFunctions() {
+  const d = path.join(__dirname, '..', 'src', 'web_functions');
+  return ['web_functions.cpp', 'web_page_common.h', 'web_page_setup.cpp', 'web_page_info.cpp', 'web_page_wx.cpp', 'web_page_pins.cpp', 'web_page_mailbox.cpp']
+    .map((f) => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+}
+const SRC_TEXT = () => (process.env.PINS_SRC ? fs.readFileSync(SRC, 'utf8') : readWebFunctions());
 const MC_CSS_SRC = process.env.MC_CSS_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web', 'mc.css');
 const MC_JS_SRC = process.env.MC_JS_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web', 'mc.js');
 const MUT = process.env.PINS_MUTATE || '';
@@ -43,11 +50,11 @@ function between(src, tag) {
 }
 function pageHtml() {
   let out = '';
-  for (const m of between(fs.readFileSync(SRC, 'utf8'), 'PINS-HTML').matchAll(/"((?:[^"\\]|\\.)*)"/g)) out += decodeLiteral(m[1]) + '\n';
+  for (const m of between(SRC_TEXT(), 'PINS-HTML').matchAll(/"((?:[^"\\]|\\.)*)"/g)) out += decodeLiteral(m[1]) + '\n';
   return out;
 }
 function loadPageJs() {
-  const line = fs.readFileSync(SRC, 'utf8').split('\n').find((l) => l.indexOf('function loadPage(') >= 0);
+  const line = SRC_TEXT().split('\n').find((l) => l.indexOf('function loadPage(') >= 0);
   if (!line) throw new Error('loadPage literal not found');
   return [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => decodeLiteral(m[1])).join('');
 }

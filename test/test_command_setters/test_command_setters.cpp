@@ -1049,7 +1049,7 @@ static void test_web_temp_offset_takes_comma_and_leading_zero()
     cmdDecimalComma(nullptr);
 
     // String(float) renders -50.00: six characters must fit
-    const std::string web = read_repo_file("src/web_functions/web_functions.cpp");
+    const std::string web = read_repo_file("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("\"tempoffsetindoor\", 6,") != std::string::npos, "indoor offset input too short");
     TEST_ASSERT_TRUE_MESSAGE(web.find("\"tempoffsetoutdoor\", 6,") != std::string::npos, "outdoor offset input too short");
 
@@ -1235,7 +1235,7 @@ static void test_web_b5_sites_use_the_strict_parser()
 static void test_web_setup_has_msgwake_toggle()
 {
     const std::string setup = read_repo_file("src/web_functions/web_setup.cpp");
-    const std::string page  = read_repo_file("src/web_functions/web_functions.cpp");
+    const std::string page  = read_repo_file("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(setup.find("WSP_ONOFF (\"msgwake\", \"msgwake\", bMsgWake)") != std::string::npos,
                              "web_setup.cpp has no msgwake row");
     TEST_ASSERT_TRUE_MESSAGE(page.find("_create_setup_switch_element(\"msgwake\"") != std::string::npos,

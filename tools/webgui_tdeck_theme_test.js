@@ -7,7 +7,13 @@ const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const WF = fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_functions.cpp'), 'utf8');
+// WEB-UI-02 wave 0: the pages moved out of web_functions.cpp into web_page_*.cpp; read them all as one text
+function readWebFunctions() {
+  const d = path.join(__dirname, '..', 'src', 'web_functions');
+  return ['web_functions.cpp', 'web_page_common.h', 'web_page_setup.cpp', 'web_page_info.cpp', 'web_page_wx.cpp', 'web_page_pins.cpp', 'web_page_mailbox.cpp']
+    .map((f) => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+}
+const WF = readWebFunctions();
 const MC = fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web', 'mc.js'), 'utf8');
 const MUT = process.env.TDTHEME_MUTATE || '';
 let failures = 0;

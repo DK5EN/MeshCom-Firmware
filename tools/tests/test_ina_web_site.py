@@ -16,7 +16,7 @@ SRC = Path(os.environ.get("INA_WEB_SRC_ROOT", ROOT / "src"))
 
 
 def _block() -> str:
-    t = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    t = (SRC / "web_functions" / "web_page_info.cpp").read_text(errors="replace")
     i = t.index("<tr><td>INA226</td><td>")
     j = t.index("</td></tr>", i)
     return t[i:j]

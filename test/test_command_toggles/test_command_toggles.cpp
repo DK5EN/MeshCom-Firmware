@@ -837,7 +837,7 @@ static void test_real_led_guards_are_wired()
     const std::string rm = read_whole_file(repo_root() + "/src/rm_runtime.cpp");
     const std::string mainsrc = read_whole_file(repo_root() + "/src/esp32/esp32_main.cpp");
     const std::string sleepsrc = read_whole_file(repo_root() + "/src/esp32/esp32_sleep.cpp");
-    const std::string web = read_whole_file(repo_root() + "/src/web_functions/web_functions.cpp");
+    const std::string web = read_whole_file(repo_root() + "/src/web_functions/web_functions.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_setup.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_info.cpp"); // WEB-UI-02 wave 0: setup and info pages moved out of web_functions.cpp
 
     // LED-01/12: deep sleep drops the RM chgled override and darkens the heartbeat before esp_deep_sleep_start()
     std::string sl = led_span(sleepsrc, "void esp32EnterDeepSleep()", "\nvoid ", 20000);
@@ -947,7 +947,7 @@ static void test_real_nrf52_ble_blob_apply_path_stays_removed()
 // takes its window from the local specSweepRangeFor().
 static void test_real_web_spectrum_page_writes_no_spec_settings()
 {
-    const std::string wf = read_whole_file(repo_root() + "/src/web_functions/web_functions.cpp");
+    const std::string wf = read_whole_file(repo_root() + "/src/web_functions/web_functions.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_setup.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_info.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_wx.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_pins.cpp") + read_whole_file(repo_root() + "/src/web_functions/web_page_mailbox.cpp");
     TEST_ASSERT_TRUE_MESSAGE(wf.find("void sub_page_spectrum()") != std::string::npos, "sub_page_spectrum() not found");
     const std::string sh = read_whole_file(repo_root() + "/src/spectral_sweep.h");
     const std::string sc = read_whole_file(repo_root() + "/src/spectral_sweep.cpp");
