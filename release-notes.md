@@ -3,7 +3,7 @@
 
 ## What this release is
 
-**`v4.41a.12.13` reworks the web interface: one place per setting, the settings next to the values they change, and a barometer that reports QNH again on a weak GPS fix.** Stations with an INA226 that send its values must check one switch. Your configuration survives the update.
+**`v4.41a.12.13` reworks the web interface: one place per setting, and a new "Position frame" card that shows what the beacon carries. A sensor reading that is not a number no longer suppresses the position beacon, and the barometer reports QNH again on a weak GPS fix.** Stations with an INA226 that send its values must check one switch. Your configuration survives the update.
 
 Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel.
 
@@ -22,7 +22,7 @@ Everyone else: update as usual.
 
 - **Base:** the official `v4.41a` (upstream `dev` up to #1399 and #1394), plus the fork-only firmware of `v4.41a.12.12` and the work below, so the images are not byte-identical to the official ones.
 - **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.13` and `FLASH_VERSION 20261213`; `--id` ends in `:v4.41a.12.13`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. New settings: position precision (`--posprec`, default exact) and "only own DMs" (`--nopmother`, default off). Changed default: INA226 transmit (above).
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. New settings: position precision (`--posprec`, default exact), "only own DMs" (`--nopmother`, default off), "keep battery, altitude, neighbours with telemetry" (`--posparmkeep`, default off) and "send UV index" (`--uvtag`, default off). Changed default: INA226 transmit (above).
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
 - **Assets (73):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files. Same list as `v4.41a.12.12`.
@@ -42,6 +42,21 @@ Everyone else: update as usual.
   - APRS-IS weather on Settings (ESP32): on/off, interval 5 to 1440 min, WX call, server, port, a write-only passcode that shows only "set" or "not set", and "Send weather report now".
   - Analog input on the GPIO page: attenuation, filter alpha and filter on/off can now be set from the web, plus a value table. Boards without an analog pin say so.
 - **Look:** visible keyboard focus, a disabled look, collapsed cards not reachable by Tab, no orange or brown colours. Switches keep their colours while focused; open cards no longer cut the focus ring.
+
+**Position frame** (POS-CFG-01)
+
+- **A sensor reading that is not a number (NaN) drops only its own tag** (POS-NAN-01).
+  - Cause: `/T=` and `/O=` were checked with `!= 0`, which is true for NaN, and a NaN made the whole frame builder return an empty beacon. Other tags were dropped silently.
+  - Now: every sensor tag with a NaN is left out; the rest of the beacon goes out. Seen on DK5EN-92 (T-Beam) with an injected NaN temperature: the beacon stayed 69 bytes, without `/T=`.
+- **No tag is cut in the middle of its value.** Tags that do not fit the frame are left out whole.
+- **Keep battery, altitude and neighbours with telemetry** (`--posparmkeep on`, POS-PARM-01). With APRS PARM set the beacon used to drop `/B=`, `/A=` and `/N`; the switch keeps them. Default off: beacons are unchanged.
+- **New card "Position frame" on the Position page.**
+  - Fixed parts (position, symbol, battery, altitude, neighbours, groups) are shown with their value and size; name, comment and symbol moved here from the Settings page.
+  - The beacon interval can be set from the web; values below 300 s are stored as 300 s.
+  - A preview of the next beacon with its size and the airtime per send and per hour.
+- **The APRS-IS weather report carries wind speed and gusts** when a wind sensor is on (`_.../SSSgGGG`, mph, averaged over the report interval).
+- **UV index tag `/S=`:** this firmware reads it from other nodes (0 to 20, else ignored). Sending it (`--uvtag on`) stays off until the reflector and the map server know the tag.
+- **Settings raised to their limit at boot** are logged one per line: `[CFG];clamp;<key>;<old>;<new>`.
 
 **Telemetry** (TELE-WEB-01, TELE-WEB-02)
 
@@ -85,6 +100,9 @@ Everyone else: update as usual.
 - **INA226 stations** that never set the switch send weather tags instead of INA226 values (see Action needed).
 - **T-Beam (AXP2101) without a battery** no longer sends `/B=100`.
 - **Position precision** changes the beacon only when someone sets it; the default is exact.
+- **A NaN sensor reading** no longer suppresses the beacon; only its tag is missing.
+- **With default settings the position frame is otherwise unchanged:** `--posparmkeep` and `--uvtag` are off.
+- **APRS-IS weather reports** of stations with a wind sensor carry wind and gusts (internet side only).
 - Everything else is local: web, console and app link.
 
 ## Supported hardware
@@ -94,20 +112,22 @@ Everyone else: update as usual.
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-12): 5,126 Unity test cases passed in 174 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,441 pytest cases (3 skipped). Every fix has a test that fails on the old code.
-- **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 87.8 % (limit 90 %), Heltec V3 54.7 %.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-12): 5,169 Unity test cases passed in 175 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,460 pytest cases (3 skipped). Every fix has a test that fails on the old code.
+- **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 88.4 % (limit 90 %), Heltec V3 54.9 %.
 - **Bench, 2026-12-12, same firmware apart from the tag string:**
   - Chrome on DK5EN-98 and DK5EN-1 (Heltec V3): Settings, Info, WX, Position, GPIO, Mailbox and Messages at 380 to 1280 px and in the dark theme.
   - DK5EN-1 with BME280 and a weak GPS fix: QNH and altitude as above.
   - DK5EN-90 (RAK4631 over Ethernet): Settings labels and cards.
   - DK5EN-92 (T-Beam, analog pin GPIO 36): the analog input card and its value table.
   - DK5EN-92 on USB without a battery: Info "USB (no battery)", position frame without `/B=` (was `/B=100`).
-- **Idle heap on the T-Beam (DK5EN-92):** 60,696 B free at idle after a fresh boot (2026-12-12), 844 B more than the previous release `v4.41a.12.12` on the same board (59,852 B). Both sit 3.3 to 4.2 KB below the November baseline (64,016 B, v4.40a, tolerance 3 KB), so the check fails. The gap opened between 2026-11-06 and 2026-12-12 and is not caused by this release; the cause is still open (see Known gaps).
+  - DK5EN-92 (T-Beam): injected NaN temperature, beacon kept without `/T=`; card "Position frame" in Chrome at desktop width (dark) and 390 px (light); web interval 120 s stored as 300 s.
+- **Idle heap on the T-Beam (DK5EN-92), fresh boot, 2026-12-12:** 60,828 B free during the first 10 minutes, the same as before the position frame work (60,696 B). After the first Auto Update check at about 10 minutes it reads 52,984 B, 11 KB below the November baseline (64,016 B, tolerance 3 KB), so the check fails. The Auto Update check is not new in this release; a comparison run of the build before the position frame work was still running when this release was tagged (see Known gaps).
 
 ### Still pending
 
 - **The OTA button on hardware:** the refusal path needs a board with a DIO bootloader; host and browser tests cover it.
-- **APRS-IS weather reports** sent from the new card (no WX call set on the bench).
+- **APRS-IS weather reports** sent from the new card (no WX call set on the bench), and wind in them (no wind sensor on the bench).
+- **`--posparmkeep on` with APRS PARM set**, and the clamp log line at boot, on hardware; host tests cover both.
 
 ## Known gaps, stated plainly
 
@@ -116,10 +136,11 @@ Everyone else: update as usual.
 - **The analog intervals** have no command of their own; they are packed into the filter alpha (`SSMM.aaa`), and the card explains the format.
 - **"Send weather report now"** shows no result on the page; the serial console says whether it was sent.
 - **Other boards' web pages** were not looked at; the checks ran on Heltec V3, RAK4631 and T-Beam.
-- **Idle heap on the T-Beam is 3.3 KB below the November baseline.**
-  - The previous release shows the same gap; this release has 844 B more free.
-  - The cause sits in a release between 2026-11-06 and 2026-12-12 and is not found yet.
-- **Telemetry PARM removes battery, altitude and neighbour count from the position frame**, and a sensor reading that is not a number (NaN) suppresses the whole position beacon. Both are older and planned for a later release.
+- **Idle heap on the T-Beam drops by about 8 KB after the first Auto Update check** (HEAP-TBEAM-01).
+  - Before the check it is 3.2 KB below the November baseline, after it 11 KB.
+  - Whether the earlier release behaves the same is being measured; the result goes into the release journal.
+- **UV index `/S=` is not sent yet:** the reflector, the map server and the official firmware do not know the tag. The switch stays off until they do.
+- **Telemetry PARM still removes battery, altitude and neighbours** unless `--posparmkeep on` is set.
 
 **From earlier releases, still open**
 
