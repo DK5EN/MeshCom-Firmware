@@ -23,6 +23,8 @@ Inhalt, neu gegenüber `v4.41a.12.12`:
 - Barometer (`5e915898`, `a4c99745`): QNH ist bei schwachem GPS-Fix nicht mehr gleich QFE; Ursache war das Warten auf den GPS-Höhenfilter, der erst ab 6 Satelliten gespeist wird. Höhe stimmt schon im ersten Messzyklus.
 - Funk, Position, Privatsphäre (`4acaf349`): `--txfreq 869.525` bei 250 kHz wieder angenommen (Bandkante mit 40 Hz Toleranz); `--posprec` rundet die eigene Position in Bake, Track und APRS-IS; `--nopmother` hält fremde DMs von ext. UDP und KISS fern; KISS-Auth nur mit Knotenpasswort.
 - Spectrum Scan startet beim Öffnen der Seite (`b1f25a15`).
+- Positions-Frame (POS-CFG-01, `9d37b9d7`, `d81280ef`, `835e7332`, `ad3629a6`): ein NaN-Sensorwert lässt nur sein eigenes Tag weg statt die ganze Bake (vorher machten `/T=` und `/O=` mit NaN die Bake leer); kein Tag wird mitten im Wert abgeschnitten; `--posparmkeep` behält `/B= /A= /N` trotz PARM (Standard aus); APRS-IS-Wetterbericht mit Wind und Böen; `/S=` (UV-Index) wird gelesen, Senden mit `--uvtag` bleibt aus, bis Reflektor und MeshMap das Tag kennen; Log-Zeile `[CFG];clamp;<key>;<alt>;<neu>` je angehobener Einstellung; Karte „Position frame“ auf der Positions-Seite mit festen Teilen, Vorschau, Größe und Sendezeit, Bakenintervall im Web (unter 300 s wird 300 s).
+- T-Beam-1W baut wieder (`c0ee1798`): ein Include ging bei der Seitenteilung verloren.
 - T-Beam ohne Akku (AXP2101): meldete die USB-Spannung als Akku mit 100 % (`/B=100` in der Bake, 5,2 V an die App, Web „5.205V (100%)“). Jetzt wie jedes Board ohne Akku: kein `/B=`, „USB (no battery)“; ein später eingesteckter Akku wird wieder gemeldet.
 
 ### Was für dieses Release auf Hardware geprüft wurde
@@ -32,13 +34,16 @@ Inhalt, neu gegenüber `v4.41a.12.12`:
 - DK5EN-90 (RAK4631, Ethernet): Settings-Beschriftungen und Karten.
 - DK5EN-92 (T-Beam, Analog-Pin GPIO 36): Analog-Karte und Wertetabelle auf der GPIO-Seite.
 - DK5EN-92 ohne Akku am USB: Info „USB (no battery)“, Positions-Frame ohne `/B=` (vorher `/B=100`).
-- Leerlauf-Heap DK5EN-92: 60.696 B frei im Leerlauf (frisch gebootet, 12.12.2026), 844 B mehr als `v4.41a.12.12` auf demselben Board (59.852 B). Beide liegen 3,3 bis 4,2 KB unter der November-Referenz (64.016 B, v4.40a, Toleranz 3 KB); die Prüfung ist damit rot. Die Lücke entstand zwischen 06.11. und 12.12. und stammt nicht aus diesem Release; Ursache offen, Release auf Entscheidung des Betreibers trotzdem (Zusammenfassung `tools/bench/runs/harness/heap-idle-tbeam-20261212.summary`).
+- DK5EN-92 (T-Beam): NaN-Temperatur eingespeist, Bake bleibt ohne `/T=` (69 Byte); Karte „Position frame“ in Chrome bei Desktop-Breite (dunkel) und 390 px (hell); Web-Intervall 120 s wird als 300 s gespeichert und als OK gemeldet.
+- Leerlauf-Heap DK5EN-92 (frisch gebootet, Kampagnen-Build, 12.12.2026): 60.828 B frei in den ersten 10 Minuten, gleich wie vor der Positions-Kampagne (60.696 B). Nach der ersten Auto-Update-Prüfung bei etwa 10 Minuten 52.984 B, 11 KB unter der November-Referenz (64.016 B, Toleranz 3 KB); die Prüfung ist rot. Der Vergleichslauf mit dem Build vor der Kampagne lief beim Taggen noch. Release auf Anweisung des Betreibers trotzdem (HEAP-TBEAM-01).
 
 ### Was ausdrücklich NICHT geprüft wurde
 
 - Der OTA-Knopf auf Hardware (Ablehnung braucht einen DIO-Bootloader; Host- und Browser-Tests decken ihn ab).
 - Ein APRS-IS-Wetterbericht aus der neuen Karte (kein WX-Rufzeichen auf dem Bench).
 - Die Web-Seiten anderer Boards als Heltec V3, RAK4631 und T-Beam.
+- `--posparmkeep on` mit gesetztem PARM, Wind im APRS-IS-Bericht (kein Windsensor) und die Clamp-Log-Zeile auf Hardware; Host-Tests decken sie ab.
+- `/S=` auf Funk: das Senden ist aus.
 
 ---
 
