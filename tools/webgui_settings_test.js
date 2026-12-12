@@ -10,7 +10,7 @@
 //
 // Prerequisites (not part of the repo):  npm i jsdom@24   (anywhere; set NODE_PATH to its node_modules)
 // Run:   NODE_PATH=<dir>/node_modules node tools/webgui_settings_test.js
-// Mutation check (the test must then FAIL):  SETTINGS_MUTATE=noconfirm|pwurl|noval|nohook|silentst|nodisarm|nomsg|nologin node tools/webgui_settings_test.js
+// Mutation check (the test must then FAIL):  SETTINGS_MUTATE=noconfirm|pwurl|noval|nohook|silentst|nodisarm|nomsg|nologin|kissnogrey|kissnopw|vianoguard|vianogrey|viadisable|viafocusgone|kissauthkeep|noariaexp node tools/webgui_settings_test.js
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -48,12 +48,13 @@ function decodeLiteral(s) {
   return o;
 }
 
+const PLAIN_JS = ['PW-JS', 'RA-JS', 'WP-JS', 'KISS-JS', 'CARDS-JS'];   // plain JS of web/mc.js, no C++ literals
 function block(tag) {
-  const src = (tag === 'RA-JS' || tag === 'WP-JS') ? fs.readFileSync(MC_JS_SRC, 'utf8') : SRC_TEXT();
+  const src = PLAIN_JS.includes(tag) ? fs.readFileSync(MC_JS_SRC, 'utf8') : SRC_TEXT();
   const a = src.indexOf('// ' + tag + '-BEGIN'), b = src.indexOf('// ' + tag + '-END');
   if (a < 0 || b < a) throw new Error('marker ' + tag + ' not found');
   const text = src.slice(src.indexOf('\n', a), b).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-  if (tag === 'RA-JS' || tag === 'WP-JS') return text.trim() + '\n';   // plain JS (web/mc.js), no C++ literals
+  if (PLAIN_JS.includes(tag)) return text.trim() + '\n';   // plain JS (web/mc.js), no C++ literals
   let out = '';
   for (const m of text.matchAll(/"((?:[^"\\]|\\.)*)"/g)) out += decodeLiteral(m[1]);
   return out;
@@ -78,17 +79,25 @@ function loadPageJs() {
 }
 function mutate(t, from, to) { if (!t.includes(from)) throw new Error('mutation anchor not found: ' + from); return t.replace(from, to); }
 
-let html = block('RA-HTML') + block('WP-HTML'), js = block('RA-JS') + block('WP-JS'), sc = scaffold(), lp = loadPageJs();
-if (MUT === 'noconfirm') js = mutate(js, 'if(!raA){', 'if(0){');
+let html = block('RA-HTML') + block('WP-HTML'), js = block('PW-JS') + block('RA-JS') + block('WP-JS') + block('KISS-JS') + block('CARDS-JS'), sc = scaffold(), lp = loadPageJs();
+if (MUT === 'noconfirm') js = mutate(js, 'if(!pwA[p]){', 'if(0){');
 if (MUT === 'pwurl') sc = mutate(sc, "fetch(u,{method:'POST'", "fetch(u+'?'+b,{method:'POST'");
-if (MUT === 'noval') js = mutate(js, 'if(e){raM(e,1);return;}', '');
+if (MUT === 'noval') js = mutate(js, 'if(e){pwM(p,e,1);return;}', '');
 if (MUT === 'nohook') lp = mutate(lp, "if(page=='setup'&&typeof raSt=='function')raSt();", '');
-if (MUT === 'silentst') js = mutate(js, "raX(e,'Could not read the state of this node. Reload the page.');", '');
-if (MUT === 'nodisarm') js = mutate(js, 'e=rmPwProblem(p);raDis();', 'e=rmPwProblem(p);');
-if (MUT === 'nomsg') js = mutate(js, 'raM(rmErrText(j),1)', "raM('The request was refused.',1)");
+if (MUT === 'silentst') js = mutate(js, "pwX('ra',e,'Could not read the state of this node. Reload the page.');", '');
+if (MUT === 'nodisarm') js = mutate(js, 'e=pr(v);pwDis(p);', 'e=pr(v);');
+if (MUT === 'nomsg') js = mutate(js, 'pwM(p,rmErrText(j),1)', "pwM(p,'The request was refused.',1)");
 if (MUT === 'nologin') js = mutate(js, "e===0?'Log in again to change these settings.':t", 't');
-if (MUT === 'wpnoconfirm') js = mutate(js, 'if(!wpA){', 'if(0){');
-if (MUT === 'wpnomatch') js = mutate(js, 'if(!e&&p!=k.value)', 'if(0)');
+if (MUT === 'wpnoconfirm') js = mutate(js, 'if(!pwA[p]){', 'if(0){');
+if (MUT === 'wpnomatch') js = mutate(js, 'if(!e&&r&&v!=r.value)', 'if(0)');
+if (MUT === 'kissnogrey') js = mutate(js, 'if(e)e.disabled=!on;});', '});');
+if (MUT === 'kissnopw') js = mutate(js, 'a.disabled=!on||raPw===false;', 'a.disabled=!on;');
+if (MUT === 'vianoguard') js = mutate(js, 'c&&!c.value.trim()', '0');
+if (MUT === 'vianogrey') js = mutate(js, "c.classList.toggle('dim',!v.checked);", '');
+if (MUT === 'viadisable') js = mutate(js, "c.classList.toggle('dim',!v.checked);", "c.disabled=!v.checked;");
+if (MUT === 'viafocusgone') js = mutate(js, 'c.focus();', '');
+if (MUT === 'kissauthkeep') js = mutate(js, 'if(a.disabled&&raPw===false)a.checked=false;', '');
+if (MUT === 'noariaexp') js = mutate(js, "t.setAttribute('aria-expanded',", "t.setAttribute('data-x',");
 if (MUT) console.log('NOTE mutation active: ' + MUT);
 
 const calls = [];
@@ -125,13 +134,18 @@ w.eval(js);
 w.eval('var mcRenderQueue=function(){},mcRenderHistory=function(){},rmPageInit=function(){},rmPageLeave=function(){};');
 w.eval(lp);
 const $ = (i) => w.document.getElementById(i);
+// the repeat field ra_pw2 comes from the page markup (checked below); a fixture copy keeps the other cases running if it is missing
+if (!$('ra_pw2')) w.document.body.insertAdjacentHTML('beforeend', '<input type="password" id="ra_pw2">');
+const rapw = (v) => { $('ra_pw').value = v; $('ra_pw2').value = v; };
 const flush = () => new Promise((r) => setImmediate(r));
 async function settle() { for (let i = 0; i < 6; i++) await flush(); }
 
 (async () => {
   check('card title Remote Admin', /<label class="cardlabel">Remote Admin<\/label>/.test(html));
   check('handlers wired', ['raOn()', 'raSet()', 'raClr()'].every((h) => html.indexOf('="' + h + '"') >= 0));
-  check('N1 hint sits in its own full-width row, not in the narrow middle column', /id="ra_hint"[^>]*style="grid-column:1\/-1"/.test(html) && !/<label for="ra_on">Remote management<\/label><span id="ra_hint"/.test(html));
+  // WEB-UI-02: the inline style="grid-column:1/-1" became the shared class .hint; the full-width row is now proved by that class in the shipped mc.css
+  const hintRule = (ASSETS.MC_CSS.match(/(?:^|\n)\.hint\s*\{([^}]*)\}/) || [])[1] || '';
+  check('N1 hint sits in its own full-width row, not in the narrow middle column', /id="ra_hint"[^>]*class="hint"/.test(html) && /grid-column:\s*1\/-1/.test(hintRule) && !/<label for="ra_on">Remote management<\/label><span id="ra_hint"/.test(html), hintRule);
   check('App Link/2323/KISS note present', html.indexOf('This one node password is also the App Link password (app over LAN, port 8002) and protects the net console (port 2323) and the KISS port.') >= 0);
 
   const shown = (id) => w.getComputedStyle($(id)).display !== 'none';
@@ -144,16 +158,16 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
 
   // invalid password: error shown, no request
   let n = calls.length;
-  $('ra_pw').value = '';
+  rapw('');
   w.raSet(); await settle();
   check('empty password: error shown', $('ra_msg').textContent === 'Enter a password.');
-  $('ra_pw').value = 'x'.repeat(15);
+  rapw('x'.repeat(15));
   w.raSet(); await settle();
   check('15 chars: error shown', /at most 14/.test($('ra_msg').textContent));
   check('invalid password sends no request', calls.length === n, JSON.stringify(calls.slice(n)));
 
   // Set
-  $('ra_pw').value = 'geheim&1';
+  rapw('geheim&1');
   w.raSet(); await settle();
   const setc = calls.find((c) => c.url.indexOf('/rmpasswd') === 0 && c.body && c.body.indexOf('act=set') === 0);
   check('Set posts act=set with password in body', !!setc && setc.method === 'POST' && setc.body === 'act=set&pw=geheim%261', JSON.stringify(setc));
@@ -188,13 +202,13 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   // N2: Set disarms an armed Clear
   w.raClr(); await settle();
   check('N2 armed Clear before Set', /Really/.test($('ra_clr').textContent));
-  $('ra_pw').value = 'neu';
+  rapw('neu');
   n = calls.length;
   w.raSet(); await settle();
   check('N2 Set disarms Clear: label back, no leaked timer', $('ra_clr').textContent === 'Clear' && timers.length === 0, $('ra_clr').textContent + '|' + timers.length);
   w.raClr(); await settle();
   check('N2 the next Clear click arms again, sends no act=clear', !calls.slice(n).some((c) => c.body === 'act=clear') && /Really/.test($('ra_clr').textContent));
-  w.raDis(1);
+  w.pwDis('ra', 1);
 
   // loadPage hook: showing the setup page fills the card (no inline script runs in the injected fragment)
   {
@@ -231,6 +245,81 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     check('loadPage with status 200 shows the page, not the message', f.innerHTML === '<p>ok</p>', f.innerHTML);
   }
 
+  // WEB-UI-02: repeat field of the node password
+  {
+    check('RA card has the repeat field ra_pw2 (password input)', /id="ra_pw2"/.test(html) && $('ra_pw2').type === 'password');
+    const n0 = calls.length;
+    $('ra_pw').value = 'abc1'; $('ra_pw2').value = 'abc2'; w.raSet(); await settle();
+    check('RA repeat mismatch refused: same sentence as WP, no request, red', calls.length === n0 && $('ra_msg').textContent === 'The two entries do not match.' && $('ra_msg').style.color === 'var(--mcred)', $('ra_msg').textContent);
+    check('RA mismatch keeps the typed fields', $('ra_pw').value === 'abc1');
+    rapw('');
+  }
+
+  // WEB-UI-02: KISS card greying and the node-password signal; Via row guard (fixture ids = setparam names)
+  {
+    const setv = [], alerts = [];
+    w.setvalue = (k, v) => { setv.push(k + '=' + v); };
+    w.alert = (m) => { alerts.push(m); };
+    const sw = (id, on, dis, pre) => (pre || '') + '<input type="checkbox" role="switch" id="' + id + '"' + (on ? ' checked' : '') + (dis ? ' disabled' : '') + '>';
+    w.document.body.insertAdjacentHTML('beforeend', '<div id="fx">' + sw('kiss', 1) + sw('kisstx', 1) + sw('kissmeta', 0) + sw('kissauth', 0, 1) + '<span id="kissauth_pw">Set a node password first.</span>' + sw('via', 0) + '<input type="text" id="viacall" value=""></div>');
+    // jsdom runs no inline handlers here: wire what the inline onchange does (setvalue(this.id, on|off)) as a target-phase listener
+    w.document.querySelectorAll('#fx input[role=switch]').forEach((e) => e.addEventListener('change', () => w.setvalue(e.id, e.checked ? 'on' : 'off', false)));
+    const dis = (id) => $(id).disabled;
+    const flip = (id, on) => { $(id).checked = on; $(id).dispatchEvent(new w.Event('change', { bubbles: true })); };
+    status = { on: 0, pw: 0, lock: 0, lockS: 0 };
+    w.raSt(); await settle();
+    check('KISS on, no node password: tx/meta enabled, kissauth disabled, hint shown', !dis('kisstx') && !dis('kissmeta') && dis('kissauth') && !$('kissauth_pw').hidden, [dis('kisstx'), dis('kissmeta'), dis('kissauth'), $('kissauth_pw').hidden].join());
+    status = { on: 0, pw: 1, lock: 0, lockS: 0 };
+    w.raSt(); await settle();
+    check('KISS on, node password set: kissauth enabled, hint hidden', !dis('kissauth') && $('kissauth_pw').hidden);
+    setv.length = 0;
+    flip('kiss', false);
+    check('kiss off disables kisstx, kissmeta and kissauth, request still sent', dis('kisstx') && dis('kissmeta') && dis('kissauth') && setv.join() === 'kiss=off', setv.join());
+    flip('kiss', true);
+    check('kiss on enables kisstx/kissmeta and (password set) kissauth', !dis('kisstx') && !dis('kissmeta') && !dis('kissauth') && setv.join() === 'kiss=off,kiss=on', setv.join());
+    // clearing the password through the card greys kissauth again
+    w.raClr(); w.raClr(); await settle();
+    check('after Clear of the node password kissauth is disabled and the hint is back', dis('kissauth') && !$('kissauth_pw').hidden && !dis('kisstx'));
+    $('kissauth').checked = true; w.kissSync();
+    check('no node password: kissauth is also switched off (server turns KISS auth off when the password is cleared)', $('kissauth').checked === false && dis('kissauth'));
+    flip('kiss', false); flip('kiss', true);
+    check('kiss off/on with no password keeps kissauth disabled', dis('kissauth') && !dis('kisstx'));
+    rapw('neu1'); w.raSet(); await settle();
+    check('after Set of the node password kissauth is enabled', !dis('kissauth') && $('kissauth_pw').hidden);
+    status = { on: 0, pw: 1, lock: 0, lockS: 0 };
+
+    // Via row: #viacall is never disabled (a disabled field cannot be typed into, so via could never be switched on); dimmed + aria-disabled only
+    setv.length = 0;
+    w.viaSync();
+    check('via off dims viacall (class dim, aria-disabled) but leaves it editable', !dis('viacall') && $('viacall').classList.contains('dim') && $('viacall').getAttribute('aria-disabled') === 'true');
+    $('viacall').value = '  ';
+    flip('via', true);
+    check('via on with empty (blank) viacall is refused: no request, switch back off, reason shown', setv.length === 0 && $('via').checked === false && alerts.length === 1 && /via call sign/.test(alerts[0]), setv.join() + '|' + alerts.join());
+    check('after the refusal #viacall is editable (not disabled) and focused', !dis('viacall') && w.document.activeElement === $('viacall'), 'disabled=' + dis('viacall') + ' active=' + (w.document.activeElement && w.document.activeElement.id));
+    $('viacall').value = 'DK5EN-12';
+    flip('via', true);
+    check('via on with a call sign is sent, undims viacall', setv.join() === 'via=on' && $('via').checked === true && !dis('viacall') && !$('viacall').classList.contains('dim') && $('viacall').getAttribute('aria-disabled') === 'false', setv.join());
+    flip('via', false);
+    check('via off is sent and dims viacall again (still editable)', setv.join() === 'via=on,via=off' && !dis('viacall') && $('viacall').classList.contains('dim'), setv.join());
+
+    // card toggle keeps aria-expanded on the .cardtoggle button in sync (BITV)
+    const ls = {}; Object.defineProperty(w, 'localStorage', { configurable: true, value: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } } });
+    let cl = w.document.getElementById('content_layer'); if (!cl) { cl = w.document.createElement('div'); cl.id = 'content_layer'; w.document.body.appendChild(cl); }
+    cl.insertAdjacentHTML('beforeend', '<div id="cfx"><div class="collapsablecard" id="cfx1"><label class="cardlabel">Via</label><button type="button" class="cardtoggle" aria-expanded="false" onclick="togglecard(this);"><i></i></button><div>x</div></div></div>');
+    const ct = w.document.querySelector('#cfx1 .cardtoggle');
+    w.togglecard(ct);
+    check('togglecard opens: aria-expanded=true', $('cfx1').classList.contains('cardopen') && ct.getAttribute('aria-expanded') === 'true', ct.getAttribute('aria-expanded'));
+    w.togglecard(ct);
+    check('togglecard closes: aria-expanded=false', !$('cfx1').classList.contains('cardopen') && ct.getAttribute('aria-expanded') === 'false', ct.getAttribute('aria-expanded'));
+    w.togglecard(ct); $('cfx1').classList.remove('cardopen'); ct.setAttribute('aria-expanded', 'false');
+    w.mcCardsApply();
+    check('mcCardsApply reopens a remembered card and sets aria-expanded=true', $('cfx1').classList.contains('cardopen') && ct.getAttribute('aria-expanded') === 'true', ct.getAttribute('aria-expanded'));
+    w.document.getElementById('cfx').remove();
+    delete w.localStorage;
+    w.document.getElementById('fx').remove();
+    delete w.setvalue; delete w.alert;
+  }
+
   // lock text (W1d)
   {
     const stText = async (o) => { status = Object.assign({ on: 0, pw: 1, lock: 0, lockS: 0 }, o); w.raSt(); await settle(); return $('ra_st').textContent; };
@@ -247,13 +336,13 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   {
     $('ra_msg').textContent = '';
     passwdReply = { ok: false, err: 'pw', msg: 'Server says: no leading space.' };
-    $('ra_pw').value = ' bad'; w.raSet(); await settle();
+    rapw(' bad'); w.raSet(); await settle();
     check('DRY-02 /rmpasswd refusal shows the server msg verbatim', $('ra_msg').textContent === 'Server says: no leading space.', $('ra_msg').textContent);
     passwdReply = { ok: false, err: 'pw' };
-    $('ra_pw').value = ' bad'; w.raSet(); await settle();
+    rapw(' bad'); w.raSet(); await settle();
     check('DRY-02 refusal without msg falls back to a generic sentence', $('ra_msg').textContent === 'The request was refused (pw).', $('ra_msg').textContent);
     passwdReply = { ok: false };
-    $('ra_pw').value = ' bad'; w.raSet(); await settle();
+    rapw(' bad'); w.raSet(); await settle();
     check('DRY-02 refusal with neither err nor msg is still a sentence', $('ra_msg').textContent === 'The request was refused.', $('ra_msg').textContent);
     passwdReply = null;
   }
@@ -272,9 +361,9 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     await rs('nojson');
     check('/rmstatus non-JSON answer shows "Could not read the state"', msg() === READ, msg());
     status = { on: 0, pw: 1, lock: 0, lockS: 0 };
-    fail = { '/rmpasswd': 401 }; $('ra_msg').textContent = ''; $('ra_pw').value = 'abc'; w.raSet(); await settle(); fail = {};
+    fail = { '/rmpasswd': 401 }; $('ra_msg').textContent = ''; rapw('abc'); w.raSet(); await settle(); fail = {};
     check('/rmpasswd 401 shows the log-in sentence', msg() === LOGIN, msg());
-    fail = { '/rmpasswd': 'net' }; $('ra_pw').value = 'abc'; w.raSet(); await settle(); fail = {};
+    fail = { '/rmpasswd': 'net' }; rapw('abc'); w.raSet(); await settle(); fail = {};
     check('/rmpasswd network error shows "did not answer"', msg() === DNA, msg());
     fail = { '/setparam': 401 }; $('ra_on').checked = true; w.raOn(); await settle(); fail = {};
     check('/setparam 401 shows the log-in sentence', msg() === LOGIN, msg());
@@ -335,9 +424,12 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     const fn = (name) => { const a = wf.indexOf('\n' + name); const b = wf.indexOf('\n}\n', a); return a < 0 ? '' : wf.slice(a, b); };
     const setup = fn('void sub_page_setup()'), info = fn('void sub_page_info()');
     check('Setup page no longer carries the Board LED control (it lives on the Pins page, operator 2026-11-07)', !/_create_setup_led_mode_element\("boardled"/.test(setup) && /id=\\"pn_led\\"/.test(wf));
-    check('LED-08 setup page has a Charge LED switch id chargeled, only when fitted', /if \(ledHw\.charge\)\s*_create_setup_switch_element\("chargeled", "Charge LED"/.test(setup));
+    // WEB-UI-02 slimming item 2 (operator): the Charge LED switch lives only on the Pins page; the setup page shows a hint to it on a node that has the LED
+    const setupAll = fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_page_setup.cpp'), 'utf8');
+    const pinsAll = fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_page_pins.cpp'), 'utf8');
+    check('LED-08 setup page has NO Charge LED switch (chargeled), only the pins hint when fitted; the Pins page keeps pn_chg', !/_create_setup_switch_element\("chargeled"/.test(setupAll) && !/chargeled/.test(setupAll.replace(/\/\/[^\n]*/g, '')) && /if \(ledHw\.charge\)\s*setupPinsHint\("Charge LED"\)/.test(setupAll) && /id=\\"pn_chg\\"/.test(pinsAll) && /pinsChg\('auto'\)/.test(pinsAll));
     check('LED-08 info page: both status rows exist with "not fitted"', /"Board LED: %s<br>"[^;]*"not fitted"/.test(info) && /"Charge LED: %s<br>"[^;]*"not fitted"/.test(info));
-    const bat = info.slice(info.indexOf('global_batt == 0.0'), info.indexOf('#if defined(ESP32)'));
+    const bat = info.slice(info.indexOf('global_batt == 0.0'), info.indexOf('// ---- Station')); // WEB-UI-02: the battery branch ends before the Station section (auto update moved)
     check('LED-08 charge LED status is no longer inside the battery branch', !/Charge/.test(bat) && /USB \(no battery\)/.test(bat), bat.length);
     const lf = fs.readFileSync(path.join(__dirname, '..', 'src', 'loop_functions.cpp'), 'utf8');
     check('LED-08 fitted decision is the shared ledFittedNow() = ledFitted() of board_led.h, charge LED from chargeLedFitted()', /#include "board_led\.h"/.test(wf) && /ledFittedNow\(\)/.test(wf) && !/static LedFitted/.test(wf) && /return ledFitted\(boardPin, neo, true, chargeLedFitted\(\)\)/.test(lf));

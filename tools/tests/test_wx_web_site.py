@@ -36,7 +36,7 @@ def _rows(body: str) -> dict[str, tuple[str, str, str | None]]:
         if s.startswith("#endif"):
             guard = None
             continue
-        m = re.match(r'_wx_sensor_row\("([^"]+)",\s*(\w+),\s*(\w+)\);', s)
+        m = re.match(r'nrows \+= _wx_sensor_row\("([^"]+)",\s*(\w+),\s*(\w+)\);', s)
         if m:
             rows[m.group(1)] = (m.group(2), m.group(3), guard)
     return rows
@@ -45,14 +45,86 @@ def _rows(body: str) -> dict[str, tuple[str, str, str | None]]:
 def test_every_i2c_sensor_has_a_row() -> None:
     rows = _rows(_body())
     assert rows == {
-        "BMP390": ("bBMP3ON", "bmp3_found", "ENABLE_BMP390"),
-        "AHT20": ("bAHT20ON", "aht20_found", "ENABLE_AHT20"),
+        "BMP280": ("bBMPON", "bmx_found", None),
+        "BME280": ("bBMEON", "bmx_found", None),
+        "BME680": ("bBME680ON", "bme680_found", None),
         "SHT21": ("bSHT21ON", "sht21_found", "ENABLE_SHT21"),
+        "AHT20": ("bAHT20ON", "aht20_found", "ENABLE_AHT20"),
+        "MCU811": ("bMCU811ON", "mcu811_found", None),
         "INA226": ("bINA226ON", "ina226_found", "ENABLE_INA226"),
+        "LPS33 (RAK)": ("bLPS33", "true", None),
+        "BMP390": ("bBMP3ON", "bmp3_found", "ENABLE_BMP390"),
     }
+    # WX order of the Sensors card (UV and Anemometer are separate blocks between INA226 and LPS33)
+    assert list(rows) == ["BMP280", "BME280", "BME680", "SHT21", "AHT20", "MCU811", "INA226", "LPS33 (RAK)", "BMP390"]
 
 
 def test_temperature_rows_name_their_source() -> None:
     body = _body()
     assert "<tr><td>Temperature (I2C)</td>" in body
     assert "<tr><td>Tout (1-Wire)</td>" in body
+
+
+# ---- WEB-UI-02 wave 2: the info page follows the setup card order (src/web_functions/web_page_info.cpp) ----
+
+
+def _info_body() -> str:
+    t = (SRC / "web_functions" / "web_page_info.cpp").read_text(errors="replace")
+    i = t.index("void sub_page_info()")
+    j = t.index("\n}\n", i)
+    return t[i:j]
+
+
+def test_info_sections_use_the_setup_card_titles_in_setup_order() -> None:
+    body = _info_body()
+    titles = re.findall(r'<tr(?: id=\\"au_tr\\")?><td>([^<]+)</td>', body)
+    wanted = ["Station", "Time", "Display and power", "Mesh and gateway", "Firmware update", "Remote Admin",
+              "IP network", "KISS", "Position", "APRS", "Telemetry", "Sensors", "Groups / messaging",
+              "Store node", "Alarm / beeper", "Userbutton", "Blocked callsigns"]
+    got = [t for t in titles if t in wanted]
+    assert got == wanted, got
+    for stale in ("Groups and messaging", "Alarm and beeper", "Blocked calls<", "Auto update", "(RM1)"):
+        assert stale not in body, stale
+
+
+def test_info_sensor_rows_follow_the_wx_order() -> None:
+    body = _info_body()
+    i = body.index('<tr><td>Sensors</td>')
+    j = body.index("</td></tr>", i)
+    labels = re.findall(r'(?:infoOnOff|infoText)\("([^"]+)"|web_client\.printf\("(Temp Offset)', body[i:j])
+    flat = [a or b for a, b in labels]
+    assert flat == ["BMP280", "BME280", "BME680", "SHT21", "AHT20", "MCU811", "INA226", "INA226 transmit",
+                    "UV (LTR390)", "Anemometer", "LPS33", "BMP390", "1-Wire (DS18B20, DHT11, DHT22)",
+                    "Swap indoor/outdoor temp", "Temp Offset", "Analog", "SoftSer"], flat
+
+
+def test_info_max_voltage_is_printed_once_with_two_decimals() -> None:
+    body = _info_body()
+    assert body.count("node_maxv") == 1
+    assert re.search(r'Max voltage: %\.2f V<br>", meshcom_settings\.node_maxv', body)
+
+
+def test_info_symbol_is_escaped_and_none_when_unset() -> None:
+    body = _info_body()
+    i = body.index("Symbol table / symbol")
+    blk = body[body.rindex("{", 0, i):body.index("}", i)]
+    assert "htmlEscape" in blk and '"none"' in blk
+    assert "%c" not in blk
+
+
+def test_info_store_node_row_replaces_the_orphaned_notify_line() -> None:
+    body = _info_body()
+    i = body.index("<td>Store node</td>")
+    assert body.index("<td>Groups / messaging</td>") < i < body.index("<td>Alarm / beeper</td>")
+    row = body[i:body.index("</td></tr>", i)]
+    for needle in ("msgstoreMode", "msgstoreListCsv", "msgstoreHoldHours", "msgstoreSlots", 'infoOnOff("Notify sender"'):
+        assert needle in row, needle
+    assert "ENABLE_MSGSTORE" in body[body.rindex("#if", 0, i):i]
+    assert "sub_page_setup()'s" not in body
+
+
+def test_info_auto_update_row_sits_in_the_firmware_update_section() -> None:
+    body = _info_body()
+    a = body.index('id=\\"au_tr\\"')
+    assert body.index("<td>Mesh and gateway</td>") < a < body.index("<td>Remote Admin</td>")
+    assert "Firmware update</td><td id=\\\"au_row\\\"" in body

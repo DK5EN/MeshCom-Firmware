@@ -1,7 +1,7 @@
 // TELE-WEB-02: telemetry card script (block TELE-JS of src/web_functions/web/mc.js), offline jsdom test with a fake fetch on /setparam.
 // The fixture builds the markup contract the server renders (#telcard data-*, #telpool .telchip, #telrows, #telptime, #teloff, #telsave, #telprev, #telstat).
 // Run:   NODE_PATH=$HOME/.cache/meshcom-jsdom/node_modules node tools/webgui_telemetry_test.js
-// Mutation check (must FAIL): TELE_MUTATE=noswap|nogap|notrim|nolimit|nolabel|nochars|noptime|twocalls|noenc|noreplace|nounsup|nokey node tools/webgui_telemetry_test.js
+// Mutation check (must FAIL): TELE_MUTATE=noswap|nogap|notrim|nolimit|nolabel|nochars|noptime|twocalls|noenc|noreplace|nounsup|nokey|nousedmsg|oldempty node tools/webgui_telemetry_test.js
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -31,6 +31,8 @@ if (MUT === 'twocalls') js = mutate(js, "'|'+telQ('telptime').value,true);}", "'
 if (MUT === 'noenc') js = mutate(js, "setvalue('telemetry',", "setvalue('telemetry',decodeURIComponent('x')+");
 if (MUT === 'noreplace') js = mutate(js, 'if(d.k){if(telU(d.k))return;telAdd(i,d.k);}', 'if(d.k){if(telU(d.k)||telS[i])return;telAdd(i,d.k);}');
 if (MUT === 'nounsup') js = mutate(js, "(s.x?' (unsupported)':'')", "''");
+if (MUT === 'nousedmsg') js = mutate(js, "telSay(k+' is already in channel '+(n+1));", '');
+if (MUT === 'oldempty') js = mutate(js, 'empty (tap a value above)', 'empty channel: drop a value here');
 if (MUT === 'nokey') js = mutate(js, "if(ev.key=='Enter'||ev.key==' ')", 'if(ev.key==\'Enter\')');
 
 const KW = [['temp', 'Temp', 'degC'], ['hum', 'Hum', '%'], ['press', 'Press', 'hPa'], ['gasres', 'Gas', 'kOhm', 1], ['batt', 'Batt', 'V'], ['wind', 'Wind', 'km/h']];
@@ -97,6 +99,11 @@ P.ev(P.chip('temp'), 'keydown', 'Enter');
 check('Enter on a chip adds to the first free row', P.kws()[0] === 'temp', J(P.kws()));
 P.ev(P.chip('hum'), 'keydown', ' ');
 check('Space on a chip adds to the next free row', P.kws()[1] === 'hum', J(P.kws()));
+check('empty row reads "empty (tap a value above)"', /^empty \(tap a value above\)$/.test(P.row(3).querySelector('span').textContent), P.row(3).textContent);
+P.ev(P.chip('hum'), 'keydown', 'Enter');
+check('Enter on an already used chip says which channel holds it (and adds nothing)', P.status() === 'hum is already in channel 2' && J(P.kws()) === J(['temp', 'hum', 'press', '', '']), P.status() + ' ' + J(P.kws()));
+P.chip('temp').click();
+check('tap on an already used chip says which channel holds it', P.status() === 'temp is already in channel 1', P.status());
 P.ev(P.chip('batt'), 'keydown', 'Enter'); P.ev(P.chip('wind'), 'keydown', 'Enter');
 P.ev(P.chip('gasres'), 'keydown', 'Enter');
 check('all five rows in use: a sixth value is refused with a message', /All 5 channels are in use/.test(P.status()) && !P.chip('gasres').classList.contains('teldis'), P.status());
