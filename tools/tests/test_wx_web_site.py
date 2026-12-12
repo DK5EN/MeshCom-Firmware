@@ -79,7 +79,7 @@ def test_info_sections_use_the_setup_card_titles_in_setup_order() -> None:
     body = _info_body()
     titles = re.findall(r'<tr(?: id=\\"au_tr\\")?><td>([^<]+)</td>', body)
     wanted = ["Station", "Mesh and gateway", "Time", "Display and power", "Firmware update", "Remote Admin",
-              "IP network", "KISS", "Position", "APRS", "Telemetry", "Sensors", "Groups / messaging",
+              "IP network", "KISS", "Position frame", "Telemetry", "Sensors", "Groups / messaging",
               "Store node", "Alarm / beeper", "Userbutton", "Blocked callsigns"]
     got = [t for t in titles if t in wanted]
     assert got == wanted, got
@@ -93,7 +93,7 @@ def test_info_sensor_rows_follow_the_wx_order() -> None:
     j = body.index("</td></tr>", i)
     labels = re.findall(r'(?:infoOnOff|infoText)\("([^"]+)"|web_client\.printf\("(Temp Offset)', body[i:j])
     flat = [a or b for a, b in labels]
-    assert flat == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
+    assert flat == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226",
                     "LPS33", "MCU811", "SHT21", "UV (LTR390)", "1-Wire (DS18B20, DHT11, DHT22)",
                     "Swap indoor/outdoor temp", "Temp Offset", "Analog", "Analog filter", "SoftSer"], flat
 
@@ -165,7 +165,7 @@ def test_setup_sensor_switches_are_alphabetical() -> None:
     i = t.index('setupCardOpen("Sensors"')
     j = t.index("#if defined(ENABLE_SOFTSER)", i)   # SoftSer (a console, not a sensor) follows the sensor list
     labels = re.findall(r'_create_setup_switch_element\("[^"]+", "([^"]+)"', t[i:j])
-    assert labels == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
+    assert labels == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226",
                       "LPS33", "MCU811", "SHT21", "UV (LTR390)"], labels
 
 
@@ -196,9 +196,9 @@ def test_position_and_temperature_cards_live_on_their_pages() -> None:
     """Operator 2026-12-12: position settings on the Position page, swap and temp offsets on the WX page."""
     setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
     body = setup[setup.index("void sub_page_setup()"):]
-    assert 'setupCardOpen("Position"' not in body and '"tempoffi"' not in body and '"tempswap"' not in body
+    assert 'setupCardOpen("Position' not in body and '"tempoffi"' not in body and '"tempswap"' not in body
     pos = setup[setup.index("void webPositionCard()"):setup.index("void webTempCard()")]
-    for needle in ('setupCardOpen("Position"', '"latitude"', '"posprec"', '"track"'):
+    for needle in ('setupCardOpen("Position frame"', '"latitude"', '"posprec"', '"track"'):
         assert needle in pos, needle
     tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
     for needle in ("setvalue('tempswap'", '"tempoffi"', '"tempoffa"'):
@@ -291,3 +291,77 @@ def test_web_pages_include_the_tbeam1w_header_they_use() -> None:
         t = p.read_text(errors="replace")
         if re.search(r"\btbeam1w[A-Z]\w*\s*\(", t):
             assert '#include "tbeam1w_pa_cap.h"' in t, p.name
+
+
+# ---- POS-CFG-01 wave 5: the "Position frame" card owns the position-frame settings, one place per setting ----------------
+def _pf_setup() -> str:
+    return (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+
+
+def _pf_func(src: str, head: str) -> str:
+    i = src.index(head)
+    return src[i:src.index("\n}\n", i)]
+
+
+def test_name_comment_symbol_moved_out_of_the_setup_page() -> None:
+    body = _pf_func(_pf_setup(), "void sub_page_setup()")
+    for gone in ('"setname"', '"atxt"', '"symid"', '"symcd"', '"inatx"', 'setupCardOpen("APRS",'):
+        assert gone not in body, gone
+
+
+def test_position_frame_card_has_the_settings() -> None:
+    card = _pf_func(_pf_setup(), "void webPositionCard()")
+    assert 'setupCardOpen("Position frame"' in card
+    for needle in ('"setname"', '"atxt"', '"symid"', '"symcd"', '"latitude"', '"posprec"', '"postime"', '"posparmk"', '"uvtag"',
+                   '"gps"', '"track"', 'ENABLE_LTR390', 'minimum %i s', 'PRODLOCK_POSTIME_MIN', 'buildOwnPositionPayload(true,', 'id=\\"pfcard\\"',
+                   'data-sf=', 'data-bw=', 'data-cr=', 'data-pre=', 'data-ovh=', 'off until the map server and the reflector know /S='):
+        assert needle in card, needle
+    assert ">fixed</span>" in _pf_func(_pf_setup(), "static void posFrameRow"), "locked rows say so in text, not colour only"
+    for label in ("Battery", "Altitude", "Neighbours", "Groups"):
+        assert label in card, label
+
+
+def test_postime_is_a_web_setparam_through_the_console_with_the_floor() -> None:
+    t = (SRC / "web_functions" / "web_setup.cpp").read_text(errors="replace")
+    assert re.search(r'WSP_INT\s+\("postime", "postime", meshcom_settings\.node_postime\)', t)
+    # a value the setter clamped (--postime 5 stores 300) is OK, the read-back echoes the stored one (web_int_clamp.h, host-tested)
+    assert '#include "web_int_clamp.h"' in t
+    assert re.search(r"case WS_T_INT:\s+return webIntMatches\(p\.name, \(int\)wsNum\(p\.var\), value\.c_str\(\)\);", t)
+    assert "value.toInt()" not in _pf_func(t, "static bool wsMatches")
+
+
+def test_position_frame_tags_are_read_from_the_offset_the_frame_builder_reports() -> None:
+    # a '/' in the operator name ("Max/Berlin") must not be taken for a tag: the card parses only from PosTextFit::tagsAt
+    setup = _pf_setup()
+    assert "static int posFrameTag(" not in setup
+    card = _pf_func(setup, "void webPositionCard()")
+    assert "buildOwnPositionPayload(true, dropped, sizeof(dropped), &tagsAt)" in card
+    row = _pf_func(setup, "static void posFrameTagRow")
+    assert "webPosFrameTag(pf, tagsAt, letter, tag, sizeof(tag))" in row
+    assert card.count("posFrameTagRow(pf.c_str(), tagsAt, hasFrame,") == 4
+    loop = (SRC / "loop_functions.cpp").read_text(errors="replace")
+    fn = _pf_func(loop, "String PositionToAPRS(")
+    assert "txtFit.tagsAt = (int)(strlen(msg_start) - strlen(strconcat))" in fn
+    assert "*fitOut = txtFit;" in fn
+    own = _pf_func(loop, "String buildOwnPositionPayload(")
+    assert "int *tagsAt" in own and "*tagsAt = fit.tagsAt;" in own
+    assert "int tagsAt;" in (SRC / "pos_text_budget.h").read_text(errors="replace")
+
+
+def test_airtime_per_hour_counts_the_position_hops_and_says_at_least() -> None:
+    card = _pf_func(_pf_setup(), "void webPositionCard()")
+    assert 'data-hops=\\"%i\\"' in card and "meshcom_settings.max_hop_pos" in card   # the runtime value the Info page shows
+    js = (SRC / "web_functions" / "web" / "mc.js").read_text(errors="replace")
+    blk = js[js.index("// POSFRAME-JS-BEGIN"):js.index("// POSFRAME-JS-END")]
+    assert "k=1+Math.max(+d.hops||0,0)" in blk and "at least '+h+' s per hour" in blk
+    assert "(2 hops: up to 3 transmissions)" not in blk
+
+
+def test_info_page_has_one_position_frame_section_with_the_ina226_transmit_row() -> None:
+    body = _info_body()
+    assert "<tr><td>Position</td>" not in body and "<tr><td>APRS</td>" not in body
+    i = body.index("<tr><td>Position frame</td>")
+    j = body.index("</td></tr>", i)
+    sec = body[i:j]
+    for needle in ("Operator Name", "APRS Comment", "Symbol table / symbol", 'infoOnOff("INA226 transmit"', "buildOwnPositionPayload(true,"):
+        assert needle in sec, needle

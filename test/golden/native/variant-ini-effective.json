@@ -7346,7 +7346,8 @@
   "platform": "native",
   "test_build_src": "False",
   "test_filter": [
-   "test_web_coord"
+   "test_web_coord",
+   "test_web_pos_frame"
   ],
   "test_framework": "unity"
  },

@@ -77,3 +77,11 @@ then 5. Each wave: `--changed` gate, advisor pass, commit, bench check.
   orchestrator mutation (validity always true) fails 4 tests. Open: MC5 structure encoder does not know `S`
   (`tools/lora_corpus/encoders/structure.py`); wire-format 1.8.3 text still describes the old strncat chain. Reflector,
   MeshMap and upstream must learn `/S=` before anyone turns the encoder on.
+- Wave 5 done: card "Position frame" on the Position page (locked rows position, symbol, `/B=`, `/A=`, `/N`, `/R=` with
+  value and bytes, parsed only from the tag offset `PosTextFit::tagsAt` via `web_pos_frame.h`; name, comment, symbol
+  moved in from the removed APRS card; new web setter `postime` with clamp-is-OK `webIntMatches`; switches posparmk,
+  uvtag, inatx; firmware preview with payload, on-air bytes (payload + 6 + call + 3 + 9) and airtime from the Semtech
+  formula with the node's hop count). Info page section "Position frame". Advisor: 1 must-fix (a `/` in the name broke
+  the locked rows) + 4 should-fix, reworked by a fresh implementer (high); orchestrator mutation (parser ignores
+  tagsAt) fails 3 tests. Full gate green (175 envs, 5,169 cases). RAK flash 88.4 %. Chrome on DK5EN-92 (build 18:29):
+  desktop dark, 390 px frame light, no horizontal overflow; web setter postime 120 -> OK, 300.

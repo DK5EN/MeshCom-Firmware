@@ -82,10 +82,10 @@ static void test_empty_texts_are_never_reported_as_dropped(void)
 static void test_marker_text(void)
 {
     char out[96];
-    PosTextFit a = {true, false};
-    PosTextFit n = {false, true};
-    PosTextFit b = {true, true};
-    PosTextFit none = {false, false};
+    PosTextFit a = {true, false, -1};
+    PosTextFit n = {false, true, -1};
+    PosTextFit b = {true, true, -1};
+    PosTextFit none = {false, false, -1};
 
     posTextDropMarker(out, sizeof(out), a, 84, 100);
     TEST_ASSERT_EQUAL_STRING("[POS];txtdrop;atxt;tags;84;budget;100\n", out);
@@ -99,33 +99,33 @@ static void test_marker_text(void)
 
 static void test_state_change_reports_once(void)
 {
-    PosTextFit s = {false, false};
-    PosTextFit b = {true, true};
-    PosTextFit a = {true, false};
+    PosTextFit s = {false, false, -1};
+    PosTextFit b = {true, true, -1};
+    PosTextFit a = {true, false, -1};
     TEST_ASSERT_FALSE(posTextDropChanged(&s, s));  // no drop, no change
     TEST_ASSERT_TRUE(posTextDropChanged(&s, b));   // first drop
     TEST_ASSERT_FALSE(posTextDropChanged(&s, b));  // same again: silent
     TEST_ASSERT_TRUE(posTextDropChanged(&s, a));   // different outcome
-    TEST_ASSERT_TRUE(posTextDropChanged(&s, PosTextFit{false, false}));  // recovered: counts as a change (clears the --info line); the serial marker stays silent
-    TEST_ASSERT_FALSE(posTextDropChanged(&s, PosTextFit{false, false}));
+    TEST_ASSERT_TRUE(posTextDropChanged(&s, PosTextFit{false, false, -1}));  // recovered: counts as a change (clears the --info line); the serial marker stays silent
+    TEST_ASSERT_FALSE(posTextDropChanged(&s, PosTextFit{false, false, -1}));
 }
 
 static void test_info_line_only_while_a_drop_is_active(void)
 {
     char out[80];
-    posTextDropRecord(PosTextFit{false, false}, 40);
+    posTextDropRecord(PosTextFit{false, false, -1}, 40);
     TEST_ASSERT_EQUAL_UINT(0, posTextInfoLine(out, sizeof(out), 100));
     TEST_ASSERT_EQUAL_STRING("", out);
 
-    TEST_ASSERT_TRUE(posTextDropRecord(PosTextFit{true, true}, 84));
+    TEST_ASSERT_TRUE(posTextDropRecord(PosTextFit{true, true, -1}, 84));
     posTextInfoLine(out, sizeof(out), 100);
     TEST_ASSERT_EQUAL_STRING("APRS text: dropped atxt+name (tags 84, budget 100)", out);
 
-    TEST_ASSERT_TRUE(posTextDropRecord(PosTextFit{true, false}, 61));
+    TEST_ASSERT_TRUE(posTextDropRecord(PosTextFit{true, false, -1}, 61));
     posTextInfoLine(out, sizeof(out), 100);
     TEST_ASSERT_EQUAL_STRING("APRS text: dropped atxt (tags 61, budget 100)", out);
 
-    posTextDropRecord(PosTextFit{false, false}, 40);
+    posTextDropRecord(PosTextFit{false, false, -1}, 40);
     TEST_ASSERT_EQUAL_UINT(0, posTextInfoLine(out, sizeof(out), 100));
 }
 

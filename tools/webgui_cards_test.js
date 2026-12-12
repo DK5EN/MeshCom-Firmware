@@ -24,7 +24,7 @@ function card(label) {
   return '<div class="cardlayout collapsablecard"><label class="cardlabel">' + label + '</label><span>Open this.</span>' +
     '<button class="cardtoggle" aria-label="Open/close ' + label + '" aria-expanded="false" onclick="togglecard(this);"><i></i></button><div class="grid">x</div></div>';
 }
-const FRAG = card('IP network') + card('Position') + card('APRS');
+const FRAG = card('IP network') + card('Position frame') + card('Telemetry');
 
 const js = block(MC, 'CARDS-JS');
 check('mc.js has the CARDS-JS block', js.length > 0);
