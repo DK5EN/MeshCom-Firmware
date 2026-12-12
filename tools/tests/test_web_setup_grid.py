@@ -271,3 +271,12 @@ def test_analog_controls_moved_from_the_setup_page_to_the_pins_page() -> None:
     w = SETUP.read_text(encoding="utf-8")
     for row in ('WSP_FLOAT ("aatten", "analog atten"', 'WSP_FLOAT ("aalpha", "analog alpha"', 'WSP_ONOFF ("afilter", "analog filter"'):
         assert row in w, row
+
+
+def test_send_weather_button_sits_in_the_field_column() -> None:
+    """Chrome check DK5EN-1 2026-12-12: in a grid2 the button took the 50 px check column and wrapped onto four
+    lines. It belongs to the field column of the card's grid3, with an empty check cell."""
+    s = SRC.read_text(encoding="utf-8")
+    i = s.index('id=\\"aprswx_send\\"')
+    assert s.count("setupGrid(", s.rindex('setupCardOpen("APRS-IS weather"', 0, i), i) == 0 or 'setupGrid("grid2")' not in s[s.rindex('"aprsispass"', 0, i):i]
+    assert s[i:s.index("\n", i)].endswith('Send weather report now</button><span></span>");')
