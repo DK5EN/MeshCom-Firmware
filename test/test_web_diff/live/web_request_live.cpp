@@ -53,12 +53,12 @@ void setparam_live(const WebReq &wr, const String &full_header);
 void getparam_live(const WebReq &wr);
 size_t urlDecode_live(char *buf, size_t len, uint8_t policy); // own plumbing: the live decoder (url_decode_live.cpp)
 
-// ==== web_cors_ok (web_functions.cpp) lines 81-83 (working tree) ====
+// ==== web_cors_ok (web_functions.cpp) lines 82-84 (working tree) ====
 // RM GUI W1c: set per request in work_webpage_live() (webGuardCorsAllowed). No CORS headers are emitted any more
 // (the GUI is same-origin and there is no documented cross-origin consumer); kept for the request plumbing.
 static bool web_cors_ok = true;
 
-// ==== web_header + clock globals (web_functions.cpp) lines 141-148 (working tree) ====
+// ==== web_header + clock globals (web_functions.cpp) lines 142-149 (working tree) ====
 String web_header;
 // FORMAL-02 web step 3: the head accumulator (~2.4 kB) of work_webpage_live(), one heap block for the life of
 // the server, never on the loop stack. Allocated by startWebserver(); web_head_acc_get() retries.
@@ -258,7 +258,7 @@ const char *rmReadBody_live(char *buf, size_t cap, long content_length)
 #define WEB_RIG_CFG_BUF web_cfg_buf
 #include "../stubs/web_handler_stubs.h"
 
-// ==== deliver_web_asset (web_functions.cpp) lines 556-597 (working tree) ====
+// ==== deliver_web_asset (web_functions.cpp) lines 557-598 (working tree) ====
 /**
  * ###########################################################################################################################
  * Serves one of the static GUI assets (web_assets.h): gzip blob, own header (send_http_header_live() says no-cache and
@@ -302,7 +302,7 @@ static bool deliver_web_asset_live(const String &req)
     return true;
 }
 
-// ==== web_head_acc_get (web_functions.cpp) lines 150-157 (working tree) ====
+// ==== web_head_acc_get (web_functions.cpp) lines 151-158 (working tree) ====
 // The accumulator, allocated on first use (startWebserver() calls this once at server start); NULL when the
 // heap is exhausted, work_webpage_live() then answers 503 and keeps the server alive.
 WebHeadAcc *web_head_acc_get(void)
@@ -312,7 +312,7 @@ WebHeadAcc *web_head_acc_get(void)
     return web_head_acc;
 }
 
-// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 626-713 (working tree) ====
+// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 627-714 (working tree) ====
 static void web_send_refusal(uint8_t route, uint8_t allow)
 {
     if (route == WRD_NOT_ALLOWED)
@@ -402,7 +402,7 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
     return v.route;
 }
 
-// ==== work_webpage (web_functions.cpp) lines 715-1163 (working tree) ====
+// ==== work_webpage (web_functions.cpp) lines 716-1164 (working tree) ====
 void work_webpage_live(void)
 {
     // RAM-Rueckgewinn (2026-09-20): der 1-kB-Sammelpuffer web_header_collect
@@ -853,7 +853,7 @@ void work_webpage_live(void)
     memset(web_acc->line, 0, sizeof(web_acc->line));
 }
 
-// ==== decodeURLPercentCoding (web_functions.cpp) lines 1165-1175 (working tree) ====
+// ==== decodeURLPercentCoding (web_functions.cpp) lines 1166-1176 (working tree) ====
 /**
  * ###########################################################################################################################
  * decodes Percent-Coded Strings (e.g. URLs and its parameters)
@@ -866,7 +866,7 @@ String decodeURLPercentCoding_live(const String &input)
     return String(buf.data());
 }
 
-// ==== webDecodeSpan (web_functions.cpp) lines 1177-1191 (working tree) ====
+// ==== webDecodeSpan (web_functions.cpp) lines 1178-1192 (working tree) ====
 /**
  * The same decode as decodeURLPercentCoding_live() for a span of the parsed request (FORMAL-02 web step 5a): URLD_LEGACY, the
  * result is a String (the handlers keep their setupStruct Strings until B7). The temporary decode buffer is wiped before it
@@ -883,7 +883,7 @@ static String webDecodeSpan(WebSpan s)
     return out;
 }
 
-// ==== webCutAtNul (web_functions.cpp) lines 1193-1206 (working tree) ====
+// ==== webCutAtNul (web_functions.cpp) lines 1194-1207 (working tree) ====
 /**
  * The span ends at the first raw NUL: today's String searches (indexOf = strstr) and c_str() decodes stop there, so the
  * text of a handler does too.
@@ -899,7 +899,7 @@ static WebSpan webCutAtNul(WebSpan w)
     return w;
 }
 
-// ==== webFindLit (web_functions.cpp) lines 1208-1218 (working tree) ====
+// ==== webFindLit (web_functions.cpp) lines 1209-1219 (working tree) ====
 /**
  * Offset of the first occurrence of the literal `lit` in the span, or -1 (indexOf on the cut text).
  */
@@ -912,7 +912,7 @@ static int webFindLit(WebSpan w, const char *lit)
     return -1;
 }
 
-// ==== webParamText (web_functions.cpp) lines 1220-1240 (working tree) ====
+// ==== webParamText (web_functions.cpp) lines 1221-1241 (working tree) ====
 /**
  * The text setparam / getparam / call_function take their name and value from: the query. A request without '?'
  * ("GET /setparam/") has no query; today's header scan then cuts the header from byte 10 ("GET /setparam/" minus 10 =
@@ -935,7 +935,7 @@ static WebSpan webParamText(const WebReq &wr, bool legacyWindow, uint16_t skip =
     return webCutAtNul(w);
 }
 
-// ==== send_http_header (web_functions.cpp) lines 4363-4386 (working tree) ====
+// ==== send_http_header (web_functions.cpp) lines 4435-4458 (working tree) ====
 /**
  * ###########################################################################################################################
  * Sends a valid HTTP header. Takes care of the status code.
@@ -961,7 +961,7 @@ void send_http_header_live(uint16_t http_status_code, uint8_t content_type, cons
     webTxBeginChunked(web_client);                                            // WEB-TX-01: every flush from here on is one chunk
 }
 
-// ==== send_message (web_functions.cpp) lines 4490-4593 (working tree) ====
+// ==== send_message (web_functions.cpp) lines 4562-4665 (working tree) ====
 /**
  * ###########################################################################################################################
  * handles incoming sendmessage request
@@ -1067,7 +1067,7 @@ void send_message_live(const WebReq &wr)
     web_client.println(); // The HTTP response ends with another blank line
 }
 
-// ==== call_function (web_functions.cpp) lines 4612-4659 (working tree) ====
+// ==== call_function (web_functions.cpp) lines 4684-4731 (working tree) ====
 /**
  * ###########################################################################################################################
  * Tries to execute a Web-API function call.
@@ -1117,7 +1117,7 @@ void call_function_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(functionData.functionName);
 }
 
-// ==== webSetparamValueVerdict (web_functions.cpp) lines 4661-4696 (working tree) ====
+// ==== webSetparamValueVerdict (web_functions.cpp) lines 4733-4768 (working tree) ====
 /**
  * B7 (step 5b): may this decoded setparam value reach the setter? 0 = yes, else a refusal (1 too long, 2 "--", 3 leading
  * "&&"). A value over 200 bytes is refused for every name (the setters' own buffers may still cut a value near that
@@ -1155,7 +1155,7 @@ static uint8_t webSetparamValueVerdict(const char *name, const char *value, size
     return dashes ? 2 : 0;
 }
 
-// ==== setparam (web_functions.cpp) lines 4698-4848 (working tree) ====
+// ==== setparam (web_functions.cpp) lines 4770-4920 (working tree) ====
 /**
  * ###########################################################################################################################
  * Set the Value of a parameter (if known)
@@ -1308,7 +1308,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(setupData.returnValue);
 }
 
-// ==== getparam (web_functions.cpp) lines 4850-4915 (working tree) ====
+// ==== getparam (web_functions.cpp) lines 4922-4987 (working tree) ====
 /**
  * ###########################################################################################################################
  * Get the Value of a parameter (if known)

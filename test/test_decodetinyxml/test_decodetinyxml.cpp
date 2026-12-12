@@ -48,6 +48,8 @@ s_meshcom_settings meshcom_settings;
 bool bSOFTSERDEBUG = false;
 String strSOFTSERAPP_ID = "";
 String strSOFTSERAPP_NAME = "";
+char softserTeleUnit[50] = {0};
+char softserTeleValues[50] = {0};
 
 String strTELE_PARM = "";
 String strTELE_UNIT = "";
@@ -106,6 +108,9 @@ void setUp(void)
     strSOFTSERAPP_ID = "";
     strSOFTSERAPP_NAME = "";
 
+    memset(softserTeleUnit, 0, sizeof(softserTeleUnit));
+    memset(softserTeleValues, 0, sizeof(softserTeleValues));
+
     meshcom_settings = s_meshcom_settings();
     bSOFTSERDEBUG = false;
     g_save_settings_calls = 0;
@@ -159,8 +164,8 @@ static void test_wellformed_multichannel_fills_all_globals(void)
         meshcom_settings.node_parm_1);
     TEST_ASSERT_EQUAL_STRING("cm,\xC2\xB0"
                               "C,V",
-                              meshcom_settings.node_unit);
-    TEST_ASSERT_EQUAL_STRING("T:30.1,22.7,12.9", meshcom_settings.node_values);
+                              softserTeleUnit);
+    TEST_ASSERT_EQUAL_STRING("T:30.1,22.7,12.9", softserTeleValues);
     TEST_ASSERT_EQUAL_STRING("2025-04-22T13:00:00", meshcom_settings.node_parm_t);
     TEST_ASSERT_EQUAL_STRING("60,65,50", meshcom_settings.node_parm_id);
 }
@@ -209,11 +214,12 @@ static void test_document_exceeds_buffer_fields_truncate_without_overrun(void)
 
     // node_unit[50]: truncated to 49 chars + NUL
     const std::string expectedUnit = longUnit.substr(0, 49);
-    TEST_ASSERT_EQUAL_STRING(expectedUnit.c_str(), meshcom_settings.node_unit);
-    TEST_ASSERT_EQUAL_size_t(49, strlen(meshcom_settings.node_unit));
+    TEST_ASSERT_EQUAL_size_t(50, sizeof(softserTeleUnit));
+    TEST_ASSERT_EQUAL_STRING(expectedUnit.c_str(), softserTeleUnit);
+    TEST_ASSERT_EQUAL_size_t(49, strlen(softserTeleUnit));
 
     // unaffected fields prove the truncation is local to the long ones
-    TEST_ASSERT_EQUAL_STRING("T:42.7", meshcom_settings.node_values);
+    TEST_ASSERT_EQUAL_STRING("T:42.7", softserTeleValues);
     TEST_ASSERT_EQUAL_STRING("99", meshcom_settings.node_parm_id);
 }
 
@@ -241,9 +247,9 @@ static void test_missing_channeldata_and_attributes_returns_true_cleared(void)
     TEST_ASSERT_EQUAL_STRING("", strTELE_CH_ID.c_str());
 
     TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_parm_1);
-    TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_unit);
+    TEST_ASSERT_EQUAL_STRING("", softserTeleUnit);
     // "T:" prefix is unconditional, even with an empty value list
-    TEST_ASSERT_EQUAL_STRING("T:", meshcom_settings.node_values);
+    TEST_ASSERT_EQUAL_STRING("T:", softserTeleValues);
     TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_parm_t);
     TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_parm_id);
 }
@@ -396,7 +402,7 @@ static void test_vt_without_text_gets_zero_placeholder(void)
     // both entries present, so PARM/VALUES stay positionally paired
     TEST_ASSERT_EQUAL_STRING("0.0,1.5", strTELE_VALUES.c_str());
     TEST_ASSERT_EQUAL_STRING("11 Ch1,22 Ch2", strTELE_PARM.c_str());
-    TEST_ASSERT_EQUAL_STRING("T:0.0,1.5", meshcom_settings.node_values);
+    TEST_ASSERT_EQUAL_STRING("T:0.0,1.5", softserTeleValues);
 
     // one raw diagnostic line, not filtered by printfdeb/--debug
     TEST_ASSERT_TRUE(Serial.captured().find("[TXML];vt;novalue") != std::string::npos);
@@ -489,6 +495,25 @@ static void test_node_utcoff_still_follows_station_when_tz_empty(void)
     TEST_ASSERT_EQUAL_INT(1, g_save_settings_calls);
 }
 
+// TELE-WEB-01 rework (SOFTSER bug): the app's unit/values used to be written into the node's own
+// meshcom_settings.node_unit / node_values and then wiped by sendTelemetry(1), destroying the
+// operator's --unit/--values (persisted at the next save_settings). They now go to the runtime
+// buffers softserTeleUnit / softserTeleValues; the operator's settings stay untouched.
+static void test_softser_telemetry_leaves_operator_unit_and_values(void)
+{
+    snprintf(meshcom_settings.node_unit, sizeof(meshcom_settings.node_unit), "%s", "degC,%,hPa");
+    snprintf(meshcom_settings.node_values, sizeof(meshcom_settings.node_values), "%s", "temp,hum,press");
+
+    TEST_ASSERT_TRUE(decodeTinyXML(String(kSampleDocument)));
+
+    TEST_ASSERT_EQUAL_STRING("degC,%,hPa", meshcom_settings.node_unit);
+    TEST_ASSERT_EQUAL_STRING("temp,hum,press", meshcom_settings.node_values);
+    TEST_ASSERT_EQUAL_STRING("cm,\xC2\xB0"
+                              "C,V",
+                              softserTeleUnit);
+    TEST_ASSERT_EQUAL_STRING("T:30.1,22.7,12.9", softserTeleValues);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -509,5 +534,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_node_utcoff_change_is_saved_once);
     RUN_TEST(test_node_utcoff_not_overwritten_while_tz_rule_set);
     RUN_TEST(test_node_utcoff_still_follows_station_when_tz_empty);
+    RUN_TEST(test_softser_telemetry_leaves_operator_unit_and_values);
     return UNITY_END();
 }
