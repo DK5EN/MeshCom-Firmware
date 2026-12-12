@@ -731,6 +731,41 @@ static void test_import_inatx_relaynoise_false_applies(void)
     TEST_ASSERT_FALSE(meshcom_settings.node_relaynoise);
 }
 
+/* WEB-UI-02 D2: node_pospre (position precision step, 0..4) is exported, defaults to 0,
+ * applies on import, is kept when the key is missing and refuses the file outside 0..4. */
+static void test_pospre_export_import_and_range(void)
+{
+    s_meshcom_settings def;
+    TEST_ASSERT_EQUAL_INT(0, def.node_pospre);
+
+    fill_settings();
+    meshcom_settings.node_pospre = 3;
+    std::string doc = do_export();
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_pospre\":\"3\"") != std::string::npos, "node_pospre not exported");
+
+    doc = build_doc_inatx("node_pospre=2\n", ",\"node_pospre\":\"2\"");
+    wipe_settings();
+    meshcom_settings.max_hop_text = 4;
+    meshcom_settings.node_gpsbaud = 38400;
+    meshcom_settings.node_pospre = 0;
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_EQUAL_INT(2, meshcom_settings.node_pospre);
+
+    doc = build_doc_inatx("", "");
+    wipe_settings();
+    meshcom_settings.max_hop_text = 4;
+    meshcom_settings.node_gpsbaud = 38400;
+    meshcom_settings.node_pospre = 4;
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_EQUAL_INT(4, meshcom_settings.node_pospre);
+
+    doc = build_doc_inatx("node_pospre=5\n", ",\"node_pospre\":\"5\"");
+    wipe_settings();
+    meshcom_settings.node_pospre = 1;
+    TEST_ASSERT_TRUE(do_import(doc) != CFG_IMP_OK);
+    TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_pospre);
+}
+
 /* RM-06 (#1189): node_rm has the schema bounds 0..1 -- an import outside
  * (2 and -1) refuses the whole file and leaves the value untouched. */
 static void test_rm_out_of_range_is_refused(void)
@@ -1289,6 +1324,7 @@ int main(int, char **)
     RUN_TEST(test_inatx_relaynoise_exported_and_default_true);
     RUN_TEST(test_import_without_inatx_relaynoise_keeps_true);
     RUN_TEST(test_import_inatx_relaynoise_false_applies);
+    RUN_TEST(test_pospre_export_import_and_range);
     RUN_TEST(test_rm_out_of_range_is_refused);
     RUN_TEST(test_import_without_node_rm_keeps_current_value);
     RUN_TEST(test_rmstrict_out_of_range_is_refused);

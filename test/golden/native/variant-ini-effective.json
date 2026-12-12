@@ -2918,6 +2918,8 @@
    "test_gps_filter",
    "test_pos_filter",
    "test_pos_grid_hold",
+   "test_pos_precision",
+   "test_dm_foreign",
    "test_pos_pipeline",
    "test_alt_fusion",
    "test_kbd_repeat",

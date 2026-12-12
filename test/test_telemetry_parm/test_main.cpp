@@ -302,6 +302,307 @@ void test_id0_ignores_leftover_softser_values(void)
     TEST_ASSERT_TRUE_MESSAGE(ret != std::string::npos && frame != std::string::npos && ret < frame, "leftover T: guard does not return before the first frame");
 }
 
+// ---- TELE-WEB-02: telApplyAll ----
+struct Out { char v[50], p[50], u[50]; int pt; };
+static Out fresh(void)
+{
+    Out o; memset(&o, 0, sizeof(o));
+    strcpy(o.v, "OLDV"); strcpy(o.p, "OLDP"); strcpy(o.u, "OLDU"); o.pt = 77;
+    return o;
+}
+static bool apply(const char *in, Out *o, const char **why = nullptr)
+{
+    const char *w = nullptr;
+    bool ok = telApplyAllEx(in, true, o->v, o->p, o->u, &o->pt, &w);
+    if (why) *why = w;
+    return ok;
+}
+static void refused(const char *in, const char *reason)
+{
+    Out o = fresh();
+    const char *why = nullptr;
+    TEST_ASSERT_FALSE_MESSAGE(apply(in, &o, &why), in);
+    TEST_ASSERT_NOT_NULL(why);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(reason, why, in);
+    TEST_ASSERT_EQUAL_STRING("OLDV", o.v);   // nothing written on refusal
+    TEST_ASSERT_EQUAL_STRING("OLDP", o.p);
+    TEST_ASSERT_EQUAL_STRING("OLDU", o.u);
+    TEST_ASSERT_EQUAL_INT(77, o.pt);
+}
+
+void test_apply_valid(void)
+{
+    Out o = fresh();
+    TEST_ASSERT_TRUE(apply("temp,hum|Temp,Hum|degC,%|15", &o));
+    TEST_ASSERT_EQUAL_STRING("temp,hum", o.v);
+    TEST_ASSERT_EQUAL_STRING("Temp,Hum", o.p);
+    TEST_ASSERT_EQUAL_STRING("degC,%", o.u);
+    TEST_ASSERT_EQUAL_INT(15, o.pt);
+    TEST_ASSERT_TRUE(apply("temp|Temp|degC|5", &o));
+    TEST_ASSERT_EQUAL_INT(5, o.pt);
+    TEST_ASSERT_TRUE(apply("temp|Temp|degC|120", &o));
+    TEST_ASSERT_EQUAL_INT(120, o.pt);
+    TEST_ASSERT_TRUE(apply("temp|Temp,Hum|degC|15", &o) == false);   // more PARM positions than slots
+}
+
+void test_apply_refusals(void)
+{
+    refused("", "empty");
+    refused("temp|Temp|degC", "expected values|parm|unit|ptime");
+    refused("temp|Temp|degC|15|x", "expected values|parm|unit|ptime");
+    refused("bogus|Temp|degC|15", "unknown keyword");
+    refused("temp,hum,press,qnh,batt,co2|a|b|15", "more than 5 slots");
+    refused("temp||degC|15", "empty, use none to clear");
+    refused("temp|Temp|degC|", "interval must be 5 to 120");
+    refused("temp|Tem~p|degC|15", "contains | ~ or {");
+    refused("temp|Temp|de{gC|15", "contains | ~ or {");
+    refused("temp|Temp,Hum|degC|15", "more positions than values");
+    refused("temp,hum|Temp,Hum|degC,%,x|15", "more positions than values");
+    refused("temp,hum|Temp,|degC,%|15", "empty label under a used value");
+    refused("temp|Temp|degC|abc", "interval must be 5 to 120");
+    refused("temp|Temp|degC|1x", "interval must be 5 to 120");
+    // PARM that is a list of gaps only
+    refused(",temp|,|a,b|15", "empty label under a used value");
+}
+
+void test_apply_ptime_bounds(void)
+{
+    refused("temp|Temp|degC|4", "interval must be 5 to 120");
+    refused("temp|Temp|degC|121", "interval must be 5 to 120");
+    refused("temp|Temp|degC|0", "interval must be 5 to 120");
+    refused("temp|Temp|degC|-5", "interval must be 5 to 120");
+    refused("temp|Temp|degC|1000", "interval must be 5 to 120");
+}
+
+void test_apply_gap_and_none(void)
+{
+    Out o = fresh();
+    TEST_ASSERT_TRUE(apply("temp,,press|Temp,,Press|degC,,hPa|20", &o));
+    TEST_ASSERT_EQUAL_STRING("temp,,press", o.v);
+    TEST_ASSERT_EQUAL_STRING("Temp,,Press", o.p);
+    TEST_ASSERT_EQUAL_STRING("degC,,hPa", o.u);
+    TEST_ASSERT_EQUAL_INT(20, o.pt);
+    // fewer label positions than slots is fine; a trailing gap too
+    TEST_ASSERT_TRUE(apply("temp,,press|Temp|degC|20", &o));
+    TEST_ASSERT_TRUE(apply("temp,,|Temp,,|degC,,|20", &o));
+    // gap in values, label present at that gap: still valid text
+    TEST_ASSERT_TRUE(apply("temp,,press|Temp,x,Press|degC,y,hPa|20", &o));
+
+    o = fresh();
+    TEST_ASSERT_TRUE(apply("none|ignored|ignored|30", &o));
+    TEST_ASSERT_EQUAL_STRING("none", o.v);
+    TEST_ASSERT_EQUAL_STRING("none", o.p);
+    TEST_ASSERT_EQUAL_STRING("none", o.u);
+    TEST_ASSERT_EQUAL_INT(30, o.pt);
+    o = fresh();
+    TEST_ASSERT_TRUE(apply("none|none|none|15", &o));
+    // PARM "none" under real values stays valid
+    TEST_ASSERT_TRUE(apply("temp|none|none|15", &o));
+    TEST_ASSERT_EQUAL_STRING("none", o.p);
+    // a bad interval refuses even for none
+    refused("none|none|none|3", "interval must be 5 to 120");
+}
+
+void test_apply_wx_by_build(void)
+{
+    char v[50], p[50], u[50]; int pt = 0; const char *why = nullptr;
+    TEST_ASSERT_FALSE(telApplyAllEx("wind|Wind|km/h|15", false, v, p, u, &pt, &why));
+    TEST_ASSERT_EQUAL_STRING("unknown keyword", why);
+    TEST_ASSERT_TRUE(telApplyAllEx("wind|Wind|km/h|15", true, v, p, u, &pt, &why));
+    // the build-selecting wrapper compiles and agrees on a non-wx list (no ENABLE_* in the host env)
+    TEST_ASSERT_TRUE(telApplyAll("temp|Temp|degC|15", v, p, u, &pt, nullptr));
+}
+
+void test_apply_max_bytes(void)
+{
+    // 49 bytes of labels fit, 50 do not
+    std::string l49 = "aaaaaaa,bbbbbbb,ccccccc,ddddddd,eeeeeee";   // 39
+    Out o = fresh();
+    std::string in = "temp,hum,press,qnh,batt|" + l49 + "|" + l49 + "|15";
+    TEST_ASSERT_TRUE(apply(in.c_str(), &o));
+    std::string too = "temp|" + std::string(50, 'a') + "|x|15";
+    refused(too.c_str(), "longer than 49 bytes");
+}
+
+void test_defaults_table_complete(void)
+{
+    const size_t n = sizeof(TEL_VALUE_KEYWORDS) / sizeof(TEL_VALUE_KEYWORDS[0]);
+    TEST_ASSERT_EQUAL_UINT(n, sizeof(TEL_KEYWORD_INFO) / sizeof(TEL_KEYWORD_INFO[0]));
+    for (size_t i = 0; i < n; i++)
+    {
+        TEST_ASSERT_EQUAL_STRING(TEL_VALUE_KEYWORDS[i], TEL_KEYWORD_INFO[i].kw);
+        TEST_ASSERT_TRUE(strlen(TEL_KEYWORD_INFO[i].label) >= 1 && strlen(TEL_KEYWORD_INFO[i].label) <= 7);
+        TEST_ASSERT_TRUE(strlen(TEL_KEYWORD_INFO[i].unit) >= 1 && strlen(TEL_KEYWORD_INFO[i].unit) <= 7);
+        // the defaults themselves pass the validator
+        const char *why = nullptr;
+        TEST_ASSERT_TRUE(telLabelListOk(TEL_KEYWORD_INFO[i].label, &why));
+        TEST_ASSERT_TRUE(telLabelListOk(TEL_KEYWORD_INFO[i].unit, &why));
+    }
+    // spot checks against the spec table (concept section 3)
+    for (size_t i = 0; i < n; i++)
+    {
+        const TelKeywordInfo &k = TEL_KEYWORD_INFO[i];
+        if (!strcmp(k.kw, "onewire")) { TEST_ASSERT_EQUAL_STRING("TempOut", k.label); TEST_ASSERT_EQUAL_INT(TEL_SENS_ONEWIRE, k.sensor); }
+        if (!strcmp(k.kw, "gasres"))  { TEST_ASSERT_EQUAL_STRING("kOhm", k.unit); TEST_ASSERT_EQUAL_INT(TEL_SENS_BME680, k.sensor); }
+        if (!strcmp(k.kw, "co2"))     TEST_ASSERT_EQUAL_INT(TEL_SENS_MCU811, k.sensor);
+        if (!strcmp(k.kw, "vbus"))    TEST_ASSERT_EQUAL_INT(TEL_SENS_INA226, k.sensor);
+        if (!strcmp(k.kw, "vcurrent")) { TEST_ASSERT_EQUAL_STRING("mA", k.unit); TEST_ASSERT_EQUAL_INT(TEL_SENS_INA226, k.sensor); }
+        if (!strcmp(k.kw, "proz"))    TEST_ASSERT_EQUAL_STRING("%", k.unit);
+    }
+}
+
+void test_web_setup_uses_telapplyall(void)
+{
+    const std::string src = repo_slurp("src/web_functions/web_setup.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("paramName.equals(\"telemetry\")") != std::string::npos, "no telemetry handler");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("telApplyAll(") != std::string::npos, "telemetry does not use telApplyAll");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("telemetry_parm.h") != std::string::npos, "web_setup.cpp does not include telemetry_parm.h");
+    // one save, only on success
+    const size_t at = src.find("paramName.equals(\"telemetry\")");
+    TEST_ASSERT_TRUE(at != std::string::npos);
+    const std::string blk = src.substr(at, 1800);
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("setupData->why") != std::string::npos, "refusal does not fill why");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("save_settings()") != std::string::npos, "telemetry does not save");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("save_settings()") == blk.rfind("save_settings()"), "more than one save_settings");
+    TEST_ASSERT_TRUE(blk.find("node_parm_time") != std::string::npos);
+    // the old rows stay
+    TEST_ASSERT_TRUE(src.find("WSP_STR   (\"parm\"") != std::string::npos);
+    TEST_ASSERT_TRUE(src.find("WSP_INT   (\"ptime\"") != std::string::npos);
+}
+
+// ---- WEB-UI-02 R2: a web save keeps the stored MCP23017 bit labels (PARM / UNIT positions 6..13) ----
+static const char *const STORED13_P = "Temp,Hum,Press,,,b1,b2,b3,b4,b5,b6,b7,b8";
+static const char *const STORED13_U = "degC,%,hPa,,,i1,i2,i3,i4,i5,i6,i7,i8";
+
+static bool applyKeep(const char *in, Out *o, const char *sp, const char *su, const char **why = nullptr)
+{
+    const char *w = nullptr;
+    bool ok = telApplyAllEx(in, true, o->v, o->p, o->u, &o->pt, &w, sp, su);
+    if (why) *why = w;
+    return ok;
+}
+
+void test_keep_tail_after_three_channel_save(void)
+{
+    Out o = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp,hum,press|Temp,Hum,Press|degC,%,hPa|15", &o, STORED13_P, STORED13_U));
+    TEST_ASSERT_EQUAL_STRING("temp,hum,press", o.v);
+    TEST_ASSERT_EQUAL_STRING("Temp,Hum,Press,,,b1,b2,b3,b4,b5,b6,b7,b8", o.p);
+    TEST_ASSERT_EQUAL_STRING("degC,%,hPa,,,i1,i2,i3,i4,i5,i6,i7,i8", o.u);
+    TEST_ASSERT_EQUAL_INT(13, telPositions(o.p));
+    TEST_ASSERT_EQUAL_INT(13, telPositions(o.u));
+    TEST_ASSERT_EQUAL_INT(15, o.pt);
+}
+
+void test_keep_tail_five_channels_and_new_labels(void)
+{
+    Out o = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp,hum,press,batt,vbus|T,H,P,B,V|a,b,c,d,e|20", &o, STORED13_P, STORED13_U));
+    TEST_ASSERT_EQUAL_STRING("T,H,P,B,V,b1,b2,b3,b4,b5,b6,b7,b8", o.p);   // analogue part is the new one, tail the stored one
+    TEST_ASSERT_EQUAL_STRING("a,b,c,d,e,i1,i2,i3,i4,i5,i6,i7,i8", o.u);
+}
+
+void test_keep_tail_gap_channels_keep_positions(void)
+{
+    Out o = fresh();
+    // gap at slot 2: the empty item stays at position 2, the tail still starts at position 6
+    TEST_ASSERT_TRUE(applyKeep("temp,,press|Temp,,Press|degC,,hPa|15", &o, "x,y,z,,,k1,k2", "x,y,z,,,m1,m2"));
+    TEST_ASSERT_EQUAL_STRING("Temp,,Press,,,k1,k2", o.p);
+    TEST_ASSERT_EQUAL_STRING("degC,,hPa,,,m1,m2", o.u);
+    // a stored list that stops at position 6 or 7
+    Out q = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp|Temp|degC|15", &q, "A,B,C,D,E,F", "a,b,c,d,e,f"));
+    TEST_ASSERT_EQUAL_STRING("Temp,,,,,F", q.p);
+    TEST_ASSERT_EQUAL_STRING("degC,,,,,f", q.u);
+}
+
+void test_keep_tail_overflow_refused_nothing_written(void)
+{
+    Out o = fresh();
+    const char *why = nullptr;
+    // 5 + 8 long bit labels: the merged list is over 49 bytes
+    const char *bigP = "A,B,C,D,E,1234567,1234567,1234567,1234567,1234567,1234567";
+    TEST_ASSERT_FALSE(applyKeep("temp,hum,press,batt,vbus|Temperature,Humidity,Pressure,Battery,Vbus|a,b,c,d,e|15", &o, bigP, "none", &why));
+    TEST_ASSERT_NOT_NULL(why);
+    TEST_ASSERT_EQUAL_STRING("MCP23017 bit labels would not fit; shorten labels", why);
+    TEST_ASSERT_EQUAL_STRING("OLDV", o.v);
+    TEST_ASSERT_EQUAL_STRING("OLDP", o.p);
+    TEST_ASSERT_EQUAL_STRING("OLDU", o.u);
+    TEST_ASSERT_EQUAL_INT(77, o.pt);
+    // padding counts: a 3-channel save of a stored 49-byte list
+    Out q = fresh();
+    TEST_ASSERT_FALSE(applyKeep("temp,hum,press|Temp,Hum,Press|a,b,c|15", &q,
+                                "a,b,c,d,e,1234567,1234567,1234567,1234567,1234567", "none", &why));
+    TEST_ASSERT_EQUAL_STRING("OLDP", q.p);
+}
+
+void test_keep_tail_none_and_no_tail_is_old_behaviour(void)
+{
+    // no stored lists passed: exactly the old result
+    Out a = fresh(), b = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp,hum,press|Temp,Hum,Press|degC,%,hPa|15", &a, nullptr, nullptr));
+    TEST_ASSERT_TRUE(apply("temp,hum,press|Temp,Hum,Press|degC,%,hPa|15", &b));
+    TEST_ASSERT_EQUAL_STRING(b.p, a.p);
+    TEST_ASSERT_EQUAL_STRING("Temp,Hum,Press", a.p);
+    TEST_ASSERT_EQUAL_STRING("degC,%,hPa", a.u);
+    // stored lists without a tail: no padding added
+    Out c = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp,hum,press|Temp,Hum,Press|degC,%,hPa|15", &c, "Temp,Hum,Press,Batt,Vbus", "none"));
+    TEST_ASSERT_EQUAL_STRING("Temp,Hum,Press", c.p);
+    TEST_ASSERT_EQUAL_STRING("degC,%,hPa", c.u);
+    Out d = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp|Temp|degC|15", &d, "", "x"));
+    TEST_ASSERT_EQUAL_STRING("Temp", d.p);
+    TEST_ASSERT_EQUAL_STRING("degC", d.u);
+}
+
+void test_keep_tail_invalid_stored_tail_is_dropped(void)
+{
+    // an empty item inside the stored tail is not a valid bit label list: not carried over
+    Out o = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp|Temp|degC|15", &o, "A,B,C,D,E,x,,y", "a,b,c,d,e,x|y"));
+    TEST_ASSERT_EQUAL_STRING("Temp", o.p);
+    TEST_ASSERT_EQUAL_STRING("degC", o.u);
+}
+
+void test_keep_tail_values_none_drops_labels(void)
+{
+    // VALUES none: sendTelemetry() returns before any T# frame (the MCP bits ride in that frame), so nothing to keep
+    Out o = fresh();
+    TEST_ASSERT_TRUE(applyKeep("none|none|none|15", &o, STORED13_P, STORED13_U));
+    TEST_ASSERT_EQUAL_STRING("none", o.v);
+    TEST_ASSERT_EQUAL_STRING("none", o.p);
+    TEST_ASSERT_EQUAL_STRING("none", o.u);
+    // PARM or UNIT none with values set: also no frame, no tail
+    Out q = fresh();
+    TEST_ASSERT_TRUE(applyKeep("temp|none|degC|15", &q, STORED13_P, STORED13_U));
+    TEST_ASSERT_EQUAL_STRING("none", q.p);
+    TEST_ASSERT_EQUAL_STRING("degC,,,,,i1,i2,i3,i4,i5,i6,i7,i8", q.u);
+}
+
+void test_keep_tail_other_refusals_unchanged(void)
+{
+    Out o = fresh();
+    const char *why = nullptr;
+    TEST_ASSERT_FALSE(applyKeep("temp|Temp,Hum|degC|15", &o, STORED13_P, STORED13_U, &why));
+    TEST_ASSERT_EQUAL_STRING("more positions than values", why);
+    TEST_ASSERT_EQUAL_STRING("OLDP", o.p);
+}
+
+void test_web_setup_passes_stored_lists(void)
+{
+    const std::string src = repo_slurp("src/web_functions/web_setup.cpp");
+    const size_t at = src.find("paramName.equals(\"telemetry\")");
+    TEST_ASSERT_TRUE(at != std::string::npos);
+    const size_t call = src.find("telApplyAll(", at);
+    TEST_ASSERT_TRUE_MESSAGE(call != std::string::npos, "telemetry does not call telApplyAll");
+    const size_t end = src.find(") {", call);
+    TEST_ASSERT_TRUE(end != std::string::npos);
+    const std::string args = src.substr(call, end - call);
+    TEST_ASSERT_TRUE_MESSAGE(args.find("meshcom_settings.node_parm") != std::string::npos, "stored PARM not passed");
+    TEST_ASSERT_TRUE_MESSAGE(args.find("meshcom_settings.node_unit") != std::string::npos, "stored UNIT not passed");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -322,5 +623,22 @@ int main(int, char **)
     RUN_TEST(test_softser_wipe_spares_operator_settings);
     RUN_TEST(test_web_values_select_contract);
     RUN_TEST(test_id0_ignores_leftover_softser_values);
+    RUN_TEST(test_apply_valid);
+    RUN_TEST(test_apply_refusals);
+    RUN_TEST(test_apply_ptime_bounds);
+    RUN_TEST(test_apply_gap_and_none);
+    RUN_TEST(test_apply_wx_by_build);
+    RUN_TEST(test_apply_max_bytes);
+    RUN_TEST(test_defaults_table_complete);
+    RUN_TEST(test_web_setup_uses_telapplyall);
+    RUN_TEST(test_keep_tail_after_three_channel_save);
+    RUN_TEST(test_keep_tail_five_channels_and_new_labels);
+    RUN_TEST(test_keep_tail_gap_channels_keep_positions);
+    RUN_TEST(test_keep_tail_overflow_refused_nothing_written);
+    RUN_TEST(test_keep_tail_none_and_no_tail_is_old_behaviour);
+    RUN_TEST(test_keep_tail_invalid_stored_tail_is_dropped);
+    RUN_TEST(test_keep_tail_values_none_drops_labels);
+    RUN_TEST(test_keep_tail_other_refusals_unchanged);
+    RUN_TEST(test_web_setup_passes_stored_lists);
     return UNITY_END();
 }

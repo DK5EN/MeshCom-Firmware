@@ -44,7 +44,13 @@ start `24b50b42` (clean tree).
 
 ## Wave state
 
-- Wave 0: started 2026-12-12, HEAD `24b50b42`, tree clean.
+- Wave 0: done, commit `7eee254d` (pure move, 13 function bodies sha256-equal; `--changed` PASS 52 steps, Unity
+  314/314, five board links). Advisor skipped (mechanical).
+- Wave 1: started at `7eee254d`. Writers: B command/settings (txfreq, KISS refuse, `--posprec`, `node_pospre`),
+  C precision apply (sendPosition, APRS-IS WX), D foreign-DM predicate (sendExtern, queueKiss), E `telApplyAll` +
+  `telemetry` handler, F telemetry card JS. Orchestrator pre-step: `src/pos_precision.h`, suites
+  `test_pos_precision` and `test_dm_foreign` registered in `[env:native]`. Gate adds WSP rows posprec, dht (setter),
+  lps33, bmp390.
 
 ## Wave 0 recon (scouts, 2026-12-12)
 
@@ -88,3 +94,34 @@ kiss_functions.cpp:460, no gate; LoRa RX lora_functions.cpp:1897, server RX udp_
 - KISS auth: command_functions.cpp:3912-3921, password test `node_passwd[0]` not 0 and not ' '.
 - txfreq: :6918-6940, start/end :7081/:7103; test pattern test_radio_units.cpp:205-217 (pure header).
 - Web: `dht` WSP_INT_RO (web_setup.cpp:101); `--lps33` and `--390` setters exist, no WSP rows.
+
+**Wave 1.5 design (D5 frame preview, decided by the orchestrator from the scout of 2026-12-12).**
+
+- Position: `PositionToAPRS()` gets a trailing `bool dryRun = false` (skips only `posTextDropRecord` and the Serial
+  drop marker, loop_functions.cpp ~5990-5994) and an optional out parameter for the dropped-text info. New
+  `String buildOwnPositionPayload(bool dryRun, int *dropped)` in loop_functions.cpp gathers the same 14
+  meshcom_settings fields the periodic path passes (esp32_main.cpp ~5500-5532), applies `posPrecisionRound`, calls
+  PositionToAPRS. The periodic/command non-track sendPosition path uses the same argument set (source-grep pins it).
+- Telemetry: `sendTelemetry()` gets a dry-run mode with a forced frame index that renders the frame text into a
+  caller buffer and returns before enqueue, `iNextTelemetry++`, the wx mean/gust reset and the SOFTSER wipe. No
+  copy of the keyword chain on the web side.
+- Info page shows "Position frame" (payload, bytes, dropped texts) and "Telemetry frame" (next PARM/UNIT/T#).
+- Setup contracts for wave 2: lat/lon inputs send their displayed text back (setvalue), so the 4-decimal display
+  must be a separate read-only element or a rounded value that is never written back; KISS Auth greying uses
+  `raSt()`'s `/rmstatus` `j.pw`; `_create_setup_switch_element` has no disabled parameter (add one); MCP23017 page
+  and pins page write the same `mcpio/mcpout/mcpname` params, `mcpclear` only on the MCP page (move it).
+- Wave 2 carry-over from W1-F: `loadPage()` (web_functions.cpp) must call `telInit()` after `innerHTML` (like the
+  `mcCardsApply` hook); drop the useless `DOMContentLoaded` line in mc.js. mc.css needs `.telrow`, `.telchip.teldis`,
+  `#telstat.telerr`, visible `:focus` on chips/row inputs/buttons. Script 6.2 KB source (target 5 KB): measure
+  RAK4631 flash at gate 1 before deciding on the no-drag fallback.
+- Wave 1 gate 1 (2026-12-12): writers B-F done; orchestrator added WSP rows `dht` (settable inside `OneWire_GPIO`),
+  `lps33` (`#if LPS33`), `bmp390` (`ENABLE_BMP390`), branches `posprec` and `nopmother`, schema lint 188, triage
+  addendum, regenerated assets. `--changed`: Unity 5106 cases, 2 failed (ext_reg POSPRE key), producer lint
+  (fixed), suite inventory (pending). RAK4631 flash 87.3 % (from 86.7 %). Advisor (Opus): REWORK, 2 must
+  (lora_setchip.cpp boot band check, KISS SSID own-match) + 3 should (POSPRE to SN2, KISS auth without password via
+  boot/clear, MCP23017 bit labels 6..13 kept on web save — orchestrator decision: keep them). Rework R1/R2 running
+  (Sonnet high).
+- Wave 1 gate 2: rework R1/R2 done (red before, green after), advisor re-pass APPROVED; `--changed` Unity 174 envs
+  5116 cases 0 failed, five board links (RAK4631 87.4 %, Heltec V3 54.5 %), golden selftest 49 green after the env
+  golden regen; orchestrator mutation check: txfreq tolerance 0 -> 2 failed, restored -> 22 passed. Committed.
+- Next: wave 1.5 (D5 frame preview builders, design above), then wave 2.
