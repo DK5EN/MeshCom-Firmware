@@ -14,6 +14,7 @@
 //
 //   pio test -e native_config
 
+#include <settings_sanitize.h> /* WIFI-TXP-02 */
 #include <unity.h>
 #include "../support/repo_file.h"
 
@@ -1168,6 +1169,47 @@ static void test_import_autoupd_two_is_normalised_to_one(void)
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_autoupd);
 }
 
+/* WIFI-TXP-02: a backup from before #1355 holds node_wifip 60 (quarter dBm). The import still takes it (schema
+ * 0..100, refusing it would refuse the whole file), and sub_config_upload() maps it to dBm before it is saved. */
+static void test_import_legacy_wifi_power_is_sanitized_before_save(void)
+{
+    char fw[24];
+    snprintf(fw, sizeof(fw), "%s%s", SOURCE_VERSION, SOURCE_VERSION_SUB);
+
+    char head[128];
+    snprintf(head, sizeof(head), "MC-CFG-1\nlayout=%d\nfw=%s\nhw=%d\n",
+             (int)FLASH_STRUCT_VERSION, fw, BOARD_HARDWARE);
+    std::string canonical = head;
+    canonical += "node_call=TEST-1\nnode_wifip=60\n";
+
+    char crc[16];
+    snprintf(crc, sizeof(crc), "%08x",
+             (unsigned int)crc32_buf(canonical.data(), canonical.size()));
+
+    char doc[512];
+    snprintf(doc, sizeof(doc),
+             "{\"meshcom_config\":{\"layout\":%d,\"fw\":\"%s\",\"hw\":%d,"
+             "\"settings\":{\"node_call\":\"TEST-1\",\"node_wifip\":\"60\"},"
+             "\"crc32\":\"%s\"}}",
+             (int)FLASH_STRUCT_VERSION, fw, BOARD_HARDWARE, crc);
+
+    wipe_settings();
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(std::string(doc)));
+    TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_wifi_power);   /* accepted as stored */
+    TEST_ASSERT_TRUE(sanitize_wifi_power(meshcom_settings.node_wifi_power, nullptr));
+    TEST_ASSERT_EQUAL_INT(15, meshcom_settings.node_wifi_power);
+
+    /* the upload path runs the sanitizer between the import and save_settings */
+    const std::string web = read_file("src/web_functions/web_config.cpp");
+    const size_t up = web.find("void sub_config_upload(");
+    TEST_ASSERT_TRUE(up != std::string::npos);
+    const size_t imp = web.find("configImportJson(", up);
+    const size_t san = web.find("sanitize_wifi_power(meshcom_settings.node_wifi_power", imp);
+    const size_t save = web.find("save_settings();", imp);
+    TEST_ASSERT_TRUE_MESSAGE(san != std::string::npos && save != std::string::npos && san < save,
+                             "sub_config_upload must run sanitize_wifi_power between the import and save_settings");
+}
+
 /* Zu langer String fuer sein Zielfeld: dieselbe Abweisung, kein Ueberlauf. */
 static void test_oversized_string_is_refused(void)
 {
@@ -1255,6 +1297,7 @@ int main(int, char **)
     RUN_TEST(test_import_without_autoupd_updchan_keeps_current_values);
     RUN_TEST(test_import_autoupd_zero_is_accepted);
     RUN_TEST(test_import_autoupd_two_is_normalised_to_one);
+    RUN_TEST(test_import_legacy_wifi_power_is_sanitized_before_save);
     RUN_TEST(test_prod_lock_import_ranges);
     RUN_TEST(test_applink_bit_survives_normalise_and_config_roundtrip);
     RUN_TEST(test_applink_bit_not_cleared_by_toggle_rows);

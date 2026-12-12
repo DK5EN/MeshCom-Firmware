@@ -637,6 +637,15 @@ static void test_wifi_power_idf_arg(void)
     TEST_ASSERT_TRUE(wifi_power_idf_arg(INT_MAX) >= 8 && wifi_power_idf_arg(INT_MAX) <= 84);
 }
 
+/* WIFI-TXP-02: the ESP-IDF argument follows the same 2..20 dBm rule as --wifitxpower (it clamped at 21). */
+static void test_wifi_power_idf_arg_follows_rule_max(void)
+{
+    TEST_ASSERT_EQUAL_INT(80, wifi_power_idf_arg(21));
+    TEST_ASSERT_EQUAL_INT(80, wifi_power_idf_arg(84));
+    TEST_ASSERT_EQUAL_INT(80, wifi_power_idf_arg(WIFI_TXPOWER_DBM_MAX));
+    TEST_ASSERT_EQUAL_INT(4 * WIFI_TXPOWER_DBM_MIN, wifi_power_idf_arg(0));
+}
+
 static int8_t wifi_old_arg(int v) { return (int8_t)v * 4; }
 
 static void test_wifi_power_old_formula_regression(void)
@@ -686,6 +695,7 @@ int main(int, char **)
     RUN_TEST(test_dht_init_has_no_static_found);
     RUN_TEST(test_wifi_power_sanitize);
     RUN_TEST(test_wifi_power_idf_arg);
+    RUN_TEST(test_wifi_power_idf_arg_follows_rule_max);
     RUN_TEST(test_wifi_power_old_formula_regression);
     return UNITY_END();
 }
