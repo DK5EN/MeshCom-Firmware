@@ -67,6 +67,7 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_applink_glue_pins.py", "tools/tests/test_web_setup_grid.py",
     "tools/tests/test_web_setparam_why.py",
     "tools/tests/test_cmd_refuse_reply.py",
+    "tools/tests/test_applink_state_label.py",
 )
 
 FULL_GATE = (

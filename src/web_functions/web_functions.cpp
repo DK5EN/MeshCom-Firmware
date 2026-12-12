@@ -3857,7 +3857,7 @@ void sub_page_info()
     #endif
     web_client.printf("ext UDP: %s<br>", (bEXTUDP ? "on" : "off"));
     #if defined(HAS_APPLINK)
-    web_client.printf("AppLink: %s<br>", (bAPPLINK ? "on" : "off"));
+    web_client.printf("AppLink: %s<br>", applinkStateLabel());   // APPLINK-STATE-01
     #endif
     #if !defined(BOARD_RAK4630) && !defined(DISABLE_NET_CONSOLE)
     web_client.printf("net console: %s<br>", (bNETCONSOLE ? "on" : "off"));

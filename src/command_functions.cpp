@@ -291,6 +291,25 @@ const char *applinkOnRefusal(void)
 #endif
 }
 
+// APPLINK-STATE-01 (fork issue #4): the AppLink state as the web Info shows it. A cleared password keeps the
+// "on" setting (contract state nopw, it resumes once a password is set), so "on" alone read as running.
+const char *applinkStateLabel(void)
+{
+#if !defined(HAS_APPLINK)
+    return "off";
+#else
+    if(!bAPPLINK)
+        return "off";
+    if(!applinkPasswordSet())
+        return "on, stopped: no password";
+#if defined(NRF52_SERIES)
+    if(bEXTUDP)
+        return "on, stopped: ext UDP on";
+#endif
+    return "on";
+#endif
+}
+
 #if defined(HAS_APPLINK)
 // --applink [on|off] from the phone: the resulting state as one JSON register frame.
 static void sendApplinkJson(void)

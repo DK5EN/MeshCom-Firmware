@@ -316,14 +316,17 @@ Reporter, maintainers, McApp, OE1KBC/OE1KFR talk. Nothing to do until they answe
 
 #### Upstream PR (0)
 
-**For the next firmware PR (operator 2026-12-12): CMD-REFUSE-01 and WIFI-TXP-02**, on `fork-dev`, not upstream yet.
+**For the next firmware PR (operator 2026-12-12): CMD-REFUSE-01, WIFI-TXP-02 and APPLINK-STATE-01**, on `fork-dev`, not upstream yet.
 CMD-REFUSE-01: every range or not-a-number refusal in `commandAction()` (16 setters plus `storetime`/`storeslots`)
 goes back to the phone link as a "response" frame; before, `printfdeb()` reached serial and the net console only, so
 the app could not tell a refused `--wifitxpower 25` from an accepted one. WIFI-TXP-02: the web config import maps an
 imported `node_wifip` (0..100, kept so pre-#1355 backups with quarter-dBm 60 still restore) to 2..20 dBm before
 saving; `wifi_power_idf_arg()` clamps at 20 dBm like the command (was 21). Tests: `test_cmd_refuse_reply.py`,
 `test_wifi_power_idf_arg_follows_rule_max`, `test_import_legacy_wifi_power_is_sanitized_before_save` (each red on
-the old code). Not on hardware yet: the refusal text in the app.
+the old code). Not on hardware yet: the refusal text in the app. Also APPLINK-STATE-01 (fork issue #4, dh5dan): with the node password cleared, App Link keeps its "on" setting by
+design (contract state `nopw`, resumes when a password is set), but the web Info said "AppLink: on" and `--applink`
+said "AppLink off (no password)". Both now say "on, stopped: no password" (RAK with ext UDP: "on, stopped: ext UDP
+on"). Test `test_applink_state_label.py` (red on the old code).
 
 Open since 2026-12-06, tracked in their own rows: #1388 (SPECTRUM-RANGE-01 and HW IDs 62-64, rows SPECTRUM-RANGE-01 and HW-REQ) and #1389 (docs). PR #1386 (merged 2026-12-05) took fork-dev `src/` and `variants/` whole, so "then upstream PR" in an older next-step cell is done; only fork-only code (instrumentation, AU dev channel, T-Deck debug) stays off upstream. New rows start with the next `/submit-pr`.
 
