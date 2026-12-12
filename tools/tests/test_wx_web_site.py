@@ -95,7 +95,7 @@ def test_info_sensor_rows_follow_the_wx_order() -> None:
     flat = [a or b for a, b in labels]
     assert flat == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
                     "LPS33", "MCU811", "SHT21", "UV (LTR390)", "1-Wire (DS18B20, DHT11, DHT22)",
-                    "Swap indoor/outdoor temp", "Temp Offset", "Analog", "SoftSer"], flat
+                    "Swap indoor/outdoor temp", "Temp Offset", "Analog", "Analog filter", "SoftSer"], flat
 
 
 def test_info_max_voltage_is_printed_once_with_two_decimals() -> None:

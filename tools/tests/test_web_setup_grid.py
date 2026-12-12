@@ -173,7 +173,7 @@ def test_operator_review_labels_and_ip_order() -> None:
     """Operator review 2026-12-12 (DK5EN-1): label wording, ext. UDP IP under NTP (same field width as the
     other addresses), firmware selects in the field column (focus ring was clipped at the card edge)."""
     s = SRC.read_text(encoding="utf-8")
-    assert '"LoRa TX power"' in s and '"TX power")' not in s
+    assert '"LoRa TX power"' in s and '"TX power")' not in s and '>LoRa TX power:</label>' in s
     assert '"Gateway", "HamNet/Internet gateway"' in s
     assert '"Max batt. voltage"' in s and "2 decimals; Set stores" not in s
     assert ">Enable remote management</label>" in s
@@ -186,3 +186,88 @@ def test_operator_review_labels_and_ip_order() -> None:
     web = (ROOT / "src" / "web_functions" / "web_functions.cpp").read_text(encoding="utf-8")
     sw = web[web.index("void _create_setup_switch_element("):]
     assert "descriptionText[0]" in sw[:sw.index("\n}\n")], "empty description must not print ()"
+
+
+def test_position_page_and_mtu_without_redundancy() -> None:
+    """Operator 2026-12-12: GPS/Track rows repeated the card's switches, "(now x)" repeated the placeholder and the
+    table, the long hint explained that; the MSS readout next to the MTU select was not wanted."""
+    s = SRC.read_text(encoding="utf-8")
+    assert "(now %s)" not in s and "start empty: only a value you type is sent" not in s
+    assert '<p class=\\"hint\\">Only a value you type is stored.</p>' in s
+    assert "mtu_mss" not in s and "MSS %i" not in s
+    web = (ROOT / "src" / "web_functions" / "web_functions.cpp").read_text(encoding="utf-8")
+    pos = web[web.index("void sub_page_position()"):]
+    pos = pos[:pos.index("\n}\n")]
+    assert "<tr><td>GPS</td>" not in pos and "<tr><td>Track</td>" not in pos
+
+
+# ---- operator 2026-12-12: APRS-IS weather card on Settings, analog input on the Pins page --------------------------------
+SETUP = ROOT / "src" / "web_functions" / "web_setup.cpp"
+PINS = ROOT / "src" / "web_functions" / "web_page_pins.cpp"
+INFO = ROOT / "src" / "web_functions" / "web_page_info.cpp"
+NODEFN = ROOT / "src" / "web_functions" / "web_nodefunctioncalls.cpp"
+
+
+def _func(src: str, head: str) -> str:
+    i = src.index(head)
+    return src[i:src.index("\n}\n", i)]
+
+
+def test_aprs_is_weather_card_follows_the_aprs_card_with_labelled_fields() -> None:
+    s = _setup()
+    setup = _func(s, "void sub_page_setup()")
+    a = setup.index('setupCardOpen("APRS",')
+    b = setup.index('setupCardOpen("APRS-IS weather"')
+    assert b > a and setup.index('setupCardOpen("Telemetry', a) > b, "card sits right after the APRS card"
+    card = setup[b:setup.index("setupCardClose();", b)]
+    for pid in ("aprswx", "aprswxint", "aprswxcall", "aprsisserver", "aprsisport", "aprsispass"):
+        assert f'"{pid}"' in card, pid
+    assert '_create_setup_textinput_element("aprsispass", "Passcode", "", meshcom_settings.node_aprsispass[0] ? "set" : "not set"' in card
+    assert 'true, false);' in card.split('"aprsispass"')[2].split("\n")[0], "passcode input is type=password"
+    assert "callfunction('sendaprswx','')" in card and "Send weather report now" in card
+    assert 'for=\\"aprswx_send\\"' in card, "the button has a label (BITV)"
+    assert "differs from the node call" in card
+    assert "node_aprsispass)" not in card.replace("node_aprsispass[0]", ""), "the passcode value is never printed"
+
+
+def test_aprs_is_weather_setparams_go_through_the_console_and_the_passcode_is_write_only() -> None:
+    w = SETUP.read_text(encoding="utf-8")
+    for row in ('WSP_ONOFF ("aprswx", "aprswx"', 'WSP_INT   ("aprswxint", "aprswxint"',
+                'WSP_STR   ("aprsisserver", "aprsis server"', 'WSP_INT   ("aprsisport", "aprsis port"'):
+        assert row in w, row
+    assert '"--aprswxcall %s"' in w and '"--aprsis pass %s"' in w
+    get = w[w.index("void webSetup_getParam"):]
+    assert 'equals("aprsispass")' in get
+    blk = get[get.index('equals("aprsispass")'):][:260]
+    assert '"set" : "not set"' in blk and "node_aprsispass," not in blk and "String(meshcom_settings.node_aprsispass" not in blk
+    setp = w[w.index("void webSetup_setParam"):w.index("void webSetup_getParam")]
+    ret = setp[setp.index('paramName.equals("aprsispass")) {'):][:700]
+    assert '"set" : "not set"' in ret and "returnValue = meshcom_settings.node_aprsispass;" not in ret
+    assert '"sendaprswx"' in NODEFN.read_text(encoding="utf-8") and '"--sendaprswx"' in NODEFN.read_text(encoding="utf-8")
+
+
+def test_info_page_shows_the_aprs_is_weather_state_without_the_passcode() -> None:
+    i = INFO.read_text(encoding="utf-8")
+    blk = i[i.index("<tr><td>APRS-IS weather</td>"):][:900]
+    for needle in ('infoOnOff("Weather reports"', "Report interval:", 'infoText("WX call"', "Server: %s:%i", '"set" : "not set"'):
+        assert needle in blk, needle
+    assert "node_aprsispass," not in blk
+
+
+def test_analog_controls_moved_from_the_setup_page_to_the_pins_page() -> None:
+    s = _setup()
+    setup = _func(s, "void sub_page_setup()")
+    for pid in ('"analogcheck"', '"afactor"', '"aslope"', '"aoffset"'):
+        assert pid not in setup, f"{pid} still on the setup page"
+    card = _func(s, "void webAnalogCard()")
+    for pid in ('"analogcheck"', '"afilter"', '"afactor"', '"aslope"', '"aoffset"', '"aatten"', '"aalpha"'):
+        assert pid in card, pid
+    assert "#if defined(ANALOG_PIN)" in card and "This board has no analog input pin." in card
+    assert 'id=\\"pn_analog\\"' in card and "<th scope=\\\"col\\\">" in card
+    h = (ROOT / "src" / "web_functions" / "web_functions.h").read_text(encoding="utf-8")
+    assert "void webAnalogCard();" in h
+    pins = _func(PINS.read_text(encoding="utf-8"), "void sub_page_pins()")
+    assert pins.index("webAnalogCard();") < pins.rindex('web_client.println("</div>");'), "inside #content_inner"
+    w = SETUP.read_text(encoding="utf-8")
+    for row in ('WSP_FLOAT ("aatten", "analog atten"', 'WSP_FLOAT ("aalpha", "analog alpha"', 'WSP_ONOFF ("afilter", "analog filter"'):
+        assert row in w, row

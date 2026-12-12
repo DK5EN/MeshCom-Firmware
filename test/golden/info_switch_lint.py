@@ -127,7 +127,7 @@ def run(text: str) -> int:
     switches = extract_switches(setup_body)
     if "void sub_page_mailbox()" in text:   # the real files; the self-test snippets carry no mailbox page
         switches += extract_switches(extract_function_body(text, "sub_page_mailbox"))
-    for card in ("webGroupsCard", "webPositionCard", "webTempCard"):   # WEB-UI-02: cards shown on other pages
+    for card in ("webGroupsCard", "webPositionCard", "webTempCard", "webAnalogCard"):   # WEB-UI-02: cards shown on other pages
         if f"void {card}()" in text:
             switches += extract_switches(extract_function_body(text, card))
 
