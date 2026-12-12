@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock: Telemetry card (TELE-WEB-01)</title>
+<style>
+  /* 4 font sizes: 22 / 16 / 14 / 12 */
+  :root { --red:#8b1a2b; --red2:#6d1422; --line:#333; --btn:#f8e9ec; --ok:#2e7d32; --mut:#555; --sel:#e3eefc; --selb:#1f5fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; font-size:16px; color:#111; background:#fff; }
+  header { background:var(--red); color:#fff; padding:14px 24px; font-size:22px; }
+  header small { display:block; font-size:12px; opacity:.85; }
+  main { width:760px; margin:24px auto; }
+  .note { font-size:14px; color:var(--mut); margin:0 0 16px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:12px 16px 16px; margin:0 0 16px; }
+  legend { font-weight:600; padding:0 6px; }
+  .desc { font-size:14px; color:var(--mut); margin:0 0 12px; }
+  h3 { font-size:14px; margin:12px 0 6px; font-weight:600; }
+
+  /* palette of available values */
+  .pool { display:flex; flex-wrap:wrap; gap:8px; min-height:44px; padding:8px; border:1px dashed #999; border-radius:8px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid #888; border-radius:16px; background:#fff;
+          font-size:14px; cursor:grab; user-select:none; }
+  .chip:focus { outline:3px solid var(--selb); outline-offset:2px; }
+  .chip .u { color:var(--mut); font-size:12px; }
+  .chip[aria-disabled="true"] { opacity:.35; cursor:not-allowed; }
+
+  /* the five slots */
+  ol.slots { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  .slot { display:grid; grid-template-columns:28px 120px 1fr 110px 34px 34px 34px; gap:8px; align-items:center;
+          padding:6px 8px; border:1px solid #bbb; border-radius:8px; min-height:46px; background:#fff; }
+  .slot.over { background:var(--sel); border-color:var(--selb); }
+  .slot.empty { border-style:dashed; color:var(--mut); }
+  .slot .n { font-size:12px; color:var(--mut); text-align:center; }
+  .slot .kw { font-size:14px; font-weight:600; cursor:grab; }
+  .slot input { width:100%; padding:5px 8px; font-size:14px; border:1px solid #999; border-radius:6px; font-family:inherit; }
+  .slot input.bad { border-color:#b00020; background:#fdecee; }
+  .slot .hint { grid-column:2 / -1; font-size:12px; color:var(--mut); }
+  .ib { width:34px; height:30px; border:1px solid #999; border-radius:6px; background:#fff; font-size:14px; cursor:pointer; }
+  .ib:disabled { opacity:.3; cursor:default; }
+  .ib:focus { outline:3px solid var(--selb); outline-offset:1px; }
+
+  .row { display:flex; align-items:center; gap:12px; margin-top:12px; }
+  .row label { font-size:14px; }
+  .row input[type=number] { width:80px; padding:5px 8px; font-size:14px; border:1px solid #999; border-radius:6px; }
+  .check { width:56px; height:34px; border:1px solid var(--line); border-radius:6px; background:var(--btn); cursor:pointer; font-size:16px; color:var(--ok); }
+  .check:focus { outline:3px solid var(--selb); outline-offset:2px; }
+  .clear { height:34px; padding:0 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; font-size:14px; }
+
+  pre.preview { background:#f4f4f4; border-radius:8px; padding:10px 12px; font-size:12px; margin:12px 0 0; white-space:pre-wrap; }
+  .status { font-size:14px; margin-top:8px; min-height:20px; }
+  .status.ok { color:var(--ok); } .status.err { color:#b00020; }
+  .sr { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<header>Meshcom 4.41a<small>DK5EN-98 &middot; Setup &middot; MOCK, nothing is sent</small></header>
+<main>
+<p class="note">Mock for TELE-WEB-01, round 2. Own collapsible card instead of rows inside "External Hardware Settings".
+Drag a value into a slot (or focus it and press Enter), drag slots to reorder (or use the arrows). Label and unit are prefilled and editable.
+One check mark sets VALUES, PARM, UNIT and the interval together.</p>
+
+<fieldset>
+  <legend>Telemetry (APRS PARM / UNIT)</legend>
+  <p class="desc">Send sensor values as APRS telemetry frames. With telemetry on, the position beacon carries no weather tags, which frees room for the APRS name and comment.</p>
+
+  <h3 id="poolh">Available values (this board)</h3>
+  <div class="pool" id="pool" role="list" aria-labelledby="poolh"></div>
+
+  <h3 id="slotsh">Telemetry channels (max. 5, order = APRS channel 1..5)</h3>
+  <ol class="slots" id="slots" aria-labelledby="slotsh"></ol>
+
+  <div class="row">
+    <label for="ptime">Interval (min, 5-120)</label>
+    <input type="number" id="ptime" min="5" max="120" value="15">
+    <span style="flex:1"></span>
+    <button class="clear" id="clear" type="button">Telemetry off</button>
+    <button class="check" id="apply" type="button" aria-label="Set telemetry">&#10003;</button>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <pre class="preview" id="preview" aria-label="Commands that the check mark sends"></pre>
+</fieldset>
+<p class="note">Firmware limits shown live: each list max. 49 bytes; label and unit max. 7 characters each (kept short for aprs.fi); no | ~ { in texts.</p>
+</main>
+
+<script>
+// keyword -> default label / unit (the label/unit an operator gets without typing)
+const KEYS = [
+  ["temp","Temp","degC","main sensor"], ["onewire","TempOut","degC","second sensor"], ["hum","Hum","%",""],
+  ["press","Press","hPa","station pressure"], ["qnh","QNH","hPa","sea level"], ["gasres","Gas","kOhm","BME680"],
+  ["co2","CO2","ppm","MCU811"], ["batt","Batt","V",""], ["proz","Batt","%",""],
+  ["vbus","Vbus","V","INA226"], ["vcurrent","Curr","mA","INA226"],
+  ["uvindex","UV","idx","WX build"], ["wind","Wind","km/h","WX build"], ["gust","Gust","km/h","WX build"]
+];
+const MAX = 5;
+// current node state (as the firmware would render it): empty = telemetry off
+let slots = [null,null,null,null,null];
+let dragSrc = null; // {from:'pool', kw} or {from:'slot', i}
+
+const $ = id => document.getElementById(id);
+const def = kw => KEYS.find(k => k[0] === kw);
+const used = kw => slots.some(s => s && s.kw === kw);
+
+function renderPool(){
+  const p = $("pool"); p.innerHTML = "";
+  for (const [kw, lab, unit, note] of KEYS){
+    const c = document.createElement("div");
+    c.className = "chip"; c.setAttribute("role","listitem"); c.tabIndex = 0;
+    c.draggable = !used(kw);
+    c.setAttribute("aria-disabled", used(kw) ? "true" : "false");
+    c.title = note ? `${kw}: ${note}` : kw;
+    c.innerHTML = `${kw} <span class="u">${unit}</span>`;
+    c.setAttribute("aria-label", `${kw}, ${unit}${note ? ", " + note : ""}${used(kw) ? ", already used" : ", press Enter to add"}`);
+    c.addEventListener("dragstart", e => { dragSrc = {from:"pool", kw}; e.dataTransfer.setData("text/plain", kw); });
+    c.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && !used(kw)) { e.preventDefault(); addToFirstFree(kw); } });
+    p.appendChild(c);
+  }
+}
+
+function addToFirstFree(kw){
+  const i = slots.indexOf(null);
+  if (i < 0) { say("All 5 channels are in use; remove one first.", true); return; }
+  const d = def(kw); slots[i] = {kw, lab:d[1], unit:d[2]}; renderAll();
+}
+
+function renderSlots(){
+  const ol = $("slots"); ol.innerHTML = "";
+  slots.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.className = "slot" + (s ? "" : " empty");
+    li.dataset.i = i;
+    li.addEventListener("dragover", e => { e.preventDefault(); li.classList.add("over"); });
+    li.addEventListener("dragleave", () => li.classList.remove("over"));
+    li.addEventListener("drop", e => { e.preventDefault(); li.classList.remove("over"); dropOn(i); });
+    if (!s){
+      li.innerHTML = `<span class="n">${i+1}</span><span style="grid-column:2/-1;font-size:14px">empty channel: drop a value here (stays an empty slot if a later channel is used)</span>`;
+    } else {
+      li.draggable = true;
+      li.addEventListener("dragstart", e => { if (e.target.tagName === "INPUT") { e.preventDefault(); return; } dragSrc = {from:"slot", i}; e.dataTransfer.setData("text/plain", s.kw); });
+      li.innerHTML = `
+        <span class="n">${i+1}</span>
+        <span class="kw" title="drag to reorder">&#8942;&#8942; ${s.kw}</span>
+        <input aria-label="Channel ${i+1} label (PARM)" value="${esc(s.lab)}" maxlength="7" data-f="lab">
+        <input aria-label="Channel ${i+1} unit (UNIT)" value="${esc(s.unit)}" maxlength="7" data-f="unit">
+        <button class="ib" type="button" aria-label="Move channel ${i+1} up" ${i===0?"disabled":""} data-a="up">&#8593;</button>
+        <button class="ib" type="button" aria-label="Move channel ${i+1} down" ${i===MAX-1?"disabled":""} data-a="down">&#8595;</button>
+        <button class="ib" type="button" aria-label="Remove ${s.kw} from channel ${i+1}" data-a="rm">&#10005;</button>`;
+      li.querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => { s[inp.dataset.f] = inp.value; renderPreview(); }));
+      li.querySelectorAll("button").forEach(b => b.addEventListener("click", () => act(i, b.dataset.a)));
+    }
+    ol.appendChild(li);
+  });
+}
+
+function dropOn(i){
+  if (!dragSrc) return;
+  if (dragSrc.from === "pool"){
+    if (used(dragSrc.kw)) return;
+    const d = def(dragSrc.kw); slots[i] = {kw:dragSrc.kw, lab:d[1], unit:d[2]};
+  } else {
+    const j = dragSrc.i; [slots[i], slots[j]] = [slots[j], slots[i]];
+  }
+  dragSrc = null; renderAll();
+}
+// dropping a slot back onto the pool removes it
+$("pool").addEventListener("dragover", e => { if (dragSrc && dragSrc.from === "slot") e.preventDefault(); });
+$("pool").addEventListener("drop", e => { e.preventDefault(); if (dragSrc && dragSrc.from === "slot") { slots[dragSrc.i] = null; dragSrc = null; renderAll(); } });
+
+function act(i, a){
+  if (a === "rm") slots[i] = null;
+  if (a === "up" && i > 0) [slots[i-1], slots[i]] = [slots[i], slots[i-1]];
+  if (a === "down" && i < MAX-1) [slots[i+1], slots[i]] = [slots[i], slots[i+1]];
+  renderAll();
+  const btn = document.querySelector(`.slot[data-i="${a==="up"?i-1:a==="down"?i+1:i}"] .ib`); if (btn) btn.focus();
+}
+
+// the three lists the firmware stores; trailing empty channels are dropped, gaps stay
+function lists(){
+  let last = -1; slots.forEach((s,i) => { if (s) last = i; });
+  const used = slots.slice(0, last + 1);
+  return {
+    values: used.map(s => s ? s.kw : "").join(","),
+    parm:   used.map(s => s ? s.lab.trim() : "").join(","),
+    unit:   used.map(s => s ? s.unit.trim() : "").join(","),
+    n: last + 1
+  };
+}
+
+function problems(L){
+  const p = [];
+  for (const [k, v] of [["PARM", L.parm], ["UNIT", L.unit], ["VALUES", L.values]])
+    if (new TextEncoder().encode(v).length > 49) p.push(`${k} is longer than 49 bytes`);
+  slots.forEach((s, i) => { if (!s) return;
+    if (!s.lab.trim()) p.push(`channel ${i+1}: label is empty`);
+    if (/[|~{,]/.test(s.lab + s.unit)) p.push(`channel ${i+1}: no | ~ { or comma in label/unit`);
+  });
+  const t = +$("ptime").value; if (!(t >= 5 && t <= 120)) p.push("interval must be 5 to 120 minutes");
+  return p;
+}
+
+function renderPreview(){
+  const L = lists();
+  const b = s => new TextEncoder().encode(s).length;
+  $("preview").textContent = L.n === 0
+    ? "--parm none\n--unit none\n--values none\n(telemetry off, weather tags stay in the position beacon)"
+    : `--values ${L.values}   (${b(L.values)}/49 bytes)\n--parm ${L.parm}   (${b(L.parm)}/49 bytes)\n--unit ${L.unit}   (${b(L.unit)}/49 bytes)\n--ptime ${$("ptime").value}`;
+  document.querySelectorAll(".slot input").forEach(inp => inp.classList.toggle("bad", /[|~{,]/.test(inp.value) || (inp.dataset.f === "lab" && !inp.value.trim())));
+}
+
+function say(t, err){ const s = $("status"); s.textContent = t; s.className = "status " + (err ? "err" : "ok"); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function renderAll(){ renderPool(); renderSlots(); renderPreview(); say(""); }
+
+$("apply").addEventListener("click", () => {
+  const L = lists(); const p = problems(L);
+  if (p.length) { say("Not set: " + p.join("; ") + ".", true); return; }
+  // real page: setvalue('values',...), then 'parm', 'unit', 'ptime' in one go (one /setparam call each, values first)
+  say(L.n ? `Mock: would set ${L.n} channel(s) and interval ${$("ptime").value} min.` : "Mock: would switch telemetry off.");
+});
+$("clear").addEventListener("click", () => { slots = [null,null,null,null,null]; renderAll(); say("Channels cleared; press the check mark to switch telemetry off."); });
+$("ptime").addEventListener("input", renderPreview);
+
+// start like DO1TFS's node with a BME680 would after picking values
+slots = [{kw:"temp",lab:"Temp",unit:"degC"},{kw:"hum",lab:"Hum",unit:"%"},{kw:"press",lab:"Press",unit:"hPa"},null,null];
+renderAll();
+</script>
+</body>
+</html>
