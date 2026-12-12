@@ -316,6 +316,15 @@ Reporter, maintainers, McApp, OE1KBC/OE1KFR talk. Nothing to do until they answe
 
 #### Upstream PR (0)
 
+**For the next firmware PR (operator 2026-12-12): CMD-REFUSE-01 and WIFI-TXP-02**, on `fork-dev`, not upstream yet.
+CMD-REFUSE-01: every range or not-a-number refusal in `commandAction()` (16 setters plus `storetime`/`storeslots`)
+goes back to the phone link as a "response" frame; before, `printfdeb()` reached serial and the net console only, so
+the app could not tell a refused `--wifitxpower 25` from an accepted one. WIFI-TXP-02: the web config import maps an
+imported `node_wifip` (0..100, kept so pre-#1355 backups with quarter-dBm 60 still restore) to 2..20 dBm before
+saving; `wifi_power_idf_arg()` clamps at 20 dBm like the command (was 21). Tests: `test_cmd_refuse_reply.py`,
+`test_wifi_power_idf_arg_follows_rule_max`, `test_import_legacy_wifi_power_is_sanitized_before_save` (each red on
+the old code). Not on hardware yet: the refusal text in the app.
+
 Open since 2026-12-06, tracked in their own rows: #1388 (SPECTRUM-RANGE-01 and HW IDs 62-64, rows SPECTRUM-RANGE-01 and HW-REQ) and #1389 (docs). PR #1386 (merged 2026-12-05) took fork-dev `src/` and `variants/` whole, so "then upstream PR" in an older next-step cell is done; only fork-only code (instrumentation, AU dev channel, T-Deck debug) stays off upstream. New rows start with the next `/submit-pr`.
 
 For the next upstream docs PR (operator 2026-12-07): delete `v435p_updates/` (Kurt's v4.35p notes from 2026-03/05, unused). Removed on `fork-dev` the same day, so `fork-dev` differs from upstream there until the PR lands.

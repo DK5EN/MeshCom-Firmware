@@ -3893,7 +3893,8 @@
   "build_src_filter": [
    "-<*>",
    "+<config_json.cpp>",
-   "+<tz_rule.cpp>"
+   "+<tz_rule.cpp>",
+   "+<settings_sanitize.cpp>"
   ],
   "build_type": "debug",
   "extra_scripts": [
