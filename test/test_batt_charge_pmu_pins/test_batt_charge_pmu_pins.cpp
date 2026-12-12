@@ -103,6 +103,26 @@ void test_axp192_current_plausibility_bound(void)
     TEST_ASSERT_TRUE_MESSAGE(valid != std::string::npos && bound < valid, "ma_valid set before the bound check");
 }
 
+// T-Beam DK5EN-92 2026-12-12: without a cell the PMU branch reported the 5 V USB rail as battery voltage and
+// 100 %: /B=100 in the beacon, BATV 5.2 / BATP 100 to the app, "5.205V (100%)" on the web. "No battery" must
+// read like every other board without a cell: 0 mV, 0 %, probe NONE (no /B= tag, "USB" on display and web),
+// and a cell plugged in later restores the probe state.
+void test_tbeam_no_battery_reports_usb_not_vbus(void)
+{
+    std::string br = tbeam_branch();
+    TEST_ASSERT_TRUE_MESSAGE(br.find("global_batt = (float)PMU->getVbusVoltage();") == std::string::npos,
+                             "no-battery branch still reports VBUS as battery voltage");
+    size_t nb = br.find("if(pmu_proz < 0)");
+    TEST_ASSERT_TRUE_MESSAGE(nb != std::string::npos, "no-battery check missing");
+    size_t el = br.find("else", nb);
+    std::string noBatt = br.substr(nb, el - nb);
+    has(noBatt, "global_batt = 0;");
+    has(noBatt, "global_proz = 0;");
+    has(noBatt, "battProbeState = BATT_PROBE_NONE;");
+    std::string withBatt = br.substr(el, br.find("global_proz = 2;", el) - el);
+    has(withBatt, "battProbeState = BATT_PROBE_ACTIVE_HIGH;");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -111,5 +131,6 @@ int main(int, char **)
     RUN_TEST(test_axp192_cast_behind_chip_check);
     RUN_TEST(test_setuppmu_axp192_enables_batt_adc);
     RUN_TEST(test_axp192_current_plausibility_bound);
+    RUN_TEST(test_tbeam_no_battery_reports_usb_not_vbus);
     return UNITY_END();
 }

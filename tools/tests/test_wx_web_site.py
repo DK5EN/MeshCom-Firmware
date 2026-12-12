@@ -270,3 +270,13 @@ def test_switch_focus_keeps_the_switch_colours() -> None:
     css = (SRC / "web_functions" / "web" / "mc.css").read_text(errors="replace")
     assert "input:not([role=switch]):focus" in css and "select:focus,input:focus," not in css
     assert ".cardopen>div {overflow:visible;" in css
+
+
+def test_battery_row_says_usb_when_the_charger_reports_no_battery() -> None:
+    """T-Beam DK5EN-92 2026-12-12: the AXP2101 reports no battery while the ADC reads the 5 V rail; the Info page
+    said "5.205V (100%), no battery" where the Heltec says "USB (no battery)"."""
+    t = (SRC / "web_functions" / "web_page_info.cpp").read_text(errors="replace")
+    i = t.index('"<tr><td>Battery</td><td>USB (no battery)"')
+    blk = t[t.rindex("BAT-04", 0, i):i]
+    assert "usbOnly = (global_batt == 0.0) || (bci.state == BCS_NO_BATT)" in blk
+    assert "bci.state != BCS_NO_BATT) battChargeFormat" in blk

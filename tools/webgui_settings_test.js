@@ -429,7 +429,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     const pinsAll = fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_page_pins.cpp'), 'utf8');
     check('LED-08 setup page has NO Charge LED switch (chargeled), only the pins hint when fitted; the Pins page keeps pn_chg', !/_create_setup_switch_element\("chargeled"/.test(setupAll) && !/chargeled/.test(setupAll.replace(/\/\/[^\n]*/g, '')) && /if \(ledHw\.charge\)\s*setupPinsHint\("Charge LED"\)/.test(setupAll) && /id=\\"pn_chg\\"/.test(pinsAll) && /pinsChg\('auto'\)/.test(pinsAll));
     check('LED-08 info page: both status rows exist with "not fitted"', /"Board LED: %s<br>"[^;]*"not fitted"/.test(info) && /"Charge LED: %s<br>"[^;]*"not fitted"/.test(info));
-    const bat = info.slice(info.indexOf('global_batt == 0.0'), info.indexOf('// ---- Station')); // WEB-UI-02: the battery branch ends before the Station section (auto update moved)
+    const bat = info.slice(info.indexOf('if (usbOnly)'), info.indexOf('// ---- Station')); // WEB-UI-02: the battery branch ends before the Station section (auto update moved)
     check('LED-08 charge LED status is no longer inside the battery branch', !/Charge/.test(bat) && /USB \(no battery\)/.test(bat), bat.length);
     const lf = fs.readFileSync(path.join(__dirname, '..', 'src', 'loop_functions.cpp'), 'utf8');
     check('LED-08 fitted decision is the shared ledFittedNow() = ledFitted() of board_led.h, charge LED from chargeLedFitted()', /#include "board_led\.h"/.test(wf) && /ledFittedNow\(\)/.test(wf) && !/static LedFitted/.test(wf) && /return ledFitted\(boardPin, neo, true, chargeLedFitted\(\)\)/.test(lf));

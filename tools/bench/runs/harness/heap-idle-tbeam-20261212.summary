@@ -1,0 +1,5 @@
+heap_idle.py, DK5EN-92 (ttgo_tbeam, TBEAM_AXP2101), fresh boot, idle over 900 s, baseline tools/heap_baseline.json (64016 B, 2026-11-06, v4.40a), tolerance 3072 B
+2026-12-12 v4.41a.12.12 release image              idle_free 59852  delta -4164  fail
+2026-12-12 fork-dev 328392e3 (before battery fix)   idle_free 59980  delta -4036  fail
+2026-12-12 v4.41a.12.13 release tree (battery fix)  idle_free 60696  delta -3320  fail
+verdict: no regression from v4.41a.12.12 (+844 B); the ~3-4 KB gap opened between 2026-11-06 and 2026-12-12, cause open (operator released anyway, 2026-12-12)

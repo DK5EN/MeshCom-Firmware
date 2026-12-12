@@ -1,11 +1,44 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261212`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261213`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.13 (Sonntag, 2026-12-13)
+
+Getaggt am 2026-12-12 auf `fork-dev` auf Anweisung des Betreibers, datiert auf den 13., weil am 12. schon `v4.41a.12.12` erschienen ist (kein `.N`-Suffix). Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.13`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION 20261213`, `FLASH_STRUCT_VERSION 20260724` unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: INA226-Stationen. „INA226 transmit“ ist jetzt standardmäßig aus (Entscheidung des Betreibers 2026-12-12, kehrt Entscheidung 17 D1 vom 2026-12-05 um). Wer den Schalter nie gesetzt hat, sendet Wetterwerte statt `/U /I /V=5`; `--ina226 tx on` stellt es zurück.
+
+Inhalt, neu gegenüber `v4.41a.12.12`:
+
+- Web-Oberfläche neu geordnet (WEB-UI-02, `7eee254d` bis `328392e3`): `web_functions.cpp` in eine Datei je Seite geteilt; Settings mit 18 Karten, jede Einstellung an einer Stelle; Position, Gruppen, Temperatur-Offsets und Analog-Eingang auf den Seiten ihrer Werte; Info-Seite in Settings-Reihenfolge mit Positions- und Telemetrie-Frame; neue Karte APRS-IS-Wetter (Passcode nur schreibbar); klarere Beschriftungen; weniger Wiederholungen; Fokus, Barrierefreiheit, keine Orange- oder Brauntöne.
+- Telemetrie im Web (TELE-WEB-01 `7fb88e8d`, TELE-WEB-02 `25963fc4`): PARM, UNIT, VALUES und Intervall, ein Speichern für alles.
+- OTA-Knopf folgt dem Knoten (OTA-BTN-01, `b1f25a15`, Feldmeldung P-0434): Ablehnung mit Grund (`dio`, `nopart`, `bootset`) sofort auf der Seite, sonst Warten auf den Safeboot und Wechsel nach `/update`.
+- Barometer (`5e915898`, `a4c99745`): QNH ist bei schwachem GPS-Fix nicht mehr gleich QFE; Ursache war das Warten auf den GPS-Höhenfilter, der erst ab 6 Satelliten gespeist wird. Höhe stimmt schon im ersten Messzyklus.
+- Funk, Position, Privatsphäre (`4acaf349`): `--txfreq 869.525` bei 250 kHz wieder angenommen (Bandkante mit 40 Hz Toleranz); `--posprec` rundet die eigene Position in Bake, Track und APRS-IS; `--nopmother` hält fremde DMs von ext. UDP und KISS fern; KISS-Auth nur mit Knotenpasswort.
+- Spectrum Scan startet beim Öffnen der Seite (`b1f25a15`).
+- T-Beam ohne Akku (AXP2101): meldete die USB-Spannung als Akku mit 100 % (`/B=100` in der Bake, 5,2 V an die App, Web „5.205V (100%)“). Jetzt wie jedes Board ohne Akku: kein `/B=`, „USB (no battery)“; ein später eingesteckter Akku wird wieder gemeldet.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-98 (Heltec V3, Produktions-Gateway, OTA mit Freigabe) und DK5EN-1 (Heltec V3, Bench), 2026-12-12: alle Seiten in Chrome bei 380 bis 1280 px und im dunklen Thema.
+- DK5EN-1 mit BME280 und 4 Satelliten ohne Fix: QFE 964,1 hPa, QNH 1015,7 hPa, 453 m.
+- DK5EN-90 (RAK4631, Ethernet): Settings-Beschriftungen und Karten.
+- DK5EN-92 (T-Beam, Analog-Pin GPIO 36): Analog-Karte und Wertetabelle auf der GPIO-Seite.
+- DK5EN-92 ohne Akku am USB: Info „USB (no battery)“, Positions-Frame ohne `/B=` (vorher `/B=100`).
+- Leerlauf-Heap DK5EN-92: 60.696 B frei im Leerlauf (frisch gebootet, 12.12.2026), 844 B mehr als `v4.41a.12.12` auf demselben Board (59.852 B). Beide liegen 3,3 bis 4,2 KB unter der November-Referenz (64.016 B, v4.40a, Toleranz 3 KB); die Prüfung ist damit rot. Die Lücke entstand zwischen 06.11. und 12.12. und stammt nicht aus diesem Release; Ursache offen, Release auf Entscheidung des Betreibers trotzdem (Zusammenfassung `tools/bench/runs/harness/heap-idle-tbeam-20261212.summary`).
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Der OTA-Knopf auf Hardware (Ablehnung braucht einen DIO-Bootloader; Host- und Browser-Tests decken ihn ab).
+- Ein APRS-IS-Wetterbericht aus der neuen Karte (kein WX-Rufzeichen auf dem Bench).
+- Die Web-Seiten anderer Boards als Heltec V3, RAK4631 und T-Beam.
 
 ---
 
