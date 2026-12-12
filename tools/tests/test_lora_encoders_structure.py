@@ -103,6 +103,7 @@ CASES = [
     frame(KIND_POS, "!", ("DL0ABC-1", "DL0REL-5", "DL0REL-6"), "*", POS_SENSOR, hop=0),
     frame(KIND_POS, "!", ("DL0ABC-1",), "*", "5223.31N/01323.11E#"),
     frame(KIND_POS, "!", ("DL0ABC-1",), "*", "5223.31N/01323.11E#name/Q=1020.1"),
+    frame(KIND_POS, "!", ("DL0ABC-1",), "*", "5223.31N/01323.11E#name/B=087/T=21.5/S=4.2/Q=1020.1/N3"),  # POS-CFG-01 w3: /S= UV
     frame(KIND_POS, "!", ("DL0ABC-1",), "*", "0000.00N/00000.00E-"),
     frame(KIND_HEY, "@", ("DL0ABC-1",), "H", "R3;", hop=4),
     frame(KIND_HEY, "@", ("DL0ABC-1", "DL0REL-5"), "HG", "R3;5,118,7;"),

@@ -70,3 +70,10 @@ then 5. Each wave: `--changed` gate, advisor pass, commit, bench check.
     1 min, gust peak of the last 5 min); fine at the default 10 min.
   - Mutation checks by the orchestrator: wind ignored fails `test_wind_avg_gust`; clamp list not filled fails
     `test_normalise_reports_each_clamped_field`.
+- Wave 3 done: `/S=` UV index. Decoder active (0..20 else absent, EXTUDP `"uv"` only when present); encoder behind
+  `node_uvtag` (`--uvtag`, web `uvtag`, `--info`, Info row; default off), only with a valid reading (`PosUvState` in
+  `src/pos_uv_tag.h`: set on a good read, cleared on begin/end/failed read, stale after 3 min), clamped 0..15, last in
+  the tag list. Advisor: 1 must-fix (boot `/S=0.0`, stale value) + 6 should-fix, reworked by a fresh implementer (high);
+  orchestrator mutation (validity always true) fails 4 tests. Open: MC5 structure encoder does not know `S`
+  (`tools/lora_corpus/encoders/structure.py`); wire-format 1.8.3 text still describes the old strncat chain. Reflector,
+  MeshMap and upstream must learn `/S=` before anyone turns the encoder on.

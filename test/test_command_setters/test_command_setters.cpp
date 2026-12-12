@@ -2998,6 +2998,16 @@ static void test_a3b_posparmkeep_console_and_info()
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posparmkeep on/off") != std::string::npos, "no help line for --posparmkeep");
 }
 
+// POS-CFG-01 wave 3: --uvtag on/off sets node_uvtag and saves; --info shows it; help lists it.
+static void test_a3b_uvtag_console_and_info()
+{
+    const std::string cmd = a3b_cmd_src();
+    a3b_order(a3b_rung(cmd, "uvtag on"), "--uvtag on", {"node_uvtag = true", "save_settings()"});
+    a3b_order(a3b_rung(cmd, "uvtag off"), "--uvtag off", {"node_uvtag = false", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("UVTAG: %s") != std::string::npos, "--info has no UVTAG line");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--uvtag on/off") != std::string::npos, "no help line for --uvtag");
+}
+
 // N3 (KISS-RATE P9): the --kiss status rung prints the admission counters.
 static void test_a3b_kiss_status_prints_rate_counters()
 {
@@ -3221,6 +3231,7 @@ int main(int, char **)
     RUN_TEST(test_deinit_detaches_every_attached_handler);
     RUN_TEST(test_a3b_ina226_tx_console_info_and_s1_key);
     RUN_TEST(test_a3b_posparmkeep_console_and_info);
+    RUN_TEST(test_a3b_uvtag_console_and_info);
     RUN_TEST(test_a3b_kiss_status_prints_rate_counters);
     RUN_TEST(test_a3b_relaynoise_console_and_info_line);
     RUN_TEST(test_a3b_beep_family_rungs);

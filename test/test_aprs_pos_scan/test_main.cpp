@@ -40,7 +40,7 @@ static void prefill(aprsPosition &x)
     x.lat = x.lon = x.lat_d = x.lon_d = -1.5;
     x.lat_c = x.lon_c = x.aprs_group = x.aprs_symbol = '?';
     x.alt = x.bat = x.qfe = x.ncnt = x.version = x.telemetry = x.grccnt = -7;
-    x.press = x.hum = x.temp = x.temp2 = x.qnh = x.gasres = x.co2 = x.vbus = x.vcurrent = -2.5f;
+    x.press = x.hum = x.temp = x.temp2 = x.qnh = x.uv = x.gasres = x.co2 = x.vbus = x.vcurrent = -2.5f;
     memset(x.din, 'z', sizeof(x.din));
     for (int i = 0; i < 6; i++) x.grc[i] = -9;
 }
@@ -49,7 +49,7 @@ static const char *firstDiff(const aprsPosition &a, const aprsPosition &b)
 {
 #define D(f) if (!SAMEBITS(f)) return #f;
     D(lat) D(lat_c) D(lon) D(lon_c) D(alt) D(bat) D(lat_d) D(lon_d) D(aprs_group) D(aprs_symbol) D(press) D(hum)
-    D(temp) D(temp2) D(qfe) D(qnh) D(gasres) D(co2) D(ncnt) D(version) D(telemetry) D(din) D(vbus) D(vcurrent)
+    D(temp) D(temp2) D(qfe) D(qnh) D(uv) D(gasres) D(co2) D(ncnt) D(version) D(telemetry) D(din) D(vbus) D(vcurrent)
     D(grc) D(grccnt)
 #undef D
     return 0;
@@ -151,7 +151,7 @@ static void put(char *s, size_t &p, size_t cap, const char *t)
 // Generated position beacons: lat/lon in the APRS form, symbol, comment/name, then a random mix of tags.
 static void test_generated(void)
 {
-    static const char TAGS[] = "BAPHTOFQGCVUIYRDNXZ";
+    static const char TAGS[] = "BAPHTOFQGCVUIYRDNXZS";
     char s[300];
     char tmp[64];
     for (int it = 0; it < 150000; it++)
@@ -221,6 +221,101 @@ static void test_noise(void)
     both("", "empty");
 }
 
+// POS-CFG-01 wave 3: /S= UV index decodes; absent stays -1; an unknown tag between known ones is skipped
+// (what a firmware without /S= does) and the neighbours still decode.
+static void test_uv_tag(void)
+{
+    aprsPosition a;
+    TEST_ASSERT_EQUAL_UINT16(1, decodeAPRSPOS("5223.31N/01323.11E#Test/B=087/A=001640/T=21.5/S=4.2/Q=1013.2/N3", a));
+    TEST_ASSERT_EQUAL_FLOAT(4.2f, a.uv);
+    TEST_ASSERT_EQUAL_INT(87, a.bat);
+    TEST_ASSERT_EQUAL_FLOAT(21.5f, a.temp);
+    TEST_ASSERT_EQUAL_FLOAT(1013.2f, a.qnh);
+    TEST_ASSERT_EQUAL_INT(3, a.ncnt);
+    aprsPosition b;
+    TEST_ASSERT_EQUAL_UINT16(1, decodeAPRSPOS("5223.31N/01323.11E#Test/B=087/T=21.5/Q=1013.2/N3", b));
+    TEST_ASSERT_TRUE(b.uv < 0.0f);   // absent
+    TEST_ASSERT_EQUAL_FLOAT(21.5f, b.temp);
+}
+
+// POS-CFG-01 wave 3 rework: /S= is decoded only inside 0..20; empty, not a number, negative, huge, exponent, nan = absent
+// (uv = -1). Every frame also goes through both(): the reference decoder must agree bit for bit.
+static float uvOf(const char *payload)
+{
+    both(payload, "uv hostile");
+    aprsPosition a;
+    decodeAPRSPOS(payload, a);
+    return a.uv;
+}
+
+static void test_uv_hostile(void)
+{
+    static const char H[] = "5223.31N/01323.11E#Test/B=087/T=21.5";
+    char f[200];
+#define UVFRAME(tail) (snprintf(f, sizeof(f), "%s%s", H, tail), f)
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=")));              // empty value, end of payload
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=abc")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=-1")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=-0.5")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=99999999999")));   // 7-character value cap, still > 20
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=1e9")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=nan")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=inf")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=20.5")));
+    TEST_ASSERT_EQUAL_FLOAT(-1.0f, uvOf(UVFRAME("/S=21")));
+    TEST_ASSERT_EQUAL_FLOAT(4.2f, uvOf(UVFRAME("/S=4.2")));            // the very end of the payload
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, uvOf(UVFRAME("/S=0")));
+    TEST_ASSERT_EQUAL_FLOAT(15.0f, uvOf(UVFRAME("/S=15.0")));
+    TEST_ASSERT_EQUAL_FLOAT(20.0f, uvOf(UVFRAME("/S=20")));            // upper bound inclusive
+    // Same class as /T=: a "/S=5" inside the free comment text is a tag too (the scanner looks at every '/X=').
+    TEST_ASSERT_EQUAL_FLOAT(5.0f, uvOf("5223.31N/01323.11E#Hi /S=5"));
+    TEST_ASSERT_EQUAL_FLOAT(5.0f, uvOf("5223.31N/01323.11E#Hi /S=5/T=21.5"));
+    {
+        aprsPosition t;   // the /T= reference case behaves the same way
+        decodeAPRSPOS("5223.31N/01323.11E#Hi /T=7", t);
+        TEST_ASSERT_EQUAL_FLOAT(7.0f, t.temp);
+    }
+#undef UVFRAME
+}
+
+// POS-CFG-01 wave 3 rework: old-firmware tolerance. A frame with /S= decoded by a firmware that skips the unknown tag
+// (the reference with refMaskUv) must give the same neighbour fields, comment and name as the decoder that reads /S=.
+static void test_uv_old_firmware(void)
+{
+    static const char BASE[] = "5223.31N/01323.11E#Test/B=087/A=001640/T=21.5/Q=1013.2/G=12.3/N3/Y=1";
+    static const char *const VALS[] = {"/S=4.2", "/S=", "/S=abc", "/S=99999999999", "/S=nan", "/S=-1"};
+    const size_t blen = strlen(BASE);
+    unsigned n = 0;
+    for (const char *val : VALS)
+    {
+        for (size_t at = 0; at <= blen; at++)
+        {
+            if (at != blen && !(BASE[at] == '/' && BASE[at + 1] != 0 && BASE[at + 2] == '=')) continue;   // tag boundaries and the end
+            char f[200];
+            snprintf(f, sizeof(f), "%.*s%s%s", (int)at, BASE, val, BASE + at);
+            aprsPosition oldfw, nw;
+            prefill(oldfw);
+            prefill(nw);
+            refMaskUv = true;
+            const uint16_t ro = refDecodeAPRSPOS(f, oldfw);
+            refMaskUv = false;
+            const uint16_t rn = decodeAPRSPOS(f, nw);
+            TEST_ASSERT_EQUAL_FLOAT_MESSAGE(-1.0f, oldfw.uv, f);   // the old firmware has no UV field value
+            TEST_ASSERT_EQUAL_UINT16_MESSAGE(ro, rn, f);
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(oldfw.pos_atxt.c_str(), nw.pos_atxt.c_str(), f);
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(oldfw.pos_name.c_str(), nw.pos_name.c_str(), f);
+            nw.uv = oldfw.uv;   // everything but uv
+            const aprsPosition &a = oldfw, &b = nw;
+            const char *d = firstDiff(a, b);
+            char m[260];
+            snprintf(m, sizeof(m), "field %s differs -- %s", d ? d : "", f);
+            TEST_ASSERT_NULL_MESSAGE(d, m);
+            n++;
+        }
+    }
+    TEST_ASSERT_GREATER_THAN_UINT32(30, n);
+}
+
 static void test_counts(void)
 {
     TEST_ASSERT_GREATER_THAN_UINT32(200000, (uint32_t)g_cmp);
@@ -234,6 +329,9 @@ int main(int, char **)
     RUN_TEST(test_corpora);
     RUN_TEST(test_generated);
     RUN_TEST(test_noise);
+    RUN_TEST(test_uv_tag);
+    RUN_TEST(test_uv_hostile);
+    RUN_TEST(test_uv_old_firmware);
     RUN_TEST(test_counts);
     return UNITY_END();
 }
