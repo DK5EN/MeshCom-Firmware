@@ -130,13 +130,17 @@ def test_info_auto_update_row_sits_in_the_firmware_update_section() -> None:
     assert "Firmware update</td><td id=\\\"au_row\\\"" in body
 
 
-def test_value_rows_hide_without_an_enabled_sensor() -> None:
-    """WEB-UI-02 Chrome check: with no sensor enabled the WX page showed 0.0 for every value."""
+def test_value_rows_show_only_with_a_delivering_sensor() -> None:
+    """WEB-UI-02 Chrome checks: with no sensor (DK5EN-98) every value read 0.0; on DK5EN-1 (BME280 only) Tout,
+    Gas and eCO2 read 0.0. Each value row is printed only when a sensor that delivers it is on."""
     body = _body()
-    guard = body.index("if (nrows > 0)")
-    for label in ("Temperature (I2C)", "Humidity", "QFE", "QNH", "eCO2"):
-        assert body.index(f"<tr><td>{label}</td>") > guard, f"{label} row is printed without a sensor"
-
+    for label, cond in (("Temperature (I2C)", "if (wxTemp)"), ("Tout (1-Wire)", "if (bONEWIRE)"),
+                        ("Humidity", "if (wxHum)"), ("Gas", "if (bBME680ON)"), ("eCO2", "if (bMCU811ON)")):
+        row = body.index(f"<tr><td>{label}</td>")
+        assert body.rindex(cond, 0, row) > body.rindex(";", 0, body.rindex(cond, 0, row)) - 200, label
+        assert row - body.rindex(cond, 0, row) < 120, f"{label} row is not directly under {cond}"
+    q = body.index("<tr><td>QFE</td>")
+    assert q - body.rindex("if (wxPress)", 0, q) < 80
 
 def test_info_hardware_row_keeps_the_webflash_contract() -> None:
     """WEB-UI-02 regression: merging Hardware into the Firmware row made tools/webflash.py read no
@@ -186,3 +190,20 @@ def test_info_network_strings_are_escaped() -> None:
     for needle in ("htmlEscape(String(meshcom_settings.node_ip))", "htmlEscape(String(meshcom_settings.node_dns))",
                    "htmlEscape(getEffectiveNtpServer())"):
         assert needle in body, needle
+
+
+def test_position_and_temperature_cards_live_on_their_pages() -> None:
+    """Operator 2026-12-12: position settings on the Position page, swap and temp offsets on the WX page."""
+    setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+    body = setup[setup.index("void sub_page_setup()"):]
+    assert 'setupCardOpen("Position"' not in body and '"tempoffi"' not in body and '"tempswap"' not in body
+    pos = setup[setup.index("void webPositionCard()"):setup.index("void webTempCard()")]
+    for needle in ('setupCardOpen("Position"', '"latitude"', '"posprec"', '"track"'):
+        assert needle in pos, needle
+    tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
+    for needle in ('"tempswap"', '"tempoffi"', '"tempoffa"'):
+        assert needle in tmp, needle
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    pp = web[web.index("void sub_page_position()"):]
+    assert "webPositionCard();" in pp[:pp.index("\n}\n")]
+    assert "webTempCard();" in _body()

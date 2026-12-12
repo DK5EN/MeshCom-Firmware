@@ -548,6 +548,15 @@ static void test_feldserie93_keine_reseeds(void)
                              "the filter must reduce the spread of the DK5EN-93 capture below the raw sd");
 }
 
+void test_baro_latch_allowed(void)
+{
+    TEST_ASSERT_TRUE(baroLatchAllowed(true, false, false, false));  /* weak fix: never seeded */
+    TEST_ASSERT_FALSE(baroLatchAllowed(true, false, true, false));  /* seeded, not converged */
+    TEST_ASSERT_TRUE(baroLatchAllowed(true, false, true, true));
+    TEST_ASSERT_TRUE(baroLatchAllowed(true, true, true, false));    /* track on */
+    TEST_ASSERT_TRUE(baroLatchAllowed(false, false, true, false));  /* GPS inactive */
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -568,5 +577,6 @@ int main(int, char **)
     RUN_TEST(test_feldserie_rms_verbessert_sich);
     RUN_TEST(test_feldserie2_rms_verbessert_sich);
     RUN_TEST(test_feldserie93_keine_reseeds);
+    RUN_TEST(test_baro_latch_allowed);
     return UNITY_END();
 }
