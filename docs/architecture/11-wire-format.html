@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="be5b0fa817014dc2472d76880e3a096b151605beee8133e378a3a0fdc2345970">
+<meta name="source-sha256" content="7f4a7f1b7a2e9b45c2756cd4ff4b1b2ceca2b7ff8b8ac3353ab09d3f106060cf">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -512,6 +512,14 @@ the plain-sensor <code>else</code> branch, or code outside both (<code>/R=</code
 <td>upstream</td>
 </tr>
 <tr>
+<td><code>/S=</code></td>
+<td><code>%.1f</code></td>
+<td>UV index, 0.0 to 15.0 (last LTR390 reading); the decoder takes 0 to 20 and treats anything else as absent</td>
+<td><code>node_uvtag &amp;&amp; bUVON &amp;&amp; ltr390_found</code>, weather tag set only, and a valid reading (read within 3 minutes, <code>pos_uv_tag.h</code>)</td>
+<td>sensor only</td>
+<td>fork; <strong>encoder default off</strong> (<code>--uvtag on</code>), decoder always on; not on air until upstream and the reflector know it</td>
+</tr>
+<tr>
 <td><code>/V=</code></td>
 <td>literal <code>2</code>, <code>3</code> or <code>5</code></td>
 <td>sensor-block version: <code>2</code>=MCU811/CO2, <code>3</code>=BME680/gas, <code>5</code>=INA226</td>
@@ -578,8 +586,9 @@ is the separator</strong> — so a decoder must scan for <code>/X=</code> (or <c
 tokens, never split on <code>/</code> as a delimiter (that would also split inside
 <code>/R=232;2321;</code>, which itself has no trailing <code>/</code>).</p>
 <p>Fixed emission order, the <code>strncat</code> chain at the end of <code>PositionToAPRS()</code> in <code>loop_functions.cpp</code>:</p>
-<pre><code>B  A  N  P  H  T  O  F  Q  G  C  R  (4 dead buffers, never written)  V  U  I  D  Y
+<pre><code>B  A  N  P  H  T  O  F  Q  G  C  R  (4 dead buffers, never written)  V  U  I  D  Y  S
 </code></pre>
+<p><code>/S=</code> (UV index, POS-CFG-01 wave 3) is deliberately last, so a short budget drops it before <code>/V=</code>, the group list or the telemetry flag.</p>
 <p>Four buffers (<code>csfpegel</code>, <code>csfpegel2</code>, <code>csftemp</code>, <code>csfbatt</code>,
 declared and concatenated in <code>PositionToAPRS()</code>) are concatenated but never
 populated by any code path — reserved slots, currently always empty.</p>

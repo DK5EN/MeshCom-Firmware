@@ -19,6 +19,8 @@ enum RefTagType
     REF_TAG_FLOAT,
 };
 
+static bool refMaskUv = false;   // test switch: true = /S= is not looked at (a firmware before POS-CFG-01 wave 3)
+
 static void refExtractTag(const char *PayloadBuffer, size_t PayloadLen, unsigned int istarttext, char tagchar, RefTagType type, void *target)
 {
     char decode_text[8];
@@ -242,6 +244,12 @@ static uint16_t refDecodeAPRSPOS(const char *Payload, struct aprsPosition &aprsp
 
     // check QNH
     refExtractTag(PayloadBuffer, PayloadLen, istarttext, 'Q', REF_TAG_FLOAT, &aprspos.qnh);
+
+    // check UV index (refMaskUv = a firmware that does not know /S=, the old-firmware tolerance test)
+    if(!refMaskUv)
+        refExtractTag(PayloadBuffer, PayloadLen, istarttext, 'S', REF_TAG_FLOAT, &aprspos.uv);
+    if(!(aprspos.uv >= 0.0f && aprspos.uv <= 20.0f))   // same bound as the decoder: outside 0..20 = absent (-1)
+        aprspos.uv = -1.0f;
 
     // check GASRES
     refExtractTag(PayloadBuffer, PayloadLen, istarttext, 'G', REF_TAG_FLOAT, &aprspos.gasres);

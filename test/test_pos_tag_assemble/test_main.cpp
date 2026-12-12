@@ -6,6 +6,7 @@
 #include <string>
 #include "pos_tag_assemble.h"
 #include "pos_ina226_tx.h"
+#include "pos_uv_tag.h"
 #include "../support/repo_file.h"
 
 void setUp() {}
@@ -90,6 +91,83 @@ void test_base_tag_edges()
     TEST_ASSERT_EQUAL_STRING("", n);
 }
 
+// ---- POS-CFG-01 wave 3: /S= UV index, validity of the reading (src/pos_uv_tag.h, pure) ----
+void test_uv_valid_only_after_a_read()
+{
+    PosUvState st;
+    posUvInvalidate(&st);
+    TEST_ASSERT_FALSE_MESSAGE(posUvValid(&st, 0), "nothing was read yet: no reading exists");
+    TEST_ASSERT_FALSE(posUvValid(&st, 1000000));
+    posUvSampled(&st, 70000);
+    TEST_ASSERT_TRUE(posUvValid(&st, 70000));
+    TEST_ASSERT_TRUE(posUvValid(&st, 70000 + POS_UV_MAX_AGE_MS));          // exactly 3 intervals old: still valid
+    TEST_ASSERT_FALSE(posUvValid(&st, 70000 + POS_UV_MAX_AGE_MS + 1));     // older: the sample is stale
+    TEST_ASSERT_EQUAL_UINT32(3u * POS_UV_READ_MS, POS_UV_MAX_AGE_MS);
+}
+
+void test_uv_invalid_after_begin_end_failure()
+{
+    PosUvState st;
+    posUvSampled(&st, 5000);
+    TEST_ASSERT_TRUE(posUvValid(&st, 6000));
+    posUvInvalidate(&st);   // ltr390Begin() / ltr390End() (--uv on / off) and a failed read call this
+    TEST_ASSERT_FALSE(posUvValid(&st, 6000));
+    posUvSampled(&st, 7000);
+    posUvInvalidate(&st);   // a failed read keeps no old value alive
+    TEST_ASSERT_FALSE(posUvValid(&st, 7000));
+}
+
+void test_uv_age_survives_millis_wrap()
+{
+    PosUvState st;
+    posUvSampled(&st, 0xFFFFFF00u);
+    TEST_ASSERT_TRUE(posUvValid(&st, 0x00000100u));               // 512 ms later across the 32-bit wrap
+    TEST_ASSERT_FALSE(posUvValid(&st, 0xFFFFFF00u + POS_UV_MAX_AGE_MS + 5));
+}
+
+void test_uv_tag_format_and_clamp()
+{
+    PosUvState st;
+    char t[16];
+    posUvSampled(&st, 100);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 4.2f));
+    TEST_ASSERT_EQUAL_STRING("/S=4.2", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 0.0f));
+    TEST_ASSERT_EQUAL_STRING("/S=0.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 15.0f));
+    TEST_ASSERT_EQUAL_STRING("/S=15.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 15.04f));
+    TEST_ASSERT_EQUAL_STRING("/S=15.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 99.0f));    // 0..15 clamp: a sensor spike does not go on air
+    TEST_ASSERT_EQUAL_STRING("/S=15.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, -3.0f));
+    TEST_ASSERT_EQUAL_STRING("/S=0.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, 1e30f));
+    TEST_ASSERT_EQUAL_STRING("/S=15.0", t);
+    TEST_ASSERT_TRUE(posUvTag(t, sizeof(t), &st, 200, INFINITY));
+    TEST_ASSERT_EQUAL_STRING("/S=15.0", t);
+    strcpy(t, "x");
+    TEST_ASSERT_FALSE(posUvTag(t, sizeof(t), &st, 200, NAN));     // NaN: no tag
+    TEST_ASSERT_EQUAL_STRING("", t);
+}
+
+void test_uv_tag_empty_when_invalid()
+{
+    PosUvState st;
+    char t[16] = "x";
+    posUvInvalidate(&st);
+    TEST_ASSERT_FALSE_MESSAGE(posUvTag(t, sizeof(t), &st, 100, 0.0f), "a never-read sensor must not send /S=0.0");
+    TEST_ASSERT_EQUAL_STRING("", t);
+    posUvSampled(&st, 100);
+    strcpy(t, "x");
+    TEST_ASSERT_FALSE(posUvTag(t, sizeof(t), &st, 100 + POS_UV_MAX_AGE_MS + 1, 3.0f));   // stale
+    TEST_ASSERT_EQUAL_STRING("", t);
+    TEST_ASSERT_FALSE(posUvTag(t, 0, &st, 100, 3.0f));
+    char tiny[4] = "x";
+    TEST_ASSERT_FALSE(posUvTag(tiny, sizeof(tiny), &st, 100, 3.0f));   // does not fit: empty, never cut
+    TEST_ASSERT_EQUAL_STRING("", tiny);
+}
+
 // ---- source pins: PositionToAPRS() uses the helpers ----
 static std::string tagBlock()
 {
@@ -117,13 +195,45 @@ void test_pin_no_return_empty_on_nan()
 
 void test_pin_tag_list_order()
 {
-    // Byte identity with the old strncat chain: same 21 tags, same order
+    // Byte identity with the old strncat chain: same 22 tags, same order. cuv (POS-CFG-01 wave 3) is deliberately LAST,
+    // after ctele: when the 100-byte budget is short, /S= is the tag that gives way, never /V= / group / tele.
     std::string blk = tagBlock();
     std::string flat;
     for (char c : blk) if (c != ' ' && c != '\n') flat += c;
     TEST_ASSERT_TRUE_MESSAGE(flat.find("posTagList[]={cbatt,calt,cncnt,cpress,chum,ctemp,ctemp2,cqfe,cqnh,cgasres,cco2,"
-                                       "cgrc,csfpegel,csfpegel2,csftemp,csfbatt,cversion,cinaU,cinaI,cdigital,ctele};") != std::string::npos,
+                                       "cgrc,csfpegel,csfpegel2,csftemp,csfbatt,cversion,cinaU,cinaI,cdigital,ctele,cuv};") != std::string::npos,
                              "tag list changed");
+}
+
+// POS-CFG-01 wave 3: /S= UV index, behind node_uvtag (default off), weather set only, last reading, LTR390 boards only,
+// and only while the reading is valid (posUvTag() / wx_uv_state, src/pos_uv_tag.h).
+void test_pin_uvtag_wired()
+{
+    const std::string blk = tagBlock();
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("meshcom_settings.node_uvtag") != std::string::npos, "node_uvtag not read");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("posUvTag(cuv") != std::string::npos, "the /S= block does not use posUvTag()");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("wx_uv_last") != std::string::npos, "UV tag must use the last reading wx_uv_last");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("wx_uv_state") != std::string::npos, "UV tag must check the validity state");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("wx_uv_mean") == std::string::npos, "UV tag must not use the telemetry average");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("ltr390_found") != std::string::npos && blk.find("bUVON") != std::string::npos,
+                             "UV tag needs bUVON and ltr390_found");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("ENABLE_LTR390") != std::string::npos, "UV tag not guarded by ENABLE_LTR390");
+}
+
+// The /S= block sits in the weather branch (the final else of the posTags chain), not in INA226 or BASE.
+void test_pin_uvtag_in_weather_branch()
+{
+    const std::string blk = tagBlock();
+    const size_t ina = blk.find("posTags == POS_TAGS_INA226");
+    TEST_ASSERT_TRUE_MESSAGE(ina != std::string::npos, "INA226 branch not found");
+    const size_t weather = blk.find("\n    else\n    {\n", ina);   // the weather branch: plain else after the INA226 branch
+    TEST_ASSERT_TRUE_MESSAGE(weather != std::string::npos, "weather branch not found");
+    const size_t wend = blk.find("\n    }\n", weather + 1);
+    TEST_ASSERT_TRUE_MESSAGE(wend != std::string::npos, "weather branch end not found");
+    const size_t uv = blk.find("posUvTag(cuv");
+    TEST_ASSERT_TRUE_MESSAGE(uv != std::string::npos, "no posUvTag(cuv");
+    TEST_ASSERT_TRUE_MESSAGE(uv > weather && uv < wend, "the /S= block is not inside the weather branch");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("posUvTag(cuv", uv + 1) == std::string::npos, "/S= written in a second place");
 }
 
 void test_assemble_equals_concat_when_it_fits()
@@ -165,6 +275,40 @@ void test_pin_parmkeep_wired()
     TEST_ASSERT_TRUE_MESSAGE(blk.find("POS_TAGS_BASE") != std::string::npos, "no BASE branch");
 }
 
+// The validity state is fed at every place that can change what the sensor delivers.
+void test_pin_uv_state_fed_everywhere()
+{
+    const std::string esp = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t rd = esp.find("if(ltr390Read(&uvRaw, &uvi))");
+    TEST_ASSERT_TRUE_MESSAGE(rd != std::string::npos, "UV read path not found");
+    const size_t ok = esp.find("posUvSampled(&wx_uv_state", rd);
+    const size_t bad = esp.find("posUvInvalidate(&wx_uv_state);   // a failed read", rd);
+    const size_t wxm = esp.find("wxMeanAdd(&wx_uv_mean, uvi);", rd);
+    TEST_ASSERT_TRUE_MESSAGE(ok != std::string::npos && ok < wxm, "a successful read does not mark the sample valid");
+    TEST_ASSERT_TRUE_MESSAGE(bad != std::string::npos && bad > wxm && bad - rd < 600, "a failed read does not invalidate");
+    const size_t beg = esp.find("posUvInvalidate(&wx_uv_state);   // POS-CFG-01 w3: no reading before the first sample");
+    TEST_ASSERT_TRUE_MESSAGE(beg != std::string::npos && esp.find("ltr390_found = ltr390Begin();", beg) - beg < 200, "boot begin does not invalidate");
+    TEST_ASSERT_TRUE_MESSAGE(esp.find("POS_UV_READ_MS") != std::string::npos, "read gate not tied to POS_UV_READ_MS");
+    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const size_t on = cmd.find("static void tg_post_uv_on()");
+    const size_t off = cmd.find("static void tg_post_uv_off()");
+    TEST_ASSERT_TRUE(on != std::string::npos && off != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(on, off - on).find("posUvInvalidate(&wx_uv_state)") != std::string::npos, "--uv on does not invalidate");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(off, 160).find("posUvInvalidate(&wx_uv_state)") != std::string::npos, "--uv off does not invalidate");
+}
+
+// A board without the LTR390 driver says so next to the uvtag state (web Info row and --info).
+void test_pin_uvtag_no_sensor_note()
+{
+    const std::string web = repo_slurp("src/web_functions/web_page_info.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("no UV sensor in this build") != std::string::npos, "Info row has no no-sensor note");
+    TEST_ASSERT_TRUE(web.find("infoOnOff(\"UV index tag (/S=)\", meshcom_settings.node_uvtag, uvNote)") != std::string::npos);
+    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const size_t u = cmd.find("printfdeb(\"UVTAG: ");
+    TEST_ASSERT_TRUE_MESSAGE(u != std::string::npos, "--info has no UVTAG line");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(u, 300).find("(no UV sensor in this build)") != std::string::npos, "--info has no no-sensor note");
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -179,5 +323,14 @@ int main()
     RUN_TEST(test_assemble_equals_concat_when_it_fits);
     RUN_TEST(test_pin_assembly_uses_helper_not_strncat);
     RUN_TEST(test_pin_parmkeep_wired);
+    RUN_TEST(test_pin_uvtag_wired);
+    RUN_TEST(test_pin_uvtag_in_weather_branch);
+    RUN_TEST(test_uv_valid_only_after_a_read);
+    RUN_TEST(test_uv_invalid_after_begin_end_failure);
+    RUN_TEST(test_uv_age_survives_millis_wrap);
+    RUN_TEST(test_uv_tag_format_and_clamp);
+    RUN_TEST(test_uv_tag_empty_when_invalid);
+    RUN_TEST(test_pin_uv_state_fed_everywhere);
+    RUN_TEST(test_pin_uvtag_no_sensor_note);
     return UNITY_END();
 }

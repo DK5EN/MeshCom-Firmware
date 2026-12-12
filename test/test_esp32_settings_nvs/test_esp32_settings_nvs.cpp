@@ -278,12 +278,14 @@ void test_new_notify_keys_default_and_roundtrip(void)
     init_flash();
     TEST_ASSERT_FALSE(meshcom_settings.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_FALSE(meshcom_settings.node_posparmk);   // POS-PARM-01 default off
+    TEST_ASSERT_FALSE(meshcom_settings.node_uvtag);   // POS-CFG-01 wave 3 default off
     TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_EQUAL_INT(60, meshcom_settings.node_beep_time);
 
     meshcom_settings.node_inatx = false;
     meshcom_settings.node_relaynoise = false;
     meshcom_settings.node_posparmk = true;   // POS-PARM-01
+    meshcom_settings.node_uvtag = true;   // POS-CFG-01 wave 3
     meshcom_settings.node_beep_alarm = 1;
     meshcom_settings.node_beep_time = 300;
     meshcom_settings.node_beep_emgrp = 262;
@@ -296,6 +298,7 @@ void test_new_notify_keys_default_and_roundtrip(void)
     TEST_ASSERT_FALSE(meshcom_settings.node_inatx);
     TEST_ASSERT_FALSE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_TRUE(meshcom_settings.node_posparmk);
+    TEST_ASSERT_TRUE(meshcom_settings.node_uvtag);
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_beep_alarm);
     TEST_ASSERT_EQUAL_INT(300, meshcom_settings.node_beep_time);
     TEST_ASSERT_EQUAL_INT(262, meshcom_settings.node_beep_emgrp);
@@ -317,7 +320,7 @@ void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
     save_settings();
 
     // make it an older store: drop every key the new rows own
-    static const char *const kNew[] = {"node_inatx", "node_posparmk", "node_relaynoise", "node_beep", "node_beepalarm",
+    static const char *const kNew[] = {"node_inatx", "node_posparmk", "node_uvtag", "node_relaynoise", "node_beep", "node_beepalarm",
                                        "node_beeptime", "node_beepemg", "node_beeppin", "node_beepled",
                                        "node_beeppol"};
     // precondition: save_settings() wrote each key, so the erase below really makes the store older
@@ -334,6 +337,7 @@ void test_older_store_without_new_keys_loads_defaults_and_keeps_old_keys(void)
 
     TEST_ASSERT_FALSE(meshcom_settings.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_FALSE(meshcom_settings.node_posparmk);
+    TEST_ASSERT_FALSE(meshcom_settings.node_uvtag);
     TEST_ASSERT_TRUE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_FALSE(meshcom_settings.node_beep);
     TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_beep_alarm);

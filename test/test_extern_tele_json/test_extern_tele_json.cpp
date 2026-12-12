@@ -14,6 +14,25 @@ void setUp(void) {}
 void tearDown(void) {}
 
 // Relayed node: /P=990.5 /F=191 /Q=0 (BME680 suppresses /Q=).
+// POS-CFG-01 wave 3: "uv" only when the frame carried /S= (negative = absent)
+static void test_lora_uv_key_present_only_when_decoded(void)
+{
+    char out[300];
+    JsonDocument doc;
+    externTeleJsonLora(out, sizeof(out), "DM3KS-13", 100, 21.5f, 0.0f, 55.0f, 990.5f, 0.0f, 191, 0.0f, 0.0f, nullptr, 4.2f);
+    TEST_ASSERT_EQUAL(DeserializationError::Ok, deserializeJson(doc, out).code());
+    TEST_ASSERT_TRUE(doc["uv"].is<float>());
+    TEST_ASSERT_EQUAL_FLOAT(4.2f, doc["uv"].as<float>());
+    JsonDocument d2;
+    externTeleJsonLora(out, sizeof(out), "DM3KS-13", 100, 21.5f, 0.0f, 55.0f, 990.5f, 0.0f, 191, 0.0f, 0.0f, nullptr, -1.0f);
+    TEST_ASSERT_EQUAL(DeserializationError::Ok, deserializeJson(d2, out).code());
+    TEST_ASSERT_FALSE(d2["uv"].is<float>());
+    JsonDocument d3;
+    externTeleJsonLora(out, sizeof(out), "DM3KS-13", 100, 21.5f, 0.0f, 55.0f, 990.5f, 0.0f, 191, 0.0f, 0.0f, nullptr);
+    deserializeJson(d3, out);
+    TEST_ASSERT_FALSE(d3["uv"].is<float>());   // default argument = absent: old call sites unchanged
+}
+
 static void test_lora_qfe_is_station_pressure_not_altitude(void)
 {
     char out[300];
@@ -138,6 +157,7 @@ static void test_small_buffer_is_bounded(void)
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_lora_uv_key_present_only_when_decoded);
     RUN_TEST(test_lora_qfe_is_station_pressure_not_altitude);
     RUN_TEST(test_node_qfe_qnh_are_pressures);
     RUN_TEST(test_small_buffer_is_bounded);

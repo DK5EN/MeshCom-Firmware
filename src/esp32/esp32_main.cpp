@@ -2297,6 +2297,7 @@ void esp32setup()
     #endif
 
     #if defined(ENABLE_LTR390)
+        posUvInvalidate(&wx_uv_state);   // POS-CFG-01 w3: no reading before the first sample
         if(bUVON)
             ltr390_found = ltr390Begin();
     #endif
@@ -5820,7 +5821,7 @@ void esp32loop()
     #if defined(ENABLE_LTR390)
     {
         static unsigned long uvTimeWait = 0;
-        if(bUVON && ltr390_found && (uint32_t)(millis() - uvTimeWait) >= 60000)
+        if(bUVON && ltr390_found && (uint32_t)(millis() - uvTimeWait) >= POS_UV_READ_MS)
         {
             uvTimeWait = millis();
             uint32_t uvRaw = 0;
@@ -5829,8 +5830,11 @@ void esp32loop()
             {
                 wx_uv_raw = uvRaw;
                 wx_uv_last = uvi;
+                posUvSampled(&wx_uv_state, (uint32_t)millis());   // POS-CFG-01 w3: /S= may go on air from this reading
                 wxMeanAdd(&wx_uv_mean, uvi);
             }
+            else
+                posUvInvalidate(&wx_uv_state);   // a failed read keeps no old value alive for /S=
         }
     }
     #endif

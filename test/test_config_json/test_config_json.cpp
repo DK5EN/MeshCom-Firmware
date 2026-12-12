@@ -704,6 +704,10 @@ static void test_inatx_relaynoise_exported_and_defaults(void)
     meshcom_settings.node_posparmk = true;
     doc = do_export();
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_posparmk\":\"1\"") != std::string::npos, "node_posparmk not exported");
+    TEST_ASSERT_FALSE(def.node_uvtag);   // POS-CFG-01 wave 3 default off
+    meshcom_settings.node_uvtag = true;
+    doc = do_export();
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_uvtag\":\"1\"") != std::string::npos, "node_uvtag not exported");
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"layout\":" + std::to_string((int)FLASH_STRUCT_VERSION)) != std::string::npos,
                              "layout is not FLASH_STRUCT_VERSION");
 }
