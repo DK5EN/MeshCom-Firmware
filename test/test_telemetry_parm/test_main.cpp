@@ -170,7 +170,7 @@ void test_keyword_list_counts(void)
     TEST_ASSERT_EQUAL_UINT(14, telValueKeywordCount(true));
     for (size_t i = 0; i < telValueKeywordCount(true); i++)
         TEST_ASSERT_TRUE(telValueKeywordKnown(TEL_VALUE_KEYWORDS[i], strlen(TEL_VALUE_KEYWORDS[i]), true));
-    const std::string web = repo_slurp("src/web_functions/web_functions.cpp");
+    const std::string web = repo_slurp("src/web_functions/web_functions.cpp") + repo_slurp("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("static const char *const telKeys[]") == std::string::npos, "web keeps a second keyword list");
     TEST_ASSERT_TRUE_MESSAGE(web.find("TEL_VALUE_KEYWORDS[k2]") != std::string::npos, "web selects do not use TEL_VALUE_KEYWORDS");
 }
@@ -276,7 +276,7 @@ void test_softser_wipe_spares_operator_settings(void)
 // Web setup: one slot helper, gaps keep their position, an unoffered keyword stays visible.
 void test_web_values_select_contract(void)
 {
-    const std::string web = repo_slurp("src/web_functions/web_functions.cpp");
+    const std::string web = repo_slurp("src/web_functions/web_page_setup.cpp");
     const size_t at = web.find("TELE-WEB-01: APRS telemetry lists");
     TEST_ASSERT_TRUE(at != std::string::npos);
     const std::string blk = web.substr(at, 8000);

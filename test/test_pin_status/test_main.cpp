@@ -439,7 +439,7 @@ static void test_beeper_page_and_route_sources(void)
     const std::string js = repo_slurp("src/web_functions/web/mc.js");
     TEST_ASSERT_TRUE(js.find("buz:'Buzzer'") != std::string::npos);
     TEST_ASSERT_TRUE(js.find("bled:'Beep LED'") != std::string::npos);
-    const std::string wf = repo_slurp("src/web_functions/web_functions.cpp");
+    const std::string wf = repo_slurp("src/web_functions/web_page_pins.cpp");
     TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BUZZER].pin = meshcom_settings.node_beep_pin;") != std::string::npos);
     TEST_ASSERT_TRUE(wf.find("in.fn[PIN_FN_BEEPLED].pin = meshcom_settings.node_beep_led;") != std::string::npos);
     // pinAssignAvail() body only: "case PIN_FN_BUZZER:" first occurs in pinBoardEffective() (A3c T6)

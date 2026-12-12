@@ -291,7 +291,7 @@ static void test_web_setparam_has_the_beeper_and_inatx_rows(void)
     const std::string src = stripComments(repo_slurp("src/web_functions/web_setup.cpp"));
     TEST_ASSERT_TRUE(src.find("paramName.equals(\"beepalarm\")") != std::string::npos);
     TEST_ASSERT_TRUE(src.find("paramName.equals(\"beeppol\")") != std::string::npos);
-    const std::string page = repo_slurp("src/web_functions/web_functions.cpp");
+    const std::string page = repo_slurp("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(page.find("\"beepalarm\"") != std::string::npos && page.find("\"inatx\"") != std::string::npos,
                              "setup page rows missing");
     const std::string doc = repo_slurp("src/web_functions/Web-API_documentation.txt");

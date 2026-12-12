@@ -17,6 +17,13 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const { loadAssets } = require('./webgui_assets');
 
 const SRC = process.env.SETTINGS_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web_functions.cpp');
+// WEB-UI-02 wave 0: the pages moved out of web_functions.cpp into web_page_*.cpp; read them all as one text
+function readWebFunctions() {
+  const d = path.join(__dirname, '..', 'src', 'web_functions');
+  return ['web_functions.cpp', 'web_page_common.h', 'web_page_setup.cpp', 'web_page_info.cpp', 'web_page_wx.cpp', 'web_page_pins.cpp', 'web_page_mailbox.cpp']
+    .map((f) => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+}
+const SRC_TEXT = () => (process.env.SETTINGS_SRC ? fs.readFileSync(SRC, 'utf8') : readWebFunctions());
 const RM_SRC = process.env.RM_PAGE_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web_rm_page.cpp');
 const MC_JS_SRC = process.env.MC_JS_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web', 'mc.js');
 const ASSETS = loadAssets();
@@ -42,7 +49,7 @@ function decodeLiteral(s) {
 }
 
 function block(tag) {
-  const src = fs.readFileSync((tag === 'RA-JS' || tag === 'WP-JS') ? MC_JS_SRC : SRC, 'utf8');
+  const src = (tag === 'RA-JS' || tag === 'WP-JS') ? fs.readFileSync(MC_JS_SRC, 'utf8') : SRC_TEXT();
   const a = src.indexOf('// ' + tag + '-BEGIN'), b = src.indexOf('// ' + tag + '-END');
   if (a < 0 || b < a) throw new Error('marker ' + tag + ' not found');
   const text = src.slice(src.indexOf('\n', a), b).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
@@ -65,7 +72,7 @@ function scaffold() {
 }
 // the loadPage() literal of web_functions.cpp (one println line)
 function loadPageJs() {
-  const line = fs.readFileSync(SRC, 'utf8').split('\n').find((l) => l.indexOf('function loadPage(') >= 0);
+  const line = SRC_TEXT().split('\n').find((l) => l.indexOf('function loadPage(') >= 0);
   if (!line) throw new Error('loadPage literal not found');
   return [...line.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => decodeLiteral(m[1])).join('');
 }
@@ -202,7 +209,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     n = calls.length;
     w.loadPage('remote', sender, false); await settle();
     check('loadPage(other page) does not read /rmstatus for the card', !calls.slice(n).some((c) => c.url === '/rmstatus'));
-    const src = fs.readFileSync(SRC, 'utf8');
+    const src = SRC_TEXT();
     check('loadPage literal carries the raSt hook', src.includes("if(page=='setup'&&typeof raSt=='function')raSt();"));
     // WEB-TX-01: a cut (chunked, incomplete) or refused page response must not leave the spinner running.
     // XHR reports a cut chunked body as readyState 4 with status 0.
@@ -317,13 +324,13 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     fail = { '/rmwebpwd': 401 }; $('wp_pw').value = 'okok'; $('wp_pw2').value = 'okok'; w.wpSet(); await settle(); fail = {};
     check('WP network/401 error is reported', $('wp_msg').textContent.length > 0 && $('wp_msg').style.color === 'var(--mcred)');
     timers = [];
-    const src = fs.readFileSync(SRC, 'utf8');
+    const src = SRC_TEXT();
     check('WP route POST /rmwebpwd dispatches sub_web_passwd behind the same guards', /\{"\/rmwebpwd",\s+NULL,\s+NULL,\s+WRM_POST,\s+WR_WEB_PASSWD,/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_route.h'), 'utf8')) && /case WR_WEB_PASSWD:[^\n]*\n\s*sub_web_passwd\(web_content_length\);/.test(src));
     check('WP card prints only set / not set from node_webpwd', /strlen\(meshcom_settings\.node_webpwd\) > 0 \? WP_ST_SET : WP_ST_NOT/.test(src));
   }
 
   { // LED-08: setup controls, setparam handlers and info rows (source level; the markup comes from C++ printf calls)
-    const wf = fs.readFileSync(SRC, 'utf8');
+    const wf = SRC_TEXT();
     const ws = fs.readFileSync(process.env.SETUP_SRC || path.join(__dirname, '..', 'src', 'web_functions', 'web_setup.cpp'), 'utf8');
     const fn = (name) => { const a = wf.indexOf('\n' + name); const b = wf.indexOf('\n}\n', a); return a < 0 ? '' : wf.slice(a, b); };
     const setup = fn('void sub_page_setup()'), info = fn('void sub_page_info()');

@@ -62,6 +62,11 @@ CARVED = [
     # wrong is precisely the silent wrong-width read described above.
     "src/lora_functions.cpp",
     "src/web_functions/web_functions.cpp",
+    "src/web_functions/web_page_info.cpp",     # WEB-UI-02 wave 0: pages split out of web_functions.cpp
+    "src/web_functions/web_page_mailbox.cpp",
+    "src/web_functions/web_page_pins.cpp",
+    "src/web_functions/web_page_setup.cpp",
+    "src/web_functions/web_page_wx.cpp",
     "src/phone_commands.cpp",
     "src/esp32/esp32_main.cpp",
     "src/nrf52/nrf52_main.cpp",

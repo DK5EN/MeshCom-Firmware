@@ -15,6 +15,13 @@ const { loadAssets } = require('./webgui_assets');
 
 const ROOT = path.join(__dirname, '..');
 const SRC = process.env.AU_PAGE_SRC || path.join(ROOT, 'src', 'web_functions', 'web_functions.cpp');
+// WEB-UI-02 wave 0: the pages moved out of web_functions.cpp into web_page_*.cpp; read them all as one text
+function readWebFunctions() {
+  const d = path.join(__dirname, '..', 'src', 'web_functions');
+  return ['web_functions.cpp', 'web_page_common.h', 'web_page_setup.cpp', 'web_page_info.cpp', 'web_page_wx.cpp', 'web_page_pins.cpp', 'web_page_mailbox.cpp']
+    .map((f) => fs.readFileSync(path.join(d, f), 'utf8')).join('\n');
+}
+const SRC_TEXT = () => (process.env.AU_PAGE_SRC ? fs.readFileSync(SRC, 'utf8') : readWebFunctions());
 const GOLDEN = process.env.AU_GOLDEN_SRC || path.join(ROOT, 'test', 'test_au_ui_state', 'test_main.cpp');
 
 let failures = 0;
@@ -48,7 +55,7 @@ function extractJs(src, fn) {
   return out;
 }
 
-const cpp = fs.readFileSync(SRC, 'utf8');
+const cpp = SRC_TEXT();
 const auWebCpp = fs.readFileSync(path.join(ROOT, 'src', 'esp32', 'au_web.cpp'), 'utf8'); // the /austatus JSON assembly (auWebStatusJson)
 const JS = loadAssets().MC_AU_JS;
 check('the page JS was read from the mcau.js blob', JS.length > 2000 && /function auPageInit/.test(JS), String(JS.length));

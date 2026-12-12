@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep the web info page's switch overview in step with the settings page.
 
-``sub_page_setup()`` (in ``src/web_functions/web_functions.cpp``) creates
+``sub_page_setup()`` (in ``src/web_functions/web_page_setup.cpp``) creates
 every settings-page toggle through one helper::
 
     _create_setup_switch_element("<id>", "<Label>", "<description>", <expr>...);
@@ -34,7 +34,9 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-WEB_FUNCTIONS = REPO_ROOT / "src" / "web_functions" / "web_functions.cpp"
+# WEB-UI-02 wave 0: sub_page_setup() and sub_page_info() moved out of web_functions.cpp, one file each
+WEB_FUNCTIONS = [REPO_ROOT / "src" / "web_functions" / "web_page_setup.cpp",
+                 REPO_ROOT / "src" / "web_functions" / "web_page_info.cpp"]
 
 # Switch ids deliberately left off the info page. Keep this empty unless a
 # switch has a real reason not to show there -- the reason is not optional.
@@ -242,7 +244,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.self_test:
         return self_test()
-    text = WEB_FUNCTIONS.read_text(encoding="utf-8", errors="replace")
+    text = "\n".join(f.read_text(encoding="utf-8", errors="replace") for f in WEB_FUNCTIONS)
     return run(text)
 
 

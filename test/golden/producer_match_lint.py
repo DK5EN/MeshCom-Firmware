@@ -98,7 +98,7 @@ CHECK 2 -- GUI ELEMENT VS webSetup_setParam() HANDLER
 Independent second check, same script per the brief: every
 `_create_setup_switch_element("<param>", ...)` and
 `_create_setup_textinput_element(id, label, value, placeholder, "<param>", ...)`
-in `src/web_functions/web_functions.cpp` (the 5th argument is the
+in `src/web_functions/web_functions.cpp` and `web_page_*.cpp` (the 5th argument is the
 `/setparam/` name -- confirmed against the handler dispatch in
 `web_setup.cpp`, which reads `setupData->paramName`) must, in every env
 where the element itself compiles in, have a compiled-in
@@ -129,6 +129,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC = REPO_ROOT / "src"
 COMMANDS_SRC = SRC / "command_functions.cpp"
 WEB_FUNCTIONS_SRC = SRC / "web_functions" / "web_functions.cpp"
+# WEB-UI-02 wave 0: the GUI elements of the setup page live in web_page_*.cpp now; scan every file, line numbers per file
+WEB_PAGE_SRCS = [WEB_FUNCTIONS_SRC] + sorted((SRC / "web_functions").glob("web_page_*.cpp"))
 WEB_SETUP_SRC = SRC / "web_functions" / "web_setup.cpp"
 BASELINE = REPO_ROOT / "test" / "golden" / "native" / "variant-macros-effective.txt"
 
@@ -837,6 +839,7 @@ class GuiElement:
     guard: str
     line: int
     kind: str  # "switch" | "textinput"
+    file: str = "src/web_functions/web_functions.cpp"
 
 
 @dataclass(frozen=True)
@@ -851,7 +854,7 @@ _TEXTINPUT_RE = re.compile(r"_create_setup_textinput_element")
 _HANDLER_RE = re.compile(r'setupData->paramName\.equals\(\s*"([^"]*)"\s*\)')
 
 
-def scan_gui_elements(text: str) -> List[GuiElement]:
+def scan_gui_elements(text: str, file: str = "src/web_functions/web_functions.cpp") -> List[GuiElement]:
     blanked = blank_comments(text)
     lines = blanked.splitlines()
     guards = _guard_stack(lines)
@@ -864,14 +867,14 @@ def scan_gui_elements(text: str) -> List[GuiElement]:
             m = _LITERAL_ARG_RE.match(a[0])
             if m:
                 out.append(GuiElement(param=m.group(1), guard=guards[lineno],
-                                       line=lineno, kind="switch"))
+                                       line=lineno, kind="switch", file=file))
     for lineno, args in _find_calls(blanked, "_create_setup_textinput_element"):
         a = split_args(args)
         if len(a) >= 5:
             m = _LITERAL_ARG_RE.match(a[4])
             if m:
                 out.append(GuiElement(param=m.group(1), guard=guards[lineno],
-                                       line=lineno, kind="textinput"))
+                                       line=lineno, kind="textinput", file=file))
     return out
 
 
@@ -940,14 +943,14 @@ def check_gui_parity(
                 warn_envs.append(env)
         if bad_envs:
             violations.append(Finding(
-                file="src/web_functions/web_functions.cpp", line=elem.line,
+                file=elem.file, line=elem.line,
                 what=f'GUI {elem.kind} element "{elem.param}" has no live '
                      f"webSetup_setParam() handler",
                 envs=bad_envs, severity="VIOLATION",
             ))
         if warn_envs:
             warnings.append(Finding(
-                file="src/web_functions/web_functions.cpp", line=elem.line,
+                file=elem.file, line=elem.line,
                 what=f'GUI {elem.kind} element "{elem.param}" matches only a '
                      f"guard-unknown handler",
                 envs=warn_envs, severity="WARNING",
@@ -1233,7 +1236,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     prod_violations, prod_warnings = check_producers(
         producers, rungs, envs, env_facts, env_platform)
 
-    elements = scan_gui_elements(WEB_FUNCTIONS_SRC.read_text(errors="replace"))
+    elements = [e for f in WEB_PAGE_SRCS
+                for e in scan_gui_elements(f.read_text(errors="replace"), f.relative_to(SRC.parent).as_posix())]
     handlers = scan_handlers(WEB_SETUP_SRC.read_text(errors="replace"))
     gui_violations, gui_warnings = check_gui_parity(elements, handlers, envs, env_facts)
 
