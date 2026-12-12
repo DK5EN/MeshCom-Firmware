@@ -201,9 +201,48 @@ def test_position_and_temperature_cards_live_on_their_pages() -> None:
     for needle in ('setupCardOpen("Position"', '"latitude"', '"posprec"', '"track"'):
         assert needle in pos, needle
     tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
-    for needle in ('"tempswap"', '"tempoffi"', '"tempoffa"'):
+    for needle in ("setvalue('tempswap'", '"tempoffi"', '"tempoffa"'):
         assert needle in tmp, needle
     web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
     pp = web[web.index("void sub_page_position()"):]
     assert "webPositionCard();" in pp[:pp.index("\n}\n")]
     assert "webTempCard();" in _body()
+
+
+def test_moved_cards_sit_inside_content_inner() -> None:
+    """Chrome check DK5EN-1 2026-12-12: the Position card was printed after the closing </div> of
+    #content_inner, so it lost the page indent and the check buttons rendered as empty bars; mc.js
+    mcEditing() also only looks inside #content_inner. The card call must come before that </div>."""
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    for text, fn, card in ((web, "void sub_page_position()", "webPositionCard();"), ((SRC / "web_functions" / "web_page_wx.cpp").read_text(errors="replace"), "void sub_page_wx()", "webTempCard();")):
+        body = text[text.index(fn):]
+        body = body[:body.index("\n}\n")]
+        c = body.index(card)
+        assert '"</table></div>"' not in body[:c], f"{fn}: #content_inner closed before {card}"
+        assert '"</div>"' in body[c:], f"{fn}: #content_inner not closed after {card}"
+
+
+def test_temperature_card_names_sensors_not_swapped_places() -> None:
+    """Operator 2026-12-12: "swap indoor/outdoor" read as if the offsets swapped too. The offsets belong to the
+    sensor (main: node_tempi_off, applied in bmx280/bme680/bmp390/aht20; second: node_tempo_off, applied in
+    onewire/sht21), so the card names each sensor and asks only which one goes out as indoor (/T=)."""
+    setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+    tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
+    assert "Swap indoor/outdoor" not in tmp and "Indoor Temp Offset" not in tmp
+    assert "Main sensor (%s) is sent as:" in tmp
+    assert 'setupOption("off", "indoor (/T=)"' in tmp and 'setupOption("on", "outdoor (/O=)"' in tmp
+    assert "Offset main sensor (%s)" in tmp and "Offset second sensor (%s)" in tmp
+    # the offset each label names must be the one the drivers add to that sensor
+    i = tmp.index("Offset main sensor"); assert tmp.index("node_tempi_off", i) < tmp.index("Offset second sensor")
+    for drv, off in (("bmx280.cpp", "node_tempi_off"), ("sht21.cpp", "node_tempo_off"), ("onewire_functions.cpp", "node_tempo_off")):
+        assert off in (SRC / drv).read_text(errors="replace"), drv
+
+
+def test_qnh_is_computed_before_the_altitude() -> None:
+    """DK5EN-1 2026-12-12: QNH 1015.8 hPa but "Altitude asl 0 m" for a WX tick. getPressASL() latches
+    fBaseAltidude; getPressALT() arms fBasePress only once that is set, so it must run after getPressASL()."""
+    for p in ("esp32/esp32_main.cpp", "nrf52/nrf52_main.cpp"):
+        t = (SRC / p).read_text(errors="replace")
+        asl = t.index("node_press_asl = getPressASL(")
+        alt = t.index("node_press_alt = getPressALT()")
+        assert asl < alt, p
