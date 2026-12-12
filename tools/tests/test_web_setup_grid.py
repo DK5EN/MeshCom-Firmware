@@ -119,3 +119,44 @@ def test_css_disabled_focus_collapsed_and_colours() -> None:
     assert re.search(r"\.telrow button\s*\{min-width:2\.2em;min-height:2\.2em", css)
     assert css.count("@media (max-width:600px)") == 1
     assert css.index(".dim {") < css.index("/* Remote page")
+
+
+def test_via_row_matches_the_check_column_and_labels() -> None:
+    """WEB-UI-02 Chrome check: the via check button was 42 px next to 50 px buttons; label case."""
+    css = (ROOT / "src" / "web_functions" / "web" / "mc.css").read_text(encoding="utf-8")
+    assert "#content_inner .mcsegrow .mcsegval>button {min-width:50px;" in css
+    src = _setup()
+    assert '<label for=\\"via\\">Via:</label>' in src
+    assert '"maxv", "Max voltage",' in src
+    assert "Pins: see page Pins." not in src
+
+
+def test_narrow_screen_grid_cells_shrink() -> None:
+    """WEB-UI-02 Chrome check at 380 px: #aumode and the config file input overflowed their card."""
+    css = (ROOT / "src" / "web_functions" / "web" / "mc.css").read_text(encoding="utf-8")
+    narrow = next(line for line in css.splitlines() if line.startswith("@media screen and (max-width:600px)"))
+    for rule in (".grid>* {min-width:0;}", ".grid2 {grid-template-columns:minmax(0,550px)", "#content_inner select {max-width:55vw;}", "input[type=file] {max-width:100%;"):
+        assert rule in narrow, rule
+
+
+def test_mtu_sits_in_the_ip_network_card() -> None:
+    """Operator 2026-12-12: the MTU select belongs to IP network, not to Mesh and gateway."""
+    src = _setup()
+    ip, kiss = src.index('setupCardOpen("IP network"'), src.index('setupCardOpen("KISS"')
+    assert ip < src.index('id=\\"mtu\\"') < kiss
+    info = (ROOT / "src" / "web_functions" / "web_page_info.cpp").read_text(encoding="utf-8")
+    assert info.index('<tr><td>IP network</td>') < info.index('"MTU: %i (MSS %i)<br>"') < info.index("// ---- KISS")
+
+
+def test_userbutton_card_says_what_the_button_does() -> None:
+    """Operator 2026-12-12: 'enable user-button' did not explain the button. The hint names every gesture
+    handled in src/onebutton_functions.cpp and the board-specific long press."""
+    src = _setup()
+    i = src.index('setupCardOpen("Userbutton"')
+    card = src[i:src.index("setupCardClose()", i)]
+    for gesture in ("Click: next display page", "Double click: display off / on", "Triple click: track", "Long press: %s"):
+        assert gesture in card, gesture
+    assert 'btnLong = "deep sleep' in card and "BOARD_HELTEC_V3" in card
+    ob = (ROOT / "src" / "onebutton_functions.cpp").read_text(encoding="utf-8")
+    for handler in ("btn.attachClick(singleClick)", "btn.attachDoubleClick(doubleClick)", "btn.attachMultiClick(tripleClick)", "btn.attachLongPressStart(PressLong)"):
+        assert handler in ob, handler
