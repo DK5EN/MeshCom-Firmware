@@ -197,6 +197,7 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     s.node_beep_emgrp = 262;
     s.node_inatx = false;
     s.node_relaynoise = false;
+    s.node_posparmk = true;   // POS-PARM-01
     auto keyed = make_keyed_store(s);
     const std::string text(keyed.begin(), keyed.end());
     TEST_ASSERT_TRUE_MESSAGE(text.find("node_beepalarm=1") != std::string::npos, "no node_beepalarm");
@@ -211,11 +212,14 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     TEST_ASSERT_EQUAL_INT(262, d.node_beep_emgrp);
     TEST_ASSERT_FALSE(d.node_inatx);
     TEST_ASSERT_FALSE(d.node_relaynoise);
+    TEST_ASSERT_TRUE_MESSAGE(text.find("node_posparmk=1") != std::string::npos, "no node_posparmk");
+    TEST_ASSERT_TRUE(d.node_posparmk);
 
     const char *old_store = "node_call=OLD-1\n";
     s_meshcom_settings o;
     settings_store::decode(settings_schema::fields(), settings_schema::fieldCount(), &o, old_store, strlen(old_store));
     TEST_ASSERT_FALSE(o.node_inatx);   // default off since 2026-12-12 (operator)
+    TEST_ASSERT_FALSE(o.node_posparmk);   // POS-PARM-01 default off
     TEST_ASSERT_TRUE(o.node_relaynoise);
     TEST_ASSERT_EQUAL_INT(60, o.node_beep_time);
 }
