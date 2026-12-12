@@ -280,3 +280,14 @@ def test_battery_row_says_usb_when_the_charger_reports_no_battery() -> None:
     blk = t[t.rindex("BAT-04", 0, i):i]
     assert "usbOnly = (global_batt == 0.0) || (bci.state == BCS_NO_BATT)" in blk
     assert "bci.state != BCS_NO_BATT) battChargeFormat" in blk
+
+
+def test_web_pages_include_the_tbeam1w_header_they_use() -> None:
+    """v4.41a.12.13 release build: the page split (7eee254d) left web_page_info.cpp and web_page_setup.cpp using
+    tbeam1wCurrentCap / tbeam1wPowerText without including tbeam1w_pa_cap.h; only LilyGo_T-Beam-1W compiles that
+    branch, and the host gate does not build it."""
+    import re
+    for p in sorted((SRC / "web_functions").glob("*.cpp")):
+        t = p.read_text(errors="replace")
+        if re.search(r"\btbeam1w[A-Z]\w*\s*\(", t):
+            assert '#include "tbeam1w_pa_cap.h"' in t, p.name

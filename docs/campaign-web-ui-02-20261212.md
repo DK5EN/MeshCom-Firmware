@@ -5,7 +5,7 @@ One campaign (operator D9) for the web UI cleanup and the telemetry card. Concep
 [concept-tele-web-02-20261212.md](concept-tele-web-02-20261212.md). Run with `/orchestrate-waves`. Branch `fork-dev`,
 start `24b50b42` (clean tree).
 
-**Status 2026-12-12: closed, released as `v4.41a.12.13`** (tag on `1461687b`). Wave 3 added the operator review fixes, OTA-BTN-01 (`b1f25a15`), INA226 transmit default off, the APRS-IS weather and analog cards, and the T-Beam no-battery fix. Follow-ups: HEAP-TBEAM-01, POS-PARM-01, POS-NAN-01, POS-CFG-01 (BACKLOG).
+**Status 2026-12-12: closed on fork-dev; the `v4.41a.12.13` tag was deleted unpublished** (T-Beam-1W build break, fixed). Wave 3 added the operator review fixes, OTA-BTN-01 (`b1f25a15`), INA226 transmit default off, the APRS-IS weather and analog cards, and the T-Beam no-battery fix. Follow-ups: HEAP-TBEAM-01, POS-PARM-01, POS-NAN-01, POS-CFG-01 (BACKLOG).
 
 ## Operator decisions of 2026-12-12 (on top of the concepts)
 
