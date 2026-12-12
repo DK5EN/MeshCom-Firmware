@@ -97,7 +97,7 @@ def test_labels_and_card_titles() -> None:
     assert "Listen to Group" not in src and "Group %i:" in src
     titles = re.findall(r'setupCardOpen\("([^"]*)"', src)
     assert titles and not [t for t in titles if "Settings" in t], titles
-    assert {"IP network", "Position", "APRS", "Firmware update", "Manual command"} <= set(titles)
+    assert {"IP network", "Position frame", "Firmware update", "Manual command"} <= set(titles)
     assert "nodeSignedLat(" in src and "nodeSignedLon(" in src
     assert "max 49 bytes per list; sent every interval once all three are set" in src
     assert "2 decimals; Set stores" not in src   # operator 2026-12-12: hint removed
@@ -216,9 +216,9 @@ def _func(src: str, head: str) -> str:
 def test_aprs_is_weather_card_follows_the_aprs_card_with_labelled_fields() -> None:
     s = _setup()
     setup = _func(s, "void sub_page_setup()")
-    a = setup.index('setupCardOpen("APRS",')
+    a = setup.index('setupCardOpen("KISS"')
     b = setup.index('setupCardOpen("APRS-IS weather"')
-    assert b > a and setup.index('setupCardOpen("Telemetry', a) > b, "card sits right after the APRS card"
+    assert b > a and setup.index('setupCardOpen("Telemetry', a) > b, "card sits after the KISS card (the APRS card moved into Position frame)"
     card = setup[b:setup.index("setupCardClose();", b)]
     for pid in ("aprswx", "aprswxint", "aprswxcall", "aprsisserver", "aprsisport", "aprsispass"):
         assert f'"{pid}"' in card, pid

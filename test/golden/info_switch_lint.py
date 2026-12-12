@@ -43,7 +43,12 @@ WEB_FUNCTIONS = [REPO_ROOT / "src" / "web_functions" / "web_page_setup.cpp",
 
 # Switch ids deliberately left off the info page. Keep this empty unless a
 # switch has a real reason not to show there -- the reason is not optional.
-ALLOWED_MISSING: dict[str, str] = {}
+ALLOWED_MISSING: dict[str, str] = {
+    # POS-CFG-01 w5: the two position-frame switches sit in the Position frame card; the info page shows them under the
+    # shorter labels "Keep battery, altitude, neighbours" and "UV index tag (/S=)" (web_page_info.cpp, Telemetry row).
+    "posparmk": "info row under the label 'Keep battery, altitude, neighbours'",
+    "uvtag": "info row under the label 'UV index tag (/S=)'",
+}
 
 SWITCH_CALL = re.compile(
     r'_create_setup_(?:switch|led_mode)_element\s*\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"'
