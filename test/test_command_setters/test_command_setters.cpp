@@ -3042,14 +3042,14 @@ static void test_a3b_sn2_register_keys_guards_and_budget()
     const std::string cmd = read_repo_file("src/command_functions.cpp");
     std::vector<std::string> keys;
     size_t w = ble_doc_worst_json(cmd, "nsetdoc2", "SN2", &keys);
-    for(const char *k : {"TYP", "GWS", "BLED", "CHGLED", "BLEDS", "LEDNF", "NCON", "KISS", "BEEP"})
+    for(const char *k : {"TYP", "GWS", "BLED", "CHGLED", "BLEDS", "LEDNF", "NCON", "KISS", "BEEP", "POSPRE"})
         TEST_ASSERT_TRUE_MESSAGE(std::find(keys.begin(), keys.end(), k) != keys.end(), k);
     // the helper counts GWS (2-char string) 11 -> 4, LEDNF ("BLED,CHGLED" quoted) 11 -> 13, KISS (0..15) 11 -> 2, BEEP (bool) 11 -> 5,
     // BLED/CHGLED (b-prefixed names with an underscore are counted 11) -> 5 each
     w = w - 7 + 2 - 9 - 6 - 12;
     char msg[96];
-    snprintf(msg, sizeof(msg), "SN2 worst case %u != 124 (111 of plan P4 + 13 for BEEP, P6)", (unsigned)w);
-    TEST_ASSERT_TRUE_MESSAGE(w == 124, msg);
+    snprintf(msg, sizeof(msg), "SN2 worst case %u != 145 (111 of plan P4 + 13 for BEEP, P6 + 21 for POSPRE)", (unsigned)w);
+    TEST_ASSERT_TRUE_MESSAGE(w == 145, msg);
     TEST_ASSERT_TRUE_MESSAGE(w <= 244, "SN2 over BLE_JSON_PAYLOAD_MAX");
     // keys stay in SN / SN1 (add first, remove later)
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("nsetdoc[\"GWS\"]") != std::string::npos && cmd.find("nsetdoc1[\"NCON\"]") != std::string::npos && cmd.find("nsetdoc1[\"KISS\"]") != std::string::npos && cmd.find("nsetdoc1[\"LEDNF\"]") != std::string::npos, "a key left SN/SN1");
@@ -3065,6 +3065,62 @@ static void test_a3b_sn2_register_keys_guards_and_budget()
     const size_t fin = cmd.find("sendBleJsonRegister(nsetdoc2);");
     const size_t fn_end = cmd.find("void sendAnalogSetting()");
     TEST_ASSERT_TRUE_MESSAGE(sn1 != std::string::npos && sn2 > sn1 && fin > sn2 && fin < fn_end, "SN2 not sent after SN1 in sendNodeSetting()");
+}
+
+// WEB-UI-02 D6: --kiss auth on is refused (cmdRefuse, nothing changes) while the node password is empty or ' '.
+static void test_w1b_kiss_auth_on_refused_without_password()
+{
+    const std::string cmd = a3b_cmd_src();
+    const std::string r = a3b_rung(cmd, "kiss auth on");
+    a3b_order(r, "--kiss auth on", {"node_passwd[0] == 0x00", "node_passwd[0] == ' '", "cmdRefuse(", "--passwd", "return;", "bKISSAUTH = true", "node_sset4 |= 0x0080", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(r.find("not enforced") == std::string::npos, "the 'not enforced' warning path is still there");
+}
+
+// WEB-UI-02 D6 (rework): KISS auth is never on without a node password. Boot drops an imported 0x0080 bit
+// when no password is set; clearing the password (the single nodePasswdApply) switches auth off and persists it.
+static void test_w1b_kiss_auth_never_on_without_password()
+{
+    const std::string boot = read_repo_file("src/esp32/esp32_main.cpp");
+    const size_t b = boot.find("bKISSAUTH = ");
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, "no boot bKISSAUTH line");
+    const std::string bl = boot.substr(b, 420);
+    TEST_ASSERT_TRUE_MESSAGE(bl.find("node_sset4 & 0x0080") != std::string::npos, "boot does not read the auth bit");
+    TEST_ASSERT_TRUE_MESSAGE(bl.find("node_passwd[0]") != std::string::npos, "boot ignores the node password");
+    TEST_ASSERT_TRUE_MESSAGE(bl.find("node_sset4 &= ~0x0080") != std::string::npos, "boot leaves the auth bit set without a password");
+
+    const std::string cmd = a3b_cmd_src();
+    const size_t f = cmd.find("void nodePasswdApply(const char *pw)");
+    TEST_ASSERT_TRUE_MESSAGE(f != std::string::npos, "no nodePasswdApply");
+    const size_t e = cmd.find("    else\n    {", f);
+    TEST_ASSERT_TRUE_MESSAGE(e != std::string::npos, "no else branch");
+    const std::string clr = cmd.substr(f, e - f);
+    a3b_order(clr, "nodePasswdApply clear", {"memset(meshcom_settings.node_passwd", "bKISSAUTH = false", "node_sset4 &= ~0x0080", "KISS auth off: no password"});
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("save_settings();", e) != std::string::npos, "no save after the password change");
+}
+
+// WEB-UI-02 D2: --posprec exact|0.01|0.1|1|10 and its persisted member, --info line, SN key, help line.
+static void test_w1b_posprec_setter_info_snkey_help()
+{
+    const std::string cmd = a3b_cmd_src();
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"pos_precision.h\"") != std::string::npos, "pos_precision.h not included");
+    const std::string r = a3b_rung(cmd, "posprec");
+    a3b_order(r, "--posprec", {"posPrecisionParse(", "cmdRefuse(", "node_pospre = ", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(r.find("POSPRE_NAMES[") != std::string::npos, "--posprec alone does not print the current name");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("...POSPRE ") != std::string::npos, "no --info line");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("nsetdoc2[\"POSPRE\"]") != std::string::npos && cmd.find("nsetdoc[\"POSPRE\"]") == std::string::npos, "POSPRE not in SN2 (SN is full)");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posprec exact|0.01|0.1|1|10") != std::string::npos, "no help line");
+    const std::string st = read_repo_file("src/meshcom_settings.h");
+    TEST_ASSERT_TRUE_MESSAGE(st.find("M(int, node_pospre, 0)") != std::string::npos, "member missing");
+    const std::string cj = read_repo_file("src/config_json.h");
+    TEST_ASSERT_TRUE_MESSAGE(cj.find("X(\"node_pospre\"") != std::string::npos, "config_json row missing");
+}
+
+// WEB-UI-02 D3 text: --nopmother now means foreign DMs reach no output (ext UDP, KISS).
+static void test_w1b_nopmother_wording()
+{
+    const std::string cmd = a3b_cmd_src();
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off      no foreign DMs to EXTUDP peer") == std::string::npos, "old help wording");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off      foreign DMs reach no output (ext UDP, KISS)") != std::string::npos, "new help wording missing");
 }
 
 int main(int, char **)
@@ -3158,5 +3214,9 @@ int main(int, char **)
     RUN_TEST(test_a3b_relaynoise_console_and_info_line);
     RUN_TEST(test_a3b_beep_family_rungs);
     RUN_TEST(test_a3b_sn2_register_keys_guards_and_budget);
+    RUN_TEST(test_w1b_kiss_auth_on_refused_without_password);
+    RUN_TEST(test_w1b_kiss_auth_never_on_without_password);
+    RUN_TEST(test_w1b_posprec_setter_info_snkey_help);
+    RUN_TEST(test_w1b_nopmother_wording);
     return UNITY_END();
 }

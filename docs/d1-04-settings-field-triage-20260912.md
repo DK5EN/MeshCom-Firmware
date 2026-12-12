@@ -261,6 +261,10 @@ configuration, not exported): the three beeper pins above (`node_beep_pin`, `nod
 `node_gpioctl`, `node_lowbattsleep`. `FIELD_CLASSIFICATION` count 186. A schema member missing from
 the table now fails the lint (it was a warning).
 
+**Addendum 2026-12-12 (WEB-UI-02 D2).** `node_pospre` (position precision of the own position,
+0 exact .. 4 = 10', set by `--posprec` and the web setup, exported): **PERSIST**. `FIELD_CLASSIFICATION`
+count 188.
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**

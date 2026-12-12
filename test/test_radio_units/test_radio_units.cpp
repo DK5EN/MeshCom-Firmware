@@ -16,6 +16,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
+#include "../support/repo_file.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -259,6 +261,68 @@ static void test_rm_radio_reply_no_floor_token_and_worst_case(void)
     printf("radio worst case: %u of %d\n", (unsigned)n, RM_FMT_BODY_MAX);
 }
 
+// ---- band check (txfreq / specstart / specend float-vs-double refusal) ----
+
+static void test_band_accepts_the_values_a_float_parse_used_to_refuse(void)
+{
+    TEST_ASSERT_TRUE(radioFreqInBand(869.525, 250.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand(869.5875, 125.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand(430.0625, 125.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand(438.9375, 125.0f));
+    // the same values after the float round trip cmdArgFloat() performs
+    TEST_ASSERT_TRUE(radioFreqInBand((double)869.525f, 250.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand((double)869.5875f, 125.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand((double)430.0625f, 125.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand((double)438.9375f, 125.0f));
+}
+
+static void test_band_refuses_just_outside(void)
+{
+    TEST_ASSERT_FALSE(radioFreqInBand(430.06, 125.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(438.94, 125.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(869.59, 125.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(869.52, 250.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(869.53, 250.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(440.0, 125.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(868.0, 125.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(870.0, 125.0f));
+}
+
+static void test_band_without_guard_covers_the_edges(void)
+{
+    TEST_ASSERT_TRUE(radioFreqInBand(430.0, 0.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand(439.0, 0.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand(869.4, 0.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand((double)869.4f, 0.0f));
+    TEST_ASSERT_TRUE(radioFreqInBand((double)869.65f, 0.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(869.66, 0.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(869.39, 0.0f));
+    TEST_ASSERT_FALSE(radioFreqInBand(439.01, 0.0f));
+}
+
+static void test_band_sites_call_the_helper(void)
+{
+    const std::string src = repo_slurp("src/command_functions.cpp");
+    for(const char *k : {"\"txfreq \"", "\"specstart \"", "\"specend \""})
+    {
+        size_t a = src.find(std::string("commandCheck(msg_text+2, (char*)") + k);
+        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, k);
+        std::string body = src.substr(a, 1400);
+        TEST_ASSERT_TRUE_MESSAGE(body.find("radioFreqInBand(") != std::string::npos, k);
+        TEST_ASSERT_TRUE_MESSAGE(body.find("cmdRefuse(") != std::string::npos, k);
+        TEST_ASSERT_TRUE_MESSAGE(body.find("printfdeb(\"txfrequency") == std::string::npos && body.find("printfdeb(\"Start-Frequency") == std::string::npos && body.find("printfdeb(\"End-Frequency") == std::string::npos, k);
+    }
+
+    // boot path (lora_setcountry, country 7 MAN): the same helper, else a --txfreq
+    // accepted at runtime is dropped back to RF_FREQUENCY at the next boot
+    const std::string chip = repo_slurp("src/lora_setchip.cpp");
+    size_t b = chip.find("float freq_mhz = getFreq();");
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, "lora_setchip freq_mhz");
+    const std::string cbody = chip.substr(b, 1600);
+    TEST_ASSERT_TRUE_MESSAGE(cbody.find("radioFreqInBand((double)freq_mhz, bw_khz)") != std::string::npos, "lora_setchip band helper");
+    TEST_ASSERT_TRUE_MESSAGE(chip.find("dec_bandwith") == std::string::npos, "lora_setchip old float guard");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -281,6 +345,10 @@ int main(int, char **)
     RUN_TEST(test_guard_band_divisor_is_one_tenth_of_bandwidth_in_mhz);
     RUN_TEST(test_guard_band_same_quantity_on_both_platforms_via_converter);
 
+    RUN_TEST(test_band_accepts_the_values_a_float_parse_used_to_refuse);
+    RUN_TEST(test_band_refuses_just_outside);
+    RUN_TEST(test_band_without_guard_covers_the_edges);
+    RUN_TEST(test_band_sites_call_the_helper);
     RUN_TEST(test_rm_radio_reply_same_text_on_both_platforms);
     RUN_TEST(test_rm_radio_reply_nrf52_other_values);
     RUN_TEST(test_rm_radio_reply_no_floor_token_and_worst_case);

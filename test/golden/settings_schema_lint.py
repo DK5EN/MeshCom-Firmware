@@ -374,6 +374,7 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "node_bl_fnight": PERSIST,
     "node_inatx": PERSIST,
     "node_relaynoise": PERSIST,
+    "node_pospre": PERSIST,  # added 2026-12-12, WEB-UI-02 D2 position precision
     "node_beep": PERSIST,
     "node_beep_alarm": PERSIST,
     "node_beep_time": PERSIST,
@@ -395,9 +396,9 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "valid_mark_1": RUNTIME,
     "valid_mark_2": RUNTIME,
 }
-assert len(FIELD_CLASSIFICATION) == 187, (
+assert len(FIELD_CLASSIFICATION) == 188, (
     f"FIELD_CLASSIFICATION has {len(FIELD_CLASSIFICATION)} entries, expected "
-    f"187 (node_temp_swap TEMP-SWAP-01; 186 = 172 + the 14 SETTINGS_PERSIST_WX rows, once the lint expanded the nested macro: node_beep_pin/led/pol, node_wx_flags, node_wind_pin/cal, node_aprswx*/node_aprsis*, node_gpioctl, node_lowbattsleep; 166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
+    f"188 (node_pospre WEB-UI-02; 187 node_temp_swap TEMP-SWAP-01; 186 = 172 + the 14 SETTINGS_PERSIST_WX rows, once the lint expanded the nested macro: node_beep_pin/led/pol, node_wx_flags, node_wind_pin/cal, node_aprswx*/node_aprsis*, node_gpioctl, node_lowbattsleep; 166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
     f"send_repeat_time and node_ackid, removed from struct s_meshcom_settings "
     f"outright in the D1-04 W3 struct merge (see the comment above this table), "
     f"plus node_ethmtu (2026-10-01, #1183), node_tz (2026-10-04, TZ-01) and "
