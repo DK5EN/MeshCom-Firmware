@@ -1,6 +1,6 @@
 // TD-THEME-01 W3: Settings page "T-Deck display theme" control, offline jsdom test.
-// Markup: printf format between TD-HTML-BEGIN/END in sub_page_setup() (src/web_functions/web_functions.cpp), rendered per stored value.
-// JS: block between TD-JS-BEGIN/END in src/web_functions/web/mc.js, run against a fake fetch for /setparam/.
+// Markup: printf format between TD-HTML-BEGIN/END in sub_page_setup() (src/web_functions/web_page_setup.cpp), rendered per stored value.
+// JS: block between TD2-JS-BEGIN/END (tdTheme) in src/web_functions/web/mc.js, run against a fake fetch for /setparam/.
 // Run:   NODE_PATH=<dir>/node_modules node tools/webgui_tdeck_theme_test.js
 // Mutation check (must FAIL):  TDTHEME_MUTATE=param|noerr node tools/webgui_tdeck_theme_test.js
 const fs = require('fs');
@@ -29,9 +29,9 @@ function between(src, tag) {
 function mutate(t, from, to) { if (!t.includes(from)) throw new Error('mutation anchor not found: ' + from); return t.replace(from, to); }
 
 const cpp = between(WF, 'TD-HTML');
-let js = between(MC, 'TD-JS').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+let js = between(MC, 'TD2-JS').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
 if (MUT === 'param') js = mutate(js, "tdecktheme=", "tdtheme=");
-if (MUT === 'noerr') js = mutate(js, "if(j&&j.returncode==0)tdMark(v);else alert('The T-Deck theme could not be set.');", 'tdMark(v);');
+if (MUT === 'noerr') js = mutate(js, "if(j&&j.returncode==0)ok(j);else alert('The T-Deck setting could not be set.');", 'ok(j);');
 if (MUT) console.log('NOTE mutation active: ' + MUT);
 
 const lit = (s) => s.replace(/\\(["\\])/g, '$1').replace(/\\n/g, '\n');
@@ -79,7 +79,7 @@ const pressed = (w) => names.map((n) => w.document.getElementById('tdtheme_' + n
     calls = []; alerts = []; reply = { returncode: 0 };
     const w = mount(n === 'auto' ? 1 : 0);
     const b = w.document.getElementById('tdtheme_' + n);
-    check('button ' + n + ' onclick is tdSet(' + n + ')', b.getAttribute('onclick') === "tdSet('" + n + "')");
+    check('button ' + n + ' onclick is tdTheme(' + n + ')', b.getAttribute('onclick') === "tdTheme('" + n + "')");
     b.click(); await settle();
     check('button ' + n + ' sends GET /setparam/?tdecktheme=' + n, calls.length === 1 && calls[0] === '/setparam/?tdecktheme=' + n, calls.join());
     check('button ' + n + ' sets aria-pressed on it only, no reload (one request only)', pressed(w) === names.map((x) => String(x === n)).join() && calls.length === 1 && alerts.length === 0, pressed(w));

@@ -8,7 +8,7 @@
 //
 // Prerequisites (not part of the repo):  npm i jsdom@24   (anywhere; set NODE_PATH to its node_modules)
 // Run:   NODE_PATH=<dir>/node_modules node tools/webgui_pins_test.js
-// Mutation check (the test must then FAIL):  PINS_MUTATE=noleave|noinit|nostale|nohdr|noclear|dirtyoverwrite|alwayspoll node tools/webgui_pins_test.js
+// Mutation check (the test must then FAIL):  PINS_MUTATE=noleave|noinit|nostale|nohdr|noclear|dirtyoverwrite|alwayspoll|nomcpclr node tools/webgui_pins_test.js
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -70,6 +70,7 @@ if (MUT === 'nostale') js = mutate(js, "pnTxt('pn_note','Stale: the node did not
 if (MUT === 'noclear') js = mutate(js, "pnRender(j);pnTxt('pn_note','');", 'pnRender(j);');
 if (MUT === 'dirtyoverwrite') js = mutate(js, "if(!r.inp.getAttribute('data-dirty')&&document.activeElement!==r.inp)", 'if(1)');
 if (MUT === 'alwayspoll') js = mutate(js, 'function pinsLeave(){pnOn=false;pnG++;clearTimeout(pnT);pnT=0;', 'function pinsLeave(){');
+if (MUT === 'nomcpclr') js = mutate(js, "if(!confirm('Clear all MCP23017 pin settings (names, directions, outputs)?'))return;", '');
 if (MUT) console.log('NOTE mutation active: ' + MUT);
 
 const calls = [];
@@ -331,6 +332,21 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
   rows()[4].querySelectorAll('button')[0].click(); await settle();
   check('Set sends mcpnameA4 with the encoded name and X-MC', calls[n].url === '/setparam/?mcpnameA4=' + encodeURIComponent('Lüfter "1"') && calls[n].xmc === '1', calls[n].url);
   check('inputs are labelled', rows()[4].querySelector('input').getAttribute('aria-label') === 'Name of pin A4' && /Set the name of pin A4/.test(rows()[4].querySelectorAll('button')[0].getAttribute('aria-label')));
+
+  // WEB-UI-02: "clear all" of the MCP23017 (was the MCP page) is bound by id in pinsInit(); confirm first, then mcpclear
+  {
+    const b = $('pn_mcpclr');
+    check('pn_mcpclr exists in the pn_mcp section', !!b && $('pn_mcp').contains(b));
+    let asked = 0, answer = false;
+    w.confirm = () => { asked++; return answer; };
+    n = calls.length;
+    answer = false; b.click(); await settle();
+    check('mcpclear: declined confirm sends nothing', asked === 1 && !calls.slice(n).some((x) => x.url.indexOf('mcpclear') >= 0), JSON.stringify(calls.slice(n)));
+    answer = true; b.click(); await settle();
+    const mc = calls.slice(n).filter((x) => x.url.indexOf('/setparam/?mcpclear=') === 0);
+    check('mcpclear: confirmed click sends /setparam/?mcpclear=on with X-MC, once', mc.length === 1 && mc[0].url === '/setparam/?mcpclear=on' && mc[0].xmc === '1', JSON.stringify(mc));
+    delete w.confirm;
+  }
 
   // refusal and a lost request are shown, not swallowed
   setReply = { returncode: 1 };

@@ -17,7 +17,8 @@ This lint extracts every ``(id, label)`` pair from ``sub_page_setup()`` (by
 brace-matching its body, so it does not care about ``#if``/``#else`` guards
 or argument count) and checks that ``sub_page_info()``'s body contains the
 literal ``"<Label>: `` for each one -- the label immediately inside a quoted
-printf format, followed by a colon and a space. A switch is exempt only when
+printf format, followed by a colon and a space -- or the helper call
+``infoOnOff("<Label>",`` (the static on/off row helper of the info page). A switch is exempt only when
 its id is listed in ``ALLOWED_MISSING`` below, with a reason.
 
     python3 test/golden/info_switch_lint.py
@@ -35,7 +36,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # WEB-UI-02 wave 0: sub_page_setup() and sub_page_info() moved out of web_functions.cpp, one file each
+# The store node switch ("Notify sender") lives on the Mailbox page; its info row sits in the "Store node" section.
 WEB_FUNCTIONS = [REPO_ROOT / "src" / "web_functions" / "web_page_setup.cpp",
+                 REPO_ROOT / "src" / "web_functions" / "web_page_mailbox.cpp",
                  REPO_ROOT / "src" / "web_functions" / "web_page_info.cpp"]
 
 # Switch ids deliberately left off the info page. Keep this empty unless a
@@ -108,14 +111,18 @@ def extract_switches(body: str) -> list[tuple[str, str]]:
 
 
 def label_present(info_body: str, label: str) -> bool:
-    """True if `"<label>: ` occurs literally in the info page's body."""
-    return f'"{label}: ' in info_body
+    """True if the info page's body shows the label: a printf literal ``"<label>: `` or, since
+    WEB-UI-02 wave 2, the on/off helper call ``infoOnOff("<label>",`` (label exactly, quote and comma
+    right behind it, so ``infoOnOff("INA226",`` does not satisfy ``INA226 transmit``)."""
+    return f'"{label}: ' in info_body or f'infoOnOff("{label}",' in info_body
 
 
 def run(text: str) -> int:
     setup_body = extract_function_body(text, "sub_page_setup")
     info_body = extract_function_body(text, "sub_page_info")
     switches = extract_switches(setup_body)
+    if "void sub_page_mailbox()" in text:   # the real files; the self-test snippets carry no mailbox page
+        switches += extract_switches(extract_function_body(text, "sub_page_mailbox"))
 
     missing: list[tuple[str, str]] = []
     allowed_hits = 0
@@ -163,6 +170,23 @@ void sub_page_info()
 }
 """
 
+SELF_TEST_INFO_HELPER = """
+void sub_page_info()
+{
+    infoOnOff("Display", !bDisplayOff);
+    infoOnOff("Mesh", bMESH, "detail");
+}
+"""
+
+# a longer label must not satisfy a shorter one
+SELF_TEST_INFO_PREFIX_ONLY = """
+void sub_page_info()
+{
+    infoOnOff("Display", !bDisplayOff);
+    infoOnOff("Mesh transmit", bMESH);
+}
+"""
+
 SELF_TEST_INFO_MISSING_MESH = """
 void sub_page_info()
 {
@@ -203,6 +227,17 @@ def self_test() -> int:
         print(f"self-test FAIL: missing-label report did not name mesh/Mesh:\n{out}")
         bad += 1
 
+    # The helper form counts as shown; a helper row of another label does not.
+    if run(SELF_TEST_SETUP_ALL_PRESENT + SELF_TEST_INFO_HELPER) != 0:
+        print("self-test FAIL: infoOnOff rows should satisfy the lint")
+        bad += 1
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        rc = run(SELF_TEST_SETUP_ALL_PRESENT + SELF_TEST_INFO_PREFIX_ONLY)
+    if rc != 1 or "Mesh: " not in buf.getvalue():
+        print("self-test FAIL: infoOnOff(\"Mesh transmit\") must not satisfy the Mesh switch")
+        bad += 1
+
     # Allow-listed id is accepted even though its label is absent.
     global ALLOWED_MISSING
     saved = ALLOWED_MISSING
@@ -234,7 +269,7 @@ def self_test() -> int:
 
     if bad:
         return 1
-    print("info_switch_lint self-test OK (5 checks)")
+    print("info_switch_lint self-test OK (7 checks)")
     return 0
 
 

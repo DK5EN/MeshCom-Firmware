@@ -78,6 +78,9 @@ static const size_t kEntryCount = sizeof(kEntries) / sizeof(kEntries[0]);
 static const char *const kWhyB2 =
     "B2: route token outside the exact request-line route (Referer, query value, longer path): handler no longer reached, "
     "the exact route answers (scaffold, login page, 404 or 405)";
+// WEB-UI-02 slimming item 1: ?page=mcp23017 now serves the pins page (the MCP23017 page was merged into it).
+static const char *const kWhyMcpMerged = "WEB-UI-02: MCP23017 page merged into the pins page";
+
 struct WhiteB2
 {
     const char *why;
@@ -85,6 +88,8 @@ struct WhiteB2
 };
 static const std::map<std::string, WhiteB2> kWhitelist = {
     {"grd-091-x", {kWhyB2, "open"}},
+    {"js-039-page-mcp23017", {kWhyMcpMerged, "open"}},
+    {"mut-189-route-page-mcp23017", {kWhyMcpMerged, "open"}},
     {"mut-145-referer-root-page-info", {kWhyB2, "open,password,password+session"}},
     {"mut-146-referer-unk-page-info", {kWhyB2, "open,password,password+session"}},
     {"mut-147-query-page-info", {kWhyB2, "open,password,password+session"}},

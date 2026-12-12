@@ -125,3 +125,45 @@ kiss_functions.cpp:460, no gate; LoRa RX lora_functions.cpp:1897, server RX udp_
   5116 cases 0 failed, five board links (RAK4631 87.4 %, Heltec V3 54.5 %), golden selftest 49 green after the env
   golden regen; orchestrator mutation check: txfreq tolerance 0 -> 2 failed, restored -> 22 passed. Committed.
 - Next: wave 1.5 (D5 frame preview builders, design above), then wave 2.
+
+## Next dispatch: wave 1.5 and wave 2 together (6 writers, disjoint files)
+
+Fixed API (declared in `src/loop_functions.h` by writer P, called by writer C):
+
+- `String buildOwnPositionPayload(bool dryRun, char *dropped, size_t droppedLen);` payload text as it would go out
+  now (non-track path, same 14 fields as the periodic sendPosition caller, precision applied); `dropped` gets the
+  names of texts the 100-byte budget dropped ("" if none). dryRun = no drop-state record, no Serial marker.
+- `bool telemetryPreview(char *out, size_t outLen);` text of the next telemetry frame (PARM/UNIT/EQNS/BITS/T#) for
+  ID 0 without advancing iNextTelemetry, without the wx reset and the SOFTSER wipe; false if telemetry is off.
+
+| Writer | Exclusive files                                                                   | Content                                                                                                                                                       |
+| ------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P      | `src/loop_functions.cpp`, `src/loop_functions.h`, new source-grep suite           | D5 builders above; send paths call the same code; beacon bytes unchanged                                                                                      |
+| A      | `src/web_functions/web_page_setup.cpp`, `src/web_functions/web/mc.css`            | concept section 3 card order, telemetry card markup (contract in TELE concept + W1-F CSS list), slimming items 2, 3, 8-13, switch helper with disabled state |
+| B      | `src/web_functions/web/mc.js` (not the TELE block), `tools/webgui_*_test.js`      | RM password repeat via shared `pwSet`, via row, KISS greying (`/rmstatus` `j.pw`), TX power select, pins JS, slimming item 7, drop `DOMContentLoaded` line    |
+| C      | `src/web_functions/web_page_info.cpp`, `test/golden/info_switch_lint.py`          | info page in setup order, compact (`infoOnOff` helper), missing values, frame preview rows, slimming items 4-5                                                 |
+| D      | `src/web_functions/web_page_wx.cpp`, `src/web_functions/web_page_pins.cpp`        | WX order + UV + wind rows; pins own all GPIO numbers; MCP23017 page merged into pins (`mcpclear` moved)                                                        |
+| E      | `src/web_functions/web_page_mailbox.cpp`                                          | store node settings block moved from setup (A deletes it there)                                                                                               |
+| orch.  | `web_functions.cpp` (route, nav, `loadPage` `telInit()` hook), `web_setup.cpp`, `web_assets.h`, goldens, lints, docs | integration at the gate                                                                                                                                       |
+
+Wave 2 writers may build `heltec_wifi_lora_32_V3` through `/tmp/piolock.sh` (one at a time). Gate: setup + info
+together (info_switch_lint), producer_match_lint inventory before/after, advisor + UI lens, then wave 3 (Heltec V3
+OTA to DK5EN-98, Chrome at 1280 px and narrow, no setting saved).
+
+- Wave 2 started 2026-12-12 at `4acaf349` with writers P, A, B, C, D, E (Sonnet medium). Orchestrator pre-step:
+  `_create_setup_switch_element` got a trailing `bool disabled = false`; suite `test_frame_preview` registered.
+- Wave 2 gate (2026-12-12): writers P, A-E done; orchestrator: MCP23017 route serves the pins page, nav button gone,
+  `telInit()` in `loadPage`, web_diff whitelist js-039/mut-189 (intended), `test_frame_preview` registered. Fixer:
+  mc.css order (rm test slices the tail), four tests adapted to intended changes, numberinput helper deleted.
+  Advisor: frames byte-identical, dry run side-effect free, no setting lost; must-fix via field lock. UI lens: 4 must
+  (via lock, disabled look, collapsed cards tabbable, accessible names), 10 should (focus, orange/brown colours,
+  labels, info order/duplicates, symbol escaping, telemetry UX). Rework RJ (mc.js), RS (setup + mc.css), RI (info)
+  running (Sonnet high). Decision: Charge LED stays Pins-only (slimming item 2), concept 3.3 superseded.
+- Wave 2 done: rework RJ/RS/RI + advisor re-pass APPROVED; full gate `--stage 1,2`: Unity 174 envs 5122 cases 0
+  failed, pytest 2413 passed (1 stale live extract, regenerated and re-run green), golden selftest green after env
+  golden regen, suite inventory regenerated; five board links, RAK4631 flash 87.5 %, Heltec V3 54.5 %. Committed.
+- Follow-ups (not blocking): card open state keyed by title (renamed cards start closed once); Remote page card
+  toggles lack aria-label; info page prints node_dns / NTP server unescaped (pre-existing); uic_button overload with
+  aria-label (today `_setup_check_caption` names the icon); slimming item 8 (segmented-button helper) deferred
+  because tests render those printf literals; `--fs-xl` pinned by webgui_theme_test.
+- Next: wave 3 — Heltec V3 build, OTA to DK5EN-98, Chrome check (1280 px and narrow), no setting saved.

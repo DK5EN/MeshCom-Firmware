@@ -170,9 +170,11 @@ void test_keyword_list_counts(void)
     TEST_ASSERT_EQUAL_UINT(14, telValueKeywordCount(true));
     for (size_t i = 0; i < telValueKeywordCount(true); i++)
         TEST_ASSERT_TRUE(telValueKeywordKnown(TEL_VALUE_KEYWORDS[i], strlen(TEL_VALUE_KEYWORDS[i]), true));
+    // WEB-UI-02: the card prints one chip per TEL_KEYWORD_INFO row (kept in step with TEL_VALUE_KEYWORDS by test_defaults_table_complete)
     const std::string web = repo_slurp("src/web_functions/web_functions.cpp") + repo_slurp("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("static const char *const telKeys[]") == std::string::npos, "web keeps a second keyword list");
-    TEST_ASSERT_TRUE_MESSAGE(web.find("TEL_VALUE_KEYWORDS[k2]") != std::string::npos, "web selects do not use TEL_VALUE_KEYWORDS");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("sizeof(TEL_KEYWORD_INFO) / sizeof(TEL_KEYWORD_INFO[0])") != std::string::npos, "web chips do not come from TEL_KEYWORD_INFO");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("class=\\\"telchip\\\" data-kw=\\\"%s\\\"") != std::string::npos, "web does not print the telchip pool");
 }
 
 // One slot helper for the web preselect: a gap, an out-of-range index, "none", "" and "T:..." give "".
@@ -227,7 +229,7 @@ static std::vector<std::string> keywords_in(const std::string &src, size_t from,
 void test_keywords_match_consumer(void)
 {
     const std::string src = repo_slurp("src/loop_functions.cpp");
-    const size_t fn = src.find("void sendTelemetry(int ID)");
+    const size_t fn = src.find("static bool telemetryBuildFrame(int ID, bool dryRun");
     TEST_ASSERT_TRUE(fn != std::string::npos);
     const size_t end = src.find("\nvoid ", fn + 10);
     TEST_ASSERT_TRUE(end != std::string::npos);
@@ -258,7 +260,7 @@ void test_keywords_match_consumer(void)
 void test_softser_wipe_spares_operator_settings(void)
 {
     const std::string src = repo_slurp("src/loop_functions.cpp");
-    const size_t fn = src.find("void sendTelemetry(int ID)");
+    const size_t fn = src.find("static bool telemetryBuildFrame(int ID, bool dryRun");
     TEST_ASSERT_TRUE(fn != std::string::npos);
     const size_t end = src.find("\nvoid ", fn + 10);
     const std::string body = src.substr(fn, end - fn);
@@ -273,31 +275,44 @@ void test_softser_wipe_spares_operator_settings(void)
     TEST_ASSERT_TRUE_MESSAGE(xml.find("snprintf(meshcom_settings.node_values") == std::string::npos, "tinyxml writes node_values");
 }
 
-// Web setup: one slot helper, gaps keep their position, an unoffered keyword stays visible.
+// Web setup (TELE-WEB-02): one telemetry card, one setvalue('telemetry', 'values|parm|unit|ptime'). The page carries the stored
+// lists as data attributes (the script splits them, gaps keep their position); the chips come from TEL_KEYWORD_INFO.
 void test_web_values_select_contract(void)
 {
     const std::string web = repo_slurp("src/web_functions/web_page_setup.cpp");
-    const size_t at = web.find("TELE-WEB-01: APRS telemetry lists");
-    TEST_ASSERT_TRUE(at != std::string::npos);
-    const std::string blk = web.substr(at, 8000);
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("telValuesSlot(meshcom_settings.node_values") != std::string::npos, "web does not use telValuesSlot");
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("strchr(vp") == std::string::npos, "web keeps its own split loop");
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("if(x)v.push(x)") == std::string::npos, "web button drops empty slots");
-    TEST_ASSERT_TRUE(blk.find("while(v.length&&!v[v.length-1])v.pop()") != std::string::npos);
-    TEST_ASSERT_TRUE(blk.find("(unsupported)</option>") != std::string::npos);
-    TEST_ASSERT_TRUE(blk.find("up to 13 entries (5 values + 8 bits), VALUES: 5 slots, a gap stays an empty slot; max 49 bytes each.") != std::string::npos);
+    const size_t at = web.find("id=\\\"telcard\\\"");
+    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "no #telcard in the setup page");
+    const std::string blk = web.substr(at, 4500);
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("data-values=\\\"%s\\\" data-parm=\\\"%s\\\" data-unit=\\\"%s\\\" data-ptime=\\\"%i\\\"") != std::string::npos, "telcard lacks its data attributes");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("meshcom_settings.node_values") != std::string::npos && blk.find("meshcom_settings.node_parm)") != std::string::npos &&
+                             blk.find("meshcom_settings.node_unit") != std::string::npos && blk.find("meshcom_settings.node_parm_time") != std::string::npos, "telcard attributes do not come from the stored settings");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("htmlEscape(String(meshcom_settings.node_values))") != std::string::npos, "stored VALUES is not escaped");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("memcmp(meshcom_settings.node_values, \"T:\", 2)") != std::string::npos, "the SOFTSER leftover hint is gone");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("id=\\\"telpool\\\"") != std::string::npos, "no #telpool");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("TEL_KEYWORD_INFO[i]") != std::string::npos && blk.find("data-kw=") != std::string::npos, "chips are not generated from TEL_KEYWORD_INFO");
+    for (const char *id : {"telrows", "telptime", "teloff", "telsave", "telprev", "telstat"})
+        TEST_ASSERT_TRUE_MESSAGE(blk.find(std::string("id=\\\"") + id + "\\\"") != std::string::npos, id);
+    TEST_ASSERT_TRUE(blk.find("up to 13 entries (5 values + 8 bits), VALUES: 5 slots, a gap stays an empty slot; max 49 bytes per list; sent every interval once all three are set.") != std::string::npos);
+    // the five old selects are gone
+    TEST_ASSERT_TRUE_MESSAGE(web.find("TEL_VALUE_KEYWORDS[k2]") == std::string::npos, "the TELE-WEB-01 select loop is back");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("TELE-WEB-01: APRS telemetry lists") == std::string::npos, "the TELE-WEB-01 rows are back");
+    // one save path: the script sends the whole card as one setvalue('telemetry', ...)
+    const std::string js = repo_slurp("src/web_functions/web/mc.js");
+    const size_t jb = js.find("// TELE-JS-BEGIN"), je = js.find("// TELE-JS-END");
+    TEST_ASSERT_TRUE_MESSAGE(jb != std::string::npos && je != std::string::npos && jb < je, "mc.js has no TELE-JS block");
+    TEST_ASSERT_TRUE_MESSAGE(js.substr(jb, je - jb).find("setvalue('telemetry',") != std::string::npos, "TELE-JS does not save through setvalue('telemetry', ...)");
 }
 
 // Advisor pass 2: an old persisted "T:..." in node_values must not go out on the ID 0 path as empty slots.
 void test_id0_ignores_leftover_softser_values(void)
 {
     const std::string src = repo_slurp("src/loop_functions.cpp");
-    const size_t fn = src.find("void sendTelemetry(int ID)");
+    const size_t fn = src.find("static bool telemetryBuildFrame(int ID, bool dryRun");
     TEST_ASSERT_TRUE(fn != std::string::npos);
     const std::string body = src.substr(fn, src.find("\nvoid ", fn + 10) - fn);
     const size_t guard = body.find("if(ID != 1 && memcmp(telValues, \"T:\", 2) == 0)");
     TEST_ASSERT_TRUE_MESSAGE(guard != std::string::npos, "ID 0 does not treat a leftover T: VALUES as unset");
-    const size_t ret = body.find("return;", guard);
+    const size_t ret = body.find("return false;", guard);
     const size_t frame = body.find("PARM.%s");
     TEST_ASSERT_TRUE_MESSAGE(ret != std::string::npos && frame != std::string::npos && ret < frame, "leftover T: guard does not return before the first frame");
 }

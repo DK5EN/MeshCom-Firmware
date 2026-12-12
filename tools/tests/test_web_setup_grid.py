@@ -1,5 +1,5 @@
 """The setup page lays its elements out in CSS grids: `grid3` rows are label + input + button
-(`_create_setup_textinput_element`, `_create_setup_numberinput_element`), `grid2` rows are
+(`_create_setup_textinput_element`), `grid2` rows are
 label + switch (`_create_setup_switch_element`). An element in the wrong grid shifts every
 later cell (2026-12-11: the beeper switches inside the grid3 block put the buttons left and
 the inputs right in "External Hardware Settings")."""
@@ -13,11 +13,12 @@ SRC = ROOT / "src" / "web_functions" / "web_page_setup.cpp"  # WEB-UI-02: sub_pa
 
 CELLS = {
     "_create_setup_textinput_element": 3,
-    "_create_setup_numberinput_element": 3,
     "_create_setup_switch_element": 2,
 }
 CALL = re.compile(r"^\s*(" + "|".join(CELLS) + r")\(\s*\"([^\"]*)\"")
 GRID = re.compile(r'class=\\"grid grid([23])\\"')
+HELPER = re.compile(r'^\s*setup(?:CardOpen|Grid)\(.*"grid([23])"\);')   # WEB-UI-02 helpers: header / next grid
+CLOSE = re.compile(r'^\s*setupCardClose\(\);')
 
 
 def misplaced() -> list[str]:
@@ -30,6 +31,11 @@ def misplaced() -> list[str]:
                 grid = int(m.group(1))
             elif "</div>" in line:
                 grid = None
+        h = HELPER.match(line)
+        if h:
+            grid = int(h.group(1))
+        elif CLOSE.match(line):
+            grid = None
         c = CALL.match(line)
         if c and grid is not None and CELLS[c.group(1)] != grid:
             bad.append(f"web_page_setup.cpp:{n} {c.group(2)} ({CELLS[c.group(1)]} cells) in grid{grid}")
@@ -38,3 +44,78 @@ def misplaced() -> list[str]:
 
 def test_every_setup_element_sits_in_a_grid_with_its_cell_count() -> None:
     assert misplaced() == []
+
+
+# ---- WEB-UI-02 wave 2 (UI lens): accessible names, via row, KISS auth, labels, CSS -------------------------------------
+WF = ROOT / "src" / "web_functions" / "web_functions.cpp"
+CSS = ROOT / "src" / "web_functions" / "web" / "mc.css"
+
+
+def _setup() -> str:
+    return SRC.read_text(encoding="utf-8")
+
+
+def test_every_card_toggle_has_an_accessible_name_and_state() -> None:
+    src = _setup()
+    toggles = re.findall(r'class=\\"cardtoggle\\"[^\n]*', src)
+    assert len(toggles) >= 3  # setupCardOpen, Remote Admin, Web login password
+    for t in toggles:
+        assert 'aria-label=\\"Open/close ' in t and "aria-expanded=" in t, t
+    assert 'aria-expanded=\\"%s\\"' in src and 'open ? "true" : "false"' in src  # only the open card renders "true"
+    assert src.count('aria-expanded=\\"false\\"') == 2  # the two literal cards are closed
+
+
+def test_check_mark_buttons_are_named() -> None:
+    src = _setup()
+    wf = WF.read_text(encoding="utf-8")
+    assert 'aria-label=\\"Save %s\\"' in wf  # _setup_check_caption, used by every text input and select
+    # no bare check-mark icon left in the setup page except the telemetry button, which names itself on the button
+    bare = [l for l in src.splitlines() if 'btncheckmark\\"></i>' in l and "aria-label" not in l]
+    assert bare == [], bare
+    assert src.count("_setup_check_caption(") >= 3  # select button, position input, via row
+    assert 'aria-label=\\"Reboot into OTA Updater\\"' in src
+    assert 'aria-label=\\"Save groups\\"' in src
+
+
+def test_via_call_is_dimmed_never_disabled() -> None:
+    src = _setup()
+    row = src[src.index('id=\\"viacall\\"'):][:400].split("//")[0]   # the markup, not the comment after it
+    assert "disabled" not in row.replace('aria-disabled', "")
+    assert 'class=\\"dim\\" aria-disabled=\\"true\\"' in row and "bVIA" in row
+
+
+def test_kiss_auth_needs_a_password_and_shows_the_hint() -> None:
+    src = _setup()
+    assert "meshcom_settings.node_passwd[0] != 0x00 && meshcom_settings.node_passwd[0] != ' '" in src
+    assert 'bKISSAUTH, nullptr, false, !bKISS || !pwSet)' in src
+    assert "(node password from Remote Admin)" in src and "uses --passwd" not in src
+    assert 'id=\\"kissauth_pw\\" class=\\"hint\\"%s>' in src and 'pwSet ? " hidden" : ""' in src
+
+
+def test_labels_and_card_titles() -> None:
+    src = _setup()
+    assert "Listen to Group" not in src and "Group %i:" in src
+    titles = re.findall(r'setupCardOpen\("([^"]*)"', src)
+    assert titles and not [t for t in titles if "Settings" in t], titles
+    assert {"IP network", "Position", "APRS", "Firmware update", "Manual command"} <= set(titles)
+    assert "nodeSignedLat(" in src and "nodeSignedLon(" in src
+    assert "max 49 bytes per list; sent every interval once all three are set" in src
+    assert "(2 decimals; Set stores the shown value)" in src
+    assert 'label for=\\"manualcommand\\"' in src and 'id=\\"cfgfile\\" aria-label=' in src
+
+
+def test_css_disabled_focus_collapsed_and_colours() -> None:
+    css = CSS.read_text(encoding="utf-8")
+    assert re.search(r"input:disabled,select:disabled,button:disabled\s*\{[^}]*border-style:dashed[^}]*cursor:not-allowed", css)
+    assert re.search(r"input\[role=switch\]:disabled\s*\{[^}]*background-color:var\(--mcempty\)", css)
+    assert re.search(r"\.dim\s*\{opacity:\.55", css)
+    assert "outline:none" not in css and "disjplay" not in css
+    assert re.search(r"input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible\s*\{outline:2px solid var\(--mcred\)", css)
+    assert re.search(r"\.collapsablecard>div\s*\{[^}]*visibility:hidden", css) and re.search(r"\.cardopen>div\s*\{[^}]*visibility:visible", css)
+    assert "visibility .0s .50s" in css  # the close animation runs before the card is hidden
+    for bad in ("#E07B39", "#F0883E", "#8A5A00", "#D29922", "#4A3D12", "#FF3D00"):  # orange / brown
+        assert bad.lower() not in css.lower(), bad
+    assert "--fs-l:" not in css
+    assert re.search(r"\.telrow button\s*\{min-width:2\.2em;min-height:2\.2em", css)
+    assert css.count("@media (max-width:600px)") == 1
+    assert css.index(".dim {") < css.index("/* Remote page")
