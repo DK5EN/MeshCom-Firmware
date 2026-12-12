@@ -89,6 +89,7 @@ static const char *web_remote_ip(char *buf, size_t n)
     snprintf(buf, n, "192.0.2.77");
     return buf;
 }
+static const char *applinkStateLabel(void) { return "off"; }   // live copy (command_functions.cpp)
 static const char *applinkOnRefusal(void) { return nullptr; }   // live copy (command_functions.cpp): no refusal text in the rig
 static bool web_auth_rng(uint8_t *out, size_t n) { return webRigRng(out, n); }
 static bool mcRandomFill(uint8_t *out, size_t n) { return webRigRng(out, n); }   // live copy (hw_random.h)
