@@ -62,6 +62,8 @@ w.loadPage = function (page) {
   if (deferLoad) deferred.push(inject); else inject();  // deferLoad: the ?page= XHR has not answered yet
 };
 if (js) w.eval(js);
+// sections 1-8 test the latch mechanics from an idle page; section 9 tests the start on page entry
+if (js && !process.env.SPECAUTO_MUTATE) w.eval('specAuto.entry=false;');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 async function settle() { for (let i = 0; i < 6; i++) await tick(); }
 const btn = () => w.document.getElementById('spec_btn');
@@ -132,7 +134,11 @@ const btn = () => w.document.getElementById('spec_btn');
   check('after leaving the page no further scan starts', fetchCalls == 1 && pending.length == 0, fetchCalls);
   check('after leaving the page the spectrum page is not loaded again', loads == l1 && w.cpage == 'info', w.cpage);
   w.loadPage('spectrum');
-  check('back on the page the button is released', btn().getAttribute('aria-pressed') == 'false' && btn().textContent == 'Scan now', btn().outerHTML);
+  check('9. back on the page (operator 2026-12-12) a new series starts by itself', fetchCalls == 2 && pending.length == 1 && btn().textContent == 'Stop (1/10)', fetchCalls + ' ' + btn().outerHTML);
+  btn().click();
+  finishScan(true);
+  await settle();
+  check('9. stopped by a click, the reload after that scan starts nothing new', fetchCalls == 2 && pending.length == 0 && btn().textContent == 'Scan now', fetchCalls + ' ' + btn().outerHTML);
 
   // 7. the page reload after a scan is slow (ESP32): the button must not keep saying "Stop" once the series ended
   fetchCalls = 0;

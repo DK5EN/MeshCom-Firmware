@@ -1395,6 +1395,53 @@ static void test_call_and_send_extraction_live_equals_frozen(void)
     TEST_ASSERT_TRUE(webRig().out.find("sendmessage failed") != std::string::npos);
 }
 
+// OTA-BTN-01 (D1): a refused otaupdate answers HTTP 422 {"otaupdate":"failed","why":"<reason>"} (key order fixed, the
+// web page follows it); every other failing function keeps {"<name>":"failed"} without "why"; a success is unchanged.
+extern const char *webRigOtaRefuseWhy;
+static void test_otaupdate_refusal_reports_why(void)
+{
+    const char *const tail = " HTTP/1.1\r\nHost: 192.0.2.10\r\nX-MC: 1\r\n\r\n";
+    const char *const whys[] = {"dio", "nopart", "bootset"};
+    for (const char *w : whys)
+    {
+        webRigOtaRefuseWhy = w;
+        webRigBegin(std::string("GET /callfunction/?otaupdate") + tail, false, kProfiles[0]);
+        kEntries[1].run();
+        webRigOtaRefuseWhy = nullptr;
+        const std::string out = webRig().out;
+        const std::string want = std::string("{\"otaupdate\":\"failed\",\"why\":\"") + w + "\"}";
+        TEST_ASSERT_TRUE_MESSAGE(out.find(want) != std::string::npos, webRigEsc(out).c_str());
+        TEST_ASSERT_TRUE_MESSAGE(out.compare(0, 12, "HTTP/1.1 422") == 0, webRigEsc(out.substr(0, 40)).c_str());
+    }
+    // another failing function: no "why"
+    webRigBegin(std::string("GET /callfunction/?nosuchfunction") + tail, false, kProfiles[0]);
+    kEntries[1].run();
+    TEST_ASSERT_TRUE(webRig().out.find("{\"nosuchfunction\":\"failed\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(webRig().out.find("\"why\"") == std::string::npos);
+    // success: unchanged
+    webRigBegin(std::string("GET /callfunction/?otaupdate") + tail, false, kProfiles[0]);
+    kEntries[1].run();
+    TEST_ASSERT_TRUE(webRig().out.find("{\"otaupdate\":\"ok\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(webRig().out.find("\"why\"") == std::string::npos);
+}
+
+// OTA-BTN-01 source pins: the production webFunctionCall sets FAIL explicitly and passes the reason of
+// auRebootToSafeboot(); the two refusal paths that printed nothing now print "[ERR];safeboot;<why>".
+static void test_otaupdate_why_source_pins(void)
+{
+    const std::string nf = repo_slurp("src/web_functions/web_nodefunctioncalls.cpp");
+    const size_t o = nf.find("\"otaupdate\"");
+    TEST_ASSERT_TRUE(o != std::string::npos);
+    const std::string blk = nf.substr(o, 700);
+    TEST_ASSERT_TRUE(blk.find("--ota-update") != std::string::npos);
+    TEST_ASSERT_TRUE(blk.find("returnCode = WF_RETURNCODE_FAIL") != std::string::npos);
+    TEST_ASSERT_TRUE(blk.find("auSafebootRefuseWhy()") != std::string::npos);
+    const std::string cf = repo_slurp("src/command_functions.cpp");
+    for (const char *s : {"s_auSafebootWhy = \"dio\"", "s_auSafebootWhy = \"nopart\"", "s_auSafebootWhy = \"bootset\"",
+                          "[ERR];safeboot;nopart", "[ERR];safeboot;bootset", "[ERR];safeboot;bootloader_dio"})
+        TEST_ASSERT_TRUE_MESSAGE(cf.find(s) != std::string::npos, s);
+}
+
 // B7 (step 5b): setparam refuses a decoded value that contains "--" (also as the splitter sees it after the look-alike dash
 // fold) or starts with "&&" (every name except manualcommand), and any decoded value over 200 bytes (manualcommand too);
 // 422 {"returncode":1,"<name>":""}, no setter call. "Starts with" is judged on the decoded value as is (no trim); "&&" in
@@ -1704,6 +1751,8 @@ int main(int, char **)
     RUN_TEST(test_param_extraction_live_equals_frozen);
     RUN_TEST(test_call_and_send_extraction_live_equals_frozen);
     RUN_TEST(test_call_and_send_deliberate_deltas);
+    RUN_TEST(test_otaupdate_refusal_reports_why);
+    RUN_TEST(test_otaupdate_why_source_pins);
     RUN_TEST(test_b7_value_verdicts);
     RUN_TEST(test_entries_match_golden);
     RUN_TEST(test_golden_set_is_complete);

@@ -188,7 +188,7 @@ static void test_keyed_dht_substitution_is_written_back(void)
 }
 
 // NOTIFY-01 / EXTUDP-STATUS-01: the three common beeper rows round-trip through the keyed store; a store
-// that lacks the new keys (upgraded node) decodes to the struct defaults (inatx/relaynoise true, beep_time 60).
+// that lacks the new keys (upgraded node) decodes to the struct defaults (inatx false, relaynoise true, beep_time 60).
 static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
 {
     s_meshcom_settings s;
@@ -215,7 +215,7 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     const char *old_store = "node_call=OLD-1\n";
     s_meshcom_settings o;
     settings_store::decode(settings_schema::fields(), settings_schema::fieldCount(), &o, old_store, strlen(old_store));
-    TEST_ASSERT_TRUE(o.node_inatx);
+    TEST_ASSERT_FALSE(o.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_TRUE(o.node_relaynoise);
     TEST_ASSERT_EQUAL_INT(60, o.node_beep_time);
 }

@@ -114,7 +114,11 @@ def label_present(info_body: str, label: str) -> bool:
     """True if the info page's body shows the label: a printf literal ``"<label>: `` or, since
     WEB-UI-02 wave 2, the on/off helper call ``infoOnOff("<label>",`` (label exactly, quote and comma
     right behind it, so ``infoOnOff("INA226",`` does not satisfy ``INA226 transmit``)."""
-    return f'"{label}: ' in info_body or f'infoOnOff("{label}",' in info_body
+    labels = [label]
+    if label.startswith("Enable ") and len(label) > 7:   # WEB-UI-02: switch "Enable external UDP" -> info "External UDP"
+        rest = label[7:]
+        labels.append(rest[0].upper() + rest[1:])
+    return any(f'"{lb}: ' in info_body or f'infoOnOff("{lb}",' in info_body for lb in labels)
 
 
 def run(text: str) -> int:
@@ -228,6 +232,12 @@ def self_test() -> int:
         bad += 1
     if '"mesh"' not in out or "Mesh: " not in out:
         print(f"self-test FAIL: missing-label report did not name mesh/Mesh:\n{out}")
+        bad += 1
+
+    # An "Enable X" switch is shown by an info row "X"; only that exact capitalised rest counts.
+    if not label_present('infoOnOff("External UDP", b);', "Enable external UDP") or \
+            label_present('infoOnOff("external", b);', "Enable external UDP"):
+        print("self-test FAIL: an 'Enable X' switch must match exactly the info row 'X'")
         bad += 1
 
     # The helper form counts as shown; a helper row of another label does not.

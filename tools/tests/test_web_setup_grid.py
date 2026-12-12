@@ -100,7 +100,7 @@ def test_labels_and_card_titles() -> None:
     assert {"IP network", "Position", "APRS", "Firmware update", "Manual command"} <= set(titles)
     assert "nodeSignedLat(" in src and "nodeSignedLon(" in src
     assert "max 49 bytes per list; sent every interval once all three are set" in src
-    assert "(2 decimals; Set stores the shown value)" in src
+    assert "2 decimals; Set stores" not in src   # operator 2026-12-12: hint removed
     assert 'label for=\\"manualcommand\\"' in src and 'id=\\"cfgfile\\" aria-label=' in src
 
 
@@ -127,7 +127,7 @@ def test_via_row_matches_the_check_column_and_labels() -> None:
     assert "#content_inner .mcsegrow .mcsegval>button {min-width:50px;" in css
     src = _setup()
     assert '<label for=\\"via\\">Via:</label>' in src
-    assert '"maxv", "Max voltage",' in src
+    assert '"maxv", "Max batt. voltage",' in src
     assert "Pins: see page Pins." not in src
 
 
@@ -167,3 +167,22 @@ def test_only_own_dms_names_the_outputs_not_an_app() -> None:
     src = (ROOT / "src" / "web_functions" / "web_page_setup.cpp").read_text(encoding="utf-8")
     assert '"foreign DMs reach no output: ext. UDP, KISS"' in src
     assert "McApp" not in src
+
+
+def test_operator_review_labels_and_ip_order() -> None:
+    """Operator review 2026-12-12 (DK5EN-1): label wording, ext. UDP IP under NTP (same field width as the
+    other addresses), firmware selects in the field column (focus ring was clipped at the card edge)."""
+    s = SRC.read_text(encoding="utf-8")
+    assert '"LoRa TX power"' in s and '"TX power")' not in s
+    assert '"Gateway", "HamNet/Internet gateway"' in s
+    assert '"Max batt. voltage"' in s and "2 decimals; Set stores" not in s
+    assert ">Enable remote management</label>" in s
+    assert '"extudp", "Enable external UDP", ""' in s
+    ntp, ext, mtu = s.index('"ownntp"'), s.index('"extudpip"'), s.index('<label for=\\"mtu\\">')
+    assert ntp < ext < mtu and s.count("setupGrid(", ntp, ext) == 0
+    fw = s[s.index('setupCardOpen("Firmware update"'):]
+    assert fw.startswith('setupCardOpen("Firmware update", "Open this for the firmware update settings.", false, "grid3")')
+    assert "grid-column:2/-1" not in fw[:fw.index("setupCardClose")]
+    web = (ROOT / "src" / "web_functions" / "web_functions.cpp").read_text(encoding="utf-8")
+    sw = web[web.index("void _create_setup_switch_element("):]
+    assert "descriptionText[0]" in sw[:sw.index("\n}\n")], "empty description must not print ()"

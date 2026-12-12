@@ -667,7 +667,7 @@ static void test_import_without_node_stor_keeps_current_value(void)
     }
 }
 
-/* EXTUDP-STATUS-01 / RELAY-ORDER-01: node_inatx and node_relaynoise are exported, default true,
+/* EXTUDP-STATUS-01 / RELAY-ORDER-01: node_inatx (default off since 2026-12-12) and node_relaynoise (default on) are exported,
  * and an older file without the keys leaves the node's own value alone. */
 static std::string build_doc_inatx(const char *extra_canon, const char *extra_json)
 {
@@ -689,10 +689,10 @@ static std::string build_doc_inatx(const char *extra_canon, const char *extra_js
     return std::string(doc);
 }
 
-static void test_inatx_relaynoise_exported_and_default_true(void)
+static void test_inatx_relaynoise_exported_and_defaults(void)
 {
     s_meshcom_settings def;
-    TEST_ASSERT_TRUE(def.node_inatx);
+    TEST_ASSERT_FALSE(def.node_inatx);   // default off since 2026-12-12 (operator); relaynoise stays on
     TEST_ASSERT_TRUE(def.node_relaynoise);
     fill_settings();
     meshcom_settings.node_inatx = true;
@@ -1321,7 +1321,7 @@ int main(int, char **)
     RUN_TEST(test_stor_out_of_range_is_refused);
     RUN_TEST(test_dht_type_is_not_part_of_the_json_config);
     RUN_TEST(test_import_without_node_stor_keeps_current_value);
-    RUN_TEST(test_inatx_relaynoise_exported_and_default_true);
+    RUN_TEST(test_inatx_relaynoise_exported_and_defaults);
     RUN_TEST(test_import_without_inatx_relaynoise_keeps_true);
     RUN_TEST(test_import_inatx_relaynoise_false_applies);
     RUN_TEST(test_pospre_export_import_and_range);

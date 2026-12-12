@@ -453,7 +453,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
       const ids = [...setup.matchAll(/_create_setup_\w+_element\(\s*"([^"]+)"/g)].map((x) => x[1]).concat([...setup.matchAll(/\bid=\\"([\w-]+)\\"/g)].map((x) => x[1]));
       const dups = ids.filter((x, i) => ids.indexOf(x) !== i);
       check('WEB-DUP-01 setup page has no duplicate DOM ids (' + ids.length + ' ids)', ids.length > 20 && dups.length === 0, dups.join());
-      check('WEB-DUP-01 ext. UDP IP text field keeps POST name extudpip, switch keeps extudp', /_create_setup_textinput_element\("extudpip", "ext\. UDP IP"[^;]*"extudpip", 50/.test(setup) && /_create_setup_switch_element\("extudp", "ext UDP"/.test(setup));
+      check('WEB-DUP-01 ext. UDP IP text field keeps POST name extudpip, switch keeps extudp', /_create_setup_textinput_element\("extudpip", "ext\. UDP IP"[^;]*"extudpip", 50/.test(setup) && /_create_setup_switch_element\("extudp", "Enable external UDP"/.test(setup));
     }
     { // WEB-LED-02: the three LED buttons carry one width class, the shipped CSS gives it one fixed width
       const body = (/_create_setup_led_mode_element\(const char id\[\][^;{]*\)\n\{([\s\S]*?)\n\}\n/.exec(wf) || [])[1] || '';
