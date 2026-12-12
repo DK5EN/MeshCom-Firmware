@@ -3,6 +3,9 @@
 #include <string.h>
 
 #include "aprs_wx_format.h"
+#include "wx_avg.h"
+
+wx_aprs_wind_t wx_aprs_wind;   // normally defined in aprs_is_client.cpp
 
 #include "../../src/aprs_wx_format.cpp"
 
@@ -89,6 +92,57 @@ static void test_small_buffer_false()
     TEST_ASSERT_FALSE(aprsWxFormatBody(tiny, sizeof(tiny), 48.0, 'N', 16.0, 'E', 10.0f, 50.0f, 1000.0f));
 }
 
+static void test_wind_avg_gust()
+{
+    TEST_ASSERT_TRUE(aprsWxFormatBodyWind(out, sizeof(out), 52.2297, 'N', 21.0122, 'E', 21.5f, 45.0f, 1013.2f, 10, 18));
+    TEST_ASSERT_EQUAL_STRING("5213.78N/02100.73E_.../010g018t071h45b10132", out);
+}
+
+static void test_wind_none_unchanged()
+{
+    char a[120];
+    TEST_ASSERT_TRUE(aprsWxFormatBodyWind(out, sizeof(out), 52.2297, 'N', 21.0122, 'E', 21.5f, 45.0f, 1013.2f, -1, -1));
+    TEST_ASSERT_TRUE(aprsWxFormatBody(a, sizeof(a), 52.2297, 'N', 21.0122, 'E', 21.5f, 45.0f, 1013.2f));
+    TEST_ASSERT_EQUAL_STRING(a, out);
+    TEST_ASSERT_NOT_NULL(strstr(out, "_.../...g...t071"));
+}
+
+static void test_wind_kmh_to_mph()
+{
+    TEST_ASSERT_EQUAL_INT(-1, aprsWxKmhToMph(-0.1f));
+    TEST_ASSERT_EQUAL_INT(0, aprsWxKmhToMph(0.0f));
+    TEST_ASSERT_EQUAL_INT(10, aprsWxKmhToMph(16.09f));
+    TEST_ASSERT_EQUAL_INT(18, aprsWxKmhToMph(28.97f));
+    TEST_ASSERT_EQUAL_INT(999, aprsWxKmhToMph(5000.0f));
+    TEST_ASSERT_TRUE(aprsWxFormatBodyWind(out, sizeof(out), 48.0, 'N', 16.0, 'E', 10.0f, 0.0f, 0.0f, 1500, 0));
+    TEST_ASSERT_NOT_NULL(strstr(out, "_.../999g000"));
+}
+
+static void test_wind_window_independent()
+{
+    wx_mean_t tlm_mean; wx_gust_t tlm_gust;
+    wxMeanReset(&tlm_mean); wxGustReset(&tlm_gust);
+    wxAprsWindReset(&wx_aprs_wind);
+    float samples[4] = {10.0f, 20.0f, 30.0f, 20.0f};
+    for(int i = 0; i < 4; i++)
+    {
+        wxMeanAdd(&tlm_mean, samples[i]); wxGustAdd(&tlm_gust, samples[i]);
+        wxAprsWindAdd(&wx_aprs_wind, samples[i]);
+    }
+    wxMeanReset(&tlm_mean); wxGustReset(&tlm_gust);   // telemetry send resets only its own window
+    wxAprsWindAdd(&wx_aprs_wind, 20.0f);
+    float a = 0, g = 0;
+    TEST_ASSERT_TRUE(wxAprsWindTake(&wx_aprs_wind, &a, &g));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f, a);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 23.333f, g);
+    // take resets: empty window = no value
+    TEST_ASSERT_FALSE(wxAprsWindTake(&wx_aprs_wind, &a, &g));
+    // fewer than 3 samples: mean but no gust
+    wxAprsWindAdd(&wx_aprs_wind, 5.0f);
+    TEST_ASSERT_TRUE(wxAprsWindTake(&wx_aprs_wind, &a, &g));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, -1.0f, g);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -105,5 +159,9 @@ int main(int, char **)
     RUN_TEST(test_minutes_never_sixty);
     RUN_TEST(test_southern_western);
     RUN_TEST(test_small_buffer_false);
+    RUN_TEST(test_wind_avg_gust);
+    RUN_TEST(test_wind_none_unchanged);
+    RUN_TEST(test_wind_kmh_to_mph);
+    RUN_TEST(test_wind_window_independent);
     return UNITY_END();
 }

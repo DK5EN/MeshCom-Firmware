@@ -60,3 +60,13 @@ then 5. Each wave: `--changed` gate, advisor pass, commit, bench check.
   PositionToAPRS, gate builds LilyGo_T-Beam-1W. Advisor: 1 must-fix (hook missed the beacon) + 3 should-fix, all
   applied by the orchestrator. `--changed` green after the variant-ini baseline update. Builds: Heltec 54.7 %, T-Beam
   57.6 %, RAK 87.9 %, T-Beam-1W 55.3 % flash. Bench check open.
+- Waves 2 and 4 (advisor: approved, should-fixes applied by the orchestrator):
+  - Wave 2: `prodLockNormalise` fills a `ProdLockClamps` list (max 16), each load path (ESP32 boot, nRF52 boot, web
+    import) logs `[CFG];clamp;<key>;<old>;<new>`. The count lines stay (kept on purpose, other tools read them). No floor
+    changed; aprswxint stays bounded by its schema row only. Cosmetic: pingtime can log twice on production builds.
+  - Wave 4: APRS-IS weather body carries wind speed and gust in mph (`_.../SSSgGGG`, direction `...`, no direction
+    sensor), own window `wx_aprs_wind` reset by wind switch-on and taken only after the WX-call check. Semantics: speed =
+    mean over the `--aprswxint` interval, gust = peak 3-sample rolling mean over that interval (APRS 1.0.1: sustained
+    1 min, gust peak of the last 5 min); fine at the default 10 min.
+  - Mutation checks by the orchestrator: wind ignored fails `test_wind_avg_gust`; clamp list not filled fails
+    `test_normalise_reports_each_clamped_field`.

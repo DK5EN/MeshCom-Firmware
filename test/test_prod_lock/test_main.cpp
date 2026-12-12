@@ -249,6 +249,27 @@ static void test_bug_clamps(void)
     TEST_ASSERT_FALSE(prodLockPingtimeValid(301));
 }
 
+static void test_normalise_reports_each_clamped_field(void)
+{
+    FakeSettings s = broken();
+    memset(&s, 0, sizeof(s));
+    s.node_postime = 120;
+    s.node_parm_time = 15;
+    ProdLockClamps c;
+    TEST_ASSERT_EQUAL_INT(1, prodLockNormalise(s, true, true, &c));
+    TEST_ASSERT_EQUAL_INT(300, s.node_postime);
+    TEST_ASSERT_EQUAL_INT(1, c.count);
+    TEST_ASSERT_EQUAL_STRING("postime", c.e[0].key);
+    TEST_ASSERT_EQUAL_INT(120, (int)c.e[0].oldv);
+    TEST_ASSERT_EQUAL_INT(300, (int)c.e[0].newv);
+
+    ProdLockClamps none;   /* in-range set: nothing reported, nothing changed */
+    s.node_postime = 600;
+    TEST_ASSERT_EQUAL_INT(0, prodLockNormalise(s, true, true, &none));
+    TEST_ASSERT_EQUAL_INT(0, none.count);
+    TEST_ASSERT_EQUAL_INT(600, s.node_postime);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -265,5 +286,6 @@ int main(int, char **)
     RUN_TEST(test_set_hop_clamp);
     RUN_TEST(test_bug_clamps);
     RUN_TEST(test_normalise_updchan_without_dev_channel);
+    RUN_TEST(test_normalise_reports_each_clamped_field);
     return UNITY_END();
 }
