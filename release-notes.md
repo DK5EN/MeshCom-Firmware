@@ -20,7 +20,7 @@ Everyone else: update as usual.
 
 ### Key facts
 
-- **Base:** the official `v4.41a` (upstream `dev` up to #1399 and #1394), plus the fork-only firmware of `v4.41a.12.12` and the work below, so the images are not byte-identical to the official ones.
+- **Base:** the official `v4.41a` (upstream `dev` up to #1404 and #1392), plus the fork-only firmware of `v4.41a.12.12` and the work below, so the images are not byte-identical to the official ones.
 - **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.13` and `FLASH_VERSION 20261213`; `--id` ends in `:v4.41a.12.13`.
 - **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. New settings: position precision (`--posprec`, default exact), "only own DMs" (`--nopmother`, default off), "keep battery, altitude, neighbours with telemetry" (`--posparmkeep`, default off) and "send UV index" (`--uvtag`, default off). Changed default: INA226 transmit (above).
 - **Safeboot** stays at capability v3.
@@ -91,6 +91,14 @@ Everyone else: update as usual.
 - **Only own DMs** (`--nopmother on`): direct messages that are neither to nor from this node stay off external UDP and KISS. Relay and upload are unchanged.
 - **KISS authentication** can only be switched on with a node password set; clearing the password switches it off.
 
+**OTA updater and build fixes**
+
+- **E-paper boards reach the OTA updater again** (OTA-EPD-01, field report Wireless Paper).
+  - Cause: "Reboot into OTA updater" drew the OTA screen first (e-paper: several seconds), waited 2 s, and only then switched to the updater. The 5 s watchdog restarted the node before the switch, so it came back in the normal firmware. Auto Update used the same path.
+  - Now: the switch comes first, the screen after it, and nothing blocks. Offered upstream as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405).
+- **Vision Master E290 (OTP panel) image is 160 KB smaller** and fits an Auto Update stage again: four build flags of the base E290 were missing.
+- **T114 and other TFT boards put the display to sleep when it is off** (upstream #1392, Christian Ammer).
+
 **Spectrum Scan**
 
 - **Opening the page starts a scan series.** A click stops it, another click starts it again.
@@ -112,7 +120,7 @@ Everyone else: update as usual.
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-12): 5,169 Unity test cases passed in 175 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,460 pytest cases (3 skipped). Every fix has a test that fails on the old code.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-12): 5,170 Unity test cases passed in 175 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,460 pytest cases (3 skipped). Every fix has a test that fails on the old code.
 - **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 88.4 % (limit 90 %), Heltec V3 54.9 %.
 - **Bench, 2026-12-12, same firmware apart from the tag string:**
   - Chrome on DK5EN-98 and DK5EN-1 (Heltec V3): Settings, Info, WX, Position, GPIO, Mailbox and Messages at 380 to 1280 px and in the dark theme.
@@ -161,9 +169,9 @@ Everyone else: update as usual.
 
 ## Upstream
 
-- **Offered upstream, open:** the fixes of `v4.41a.12.12` with the AppLink serial log as PR [#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404); the T-Deck update fixes as PR [#1403](https://github.com/icssw-org/MeshCom-Firmware/pull/1403); `--tempswap` and the web setup fixes as PR [#1401](https://github.com/icssw-org/MeshCom-Firmware/pull/1401).
+- **Offered upstream, open:** the e-paper OTA fix and the E290 OTP build flags as PR [#1405](https://github.com/icssw-org/MeshCom-Firmware/pull/1405).
 - **Not yet offered upstream:** the web rework, the telemetry setter, the OTA button, the barometer fix, the band check, position precision, only own DMs and the KISS authentication guard of this release.
-- **Merged upstream, not yet in an official release:** the console, Spectrum and App Link fixes of `v4.41a.12.10` (#1399) and the EoRa-S3-400TB board (#1394).
+- **Merged upstream, not yet in an official release:** the console, Spectrum and App Link fixes of `v4.41a.12.10` (#1399), the EoRa-S3-400TB board (#1394), temperature swap (#1401), the T-Deck update RAM fixes (#1403), the App Link refusals and WiFi TX power (#1404).
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
 
 ## Earlier fork releases
