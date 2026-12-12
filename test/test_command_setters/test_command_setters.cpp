@@ -999,6 +999,26 @@ static void test_ota_update_and_the_handover_share_one_reboot_function()
     TEST_ASSERT_TRUE_MESSAGE(hdr.find("bool auRebootToSafeboot(void);") > hdr.find("#if defined(ESP32)"), "prototype is outside the ESP32 guard");
 }
 
+// OTA-EPD-01: on e-paper boards startDisplay() runs a full plus a fast panel refresh (busy wait with yield() only),
+// and the old sequence then waited delay(2000) before esp_ota_set_boot_partition(): the loop task watchdog (5 s)
+// aborted the node first, so "Reboot into OTA updater" restarted into the app (field log, Wireless Paper, 2026-12-12).
+// The switch must come before the display, nothing may block, and the watchdog is fed after the slow display.
+static void test_safeboot_switch_precedes_the_slow_display()
+{
+    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const size_t fn = cmd.find("bool auRebootToSafeboot(void)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() is not defined in command_functions.cpp");
+    const std::string body = cmd.substr(fn, cmd.find("\n}\n", fn) - fn);
+    const size_t setBoot = body.find("esp_ota_set_boot_partition(partition)");
+    const size_t disp = body.find("startDisplay(");
+    TEST_ASSERT_TRUE_MESSAGE(setBoot != std::string::npos && disp != std::string::npos, "boot switch or display call missing");
+    TEST_ASSERT_TRUE_MESSAGE(setBoot < disp, "the boot partition must be set before the (slow e-paper) display");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("delay(") == std::string::npos, "auRebootToSafeboot() must not block with delay()");
+    const size_t wdt = body.find("esp_task_wdt_reset()", disp);
+    TEST_ASSERT_TRUE_MESSAGE(wdt != std::string::npos && wdt < body.find("esp_restart()"),
+                             "the loop watchdog must be fed after the display and before the restart");
+}
+
 static void test_update_apply_hands_over_now_and_is_not_remote()
 {
     const std::string cmd = read_repo_file("src/command_functions.cpp");
@@ -3190,6 +3210,7 @@ int main(int, char **)
     RUN_TEST(test_update_rungs_sit_in_the_esp32_block_with_the_expected_output);
     RUN_TEST(test_au_tick_and_wifi_gate_are_wired_in_esp32_main);
     RUN_TEST(test_ota_update_and_the_handover_share_one_reboot_function);
+    RUN_TEST(test_safeboot_switch_precedes_the_slow_display);
     RUN_TEST(test_manual_ota_warns_on_old_safeboot_and_proceeds);
     RUN_TEST(test_update_apply_hands_over_now_and_is_not_remote);
     RUN_TEST(test_web_temp_offset_takes_comma_and_leading_zero);
