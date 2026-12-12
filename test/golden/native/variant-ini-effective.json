@@ -3816,7 +3816,8 @@
   "platform": "native",
   "test_build_src": "False",
   "test_filter": [
-   "test_command_setters"
+   "test_command_setters",
+   "test_telemetry_parm"
   ],
   "test_framework": "unity"
  },
