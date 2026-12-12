@@ -160,3 +160,10 @@ def test_userbutton_card_says_what_the_button_does() -> None:
     ob = (ROOT / "src" / "onebutton_functions.cpp").read_text(encoding="utf-8")
     for handler in ("btn.attachClick(singleClick)", "btn.attachDoubleClick(doubleClick)", "btn.attachMultiClick(tripleClick)", "btn.attachLongPressStart(PressLong)"):
         assert handler in ob, handler
+
+
+def test_only_own_dms_names_the_outputs_not_an_app() -> None:
+    """Operator 2026-12-12: the switch text names the firmware outputs (ext. UDP, KISS), not McApp."""
+    src = (ROOT / "src" / "web_functions" / "web_page_setup.cpp").read_text(encoding="utf-8")
+    assert '"foreign DMs reach no output: ext. UDP, KISS"' in src
+    assert "McApp" not in src
