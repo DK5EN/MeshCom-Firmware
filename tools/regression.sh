@@ -225,7 +225,7 @@ BOARD_FLASH_MAX_PCT=95
 # TESTGATE-01 (operator 2026-11-23): two ESP32 boards build in the full gate, the two
 # that sit on the bench. No percentage limit of our own here: the linker and PlatformIO's
 # size check fail the build when the app partition overflows.
-BOARD_LINK_ENVS_ESP32="heltec_wifi_lora_32_V3 ttgo_tbeam"
+BOARD_LINK_ENVS_ESP32="heltec_wifi_lora_32_V3 ttgo_tbeam LilyGo_T-Beam-1W"
 BOARD_FLASH_MAX_PCT_ESP32=100
 board_links() {   # board_links "<envs>" <max flash percent>
     local e log rc pct BOARD_FLASH_MAX_PCT="$2"

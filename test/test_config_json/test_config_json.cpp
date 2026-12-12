@@ -700,6 +700,10 @@ static void test_inatx_relaynoise_exported_and_defaults(void)
     std::string doc = do_export();
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_inatx\":\"1\"") != std::string::npos, "node_inatx not exported");
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_relaynoise\":\"1\"") != std::string::npos, "node_relaynoise not exported");
+    TEST_ASSERT_FALSE(def.node_posparmk);   // POS-PARM-01 default off
+    meshcom_settings.node_posparmk = true;
+    doc = do_export();
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_posparmk\":\"1\"") != std::string::npos, "node_posparmk not exported");
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"layout\":" + std::to_string((int)FLASH_STRUCT_VERSION)) != std::string::npos,
                              "layout is not FLASH_STRUCT_VERSION");
 }
