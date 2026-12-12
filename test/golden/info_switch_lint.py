@@ -123,6 +123,8 @@ def run(text: str) -> int:
     switches = extract_switches(setup_body)
     if "void sub_page_mailbox()" in text:   # the real files; the self-test snippets carry no mailbox page
         switches += extract_switches(extract_function_body(text, "sub_page_mailbox"))
+    if "void webGroupsCard()" in text:      # WEB-UI-02: the groups card is shown on the messages page
+        switches += extract_switches(extract_function_body(text, "webGroupsCard"))
 
     missing: list[tuple[str, str]] = []
     allowed_hits = 0

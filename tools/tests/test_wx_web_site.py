@@ -55,8 +55,8 @@ def test_every_i2c_sensor_has_a_row() -> None:
         "LPS33 (RAK)": ("bLPS33", "true", None),
         "BMP390": ("bBMP3ON", "bmp3_found", "ENABLE_BMP390"),
     }
-    # WX order of the Sensors card (UV and Anemometer are separate blocks between INA226 and LPS33)
-    assert list(rows) == ["BMP280", "BME280", "BME680", "SHT21", "AHT20", "MCU811", "INA226", "LPS33 (RAK)", "BMP390"]
+    # alphabetical as the setup Sensors card (operator 2026-12-12; Anemometer and UV are separate blocks)
+    assert list(rows) == ["AHT20", "BME280", "BME680", "BMP280", "BMP390", "INA226", "LPS33 (RAK)", "MCU811", "SHT21"]
 
 
 def test_temperature_rows_name_their_source() -> None:
@@ -78,7 +78,7 @@ def _info_body() -> str:
 def test_info_sections_use_the_setup_card_titles_in_setup_order() -> None:
     body = _info_body()
     titles = re.findall(r'<tr(?: id=\\"au_tr\\")?><td>([^<]+)</td>', body)
-    wanted = ["Station", "Time", "Display and power", "Mesh and gateway", "Firmware update", "Remote Admin",
+    wanted = ["Station", "Mesh and gateway", "Time", "Display and power", "Firmware update", "Remote Admin",
               "IP network", "KISS", "Position", "APRS", "Telemetry", "Sensors", "Groups / messaging",
               "Store node", "Alarm / beeper", "Userbutton", "Blocked callsigns"]
     got = [t for t in titles if t in wanted]
@@ -93,8 +93,8 @@ def test_info_sensor_rows_follow_the_wx_order() -> None:
     j = body.index("</td></tr>", i)
     labels = re.findall(r'(?:infoOnOff|infoText)\("([^"]+)"|web_client\.printf\("(Temp Offset)', body[i:j])
     flat = [a or b for a, b in labels]
-    assert flat == ["BMP280", "BME280", "BME680", "SHT21", "AHT20", "MCU811", "INA226", "INA226 transmit",
-                    "UV (LTR390)", "Anemometer", "LPS33", "BMP390", "1-Wire (DS18B20, DHT11, DHT22)",
+    assert flat == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
+                    "LPS33", "MCU811", "SHT21", "UV (LTR390)", "1-Wire (DS18B20, DHT11, DHT22)",
                     "Swap indoor/outdoor temp", "Temp Offset", "Analog", "SoftSer"], flat
 
 
@@ -128,3 +128,61 @@ def test_info_auto_update_row_sits_in_the_firmware_update_section() -> None:
     a = body.index('id=\\"au_tr\\"')
     assert body.index("<td>Mesh and gateway</td>") < a < body.index("<td>Remote Admin</td>")
     assert "Firmware update</td><td id=\\\"au_row\\\"" in body
+
+
+def test_value_rows_hide_without_an_enabled_sensor() -> None:
+    """WEB-UI-02 Chrome check: with no sensor enabled the WX page showed 0.0 for every value."""
+    body = _body()
+    guard = body.index("if (nrows > 0)")
+    for label in ("Temperature (I2C)", "Humidity", "QFE", "QNH", "eCO2"):
+        assert body.index(f"<tr><td>{label}</td>") > guard, f"{label} row is printed without a sensor"
+
+
+def test_info_hardware_row_keeps_the_webflash_contract() -> None:
+    """WEB-UI-02 regression: merging Hardware into the Firmware row made tools/webflash.py read no
+    hardware and refuse the OTA ('node reports None'). The row format is a machine contract."""
+    body = _info_body()
+    assert '<tr><td>Hardware</td><td>%s</td></tr>' in body
+    webflash = (ROOT / "tools" / "webflash.py").read_text()
+    assert 'Hardware</td><td>([A-Z0-9_+-]+)' in webflash
+
+
+def test_info_position_uses_four_decimals() -> None:
+    """WEB-UI-02 operator check on DK5EN-98: the info page printed lat/lon with 5 decimals; concept item 10 says 4."""
+    body = _info_body()
+    assert "Latitude / Longitude: %.4f / %.4f" in body
+    assert "goes out as %.4f / %.4f" in body
+    assert "%.5f" not in body
+
+
+def test_setup_sensor_switches_are_alphabetical() -> None:
+    """Operator 2026-12-12: BMP390 sat far below BMP280; the sensor switches are sorted A-Z."""
+    t = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+    i = t.index('setupCardOpen("Sensors"')
+    j = t.index("#if defined(LPS33) || defined(ENABLE_BMP390)", i)   # the restart hint ends the sensor list
+    labels = re.findall(r'_create_setup_switch_element\("[^"]+", "([^"]+)"', t[i:j])
+    assert labels == ["AHT20", "Anemometer", "BME280", "BME680", "BMP280", "BMP390", "INA226", "INA226 transmit",
+                      "LPS33", "MCU811", "SHT21", "UV (LTR390)"], labels
+
+
+def test_mesh_card_follows_station_and_groups_live_on_the_messages_page() -> None:
+    """Operator 2026-12-12: Mesh and gateway right after Station; the group settings sit on the Messages page."""
+    setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+    body = setup[setup.index("void sub_page_setup()"):]
+    st, mesh, tm = (body.index(f'setupCardOpen("{t}"') for t in ("Station", "Mesh and gateway", "Time"))
+    assert st < mesh < tm
+    assert 'setupCardOpen("Groups / messaging"' not in body
+    card = setup[setup.index("void webGroupsCard()"):setup.index("void sub_page_setup()")]
+    for needle in ('setupCardOpen("Groups / messaging"', "setgrc", '"nomsgall"', '"nopmother"', "grp5').value),true)"):
+        assert needle in card, needle
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    msg = web[web.index("void sub_page_messages()"):]
+    msg = msg[:msg.index("\n}\n")]
+    assert "webGroupsCard();" in msg
+
+
+def test_info_network_strings_are_escaped() -> None:
+    body = _info_body()
+    for needle in ("htmlEscape(String(meshcom_settings.node_ip))", "htmlEscape(String(meshcom_settings.node_dns))",
+                   "htmlEscape(getEffectiveNtpServer())"):
+        assert needle in body, needle

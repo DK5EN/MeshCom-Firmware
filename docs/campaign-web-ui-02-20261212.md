@@ -167,3 +167,13 @@ OTA to DK5EN-98, Chrome at 1280 px and narrow, no setting saved).
   aria-label (today `_setup_check_caption` names the icon); slimming item 8 (segmented-button helper) deferred
   because tests render those printf literals; `--fs-xl` pinned by webgui_theme_test.
 - Next: wave 3 — Heltec V3 build, OTA to DK5EN-98, Chrome check (1280 px and narrow), no setting saved.
+- Wave 3 (Chrome on DK5EN-98, operator review live): OTA flashes 13:38, 13:54, 14:11. Fixed: via check button width,
+  label case, LPS33/BMP390 hint per board, mailbox table scrolls on narrow screens, WX hides 0.0 values without a
+  sensor, narrow (380 px) grid overflow (auto update select, config file input), Hardware row restored (webflash.py
+  contract; the merge broke the OTA hardware check), lat/lon 4 decimals on info, MTU in IP network, sensors A-Z on
+  setup/info/WX, Mesh and gateway after Station, groups card on the Messages page, userbutton gestures explained,
+  info network strings escaped. Real-input lens: no must/should. Full gate `--stage 1,2` green before these fixes;
+  `--changed` green after (live extract regenerated). Note: the 14:11 flash went out before the stale live-extract
+  step was seen red; the step concerned a generated test file only, re-run green.
+- Open (operator 2026-12-12): APRS-IS weather card; analog atten/filter/alpha on boards with ANALOG_PIN; temp offsets
+  to the WX page; DK5EN-1 (Heltec V3 on USB, Meshtastic before): erase, flash, GPS/sensor check.

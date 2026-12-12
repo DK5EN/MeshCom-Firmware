@@ -48,3 +48,11 @@ def test_store_card_toggle_has_a_name_and_a_state() -> None:
     # WEB-UI-02 (BITV 4.1.2): the toggle has no text; mc.js keeps aria-expanded in sync
     src = _read(MAILBOX)
     assert 'cardtoggle\\" aria-label=\\"Open/close Store node\\" aria-expanded=\\"false\\"' in src
+
+
+def test_message_table_scrolls_inside_the_page() -> None:
+    """WEB-UI-02 Chrome check: the ten-column table overflowed the page by 53 px at 674 px."""
+    src = _read(MAILBOX)
+    assert 'class=\\"tblscroll\\"><table>' in src and "</table></div>" in src
+    css = _read("src/web_functions/web/mc.css")
+    assert ".tblscroll {overflow-x:auto;" in css
