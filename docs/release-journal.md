@@ -1,11 +1,40 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261211`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261212`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.12 (Samstag, 2026-12-12)
+
+Getaggt am 2026-12-12 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.12`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION 20261212`, `FLASH_STRUCT_VERSION 20260724` unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: keiner.
+
+Inhalt, neu gegenüber `v4.41a.12.11` (alles auch upstream angeboten als PR #1404):
+
+- Abgelehnte Werte kommen bei der App an (CMD-REFUSE-01, `9f28e7e1`): Bereichs- und Zahl-Ablehnungen gingen nur an die serielle Schnittstelle und die Netzkonsole. Jetzt schickt `cmdRefuse()` denselben Text als „response“ an die App, wenn der Befehl über BLE oder App Link kam (16 Befehle plus `--storetime`/`--storeslots`).
+- WLAN-Sendeleistung (WIFI-TXP-02, `9f28e7e1`): Der Web-Import wandelt `node_wifip` vor dem Speichern in 2 bis 20 dBm (eine alte Sicherung mit 60 wird 15); `wifi_power_idf_arg()` begrenzt auf 20 statt 21 dBm.
+- App-Link-Zustand ohne Passwort (APPLINK-STATE-01, Fork-Issue #4, `e27113e2`): Info-Seite und `--applink` sagen beide „on, stopped: no password“; vorher „on“ bzw. „off (no password)“. Verhalten unverändert.
+- Upstream angeboten: PR #1404 mit diesen drei Punkten und `--applinkdebug` (bisher nur im Fork).
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-14 (T-Deck Plus), 2026-12-12, derselbe Firmware-Stand per OTA (`tools/bench/runs/harness/cmd-refuse-applink-state-20261212.summary`):
+  - Über App Link kommen die Ablehnungen von `--wifitxpower 25`, `--wifitxpower abc` und `--maxhop 99` als Antwort an; auf der Konsole wie bisher.
+  - Konfig-Import mit `node_wifip` 60: nach dem Neustart 15, `S2.TXPOW` 15.
+  - Passwort gelöscht: Info und `--applink` „on, stopped: no password“; mit neuem Passwort läuft App Link ohne `--applink on`. Danach Ausgangszustand wiederhergestellt (kein Passwort, App Link aus).
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Die Antworttexte in der MeshCom-App selbst (geprüft mit dem App-Link-Testclient).
+- Die rund 2 s zwischen Import und Neustart auf Hardware (nur im Host-Test; DK5EN-14 hing nicht an USB).
+- App Link auf dem RAK4631 mit diesem Stand.
+- Leerlauf-Heap auf der T-Beam DK5EN-92 (nicht geflasht).
 
 ---
 

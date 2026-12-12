@@ -1,10 +1,68 @@
 # MeshCom fork release notes: archive
 
-Release notes of the fork releases before `v4.41a.12.11`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
+Release notes of the fork releases before `v4.41a.12.12`, moved out of `release-notes.md` (first on 2026-12-02) (GitHub limits a release body to 125,000 characters). Newest first.
 
 ## Earlier fork releases
 
-Everything below is already in `v4.41a.12.10` and older, and therefore in this release too. Open a section for details.
+Everything below is already in `v4.41a.12.11` and older, and therefore in this release too. Open a section for details.
+
+<details>
+<summary><strong><code>v4.41a.12.11</code></strong> — T-Deck Auto Update has enough memory again, <code>--tempswap</code>, web setup grid, EoRa-S3-400TB</summary>
+
+**`v4.41a.12.11` let the T-Deck update again: the audio driver no longer held 37 KB of RAM, a connected phone was disconnected for the update, and "Bluetooth off" freed the Bluetooth memory.** It also added `--tempswap` for outdoor DHT/BME sensors and the EBYTE EoRa-S3-400TB board.
+
+**T-Deck: Auto Update has enough memory again** (upstream issue #1402)
+
+- **The audio driver holds its RAM only while a sound plays** (AU-33).
+  - Cause: with sound on (`--mute off`) the I2S audio driver stayed installed after boot, 8 DMA buffers of 1024 frames, 33-37 KB of internal RAM. A field T-Deck sat at 19.8 KB free and the update needs 24 KB. Muted nodes released the driver at boot, so not every T-Deck showed it.
+  - Now: the driver is installed before a sound and removed 3 s after the last one. A T-Deck Plus with sound on ends its boot with 62.9 KB free instead of about 24 KB (DK5EN-14, 2026-12-11). If the driver cannot be installed, that sound is skipped.
+  - Side effect: CW tones played after an MP3 have the right pitch again (the sample rate is set fresh with each install).
+- **The update pauses Bluetooth on the T-Deck too** (AU-32).
+  - Cause: the Bluetooth stack (about 45 KB) was stopped for the update only on the classic ESP32 and on ESP32-S3 boards without PSRAM.
+  - Now: every board stops an idle Bluetooth stack for the update and starts it again afterwards.
+- **A connected phone is disconnected for the update** (AU-33).
+  - Cause: on an ESP32-S3, stopping the Bluetooth stack with a link up crashes, so the update kept Bluetooth on whenever a phone was connected and then ran out of memory.
+  - Now: the node ends the link cleanly (no new advertising, disconnect, wait up to 3 s), stops the stack, runs the check or download and starts Bluetooth again. The phone can reconnect afterwards (tested with a BLE test client, not with the MeshCom app). If the phone does not let go, the stack stays up and advertising is restored.
+  - An App Link session over LAN does not count as a Bluetooth link and keeps running.
+- **"Bluetooth off" frees the memory** (AU-33).
+  - Cause: the switch in the T-Deck header (and `--ble off`) only stopped advertising and disconnected the phone; the stack stayed loaded.
+  - Now: it stops the stack, +48 KB on a T-Deck Plus. A node that boots with Bluetooth off starts no stack, and an update does not switch a stack back on that the user turned off. "Bluetooth on" during an update is carried out after it.
+- **The web hint "A connected phone may block the update"** now appears only on the classic ESP32, where it is still true.
+- Background: [`docs/campaign-au33-tdeck-heap-20261211.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.11/docs/campaign-au33-tdeck-heap-20261211.md).
+
+**Sensors**
+
+- **`--tempswap on` sends the main sensor as outdoor temperature** (TEMP-SWAP-01, upstream issue #1400).
+  - Cause: a DHT11/DHT22, BME280, AHT20 or SHT21 always went out as indoor `/T=`; only a DS18B20 reached outdoor `/O=`. A sensor mounted outdoors showed up as indoor on map and app.
+  - Now: with `--tempswap on` the main sensor goes out as `/O=` and the DS18B20 (or second sensor) as `/T=`. Default `off`, as before. Console, web setup ("External Hardware Settings"), info page, `--info` and the JSON export know it.
+
+**Web setup**
+
+- **External Hardware Settings line up again** (upstream #1401).
+  - Cause: the three beeper switches sat in the block for input fields, so from the beeper on every button moved left and every field right. In since `v4.40a.12.05`, on every ESP32 board except the T-Decks.
+  - Now: beeper fields with their buttons, the switches below in the switch block.
+- **App Link says why it cannot be switched on** (upstream #1401).
+  - Cause: without a node password the web page answered only "Value could not be set.".
+  - Now: "AppLink needs a password: set it first (Remote Admin, Password, or --passwd)". The Remote Admin card says that its password is also the App Link password.
+
+**New board**
+
+- **EBYTE EoRa-S3-400TB** (ESP32-S3 with SX1268, hardware ID 63, upstream #1394 by sq9appea5kdh-ui): built and shipped, in the web flasher as "Ebyte EoRa-S3-400TB".
+
+**Verification of `v4.41a.12.11`**
+
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-11): 5,053 Unity test cases passed (1 skipped) in 174 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, RAK4631, T114 and T-Echo, 2,388 pytest cases. Every fix has tests that fail on the old code.
+- **Build:** CI builds all 35 shipped environments from the tagged tree; the 29 `.autoupdate` files are re-inflated byte-exact after download.
+- **Bench:** T-Deck Plus DK5EN-14 (2026-12-11), on an INSTRUMENT build of the same firmware, sound on:
+  - Boot ends at 62.9 KB internal RAM free. A sound installs the driver (-33.7 KB), 3 s later it is gone again.
+  - Phone connected plus update check: phone disconnected after 50 ms, check passed at 93 KB free, Bluetooth back on. The same with RAM eaten down to field level, and with a message sound during the TLS connection.
+  - Check, download (1.66 MB in 18 s) and install of a newer image: passed (AU-32 stage).
+  - "Bluetooth off" +48 KB, "on" starts the stack again. Ten Bluetooth on/off cycles left the heap flat. No crash in any run.
+- **Field confirmation (2026-12-11):** the owner of the T-Deck that reported the problem checked the update with this release; the sound was the cause.
+- **Web setup:** the External Hardware Settings layout was checked on a Heltec V3 (DK5EN-98).
+- **Idle heap on the T-Beam (DK5EN-92):** not measured for this release (the T-Beam was not flashed).
+
+</details>
 
 <details>
 <summary><strong><code>v4.41a.12.10</code></strong> — console reboot text, Spectrum filter text, App Link LAN search on every ESP32 node</summary>
