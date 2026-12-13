@@ -99,3 +99,5 @@ static const uint8_t web_mc_css_gz[] = {'C', 'S', 'S', 0, 'G', 'Z', 1};
 static const uint8_t web_mc_js_gz[] = {'J', 'S', 0, 'G', 'Z', 2, 2};
 static const uint8_t web_mc_rm_js_gz[] = {'R', 'M', 0, 'G', 'Z', 3, 3};
 static const uint8_t web_mc_au_js_gz[] = {'A', 'U', 0, 'G', 'Z', 4, 4};
+static const uint8_t web_aprs_sym_0_png[] = {0x89, 'P', 'N', 'G', 0};   // SYMPICK: raw PNG sprites (ESP32 routes)
+static const uint8_t web_aprs_sym_1_png[] = {0x89, 'P', 'N', 'G', 1};
