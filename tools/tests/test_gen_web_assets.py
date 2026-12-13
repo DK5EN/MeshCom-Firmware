@@ -19,8 +19,9 @@ def test_header_is_up_to_date():
 def test_blobs_are_the_stripped_sources_and_tags_follow_the_content():
     shipped = gen.decode_header(gen.HEADER.read_text(encoding="utf-8"))
     for fname, ident, _ in gen.ASSETS:
-        raw = gen.strip(fname, (gen.WEB / fname).read_text(encoding="utf-8"))
+        raw = gen.strip(fname, gen.source(fname))
         assert shipped[ident] == (gen.tag(raw), raw), fname
+    assert b'var SYMN0="Police station|' in shipped["MC_JS"][1], "mc.js ships the symbol names"
 
 
 def test_generation_is_deterministic():
