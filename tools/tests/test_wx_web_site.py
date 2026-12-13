@@ -321,9 +321,10 @@ def test_position_frame_card_has_the_settings() -> None:
                    'data-sf=', 'data-bw=', 'data-cr=', 'data-pre=', 'data-ovh=',
                    "Comment and name count toward the frame budget in the builder below; shorten them when the frame is too long."):
         assert needle in card, needle
-    assert ">fixed</span>" in _pf_func(_pf_setup(), "static void posFrameRow"), "locked rows say so in text, not colour only"
-    for label in ("Battery", "Altitude", "Neighbours", "Groups"):
-        assert label in card, label
+    # operator 2026-12-13: the old locked-row table above the inputs duplicated the builder and is gone
+    setup = _pf_setup()
+    assert "static void posFrameRow" not in setup and "static void posFrameTagRow" not in setup
+    assert 'class=\\"pfrows\\"' not in card and ">fixed</span>" not in setup
 
 
 def test_position_frame_card_has_the_builder_markup_of_the_contract() -> None:
@@ -374,9 +375,9 @@ def test_position_frame_tags_are_read_from_the_offset_the_frame_builder_reports(
     assert "static int posFrameTag(" not in setup
     card = _pf_func(setup, "void webPositionCard()")
     assert "buildOwnPositionPayload(true, dropped, sizeof(dropped), &tagsAt)" in card
-    row = _pf_func(setup, "static void posFrameTagRow")
-    assert "webPosFrameTag(pf, tagsAt, letter, tag, sizeof(tag))" in row
-    assert card.count("posFrameTagRow(pf.c_str(), tagsAt, hasFrame,") == 4
+    # the mandatory tags of the builder rows are read from that offset too
+    for letter in "BAN":
+        assert f"webPosFrameTag(pf.c_str(), tagsAt, '{letter}'" in card, letter
     loop = (SRC / "loop_functions.cpp").read_text(errors="replace")
     fn = _pf_func(loop, "String PositionToAPRS(")
     assert "txtFit.tagsAt = (int)(strlen(msg_start) - strlen(strconcat))" in fn
