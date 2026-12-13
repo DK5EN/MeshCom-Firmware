@@ -116,13 +116,20 @@ static void test_pos_accepts(void)
     TEST_ASSERT_TRUE(rmPosParse("90.000000 180.000000 1", &p));
     TEST_ASSERT_TRUE(rmPosParse("1.123456 2 3", &p));
     TEST_ASSERT_TRUE(rmPosParse("1 2 3", nullptr));
+    // ALT-QNH: negative altitudes are real (-1000..40000); -1 clears ("not set") through nodeSetAlt
+    TEST_ASSERT_TRUE(rmPosParse("48.4 11.7 -1", &p));
+    TEST_ASSERT_EQUAL_INT(-1, p.alt);
+    TEST_ASSERT_TRUE(rmPosParse("31.5 35.5 -430", &p));
+    TEST_ASSERT_EQUAL_INT(-430, p.alt);
+    TEST_ASSERT_TRUE(rmPosParse("1 2 -1000", &p));
+    TEST_ASSERT_EQUAL_INT(-1000, p.alt);
 }
 
 static void test_pos_refuses(void)
 {
     RmPosArg p;
     const char *bad[] = {"90.000001 0 0", "-90.000001 0 0", "0 180.1 0", "0 -180.1 0", "0 0 40001",
-                         "0 0 -1", "91 0 0", "1e5 2 3", "+1 2 3", " 1 2 3", "1  2 3", "1 2", "1 2 3 4",
+                         "0 0 -1001", "1 2 -", "1 2 --1", "1 2 -123456", "1 2 - 3", "91 0 0", "1e5 2 3", "+1 2 3", " 1 2 3", "1  2 3", "1 2", "1 2 3 4",
                          "nan 1 2", "inf 1 2", "1,5 2 3", "1 2 3 ", "1 2 3.0", "1 2 123456", "1. 2 3",
                          ".5 2 3", "1.1234567 2 3", "1234 2 3", "--1 2 3", "1\t2 3", "", "a b c"};
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
@@ -169,6 +176,8 @@ static void test_shapes(void)
 
     TEST_ASSERT_TRUE(rmArgIsPos("48.4 11.7 492"));
     TEST_ASSERT_TRUE(rmArgIsPos("999 999 99999")); // syntax only, range is the executor's business
+    TEST_ASSERT_TRUE(rmArgIsPos("48.4 11.7 -1")); // syntax: negative altitude token
+    TEST_ASSERT_FALSE(rmArgIsPos("48.4 11.7 -"));
     TEST_ASSERT_FALSE(rmArgIsPos("1 2"));
     TEST_ASSERT_FALSE(rmArgIsPos("1e5 2 3"));
     TEST_ASSERT_FALSE(rmArgIsPos(nullptr));

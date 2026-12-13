@@ -11,7 +11,7 @@ ROOT = Path(os.environ.get("MC_TEST_ROOT", Path(__file__).resolve().parents[2]))
 SRC = "src/command_functions.cpp"
 
 # Refusals that already answer the phone with the command echo (cmdPosRange, --setalt): left as they are.
-ECHOING = ("%s out of range (%s), ignored", "alt out of range (0..40000 m), ignored")
+ECHOING = ("%s out of range (%s), ignored", "alt out of range (-1000..40000 m, -1 = not set), ignored")
 REFUSAL = re.compile(r'printfdeb\("[^"]*(?:not between|out of range|is not a number|must be 11 or 22)')
 
 

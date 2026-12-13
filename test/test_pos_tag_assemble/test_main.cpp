@@ -82,14 +82,72 @@ void test_base_tag_edges()
     TEST_ASSERT_EQUAL_STRING("/B=000", b);
     posTagBaseBatt(b, sizeof(b), false, 50);
     TEST_ASSERT_EQUAL_STRING("", b);
-    posTagBaseAlt(a, sizeof(a), 405, true);
-    TEST_ASSERT_EQUAL_STRING("/A=000405", a);
-    posTagBaseAlt(a, sizeof(a), 0, false);
-    TEST_ASSERT_EQUAL_STRING("", a);
+    posTagBaseAlt(a, sizeof(a), 123, true);   // metres in, feet on air
+    TEST_ASSERT_EQUAL_STRING("/A=000404", a);
     posTagBaseNcnt(n, sizeof(n), 500, 20);
     TEST_ASSERT_EQUAL_STRING("/N20", n);
     posTagBaseNcnt(n, sizeof(n), 0, 20);
     TEST_ASSERT_EQUAL_STRING("", n);
+}
+
+// ---- ALT-QNH wave 6: /A= is sent for every known altitude; ALT_UNSET (-1) drops the tag ----
+void test_alt_tag_unset_absent_zero_and_negative_are_real()
+{
+    char a[16];
+    posTagBaseAlt(a, sizeof(a), ALT_UNSET, true);
+    TEST_ASSERT_EQUAL_STRING("", a);
+    posTagBaseAlt(a, sizeof(a), ALT_UNSET, false);
+    TEST_ASSERT_EQUAL_STRING("", a);
+    posTagBaseAlt(a, sizeof(a), 0, true);
+    TEST_ASSERT_EQUAL_STRING("/A=000000", a);
+    posTagBaseAlt(a, sizeof(a), 495, true);
+    TEST_ASSERT_EQUAL_STRING("/A=001624", a);
+    posTagBaseAlt(a, sizeof(a), -430, true);   // -1411 ft: '-' plus five digits
+    TEST_ASSERT_EQUAL_STRING("/A=-01411", a);
+    posTagBaseAlt(a, sizeof(a), -430, false);
+    TEST_ASSERT_EQUAL_STRING("/A=-00430", a);
+    posTagBaseAlt(a, sizeof(a), 495, false);
+    TEST_ASSERT_EQUAL_STRING("/A=00495", a);
+}
+
+void test_alt_tag_zero_still_dropped_whole_on_overflow()
+{
+    // byte budget: /A=000000 (9 bytes) now appears at 0 m; a tag that does not fit is skipped whole, never cut
+    char b[16], a[16], n[16];
+    posTagBaseBatt(b, sizeof(b), true, 87);
+    posTagBaseAlt(a, sizeof(a), 0, true);
+    posTagBaseNcnt(n, sizeof(n), 7, 99);
+    const char *tags[] = {b, a, n};
+    char out[16];                                   // 15 chars + NUL: B (6) + A (9) fit exactly, /N7 does not
+    size_t len = posTagsAssemble(out, sizeof(out), tags, 3);
+    TEST_ASSERT_EQUAL_STRING("/B=087/A=000000", out);
+    TEST_ASSERT_EQUAL(15, (int)len);
+    char tight[13];                                 // A does not fit, the shorter /N7 still does
+    posTagsAssemble(tight, sizeof(tight), tags, 3);
+    TEST_ASSERT_EQUAL_STRING("/B=087/N7", tight);
+}
+
+void test_pin_alt_qnh_sites()
+{
+    const std::string lf = repo_slurp("src/loop_functions.cpp");
+    TEST_ASSERT_TRUE(lf.find("\"/A=%06i\"") == std::string::npos);   // one /A= encoder: posTagBaseAlt
+    TEST_ASSERT_TRUE(lf.find("posTagBaseAlt(calt, sizeof(calt), alt, bFuss)") != std::string::npos);
+    TEST_ASSERT_TRUE(lf.find("nodeAltNow(), meshcom_settings.node_press, meshcom_settings.node_hum") != std::string::npos);
+    TEST_ASSERT_TRUE(lf.find("lon_c, nodeAltNow(), press, hum") != std::string::npos);   // sendPosition ignores its alt argument
+    TEST_ASSERT_TRUE(lf.find("\"QNH  : -- hPa\"") != std::string::npos);
+    TEST_ASSERT_TRUE(lf.find("if(qnh > 0 && !bMCU811ON && !bBME680ON)") != std::string::npos);   // /Q= only for a known QNH
+    const std::string wx = repo_slurp("src/web_functions/web_page_wx.cpp");
+    TEST_ASSERT_TRUE(wx.find("not set (altitude unknown)") != std::string::npos);
+    TEST_ASSERT_TRUE(wx.find("bGPSON ? nodeAltNow()") != std::string::npos);
+    const std::string in = repo_slurp("src/web_functions/web_page_info.cpp");
+    TEST_ASSERT_TRUE(in.find("altitude not set") != std::string::npos);
+    const std::string su = repo_slurp("src/web_functions/web_page_setup.cpp");
+    TEST_ASSERT_TRUE(su.find("altKnown(meshcom_settings.node_alt) ? String(meshcom_settings.node_alt) : String(\"\"), \"not set\"") != std::string::npos);
+    TEST_ASSERT_TRUE(su.find("Stored altitude. With GPS it is refined and stored automatically; -1 clears it.") != std::string::npos);
+    const std::string tj = repo_slurp("src/extern_tele_json.h");
+    TEST_ASSERT_TRUE(tj.find("if(qnh > 0.0f)") != std::string::npos);
+    const std::string t114 = repo_slurp("src/nrf52/t114_wx_page.cpp");
+    TEST_ASSERT_TRUE(t114.find("QNH  : -- hPa") != std::string::npos);
 }
 
 // ---- POS-CFG-01 wave 3: /S= UV index, validity of the reading (src/pos_uv_tag.h, pure) ----
@@ -367,6 +425,9 @@ int main()
     RUN_TEST(test_pin_parmkeep_wired);
     RUN_TEST(test_pin_uvtag_wired);
     RUN_TEST(test_pin_uvtag_in_weather_branch);
+    RUN_TEST(test_alt_tag_unset_absent_zero_and_negative_are_real);
+    RUN_TEST(test_alt_tag_zero_still_dropped_whole_on_overflow);
+    RUN_TEST(test_pin_alt_qnh_sites);
     RUN_TEST(test_uv_valid_only_after_a_read);
     RUN_TEST(test_uv_invalid_after_begin_end_failure);
     RUN_TEST(test_uv_age_survives_millis_wrap);

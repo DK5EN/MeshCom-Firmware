@@ -19,6 +19,7 @@
 #include <stdlib.h>
 
 #include <alt_fusion.h>
+#include <alt_qnh.h>
 #include <gps_filter.h>
 
 #include <traces/altb_fusion_series.h>
@@ -372,6 +373,77 @@ static void test_float_baro_schlaegt_int_baro(void)
     free(fusedInt);
 }
 
+// ---------------------------------------------------------------------------
+// ALT-QNH wave 6b: relatch step. The barometer base is re-anchored on the settled KALMAN value; the base pressure
+// resets with it, so the barometer reads exactly the new base on the next read. The fusion keeps its old high-pass
+// state unless it is reset together with the base: gpsLp + (baro - baroLp) then carries the step (new base - old
+// baroLp) into the output, and a relatch that compares the FUSED output with the base fires again and again.
+// The loop below is the gps_functions.cpp tick: kalman update -> fusion (barometer armed) -> relatch decision.
+// ---------------------------------------------------------------------------
+
+struct RelatchSim
+{
+    int   relatches;
+    float outMax;     // largest fused output seen
+    float outFinal;
+    float baseFinal;
+};
+
+// fixedLogic: decision on the Kalman value + fusion reset together with the base (the production behaviour).
+// !fixedLogic: the old behaviour (decision on the fused output, fusion state kept) as a control.
+static RelatchSim runRelatchSim(bool fixedLogic, int ticks)
+{
+    const float kalman = 500.0f; // settled GPS altitude, constant: the truth the barometer base must follow
+    RelatchSim r = {0, 0.0f, 0.0f, 0.0f};
+    struct AltFusion f;
+    altFusionReset(&f);
+    float base = 490.0f;      // stale base from an early latch, 10 m below the settled GPS value
+    bool  armed = true;       // base pressure anchored: the barometer reads the base (pressure is constant)
+    int   sinceRelatch = 0;
+
+    for (int t = 0; t < ticks; t++)
+    {
+        float out = kalman;
+        if (armed)
+            out = altFusionUpdate(&f, kalman, base, DT_3S);
+
+        const float cmp = fixedLogic ? kalman : out;
+        if (altRelatchDue(true, true, true, cmp, base))
+        {
+            base = (float)lroundf(cmp);
+            armed = false;     // base pressure reset: re-anchored on the next read (60 s tick = 20 ticks)
+            sinceRelatch = 0;
+            r.relatches++;
+            if (fixedLogic)
+                altFusionReset(&f);
+        }
+        else if (!armed && ++sinceRelatch >= 20)
+            armed = true;
+
+        if (out > r.outMax)
+            r.outMax = out;
+        r.outFinal = out;
+    }
+    r.baseFinal = base;
+    return r;
+}
+
+static void test_relatch_control_old_logic_runs_away(void)
+{
+    RelatchSim r = runRelatchSim(false, 400);
+    TEST_ASSERT_TRUE_MESSAGE(r.relatches >= 10, "control: the old logic relatches over and over (base flapping)");
+    TEST_ASSERT_TRUE_MESSAGE(r.outMax > 505.0f, "control: the old logic lifts the fused output off the GPS value by the base step");
+}
+
+static void test_relatch_with_fusion_reset_does_not_run_away(void)
+{
+    RelatchSim r = runRelatchSim(true, 400);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, r.relatches, "one re-anchor onto the settled value, then quiet");
+    TEST_ASSERT_FLOAT_WITHIN(0.5f, 500.0f, r.baseFinal);
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, 500.0f, r.outFinal);
+    TEST_ASSERT_TRUE_MESSAGE(r.outMax < 501.0f, "the fused output never leaves the GPS value by the base step");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -382,5 +454,7 @@ int main(int, char **)
     RUN_TEST(test_anker_der_baro_kuerzt_sich_heraus);
     RUN_TEST(test_feldserie93_fusion_stabiler_als_kalman);
     RUN_TEST(test_float_baro_schlaegt_int_baro);
+    RUN_TEST(test_relatch_control_old_logic_runs_away);
+    RUN_TEST(test_relatch_with_fusion_reset_does_not_run_away);
     return UNITY_END();
 }

@@ -195,6 +195,13 @@ public:
         e.i = value;
         namespaces_[ns ? ns : ""][key ? key : ""] = e;
     }
+    void seedBool(const char *key, bool value, const char *ns = "Credentials")
+    {
+        Entry e;
+        e.kind = Kind::Bool;
+        e.b = value;
+        namespaces_[ns ? ns : ""][key ? key : ""] = e;
+    }
     // FLOAT and DOUBLE fields both round-trip through Preferences' own
     // getFloat()/putFloat() and getDouble()/putDouble() as Kind::F64 here
     // (see getScalar/putScalar below) -- one seed helper covers both.

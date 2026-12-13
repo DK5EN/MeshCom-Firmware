@@ -239,6 +239,9 @@ static void test_pos(void)
     p.lon = 0.0;
     p.alt = 0;
     expectStr("0.00000 0.00000 0 set", rmFmtPos(g_buf, sizeof(g_buf), p));
+    // ALT-QNH: ALT_UNSET (-1) is "not set": absent ("-"), never a fake -1 m
+    p.alt = ALT_UNSET;
+    expectStr("0.00000 0.00000 - set", rmFmtPos(g_buf, sizeof(g_buf), p));
     // non-finite lat or lon: no body (the dispatcher answers an error), out[0] == '\0'
     const double bad[] = {NAN, INFINITY, -INFINITY};
     for (size_t i = 0; i < 3; i++)
