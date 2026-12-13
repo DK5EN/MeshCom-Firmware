@@ -1,6 +1,6 @@
 # REVIEW.md -- Review Standard for MeshCom Firmware
 
-Status: 2026-11-21. This file is the review standard for every pull request against `dev`: for
+Status: 2026-12-13. This file is the review standard for every pull request against `dev`: for
 the author's self-review before opening the PR, and for anyone reviewing it (human or AI tool).
 AI review tools such as Claude Code `/code-review` read this file from the repository root.
 Forks may keep additional rules in `docs/review-*.md`; a reviewer reads those too.
@@ -73,8 +73,21 @@ folder structure.
 - **Link regions, not the `RAM:` line.** On ESP32 read `iram0_0_seg` and `dram0_0_seg` in
   `firmware.map` for the tight envs. A single new libc call (for example `strtok_r`, `strptime`)
   can overflow IRAM on `ttgo_tbeam`, while PlatformIO still prints a low RAM percentage.
-- **Flash budget.** nRF52 (RAK4631) runs at 80-95 % flash. Every new web page, font or large table
-  states its flash delta on the tightest env.
+- **Flash budget.** nRF52 (RAK4631) runs at 80-95 % flash (91.7 % on 2026-12-13). Every new web
+  page, font, image or large table states its flash delta on the tightest env.
+- **Auto Update room (classic ESP32, 4 MB flash).** Auto Update writes the compressed new image to
+  the end of the same `ota_0` slot, behind the running image (`src/fw_update.h:272`). The node
+  refuses the update when the running image reaches that stage area: `bin > (3324 KB - zlen)`,
+  rounded down to 64 KB. Each byte added to the image costs about 1.7 bytes of this room, because
+  `zlen` (the compressed image) grows too. Room left on 2026-12-13: `ttgo_tbeam_SX1262` and
+  `ttgo_tbeam_SX1268` 11 KB, `E22_XML-DevKitC` 18 KB, `ttgo_tbeam` 21 KB.
+  - A PR that adds more than 2 KB to the classic ESP32 image (web assets, images, fonts, tables,
+    libraries) quotes the room left on these envs (command in the appendix).
+  - Room below 0 means every node of that board can no longer be updated over the air, only over
+    USB. That is a blocker, not a warning.
+  - Large features go behind a guard to the 16 MB boards (ESP32-S3, `ota_0` 12288 KB), or get
+    smaller. The 32-image APRS symbol picker costs about 8 KB on every board; the full 190-image
+    version cost 28 KB and was cut down for exactly this reason (2026-12-13).
 - **Guards.** New `#if` tests `defined(...)`; many `BOARD_*` macros are bare product names. An env
   without the new flag compiles to the same code as before. `#if`/`#endif` counts match per file.
 - **New env or variant:** also update the CI workflow (`.github/workflows/`) and any flasher or
@@ -282,7 +295,8 @@ The description covers, in this order:
 1. **Summary:** symptom, cause in one sentence, `Fixes #NNNN`.
 2. **Changes:** one line per file and function: what and why.
 3. **R1 completeness:** the sites that implement the feature and how each was handled.
-4. **R2 builds:** command, envs built, envs failed; flash/RAM delta on the tightest env.
+4. **R2 builds:** command, envs built, envs failed; flash/RAM delta on the tightest env; Auto
+   Update room on the classic ESP32 envs when the image grows by more than 2 KB.
 5. **R3 surfaces:** the table from 1.3.
 6. **R4 length budget:** the byte calculation, or "no change to any on-air length".
 7. **On the wire:** what changes on air, and what an old node does with it (section 2).
@@ -310,6 +324,9 @@ git diff upstream/dev --name-only -- src/esp32 src/nrf52
 pio run
 for e in wiscore_rak4631 heltec_wifi_lora_32_V3 ttgo_tbeam E22_XML-DevKitC; do pio run -e $e || echo "FAIL $e"; done
 grep -A3 "iram0_0_seg\|dram0_0_seg" .pio/build/ttgo_tbeam/firmware.map | head
+
+# R2: Auto Update room on the 4 MB boards (KB until the node refuses the update; must stay above 0)
+for e in ttgo_tbeam_SX1262 E22_XML-DevKitC ttgo_tbeam; do python3 -c "import sys,zlib;b=open(sys.argv[1],'rb').read();z=len(zlib.compress(b,9));o=(3324*1024-z)&~0xFFFF;print(sys.argv[2],(o-len(b))//1024,'KB')" .pio/build/$e/firmware.bin $e; done
 
 # R4: character counts where byte counts belong
 git diff upstream/dev | grep -nE "^\+.*(maxlength|set_max_length|\.length\(\) *[<>]|len\(|\[:[0-9]+\])"
