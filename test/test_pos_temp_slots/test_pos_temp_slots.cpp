@@ -80,11 +80,166 @@ static void test_encoder_calls_helper_before_tags(void)
     const size_t end = src.find("\n}\n", fn);
     const std::string body = src.substr(fn, end - fn);
     const size_t call = body.find("posTempSlots(meshcom_settings.node_temp_swap");
-    const size_t t_tag = body.find("\"/T=%.1f\"");
-    const size_t o_tag = body.find("\"/O=%.1f\"");
+    const size_t t_tag = body.find("posTagTemp(ctemp,");
+    const size_t o_tag = body.find("posTagTemp(ctemp2,");
     TEST_ASSERT_TRUE_MESSAGE(call != std::string::npos, "PositionToAPRS does not call posTempSlots");
     TEST_ASSERT_TRUE(t_tag != std::string::npos && o_tag != std::string::npos);
     TEST_ASSERT_TRUE_MESSAGE(call < t_tag && call < o_tag, "posTempSlots must run before the tags are formatted");
+    // concept B.8: the sensor-state mask (NAN when absent) runs before the slots are filled
+    const size_t mask = body.find("posTempReading(node_temp_ok, temp)");
+    TEST_ASSERT_TRUE_MESSAGE(mask != std::string::npos && mask < call, "posTempReading must mask temp before posTempSlots");
+    const size_t mask2 = body.find("posTempReading(node_temp2_ok, temp2)");
+    TEST_ASSERT_TRUE_MESSAGE(mask2 != std::string::npos && mask2 < call, "posTempReading must mask temp2 before posTempSlots");
+}
+
+/* Concept B.8: presence is a runtime flag the driver sets with a good reading, not "sensor found". */
+static void test_boot_window_zero_is_no_value(void)
+{
+    // ESP32 boot: node_temp is 0.0 (esp32_main.cpp) until the first BMx read ~62 s later, flag false
+    TEST_ASSERT_TRUE(isnan(posTempReading(false, 0.0f)));
+}
+
+static void test_dropout_stale_value_is_no_value(void)
+{
+    // DS18B20 dropout: ds18_found cleared, old node_temp2 stays in memory, flag false
+    TEST_ASSERT_TRUE(isnan(posTempReading(false, 21.5f)));
+}
+
+static void test_zero_celsius_reading_is_a_value(void)
+{
+    const float v = posTempReading(true, 0.0f);
+    TEST_ASSERT_FALSE(isnan(v));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, v);
+    TEST_ASSERT_EQUAL_FLOAT(-3.5f, posTempReading(true, -3.5f));
+}
+
+static void test_swap_keeps_flags_per_value(void)
+{
+    // masked values travel with the swap: temp OK (0.0 C), temp2 missing -> /T= none, /O= 0.0
+    float t = -1, o = -1;
+    posTempSlots(true, posTempReading(true, 0.0f), posTempReading(false, 0.0f), &t, &o);
+    TEST_ASSERT_TRUE(isnan(t));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, o);
+}
+
+/* Driver pins: every writer of node_temp / node_temp2 maintains the flag. */
+static std::string fnBody(const std::string &src, const char *sig)
+{
+    const size_t a = src.find(sig);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, sig);
+    const size_t b = src.find("\n}\n", a);
+    return src.substr(a, b - a);
+}
+
+static void test_pin_flags_defined_and_declared(void)
+{
+    TEST_ASSERT_TRUE(repo_slurp("src/loop_functions.cpp").find("bool node_temp_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/loop_functions.cpp").find("bool node_temp2_ok = false;") != std::string::npos);
+    const std::string h = repo_slurp("src/loop_functions_extern.h");
+    TEST_ASSERT_TRUE(h.find("extern bool node_temp_ok;") != std::string::npos);
+    TEST_ASSERT_TRUE(h.find("extern bool node_temp2_ok;") != std::string::npos);
+    // the report path reads the same flag (boot window of the first APRS-IS report)
+    TEST_ASSERT_TRUE(repo_slurp("src/aprs_is_client.cpp").find("posTempReading(node_temp_ok, meshcom_settings.node_temp)") != std::string::npos);
+}
+
+static void test_pin_bmx280_failed_read_clears_flag(void)
+{
+    const std::string s = repo_slurp("src/bmx280.cpp");
+    const size_t nan = s.find("if(isnan(bmx280.getTemperature()))");
+    TEST_ASSERT_TRUE(nan != std::string::npos);
+    const std::string seg = s.substr(nan, 260);
+    const size_t fb = seg.find("fTemp = 0.0;");
+    const size_t no = seg.find("fTempOk = false;");
+    const size_t yes = seg.find("fTempOk = true;");
+    TEST_ASSERT_TRUE_MESSAGE(fb != std::string::npos && no != std::string::npos && yes != std::string::npos, "NaN branch / good branch must set fTempOk");
+    TEST_ASSERT_TRUE_MESSAGE(fb < no && no < yes, "fTempOk=false belongs to the NaN fallback, true to the reading");
+    // both mains hand the flag over together with the value
+    TEST_ASSERT_TRUE(repo_slurp("src/esp32/esp32_main.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
+}
+
+static void test_pin_boot_init_clears_flags(void)
+{
+    for(const char *f : {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"})
+    {
+        const std::string s = repo_slurp(f);
+        const size_t a = s.find("meshcom_settings.node_temp2 = 0.0;");
+        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, f);
+        const std::string seg = s.substr(a, 400);
+        TEST_ASSERT_TRUE_MESSAGE(seg.find("node_temp_ok = false;") != std::string::npos, f);
+        TEST_ASSERT_TRUE_MESSAGE(seg.find("node_temp2_ok = false;") != std::string::npos, f);
+    }
+}
+
+static void test_pin_ds18_dropout_clears_flag(void)
+{
+    const std::string b = fnBody(repo_slurp("src/onewire_functions.cpp"), "bool loop_onewire_ds18()");
+    size_t n = 0, pos = 0;
+    while((pos = b.find("ds18_found = false;", pos)) != std::string::npos)
+    {
+        // every ds18_found=false (dropout, CRC error, no device) is followed by the flag within a few lines
+        const size_t flag = b.find("node_temp2_ok = false;", pos);
+        TEST_ASSERT_TRUE_MESSAGE(flag != std::string::npos && flag - pos < 80, "ds18_found=false without node_temp2_ok=false");
+        ++n;
+        pos += 5;
+    }
+    TEST_ASSERT_TRUE_MESSAGE(n >= 5, "DS18B20 dropout sites changed, re-check the pin");
+    TEST_ASSERT_TRUE(b.find("node_temp2_ok = true;") != std::string::npos);
+    // DHT: good read sets, NaN read and init clear
+    const std::string s = repo_slurp("src/onewire_functions.cpp");
+    TEST_ASSERT_TRUE(s.find("node_temp_ok = true;") != std::string::npos);
+    TEST_ASSERT_TRUE(s.find("node_temp_ok = false;") != std::string::npos);
+}
+
+static void test_pin_nrf52_shtc3_and_lps22_set_flags(void)
+{
+    const std::string s = repo_slurp("src/nrf52/nrf52_main.cpp");
+    const std::string shtc3 = fnBody(s, "void getTEMP(void)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(shtc3.find("node_temp2_ok = shtc3_read_ok") != std::string::npos, "SHTC3 (node_temp2) does not set node_temp2_ok");
+    const std::string lps = fnBody(s, "void getPRESSURE(void)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(lps.find("node_temp_ok = lps22_read_ok") != std::string::npos, "LPS22 (node_temp) does not set node_temp_ok");
+    TEST_ASSERT_TRUE_MESSAGE(lps.find("node_temp_ok = false;") != std::string::npos, "LPS22 fallback 0 does not clear node_temp_ok");
+}
+
+static void test_pin_extudp_injection_sets_flags(void)
+{
+    const std::string b = fnBody(repo_slurp("src/extudp_functions.cpp"), "static void handleExternTelemetry(");
+    const size_t t = b.find("node_temp = inputJson[\"temp\"]");
+    const size_t t2 = b.find("node_temp2 = inputJson[\"temp2\"]");
+    TEST_ASSERT_TRUE(t != std::string::npos && t2 != std::string::npos);
+    const size_t f1 = b.find("node_temp_ok = inputJson[\"temp\"].is<float>();", t);
+    const size_t f2 = b.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();", t2);
+    TEST_ASSERT_TRUE_MESSAGE(f1 != std::string::npos && f1 - t < 100, "injected temp does not set node_temp_ok");
+    TEST_ASSERT_TRUE_MESSAGE(f2 != std::string::npos && f2 - t2 < 100, "injected temp2 does not set node_temp2_ok");
+}
+
+static void test_pin_other_writers_set_flag(void)
+{
+    const char *files[] = {"src/bme680.cpp", "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
+    for(const char *f : files)
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("node_temp_ok = true;") != std::string::npos, f);
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE(e.find("node_temp_ok = true;   // concept B.8: loopAHT20()") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("node_temp2_ok = true;   // concept B.8: loopSHT21()") != std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_temp_ok = true;   // concept B.8: loopAHT20()") != std::string::npos);
+}
+
+// Concept B.8, advisor round 2: a failed SHT21 / AHT20 read returns false (no fresh value) and the caller clears the flag;
+// before, loopSHT21() returned true after a readSample() error and loopAHT20() ignored getEvent().
+static void test_pin_failed_reads_never_flag_a_reading(void)
+{
+    const std::string sht = repo_slurp("src/sht21.cpp");
+    const size_t err = sht.find("SHT21 readSample error");
+    TEST_ASSERT_TRUE(err != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(sht.find("return false;", err) < sht.find("else", err), "sht21: readSample error must return false");
+    TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/aht20.cpp").find("if(!aht.getEvent(&humidity, &temp))") != std::string::npos, "aht20: getEvent result checked");
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)\n                    node_temp_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)\n                    node_temp2_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("else if(bAHT20ON && aht20_found)\n                    node_temp_ok = false;") != std::string::npos);
+    const std::string x = repo_slurp("src/extudp_functions.cpp");
+    TEST_ASSERT_TRUE(x.find("node_temp_ok = inputJson[\"temp\"].is<float>();") != std::string::npos);
+    TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);
 }
 
 int main(int, char **)
@@ -97,5 +252,17 @@ int main(int, char **)
     RUN_TEST(test_negative_values);
     RUN_TEST(test_nan_passes_through);
     RUN_TEST(test_encoder_calls_helper_before_tags);
+    RUN_TEST(test_boot_window_zero_is_no_value);
+    RUN_TEST(test_dropout_stale_value_is_no_value);
+    RUN_TEST(test_zero_celsius_reading_is_a_value);
+    RUN_TEST(test_swap_keeps_flags_per_value);
+    RUN_TEST(test_pin_flags_defined_and_declared);
+    RUN_TEST(test_pin_bmx280_failed_read_clears_flag);
+    RUN_TEST(test_pin_boot_init_clears_flags);
+    RUN_TEST(test_pin_ds18_dropout_clears_flag);
+    RUN_TEST(test_pin_nrf52_shtc3_and_lps22_set_flags);
+    RUN_TEST(test_pin_extudp_injection_sets_flags);
+    RUN_TEST(test_pin_other_writers_set_flag);
+    RUN_TEST(test_pin_failed_reads_never_flag_a_reading);
     return UNITY_END();
 }
