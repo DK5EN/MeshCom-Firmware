@@ -138,6 +138,10 @@ void test_pin_alt_qnh_sites()
     TEST_ASSERT_TRUE(lf.find("if(qnh > 0 && !bMCU811ON && !bBME680ON)") != std::string::npos);   // /Q= only for a known QNH
     const std::string wx = repo_slurp("src/web_functions/web_page_wx.cpp");
     TEST_ASSERT_TRUE(wx.find("not set (altitude unknown)") != std::string::npos);
+    // no reading yet (boot): no "0.0 hPa" and no "altitude unknown" while the altitude is known
+    const size_t wq = wx.find("meshcom_settings.node_press <= 0.0f");
+    TEST_ASSERT_TRUE(wq != std::string::npos);
+    TEST_ASSERT_TRUE(wx.find("waiting for the first reading", wq) < wx.find("not set (altitude unknown)"));
     TEST_ASSERT_TRUE(wx.find("bGPSON ? nodeAltNow()") != std::string::npos);
     const std::string in = repo_slurp("src/web_functions/web_page_info.cpp");
     TEST_ASSERT_TRUE(in.find("altitude not set") != std::string::npos);

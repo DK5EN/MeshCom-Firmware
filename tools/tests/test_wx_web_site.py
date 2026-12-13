@@ -140,7 +140,7 @@ def test_value_rows_show_only_with_a_delivering_sensor() -> None:
         assert body.rindex(cond, 0, row) > body.rindex(";", 0, body.rindex(cond, 0, row)) - 200, label
         assert row - body.rindex(cond, 0, row) < 120, f"{label} row is not directly under {cond}"
     q = body.index("<tr><td>QFE</td>")
-    assert q - body.rindex("if (wxPress)", 0, q) < 80
+    assert q - body.rindex("if (wxPress)", 0, q) < 400   # ALT-QNH: the "waiting for the first reading" branch sits between
 
 def test_info_hardware_row_keeps_the_webflash_contract() -> None:
     """WEB-UI-02 regression: merging Hardware into the Firmware row made tools/webflash.py read no
