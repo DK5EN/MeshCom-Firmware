@@ -1253,6 +1253,40 @@ static void test_import_legacy_wifi_power_is_sanitized_before_save(void)
                              "sub_config_upload must run sanitize_wifi_power between the import and save_settings");
 }
 
+/* POSFRAME-BUILDER: node_posvals must be "", "-" or known letters without duplicates; an unknown letter is refused
+ * (error names the key) and nothing is written. The CRC is valid (exported from the bad value). */
+static void test_node_posvals_import_validation(void)
+{
+    const char *bad[] = {"ZZ", "PP", "P-", "p", "PHTOFQGCUISDP"};
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+    {
+        fill_settings();
+        snprintf(meshcom_settings.node_posvals, sizeof(meshcom_settings.node_posvals), "%s", bad[i]);
+        std::string doc = do_export();
+
+        wipe_settings();
+        snprintf(meshcom_settings.node_posvals, sizeof(meshcom_settings.node_posvals), "PH");
+        s_meshcom_settings before;
+        memcpy(&before, &meshcom_settings, sizeof(before));
+
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CFG_IMP_EVALUE, do_import(doc), bad[i]);
+        TEST_ASSERT_NOT_NULL(strstr(g_err, "node_posvals"));
+        TEST_ASSERT_EQUAL_MEMORY(&before, &meshcom_settings, sizeof(before));
+    }
+
+    const char *good[] = {"PHTO", "-", "", "PHTOFQGCUISD"};
+    for (size_t i = 0; i < sizeof(good) / sizeof(good[0]); i++)
+    {
+        fill_settings();
+        snprintf(meshcom_settings.node_posvals, sizeof(meshcom_settings.node_posvals), "%s", good[i]);
+        std::string doc = do_export();
+        wipe_settings();
+        snprintf(meshcom_settings.node_posvals, sizeof(meshcom_settings.node_posvals), "XX");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CFG_IMP_OK, do_import(doc), good[i]);
+        TEST_ASSERT_EQUAL_STRING(good[i], meshcom_settings.node_posvals);
+    }
+}
+
 /* Zu langer String fuer sein Zielfeld: dieselbe Abweisung, kein Ueberlauf. */
 static void test_oversized_string_is_refused(void)
 {
@@ -1348,6 +1382,7 @@ int main(int, char **)
     RUN_TEST(test_applink_stale_gpsdebug_bit_is_off);
     RUN_TEST(test_prod_lock_import_old_values_are_repaired);
     RUN_TEST(test_oversized_string_is_refused);
+    RUN_TEST(test_node_posvals_import_validation);
     RUN_TEST(test_power_sentinel_is_accepted);
     RUN_TEST(test_empty_and_oversized_input_is_refused);
     RUN_TEST(test_export_into_small_buffer_fails_cleanly);
