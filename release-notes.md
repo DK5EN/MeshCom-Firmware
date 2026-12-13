@@ -62,7 +62,11 @@ Everyone else: update as usual.
 **Web interface**
 
 - **External Interfaces card** on Settings: the node password and the interfaces it protects (App Link, Net Console, KISS/TCP, LoRa remote management). A set password shows `*****`. The "RM strict security" switch left the web page; the console command stays.
-- **APRS symbol picker** on ESP32 boards: a grid of all 94 symbols of both tables, keyboard operable. The RAK4631 keeps the two text fields. Symbol images: [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols), CC BY-SA 2.0.
+- **APRS symbol picker** on every board, the RAK4631 included:
+  - "Most used" shows the 32 symbols that 98 % of the nodes on the MeshCom map use (MeshMap census, 2026-12-13, 2,065 nodes) as images.
+  - Every other symbol is listed by name in the tabs Primary, Alternate and Overlay, and a search finds any symbol by name.
+  - It costs about 8 KB of flash. The first cut of this release showed all 190 images (28 KB) and left no room for Auto Update on the classic ESP32 boards.
+  - Symbol images: [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols), CC BY-SA 2.0. Names: [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index), CC BY-SA 4.0.
 - **Turning Via on asks first**, in red: a via path costs packet loss and makes your own transmissions less reliable.
 - **The page's own dialogs replace the browser's pop-ups** for every warning and confirmation. Severe ones (Via, restore configuration, purge stored messages, clear the MCP23017 pins, store node on, WiFi and IP settings) are red, the rest use the normal text colour. They follow the light and dark theme and the font size S/M/L.
 - **"Keep display off"** is the new label of the message wake switch: on means an incoming message does not light an off display.
@@ -85,11 +89,12 @@ Everyone else: update as usual.
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-13): 5,311 Unity test cases passed in 177 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,475 pytest cases (3 skipped). Every fix has a test that fails on the old code.
-- **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 90.9 % of the 95 % limit (local link build), Heltec V3 56.6 %.
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-13): 5,311 Unity test cases passed in 177 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,480 pytest cases (3 skipped). Every fix has a test that fails on the old code.
+- **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 91.7 % of the 95 % limit (local link build), Heltec V3 56.0 %.
 - **Bench, 2026-12-13, same firmware apart from the tag string:**
   - DK5EN-1 (Heltec V3) in Chrome: the builder (over budget 116/100 refused, reset, "also in telemetry", no `/V=` in the preview), the symbol picker (94 symbols), the Via warning, the altitude field (493 m, matching `/A=001617`).
-  - DK5EN-92 (T-Beam), DK5EN-90 (RAK4631) and DK5EN-14 (T-Deck Plus) in Chrome: Position builder and Telemetry card, altitude from GPS (471, 484 and 483 m), symbol picker on the ESP32 boards and the text fields on the RAK, "Keep display off", Mailbox order, the WX warning hidden while reports are off.
+  - DK5EN-92 (T-Beam), DK5EN-90 (RAK4631) and DK5EN-14 (T-Deck Plus) in Chrome: Position builder and Telemetry card, altitude from GPS (471, 484 and 483 m), symbol picker and the RAK text fields (the T-Beam showed the picker on that build; the release gives classic ESP32 boards the text fields, checked in the image), "Keep display off", Mailbox order, the WX warning hidden while reports are off.
+  - The final symbol picker on all four nodes (DK5EN-1, -14, -92, -90): each serves the 32-symbol image (3,253 B, byte-identical to the source) and the name table.
   - Dialogs on DK5EN-92: dark theme at font M, light at L and dark at S, red and normal; Escape cancels and nothing runs. The real Reboot dialog on all three nodes; the empty via call dialog on DK5EN-14.
 - **Idle heap on the T-Beam (DK5EN-92), 2026-12-13:** 60,404 B free at 15 and 20 minutes uptime, no browser open (10 minutes after the flash, not a fresh boot capture). That is 3,612 B below the November baseline (64,016 B, tolerance 3,072 B), so the check fails, in the same range as `v4.41a.12.13` (59,948 to 60,728 B): no new loss in this release (HEAP-TBEAM-01).
 
@@ -105,7 +110,7 @@ Everyone else: update as usual.
 
 - **The T-Deck Plus web pages are slow** on a weak WiFi signal (6 to 20 s per page at -84 dBm on DK5EN-14). Once, with the console and the browser loading in parallel, a page arrived cut off and the page said "Node did not answer completely"; a reload fixed it.
 - **`/V=` removal** could not be checked against production use: the map server logs carry no raw position frames.
-- **The symbol picker** is ESP32 only: the RAK4631 uses 90.9 % of its flash, and the images would take about 25 KB more.
+- **Classic ESP32 boards are at the Auto Update limit:** the image may grow by 11 KB on the T-Beam SX1262 and SX1268, 18 KB on the E22_XML and 21 KB on the T-Beam before nodes refuse the update. The first release run of this tag refused three of these boards. The next feature on them needs room found elsewhere first.
 
 **From earlier releases, still open**
 
