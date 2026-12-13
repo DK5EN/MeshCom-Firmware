@@ -3018,6 +3018,63 @@ static void test_a3b_posparmkeep_console_and_info()
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posparmkeep on/off") != std::string::npos, "no help line for --posparmkeep");
 }
 
+// POSFRAME-BUILDER wave 2b: --posvalues <list>|none|off parses via posValsParse, refuses over the byte budget, stores
+// node_posvals and saves; the --ina226 tx / --uvtag aliases edit the list only while the builder is in use
+// (posValsInUse, the one rule) and go through posValsEdit().
+static void test_a3b_posvalues_console_and_aliases()
+{
+    const std::string cmd = a3b_cmd_src();
+    const std::string r = a3b_rung(cmd, "posvalues");
+    a3b_order(r, "--posvalues", {"posBudgetInputs(", "posBudgetCheck(", "posValsParse(", "cmdRefuse(", "posBudgetReason(", "node_posvals", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(r.find("posvalues: off (classic frame)") != std::string::npos, "no 'off' reply");
+    TEST_ASSERT_TRUE_MESSAGE(r.find("posValsLeftOutKw(") != std::string::npos, "no left-out report");
+    TEST_ASSERT_TRUE_MESSAGE(r.find("posValsToKw(") != std::string::npos, "no keyword print");
+    TEST_ASSERT_TRUE_MESSAGE(r.find("posValsInUse(meshcom_settings.node_posvals)") != std::string::npos, "bare --posvalues not on the shared rule");
+
+    // one rule: no rung tests node_posvals[0] directly except the store of "off" itself
+    size_t raw = 0, nraw = 0;
+    while((raw = cmd.find("node_posvals[0] != 0", raw)) != std::string::npos)
+    {
+        nraw++;
+        raw++;
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, nraw, "a rung still tests node_posvals[0] != 0 instead of posValsInUse()");
+
+    // the alias list edit is the pure posValsEdit() of pos_values.h, the budget refusal stays in the handler
+    const std::string al = a3b_slice(cmd, "static bool posValsAlias(", 1200);
+    a3b_order(al, "posValsAlias", {"posValsEdit(", "posBudgetInputs(", "posBudgetCheck(", "cmdRefuse(", "memcpy(meshcom_settings.node_posvals"});
+
+    // the "left out" record: a fresh dry build first, then the keywords (never the raw letters)
+    const std::string lo = a3b_slice(cmd, "static void posValsLeftOutKw(", 500);
+    a3b_order(lo, "posValsLeftOutKw", {"buildOwnPositionPayload(true", "posValsDroppedLast()", "posValsToKw("});
+
+    const std::string i1 = a3b_rung(cmd, "ina226 tx on");
+    a3b_order(i1, "--ina226 tx on alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_inatx = true", "save_settings()"});
+    const std::string i0 = a3b_rung(cmd, "ina226 tx off");
+    a3b_order(i0, "--ina226 tx off alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_inatx = false", "save_settings()"});
+    const std::string u1 = a3b_rung(cmd, "uvtag on");
+    a3b_order(u1, "--uvtag on alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_uvtag = true", "save_settings()"});
+    const std::string u0 = a3b_rung(cmd, "uvtag off");
+    a3b_order(u0, "--uvtag off alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_uvtag = false", "save_settings()"});
+    const std::string k1 = a3b_rung(cmd, "posparmkeep on");
+    TEST_ASSERT_TRUE_MESSAGE(k1.find("no effect on the builder frame") != std::string::npos, "posparmkeep on: no builder note");
+    const std::string k0 = a3b_rung(cmd, "posparmkeep off");
+    TEST_ASSERT_TRUE_MESSAGE(k0.find("no effect on the builder frame") != std::string::npos, "posparmkeep off: no builder note");
+
+    // help: the 24-column layout of the neighbouring lines, and what none / off mean
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posvalues <list>      position frame values in send order:") != std::string::npos, "help line --posvalues not on the 24-column layout");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("none = mandatory parts only, off = classic frame") != std::string::npos, "help does not say what none / off mean");
+}
+
+// POSFRAME-BUILDER: --info names the values left out over budget, as keywords, after a fresh dry build.
+static void test_a3b_info_posvalues_left_out()
+{
+    const std::string cmd = a3b_cmd_src();
+    const std::string blk = a3b_slice(cmd, "{   // --posvalues", 900);
+    a3b_order(blk, "--info POSVALUES", {"posValsInUse(meshcom_settings.node_posvals)", "posValsToKw(", "posValsLeftOutKw(", "POSVALUES: %s%s%s%s", "(left out: "});
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("posValsDroppedLast()") == std::string::npos, "--info prints the raw record letters");
+}
+
 // POS-CFG-01 wave 3: --uvtag on/off sets node_uvtag and saves; --info shows it; help lists it.
 static void test_a3b_uvtag_console_and_info()
 {
@@ -3253,6 +3310,8 @@ int main(int, char **)
     RUN_TEST(test_a3b_ina226_tx_console_info_and_s1_key);
     RUN_TEST(test_a3b_posparmkeep_console_and_info);
     RUN_TEST(test_a3b_uvtag_console_and_info);
+    RUN_TEST(test_a3b_posvalues_console_and_aliases);
+    RUN_TEST(test_a3b_info_posvalues_left_out);
     RUN_TEST(test_a3b_kiss_status_prints_rate_counters);
     RUN_TEST(test_a3b_relaynoise_console_and_info_line);
     RUN_TEST(test_a3b_beep_family_rungs);
