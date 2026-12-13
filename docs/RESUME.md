@@ -22,6 +22,7 @@
 
 ## Next steps, in order
 
+- **POS-VKEY-01 (2026-12-13), release blocker for INA226/BME680/CCS811 nodes:** `/V=` restored on fork-dev (BACKLOG row, plan `~/Desktop/fix-plan-pos-v-key-20261213.md`); `v4.41a.12.14` sends INA226 telemetry nowhere on APRS-IS. Open: offline server decode, bench frame check (no bench node has these sensors), follow-up release (operator), on-air aprs.fi check with OK.
 - **AU-31/32/33 T-Deck update RAM (2026-12-11):** upstream issue #1402, PR #1403 open (`pr/tdeck-update-ram`, carries AU-31 W1/W2 as prerequisite); field-confirmed 2026-12-11, rows closed (`docs/campaign-au33-tdeck-heap-20261211.md`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-au33`.
 - **TEMP-SWAP-01 (2026-12-11):** `--tempswap on/off` on fork-dev, upstream issue #1400, PR #1401 open (`pr/temp-swap`, plus the web grid / App Link reason commit `6875f46f`); after merge: `/sync-upstream`, remove worktree `../MeshCom-PR-next`.
 

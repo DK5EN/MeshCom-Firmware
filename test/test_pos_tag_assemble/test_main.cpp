@@ -262,22 +262,22 @@ void test_pin_no_return_empty_on_nan()
 
 void test_pin_tag_list_order()
 {
-    // Legacy frame (node_posvals empty): byte identity with the old strncat chain minus the dead /V= and the four
-    // never-filled buffers (POSFRAME-BUILDER W2a): same order. cuv (POS-CFG-01 wave 3) is deliberately LAST, after
+    // Legacy frame (node_posvals empty): byte identity with the old strncat chain minus the four never-filled
+    // water-level buffers (POSFRAME-BUILDER W2a, POS-VKEY-01 restored /V=): same order, cversion between cgrc and cinaU. cuv (POS-CFG-01 wave 3) is deliberately LAST, after
     // ctele: when the 100-byte budget is short, /S= is the tag that gives way, never group / tele.
     std::string blk = tagBlock();
     std::string flat;
     for (char c : blk) if (c != ' ' && c != '\n') flat += c;
     TEST_ASSERT_TRUE_MESSAGE(flat.find("posTagList[]={cbatt,calt,cncnt,cpress,chum,ctemp,ctemp2,cqfe,cqnh,cgasres,cco2,"
-                                       "cgrc,cinaU,cinaI,cdigital,ctele,cuv};") != std::string::npos,
+                                       "cgrc,cversion,cinaU,cinaI,cdigital,ctele,cuv};") != std::string::npos,
                              "tag list changed");
-    // the legacy list still goes through posTagsAssemble with the old 99-byte cap; /V= and the dead buffers are gone
+    // the legacy list still goes through posTagsAssemble with the old 99-byte cap; the dead water-level buffers are gone, /V= is back
     TEST_ASSERT_TRUE(flat.find("posTagsAssemble(strconcat,100,posTagList,") != std::string::npos);
-    TEST_ASSERT_TRUE(flat.find("cversion") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("cversion") != std::string::npos);
     TEST_ASSERT_TRUE(flat.find("csfpegel") == std::string::npos);
     TEST_ASSERT_TRUE(flat.find("csftemp") == std::string::npos);
     TEST_ASSERT_TRUE(flat.find("csfbatt") == std::string::npos);
-    TEST_ASSERT_TRUE(flat.find("\"/V=") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("\"/V=") != std::string::npos);
     // builder branch: selected frame, no tag family, unswapped temperatures, posTagSet kept for the legacy path
     TEST_ASSERT_TRUE(flat.find("useBuilder=posValsInUse(meshcom_settings.node_posvals);") != std::string::npos);
     TEST_ASSERT_TRUE(flat.find("useBuilder?POS_TAGS_NONE:posTagSet(") != std::string::npos);
@@ -285,6 +285,23 @@ void test_pin_tag_list_order()
     TEST_ASSERT_TRUE(flat.find("if(!useBuilder){floatt_slot,o_slot;posTempSlots(") != std::string::npos);
     TEST_ASSERT_TRUE(flat.find("posBuilderVals(bvals,press,hum,tempRaw,temp2Raw,gasres,co2,qfe,qnh);") != std::string::npos);
     TEST_ASSERT_TRUE(flat.find("posBuilderAssemble(strconcat,sizeof(strconcat),bin,dropTmp,sizeof(dropTmp));") != std::string::npos);
+}
+
+// POS-VKEY-01: the classic frame carries /V= again: 5 with the INA226 family, 3 with BME680 gas, 2 with MCU811 CO2
+// (CO2 comes second and wins). Source-text pin; whitespace stripped.
+void test_pin_vkey_literals_and_conditions()
+{
+    std::string flat;
+    for (char c : tagBlock()) if (c != ' ' && c != '\n') flat += c;
+    TEST_ASSERT_TRUE(flat.find("charcversion[5]={0};") != std::string::npos);
+    const size_t ina = flat.find("posTags==POS_TAGS_INA226)");
+    const size_t v5 = flat.find("snprintf(cversion,sizeof(cversion),\"%s\",\"/V=5\");");
+    TEST_ASSERT_TRUE(ina != std::string::npos && v5 != std::string::npos && v5 > ina);
+    const size_t g = flat.find("if(gasres>0&&bBME680ON){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=3\");");
+    const size_t c = flat.find("if(co2>0&&bMCU811ON){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=2\");");
+    TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos, "/V=3 not under gasres>0 && bBME680ON");
+    TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, "/V=2 not under co2>0 && bMCU811ON");
+    TEST_ASSERT_TRUE_MESSAGE(c > g, "/V=2 must come after /V=3 (CO2 wins)");
 }
 
 // POS-CFG-01 wave 3: /S= UV index, behind node_uvtag (default off), weather set only, last reading, LTR390 boards only,
@@ -441,6 +458,7 @@ int main()
     RUN_TEST(test_base_tag_edges);
     RUN_TEST(test_pin_no_return_empty_on_nan);
     RUN_TEST(test_pin_tag_list_order);
+    RUN_TEST(test_pin_vkey_literals_and_conditions);
     RUN_TEST(test_assemble_equals_concat_when_it_fits);
     RUN_TEST(test_pin_assembly_uses_helper_not_strncat);
     RUN_TEST(test_pin_parmkeep_wired);

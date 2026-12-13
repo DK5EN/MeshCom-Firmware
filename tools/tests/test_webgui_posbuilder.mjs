@@ -44,7 +44,7 @@ function el(extra) {
 }
 
 // d: the data-* of #poscard; comment/name: the values of the two fields; S: the selected keywords; tel: telemetry rows
-function mount({ d = {}, comment = ['', ''], name = ['', ''], S = [], tel = false, sw = 0 } = {}) {
+function mount({ d = {}, comment = ['', ''], name = ['', ''], S = [], tel = false, sw = 0, noReading = [] } = {}) {
   const dataset = Object.assign({ inuse: '1', budget: '100', pos: '4807.12N/01128.34E-', b: '/B=080', a: '/A=001578', n: '/N3', grc: '0', r: '' }, d);
   const els = {
     poscard: el({ dataset }), posrows: el(), posptime: el({ value: '1800' }), posprev: el(), possave: el(), posstat: el(), posclassic: el(),
@@ -52,7 +52,7 @@ function mount({ d = {}, comment = ['', ''], name = ['', ''], S = [], tel = fals
     pfpre: el({ textContent: 'SERVER FRAME' }), pfcap: el({ textContent: 'Preview: the frame the next beacon carries' }), pfbytes: el({ textContent: 'payload 40 bytes' }),
     pfair: el(), pfcard: el({ dataset: { sf: '11', bw: '250000', cr: '6', pre: '8', ovh: '26', plen: '40', int: '1800', hops: '0' } }),
   };
-  const chips = Object.entries(CHIPS).map(([kw, c]) => el({ dataset: { kw, unit: '', now: c.now, max: c.max, src: kw } }));
+  const chips = Object.entries(CHIPS).map(([kw, c]) => el({ dataset: { kw, unit: '', now: noReading.includes(kw) ? '' : c.now, max: c.max, src: kw } }));
   const document = {
     getElementById: (id) => els[id] || null,
     querySelector: (sel) => chips.find((c) => sel.includes(`data-kw="${c.dataset.kw}"`)) || null,
@@ -80,25 +80,25 @@ const T25 = 'A'.repeat(25);
 test('105 of 100 is refused, 100 fits, 101 is over by one', () => {
   // unedited fields: the node's own numbers (data-atxt, data-name)
   const over = mount({ comment: [T25, T25], name: ['Max', 'Max'], S: ['press', 'qnh', 'gasres', 'hum', 'temp'], d: { atxt: '25', name: '4' } });
-  // 25 + 4 + 19 + 9 + 9 + 9 + 8 + 8 = 91
-  assert.deepEqual(over.total(), { max: 91, budget: 100 });
-  assert.equal(over.api.over(), -9);
+  // 25 + 4 + 19 + 9 + 9 + 9 + 8 + 8 + 4 (the /V= key of gasres) = 95
+  assert.deepEqual(over.total(), { max: 95, budget: 100 });
+  assert.equal(over.api.over(), -5);
   const o105 = mount({ comment: [T25, ''], name: ['N'.repeat(25), ''], S: ['press', 'qnh', 'hum', 'temp', 'onewire'] });
   // 25 + 26 + 19 + 9 + 9 + 8 + 8 + 8 = 112
   assert.equal(o105.total().max, 112);
   assert.equal(o105.api.over(), 12);
   assert.match(o105.stat(), /Over budget by 12 bytes/);
   const o105b = mount({ comment: [T25, ''], name: ['N'.repeat(25), ''], S: ['press', 'qnh', 'gasres', 'hum'] });
-  // 25 + 26 + 19 + 9 + 9 + 9 + 8 = 105
-  assert.equal(o105b.total().max, 105);
-  assert.equal(o105b.api.over(), 5);
+  // 25 + 26 + 19 + 9 + 9 + 9 + 8 + 4 (key) = 109
+  assert.equal(o105b.total().max, 109);
+  assert.equal(o105b.api.over(), 9);
 });
 
-test('97 of 100 fits and the save stays enabled', () => {
-  const m = mount({ comment: [T25, T25], S: ['press', 'qnh', 'gasres', 'hum', 'temp', 'vcurrent'], d: { atxt: '25', name: '0' } });
-  // 25 + 0 + 19 + 9 + 9 + 9 + 8 + 8 + 10 = 97
-  assert.deepEqual(m.total(), { max: 97, budget: 100 });
-  assert.equal(m.api.over(), -3);
+test('93 of 100 fits and the save stays enabled', () => {
+  const m = mount({ comment: [T25, T25], S: ['press', 'qnh', 'baroalt', 'hum', 'temp', 'onewire'], d: { atxt: '25', name: '0' } });
+  // 25 + 0 + 19 + 9 + 9 + 7 + 8 + 8 + 8 = 93
+  assert.deepEqual(m.total(), { max: 93, budget: 100 });
+  assert.equal(m.api.over(), -7);
   assert.equal(m.stat(), '');
 });
 
@@ -143,10 +143,58 @@ test('the pure model agrees with the page and reports the first value over the b
   assert.ok(m.api.M, 'posbModel() is the pure part of posbR()');
   const chip = (k) => CHIPS[k] || null;
   const r = m.api.M({ inuse: '1', budget: '100', b: '/B=080', a: '/A=001578', n: '/N3', grc: '0' }, ['press', 'qnh', 'gasres', 'hum', 'temp'], chip, 25, 26, false, 0);
-  // 25 + 26 + 19 + 9 + 9 + 9 + 8 = 105 at 'hum' (index 3)
+  // 25 + 26 + 19 + 9 + 9 = 88, gasres 9 + its 4 B key = 101 at 'gasres' (index 2)
   assert.equal(r.max > 100, true);
-  assert.equal(r.first, 3);
+  assert.equal(r.first, 2);
   assert.equal(r.over, r.max - 100);
+});
+
+test('POS-VKEY-01: the /V= key of the APRS-IS layout is counted once, at the first U/I/G/C value', () => {
+  const chip = (k) => CHIPS[k] || null;
+  const d = { inuse: '1', budget: '100', b: '/B=080', a: '/A=001578', n: '/N3', grc: '0' };
+  const base = (S, cm = 0) => m0.api.M(d, S, chip, cm, 0, false, 0);
+  const m0 = mount({ S: [] });
+  // 19 B of /B /A /N; vbus is 8 B, the key 4 B
+  assert.equal(base(['vbus']).max, 19 + 8 + 4);
+  assert.equal(base(['vbus']).now, 6 + 9 + 3 + 8 + 4, 'now counts the saved /B /A /N lengths');
+  assert.equal(base(['press', 'hum', 'temp']).max, 19 + 9 + 8 + 8, 'no U/I/G/C: no key');
+  assert.equal(base(['vbus', 'vcurrent', 'co2']).max, 19 + 8 + 10 + 7 + 4, 'once, not per value');
+  assert.equal(base(['co2']).max, 19 + 7 + 4);
+  assert.equal(base(['gasres']).max, 19 + 9 + 4);
+  assert.equal(base(['vbus']).key, '/V=5');
+  assert.equal(base(['co2', 'gasres']).key, '/V=2');
+  assert.equal(base(['gasres']).key, '/V=3');
+  assert.equal(base(['press']).key, '');
+  // exactly 100 B without the key: fits, with the key over by 4 and the first over value is the keyed one
+  const edge = base(['press', 'vbus'], 100 - 19 - 9 - 8);
+  assert.equal(edge.max, 104);
+  assert.equal(edge.over, 4);
+  assert.equal(edge.first, 1);
+  assert.equal(base(['press', 'hum'], 100 - 19 - 9 - 8).over, 0);
+});
+
+test('POS-VKEY-01: the preview table has a row for the key only when the selection needs it', () => {
+  const on = mount({ S: ['vbus', 'vcurrent'] });
+  assert.match(on.els.posrows.innerHTML, /APRS-IS key/);
+  assert.match(on.els.posrows.innerHTML, /\/V=5/);
+  assert.doesNotMatch(mount({ S: ['press'] }).els.posrows.innerHTML, /APRS-IS key/);
+  assert.equal(on.total().max, 19 + 8 + 10 + 4);
+});
+
+test('POS-VKEY-01: the built preview frame carries the /V= key after the groups tag', () => {
+  const m = mount({ d: { atxt: '0', name: '0', r: '/R=232;', grc: '7' }, S: ['press', 'vbus'] });
+  m.api.D(true);
+  m.api.R();
+  assert.equal(m.els.pfpre.textContent, '4807.12N/01128.34E-/B=080/A=001578/N3/P=1005.1/U=12.40/R=232;/V=5');
+});
+
+test('POS-VKEY-01: a keyed value without a reading sends no key; the budget still counts it', () => {
+  const m = mount({ d: { atxt: '0', name: '0', r: '/R=232;', grc: '7' }, S: ['press', 'vbus'], noReading: ['vbus'] });
+  m.api.D(true);
+  m.api.R();
+  assert.equal(m.els.pfpre.textContent, '4807.12N/01128.34E-/B=080/A=001578/N3/P=1005.1/R=232;');
+  assert.doesNotMatch(m.els.posrows.innerHTML, /APRS-IS key/);
+  assert.equal(m.total().max, 7 + 19 + 9 + 8 + 4, 'budget by selection, as the node checks it');
 });
 
 test('preview: the server frame while nothing changed, the built frame with unsaved changes', () => {

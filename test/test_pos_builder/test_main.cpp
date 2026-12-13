@@ -201,11 +201,11 @@ static void test_source_pins(void)
     TEST_ASSERT_TRUE(s.find("#include \"pos_builder.h\"") != std::string::npos);
     TEST_ASSERT_TRUE(s.find("posBuilderAssemble(") != std::string::npos);
     TEST_ASSERT_TRUE(s.find("posTagSet(") != std::string::npos);   // legacy path stays
-    TEST_ASSERT_TRUE(s.find("cversion") == std::string::npos);
+    TEST_ASSERT_TRUE(s.find("cversion") != std::string::npos);   // classic frame keeps its /V= key
     TEST_ASSERT_TRUE(s.find("csfpegel") == std::string::npos);
     TEST_ASSERT_TRUE(s.find("csftemp") == std::string::npos);
     TEST_ASSERT_TRUE(s.find("csfbatt") == std::string::npos);
-    TEST_ASSERT_TRUE(s.find("\"/V=") == std::string::npos);
+    TEST_ASSERT_TRUE(s.find("\"/V=") != std::string::npos);
     TEST_ASSERT_TRUE(s.find("posValsInUse(meshcom_settings.node_posvals)") != std::string::npos);
     TEST_ASSERT_TRUE(s.find("node_posvals[0] != 0") == std::string::npos);   // one "builder in use" rule
     const std::string w = repo_slurp("src/web_functions/web_page_info.cpp");
@@ -283,6 +283,78 @@ static void test_tele_not_reserved_and_record_owner(void)
                              "the record is not written conditionally");
 }
 
+// POS-VKEY-01: /V= derived from the kept values: U or I -> 5, else C -> 2, else G -> 3, else none.
+static void vkeyRun(const char *letters, char *out, size_t cap, char *dr, size_t dcap, size_t textLen = 0,
+                    const char *grc = "", const char *tele = "")
+{
+    float v[12];
+    fill(v);
+    v[idxOf('P')] = 1013.2f;
+    v[idxOf('H')] = 45.0f;
+    v[idxOf('T')] = 21.5f;
+    v[idxOf('G')] = 352.9f;
+    v[idxOf('C')] = 412.0f;
+    v[idxOf('U')] = 5.0f;
+    v[idxOf('I')] = 100.0f;
+    PosBuilderIn in = base(letters, v);
+    in.textLen = textLen;
+    in.grc = grc;
+    in.tele = tele;
+    posBuilderAssemble(out, cap, in, dr, dcap);
+}
+
+static void test_vkey_rule(void)
+{
+    char out[POS_TEXT_BUDGET + 1], dr[16];
+    vkeyRun("UI", out, sizeof(out), dr, sizeof(dr));
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=5"));
+    vkeyRun("PHTG", out, sizeof(out), dr, sizeof(dr));
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=3"));
+    vkeyRun("PHTC", out, sizeof(out), dr, sizeof(dr));
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=2"));
+    vkeyRun("PHT", out, sizeof(out), dr, sizeof(dr));
+    TEST_ASSERT_NULL(strstr(out, "/V="));
+    vkeyRun("-", out, sizeof(out), dr, sizeof(dr));
+    TEST_ASSERT_NULL(strstr(out, "/V="));
+    vkeyRun("PHTGCU", out, sizeof(out), dr, sizeof(dr));   // U wins over weather, G and C
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=5"));
+    TEST_ASSERT_NULL(strstr(out, "/V=2"));
+    TEST_ASSERT_NULL(strstr(out, "/V=3"));
+    vkeyRun("GC", out, sizeof(out), dr, sizeof(dr));       // C before G
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=2"));
+}
+
+static void test_vkey_position(void)
+{
+    char out[POS_TEXT_BUDGET + 1], dr[16];
+    vkeyRun("PU", out, sizeof(out), dr, sizeof(dr), 0, "/R=232;", "/Y=1");
+    const char *r = strstr(out, "/R="), *k = strstr(out, "/V=5"), *y = strstr(out, "/Y=1");
+    TEST_ASSERT_NOT_NULL(r);
+    TEST_ASSERT_NOT_NULL(k);
+    TEST_ASSERT_NOT_NULL(y);
+    TEST_ASSERT_TRUE(r < k);
+    TEST_ASSERT_TRUE(k < y);
+    TEST_ASSERT_EQUAL_STRING("/V=5/Y=1", k);
+}
+
+static void test_vkey_budget(void)
+{
+    char out[POS_TEXT_BUDGET + 1], dr[16];
+    vkeyRun("PU", out, sizeof(out), dr, sizeof(dr), 0);
+    const size_t body = strlen(out) - POS_VKEY_LEN;   // tags without the key
+    // exactly fits with the key
+    vkeyRun("PU", out, sizeof(out), dr, sizeof(dr), POS_TEXT_BUDGET - body - POS_VKEY_LEN);
+    TEST_ASSERT_EQUAL_STRING("", dr);
+    TEST_ASSERT_NOT_NULL(strstr(out, "/V=5"));
+    TEST_ASSERT_EQUAL_UINT(body + POS_VKEY_LEN, strlen(out));
+    // one byte more: the key counts, U goes, the key goes with it
+    vkeyRun("PU", out, sizeof(out), dr, sizeof(dr), POS_TEXT_BUDGET - body - POS_VKEY_LEN + 1);
+    TEST_ASSERT_EQUAL_STRING("U", dr);
+    TEST_ASSERT_NULL(strstr(out, "/V="));
+    TEST_ASSERT_NULL(strstr(out, "/U="));
+    TEST_ASSERT_NOT_NULL(strstr(out, "/P="));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -298,5 +370,8 @@ int main(int, char **)
     RUN_TEST(test_source_pins);
     RUN_TEST(test_sensor_gates_pinned);
     RUN_TEST(test_tele_not_reserved_and_record_owner);
+    RUN_TEST(test_vkey_rule);
+    RUN_TEST(test_vkey_position);
+    RUN_TEST(test_vkey_budget);
     return UNITY_END();
 }

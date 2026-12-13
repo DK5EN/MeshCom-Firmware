@@ -187,6 +187,35 @@ static void test_budget(void)
     TEST_ASSERT_EQUAL_INT(19 + 17, n.maxTotal);
 }
 
+// POS-VKEY-01: the /V= key (POS_VKEY_LEN) is counted once for a list with U, I, G or C, never for PHT.
+static void test_budget_version_key(void)
+{
+    TEST_ASSERT_EQUAL_INT(4, POS_VKEY_LEN);
+    const PosBudget pht = posBudgetCheck("PHT", 0, 0, 0, false, NULL);
+    TEST_ASSERT_EQUAL_INT(19 + 9 + 8 + 8, pht.maxTotal);
+    const char *with[] = {"U", "I", "G", "C"};
+    const int longest[] = {8, 10, 9, 7};
+    for(int i = 0; i < 4; i++)
+    {
+        const PosBudget b = posBudgetCheck(with[i], 0, 0, 0, false, NULL);
+        TEST_ASSERT_EQUAL_INT(19 + longest[i] + POS_VKEY_LEN, b.maxTotal);
+        TEST_ASSERT_EQUAL_INT(b.maxTotal, b.now);
+    }
+    // once, however many of them
+    TEST_ASSERT_EQUAL_INT(19 + 8 + 10 + 9 + 7 + POS_VKEY_LEN, posBudgetCheck("UIGC", 0, 0, 0, false, NULL).maxTotal);
+    // a key-free letter in front does not move the key's slot, the key arrives with the first U/I/G/C
+    const int nl[2] = {7, 6};
+    const PosBudget n = posBudgetCheck("PU", 0, 0, 0, false, nl);
+    TEST_ASSERT_EQUAL_INT(19 + 7 + 6 + POS_VKEY_LEN, n.now);
+    // firstOverIdx: 19 + 9 (P) + 8 (U) + 4 (key) = 40; base 60 text puts U exactly at 100, one more byte tips it
+    TEST_ASSERT_EQUAL_INT(-1, posBudgetCheck("PU", 60, 0, 0, false, NULL).firstOverIdx);
+    TEST_ASSERT_EQUAL_INT(1, posBudgetCheck("PU", 61, 0, 0, false, NULL).firstOverIdx);
+    // without the key letter the same text fits
+    TEST_ASSERT_EQUAL_INT(-1, posBudgetCheck("PT", 61, 0, 0, false, NULL).firstOverIdx);
+    // key first: it is the U's cost, so a list of only G over the line points at G (idx 0)
+    TEST_ASSERT_EQUAL_INT(0, posBudgetCheck("GP", 69, 0, 0, false, NULL).firstOverIdx);
+}
+
 static void test_presence_gate(void)
 {
     const float nz = -0.0f;
@@ -436,6 +465,7 @@ int main(int, char **)
     RUN_TEST(test_parse_special_and_errors);
     RUN_TEST(test_tokw_and_valid);
     RUN_TEST(test_budget);
+    RUN_TEST(test_budget_version_key);
     RUN_TEST(test_presence_gate);
     RUN_TEST(test_temp_contract_matches_slots);
     RUN_TEST(test_grid_against_todays_helpers);
