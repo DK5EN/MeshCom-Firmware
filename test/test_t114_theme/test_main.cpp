@@ -89,6 +89,16 @@ void test_pin_gps_page_has_no_raw_colour()
     TEST_ASSERT_TRUE(s.find("0xF800") == std::string::npos);
 }
 
+// #1392 follow-up: sendDisplayText (pong), sendPing and PongFail wake the T114 panel; an upstream merge once dropped all three
+void test_pin_t114_ping_pong_wakes_the_panel()
+{
+    std::string s = slurp("src/loop_functions.cpp");
+    size_t n = 0, at = 0;
+    const std::string w = "displayWake();   // DisplayPong draws nothing on the T114";
+    while((at = s.find(w, at)) != std::string::npos) { n++; at += w.size(); }
+    TEST_ASSERT_EQUAL_MESSAGE(3, (int)n, "three T114 displayWake() calls after bDisplayIsOff=false (pong, ping, pong fail)");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -98,5 +108,6 @@ int main(int, char **)
     RUN_TEST(test_light_text_contrast);
     RUN_TEST(test_pin_tft_114_branch_has_no_colour_literal);
     RUN_TEST(test_pin_gps_page_has_no_raw_colour);
+    RUN_TEST(test_pin_t114_ping_pong_wakes_the_panel);
     return UNITY_END();
 }
