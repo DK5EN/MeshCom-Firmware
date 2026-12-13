@@ -98,4 +98,8 @@ Decisions:
 - Open (operator): config import of an old export with altitude 0 stays a real 0 m (exports carry no version that tells
   them apart). Follow-ups: BLE position JSON now sends `"ALT": -1` when unset (phone app owner); phone GPS mode sending
   0 = real 0 m; `docs/rm1-commands.md` (de, en) altitude `-` and -1; tidy sendPosition alt arguments (ignored now).
-- Next: 6c, flash DK5EN-1, reboot check.
+- 6c done (b61857bb): DK5EN-1 webflashed twice. Boot 1: QNH 1013.9 hPa with the first pressure reading (~50 s after
+  boot) from the stored 493 m; WX "Altitude asl" = Position "Altitude" = 493 m. Boot 2: GPS settled at 486 m, stored
+  (input field 486), QNH 1013.1, both pages 486 m. Before the first reading the WX page now says "waiting for the first
+  reading" (was QFE 0.0 and "altitude unknown"). RAK, T-Beam, T-Beam-1W, T-Echo, T114 build in the gate.
+- Open: DK5EN-90 (RAK) flash and check, operator OK pending; full gate `--stage 1,2`; old-export question above.
