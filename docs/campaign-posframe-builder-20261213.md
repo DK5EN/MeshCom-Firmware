@@ -159,4 +159,4 @@ Every writer runs `pio` only through `/private/tmp/piolock.sh` and only its own 
 | 2a    | done: builder path, /V= and dead buffers removed; advisor REWORK (2 must-fix, console) then APPROVED                             |
 | 2b    | done: --posvalues, aliases, help, --info, info page; gate --changed 177 envs 5299 cases, 6 boards link                           |
 | 3a-3b | done: advisor REWORK twice then fixed; gate --changed PASS (66 steps, 802 cases)                                                 |
-| 4     | next: docs, full gate, Heltec build, OTA DK5EN-1 (operator), Chrome check                                                        |
+| 4     | docs done; open: full gate, RAK build, DK5EN-90 flash on operator OK (DK5EN-1 OTA and Chrome check done)                         |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="7f4a7f1b7a2e9b45c2756cd4ff4b1b2ceca2b7ff8b8ac3353ab09d3f106060cf">
+<meta name="source-sha256" content="df243540e86265fd93d58d21895ca493df31755182c88213a16e9fce8fb3d442">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -522,10 +522,10 @@ the plain-sensor <code>else</code> branch, or code outside both (<code>/R=</code
 <tr>
 <td><code>/V=</code></td>
 <td>literal <code>2</code>, <code>3</code> or <code>5</code></td>
-<td>sensor-block version: <code>2</code>=MCU811/CO2, <code>3</code>=BME680/gas, <code>5</code>=INA226</td>
-<td>set by whichever of <code>/G=</code>/<code>/C=</code>/INA226 fired</td>
-<td>both</td>
-<td>upstream (meaning undocumented elsewhere)</td>
+<td><strong>no longer sent</strong> (POSFRAME-BUILDER D7, 2026-12-13; no known consumer). Decoders may still read it: <code>2</code>=MCU811/CO2, <code>3</code>=BME680/gas, <code>5</code>=INA226</td>
+<td></td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td><code>/N</code></td>
@@ -585,13 +585,10 @@ against which <code>D</code> was the only free, newly-assigned letter.</p>
 is the separator</strong> — so a decoder must scan for <code>/X=</code> (or <code>/N</code> + digit)
 tokens, never split on <code>/</code> as a delimiter (that would also split inside
 <code>/R=232;2321;</code>, which itself has no trailing <code>/</code>).</p>
-<p>Fixed emission order, the <code>strncat</code> chain at the end of <code>PositionToAPRS()</code> in <code>loop_functions.cpp</code>:</p>
-<pre><code>B  A  N  P  H  T  O  F  Q  G  C  R  (4 dead buffers, never written)  V  U  I  D  Y  S
+<p>Fixed emission order of the <strong>classic frame</strong> (before the builder is saved, see &quot;Builder frame&quot; below), the <code>strncat</code> chain at the end of <code>PositionToAPRS()</code> in <code>loop_functions.cpp</code>:</p>
+<pre><code>B  A  N  P  H  T  O  F  Q  G  C  R  U  I  D  Y  S
 </code></pre>
-<p><code>/S=</code> (UV index, POS-CFG-01 wave 3) is deliberately last, so a short budget drops it before <code>/V=</code>, the group list or the telemetry flag.</p>
-<p>Four buffers (<code>csfpegel</code>, <code>csfpegel2</code>, <code>csftemp</code>, <code>csfbatt</code>,
-declared and concatenated in <code>PositionToAPRS()</code>) are concatenated but never
-populated by any code path — reserved slots, currently always empty.</p>
+<p><code>/S=</code> (UV index, POS-CFG-01 wave 3) is deliberately last, so a short budget drops it before the group list or the telemetry flag. <code>/V=</code> is no longer sent (POSFRAME-BUILDER D7) and the four formerly unused buffers (<code>csfpegel</code>, <code>csfpegel2</code>, <code>csftemp</code>, <code>csfbatt</code>) are removed. A builder frame uses the selected order instead.</p>
 <p>The tail plus <code>atxt</code> plus <code>#name</code> share a 100-byte budget
 (<code>POS_TEXT_BUDGET</code>, <code>src/pos_text_budget.h</code>; <code>strconcat[100]</code> in
 <code>PositionToAPRS()</code>). If the combined length exceeds 100 bytes (strictly), the
@@ -601,6 +598,18 @@ console as <code>[POS];txtdrop;&lt;atxt|name|atxt+name&gt;;tags;&lt;n&gt;;budget
 tail is never reordered, but it is not guaranteed whole: the tag buffer is
 <code>strncat</code>-bounded at 99 bytes, so a tag set beyond that (worst case about 111
 bytes) loses its last tag(s), possibly mid-tag.</p>
+<h5 id="builder-frame-posframe-builder-2026-12-13">Builder frame (POSFRAME-BUILDER, 2026-12-13)</h5>
+<p>Once the admin has saved the position frame builder (<code>node_posvals</code> set), the frame differs from the fixed order above:</p>
+<ul>
+<li><strong>Classic until saved (D12):</strong> a node keeps the classic frame (minus <code>/V=</code>) until the builder is saved; only then do the builder rules apply.</li>
+<li><strong>Tag order is free (D4):</strong> comment and <code>#name</code> stay before the tags; the tags follow in the selected order. Receivers must parse tags order-independently.</li>
+<li><strong>Mandatory (D2):</strong> <code>/B /A /N /R</code>, sent whenever the node has a value. <code>--parm</code> no longer strips them (D14).</li>
+<li><strong>Optional, in the selected order, with the longest tag (<code>src/pos_values.h</code>):</strong> <code>/P</code> 9 B, <code>/H</code> 8, <code>/T</code> 8, <code>/O</code> 8, <code>/F</code> 7, <code>/Q</code> 9, <code>/G</code> 9, <code>/C</code> 7, <code>/U</code> 8, <code>/I</code> 10, <code>/S</code> 7, <code>/D</code> 11 (<code>/D=</code> plus 8 bits). Each value is clamped to its range before formatting. <code>/Q</code> may go together with BME680/CCS811 (D8).</li>
+<li><strong>Budget (D5/D6):</strong> comment + <code>#name</code> + all tags counted at their longest must fit in 100 bytes (<code>POS_TEXT_BUDGET</code>); save is refused otherwise, on the web page and on the console.</li>
+<li><strong>Later text change (Q1):</strong> a comment or name change that overflows drops the last selected values at send time, never the text.</li>
+<li><strong>Console:</strong> <code>--posvalues &lt;list|none|off&gt;</code> sets the values (<code>none</code> = mandatory parts only, <code>off</code> = classic frame); bare <code>--posvalues</code> and the <code>--info</code> line <code>POSVALUES</code> show them. <code>--inatx</code>, <code>--posparmkeep</code> and <code>--uvtag</code> remain as console aliases that edit the selection (D10). <code>--postime</code> is free on the console; the web page offers 15/20/30/45/60 min (D11).</li>
+<li><strong>MC5:</strong> <code>tools/lora_corpus/encoders/structure.py</code> keys off <code>/V=</code> and falls back to raw text on reordered tags (BACKLOG).</li>
+</ul>
 <h4 id="1-8-4-decoder-tolerance">1.8.4 Decoder tolerance</h4>
 <p><code>decodeAPRSPOS()</code> reads <strong>14 of the 17</strong> keys — <code>/R=</code>, <code>/U=</code>, <code>/I=</code> have no
 scan loop and are silently ignored on receive, even though the same
