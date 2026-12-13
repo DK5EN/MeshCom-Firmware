@@ -48,7 +48,7 @@ function decodeLiteral(s) {
   return o;
 }
 
-const PLAIN_JS = ['PW-JS', 'RA-JS', 'WP-JS', 'KISS-JS', 'CARDS-JS'];   // plain JS of web/mc.js, no C++ literals
+const PLAIN_JS = ['PW-JS', 'RA-JS', 'WP-JS', 'KISS-JS', 'CARDS-JS', 'VIAWARN-JS'];   // VIAWARN-JS: mcDlg, the via refusal dialog   // plain JS of web/mc.js, no C++ literals
 function block(tag) {
   const src = PLAIN_JS.includes(tag) ? fs.readFileSync(MC_JS_SRC, 'utf8') : SRC_TEXT();
   const a = src.indexOf('// ' + tag + '-BEGIN'), b = src.indexOf('// ' + tag + '-END');
@@ -80,7 +80,7 @@ function loadPageJs() {
 function mutate(t, from, to) { if (!t.includes(from)) throw new Error('mutation anchor not found: ' + from); return t.replace(from, to); }
 
 // the two printf placeholders (%s) of the server: no password set -> the field names, as the page ships them
-let html = (block('RA-HTML') + block('RA-RM-HTML') + block('WP-HTML')).replace('placeholder="%s"><button id="ra_clr"', 'placeholder="New password"><button id="ra_clr"').replace('id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="%s"', 'id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="Repeat"').replace('placeholder="%s"><button id="wp_clr"', 'placeholder="New web password"><button id="wp_clr"').replace('id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="%s"', 'id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="Repeat"'), js = block('PW-JS') + block('RA-JS') + block('WP-JS') + block('KISS-JS') + block('CARDS-JS'), sc = scaffold(), lp = loadPageJs();
+let html = (block('RA-HTML') + block('RA-RM-HTML') + block('WP-HTML')).replace('placeholder="%s"><button id="ra_clr"', 'placeholder="New password"><button id="ra_clr"').replace('id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="%s"', 'id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="Repeat"').replace('placeholder="%s"><button id="wp_clr"', 'placeholder="New web password"><button id="wp_clr"').replace('id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="%s"', 'id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="Repeat"'), js = block('PW-JS') + block('RA-JS') + block('WP-JS') + block('KISS-JS') + block('CARDS-JS') + block('VIAWARN-JS'), sc = scaffold(), lp = loadPageJs();
 if (MUT === 'noconfirm') js = mutate(js, 'if(!pwA[p]){', 'if(0){');
 if (MUT === 'pwurl') sc = mutate(sc, "fetch(u,{method:'POST'", "fetch(u+'?'+b,{method:'POST'");
 if (MUT === 'noval') js = mutate(js, 'if(e){pwM(p,e,1);return;}', '');
@@ -300,8 +300,11 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     check('via off dims viacall (class dim, aria-disabled) but leaves it editable', !dis('viacall') && $('viacall').classList.contains('dim') && $('viacall').getAttribute('aria-disabled') === 'true');
     $('viacall').value = '  ';
     flip('via', true);
-    check('via on with empty (blank) viacall is refused: no request, switch back off, reason shown', setv.length === 0 && $('via').checked === false && alerts.length === 1 && /via call sign/.test(alerts[0]), setv.join() + '|' + alerts.join());
-    check('after the refusal #viacall is editable (not disabled) and focused', !dis('viacall') && w.document.activeElement === $('viacall'), 'disabled=' + dis('viacall') + ' active=' + (w.document.activeElement && w.document.activeElement.id));
+    // operator 2026-12-13: the refusal is a dialog in the Via warning style (mcDlg), not a browser alert
+    const vdlg = w.document.querySelector('[role=alertdialog]');
+    check('via on with empty (blank) viacall is refused: no request, switch back off, reason shown', setv.length === 0 && $('via').checked === false && alerts.length === 0 && !!vdlg && /via call sign/i.test(vdlg.textContent), setv.join() + '|' + alerts.join() + '|' + (vdlg && vdlg.textContent));
+    if (vdlg) [...vdlg.querySelectorAll('button')].find((b) => b.textContent === 'OK').click();
+    check('after the refusal (OK) #viacall is editable (not disabled) and focused', !w.document.querySelector('[role=alertdialog]') && !dis('viacall') && w.document.activeElement === $('viacall'), 'disabled=' + dis('viacall') + ' active=' + (w.document.activeElement && w.document.activeElement.id));
     $('viacall').value = 'DK5EN-12';
     flip('via', true);
     check('via on with a call sign is sent, undims viacall', setv.join() === 'via=on' && $('via').checked === true && !dis('viacall') && !$('viacall').classList.contains('dim') && $('viacall').getAttribute('aria-disabled') === 'false', setv.join());

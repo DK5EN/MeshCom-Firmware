@@ -118,3 +118,22 @@ test('the empty-call guard is a capture listener that stops viaWarn, so no dialo
   assert.match(MC.slice(i - 400, i), /addEventListener\('change',function\(ev\)\{/);
   assert.match(MC.slice(i, i + 400), /\},true\)/, 'capture phase');
 });
+
+test('the empty-call guard opens a dialog in the same style, not a browser alert', () => {
+  const i = MC.indexOf("if(t.id=='via'&&t.checked&&c&&!c.value.trim())");
+  const g = MC.slice(i, MC.indexOf('return;}', i));
+  assert.ok(!/alert\(/.test(g), 'no alert()');
+  assert.match(g, /mcDlg\('Via call sign missing','Enter a via call sign first, then switch Via on\.'/);
+});
+
+test('mcDlg: one OK button is focused, Escape and OK close it and run the action', () => {
+  let ran = 0;
+  const m = mount();
+  const api2 = new Function('document', 'setvalue', 'viaSync', `${block('VIAWARN')}\nreturn mcDlg;`)({ body: m.body, createElement: el }, () => {}, () => {});
+  api2('Via call sign missing', 'Enter a via call sign first, then switch Via on.', [['OK', '', () => { ran++; }]]);
+  const ok = all(m.body, (x) => x.tagName === 'BUTTON' && x.textContent === 'OK')[0];
+  assert.equal(ACTIVE, ok);
+  all(m.body, (x) => x.attrs.role === 'alertdialog')[0].fire('keydown', { key: 'Escape' });
+  assert.equal(ran, 1);
+  assert.equal(all(m.body, (x) => x.attrs.role === 'alertdialog').length, 0);
+});

@@ -322,3 +322,12 @@ def test_card_hints_sit_inside_the_grid() -> None:
         card = s.rindex("collapsablecard", 0, hint)
         grid = s.index('<div class=\\"grid grid3\\">', card)
         assert grid < hint, marker
+
+
+def test_message_wake_is_shown_as_keep_display_off() -> None:
+    """Operator 2026-12-13: the switch reads "Keep display off"; on = --msgwake off (a message does not light the display)."""
+    s = SRC.read_text(encoding="utf-8")
+    assert '"Message wake"' not in s
+    assert "Keep display off" in s and "an incoming message does not turn an off display on" in s
+    assert "setvalue('msgwake',this.checked?'off':'on',false)" in s
+    assert "bMsgWake ? \"\" : \"checked\"" in s

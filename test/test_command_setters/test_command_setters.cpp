@@ -1258,7 +1258,8 @@ static void test_web_setup_has_msgwake_toggle()
     const std::string page  = read_repo_file("src/web_functions/web_page_setup.cpp");
     TEST_ASSERT_TRUE_MESSAGE(setup.find("WSP_ONOFF (\"msgwake\", \"msgwake\", bMsgWake)") != std::string::npos,
                              "web_setup.cpp has no msgwake row");
-    TEST_ASSERT_TRUE_MESSAGE(page.find("_create_setup_switch_element(\"msgwake\"") != std::string::npos,
+    // operator 2026-12-13: shown inverted as "Keep display off" (on = --msgwake off)
+    TEST_ASSERT_TRUE_MESSAGE(page.find("setvalue('msgwake',this.checked?'off':'on',false)") != std::string::npos,
                              "web setup page has no msgwake switch");
 }
 
