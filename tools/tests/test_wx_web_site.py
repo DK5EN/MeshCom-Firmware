@@ -198,14 +198,17 @@ def test_position_and_temperature_cards_live_on_their_pages() -> None:
     body = setup[setup.index("void sub_page_setup()"):]
     assert 'setupCardOpen("Position' not in body and '"tempoffi"' not in body and '"tempswap"' not in body
     pos = setup[setup.index("void webPositionCard()"):setup.index("void webTempCard()")]
-    for needle in ('setupCardOpen("Position frame"', '"latitude"', '"posprec"', '"track"'):
+    for needle in ('setupCardOpen("Position frame and Sensor Data"', '"latitude"', '"posprec"', '"track"'):
         assert needle in pos, needle
     tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
-    for needle in ("setvalue('tempswap'", '"tempoffi"', '"tempoffa"'):
+    for needle in ('"tempoffi"', '"tempoffa"'):
         assert needle in tmp, needle
+    assert "tempswap" not in tmp, "POSFRAME-BUILDER D9: the swap select left the Temperature card"
     web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
     pp = web[web.index("void sub_page_position()"):]
-    assert "webPositionCard();" in pp[:pp.index("\n}\n")]
+    pp = pp[:pp.index("\n}\n")]
+    assert "webPositionCard();" in pp
+    assert pp.index("webPositionCard();") < pp.index("webTelemetryCard();"), "D15: Telemetry directly below the position card"
     assert "webTempCard();" in _body()
 
 
@@ -222,15 +225,15 @@ def test_moved_cards_sit_inside_content_inner() -> None:
         assert '"</div>"' in body[c:], f"{fn}: #content_inner not closed after {card}"
 
 
-def test_temperature_card_names_sensors_not_swapped_places() -> None:
+def test_temperature_card_names_sensors_and_has_no_swap_select() -> None:
     """Operator 2026-12-12: "swap indoor/outdoor" read as if the offsets swapped too. The offsets belong to the
     sensor (main: node_tempi_off, applied in bmx280/bme680/bmp390/aht20; second: node_tempo_off, applied in
-    onewire/sht21), so the card names each sensor and asks only which one goes out as indoor (/T=)."""
+    onewire/sht21), so the card names each sensor. POSFRAME-BUILDER D9: the role select left the card for the
+    position frame builder (setter posframe)."""
     setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
     tmp = setup[setup.index("void webTempCard()"):setup.index("void webGroupsCard()")]
     assert "Swap indoor/outdoor" not in tmp and "Indoor Temp Offset" not in tmp
-    assert "Main sensor (%s) is sent as:" in tmp
-    assert 'setupOption("off", "indoor (/T=)"' in tmp and 'setupOption("on", "outdoor (/O=)"' in tmp
+    assert "Main sensor (%s) is sent as:" not in tmp and 'id=\\"tempswap\\"' not in tmp and 'setupOption(' not in tmp
     assert "Offset main sensor (%s)" in tmp and "Offset second sensor (%s)" in tmp
     # the offset each label names must be the one the drivers add to that sensor
     i = tmp.index("Offset main sensor"); assert tmp.index("node_tempi_off", i) < tmp.index("Offset second sensor")
@@ -249,11 +252,11 @@ def test_qnh_is_computed_from_the_current_altitude() -> None:
         assert t.index("node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;") < t.index("node_press_alt = getPressALT()"), p
 
 
-def test_wx_row_names_the_sensor_role() -> None:
-    """Operator 2026-12-12: the value table said "Temperature swap off"; it now uses the card's wording."""
+def test_wx_page_has_no_sensor_role_row() -> None:
+    """POSFRAME-BUILDER D9: "Main sensor sent as" left the WX page with the swap switch."""
     body = _body()
-    assert "<tr><td>Temperature swap</td>" not in body
-    assert '<tr><td>Main sensor sent as</td><td>%s</td></tr>' in body and '"outdoor (/O=)" : "indoor (/T=)"' in body
+    assert "<tr><td>Temperature swap</td>" not in body and "Main sensor sent as" not in body
+    assert "node_temp_swap" not in body
 
 
 def test_restart_hint_sits_in_the_sensor_row() -> None:
@@ -312,14 +315,48 @@ def test_name_comment_symbol_moved_out_of_the_setup_page() -> None:
 
 def test_position_frame_card_has_the_settings() -> None:
     card = _pf_func(_pf_setup(), "void webPositionCard()")
-    assert 'setupCardOpen("Position frame"' in card
-    for needle in ('"setname"', '"atxt"', '"symid"', '"symcd"', '"latitude"', '"posprec"', '"postime"', '"posparmk"', '"uvtag"',
-                   '"gps"', '"track"', 'ENABLE_LTR390', 'minimum %i s', 'PRODLOCK_POSTIME_MIN', 'buildOwnPositionPayload(true,', 'id=\\"pfcard\\"',
-                   'data-sf=', 'data-bw=', 'data-cr=', 'data-pre=', 'data-ovh=', 'off until the map server and the reflector know /S='):
+    assert 'setupCardOpen("Position frame and Sensor Data", "What the position beacon carries: the mandatory parts and the values you choose, within the byte budget."' in card
+    for needle in ('"setname"', '"atxt"', '"symid"', '"symcd"', '"latitude"', '"posprec"', '"pfcomment"', '"pfname"',
+                   '"gps"', '"track"', 'buildOwnPositionPayload(true,', 'id=\\"pfcard\\"',
+                   'data-sf=', 'data-bw=', 'data-cr=', 'data-pre=', 'data-ovh=',
+                   "Comment and name count toward the frame budget in the builder below; shorten them when the frame is too long."):
         assert needle in card, needle
     assert ">fixed</span>" in _pf_func(_pf_setup(), "static void posFrameRow"), "locked rows say so in text, not colour only"
     for label in ("Battery", "Altitude", "Neighbours", "Groups"):
         assert label in card, label
+
+
+def test_position_frame_card_has_the_builder_markup_of_the_contract() -> None:
+    """POSFRAME-BUILDER 3a/3b contract: ids and data attributes mc.js (position builder) codes against."""
+    card = _pf_func(_pf_setup(), "void webPositionCard()")
+    for pid in ("poscard", "pospool", "posrows", "posptime", "posreset", "possave", "posprev", "posstat"):
+        assert f'id=\\"{pid}\\"' in card, pid
+    for attr in ("data-posvals", "data-inuse", "data-tswap", "data-postime", "data-budget", "data-atxt", "data-name", "data-left",
+                 "data-grc", "data-b=", "data-bsrc", "data-a=", "data-asrc", "data-n=", "data-nsrc", "data-r=", "data-pos=", "data-possrc"):
+        assert attr in card, attr
+    for attr in ("data-kw=", "data-unit=", "data-now=", "data-max=", "data-src="):
+        assert attr in card, attr
+    assert 'data-off=' in card and "webPosValMax(" in card and "webPosValSource(" in card and "posValuesNow(" in card
+    assert "posValsToKw(meshcom_settings.node_posvals" in card and "posValsInUse(meshcom_settings.node_posvals)" in card
+    assert "posBudgetInputs(" in card and "posValsDroppedLast()" in card
+    assert 'role=\\"status\\" aria-live=\\"polite\\"' in card and 'aria-label=\\"Save position frame settings\\"' in card
+    assert '<label for=\\"posptime\\">Interval:</label>' in card
+    for opt in ("900", "1200", "1800", "2700", "3600"):
+        assert opt in card, opt
+    assert "30 min (default)" in card and "custom (%i min)" in card
+    assert 'id=\\"pfcard\\"' in card and card.index('id=\\"poscard\\"') < card.index('id=\\"pfcard\\"'), "the builder sits above the preview"
+
+
+def test_position_frame_card_lost_the_three_switches_and_the_interval_field() -> None:
+    """POSFRAME-BUILDER D10/D11: posparmk, uvtag, inatx are console only; the interval is the select."""
+    s = _pf_setup()
+    card = _pf_func(s, "void webPositionCard()")
+    for gone in ('"posparmk"', '"uvtag"', '"inatx"', '"pfpostime"', '"postime"', "Position interval (s)", "off until the map server"):
+        assert gone not in card, gone
+    # the single setters stay for other clients
+    w = (SRC / "web_functions" / "web_setup.cpp").read_text(errors="replace")
+    for row in ('"uvtag"', '"posparmk"', '"inatx"', '"postime"', '"tempswap"'):
+        assert row in w, row
 
 
 def test_postime_is_a_web_setparam_through_the_console_with_the_floor() -> None:
@@ -377,12 +414,15 @@ def _setup_cpp() -> str:
     return (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
 
 
-def test_wx_page_calls_the_two_moved_cards_after_the_temperature_card() -> None:
+def test_wx_page_calls_the_aprs_card_after_the_temperature_card_and_not_the_telemetry_card() -> None:
     body = _body()
-    assert body.index("webTempCard();") < body.index("webTelemetryCard();") < body.index("webAprsWxCard();")
+    assert body.index("webTempCard();") < body.index("webAprsWxCard();")
+    assert "webTelemetryCard();" not in body, "D15: the Telemetry card moved to the Position page"
     t = (SRC / "web_functions" / "web_page_wx.cpp").read_text(errors="replace")
-    assert t.startswith("#if !defined(NRF52_SERIES) || HAS_NRF_ETH"), "the page (and so both cards) stays RAK-with-Ethernet capable"
+    assert t.startswith("#if !defined(NRF52_SERIES) || HAS_NRF_ETH"), "the page stays RAK-with-Ethernet capable"
     assert 'web_page_cards.h' in t and "void webTelemetryCard();" in (SRC / "web_functions" / "web_page_cards.h").read_text()
+    w = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    assert '#include "web_page_cards.h"' in w
 
 
 def test_telemetry_card_has_its_new_name_and_hint_and_the_old_markup() -> None:
@@ -391,7 +431,7 @@ def test_telemetry_card_has_its_new_name_and_hint_and_the_old_markup() -> None:
     card = s[i:s.index("\n}\n", i)]
     assert 'setupCardOpen("Telemetry over LoRa"' in card and "Telemetry (APRS PARM / UNIT)" not in s
     assert "Sends the chosen sensor values as APRS telemetry over LoRa (group 100001)." in card
-    assert "aprs.fi shows them as telemetry graphs. With telemetry on, the position beacon carries no weather tags." in card
+    assert "aprs.fi shows them as telemetry graphs. Values that also go out here are marked in the position frame builder above." in card
     for needle in ('id=\\"telcard\\"', 'id=\\"telpool\\"', 'id=\\"telrows\\"', 'id=\\"telptime\\"', 'id=\\"telsave\\"', 'id=\\"telprev\\"', "setupTelSensorBuilt(ki.sensor)", "setupTelSensorOn(ki.sensor)"):
         assert needle in card, needle
     assert "#if defined(ESP32)" not in card, "telemetry is on every board with a web GUI (RAK with Ethernet too)"
@@ -432,3 +472,71 @@ def test_aprswx_card_renders_the_stored_field_list_and_the_hint_sits_at_the_pass
     assert "awxDEF" not in blk, "no default list in the script: an unknown list disables the save"
     assert "dataset.fields" in blk and "'/callfunction/?sendaprswx='" in blk
 
+
+
+# ---- POSFRAME-BUILDER wave 3a: the "posframe" setter checks the budget before it stores anything --------------------------
+def _posframe_handler() -> str:
+    t = (SRC / "web_functions" / "web_setup.cpp").read_text(errors="replace")
+    i = t.index('setupData->paramName.equals("posframe")')
+    return t[i:t.index("\n    }\n", i)]
+
+
+def test_posframe_setter_asks_the_pure_function_and_stores_only_after_its_success_branch() -> None:
+    h = _posframe_handler()
+    # the checks (fields, keywords, budget) are webPosFrameApply() in web_pos_frame.h, host-tested; no copy of them here
+    assert "webPosFrameApply(" in h and "posBudgetInputs(" in h
+    for gone in ("posValsParse(", "posBudgetCheck(", "posBudgetReason("):
+        assert gone not in h, f"{gone} lives in webPosFrameApply() now"
+    ok = h.index("if(webPosFrameApply(")
+    els = h.index("} else {", ok)
+    success, refusal = h[ok:els], h[els:h.index("char pfKwOut[")]
+    for store in ("node_posvals", "node_temp_swap", "node_postime"):
+        assert f"meshcom_settings.{store} =" in success or f"memcpy(meshcom_settings.{store}" in success, store
+        assert f"meshcom_settings.{store}" not in refusal, f"{store} is not touched on a refusal"
+    assert success.count("save_settings();") == 1 and "save_settings" not in refusal
+    assert "WS_RETURNCODE_FAIL" in refusal and "setupData->why" in refusal and "WS_RETURNCODE_OKAY" in success
+    # nothing is stored before the call (the handler up to it only reads)
+    assert not re.search(r"meshcom_settings\.\w+\s*=[^=]", h[:ok]) and "memcpy(meshcom_settings" not in h[:ok] and "save_settings" not in h[:ok]
+    t = (SRC / "web_functions" / "web_setup.cpp").read_text(errors="replace")
+    assert '#include "web_pos_frame.h"' in t
+
+
+def test_position_builder_markup_reworked_after_the_review() -> None:
+    card = _pf_func(_pf_setup(), "void webPositionCard()")
+    # MUST 2: the groups tag is counted without a position (bytes from posBudgetInputs), independent of the frame
+    assert 'data-grc=\\"%u\\"' in card and "(unsigned)pbG" in card
+    # MUST 3: the classic list is what the dry frame sends, the swap is mapped back by the host-tested helper
+    assert "webPosClassicLetters(pf.c_str(), tagsAt, meshcom_settings.node_temp_swap != 0" in card
+    assert "!now[i].present" not in card.split("// the classic frame")[1].split("char left[")[0], "no list by 'has a reading'"
+    # SHOULD 4/5: altitude with metres, absent reasons
+    assert "nodeAltNow()" in card and "altKnown(altNow)" in card and '"%i m, %s"' in card
+    for reason in ("no position yet", "not sent now: telemetry is on", "no battery reading on this board (USB)", '"not set"'):
+        assert reason in _pf_setup(), reason
+    # SHOULD 6: nothing dropped -> data-left is "" (posValsToKw("") would say "off")
+    assert "left[0] = '\\0';" in card and "if (posValsDroppedLast()[0] != '\\0')" in card
+    # SHOULD 8: no chip for a sensor the build lacks; "no reading now" is data-off of a built one
+    # ... unless the stored selection holds it (set on the console): then its chip stays so the browser budget counts it
+    assert "if (!setupTelSensorBuilt(setupPosValSensor(d->letter)) &&" in card and "strchr(meshcom_settings.node_posvals, d->letter)" in card
+    assert "now[i].present ? \"\" : \" data-off=" in card
+    # SHOULD 9/10: the hint at Save, ids the preview script writes to
+    assert "Save comment and name first; they count with their saved value." in card
+    for pid in ("pfpre", "pfcap", "pfbytes", "pfair"):
+        assert f'id=\\"{pid}\\"' in card, pid
+    # nits
+    assert 'id=\\"posreset\\" aria-label=\\"Reset position frame builder\\"' in card
+
+
+def test_position_builder_script_reworked_after_the_review() -> None:
+    js = (SRC / "web_functions" / "web" / "mc.js").read_text(errors="replace")
+    blk = js[js.index("// POSB-JS-BEGIN"):js.index("// POSB-JS-END")]
+    for needle in ("function posbModel(", "Classic frame: save this frame to choose its values yourself.",
+                   "not sent now: telemetry is on (sent once you save this frame)", "Preview with your unsaved changes",
+                   "(no reading now)", "dataset.pb0", "+d.grc||0", "posFrameInit(len,+telQ('posptime').value)",
+                   "Save comment and name first; they count with their saved value."):
+        assert needle in blk, needle
+    assert "now+=0" not in blk and "Classic frame: save to choose" not in blk and "(sensor off)" not in blk
+    # the refusal reason of the node reaches #posstat through setvalue()'s callback, one air time code for both frames
+    assert "function setvalue(param,value,refresh,done)" in js and "setvalue('posframe'" in blk
+    assert "function posFrameInit(pl,iv)" in js and js.count("function posToA(") == 1
+    cards = (SRC / "web_functions" / "web_page_cards.h").read_text()
+    assert "Cards of the WX page" not in cards

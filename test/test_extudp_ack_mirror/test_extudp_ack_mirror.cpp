@@ -294,8 +294,10 @@ static void test_web_setparam_has_the_beeper_and_inatx_rows(void)
     TEST_ASSERT_TRUE(src.find("paramName.equals(\"beepalarm\")") != std::string::npos);
     TEST_ASSERT_TRUE(src.find("paramName.equals(\"beeppol\")") != std::string::npos);
     const std::string page = repo_slurp("src/web_functions/web_page_setup.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(page.find("\"beepalarm\"") != std::string::npos && page.find("\"inatx\"") != std::string::npos,
-                             "setup page rows missing");
+    // POSFRAME-BUILDER (D10): the inatx switch left the Position card; --inatx stays a console alias and its
+    // setparam row above stays, so the page only has to carry the beeper row and no longer an inatx switch
+    TEST_ASSERT_TRUE_MESSAGE(page.find("\"beepalarm\"") != std::string::npos, "setup page beeper row missing");
+    TEST_ASSERT_TRUE_MESSAGE(page.find("_create_setup_switch_element(\"inatx\"") == std::string::npos, "the inatx switch is gone from the Position card");
     const std::string doc = repo_slurp("src/web_functions/Web-API_documentation.txt");
     TEST_ASSERT_TRUE_MESSAGE(doc.find("/setparam/?beeppin=") != std::string::npos && doc.find("/setparam/?inatx=") != std::string::npos,
                              "Web-API_documentation.txt lacks the new params");

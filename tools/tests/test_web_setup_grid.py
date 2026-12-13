@@ -97,7 +97,7 @@ def test_labels_and_card_titles() -> None:
     assert "Listen to Group" not in src and "Group %i:" in src
     titles = re.findall(r'setupCardOpen\("([^"]*)"', src)
     assert titles and not [t for t in titles if "Settings" in t], titles
-    assert {"IP network", "Position frame", "Firmware update", "Manual command"} <= set(titles)
+    assert {"IP network", "Position frame and Sensor Data", "Firmware update", "Manual command"} <= set(titles)
     assert "nodeSignedLat(" in src and "nodeSignedLon(" in src
     assert "max 49 bytes per list; sent every interval once all three are set" in src
     assert "2 decimals; Set stores" not in src   # operator 2026-12-12: hint removed
@@ -219,7 +219,7 @@ def test_aprs_is_weather_card_follows_the_aprs_card_with_labelled_fields() -> No
     setup = _func(s, "void sub_page_setup()")
     assert 'setupCardOpen("APRS-IS weather"' not in setup and 'setupCardOpen("Telemetry' not in setup and 'id=\\"telcard\\"' not in setup, "no weather or telemetry card on Settings"
     wx = (ROOT / "src" / "web_functions" / "web_page_wx.cpp").read_text(encoding="utf-8")
-    assert wx.index("webTempCard();") < wx.index("webTelemetryCard();") < wx.index("webAprsWxCard();")
+    assert wx.index("webTempCard();") < wx.index("webAprsWxCard();") and "webTelemetryCard();" not in wx, "Telemetry moved to the Position page (POSFRAME-BUILDER D15)"
     b = s.index("void webAprsWxCard()")
     card = s[b:s.index("setupCardClose();", b)]
     assert s.index("void webTelemetryCard()") < b
