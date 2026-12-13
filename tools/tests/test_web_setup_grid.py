@@ -214,17 +214,22 @@ def _func(src: str, head: str) -> str:
 
 
 def test_aprs_is_weather_card_follows_the_aprs_card_with_labelled_fields() -> None:
+    """Operator 2026-12-13: both cards moved from Settings to the WX page (webTelemetryCard, webAprsWxCard)."""
     s = _setup()
     setup = _func(s, "void sub_page_setup()")
-    a = setup.index('setupCardOpen("KISS"')
-    b = setup.index('setupCardOpen("APRS-IS weather"')
-    assert b > a and setup.index('setupCardOpen("Telemetry', a) > b, "card sits after the KISS card (the APRS card moved into Position frame)"
-    card = setup[b:setup.index("setupCardClose();", b)]
+    assert 'setupCardOpen("APRS-IS weather"' not in setup and 'setupCardOpen("Telemetry' not in setup and 'id=\\"telcard\\"' not in setup, "no weather or telemetry card on Settings"
+    wx = (ROOT / "src" / "web_functions" / "web_page_wx.cpp").read_text(encoding="utf-8")
+    assert wx.index("webTempCard();") < wx.index("webTelemetryCard();") < wx.index("webAprsWxCard();")
+    b = s.index("void webAprsWxCard()")
+    card = s[b:s.index("setupCardClose();", b)]
+    assert s.index("void webTelemetryCard()") < b
+    assert 'setupCardOpen("Weather to APRS-IS over Wi-Fi"' in card and "#if defined(ESP32)" in card
     for pid in ("aprswx", "aprswxint", "aprswxcall", "aprsisserver", "aprsisport", "aprsispass"):
         assert f'"{pid}"' in card, pid
     assert '_create_setup_textinput_element("aprsispass", "Passcode", "", meshcom_settings.node_aprsispass[0] ? "set" : "not set"' in card
     assert 'true, false);' in card.split('"aprsispass"')[2].split("\n")[0], "passcode input is type=password"
-    assert "callfunction('sendaprswx','')" in card and "Send weather report now" in card
+    assert 'onclick=\\"awxSendNow()\\"' in card and "Send weather report now" in card, "the button reads the callfunction answer (why) in awxSendNow()"
+    assert "callfunction('sendaprswx'" not in card, "callfunction() throws the answer away"
     assert 'for=\\"aprswx_send\\"' in card, "the button has a label (BITV)"
     assert "differs from the node call" in card
     assert "node_aprsispass)" not in card.replace("node_aprsispass[0]", ""), "the passcode value is never printed"
@@ -278,7 +283,8 @@ def test_send_weather_button_sits_in_the_field_column() -> None:
     lines. It belongs to the field column of the card's grid3, with an empty check cell."""
     s = SRC.read_text(encoding="utf-8")
     i = s.index('id=\\"aprswx_send\\"')
-    assert s.count("setupGrid(", s.rindex('setupCardOpen("APRS-IS weather"', 0, i), i) == 0 or 'setupGrid("grid2")' not in s[s.rindex('"aprsispass"', 0, i):i]
+    assert 'setupGrid("grid2")' not in s[s.rindex('"aprsispass"', 0, i):i]
+    assert '<div class=\\"grid grid3\\">' in s[s.rindex('setupCardOpen("Weather to APRS-IS over Wi-Fi"', 0, i):i]
     assert s[i:s.index("\n", i)].endswith('Send weather report now</button><span></span>");')
 
 

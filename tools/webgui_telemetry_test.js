@@ -1,7 +1,7 @@
 // TELE-WEB-02: telemetry card script (block TELE-JS of src/web_functions/web/mc.js), offline jsdom test with a fake fetch on /setparam.
 // The fixture builds the markup contract the server renders (#telcard data-*, #telpool .telchip, #telrows, #telptime, #teloff, #telsave, #telprev, #telstat).
 // Run:   NODE_PATH=$HOME/.cache/meshcom-jsdom/node_modules node tools/webgui_telemetry_test.js
-// Mutation check (must FAIL): TELE_MUTATE=noswap|nogap|notrim|nolimit|nolabel|nochars|noptime|twocalls|noenc|noreplace|nounsup|nokey|nousedmsg|oldempty node tools/webgui_telemetry_test.js
+// Mutation check (must FAIL): TELE_MUTATE=noswap|nogap|notrim|nolimit|nolabel|nochars|noptime|twocalls|noenc|noreplace|nounsup|nokey|nousedmsg|oldempty|nodirty|nosavedirty node tools/webgui_telemetry_test.js
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -20,6 +20,8 @@ check('mc.js has the TELE-JS block', a >= 0 && b > a);
 let js = a >= 0 && b > a ? MC.slice(a, b) : '';
 const sv = (MC.match(/^function setvalue\([^\n]*/m) || [''])[0];
 check('mc.js has setvalue()', sv.length > 0);
+const edit = (MC.match(/^function mcEditing\(\)[^\n]*/m) || [''])[0];
+check('mc.js has mcEditing()', edit.length > 0);
 if (MUT === 'noswap') js = mutate(js, 't=telS[i];telS[i]=telS[d.i];telS[d.i]=t;', '');
 if (MUT === 'nogap') js = mutate(js, "v.push(s?s.k:'')", 'if(s)v.push(s.k)');
 if (MUT === 'notrim') js = mutate(js, 'for(i=0;i<n;i++){s=telS[i];', 'for(i=0;i<5;i++){s=telS[i];');
@@ -33,15 +35,17 @@ if (MUT === 'noreplace') js = mutate(js, 'if(d.k){if(telU(d.k))return;telAdd(i,d
 if (MUT === 'nounsup') js = mutate(js, "(s.x?' (unsupported)':'')", "''");
 if (MUT === 'nousedmsg') js = mutate(js, "telSay(k+' is already in channel '+(n+1));", '');
 if (MUT === 'oldempty') js = mutate(js, 'empty (tap a value above)', 'empty channel: drop a value here');
+if (MUT === 'nodirty') js = mutate(js, 'telQ(\'telrows\').innerHTML=h;telDirty=true;', "telQ('telrows').innerHTML=h;");
+if (MUT === 'nosavedirty') js = mutate(js, "telSay('Sending ...');telDirty=false;", "telSay('Sending ...');");
 if (MUT === 'nokey') js = mutate(js, "if(ev.key=='Enter'||ev.key==' ')", 'if(ev.key==\'Enter\')');
 
 const KW = [['temp', 'Temp', 'degC'], ['hum', 'Hum', '%'], ['press', 'Press', 'hPa'], ['gasres', 'Gas', 'kOhm', 1], ['batt', 'Batt', 'V'], ['wind', 'Wind', 'km/h']];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 function markup(values, parm, unit, ptime) {
-  return '<div id="telcard" data-values="' + esc(values) + '" data-parm="' + esc(parm) + '" data-unit="' + esc(unit) + '" data-ptime="' + ptime + '">' +
+  return '<div id="content_inner"><div class="cardlayout"><div class="collapsablecard cardopen"><div id="telcard" data-values="' + esc(values) + '" data-parm="' + esc(parm) + '" data-unit="' + esc(unit) + '" data-ptime="' + ptime + '">' +
     '<div id="telpool">' + KW.map((k) => '<span class="telchip" data-kw="' + k[0] + '" data-label="' + k[1] + '" data-unit="' + k[2] + '"' + (k[3] ? ' data-off="1"' : '') + '></span>').join('') + '</div>' +
     '<div id="telrows"></div><input id="telptime" type="number" min="5" max="120"><button id="teloff">off</button><button id="telsave">ok</button>' +
-    '<pre id="telprev"></pre><div id="telstat" role="status" aria-live="polite"></div></div>';
+    '<pre id="telprev"></pre><div id="telstat" role="status" aria-live="polite"></div></div></div></div></div>';
 }
 
 function page(values, parm, unit, ptime, reply) {
@@ -53,7 +57,7 @@ function page(values, parm, unit, ptime, reply) {
   w.fetch = (u) => { w.reqs.push(u); return Promise.resolve({ json: () => Promise.resolve(reply || { returncode: 0 }) }); };
   w.alert = (m) => w.alerts.push(m);
   w.eval('var cpage="setup",csender="";function loadPage(){window.reloads=(window.reloads||0)+1;}');
-  w.eval(sv); w.eval(js);
+  w.eval(sv); w.eval(edit); w.eval(js);
   w.document.body.innerHTML = markup(values, parm, unit, ptime);
   w.telInit();
   const d = w.document;
@@ -68,6 +72,7 @@ function page(values, parm, unit, ptime, reply) {
     prev: () => d.getElementById('telprev').textContent,
     kws: () => [0, 1, 2, 3, 4].map((i) => { const s = P.row(i).querySelector('span'); return P.row(i).querySelector('input') ? s.textContent : ''; }),
     save: () => d.getElementById('telsave').click(),
+    editing: () => w.eval('mcEditing()'),
   };
   P.drag = (src, dst) => { P.ev(src, 'dragstart'); P.ev(dst, 'dragover'); P.ev(dst, 'drop'); };
   return P;
@@ -158,6 +163,33 @@ P.d.getElementById('teloff').click();
 check('Telemetry off clears all rows and the preview says none', J(P.kws()) === J(['', '', '', '', '']) && /--values none/.test(P.prev()));
 P.save();
 check('save after off sends none|none|none|ptime', P.w.reqs.length === 1 && P.w.reqs[0] === '/setparam/?telemetry=' + encodeURIComponent('none|none|none|15'), J(P.w.reqs));
+
+// WX card review 2026-12-13 (MUST 2): the refresh hold keys on unsaved edits (telDirty), not on "card open"
+P = page('temp,hum', 'Temp,Hum', 'degC,%', 15);
+check('open card, nothing edited: mcEditing() is false (the 30 s refresh runs); the interval field alone is no edit', P.editing() === false);
+P.d.querySelector('.telrow[data-i="1"] [data-a="rm"]').click();
+check('removing a channel holds the refresh', P.editing() === true);
+P = page('temp', 'Temp', 'degC', 15);
+P.ev(P.chip('hum'), 'keydown', 'Enter');
+check('adding a channel holds the refresh', P.editing() === true);
+P = page('temp', 'Temp', 'degC', 15);
+P.drag(P.chip('hum'), P.row(3));
+check('a drag holds the refresh', P.editing() === true);
+P = page('temp', 'Temp', 'degC', 15);
+P.type(P.inp(0, 'l'), 'Aussen');
+check('typing a label holds the refresh', P.editing() === true);
+P = page('temp', 'Temp', 'degC', 15);
+P.d.getElementById('telptime').value = '30'; P.ev(P.d.getElementById('telptime'), 'input');
+check('changing the interval holds the refresh', P.editing() === true);
+P = page('temp', 'Temp', 'degC', 15);
+P.d.getElementById('teloff').click();
+check('Telemetry off holds the refresh', P.editing() === true);
+P.save();
+check('after the save the hold is released', P.editing() === false);
+P = page('temp', 'Temp', 'degC', 15);
+P.type(P.inp(0, 'l'), ' ');
+P.save();
+check('a refused save (client check) keeps the hold', P.editing() === true);
 
 // server refusal shows why
 P = page('temp', 'Temp', 'degC', 15, { returncode: 1, why: 'PARM: longer than 49 bytes' });
