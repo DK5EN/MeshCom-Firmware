@@ -3176,7 +3176,8 @@
   "test_build_src": "False",
   "test_filter": [
    "test_aprs_wx_format",
-   "test_aprs_is_format"
+   "test_aprs_is_format",
+   "test_aprs_wx_fields"
   ],
   "test_framework": "unity"
  },

@@ -461,6 +461,11 @@ static void test_decide_core_unbuilt_route_is_none(void)
     TEST_ASSERT_EQUAL_UINT8(WRD_NOT_FOUND, decideOf("GET", "/screen.oled", 0).route);
     TEST_ASSERT_EQUAL_UINT8(WR_AU_STATUS, decideOf("GET", "/austatus", WRB_ESP32).route);
     TEST_ASSERT_EQUAL_UINT8(WRD_NOT_ALLOWED, decideOf("POST", "/austatus", WRB_ESP32).route);
+    // WEBUI-EXT-APRSWX B.6: GET /aprswxpreview, ESP32 only, behind the login (flags 0), GET only
+    TEST_ASSERT_EQUAL_UINT8(WRD_NOT_FOUND, decideOf("GET", "/aprswxpreview", 0).route);
+    TEST_ASSERT_EQUAL_UINT8(WR_APRSWX_PREVIEW, decideOf("GET", "/aprswxpreview", WRB_ESP32).route);
+    TEST_ASSERT_EQUAL_UINT8(WRD_NOT_ALLOWED, decideOf("POST", "/aprswxpreview", WRB_ESP32).route);
+    TEST_ASSERT_EQUAL_UINT8(0, webRouteFlags(WR_APRSWX_PREVIEW));
     // not built and a loose legacy match: a 404 as for any unmatched path
     TEST_ASSERT_EQUAL_UINT8(WRD_NOT_FOUND, webRouteDecideCore(true, WR_AU_STATUS, false, WRD_NOT_FOUND, 0));
 }
@@ -568,7 +573,7 @@ static void test_built_for_flags(void)
         TEST_ASSERT_TRUE_MESSAGE(webRouteBuiltFor(r, true, true, true, true), "all features on");
     for (uint8_t r = 0; r < WR_COUNT; r++)
     {
-        const bool esp32 = (r == WR_ASSET_AUJS || r == WR_AU_STATUS);
+        const bool esp32 = (r == WR_ASSET_AUJS || r == WR_AU_STATUS || r == WR_APRSWX_PREVIEW);
         TEST_ASSERT_EQUAL_MESSAGE(esp32 ? 1 : 0, webRouteBuiltFor(r, false, true, true, true) ? 0 : 1, "esp32 off");
         TEST_ASSERT_EQUAL_MESSAGE(r == WR_PAGE_MAILBOX ? 1 : 0, webRouteBuiltFor(r, true, false, true, true) ? 0 : 1, "msgstore off");
         TEST_ASSERT_EQUAL_MESSAGE(r == WR_SCREEN_OLED ? 1 : 0, webRouteBuiltFor(r, true, true, false, true) ? 0 : 1, "oled off");
@@ -576,13 +581,13 @@ static void test_built_for_flags(void)
     }
 }
 
-// an empty feature mask: exactly the five guarded routes are not built
+// an empty feature mask: exactly the six guarded routes are not built
 static void test_built_in_this_env(void)
 {
     for (uint8_t r = 0; r < WR_COUNT; r++)
     {
-        const bool guarded = (r == WR_ASSET_AUJS || r == WR_AU_STATUS || r == WR_PAGE_MAILBOX || r == WR_SCREEN_OLED ||
-                              r == WR_SCREEN_RGB565);
+        const bool guarded = (r == WR_ASSET_AUJS || r == WR_AU_STATUS || r == WR_APRSWX_PREVIEW || r == WR_PAGE_MAILBOX ||
+                              r == WR_SCREEN_OLED || r == WR_SCREEN_RGB565);
         TEST_ASSERT_EQUAL_MESSAGE(guarded ? 0 : 1, webRouteBuiltMask(r, 0) ? 1 : 0, "built with no feature in the mask");
         TEST_ASSERT_TRUE_MESSAGE(webRouteBuiltMask(r, WRB_ALL), "built with every feature in the mask");
     }
@@ -828,6 +833,7 @@ static std::string routeClass(uint8_t r)
     case WR_PIN_ASSIGN: return "pin_assign";
     case WR_GPIO_STATUS: return "gpio_status";
     case WR_AU_STATUS: return "au_status";
+    case WR_APRSWX_PREVIEW: return "aprswx_preview";
     case WR_SCREEN_RGB565: return "screen_rgb565";
     case WR_SCREEN_OLED: return "screen_oled";
     case WR_CALLFUNCTION: return "callfunction";
@@ -1311,7 +1317,8 @@ static void test_corpus_reaches_every_route(void)
     for (int r = WR_SCAFFOLD; r < WR_COUNT; r++)
         if (c.hit.find((uint8_t)r) == c.hit.end())
             missing += routeClass((uint8_t)r) + "(" + std::to_string(r) + ") ";
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("screen_rgb565(21) ", missing.c_str(), "routes without an identical corpus request");
+    // aprswx_preview (WEBUI-EXT-APRSWX B.6) is new: today's router has no branch for it, so the corpus cannot show it identical
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("aprswx_preview(21) screen_rgb565(22) ", missing.c_str(), "routes without an identical corpus request");
 }
 
 static void test_corpus_dump(void)

@@ -50,6 +50,8 @@ bool bmx_found = false;
 bool bmp3_found = false;
 bool aht20_found = false;
 bool sht21_found = false;
+bool node_temp_ok = false;    // concept B.8 presence flags (loop_functions.cpp)
+bool node_temp2_ok = false;
 
 // ---- Recording-Stub fuer sendMessage() -------------------------------------
 // getExtern() ruft dies fuer den "msg"-Pfad mit dem fertig gebauten
@@ -149,6 +151,7 @@ void setUp(void)
     g_own_tx = 0;
     mc_test_set_millis(1000000UL);   // well past boot: the 60 s gate is open
     bmx_found = bmp3_found = aht20_found = sht21_found = false;
+    node_temp_ok = node_temp2_ok = false;
     meshcom_settings = s_meshcom_settings{};
     Serial.clear();
 }
@@ -214,6 +217,19 @@ static void test_valid_tele_aktualisiert_settings_und_sendet_position_einmal(voi
     TEST_ASSERT_EQUAL_UINT32(0x9999u, (uint32_t)g_last_sendPosition.intervall);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, meshcom_settings.node_temp, g_last_sendPosition.temp);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, meshcom_settings.node_press_asl, g_last_sendPosition.qnh);
+}
+
+// Concept B.8: a numeric injected temperature is a reading (0.0 included) and sets the presence flag;
+// a non-numeric value is converted to 0 by ArduinoJson and must not be flagged as a reading.
+static void test_tele_temp_setzt_praesenz_flag_nur_numerisch(void)
+{
+    callGetExtern(R"({"type":"tele","temp":0.0,"temp2":0})");
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_TRUE(node_temp2_ok);
+    node_temp_ok = node_temp2_ok = false;
+    callGetExtern(R"({"type":"tele","temp":"x","temp2":"y"})");
+    TEST_ASSERT_FALSE(node_temp_ok);
+    TEST_ASSERT_FALSE(node_temp2_ok);
 }
 
 static void test_tele_ohne_erkannte_felder_sendet_keine_position(void)
@@ -768,6 +784,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_dst_stern_wildcard_wird_durchgereicht);
 
     RUN_TEST(test_valid_tele_aktualisiert_settings_und_sendet_position_einmal);
+    RUN_TEST(test_tele_temp_setzt_praesenz_flag_nur_numerisch);
     RUN_TEST(test_tele_ohne_erkannte_felder_sendet_keine_position);
     RUN_TEST(test_tele_partiell_aktualisiert_nur_vorhandene_felder);
     RUN_TEST(test_sendposition_einmal_pro_tele_datagramm);
