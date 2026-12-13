@@ -30,11 +30,23 @@ def test_mailbox_page_carries_every_store_param() -> None:
     assert not missing, f"mailbox page lacks {missing}"
 
 
-def test_store_card_sits_above_the_status_chips_and_inside_the_guard() -> None:
+def test_store_card_sits_below_the_counters_and_inside_the_guard() -> None:
+    # operator 2026-12-13: stored messages first, then the counters, the Store node settings card last
     src = _read(MAILBOX)
-    assert src.index("#if defined(ENABLE_MSGSTORE)") < src.index('cardlabel\\">Store node<')
-    assert src.index('cardlabel\\">Store node<') < src.index('class=\\"mbx-toolbar\\"')
+    assert src.index("#if defined(ENABLE_MSGSTORE)") < src.index('cardlabel\\">Stored messages<')
+    assert src.index('cardlabel\\">Stored messages<') < src.index('class=\\"mbx-toolbar\\"')
+    assert src.index('class=\\"mbx-legend\\"') < src.index('cardlabel\\">Counters since boot<')
+    assert src.index('cardlabel\\">Counters since boot<') < src.index('cardlabel\\">Store node<')
     assert src.count('cardlabel\\">Store node<') == 1
+
+
+def test_stored_messages_have_a_card_outline_and_a_styled_table() -> None:
+    # operator 2026-12-13: the toolbar, the table and the legend sit in one card like the rest of the page
+    src = _read(MAILBOX)
+    card = src[src.index('cardlabel\\">Stored messages<'):src.index('cardlabel\\">Counters since boot<')]
+    assert 'class=\\"mbx-toolbar\\"' in card and 'class=\\"tblscroll\\"' in card and 'class=\\"mbx-legend\\"' in card
+    css = _read("src/web_functions/web/mc.css")
+    assert ".tblscroll > table {" in css, "the table inside the scroll box gets the page table look"
 
 
 def test_setup_page_carries_no_store_param() -> None:
