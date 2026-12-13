@@ -202,3 +202,10 @@ test('the node refusal stays in the status line until the next edit', () => {
   m.api.A('hum');   // an edit clears it
   assert.equal(m.stat(), '');
 });
+
+test('the position row shows the symbol character apart, so a "#" symbol is not read as a separator', () => {
+  const m = mount({ d: { pos: '4824.46N/01144.31E#' } });
+  const rows = m.els.posrows.innerHTML;
+  assert.match(rows, /4824\.46N\/01144\.31E<br><span class="pfmax">then symbol # \(not a separator\)<\/span>/);
+  assert.match(rows, />19 B</);
+});
