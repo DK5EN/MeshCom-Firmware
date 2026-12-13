@@ -1,11 +1,42 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261213`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261214`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.14 (Montag, 2026-12-14)
+
+Getaggt am 2026-12-13 auf `fork-dev` auf Anweisung des Betreibers, datiert auf den 14., weil `v4.41a.12.13` schon am 12. erschienen ist (kein `.N`-Suffix). Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.14`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION 20261214`, `FLASH_STRUCT_VERSION 20260724` unverändert, Einstellungen bleiben erhalten.
+
+Handlungsbedarf: Stationen ohne GPS, deren Höhe nie eingetragen wurde. Eine gespeicherte Höhe 0 gilt einmalig als „nicht gesetzt“; ohne Höhe gehen kein `/A=` und kein QNH (`/Q=`, `/F=`, APRS-IS `b`) hinaus. Höhe auf der Positions-Seite oder mit `--setalt` eintragen.
+
+Inhalt, neu gegenüber `v4.41a.12.13`:
+
+- Positions-Frame-Baukasten (POSFRAME-BUILDER, `18f936e2`, `2a4180dd`, `2c3449f1`, `21bf0cb6`, `e44fb2d9`): Werte und Reihenfolge der Bake im 100-Byte-Rahmen wählbar, auf der Positions-Seite und mit `--posvalues <liste>|none|off`; mit gesetzter Liste bleiben `/B= /A= /N` auch bei PARM; was nicht passt, fällt ganz weg, nie Kommentar oder Name. Klassischer Frame unverändert bis auf `/V=`, das aus jedem Frame entfällt (Entscheidung des Betreibers). Telemetrie-Karte unter dem Baukasten, Werte in beiden markiert, Vorschau mit Größe und Sendezeit.
+- Höhe und QNH einheitlich (ALT-QNH, `a97a5689`, `8f3fb28c`, `b61857bb`): eine Höhe für alles (GPS nach dem Einschwingen, sonst gespeichert; Speichern bei Einschwingen, dann ab 5 m Änderung, höchstens stündlich); QNH auf BMx280, BME680, BMP390 und RAK-LPS22 aus derselben Höhe; `/F=` überall barometrisch ab dieser Basis; gespeicherte 0 wird einmalig zu „nicht gesetzt“; nach dem Boot „waiting for the first reading“ statt QFE 0,0 hPa.
+- 0,0 °C ist ein Messwert (`118080fe`): `t032` an APRS-IS, `/T=0.0` und `/O=0.0` auf LoRa; je Sensor-Slot ein eigenes Gültig-Flag.
+- APRS-IS-Wetter (`24bd929f`, `9b168dd4`, `38d109ea`): Felder wählbar (`--aprswxfields`, Standard byte-gleich), Ablehnung mit Grund, `/aprswxpreview` ohne Passcode; Karten „Telemetry over LoRa“ und „Weather to APRS-IS“ auf der WX-Seite; Warnung „Not sent“ nur bei eingeschalteten Berichten.
+- Web (`a8ae3c8a`, `98acac1d`, `00c5e3e3`, `e5784a40`, `744017f4`): Karte „External Interfaces“ für Knotenpasswort und geschützte Schnittstellen, „RM strict security“ nur noch auf der Konsole; APRS-Symbolauswahl auf ESP32 (Bilder hessu/aprs-symbols, CC BY-SA 2.0), RAK behält die Textfelder; rote Warnung vor dem Einschalten von Via; eigene Dialoge statt Browser-Popups, rot nur bei schweren Warnungen, folgen Hell/Dunkel und Schriftgröße; „Keep display off“ als Beschriftung des Message-Wake-Schalters; WLAN-Passwort erscheint nicht mehr in der Rückfrage; Positions-Tabelle ohne doppelte Zeilen, Höhenfeld zeigt die Höhe in Gebrauch; Mailbox-Seite in Karten.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-1 (Heltec V3), 13.12.2026, in Chrome: Baukasten (116/100 abgelehnt, Zurücksetzen, „also in telemetry“, kein `/V=` in der Vorschau), Symbolauswahl (94 Symbole), Via-Warnung, Höhenfeld 493 m passend zu `/A=001617`.
+- DK5EN-92 (T-Beam), DK5EN-90 (RAK4631) und DK5EN-14 (T-Deck Plus), 13.12.2026, in Chrome: Baukasten und Telemetrie-Karte, Höhe aus GPS (471, 484 und 483 m), Symbolauswahl auf den ESP32-Boards und Textfelder auf dem RAK, „Keep display off“, Mailbox-Reihenfolge, WX-Warnung bei ausgeschalteten Berichten verborgen.
+- Dialoge auf DK5EN-92: dunkel bei Schrift M, hell bei L, dunkel bei S, rot und normal; Escape bricht ab, nichts wird ausgeführt. Der echte Reboot-Dialog auf allen drei Knoten, der Dialog für fehlendes Via-Rufzeichen auf DK5EN-14.
+- Leerlauf-Heap DK5EN-92, 13.12.2026, ohne offenen Browser: 60.404 B frei bei 15 und 20 Minuten Laufzeit (10 Minuten nach dem Flashen, kein frischer Boot). 3.612 B unter der November-Referenz (64.016 B, Toleranz 3.072 B), die Prüfung ist rot; gleiche Lage wie `v4.41a.12.13` (59.948 bis 60.728 B), kein neuer Verlust (HEAP-TBEAM-01).
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Baken aus einer gespeicherten Werteliste auf Funk; die Bench-Knoten blieben beim klassischen Frame, Host-Tests decken den Baukasten ab.
+- Ein APRS-IS-Wetterbericht mit gewählten Feldern (kein WX-Rufzeichen auf dem Bench).
+- Ein Knoten mit gespeicherter Höhe 0 nach dem Update; Host-Tests decken die einmalige Umstellung ab.
+- Ob jemand `/V=` nutzt: die MeshMap-Logs enthalten keine rohen Positions-Frames.
+- Die Web-Seiten anderer Boards als Heltec V3, RAK4631, T-Beam und T-Deck Plus.
 
 ---
 
