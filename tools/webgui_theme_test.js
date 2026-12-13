@@ -325,7 +325,7 @@ for (const r of rules) {
   }
 }
 // allowed: fixed-colour surfaces that keep their own contrast pair (header bar, logo, loader, red button text, queue bar)
-const allowed = /^(#head_layer|#mc_logo|\.loader|#content_inner button\.au-red|\.mcq-cell-wait|\.mcq-util-track|\.mcq-cell-empty|\.rmdet|#spectrum_display)\b/;  // .rmdet: literal pinned by webgui_rm_test, overridden by '#content_inner .rmdet'
+const allowed = /^(#head_layer|#mc_logo|\.loader|#content_inner button\.au-red|\.mcq-cell-wait|\.mcq-util-track|\.mcq-cell-empty|\.rmdet|#spectrum_display|\.symtile|\.symt|\.symov)\b/;   // .symtile/.symt/.symov: APRS symbol tiles keep a white ground and a black overlay letter in every theme (the sprite art is drawn for white)  // .rmdet: literal pinned by webgui_rm_test, overridden by '#content_inner .rmdet'
 const stray = hardCss.filter((s) => !allowed.test(s));
 check('no stray hard-coded colours in rules (' + stray.length + ')', stray.length === 0, stray.join(' | '));
 check('login error colour from palette', !/color:#[0-9a-fA-F]{3,6}/.test(LOGIN));

@@ -193,7 +193,9 @@ def test_position_page_and_mtu_without_redundancy() -> None:
     table, the long hint explained that; the MSS readout next to the MTU select was not wanted."""
     s = SRC.read_text(encoding="utf-8")
     assert "(now %s)" not in s and "start empty: only a value you type is sent" not in s
-    assert '<p class=\\"hint\\">Stored altitude. With GPS it is refined and stored automatically; -1 clears it.</p>' in s
+    # operator 2026-12-13: the field shows the altitude in use (GPS with a fix), like latitude and longitude
+    assert '<p class=\\"hint\\">Altitude in use: from GPS while it has a fix, else the stored one. Type a value to store it; -1 clears it.</p>' in s
+    assert 'setupAltInput()' in s and "nodeAltNow()" in s[s.index("static void setupAltInput()"):]
     assert "mtu_mss" not in s and "MSS %i" not in s
     web = (ROOT / "src" / "web_functions" / "web_functions.cpp").read_text(encoding="utf-8")
     pos = web[web.index("void sub_page_position()"):]

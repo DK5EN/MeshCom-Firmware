@@ -541,3 +541,48 @@ def test_position_builder_script_reworked_after_the_review() -> None:
     assert "function posFrameInit(pl,iv)" in js and js.count("function posToA(") == 1
     cards = (SRC / "web_functions" / "web_page_cards.h").read_text()
     assert "Cards of the WX page" not in cards
+
+
+def test_symbol_picker_is_esp32_only_and_the_rak_keeps_the_two_text_fields() -> None:
+    setup = _pf_setup()
+    i = setup.index("#if defined(ESP32)\n    // SYMPICK")
+    j = setup.index("#endif", i)
+    blk = setup[i:j]
+    esp, rak = blk.split("#else")
+    # ESP32: the picker button, no text fields
+    assert "webSymbolPickerButton(meshcom_settings.node_symid, meshcom_settings.node_symcd)" in esp
+    assert "pfsymtab" not in esp and "pfsymcode" not in esp
+    # everything else (RAK4631 nRF52): the two fields with the existing setters
+    assert '"pfsymtab", "Symbol table"' in rak and '"symid"' in rak
+    assert '"pfsymcode", "Symbol"' in rak and '"symcd"' in rak
+    assert "webSymbolPickerButton" not in rak
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    k = web.index("void webSymbolPickerButton(")
+    fn = web[k : web.index("\n}\n", k)]
+    assert "#if defined(ESP32)" in web[k - 900 : k] and web[k:].index("#endif") > len(fn), "picker function is ESP32 only"
+    for needle in ('id=\\"symbtn\\"', 'onclick=\\"sympOpen()\\"', "data-t=", "data-c=", "data-s0=", "data-s1=", "WEB_APRS_SYM_0_TAG", "WEB_APRS_SYM_1_TAG", "aria-label=\\\"APRS symbol: table"):
+        assert needle in fn, needle
+    # the PNGs are raw (no Content-Encoding), image/png, ESP32 only, long cache
+    asset = web[web.index("static bool deliver_web_asset") : web.index("void work_webpage(void)")]
+    esp_part = asset[asset.index('GET /mcau.js') :]
+    assert 'GET /aprs-sym-0.png' in esp_part and 'GET /aprs-sym-1.png' in esp_part and "#if defined(ESP32)" in asset
+    assert asset.index("#if defined(ESP32)") < asset.index("GET /aprs-sym-0.png") < asset.index("#endif")
+    assert 'type = "image/png"' in asset and "raw ? NULL" in asset
+    gen = (ROOT / "src" / "web_functions" / "web_assets.h").read_text()
+    for n in ("0", "1"):
+        k = gen.index("#define WEB_APRS_SYM_%s_TAG" % n)
+        assert "#if defined(ESP32)\n// aprs-sym-%s.png" % n in gen[k - 80 : k]
+        assert "0x89,0x50,0x4e,0x47" in gen[k : k + 400]
+    assert "Symbols: aprs-symbols by Heikki Hannikainen OH7LZB and contributors (github.com/hessu/aprs-symbols), CC BY-SA 2.0." in (
+        SRC / "web_functions" / "web" / "mc.js"
+    ).read_text()
+
+
+def test_position_table_has_no_rows_the_card_below_already_shows() -> None:
+    # operator 2026-12-13: Latitude, Longitude, Altitude and Symbol are fields of the Position frame card below
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(errors="replace")
+    page = _pf_func(web, "void sub_page_position()")
+    for row in ("<td>Latitude</td>", "<td>Longitude</td>", "<td>Altitude</td>", "<td>Symbol</td>"):
+        assert row not in page, row
+    for row in ("<td>Satellites</td>", "<td>Next</td>", "Send Position"):
+        assert row in page, row
