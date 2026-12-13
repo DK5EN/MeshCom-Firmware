@@ -229,6 +229,19 @@ void test_apply_budget_edge_and_the_103_byte_case(void)
     expectRefused("press,hum,temp,onewire|0|1800", 22, 26, 8, "over budget by 8 bytes: comment, name and tags need up to 108 of 100 bytes");
 }
 
+void test_apply_counts_the_version_key(void)
+{
+    // POS-VKEY-01: 22 + 26 + 19 + 9 + 8 + 8 + 8 (vbus) = 100 without the key; U, I, G or C carry /V= (4 bytes) more
+    ApplyOut o = applyPf("press,hum,temp,onewire|0|1800", 22, 26, 0);
+    TEST_ASSERT_TRUE(o.ok);
+    expectRefused("press,hum,temp,vbus|0|1800", 22, 26, 0, "over budget by 4 bytes: comment, name and tags need up to 104 of 100 bytes");
+    expectRefused("press,hum,temp,vcurrent|0|1800", 22, 26, 0, "over budget by 6 bytes: comment, name and tags need up to 106 of 100 bytes");
+    expectRefused("press,hum,temp,co2|0|1800", 22, 26, 0, "over budget by 3 bytes: comment, name and tags need up to 103 of 100 bytes");
+    expectRefused("press,hum,temp,gasres|0|1800", 22, 26, 0, "over budget by 5 bytes: comment, name and tags need up to 105 of 100 bytes");
+    // the key is counted once, not per letter: vbus + vcurrent = 8 + 10 + 4 on top of text and mandatory
+    expectRefused("vbus,vcurrent|0|1800", 40, 26, 0, "over budget by 7 bytes: comment, name and tags need up to 107 of 100 bytes");
+}
+
 void test_apply_refuses_each_bad_field_and_stores_nothing(void)
 {
     expectRefused("press", 0, 0, 0, "expected values|tempswap|postime");
@@ -329,6 +342,7 @@ int main(int, char **)
     RUN_TEST(test_apply_refuses_each_bad_field_and_stores_nothing);
     RUN_TEST(test_apply_keeps_a_pipe_in_the_last_field_a_refusal);
     RUN_TEST(test_apply_small_output_buffer_is_a_refusal_not_an_overflow);
+    RUN_TEST(test_apply_counts_the_version_key);
     RUN_TEST(test_classic_letters_follow_what_the_frame_sends);
     RUN_TEST(test_classic_letters_map_the_swapped_temperatures_back);
     RUN_TEST(test_classic_letters_ignore_a_slash_in_the_name_and_no_frame);

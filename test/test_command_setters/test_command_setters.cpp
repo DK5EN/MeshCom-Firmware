@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "command_setters.h"
+#include "pos_values.h"
 #include "command_match.h"
 #include "num_parse.h"    // FORMAL-02 7b step 6 (B5): the strict parser the web setting sites call
 #include "msgstore_api.h" // MSGSTORE_SLOTS_MAX, MSGSTORE_HOLD_MAX_H (macros only)
@@ -3067,6 +3068,21 @@ static void test_a3b_posvalues_console_and_aliases()
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("none = mandatory parts only, off = classic frame") != std::string::npos, "help does not say what none / off mean");
 }
 
+// POS-VKEY-01: the refusal text of --posvalues (posBudgetCheck + posBudgetReason) counts the /V= key once.
+static void test_a3b_posvalues_refusal_counts_version_key()
+{
+    char r[128];
+    // 22 + 26 + 19 + 9 + 8 + 8 + 8 = 100 with O; the same list with U needs the 4 key bytes more
+    PosBudget b = posBudgetCheck("PHTO", 22, 26, 0, false, NULL);
+    TEST_ASSERT_EQUAL_UINT(0, posBudgetReason(r, sizeof r, b));
+    b = posBudgetCheck("PHTU", 22, 26, 0, false, NULL);
+    posBudgetReason(r, sizeof r, b);
+    TEST_ASSERT_EQUAL_STRING("over budget by 4 bytes: comment, name and tags need up to 104 of 100 bytes", r);
+    b = posBudgetCheck("PHTUI", 22, 26, 0, false, NULL);   // the key once, not twice
+    posBudgetReason(r, sizeof r, b);
+    TEST_ASSERT_EQUAL_STRING("over budget by 14 bytes: comment, name and tags need up to 114 of 100 bytes", r);
+}
+
 // POSFRAME-BUILDER: --info names the values left out over budget, as keywords, after a fresh dry build.
 static void test_a3b_info_posvalues_left_out()
 {
@@ -3312,6 +3328,7 @@ int main(int, char **)
     RUN_TEST(test_a3b_posparmkeep_console_and_info);
     RUN_TEST(test_a3b_uvtag_console_and_info);
     RUN_TEST(test_a3b_posvalues_console_and_aliases);
+    RUN_TEST(test_a3b_posvalues_refusal_counts_version_key);
     RUN_TEST(test_a3b_info_posvalues_left_out);
     RUN_TEST(test_a3b_kiss_status_prints_rate_counters);
     RUN_TEST(test_a3b_relaynoise_console_and_info_line);

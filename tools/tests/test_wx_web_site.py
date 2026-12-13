@@ -386,9 +386,10 @@ def test_position_frame_tags_are_read_from_the_offset_the_frame_builder_reports(
     assert "txtFit.tagsAt = (int)(strlen(msg_start) - strlen(strconcat))" in fn
     assert "*fitOut = txtFit;" in fn
     # POSFRAME-BUILDER W2a: the selected frame (node_posvals) goes through posBuilderAssemble into the same strconcat, so
-    # tagsAt, the drop marker and fitOut stay one path; the legacy frame keeps posTagSet and has no /V= any more
+    # tagsAt, the drop marker and fitOut stay one path; the legacy frame keeps posTagSet and its /V= key (POS-VKEY-01:
+    # the server picks the APRS-IS telemetry set by it); the dead water-level buffers stay gone
     assert "posBuilderAssemble(strconcat, sizeof(strconcat)" in fn and "posTagSet(" in fn
-    assert "cversion" not in fn and "csfpegel" not in fn
+    assert "cversion" in fn and "csfpegel" not in fn
     own = _pf_func(loop, "String buildOwnPositionPayload(")
     assert "int *tagsAt" in own and "*tagsAt = fit.tagsAt;" in own
     assert "int tagsAt;" in (SRC / "pos_text_budget.h").read_text(errors="replace")

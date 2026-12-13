@@ -7,21 +7,21 @@ the repo) and the decisions below.
 
 ## Decisions (operator, 2026-12-13)
 
-| #   | Decision                                                                                                                                                                                                                           |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Card "Position frame and Sensor Data" on the Position page; the frame builder sits above the preview and reuses the telemetry builder (chips, rows, up/down/remove, bar, command preview, status line).                            |
-| D2  | Mandatory parts: position, /B= battery, /A= altitude, /N neighbours, /R= groups. Sent whenever the node has a value; "not available" otherwise. Cannot be removed or moved.                                                        |
-| D3  | Optional: comment and name (from their fields), and the selected values in the selected order: press /P, hum /H, temp /T, onewire /O, baroalt /F, qnh /Q, gasres /G, co2 /C, vbus /U, vcurrent /I, uvindex /S.                     |
-| D4  | Tag order is free (comment and name stay before the tags); every receiver parses tags order-independently (firmware, reflector, server, app, MCProxy; map uses server JSON).                                                       |
-| D5  | Budget: comment + `#name` + all tags at most 100 bytes (POS_TEXT_BUDGET), counted with each value at its longest. Over budget: rows red, Total row red, save refused (web and console).                                            |
-| D6  | Longest values (widths; clamp ranges in Wave 1 notes): temp -55.0, press and qnh 1100.0, gasres 9999.9, co2 8192, vbus 36.00, vcurrent -3200.0, baroalt -500, neighbours 99. Each value is clamped to its range before formatting. |
-| D7  | /V= is dropped from every frame.                                                                                                                                                                                                   |
-| D8  | QNH may be sent with BME680/CCS811 when selected (today's suppression goes for builder frames).                                                                                                                                    |
-| D9  | Temperature swap: the select in the builder rows sets `--tempswap`; the "Main sensor is sent as" switch leaves the WX page and the Temperature card. Offsets stay.                                                                 |
-| D10 | `--inatx`, `--posparmkeep`, `--uvtag` stay as console commands that edit the selection; their switches leave the web page.                                                                                                         |
-| D11 | Interval: web page offers 15, 20, 30 (default), 45, 60 min; the console `--postime` stays free (no rounding, no refusal).                                                                                                          |
-| D12 | Upgrade: a node keeps today's frame (minus /V=) until the admin saves the builder; from then on the limits apply.                                                                                                                  |
-| D13 | Comment and name are never dropped silently for a builder frame; the builder counts them live.                                                                                                                                     |
+| #   | Decision                                                                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Card "Position frame and Sensor Data" on the Position page; the frame builder sits above the preview and reuses the telemetry builder (chips, rows, up/down/remove, bar, command preview, status line).                                                                                                     |
+| D2  | Mandatory parts: position, /B= battery, /A= altitude, /N neighbours, /R= groups. Sent whenever the node has a value; "not available" otherwise. Cannot be removed or moved.                                                                                                                                 |
+| D3  | Optional: comment and name (from their fields), and the selected values in the selected order: press /P, hum /H, temp /T, onewire /O, baroalt /F, qnh /Q, gasres /G, co2 /C, vbus /U, vcurrent /I, uvindex /S.                                                                                              |
+| D4  | Tag order is free (comment and name stay before the tags); every receiver parses tags order-independently (firmware, reflector, server, app, MCProxy; map uses server JSON).                                                                                                                                |
+| D5  | Budget: comment + `#name` + all tags at most 100 bytes (POS_TEXT_BUDGET), counted with each value at its longest. Over budget: rows red, Total row red, save refused (web and console).                                                                                                                     |
+| D6  | Longest values (widths; clamp ranges in Wave 1 notes): temp -55.0, press and qnh 1100.0, gasres 9999.9, co2 8192, vbus 36.00, vcurrent -3200.0, baroalt -500, neighbours 99. Each value is clamped to its range before formatting.                                                                          |
+| D7  | **Reversed 2026-12-13 (POS-VKEY-01).** /V= was dropped from every frame in `v4.41a.12.14`; the MeshCom server picks the APRS-IS telemetry set by it and sends INA226 telemetry only with /V=5 (server review RV-14). Restored: classic frame byte-identical, builder frame derives it from the kept values. |
+| D8  | QNH may be sent with BME680/CCS811 when selected (today's suppression goes for builder frames).                                                                                                                                                                                                             |
+| D9  | Temperature swap: the select in the builder rows sets `--tempswap`; the "Main sensor is sent as" switch leaves the WX page and the Temperature card. Offsets stay.                                                                                                                                          |
+| D10 | `--inatx`, `--posparmkeep`, `--uvtag` stay as console commands that edit the selection; their switches leave the web page.                                                                                                                                                                                  |
+| D11 | Interval: web page offers 15, 20, 30 (default), 45, 60 min; the console `--postime` stays free (no rounding, no refusal).                                                                                                                                                                                   |
+| D12 | Upgrade: a node keeps today's frame until the admin saves the builder; from then on the limits apply.                                                                                                                                                                                                       |
+| D13 | Comment and name are never dropped silently for a builder frame; the builder counts them live.                                                                                                                                                                                                              |
 
 ## Design (revised after the plan critic)
 
@@ -38,7 +38,7 @@ the repo) and the decisions below.
   set: skips `posTagSet` (so a set `--parm` no longer strips /B /A /N, D2), emits /B /A /N, the selected tags in order
   (clamped, D6; temp/onewire: pass the main and second reading unswapped plus `node_temp_swap` to `posValTag`, which applies the swap; do not call `posTempSlots` on the builder path), /R, then /Y=1 on the telemetry send path
   only (4 bytes reserved in the budget). Comment and name stay before the tags (wire order, `msg_start` :5917).
-  Legacy path: byte-identical to today except /V= removed (no clamp). Dead tags `csfpegel`, `csfpegel2`, `csftemp`,
+  Legacy path: byte-identical to today (no clamp; /V= removed by D7, restored by POS-VKEY-01). Dead tags `csfpegel`, `csfpegel2`, `csftemp`,
   `csfbatt` (declared, never filled) leave the list.
 - **Over budget at send time** (a later comment, name or groups change, Q1): the builder frame drops the **last
   selected values** first, never the comment or name; the page shows those rows red with "over budget", `--info` names
@@ -95,7 +95,7 @@ Every writer runs `pio` only through `/private/tmp/piolock.sh` and only its own 
   v4.34x.05.16 (2025-05-16, commit 58af3847). The OE3 water-level station OE3XWJ-93 (Stiefern am Kamp) sends level,
   water temperature, supply voltage and GSM through the JSON telemetry channels (live on meshmap 2026-12-13), not the
   position frame. Removing the empty buffers changes no frame.
-- /V= dropped (operator: "remove it and wait for somebody to shout"). meshmap code has no use of it; the server parser only maps it to a stored field. The meshmap production logs
+- /V= dropped (operator: "remove it and wait for somebody to shout"). meshmap code has no use of it. **Wrong premise:** the server parser reads it into `version` and the APRS-IS publish path branches on it (gate on version 4/5, telemetry layout per version); D7 reversed by POS-VKEY-01. The meshmap production logs
   carry no raw position frames, so production use could not be checked from logs.
 - Telemetry today: a set `--parm` makes `posTagSet` return NONE, so the position frame loses /B /A /N and every sensor
   tag (`--posparmkeep` keeps /B /A /N only). D14 (operator OK 2026-12-13): the builder frame ignores `--parm`;
