@@ -955,11 +955,11 @@ function leaks(P, canary) {
     const P = await mkPage(srv);
     await P.init();
     const off = () => P.el('rm_off') || { style: { display: 'missing' }, textContent: 'missing' };
-    check('RS-04 RM off on this node: the pointer line shows, as text, with the Settings pointer', off().style.display !== 'none' && off().textContent === 'Remote management is off on this node. Switch it on under Settings, Remote Admin.', off().style.display + '|' + off().textContent);
+    check('RS-04 RM off on this node: the pointer line shows, as text, with the Settings pointer', off().style.display !== 'none' && off().textContent === 'Remote management is off on this node. Switch it on under Settings, External Interfaces.', off().style.display + '|' + off().textContent);
     await P.setPoll({ pw: 1, on: 1 });
     check('RS-04 RM on: the pointer line is hidden and empty', off().style.display === 'none' && off().textContent === '', off().style.display + '|' + off().textContent);
     await P.setPoll({ pw: 1, on: 0 });
-    check('RS-04 RM switched off again: the pointer line comes back', off().style.display !== 'none' && /Settings, Remote Admin/.test(off().textContent));
+    check('RS-04 RM switched off again: the pointer line comes back', off().style.display !== 'none' && /Settings, External Interfaces/.test(off().textContent));
     P.w.rmPageLeave();
   }
   {

@@ -58,7 +58,7 @@ def _setup() -> str:
 def test_every_card_toggle_has_an_accessible_name_and_state() -> None:
     src = _setup()
     toggles = re.findall(r'class=\\"cardtoggle\\"[^\n]*', src)
-    assert len(toggles) >= 3  # setupCardOpen, Remote Admin, Web login password
+    assert len(toggles) >= 3  # setupCardOpen, External Interfaces, Web login password
     for t in toggles:
         assert 'aria-label=\\"Open/close ' in t and "aria-expanded=" in t, t
     assert 'aria-expanded=\\"%s\\"' in src and 'open ? "true" : "false"' in src  # only the open card renders "true"
@@ -88,7 +88,7 @@ def test_kiss_auth_needs_a_password_and_shows_the_hint() -> None:
     src = _setup()
     assert "meshcom_settings.node_passwd[0] != 0x00 && meshcom_settings.node_passwd[0] != ' '" in src
     assert 'bKISSAUTH, nullptr, false, !bKISS || !pwSet)' in src
-    assert "(node password from Remote Admin)" in src and "uses --passwd" not in src
+    assert "(node password from External Interfaces)" in src and "uses --passwd" not in src
     assert 'id=\\"kissauth_pw\\" class=\\"hint\\"%s>' in src and 'pwSet ? " hidden" : ""' in src
 
 
@@ -176,7 +176,7 @@ def test_operator_review_labels_and_ip_order() -> None:
     assert '"LoRa TX power"' in s and '"TX power")' not in s and '>LoRa TX power:</label>' in s
     assert '"Gateway", "HamNet/Internet gateway"' in s
     assert '"Max batt. voltage"' in s and "2 decimals; Set stores" not in s
-    assert ">Enable remote management</label>" in s
+    assert ">RM1 LoRa remote management</label>" in s and "Enable remote management" not in s
     assert '"extudp", "Enable external UDP", ""' in s
     ntp, ext, mtu = s.index('"ownntp"'), s.index('"extudpip"'), s.index('<label for=\\"mtu\\">')
     assert ntp < ext < mtu and s.count("setupGrid(", ntp, ext) == 0
@@ -280,3 +280,37 @@ def test_send_weather_button_sits_in_the_field_column() -> None:
     i = s.index('id=\\"aprswx_send\\"')
     assert s.count("setupGrid(", s.rindex('setupCardOpen("APRS-IS weather"', 0, i), i) == 0 or 'setupGrid("grid2")' not in s[s.rindex('"aprsispass"', 0, i):i]
     assert s[i:s.index("\n", i)].endswith('Send weather report now</button><span></span>");')
+
+
+def test_external_interfaces_card_replaces_remote_admin() -> None:
+    """WebUI concept A.1-A.5: one card for the node password and the interfaces it protects (board guards kept),
+    App Link / Net Console left IP network, KISS/TCP left the KISS card, RM strict has no web switch."""
+    s = SRC.read_text(encoding="utf-8")
+    assert "Remote Admin" not in s.replace("(node password from External Interfaces)", "")
+    ei = s.index("External Interfaces</label>")
+    ipn = s.index('setupCardOpen("IP network"')
+    card = s[ei:ipn]
+    assert card.index("applink") < card.index("netconsole") < card.index('"kiss"') < card.index('for=\\"ra_on\\"')
+    assert '#if defined(HAS_APPLINK)\n    _create_setup_switch_element("applink", "App Link", "app over LAN, port 8002; RAK: not together with ext UDP"' in card
+    assert '#if !defined(BOARD_RAK4630) && !defined(DISABLE_NET_CONSOLE)\n    _create_setup_switch_element("netconsole", "Net Console", "port 2323, HMAC auth"' in card
+    assert '#if defined(ESP32) && !defined(DISABLE_KISS_TCP)\n    _create_setup_switch_element("kiss", "KISS/TCP", "port 8001; TX, RxMeta and Auth in the KISS card"' in card
+    assert "Open this for the node password and the interfaces it protects." in s
+    assert 'id=\\"ra_st\\"' not in s and 'id=\\"wp_st\\"' not in s and "WP_ST_" not in s
+    assert s.count('class=\\"btncheckmark\\" role=\\"img\\" aria-label=\\"Set the') == 2
+    ip = s[ipn:s.index('setupCardOpen("KISS"')]
+    assert "applink" not in ip and "netconsole" not in ip and "Open this for WiFi, addresses, MTU and ext UDP." in s
+    kiss = s[s.index('setupCardOpen("KISS"'):]
+    assert '_create_setup_switch_element("kiss"' not in kiss and "KISS/TCP is switched on in External Interfaces." in kiss
+    assert '"rmstrict"' not in s
+    assert "This is the login of this web page. It is not the node password of External Interfaces above." in s
+
+
+def test_card_hints_sit_inside_the_grid() -> None:
+    # .collapsablecard>div collapses only child divs: a <p class="hint"> printed between the card div and its grid stays
+    # visible under a closed card (advisor, campaign WEBUI-EXT wave 3).
+    s = _setup()
+    for marker in ("This sets the password used to access App Link", "This is the login of this web page."):
+        hint = s.index(marker)
+        card = s.rindex("collapsablecard", 0, hint)
+        grid = s.index('<div class=\\"grid grid3\\">', card)
+        assert grid < hint, marker

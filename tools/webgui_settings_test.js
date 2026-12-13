@@ -1,4 +1,4 @@
-// Settings page "Remote Admin" card: offline jsdom test (src/web_functions/web_functions.cpp).
+// Settings page "External Interfaces" card: offline jsdom test (src/web_functions/web_functions.cpp).
 //
 // The card markup (between the C++ comments RA-HTML-BEGIN / RA-HTML-END in sub_page_setup()) is extracted by
 // concatenating the string literals of its web_client.println calls, its scaffold JS is the block between the
@@ -79,7 +79,8 @@ function loadPageJs() {
 }
 function mutate(t, from, to) { if (!t.includes(from)) throw new Error('mutation anchor not found: ' + from); return t.replace(from, to); }
 
-let html = block('RA-HTML') + block('WP-HTML'), js = block('PW-JS') + block('RA-JS') + block('WP-JS') + block('KISS-JS') + block('CARDS-JS'), sc = scaffold(), lp = loadPageJs();
+// the two printf placeholders (%s) of the server: no password set -> the field names, as the page ships them
+let html = (block('RA-HTML') + block('RA-RM-HTML') + block('WP-HTML')).replace('placeholder="%s"><button id="ra_clr"', 'placeholder="New password"><button id="ra_clr"').replace('id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="%s"', 'id="ra_pw2" maxlength="14" size="10" autocomplete="new-password" placeholder="Repeat"').replace('placeholder="%s"><button id="wp_clr"', 'placeholder="New web password"><button id="wp_clr"').replace('id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="%s"', 'id="wp_pw2" maxlength="19" size="10" autocomplete="new-password" placeholder="Repeat"'), js = block('PW-JS') + block('RA-JS') + block('WP-JS') + block('KISS-JS') + block('CARDS-JS'), sc = scaffold(), lp = loadPageJs();
 if (MUT === 'noconfirm') js = mutate(js, 'if(!pwA[p]){', 'if(0){');
 if (MUT === 'pwurl') sc = mutate(sc, "fetch(u,{method:'POST'", "fetch(u+'?'+b,{method:'POST'");
 if (MUT === 'noval') js = mutate(js, 'if(e){pwM(p,e,1);return;}', '');
@@ -141,12 +142,15 @@ const flush = () => new Promise((r) => setImmediate(r));
 async function settle() { for (let i = 0; i < 6; i++) await flush(); }
 
 (async () => {
-  check('card title Remote Admin', /<label class="cardlabel">Remote Admin<\/label>/.test(html));
+  check('card title External Interfaces, no Remote Admin card', /<label class="cardlabel">External Interfaces<\/label>/.test(html) && !/Remote Admin/.test(html));
+  check('A.3 card description and head text', html.includes('<span>Open this for the node password and the interfaces it protects.</span>') && html.includes('This sets the password used to access App Link (LAN port 8002), Net Console (LAN port 2323), KISS (LAN port 8001, with KISS Auth on) and RM1 LoRa remote management.'));
+  check('A.3 RM switch label', html.includes('<label for="ra_on">RM1 LoRa remote management</label>') && !/Enable remote management/.test(html));
+  check('A.3 order: New password + Clear, Repeat + check mark (aria-label), message, RM', html.indexOf('id="ra_clr"') > html.indexOf('id="ra_pw"') && html.indexOf('id="ra_clr"') < html.indexOf('id="ra_pw2"') && html.indexOf('id="ra_set"') > html.indexOf('id="ra_pw2"') && html.indexOf('id="ra_msg"') > html.indexOf('id="ra_set"') && html.indexOf('id="ra_on"') > html.indexOf('id="ra_msg"') && /id="ra_set"[^>]*><i class="btncheckmark" role="img" aria-label="[^"]+"><\/i><\/button>/.test(html));
+  check('A.4 no status lines ra_st / wp_st', !$('ra_st') && !$('wp_st') && !/ra_st|wp_st/.test(html));
   check('handlers wired', ['raOn()', 'raSet()', 'raClr()'].every((h) => html.indexOf('="' + h + '"') >= 0));
   // WEB-UI-02: the inline style="grid-column:1/-1" became the shared class .hint; the full-width row is now proved by that class in the shipped mc.css
   const hintRule = (ASSETS.MC_CSS.match(/(?:^|\n)\.hint\s*\{([^}]*)\}/) || [])[1] || '';
   check('N1 hint sits in its own full-width row, not in the narrow middle column', /id="ra_hint"[^>]*class="hint"/.test(html) && /grid-column:\s*1\/-1/.test(hintRule) && !/<label for="ra_on">Remote management<\/label><span id="ra_hint"/.test(html), hintRule);
-  check('App Link/2323/KISS note present', html.indexOf('This one node password is also the App Link password (app over LAN, port 8002) and protects the net console (port 2323) and the KISS port.') >= 0);
 
   const shown = (id) => w.getComputedStyle($(id)).display !== 'none';
   check('empty hint and message rows take no space (no gap above the note)', !shown('ra_hint') && !shown('ra_msg'), shown('ra_hint') + '|' + shown('ra_msg'));
@@ -154,13 +158,15 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   check('the hint row shows once it has text', shown('ra_hint'));
   check('toggle disabled without password', $('ra_on').disabled === true);
   check('hint without password', $('ra_hint').textContent === 'Set a password first, then switch remote management on.');
-  check('status text not set', $('ra_st').textContent === 'node password (remote management, App Link): not set');
+  check('no password: placeholders New password / Repeat', $('ra_pw').placeholder === 'New password' && $('ra_pw2').placeholder === 'Repeat');
 
   // invalid password: error shown, no request
   let n = calls.length;
   rapw('');
   w.raSet(); await settle();
-  check('empty password: error shown', $('ra_msg').textContent === 'Enter a password.');
+  check('both fields empty: Nothing to set., no request', $('ra_msg').textContent === 'Nothing to set.' && calls.length === n);
+  $('ra_pw').value = ''; $('ra_pw2').value = 'x'; w.raSet(); await settle();
+  check('empty password with a repeat: error shown', $('ra_msg').textContent === 'Enter a password.');
   rapw('x'.repeat(15));
   w.raSet(); await settle();
   check('15 chars: error shown', /at most 14/.test($('ra_msg').textContent));
@@ -175,7 +181,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   check('Set shows success', $('ra_msg').textContent === 'Password set.');
   check('password field cleared', $('ra_pw').value === '');
   check('toggle enabled after Set', $('ra_on').disabled === false);
-  check('status text set', $('ra_st').textContent === 'node password (remote management, App Link): set');
+  check('after Set the placeholders are ***** (from /rmstatus), fields empty', $('ra_pw').placeholder === '*****' && $('ra_pw2').placeholder === '*****' && $('ra_pw').value === '' && $('ra_pw2').value === '');
   check('hint gone after Set', $('ra_hint').textContent === '');
 
   // toggle
@@ -196,7 +202,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
   const clr = calls.slice(n).filter((c) => c.url === '/rmpasswd');
   check('second Clear click posts act=clear', clr.length === 1 && clr[0].body === 'act=clear', JSON.stringify(clr));
   check('Clear shows success', /Password cleared/.test($('ra_msg').textContent));
-  check('after Clear: toggle disabled and off', $('ra_on').disabled === true && $('ra_on').checked === false);
+  check('after Clear: toggle disabled and off, placeholders back to the field names', $('ra_on').disabled === true && $('ra_on').checked === false && $('ra_pw').placeholder === 'New password' && $('ra_pw2').placeholder === 'Repeat');
   check('no leaked timers', timers.length === 0, String(timers.length));
 
   // N2: Set disarms an armed Clear
@@ -219,7 +225,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     const sender = w.document.createElement('button');
     n = calls.length;
     w.loadPage('setup', sender, false); await settle();
-    check('loadPage(setup) calls raSt: /rmstatus is read and the toggle shows the state', calls.slice(n).some((c) => c.url === '/rmstatus') && $('ra_on') && $('ra_on').checked === true && $('ra_st').textContent === 'node password (remote management, App Link): set', JSON.stringify(calls.slice(n)));
+    check('loadPage(setup) calls raSt: /rmstatus is read and the toggle shows the state', calls.slice(n).some((c) => c.url === '/rmstatus') && $('ra_on') && $('ra_on').checked === true && $('ra_pw').placeholder === '*****', JSON.stringify(calls.slice(n)));
     n = calls.length;
     w.loadPage('remote', sender, false); await settle();
     check('loadPage(other page) does not read /rmstatus for the card', !calls.slice(n).some((c) => c.url === '/rmstatus'));
@@ -322,13 +328,19 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
 
   // lock text (W1d)
   {
-    const stText = async (o) => { status = Object.assign({ on: 0, pw: 1, lock: 0, lockS: 0 }, o); w.raSt(); await settle(); return $('ra_st').textContent; };
+    const stText = async (o) => { status = Object.assign({ on: 0, pw: 1, lock: 0, lockS: 0 }, o); w.raSt(); await settle(); return $('ra_msg').textContent; };
+    $('ra_msg').textContent = 'Password set.';
     let t = await stText({ lock: 1, lockS: 42 });
+    check('W1d lock does not overwrite a confirmation in ra_msg', t === 'Password set.', t);
+    $('ra_msg').textContent = '';
+    t = await stText({ lock: 1, lockS: 42 });
     check('W1d lock shows the seconds', /blocked for 42 s after wrong attempts/.test(t), t);
     t = await stText({ lock: 1, lockS: 0 });
     check('W1d lock with 0 s shows "1 s"', /blocked for 1 s after/.test(t), t);
     t = await stText({ lock: 0, lockS: 42 });
-    check('W1d not locked: no lock text, never "not locked"', t === 'node password (remote management, App Link): set' && !/not locked/.test(t), t);
+    check('W1d lock ended: the lock text is cleared', t === '', t);
+    t = await stText({ lock: 0, lockS: 42 });
+    check('W1d not locked: no lock text, never "not locked"', !/blocked|not locked/.test(t), t);
     status = { on: 0, pw: 1, lock: 0, lockS: 0 };
   }
 
@@ -372,18 +384,18 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     check('error paths leave no timers', timers.length === 0, String(timers.length));
   }
 
-  { // WEB-PWD-01: Web login password card, apart from Remote Admin
+  { // WEB-PWD-01: Web login password card, apart from External Interfaces
     const wl = (txt) => txt.replace(/\s+/g, ' ');
     check('WP card title Web login password', /<label class="cardlabel">Web login password<\/label>/.test(html));
-    check('WP card is a separate card from Remote Admin', (html.match(/class="cardlabel"/g) || []).length === 2 && html.indexOf('Web login password') > html.indexOf('Remote Admin'));
-    check('WP text says web page login, not the RM/KISS password', /login of this web page\. It is not the Remote Admin password \(RM, net console, KISS\)/.test(html));
+    check('WP card is a separate card from External Interfaces', (html.match(/class="cardlabel"/g) || []).length === 2 && html.indexOf('Web login password') > html.indexOf('External Interfaces'));
+    check('WP text says web page login, not the node password', html.includes('This is the login of this web page. It is not the node password of External Interfaces above.'));
     check('WP handlers wired and own ids', ['wpSet()', 'wpClr()'].every((h) => html.indexOf('="' + h + '"') >= 0) && !!$('wp_pw') && !!$('wp_pw2') && $('wp_pw').id !== 'ra_pw');
     check('WP fields are password inputs', $('wp_pw').type === 'password' && $('wp_pw2').type === 'password');
     let n0 = calls.length;
     $('wp_pw').value = 'abc1'; $('wp_pw2').value = 'abc2'; w.wpSet(); await settle();
     check('WP mismatch blocked client-side, no request', calls.length === n0 && /do not match/.test($('wp_msg').textContent), $('wp_msg').textContent);
     $('wp_pw').value = ''; $('wp_pw2').value = ''; w.wpSet(); await settle();
-    check('WP empty blocked', calls.length === n0 && $('wp_msg').textContent === 'Enter a password.');
+    check('WP both empty: Nothing to set., no request', calls.length === n0 && $('wp_msg').textContent === 'Nothing to set.');
     $('wp_pw').value = 'x'.repeat(20); $('wp_pw2').value = 'x'.repeat(20); w.wpSet(); await settle();
     check('WP 20 chars blocked', calls.length === n0 && /at most 19/.test($('wp_msg').textContent));
     $('wp_pw').value = 'none'; $('wp_pw2').value = 'none'; w.wpSet(); await settle();
@@ -394,8 +406,8 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     check('WP set POSTs /rmwebpwd act=set&pw= with the encoded password in the body', pc.length === 1 && pc[0].method === 'POST' && pc[0].body === 'act=set&pw=ge%26heim%201', JSON.stringify(pc));
     check('WP no password in any URL', calls.every((c) => c.url.indexOf('ge') < 0));
     check('WP fields cleared after set, password not rendered back', $('wp_pw').value === '' && $('wp_pw2').value === '' && w.document.body.innerHTML.indexOf('ge&amp;heim') < 0 && w.document.body.textContent.indexOf('geheim') < 0);
-    check('WP status says set, message tells to log in again', $('wp_st').textContent === 'web login password: set' && /log in again/.test($('wp_msg').textContent));
-    check('WP Remote Admin state untouched by the web password', !calls.slice(n0).some((c) => c.url === '/rmpasswd'));
+    check('WP placeholder ***** after set, message tells to log in again', $('wp_pw').placeholder === '*****' && $('wp_pw2').placeholder === '*****' && /log in again/.test($('wp_msg').textContent));
+    check('WP node password state untouched by the web password', !calls.slice(n0).some((c) => c.url === '/rmpasswd'));
     // reload is scheduled only after a set
     timers = [];
     n0 = calls.length;
@@ -406,7 +418,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     w.wpClr(); w.wpClr(); await settle();
     const cc = calls.filter((c) => c.url === '/rmwebpwd');
     check('WP second tap POSTs act=clear', cc.length === 2 && cc[1].body === 'act=clear', JSON.stringify(cc));
-    check('WP status says not set after clear', $('wp_st').textContent === 'web login password: not set' && /open without a login/.test($('wp_msg').textContent));
+    check('WP placeholder New web password after clear', $('wp_pw').placeholder === 'New web password' && $('wp_pw2').placeholder === 'Repeat' && /open without a login/.test($('wp_msg').textContent));
     webReply = { ok: false, err: 'pw', msg: 'The web password needs 1 to 19 plain characters.' };
     $('wp_pw').value = 'okok'; $('wp_pw2').value = 'okok'; w.wpSet(); await settle(); webReply = null;
     check('WP server refusal shows its sentence in red', $('wp_msg').textContent === 'The web password needs 1 to 19 plain characters.' && $('wp_msg').style.color === 'var(--mcred)');
@@ -415,7 +427,7 @@ async function settle() { for (let i = 0; i < 6; i++) await flush(); }
     timers = [];
     const src = SRC_TEXT();
     check('WP route POST /rmwebpwd dispatches sub_web_passwd behind the same guards', /\{"\/rmwebpwd",\s+NULL,\s+NULL,\s+WRM_POST,\s+WR_WEB_PASSWD,/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'web_functions', 'web_route.h'), 'utf8')) && /case WR_WEB_PASSWD:[^\n]*\n\s*sub_web_passwd\(web_content_length\);/.test(src));
-    check('WP card prints only set / not set from node_webpwd', /strlen\(meshcom_settings\.node_webpwd\) > 0 \? WP_ST_SET : WP_ST_NOT/.test(src));
+    check('WP card prints only a ***** placeholder from node_webpwd, no status macros', /webPwSet \? "\*\*\*\*\*" : "New web password"/.test(src) && !/WP_ST_(SET|NOT)/.test(src));
   }
 
   { // LED-08: setup controls, setparam handlers and info rows (source level; the markup comes from C++ printf calls)
