@@ -82,7 +82,8 @@ function mount(html, jsList, store) {
   const w = dom.window;
   if (store) for (const [k, v] of Object.entries(store)) w.localStorage.setItem(k, v);
   w.fetch = (url) => { calls.push(url); return Promise.resolve({ status: 200, json: () => Promise.resolve(reply) }); };
-  w.alert = (m) => alerts.push(m);
+  w.alert = () => { throw new Error('browser alert() used; the page uses mcAlert'); };
+  w.mcAlert = (t, m) => alerts.push(m);   // the page dialog of mc.js (MCDLG-JS); text, not title
   for (const js of jsList) w.eval(js);
   return w;
 }

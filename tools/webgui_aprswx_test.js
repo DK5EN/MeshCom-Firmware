@@ -81,7 +81,8 @@ async function page(preview, open, setReply, o) {
     if (m && reply.returncode === 0 && !o.noEcho && st.preview && typeof st.preview === 'object') st.preview = { ...st.preview, fields: decodeURIComponent(m[1]) };
     return Promise.resolve({ json: () => Promise.resolve(reply) });
   };
-  w.alert = (m) => w.alerts.push(m);
+  w.alert = () => { throw new Error('browser alert() used; the page uses mcAlert'); };
+  w.mcAlert = (t, m) => w.alerts.push(m);   // the page dialog of mc.js (MCDLG-JS); text, not title
   w.eval('var cpage="wx",csender="";function loadPage(){window.reloads=(window.reloads||0)+1;}');
   w.eval(sv); w.eval(edit); w.eval(js);
   w.document.body.innerHTML = markup(open !== false, o);

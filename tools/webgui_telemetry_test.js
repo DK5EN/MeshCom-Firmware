@@ -55,7 +55,8 @@ function page(values, parm, unit, ptime, reply) {
   const w = dom.window;
   w.reqs = []; w.alerts = [];
   w.fetch = (u) => { w.reqs.push(u); return Promise.resolve({ json: () => Promise.resolve(reply || { returncode: 0 }) }); };
-  w.alert = (m) => w.alerts.push(m);
+  w.alert = () => { throw new Error('browser alert() used; the page uses mcAlert'); };
+  w.mcAlert = (t, m) => w.alerts.push(m);   // the page dialog of mc.js (MCDLG-JS); text, not title
   w.eval('var cpage="setup",csender="";function loadPage(){window.reloads=(window.reloads||0)+1;}');
   w.eval(sv); w.eval(edit); w.eval(js);
   w.document.body.innerHTML = markup(values, parm, unit, ptime);

@@ -31,7 +31,7 @@ function mutate(t, from, to) { if (!t.includes(from)) throw new Error('mutation 
 const cpp = between(WF, 'TD-HTML');
 let js = between(MC, 'TD2-JS').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
 if (MUT === 'param') js = mutate(js, "tdecktheme=", "tdtheme=");
-if (MUT === 'noerr') js = mutate(js, "if(j&&j.returncode==0)ok(j);else alert('The T-Deck setting could not be set.');", 'ok(j);');
+if (MUT === 'noerr') js = mutate(js, "if(j&&j.returncode==0)ok(j);else mcAlert('Not saved','The T-Deck setting could not be set.');", 'ok(j);');
 if (MUT) console.log('NOTE mutation active: ' + MUT);
 
 const lit = (s) => s.replace(/\\(["\\])/g, '$1').replace(/\\n/g, '\n');
@@ -56,7 +56,8 @@ function mount(stored) {
   const dom = new JSDOM('<!doctype html><body><div id="c">' + render(stored) + '</div></body>', { runScripts: 'dangerously', virtualConsole: vc });
   const w = dom.window;
   w.fetch = (url) => { calls.push(url); return Promise.resolve({ status: 200, json: () => Promise.resolve(reply) }); };
-  w.alert = (m) => alerts.push(m);
+  w.alert = () => { throw new Error('browser alert() used; the page uses mcAlert'); };
+  w.mcAlert = (t, m) => alerts.push(m);   // the page dialog of mc.js (MCDLG-JS); text, not title
   w.eval(js);
   return w;
 }
