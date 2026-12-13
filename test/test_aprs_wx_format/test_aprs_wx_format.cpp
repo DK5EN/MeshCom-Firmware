@@ -1,6 +1,7 @@
 // Host tests for the APRS-IS WX body formatter. Run: pio test -e native_aprswx
 #include <unity.h>
 #include <string.h>
+#include <math.h>
 
 #include "aprs_wx_format.h"
 #include "wx_avg.h"
@@ -18,6 +19,22 @@ static void test_reference_frame()
 {
     TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 52.2297, 'N', 21.0122, 'E', 21.5f, 45.0f, 1013.2f));
     TEST_ASSERT_EQUAL_STRING("5213.78N/02100.73E_.../...g...t071h45b10132", out);
+}
+
+// Concept B.8: 0.0 C is a reading (DS18B20 delivers exactly 0.0); only NAN means "no sensor"
+static void test_zero_celsius_is_a_reading()
+{
+    TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', 0.0f, 0.0f, 0.0f));
+    TEST_ASSERT_NOT_NULL(strstr(out, "t032"));
+    TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', 0.04f, 0.0f, 0.0f));
+    TEST_ASSERT_NOT_NULL(strstr(out, "t032"));
+}
+
+static void test_no_sensor_nan_is_dots()
+{
+    TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', NAN, 45.0f, 0.0f));
+    TEST_ASSERT_NOT_NULL(strstr(out, "t...h45"));
+    TEST_ASSERT_FALSE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', NAN, 0.0f, 0.0f));
 }
 
 static void test_positive_temp()
@@ -59,13 +76,13 @@ static void test_baro_tenths()
 
 static void test_missing_temp_dots()
 {
-    TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', 0.0f, 42.0f, 0.0f));
+    TEST_ASSERT_TRUE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', NAN, 42.0f, 0.0f));
     TEST_ASSERT_NOT_NULL(strstr(out, "g...t...h42"));
 }
 
 static void test_no_values_false()
 {
-    TEST_ASSERT_FALSE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', 0.0f, 0.0f, 0.0f));
+    TEST_ASSERT_FALSE(aprsWxFormatBody(out, sizeof(out), 48.0, 'N', 16.0, 'E', NAN, 0.0f, 0.0f));
     TEST_ASSERT_EQUAL_CHAR(0, out[0]);
 }
 
@@ -147,6 +164,8 @@ int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_reference_frame);
+    RUN_TEST(test_zero_celsius_is_a_reading);
+    RUN_TEST(test_no_sensor_nan_is_dots);
     RUN_TEST(test_positive_temp);
     RUN_TEST(test_negative_temp);
     RUN_TEST(test_below_zero_c_still_three_digit);

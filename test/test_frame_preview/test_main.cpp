@@ -38,7 +38,7 @@ void test_send_position_calls_keep_old_argument_list(void)
     TEST_ASSERT_EQUAL_INT(1, countOf(body, "PositionToAPRS(true, bsendTele, true, lat, lat_c, lon, lon_c, alt, press, hum, temp, temp2, gasres, " + tail));
     TEST_ASSERT_TRUE(body.find("dryRun") == std::string::npos);
     // the third caller (WX path) keeps its argument list as well
-    TEST_ASSERT_TRUE(src.find("PositionToAPRS(true, false, true, lat, lat_c, lon, lon_c, 0, 0, 0, 0, temp2, 0, 0, 0, 0).c_str()") != std::string::npos);
+    TEST_ASSERT_TRUE(src.find("PositionToAPRS(true, false, true, lat, lat_c, lon, lon_c, 0, 0, 0, NAN, temp2, 0, 0, 0, 0).c_str()") != std::string::npos);
 }
 
 void test_position_dryrun_skips_only_the_drop_record(void)

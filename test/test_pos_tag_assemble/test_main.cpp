@@ -7,6 +7,7 @@
 #include "pos_tag_assemble.h"
 #include "pos_ina226_tx.h"
 #include "pos_uv_tag.h"
+#include "pos_temp_slots.h"
 #include "../support/repo_file.h"
 
 void setUp() {}
@@ -186,7 +187,9 @@ void test_pin_no_return_empty_on_nan()
     TEST_ASSERT_TRUE_MESSAGE(blk.find("posTagIsNan(") == std::string::npos, "a NaN tag still checked the old way");
     static const char *const cleared[] = {"cpress", "chum", "ctemp", "ctemp2", "cqfe", "cqnh", "cgasres", "cco2", "cinaU", "cinaI"};
     for (const char *t : cleared) {
-        const std::string pin = std::string("posTagClearNan(") + t + ")";
+        // /T= and /O= are built by posTagTemp(), which clears a NaN tag itself (concept B.8)
+        const bool temp = strcmp(t, "ctemp") == 0 || strcmp(t, "ctemp2") == 0;
+        const std::string pin = std::string(temp ? "posTagTemp(" : "posTagClearNan(") + t + (temp ? "," : ")");
         TEST_ASSERT_TRUE_MESSAGE(blk.find(pin) != std::string::npos, pin.c_str());
     }
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/loop_functions.cpp").find("temp = test_inject_temp(temp);") != std::string::npos,
@@ -263,7 +266,7 @@ void test_assemble_equals_concat_when_it_fits()
 void test_pin_assembly_uses_helper_not_strncat()
 {
     const std::string blk = tagBlock();
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("posTagClearNan(ctemp)") != std::string::npos, "NaN temp does not clear its own tag");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("posTagTemp(ctemp,") != std::string::npos, "NaN temp does not clear its own tag");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("posTagsAssemble(") != std::string::npos, "no posTagsAssemble call");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("strncat(strconcat") == std::string::npos, "strncat cut still in the tag block");
 }
@@ -309,9 +312,48 @@ void test_pin_uvtag_no_sensor_note()
     TEST_ASSERT_TRUE_MESSAGE(cmd.substr(u, 300).find("(no UV sensor in this build)") != std::string::npos, "--info has no no-sensor note");
 }
 
+// ---- Concept B.8: 0.0 C is a reading; only NAN (no sensor) drops /T= and /O= ----
+void test_zero_celsius_tags_go_out()
+{
+    char t[16], o[16];
+    posTagTemp(t, sizeof(t), 'T', 0.0f);
+    posTagTemp(o, sizeof(o), 'O', 0.0f);
+    TEST_ASSERT_EQUAL_STRING("/T=0.0", t);
+    TEST_ASSERT_EQUAL_STRING("/O=0.0", o);
+    const char *tags[] = {t, o};
+    const std::string frame = assemble(tags, 2);
+    TEST_ASSERT_NOT_NULL(strstr(frame.c_str(), "/T=0.0"));
+    TEST_ASSERT_NOT_NULL(strstr(frame.c_str(), "/O=0.0"));
+}
+
+void test_no_sensor_nan_has_no_temp_tags()
+{
+    char t[16], o[16];
+    posTagTemp(t, sizeof(t), 'T', posTempReading(false, 0.0f));   // no sensor, nothing delivered
+    posTagTemp(o, sizeof(o), 'O', NAN);
+    const char *tags[] = {t, o};
+    TEST_ASSERT_EQUAL_STRING("", assemble(tags, 2).c_str());
+    // a stored good reading of 0.0 keeps its tag; without the flag (boot value, failed read, dropout) nothing passes
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, posTempReading(true, 0.0f));
+    TEST_ASSERT_TRUE(isnan(posTempReading(false, 21.5f)));
+    TEST_ASSERT_TRUE(isnan(posTempReading(true, NAN)));
+}
+
+void test_pin_encoder_has_no_zero_gate()
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("if(temp != 0)") == std::string::npos, "/T= still gated on temp != 0");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("if(temp2 != 0)") == std::string::npos, "/O= still gated on temp2 != 0");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("posTagTemp(ctemp") != std::string::npos, "/T= not built by posTagTemp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("posTagTemp(ctemp2") != std::string::npos, "/O= not built by posTagTemp");
+}
+
 int main()
 {
     UNITY_BEGIN();
+    RUN_TEST(test_zero_celsius_tags_go_out);
+    RUN_TEST(test_no_sensor_nan_has_no_temp_tags);
+    RUN_TEST(test_pin_encoder_has_no_zero_gate);
     RUN_TEST(test_nan_temp_drops_only_its_tag);
     RUN_TEST(test_valid_tag_untouched);
     RUN_TEST(test_overflow_skips_whole_tag_never_cuts);
