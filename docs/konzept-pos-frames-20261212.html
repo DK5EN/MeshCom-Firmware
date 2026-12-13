@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzept: Positionsrahmen und Wetter</title>
+<style>
+/* Gemeinsames Aussehen aller Seiten unter docs/presentation/.
+ *
+ * Jede Seite bindet diese Datei ein und haelt nur noch seitenspezifisches CSS
+ * inline (Folien-Mechanik, Rechner, einzelne Diagramme). Farben ausschliesslich
+ * ueber die Tokens unten, damit Hell und Dunkel ueberall gleich funktionieren.
+ * Dunkel ist der Standard; Hell folgt der Systemeinstellung.
+ */
+
+:root {
+  color-scheme: dark light;
+  --bg: #0f172a;
+  --bg2: #151f36;
+  --bg3: #1c2846;
+  --line: #2a3654;
+  --fg: #e6ecff;
+  --fg2: #9fb0cc;
+  --fg3: #6f7f9c;
+  --acc: #6366f1;
+  --acc2: #e879f9;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --ok-bg: rgba(52, 211, 153, 0.1);
+  --warn-bg: rgba(251, 191, 36, 0.1);
+  --bad-bg: rgba(248, 113, 113, 0.1);
+  --acc-bg: rgba(99, 102, 241, 0.12);
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius: 12px;
+  --measure: 72ch;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fbfcfe;
+    --bg2: #ffffff;
+    --bg3: #f1f4fa;
+    --line: #dfe5f0;
+    --fg: #111a2b;
+    --fg2: #4a5a72;
+    --fg3: #6b788d;
+    --acc: #4f46e5;
+    --acc2: #c026d3;
+    --ok: #047857;
+    --warn: #b45309;
+    --bad: #b91c1c;
+    --ok-bg: rgba(4, 120, 87, 0.08);
+    --warn-bg: rgba(180, 83, 9, 0.08);
+    --bad-bg: rgba(185, 28, 28, 0.07);
+    --acc-bg: rgba(79, 70, 229, 0.08);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  line-height: 1.6;
+  padding: clamp(1.5rem, 5vw, 4rem) 16px;
+  overflow-wrap: break-word;
+}
+
+main,
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* --- Kopf ------------------------------------------------------------ */
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg3);
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0.4rem 0 0.8rem;
+  background: linear-gradient(90deg, var(--acc), var(--acc2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin: 2.6rem 0 0.8rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.8rem 0 0.5rem;
+}
+
+h4 {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg3);
+  margin: 1.2rem 0 0.4rem;
+}
+
+p,
+ul,
+ol {
+  max-width: var(--measure);
+  margin: 0 0 0.9rem;
+}
+
+ul,
+ol {
+  padding-left: 1.2rem;
+}
+
+li {
+  margin: 0.25rem 0;
+}
+
+li > ul,
+li > ol {
+  margin: 0.2rem 0 0.3rem;
+}
+
+li strong:first-child {
+  color: var(--fg);
+}
+
+a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--acc);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--acc);
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.05em 0.35em;
+}
+
+pre {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* Meta-Liste unter dem Titel: eine Zeile je Angabe (Stand, Autor, Quellen) */
+.meta {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.6rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--fg3);
+}
+
+.meta li {
+  margin: 0.1rem 0;
+}
+
+.meta a {
+  color: var(--fg2);
+}
+
+/* --- BLUF und Kernfakten -------------------------------------------- */
+
+.bluf {
+  background: var(--bg2);
+  border: 1px solid var(--acc);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  margin: 0 0 1.4rem;
+}
+
+.bluf > :last-child {
+  margin-bottom: 0;
+}
+
+.bluf .lead {
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.reco {
+  font-weight: 700;
+  color: var(--fg);
+  border-left: 3px solid var(--acc);
+  padding-left: 0.8rem;
+}
+
+.keyfacts {
+  margin-bottom: 1.4rem;
+}
+
+/* Hinweiskaesten: .callout.warn / .ok / .bad / .note */
+.callout {
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  padding: 0.8rem 1.1rem;
+  margin: 0 0 1.2rem;
+  background: var(--bg2);
+  max-width: var(--measure);
+}
+
+.callout > :last-child {
+  margin-bottom: 0;
+}
+
+.callout.warn {
+  border-left-color: var(--warn);
+  background: var(--warn-bg);
+}
+
+.callout.ok {
+  border-left-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.callout.bad {
+  border-left-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.callout.note {
+  border-left-color: var(--acc);
+  background: var(--acc-bg);
+}
+
+/* Status-Marken in Tabellen und Listen */
+.tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  padding: 0 0.45em;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--fg2);
+  white-space: nowrap;
+}
+
+.tag.ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.tag.warn {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.tag.bad {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+/* --- Inhaltsverzeichnis --------------------------------------------- */
+
+.toc {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1.1rem 0.8rem 2.2rem;
+  margin: 0 0 1.6rem;
+  font-size: 0.95rem;
+  color: var(--fg2);
+}
+
+/* --- Ausklappbare Schicht (Tiefe fuer Entwickler, Historie) ---------- */
+
+details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg2);
+  padding: 0.6rem 1rem;
+  margin: 0 0 1rem;
+  max-width: 100%;
+}
+
+details > summary {
+  cursor: pointer;
+  color: var(--fg2);
+  font-weight: 500;
+}
+
+details[open] > summary {
+  margin-bottom: 0.6rem;
+}
+
+details.dev > summary::before {
+  content: "Für Entwickler · ";
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+
+/* --- Tabellen ------------------------------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 0 1.2rem;
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  font-weight: 600;
+  color: var(--fg2);
+  background: var(--bg2);
+}
+
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Abbildungen ---------------------------------------------------- */
+
+figure {
+  margin: 0 0 1.6rem;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+figure svg,
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+figcaption {
+  margin-top: 0.7rem;
+  font-size: 0.88rem;
+  color: var(--fg2);
+}
+
+figcaption b,
+figcaption strong {
+  color: var(--fg);
+}
+
+/* SVG-Klassen fuer Diagramme: nur Tokens, damit Hell/Dunkel stimmen */
+svg .d-box {
+  fill: var(--bg3);
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+
+svg .d-box-acc {
+  fill: var(--acc-bg);
+  stroke: var(--acc);
+  stroke-width: 1.4;
+}
+
+svg .d-box-ok {
+  fill: var(--ok-bg);
+  stroke: var(--ok);
+  stroke-width: 1.4;
+}
+
+svg .d-box-warn {
+  fill: var(--warn-bg);
+  stroke: var(--warn);
+  stroke-width: 1.4;
+}
+
+svg .d-box-bad {
+  fill: var(--bad-bg);
+  stroke: var(--bad);
+  stroke-width: 1.4;
+}
+
+svg .d-zone {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+}
+
+svg .d-line {
+  fill: none;
+  stroke: var(--fg3);
+  stroke-width: 1.5;
+}
+
+svg .d-line-acc {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2;
+}
+
+svg .d-line-bad {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 4;
+}
+
+svg .d-fill-acc {
+  fill: var(--acc);
+}
+
+svg .d-fill-ok {
+  fill: var(--ok);
+}
+
+svg .d-fill-warn {
+  fill: var(--warn);
+}
+
+svg .d-fill-bad {
+  fill: var(--bad);
+}
+
+svg text {
+  font-family: var(--sans);
+  font-size: 12px;
+  fill: var(--fg);
+}
+
+svg .d-t2 {
+  fill: var(--fg2);
+}
+
+svg .d-t3 {
+  fill: var(--fg3);
+  font-size: 11px;
+}
+
+svg .d-mono {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+svg .d-b {
+  font-weight: 600;
+}
+
+/* --- Fuss und Navigation -------------------------------------------- */
+
+.nav-top {
+  font-size: 0.85rem;
+  margin-bottom: 1.2rem;
+}
+
+.nav-top a {
+  color: var(--fg2);
+}
+
+.foot {
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+  color: var(--fg2);
+  font-size: 0.88rem;
+}
+
+.foot p {
+  max-width: var(--measure);
+}
+
+.foot .note {
+  color: var(--fg3);
+  font-size: 0.82rem;
+}
+
+
+svg .d-box-m { fill: var(--acc-bg); stroke: var(--acc2); stroke-width: 1.4; }
+.mock { background: var(--bg3); border:1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; font-size:0.9rem; }
+.mock h4 { margin-top:0; }
+.mock .row { display:grid; grid-template-columns: 3rem 11rem 1fr 5.5rem; gap:0.4rem; align-items:baseline; padding:0.2rem 0; border-bottom:1px dashed var(--line); }
+.mock .row.lock { color: var(--fg3); }
+.mock .cost { font-family: var(--mono); font-size:0.8rem; text-align:right; color: var(--fg2); }
+.mock .prev { font-family: var(--mono); font-size:0.8rem; background: var(--bg2); border:1px solid var(--line); border-radius:6px; padding:0.5rem 0.7rem; margin-top:0.7rem; overflow-wrap:anywhere; }
+.mock .bar { height:8px; background: var(--bg2); border:1px solid var(--line); border-radius:4px; margin:0.4rem 0; }
+.mock .bar span { display:block; height:100%; width:87%; background: var(--acc); border-radius:3px; }
+.fig-narrow { display:none; }
+@media (max-width: 640px) { figure svg.fig-wide { display:none; } figure svg.fig-narrow { display:block; max-width:420px; margin:0 auto; } }
+@media (max-width: 560px) { .mock .row { grid-template-columns: 2.8rem 1fr 4.5rem; } .mock .row .d { display:none; } }
+
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">Konzept · Positionsrahmen und Wetter · Umsetzungsstand</p>
+<h1>Stufe 1 und 2 sind ausgeliefert, offen sind der UV-Tag auf Funk und die Gegenstellen</h1>
+<ul class="meta">
+  <li>Stand: 12.12.2026, Umsetzung geprüft gegen fork-dev @ 5fca807f (Release v4.41a.12.13)</li>
+  <li>Konzept vom 12.12.2026, geprüft gegen fork-dev @ 328392e3; Antworten des Betreibers vom 12.12.2026 sind eingearbeitet</li>
+  <li>Quellen: Firmware-Code, Kampagnendoku docs/campaign-pos-frame-20261212.md, Release-Journal v4.41a.12.13</li>
+  <li>Für: DK5EN</li>
+</ul>
+
+<div class="bluf">
+  <p class="lead"><strong>Positionskarte, NaN-Fix, einheitliche Grenzen, Wind im APRS-IS-Wetter und der UV-Tag sind in v4.41a.12.13 enthalten. Der UV-Tag wird gelesen, aber nicht gesendet, bis Upstream, Reflektor und MeshMap ihn kennen.</strong></p>
+  <ol>
+    <li><strong>Stufe 1, Positionskarte:</strong> erledigt.</li>
+    <li><strong>Stufe 2, Grenzen und APRS-IS-Wetter:</strong> in der Firmware erledigt; das Senden von <code>/S=</code> wartet auf die Gegenstellen.</li>
+    <li><strong>Stufe 3, Wetterrahmen B auf LoRa:</strong> zurückgestellt (Entscheidung Betreiber, 12.12.2026).</li>
+  </ol>
+  <p class="reco">Empfehlung: zuerst <code>/S=</code> mit Upstream abstimmen, dann Reflektor und MeshMap anpassen, dann den UV-Tag einschalten.</p>
+</div>
+
+<div class="callout warn">
+  <p><strong>Was als Nächstes zu tun ist</strong></p>
+  <ul>
+    <li><strong>UV-Tag <code>/S=</code> mit Upstream abstimmen.</strong> Vorschlag <code>/S=</code> (Sonne), Ersatz <code>/E=</code>, eine Nachkommastelle, 6 bis 7 Byte. Ein Tag auf der Luft ist schwer zurückzuholen.</li>
+    <li><strong>Reflektor und MeshMap anpassen</strong> (eigene Repos des Betreibers). Danach erst <code>--uvtag on</code> auf einem Knoten.</li>
+  </ul>
+</div>
+
+<h2 id="kern">Kernfakten</h2>
+<ul class="keyfacts">
+  <li><strong>Funkrahmen unverändert:</strong> Mit den Standardeinstellungen sendet ein Knoten nach dem Update denselben Positionsrahmen wie vorher. Alle neuen Schalter stehen auf aus.</li>
+  <li><strong>UV-Tag halb fertig:</strong> Die Firmware liest <code>/S=</code> von anderen Knoten und gibt ihn im EXTUDP-JSON als <code>"uv"</code> aus. Gesendet wird er nur mit <code>--uvtag on</code>, Standard aus.</li>
+  <li><strong>Wetterrahmen B kommt nicht:</strong> Er spart nur etwa 12 % gegenüber einem kürzeren Positionstakt. Wetter für aprs.fi läuft über den APRS-IS-Weg des Knotens.</li>
+  <li><strong>Auf Hardware nicht geprüft:</strong> <code>--posparmkeep</code> mit gesetztem PARM, Wind im APRS-IS-Bericht, ein Wetterbericht unter WX-Call auf aprs.fi und die Clamp-Logzeile. Host-Tests decken sie ab.</li>
+  <li><strong>Speicher offen:</strong> Auf dem T-Beam fällt der freie Speicher nach der ersten Auto-Update-Prüfung auf 52.984 B, vor der Kampagne 60.080 B (HEAP-TBEAM-01). Ob die Kampagne die Ursache ist, ist nicht geklärt.</li>
+</ul>
+<nav class="toc"><ol>
+  <li><a href="#jetzt-offen">Offen</a></li>
+  <li><a href="#erledigt">Erledigt in v4.41a.12.13</a></li>
+  <li><a href="#herleitung">Konzept und Herleitung (eingeklappt)</a></li>
+</ol></nav>
+
+<h2 id="jetzt-offen">Offen</h2>
+<p><strong>Sechs Punkte sind offen, vier davon liegen außerhalb der Firmware.</strong> Die Herleitung steht im eingeklappten Konzept am Ende.</p>
+<div class="table-wrap"><table>
+<tr><th>Nr</th><th>Punkt</th><th>Warum es zählt</th><th>Wer und Klärungsweg</th><th>Konzept</th></tr>
+<tr><td>1</td><td><code>/S=</code> mit Upstream bestätigen</td><td>Ein Tag auf der Luft ist schwer zurückzuholen; Upstream könnte den Buchstaben anders belegen</td><td>Vorschlag an die Maintainer, vor dem ersten Release, das sendet</td><td><a href="#b4">4.4</a></td></tr>
+<tr><td>2</td><td>MeshCom-Reflektor: Name, Kommentar und Gruppen behalten; <code>/S=</code> dekodieren und in die Kürzliste für APRS-IS aufnehmen</td><td>Heute überschreibt der Reflektor Name, Kommentar und Gruppen mit jedem Positionsrahmen, auch leer. Ein unbekannter <code>/S=</code> landet sonst im Kommentar auf aprs.fi</td><td>Betreiber, Reflektor-Repo. Entschieden am 12.12.2026: alle drei behalten den letzten Wert</td><td><a href="#b2">4.2</a>, <a href="#b4">4.4</a></td></tr>
+<tr><td>3</td><td>MeshMap: UV-Feld</td><td>Ohne Feld geht der UV-Wert verloren; ein fehlender Wert darf nicht als 0 gespeichert werden</td><td>Betreiber, MeshMap-Repo</td><td><a href="#b4">4.4</a></td></tr>
+<tr><td>4</td><td>Telefon-App: überliest sie einen unbekannten Tag am Ende?</td><td>Die App liest Tags ab festen Positionen</td><td>Test mit einem Bench-Knoten und <code>--uvtag on</code>, nach Punkt 1</td><td><a href="#offen">7</a></td></tr>
+<tr><td>5</td><td>Prüfung auf Hardware nachholen</td><td><code>--posparmkeep on</code> mit PARM, Wind und Böe im APRS-IS-Bericht, Bericht unter WX-Call auf aprs.fi, Clamp-Logzeile beim Laden</td><td>Bench; für Wind braucht es einen Windmesser, für aprs.fi ein WX-Rufzeichen</td><td><a href="#rollout">6</a></td></tr>
+<tr><td>6</td><td>Freier Speicher T-Beam nach der ersten Auto-Update-Prüfung (HEAP-TBEAM-01)</td><td>52.984 B statt 60.080 B vor der Kampagne, 11 KB unter der November-Referenz. Je eine Messung</td><td>30 Minuten Leerlauf von Release und Vorgänger-Build auf DK5EN-92, dann die Kampagne nach gehaltenem Speicher durchsuchen</td><td>nicht im Konzept</td></tr>
+</table></div>
+
+<p><strong>Zurückgestellt, nur auf Anweisung</strong></p>
+<ul>
+  <li><strong>Stufe 3, Wetterrahmen B auf LoRa:</strong> nur für Knoten ohne IP-Zugang, frühestens alle 15 Minuten, nur bei Änderung, immer mit Batterie und Höhe. Voraussetzung: die Reflektor-Änderung aus Punkt 2. Begründung: <a href="#b3">4.3</a>.</li>
+  <li><strong>Gesamtbudget für automatische Nicht-Positionsrahmen:</strong> höchstens 6 je Stunde und Knoten. Zählt erst mit Rahmen B (<a href="#b5">4.5</a>).</li>
+  <li><strong>Schalter "auf LoRa senden" je Tag:</strong> ändert den Rahmen, braucht eine neue gespeicherte Bitmaske und eine Prüfung der Empfänger.</li>
+</ul>
+
+<p><strong>Doku und Werkzeuge</strong></p>
+<ul>
+  <li><strong>MC5-Struktur-Encoder</strong> kennt <code>S</code> nicht (tools/lora_corpus/encoders/structure.py).</li>
+  <li><strong>Wire-Format §1.8.3</strong> beschreibt noch die alte Tag-Kette, die mitten im Tag enden konnte (docs/architecture/11-wire-format.md).</li>
+</ul>
+
+<h2 id="erledigt">Erledigt in v4.41a.12.13</h2>
+<p><strong>Stufe 1 und der Firmware-Teil von Stufe 2 sind in fünf Wellen gebaut und am 12.12.2026 veröffentlicht.</strong> Jede Welle hatte eine unabhängige Prüfung; der volle Host-Test lief grün (5.170 Fälle in 175 Umgebungen, 2.460 pytest).</p>
+<div class="table-wrap"><table>
+<tr><th>Punkt</th><th>Was jetzt gilt</th><th>Stufe</th><th>Commit</th><th>Auf Hardware</th></tr>
+<tr><td>NaN-Sensorwert (POS-NAN-01)</td><td>Ein NaN lässt nur sein eigenes Tag weg, die Bake geht raus. Vorher machten <code>/T=</code> und <code>/O=</code> mit NaN die ganze Bake leer</td><td>0</td><td>9d37b9d7</td><td>DK5EN-92: NaN eingespeist, Bake ohne <code>/T=</code>, 69 Byte</td></tr>
+<tr><td>Tag-Kette</td><td>Kein Tag wird mitten im Wert abgeschnitten; bei Platzmangel fällt ein ganzes Tag</td><td>1</td><td>9d37b9d7</td><td>Host-Test</td></tr>
+<tr><td>Batterie, Höhe, Nachbarzahl trotz PARM (POS-PARM-01)</td><td><code>--posparmkeep</code>, Standard aus; holt <code>/B= /A= /N</code> zurück, nie Wetter-Tags</td><td>1</td><td>9d37b9d7</td><td>Host-Test</td></tr>
+<tr><td>Grenzen beim Laden</td><td>Jedes geklemmte Feld schreibt <code>[CFG];clamp;&lt;feld&gt;;&lt;alt&gt;;&lt;neu&gt;</code>. Die Untergrenzen bleiben an einer Stelle (src/prod_lock.h); Setter klemmen weiter und melden den Wert zurück, wegen der App</td><td>2</td><td>d81280ef</td><td>Host-Test</td></tr>
+<tr><td>APRS-IS-Wetter mit Wind</td><td>Windmittel und Böe in mph aus dem Reed-Windmesser; Richtung bleibt <code>...</code>, es gibt keinen Richtungssensor. Eigenes Mittelungsfenster je <code>--aprswxint</code></td><td>2</td><td>d81280ef</td><td>Host-Test, kein Windmesser auf dem Bench</td></tr>
+<tr><td>UV-Tag <code>/S=</code></td><td>Lesen aktiv (0 bis 20, sonst verworfen), EXTUDP <code>"uv"</code>. Senden hinter <code>--uvtag</code>, Standard aus, nur mit gültigem Messwert, nicht älter als 3 Minuten, 0 bis 15, letztes Tag</td><td>2</td><td>835e7332</td><td>nicht auf Funk, Senden ist aus</td></tr>
+<tr><td>Karte "Position frame"</td><td>Auf der Seite Position: gesperrte Zeilen für Position, Symbol, <code>/B=</code>, <code>/A=</code>, <code>/N</code>, <code>/R=</code> mit Wert und Bytes; Name, Kommentar, Symbol; Takt mit Untergrenze; Schalter für PARM, UV und INA226; Vorschau mit Nutzlast, Bytes auf der Luft und Sendezeit. Die Info-Seite hat einen Abschnitt "Position frame"</td><td>1</td><td>ad3629a6</td><td>DK5EN-92 in Chrome: Desktop dunkel, 390 px hell, kein Überlauf; Takt 120 s wird als 300 s gespeichert</td></tr>
+</table></div>
+<p><strong>Entscheidungen des Betreibers vom 12.12.2026, umgesetzt:</strong></p>
+<ul>
+  <li><strong>Schalter "Batterie, Höhe, Nachbarzahl auch mit Telemetrie":</strong> Standard aus.</li>
+  <li><strong>UV-Index:</strong> nur auf LoRa als MeshCom-Tag, nicht im APRS-IS-Wetterbericht.</li>
+  <li><strong>Hops:</strong> Positionsrahmen 2, Textrahmen 4; unverändert.</li>
+  <li><strong>Lastrechnung:</strong> 20 Wetterknoten je Bereich.</li>
+</ul>
+
+<details class="dev" id="herleitung">
+<summary>Konzept und Herleitung vom 12.12.2026 (Stand vor der Umsetzung)</summary>
+<p>Ursprünglicher Text, unverändert. Zahlen und Code-Stellen beziehen sich auf fork-dev @ 328392e3, also auf den Stand vor der Umsetzung.</p>
+<p><strong>Ursprüngliche Aussage:</strong> Wetter gehört auf den APRS-IS-Weg, nicht in einen zweiten LoRa-Takt.</p>
+<h2 id="kern-alt">Kernfakten vor der Umsetzung</h2>
+<ul class="keyfacts">
+  <li><strong>Ein Rahmen, drei Rollen:</strong> Der Positionsrahmen (Typ <code>!</code>) trägt Position, Symbol, Kommentar, Name, Batterie, Höhe, Nachbarzahl, Gruppen und bis zu zehn Sensorwerte (src/loop_functions.cpp:5690-6004).</li>
+  <li><strong>Auf LoRa gibt es nur drei Rahmentypen:</strong> Text <code>:</code>, Position <code>!</code>, HEY <code>@</code>. Jeder andere Typ, auch ein APRS-Wetterbericht ohne Position <code>_</code>, wird beim Empfang verworfen und nicht weitergeleitet (src/aprs_functions.cpp:212, 500-515).</li>
+  <li><strong>Ein Wetterrahmen spart kaum:</strong> Ein Positionsrahmen eines Wetterknotens hat 132 Byte, 1,35 s Sendezeit. Ein Wetterrahmen mit den Pflichtfeldern hat 100 Byte, 1,10 s (gerechnet, SF11, 250 kHz, CR 4/6, Präambel 8).</li>
+  <li><strong>Der Reflektor macht heute schon Telemetrie aus dem Positionsrahmen:</strong> Für jeden Positionsrahmen mit Wetterwerten schickt er eine <code>T#</code>-Zeile an APRS-IS, jedes zehnte Mal PARM, UNIT und EQNS. Den Kommentar kürzt er ab dem ersten Wetter- oder Gruppen-Tag.</li>
+  <li><strong>MeshMap behält Texte, nicht Zahlen:</strong> Fehlen Name, Kommentar oder Gruppen, bleibt der letzte Wert stehen. Fehlen Batterie oder Höhe, steht danach 0 da. Fehlt eine Temperatur, während andere Wetterwerte da sind, wird sie als 0 °C gespeichert.</li>
+  <li><strong>aprs.fi zeigt MeshCom-Wetter als Telemetrie, nicht als Wetterstation:</strong> Eine Wetterstation braucht das APRS-Wetterformat mit Wettersymbol. Das liefert der APRS-IS-Weg <code>--aprswx</code> über WLAN, unter eigenem WX-Call, ohne LoRa.</li>
+  <li><strong>Untergrenzen gibt es schon, aber uneinheitlich:</strong> Position mindestens 300 s Takt und 60 s Abstand, Telemetrie 5 Minuten, APRS-IS-Wetter 5 Minuten. Zu kleine Werte werden mal geklemmt, mal abgewiesen (4.5).</li>
+</ul>
+<h2 id="ergebnis">1. Ergebnis</h2>
+<p>Die Frage hatte vier Teile, der Nachtrag einen fünften. Die Antworten des Betreibers vom 12.12.2026 stehen als eigene Zeilen.</p>
+<div class="table-wrap"><table>
+<tr><th>Nr</th><th>Anforderung</th><th>Entscheidung</th><th>Stufe</th><th>Abschnitt</th></tr>
+<tr><td>1</td><td>Konfigurationskarte für den Positionsrahmen wie die Telemetrie-Karte</td><td>Ja. Pflichtfelder gesperrt und grau, optionale Felder mit Bytekosten, Vorschau mit Byte- und Sendezeitzähler</td><td>1</td><td>4.1</td></tr>
+<tr><td>2</td><td>Pflichtfelder wegen MeshMap</td><td>Position, Symbol, Batterie, Höhe in jedem Positionsrahmen. Nachbarzahl, Name, Kommentar, Gruppen dürfen fehlen, MeshMap behält den letzten Wert</td><td>1</td><td>4.2</td></tr>
+<tr><td>3</td><td>Zwei abwechselnde Takte: Identität und Wetter</td><td>Auf LoRa nur als Ausnahme: Rahmen B mit Position, Batterie, Höhe und allen Wetterwerten, mindestens 15 Minuten, nur bei Änderung</td><td>3</td><td>4.3</td></tr>
+<tr><td>4</td><td>Kann aprs.fi das darstellen</td><td>Als Wetterstation über einen APRS-Wetterbericht unter eigenem WX-Call (APRS-IS-Weg). Als Telemetrie unter dem Knoten-Call schon heute über den Reflektor</td><td>2</td><td>4.4</td></tr>
+<tr><td>5</td><td>Sichere Grenzen gegen Wetter-Flut auf LoRa (Nachtrag)</td><td>Untergrenze und Bytegrenze je Rahmentyp, Abweisung bei Eingabe, Klemmen beim Laden, eine Logzeile</td><td>2</td><td>4.5</td></tr>
+<tr><td>6</td><td>Lastrechnung (Betreiber)</td><td>20 Wetterknoten je Bereich</td><td>alle</td><td>4.3</td></tr>
+<tr><td>7</td><td>Schalter "Batterie, Höhe, Nachbarzahl auch mit Telemetrie" (Betreiber)</td><td>Standard aus</td><td>1</td><td>4.1</td></tr>
+<tr><td>8</td><td>UV-Index (Betreiber)</td><td>nur auf LoRa als MeshCom-Tag, nicht im APRS-IS-Wetterbericht</td><td>2</td><td>4.4</td></tr>
+<tr><td>9</td><td>Hops (Betreiber)</td><td>Positionsrahmen immer 2 Hops, auch Rahmen B; Textrahmen 4</td><td>alle</td><td>4.3</td></tr>
+<tr><td>10</td><td>Buchstabe für den UV-Tag</td><td>Vorschlag <code>/S=</code>, Ersatz <code>/E=</code>; <code>%.1f</code>, 0.0 bis 15.0, 6 bis 7 Byte</td><td>2</td><td>4.4</td></tr>
+<tr><td>11</td><td>Reflektor-Knotenliste (Betreiber)</td><td>Änderung im MeshCom-Reflektor: Name und Kommentar behalten den letzten Wert wie in MeshMap, nie vergessen. Heute überschreibt er beide mit jedem Positionsrahmen, auch leer (MeshCom-Reflektor/src/rakgw.cpp:996-997)</td><td>vor 3</td><td>4.2</td></tr>
+<tr><td>12</td><td>NaN-Ausfälle heute (Betreiber-Frage)</td><td>Obergrenze gemessen: die Hälfte der Wetterknoten verliert höchstens 1,8 % ihrer Positionsrahmen, aus allen Gründen zusammen. NaN ist kein Massenproblem und trägt Rahmen B nicht</td><td>0</td><td>5</td></tr>
+</table></div>
+
+<h3>Ausbaustufen</h3>
+<div class="table-wrap"><table>
+<tr><th>Stufe</th><th>Was steht</th><th>Erfüllt</th><th>Lücke ohne WLAN</th><th>Lücke bei altem Empfänger</th><th>Voraussetzung</th></tr>
+<tr><td>0</td><td>Ein Positionsrahmen, alle 30 min; Reflektor macht Telemetrie daraus; APRS-IS-Wetter über Konsole und Web-Karte</td><td>MeshMap und Mesh sehen alles; aprs.fi zeigt Telemetrie, eine Wetterstation nur mit <code>--aprswx</code></td><td>keine Wetterstation auf aprs.fi</td><td>keine</td><td>keine</td></tr>
+<tr><td>1</td><td>Positionskarte im Web, Vorschau, Bytekosten, Telemetrie-Schalter (Standard aus)</td><td>1, 2, 7</td><td>wie Stufe 0</td><td>keine, Rahmen unverändert</td><td>Web-Builder der Info-Seite (src/web_functions/web_page_info.cpp:300)</td></tr>
+<tr><td>2</td><td>Einheitliche Untergrenzen, APRS-IS-Wetter mit Wind und Böe, UV-Tag auf LoRa, Sendezeit pro Stunde in der Karte</td><td>1, 2, 4, 5, 8</td><td>wie Stufe 0</td><td>alte Firmware und MeshMap ignorieren den UV-Tag, bis sie ihn kennen</td><td>WX-01-Windmessung im Build; <code>/S=</code> mit Upstream abgestimmt; Reflektor kennt den Tag</td></tr>
+<tr><td>3</td><td>Wetterrahmen B auf LoRa, nur Knoten ohne IP, ab 15 min, nur bei Änderung</td><td>1 bis 9</td><td>geschlossen, Kosten 0,4 % Kanal je Knoten</td><td>alte Firmware dekodiert B wie eine Position</td><td>Entscheidung Betreiber</td></tr>
+</table></div>
+<h2 id="ausgang">2. Ausgangslage</h2>
+<p>Nur Fakten mit Quelle. Alles hier ist am 12.12.2026 gegen den Code gelesen.</p>
+<div class="table-wrap"><table>
+<tr><th>Element</th><th>Wert</th><th>Quelle</th></tr>
+<tr><td>Rahmenaufbau</td><td>Typ, 4 Byte ID, Flags/Hop, Quellpfad <code>CALL&gt;</code>, Ziel <code>*</code>, Typbyte, Nutzlast, <code>0x00</code>, 8 Byte Trailer (HW, MOD, FCS, FW, LASTHW, FW-Sub, <code>0x7E</code>)</td><td>src/aprs_functions.cpp:1118-1175, docs/architecture/11-wire-format.md §1.1</td></tr>
+<tr><td>Positionsnutzlast</td><td><code>ddmm.mmN</code> Tabelle <code>dddmm.mmE</code> Symbol, dann Kommentar, <code>#Name</code>, Tags</td><td>src/loop_functions.cpp:6001</td></tr>
+<tr><td>Tag-Reihenfolge</td><td>B A N P H T O F Q G C R V U I D Y</td><td>src/loop_functions.cpp:5963-5983</td></tr>
+<tr><td>Textbudget</td><td>Tags + Kommentar + Name höchstens 100 Byte; zuerst fällt der Kommentar, dann der Name</td><td>src/pos_text_budget.h:15, 31-46</td></tr>
+<tr><td>Tag-Familie</td><td>PARM gesetzt: keine automatischen Tags. INA226 und Senden an: <code>/V=5 /A /B /U /I</code>. Sonst Wetter-Familie</td><td>src/pos_ina226_tx.h:13-19</td></tr>
+<tr><td>NaN-Wert</td><td>Nur ein NaN in <code>/T=</code> oder <code>/O=</code> unterdrückt den ganzen Positionsrahmen: deren Bedingung ist <code>!= 0</code>, und die ist für NaN wahr. Für Druck, Feuchte, QNH, Gas und CO2 lautet sie <code>&gt; 0</code>, für NaN falsch; der Tag fehlt dann still. Firmware vor 4.35t sendet <code>/T=nan</code>, der Reflektor macht daraus 0</td><td>src/loop_functions.cpp:5851-5912; Commit 16aea1e1; MeshCom-Reflektor/src/include/finite.h</td></tr>
+<tr><td>Wind, Böe, UV</td><td>Nicht im Positionsrahmen, nur in Telemetrie (VALUES <code>wind, gust, uvindex</code>)</td><td>src/loop_functions.cpp:6973</td></tr>
+<tr><td>Positionsgenauigkeit</td><td>exakt, 0.01', 0.1', 1', 10'; gilt für Beacon, Track und APRS-IS-Wetter</td><td>src/pos_precision.h:23-32, src/loop_functions.cpp:6044, src/aprs_is_client.cpp:280</td></tr>
+<tr><td>Positionstakt</td><td>Standard 1800 s; <code>--postime</code> 300 bis 86400 s, kleinere Werte werden auf 300 geklemmt</td><td>src/configuration_global.h:314, src/prod_lock.h:35-62, src/command_functions.cpp:1687</td></tr>
+<tr><td>Abstand automatischer Positionen</td><td>60 s nach jeder Position; manuell 30 s</td><td>src/beacon_rate.h:41-49, src/esp32/esp32_main.cpp:5496, src/nrf52/nrf52_main.cpp:2360</td></tr>
+<tr><td>SmartBeaconing (Track)</td><td>Rate 20/15/12/10 s nach Geschwindigkeit; Track geht auf die LoRa-APRS-Frequenz, nicht ins MeshCom-Mesh</td><td>src/loop_functions.cpp:7138-7290, 6082-6086</td></tr>
+<tr><td>Telemetrie</td><td><code>:</code>-Text an Gruppe 100001, Inhalt <code>CALL     :PARM.</code>, <code>UNIT.</code>, <code>EQNS.</code>, <code>T#nnn,…</code>; Intervall 5 bis 120 min, Standard 15; Gateways senden nur an den Reflektor</td><td>src/loop_functions.cpp:6745-7100, 7061, 7081; src/esp32/esp32_main.cpp:5650-5677</td></tr>
+<tr><td>APRS-IS-Wetter</td><td><code>WXCALL&gt;APRS,TCPIP*:!ddmm.mmN/dddmm.mmE_.../...g...tTTThHHbBBBBB</code>, WX-Call muss sich vom Knoten-Call unterscheiden; Wind immer leer</td><td>src/aprs_wx_format.cpp:82, src/aprs_is_format.h:11-16</td></tr>
+<tr><td>Funkparameter EU8</td><td>SF11, 250 kHz, CR 4/6, Präambel 8</td><td>src/configuration_default.h:79-87, src/configuration_global.h:265, src/country_profile.cpp:98</td></tr>
+<tr><td>Hops</td><td>Position 2, Text 4 (Web-Info-Seite zeigt "Max Hop: text 4, position 2"); Telemetrie ist ein Textrahmen</td><td>src/configuration_global.h:412-413, src/aprs_functions.cpp:147-149, src/web_functions/web_page_info.cpp:155; MeshCom-Reflektor/src/srvconfig.cpp:67-68</td></tr>
+<tr><td>Flotte</td><td>2008 meldende Knoten: 588 auf 4.41a, 1023 auf 4.40a, 397 älter; 564 Wetterstationen</td><td>MeshMap-Abfrage 12.12.2026</td></tr>
+<tr><td>Reflektor zu APRS-IS, Position</td><td><code>CALL&gt;APRSMC,TCPIP*,qAR,GATEWAY:!…</code> (<code>APRSGW</code>, wenn Knoten = Gateway); nur Rufzeichen mit SSID; Kommentar endet vor dem ersten <code>/P= /H= /O= /G= /C= /R= /1=</code></td><td>MeshCom-Reflektor/src/aprs_client.cpp:291-302, src/meshcom_server.cpp:605-651</td></tr>
+<tr><td>Reflektor zu APRS-IS, Telemetrie</td><td>je Positionsrahmen mit Druck, Temperatur, Temperatur 2, Gas oder CO2 eine <code>T#</code>-Zeile, jedes zehnte Mal PARM, UNIT, EQNS mit festen Namen je <code>/V=</code></td><td>MeshCom-Reflektor/src/meshcom_server.cpp:516-602</td></tr>
+<tr><td>Reflektor, Telemetrie des Knotens</td><td><code>T#</code> an 100001 geht als echtes Telemetriepaket an APRS-IS und an MeshMap; PARM, UNIT als Nachricht an sich selbst</td><td>MeshCom-Reflektor/src/rakgw.cpp:874-897</td></tr>
+<tr><td>Reflektor, Doppelte und Raten</td><td>Doppelte nach msg_id verworfen; Ratenbegrenzung nur je IP und Gateway-Call (120/min, Standard nur Log); keine Grenze je Station</td><td>MeshCom-Reflektor/src/meshcom_server.cpp:302-309, src/srvconfig.cpp:89-93</td></tr>
+<tr><td>Reflektor an MeshMap</td><td>JSON <code>pos</code> mit allen Werten; fehlende Tags gehen als 0, fehlender Name und Kommentar als leerer Text, Gruppen als Liste</td><td>MeshCom-Reflektor/src/inter.cpp:744-840</td></tr>
+</table></div>
+
+<h2 id="ziel">3. Zielbild</h2>
+<p><strong>Jeder Weg trägt das, wofür er gebaut ist.</strong> LoRa trägt Identität und Position mit den Wetterwerten im bisherigen Takt. APRS-IS trägt Wetter in kurzen Abständen. Die Web-Karte zeigt, was auf die Luft geht und was es kostet.</p>
+
+<figure>
+<svg class="fig-wide" viewBox="0 0 960 300" role="img" aria-label="Datenwege vom Sensorknoten zu MeshMap und aprs.fi">
+  <rect class="d-box-acc" x="20" y="120" width="160" height="56" rx="8"/>
+  <text x="100" y="143" text-anchor="middle" class="d-b">Sensor-Knoten</text>
+  <text x="100" y="161" text-anchor="middle" class="d-mono">DK5EN-90</text>
+  <rect class="d-box" x="220" y="30" width="160" height="56" rx="8"/>
+  <text x="300" y="53" text-anchor="middle" class="d-b">LoRa-Mesh</text>
+  <text x="300" y="71" text-anchor="middle" class="d-t3">Rahmen A, 2 Hops</text>
+  <rect class="d-box" x="410" y="30" width="120" height="56" rx="8"/>
+  <text x="470" y="53" text-anchor="middle" class="d-b">Gateway</text>
+  <text x="470" y="71" text-anchor="middle" class="d-t3">UDP 1990</text>
+  <rect class="d-box" x="560" y="30" width="160" height="56" rx="8"/>
+  <text x="640" y="53" text-anchor="middle" class="d-b">MeshCom-Reflektor</text>
+  <text x="640" y="71" text-anchor="middle" class="d-t3">dekodiert Position</text>
+  <rect class="d-box-ok" x="760" y="30" width="180" height="56" rx="8"/>
+  <text x="850" y="53" text-anchor="middle" class="d-b">MeshMap</text>
+  <text x="850" y="71" text-anchor="middle" class="d-t3">Messreihe je Empfang</text>
+  <rect class="d-box" x="760" y="120" width="180" height="56" rx="8"/>
+  <text x="850" y="143" text-anchor="middle" class="d-b">APRS-IS</text>
+  <text x="850" y="161" text-anchor="middle" class="d-t3">Dubletten-Fenster 30 s</text>
+  <rect class="d-box-ok" x="760" y="220" width="180" height="56" rx="8"/>
+  <text x="850" y="243" text-anchor="middle" class="d-b">aprs.fi</text>
+  <text x="850" y="261" text-anchor="middle" class="d-t3">1 Wetterwert je 9 min</text>
+  <polyline class="d-line" points="100,120 100,58 220,58"/>
+  <line class="d-line" x1="380" y1="58" x2="410" y2="58"/>
+  <line class="d-line" x1="530" y1="58" x2="560" y2="58"/>
+  <line class="d-line" x1="720" y1="58" x2="760" y2="58"/>
+  <polyline class="d-line" points="640,86 640,136 760,136"/>
+  <text x="628" y="112" text-anchor="end" class="d-t3">Knoten-Call: Position und T#</text>
+  <line class="d-line-acc" x1="180" y1="160" x2="760" y2="160"/>
+  <text x="200" y="182" class="d-t3">WLAN, eigener WX-Call, kein LoRa: Hauptweg fuer Wetter</text>
+  <line class="d-line" x1="850" y1="176" x2="850" y2="220"/>
+</svg>
+<svg class="fig-narrow" viewBox="0 0 400 400" role="img" aria-label="Datenwege vom Sensorknoten zu MeshMap und aprs.fi, schmale Fassung">
+  <rect class="d-box-acc" x="20" y="10" width="170" height="50" rx="8"/>
+  <text x="105" y="31" text-anchor="middle" class="d-b">Sensor-Knoten</text>
+  <text x="105" y="48" text-anchor="middle" class="d-mono">DK5EN-90</text>
+  <rect class="d-box" x="20" y="90" width="170" height="50" rx="8"/>
+  <text x="105" y="111" text-anchor="middle" class="d-b">LoRa-Mesh</text>
+  <text x="105" y="128" text-anchor="middle" class="d-t3">Rahmen A, 2 Hops</text>
+  <rect class="d-box" x="20" y="170" width="170" height="50" rx="8"/>
+  <text x="105" y="191" text-anchor="middle" class="d-b">Gateway</text>
+  <text x="105" y="208" text-anchor="middle" class="d-t3">UDP 1990</text>
+  <rect class="d-box" x="20" y="250" width="170" height="50" rx="8"/>
+  <text x="105" y="271" text-anchor="middle" class="d-b">MeshCom-Reflektor</text>
+  <text x="105" y="288" text-anchor="middle" class="d-t3">Position und T#</text>
+  <rect class="d-box-ok" x="20" y="330" width="170" height="50" rx="8"/>
+  <text x="105" y="351" text-anchor="middle" class="d-b">MeshMap</text>
+  <text x="105" y="368" text-anchor="middle" class="d-t3">Messreihe je Empfang</text>
+  <rect class="d-box" x="220" y="250" width="170" height="50" rx="8"/>
+  <text x="305" y="271" text-anchor="middle" class="d-b">APRS-IS</text>
+  <text x="305" y="288" text-anchor="middle" class="d-t3">Dubletten 30 s</text>
+  <rect class="d-box-ok" x="220" y="330" width="170" height="50" rx="8"/>
+  <text x="305" y="351" text-anchor="middle" class="d-b">aprs.fi</text>
+  <text x="305" y="368" text-anchor="middle" class="d-t3">Wetter je 9 min</text>
+  <line class="d-line" x1="105" y1="60" x2="105" y2="90"/>
+  <line class="d-line" x1="105" y1="140" x2="105" y2="170"/>
+  <line class="d-line" x1="105" y1="220" x2="105" y2="250"/>
+  <line class="d-line" x1="105" y1="300" x2="105" y2="330"/>
+  <line class="d-line" x1="190" y1="275" x2="220" y2="275"/>
+  <line class="d-line" x1="305" y1="300" x2="305" y2="330"/>
+  <polyline class="d-line-acc" points="190,35 236,35 236,250"/>
+  <text x="246" y="110" class="d-t3">WLAN,</text>
+  <text x="246" y="126" class="d-t3">eigener WX-Call,</text>
+  <text x="246" y="142" class="d-t3">kein LoRa:</text>
+  <text x="246" y="158" class="d-t3">Hauptweg Wetter</text>
+</svg>
+<figcaption><strong>Abb. 1: Wetter erreicht aprs.fi als Wetterstation ohne LoRa-Kosten nur über den APRS-IS-Weg des Knotens.</strong> Über Mesh und Reflektor kommt unter dem Knoten-Call die Position mit gekürztem Kommentar und eine Telemetriezeile an.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<tr><th>Komponente</th><th>Rolle im Zielbild</th><th>Stufe</th></tr>
+<tr><td>Positionskarte (Web, Seite Position)</td><td>zeigt Pflichtfelder gesperrt, optionale Felder schaltbar, Vorschau mit Byte- und Sendezeitzähler</td><td>1</td></tr>
+<tr><td>Rahmen A (Positionsrahmen)</td><td>unverändert; Takt <code>--postime</code></td><td>0</td></tr>
+<tr><td>APRS-IS-Wetter (<code>--aprswx</code>)</td><td>Hauptweg für Wetter, 10 min Standard, ergänzt um Wind und Böe</td><td>2</td></tr>
+<tr><td>Grenzwächter</td><td>eine Funktion je Pfad: Untergrenze, Bytegrenze, Logzeile</td><td>2</td></tr>
+<tr><td>Rahmen B (Wetter auf LoRa)</td><td>nur ohne IP, ab 15 min, nur bei Änderung</td><td>3</td></tr>
+</table></div>
+
+<h2 id="bausteine">4. Bausteine</h2>
+
+<h3 id="b1">4.1 Positionskarte</h3>
+<p><strong>Entscheidung:</strong> Die bestehende Karte "Position" wird zur Karte "Positionsrahmen". Sie schreibt dieselben Einstellungen wie heute und zeigt die Vorschau, die die Info-Seite schon rechnet.</p><p>Code: Karte src/web_functions/web_page_setup.cpp:104; Vorschau <code>buildOwnPositionPayload(true, …)</code>, src/loop_functions.cpp:6009, genutzt in src/web_functions/web_page_info.cpp:300.</p>
+<p>Prämissen:</p>
+<ul>
+  <li><strong>Kein neues Funkformat in Stufe 1.</strong> Jeder Schalter steht im Standard auf "wie heute"; der Rahmen bleibt byte-identisch.</li>
+  <li><strong>Pflichtfelder sind sichtbar, nicht schaltbar.</strong> Wer sie sieht, versteht, warum der Rahmen so lang ist.</li>
+  <li><strong>Kosten in Byte und Millisekunden.</strong> Sendezeit nach der Semtech-Formel aus den aktuellen Funkparametern, gerechnet im Browser.</li>
+</ul>
+
+<figure>
+<div class="mock">
+  <h4>Positionsrahmen · DK5EN-90</h4>
+  <div class="row lock"><span class="tag">fest</span><span>Position</span><span class="d">48°24.47' N, 11°44.28' E · Genauigkeit 0.01'</span><span class="cost">19 B</span></div>
+  <div class="row lock"><span class="tag">fest</span><span>Symbol</span><span class="d">Tabelle / , Zeichen #</span><span class="cost">in Pos.</span></div>
+  <div class="row lock"><span class="tag">fest</span><span>Batterie /B=</span><span class="d">automatisch, wenn Akku erkannt</span><span class="cost">6 B</span></div>
+  <div class="row lock"><span class="tag">fest</span><span>Höhe /A=</span><span class="d">automatisch, wenn &gt; 0 m</span><span class="cost">9 B</span></div>
+  <div class="row lock"><span class="tag">fest</span><span>Nachbarzahl /N</span><span class="d">automatisch (MeshCom 5)</span><span class="cost">3 B</span></div>
+  <div class="row lock"><span class="tag">fest</span><span>Gruppen /R=</span><span class="d">aus Gruppen-Einstellung</span><span class="cost">9 B</span></div>
+  <div class="row"><span class="tag ok">an</span><span>Kommentar</span><span class="d">MeshCom Freising (fällt zuerst)</span><span class="cost">16 B</span></div>
+  <div class="row"><span class="tag ok">an</span><span>Name #</span><span class="d">Martin (fällt als zweites)</span><span class="cost">7 B</span></div>
+  <div class="row"><span class="tag ok">an</span><span>Druck /P=, QFE-Höhe /F=, QNH /Q=</span><span class="d">BME280</span><span class="cost">23 B</span></div>
+  <div class="row"><span class="tag ok">an</span><span>Feuchte /H=, Temp /T=</span><span class="d">BME280</span><span class="cost">14 B</span></div>
+  <div class="row"><span class="tag">aus</span><span>Temp 2 /O=</span><span class="d">kein Fühler</span><span class="cost">0 B</span></div>
+  <div class="prev">4824.47N/01144.28E#MeshCom Freising#Martin/B=100/A=001588/N3/P=951.9/H=36.3/T=21.4/F=528/Q=1019.9/R=262;9;</div>
+  <div class="bar"><span></span></div>
+  <div>Nutzlast 106 B · Rahmen 132 B · 1,35 s je Aussendung · Text-Budget 87 von 100 B · alle 30 min · etwa 19 s Kanal pro Stunde mit Weiterleitung</div>
+</div>
+<figcaption><strong>Abb. 2: Die Karte zeigt, was auf die Luft geht und was es kostet.</strong> Gesperrte Zeilen sind grau, Werte und Zahlen sind ein Beispiel (gerechnet, nicht gemessen).</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<tr><th>Element</th><th>Art</th><th>Einstellung heute</th><th>Bewertung</th></tr>
+<tr><td>Position, Genauigkeit</td><td>Pflicht, Genauigkeit wählbar</td><td><code>--setlat/--setlon</code>, <code>--posprec</code></td><td>bleibt</td></tr>
+<tr><td>Symbol Tabelle und Zeichen</td><td>Pflicht, wählbar</td><td><code>node_symid</code>, <code>node_symcd</code></td><td>in die Karte holen, heute auf der APRS-Karte</td></tr>
+<tr><td>Kommentar, Name</td><td>optional, kürzbar</td><td><code>--atxt</code>, <code>--setname</code></td><td>in die Karte holen, mit Budget-Anzeige</td></tr>
+<tr><td>Batterie, Höhe, Nachbarzahl</td><td>Pflicht, automatisch</td><td>keine</td><td>nur Anzeige</td></tr>
+<tr><td>Gruppen <code>/R=</code></td><td>Pflicht, automatisch</td><td><code>--setgrc</code></td><td>Anzeige mit Link zur Gruppen-Einstellung</td></tr>
+<tr><td>Wetter-Tags</td><td>automatisch je Sensor</td><td>Sensor an/aus, Rolle innen/außen</td><td>je Tag ein Haken "auf LoRa senden", Standard an; eine abgeschaltete Temperatur erscheint in MeshMap als 0 °C, solange andere Wetterwerte gesendet werden</td></tr>
+<tr><td>INA226 <code>/U= /I=</code></td><td>Alternative Familie</td><td><code>node_inatx</code></td><td>als Auswahl "Wetter" oder "Strom/Spannung" zeigen</td></tr>
+<tr><td>MCP23017 <code>/D=</code></td><td>automatisch</td><td>keine</td><td>nur Anzeige</td></tr>
+<tr><td>Takt</td><td>Einstellung</td><td><code>--postime</code></td><td>in die Karte holen, mit Untergrenze 300 s im Feld</td></tr>
+<tr><td>Telemetrie-Kopplung</td><td>Schalter (neu)</td><td>keine, PARM schaltet alles ab</td><td>"Batterie, Höhe, Nachbarzahl auch mit Telemetrie", Standard aus</td></tr>
+</table></div>
+
+<h3 id="b2">4.2 Pflichtfelder</h3>
+<p><strong>Entscheidung:</strong> Pflicht in jedem Positionsrahmen sind Position, Symbol, Batterie und Höhe. Ohne Position nimmt kein Empfänger den Rahmen; ohne Batterie oder Höhe schreibt MeshMap 0. Name, Kommentar, Gruppen und Nachbarzahl dürfen in einem Rahmen fehlen, MeshMap behält dann den letzten Wert.</p>
+<div class="table-wrap"><table>
+<tr><th>Feld</th><th>Fehlt es, dann</th><th>Beleg</th></tr>
+<tr><td>Breite mit N/S, Länge mit E/W, unkomprimiert</td><td>Firmware: keine Position, Rahmen fällt aus Nachbartabelle und EXTUDP. Reflektor: "payload not decoded"</td><td>src/aprs_functions.cpp:695-790, src/extudp_functions.cpp:987-991; MeshCom-Reflektor/src/rakgw.cpp:1003</td></tr>
+<tr><td>Symbol Tabelle und Zeichen</td><td>Teil der Position, nicht getrennt weglassbar; MeshMap speichert beide Zeichen</td><td>src/aprs_functions.cpp:734, 773; mcmap/proxy/src/interlink/ingest.ts:3119</td></tr>
+<tr><td>Batterie <code>/B=</code></td><td>Reflektor sendet 0, MeshMap überschreibt die Batterie mit 0</td><td>MeshCom-Reflektor/src/inter.cpp:761; mcmap/proxy/src/interlink/ingest.ts:3153, mcmap/proxy/src/db/unifiedStore.ts:7419</td></tr>
+<tr><td>Höhe <code>/A=</code></td><td>Reflektor sendet 0, MeshMap überschreibt die Höhe mit 0</td><td>mcmap/proxy/src/interlink/ingest.ts:3152</td></tr>
+<tr><td>Nachbarzahl <code>/N</code></td><td>MeshMap wertet 0 als "keine Angabe" und behält den Wert aus HEY</td><td>mcmap/proxy/src/interlink/ingest.ts:3211-3223</td></tr>
+<tr><td>Name <code>#</code>, Kommentar</td><td>MeshMap behält den letzten Text. Die Knotenliste des Reflektors überschreibt heute beide, auch mit leer; nach Entscheidung 11 behält sie den letzten Wert</td><td>mcmap/proxy/src/db/unifiedStore.ts:7484-7485; MeshCom-Reflektor/src/rakgw.cpp:996-997</td></tr>
+<tr><td>Gruppen <code>/R=</code></td><td>MeshMap behält die letzte Liste. Der Reflektor nutzt <code>/R=</code> nicht zum Routen: er speichert die Liste für seine Knotenseite und gibt sie im JSON weiter; MeshMap zeigt sie im Marker-Popup</td><td>MeshCom-Reflektor/src/rakgw.cpp:998, src/inter.cpp:744-755; mcmap/proxy/src/db/unifiedStore.ts:7439, mcmap/frontend/src/composables/useMarkers.ts:397</td></tr>
+<tr><td>Wetter-Tags</td><td>Fehlen alle, schreibt MeshMap keinen Messwert. Fehlen einzelne, sind Feuchte, Druck, QNH, Gas, CO2 "kein Wert", Temperatur und Temperatur 2 aber 0 °C</td><td>mcmap/proxy/src/interlink/ingest.ts:3231-3245</td></tr>
+<tr><td>HW, Land, Firmware</td><td>stehen im Trailer, nicht in der Nutzlast, daher nicht konfigurierbar</td><td>src/aprs_functions.cpp:1133-1169</td></tr>
+</table></div>
+<p><strong>Folge für Rahmen B:</strong> B muss Batterie, Höhe und alle Wetterwerte des Knotens tragen. Name, Kommentar und Gruppen kann B weglassen. Ein Rahmen A ganz ohne Wetter-Tags wäre für die Messreihe in MeshMap neutral.</p>
+<p><strong>App:</strong> Die Telefon-App liest Position und Tags ab festen Offsets (docs/archive/aprs-parser-drift-20260911.md §3). Ein Rahmen B mit gleichem Kopf bricht sie nicht; ein anderes Positionsformat schon.</p>
+<p><strong>Telemetrie-Schalter, Standard aus:</strong> Mit PARM schickt der Knoten eigene Telemetrie. Trüge sein Positionsrahmen zugleich Wetter-Tags, erzeugte der Reflektor eine zweite Telemetrie mit eigenen PARM-Namen unter demselben Call.</p>
+<p>Der Schalter darf daher nur Batterie, Höhe und Nachbarzahl zurückholen, nie Wetter-Tags oder <code>/V=</code>. Beleg: MeshCom-Reflektor/src/meshcom_server.cpp:516-547.</p>
+<h3 id="b3">4.3 Zwei Takte auf LoRa</h3>
+<p><strong>Entscheidung:</strong> Ein zweiter Takt auf LoRa ist möglich, spart aber wenig, weil Rahmen B Kopf, Position, Batterie, Höhe und alle Wetterwerte wiederholen muss. Er bleibt Stufe 3 und ist für Knoten ohne IP gedacht.</p>
+<p>Prämissen der Rechnung:</p>
+<ul>
+  <li><strong>Funk:</strong> EU8, SF11, 250 kHz, CR 4/6, Präambel 8, expliziter Kopf, CRC an (CRC ist Annahme). Symboldauer 8,19 ms, keine Low-Data-Rate-Optimierung.</li>
+  <li><strong>Weiterleitung:</strong> Positionsrahmen, auch B, gehen mit 2 Hops (Entscheidung Betreiber, Code oben). Gerechnet mit 7 Aussendungen: Sender plus zwei Ringe zu je drei Relais. Die drei Relais je Ring sind eine Annahme (docs/mesh-evolution-concept-20261021.md §4.4.1), nicht gemessen.</li>
+  <li><strong>Dichte:</strong> 20 Wetterknoten teilen sich einen Bereich (Entscheidung Betreiber).</li>
+  <li><strong>Beispielknoten:</strong> DK5EN-90 mit BME280, Kommentar, Name, zwei Gruppen. Payloads in Abschnitt "Für Entwickler".</li>
+</ul>
+<figure>
+<svg viewBox="0 0 960 280" role="img" aria-label="Byteaufteilung der Rahmenvarianten">
+  <rect class="d-box" x="240" y="6" width="14" height="12"/><text x="260" y="16" class="d-t3">Kopf und Trailer</text>
+  <rect class="d-box-acc" x="370" y="6" width="14" height="12"/><text x="390" y="16" class="d-t3">Position und Symbol</text>
+  <rect class="d-box-ok" x="520" y="6" width="14" height="12"/><text x="540" y="16" class="d-t3">Kommentar und Name</text>
+  <rect class="d-box-m" x="670" y="6" width="14" height="12"/><text x="690" y="16" class="d-t3">Tags oder Wetterdaten</text>
+
+  <text x="230" y="52" text-anchor="end">A heute, Wetterknoten</text>
+  <rect class="d-box" x="240" y="36" width="76.5" height="26"/><rect class="d-box-acc" x="316.5" y="36" width="85.5" height="26"/><rect class="d-box-ok" x="402" y="36" width="103.5" height="26"/><rect class="d-box-m" x="505.5" y="36" width="288" height="26"/><rect class="d-box" x="793.5" y="36" width="40.5" height="26"/>
+  <text x="842" y="54" class="d-mono">132 B 1,35 s</text>
+
+  <text x="230" y="97" text-anchor="end">A ohne Wetter-Tags</text>
+  <rect class="d-box" x="240" y="81" width="76.5" height="26"/><rect class="d-box-acc" x="316.5" y="81" width="85.5" height="26"/><rect class="d-box-ok" x="402" y="81" width="103.5" height="26"/><rect class="d-box-m" x="505.5" y="81" width="121.5" height="26"/><rect class="d-box" x="627" y="81" width="40.5" height="26"/>
+  <text x="676" y="99" class="d-mono">95 B 1,05 s</text>
+
+  <text x="230" y="142" text-anchor="end">B: Position, Pflicht, Wetter</text>
+  <rect class="d-box" x="240" y="126" width="76.5" height="26"/><rect class="d-box-acc" x="316.5" y="126" width="85.5" height="26"/><rect class="d-box-m" x="402" y="126" width="247.5" height="26"/><rect class="d-box" x="649.5" y="126" width="40.5" height="26"/>
+  <text x="698" y="144" class="d-mono">100 B 1,10 s</text>
+
+  <text x="230" y="187" text-anchor="end">B als APRS-Wetterbericht</text>
+  <rect class="d-box" x="240" y="171" width="76.5" height="26"/><rect class="d-box-acc" x="316.5" y="171" width="85.5" height="26"/><rect class="d-box-m" x="402" y="171" width="108" height="26"/><rect class="d-box" x="510" y="171" width="40.5" height="26"/>
+  <text x="559" y="189" class="d-mono">69 B 0,81 s</text>
+
+  <text x="230" y="232" text-anchor="end">Telemetrie T#</text>
+  <rect class="d-box" x="240" y="216" width="99" height="26"/><rect class="d-box-m" x="339" y="216" width="189" height="26"/><rect class="d-box" x="528" y="216" width="40.5" height="26"/>
+  <text x="577" y="234" class="d-mono">73 B 0,85 s</text>
+  <text x="240" y="270" class="d-t3">gerechnet, SF11 / 250 kHz / CR 4/6 / Praeambel 8; Rufzeichen DK5EN-90</text>
+</svg>
+<figcaption><strong>Abb. 3: Kopf, Position und Pflichtfelder sind der größere Teil; ein Wetterrahmen B ist nur 24 % kürzer als Rahmen A.</strong></figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<tr><th>Option</th><th class="num">eigene Sendezeit s/h</th><th class="num">Kanal mit Weiterleitung s/h</th><th class="num">Kanalanteil je Knoten</th><th class="num">20 Wetterknoten</th><th>Bewertung</th></tr>
+<tr><td>Stufe 0: Rahmen A alle 30 min</td><td class="num">2,7</td><td class="num">18,8</td><td class="num">0,52 %</td><td class="num">10 %</td><td>heute</td></tr>
+<tr><td>A alle 10 min (<code>--postime 600</code>)</td><td class="num">8,1</td><td class="num">56,5</td><td class="num">1,57 %</td><td class="num">31 %</td><td>zu teuer</td></tr>
+<tr><td>A 30 min + B 10 min</td><td class="num">7,1</td><td class="num">49,6</td><td class="num">1,38 %</td><td class="num">28 %</td><td>zu teuer, nur 12 % besser als A alle 10 min</td></tr>
+<tr><td>A 30 min + B 15 min</td><td class="num">4,9</td><td class="num">34,2</td><td class="num">0,95 %</td><td class="num">19 %</td><td>Untergrenze Stufe 3</td></tr>
+<tr><td>A 30 min + APRS-IS 10 min</td><td class="num">2,7</td><td class="num">18,8</td><td class="num">0,52 %</td><td class="num">10 %</td><td><strong>empfohlen</strong>, Wetter ohne LoRa</td></tr>
+</table></div>
+<p>Die Spalte "20 Wetterknoten" setzt die Dichte, die der Betreiber vorgibt: 20 Wetterknoten teilen sich einen Kanal. Bei B alle 15 min ersetzt B den Rahmen A nicht; zur vollen halben Stunde geht nur A.</p>
+
+<h4>Optionen für Rahmen B</h4>
+<div class="table-wrap"><table>
+<tr><th>Option</th><th>Was</th><th>Bewertung</th><th>Grund</th></tr>
+<tr><td>B1 kurzer Positionsrahmen</td><td><code>!</code>-Rahmen mit Position, Symbol, Batterie, Höhe, Nachbarzahl und allen Wetter-Tags, ohne Kommentar, Name, Gruppen</td><td><span class="tag ok">Stufe 3</span></td><td>alle Empfänger dekodieren ihn; MeshMap behält Name, Kommentar, Gruppen; der Reflektor macht daraus Position und <code>T#</code> wie heute</td></tr>
+<tr><td>B2 Wetterbericht ohne Position <code>_MMDDhhmm…</code></td><td>APRS-Format ohne Position</td><td><span class="tag bad">nein</span></td><td>MeshCom kennt den Typ nicht, Empfänger verwerfen ihn (src/aprs_functions.cpp:500-515); APRS 1.0.1 rät selbst davon ab</td></tr>
+<tr><td>B3 APRS-Wetterbericht mit Position im <code>!</code>-Rahmen</td><td><code>…E_DIR/SPDgGGGtTTThHHbBBBBB</code>, Symbol <code>_</code></td><td><span class="tag bad">nein</span></td><td>kein <code>/B= /A=</code>, MeshMap schriebe 0; Wettersymbol ersetzt das Knotensymbol; kein MeshCom-Decoder liest <code>t h b</code> (Upstream #1219, zurückgenommen mit #1223)</td></tr>
+<tr><td>B4 nur Telemetrie <code>T#</code></td><td>bestehender Telemetrie-Takt des Knotens</td><td><span class="tag warn">heute schon</span></td><td>Textrahmen mit 4 Hops, also mehr Weiterleitungen als eine Position; schaltet die Positions-Tags ab (4.2)</td></tr>
+<tr><td>B5 nur über APRS-IS</td><td><code>--aprswx</code> mit eigenem WX-Call</td><td><span class="tag ok">Hauptweg</span></td><td>0 Byte LoRa; braucht WLAN und Passcode</td></tr>
+<tr><td>B6 Wetterbericht aus dem Reflektor</td><td>Reflektor macht aus den Wetter-Tags zusätzlich einen APRS-Wetterbericht unter einer WX-SSID</td><td><span class="tag warn">später</span></td><td>keine Funkkosten, wirkt für alle Firmware-Stände; aber der Reflektor müsste eine eigene SSID je Station vergeben</td></tr>
+</table></div>
+
+<h3 id="b4">4.4 Wetter zu aprs.fi</h3>
+<p><strong>Entscheidung:</strong> Als Wetterstation zeigt aprs.fi nur Pakete im APRS-Wetterformat mit Wettersymbol. Dafür ist der APRS-IS-Weg mit eigenem WX-Call gebaut; er wird zum Hauptweg und bekommt Wind und Böe. Unter dem Knoten-Call liefert der Reflektor schon heute Position und Telemetrie.</p>
+<div class="table-wrap"><table>
+<tr><th>Fall</th><th>Was aprs.fi tut</th><th>Quelle</th></tr>
+<tr><td>a) Position mit MeshCom-Wetter im Kommentar</td><td>Kommt so nicht an: der Reflektor kürzt den Kommentar vor dem ersten Wetter-Tag und schickt die Werte als Telemetrie. aprs.fi zeigt Position und Telemetriekurven, keine Wetterstation</td><td>MeshCom-Reflektor/src/meshcom_server.cpp:516-651; Hessu OH7LZB, aprs.fi-Forum <a href="https://groups.google.com/g/aprsfi/c/l4gYu7mKlIk">l4gYu7mKlIk</a></td></tr>
+<tr><td>b) Wetterbericht ohne Position <code>_MMDDhhmm</code></td><td>APRS 1.0.1: nicht empfohlen; die Station muss gelegentlich eine Position senden. Ob aprs.fi ihn an die letzte Position hängt, ist nicht dokumentiert</td><td><a href="https://aprs-protocol-specification.pages.dev/markitdown/17-weather-reports">APRS 1.0.1 Kap. 12</a>, <a href="https://www.aprs.org/aprs11/spec-wx.txt">APRS 1.1 spec-wx</a></td></tr>
+<tr><td>c) Vollständiger Wetterbericht mit Position <code>!…/…_DIR/SPDg t r p P h b</code></td><td>Wetterstation mit Kurven; gespeichert wird ein Wert je 9 Minuten</td><td>APRS 1.0.1 Kap. 12; <a href="https://aprs.fi/doc/guide/aprsfi-weather.html">aprs.fi Weather</a>; Hessu in <a href="https://groups.google.com/g/aprsfi/c/iABZHxJTnQ8">iABZHxJTnQ8</a></td></tr>
+<tr><td>d) Telemetrie T# mit PARM/UNIT/EQNS/BITS</td><td>wird angezeigt ("Last telemetry"); PARM wird zwischengespeichert. T# muss ein eigenes Paket sein. Der Reflektor packt das <code>T#</code> des Knotens dafür aus</td><td><a href="https://aprs.fi/doc/guide/aprsfi-info-pages.html">aprs.fi Info pages</a>; <a href="https://aprs-protocol-specification.pages.dev/markitdown/18-telemetry-data">APRS 1.0.1 Kap. 13</a>; MeshCom-Reflektor/src/rakgw.cpp:874-886</td></tr>
+<tr><td>e) zwei Pakettypen abwechselnd unter einem Call</td><td>eine Station: "Location" ist die letzte Position, "Last WX report" der letzte Wetterbericht. Das Symbol folgt dem letzten Paket, es springt zwischen Knoten- und Wettersymbol</td><td>aprs.fi Info pages; src/aprs_is_format.h:11-14; Review zu #1219</td></tr>
+</table></div>
+<ul>
+  <li><strong>Getrennter WX-Call ist richtig:</strong> Die Firmware verlangt schon einen anderen Call für APRS-IS-Wetter (src/aprs_is_format.cpp:70-81). aprs.fi zeigt dann zwei Stationen am selben Ort: Knoten mit Telemetrie, WX-Call als Wetterstation.</li>
+  <li><strong>Nur Rufzeichen mit SSID:</strong> Der Reflektor leitet nur Calls mit <code>-SSID</code> an APRS-IS weiter (MeshCom-Reflektor/src/aprs_client.cpp:291).</li>
+  <li><strong>Lücke im Wetterbericht:</strong> Wind steht immer als <code>.../...g...</code>, auch mit Windmesser (src/aprs_wx_format.cpp:82). Stufe 2 füllt Mittel und Böe aus den WX-01-Fenstern.</li>
+  <li><strong>UV-Index nur auf LoRa (Entscheidung Betreiber):</strong> Der APRS-IS-Wetterbericht bleibt ohne UV. Auf LoRa kommt ein neuer MeshCom-Tag in den Positionsrahmen, Vorschlag unten.</li>
+  <li><strong>Telemetrie-Takt auf aprs.fi:</strong> Der Reflektor schickt je Positionsrahmen eine <code>T#</code>-Zeile. Ein kürzerer Positionstakt oder Rahmen B macht die Telemetrie auf aprs.fi also dichter, ohne Zutun des Knotens.</li>
+</ul>
+<p><strong>Vorschlag UV-Tag:</strong> <code>/S=</code> wie Sonne, Ersatz <code>/E=</code>. Wert <code>%.1f</code>, 0.0 bis 15.0, größere Werte auf 15.0 geklemmt. Kosten 6 Byte (<code>/S=7.3</code>), ab UV 10 7 Byte. Rahmen B wächst von 100 auf 107 Byte, etwa 50 ms; der Wetterknoten-Rahmen A von 132 auf 139 Byte, etwa 100 ms.</p>
+<ul>
+  <li><strong>Nur mit Sensor:</strong> Der Tag steht nur, wenn ein UV-Sensor erkannt ist. Nachts geht <code>/S=0.0</code> auf die Luft, denn 0 ist ein echter Messwert.</li>
+  <li><strong>NaN:</strong> Der Tag fällt weg, der Rahmen bleibt (Regel aus POS-NAN-01).</li>
+  <li><strong>Platz in der Reihenfolge:</strong> nach <code>/C=</code>, vor <code>/R=</code>. Der Wert bleibt kürzer als 7 Zeichen, die Grenze der Decoder (src/aprs_functions.cpp:634).</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Wer</th><th>Belegte Buchstaben nach <code>/</code></th><th>Quelle</th></tr>
+<tr><td>Firmware, Encoder</td><td>A B C D F G H I N O P Q R T U V Y</td><td>src/loop_functions.cpp:5835-5983</td></tr>
+<tr><td>Firmware, Decoder</td><td>dieselben; ein unbekannter Buchstabe beendet nur den Kommentar und wird überlesen</td><td>src/aprs_functions.cpp:611-634, 860-984</td></tr>
+<tr><td>Firmware vor 4.35t</td><td>sucht jeden Tag einzeln, überliest Unbekanntes</td><td>Decoder vor Commit 16aea1e1</td></tr>
+<tr><td>MeshCom-Reflektor</td><td>A B C F G H I N O P Q R T U V Y, dazu <code>P1 P2</code> und <code>1</code> bis <code>5</code></td><td>MeshCom-Reflektor/src/aprs_functions.cpp:806-1390</td></tr>
+<tr><td>MeshMap</td><td>liest keine Tags, nur die Felder im JSON des Reflektors</td><td>mcmap/proxy/src/interlink/ingest.ts:3119-3245</td></tr>
+<tr><td>APRS-Spezifikation</td><td>im Kommentar nur <code>/A=</code> (Höhe). Im Wetterbericht stehen Kleinbuchstaben und <code>L</code> für Helligkeit, aber nicht hinter <code>/</code></td><td>APRS 1.0.1 Kap. 6 und 12</td></tr>
+</table></div>
+<p>Frei bleiben E, J, K, L, M, S, W, X, Z. Ausgeschieden: <code>X</code> und <code>K</code> stehen als Platzhalter in Code-Kommentaren, <code>Z</code> ist der unbekannte Schlüssel in tools/tests/test_lora_encoders_structure.py:321, <code>L</code> erinnert an APRS-Helligkeit, <code>W</code> an Wind. <code>/S=</code> ist der Merkbuchstabe, <code>/E=</code> hat nirgends eine Bedeutung.</p>
+<p><strong>Wer den Tag lernen muss:</strong></p>
+<ul>
+  <li><strong>Firmware:</strong> Encoder, Decoder, Nachbarseite und Web-Vorschau.</li>
+  <li><strong>MeshCom-Reflektor:</strong> Decoder, ein Feld im JSON an MeshMap und der Buchstabe in der Schnittliste für APRS-IS (MeshCom-Reflektor/src/meshcom_server.cpp:605-651). Ohne diesen Eintrag ginge <code>/S=</code> bei einem Knoten ohne andere Wetter-Tags im Kommentar zu aprs.fi.</li>
+  <li><strong>MeshMap:</strong> ein neues Messfeld; fehlt der Tag, gilt "kein Wert", nicht 0.</li>
+  <li><strong>Telefon-App:</strong> liest Tags ab festen Positionen; prüfen, ob sie einen unbekannten Tag am Ende überliest.</li>
+</ul>
+<h3 id="b5">4.5 Sichere Grenzen je Pfad</h3>
+<p><strong>Entscheidung:</strong> Jeder Pfad hat eine Untergrenze und LoRa zusätzlich eine Bytegrenze je Rahmentyp. Eingaben darunter werden abgewiesen. Geladene Einstellungen darunter werden geklemmt und einmal geloggt.</p>
+<div class="table-wrap"><table>
+<tr><th>Pfad</th><th>Inhalt</th><th>Mindestintervall</th><th>Grund</th><th>Quelle</th></tr>
+<tr><td>LoRa MeshCom</td><td>Position, Takt (Rahmen A), 2 Hops</td><td>300 s, Standard 1800 s</td><td>Kanallast; 0 heißt Standard, 1 bis 299 wird 300</td><td>src/prod_lock.h:35, 53-62; src/command_functions.cpp:1687; src/configuration_global.h:314</td></tr>
+<tr><td>LoRa MeshCom</td><td>jede automatische Position: Takt, Track, SmartBeaconing, <code>--posshot</code>, App, EXTUDP</td><td>60 s nach der letzten Position</td><td>aprs.fi warnt bei weniger als 30 s im Mittel; 60 s sind Faktor 2</td><td>src/beacon_rate.h:43-49; src/esp32/esp32_main.cpp:5496; <a href="https://aprs.fi/doc/guide/aprsfi-info-pages.html">aprs.fi Info pages</a></td></tr>
+<tr><td>LoRa MeshCom</td><td>manuelle Position (<code>--sendpos</code>, Taste)</td><td>30 s</td><td>Feldbefund: 25.146 Rahmen in 21 min durch eine EXTUDP-Quelle</td><td>src/beacon_rate.h:6-41</td></tr>
+<tr><td>LoRa-APRS 433,775 MHz</td><td>Track (SmartBeaconing)</td><td>gerechnet 10 bis 20 s, wirksam 60 s</td><td>aprs.fi verwirft ein Paket, wenn das vorige weniger als 5 s alt ist, und warnt unter 30 s</td><td>src/loop_functions.cpp:7252-7267 plus Zeile 2; <a href="https://blog.aprs.fi/2008/03/on-duplicate-and-delayed-packets.html">aprs.fi Blog 2008</a></td></tr>
+<tr><td>LoRa MeshCom</td><td>Telemetrie <code>T#</code>, PARM, UNIT (kein Gateway), Textrahmen mit 4 Hops</td><td>5 min, Standard 15</td><td>Klemme 5 bis 120 min</td><td>src/prod_lock.h:37-39, 65-72; src/esp32/esp32_main.cpp:5652</td></tr>
+<tr><td>LoRa MeshCom, neu</td><td>Wetterrahmen B (Stufe 3), 2 Hops</td><td>15 min, Standard aus; höchstens 90 B Nutzlast</td><td>bei 15 min unter 1 % Kanal je Knoten; Wetter ändert sich langsam; nur bei Änderung</td><td>Rechnung 4.3</td></tr>
+<tr><td>Gateway zum Reflektor</td><td>Telemetrie eines Gateways</td><td>wie Telemetrie</td><td>geht nur per UDP an den Reflektor, nicht auf LoRa</td><td>src/loop_functions.cpp:7081-7085</td></tr>
+<tr><td>Reflektor zu APRS-IS</td><td>Position und <code>T#</code> je Positionsrahmen, PARM/UNIT/EQNS jedes zehnte Mal</td><td>keine eigene Grenze je Station; folgt dem Funktakt</td><td>Doppelte nach msg_id weg; Grenze nur je IP und Gateway-Call, 120/min, Standard nur Log</td><td>MeshCom-Reflektor/src/meshcom_server.cpp:302-309, 516-547; src/srvconfig.cpp:89-93</td></tr>
+<tr><td>APRS-IS über WLAN</td><td>Wetterbericht, eigener WX-Call</td><td>5 min, Standard 10</td><td>aprs.fi speichert ohnehin nur einen Wetterwert je 9 min; APRS-IS verwirft Dubletten binnen 30 s</td><td>src/settings_schema.h:149; src/command_functions.cpp:3351-3361; <a href="https://groups.google.com/g/aprsfi/c/iABZHxJTnQ8">aprs.fi-Forum</a>; <a href="https://blog.aprs.fi/2008/03/on-duplicate-and-delayed-packets.html">aprs.fi Blog 2008</a></td></tr>
+</table></div>
+<p>Folgerung für APRS-IS: Unter 10 Minuten gewinnt aprs.fi keine zusätzlichen Kurvenpunkte. Die Untergrenze 5 Minuten bleibt, weil andere APRS-IS-Nutzer feiner auflösen können; der Standard bleibt 10.</p>
+<p>Bytegrenze B: 90 Byte Nutzlast fassen Position, Batterie, Höhe, Nachbarzahl, alle Wetter-Tags eines BME280-Knotens (74 Byte), den UV-Tag (etwa 6 Byte) und Reserve. Rahmen bis 116 Byte, 1,25 s.</p>
+<p><strong>Verhalten bei zu kleinen Werten heute:</strong></p>
+<ul>
+  <li><strong><code>--aprswxint</code>:</strong> weist ab, mit Meldung "out of range (5..1440 min), ignored" (src/command_functions.cpp:3356-3361).</li>
+  <li><strong><code>--postime</code> und <code>--ptime</code>:</strong> klemmen still auf die Grenze (src/prod_lock.h:53-72).</li>
+</ul>
+<p><strong>Vorschlag für eine Regel:</strong></p>
+<ol>
+  <li><strong>Eingabe</strong> über Konsole, App oder Web: abweisen mit der Grenze in der Meldung, wie <code>--aprswxint</code>. Das Web-Feld trägt <code>min</code> und zeigt die Grenze.</li>
+  <li><strong>Laden</strong> alter oder fremder Einstellungen: klemmen wie <code>prodLockApply()</code> und einmal <code>[CFG];clamp;&lt;feld&gt;;&lt;alt&gt;;&lt;neu&gt;</code> loggen.</li>
+  <li><strong>Bytegrenze</strong> Rahmen B: optionale Tags in fester Reihenfolge weglassen, nie mitten im Tag abschneiden, nie Batterie oder Höhe. Heute kann die Tag-Kette bei 99 Byte mitten im Tag enden (docs/architecture/11-wire-format.md §1.8.3).</li>
+  <li><strong>Gesamtbudget</strong> je Knoten für automatische Nicht-Positionsrahmen (Telemetrie und B zusammen): höchstens 6 Rahmen pro Stunde.</li>
+</ol>
+<h2 id="fehler">5. Fehlerszenarien</h2>
+<div class="table-wrap"><table>
+<tr><th>Szenario</th><th>Erkennung</th><th>Reaktion</th><th>Lücke</th><th>ab Stufe</th></tr>
+<tr><td>Nutzer setzt Rahmen B auf 1 min</td><td>Eingabeprüfung</td><td>abgewiesen, Meldung nennt 15 min</td><td>keine</td><td>3</td></tr>
+<tr><td>Alte Einstellung mit zu kleinem Wert</td><td>Prüfung beim Laden</td><td>geklemmt, eine Logzeile</td><td>Nutzer sieht es nur im Log und in der Karte</td><td>2</td></tr>
+<tr><td>Temperatursensor liefert NaN</td><td><code>posTagIsNan()</code></td><td>heute fällt der ganze Positionsrahmen aus; POS-NAN-01 lässt künftig nur den Tag weg</td><td>Identität fehlt, bis der Sensor wieder Werte liefert. Mit Rahmen B träfe es nur B</td><td>0, besser ab 3</td></tr>
+<tr><td>PARM gesetzt</td><td><code>posTagSet()</code></td><td>Batterie, Höhe, Nachbarzahl, Wetter fehlen</td><td>MeshMap zeigt Batterie 0 und Höhe 0; Schalter (Standard aus) holt beide zurück</td><td>0, Schalter ab 1</td></tr>
+<tr><td>Schalter an und Wetter-Tags im Rahmen</td><td>Code-Review, Host-Test</td><td>darf nicht vorkommen: der Schalter holt nur Batterie, Höhe, Nachbarzahl</td><td>sonst zwei Telemetrien mit verschiedenen PARM unter einem Call</td><td>1</td></tr>
+<tr><td>Rahmen B ohne Batterie oder Höhe</td><td>Host-Test des B-Builders</td><td>B trägt beide immer</td><td>sonst Batterie und Höhe 0 in MeshMap</td><td>3</td></tr>
+<tr><td>Rahmen B ohne Name und Kommentar</td><td>Knotenliste des Reflektors</td><td>MeshMap behält die Texte; der Reflektor nach Entscheidung 11 auch</td><td>keine, wenn die Reflektor-Änderung vor Stufe 3 kommt</td><td>3</td></tr>
+<tr><td>WLAN weg bei APRS-IS-Wetter</td><td><code>[APRS-IS] skip:noip</code></td><td>ein Versuch je Intervall, kein Nachholen</td><td>Wetterlücke auf aprs.fi; Mesh unberührt</td><td>0</td></tr>
+<tr><td>WX-Call gleich Knoten-Call</td><td><code>aprsIsWxCall()</code></td><td>abgewiesen, <code>--aprswx on</code> verweigert</td><td>keine</td><td>0</td></tr>
+<tr><td>20 Wetterknoten mit B in einem Bereich</td><td>Kanalauslastung</td><td>Untergrenze 15 min, nur bei Änderung, Gesamtbudget</td><td>trotzdem bis 19 % Kanal</td><td>3</td></tr>
+</table></div>
+
+<h3 id="nan">Messung: Rahmenverlust bei Wetterknoten heute</h3>
+<p><strong>Ergebnis:</strong> Bei der Hälfte der Wetterknoten fehlen höchstens 1,8 % der Positionsrahmen, aus allen Gründen zusammen. NaN ist damit höchstens ein seltener Ausfall. Der Verlust sitzt bei wenigen Knoten und kommt dort in Serien, das passt eher zu Funk und Gateways als zu einem Sensor.</p>
+<ul>
+  <li><strong>Methode:</strong> MeshMap-Messreihe (nur lesend) der letzten 7 Tage für eine Zufallsstichprobe von 30 aktiven Wetterknoten mit echtem Temperaturwert. Empfänge innerhalb von 120 s zählen als ein Rahmen. Der Median der Abstände ist der Takt; jede Lücke zählt <code>round(Lücke/Takt) − 1</code> fehlende Rahmen. Lücken über 6 h gelten als Ausfall des Knotens und zählen nicht.</li>
+  <li><strong>Auswahl:</strong> 26 Knoten mit sauberem 30-Minuten-Takt. Ausgeschlossen: 4 Knoten mit kürzerem oder gemischtem Takt, dazu die eigenen Bench-Knoten DK5EN-1 (mehrtägige Pausen beim Flashen) und DK5EN-90 (zu wenige Rahmen).</li>
+</ul>
+<div class="table-wrap"><table>
+<tr><th>Größe</th><th>Wert</th></tr>
+<tr><td>Rahmen empfangen / fehlend</td><td>7.518 / 680</td></tr>
+<tr><td>Verlust gesamt</td><td>8,3 %</td></tr>
+<tr><td>Verlust je Knoten, Median</td><td>1,8 % (Viertel 0,2 % und 17,9 %)</td></tr>
+<tr><td>Knoten mit 0 bis 2 % / über 15 %</td><td>13 / 7</td></tr>
+<tr><td>Lücken nach Länge: 1 / 2 / 3 / 4+ fehlende Rahmen</td><td>338 / 74 / 34 / 19</td></tr>
+<tr><td>Temperatur genau 0 nach einem echten Wert (Spur von <code>/T=nan</code> alter Firmware)</td><td>nur echte Nulldurchgänge und zwei Einzelwerte</td></tr>
+</table></div>
+<p><strong>Grenzen der Schätzung:</strong></p>
+<ul>
+  <li><strong>Unsichtbar:</strong> Ein unterdrückter Rahmen hinterlässt nur eine Lücke. Funkverlust, Gateway-Pause und NaN sehen gleich aus, die Zahl ist eine Obergrenze für NaN.</li>
+  <li><strong>Dauerhafte NaN fehlen:</strong> Ein Knoten mit dauerhaft NaN fällt ganz aus der Wetterliste und damit aus der Stichprobe.</li>
+  <li><strong>Firmware-Stand:</strong> Die Firmware je Knoten ist nicht geprüft. Nur ab 4.35t unterdrückt NaN den Rahmen; ältere Knoten senden ihn mit Wert 0.</li>
+  <li><strong>Stichprobe:</strong> 7 Tage, 30 von 325 aktiven Wetterknoten.</li>
+</ul>
+
+<h2 id="rollout">6. Rollout</h2>
+<div class="table-wrap"><table>
+<tr><th>Schritt</th><th>Stufe</th><th>Inhalt</th><th>Abnahmekriterium</th></tr>
+<tr><td>1</td><td>1</td><td>Positionskarte mit Vorschau, Bytekosten, Sendezeit; Symbol, Kommentar, Name, Takt in die Karte</td><td>Vorschau gleich dem gesendeten Rahmen auf einem Bench-Knoten (Log <code>NEW-POS</code>); Golden-Test des Rahmens unverändert</td></tr>
+<tr><td>2</td><td>1</td><td>Schalter "Batterie, Höhe, Nachbarzahl auch mit Telemetrie", Standard aus</td><td>Standard: Rahmen byte-identisch; an: <code>/B= /A= /N</code> trotz PARM, nie Wetter-Tags oder <code>/V=</code>; Host-Test für <code>posTagSet()</code></td></tr>
+<tr><td>3</td><td>2</td><td>Ein Grenzwächter für alle Intervalle, Abweisen bei Eingabe, Klemmen beim Laden</td><td>Host-Test je Feld: Grenze minus 1 abgewiesen, Grenze angenommen, Laden klemmt mit Logzeile</td></tr>
+<tr><td>4</td><td>2</td><td>APRS-IS-Wetter mit Wind und Böe aus WX-01; UV-Tag im Positionsrahmen</td><td>Host-Test der Formatierer; ein Bericht auf aprs.fi mit Windkurve unter dem WX-Call; Firmware-Decoder liest den UV-Tag</td></tr>
+<tr><td>5</td><td>3</td><td>Rahmen B hinter Schalter, nur ohne IP, ab 15 min, nur bei Änderung</td><td>Bench-Test: MeshMap behält Name und Gruppen, Batterie und Höhe bleiben; Kanal-Messung vorher und nachher</td></tr>
+</table></div>
+<p><strong>Migration:</strong> Neue Einstellungen stehen im Standard auf "wie heute". Ein Knoten nach dem Update sendet denselben Rahmen, Byte für Byte. Ob neue Felder eine neue Version der Einstellungsstruktur brauchen, klärt die Umsetzung.</p>
+<p><strong>Alte Empfänger:</strong> Rahmen B als <code>!</code>-Rahmen dekodiert jede Firmware wie eine Position mit weniger Tags. Ein neuer Rahmentyp oder <code>_</code> würde von allen 2008 Knoten verworfen.</p>
+
+<h2 id="offen">7. Offene Punkte</h2>
+<div class="table-wrap"><table>
+<tr><th>Nr</th><th>Punkt</th><th>Warum es zählt</th><th>Klärungsweg</th></tr>
+<tr><td>1</td><td><code>/S=</code> mit Upstream bestätigen</td><td>Ein Tag auf der Luft ist schwer zurückzuholen</td><td>Vorschlag aus 4.4 an die Maintainer, vor Stufe 2</td></tr>
+<tr><td>2</td><td>Überliest die Telefon-App einen unbekannten Tag am Ende?</td><td>Die App liest Tags ab festen Positionen</td><td>Test mit einem Bench-Knoten und <code>/S=</code></td></tr>
+<tr><td>3</td><td>Reflektor-Knotenliste: Gruppen <code>/R=</code> auch behalten?</td><td>Zeile 998 überschreibt die Gruppen genauso wie Name und Kommentar</td><td>Entscheidung Betreiber, zusammen mit Entscheidung 11</td></tr>
+</table></div>
+
+<h2 id="grenzen">Was nicht geprüft ist</h2>
+<p><strong>Nicht auf dem Bench</strong></p>
+<ul>
+  <li><strong>Alle Sendezeiten sind gerechnet,</strong> nicht gemessen. CRC an ist angenommen.</li>
+  <li><strong>Drei Relais je Ring</strong> sind eine Annahme; die 2 Hops sind belegt.</li>
+</ul>
+<p><strong>Nur aus dem Quellcode gelesen</strong></p>
+<ul>
+  <li><strong>MeshCom-Reflektor und MeshMap:</strong> Verhalten aus dem Code abgeleitet, nicht am laufenden Dienst beobachtet. Ob der produktive Reflektor genau diesem Stand entspricht, ist nicht geprüft.</li>
+</ul>
+<p><strong>Nicht belegt</strong></p>
+<ul>
+  <li><strong>aprs.fi und Wetter ohne Position:</strong> Ob aprs.fi einen <code>_</code>-Bericht an die letzte Position hängt, steht in keiner gefundenen Quelle.</li>
+  <li><strong>aprs.fi-Regeln von 2008:</strong> Die 5-s-Regel stammt aus dem Blog 2008; der aktuelle Stand ist nicht veröffentlicht.</li>
+</ul>
+<details class="dev">
+<summary>Nutzlasten, Rechnung und Code-Stellen</summary>
+<p>Beispiel-Nutzlasten, Rufzeichen DK5EN-90, Kopf 17 Byte, Trailer 9 Byte:</p>
+<pre>A heute    4824.47N/01144.28E#MeshCom Freising#Martin/B=100/A=001588/N3/P=951.9/H=36.3/T=21.4/F=528/Q=1019.9/R=262;9;   106 B
+A ohne WX  4824.47N/01144.28E#MeshCom Freising#Martin/B=100/A=001588/N3/R=262;9;                                         69 B
+B kurz     4824.47N/01144.28E#/B=100/A=001588/N3/P=951.9/H=36.3/T=21.4/F=528/Q=1019.9                                    74 B
+B APRS-WX  4824.47N/01144.28E_.../...g...t071h36b10199                                                                   43 B
+T#         DK5EN-90 :T#123,21.4,36.3,951.9,1019.9,100   (Ziel 100001)                                                    42 B
+APRS-IS    DK5EN-WX&gt;APRS,TCPIP*:!4824.47N/01144.28E_.../...g...t071h36b10199   (DK5EN-WX ist Platzhalter)</pre>
+<p>Sendezeit nach Semtech: <code>T = (n_pre + 4,25) Ts + (8 + ceil((8 PL - 4 SF + 28 + 16) / (4 SF)) (CR + 4)) Ts</code> mit Ts = 2^11 / 250 kHz = 8,192 ms, CR = 2. Werte: 78 B 0,90 s, 100 B 1,10 s, 132 B 1,35 s, 254 B 2,48 s.</p>
+<ul>
+  <li><strong>Encoder:</strong> <code>PositionToAPRS()</code> src/loop_functions.cpp:5690; Sendepfad <code>sendPosition()</code> :6036; Mesh-Zweig :6276-6370.</li>
+  <li><strong>Decoder:</strong> <code>decodeAPRSPOS()</code> src/aprs_functions.cpp:695; Typprüfung :212.</li>
+  <li><strong>Vorschau:</strong> <code>buildOwnPositionPayload()</code> :6009, <code>telemetryPreview()</code> :7108.</li>
+  <li><strong>Telemetrie:</strong> <code>telemetryBuildFrame()</code> :6745, Schlüsselwörter src/telemetry_parm.h:63-66.</li>
+  <li><strong>APRS-IS:</strong> src/aprs_is_client.cpp:270-330, src/aprs_wx_format.cpp:22-89.</li>
+  <li><strong>Vorgeschichte:</strong> Upstream #1219 (zweiter <code>!</code>-Rahmen mit APRS-Wetter, zurückgenommen mit #1223), docs/mesh-evolution-concept-20261021.md §4.4.1.</li>
+</ul>
+</details>
+
+<div class="foot">
+  <p>Quellen: Firmware fork-dev @ 328392e3; <a href="https://aprs-protocol-specification.pages.dev/markitdown/17-weather-reports">APRS 1.0.1 Kap. 12</a> (Original: aprs.org/doc/APRS101.PDF), <a href="https://aprs-protocol-specification.pages.dev/markitdown/18-telemetry-data">Kap. 13</a>, <a href="https://www.aprs.org/aprs11/spec-wx.txt">APRS 1.1 spec-wx</a>, <a href="https://aprs.fi/doc/guide/aprsfi-info-pages.html">aprs.fi Info pages</a>, <a href="https://aprs.fi/doc/guide/aprsfi-weather.html">aprs.fi Weather</a>, <a href="https://blog.aprs.fi/2008/03/on-duplicate-and-delayed-packets.html">aprs.fi Blog 2008</a>, MeshCom-Reflektor und MeshMap (Quellcode des Betreibers, nur gelesen); aprs.fi-Forum (<a href="https://groups.google.com/g/aprsfi/c/iABZHxJTnQ8">iABZHxJTnQ8</a>, <a href="https://groups.google.com/g/aprsfi/c/l4gYu7mKlIk">l4gYu7mKlIk</a>, <a href="https://groups.google.com/g/aprsfi/c/KHyXyAwLFeI">KHyXyAwLFeI</a>).</p>
+  <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Konzept des Forks DK5EN/MeshCom-Firmware, Stand 12.12.2026.</p>
+</div>
+</details>
+</main>
+
+</body>
+</html>
