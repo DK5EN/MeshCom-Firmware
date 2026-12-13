@@ -38,7 +38,7 @@ Inhalt, neu gegenüber `v4.41a.12.12`:
 - DK5EN-92 (T-Beam, Analog-Pin GPIO 36): Analog-Karte und Wertetabelle auf der GPIO-Seite.
 - DK5EN-92 ohne Akku am USB: Info „USB (no battery)“, Positions-Frame ohne `/B=` (vorher `/B=100`).
 - DK5EN-92 (T-Beam): NaN-Temperatur eingespeist, Bake bleibt ohne `/T=` (69 Byte); Karte „Position frame“ in Chrome bei Desktop-Breite (dunkel) und 390 px (hell); Web-Intervall 120 s wird als 300 s gespeichert und als OK gemeldet.
-- Leerlauf-Heap DK5EN-92 (frisch gebootet, Kampagnen-Build, 12.12.2026): 60.828 B frei in den ersten 10 Minuten, gleich wie vor der Positions-Kampagne (60.696 B). Nach der ersten Auto-Update-Prüfung bei etwa 10 Minuten 52.984 B, 11 KB unter der November-Referenz (64.016 B, Toleranz 3 KB); die Prüfung ist rot. Der Vergleichslauf mit dem Build vor der Kampagne lief beim Taggen noch. Release auf Anweisung des Betreibers trotzdem (HEAP-TBEAM-01).
+- Leerlauf-Heap DK5EN-92 (frisch gebootet, Kampagnen-Build, 12.12.2026): 60.828 B frei in den ersten 10 Minuten, gleich wie vor der Positions-Kampagne (60.696 B). Nach der ersten Auto-Update-Prüfung bei etwa 10 Minuten 52.984 B, 11 KB unter der November-Referenz (64.016 B, Toleranz 3 KB); die Prüfung ist rot. Release auf Anweisung des Betreibers trotzdem (HEAP-TBEAM-01). Nachmessung mit dem veröffentlichten Release-Image, frisch geflasht, 30 Minuten (12.12.2026, 22:07 bis 22:37): 60.728 B, 60.704 B, nach der Auto-Update-Prüfung 59.948 B bis zum Ende. Der Abfall auf 52.984 B kam nicht wieder; die Prüfung bleibt rot mit −4.068 B gegenüber der November-Referenz, die bekannte Lücke von vor der Kampagne.
 
 ### Was ausdrücklich NICHT geprüft wurde
 

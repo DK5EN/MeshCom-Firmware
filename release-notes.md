@@ -129,7 +129,7 @@ Everyone else: update as usual.
   - DK5EN-92 (T-Beam, analog pin GPIO 36): the analog input card and its value table.
   - DK5EN-92 on USB without a battery: Info "USB (no battery)", position frame without `/B=` (was `/B=100`).
   - DK5EN-92 (T-Beam): injected NaN temperature, beacon kept without `/T=`; card "Position frame" in Chrome at desktop width (dark) and 390 px (light); web interval 120 s stored as 300 s.
-- **Idle heap on the T-Beam (DK5EN-92), fresh boot, 2026-12-12:** 60,828 B free during the first 10 minutes, the same as before the position frame work (60,696 B). After the first Auto Update check at about 10 minutes it reads 52,984 B, 11 KB below the November baseline (64,016 B, tolerance 3 KB), so the check fails. The Auto Update check is not new in this release; a comparison run of the build before the position frame work was still running when this release was tagged (see Known gaps).
+- **Idle heap on the T-Beam (DK5EN-92), fresh boot, 2026-12-12:** 60,828 B free during the first 10 minutes, the same as before the position frame work (60,696 B). After the first Auto Update check at about 10 minutes it reads 52,984 B, 11 KB below the November baseline (64,016 B, tolerance 3 KB), so the check fails. The Auto Update check is not new in this release; a comparison run of the build before the position frame work was still running when this release was tagged (see Known gaps). Re-measured after the release with the published image, freshly flashed, 30 minutes: 60,728 B and 60,704 B, then 59,948 B after the Auto Update check until the end. The drop to 52,984 B did not recur; the check still fails by 4,068 B, the gap that predates this release.
 
 ### Still pending
 

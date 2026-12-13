@@ -1,0 +1,46 @@
+{
+  "init_free": null,
+  "boot_marks": [
+    {
+      "label": "stat",
+      "free": 60728
+    },
+    {
+      "label": "stat",
+      "free": 60704
+    },
+    {
+      "label": "stat",
+      "free": 59948
+    },
+    {
+      "label": "stat",
+      "free": 59948
+    },
+    {
+      "label": "stat",
+      "free": 59948
+    },
+    {
+      "label": "stat",
+      "free": 59948
+    }
+  ],
+  "last_mon_free": null,
+  "last_stat_free": 59948,
+  "idle_free": 59948,
+  "min_free": null,
+  "min_free_seen": 59948,
+  "largest_block": null,
+  "psram_last_free": null,
+  "samples": 6,
+  "firmware_version": "41a/20261213",
+  "channel": "net2323",
+  "raw_log": "/Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/tools/bench/runs/harness/heap_idle_192.168.68.61_20261212_220715.log",
+  "baseline": {
+    "idle_free": 64016,
+    "delta": -4068,
+    "tolerance": 3072,
+    "result": "fail"
+  }
+}
