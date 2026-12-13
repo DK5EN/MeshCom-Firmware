@@ -238,14 +238,15 @@ def test_temperature_card_names_sensors_not_swapped_places() -> None:
         assert off in (SRC / drv).read_text(errors="replace"), drv
 
 
-def test_qnh_is_computed_before_the_altitude() -> None:
-    """DK5EN-1 2026-12-12: QNH 1015.8 hPa but "Altitude asl 0 m" for a WX tick. getPressASL() latches
-    fBaseAltidude; getPressALT() arms fBasePress only once that is set, so it must run after getPressASL()."""
+def test_qnh_is_computed_from_the_current_altitude() -> None:
+    """ALT-QNH 2026-12-13: QNH comes from the shared qnhFromQfe() with nodeAltNow() (stored or settled GPS altitude),
+    never from a base altitude latched once; unknown altitude -> 0 (no QNH), never QFE as QNH."""
     for p in ("esp32/esp32_main.cpp", "nrf52/nrf52_main.cpp"):
         t = (SRC / p).read_text(errors="replace")
-        asl = t.index("node_press_asl = getPressASL(")
-        alt = t.index("node_press_alt = getPressALT()")
-        assert asl < alt, p
+        assert "getPressASL(" not in t, p
+        i = t.index("qnhFromQfe(")
+        assert "nodeAltNow()" in t[i:i + 200], p
+        assert t.index("node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;") < t.index("node_press_alt = getPressALT()"), p
 
 
 def test_wx_row_names_the_sensor_role() -> None:

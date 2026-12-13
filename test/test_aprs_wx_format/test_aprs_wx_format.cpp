@@ -202,7 +202,9 @@ static void test_default_list_byte_identical_to_old_path()
                     for(const auto &w : winds)
                     {
                         char old_b[120], new_b[120];
-                        const float qq = q > 0.0f ? q : st;   // today's fall back to the station value
+                        // ALT-QNH wave 6: no fall back to the station value any more. Byte identity with the old
+                        // path holds only while the QNH is known; unknown QNH (0) = b omitted.
+                        const float qq = q;
                         bool old_ok = aprsWxFormatBodyWind(old_b, sizeof(old_b), 48.407833, 'N', 11.738, 'E', t, h, qq, w[0], w[1]);
                         AprsWxInputs in = mkIn(DEF_MASK, t, 5.0f, h, q, st, w[0], w[1]);
                         AprsWxBuild b = aprsWxBuildBody(new_b, sizeof(new_b), in);
@@ -211,6 +213,25 @@ static void test_default_list_byte_identical_to_old_path()
                         cases++;
                     }
     TEST_ASSERT_EQUAL(6 * 4 * 3 * 2 * 5, cases);
+}
+
+static void test_unknown_qnh_omits_b_no_station_fallback()
+{
+    // QNH selected, unknown (0), station pressure present: b omitted, not the station value
+    AprsWxInputs in = mkIn(APRSWX_F_TMAIN | APRSWX_F_QNH, 10.0f, 21.5f, 50.0f, 0.0f, 950.0f, -1, -1);
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NULL(strstr(out, "b0"));
+    TEST_ASSERT_NULL(strstr(out, "b09500"));
+    aprsWxPlainText(out, sizeof(out), in);
+    TEST_ASSERT_NOT_NULL(strstr(out, "pressure: no QNH (altitude not set)"));
+    TEST_ASSERT_NULL(strstr(out, "station"));
+    // known QNH still goes out, b:station unchanged
+    in.qnh = 994.0f;
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL(strstr(out, "b09940"));
+    in = mkIn(APRSWX_F_TMAIN | APRSWX_F_BSTA, 10.0f, 21.5f, 50.0f, 0.0f, 950.0f, -1, -1);
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL(strstr(out, "b09500"));
 }
 
 static void test_mask_selects_second_temp_and_station_pressure()
@@ -276,6 +297,7 @@ int main(int, char **)
     RUN_TEST(test_wind_window_independent);
     RUN_TEST(test_default_list_is_todays_report_fixed_line);
     RUN_TEST(test_default_list_byte_identical_to_old_path);
+    RUN_TEST(test_unknown_qnh_omits_b_no_station_fallback);
     RUN_TEST(test_mask_selects_second_temp_and_station_pressure);
     RUN_TEST(test_mask_without_wind_and_gust_without_wind_or_gust);
     RUN_TEST(test_build_states_and_plain_text);

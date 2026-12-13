@@ -70,6 +70,8 @@
 #include <settings_schema.h>
 #include <settings_store.h>
 
+void save_node_alt(void); // esp32_flash.cpp (ALT-QNH wave 6)
+
 #include "Preferences.h" // FakeNvs
 
 // The one global handle esp32_flash.cpp defines and uses throughout --
@@ -320,8 +322,10 @@ void test_handle_opens_and_closes_exactly_twice(void)
     // 4 + 1: a fresh store has node_sset4 0, the production lock now sets the
     // nbrrelay bits 0x1800 (QRT analysis 2026-10-18), so this first boot saves
     // once. Later boots find the bits set and prodLockNormalise() returns 0.
-    TEST_ASSERT_EQUAL_INT(5, FakeNvs::instance().openCount());
-    TEST_ASSERT_EQUAL_INT(5, FakeNvs::instance().closeCount());
+    // 4 + 1 + 1 (ALT-QNH wave 6): the first boot of this firmware also writes the
+    // "alt_mig" marker through its own begin()/end() pair, after the save.
+    TEST_ASSERT_EQUAL_INT(6, FakeNvs::instance().openCount());
+    TEST_ASSERT_EQUAL_INT(6, FakeNvs::instance().closeCount());
 }
 
 // ---------------------------------------------------------------------------
@@ -531,6 +535,80 @@ void test_guard_refuses_position_save_during_load(void)
 }
 
 // ---------------------------------------------------------------------------
+// ALT-QNH wave 6: node_alt is the stored altitude. A stored 0 of an older firmware ("unset") becomes
+// ALT_UNSET (-1) exactly once (NVS marker "alt_mig"); save_position() never writes an altitude; the GPS
+// altitude store (altStoreDue) persists the altitude key alone through save_node_alt().
+// ---------------------------------------------------------------------------
+void test_alt_legacy_zero_becomes_unset_once(void)
+{
+    FakeNvs::instance().seedInt("node_alt", 0);
+
+    init_flash();
+
+    TEST_ASSERT_EQUAL_INT(-1, meshcom_settings.node_alt);
+    TEST_ASSERT_EQUAL_INT(-1, (int)FakeNvs::instance().entries().at("node_alt").i);
+    TEST_ASSERT_TRUE(FakeNvs::instance().entries().at("alt_mig").b);
+}
+
+void test_alt_zero_after_marker_is_a_real_altitude(void)
+{
+    FakeNvs::instance().seedInt("node_alt", 0);
+    FakeNvs::instance().seedBool("alt_mig", true);
+
+    init_flash();
+
+    TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_alt);
+}
+
+void test_alt_known_value_survives_migration_and_marker_is_set(void)
+{
+    FakeNvs::instance().seedInt("node_alt", 495);
+
+    init_flash();
+
+    TEST_ASSERT_EQUAL_INT(495, meshcom_settings.node_alt);
+    TEST_ASSERT_TRUE(FakeNvs::instance().entries().at("alt_mig").b);
+}
+
+void test_alt_migration_runs_only_once_over_two_boots(void)
+{
+    FakeNvs::instance().seedInt("node_alt", 0);
+    init_flash();
+    TEST_ASSERT_EQUAL_INT(-1, meshcom_settings.node_alt);
+
+    // the operator types 0 (sea level) and saves; the next boot must keep it
+    meshcom_settings.node_alt = 0;
+    save_settings();
+    meshcom_settings = s_meshcom_settings();
+    init_flash();
+
+    TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_alt);
+}
+
+void test_save_position_writes_no_altitude(void)
+{
+    meshcom_settings.node_alt = 321;
+    meshcom_settings.node_lat = 48.1234;
+
+    save_position();
+
+    TEST_ASSERT_TRUE(FakeNvs::instance().hasKey("node_lat"));
+    TEST_ASSERT_FALSE_MESSAGE(FakeNvs::instance().hasKey("node_alt"), "save_position() stored an altitude");
+}
+
+void test_save_node_alt_writes_the_altitude_key_only(void)
+{
+    meshcom_settings.node_alt = 321;
+    meshcom_settings.node_lat = 48.1234;
+
+    save_node_alt();
+
+    TEST_ASSERT_EQUAL_INT(321, (int)FakeNvs::instance().entries().at("node_alt").i);
+    TEST_ASSERT_FALSE(FakeNvs::instance().hasKey("node_lat"));
+    TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)FakeNvs::instance().writes().size());
+}
+
+// ---------------------------------------------------------------------------
 // LIVE-04 (D3): save_settings() reports every failure on one always-on line.
 // ---------------------------------------------------------------------------
 void test_save_settings_logs_nvs_open_failure(void)
@@ -610,6 +688,12 @@ int main(int, char **)
     RUN_TEST(test_init_flash_writes_no_msgid_into_credentials);
     RUN_TEST(test_guard_refuses_save_during_load_and_logs);
     RUN_TEST(test_guard_refuses_position_save_during_load);
+    RUN_TEST(test_alt_legacy_zero_becomes_unset_once);
+    RUN_TEST(test_alt_zero_after_marker_is_a_real_altitude);
+    RUN_TEST(test_alt_known_value_survives_migration_and_marker_is_set);
+    RUN_TEST(test_alt_migration_runs_only_once_over_two_boots);
+    RUN_TEST(test_save_position_writes_no_altitude);
+    RUN_TEST(test_save_node_alt_writes_the_altitude_key_only);
     RUN_TEST(test_save_settings_logs_nvs_open_failure);
     RUN_TEST(test_save_settings_logs_one_line_for_put_failures);
     RUN_TEST(test_save_settings_success_prints_no_fail_line);

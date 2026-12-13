@@ -74,3 +74,28 @@ Decisions:
 - Re-latching always resets the base pressure together with the base altitude.
 - Altitude asl on the WX page: `node_alt` on GPS nodes; barometric value only on nodes without GPS; "not set" when -1.
 - Unknown altitude: no `/A=` tag, Position and WX page show "not set".
+
+### Wave 6b contract (three writers)
+
+- `meshcom_settings.node_alt` = the STORED altitude only (typed, or GPS stored by `altStoreDue`); `ALT_UNSET` (-1) = not set.
+- `int nodeAltNow(void)` (gps_functions.h, all boards): settled live GPS altitude when there is one, else `node_alt`.
+- `void nodeAltLiveSet(int alt_m, bool settled)` (gps_functions.h): for GPS paths outside gps_functions.cpp (T-Deck Pro, nRF52 EMA).
+- `void bmxBaseSet(float alt_m)` (bmx280.h) and `void bme680BaseSet(float alt_m)` (bme680.h): set the base altitude AND reset
+  the base pressure (re-anchored on the next read). `baroBaseRelatch()` calls them.
+- `node_press_asl == 0.0f` = QNH unknown (computed by `qnhFromQfe(..., nodeAltNow())`, NAN -> 0).
+- 6b-1a GPS/storage, 6b-1b pressure drivers, 6b-2 consumers; files disjoint.
+
+### Wave 6b status (2026-12-13)
+
+- Done: one QNH formula (`qnhFromQfe`, nodeAltNow()) on BMx280, BME680, BMP390 and RAK LPS22; `node_alt` = stored altitude
+  only (typed, or GPS via `altStoreDue`); `/F=` base-anchored on every sensor (`baroAltFromBase`); unknown altitude ->
+  no `/A=`, `/Q=`, `/F=`, APRS-IS `b`; pages "not set"; one-time 0 -> -1 migration (ESP32 NVS key `alt_mig`, nRF52 file
+  `/alt_mig`); RM pos accepts -1000..40000 and -1, reports `-` for unknown.
+- Two advisor rework rounds (RAK include, relatch runaway, boot base latch, RAK/T-Deck Pro store, BLE range, RM,
+  EMA reset and rounding, TRACK no store, settle dead band, legacy marker).
+- Gate `--changed` green except the known pre-existing UCH-15 in `tools/webgui_rm_test.js`; T-Deck Pro and T-Deck Plus
+  built separately.
+- Open (operator): config import of an old export with altitude 0 stays a real 0 m (exports carry no version that tells
+  them apart). Follow-ups: BLE position JSON now sends `"ALT": -1` when unset (phone app owner); phone GPS mode sending
+  0 = real 0 m; `docs/rm1-commands.md` (de, en) altitude `-` and -1; tidy sendPosition alt arguments (ignored now).
+- Next: 6c, flash DK5EN-1, reboot check.

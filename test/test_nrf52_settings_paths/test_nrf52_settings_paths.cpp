@@ -1111,6 +1111,62 @@ static void test_net_mode_existing_keyed_store_keeps_its_value(void)
     }
 }
 
+// ALT-QNH wave 6: node_alt 0 of an older firmware ("unset") becomes ALT_UNSET once. The marker is its own file
+// (/alt_mig), not a settings row: the s_meshcom_settings layout and FLASH_STRUCT_VERSION stay untouched.
+static const char *const kAltMigPath = "/alt_mig";
+
+static void boot_keyed_with_alt(int alt, bool marker)
+{
+    g_fake_fs.reset();
+    meshcom_settings = s_meshcom_settings();
+    init_flash_done = false;
+    auto legacy = make_legacy_blob("ALT-1");
+    g_fake_fs.seed(kLegacyPath, legacy.data(), legacy.size());
+    seed_legacy_blob_crc(legacy);
+    s_meshcom_settings s;
+    strncpy(s.node_call, "ALT-1", sizeof(s.node_call) - 1);
+    s.node_alt = alt;
+    auto keyed = make_keyed_store(s);
+    g_fake_fs.seed(kKeyedPath, keyed.data(), keyed.size());
+    if (marker)
+        g_fake_fs.seed(kAltMigPath, "1\n", 2);
+    init_flash();
+}
+
+static void test_alt_legacy_zero_becomes_unset_once_and_is_persisted(void)
+{
+    boot_keyed_with_alt(0, false);
+    TEST_ASSERT_EQUAL_INT(-1, meshcom_settings.node_alt);
+    TEST_ASSERT_NOT_NULL(g_fake_fs.peek(kAltMigPath));
+
+    // the next boot reads the persisted -1 back
+    meshcom_settings = s_meshcom_settings();
+    init_flash_done = false;
+    init_flash();
+    TEST_ASSERT_EQUAL_INT(-1, meshcom_settings.node_alt);
+}
+
+static void test_alt_zero_with_marker_is_a_real_altitude(void)
+{
+    boot_keyed_with_alt(0, true);
+    TEST_ASSERT_EQUAL_INT(0, meshcom_settings.node_alt);
+}
+
+static void test_alt_known_value_keeps_and_sets_marker(void)
+{
+    boot_keyed_with_alt(612, false);
+    TEST_ASSERT_EQUAL_INT(612, meshcom_settings.node_alt);
+    TEST_ASSERT_NOT_NULL(g_fake_fs.peek(kAltMigPath));
+}
+
+static void test_flash_reset_drops_the_alt_marker(void)
+{
+    boot_keyed_with_alt(612, false);
+    TEST_ASSERT_NOT_NULL(g_fake_fs.peek(kAltMigPath));
+    flash_reset();
+    TEST_ASSERT_NULL(g_fake_fs.peek(kAltMigPath));
+}
+
 // ---------------------------------------------------------------------------
 
 // BLE-SET-01: the nRF52 settings characteristic 0xF0A1 was dead on air (setFixedLen(2001) is
@@ -1321,6 +1377,11 @@ int main(void)
     RUN_TEST(test_rewritten_legacy_blob_beats_stale_keyed_store);
     RUN_TEST(test_rewritten_legacy_blob_counter_beats_stale_counters_file);
     RUN_TEST(test_unchanged_legacy_blob_does_not_override_keyed_store);
+
+    RUN_TEST(test_alt_legacy_zero_becomes_unset_once_and_is_persisted);
+    RUN_TEST(test_alt_zero_with_marker_is_a_real_altitude);
+    RUN_TEST(test_alt_known_value_keeps_and_sets_marker);
+    RUN_TEST(test_flash_reset_drops_the_alt_marker);
 
     RUN_TEST(test_ble_set_01_dead_settings_characteristic_is_gone);
 

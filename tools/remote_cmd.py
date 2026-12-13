@@ -109,7 +109,7 @@ _CALL_RE = re.compile(r"^[A-Z0-9/]{2,12}(-[0-9]{1,2})?$")   # upper case: the no
 _SEND_CALL_RE = re.compile(r"^[A-Z0-9/]{2,12}-[0-9]{1,2}$")
 _ROW_RE = re.compile(r"[0-9]{1,3}")
 _COORD = r"-?[0-9]{1,3}(\.[0-9]{1,6})?"
-_POS_RE = re.compile(_COORD + " " + _COORD + " [0-9]{1,5}")
+_POS_RE = re.compile(_COORD + " " + _COORD + " -?[0-9]{1,5}")   # ALT-QNH: -1 = not set, negative real
 _MHCALL_RE = re.compile(r"[A-Z0-9]{3,9}|[A-Z0-9]{2,8}-[0-9]{1,2}")  # 3..9 chars total, either case on the wire
 _TEXT_BAD = set("{}|:")  # wire-level: '|' is the canonical separator
 _TAG_RE = re.compile(r"^[0-9a-f]{16}$")

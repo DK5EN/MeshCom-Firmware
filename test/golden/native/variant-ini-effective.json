@@ -3177,7 +3177,9 @@
   "test_filter": [
    "test_aprs_wx_format",
    "test_aprs_is_format",
-   "test_aprs_wx_fields"
+   "test_aprs_wx_fields",
+   "test_alt_qnh",
+   "test_alt_store_pins"
   ],
   "test_framework": "unity"
  },
