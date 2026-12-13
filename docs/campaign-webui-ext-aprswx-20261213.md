@@ -50,3 +50,27 @@ parallel, coupled only by the contract below.
   and DK5EN-92 (T-Beam) visual check, full gate `--stage 1,2`, release notes.
 - Advisor should-fix deferred: `awxSave` uses a 600 ms timer instead of chaining on setvalue(); a refused save shows
   "Sent; the node has not confirmed" after the reload.
+
+## Wave 6: altitude and QNH (ALT-QNH, operator decisions 2026-12-13)
+
+RCA: QNH and "Altitude asl" use a BMx280 base altitude latched once at GPS filter convergence (`bmx280.cpp:351`,
+`gps_functions.cpp:1259`); never re-latched, so 489 m (snapshot) vs 495 m (`node_alt`). Until convergence the latch is blocked
+(`baroBaseLatchAllowed`), so QNH = QFE and asl 0 m after every boot, also on air. `baroBaseRelatch()` never resets the base
+pressure. BMP390 QNH is always about 1013.25 hPa (`bmp390.cpp:100,137`); BME680 uses `node_alt` directly.
+
+Decisions:
+
+- `node_alt == -1` means "not set"; every other value (0 m and negative included) is a real altitude.
+- Migration: on the first boot of the new firmware a stored 0 becomes -1, once (ESP32: NVS marker key; nRF52: marker without
+  a settings layout change, verify how before coding, stop and ask if impossible).
+- QNH is computed by one shared function from QFE, temperature and the current `node_alt`, for BMx280, BME680 and BMP390 on
+  ESP32 and nRF52. No altitude (-1): QNH is "no value"; not sent in the LoRa frame nor as APRS-IS `b` (station pressure fallback
+  of wave 2 removed).
+- A stored altitude is used at once after boot, also while the GPS has no fix or has not settled.
+- GPS refines a typed value (today's filter seeding); QNH follows the GPS value once settled.
+- GPS altitude to NVS: store once when the altitude filter settles, then only when it moves more than 5 m, at most once per hour.
+  The incidental store with other settings stops (save_settings keeps the last stored altitude, not the live GPS value).
+- Typed altitude (web, `--setalt`) is stored and pushed into the pressure sensor reference at once.
+- Re-latching always resets the base pressure together with the base altitude.
+- Altitude asl on the WX page: `node_alt` on GPS nodes; barometric value only on nodes without GPS; "not set" when -1.
+- Unknown altitude: no `/A=` tag, Position and WX page show "not set".
