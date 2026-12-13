@@ -134,6 +134,23 @@ Every writer runs `pio` only through `/private/tmp/piolock.sh` and only its own 
   `--sendtele` frame that overflows drops the last selected value like any other overflow.
 - Board compile before rework: Heltec flash 55.3 %, RAK flash 89.2 % (+0.6).
 
+## Wave 3 notes
+
+- 3a (server: card markup, `posframe` setter, Telemetry card moved to the Position page, swap switches gone) and 3b
+  (client: POSB-JS block, CSS) ran in parallel against a written markup contract (`#poscard` data-\*, `#pospool`
+  chips, `#posrows`, `#posptime`, `#possave`, `#posstat`; save `setvalue('posframe','KW|TSWAP|POSTIME')`).
+- Advisor round 1: REWORK, 3 must-fix (classic frame with telemetry not counted, groups length missing without a
+  position, classic list not derived from the dry frame) + 9 should-fix. Fresh Sonnet-high rework: pure
+  `webPosFrameApply` and `webPosClassicLetters` (web_pos_frame.h, host vectors), `data-grc`, altitude in metres,
+  real absent reasons, live preview with unsaved changes, node test `tools/tests/test_webgui_posbuilder.mjs`.
+- Orchestrator: a stored value whose sensor is not built keeps its chip so the browser counts it.
+- Advisor round 2: 1 must-fix (node refusal wiped from `#posstat` after the reload), 2 should-fix (JS vs C++
+  budget vectors, custom interval label); done by the orchestrator with a fail-before node test.
+- Gate fallout fixed: the POSB CSS sat after `.rmrow{` and leaked into the Remote page CSS test (moved above it);
+  the extudp pin for the removed inatx switch now pins its absence.
+- Open for wave 4: the browser check against the mock; the preview of a classic frame with telemetry cannot show
+  /B /A /N values (the caption says they come with the save).
+
 ## Status
 
 | Wave  | State                                                                                                                            |
@@ -141,4 +158,5 @@ Every writer runs `pio` only through `/private/tmp/piolock.sh` and only its own 
 | 1     | done: advisor REWORK (2 must-fix) then APPROVED; gate `--changed` PASS (176 envs, 5283 cases, 6 boards link); mutation check red |
 | 2a    | done: builder path, /V= and dead buffers removed; advisor REWORK (2 must-fix, console) then APPROVED                             |
 | 2b    | done: --posvalues, aliases, help, --info, info page; gate --changed 177 envs 5299 cases, 6 boards link                           |
-| 3a-3b | next: web                                                                                                                        |
+| 3a-3b | done: advisor REWORK twice then fixed; gate --changed PASS (66 steps, 802 cases)                                                 |
+| 4     | next: docs, full gate, Heltec build, OTA DK5EN-1 (operator), Chrome check                                                        |

@@ -303,6 +303,30 @@ void test_web_values_select_contract(void)
     TEST_ASSERT_TRUE_MESSAGE(js.substr(jb, je - jb).find("setvalue('telemetry',") != std::string::npos, "TELE-JS does not save through setvalue('telemetry', ...)");
 }
 
+// POSFRAME-BUILDER 3b: the POSB-JS block of mc.js (position frame builder, same page as the telemetry card)
+void test_posb_js_block(void)
+{
+    const std::string js = repo_slurp("src/web_functions/web/mc.js");
+    const size_t jb = js.find("// POSB-JS-BEGIN"), je = js.find("// POSB-JS-END");
+    TEST_ASSERT_TRUE_MESSAGE(jb != std::string::npos && je != std::string::npos && jb < je, "mc.js has no POSB-JS block");
+    const std::string b = js.substr(jb, je - jb);
+    TEST_ASSERT_TRUE_MESSAGE(b.find("setvalue('posframe',") != std::string::npos, "POSB-JS does not save through setvalue('posframe', ...)");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("Not saved: over budget by ") != std::string::npos && b.find("Remove a value first.") != std::string::npos, "POSB-JS lacks the over-budget refusal text");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("addEventListener('telchange'") != std::string::npos, "POSB-JS does not listen for telchange");
+    for (const char *a : {"aria-label=\"Move ", "aria-label=\"Remove ", "&#8593;", "&#8595;", "&#10005;"})
+        TEST_ASSERT_TRUE_MESSAGE(b.find(a) != std::string::npos, a);
+    // rework: the byte math is one pure function (node test tools/tests/test_webgui_posbuilder.mjs), the node's refusal reaches #posstat
+    TEST_ASSERT_TRUE_MESSAGE(b.find("function posbModel(") != std::string::npos, "POSB-JS lacks the pure posbModel()");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("Not saved by the node: ") != std::string::npos, "POSB-JS does not show the node's refusal in #posstat");
+    TEST_ASSERT_TRUE_MESSAGE(js.find("function setvalue(param,value,refresh,done)") != std::string::npos, "setvalue() has no callback for the refusal");
+    const size_t tb = js.find("// TELE-JS-BEGIN"), te = js.find("// TELE-JS-END");
+    TEST_ASSERT_TRUE_MESSAGE(js.substr(tb, te - tb).find("new Event('telchange')") != std::string::npos, "telR() does not dispatch telchange");
+    TEST_ASSERT_TRUE_MESSAGE(js.substr(tb, te - tb).find("function telSay(t,e,id)") != std::string::npos, "telSay has no id argument");
+    // posbInit runs from telInit(), which loadPage() calls (web_functions.cpp is outside this wave)
+    const size_t ti = js.find("function telInit(){");
+    TEST_ASSERT_TRUE_MESSAGE(ti != std::string::npos && js.find("posbInit=='function')posbInit();", ti) != std::string::npos, "telInit does not call posbInit()");
+}
+
 // Advisor pass 2: an old persisted "T:..." in node_values must not go out on the ID 0 path as empty slots.
 void test_id0_ignores_leftover_softser_values(void)
 {
@@ -655,5 +679,6 @@ int main(int, char **)
     RUN_TEST(test_keep_tail_values_none_drops_labels);
     RUN_TEST(test_keep_tail_other_refusals_unchanged);
     RUN_TEST(test_web_setup_passes_stored_lists);
+    RUN_TEST(test_posb_js_block);
     return UNITY_END();
 }
