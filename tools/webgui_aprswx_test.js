@@ -123,6 +123,10 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
   check('initial selection from the preview fields', J(P.sel()) === J(['', '', 'temp second', '', 'press station']), J(P.sel()));
   check('console command mirrors the selection', P.cmd() === '--aprswxfields t:second,b:station', P.cmd());
   check('selected chips are greyed', P.chip('t:second').classList.contains('teldis') && !P.chip('hum').classList.contains('teldis'));
+  // operator 2026-12-13: with weather reports off the missing setting is no warning; it shows when they are on
+  P = await page({ ...OK, on: false, missing: 'Set a WX call first.' });
+  check('reports off: no "Not sent" line, even with a missing setting', P.miss().hidden && P.miss().textContent === '', P.miss().textContent);
+  P = await page({ ...OK, fields: 't:second,b:station', missing: 'no APRS-IS passcode.' });
   check('missing shown red line "Not sent: ..."', !P.miss().hidden && P.miss().textContent === 'Not sent: no APRS-IS passcode.', P.miss().textContent);
 
   // placing
