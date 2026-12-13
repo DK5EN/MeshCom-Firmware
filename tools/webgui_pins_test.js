@@ -70,7 +70,7 @@ if (MUT === 'nostale') js = mutate(js, "pnTxt('pn_note','Stale: the node did not
 if (MUT === 'noclear') js = mutate(js, "pnRender(j);pnTxt('pn_note','');", 'pnRender(j);');
 if (MUT === 'dirtyoverwrite') js = mutate(js, "if(!r.inp.getAttribute('data-dirty')&&document.activeElement!==r.inp)", 'if(1)');
 if (MUT === 'alwayspoll') js = mutate(js, 'function pinsLeave(){pnOn=false;pnG++;clearTimeout(pnT);pnT=0;', 'function pinsLeave(){');
-if (MUT === 'nomcpclr') js = mutate(js, "if(!confirm('Clear all MCP23017 pin settings (names, directions, outputs)?'))return;", '');
+if (MUT === 'nomcpclr') js = mutate(js, "mcConfirm('Clear MCP23017 pins?','Clear all MCP23017 pin settings (names, directions, outputs)? This cannot be undone.','Clear all',function(){pnSet('mcpclear','on');},1);", "pnSet('mcpclear','on');");
 if (MUT) console.log('NOTE mutation active: ' + MUT);
 
 const calls = [];
@@ -338,14 +338,14 @@ const grows = () => w.document.querySelectorAll('#pn_gpio_body tr');
     const b = $('pn_mcpclr');
     check('pn_mcpclr exists in the pn_mcp section', !!b && $('pn_mcp').contains(b));
     let asked = 0, answer = false;
-    w.confirm = () => { asked++; return answer; };
+    w.mcConfirm = (t, m, l, yes, warn, no) => { asked++; if (answer) yes(); else if (no) no(); };
     n = calls.length;
     answer = false; b.click(); await settle();
     check('mcpclear: declined confirm sends nothing', asked === 1 && !calls.slice(n).some((x) => x.url.indexOf('mcpclear') >= 0), JSON.stringify(calls.slice(n)));
     answer = true; b.click(); await settle();
     const mc = calls.slice(n).filter((x) => x.url.indexOf('/setparam/?mcpclear=') === 0);
     check('mcpclear: confirmed click sends /setparam/?mcpclear=on with X-MC, once', mc.length === 1 && mc[0].url === '/setparam/?mcpclear=on' && mc[0].xmc === '1', JSON.stringify(mc));
-    delete w.confirm;
+    delete w.mcConfirm;
   }
 
   // refusal and a lost request are shown, not swallowed

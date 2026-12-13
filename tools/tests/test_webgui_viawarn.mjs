@@ -47,7 +47,7 @@ function mount() {
   const document = { body, createElement: el, getElementById: (id) => (id === 'via' ? sw : id === 'viacall' ? call : null) };
   const viaSync = () => { call.classList.toggle('dim', !sw.checked); call.setAttribute('aria-disabled', sw.checked ? 'false' : 'true'); };
   const setvalue = (p, v) => calls.push([p, v]);
-  const api = new Function('document', 'setvalue', 'viaSync', `${block('VIAWARN')}\nreturn {warn: viaWarn};`)(document, setvalue, viaSync);
+  const api = new Function('document', 'setvalue', 'viaSync', `${block('MCDLG')}\n${block('VIAWARN')}\nreturn {warn: viaWarn};`)(document, setvalue, viaSync);
   return { api, sw, call, viaSync, body, calls, dlg: () => all(body, (x) => x.attrs.role === 'alertdialog')[0], btn: (t) => all(body, (x) => x.tagName === 'BUTTON' && x.textContent === t)[0] };
 }
 
@@ -119,21 +119,65 @@ test('the empty-call guard is a capture listener that stops viaWarn, so no dialo
   assert.match(MC.slice(i, i + 400), /\},true\)/, 'capture phase');
 });
 
-test('the empty-call guard opens a dialog in the same style, not a browser alert', () => {
+test('the empty-call guard opens the page dialog (normal text, not a severe warning), not a browser alert', () => {
   const i = MC.indexOf("if(t.id=='via'&&t.checked&&c&&!c.value.trim())");
   const g = MC.slice(i, MC.indexOf('return;}', i));
   assert.ok(!/alert\(/.test(g), 'no alert()');
-  assert.match(g, /mcDlg\('Via call sign missing','Enter a via call sign first, then switch Via on\.'/);
+  assert.match(g, /mcAlert\('Via call sign missing','Enter a via call sign first, then switch Via on\.'/);
 });
 
-test('mcDlg: one OK button is focused, Escape and OK close it and run the action', () => {
+function dlgApi() {
+  const body = el('body');
+  const doc = { body, createElement: el };
+  const api = new Function('document', `${block('MCDLG')}\nreturn {mcDlg, mcAlert, mcConfirm};`)(doc);
+  return { api, body, dlg: () => all(body, (x) => x.attrs.role === 'dialog' || x.attrs.role === 'alertdialog')[0], btn: (t) => all(body, (x) => x.tagName === 'BUTTON' && x.textContent === t)[0] };
+}
+
+test('mcAlert: one OK button is focused, Escape and OK close it and run the action', () => {
   let ran = 0;
-  const m = mount();
-  const api2 = new Function('document', 'setvalue', 'viaSync', `${block('VIAWARN')}\nreturn mcDlg;`)({ body: m.body, createElement: el }, () => {}, () => {});
-  api2('Via call sign missing', 'Enter a via call sign first, then switch Via on.', [['OK', '', () => { ran++; }]]);
-  const ok = all(m.body, (x) => x.tagName === 'BUTTON' && x.textContent === 'OK')[0];
-  assert.equal(ACTIVE, ok);
-  all(m.body, (x) => x.attrs.role === 'alertdialog')[0].fire('keydown', { key: 'Escape' });
+  const m = dlgApi();
+  m.api.mcAlert('Not saved', 'Value could not be set.', () => { ran++; });
+  assert.equal(ACTIVE, m.btn('OK'));
+  m.dlg().fire('keydown', { key: 'Escape' });
   assert.equal(ran, 1);
-  assert.equal(all(m.body, (x) => x.attrs.role === 'alertdialog').length, 0);
+  assert.equal(m.dlg(), undefined);
+});
+
+test('normal dialog: role dialog, no warn class; severe: role alertdialog and class dlgwarn (red via CSS)', () => {
+  const m = dlgApi();
+  m.api.mcAlert('Not saved', 'x');
+  assert.equal(m.dlg().attrs.role, 'dialog');
+  assert.ok(!/dlgwarn/.test(m.dlg().className));
+  m.btn('OK').fire('click');
+  m.api.mcConfirm('Purge all?', 'y', 'Purge all', () => {}, 1);
+  assert.equal(m.dlg().attrs.role, 'alertdialog');
+  assert.match(m.dlg().className, /\bdlgwarn\b/);
+  assert.match(m.btn('Purge all').className, /\bdlgdanger\b/);
+});
+
+test('mcConfirm: Cancel is focused; Escape, backdrop and Cancel never run the action; the action button does once', () => {
+  let yes = 0, no = 0;
+  const m = dlgApi();
+  const open = () => m.api.mcConfirm('Reboot?', 'The node reboots now.', 'Reboot', () => { yes++; }, 0, () => { no++; });
+  open(); assert.equal(ACTIVE, m.btn('Cancel')); m.dlg().fire('keydown', { key: 'Escape' });
+  open(); m.btn('Cancel').fire('click');
+  open(); const back = m.body.children[0]; back.fire('click', { target: back });
+  assert.deepEqual([yes, no], [0, 3]);
+  open(); m.btn('Reboot').fire('click');
+  assert.deepEqual([yes, no], [1, 3]);
+  assert.equal(m.dlg(), undefined);
+});
+
+// the source-wide no-alert sweep lives in test_webgui_mcdlg_sites.mjs
+
+test('dialog CSS uses theme tokens and font-relative sizes only (light/dark and font size S/M/L follow)', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'web_functions', 'web', 'mc.css'), 'utf8');
+  const rules = css.split('\n').filter((l) => /^\.mcdlg/.test(l));
+  assert.ok(rules.length >= 5);
+  for (const r of rules) {
+    assert.ok(!/#[0-9a-f]{3,6}\b|rgba?\(/i.test(r), `hard-coded colour: ${r}`);
+    assert.ok(!/font-size:\s*\d+px/.test(r), `fixed px font size: ${r}`);
+  }
+  assert.match(css, /\.mcdlg\.dlgwarn \.dlgtxt \{color:var\(--mcred\)/);
+  assert.match(css, /\.mcdlg \.dlgtxt \{color:var\(--mcgray\)/);
 });
