@@ -257,9 +257,11 @@ static void test_position_frame_picks_its_tags_with_postagset(void)
 {
     const std::string src = stripComments(repo_slurp("src/loop_functions.cpp"));
     TEST_ASSERT_TRUE_MESSAGE(
-        src.find("const PosTagSet posTags = posTagSet(strlen(meshcom_settings.node_parm) != 0 && strcmp(meshcom_settings.node_parm, \"none\") != 0, bINA226ON, meshcom_settings.node_inatx, meshcom_settings.node_posparmk);") != std::string::npos,
+        src.find("const PosTagSet posTags = useBuilder ? POS_TAGS_NONE : posTagSet(strlen(meshcom_settings.node_parm) != 0 && strcmp(meshcom_settings.node_parm, \"none\") != 0, bINA226ON, meshcom_settings.node_inatx, meshcom_settings.node_posparmk);") != std::string::npos,
         "PositionToAPRS() does not call posTagSet(parmSet, bINA226ON, node_inatx) in this order");
     TEST_ASSERT_TRUE_MESSAGE(src.find("posTags == POS_TAGS_INA226") != std::string::npos, "INA226 branch not driven by posTags");
+    // POSFRAME-BUILDER W2a: node_posvals set takes the builder path and skips the tag family
+    TEST_ASSERT_TRUE_MESSAGE(src.find("posBuilderAssemble(strconcat, sizeof(strconcat)") != std::string::npos, "builder branch missing");
 }
 
 // WXPAGE-01 D1: sendDisplayWX() says "no sensor" when no weather sensor is on

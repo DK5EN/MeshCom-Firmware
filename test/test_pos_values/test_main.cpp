@@ -367,6 +367,55 @@ static void test_kw_buffer_bound(void)
     TEST_ASSERT_EQUAL_STRING("", kw);
 }
 
+static void test_in_use_rule(void)
+{
+    TEST_ASSERT_FALSE(posValsInUse(NULL));
+    TEST_ASSERT_FALSE(posValsInUse(""));            // classic frame
+    TEST_ASSERT_TRUE(posValsInUse("-"));            // builder, mandatory parts only
+    TEST_ASSERT_TRUE(posValsInUse("PH"));
+    TEST_ASSERT_FALSE(posValsInUse("PP"));          // corrupt: duplicate
+    TEST_ASSERT_FALSE(posValsInUse("P-"));          // corrupt: '-' not alone
+    TEST_ASSERT_FALSE(posValsInUse("Z"));           // corrupt: unknown letter
+    char f[16];
+    memset(f, 'P', sizeof f);                       // no terminator
+    TEST_ASSERT_FALSE(posValsInUse(f));
+}
+
+static void test_edit_alias_list(void)
+{
+    char o[16];
+    TEST_ASSERT_TRUE(posValsEdit("PH", "UI", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PHUI", o);            // appended in the given order
+    TEST_ASSERT_TRUE(posValsEdit("PHUI", "UI", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PHUI", o);            // already there: unchanged
+    TEST_ASSERT_TRUE(posValsEdit("PU", "UI", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PUI", o);             // only the missing letter is appended
+    TEST_ASSERT_TRUE(posValsEdit("PHUI", "UI", false, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PH", o);
+    TEST_ASSERT_TRUE(posValsEdit("UI", "UI", false, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("-", o);               // empty result is "-"
+    TEST_ASSERT_TRUE(posValsEdit("PH", "S", false, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PH", o);              // off for an absent letter: unchanged
+    TEST_ASSERT_TRUE(posValsEdit("-", "S", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("S", o);               // "-" makes room
+    TEST_ASSERT_TRUE(posValsEdit("-", "S", false, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("-", o);
+    TEST_ASSERT_TRUE(posValsEdit("", "S", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("S", o);
+    TEST_ASSERT_TRUE(posValsEdit("PHTO", "SI", false, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PHTO", o);
+    // all twelve fit the 16-byte field
+    TEST_ASSERT_TRUE(posValsEdit("PHTOFQGCUIS", "D", true, o, sizeof o));
+    TEST_ASSERT_EQUAL_STRING("PHTOFQGCUISD", o);
+    // unusable buffers and a result that does not fit: false, never a cut list
+    TEST_ASSERT_FALSE(posValsEdit("PH", "S", true, NULL, 16));
+    TEST_ASSERT_FALSE(posValsEdit("PH", "S", true, o, 1));
+    TEST_ASSERT_FALSE(posValsEdit("PH", "UI", true, o, 4));   // PHUI needs 5 bytes
+    TEST_ASSERT_EQUAL_STRING("", o);
+    TEST_ASSERT_TRUE(posValsEdit("PH", "U", true, o, 4));     // PHU fits exactly
+    TEST_ASSERT_EQUAL_STRING("PHU", o);
+}
+
 static void test_source_pins(void)
 {
     std::string s = repo_slurp("src/meshcom_settings.h");
@@ -393,6 +442,8 @@ int main(int, char **)
     RUN_TEST(test_mandatory_widths_against_real_helpers);
     RUN_TEST(test_letters_valid_bounded_scan);
     RUN_TEST(test_kw_buffer_bound);
+    RUN_TEST(test_in_use_rule);
+    RUN_TEST(test_edit_alias_list);
     RUN_TEST(test_source_pins);
     return UNITY_END();
 }

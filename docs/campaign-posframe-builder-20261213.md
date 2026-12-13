@@ -125,11 +125,20 @@ Every writer runs `pio` only through `/private/tmp/piolock.sh` and only its own 
   `posTextFit` (comment first) as the last resort, with the drop marker. A stored `node_posvals` that fails
   `posValsLettersValid` reads as "" (legacy).
 
+## Wave 2 notes
+
+- Advisor round 1: REWORK (2 must-fix in the console: `--info` must name left-out values and a phone position
+  must not reset that record; help text for `none`). Fresh Sonnet-high rework with the should-fix items (shared
+  `posValsInUse`, sensor-gate pins, pure `posValsEdit`, dead assertion, /V= comment).
+- Decided (orchestrator): /Y=1 is only sent by the manual `--sendtele`; no 4-byte reservation in the budget. A
+  `--sendtele` frame that overflows drops the last selected value like any other overflow.
+- Board compile before rework: Heltec flash 55.3 %, RAK flash 89.2 % (+0.6).
+
 ## Status
 
-| Wave | State                                                                                                                            |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | done: advisor REWORK (2 must-fix) then APPROVED; gate `--changed` PASS (176 envs, 5283 cases, 6 boards link); mutation check red |
-| 2a   | next: assembler builder path                                                                                                     |
-| 2b   | next, parallel to 2a: console                                                                                                    |
-| 3a-4 | plan                                                                                                                             |
+| Wave  | State                                                                                                                            |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | done: advisor REWORK (2 must-fix) then APPROVED; gate `--changed` PASS (176 envs, 5283 cases, 6 boards link); mutation check red |
+| 2a    | done: builder path, /V= and dead buffers removed; advisor REWORK (2 must-fix, console) then APPROVED                             |
+| 2b    | done: --posvalues, aliases, help, --info, info page; gate --changed 177 envs 5299 cases, 6 boards link                           |
+| 3a-3b | next: web                                                                                                                        |

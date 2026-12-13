@@ -260,14 +260,29 @@ void test_pin_no_return_empty_on_nan()
 
 void test_pin_tag_list_order()
 {
-    // Byte identity with the old strncat chain: same 22 tags, same order. cuv (POS-CFG-01 wave 3) is deliberately LAST,
-    // after ctele: when the 100-byte budget is short, /S= is the tag that gives way, never /V= / group / tele.
+    // Legacy frame (node_posvals empty): byte identity with the old strncat chain minus the dead /V= and the four
+    // never-filled buffers (POSFRAME-BUILDER W2a): same order. cuv (POS-CFG-01 wave 3) is deliberately LAST, after
+    // ctele: when the 100-byte budget is short, /S= is the tag that gives way, never group / tele.
     std::string blk = tagBlock();
     std::string flat;
     for (char c : blk) if (c != ' ' && c != '\n') flat += c;
     TEST_ASSERT_TRUE_MESSAGE(flat.find("posTagList[]={cbatt,calt,cncnt,cpress,chum,ctemp,ctemp2,cqfe,cqnh,cgasres,cco2,"
-                                       "cgrc,csfpegel,csfpegel2,csftemp,csfbatt,cversion,cinaU,cinaI,cdigital,ctele,cuv};") != std::string::npos,
+                                       "cgrc,cinaU,cinaI,cdigital,ctele,cuv};") != std::string::npos,
                              "tag list changed");
+    // the legacy list still goes through posTagsAssemble with the old 99-byte cap; /V= and the dead buffers are gone
+    TEST_ASSERT_TRUE(flat.find("posTagsAssemble(strconcat,100,posTagList,") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("cversion") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("csfpegel") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("csftemp") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("csfbatt") == std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("\"/V=") == std::string::npos);
+    // builder branch: selected frame, no tag family, unswapped temperatures, posTagSet kept for the legacy path
+    TEST_ASSERT_TRUE(flat.find("useBuilder=posValsInUse(meshcom_settings.node_posvals);") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("useBuilder?POS_TAGS_NONE:posTagSet(") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find(":posTagSet(") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("if(!useBuilder){floatt_slot,o_slot;posTempSlots(") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("posBuilderVals(bvals,press,hum,tempRaw,temp2Raw,gasres,co2,qfe,qnh);") != std::string::npos);
+    TEST_ASSERT_TRUE(flat.find("posBuilderAssemble(strconcat,sizeof(strconcat),bin,dropTmp,sizeof(dropTmp));") != std::string::npos);
 }
 
 // POS-CFG-01 wave 3: /S= UV index, behind node_uvtag (default off), weather set only, last reading, LTR390 boards only,
