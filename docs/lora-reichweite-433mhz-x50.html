@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRa-Reichweite 433 MHz – Diamond X50 + Heltec V3</title>
+<meta name="claude:search" content="Interaktiver One-Pager zur theoretischen LoRa-Reichweite auf 433 MHz mit Diamond-X50-Rundstrahlern und SX1262-Knoten. Rauschboden aus thermischem Rauschen plus Rauschzahl, Freiraum-Sichtverbindung gegen 10 m Masthöhe über glatter Erde nach ITU-R P.526, Fresnelzonen-Profil und Störzonen eines Knotens mit 1 oder 2 W. Schritt-für-Schritt-Rechenweg mit Formeln, eingesetzten Werten und Ergebnissen; schlichtes wissenschaftliches Layout, schwarz auf weiß.">
+<style>
+:root{color-scheme:light;--bg:#fff;--bg2:#f4f4f4;--ink:#000;--mut:#333;--line:#bdbdbd;--c0:#000;--c1:#1f4e9c;--c2:#6b6b6b;--c3:#b22222;--z1:#c9d6ee;--z2:#e3e3e3;--z3:#f0c6c6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#000;font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2{font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1.2;margin:0 0 .5em}
+h1{font-size:24px}h2{font-size:19px}
+.w{max-width:1100px;margin:auto;padding:0 20px}section{padding:24px 0;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:700;font-size:13px;border-bottom:1.5px solid #000;border-top:1.5px solid #000}
+.scroll{overflow-x:auto}.m{color:var(--mut);font-size:13px}a{color:#000}p{max-width:85ch}code{font-size:13px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin:6px 0 0}.leg i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.sel button{font:14px Arial,Helvetica,sans-serif;min-height:40px;padding:0 12px;border-radius:2px;border:1px solid #000;background:#fff;color:#000;cursor:pointer}.sel button[aria-pressed=true]{background:#000;color:#fff}.sel button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+figure{margin:0}figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+@media(max-width:600px){table{font-size:12px}th,td{padding:5px 4px}}
+@media print{.sel,.ctl input{border-color:#000}section{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+.kp div{border:1px solid var(--line);padding:10px 12px}
+.kp b{display:block;font:700 20px/1.2 Arial,Helvetica,sans-serif}
+.kp span{color:var(--mut);font-size:13px}
+</style>
+<header><div class="w">
+<h1>Reichweitenabschätzung eines LoRa-Links bei 433 MHz (Diamond X50, SX1262)</h1>
+<p><b>Ergebnis Fall B</b> (Antennenhöhe <span class="hB">10</span> m, glatte Erde): <b><span id="hd">–</span> km</b>, je nach Rauschboden und SNR-Schwelle.</p>
+<p class="m">Theoretische Reichweite zweier identischer Knoten (SX1262, 22 dBm, Diamond X50, 433,175 MHz, verlustfreie Zuleitung). Der Rauschboden ergibt sich aus thermischem Rauschen plus Rauschzahl, dazu +5 und +10 dB Störumgebung. Bei <span class="hB">10</span> m Höhe liegt der Radiohorizont bei <b id="hz">–</b>; ab <b id="hz60">–</b> ist weniger als 60 % des Radius der ersten Fresnelzone frei.</p>
+<div class="kp">
+<div><b id="k0">–</b><span>Rauschboden N<sub>0</sub> = kTB + NF</span></div>
+<div><b id="k1">–</b><span>Link-Budget ohne Pfad (P<sub>TX</sub> + 2·G)</span></div>
+<div><b id="k2">–</b><span><span class="hB">10</span> m, stabil (SNR <span class="vst">−16</span> dB) bei N<sub>0</sub> / N<sub>0</sub>+10</span></div>
+<div><b id="k3">–</b><span>Radius F1 in Pfadmitte bei 20 km; davon frei (Freiheit/r₁): <span id="k3b">–</span></span></div>
+</div>
+</div></header>
+
+<style>
+.al{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.al ul{margin:.3em 0 0;padding-left:1.2em}.al li{margin:.25em 0}
+</style>
+<section><div class="w">
+<h2>1 Ausgangslage und Aufgabe</h2>
+<div class="al">
+<div><b>Ausgangslage</b>
+<p>MeshCom-Knoten im 70-cm-Amateurfunkband (433,175 MHz, LoRa SF11 / BW 250 kHz / CR 4/6) auf Basis Heltec WiFi LoRa 32 V3 (SX1262, max. 22 dBm) mit Diamond X50 als Rundstrahler. In der Praxis sind auch Knoten mit externer Endstufe oder Ebyte-E22-Modulen (30 bzw. 33 dBm) im Netz. Unklar ist, welche Reichweite physikalisch überhaupt möglich ist, was die Erdkrümmung bei realistischen Masthöhen davon übrig lässt und welchen Schaden ein Knoten mit 1–2 W im gemeinsamen Kanal anrichtet.</p></div>
+<div><b>Aufgabe</b>
+<ul>
+<li>Theoretische Reichweite, symmetrisch für beide Seiten, ohne Kabelverluste.</li>
+<li>Rauschboden aus thermischem Rauschen + Rauschzahl SX1262, zusätzlich +5 und +10 dB Störumgebung.</li>
+<li>Schwellen: stabil bei SNR −16 dB, Abbruch bei −17,5 dB (Demodulationsgrenze SF11).</li>
+<li>Fall A: freie Sicht ohne Erdkrümmung. Fall B: Antennen 10 m über Grund mit Erdkrümmung.</li>
+<li>Fresnelzone im Detail mit Grafik.</li>
+<li>Kollisions- und Störzone eines Knotens mit 30 / 33 dBm, der weiter sendet, als er hört.</li>
+</ul></div>
+</div>
+</div></section>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ctl label{font-size:13px;color:#000}
+.ctl input,.ctl select{display:block;width:100%;margin-top:4px;font:16px Arial,Helvetica,sans-serif;padding:8px;border-radius:2px;border:1px solid #777;background:#fff;color:#000}
+.ctl input:focus{outline:2px solid var(--c1)}
+</style>
+<section><div class="w">
+<h2>2 Parameter und Annahmen</h2>
+<div class="ctl">
+<label>TX-Leistung [dBm]<input id="pt" type="number" step="0.5" value="22"></label>
+<label>Antennengewinn je Seite [dBi]<input id="g" type="number" step="0.1" value="7.2"></label>
+<label>Frequenz [MHz]<input id="f" type="number" step="0.025" value="433.175"></label>
+<label>LoRa-Bandbreite [kHz]<input id="bw" type="number" step="1" value="250"></label>
+<label>Rauschzahl SX1262 [dB]<input id="nf" type="number" step="0.5" value="6"></label>
+<label>SNR stabil [dB]<input id="ts" type="number" step="0.5" value="-16"></label>
+<label>SNR Abbruch [dB]<input id="ta" type="number" step="0.5" value="-17.5"></label>
+<label>Antennenhöhe beide Seiten [m]<input id="h" type="number" step="1" value="10"></label>
+<label>k-Faktor Erdradius<input id="kf" type="number" step="0.01" value="1.333"></label>
+</div>
+<p class="m">Symmetrisch: gleiche Hardware und Höhe auf beiden Seiten, Kabel- und Steckerverlust 0 dB. N<sub>0</sub> = 10·log(k<sub>B</sub>T<sub>0</sub>/1 mW) + 10·log(BW) + NF; Szenarien N<sub>0</sub>, N<sub>0</sub>+5, N<sub>0</sub>+10 dB (Störumgebung). SNR = P<sub>RX</sub> − N. Abbruch −17,5 dB = Demodulationsgrenze SF11 laut Semtech. Boden für P.526: mittlerer Boden ε<sub>r</sub> = 15, σ = 0,005 S/m, vertikale Polarisation.</p>
+</div></section>
+
+<style>
+.rw td{vertical-align:top;text-align:left;font-size:13px}.rw td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.rw td:first-child{color:var(--mut);width:2.5em}.rw th{text-align:left}.rw th:last-child{text-align:right}.rw .gh td{text-align:left;background:#f2f2f2;color:#000;font-weight:700;padding-top:10px}
+.rw .f{color:var(--mut)}.rw .ok td{border-bottom:1.5px solid #000}
+@media(max-width:600px){.rw td:first-child{display:none}}
+</style>
+<section id="rechenweg"><div class="w">
+<h2>3 Rechenweg</h2>
+<p>Jede Zahl der Seite entsteht hier: Gegeben → Annahmen → Formel → eingesetzt → Ergebnis. Die Tabelle rechnet live mit den Eingaben oben. Szenario wählen:</p>
+<div class="sel" id="rwN"></div><div class="sel" id="rwT"></div>
+<div class="scroll"><table id="tR" class="rw"></table></div>
+</div></section>
+
+<section><div class="w">
+<h2>4 Ergebnis Fall A: Freiraum ohne Erdkrümmung</h2>
+<p class="m">Reine Friis-Rechnung, keine Erdkrümmung, erste Fresnelzone frei. „Höhe nötig“: Antennenhöhe je Seite, bei der der Radiohorizont diese Distanz geometrisch überhaupt zuließe – ohne Fresnel-Freiheit, also noch zu optimistisch.</p>
+<div class="scroll"><table id="tA"></table></div>
+</div></section>
+
+<section><div class="w">
+<h2>5 Ergebnis Fall B: <span class="hB">10</span> m über glatter Erde (ITU-R P.526)</h2>
+<p class="m">Freiraumdämpfung plus Beugungsdämpfung über sphärischer Erde nach ITU-R P.526 §3.2: innerhalb der Sicht Interpolation über die Fresnel-Freiheit, jenseits des Horizonts Smooth-Earth-Beugung. Kein Gelände, kein Bewuchs, keine Bebauung: Obergrenze für flaches Gelände ohne Standortüberhöhung. Exponierte Standorte (Berg, Turm über Umgebung, einzelne Kammkante statt Erdwölbung) liegen zwischen Fall B und Fall A.</p>
+<div class="scroll"><table id="tB"></table></div>
+</div></section>
+
+<style>#ch{width:100%;height:380px;display:block}</style>
+<section><div class="w">
+<h2>6 Pfaddämpfung über der Distanz</h2>
+<p class="m">Schnittpunkt der Kurve mit einer Schwellenlinie = maximale Distanz. Rauschboden wählen (gilt auch für die Störzonen weiter unten):</p>
+<div class="sel" id="sel"></div>
+<p class="m" id="cut" style="margin:4px 0"></p>
+<svg id="ch" role="img" aria-label="Pfaddämpfung über Distanz"></svg>
+<div class="leg"><span><i style="border-color:#000"></i>Freiraum</span><span><i style="border-color:var(--c1);border-top-width:3px"></i>Glatte Erde (P.526)</span><span><i style="border-color:#000;border-top-style:dotted"></i>Radiohorizont</span><span><i style="border-color:#000;border-top-style:dashed"></i>Schwelle stabil</span><span><i style="border-color:var(--c3);border-top-style:dashed"></i>Schwelle Abbruch</span></div>
+</div></section>
+
+<style>
+.fz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.fz{grid-template-columns:1fr}}
+#pf,#fc{width:100%;display:block}#pf{height:300px}#fc{height:320px}
+.rng{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:14px;color:var(--mut)}
+.rng input{flex:1;accent-color:#000;height:40px}
+.big{font:700 18px/1.2 Arial,Helvetica,sans-serif}
+</style>
+<section><div class="w">
+<h2>7 Fresnelzone</h2>
+<p>Die erste Fresnelzone F1 ist das Ellipsoid um die Sichtlinie, in dem Umwege bis λ/2 liegen; ihr Radius in Pfadmitte ist r<sub>1</sub> = ½·√(λ·d). Bei Antennenhöhe <span class="hB">10</span> m ist ab <b id="fz60">–</b> weniger als 60 % des F1-Radius frei. Für freiraumähnliche Dämpfung müssen mindestens 60 % des F1-Radius frei sein (Faustregel; ITU-R P.526 rechnet mit 0,552·r<sub>1</sub>, im Modell oben verwendet). Bei niedrigen Antennenhöhen reduziert die Erdwölbung b = d²/(8·a<sub>e</sub>) die Freiheit von unten. Über reflektierendem Boden ist das 60-%-Kriterium dasselbe Phänomen wie die Zweistrahl-Bruchstelle d<sub>c</sub> = 4π·h<sub>1</sub>h<sub>2</sub>/λ = <b id="dc">–</b> km: diesseits pendelt der Pegel um den Freiraumwert, jenseits fällt er mit 40 dB/Dekade statt 20. „% frei“ meint hier immer Freiheit in Pfadmitte geteilt durch r<sub>1</sub>, nicht Flächenanteil.</p>
+<div class="fz">
+<div>
+<div class="rng"><span>Distanz</span><input id="fd" type="range" min="1" max="80" step="1" value="20" aria-label="Distanz für Geländeschnitt"><b id="fdv" style="color:var(--ink);min-width:4em">20 km</b></div>
+<svg id="pf" role="img" aria-label="Geländeschnitt mit erster Fresnelzone"></svg>
+<p class="m">Abb.: Längsschnitt über glatter Erde, vertikal überhöht. Blau: erste Fresnelzone F1, gestrichelt: 60 % F1, schwarz: Sichtlinie, grau: Erdkörper. Der im Erdkörper liegende Teil von F1 ist abgeschattet.</p>
+<p><span class="big" id="fpct">–</span><br><span class="m" id="ftxt"></span></p>
+</div>
+<div>
+<svg id="fc" role="img" aria-label="Fresnelradius, Erdwölbung und nötige Masthöhe über Distanz"></svg>
+<div class="leg"><span><i style="border-color:var(--c1)"></i>r<sub>1</sub> Pfadmitte</span><span><i style="border-color:#000"></i>Erdwölbung b</span><span><i style="border-color:var(--c3);border-top-width:3px"></i>nötige Antennenhöhe für 60 % F1</span><span><i style="border-color:#000;border-top-style:dashed"></i>gewählte Antennenhöhe</span></div>
+<div class="scroll" style="margin-top:12px"><table id="tF"></table></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.zr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:6px 12px;align-items:center;margin:14px 0}
+.zb{position:relative;height:26px;background:#fff;border:1px solid #000;overflow:hidden}
+.zb span{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:6px;font-size:12px;color:#000;font-weight:400;white-space:nowrap;overflow:hidden}
+.zs{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.zs{grid-template-columns:1fr}}
+#rg{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:auto}
+.ctl.s{margin:10px 0}
+</style>
+<section><div class="w">
+<h2>8 Asymmetrische Sendeleistung: 30 und 33 dBm</h2>
+<p>Ein Knoten mit 30 dBm (1 W) oder 33 dBm (2 W) – mit externer Endstufe (PA) oder als Ebyte-E22-Modul (E22-400M30S / -400M33S, SX1268) – erhöht primär sein Sendebudget. Seine Empfangsreichweite gegenüber 22-dBm-Nachbarn bleibt nahezu unverändert. Knoten, die er erreicht, aber nicht empfängt, sind für ihn verdeckte Stationen (Hidden Terminal): Die Kanalprüfung vor dem Senden (CAD, Channel Activity Detection) erfasst sie nicht, seine Aussendungen kollidieren mit deren Paketen. Annahme: CAD-Reichweite ≈ Dekodierreichweite.</p>
+<div class="ctl s">
+<label>Capture-Schwelle gleicher SF [dB]<input id="cap" type="number" step="0.5" value="6"></label>
+<label>SNR des gestörten Nutzsignals [dB]<input id="vs" type="number" step="0.5" placeholder="= SNR stabil"></label>
+<label>Ausbreitung<select id="zm"><option value="b">Fall B: Masthöhe über glatter Erde</option><option value="a">Fall A: freie Sicht</option></select></label>
+<label>RX-Vorteil des PA-Knotens (LNA) [dB]<input id="lna" type="number" step="0.5" value="0"></label>
+</div>
+<p class="m">Störzone = Distanz, bis zu der sein Signal ein fremdes Nutzpaket mit dem eingestellten SNR noch zerstört: I ≥ N + SNR<sub>Nutz</sub> − Capture. Das Nutzsignal muss mindestens 6 dB über dem Störer liegen – ein bis zu 6 dB schwächerer Störer gleicher SF zerstört es noch. 6 dB ist der konservative Semtech-Wert; gemessene Capture-Schwellen liegen eher bei 0–1 dB und hängen vom Zeitpunkt relativ zum Präambel-Lock ab (je 1 dB weniger Capture ≈ 1,3 km kleinerer Störradius jenseits des Horizonts). Nutzsignal-SNR leer = Schwelle „stabil“ (Worst Case: Paket an der Stabilitätsgrenze). „RX-Vorteil“ bildet einen rauschärmeren Empfangszweig ab (E22-Module haben einen LNA, belastbare NF-Daten fehlen – daher Default 0 dB).</p>
+<div class="zs">
+<div>
+<div id="zbars"></div>
+<div class="leg"><span><i style="border:0;height:12px;width:16px;background:var(--z1)"></i>Empfang in beide Richtungen</span><span><i style="border:0;height:12px;width:16px;background:var(--z2)"></i>wird dekodiert, empfängt selbst nicht</span><span><i style="border:0;height:12px;width:16px;background:var(--z3)"></i>nicht dekodierbar, Kollision möglich</span></div>
+<div class="scroll" style="margin-top:16px"><table id="tZ"></table></div>
+<p class="m">„Ring“ = Fläche zwischen Hör- und Störradius relativ zur Hörfläche – ein Näherungsmaß für Hidden-Terminal-Risiko (genau genommen gilt der Störradius für den Ort des gestörten Empfängers, der Hörradius für den Ort des Senders). Auch ein 22-dBm-Knoten hat diesen Ring, allein durch die Capture-Marge; entscheidend ist der Zuwachs „Δ vs. Referenz“. Jenseits von etwa 60 km kann Troposcatter die Beugung als Ausbreitungsweg ablösen; „Stört bis“ ist dort eine Untergrenze – Störungen reichen dann weiter.</p>
+</div>
+<div>
+<div class="sel" id="psel"></div>
+<svg id="rg" role="img" aria-label="Zonen um den Hochleistungsknoten"></svg>
+<p class="m" id="rgc" style="text-align:center"></p>
+</div>
+</div>
+</div></section>
+
+<style>
+.nt{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.nt div{padding:10px 12px;border:1px solid var(--line)}
+.nt b{display:block;margin-bottom:4px}
+</style>
+<section><div class="w">
+<h2>9 Einschränkungen und Hinweise</h2>
+<div class="nt">
+<div><b>Gemessene Rauschpegel an exponierten Standorten</b>An DB0TAW-14 / -13 (Heltec V3, 600–800 mW) wurde ein Rauschpegel (RSSI − SNR) im Median von −104 / −101 dBm gemessen (<code>docs/asymmetric-nodes-20261127.md</code>, Q1). Das ist N₀+10 bzw. +13 dB: Für exponierte Standorte ist die untere Zeile der Tabellen der realistische Fall, nicht N₀. 433,175 MHz liegt zudem im ISM-/LPD-Band (433,05–434,79 MHz): urban oft noch darüber.</div>
+<div><b>Rauschzahl und RX-Verstärkungsmodus</b>Abgeleitet aus der Datenblatt-Empfindlichkeit: −137 dBm bei SF12/125 kHz (Boosted Gain) = −174 + 51 + NF − 20 → NF ≈ 6 dB. Im Power-Saving-Modus (−133 dBm) sind es ≈ 10 dB. In MeshCom ist Boosted Gain ein Schalter (<code>node_sset2 &amp; 0x0800</code>); ohne ihn liegen alle Rauschböden um etwa 4 dB höher.</div>
+<div><b>Abstand zwischen den SNR-Schwellen</b>Mit SF11 bricht die Demodulation bei −17,5 dB ab. „Stabil“ bei −16 dB lässt damit 1,5 dB Fading-Reserve – Pfade dieser Länge schwanken typischerweise um mehrere dB. Die Distanzen für „stabil“ liegen damit faktisch nahe der Abbruchgrenze.</div>
+<div><b>Gültigkeit des Glatte-Erde-Modells</b>Wald und Bebauung kosten zusätzlich typ. 10–30 dB, die Distanzen in Fall B schrumpfen dann deutlich. Umgekehrt schlagen Standortüberhöhung, eine einzelne Kammkante (Messerkante beugt deutlich verlustärmer als die Erdkugel) und Überreichweiten (Inversion, Ducting) Fall B.</div>
+<div><b>Antennengewinn Diamond X50</b>Herstellerangabe 70 cm: 7,2 dB (3 × 5/8 λ, C-Load). Händler führen den Wert als dBi; die Datenblätter schreiben nur „dB“. 9,35 dBi (falls dBd) wären für einen 1,7-m-Strahler auf 70 cm unplausibel hoch – 7,2 dBi ist die realistische Annahme, eher optimistisch. Die Normalversion ist für 430–440 MHz abgestimmt.</div>
+</div>
+</div></section>
+
+<section><div class="w">
+<h2>10 Formeln und Quellen</h2>
+<p>P<sub>RX</sub> = P<sub>TX</sub> + G<sub>TX</sub> + G<sub>RX</sub> − L<sub>Pfad</sub>. L<sub>max</sub> = P<sub>TX</sub> + 2G − N − SNR<sub>Schwelle</sub>. Freiraum: L = 20·log(4π·10⁹/c) + 20·log f[MHz] + 20·log d[km], die Konstante ergibt 32,45 dB. Vollständiger Rechenweg mit Zahlen: <a href="#rechenweg">Abschnitt 3</a>. Fall B: L = L<sub>FS</sub> + A<sub>P.526</sub>(d), maximale Distanz per Bisektion. Radiohorizont d<sub>LoS</sub> = √(2a<sub>e</sub>)·(√h<sub>1</sub> + √h<sub>2</sub>), a<sub>e</sub> = k · 6371 km. Fresnel: r<sub>1</sub>(x) = √(λ·x·(d−x)/d), Erdwölbung b(x) = x·(d−x)/(2a<sub>e</sub>).</p>
+<p class="m">Quellen: Diamond X50(N) Datenblatt (7,2 dB @ 70 cm); Semtech SX1261/2 Datenblatt (+22 dBm, Empfindlichkeit −133 dBm Power Saving / −137 dBm Boosted bei SF12/125 kHz); Semtech AN1200.22 / LoRa FAQ (SNR-Grenze SF11 −17,5 dB, SF12 −20 dB); Ebyte E22-400M30S / -400M33S (SX1268, 30 / 33 dBm, 433 MHz); ITU-R P.526-15; MeshCom-Firmware <code>src/configuration_default.h</code> (433,175 MHz, BW 250 kHz, SF11), <code>src/esp32/esp32_main.cpp</code> (Boosted Gain); <code>docs/asymmetric-nodes-20261127.md</code> (gemessene Rauschpegel DB0TAW-13/-14). Theoretische Rechnung, keine Messung; Rauschzahl abgeleitet, nicht gemessen.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id),lg=Math.log10;
+const nv=(id,d,mn)=>{const v=$(id).value===''?NaN:+$(id).value;return isFinite(v)&&(mn===undefined||v>=mn)?v:d};
+const EPS=15,SIG=0.005;let PW=[22,30,33];
+let P={},NF=[],TH=[],selI=0,selP=33;
+const fk=d=>d>=1000?Math.round(d).toLocaleString('de-DE'):d.toLocaleString('de-DE',{maximumFractionDigits:1});
+const db=x=>x.toLocaleString('de-DE',{maximumFractionDigits:1}).replace('-','−');
+const fh=h=>!isFinite(h)?'geometrisch unmöglich':h>=1000?Math.round(h/1000).toLocaleString('de-DE')+' km':Math.round(h)+' m';
+const C=299792458,KB=1.380649e-23,T0=290,RE=6371;
+const KT0=10*lg(KB*T0*1000);                 /* dBm/Hz ≈ −174,0 */
+const CFS=20*lg(4*Math.PI*1e3*1e6/C);        /* dB für d in km, f in MHz ≈ 32,45 */
+const fspl=d=>CFS+20*lg(P.f)+20*lg(d);
+function bK(a){const s=(18000*SIG/P.f)**2,KH=0.036*(a*P.f)**(-1/3)*((EPS-1)**2+s)**(-0.25),K=KH*Math.sqrt(EPS**2+s);return{b:(1+1.6*K**2+0.67*K**4)/(1+4.5*K**2+1.53*K**4),K,KH}}
+function difD(d,a,h1,h2){const{b,K,KH}=bK(a),X=2.188*b*P.f**(1/3)*a**(-2/3)*d;
+ const F=X>=1.6?11+10*lg(X)-17.6*X:-20*lg(X)-5.6488*X**1.425;
+ const Gd=h=>{const Y=9.575e-3*b*P.f**(2/3)*a**(-1/3)*h,B=b*Y,g0=B>2?17.6*Math.sqrt(B-1.1)-5*lg(B-1.1)-8:20*lg(B+0.1*B**3),lo=2+20*lg(K);return{Y,B,g0,lo,G:Math.max(g0,lo)}};
+ const G1=Gd(h1),G2=Gd(h2);return{a,b,K,KH,X,F,G1,G2,A:-(F+G1.G+G2.G)}}
+function p526D(dk){const h1=P.h,h2=P.h,ae=P.k*RE,lam=C/1e6/P.f;
+ const dl=Math.sqrt(2*ae)*(Math.sqrt(h1/1000)+Math.sqrt(h2/1000));
+ if(dk>=dl){const D=difD(dk,ae,h1,h2);return{br:'horizon',dl,D,A:D.A}}
+ const d=dk*1000,Am=ae*1000,c=(h1-h2)/(h1+h2),m=d*d/(4*Am*(h1+h2));
+ const bb=2*Math.sqrt((m+1)/(3*m))*Math.cos(Math.PI/3+Math.acos(1.5*c*Math.sqrt(3*m/(m+1)**3))/3);
+ const d1=d/2*(1+bb),d2=d-d1,hc=((h1-d1*d1/(2*Am))*d2+(h2-d2*d2/(2*Am))*d1)/d,hr=0.552*Math.sqrt(d1*d2*lam/d);
+ if(hc>hr)return{br:'frei',dl,hc,hr,A:0};
+ const aem=0.5*(dk/(Math.sqrt(h1/1000)+Math.sqrt(h2/1000)))**2,D=difD(dk,aem,h1,h2),Ah=D.A;
+ return{br:'los',dl,hc,hr,aem,D,Ah,A:Ah<0?0:(1-hc/hr)*Ah}}
+const p526=dk=>p526D(dk).A;
+const LB=d=>fspl(d)+p526(d);
+function solve(L){let lo=0.01,hi=5000;if(LB(lo)>L)return 0;for(let i=0;i<80;i++){const m=Math.sqrt(lo*hi);LB(m)<=L?lo=m:hi=m}return lo}
+const bud=()=>P.pt+2*P.g;
+const dFS=L=>10**((L-fspl(1))/20);
+const dLoS=()=>Math.sqrt(2*P.k*RE)*2*Math.sqrt(P.h/1000);
+const hNeed=d=>{const a=P.k*RE*1e3,t=d*1000/(2*a);return t>=Math.PI/2?Infinity:a*(1/Math.cos(t)-1)};
+const lamM=()=>C/1e6/P.f;
+const r1=(dk,x)=>Math.sqrt(lamM()*x*(dk-x)*1000/dk);           /* x in km -> m */
+const bulge=(dk,x)=>x*(dk-x)*1e6/(2*P.k*RE*1e3);              /* m */
+const nLab=i=>'N₀'+(i?'+'+i*5:'');
+function head(extra){return '<tr><th>Rauschboden</th>'+TH.map(t=>`<th>${t[1]} (SNR ${db(t[0])} dB)<br>L<sub>max</sub> · Distanz</th>`).join('')+extra+'</tr>'}
+function read(){
+ P={pt:nv('pt',22),g:nv('g',7.2),f:nv('f',433.175,1),bw:nv('bw',250,1),nf:nv('nf',6,0),h:nv('h',10,0.5),k:nv('kf',4/3,0.5)};
+ const n0=KT0+10*lg(P.bw*1000)+P.nf;NF=[n0,n0+5,n0+10];
+ TH=[[nv('ts',-16),'stabil','#000000'],[nv('ta',-17.5),'Abbruch','#b22222']];
+ for(const e of document.querySelectorAll('.vst'))e.textContent=db(TH[0][0]);
+}
+function render(){
+ read();const dl=dLoS();
+ $('hz').textContent=fk(dl)+' km';for(const e of document.querySelectorAll('.hB'))e.textContent=P.h;
+ $('k0').textContent=db(NF[0])+' dBm';$('k1').textContent=db(bud())+' dBm';
+ const s0=solve(bud()-NF[0]-TH[0][0]),s2=solve(bud()-NF[2]-TH[0][0]);
+ $('k2').textContent=fk(s0)+' / '+fk(s2)+' km';$('hd').textContent=fk(s2)+'–'+fk(solve(bud()-NF[0]-TH[1][0]));
+ $('tA').innerHTML=head('<th>Höhe nötig (stabil)</th>')+NF.map((n,i)=>`<tr><td>${nLab(i)} = ${db(n)} dBm</td>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(dFS(L))} km</b></td>`}).join('')+`<td>${fh(hNeed(dFS(bud()-n-TH[0][0])))}</td></tr>`).join('');
+ $('tB').innerHTML=head('<th>vs. Horizont (stabil)</th>')+NF.map((n,i)=>`<tr><td>${nLab(i)} = ${db(n)} dBm</td>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(solve(L))} km</b></td>`}).join('')+`<td>${(solve(bud()-n-TH[0][0])/dl).toLocaleString('de-DE',{maximumFractionDigits:2})} ×</td></tr>`).join('');
+ $('sel').innerHTML=NF.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===selI}">${nLab(i)} (${db(n)} dBm)</button>`).join('');
+ fresnel();draw();rw();
+}
+$('sel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selI=+b.dataset.i;for(const x of $('sel').children)x.setAttribute('aria-pressed',+x.dataset.i===selI);draw()});
+function draw(){
+ const s=$('ch'),W=s.clientWidth||700,H=380,ml=48,mr=14,mt=12,mb=36,x0=0.5,x1=200,y0=70,y1=185,N=NF[selI];
+ const X=d=>ml+(lg(d)-lg(x0))/(lg(x1)-lg(x0))*(W-ml-mr),Y=l=>mt+(l-y0)/(y1-y0)*(H-mt-mb);
+ let o='';
+ for(const d of [0.5,1,2,5,10,20,50,100,200])o+=`<line x1="${X(d)}" x2="${X(d)}" y1="${mt}" y2="${H-mb}" stroke="#dddddd"/><text x="${X(d)}" y="${H-mb+18}" fill="#333333" font-size="13" text-anchor="middle">${String(d).replace('.',',')}</text>`;
+ for(let l=80;l<=180;l+=20)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(l)}" y2="${Y(l)}" stroke="#dddddd"/><text x="${ml-6}" y="${Y(l)+4}" fill="#333333" font-size="13" text-anchor="end">${l}</text>`;
+ o+=`<text x="${W-mr}" y="${H-4}" fill="#333333" font-size="13" text-anchor="end">Distanz [km], log</text><text x="${ml}" y="${mt+12}" fill="#333333" font-size="13" dx="6">dB</text>`;
+ o+=`<line x1="${X(dLoS())}" x2="${X(dLoS())}" y1="${mt}" y2="${H-mb}" stroke="#333333" stroke-dasharray="2 4"/>`;
+ const pts=fn=>{let a=[];for(let i=0;i<=240;i++){const d=x0*(x1/x0)**(i/240),l=fn(d);if(l<=y1+5)a.push(X(d).toFixed(1)+','+Y(Math.min(l,y1)).toFixed(1))}return a.join(' ')};
+ o+=`<polyline fill="none" stroke="#000000" stroke-width="1.5" points="${pts(fspl)}"/><polyline fill="none" stroke="#1f4e9c" stroke-width="3" points="${pts(LB)}"/>`;
+ for(const t of TH){const L=bud()-N-t[0];if(L<=y1){o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(L)}" y2="${Y(L)}" stroke="${t[2]}" stroke-dasharray="6 4"/>`;const d=solve(L);if(d<x1)o+=`<circle cx="${X(d)}" cy="${Y(L)}" r="5" fill="${t[2]}"/>`}}
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ $('cut').innerHTML=(TH.some(t=>bud()-N-t[0]>y1||solve(bud()-N-t[0])>x1)?'Achtung: Schnittpunkt außerhalb des Diagrammbereichs. ':'')+`Schnittpunkte bei ${db(N)} dBm, Höhe ${P.h} m: `+TH.map(t=>`${t[1]} <b style="color:var(--ink)">${fk(solve(bud()-N-t[0]))} km</b>`).join(' · ');
+ zones();
+}
+function fresnel(){
+ const h=P.h,lam=lamM();
+ $('dc').textContent=db(4*Math.PI*h*h/lam/1000);
+ let d60=0;for(let d=0.1;d<400;d+=0.1){if(h-bulge(d,d/2)<0.6*r1(d,d/2)){d60=d;break}}
+ $('fz60').textContent=d60?fk(d60)+' km':'> 400 km';$('hz60').textContent=d60?fk(d60)+' km':'> 400 km';
+ const r20=r1(20,10),c20=h-bulge(20,10);
+ $('k3').textContent=fk(r20)+' m';$('k3b').textContent=c20<=0?'0 % (Sicht blockiert)':Math.round(c20/r20*100)+' %';
+ const ds=[2,5,10,20,40,60,dLoS()].sort((a,b)=>a-b);
+ $('tF').innerHTML='<tr><th>d [km]</th><th>r<sub>1</sub> Mitte</th><th>Wölbung b</th><th>Freiheit h−b</th><th>Mast für 60 % F1</th></tr>'+ds.map(d=>{const r=r1(d,d/2),b=bulge(d,d/2),c=h-b;return`<tr><td>${fk(d)}</td><td>${db(r)} m</td><td>${db(b)} m</td><td>${c>0?Math.round(c/r*100)+' %':'blockiert'}</td><td><b>${Math.round(b+0.6*r)} m</b></td></tr>`}).join('');
+ /* chart over distance */
+ const s=$('fc'),W=s.clientWidth||460,H=320,ml=44,mr=12,mt=12,mb=34,X1=80;
+ const ym=Math.ceil(Math.max(bulge(X1,X1/2)+0.6*r1(X1,X1/2),h*1.1)/25)*25;
+ const X=d=>ml+d/X1*(W-ml-mr),Y=v=>H-mb-v/ym*(H-mt-mb);
+ let o='';
+ for(let d=0;d<=X1;d+=20)o+=`<line x1="${X(d)}" x2="${X(d)}" y1="${mt}" y2="${H-mb}" stroke="#dddddd"/><text x="${X(d)}" y="${H-mb+18}" fill="#333333" font-size="13" text-anchor="middle">${d}</text>`;
+ for(let v=0;v<=ym;v+=ym/5)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dddddd"/><text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="13" text-anchor="end">${Math.round(v)}</text>`;
+ o+=`<text x="${W-mr}" y="${H-4}" fill="#333333" font-size="13" text-anchor="end">Distanz [km]</text><text x="${ml+6}" y="${mt+12}" fill="#333333" font-size="13">m</text>`;
+ const pl=(fn,c,w,da)=>{let a=[];for(let i=1;i<=160;i++){const d=i/160*X1;a.push(X(d).toFixed(1)+','+Y(Math.min(fn(d),ym)).toFixed(1))}return`<polyline fill="none" stroke="${c}" stroke-width="${w}" ${da?'stroke-dasharray="'+da+'"':''} points="${a.join(' ')}"/>`};
+ o+=pl(d=>bulge(d,d/2),'#333333',2.5)+pl(d=>r1(d,d/2),'#1f4e9c',2.5)+pl(d=>bulge(d,d/2)+0.6*r1(d,d/2),'#b22222',3);
+ o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(h)}" y2="${Y(h)}" stroke="#000000" stroke-width="2" stroke-dasharray="6 4"/>`;
+ if(d60&&d60<=X1)o+=`<circle cx="${X(d60)}" cy="${Y(h)}" r="5" fill="#000000"/>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ profile();
+}
+function profile(){
+ const d=+$('fd').value,h=P.h;$('fdv').textContent=d+' km';
+ const s=$('pf'),W=s.clientWidth||600,H=300,ml=40,mr=12,mt=14,mb=6;
+ const rm=r1(d,d/2),bm=bulge(d,d/2),top=h+rm*1.06,bot=Math.min(h-rm*1.06,-5);
+ const X=x=>ml+x/d*(W-ml-mr),Y=v=>mt+(top-v)/(top-bot)*(H-mt-mb);
+ const N=120,xs=[...Array(N+1)].map((_,i)=>i/N*d);
+ const earth=xs.map(x=>X(x).toFixed(1)+','+Y(bulge(d,x)).toFixed(1)).join(' ');
+ const up=(f)=>xs.map(x=>X(x).toFixed(1)+','+Y(h+f*r1(d,x)).toFixed(1));
+ const dn=(f)=>xs.slice().reverse().map(x=>X(x).toFixed(1)+','+Y(h-f*r1(d,x)).toFixed(1));
+ let o=`<polygon points="${X(0)},${H-mb} ${earth} ${X(d)},${H-mb}" fill="#d4d4d4"/><polyline fill="none" stroke="#555555" stroke-width="2" points="${earth}"/>`;
+ o+=`<polygon points="${up(1).join(' ')} ${dn(1).join(' ')}" fill="#1f4e9c" fill-opacity=".22" stroke="#1f4e9c" stroke-width="1.5"/>`;
+ o+=`<polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${up(0.6).join(' ')}"/><polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${dn(0.6).join(' ')}"/>`;
+ o+=`<line x1="${X(0)}" x2="${X(d)}" y1="${Y(h)}" y2="${Y(h)}" stroke="#000000" stroke-width="2"/>`;
+ for(const x of [0,d])o+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(h)}" stroke="#000000" stroke-width="4"/>`;
+ const st=top-bot>160?50:20;for(let v=Math.ceil(bot/st)*st;v<=top;v+=st)o+=`<text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="12" text-anchor="end">${v}</text>`;
+ o+=`<text x="${ml+6}" y="${mt+10}" fill="#333333" font-size="12">m</text>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ const c=h-bm,pc=c/rm*100;
+ $('fpct').textContent=c<=0?'Sichtlinie blockiert':Math.round(pc)+' % von F1 frei';
+ $('fpct').style.color='#000';
+ $('ftxt').textContent=c<=0?`Die Erdwölbung (${db(bm)} m) liegt über der ${h}-m-Sichtlinie: reine Beugung.`:`Freiheit in Pfadmitte ${db(c)} m bei r₁ = ${db(rm)} m. Für 60 % F1 bräuchte es ${Math.round(bm+0.6*rm)} m Masthöhe auf beiden Seiten.`;
+}
+$('psel').innerHTML=PW.slice(1).map(p=>`<button type="button" data-p="${p}" aria-pressed="${p===selP}">${p} dBm (${p===30?'1':'2'} W)</button>`).join('');
+$('psel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;for(const x of $('psel').children)x.setAttribute('aria-pressed',+x.dataset.p===selP);zones();rw()});
+function zr(p,i){const g2=2*P.g,N=NF[selI],cap=nv('cap',6),vs=nv('vs',TH[0][0]),lna=i?nv('lna',0):0,sv=$('zm').value==='a'?dFS:solve;
+ return{hear:sv(P.pt+g2-N-TH[0][0]+lna),tx:sv(p+g2-N-TH[0][0]),col:sv(p+g2-(N+vs-cap))}}
+function zones(){
+ PW=[P.pt,30,33];const Z=PW.map((p,i)=>({p,i,...zr(p,i)})),mx=Math.max(...Z.map(z=>z.col))||1,ref=Z[0];
+ $('zbars').innerHTML=Z.map(z=>{const a=z.hear/mx*100,b=Math.max(z.tx,z.hear)/mx*100,c=z.col/mx*100;
+  return`<div class="zr"><b>${db(z.p)} dBm${z.i?'':' (Ref.)'}</b><div class="zb"><span style="left:0;width:${a}%;background:var(--z1)">${fk(z.hear)} km</span><span style="left:${a}%;width:${b-a}%;background:var(--z2)">${b-a>22?fk(Math.max(z.tx,z.hear))+' km':''}</span><span style="left:${b}%;width:${Math.max(c-b,0)}%;background:var(--z3)"></span></div><b>${fk(z.col)} km</b></div>`}).join('');
+ $('tZ').innerHTML='<tr><th>TX</th><th>Hört bis</th><th>Wird dekodiert bis</th><th>Stört bis</th><th>Störfläche Δ vs. Referenz</th><th>Ring (Stör − Hör)</th><th>Ring Δ vs. Referenz</th></tr>'+Z.map(z=>{const ring=(z.col**2-z.hear**2)/z.hear**2*100,rr=(ref.col**2-ref.hear**2)/ref.hear**2*100;return`<tr><td>${db(z.p)} dBm</td><td>${fk(z.hear)} km</td><td>${fk(z.tx)} km</td><td><b>${fk(z.col)} km</b></td><td>${z.i?'+'+Math.round((z.col**2/ref.col**2-1)*100)+' %':'–'}</td><td>${Math.round(ring)} %</td><td>${z.i?'+'+Math.round(ring-rr)+' Pp':'–'}</td></tr>`}).join('');
+ const s=$('rg'),W=460,c=W/2,R=c-14,z=Z.find(q=>q.i&&q.p===selP),sc=r=>r/z.col*R;
+ s.setAttribute('viewBox',`0 0 ${W} ${W}`);
+ s.innerHTML=`<circle cx="${c}" cy="${c}" r="${sc(z.col)}" fill="#f0c6c6" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(z.tx)}" fill="#e3e3e3" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(z.hear)}" fill="#c9d6ee" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(ref.col)}" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${c}" cy="${c}" r="7" fill="#000000"/>`+
+ [[z.hear,'hört'],[z.tx,'erreicht'],[z.col,'stört']].map(([r,t])=>`<text x="${c}" y="${c-sc(r)+18}" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">${t} ${fk(r)} km</text>`).join('');
+ $('rgc').textContent=`${selP} dBm bei ${db(NF[selI])} dBm Rauschboden, ${$('zm').value==='a'?'freie Sicht':'Fall B'}. Gestrichelt: Störradius des Referenzknotens mit ${db(ref.p)} dBm (${fk(ref.col)} km).`;
+}
+
+const SREF=-137,BREF=125,SNRREF=-20;   /* Datenblatt SX1262: Empfindlichkeit SF12 / 125 kHz, Boosted Gain; SF12-Grenze */
+let rI=0,rT=0;
+const n=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-/,'−');
+const ex=x=>{const e=Math.floor(lg(Math.abs(x)));return n(x/10**e,2)+'·10<sup>'+(e<0?'−'+(-e):e)+'</sup>'};
+const sg=x=>(x<0?'(':'')+n(x)+(x<0?')':'');
+function rw(){
+ const N=NF[rI],T=TH[rT],h=P.h,ae=P.k*RE,lam=C/1e6/P.f;
+ const kTB=KT0+10*lg(P.bw*1000),nfD=SREF-KT0-10*lg(BREF*1000)-SNRREF;
+ const Pmin=N+T[0],eirp=P.pt+P.g,Lmax=eirp+P.g-Pmin,dA=dFS(Lmax),dB=solve(Lmax),dl=dLoS();
+ const R=[],G=t=>R.push(`<tr class="gh"><td colspan="5">${t}</td></tr>`);let i=0;
+ const r=(q,f,e,v,ok)=>R.push(`<tr${ok?' class="ok"':''}><td>${++i}</td><td>${q}</td><td class="f">${f}</td><td>${e}</td><td>${v}</td></tr>`);
+ G('Gegeben');
+ r('Sendeleistung P<sub>TX</sub>','Heltec V3, SX1262','–',n(P.pt)+' dBm');
+ r('Antennengewinn G<sub>TX</sub> = G<sub>RX</sub>','Diamond X50, 70 cm','–',n(P.g)+' dBi');
+ r('Frequenz f','MeshCom','–',n(P.f,3)+' MHz');
+ r('Bandbreite B','MeshCom, SF11, CR 4/6','–',n(P.bw,0)+' kHz');
+ r('SNR-Schwelle '+T[1],'Vorgabe / SF11-Grenze','–',n(T[0])+' dB');
+ r('Antennenhöhe h<sub>1</sub> = h<sub>2</sub>','Vorgabe Fall B','–',n(h,0)+' m');
+ r('Datenblatt-Empfindlichkeit S<sub>ref</sub>','SX1262, SF12, 125 kHz, Boosted Gain','–',n(SREF,0)+' dBm');
+ G('Annahmen und Konstanten');
+ r('Boltzmann-Konstante k<sub>B</sub>','SI','–','1,380649·10<sup>−23</sup> J/K');
+ r('Bezugstemperatur T<sub>0</sub>','IEEE-Norm für Rauschzahl','–',T0+' K');
+ r('Lichtgeschwindigkeit c','SI','–','299 792 458 m/s');
+ r('Erdradius R<sub>E</sub>, k-Faktor','Standardatmosphäre','–',RE+' km, k = '+n(P.k,3));
+ r('Kabel-/Steckerverlust','Vorgabe','–','0 dB');
+ r('Rauschzahl NF','Eingabe (Kontrolle in Zeile '+(i+3)+')','–',n(P.nf)+' dB');
+ G('Rauschboden');
+ r('Rauschleistungsdichte kT<sub>0</sub>','10·log<sub>10</sub>(k<sub>B</sub>·T<sub>0</sub> / 1 mW)','10·log<sub>10</sub>(1,380649·10<sup>−23</sup> · 290 / 10<sup>−3</sup>)',n(KT0,2)+' dBm/Hz');
+ r('Thermisches Rauschen kTB','kT<sub>0</sub> + 10·log<sub>10</sub>(B)',`${n(KT0,2)} + 10·log<sub>10</sub>(${n(P.bw*1000,0)})`,n(kTB,2)+' dBm');
+ r('Kontrolle: NF aus Datenblatt','NF = S<sub>ref</sub> − kT<sub>0</sub> − 10·log<sub>10</sub>(B<sub>ref</sub>) − SNR<sub>SF12</sub>',`${n(SREF,0)} − (${n(KT0,2)}) − ${n(10*lg(BREF*1000),2)} − (${n(SNRREF,0)})`,n(nfD,1)+' dB');
+ r('Rauschboden N<sub>0</sub>','kTB + NF',`${n(kTB,2)} + ${n(P.nf)}`,n(NF[0],1)+' dBm');
+ r('Szenario N = '+nLab(rI),'N<sub>0</sub> + Δ',`${n(NF[0],1)} + ${rI*5}`,n(N,1)+' dBm',1);
+ G('Link-Budget');
+ r('Mindest-Empfangsleistung P<sub>min</sub>','N + SNR<sub>Schwelle</sub>',`${n(N,1)} + ${sg(T[0])}`,n(Pmin,1)+' dBm');
+ r('EIRP','P<sub>TX</sub> + G<sub>TX</sub>',`${n(P.pt)} + ${n(P.g)}`,n(eirp,1)+' dBm');
+ r('Zulässige Pfaddämpfung L<sub>max</sub>','EIRP + G<sub>RX</sub> − P<sub>min</sub>',`${n(eirp,1)} + ${n(P.g)} − ${sg(Pmin)}`,n(Lmax,1)+' dB',1);
+ G('Fall A – Freiraum');
+ r('Freiraum-Konstante','20·log<sub>10</sub>(4π·10<sup>3</sup>·10<sup>6</sup> / c) &nbsp;(d in km, f in MHz)','20·log<sub>10</sub>(4π·10<sup>9</sup> / 299 792 458)',n(CFS,2)+' dB');
+ r('Freiraumdämpfung','L<sub>FS</sub> = '+n(CFS,2)+' + 20·log<sub>10</sub>(f) + 20·log<sub>10</sub>(d)','20·log<sub>10</sub>('+n(P.f,3)+') = '+n(20*lg(P.f),2),'L<sub>FS</sub>(1 km) = '+n(fspl(1),2)+' dB');
+ r('Reichweite d<sub>A</sub>','10^((L<sub>max</sub> − L<sub>FS</sub>(1 km)) / 20)',`10^((${n(Lmax,1)} − ${n(fspl(1),2)}) / 20)`,fk(dA)+' km',1);
+ r('Nötige Höhe für Sicht über d<sub>A</sub>','h = a<sub>e</sub>·(1/cos(d/(2a<sub>e</sub>)) − 1)',`a<sub>e</sub> = ${n(ae,0)} km`,fh(hNeed(dA)));
+ G('Fall B – '+n(h,0)+' m über glatter Erde (ITU-R P.526)');
+ r('Effektiver Erdradius a<sub>e</sub>','k · R<sub>E</sub>',`${n(P.k,3)} · ${RE}`,n(ae,0)+' km');
+ r('Radiohorizont d<sub>LoS</sub>','√(2a<sub>e</sub>) · (√h<sub>1</sub> + √h<sub>2</sub>), h in km',`√(2·${n(ae,0)}) · 2·√${n(h/1000,3)}`,n(dl,1)+' km');
+ r('Gesucht: d<sub>B</sub>','L<sub>FS</sub>(d) + A(d) = L<sub>max</sub>, Bisektion','L<sub>max</sub> = '+n(Lmax,1)+' dB',n(dB,1)+' km',1);
+ const D=p526D(dB);
+ r('Freiraumanteil bei d<sub>B</sub>','L<sub>FS</sub>(d<sub>B</sub>)',`${n(fspl(1),2)} + 20·log<sub>10</sub>(${n(dB,2)})`,n(fspl(dB),2)+' dB');
+ if(D.br==='frei')r('Zusatzdämpfung A','Fresnel-Freiheit ≥ 0,552·r<sub>1</sub>','h = '+n(D.hc,1)+' m ≥ '+n(D.hr,1)+' m','0 dB');
+ else{
+  const X=D.D,lbl=D.br==='horizon'?'jenseits Horizont: Beugung über a<sub>e</sub>':'innerhalb Sicht: Beugung über a<sub>em</sub>, dann interpoliert';
+  r('Zweig',lbl,D.br==='horizon'?`d<sub>B</sub> ${n(dB,1)} ≥ d<sub>LoS</sub> ${n(dl,1)} km`:`a<sub>em</sub> = ½·(d/(√h<sub>1</sub>+√h<sub>2</sub>))² = ${n(D.aem,0)} km`,'–');
+  r('Bodenparameter K (vertikal)','K<sub>V</sub> = K<sub>H</sub>·√(ε² + (18000σ/f)²)',`ε = ${EPS}, σ = ${n(SIG,3)} S/m, K<sub>H</sub> = ${ex(X.KH)}`,ex(X.K));
+  r('β','(1 + 1,6K² + 0,67K⁴) / (1 + 4,5K² + 1,53K⁴)','K ≪ 1',n(X.b,4));
+  r('Normierte Distanz X','2,188·β·f<sup>1/3</sup>·a<sup>−2/3</sup>·d',`2,188 · ${n(X.b,4)} · ${n(P.f**(1/3),3)} · ${n(X.a,0)}<sup>−2/3</sup> · ${n(dB,2)}`,n(X.X,3));
+  r('Distanzterm F(X)',X.X>=1.6?'11 + 10·log<sub>10</sub>X − 17,6·X':'−20·log<sub>10</sub>X − 5,6488·X<sup>1,425</sup>',X.X>=1.6?`11 + 10·log<sub>10</sub>(${n(X.X,3)}) − 17,6·${n(X.X,3)}`:`−20·log<sub>10</sub>(${n(X.X,3)}) − 5,6488·${n(X.X,3)}<sup>1,425</sup>`,n(X.F,2)+' dB');
+  r('Normierte Höhe Y, B = βY','Y = 9,575·10<sup>−3</sup>·β·f<sup>2/3</sup>·a<sup>−1/3</sup>·h',`9,575·10<sup>−3</sup> · ${n(X.b,4)} · ${n(P.f**(2/3),1)} · ${n(X.a,0)}<sup>−1/3</sup> · ${n(h,0)}`,'B = '+n(X.G1.B,3));
+  r('Höhenterm G(Y) je Antenne',X.G1.B>2?'17,6·√(B−1,1) − 5·log<sub>10</sub>(B−1,1) − 8':'20·log<sub>10</sub>(B + 0,1·B³)',X.G1.B>2?`17,6·√(${n(X.G1.B-1.1,3)}) − 5·log<sub>10</sub>(${n(X.G1.B-1.1,3)}) − 8`:`20·log<sub>10</sub>(${n(X.G1.B,3)} + 0,1·${n(X.G1.B,3)}³); Untergrenze 2+20·log K = ${n(X.G1.lo,1)}`,n(X.G1.G,2)+' dB');
+  r(D.br==='horizon'?'Beugungsdämpfung A':'A<sub>h</sub> über a<sub>em</sub>','−(F + G(Y<sub>1</sub>) + G(Y<sub>2</sub>))',`−(${sg(X.F)} + ${sg(X.G1.G)} + ${sg(X.G2.G)})`,n(X.A,2)+' dB');
+  if(D.br==='los')r('Interpolation A','(1 − h/h<sub>req</sub>)·A<sub>h</sub>, h<sub>req</sub> = 0,552·r<sub>1</sub>',`(1 − ${n(D.hc,1)}/${n(D.hr,1)}) · ${n(D.Ah,2)}`,n(D.A,2)+' dB');
+ }
+ r('Kontrolle','L<sub>FS</sub>(d<sub>B</sub>) + A = L<sub>max</sub>',`${n(fspl(dB),2)} + ${n(D.A,2)}`,n(fspl(dB)+D.A,1)+' dB',1);
+ G('Fresnelzone bei d<sub>B</sub> = '+n(dB,1)+' km (Pfadmitte)');
+ const r1m=r1(dB,dB/2),bm=bulge(dB,dB/2);
+ r('Wellenlänge λ','c / f',`299 792 458 / ${n(P.f*1e6,0)}`,n(lam,3)+' m');
+ r('Radius F1 r<sub>1</sub>','√(λ·d<sub>1</sub>·d<sub>2</sub> / d) = ½·√(λ·d)',`½·√(${n(lam,3)} · ${n(dB*1000,0)})`,n(r1m,1)+' m');
+ r('Erdwölbung b','d² / (8·a<sub>e</sub>)',`${n(dB*1000,0)}² / (8 · ${n(ae*1000,0)})`,n(bm,1)+' m');
+ r('Freiheit in Pfadmitte','h − b',`${n(h,0)} − ${n(bm,1)}`,n(h-bm,1)+' m');
+ r('Mast für 60 % F1','b + 0,6·r<sub>1</sub>',`${n(bm,1)} + 0,6 · ${n(r1m,1)}`,n(bm+0.6*r1m,0)+' m',1);
+ const Pp=selP,cap=nv('cap',6),vs=nv('vs',TH[0][0]),Imin=N+vs-cap,Lt=Pp+2*P.g-Pmin,Lc=Pp+2*P.g-Imin;
+ G('Hochleistungsknoten '+Pp+' dBm (Fall B)');
+ r('Zulässige Pfaddämpfung beim Senden','P<sub>PA</sub> + 2G − P<sub>min</sub>',`${Pp} + 2·${n(P.g)} − ${sg(Pmin)}`,n(Lt,1)+' dB → '+n(solve(Lt),1)+' km');
+ r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','unverändert = L<sub>max</sub>',n(Lmax,1)+' dB',n(dB,1)+' km');
+ r('Störschwelle I<sub>min</sub>','N + SNR<sub>Nutz</sub> − Capture',`${n(N,1)} + ${sg(vs)} − ${n(cap)}`,n(Imin,1)+' dBm');
+ r('Störradius','P<sub>PA</sub> + 2G − I<sub>min</sub> = L, gelöst wie Fall B',`${Pp} + 2·${n(P.g)} − ${sg(Imin)} = ${n(Lc,1)} dB`,n(solve(Lc),1)+' km',1);
+ $('tR').innerHTML='<tr><th>#</th><th>Größe</th><th>Formel / Quelle</th><th>Eingesetzt</th><th>Ergebnis</th></tr>'+R.join('');
+ $('rwN').innerHTML=NF.map((v,k)=>`<button type="button" data-i="${k}" aria-pressed="${k===rI}">${nLab(k)} (${db(v)} dBm)</button>`).join('');
+ $('rwT').innerHTML=TH.map((t,k)=>`<button type="button" data-t="${k}" aria-pressed="${k===rT}">${t[1]} (SNR ${db(t[0])} dB)</button>`).join('');
+}
+$('rwN').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rI=+b.dataset.i;rw()}});
+$('rwT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rT=+b.dataset.t;rw()}});
+for(const id of ['cap','vs','lna','zm'])$(id).addEventListener('input',()=>{zones();rw()});
+for(const id of ['pt','g','f','bw','nf','ts','ta','h','kf'])$(id).addEventListener('input',render);
+$('fd').addEventListener('input',profile);
+const ro=new ResizeObserver(()=>{draw();fresnel()});ro.observe($('ch'));ro.observe($('fc'));
+render();
+}
+</script>
+</body>
+</html>
