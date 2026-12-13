@@ -365,3 +365,65 @@ def test_info_page_has_one_position_frame_section_with_the_ina226_transmit_row()
     sec = body[i:j]
     for needle in ("Operator Name", "APRS Comment", "Symbol table / symbol", 'infoOnOff("INA226 transmit"', "buildOwnPositionPayload(true,"):
         assert needle in sec, needle
+
+
+# ---- operator 2026-12-13: Telemetry over LoRa and Weather to APRS-IS over Wi-Fi moved from Settings to the WX page ------
+def _setup_cpp() -> str:
+    return (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
+
+
+def test_wx_page_calls_the_two_moved_cards_after_the_temperature_card() -> None:
+    body = _body()
+    assert body.index("webTempCard();") < body.index("webTelemetryCard();") < body.index("webAprsWxCard();")
+    t = (SRC / "web_functions" / "web_page_wx.cpp").read_text(errors="replace")
+    assert t.startswith("#if !defined(NRF52_SERIES) || HAS_NRF_ETH"), "the page (and so both cards) stays RAK-with-Ethernet capable"
+    assert 'web_page_cards.h' in t and "void webTelemetryCard();" in (SRC / "web_functions" / "web_page_cards.h").read_text()
+
+
+def test_telemetry_card_has_its_new_name_and_hint_and_the_old_markup() -> None:
+    s = _setup_cpp()
+    i = s.index("void webTelemetryCard()")
+    card = s[i:s.index("\n}\n", i)]
+    assert 'setupCardOpen("Telemetry over LoRa"' in card and "Telemetry (APRS PARM / UNIT)" not in s
+    assert "Sends the chosen sensor values as APRS telemetry over LoRa (group 100001)." in card
+    assert "aprs.fi shows them as telemetry graphs. With telemetry on, the position beacon carries no weather tags." in card
+    for needle in ('id=\\"telcard\\"', 'id=\\"telpool\\"', 'id=\\"telrows\\"', 'id=\\"telptime\\"', 'id=\\"telsave\\"', 'id=\\"telprev\\"', "setupTelSensorBuilt(ki.sensor)", "setupTelSensorOn(ki.sensor)"):
+        assert needle in card, needle
+    assert "#if defined(ESP32)" not in card, "telemetry is on every board with a web GUI (RAK with Ethernet too)"
+
+
+def test_aprswx_card_is_esp32_only_with_the_configurator_markup_and_the_telemetry_sensor_rules() -> None:
+    s = _setup_cpp()
+    i = s.index("void webAprsWxCard()")
+    card = s[i:s.index("\n}\n", i)]
+    assert card.split("{", 1)[1].lstrip().startswith("#if defined(ESP32)") and card.rstrip().endswith("#endif")
+    assert 'setupCardOpen("Weather to APRS-IS over Wi-Fi"' in card
+    order = [card.index(x) for x in ('"aprswx", "Weather reports"', 'id=\\"awx_missing\\"', 'id=\\"awxpool\\"', 'id=\\"awxrows\\"', 'id=\\"awxline\\"', '"aprswxint"', '"aprsispass"', "Send weather report now")]
+    assert order == sorted(order), "layout top to bottom: switch, missing line, configurator, preview, fields, button"
+    for kw in ("wind", "gust", "t:main", "t:second", "hum", "b:qnh", "b:station"):
+        assert f'"{kw}"' in card, kw
+    assert "setupTelSensorBuilt(c.sensor)" in card and "setupTelSensorOn(c.sensor)" in card, "same rules as the telemetry chips, no copy"
+    assert "Never shown, only whether it is set." in card
+    js = (SRC / "web_functions" / "web" / "mc.js").read_text(errors="replace")
+    blk = js[js.index("// APRSWX-JS-BEGIN"):js.index("// APRSWX-JS-END")]
+    for needle in ("setvalue('aprswxfields'", "Choose at least one of temperature, humidity, pressure.", "fetch('/aprswxpreview')", "Preview not available.", "Last attempt: "):
+        assert needle in blk, needle
+    assert "innerHTML" not in blk.replace("awxQ('awxrows').innerHTML=h", ""), "server strings only as textContent"
+
+
+def test_aprswx_card_renders_the_stored_field_list_and_the_hint_sits_at_the_passcode() -> None:
+    """Review 2026-12-13: MUST 1 the configurator starts from data-fields (node_aprswxfld), never from defaults;
+    SHOULD 6 the passcode hint sits before the Send button, the send answer has its own status line."""
+    s = _setup_cpp()
+    i = s.index("void webAprsWxCard()")
+    card = s[i:s.index("\n}\n", i)]
+    assert 'id=\\"awxcard\\" data-fields=\\"%s\\"' in card and "htmlEscape(String(awxEff))" in card, "attribute-escaped list"
+    # advisor round 2: the EFFECTIVE list (invalid stored value -> default, like the report builder), never raw NVS text
+    assert "aprsWxFieldsToString(aprsWxFieldsMaskOrDefault(meshcom_settings.node_aprswxfld), awxEff" in card
+    assert card.index('"aprsispass"') < card.index("Never shown, only whether it is set.") < card.index('id=\\"aprswx_send\\"')
+    assert 'onclick=\\"awxSendNow()\\"' in card and 'id=\\"awx_sendst\\"' in card and card.index('id=\\"aprswx_send\\"') < card.index('id=\\"awx_sendst\\"')
+    js = (SRC / "web_functions" / "web" / "mc.js").read_text(errors="replace")
+    blk = js[js.index("// APRSWX-JS-BEGIN"):js.index("// APRSWX-JS-END")]
+    assert "awxDEF" not in blk, "no default list in the script: an unknown list disables the save"
+    assert "dataset.fields" in blk and "'/callfunction/?sendaprswx='" in blk
+
