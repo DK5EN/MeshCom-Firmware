@@ -334,7 +334,7 @@ the plain-sensor `else` branch, or code outside both (`/R=`,
 | `/G=` | `%.1f`                                                                    | BME680 gas resistance                                                                                                                                                        | `gasres > 0 && bBME680ON`; also sets `/V=3`                                                                              | sensor only  | upstream                                                                                                             |
 | `/C=` | `%.0f`                                                                    | CO2, ppm                                                                                                                                                                     | `co2 > 0 && bMCU811ON`; also sets `/V=2`                                                                                 | sensor only  | upstream                                                                                                             |
 | `/S=` | `%.1f`                                                                    | UV index, 0.0 to 15.0 (last LTR390 reading); the decoder takes 0 to 20 and treats anything else as absent                                                                    | `node_uvtag && bUVON && ltr390_found`, weather tag set only, and a valid reading (read within 3 minutes, `pos_uv_tag.h`) | sensor only  | fork; **encoder default off** (`--uvtag on`), decoder always on; not on air until upstream and the reflector know it |
-| `/V=` | literal `2`, `3` or `5`                                                   | sensor-block version: `2`=MCU811/CO2, `3`=BME680/gas, `5`=INA226                                                                                                             | set by whichever of `/G=`/`/C=`/INA226 fired                                                                             | both         | upstream (meaning undocumented elsewhere)                                                                            |
+| `/V=` | literal `2`, `3` or `5`                                                   | **no longer sent** (POSFRAME-BUILDER D7, 2026-12-13; no known consumer). Decoders may still read it: `2`=MCU811/CO2, `3`=BME680/gas, `5`=INA226                              |
 | `/N`  | `"/N%i"` — **no `=`**                                                     | on-air neighbour count NCNT (concept 4.8 of `docs/meshcom5-topologie/`: neighbours heard within 60 min that are HM or SYM and not vetoed), capped at `NBR_NCNT_AIR_MAX` = 99 | `nbrNcntAir(nbrMatrix, now_min) > 0` (`src/loop_functions.cpp:4652`)                                                     | sensor only  | upstream key, fork-redefined content (MeshCom 5)                                                                     |
 | `/R=` | `%i;` repeated, up to 6                                                   | configured group-call list                                                                                                                                                   | at least one non-zero `node_gcb[]` entry                                                                                 | outside both | upstream                                                                                                             |
 | `/Y=` | literal `1`                                                               | telemetry-beacon flag                                                                                                                                                        | `bSsendTele`                                                                                                             | outside both | upstream                                                                                                             |
@@ -353,17 +353,13 @@ is the separator** — so a decoder must scan for `/X=` (or `/N` + digit)
 tokens, never split on `/` as a delimiter (that would also split inside
 `/R=232;2321;`, which itself has no trailing `/`).
 
-Fixed emission order, the `strncat` chain at the end of `PositionToAPRS()` in `loop_functions.cpp`:
+Fixed emission order of the **classic frame** (before the builder is saved, see "Builder frame" below), the `strncat` chain at the end of `PositionToAPRS()` in `loop_functions.cpp`:
 
 ```
-B  A  N  P  H  T  O  F  Q  G  C  R  (4 dead buffers, never written)  V  U  I  D  Y  S
+B  A  N  P  H  T  O  F  Q  G  C  R  U  I  D  Y  S
 ```
 
-`/S=` (UV index, POS-CFG-01 wave 3) is deliberately last, so a short budget drops it before `/V=`, the group list or the telemetry flag.
-
-Four buffers (`csfpegel`, `csfpegel2`, `csftemp`, `csfbatt`,
-declared and concatenated in `PositionToAPRS()`) are concatenated but never
-populated by any code path — reserved slots, currently always empty.
+`/S=` (UV index, POS-CFG-01 wave 3) is deliberately last, so a short budget drops it before the group list or the telemetry flag. `/V=` is no longer sent (POSFRAME-BUILDER D7) and the four formerly unused buffers (`csfpegel`, `csfpegel2`, `csftemp`, `csfbatt`) are removed. A builder frame uses the selected order instead.
 
 The tail plus `atxt` plus `#name` share a 100-byte budget
 (`POS_TEXT_BUDGET`, `src/pos_text_budget.h`; `strconcat[100]` in
@@ -374,6 +370,19 @@ console as `[POS];txtdrop;<atxt|name|atxt+name>;tags;<n>;budget;100`. The `/X=`
 tail is never reordered, but it is not guaranteed whole: the tag buffer is
 `strncat`-bounded at 99 bytes, so a tag set beyond that (worst case about 111
 bytes) loses its last tag(s), possibly mid-tag.
+
+##### Builder frame (POSFRAME-BUILDER, 2026-12-13)
+
+Once the admin has saved the position frame builder (`node_posvals` set), the frame differs from the fixed order above:
+
+- **Classic until saved (D12):** a node keeps the classic frame (minus `/V=`) until the builder is saved; only then do the builder rules apply.
+- **Tag order is free (D4):** comment and `#name` stay before the tags; the tags follow in the selected order. Receivers must parse tags order-independently.
+- **Mandatory (D2):** `/B /A /N /R`, sent whenever the node has a value. `--parm` no longer strips them (D14).
+- **Optional, in the selected order, with the longest tag (`src/pos_values.h`):** `/P` 9 B, `/H` 8, `/T` 8, `/O` 8, `/F` 7, `/Q` 9, `/G` 9, `/C` 7, `/U` 8, `/I` 10, `/S` 7, `/D` 11 (`/D=` plus 8 bits). Each value is clamped to its range before formatting. `/Q` may go together with BME680/CCS811 (D8).
+- **Budget (D5/D6):** comment + `#name` + all tags counted at their longest must fit in 100 bytes (`POS_TEXT_BUDGET`); save is refused otherwise, on the web page and on the console.
+- **Later text change (Q1):** a comment or name change that overflows drops the last selected values at send time, never the text.
+- **Console:** `--posvalues <list|none|off>` sets the values (`none` = mandatory parts only, `off` = classic frame); bare `--posvalues` and the `--info` line `POSVALUES` show them. `--inatx`, `--posparmkeep` and `--uvtag` remain as console aliases that edit the selection (D10). `--postime` is free on the console; the web page offers 15/20/30/45/60 min (D11).
+- **MC5:** `tools/lora_corpus/encoders/structure.py` keys off `/V=` and falls back to raw text on reordered tags (BACKLOG).
 
 #### 1.8.4 Decoder tolerance
 
