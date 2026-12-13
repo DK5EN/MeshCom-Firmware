@@ -1,0 +1,52 @@
+# Campaign WEBUI-EXT / APRSWX (2026-12-13)
+
+Concept: `~/Desktop/konzept-webui-external-interfaces-aprs-wetter-20261213.md` (operator, all decisions made).
+
+## Wave-start snapshot
+
+- HEAD `37d4ab46404a53081005ebeda4f9fb3454892bf6`, `git status --short` clean.
+
+## Waves
+
+| Wave | Content                                                    | State                                                                         |
+| ---- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1    | B.8 0 °C treated as "no temperature" (APRS-IS, /T= /O=)    | done 118080fe                                                                 |
+| 3    | Part A: External Interfaces card, `*****` placeholders     | done a8ae3c8a                                                                 |
+| 2    | B.5 fields setting, B.7 refusal with reason, B.6 preview   | done 24bd929f                                                                 |
+| 4    | Part B web: telemetry and APRS-IS weather cards on WX page | done 9b168dd4                                                                 |
+| 5    | Build Heltec V3, OTA DK5EN-1, Chrome check; APRS-IS bench  | DK5EN-1 flashed and checked at 1280 px; APRS-IS send, 390 px, RAK/T-Beam open |
+
+Order: 1 then 2 (aprs_wx_format, aprs_is_client), 3 then 4 (web_page_setup.cpp, mc.js). 2 and 4 run in
+parallel, coupled only by the contract below.
+
+## Contract between wave 2 (firmware) and wave 4 (web)
+
+- `GET /aprswxpreview` (behind web login), JSON:
+  `{"on":bool,"fields":"wind,gust,t:main,hum,b:qnh","line":"<exact upload line or empty>","text":"<plain text>","missing":"<first refusal reason or empty>","last":{"t":"HH:MM or empty","result":"sent|skipped: no IP|failed: login|..."}}`.
+  Never the passcode, never the login line.
+- Web setter `aprswxfields` (same path as other setup setters): `returnValue` = stored list, `why` on refusal.
+- Setter `aprswx` and function `sendaprswx` set `why` from `aprsWxRefuseWhy()`.
+- Field words: `wind`, `gust`, `t:main`, `t:second`, `hum`, `b:qnh`, `b:station`. Default `wind,gust,t:main,hum,b:qnh`.
+
+## Orchestrator-owned files
+
+`src/web_functions/web_assets.h` (regenerate via `python3 tools/gen_web_assets.py`), `test/golden/native/variant-ini-effective.json`,
+`docs/test-suite-inventory.md`, this doc.
+
+## Follow-ups (not dropped)
+
+- T114 receive side: `src/nrf52/t114_pos_list.cpp:62` hides 0.0 C when no hum/press; the parser default in
+  `aprs_functions.cpp:538` is 0.0, so a received `/T=0.0` disappears on the T114 list. Needs a NAN parser default.
+- `webgui_rm_test.js` UCH-15 (RM channel button CSS) fails on HEAD 37d4ab46 already; pre-existing.
+- Info page row title "Remote Admin" (`web_page_info.cpp:223`) kept: it reports RM status, not the card.
+- Invalid imported `node_aprswxfld` falls back to the default list silently (`aprs_wx_fields.h:149`); add a boot log line or canonicalise on import.
+- B.7 Wi-Fi check refuses an ESP32 that is online only over Ethernet (per spec; operator note).
+- Sensor switched off at runtime keeps its last value flagged as a reading until reboot (old `!= 0` gate sent stale non-zero too).
+- DHT and BMX both on: a failed DHT read clears `node_temp_ok` until the next BMX read.
+- WX call DK5EN-13 for the APRS-IS bench test: `tools/bench/fleet.json` lists SSID 13 as smokeping dl_hamnet. Operator to pick a free SSID.
+- Webflash and Chrome check 2026-12-13 on DK5EN-1 (build Dec 13 10:12:23): preview endpoint, configurator, External Interfaces
+  card render; BME280 23.2 C / 40 % / 958.8 hPa. QNH equals QFE because the node altitude is 0 m with GPS attached (pre-existing).
+- Open before release: real APRS-IS sends with an operator-set WX call and passcode, 390 px and dark mode check, DK5EN-90 (RAK)
+  and DK5EN-92 (T-Beam) visual check, full gate `--stage 1,2`, release notes.
+- Advisor should-fix deferred: `awxSave` uses a 600 ms timer instead of chaining on setvalue(); a refused save shows
+  "Sent; the node has not confirmed" after the reload.
