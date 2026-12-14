@@ -129,6 +129,7 @@ function render(inputs = {}, actions = [], widths = {}) {
 const N0IDX = 0, N10IDX = 2;
 const rowBy = (rows, col, text) => rows.find((r) => (r[col] ?? '').includes(text));
 const zoneRow = (st, p) => st.rows('tZ').slice(1).find((r) => r[0].startsWith(`${p} `));
+const nums0 = (s) => (String(s).match(/[−-]?\d[\d.]*(?:,\d+)?/) || [''])[0];
 const kms = (s) => [...s.matchAll(/(\d[\d.]*(?:,\d+)?) km/g)].map((m) => m[1]);
 
 // ---------- G: must hold on every revision ----------
@@ -136,7 +137,7 @@ const EXP_A = [[166.4, 11501], [167.9, 13669], [161.4, 6468], [162.9, 7687], [15
 const EXP_B = [[166.4, 54.5], [167.9, 56.4], [161.4, 48.1], [162.9, 50], [156.4, 41.8], [157.9, 43.7]];
 const tableVals = (st, id) => st.rows(id).slice(1).flatMap((r) => [r[1], r[2]]).map((c) => nums(c));
 
-test('G1 defaults: header tiles, Fall A and Fall B tables', () => {
+test('G1 defaults: header tiles, free-space and smooth-earth tables', () => {
   const st = render();
   assert.match(st.t('hd'), /^41,8–56,4$/);
   assert.match(st.t('k0'), /^−114(,0)? dBm$/); // the committed page prints "−114", newer revisions "−114,0"
@@ -144,8 +145,8 @@ test('G1 defaults: header tiles, Fall A and Fall B tables', () => {
   assert.equal(st.t('k2'), '54,5 / 41,8 km');
   assert.equal(st.t('hz'), '26,1 km');
   // table cells run per scenario row: stabil, Abbruch; expected order below is row-major the same way
-  assert.deepEqual(tableVals(st, 'tA'), EXP_A.map((x) => x), 'Fall A');
-  assert.deepEqual(tableVals(st, 'tB'), EXP_B.map((x) => x), 'Fall B');
+  assert.deepEqual(tableVals(st, 'tA'), EXP_A.map((x) => x), 'free space');
+  assert.deepEqual(tableVals(st, 'tB'), EXP_B.map((x) => x), 'smooth earth');
 });
 
 test('G2 closed forms recomputed without page code', () => {
@@ -162,12 +163,12 @@ test('G2 closed forms recomputed without page code', () => {
   [st.rows('tA').slice(1), st.rows('tB').slice(1)].forEach((rows, t) => rows.forEach((r, i) => [1, 2].forEach((c, j) => {
     const L = want[i * 2 + j]; const [ls, ds] = r[c].split('·').map((x) => x.trim().split(' ')[0]);
     near(ls, L, `L_max ${t ? 'B' : 'A'}[${i}][${j}]`);
-    if (!t) near(ds, 10 ** ((L - fs1) / 20), `Fall A distance [${i}][${j}]`);
+    if (!t) near(ds, 10 ** ((L - fs1) / 20), `free-space distance [${i}][${j}]`);
   })));
   assert.equal(cells.length, 6);
 });
 
-test('G3 Fall B distance is monotone in threshold and noise', () => {
+test('G3 smooth-earth distance is monotone in threshold and noise', () => {
   const rows = render().rows('tB').slice(1);
   const d = rows.map((r) => [nums(r[1])[1], nums(r[2])[1]]);
   d.forEach(([stab, abbr], i) => assert.ok(stab <= abbr, `stabil <= Abbruch in row ${i}`));
@@ -211,7 +212,7 @@ test('R4 LNA model: capped, and 33 dBm hears 42,1 km at N0+10 with LNA 3', () =>
   assert.deepEqual(hear(12), hear(6), 'LNA 12 equals LNA 6 at N0');
 });
 
-test('R5 Rechenweg block agrees with section 8; mismatching noise is flagged', () => {
+test('R5 Rechenweg block agrees with section 7; mismatching noise is flagged', () => {
   const st = render({ lna: 3 }, [['sel', N10IDX], ['psel', '33'], ['rwN', N10IDX], ['rwT', 'stabil']]);
   const z = zoneRow(st, 33), last = st.rows('tR').slice(-4).map((r) => r.at(-1)).join(' | ');
   for (const [col, name] of [[1, 'hear'], [2, 'decoded'], [3, 'interferes']]) assert.ok(kms(last).includes(kms(z[col])[0]), `${name} ${z[col]} missing in Rechenweg tail "${last}"`);
@@ -220,7 +221,7 @@ test('R5 Rechenweg block agrees with section 8; mismatching noise is flagged', (
   const neg = rowBy(render({ cap: -3 }).rows('tR'), 1, 'Störschwelle');
   assert.ok(neg && neg[3].endsWith('− (−3,0)'), `negative capture operand: "${neg?.[3]}"`);
   const mism = render({ lna: 3 }, [['sel', N10IDX], ['rwN', N0IDX]]);
-  assert.ok(mism.h('tR').includes('Abschnitt 8'), 'no note about Abschnitt 8 when noise selectors differ');
+  assert.ok(mism.h('tR').includes('Abschnitt 7'), 'no note about Abschnitt 7 when noise selectors differ');
 });
 
 test('R6 input validation flags the field, names the clamped value, computes with it, and clears again', () => {
@@ -308,8 +309,8 @@ test('R13 one height formatter: 10,5 everywhere, never 10.5 or a rounded 11 m', 
   const st = render({ h: 10.5 }), rows = st.rows('tR');
   const hB = st.q('.hB'); assert.ok(hB.length >= 3, 'no .hB spans');
   hB.forEach((e) => assert.equal(e.textContent, '10,5'));
-  const head = rows.find((r) => r.length === 1 && r[0].startsWith('Fall B –'));
-  assert.ok(head && head[0].includes('10,5 m'), `Fall B group heading "${head}"`);
+  const head = rows.find((r) => r.length === 1 && r[0].startsWith('Glatte Erde:'));
+  assert.ok(head && head[0].includes('10,5 m'), `smooth-earth group heading "${head}"`);
   const cell = (label, col) => { const r = rowBy(rows, 1, label); assert.ok(r, `no row ${label}`); return r[col]; };
   assert.equal(cell('Antennenhöhe', 4), '10,5 m');
   assert.ok(cell('Radiohorizont', 3).includes('√(10,5/1000)'), cell('Radiohorizont', 3));
@@ -341,9 +342,9 @@ test('R16 chart warning appears when an intersection leaves the chart on either 
     assert.ok(render(s).t('cut').startsWith('Achtung'), `${what}: "${render(s).t('cut')}"`);
 });
 
-test('R17 section 6 noise selector re-renders the Rechenweg', () => {
-  assert.ok(render({}, [['sel', N10IDX]]).h('tR').includes('Abschnitt 8'));
-  assert.ok(!render().h('tR').includes('Abschnitt 8'), 'no note expected when both selectors agree');
+test('R17 section 5 noise selector re-renders the Rechenweg', () => {
+  assert.ok(render({}, [['sel', N10IDX]]).h('tR').includes('Abschnitt 7'));
+  assert.ok(!render().h('tR').includes('Abschnitt 7'), 'no note expected when both selectors agree');
 });
 
 test('R18 ring chart: discs nested inside the chart, labels apart, font scaled for narrow screens', () => {
@@ -389,9 +390,9 @@ test('R21 exponent formatter survives zero and renormalises a rounded mantissa',
 });
 
 // ---------- R: markup and announcements ----------
-test('R22 every data row of the five result tables starts with a row header', () => {
+test('R22 every data row of the seven result tables starts with a row header', () => {
   const p = boot();
-  for (const id of ['tA', 'tB', 'tF', 'tZ']) {
+  for (const id of ['tH', 'tM', 'tA', 'tB', 'tF', 'tZ']) {
     const rows = p.ids[id].innerHTML.split('</tr>').filter((r) => r.includes('<tr')).map((r) => r.slice(r.indexOf('<tr')).replace(/^<tr[^>]*>/, ''));
     assert.ok(rows.length >= 4, `#${id}: ${rows.length} rows`);
     assert.ok(rows[0].startsWith('<th>'), `#${id}: first row is the column header row`);
@@ -404,8 +405,8 @@ test('R22 every data row of the five result tables starts with a row header', ()
   data.forEach((r) => assert.ok(/^<td>\d+<\/td><th scope="row">/.test(r), `Rechenweg row starts with "${r.slice(0, 50)}"`));
 });
 
-test('R23 the five result tables have an accessible name', () => {
-  for (const id of ['tR', 'tA', 'tB', 'tF', 'tZ']) {
+test('R23 the seven result tables have an accessible name', () => {
+  for (const id of ['tR', 'tH', 'tM', 'tA', 'tB', 'tF', 'tZ']) {
     const m = BODY.match(new RegExp(`<table\\b[^>]*\\bid="${id}"[^>]*>`));
     assert.ok(m, `no table #${id}`);
     assert.ok((attrsOf(m[0].slice(6, -1))['aria-label'] ?? '').length > 3, `#${id} has no aria-label`);
@@ -435,8 +436,8 @@ test('R25 one status line names the result after an input change, debounced, and
   p.ids.pt.handlers.input.forEach((f) => f({ type: 'input', target: p.ids.pt }));
   assert.equal(p.timers.length, 1, 'a second keystroke must replace the pending announcement, not add one');
   p.flush();
-  assert.match(el.textContent, /^Ergebnis Fall B: \d+,\d–\d+,\d km$/, `status text "${el.textContent}"`);
-  assert.equal(el.textContent, `Ergebnis Fall B: ${p.ids.hd.textContent} km`, 'status names the headline result');
+  assert.match(el.textContent, /^Reichweite über glatter Erde: \d+,\d–\d+,\d km$/, `status text "${el.textContent}"`);
+  assert.equal(el.textContent, `Reichweite über glatter Erde: ${p.ids.hd.textContent} km`, 'status names the headline result');
   // resizing and section 8 inputs must not touch it
   assert.ok(p.observers.length >= 1, 'the page registers no ResizeObserver');
   el.textContent = ''; p.resize();
@@ -445,7 +446,7 @@ test('R25 one status line names the result after an input change, debounced, and
 });
 
 test('R26 every element id and live span the script writes to exists exactly once', () => {
-  const ids = 'bw cap ch cut dc f fc fd fdv fpct ftxt fz60 g h hd hz hz60 k0 k1 k2 k3 k3b kf live lna nf pf psel pt rechenweg rg rgc rwN rwT sel ta tA tB tF tR ts tZ vs zbars zm'.split(' ');
+  const ids = 'bw cap ch cut dc f fc fd fdv fpct ftxt fz60 g h hc1 hc3 hd hfs hse hz hz60 k0 k1 k2 k3 k3b kf live lna nf pf psel pt rechenweg rg rgc rwN rwT sel ta tA tB tF tH tM tR ts tZ vs zbars zm'.split(' ');
   const all = [...HTML.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/<\w+\b[^>]*?[\s]id="([^"]+)"/g)].map((m) => m[1]);
   ids.forEach((id) => assert.equal(all.filter((x) => x === id).length, 1, `#${id} must exist exactly once`));
   assert.deepEqual([...new Set(all)].filter((x) => !ids.includes(x)), [], 'an id this test does not know about');
@@ -456,4 +457,98 @@ test('R26 every element id and live span the script writes to exists exactly onc
   const refs = [...BODY.matchAll(/\baria-(?:describedby|labelledby)="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/));
   assert.ok(refs.length >= 3, `${refs.length} aria references`);
   refs.forEach((id) => assert.ok(all.includes(id), `aria reference to a missing id "${id}"`));
+});
+
+// ---------- R: header summary, wording, MeshCore reference ----------
+const km1 = (c) => parseNum(kms(c)[0]);
+
+test('R27 header table: four fixed antenna heights, loss stages, free space; independent of the height input', () => {
+  const st = render(), rows = st.rows('tH');
+  assert.equal(rows.length, 6, 'header row, four heights, free space');
+  assert.equal(rows[0].length, 7, 'height, four loss stages, horizon, 60 % limit');
+  const HS = [1.8, 10, 100, 300];
+  HS.forEach((h, i) => {
+    const r = rows[i + 1], own = render({ h }), low = render({ h, pt: 2 }); // 20 dB less power = 20 dB loss
+    assert.ok(r[0].startsWith(`${String(h).replace('.', ',')} m `), `row ${i} is labelled "${r[0]}"`);
+    assert.ok(Math.abs(km1(r[5]) - 2 * Math.sqrt(2 * 1.333 * 6371 * h / 1000)) <= 0.05 + 1e-9, `radio horizon at ${h} m: shown ${r[5]}`);
+    // the same numbers the page shows when that height (and that loss) is typed into the inputs
+    assert.equal(kms(r[1])[0], kms(own.rows('tB')[1][1])[0], `no loss at ${h} m`);
+    assert.equal(kms(r[2])[0], kms(own.rows('tB')[3][1])[0], `10 dB loss at ${h} m`);
+    assert.equal(kms(r[3])[0], kms(low.rows('tB')[1][1])[0], `20 dB loss at ${h} m`);
+    assert.equal(kms(r[4])[0], kms(low.rows('tB')[3][1])[0], `30 dB loss at ${h} m`);
+    assert.equal(r[5], own.t('hz'), `horizon at ${h} m`);
+    assert.equal(r[6], own.t('fz60'), `60 % limit at ${h} m`);
+    assert.deepEqual(own.rows('tH'), rows, `the header table must not follow the height input (${h} m)`);
+    for (let c = 2; c <= 4; c++) assert.ok(km1(r[c]) < km1(r[c - 1]), `more loss must shorten the range at ${h} m`);
+  });
+  for (const c of [1, 2, 3, 4, 5]) for (let i = 2; i <= 4; i++) assert.ok(km1(rows[i][c]) > km1(rows[i - 1][c]), `column ${c} must grow with the height`);
+  assert.equal(rows[1][6], '< 0,1 km', 'the 60 % search starts at 0,1 km and must say so at 1,8 m');
+  assert.equal(st.t('fz60'), '1,6 km');
+  const fs = rows[5];
+  assert.equal(kms(fs[1])[0], kms(st.rows('tA')[1][1])[0], 'free-space row, no loss');
+  assert.equal(kms(fs[2])[0], kms(st.rows('tA')[3][1])[0], 'free-space row, 10 dB');
+  assert.ok(Math.abs(km1(fs[3]) - km1(fs[1]) / 10) <= 0.6 && Math.abs(km1(fs[4]) - km1(fs[2]) / 10) <= 0.06, '20 dB in free space is a factor of ten');
+  for (const c of [1, 2]) assert.ok(km1(fs[c]) > 20 * km1(rows[4][c]), 'free space must dwarf every smooth-earth row');
+  // lead statement: free space, smooth earth at the input height, 10 and 30 dB loss
+  assert.deepEqual(['hfs', 'hse', 'hc1', 'hc3'].map((id) => st.t(id)), ['11.501', '54,5', '41,8', '21']);
+  const at = render({ h: 100 });
+  assert.deepEqual(['hse', 'hc1', 'hc3'].map((id) => at.t(id)), [1, 2, 4].map((c) => kms(rows[3][c])[0]), 'the lead follows the height input');
+});
+
+test('R28 no arbitrary case labels, no station names, no internal documents', () => {
+  const p = boot(); p.set({ zm: 'a', lna: 3 }); p.click('sel', N10IDX);
+  const texts = [HTML, ...p.state().shown().map(([, x]) => x)];
+  for (const bad of [/\bFall [AB]\b/, /\b[A-Z]{1,2}\d[A-Z]{1,3}(?:-\d{1,2})?\b/, /docs\/[\w-]+\.md/, /d<sub>[AB]<\/sub>/, /\bQ\d\b/, /Messreihe [A-Z]\d/]) texts.forEach((t) => assert.ok(!bad.test(t), `${bad} in "${(t.match(new RegExp(`.{0,40}${bad.source}.{0,20}`)) || [''])[0]}"`));
+});
+
+test('R29 the page builds up: plain lead, sections 1 to 11 in order, each abbreviation introduced at first use', () => {
+  const st = render();
+  // the lead as the reader sees it: static header text plus what the script writes into it
+  const head = [strip(HTML.slice(HTML.indexOf('<header'), HTML.indexOf('</header>'))), ...st.rows('tH').flat(), ...['k0', 'k1', 'k2', 'k3', 'hz', 'hz60'].map((id) => st.t(id))].join(' ');
+  for (const abbr of ['SNR', 'NF', 'N0', 'N₀', 'F1', 'P.526', 'kTB', 'kB', 'Lmax', 'EIRP', 'ERP', 'CAD', 'LNA', ' PA', 'Radiohorizont', 'Störpegel']) assert.ok(!head.includes(abbr), `the lead uses "${abbr}" before it is introduced`);
+  const h2 = [...BODY.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map((m) => strip(m[1]));
+  assert.deepEqual(h2.map((t) => parseInt(t, 10)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 'section numbers');
+  const at = (re) => { const i = h2.findIndex((t) => re.test(t)); assert.ok(i >= 0, `no section ${re}`); return i; };
+  assert.ok(at(/Rechenweg/) > at(/Fresnelzone/) && at(/Rechenweg/) > at(/Asymmetrische/), 'Rechenweg must follow Fresnelzone and the high-power section');
+  assert.ok(at(/Freiraum/) < at(/glatter Erde/), 'free space before smooth earth');
+  assert.ok(at(/MeshCore/) > at(/Rechenweg/) && at(/MeshCore/) < at(/Formeln und Quellen/), 'the MeshCore reference sits at the end, before the sources');
+  // first use of each abbreviation in the static text comes with its long form
+  const text = strip(BODY);
+  for (const [abbr, long] of [['SNR', 'Signal-Rausch-Abstand (SNR)'], ['SF11', 'Spreizfaktor 11 (SF11)'], ['CAD', '(CAD, Channel Activity Detection)'], ['LNA', 'Vorverstärker (LNA)'], ['F1', 'Fresnelzone, kurz F1'], ['P.526', 'ITU-R P.526, kurz P.526'], ['PA', 'Endstufe (PA)'], ['Hidden Terminal', 'verdeckte Stationen (Hidden Terminal)'], ['ERP', 'Strahlungsleistung (ERP)'], ['Pp', 'Prozentpunkten (Pp)'], ['Troposcatter', 'Troposphäre (Troposcatter)']]) {
+    const first = text.search(new RegExp(`(?<![A-Za-z-])${abbr.replace('.', '\\.')}(?![A-Za-z0-9])`)), intro = text.indexOf(long);
+    assert.ok(intro >= 0, `"${long}" is missing`);
+    assert.ok(first >= intro && first <= intro + long.length, `"${abbr}" is used at ${first} before its introduction at ${intro}: "${text.slice(Math.max(0, first - 40), first + 20)}"`);
+  }
+});
+
+test('R30 MeshCore reference: closed forms at 869,618 MHz and 62,5 kHz, same station, same solver as the main tables', () => {
+  const st = render(), rows = st.rows('tM'), by = (q) => { const r = rows.find((x) => x[0].startsWith(q)); assert.ok(r, `no row "${q}"`); return r.slice(1); };
+  assert.deepEqual(rows[0], ['Größe', 'MeshCom 433 MHz, SF11', 'MeshCore 868 MHz, SF8', 'MeshCore 868 MHz, SF7']);
+  assert.deepEqual(by('Frequenz'), ['433,175 MHz', '869,618 MHz', '869,618 MHz']);
+  // data rate = SF · BW / 2^SF · code rate
+  assert.deepEqual(by('Datenrate'), [11 * 250000 / 2048 * 4 / 6, 8 * 62500 / 256 * 4 / 8, 7 * 62500 / 128 * 4 / 5].map((x) => `${Math.round(x).toLocaleString('de-DE')} bit/s`));
+  const kT = 10 * Math.log10(1.380649e-23 * 290 * 1000), n0 = (bw) => kT + 10 * Math.log10(bw) + 6, lim = [-17.5, -10, -7.5], bws = [250e3, 62.5e3, 62.5e3], fs = [433.175, 869.618, 869.618];
+  const L = lim.map((l, i) => 22 + 2 * 7.2 - n0(bws[i]) - (l + 1.5));
+  const close = (shown, want, tol, what) => assert.ok(Math.abs(parseNum(nums0(shown)) - want) <= tol, `${what}: shown ${shown}, expected ${want}`);
+  by('Rauschboden').forEach((c, i) => close(c, n0(bws[i]), 0.051, 'noise floor'));
+  by('SNR-Schwelle stabil').forEach((c, i) => close(c, lim[i] + 1.5, 1e-9, 'stable threshold = demodulation limit + the MeshCom reserve'));
+  by('Zulässige Pfaddämpfung').forEach((c, i) => close(c, L[i], 0.051, 'allowed path loss'));
+  const fspl = (f, d) => 20 * Math.log10(4 * Math.PI * 1e9 / 299792458) + 20 * Math.log10(f) + 20 * Math.log10(d);
+  by('Freiraumdämpfung bei 10 km').forEach((c, i) => close(c, fspl(fs[i], 10), 0.051, 'free-space loss at 10 km'));
+  by('Radius der ersten Fresnelzone').forEach((c, i) => close(c, 0.5 * Math.sqrt(299.792458 / fs[i] * 20000), 0.051, 'F1 radius at 20 km'));
+  by('Reichweite im Freiraum').forEach((c, i) => { const want = 10 ** ((L[i] - fspl(fs[i], 1)) / 20); assert.ok(Math.abs(km1(c) / want - 1) < 0.006, `free-space range: shown ${c}, expected ${want}`); });
+  close(render({ ts: -15 }).rows('tM').find((x) => x[0].startsWith('SNR-Schwelle'))[2], -7.5, 1e-9, 'the reserve follows the thresholds');
+  // smooth earth: the MeshCom column is the header table, the MeshCore columns equal the page fed with those parameters
+  const tH = st.rows('tH');
+  [1.8, 10, 100, 300].forEach((h, k) => {
+    const r = by(`Reichweite über glatter Erde, ${String(h).replace('.', ',')} m`);
+    assert.equal(kms(r[0])[0], kms(tH[k + 1][1])[0], `MeshCom column at ${h} m`);
+    [[1, -8.5, -10], [2, -6, -7.5]].forEach(([col, ts, ta]) => assert.equal(kms(r[col])[0], kms(render({ f: 869.618, bw: 62.5, ts, ta, h }).rows('tB')[1][1])[0], `MeshCore column ${col} at ${h} m`));
+    assert.ok(km1(r[0]) > km1(r[1]) && km1(r[1]) > km1(r[2]), `at ${h} m: MeshCom > SF8 > SF7`);
+  });
+  // the reference follows the station inputs and leaves the main tables alone
+  const hi = render({ pt: 30 });
+  assert.equal(by.call(null, 'Frequenz')[1], '869,618 MHz');
+  assert.ok(km1(hi.rows('tM').find((x) => x[0].startsWith('Reichweite über glatter Erde, 10 m'))[2]) > km1(by('Reichweite über glatter Erde, 10 m')[1]), 'more power must reach farther in the MeshCore column');
+  assert.deepEqual(tableVals(st, 'tB'), EXP_B.map((x) => x), 'the main smooth-earth table must not be touched by the reference');
 });
