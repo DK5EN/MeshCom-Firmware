@@ -166,8 +166,14 @@ packet:
 | Feature, heatshrink     | 450 KB | 3,023   | 105 min | ~24 d    | ~7 d   |
 
 - **Why MeshCom is slower:** ESP32 deltas are 10 to 20 times larger than their nRF52 patches
-  (1.8 MB images instead of 300 KB, builds not reproducible, version strings in the binary). Per
-  payload byte, SF11/250 kHz is about half as fast as SF8/62.5 kHz.
+  (1.8 MB images instead of 300 KB, builds not reproducible, version strings in the binary).
+- **Radio mode is a small part of it:** the same 211-byte frame takes 2.08 s at SF11/250 kHz with
+  CR 4/6 and 1.85 s at SF8/62.5 kHz with CR 4/8, the European MeshCore preset "EU/UK (Narrow)".
+  MeshCom is about 10 % slower per byte there, not half as fast.
+- **Faster MeshCore modes:** with CR 4/5 the frame takes 1.19 s at SF8 (MeshCom about half as fast)
+  and 0.67 s at SF7 (MeshCom about a third as fast). Preset values:
+  [meshcoreeurope.org](https://meshcoreeurope.org/en/get-started/), read 2026-12-14; times from the
+  formula in section 8.
 - **Where it could fit:** the RAK4631 (nRF52). MeshCom's RAK image size was not checked.
 - **Prerequisites for ESP32:** reproducible builds with a pinned toolchain and a stable layout
   first, then measure the deltas again.
