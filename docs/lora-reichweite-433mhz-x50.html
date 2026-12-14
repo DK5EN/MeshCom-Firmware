@@ -69,6 +69,7 @@ header{padding:28px 0 18px}
 .ctl label{font-size:13px;color:#000}
 .ctl input,.ctl select{display:block;width:100%;margin-top:4px;font:16px Arial,Helvetica,sans-serif;padding:8px;border-radius:2px;border:1px solid #777;background:#fff;color:#000}
 .ctl input:focus{outline:2px solid var(--c1)}
+.ctl input[aria-invalid=true]{border-color:#b22222;outline:2px solid #b22222}.ctl label[data-err]::after{content:attr(data-err);display:block;color:#b22222;font-size:12px}
 </style>
 <section><div class="w">
 <h2>2 Parameter und Annahmen</h2>
@@ -90,7 +91,6 @@ header{padding:28px 0 18px}
 .rw td{vertical-align:top;text-align:left;font-size:13px}.rw td:last-child{text-align:right;white-space:nowrap;font-weight:700}
 .rw td:first-child{color:var(--mut);width:2.5em}.rw th{text-align:left}.rw th:last-child{text-align:right}.rw .gh td{text-align:left;background:#f2f2f2;color:#000;font-weight:700;padding-top:10px}
 .rw .f{color:var(--mut)}.rw .ok td{border-bottom:1.5px solid #000}
-@media(max-width:600px){.rw td:first-child{display:none}}
 </style>
 <section id="rechenweg"><div class="w">
 <h2>3 Rechenweg</h2>
@@ -163,7 +163,7 @@ header{padding:28px 0 18px}
 <label>Capture-Schwelle gleicher SF [dB]<input id="cap" type="number" step="0.5" value="6"></label>
 <label>SNR des gestörten Nutzsignals [dB]<input id="vs" type="number" step="0.5" placeholder="= SNR stabil"></label>
 <label>Ausbreitung<select id="zm"><option value="b">Fall B: Masthöhe über glatter Erde</option><option value="a">Fall A: freie Sicht</option></select></label>
-<label>RX-Vorteil des PA-Knotens (LNA) [dB]<input id="lna" type="number" step="0.5" value="0"></label>
+<label>RX-Vorteil des PA-Knotens (LNA, Rauschzahl-Absenkung) [dB]<input id="lna" type="number" step="0.5" value="0"></label>
 </div>
 <p class="m">Störzone = Distanz, bis zu der sein Signal ein fremdes Nutzpaket mit dem eingestellten SNR noch zerstört: I ≥ N + SNR<sub>Nutz</sub> − Capture. Das Nutzsignal muss mindestens 6 dB über dem Störer liegen – ein bis zu 6 dB schwächerer Störer gleicher SF zerstört es noch. 6 dB ist der konservative Semtech-Wert; gemessene Capture-Schwellen liegen eher bei 0–1 dB und hängen vom Zeitpunkt relativ zum Präambel-Lock ab (je 1 dB weniger Capture ≈ 1,3 km kleinerer Störradius jenseits des Horizonts). Nutzsignal-SNR leer = Schwelle „stabil“ (Worst Case: Paket an der Stabilitätsgrenze). „RX-Vorteil“ bildet einen rauschärmeren Empfangszweig ab (E22-Module haben einen LNA, belastbare NF-Daten fehlen – daher Default 0 dB).</p>
 <div class="zs">
@@ -206,7 +206,11 @@ header{padding:28px 0 18px}
 <script>
 {
 const $=id=>document.getElementById(id),lg=Math.log10;
-const nv=(id,d,mn)=>{const v=$(id).value===''?NaN:+$(id).value;return isFinite(v)&&(mn===undefined||v>=mn)?v:d};
+const nv=(id,d,mn,mx,opt)=>{const e=$(id),v=e.value===''?NaN:+e.value,u=!isFinite(v)?d:Math.min(Math.max(v,mn),mx),bad=!(opt&&e.value==='')&&u!==v;
+ if(bad){e.setAttribute('aria-invalid','true');e.parentElement.setAttribute('data-err','ungültig, gerechnet mit '+u.toLocaleString('de-DE',{maximumFractionDigits:3}).replace('-','−'))}else{e.removeAttribute('aria-invalid');e.parentElement.removeAttribute('data-err')}return u};
+const zin=()=>({cap:nv('cap',6,-10,20),vs:nv('vs',TH[0][0],-30,30,1),lna:nv('lna',0,0,20)});
+const hm=h=>h.toLocaleString('de-DE',{maximumFractionDigits:2});
+const sp=x=>{const r=Math.round(x);return!isFinite(r)?'–':r>0?'+'+r.toLocaleString('de-DE'):r<0?'−'+(-r).toLocaleString('de-DE'):'0'};
 const EPS=15,SIG=0.005;let PW=[22,30,33];
 let P={},NF=[],TH=[],selI=0,selP=33;
 const fk=d=>d>=1000?Math.round(d).toLocaleString('de-DE'):d.toLocaleString('de-DE',{maximumFractionDigits:1});
@@ -216,7 +220,7 @@ const C=299792458,KB=1.380649e-23,T0=290,RE=6371;
 const KT0=10*lg(KB*T0*1000);                 /* dBm/Hz ≈ −174,0 */
 const CFS=20*lg(4*Math.PI*1e3*1e6/C);        /* dB für d in km, f in MHz ≈ 32,45 */
 const fspl=d=>CFS+20*lg(P.f)+20*lg(d);
-function bK(a){const s=(18000*SIG/P.f)**2,KH=0.036*(a*P.f)**(-1/3)*((EPS-1)**2+s)**(-0.25),K=KH*Math.sqrt(EPS**2+s);return{b:(1+1.6*K**2+0.67*K**4)/(1+4.5*K**2+1.53*K**4),K,KH}}
+function bK(a){const s=(18000*SIG/P.f)**2,KH=0.36*(a*P.f)**(-1/3)*((EPS-1)**2+s)**(-0.25),K=KH*Math.sqrt(EPS**2+s);return{b:(1+1.6*K**2+0.67*K**4)/(1+4.5*K**2+1.53*K**4),K,KH}}
 function difD(d,a,h1,h2){const{b,K,KH}=bK(a),X=2.188*b*P.f**(1/3)*a**(-2/3)*d;
  const F=X>=1.6?11+10*lg(X)-17.6*X:-20*lg(X)-5.6488*X**1.425;
  const Gd=h=>{const Y=9.575e-3*b*P.f**(2/3)*a**(-1/3)*h,B=b*Y,g0=B>2?17.6*Math.sqrt(B-1.1)-5*lg(B-1.1)-8:20*lg(B+0.1*B**3),lo=2+20*lg(K);return{Y,B,g0,lo,G:Math.max(g0,lo)}};
@@ -243,23 +247,23 @@ const bulge=(dk,x)=>x*(dk-x)*1e6/(2*P.k*RE*1e3);              /* m */
 const nLab=i=>'N₀'+(i?'+'+i*5:'');
 function head(extra){return '<tr><th>Rauschboden</th>'+TH.map(t=>`<th>${t[1]} (SNR ${db(t[0])} dB)<br>L<sub>max</sub> · Distanz</th>`).join('')+extra+'</tr>'}
 function read(){
- P={pt:nv('pt',22),g:nv('g',7.2),f:nv('f',433.175,1),bw:nv('bw',250,1),nf:nv('nf',6,0),h:nv('h',10,0.5),k:nv('kf',4/3,0.5)};
+ P={pt:nv('pt',22,0,50),g:nv('g',7.2,-5,20),f:nv('f',433.175,10,3000),bw:nv('bw',250,1,1000),nf:nv('nf',6,0,30),h:nv('h',10,0.5,10000),k:nv('kf',1.333,0.5,10)};
  const n0=KT0+10*lg(P.bw*1000)+P.nf;NF=[n0,n0+5,n0+10];
- TH=[[nv('ts',-16),'stabil','#000000'],[nv('ta',-17.5),'Abbruch','#b22222']];
+ TH=[[nv('ts',-16,-30,20),'stabil','#000000'],[nv('ta',-17.5,-30,20),'Abbruch','#b22222']];
  for(const e of document.querySelectorAll('.vst'))e.textContent=db(TH[0][0]);
 }
 function render(){
  read();const dl=dLoS();
- $('hz').textContent=fk(dl)+' km';for(const e of document.querySelectorAll('.hB'))e.textContent=P.h;
+ $('hz').textContent=fk(dl)+' km';for(const e of document.querySelectorAll('.hB'))e.textContent=hm(P.h);
  $('k0').textContent=db(NF[0])+' dBm';$('k1').textContent=db(bud())+' dBm';
  const s0=solve(bud()-NF[0]-TH[0][0]),s2=solve(bud()-NF[2]-TH[0][0]);
- $('k2').textContent=fk(s0)+' / '+fk(s2)+' km';$('hd').textContent=fk(s2)+'–'+fk(solve(bud()-NF[0]-TH[1][0]));
+ $('k2').textContent=fk(s0)+' / '+fk(s2)+' km';const sB=NF.flatMap(n=>TH.map(t=>solve(bud()-n-t[0])));$('hd').textContent=fk(Math.min(...sB))+'–'+fk(Math.max(...sB));
  $('tA').innerHTML=head('<th>Höhe nötig (stabil)</th>')+NF.map((n,i)=>`<tr><td>${nLab(i)} = ${db(n)} dBm</td>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(dFS(L))} km</b></td>`}).join('')+`<td>${fh(hNeed(dFS(bud()-n-TH[0][0])))}</td></tr>`).join('');
  $('tB').innerHTML=head('<th>vs. Horizont (stabil)</th>')+NF.map((n,i)=>`<tr><td>${nLab(i)} = ${db(n)} dBm</td>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(solve(L))} km</b></td>`}).join('')+`<td>${(solve(bud()-n-TH[0][0])/dl).toLocaleString('de-DE',{maximumFractionDigits:2})} ×</td></tr>`).join('');
  $('sel').innerHTML=NF.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===selI}">${nLab(i)} (${db(n)} dBm)</button>`).join('');
  fresnel();draw();rw();
 }
-$('sel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selI=+b.dataset.i;for(const x of $('sel').children)x.setAttribute('aria-pressed',+x.dataset.i===selI);draw()});
+$('sel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selI=+b.dataset.i;for(const x of $('sel').children)x.setAttribute('aria-pressed',+x.dataset.i===selI);draw();rw()});
 function draw(){
  const s=$('ch'),W=s.clientWidth||700,H=380,ml=48,mr=14,mt=12,mb=36,x0=0.5,x1=200,y0=70,y1=185,N=NF[selI];
  const X=d=>ml+(lg(d)-lg(x0))/(lg(x1)-lg(x0))*(W-ml-mr),Y=l=>mt+(l-y0)/(y1-y0)*(H-mt-mb);
@@ -270,9 +274,10 @@ function draw(){
  o+=`<line x1="${X(dLoS())}" x2="${X(dLoS())}" y1="${mt}" y2="${H-mb}" stroke="#333333" stroke-dasharray="2 4"/>`;
  const pts=fn=>{let a=[];for(let i=0;i<=240;i++){const d=x0*(x1/x0)**(i/240),l=fn(d);if(l<=y1+5)a.push(X(d).toFixed(1)+','+Y(Math.min(l,y1)).toFixed(1))}return a.join(' ')};
  o+=`<polyline fill="none" stroke="#000000" stroke-width="1.5" points="${pts(fspl)}"/><polyline fill="none" stroke="#1f4e9c" stroke-width="3" points="${pts(LB)}"/>`;
- for(const t of TH){const L=bud()-N-t[0];if(L<=y1){o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(L)}" y2="${Y(L)}" stroke="${t[2]}" stroke-dasharray="6 4"/>`;const d=solve(L);if(d<x1)o+=`<circle cx="${X(d)}" cy="${Y(L)}" r="5" fill="${t[2]}"/>`}}
+ const vis=t=>{const L=bud()-N-t[0],d=solve(L);return L>=y0&&L<=y1&&d>=x0&&d<=x1};
+ for(const t of TH){const L=bud()-N-t[0];if(L>=y0&&L<=y1){o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(L)}" y2="${Y(L)}" stroke="${t[2]}" stroke-dasharray="6 4"/>`;const d=solve(L);if(d>=x0&&d<=x1)o+=`<circle cx="${X(d)}" cy="${Y(L)}" r="5" fill="${t[2]}"/>`}}
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
- $('cut').innerHTML=(TH.some(t=>bud()-N-t[0]>y1||solve(bud()-N-t[0])>x1)?'Achtung: Schnittpunkt außerhalb des Diagrammbereichs. ':'')+`Schnittpunkte bei ${db(N)} dBm, Höhe ${P.h} m: `+TH.map(t=>`${t[1]} <b style="color:var(--ink)">${fk(solve(bud()-N-t[0]))} km</b>`).join(' · ');
+ $('cut').innerHTML=(!TH.every(vis)?'Achtung: Schnittpunkt außerhalb des Diagrammbereichs. ':'')+`Schnittpunkte bei ${db(N)} dBm, Höhe ${hm(P.h)} m: `+TH.map(t=>`${t[1]} <b style="color:var(--ink)">${fk(solve(bud()-N-t[0]))} km</b>`).join(' · ');
  zones();
 }
 function fresnel(){
@@ -313,35 +318,36 @@ function profile(){
  o+=`<polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${up(0.6).join(' ')}"/><polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${dn(0.6).join(' ')}"/>`;
  o+=`<line x1="${X(0)}" x2="${X(d)}" y1="${Y(h)}" y2="${Y(h)}" stroke="#000000" stroke-width="2"/>`;
  for(const x of [0,d])o+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(h)}" stroke="#000000" stroke-width="4"/>`;
- const st=top-bot>160?50:20;for(let v=Math.ceil(bot/st)*st;v<=top;v+=st)o+=`<text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="12" text-anchor="end">${v}</text>`;
+ const st=[20,50,100,200,500,1000,2000,5000].find(s=>(top-bot)/s<=8)||1e4;for(let v=Math.ceil(bot/st)*st;v<=top;v+=st)o+=`<text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="12" text-anchor="end">${String(v).replace('-','−')}</text>`;
  o+=`<text x="${ml+6}" y="${mt+10}" fill="#333333" font-size="12">m</text>`;
  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
  const c=h-bm,pc=c/rm*100;
  $('fpct').textContent=c<=0?'Sichtlinie blockiert':Math.round(pc)+' % von F1 frei';
  $('fpct').style.color='#000';
- $('ftxt').textContent=c<=0?`Die Erdwölbung (${db(bm)} m) liegt über der ${h}-m-Sichtlinie: reine Beugung.`:`Freiheit in Pfadmitte ${db(c)} m bei r₁ = ${db(rm)} m. Für 60 % F1 bräuchte es ${Math.round(bm+0.6*rm)} m Masthöhe auf beiden Seiten.`;
+ $('ftxt').textContent=c<=0?`Die Erdwölbung (${db(bm)} m) liegt über der ${hm(h)}-m-Sichtlinie: reine Beugung.`:`Freiheit in Pfadmitte ${db(c)} m bei r₁ = ${db(rm)} m. Für 60 % F1 bräuchte es ${Math.round(bm+0.6*rm)} m Masthöhe auf beiden Seiten.`;
 }
 $('psel').innerHTML=PW.slice(1).map(p=>`<button type="button" data-p="${p}" aria-pressed="${p===selP}">${p} dBm (${p===30?'1':'2'} W)</button>`).join('');
 $('psel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;for(const x of $('psel').children)x.setAttribute('aria-pressed',+x.dataset.p===selP);zones();rw()});
-function zr(p,i){const g2=2*P.g,N=NF[selI],cap=nv('cap',6),vs=nv('vs',TH[0][0]),lna=i?nv('lna',0):0,sv=$('zm').value==='a'?dFS:solve;
- return{hear:sv(P.pt+g2-N-TH[0][0]+lna),tx:sv(p+g2-N-TH[0][0]),col:sv(p+g2-(N+vs-cap))}}
+const npa=(N,lna)=>{if(!(lna>0))return N;const kTB=KT0+10*lg(P.bw*1000);return kTB+10*lg(Math.max(10**((N-kTB)/10)-10**(P.nf/10),0)+10**(Math.max(P.nf-lna,0)/10))};
+function zr(p,i){const g2=2*P.g,N=NF[selI],{cap,vs}=zin(),lna=i?zin().lna:0,sv=$('zm').value==='a'?dFS:solve;
+ return{hear:sv(P.pt+g2-npa(N,lna)-TH[0][0]),tx:sv(p+g2-N-TH[0][0]),col:sv(p+g2-(N+vs-cap))}}
 function zones(){
- PW=[P.pt,30,33];const Z=PW.map((p,i)=>({p,i,...zr(p,i)})),mx=Math.max(...Z.map(z=>z.col))||1,ref=Z[0];
+ PW=[P.pt,30,33];const Z=PW.map((p,i)=>({p,i,...zr(p,i)})),mx=Math.max(...Z.flatMap(z=>[z.col,z.tx,z.hear]))||1,ref=Z[0];
  $('zbars').innerHTML=Z.map(z=>{const a=z.hear/mx*100,b=Math.max(z.tx,z.hear)/mx*100,c=z.col/mx*100;
   return`<div class="zr"><b>${db(z.p)} dBm${z.i?'':' (Ref.)'}</b><div class="zb"><span style="left:0;width:${a}%;background:var(--z1)">${fk(z.hear)} km</span><span style="left:${a}%;width:${b-a}%;background:var(--z2)">${b-a>22?fk(Math.max(z.tx,z.hear))+' km':''}</span><span style="left:${b}%;width:${Math.max(c-b,0)}%;background:var(--z3)"></span></div><b>${fk(z.col)} km</b></div>`}).join('');
- $('tZ').innerHTML='<tr><th>TX</th><th>Hört bis</th><th>Wird dekodiert bis</th><th>Stört bis</th><th>Störfläche Δ vs. Referenz</th><th>Ring (Stör − Hör)</th><th>Ring Δ vs. Referenz</th></tr>'+Z.map(z=>{const ring=(z.col**2-z.hear**2)/z.hear**2*100,rr=(ref.col**2-ref.hear**2)/ref.hear**2*100;return`<tr><td>${db(z.p)} dBm</td><td>${fk(z.hear)} km</td><td>${fk(z.tx)} km</td><td><b>${fk(z.col)} km</b></td><td>${z.i?'+'+Math.round((z.col**2/ref.col**2-1)*100)+' %':'–'}</td><td>${Math.round(ring)} %</td><td>${z.i?'+'+Math.round(ring-rr)+' Pp':'–'}</td></tr>`}).join('');
- const s=$('rg'),W=460,c=W/2,R=c-14,z=Z.find(q=>q.i&&q.p===selP),sc=r=>r/z.col*R;
+ $('tZ').innerHTML='<tr><th>TX</th><th>Hört bis</th><th>Wird dekodiert bis</th><th>Stört bis</th><th>Störfläche Δ vs. Referenz</th><th>Ring (Stör − Hör)</th><th>Ring Δ vs. Referenz</th></tr>'+Z.map(z=>{const ring=(z.col**2-z.hear**2)/z.hear**2*100,rr=(ref.col**2-ref.hear**2)/ref.hear**2*100;return`<tr><td>${db(z.p)} dBm${z.i?'':' (Ref.)'}</td><td>${fk(z.hear)} km</td><td>${fk(z.tx)} km</td><td><b>${fk(z.col)} km</b></td><td>${z.i?sp((z.col**2/ref.col**2-1)*100)+' %':'–'}</td><td>${db(Math.round(ring)+0)} %</td><td>${z.i?sp(Math.round(ring)-Math.round(rr))+' Pp':'–'}</td></tr>`}).join('');
+ const s=$('rg'),W=460,c=W/2,R=c-14,z=Z.find(q=>q.i&&q.p===selP),K=[[z.col,'#f0c6c6','stoert'],[z.tx,'#e3e3e3','erreicht'],[z.hear,'#c9d6ee','hoert']].sort((a,b)=>b[0]-a[0]),sc=r=>r/(Math.max(K[0][0],ref.col)||1)*R,fs=Math.max(13,13*W/(s.clientWidth||W));let yl=-1e9;
  s.setAttribute('viewBox',`0 0 ${W} ${W}`);
- s.innerHTML=`<circle cx="${c}" cy="${c}" r="${sc(z.col)}" fill="#f0c6c6" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(z.tx)}" fill="#e3e3e3" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(z.hear)}" fill="#c9d6ee" stroke="#000"/><circle cx="${c}" cy="${c}" r="${sc(ref.col)}" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${c}" cy="${c}" r="7" fill="#000000"/>`+
- [[z.hear,'hört'],[z.tx,'erreicht'],[z.col,'stört']].map(([r,t])=>`<text x="${c}" y="${c-sc(r)+18}" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">${t} ${fk(r)} km</text>`).join('');
+ s.innerHTML=K.map(([r,f])=>`<circle cx="${c}" cy="${c}" r="${sc(r)}" fill="${f}" stroke="#000"/>`).join('')+`<circle cx="${c}" cy="${c}" r="${sc(ref.col)}" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${c}" cy="${c}" r="7" fill="#000000"/>`+
+ K.map(([r,,w])=>{const y=yl=Math.max(c-sc(r)+fs*1.4,yl+fs*1.25);return`<text x="${c}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="700" fill="#000000" stroke="#ffffff" stroke-width="${(fs/3.5).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${w} ${fk(r)} km</text>`}).join('');
  $('rgc').textContent=`${selP} dBm bei ${db(NF[selI])} dBm Rauschboden, ${$('zm').value==='a'?'freie Sicht':'Fall B'}. Gestrichelt: Störradius des Referenzknotens mit ${db(ref.p)} dBm (${fk(ref.col)} km).`;
 }
 
 const SREF=-137,BREF=125,SNRREF=-20;   /* Datenblatt SX1262: Empfindlichkeit SF12 / 125 kHz, Boosted Gain; SF12-Grenze */
 let rI=0,rT=0;
 const n=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-/,'−');
-const ex=x=>{const e=Math.floor(lg(Math.abs(x)));return n(x/10**e,2)+'·10<sup>'+(e<0?'−'+(-e):e)+'</sup>'};
-const sg=x=>(x<0?'(':'')+n(x)+(x<0?')':'');
+const ex=x=>{if(!isFinite(x)||x===0)return n(x,2);let e=Math.floor(lg(Math.abs(x))),m=x/10**e;if(Math.abs(+m.toFixed(2))>=10){m/=10;e++}return n(m,2)+'·10<sup>'+(e<0?'−'+(-e):e)+'</sup>'};
+const sg=(x,d=1)=>(x<0?'(':'')+n(x,d)+(x<0?')':'');
 function rw(){
  const N=NF[rI],T=TH[rT],h=P.h,ae=P.k*RE,lam=C/1e6/P.f;
  const kTB=KT0+10*lg(P.bw*1000),nfD=SREF-KT0-10*lg(BREF*1000)-SNRREF;
@@ -354,7 +360,7 @@ function rw(){
  r('Frequenz f','MeshCom','–',n(P.f,3)+' MHz');
  r('Bandbreite B','MeshCom, SF11, CR 4/6','–',n(P.bw,0)+' kHz');
  r('SNR-Schwelle '+T[1],'Vorgabe / SF11-Grenze','–',n(T[0])+' dB');
- r('Antennenhöhe h<sub>1</sub> = h<sub>2</sub>','Vorgabe Fall B','–',n(h,0)+' m');
+ r('Antennenhöhe h<sub>1</sub> = h<sub>2</sub>','Vorgabe Fall B','–',hm(h)+' m');
  r('Datenblatt-Empfindlichkeit S<sub>ref</sub>','SX1262, SF12, 125 kHz, Boosted Gain','–',n(SREF,0)+' dBm');
  G('Annahmen und Konstanten');
  r('Boltzmann-Konstante k<sub>B</sub>','SI','–','1,380649·10<sup>−23</sup> J/K');
@@ -362,11 +368,11 @@ function rw(){
  r('Lichtgeschwindigkeit c','SI','–','299 792 458 m/s');
  r('Erdradius R<sub>E</sub>, k-Faktor','Standardatmosphäre','–',RE+' km, k = '+n(P.k,3));
  r('Kabel-/Steckerverlust','Vorgabe','–','0 dB');
- r('Rauschzahl NF','Eingabe (Kontrolle in Zeile '+(i+3)+')','–',n(P.nf)+' dB');
+ r('Rauschzahl NF','Eingabe (Vergleich mit Datenblatt in Zeile '+(i+4)+')','–',n(P.nf)+' dB');
  G('Rauschboden');
  r('Rauschleistungsdichte kT<sub>0</sub>','10·log<sub>10</sub>(k<sub>B</sub>·T<sub>0</sub> / 1 mW)','10·log<sub>10</sub>(1,380649·10<sup>−23</sup> · 290 / 10<sup>−3</sup>)',n(KT0,2)+' dBm/Hz');
  r('Thermisches Rauschen kTB','kT<sub>0</sub> + 10·log<sub>10</sub>(B)',`${n(KT0,2)} + 10·log<sub>10</sub>(${n(P.bw*1000,0)})`,n(kTB,2)+' dBm');
- r('Kontrolle: NF aus Datenblatt','NF = S<sub>ref</sub> − kT<sub>0</sub> − 10·log<sub>10</sub>(B<sub>ref</sub>) − SNR<sub>SF12</sub>',`${n(SREF,0)} − (${n(KT0,2)}) − ${n(10*lg(BREF*1000),2)} − (${n(SNRREF,0)})`,n(nfD,1)+' dB');
+ r('NF aus Datenblatt (Boosted Gain)','NF = S<sub>ref</sub> − kT<sub>0</sub> − 10·log<sub>10</sub>(B<sub>ref</sub>) − SNR<sub>SF12</sub>',`${n(SREF,0)} − (${n(KT0,2)}) − ${n(10*lg(BREF*1000),2)} − (${n(SNRREF,0)})`,n(nfD,1)+' dB'+(Math.abs(P.nf-nfD)<0.05?' = Eingabe':' · Eingabe '+(P.nf>nfD?'+':'')+n(P.nf-nfD)+' dB'));
  r('Rauschboden N<sub>0</sub>','kTB + NF',`${n(kTB,2)} + ${n(P.nf)}`,n(NF[0],1)+' dBm');
  r('Szenario N = '+nLab(rI),'N<sub>0</sub> + Δ',`${n(NF[0],1)} + ${rI*5}`,n(N,1)+' dBm',1);
  G('Link-Budget');
@@ -376,11 +382,11 @@ function rw(){
  G('Fall A – Freiraum');
  r('Freiraum-Konstante','20·log<sub>10</sub>(4π·10<sup>3</sup>·10<sup>6</sup> / c) &nbsp;(d in km, f in MHz)','20·log<sub>10</sub>(4π·10<sup>9</sup> / 299 792 458)',n(CFS,2)+' dB');
  r('Freiraumdämpfung','L<sub>FS</sub> = '+n(CFS,2)+' + 20·log<sub>10</sub>(f) + 20·log<sub>10</sub>(d)','20·log<sub>10</sub>('+n(P.f,3)+') = '+n(20*lg(P.f),2),'L<sub>FS</sub>(1 km) = '+n(fspl(1),2)+' dB');
- r('Reichweite d<sub>A</sub>','10^((L<sub>max</sub> − L<sub>FS</sub>(1 km)) / 20)',`10^((${n(Lmax,1)} − ${n(fspl(1),2)}) / 20)`,fk(dA)+' km',1);
+ r('Reichweite d<sub>A</sub>','10^((L<sub>max</sub> − L<sub>FS</sub>(1 km)) / 20)',`10^((${n(Lmax,3)} − ${n(fspl(1),3)}) / 20)`,fk(dA)+' km',1);
  r('Nötige Höhe für Sicht über d<sub>A</sub>','h = a<sub>e</sub>·(1/cos(d/(2a<sub>e</sub>)) − 1)',`a<sub>e</sub> = ${n(ae,0)} km`,fh(hNeed(dA)));
- G('Fall B – '+n(h,0)+' m über glatter Erde (ITU-R P.526)');
+ G('Fall B – '+hm(h)+' m über glatter Erde (ITU-R P.526)');
  r('Effektiver Erdradius a<sub>e</sub>','k · R<sub>E</sub>',`${n(P.k,3)} · ${RE}`,n(ae,0)+' km');
- r('Radiohorizont d<sub>LoS</sub>','√(2a<sub>e</sub>) · (√h<sub>1</sub> + √h<sub>2</sub>), h in km',`√(2·${n(ae,0)}) · 2·√${n(h/1000,3)}`,n(dl,1)+' km');
+ r('Radiohorizont d<sub>LoS</sub>','√(2a<sub>e</sub>) · (√h<sub>1</sub> + √h<sub>2</sub>), h in km',`√(2·${n(ae,0)}) · 2·√(${hm(h)}/1000)`,n(dl,1)+' km');
  r('Gesucht: d<sub>B</sub>','L<sub>FS</sub>(d) + A(d) = L<sub>max</sub>, Bisektion','L<sub>max</sub> = '+n(Lmax,1)+' dB',n(dB,1)+' km',1);
  const D=p526D(dB);
  r('Freiraumanteil bei d<sub>B</sub>','L<sub>FS</sub>(d<sub>B</sub>)',`${n(fspl(1),2)} + 20·log<sub>10</sub>(${n(dB,2)})`,n(fspl(dB),2)+' dB');
@@ -392,31 +398,34 @@ function rw(){
   r('β','(1 + 1,6K² + 0,67K⁴) / (1 + 4,5K² + 1,53K⁴)','K ≪ 1',n(X.b,4));
   r('Normierte Distanz X','2,188·β·f<sup>1/3</sup>·a<sup>−2/3</sup>·d',`2,188 · ${n(X.b,4)} · ${n(P.f**(1/3),3)} · ${n(X.a,0)}<sup>−2/3</sup> · ${n(dB,2)}`,n(X.X,3));
   r('Distanzterm F(X)',X.X>=1.6?'11 + 10·log<sub>10</sub>X − 17,6·X':'−20·log<sub>10</sub>X − 5,6488·X<sup>1,425</sup>',X.X>=1.6?`11 + 10·log<sub>10</sub>(${n(X.X,3)}) − 17,6·${n(X.X,3)}`:`−20·log<sub>10</sub>(${n(X.X,3)}) − 5,6488·${n(X.X,3)}<sup>1,425</sup>`,n(X.F,2)+' dB');
-  r('Normierte Höhe Y, B = βY','Y = 9,575·10<sup>−3</sup>·β·f<sup>2/3</sup>·a<sup>−1/3</sup>·h',`9,575·10<sup>−3</sup> · ${n(X.b,4)} · ${n(P.f**(2/3),1)} · ${n(X.a,0)}<sup>−1/3</sup> · ${n(h,0)}`,'B = '+n(X.G1.B,3));
+  r('Normierte Höhe Y, B = βY','Y = 9,575·10<sup>−3</sup>·β·f<sup>2/3</sup>·a<sup>−1/3</sup>·h',`9,575·10<sup>−3</sup> · ${n(X.b,4)} · ${n(P.f**(2/3),1)} · ${n(X.a,0)}<sup>−1/3</sup> · ${hm(h)}`,'B = '+n(X.G1.B,3));
   r('Höhenterm G(Y) je Antenne',X.G1.B>2?'17,6·√(B−1,1) − 5·log<sub>10</sub>(B−1,1) − 8':'20·log<sub>10</sub>(B + 0,1·B³)',X.G1.B>2?`17,6·√(${n(X.G1.B-1.1,3)}) − 5·log<sub>10</sub>(${n(X.G1.B-1.1,3)}) − 8`:`20·log<sub>10</sub>(${n(X.G1.B,3)} + 0,1·${n(X.G1.B,3)}³); Untergrenze 2+20·log K = ${n(X.G1.lo,1)}`,n(X.G1.G,2)+' dB');
-  r(D.br==='horizon'?'Beugungsdämpfung A':'A<sub>h</sub> über a<sub>em</sub>','−(F + G(Y<sub>1</sub>) + G(Y<sub>2</sub>))',`−(${sg(X.F)} + ${sg(X.G1.G)} + ${sg(X.G2.G)})`,n(X.A,2)+' dB');
+  r(D.br==='horizon'?'Beugungsdämpfung A':'A<sub>h</sub> über a<sub>em</sub>','−(F + G(Y<sub>1</sub>) + G(Y<sub>2</sub>))',`−(${sg(X.F,2)} + ${sg(X.G1.G,2)} + ${sg(X.G2.G,2)})`,n(X.A,2)+' dB');
   if(D.br==='los')r('Interpolation A','(1 − h/h<sub>req</sub>)·A<sub>h</sub>, h<sub>req</sub> = 0,552·r<sub>1</sub>',`(1 − ${n(D.hc,1)}/${n(D.hr,1)}) · ${n(D.Ah,2)}`,n(D.A,2)+' dB');
  }
- r('Kontrolle','L<sub>FS</sub>(d<sub>B</sub>) + A = L<sub>max</sub>',`${n(fspl(dB),2)} + ${n(D.A,2)}`,n(fspl(dB)+D.A,1)+' dB',1);
+ const sB=fspl(dB)+D.A,okB=Math.abs(sB-Lmax)<0.05;
+ r('Probe Bisektion','L<sub>FS</sub>(d<sub>B</sub>) + A = L<sub>max</sub> ('+n(Lmax,1)+' dB)',`${n(fspl(dB),2)} + ${n(D.A,2)}`,okB?n(sB,1)+' dB = L<sub>max</sub>':'<span style="color:#b22222">'+(isFinite(sB)?n(sB,1)+' dB ≠ L<sub>max</sub>':'nicht lösbar')+'</span>',1);
  G('Fresnelzone bei d<sub>B</sub> = '+n(dB,1)+' km (Pfadmitte)');
  const r1m=r1(dB,dB/2),bm=bulge(dB,dB/2);
  r('Wellenlänge λ','c / f',`299 792 458 / ${n(P.f*1e6,0)}`,n(lam,3)+' m');
  r('Radius F1 r<sub>1</sub>','√(λ·d<sub>1</sub>·d<sub>2</sub> / d) = ½·√(λ·d)',`½·√(${n(lam,3)} · ${n(dB*1000,0)})`,n(r1m,1)+' m');
  r('Erdwölbung b','d² / (8·a<sub>e</sub>)',`${n(dB*1000,0)}² / (8 · ${n(ae*1000,0)})`,n(bm,1)+' m');
- r('Freiheit in Pfadmitte','h − b',`${n(h,0)} − ${n(bm,1)}`,n(h-bm,1)+' m');
+ r('Freiheit in Pfadmitte','h − b',`${hm(h)} − ${n(bm,1)}`,n(h-bm,1)+' m');
  r('Mast für 60 % F1','b + 0,6·r<sub>1</sub>',`${n(bm,1)} + 0,6 · ${n(r1m,1)}`,n(bm+0.6*r1m,0)+' m',1);
- const Pp=selP,cap=nv('cap',6),vs=nv('vs',TH[0][0]),Imin=N+vs-cap,Lt=Pp+2*P.g-Pmin,Lc=Pp+2*P.g-Imin;
- G('Hochleistungsknoten '+Pp+' dBm (Fall B)');
+ const Pp=selP,{cap,vs,lna}=zin(),Imin=N+vs-cap,Lt=Pp+2*P.g-Pmin,Lc=Pp+2*P.g-Imin,zA=$('zm').value==='a',Npa=npa(N,lna),Lh=P.pt+2*P.g-Npa-T[0];
+ G('Hochleistungsknoten '+Pp+' dBm (Fall B, '+nLab(rI)+', Schwelle '+T[1]+')');
+ if(rI!==selI||rT||zA)R.push('<tr><td colspan="5">Abschnitt 8 rechnet mit '+nLab(selI)+', Schwelle '+TH[0][1]+(zA?', Fall A (freie Sicht)':'')+' und zeigt deshalb andere Werte.</td></tr>');
  r('Zulässige Pfaddämpfung beim Senden','P<sub>PA</sub> + 2G − P<sub>min</sub>',`${Pp} + 2·${n(P.g)} − ${sg(Pmin)}`,n(Lt,1)+' dB → '+n(solve(Lt),1)+' km');
- r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','unverändert = L<sub>max</sub>',n(Lmax,1)+' dB',n(dB,1)+' km');
- r('Störschwelle I<sub>min</sub>','N + SNR<sub>Nutz</sub> − Capture',`${n(N,1)} + ${sg(vs)} − ${n(cap)}`,n(Imin,1)+' dBm');
+ if(lna>0)r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','P<sub>TX</sub> + 2G − N<sub>PA</sub> − SNR<sub>Schwelle</sub>; N<sub>PA</sub> = kTB + 10·log<sub>10</sub>(10<sup>(N−kTB)/10</sup> − 10<sup>NF/10</sup> + 10<sup>NF′/10</sup>), NF′ = max(NF − LNA, 0)',`NF′ = ${n(Math.max(P.nf-lna,0))} dB, N<sub>PA</sub> = ${n(Npa,1)} dBm: ${n(P.pt)} + 2·${n(P.g)} − ${sg(Npa)} − ${sg(T[0])}`,n(Lh,1)+' dB → '+n(solve(Lh),1)+' km');
+ else r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','unverändert = L<sub>max</sub>',n(Lmax,1)+' dB',n(dB,1)+' km');
+ r('Störschwelle I<sub>min</sub>','N + SNR<sub>Nutz</sub> − Capture',`${n(N,1)} + ${sg(vs)} − ${sg(cap)}`,n(Imin,1)+' dBm');
  r('Störradius','P<sub>PA</sub> + 2G − I<sub>min</sub> = L, gelöst wie Fall B',`${Pp} + 2·${n(P.g)} − ${sg(Imin)} = ${n(Lc,1)} dB`,n(solve(Lc),1)+' km',1);
  $('tR').innerHTML='<tr><th>#</th><th>Größe</th><th>Formel / Quelle</th><th>Eingesetzt</th><th>Ergebnis</th></tr>'+R.join('');
  $('rwN').innerHTML=NF.map((v,k)=>`<button type="button" data-i="${k}" aria-pressed="${k===rI}">${nLab(k)} (${db(v)} dBm)</button>`).join('');
  $('rwT').innerHTML=TH.map((t,k)=>`<button type="button" data-t="${k}" aria-pressed="${k===rT}">${t[1]} (SNR ${db(t[0])} dB)</button>`).join('');
 }
-$('rwN').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rI=+b.dataset.i;rw()}});
-$('rwT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rT=+b.dataset.t;rw()}});
+$('rwN').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rI=+b.dataset.i;rw();$('rwN').children[rI].focus()}});
+$('rwT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rT=+b.dataset.t;rw();$('rwT').children[rT].focus()}});
 for(const id of ['cap','vs','lna','zm'])$(id).addEventListener('input',()=>{zones();rw()});
 for(const id of ['pt','g','f','bw','nf','ts','ta','h','kf'])$(id).addEventListener('input',render);
 $('fd').addEventListener('input',profile);
