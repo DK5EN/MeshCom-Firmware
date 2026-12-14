@@ -84,7 +84,7 @@ class El {
 }
 
 function boot(timeoutMs = 5000, widths = {}) {
-  const page = { all: [], ids: {}, extra: [], timers: [], timeoutMs, active: null, widths };
+  const page = { all: [], ids: {}, extra: [], timers: [], tid: 0, observers: [], timeoutMs, active: null, widths };
   page.query = (sel) => sel.split(',').flatMap((s) => { s = s.trim(); if (s[0] === '#') return page.ids[s.slice(1)] ? [page.ids[s.slice(1)]] : []; if (s[0] === '.') return (page.cls[s.slice(1)] ??= classed(s.slice(1))); return /^(input|select|button)$/i.test(s) ? Object.values(page.ids).filter((e) => e.tagName === s.toUpperCase()) : []; });
   page.cls = {};
   const classed = (c) => [...BODY.matchAll(/<(\w+)\b([^>]*\bclass="([^"]*)"[^>]*)>/g)].filter((m) => m[3].split(/\s+/).includes(c)).map((m) => new El(page, m[1], attrsOf(m[2])));
@@ -95,14 +95,17 @@ function boot(timeoutMs = 5000, widths = {}) {
     page.ids[m[3]] = e;
   }
   const runJob = (f, args) => { ctx.__job = [f, args]; vm.runInContext('__job[0](...__job[1])', ctx, { timeout: page.timeoutMs }); };
-  page.flush = () => { for (let i = 0; i < 20 && page.timers.length; i++) page.timers.splice(0).forEach((f) => runJob(f, [])); };
+  page.flush = () => { for (let i = 0; i < 20 && page.timers.length; i++) page.timers.splice(0).forEach((t) => runJob(t.f, [])); };
+  const later = (f) => { page.timers.push({ id: ++page.tid, f }); return page.tid; };
+  const cancel = (id) => { page.timers = page.timers.filter((t) => t.id !== id); };
+  page.resize = () => page.observers.forEach((cb) => runJob(cb, [[]])); // a layout change, timers left pending
   page.fire = (el, type, ev = {}) => {
     const e = { type, target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...ev };
     for (let n = el; n; n = n.parent) (n.handlers[type] || []).forEach((f) => runJob(f, [{ ...e, currentTarget: n }]));
     page.flush();
   };
   const mkDoc = () => ({ getElementById: (id) => page.ids[id] ?? null, querySelectorAll: (s) => page.query(s), querySelector: (s) => page.query(s)[0] ?? null, createElement: (t) => new El(page, t), createElementNS: (_n, t) => new El(page, t), createTextNode: (t) => ({ textContent: String(t) }), addEventListener() {}, removeEventListener() {}, body: new El(page, 'body'), documentElement: new El(page, 'html'), head: new El(page, 'head'), get activeElement() { return page.active; }, readyState: 'complete', fonts: { ready: Promise.resolve() } });
-  const ctx = { document: mkDoc(), ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, console: { log() {}, warn() {}, info() {}, error() {}, debug() {} }, setTimeout: (f) => page.timers.push(f), clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: (f) => page.timers.push(f), cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }), navigator: { language: 'de-DE' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { hash: '', href: '' }, Event: class { constructor(t) { this.type = t; } }, CustomEvent: class { constructor(t) { this.type = t; } } };
+  const ctx = { document: mkDoc(), ResizeObserver: class { constructor(cb) { page.observers.push(cb); } observe() {} unobserve() {} disconnect() {} }, console: { log() {}, warn() {}, info() {}, error() {}, debug() {} }, setTimeout: later, clearTimeout: cancel, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: later, cancelAnimationFrame: cancel, getComputedStyle: () => ({ getPropertyValue: () => '' }), matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }), navigator: { language: 'de-DE' }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { hash: '', href: '' }, Event: class { constructor(t) { this.type = t; } }, CustomEvent: class { constructor(t) { this.type = t; } } };
   page.doc = ctx.document;
   ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx; ctx.addEventListener = () => {};
   vm.createContext(ctx);
@@ -112,8 +115,8 @@ function boot(timeoutMs = 5000, widths = {}) {
   page.click = (container, which) => { const c = page.ids[container]; assert.ok(c, `no #${container}`); const b = typeof which === 'number' ? c.children[which] : c.children.find((x) => x.textContent.includes(which)); assert.ok(b, `no button ${which} in #${container}`); page.fire(b, 'click'); };
   page.state = () => { const t = (id) => page.ids[id].textContent; return { t, h: (id) => page.ids[id].innerHTML, attr: (id, k) => page.ids[id].getAttribute(k), rows: (id) => rowsOf(page.ids[id].innerHTML),
     err: (id) => page.ids[id].parentElement.getAttribute('data-err'), q: (sel) => page.query(sel),
-    // displayed text only: textContent, the tag-stripped innerHTML and the validation text in data-err (never raw markup)
-    shown: () => page.all.flatMap((e, i) => [e.textContent, strip(e.innerHTML), e.attrs['data-err'] ?? ''].map((x) => [e.id || `${e.tagName}#${i}`, x])),
+    // displayed text only: textContent, the tag-stripped innerHTML, the validation text in data-err and aria-valuetext (never raw markup)
+    shown: () => page.all.flatMap((e, i) => [e.textContent, strip(e.innerHTML), e.attrs['data-err'] ?? '', e.attrs['aria-valuetext'] ?? ''].map((x) => [e.id || `${e.tagName}#${i}`, x])),
     blobs: () => page.all.flatMap((e, i) => [[e.id || `${e.tagName}#${i}`, e.textContent], [e.id || `${e.tagName}#${i}`, e.innerHTML], ...Object.values(e.attrs).map((v) => [e.id, v])]).concat(page.extra.map((x) => ['extra', x])) }; };
   return page;
 }
@@ -383,4 +386,74 @@ test('R21 exponent formatter survives zero and renormalises a rounded mantissa',
   assert.ok(!ex(0).includes('NaN'), `ex(0) = ${ex(0)}`);
   assert.equal(ex(9.999e-5), '1,00·10<sup>−4</sup>');
   assert.equal(ex(6.231e-4), '6,23·10<sup>−4</sup>');
+});
+
+// ---------- R: markup and announcements ----------
+test('R22 every data row of the five result tables starts with a row header', () => {
+  const p = boot();
+  for (const id of ['tA', 'tB', 'tF', 'tZ']) {
+    const rows = p.ids[id].innerHTML.split('</tr>').filter((r) => r.includes('<tr')).map((r) => r.slice(r.indexOf('<tr')).replace(/^<tr[^>]*>/, ''));
+    assert.ok(rows.length >= 4, `#${id}: ${rows.length} rows`);
+    assert.ok(rows[0].startsWith('<th>'), `#${id}: first row is the column header row`);
+    rows.slice(1).forEach((r) => assert.ok(r.startsWith('<th scope="row">'), `#${id}: data row starts with "${r.slice(0, 40)}"`));
+  }
+  // Rechenweg: the number stays in column 0 (R2), the quantity cell right after it is the row header; group and note rows have one cell
+  const rw = p.ids.tR.innerHTML.split('</tr>').filter((r) => r.includes('<tr')).map((r) => r.slice(r.indexOf('<tr')).replace(/^<tr[^>]*>/, ''));
+  const data = rw.filter((r) => !r.startsWith('<th>') && !r.startsWith('<td colspan'));
+  assert.ok(data.length >= 40, `${data.length} Rechenweg data rows`);
+  data.forEach((r) => assert.ok(/^<td>\d+<\/td><th scope="row">/.test(r), `Rechenweg row starts with "${r.slice(0, 50)}"`));
+});
+
+test('R23 the five result tables have an accessible name', () => {
+  for (const id of ['tR', 'tA', 'tB', 'tF', 'tZ']) {
+    const m = BODY.match(new RegExp(`<table\\b[^>]*\\bid="${id}"[^>]*>`));
+    assert.ok(m, `no table #${id}`);
+    assert.ok((attrsOf(m[0].slice(6, -1))['aria-label'] ?? '').length > 3, `#${id} has no aria-label`);
+  }
+});
+
+test('R24 the distance slider announces its value with the unit', () => {
+  const p = boot(), s = p.ids.fd;
+  assert.ok(s, 'no slider #fd');
+  assert.equal(s.getAttribute('aria-valuetext'), '20 km', 'value text at load');
+  for (const d of [1, 35, 80]) { p.set({ fd: d }); assert.equal(s.getAttribute('aria-valuetext'), `${d} km`, `value text at ${d} km`); }
+});
+
+test('R25 one status line names the result after an input change, debounced, and stays silent at load', () => {
+  const live = [...BODY.matchAll(/<(\w+)\b[^>]*\brole="status"[^>]*>/g)];
+  assert.equal(live.length, 1, 'exactly one role="status" element');
+  const p = boot(), el = p.ids.live;
+  assert.ok(el && el.getAttribute('role') === 'status', 'the status element is #live');
+  assert.equal(el.textContent, '', 'status line is empty at load');
+  assert.ok(!BODY.match(/aria-live=/), 'no aria-live container (they re-render on every input and resize)');
+  // run the input handlers without flushing the timers: the announcement must wait for the debounce
+  p.ids.pt.value = '30';
+  p.ids.pt.handlers.input.forEach((f) => f({ type: 'input', target: p.ids.pt }));
+  assert.equal(el.textContent, '', 'announced before the debounce fired');
+  assert.equal(p.timers.length, 1, 'no debounce timer queued');
+  p.ids.pt.value = '27';
+  p.ids.pt.handlers.input.forEach((f) => f({ type: 'input', target: p.ids.pt }));
+  assert.equal(p.timers.length, 1, 'a second keystroke must replace the pending announcement, not add one');
+  p.flush();
+  assert.match(el.textContent, /^Ergebnis Fall B: \d+,\d–\d+,\d km$/, `status text "${el.textContent}"`);
+  assert.equal(el.textContent, `Ergebnis Fall B: ${p.ids.hd.textContent} km`, 'status names the headline result');
+  // resizing and section 8 inputs must not touch it
+  assert.ok(p.observers.length >= 1, 'the page registers no ResizeObserver');
+  el.textContent = ''; p.resize();
+  assert.equal(p.timers.length, 0, 'a resize queued an announcement'); assert.equal(el.textContent, '', 'a resize wrote the status line');
+  p.set({ cap: 3 }); assert.equal(el.textContent, '', 'a section 8 input wrote the status line');
+});
+
+test('R26 every element id and live span the script writes to exists exactly once', () => {
+  const ids = 'bw cap ch cut dc f fc fd fdv fpct ftxt fz60 g h hd hz hz60 k0 k1 k2 k3 k3b kf live lna nf pf psel pt rechenweg rg rgc rwN rwT sel ta tA tB tF tR ts tZ vs zbars zm'.split(' ');
+  const all = [...HTML.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/<\w+\b[^>]*?[\s]id="([^"]+)"/g)].map((m) => m[1]);
+  ids.forEach((id) => assert.equal(all.filter((x) => x === id).length, 1, `#${id} must exist exactly once`));
+  assert.deepEqual([...new Set(all)].filter((x) => !ids.includes(x)), [], 'an id this test does not know about');
+  assert.equal(all.length, ids.length, 'duplicate ids');
+  const cls = (c) => [...BODY.matchAll(/<\w+\b[^>]*\bclass="([^"]*)"/g)].filter((m) => m[1].split(/\s+/).includes(c)).length;
+  assert.ok(cls('hB') >= 5, `${cls('hB')} .hB spans`);
+  assert.ok(cls('vst') >= 1, 'no .vst span');
+  const refs = [...BODY.matchAll(/\baria-(?:describedby|labelledby)="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/));
+  assert.ok(refs.length >= 3, `${refs.length} aria references`);
+  refs.forEach((id) => assert.ok(all.includes(id), `aria reference to a missing id "${id}"`));
 });
