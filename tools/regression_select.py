@@ -128,6 +128,7 @@ READ_BY_A_STEP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("docs/d1-04-*", ("selftest",)),
     ("docs/safeboot-ota-contract.md", ("pages",)),
     ("docs/test-suite-inventory.md", ("inventory",)),
+    ("docs/lora-reichweite-433mhz-x50.html", ("mjs",)),
 )
 
 INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)[">]', re.M)
@@ -481,6 +482,8 @@ def self_test() -> int:
     checks.append((s["mode"] == "none", "a plain document selects nothing"))
     s = sel("docs/architecture/11-wire-format.md")
     checks.append((s["steps"] == ["wiredoc"], "a document a step reads selects that step"))
+    s = sel("docs/lora-reichweite-433mhz-x50.html")
+    checks.append((s["steps"] == ["mjs"], "the computed docs page selects exactly the mjs step"))
     for path in ("platformio.ini", "tools/regression.sh", "test/support/some_trace.bin", "some/new/dir/file.xyz"):
         checks.append((sel(path)["mode"] == "full", f"{path} selects the full gate"))
     s = sel("docs/RESUME.md", "platformio.ini")
