@@ -271,7 +271,7 @@ header{padding:28px 0 18px}
 <li><b>Gleiche Station:</b> Sendeleistung, Rauschzahl und Antennenhöhen wie bei MeshCom, dazu eine 868-MHz-Antenne mit ebenfalls 7,2 dBi.</li>
 <li><b>Was sich ändert:</b> nur Frequenz, Bandbreite, Spreizfaktor und Coderate.</li>
 <li><b>SF8 mit Coderate 4/8:</b> die in Europa verbreitete Einstellung „EU/UK (Narrow)“.</li>
-<li><b>SF7 mit Coderate 4/5:</b> die schnellere Einstellung neuerer Firmware-Stände.</li>
+<li><b>SF7 mit Coderate 4/5:</b> eine schnellere Einstellung, die einzelne Netze nutzen.</li>
 <li><b>Datenrate:</b> SF8 liegt etwa gleichauf mit MeshCom, SF7 ist rund dreimal so schnell.</li>
 <li><b>Schwelle stabil:</b> Demodulationsgrenze des Spreizfaktors plus dieselbe Reserve wie bei MeshCom.</li>
 <li><b>Demodulationsgrenze:</b> −10 dB bei SF8, −7,5 dB bei SF7.</li>
@@ -325,7 +325,8 @@ header{padding:28px 0 18px}
 <li><b>Capture:</b> Semtech SX1276 Datenblatt (Co-channel rejection LoRa gleicher SF und BW: −6 dB bei Nutzsignal = Empfindlichkeit + 3 dB).</li>
 <li><b>Module:</b> Ebyte E22-400M30S / -400M33S (SX1268, 30 / 33 dBm, 433 MHz).</li>
 <li><b>Ausbreitung:</b> ITU-R P.526-15.</li>
-<li><b>MeshCore:</b> Einstellung „EU/UK (Narrow)“ mit 869,618 MHz, 62,5 kHz, SF8, Coderate 4/8 laut Community-Dokumentation; SF7 mit Coderate 4/5 laut Versionshinweisen neuerer Firmware. SNR-Grenzen SF7 und SF8: SX1261/2 Datenblatt, Tab. 6-1.</li>
+<li><b>MeshCore:</b> Einstellung „EU/UK (Narrow)“ mit 869,618 MHz, 62,5 kHz, SF8, Coderate 4/8. SF7 mit Coderate 4/5 nach Community-Angaben, nicht an einer Primärquelle geprüft. Quelle: <a href="https://meshcoreeurope.org/en/get-started/">meshcoreeurope.org</a>.</li>
+<li><b>SNR-Grenzen SF7 und SF8:</b> SX1261/2 Datenblatt, Tab. 6-1.</li>
 <li><b>868-MHz-Band:</b> ERC-Empfehlung 70-03, Anhang 1 (869,40 bis 869,65 MHz, 500 mW ERP, 10 % Sendezeit).</li>
 <li><b>MeshCom-Firmware:</b> <code>src/configuration_default.h</code> (433,175 MHz, BW 250 kHz, SF11); <code>src/esp32/esp32_main.cpp</code>, <code>src/nrf52/nrf52_radio.cpp</code>, <code>src/command_functions.cpp</code>, <code>src/meshcom_settings.h</code> (Boosted Gain, <code style="white-space:nowrap">--setboostedgain</code>, ab Werk aus).</li>
 </ul>
