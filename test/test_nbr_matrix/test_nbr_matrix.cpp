@@ -1757,6 +1757,92 @@ void test_sym_veto_expires_after_valid_window(void)
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
 }
 
+// --- TRUNC-VETO: abgeschnittener HN-Bericht als bedingtes Veto ----------------
+
+// X (OE1XXX-9) und P (OE1PPP-1); P hat X mit snr_px gehoert (Annahme "X hoert P"
+// waere erlaubt). X sendet bei "now - age" einen Bericht (payload), der P nicht nennt.
+static NbrNeed truncSetup(NbrMatrix &m, int8_t snr_px, const char *payload, uint16_t age, uint16_t now, NbrMask *bX)
+{
+    nbrInit(m, "DK5EN-93", 0);
+    nbrNoteFrame(m, "OE1PPP-1", ':', NULL, false, -80, 5, now);
+    nbrNoteFrame(m, "OE1XXX-9", ':', NULL, false, -80, 5, now);
+    int ippp = nbrFind(m, "OE1PPP-1");
+    int ixxx = nbrFind(m, "OE1XXX-9");
+    TEST_ASSERT_TRUE(ippp > 0 && ixxx > 0);
+    *bX = nbrMaskBit(ixxx);
+    eset(m, ixxx, ippp, 1, now, snr_px);
+    TEST_ASSERT_TRUE(nbrNoteReport(m, "OE1XXX-9", payload, (uint16_t)(now - age)) >= 0);
+    return nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", now, true, 0);
+}
+
+#define TRUNC8_W5 "R1;N8+;DA1AA-1,5;DA1AB-1,4;DA1AC-1,3;DA1AD-1,2;DA1AE-1,0;DA1AF-1,-2;DA1AG-1,-4;DA1AH-1,-5;"
+
+void test_trunc_veto_blocks_inference_when_snr_ge_weakest_listed(void)
+{
+    NbrMatrix m;
+    NbrMask bX;
+    NbrNeed r = truncSetup(m, -3, TRUNC8_W5, 10, 100, &bX);
+    TEST_ASSERT_FALSE(rflags(m, nbrFind(m, "OE1XXX-9")) & NBR_FLAG_RPT);
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
+void test_trunc_veto_equal_snr_vetoes(void)
+{
+    NbrMatrix m;
+    NbrMask bX;
+    NbrNeed r = truncSetup(m, -5, TRUNC8_W5, 10, 100, &bX);
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
+void test_trunc_veto_keeps_inference_when_snr_below_weakest_listed(void)
+{
+    NbrMatrix m;
+    NbrMask bX;
+    NbrNeed r = truncSetup(m, -10, TRUNC8_W5, 10, 100, &bX);
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
+void test_trunc_veto_expires_after_valid_window(void)
+{
+    NbrMatrix m;
+    NbrMask bX;
+    NbrNeed r = truncSetup(m, -3, TRUNC8_W5, NBR_REPORT_VALID_MIN - 1, 1000, &bX);
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+    r = truncSetup(m, -3, TRUNC8_W5, NBR_REPORT_VALID_MIN, 1000, &bX);
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
+void test_trunc_veto_complete_report_replaces_truncated_state(void)
+{
+    // Ein spaeterer vollstaendiger Bericht ohne P: altes Veto (kompletter Bericht) gilt
+    NbrMatrix m;
+    NbrMask bX;
+    truncSetup(m, -10, TRUNC8_W5, 20, 100, &bX); // -10 < -5: Annahme erlaubt
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", 100, true, 0).inferred, bX)));
+    TEST_ASSERT_TRUE(nbrNoteReport(m, "OE1XXX-9", "R2;N1;DA1AA-1,5;", 95) >= 0);
+    NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", 100, true, 0);
+    TEST_ASSERT_TRUE(rflags(m, nbrFind(m, "OE1XXX-9")) & NBR_FLAG_RPT);
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
+void test_trunc_veto_truncated_report_replaces_complete_state(void)
+{
+    // Vollstaendiger Bericht (Veto), danach abgeschnittener mit schwaechstem -5: P bei -10 wieder erlaubt
+    NbrMatrix m;
+    NbrMask bX;
+    truncSetup(m, -10, "R1;N1;DA1AA-1,5;", 20, 100, &bX);
+    TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", 100, true, 0).inferred, bX)));
+    TEST_ASSERT_TRUE(nbrNoteReport(m, "OE1XXX-9", TRUNC8_W5, 95) >= 0);
+    NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", 100, true, 0);
+    TEST_ASSERT_FALSE(rflags(m, nbrFind(m, "OE1XXX-9")) & NBR_FLAG_RPT);
+    TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
+}
+
 void test_sym_veto_report_listing_m_is_observed_not_inferred(void)
 {
     // X meldet P direkt in seinem HN-Bericht -> cells[P][X] wird zur echten
@@ -2945,6 +3031,12 @@ int main(int, char **)
     RUN_TEST(test_sym_veto_does_not_apply_to_a_truncated_report);
     RUN_TEST(test_sym_veto_expires_after_valid_window);
     RUN_TEST(test_sym_veto_report_listing_m_is_observed_not_inferred);
+    RUN_TEST(test_trunc_veto_blocks_inference_when_snr_ge_weakest_listed);
+    RUN_TEST(test_trunc_veto_equal_snr_vetoes);
+    RUN_TEST(test_trunc_veto_keeps_inference_when_snr_below_weakest_listed);
+    RUN_TEST(test_trunc_veto_expires_after_valid_window);
+    RUN_TEST(test_trunc_veto_complete_report_replaces_truncated_state);
+    RUN_TEST(test_trunc_veto_truncated_report_replaces_complete_state);
     RUN_TEST(test_report_round_trip_build_then_note);
     RUN_TEST(test_text_frame_creates_only_me_row_not_the_injecting_path);
     RUN_TEST(test_pos_frame_same_path_still_creates_the_pair_edge);

@@ -1480,6 +1480,8 @@ void test_size_table_per_part(void)
         {"gw", sizeof(NbrMatrix::gw_min), 1u * NBR_MAX_ROWS},
         // Firmware-Stand (nbrNoteFw()): zwei Byte je Zeile, nicht im Abbild.
         {"fw", sizeof(NbrMatrix::fw), 2u * NBR_MAX_ROWS},
+        // Schwaechster SNR eines gekappten HN-Berichts (TRUNC-VETO): ein Byte je Zeile, nicht im Abbild.
+        {"rpt", sizeof(NbrMatrix::rpt_snr), 1u * NBR_MAX_ROWS},
     };
     size_t sum = 0, msum = 0;
     printf("\n[nbr_views] size table R=%d E=%d X=%d H=%d W=%d (ours / build.py)\n", NBR_MAX_ROWS, NBR_MAX_EDGES,
