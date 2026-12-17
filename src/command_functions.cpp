@@ -11,6 +11,7 @@
 #include "capture_functions.h"
 #include "loop_functions.h"
 #include "loop_functions_extern.h"
+#include "pos_temp_slots.h"   // TEMP-DISP-01: tempReadingText
 #include "beep.h"            // NOTIFY-01: --beep family, --beeptest (all boards; boards without an output compile stubs)
 #include "lora_functions.h"   // RELAY-NOISE-01: relayNoiseInfo() for --info
 #if defined(HAS_TFT)
@@ -9285,8 +9286,9 @@ void commandAction(char *umsg_text, bool ble)
 
             printfdeb("...TSWAP: %s\n", meshcom_settings.node_temp_swap ? "on" : "off");
 
-            printfdeb("...TEMP: %.1f °C off %.3f\n...TOUT: %.1f °C off %.3f\n...HUM: %.1f %%rH\n...QFE: %.1f hPa\n...QNH: %.1f hPa\n...ALT asl: %i m\n...GAS: %.1f kΩ\n...eCO2: %.0f ppm\n", 
-            meshcom_settings.node_temp, meshcom_settings.node_tempi_off, meshcom_settings.node_temp2, meshcom_settings.node_tempo_off, meshcom_settings.node_hum, meshcom_settings.node_press, meshcom_settings.node_press_asl, meshcom_settings.node_press_alt, meshcom_settings.node_gas_res, meshcom_settings.node_co2);
+            char ct[12], ct2[12];   // TEMP-DISP-01: "--" after a failed read, not the stale value
+            printfdeb("...TEMP: %s °C off %.3f\n...TOUT: %s °C off %.3f\n...HUM: %.1f %%rH\n...QFE: %.1f hPa\n...QNH: %.1f hPa\n...ALT asl: %i m\n...GAS: %.1f kΩ\n...eCO2: %.0f ppm\n", 
+            tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp), meshcom_settings.node_tempi_off, tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2), meshcom_settings.node_tempo_off, meshcom_settings.node_hum, meshcom_settings.node_press, meshcom_settings.node_press_asl, meshcom_settings.node_press_alt, meshcom_settings.node_gas_res, meshcom_settings.node_co2);
         }
 
         return;
