@@ -2639,7 +2639,7 @@ void sub_content_messages()
             if (msg_type_b_lora == 0x3A)
             {
                 // {CET} time beacons sit in the ring for the phone app's clock
-                // sync; they are not operator traffic and would light the tab
+                // sync; they are not user traffic and would light the tab
                 // badges on every beacon, so the web list skips them
                 if (mcIndexOfStr(aprsmsg.msg_payload, ":ack") < 1 && !mcStartsWith(aprsmsg.msg_payload, "{CET}"))
                 {
@@ -2664,7 +2664,6 @@ void sub_content_messages()
                         // 20-slot ring shared with every own frame (positions, acks, gateway forwards)
                         // and loses the status within the hour. checkOwnTx stays as the fallback for
                         // ids the table does not know (sent before boot of this image / not registered).
-                        // docs/webgui-ack-ticks-verdict-20261004.md, Finding 1.
                         int tickst = ownMsgStatusGet(aprsmsg.msg_id);
                         if (tickst < 0)
                         {
