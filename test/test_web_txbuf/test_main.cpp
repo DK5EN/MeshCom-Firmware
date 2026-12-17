@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "web_functions/web_txbuf.h"
+#include "lora_web_wait.h"
 
 #define SEND_ALL 0x40000000
 #define EAGAIN_R (-1)
@@ -25,6 +26,7 @@ struct Sim
     int feeds = 0;
     int idles = 0;
     int feedsAfterAbort = 0;
+    std::vector<uint32_t> feedAt; // clock at every feed()
     const WebTxBuf *watch = nullptr;
     uint32_t sendAdvance = 0; // clock step per send call
 };
@@ -46,6 +48,7 @@ static void simFeed(void *c)
 {
     Sim *s = (Sim *)c;
     s->feeds++;
+    s->feedAt.push_back(s->now);
     if (s->watch && s->watch->aborted)
         s->feedsAfterAbort++;
 }
@@ -707,6 +710,99 @@ static void test_no_feed_after_abort(void)
     TEST_ASSERT_EQUAL(0, s.feedsAfterAbort);
 }
 
+// TDECK-LAG-01: during EAGAIN stalls and trickles feed() (the hook that services LoRa TX) comes at
+// least once per idle step (1 ms in the sim), so the radio is never unserviced for longer than that;
+// after an abort it is never called again.
+static uint32_t maxFeedGap(const Sim &s)
+{
+    uint32_t m = 0;
+    for (size_t i = 1; i < s.feedAt.size(); i++)
+    {
+        uint32_t g = s.feedAt[i] - s.feedAt[i - 1];
+        if (g > m)
+            m = g;
+    }
+    return m;
+}
+
+static void test_feed_gap_at_most_one_idle_step_in_stall(void)
+{
+    Sim s;
+    WebTxIo io = ioOf(s);
+    uint8_t mem[10 + WEB_TX_FRAME_ROOM];
+    WebTxBuf t;
+    webTxBegin(t, mem, sizeof mem - WEB_TX_FRAME_ROOM, 0);
+    for (int i = 0; i < 2500; i++) // 2.5 s EAGAIN, then the peer recovers
+        s.script.push_back(EAGAIN_R);
+    app(t, pattern(30), io);
+    TEST_ASSERT_FALSE(t.aborted);
+    TEST_ASSERT_GREATER_THAN(2000, (int)s.feedAt.size());
+    TEST_ASSERT_LESS_OR_EQUAL(1, (int)maxFeedGap(s));
+}
+
+static void test_feed_gap_at_most_one_idle_step_in_trickle(void)
+{
+    Sim s;
+    WebTxIo io = ioOf(s);
+    uint8_t mem[40 + WEB_TX_FRAME_ROOM];
+    WebTxBuf t;
+    webTxBegin(t, mem, sizeof mem - WEB_TX_FRAME_ROOM, 0);
+    s.dflt = EAGAIN_R;
+    for (int i = 0; i < 40; i++)
+    {
+        s.script.push_back(EAGAIN_R);
+        s.script.push_back(EAGAIN_R);
+        s.script.push_back(1);
+    }
+    app(t, pattern(40), io);
+    TEST_ASSERT_FALSE(t.aborted);
+    TEST_ASSERT_LESS_OR_EQUAL(1, (int)maxFeedGap(s));
+}
+
+static void test_feed_gap_until_abort_then_none(void)
+{
+    Sim s;
+    s.dflt = EAGAIN_R;
+    WebTxIo io = ioOf(s);
+    uint8_t mem[10 + WEB_TX_FRAME_ROOM];
+    WebTxBuf t;
+    s.watch = &t;
+    webTxBegin(t, mem, sizeof mem - WEB_TX_FRAME_ROOM, 0);
+    app(t, pattern(30), io);
+    TEST_ASSERT_TRUE(t.aborted);
+    TEST_ASSERT_LESS_OR_EQUAL(1, (int)maxFeedGap(s));
+    size_t n = s.feedAt.size();
+    app(t, pattern(30), io);
+    webTxFlush(t, io);
+    TEST_ASSERT_EQUAL((int)n, (int)s.feedAt.size());
+}
+
+// TDECK-LAG-01: webWaitShouldService guard, throttle and millis wrap
+static void test_wait_service_guard(void)
+{
+    TEST_ASSERT_FALSE(webWaitShouldService(false, false, 1000, 0, 2)); // not armed
+    TEST_ASSERT_FALSE(webWaitShouldService(true, true, 1000, 0, 2));   // busy (re-entry)
+    TEST_ASSERT_FALSE(webWaitShouldService(false, true, 1000, 0, 2));
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 1000, 0, 2));
+}
+
+static void test_wait_service_throttle(void)
+{
+    TEST_ASSERT_FALSE(webWaitShouldService(true, false, 1000, 1000, 2)); // same ms
+    TEST_ASSERT_FALSE(webWaitShouldService(true, false, 1001, 1000, 2)); // 1 ms < gap
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 1002, 1000, 2));  // exactly the gap
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 5000, 1000, 2));
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 1000, 1000, 0));  // gap 0 = every call
+}
+
+static void test_wait_service_millis_wrap(void)
+{
+    TEST_ASSERT_FALSE(webWaitShouldService(true, false, 0x00000000u, 0xFFFFFFFFu, 2)); // 1 ms across the wrap
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 0x00000001u, 0xFFFFFFFFu, 2));  // 2 ms across the wrap
+    TEST_ASSERT_TRUE(webWaitShouldService(true, false, 5u, 0xFFFFFFF0u, 2));
+    TEST_ASSERT_FALSE(webWaitShouldService(true, false, 0xFFFFFFFFu, 0xFFFFFFFEu, 2));
+}
+
 // millis wraparound
 static void test_wraparound_normal_and_stall(void)
 {
@@ -781,6 +877,12 @@ int main(int, char **)
     RUN_TEST(test_unbuffered_fallback);
     RUN_TEST(test_unbuffered_stall_error_budget);
     RUN_TEST(test_no_feed_after_abort);
+    RUN_TEST(test_feed_gap_at_most_one_idle_step_in_stall);
+    RUN_TEST(test_feed_gap_at_most_one_idle_step_in_trickle);
+    RUN_TEST(test_feed_gap_until_abort_then_none);
+    RUN_TEST(test_wait_service_guard);
+    RUN_TEST(test_wait_service_throttle);
+    RUN_TEST(test_wait_service_millis_wrap);
     RUN_TEST(test_wraparound_normal_and_stall);
     RUN_TEST(test_wraparound_budget);
     RUN_TEST(test_inactive_append_refused_and_end);

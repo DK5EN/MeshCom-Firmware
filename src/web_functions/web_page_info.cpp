@@ -6,6 +6,7 @@
 #include "pos_precision.h"   // WEB-UI-02 D2: precision name and rounding
 #include "pos_values.h"   // POSFRAME-BUILDER: posValsToKw
 #include "aprs_is_format.h"   // MCFW-WX1: aprsIsWxCall (the WX call as the reports use it)
+#include "fw_expiry_runtime.h"   // IDEE-08 firmware-age row
 #include <fw_schedule.h>   // install plan defaults (FWSCHED_*)
 
 /**
@@ -199,6 +200,13 @@ void sub_page_info()
     infoOnOff("Low battery sleep", meshcom_settings.node_lowbattsleep == 1);   // TBEAM1W-UVLO-01
     #endif
     web_client.print("</td></tr>\n");
+
+    // IDEE-08: firmware age, a row only when the firmware is expired or has fewer than 30 days left
+    {
+        const char *fwBanner = fwExpiryBannerText();
+        if (fwBanner != nullptr)
+            web_client.printf("<tr id=\"fwage_tr\"><td>Firmware age</td><td><b>%s</b></td></tr>\n", fwBanner);
+    }
 
     // ---- Firmware update (the au_* row; ids and fixed lines as before, the page JS fills the rest from GET /austatus) ----
 #if defined(ESP32)

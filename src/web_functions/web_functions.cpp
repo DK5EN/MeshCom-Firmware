@@ -6,6 +6,7 @@
 #include "gps_functions.h"   // ALT-QNH: nodeAltNow()
 #include "alt_qnh.h"         // ALT-QNH: altKnown()
 #include "web_page_common.h"
+#include "lora_web_wait.h"   // TDECK-LAG-01
 #include "web_page_cards.h"    // webTelemetryCard() (Position page, POSFRAME-BUILDER D15)
 #include "web_sym_top.h"      // WEB_SYM_TOP: the 32 symbol pairs of aprs-sym-top.png (tools/build_sym_assets.py)
 #include "web_assets.h"        // gzip blobs of the GUI's CSS/JS (tools/gen_web_assets.py); include here only
@@ -265,7 +266,9 @@ void loopWebserver()
     if (web_client)
     {
         // If a new client connects,
+        loraWebWaitArm(true);    // TDECK-LAG-01: LoRa TX stays serviced while a slow socket holds the loop
         web_client_html(web_client);
+        loraWebWaitArm(false);
     }
 
     // Close the connection
@@ -695,6 +698,7 @@ void work_webpage(void)
     bool web_head_bytes = false; // B10: at least one byte of the head arrived
     while (web_client.connected() && (web_currentTime - web_previousTime) <= WEB_TIMEOUT_TIME)
     { // loop while the client's connected
+        loraWebWaitService(); // TDECK-LAG-01: keep LoRa TX serviced while the head arrives
         yield();
         meshcom_wdt_feed(); // B10: bounded by WEB_TIMEOUT_TIME
         web_currentTime = millis();
@@ -2623,8 +2627,11 @@ void sub_content_messages()
             memcpy(tbuffer, frame + (blelen - 4), 4);
             unix_time = (tbuffer[0] << 24) | (tbuffer[1] << 16) | (tbuffer[2] << 8) | tbuffer[3];
             time_t unix_t = (time_t)(unix_time + (long)(meshcom_settings.node_utcoff * 60 * 60));
-            struct tm *oldt = gmtime(&unix_t);
-            strftime(timestamp, 20, "%Y-%m-%d %H:%M:%S", oldt);
+            struct tm oldt_buf;
+            if (gmtime_r(&unix_t, &oldt_buf) == NULL)
+                timestamp[0] = '\0';
+            else
+                strftime(timestamp, 20, "%Y-%m-%d %H:%M:%S", &oldt_buf);
             struct aprsMessage aprsmsg;
             uint8_t msg_type_b_lora = decodeAPRS(toPhoneBuff, blelen, aprsmsg); // print which message type we got
 

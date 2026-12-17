@@ -270,6 +270,10 @@ only by GPS, NTP or the RTC chip, used for the firmware-age check): **PERSIST**,
 exported and never imported. Read back by `--persiststat` (`[PERSIST];fwage;node_fwtday;<n>`).
 `FIELD_CLASSIFICATION` count 193.
 
+**Addendum 2026-12-17 (IDEE-08, RTC trust).** `node_rtctrust` (bool: the RTC chip was last written from GPS or NTP, so the
+"RTC" time source may advance `node_fwtday`): **PERSIST**, persist-only, never exported and never imported. Read
+back by `--persiststat` (`[PERSIST];fwage;node_rtctrust;<0|1>`). `FIELD_CLASSIFICATION` count 194.
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**

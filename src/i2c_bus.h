@@ -13,6 +13,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 // Begin the bus on the given pins and clock. timeout_ms is applied on ESP32 only. Returns the result of begin()
 // on ESP32; true on nRF52 (its begin() returns void).
@@ -62,4 +63,20 @@ bool i2cReadReg(W &w, uint8_t addr, uint8_t reg, uint8_t *buf, size_t n)
         buf[i] = (uint8_t)v;
     }
     return true;
+}
+
+// OLED label for the scanner at 0x3C. ok = the i2cReadReg() of register 0x00 succeeded, reg0 = the byte read.
+// A failed read keeps the plain "OLED": no controller is guessed from stale data. Otherwise the low nibble
+// (power on/off bit masked) 0x8 or 0x0 is "SSD1306", anything else "SH1106", followed by the raw byte as 0xNN.
+inline void i2cOledLabel(bool ok, uint8_t reg0, char *out, size_t n)
+{
+    if (out == NULL || n == 0)
+        return;
+    if (!ok)
+    {
+        snprintf(out, n, "OLED");
+        return;
+    }
+    const uint8_t m = reg0 & 0x0f;   // mask off the power on/off bit
+    snprintf(out, n, "OLED %s 0x%02X", (m == 0x8 || m == 0x0) ? "SSD1306" : "SH1106", reg0);
 }

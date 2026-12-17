@@ -426,7 +426,16 @@ uint16_t BQ27220::getDeviceNumber(void)
     // bqstudio uses ~15ms 
     delayMicroseconds(BQ27220_SELECT_DELAY_US); // delay(15);
     // Read id data from MAC scratch space
-    i2cReadBytes(CommandMACData, (uint8_t *)&devid, 2);
+    // Checked read (same stop-then-read sequence as i2cReadBytes); a failure leaves devid at 0.
+    wire->beginTransmission(addr);
+    wire->write(CommandMACData);
+    if (wire->endTransmission(true) != 0 || wire->requestFrom(addr, (uint8_t)2) != 2)
+        return 0;
+    int lo = wire->read();
+    int hi = wire->read();
+    if (lo < 0 || hi < 0)
+        return 0;
+    devid = (uint16_t)((hi << 8) | lo);
 
     // Serial.printf("device number:0x%x\n", devid);
     return devid;

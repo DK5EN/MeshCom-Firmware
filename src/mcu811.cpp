@@ -93,7 +93,16 @@ bool loopMCU811()
         return false;
     }
 
-	Wire.endTransmission(true);
+	{
+        // stray stop condition (no beginTransmission before it); a failure is logged once, polling goes on
+        static bool bStopLogged = false;
+        uint8_t stopErr = Wire.endTransmission(true);
+        if(stopErr != 0 && !bStopLogged)
+        {
+            bStopLogged = true;
+            Serial.printf("[LOOP]...MCU-811 bus stop error %u\n", (unsigned)stopErr);
+        }
+    }
 
     if(!mcu811CalibrateIfReady())
         return false;

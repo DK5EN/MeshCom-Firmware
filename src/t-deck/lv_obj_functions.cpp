@@ -19,6 +19,7 @@
 #include <debugconf.h>
 #include <loop_functions.h>
 #include "tdeck_main.h"
+#include "fw_expiry_runtime.h"   // IDEE-08 firmware-age banner
 #include "tdeck_extern.h"
 #include "lv_obj_functions_extern.h"
 #include "tdeck_helpers.h"
@@ -4378,6 +4379,10 @@ void tdeck_update_time_label()
         snprintf(header_time, sizeof(header_time), "%02i:%02i",
             meshcom_settings.node_date_hour,
             meshcom_settings.node_date_minute);
+        // IDEE-08: no free slot in the header, so the clock label shows "FW!" on every odd minute while the
+        // firmware is expired or has fewer than 30 days left (the Info page and --info carry the full text)
+        if(fwExpiryBannerText() != nullptr && (meshcom_settings.node_date_minute & 1))
+            snprintf(header_time, sizeof(header_time), "FW!");
         label_set_if_changed(header_time_label, header_time);
     }
 

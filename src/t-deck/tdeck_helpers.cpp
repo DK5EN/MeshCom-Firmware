@@ -317,7 +317,13 @@ void setKeyboardBacklight(uint8_t value)
     Wire.beginTransmission(0x55);
     Wire.write(0x01);
     Wire.write(value);
-    Wire.endTransmission();
+    uint8_t err = Wire.endTransmission();
+    static bool bLogged = false;   // log once per boot, no retry
+    if (err != 0 && !bLogged)
+    {
+        bLogged = true;
+        Serial.printf("[KBD ]...backlight write failed (%u)\n", (unsigned)err);
+    }
 }
 
 /**

@@ -2,10 +2,11 @@
 // Pure logic, header-only, no Arduino includes. Wiring (boot, nightly, TX/RX gate, banner) lives elsewhere.
 // Trusted date sources: GPS, NTP and the RTC chip only. {CET} over LoRa, --setdate (CMD), the phone app
 // (PHONE) and soft-serial (SER) never move the stored date. The stored day (settings key node_fwtday)
-// only ages forward and is accepted only inside [build_day, build_day + FW_EXPIRY_PLAUSIBLE_DAYS].
+// only ages forward, is ignored before build_day and is clamped to build_day + FW_EXPIRY_PLAUSIBLE_DAYS.
 #pragma once
 
 #include <stddef.h>
+#include <stdio.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -74,7 +75,9 @@ inline bool fwTimeSourceTrusted(const char *src)
 }
 
 // New stored day. A clock day moves it (forward only) when the clock is valid, the source is trusted and the
-// day lies in [build_day, build_day + 400]. stored_day 0 starts from build_day. Unparsable build (0): unchanged.
+// day is not before build_day. A day after build_day + 400 is clamped to build_day + 400, not ignored: a node
+// that was shelved and comes back much later must expire (400 > 365). stored_day 0 starts from build_day.
+// Unparsable build (0): unchanged.
 inline uint32_t fwTrustedDay(uint32_t clock_day, bool clock_valid, bool source_trusted, uint32_t stored_day,
                              uint32_t build_day)
 {
@@ -82,9 +85,13 @@ inline uint32_t fwTrustedDay(uint32_t clock_day, bool clock_valid, bool source_t
         return stored_day;
     if (stored_day == 0)
         stored_day = build_day;
-    if (clock_valid && source_trusted && clock_day >= build_day && clock_day <= build_day + FW_EXPIRY_PLAUSIBLE_DAYS &&
-        clock_day > stored_day)
-        return clock_day;
+    if (clock_valid && source_trusted && clock_day >= build_day)
+    {
+        if (clock_day > build_day + FW_EXPIRY_PLAUSIBLE_DAYS)
+            clock_day = build_day + FW_EXPIRY_PLAUSIBLE_DAYS;
+        if (clock_day > stored_day)
+            return clock_day;
+    }
     return stored_day;
 }
 
@@ -92,4 +99,79 @@ inline uint32_t fwTrustedDay(uint32_t clock_day, bool clock_valid, bool source_t
 inline bool fwExpired(uint32_t build_day, uint32_t trusted_day)
 {
     return build_day != 0 && trusted_day >= build_day + FW_EXPIRY_DAYS;
+}
+
+// Source trust with the RTC rule: "GPS" and "NTP" always count; "RTC" only when the chip was last written from
+// GPS or NTP (settings key node_rtctrust). A hand-set or phone-set RTC date could otherwise keep the node
+// expired until a reflash.
+inline bool fwSourceTrusted(const char *src, bool rtc_trusted)
+{
+    if (!fwTimeSourceTrusted(src))
+        return false;
+    return strcmp(src, "RTC") != 0 || rtc_trusted;
+}
+
+// Days left until expiry (build_day + 365 - trusted_day). Negative or 0 when expired. Unparsable build: a large
+// value (never expires).
+inline int fwDaysLeft(uint32_t build_day, uint32_t trusted_day)
+{
+    if (build_day == 0)
+        return 32767;
+    return (int)(build_day + FW_EXPIRY_DAYS) - (int)trusted_day;
+}
+
+#define FW_WARN_DAYS 30
+
+// Banner decision: 0 none, 1 "expires in N days" (fewer than FW_WARN_DAYS left), 2 expired.
+inline int fwBannerKind(uint32_t build_day, uint32_t trusted_day)
+{
+    if (fwExpired(build_day, trusted_day))
+        return 2;
+    return fwDaysLeft(build_day, trusted_day) < (int)FW_WARN_DAYS ? 1 : 0;
+}
+
+// Banner text for a fwBannerKind(): kind 2 "FW expired - update", kind 1 "FW expires in N d - update", else
+// nullptr. N is clamped to 0..99. Returns buf.
+inline const char *fwBannerFormat(int kind, int days_left, char *buf, size_t n)
+{
+    if (buf == nullptr || n == 0)
+        return nullptr;
+    if (kind == 2)
+    {
+        snprintf(buf, n, "FW expired - update");
+        return buf;
+    }
+    if (kind == 1)
+    {
+        if (days_left < 0)
+            days_left = 0;
+        if (days_left > 99)
+            days_left = 99;
+        snprintf(buf, n, "FW expires in %d d - update", days_left);
+        return buf;
+    }
+    return nullptr;
+}
+
+// Short form of fwBannerFormat() for 21-character status lines: "FW expired: update" (kind 2),
+// "FW exp in 29d:update" (kind 1, N clamped to 0..99), else nullptr. At most 20 characters. Returns buf.
+inline const char *fwBannerFormatShort(int kind, int days_left, char *buf, size_t n)
+{
+    if (buf == nullptr || n == 0)
+        return nullptr;
+    if (kind == 2)
+    {
+        snprintf(buf, n, "FW expired: update");
+        return buf;
+    }
+    if (kind == 1)
+    {
+        if (days_left < 0)
+            days_left = 0;
+        if (days_left > 99)
+            days_left = 99;
+        snprintf(buf, n, "FW exp in %dd:update", days_left);
+        return buf;
+    }
+    return nullptr;
 }

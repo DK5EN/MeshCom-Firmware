@@ -1,4 +1,5 @@
 #include "mc_text.h"
+#include "fw_expiry_runtime.h"   // IDEE-08: firmware-age banner on the status line
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "node_position.h"   // nodeSignedLat/Lon: own position as signed degrees (#1279)
 #include "Arduino.h"
@@ -2529,6 +2530,13 @@ void sendDisplayMainline()
           snprintf(msg_text, sizeof(msg_text), "%s%02i:%02i:%02i%s", cstatus, dh, dm, ds, cbatt);
         }
         #endif
+    }
+
+    // IDEE-08: firmware-age banner replaces the status line - always once expired, on odd minutes while it warns
+    {
+        const char *fw = fwExpiryBannerShort();   // 21-column status line
+        if(fw != nullptr && (fwExpiryActive() || (meshcom_settings.node_date_minute & 1)))
+            snprintf(msg_text, sizeof(msg_text), "%.21s", fw);
     }
 
     sendDisplay1306(true, false, 3, dzeile[0], msg_text);
