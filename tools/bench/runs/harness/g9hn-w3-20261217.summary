@@ -1,0 +1,53 @@
+G9-HN bench run 2026-12-17 (campaign docs/campaign-g9-hn-20261217.md, W3/W5/W6)
+Raw captures: tools/bench/runs/harness/g9hn-{1,14,90,92}.log (local, gitignored)
+
+Fleet (identity guard ok before and after every flash, all 2 dBm)
+  DK5EN-1   Heltec V3    gateway + mesh   INSTRUMENT 3d095355, from 09:49 8fe8a194 (W5)
+  DK5EN-14  T-Deck Plus  -                INSTRUMENT 3d095355, 09:54-11:30 pre-campaign 596c04fb (mixed fleet), then 8fe8a194
+  DK5EN-92  T-Beam       -                INSTRUMENT 3d095355, --airgap on 09:54:35-11:26:28, then 8fe8a194
+  DK5EN-90  RAK4631      gateway          INSTRUMENT 3d095355, from 09:49 8fe8a194 (W5)
+  DK5EN-98  production gateway, untouched
+
+HN from every node (HN-RELAY-01)                                          PASS
+  08:39:57 DK5EN-1 RPTTX R4;N4;DK5EN-14,6;DK5EN-90,6;DK5EN-92,6;DK5EN-98,5;  -> RPTSUM 4/4 on DK5EN-14, DK5EN-90
+  09:30:24 DK5EN-90 RPTTX 4 neighbours                                    -> RPTSUM 4/4 on DK5EN-1, DK5EN-92
+  10:10-11:25 every node parses every other node's HN, old firmware included (RPTSUM n/n, 5 per sender)
+HN follows reception (rxdrop DK5EN-14 on DK5EN-92)                        PASS
+  08:39:32 HN lists DK5EN-14 SNR 12; 08:55:51 HN lists DK5EN-90, DK5EN-1, DK5EN-98 only
+Group 9 relay (G9-01, g9alias maps 9999 to group 9)                       PASS
+  ESP32 DK5EN-1 relay, DK5EN-92 fakegw: NEED 0 (alias off) -> 0x04 (alias on, row 2 = DK5EN-92)
+  nRF52 DK5EN-90 relay:                 NEED 0x06 -> 0x0E (row 3 = DK5EN-92)
+Truncated report veto (TRUNC-VETO, injected on DK5EN-1, X = DK5EN-77, M = DK5EN-14 snr 10)  PASS
+  weakest 5  -> SYM VETO, NEED 0x80
+  weakest 12 -> SYM HASF, NEED 0
+  weakest 10 -> SYM VETO, NEED 0x80 (tie vetoes)
+HEY Imax 30 min (TRICKLE-30)                                              PASS
+  STAT trk=1800 on DK5EN-1 09:18:34 (uptime 2700 s), DK5EN-90 09:10:15 (uptime 2100 s)
+Gateway sign-off (GWUP-01), DK5EN-1 against a mock server
+  old image: reconnect 09:31:57 -> [GW];announce;H at once                FAIL -> fixed in W5 (8fe8a194)
+  W5 image:  reconnect 09:55:01 and 10:08:06 -> no announce in 2 min      PASS
+             last server frame 09:56:49 -> H 09:57:54 (65 s)              PASS
+             HG 10:02:54 (5 min lock)                                     PASS
+  receivers DK5EN-90 (new) and DK5EN-14 (old firmware) follow H/HG within 1 s  PASS
+Gateway hold expiry (fakegw DK5EN-92 on DK5EN-90, DK5EN-92 airgapped)     PASS
+  HG 09:54:21 (uptime min 4) -> EXP 11:23:46 (uptime min 94) = 90 min
+Real gateways on new nodes 10:10-11:25: no EXP for DK5EN-1, -90, -98      PASS
+Mixed fleet, old-firmware receiver DK5EN-14 (45 min hold)                 FINDING -> W6
+  DK5EN-90 own HG 09:57:39 ... 10:55:38 (58 min silent)  -> DK5EN-14 EXP 10:42:41, HG again 10:55:39 (13 min without flag)
+  DK5EN-1  own HG 10:18:24 ... 11:04:24 (46 min silent)  -> DK5EN-14 EXP 11:02:41, HG again 11:04:25 (2 min)
+  cause: gateway exemption looked only at "last own HEY >= Imax old" at each trickle decision;
+         after a topology reset the ramp decisions came too early and the next one a full Imax later
+  W6: gateway not suppressed when its next decision would come later than Imax after its last HEY
+      host test: ramp simulation (every shot phase x every topology-change offset) red before, green after
+  W6 bench 11:37-13:10, all four nodes on W6:                             PASS
+    DK5EN-1  HG 11:37:51 11:51:48 12:07:49 12:37:46 13:07:46   max gap 30.0 min, min 14.0 min
+    DK5EN-90 HG 11:39:43 11:40:43 11:42:41 12:10:41 12:40:41   max gap 30.0 min
+    no [NBR]|GW ... EXP on any node
+
+Own HEY/HN airtime 10:10:30-11:25:00 (74 min), TX_FRAME hex, EU8 SF11 BW250 CR4/6
+  node      HEY n  HEY s   HN n  HN s   own s/h   HEY/h
+  DK5EN-1       4   1.84      5  4.07      4.77    3.22
+  DK5EN-14      1   0.46      5  4.07      3.65    0.81
+  DK5EN-90      4   1.84      5  4.07      4.77    3.22
+  DK5EN-92     13   5.99      5  3.83      7.91   10.47   (airgapped: frames never left the node)
+  HEY 0.46 s each, HN 0.81 s each (4 neighbours). The window includes trickle resets from topology changes.
