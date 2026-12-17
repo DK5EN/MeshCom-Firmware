@@ -265,6 +265,11 @@ the table now fails the lint (it was a warning).
 0 exact .. 4 = 10', set by `--posprec` and the web setup, exported): **PERSIST**. `FIELD_CLASSIFICATION`
 count 188.
 
+**Addendum 2026-12-17 (IDEE-08).** `node_fwtday` (last trusted day, days since 2000-01-01, moved forward
+only by GPS, NTP or the RTC chip, used for the firmware-age check): **PERSIST**, persist-only, never
+exported and never imported. Read back by `--persiststat` (`[PERSIST];fwage;node_fwtday;<n>`).
+`FIELD_CLASSIFICATION` count 193.
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**

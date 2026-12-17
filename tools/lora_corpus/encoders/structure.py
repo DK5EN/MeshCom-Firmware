@@ -31,6 +31,7 @@ variant keeps, so `decode(encode(f)) == expected(f)` is the round-trip test.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -345,6 +346,39 @@ class PosParts:
     groups: tuple[int, ...]
     d_bits: str
     y: bool
+    # Tag keys in the order the sender wrote them; "" means TAIL_ORDER (the firmware default).
+    order: str = ""
+
+
+def _canon(keys: set[str]) -> list[str]:
+    return [k for k in TAIL_ORDER if k in keys]
+
+
+def order_perm_bits(n: int) -> int:
+    """Bits of the order code for n tags: ceil(log2(n!))."""
+    return (math.factorial(n) - 1).bit_length()
+
+
+def order_encode(order: str, canon: list[str]) -> int:
+    """Permutation index (Lehmer code, mixed radix) of `order` against the canonical list."""
+    pool = list(canon)
+    code = 0
+    for i, k in enumerate(order):
+        j = pool.index(k)
+        pool.pop(j)
+        code = code * (len(canon) - i) + j
+    return code
+
+
+def order_decode(code: int, canon: list[str]) -> str:
+    n = len(canon)
+    digits: list[int] = []
+    for i in range(n):
+        radix = i + 1
+        digits.append(code % radix)
+        code //= radix
+    pool = list(canon)
+    return "".join(pool.pop(j) for j in reversed(digits))
 
 
 def pos_render(p: PosParts) -> str:
@@ -353,7 +387,11 @@ def pos_render(p: PosParts) -> str:
         out.append("#" + p.name)
     keys = set(p.fields) | ({"R"} if p.groups else set()) | ({"D"} if p.d_bits else set())
     keys |= {"Y"} if p.y else set()
-    for k in TAIL_ORDER:
+    emit = TAIL_ORDER
+    present = keys | ({"V"} if p.vcode >= 0 else set())
+    if p.order and sorted(p.order) == sorted(present):
+        emit = p.order
+    for k in emit:
         if k in p.fields:
             kind = _FIELDS[k][0]
             txt = _field_render(kind, p.fields[k])
@@ -373,8 +411,9 @@ def pos_render(p: PosParts) -> str:
 def pos_parse(payload: str) -> PosParts | None:
     """Split a POS payload into typed parts; None when any part is outside the typed layout.
 
-    The caller still compares `pos_render` with the original text, so any odd format (order,
-    leading zeros, unknown keys) falls back to raw text instead of changing the message.
+    The tag order is recorded in `PosParts.order` (empty when it is TAIL_ORDER), so a reordered
+    frame renders back to the same text. The caller still compares `pos_render` with the original
+    text, so any odd format (leading zeros, unknown keys) falls back to raw text instead of changing the message.
     """
     m = POS_HEAD_RE.match(payload)
     if m is None:
@@ -431,7 +470,10 @@ def pos_parse(payload: str) -> PosParts | None:
             vcode = _V_CODES[vtext]
         else:
             return None
-    return PosParts(lat_u, lon_u, m[2], m[4], atxt, name, fields, vcode, groups, d_bits, y)
+    order = "".join(seen)
+    if order == "".join(_canon(set(seen))):
+        order = ""
+    return PosParts(lat_u, lon_u, m[2], m[4], atxt, name, fields, vcode, groups, d_bits, y, order)
 
 
 # ---------------------------------------------------------------- the codec
@@ -755,6 +797,14 @@ class Codec:
         for k in TAIL_ORDER:
             present = (present << 1) | int(self._has(p, k))
         out.append((present, len(TAIL_ORDER)))
+        # Tag order: one flag bit, only when two or more tags are present (a single tag has no
+        # order); when set, a permutation index of ceil(log2(n!)) bits follows. The default
+        # order (TAIL_ORDER) costs that one flag bit and nothing else.
+        canon = _canon({k for k in TAIL_ORDER if self._has(p, k)})
+        if len(canon) >= 2:
+            out.append((int(bool(p.order)), 1))
+            if p.order:
+                out.append((order_encode(p.order, canon), order_perm_bits(len(canon))))
         for k in TAIL_ORDER:
             if k in _FIELDS and k in p.fields:
                 kind, nbits, off = _FIELDS[k]
@@ -935,6 +985,10 @@ class Codec:
         nlen = r.get(5)
         present = r.get(len(TAIL_ORDER))
         has = {k: bool(present >> (len(TAIL_ORDER) - 1 - i) & 1) for i, k in enumerate(TAIL_ORDER)}
+        canon = _canon({k for k in TAIL_ORDER if has[k]})
+        order = ""
+        if len(canon) >= 2 and r.get(1):
+            order = order_decode(r.get(order_perm_bits(len(canon))), canon)
         fields: dict[str, int] = {}
         groups: tuple[int, ...] = ()
         d_bits = ""
@@ -954,7 +1008,7 @@ class Codec:
                 d_bits = format(r.get(8), "08b")
         atxt = ps(self._tx_dec("pos_comment", r.get_bytes(alen)))
         name = None if nlen == 0 else ps(r.get_bytes(nlen - 1))
-        parts = PosParts(lat_u, lon_u, tbl, sym, atxt, name, fields, vcode, groups, d_bits, has["Y"])
+        parts = PosParts(lat_u, lon_u, tbl, sym, atxt, name, fields, vcode, groups, d_bits, has["Y"], order)
         return pos_render(parts)
 
     # ------------------------------------------------------------ projection

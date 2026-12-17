@@ -6,6 +6,7 @@
 #include "ip_change_notify.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "clock_valid.h"   // LIVE-HAZ-01: build-year clock validity
+#include "clock_sync_decide.h"   // RTC-06: nRF52 clock-valid and node-date sync decision
 #include "posinfo_timer.h"   // POSINFO-LAG-01: beacon due / spacing decision
 #include "beacon_rate.h"      // POSINFO_AUTO_MIN_MS
 #include "gps_interval.h"     // #1327: --postime while GPS gives no position
@@ -1481,7 +1482,7 @@ void nrf52loop()
 
     // get RTC Now
     // RTC hat Vorrang zu Zeit via MeshCom-Server
-    bool bMyClock = true;
+    bool bRtcReadOk = false;   // RTC-06: input of mcClockSyncDecide()
     // CLK-01 W0 (INSTRUMENT only): while --timesrc is not "all" the clock must run free and alone.
     // bClkGated keeps the RTC write-backs below from storing that free-running clock into the
     // hardware RTC, and forces the CheckEvent() path even on RTC boards with a GPS fix (where
@@ -1496,18 +1497,16 @@ void nrf52loop()
     #if defined(ENABLE_RTC)
     if(bRTCON)
     {
-        bMyClock = false;
-
         { INSTR_SECTION("rtc"); loopRTC(); }
 
         if(posinfo_fix) // GPS hat Vorang zur RTC und setzt RTC
         {
-            if(!bClkGated && mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__)) && rtcRefreshDue(millis(), rtc_refresh_timer))
+            if(!bClkGated && mcClockSyncWriteRtc(true, true, mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__))) && rtcRefreshDue(millis(), rtc_refresh_timer))
             {
                 //only every minute
                 // RTC haelt UTC, MyClock haelt Knotenzeit (RTC-1). Nicht node_date_*:
-                // mit RTC und GPS-Fix bleibt bMyClock hier false, die Felder werden
-                // dann nicht nachgezogen. getGPS() setzt MyClock alle ~3 s neu,
+                // RTC-06: mit RTC und GPS-Fix zaehlt die Uhr ueber mcClockSyncDecide()
+                // als gueltig, die Felder werden nachgezogen. getGPS() setzt MyClock alle ~3 s neu,
                 // ohne isValid()-Pruefung -- daher die Jahres-Schranke.
                 DateTime wutc((uint32_t)rtcUtcFromLocalFields(MyClock.Year(), MyClock.Month(), MyClock.Day(), MyClock.Hour(), MyClock.Minute(), MyClock.Second(), meshcom_settings.node_utcoff));
                 setRTCNow(wutc.year(), wutc.month(), wutc.day(), wutc.hour(), wutc.minute(), wutc.second());
@@ -1536,7 +1535,7 @@ void nrf52loop()
                 CLK_SRC("RTC");
                 MyClock.setCurrentTime(0.0, Year, Month, Day, Hour, Minute, Second);
                 snprintf(cTimeSource, sizeof(cTimeSource), (char*)"RTC");
-                bMyClock = true;
+                bRtcReadOk = true;
             }
         }
     }
@@ -1603,6 +1602,17 @@ void nrf52loop()
         bNTPDateTimeValid = false;
     }
 
+
+    McClockSyncIn clkIn;
+    clkIn.rtcPresent = false;
+    #if defined(ENABLE_RTC)
+    clkIn.rtcPresent = bRTCON;
+    #endif
+    clkIn.rtcReadOk = bRtcReadOk;
+    clkIn.timeSrcValid = posinfo_fix || bNTPDateTimeValid;
+    clkIn.myClockYearOk = mcClockYearValid(MyClock.Year(), mcBuildYear(__DATE__));
+    clkIn.gpsFix = posinfo_fix;
+    bool bMyClock = mcClockSyncDecide(clkIn).clockValid;
 
     #if INSTRUMENT_ENABLED
     if(bClkGated)
