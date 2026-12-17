@@ -16,6 +16,11 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
   SNR X listed.
 - **Upstream:** one PR later, after everything is implemented. No push, no PR in this campaign.
 
+- **Upstream PR (operator 2026-12-17):** everything is layered on the unpushed `pr/fork-catchup-20261213` and pushed
+  as one large PR once the bench tests pass. Upstream issues opened 2026-12-17: #1413 group 9 relay (G9-01), #1414
+  HN from every node, HEY 30 min, gateway HEY bound, truncation veto, #1415 gateway sign-off (GWUP-01), #1416 NAT
+  reconnect (W7).
+
 ## Waves
 
 | Wave | Content                                                                                                      | Status  |
@@ -23,8 +28,11 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 | W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done    |
 | W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done    |
 | W2   | TRUNC-VETO (row field, replay reference)                                                                     | done    |
-| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | running |
+| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | done    |
 | W5   | GWUP-01 reconnect fix (bench finding of W3)                                                                  | done    |
+| W6   | gateway HEY gap bound to Imax (bench finding of W3, mixed fleet)                                             | done    |
+| W7   | NAT reconnect: reopen on a new local port after 3 min server silence (operator 2026-12-17, P-0445)           | running |
+| W8   | generic GPS power-off on `--gps off` and at boot (upstream #1406 generalised, operator 2026-12-17)           | running |
 | W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done    |
 
 ## W1 file ownership
@@ -78,12 +86,13 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
   TRUNC-VETO 3 cases via `--injectraw` on DK5EN-1 (ESP32 only, nRF52 answers unsupported); GWUP-01 H after 65 s
   silence, HG after the 5 min guard, neighbours follow within 5 s.
 - FAIL -> W5: a UDP reconnect announced "H" at once (receive stamp cleared by `gwLinkSetDest()`), held 5 min.
-- Running (2026-12-17 ~10:00): GWUP re-test on the fixed image (`g9hn_gwup2.sh`), GW hold expiry (A airgapped
-  09:54:35, DK5EN-90 expects `GW|DK5EN-92|0|EXP` ~11:24), mixed fleet (DK5EN-14 on pre-campaign `596c04fb`, worktree
-  `/tmp/g9hn-old`), HN/HEY airtime per node 09:55-11:25.
-- Cleanup after the run: DK5EN-92 `--airgap off` (or reboot), DK5EN-90 `--inject fakegw off`, DK5EN-14 back to the
-  campaign image, `--setlog off` on DK5EN-1/-92, mock server stop (`g9hn-mock.pid`), DK5EN-1 `--srvip 0.0.0.0`,
-  stop captures (`g9hn.pids`), remove worktree `/tmp/g9hn-old`.
+- PASS (long run 10:10-11:25): GW hold expiry exactly 90 uptime minutes (`GW|4|DK5EN-92|1|HG` 09:54:21 ->
+  `GW|94|DK5EN-92|0|EXP` 11:23:46 on DK5EN-90); no EXP of real gateways on new nodes; HN parsed in both directions
+  between old (`596c04fb`) and new firmware; HEY/HN airtime per node measured (`g9hn_airtime.py`).
+- FINDING -> W6: new gateways were silent 58 min (DK5EN-90) and 46 min (DK5EN-1); the old-firmware DK5EN-14 (45 min
+  hold) dropped their GW flag for 13 and 2 min.
+- Summary: `tools/bench/runs/harness/g9hn-w3-20261217.summary`. Cleanup done: airgap off, fakegw off, setlog off,
+  mock and captures stopped, all four nodes back on the current image.
 
 ## W5 (2026-12-17): GWUP-01 reconnect fix, committed
 
@@ -95,6 +104,21 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
   H 65 s after the last frame (09:56:49 -> 09:57:54); HG 5 min later; DK5EN-90 and the old-firmware DK5EN-14 follow
   within 1 s.
 
+## W6 (2026-12-17): gateway HEY gap bound to Imax
+
+- Cause: the F6 exemption (`heyShouldSuppress`, `src/hey_policy.h`) only asked "last own HEY >= Imax old" at each
+  trickle decision. After a topology reset the ramp decisions (60 ... 960 s) came too early and the next one a full
+  Imax later: up to about 2 x Imax of silence.
+- Fix: a gateway is not suppressed when `since_last + next_decision >= Imax`; `heyNextDecisionMs()` mirrors the
+  doubling and the ENABLE_SOFTSER extra (bound 40 min there). Steady state unchanged; at most one extra HEY per ramp,
+  trickle HEYs of a gateway at least Imax - 960 s = 14 min apart.
+- Tests `test_hey_policy`: ramp simulation (shot x topology-change phase, restart without HEY, repeated topology
+  changes) red against the old rule (1890 s gap), green after; mutations `>` for `>=` and dropped extra red. Advisor
+  (Opus) APPROVED, 3 should-fix applied (independent interval step in the simulation, more scenarios plus the
+  airtime bound, SOFTSER comment).
+- Bench PASS: W6 image on all four nodes, 11:37-13:10: max HG gap 30.0 min on DK5EN-1 and DK5EN-90, min 14 min,
+  no GW flag expiry on any node. Scoped gate green.
+
 ## W4 (2026-12-17): docs done
 
 - BACKLOG rows G9-01, HN-RELAY-01, TRICKLE-30, GWUP-01, TRUNC-VETO; RESUME; review doc third check; MC5 doc 4.5/4.10
@@ -103,8 +127,14 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 
 ## Follow-ups
 
-- **Mixed fleet:** nodes on older firmware keep a 45 min GW hold; a new gateway sends HG about every 30 min, so one
-  lost HG clears the flag there (fails safe: more relaying). Document in release notes.
+- **W7 vs reflector (code reading 2026-12-17, `MeshCom-Reflektor` `rakgw.cpp`, internal only):** sessions are keyed
+  by callsign; a KEEP from a new IP:port is dropped while the old entry lives (`TIMEOUT_GATEWAY_S` 90 s after the
+  last accepted KEEP), then the call registers fresh. After a port change expect 90-120 s without BEAT/downlink, no
+  duplicates; the first BEAT re-arms the rotation timer (next try only after 6 min), so no loop. Bench expectation
+  for a forced `--inject portrot`: replies again after about 90-120 s. The official server is not verified.
+
+- **Mixed fleet:** nodes on older firmware keep a 45 min GW hold; with W6 a new gateway sends HG at least every
+  30 min, so only a lost HG clears the flag there (fails safe: more relaying). Document in release notes.
 - **Own row 0 GW flag** still follows `bGATEWAY` (`lora_functions.cpp` ~1369, ~1649): local views show GW=Y while the
   node announces H. Display only.
 - **Report age wrap:** `nbrPrivRptValid`/`nbrPrivRptTruncValid` compare 16-bit minutes; after about 45 days a stale
