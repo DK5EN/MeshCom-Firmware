@@ -2232,10 +2232,12 @@ void sendDisplayWX()
         return;
     }
 
+    char ct[12];   // TEMP-DISP-01: "--" after a failed read, not the stale value
+    tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp);
     #if MC_HAS_U8G2   // CHARS-01: u8g2 drawStr takes Latin-1 bytes, the degree sign is 0xB0 (not UTF-8 C2 B0)
-    snprintf(msg_text, sizeof(msg_text), "TEMP : %.1f \xB0" "C", meshcom_settings.node_temp);
+    snprintf(msg_text, sizeof(msg_text), "TEMP : %s \xB0" "C", ct);
     #else
-    snprintf(msg_text, sizeof(msg_text), "TEMP : %.1f °C", meshcom_settings.node_temp);
+    snprintf(msg_text, sizeof(msg_text), "TEMP : %s °C", ct);
     #if defined(BOARD_E290) || defined(WP_DISP)
     // CHARS-01: the WX page draws in a 12pt font (0x20..0x7E, no extended glyphs) -> "degC"
     epaper_status_ascii(msg_text, sizeof(msg_text));

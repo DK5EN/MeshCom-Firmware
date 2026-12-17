@@ -242,6 +242,45 @@ static void test_pin_failed_reads_never_flag_a_reading(void)
     TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);
 }
 
+// TEMP-DISP-01: the displays (OLED, T114 WX page, web WX page, --wx) show "--" instead of a stale value.
+static void test_reading_text_value(void)
+{
+    char b[12];
+    TEST_ASSERT_EQUAL_STRING("21.5", tempReadingText(b, sizeof(b), true, 21.5f));
+    TEST_ASSERT_EQUAL_STRING("-3.2", tempReadingText(b, sizeof(b), true, -3.2f));
+    TEST_ASSERT_EQUAL_STRING("0.0", tempReadingText(b, sizeof(b), true, 0.0f));   // 0.0 C with ok is a reading
+}
+
+static void test_reading_text_no_reading(void)
+{
+    char b[12];
+    TEST_ASSERT_EQUAL_STRING("--", tempReadingText(b, sizeof(b), false, 21.5f));   // stale value after a failed read
+    TEST_ASSERT_EQUAL_STRING("--", tempReadingText(b, sizeof(b), true, NAN));
+    char tiny[3];
+    TEST_ASSERT_EQUAL_STRING("--", tempReadingText(tiny, sizeof(tiny), false, 1.0f));
+}
+
+static void test_pin_displays_use_reading_text(void)
+{
+    const std::string oled = fnBody(repo_slurp("src/loop_functions.cpp"), "void sendDisplayWX()");
+    TEST_ASSERT_TRUE_MESSAGE(oled.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "OLED");
+    TEST_ASSERT_TRUE_MESSAGE(oled.find("TEMP : %.1f") == std::string::npos, "OLED prints node_temp raw");
+    const std::string t114 = repo_slurp("src/nrf52/t114_wx_page.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(t114.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "T114 temp");
+    TEST_ASSERT_TRUE_MESSAGE(t114.find("tempReadingText(ct, sizeof(ct), node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "T114 temp2");
+    TEST_ASSERT_TRUE_MESSAGE(t114.find("node_temp != 0.0f") == std::string::npos, "T114: 0.0 is a reading");
+    TEST_ASSERT_TRUE_MESSAGE(t114.find("%.1f C\", meshcom_settings.node_temp") == std::string::npos, "T114 prints a temperature raw");
+    const std::string web = repo_slurp("src/web_functions/web_page_wx.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "web temp");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "web temp2");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("&deg;C</td></tr>\\n\", meshcom_settings.node_temp") == std::string::npos, "web prints a temperature raw");
+    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp), meshcom_settings.node_tempi_off") != std::string::npos, "--wx temp");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2), meshcom_settings.node_tempo_off") != std::string::npos, "--wx temp2");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("...TEMP: %.1f") == std::string::npos, "--wx prints a temperature raw");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("wdoc[\"TEMP\"] = meshcom_settings.node_temp;") != std::string::npos, "BLE stays unchanged (operator 2026-12-17)");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -264,5 +303,8 @@ int main(int, char **)
     RUN_TEST(test_pin_extudp_injection_sets_flags);
     RUN_TEST(test_pin_other_writers_set_flag);
     RUN_TEST(test_pin_failed_reads_never_flag_a_reading);
+    RUN_TEST(test_reading_text_value);
+    RUN_TEST(test_reading_text_no_reading);
+    RUN_TEST(test_pin_displays_use_reading_text);
     return UNITY_END();
 }
