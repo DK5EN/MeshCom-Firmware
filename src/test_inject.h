@@ -133,6 +133,10 @@ void test_inject_fakegw_set(const char *call);
 bool test_inject_fakegw(const char *src);
 void test_inject_g9alias_set(bool on);
 bool test_inject_g9alias();
+// portrot: "portrot" asks the gateway service to reopen the server socket on a new local port at
+// its next pass (udpReopenOnNewPort() / neth.reopenUDP()); portrot_take() returns true once per request.
+void test_inject_portrot_request();
+bool test_inject_portrot_take();
 bool test_inject_command(const char *args);
 
 #else
@@ -187,6 +191,13 @@ inline void test_inject_g9alias_set(bool)
 {
 }
 inline bool test_inject_g9alias()
+{
+    return false;
+}
+inline void test_inject_portrot_request()
+{
+}
+inline bool test_inject_portrot_take()
 {
     return false;
 }

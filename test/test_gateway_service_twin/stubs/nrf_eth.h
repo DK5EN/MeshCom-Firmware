@@ -29,6 +29,8 @@
 #include <Arduino.h>
 #include <configuration.h>
 #include <string.h>
+#include <IPAddress.h>
+#include <stdint.h>
 // meshcom_settings comes from the suite's settings shim (test/support/nrf52/WisBlock-API.h), included before this header
 
 // ETH-05: verbatim copy of the predicate in src/nrf52/nrf_eth.h, so the twin
@@ -56,4 +58,9 @@ class NrfETH
     int resetDHCP();
 
     void initethfixIP();
+
+    // NAT reconnect: server address (known once the server link is chosen), local port, reopen
+    IPAddress udp_dest_addr;
+    uint16_t local_port = 1337;
+    void reopenUDP(uint16_t port);
 };

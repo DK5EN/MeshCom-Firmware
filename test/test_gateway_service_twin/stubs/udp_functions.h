@@ -38,3 +38,6 @@ void wifiDnsRefreshServer();
 // real header's, verbatim (twin_stub_lint.py).
 #include <stdint.h>
 void udpHoldEnsure(uint32_t now);   // gateway tick: lazy heap attach of the outage hold (no-op when UDP_HOLD_BYTES == 0)
+// NAT reconnect (gw_port_rotate.h): reopen the server socket on a new local port. The line below is
+// the real header's, verbatim (twin_stub_lint.py).
+void udpReopenOnNewPort();   // NAT reconnect: reopen the UDP socket on a new local port (gateway_service_esp32.cpp)
