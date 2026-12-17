@@ -59,6 +59,7 @@
                              // resetMeshComUDP/ntpHarvestUDP
 #include <nrf_eth.h>         // stub: NrfETH
 #include <WiFi.h>            // stub: WiFiClass/WL_CONNECTED
+#include <gw_port_rotate.h>   // GW_ROT_FIRST_MS
 
 // ---------------------------------------------------------------------------
 // File-scope state the two functions extern. Types copied verbatim from the
@@ -87,6 +88,16 @@ bool bDEBUG = false;
 s_meshcom_settings meshcom_settings;
 
 WiFiClass WiFi;
+
+// NAT reconnect: externs of the two services and sinks for the gateway-link
+// and registration state the real modules would answer.
+IPAddress node_hostip;                       // udp_functions.cpp:87
+static uint32_t g_rx_count = 0;              // gwLinkRxCount(), test-controlled
+static bool g_reg_blocked = false;           // gwRegBlocked(), test-controlled
+static bool g_inject_portrot = false;        // test_inject_portrot_take(), test-controlled
+uint32_t gwLinkRxCount() { return g_rx_count; }
+bool gwRegBlocked(void) { return g_reg_blocked; }
+bool test_inject_portrot_take() { bool r = g_inject_portrot; g_inject_portrot = false; return r; }
 
 String getTimeString() { return String("00:00:00"); }
 
@@ -139,6 +150,7 @@ void sendMeshComUDP() { record("esp_sendMeshComUDP"); }
 void sendMeshComHeartbeat() { record("esp_sendMeshComHeartbeat"); }
 void resetMeshComUDP() { record("esp_resetMeshComUDP"); }
 void ntpHarvestUDP() { record("esp_ntpHarvestUDP"); }
+void udpReopenOnNewPort() { record("esp_reopen"); }
 void wifiDnsRefreshServer() { record("esp_wifiDnsRefreshServer"); }
 // Shared by both platforms (one symbol, declared in stubs/udp_functions.h).
 static uint32_t g_hold_ensure_now = 0;
@@ -165,9 +177,19 @@ int NrfETH::getUDP()
 void NrfETH::harvestNTP() { record("nrf_harvestNTP"); }
 int NrfETH::resetDHCP() { record("nrf_resetDHCP"); return 0; }
 void NrfETH::initethfixIP() { record("nrf_initethfixIP"); }
+static bool g_spi_active_during_reopen = false;
+static uint16_t g_reopen_port = 0;
+void NrfETH::reopenUDP(uint16_t port)
+{
+    record("nrf_reopen");
+    g_spi_active_during_reopen = bSPI_ETH_Active;
+    g_reopen_port = port;
+    local_port = port;
+}
 
 void sendUDP() { record("nrf_sendUDP"); }
 void startRadioReceive() { record("nrf_startRadioReceive"); }
+void sendHeartbeat() { record("nrf_sendHeartbeat"); }
 
 // ---------------------------------------------------------------------------
 // Reset. Every test starts from an identical, empty world.
@@ -180,6 +202,13 @@ static void recorder_reset()
     g_mock_getUDP_return = 1;
     g_spi_active_during_getUDP = false;
     g_hold_ensure_now = 0;
+    g_rx_count = 0;
+    g_reg_blocked = false;
+    g_inject_portrot = false;
+    g_spi_active_during_reopen = false;
+    g_reopen_port = 0;
+    node_hostip = IPAddress();
+    neth.local_port = 1337;   // boot value (nrf_eth.h)
 
     hb_warn_logged = false;
     last_upd_timer = 0;
@@ -687,6 +716,245 @@ static void test_hold_ensure_called_once_per_gateway_pass_on_both(void)
         "nrf52: gateway off must never call udpHoldEnsure()");
 }
 
+
+// ===========================================================================
+// NAT reconnect (W7): after 3 min without a server frame, link up, the
+// service reopens the socket on a new local port. Regression for the bug
+// report 2026-12-17: the ESP32 watchdog only ran after the first reply and
+// nothing ever changed the 4-tuple, so a router that keeps its old NAT entry
+// never forgot it.
+// ===========================================================================
+
+// The tick state is a function-local static of each service (as in the firmware): a pass with
+// the gateway off is the real "disarm", so every test starts from a disarmed timer.
+static void portrot_disarm(void)
+{
+    bGATEWAY = false;
+    gatewayService_esp32();
+    gatewayService_nrf52();
+    g_calls.clear();
+    g_counts.clear();
+}
+
+static void portrot_arm_esp32(void)
+{
+    portrot_disarm();
+    bGATEWAY = true;
+    meshcom_settings.node_hasIPaddress = true;
+    node_hostip = IPAddress(44, 1, 2, 3);
+    WiFi.mock_connected = true;
+}
+
+static void portrot_arm_nrf52(void)
+{
+    portrot_disarm();
+    bGATEWAY = true;
+    neth.hasIPaddress = true;
+    neth.udp_dest_addr = IPAddress(44, 1, 2, 3);
+    g_mock_getUDP_return = 1;
+}
+
+static void test_portrot_esp32_reopens_after_3_min_silence_link_up(void)
+{
+    portrot_arm_esp32();
+    last_upd_timer = 1000;   // the server answered once, long ago
+    mc_test_set_millis(1000);
+    gatewayService_esp32();                       // arms the timer
+    mc_test_set_millis(1000 + GW_ROT_FIRST_MS - 1);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "esp32 reopened before 3 min of silence");
+    mc_test_set_millis(1000 + GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"),
+        "NAT reconnect: esp32 must reopen the socket after 3 min without a server frame, link up");
+}
+
+static void test_portrot_esp32_reopens_with_no_reply_since_boot(void)
+{
+    portrot_arm_esp32();
+    last_upd_timer = 0;      // never a reply: the old watchdog (last_upd_timer > 0) never ran
+    mc_test_set_millis(5000);
+    gatewayService_esp32();
+    mc_test_set_millis(5000 + GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"),
+        "NAT reconnect: esp32 must reopen after 3 min even if no server frame ever arrived since boot");
+}
+
+static void test_portrot_esp32_reply_rearms_and_backoff_doubles(void)
+{
+    portrot_arm_esp32();
+    mc_test_set_millis(1000);
+    gatewayService_esp32();
+    g_rx_count = 1;                               // a server frame arrived
+    mc_test_set_millis(100000);
+    gatewayService_esp32();                       // re-arms at 100 s
+    mc_test_set_millis(100000 + GW_ROT_FIRST_MS - 1);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "a server frame must restart the 3 min timer");
+    mc_test_set_millis(100000 + GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"), "3 min after the last frame the socket reopens");
+    mc_test_set_millis(100000 + GW_ROT_FIRST_MS + 2 * GW_ROT_FIRST_MS - 1);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"), "second pause is 6 min");
+    mc_test_set_millis(100000 + GW_ROT_FIRST_MS + 2 * GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, count_of("esp_reopen"), "second reopen after 6 min");
+}
+
+static void test_portrot_esp32_no_ip_disarms_and_relinkup_rearms(void)
+{
+    portrot_arm_esp32();
+    mc_test_set_millis(1000);
+    gatewayService_esp32();                       // armed at 1 s
+    meshcom_settings.node_hasIPaddress = false;   // link down
+    mc_test_set_millis(150000);
+    gatewayService_esp32();                       // disarms
+    meshcom_settings.node_hasIPaddress = true;    // link back at 200 s
+    mc_test_set_millis(200000);
+    gatewayService_esp32();
+    mc_test_set_millis(200000 + GW_ROT_FIRST_MS - 1);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"),
+        "the timer must start again at link-up, not count the time the link was down");
+    mc_test_set_millis(200000 + GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"), "3 min after link-up the socket reopens");
+}
+
+static void test_portrot_esp32_not_eligible_never_reopens(void)
+{
+    // server address unknown
+    portrot_arm_esp32();
+    node_hostip = IPAddress();
+    mc_test_set_millis(1000);
+    gatewayService_esp32();
+    mc_test_set_millis(1000 + 10 * GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "no server address: no reopen");
+
+    // server refused the node (registration blocked)
+    node_hostip = IPAddress(44, 1, 2, 3);
+    g_reg_blocked = true;
+    mc_test_set_millis(2000000);
+    gatewayService_esp32();
+    mc_test_set_millis(2000000 + 10 * GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "blocked by the server: no reopen");
+
+    // gateway off
+    g_reg_blocked = false;
+    bGATEWAY = false;
+    mc_test_set_millis(5000000);
+    gatewayService_esp32();
+    mc_test_set_millis(5000000 + 10 * GW_ROT_FIRST_MS);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "gateway off: no reopen");
+}
+
+static void test_portrot_esp32_inject_forces_one_reopen(void)
+{
+    portrot_arm_esp32();
+    mc_test_set_millis(1000);
+    gatewayService_esp32();
+    g_inject_portrot = true;
+    mc_test_set_millis(2000);
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"), "--inject portrot must force one reopen");
+    gatewayService_esp32();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("esp_reopen"), "--inject portrot is one-shot");
+}
+
+static void test_portrot_nrf52_reopens_after_3_min_silence_link_up(void)
+{
+    portrot_arm_nrf52();
+    neth.last_upd_timer = 1000;
+    mc_test_set_millis(1000);
+    gatewayService_nrf52();
+    mc_test_set_millis(1000 + GW_ROT_FIRST_MS - 1);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("nrf_reopen"), "nrf52 reopened before 3 min of silence");
+    mc_test_set_millis(1000 + GW_ROT_FIRST_MS);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("nrf_reopen"),
+        "NAT reconnect: nrf52 must reopen the socket after 3 min without a server frame, link up");
+    TEST_ASSERT_TRUE_MESSAGE(g_spi_active_during_reopen, "the SPI guard must be held while the W5100S socket is reopened");
+    TEST_ASSERT_FALSE_MESSAGE(bSPI_ETH_Active, "the SPI guard must be released again");
+    TEST_ASSERT_TRUE_MESSAGE(g_reopen_port >= 40000 && g_reopen_port <= 48999, "new port inside 40000..48999");
+    TEST_ASSERT_TRUE_MESSAGE(g_reopen_port != 1337, "new port differs from the current one");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("nrf_sendHeartbeat"), "a KEEP follows the reopen at once");
+
+    // a second rotation (6 min later) must differ from the port now in use, not from 1337
+    const uint16_t first = g_reopen_port;
+    mc_test_set_millis(1000 + 3 * GW_ROT_FIRST_MS);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, count_of("nrf_reopen"), "second reopen after 6 more minutes");
+    TEST_ASSERT_TRUE_MESSAGE(g_reopen_port != first, "the second port differs from the first");
+}
+
+// A healthy link: the server answers every KEEP with a BEAT (every 30 s). 2 h of
+// that must never reopen the socket on either platform.
+static void test_portrot_healthy_link_never_reopens(void)
+{
+    portrot_arm_nrf52();
+    bGATEWAY = true;   // portrot_arm_esp32() would disarm the nRF52 side again
+    meshcom_settings.node_hasIPaddress = true;
+    node_hostip = IPAddress(44, 1, 2, 3);
+    WiFi.mock_connected = true;
+    for(uint32_t t = 1000; t < 2UL * 3600UL * 1000UL; t += 10000)
+    {
+        if((t / 10000) % 3 == 0)
+            g_rx_count++;   // a BEAT every 30 s
+        mc_test_set_millis(t);
+        gatewayService_esp32();
+        gatewayService_nrf52();
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("esp_reopen"), "esp32 reopened on a healthy link");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("nrf_reopen"), "nrf52 reopened on a healthy link");
+}
+
+static void test_portrot_nrf52_link_down_disarms_and_reply_rearms(void)
+{
+    portrot_arm_nrf52();
+    mc_test_set_millis(1000);
+    gatewayService_nrf52();
+    neth.hasIPaddress = false;
+    mc_test_set_millis(150000);
+    gatewayService_nrf52();
+    neth.hasIPaddress = true;
+    mc_test_set_millis(200000);
+    gatewayService_nrf52();
+    mc_test_set_millis(200000 + GW_ROT_FIRST_MS - 1);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("nrf_reopen"), "timer starts again at link-up");
+    g_rx_count = 1;
+    mc_test_set_millis(200000 + GW_ROT_FIRST_MS + 50000);
+    gatewayService_nrf52();                       // reply seen: re-arm
+    mc_test_set_millis(200000 + 2 * GW_ROT_FIRST_MS + 49999);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("nrf_reopen"), "a server frame restarts the timer");
+    mc_test_set_millis(200000 + 2 * GW_ROT_FIRST_MS + 50000);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("nrf_reopen"), "3 min after the last frame it reopens");
+}
+
+static void test_portrot_nrf52_not_eligible_and_inject(void)
+{
+    portrot_arm_nrf52();
+    neth.udp_dest_addr = IPAddress();
+    mc_test_set_millis(1000);
+    gatewayService_nrf52();
+    mc_test_set_millis(1000 + 10 * GW_ROT_FIRST_MS);
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, count_of("nrf_reopen"), "no server address: no reopen");
+
+    neth.udp_dest_addr = IPAddress(44, 1, 2, 3);
+    g_inject_portrot = true;
+    gatewayService_nrf52();
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, count_of("nrf_reopen"), "--inject portrot forces one reopen");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -708,6 +976,17 @@ int main(int, char **)
     RUN_TEST(test_drift_esp32_heartbeat_interval_gate_nrf52_has_none);
 
     RUN_TEST(test_hold_ensure_called_once_per_gateway_pass_on_both);
+
+    RUN_TEST(test_portrot_esp32_reopens_after_3_min_silence_link_up);
+    RUN_TEST(test_portrot_esp32_reopens_with_no_reply_since_boot);
+    RUN_TEST(test_portrot_esp32_reply_rearms_and_backoff_doubles);
+    RUN_TEST(test_portrot_esp32_no_ip_disarms_and_relinkup_rearms);
+    RUN_TEST(test_portrot_esp32_not_eligible_never_reopens);
+    RUN_TEST(test_portrot_esp32_inject_forces_one_reopen);
+    RUN_TEST(test_portrot_nrf52_reopens_after_3_min_silence_link_up);
+    RUN_TEST(test_portrot_nrf52_link_down_disarms_and_reply_rearms);
+    RUN_TEST(test_portrot_nrf52_not_eligible_and_inject);
+    RUN_TEST(test_portrot_healthy_link_never_reopens);
 
     return UNITY_END();
 }

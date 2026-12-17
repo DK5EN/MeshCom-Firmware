@@ -488,6 +488,20 @@ bool test_inject_g9alias()
     return gInjG9Alias;
 }
 
+static bool gInjPortRot = false;
+
+void test_inject_portrot_request()
+{
+    gInjPortRot = true;
+}
+
+bool test_inject_portrot_take()
+{
+    const bool r = gInjPortRot;
+    gInjPortRot = false;
+    return r;
+}
+
 bool test_inject_command(const char *args)
 {
     if(args == NULL)
@@ -537,6 +551,12 @@ bool test_inject_command(const char *args)
     {
         test_inject_g9alias_set(!off);
         Serial.printf("[INJ];g9alias;%s\n", gInjG9Alias ? "on" : "off");
+        return true;
+    }
+    if(strcmp(key, "portrot") == 0)
+    {
+        test_inject_portrot_request();
+        Serial.println("[INJ];portrot;requested");
         return true;
     }
     return false;

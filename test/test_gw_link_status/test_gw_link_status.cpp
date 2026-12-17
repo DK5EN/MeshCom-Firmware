@@ -337,6 +337,21 @@ void test_site_phone_server_ack_1324(void)
     assert_site_uses_alive("src/loop_functions.cpp", "set Info message send and Server reached", 2);
 }
 
+void test_rx_count_counts_every_frame_and_survives_dest_change(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(0, gwLinkRxCount());
+    gwLinkSetDest("inet", "srv.example");
+    gwLinkNoteRx(1000);
+    gwLinkNoteRx(2000);
+    TEST_ASSERT_EQUAL_UINT32(2, gwLinkRxCount());
+    gwLinkSetDest("hamnet", "44.1.2.3");   // new destination forgets the stamp, not the count
+    TEST_ASSERT_EQUAL_UINT32(2, gwLinkRxCount());
+    gwLinkNoteRx(3000);
+    TEST_ASSERT_EQUAL_UINT32(3, gwLinkRxCount());
+    gwLinkResetForTest();
+    TEST_ASSERT_EQUAL_UINT32(0, gwLinkRxCount());
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -376,5 +391,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_alive_forgotten_on_reconnect);
     RUN_TEST(test_site_relay_server_flag_1324);
     RUN_TEST(test_site_phone_server_ack_1324);
+    RUN_TEST(test_rx_count_counts_every_frame_and_survives_dest_change);
     return UNITY_END();
 }
