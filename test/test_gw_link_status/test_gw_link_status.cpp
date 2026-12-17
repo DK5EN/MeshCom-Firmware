@@ -238,6 +238,71 @@ void test_alive_forgotten_on_reconnect(void)
     TEST_ASSERT_FALSE(gwLinkServerAlive(true, true, 3000));
 }
 
+// GWUP-01 (bench 2026-12-17): a reconnect must not turn the announcement to
+// "H" while the server still answers; only 65 s of silence does.
+void test_announce_survives_reconnect(void)
+{
+    gwLinkSetDest("inet", "srv");
+    gwLinkNoteRx(1000);
+    gwLinkSetDest("inet", "srv"); // UDP restart, same server
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 1005));
+    TEST_ASSERT_FALSE(gwLinkServerAlive(true, true, 1005)); // #1324 semantics unchanged
+    gwLinkSetDest("hamnet", "srv2"); // server switch
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 66000));
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 66001)); // 65 s after the last frame
+}
+
+void test_announce_silence_and_recovery(void)
+{
+    gwLinkSetDest("inet", "srv");
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 500)); // never answered
+    gwLinkNoteRx(1000);
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 66000));
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(false, 2000)); // gateway off
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 66001));
+    gwLinkNoteRx(70000);
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 70000));
+    gwLinkNoteRx(0xFFFFF000u); // wrap-safe
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 0x0000E000u));
+}
+
+void test_announce_no_ip_waits_for_silence(void)
+{
+    gwLinkSetDest("inet", "srv");
+    gwLinkNoteRx(1000);
+    // WiFi lost: no call into gw_link_status at all, the stamp only ages
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 2000));
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 66001));
+}
+
+void test_announce_stale_stamp_survives_no_wrap(void)
+{
+    gwLinkSetDest("inet", "srv");
+    gwLinkNoteRx(1000);
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 70000));  // stale: dropped
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 2000));   // 2^32 ms later, same low bits
+}
+
+void test_announce_gateway_off_drops_stamp(void)
+{
+    gwLinkSetDest("inet", "srv");
+    gwLinkNoteRx(1000);
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(false, 2000)); // --gateway off
+    TEST_ASSERT_FALSE(gwLinkAnnounceAlive(true, 3000));  // --gateway on: wait for a frame
+    gwLinkNoteRx(4000);
+    TEST_ASSERT_TRUE(gwLinkAnnounceAlive(true, 4000));
+}
+
+void test_site_announce_uses_announce_alive(void)
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    const size_t at = src.find("void gwAnnounceTick()");
+    TEST_ASSERT_TRUE(at != std::string::npos);
+    const std::string body = src.substr(at, 400);
+    TEST_ASSERT_TRUE(body.find("gwLinkAnnounceAlive(") != std::string::npos);
+    TEST_ASSERT_TRUE(body.find("gwLinkServerAlive(") == std::string::npos);
+}
+
 // #1324 call sites: the RF relay's msg_server flag and the phone "server
 // reached" ACK must ask gwLinkServerAlive(), not hasIPaddress alone. The
 // condition sits on the line(s) right above the marker comment/statement.
@@ -278,6 +343,12 @@ int main(int argc, char **argv)
     (void)argv;
     UNITY_BEGIN();
     RUN_TEST(test_gateway_off_wins);
+    RUN_TEST(test_announce_survives_reconnect);
+    RUN_TEST(test_announce_silence_and_recovery);
+    RUN_TEST(test_announce_no_ip_waits_for_silence);
+    RUN_TEST(test_announce_stale_stamp_survives_no_wrap);
+    RUN_TEST(test_announce_gateway_off_drops_stamp);
+    RUN_TEST(test_site_announce_uses_announce_alive);
     RUN_TEST(test_no_ip_without_path);
     RUN_TEST(test_no_ip_with_path);
     RUN_TEST(test_not_selected);

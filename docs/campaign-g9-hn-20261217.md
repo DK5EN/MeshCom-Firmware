@@ -18,13 +18,14 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 
 ## Waves
 
-| Wave | Content                                                                                                      | Status     |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ---------- |
-| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done       |
-| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done       |
-| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done       |
-| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | bench open |
-| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done       |
+| Wave | Content                                                                                                      | Status  |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ------- |
+| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done    |
+| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done    |
+| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done    |
+| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | running |
+| W5   | GWUP-01 reconnect fix (bench finding of W3)                                                                  | done    |
+| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done    |
 
 ## W1 file ownership
 
@@ -66,16 +67,33 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 - Gate `--changed` PASS (178 envs, 5341 cases). Orchestrator mutation check: `>` instead of `>=` turns the equal-SNR
   test red, a reversed comparison turns 5 tests red.
 
-## W3 (2026-12-17): host gate done, bench open
+## W3 (2026-12-17): bench run, operator asked for every testable combination
 
-- `tools/regression.sh --stage 1,2` on `927d9143`: PASS (178 envs, 5341 cases, ESP32 and nRF52 board links).
-- Bench not run: a LAN sweep found only DK5EN-98 (production, off limits); DK5EN-1/-14/-92 not on the network, no board
-  on USB. Needs the operator to power the nodes (ESP32 on WiFi for OTA, DK5EN-90 on USB).
-- Bench plan: INSTRUMENT build (`PLATFORMIO_BUILD_FLAGS="-D INSTRUMENT_ENABLED=1"`), `--nbrdebug on`, 2 dBm, identity
-  guard first. (1) a MESH-on node sends `[NBR]|RPTTX` about 5 to 7 min after boot, neighbours log `RPT`/`RPTSUM`;
-  (2) `--inject rxdrop <CALL>` on A: A's HN no longer lists that call; (3) on relay B `--inject fakegw <A>` and
-  `--inject g9alias on`, A with `rxdrop <origin>`: a 9999 text from the origin gives B a `NEED` with A in need, and
-  without g9alias A is not in need; (4) STAT `trk_interval_s` reaches 1800 after about 1 h.
+- Host gate `--stage 1,2` on `927d9143`: PASS. INSTRUMENT build of `3d095355` on DK5EN-1 (Heltec V3, GW, MESH on),
+  DK5EN-14 (T-Deck+), DK5EN-92 (T-Beam), DK5EN-90 (RAK, GW); identity guard ok, 2 dBm. Captures:
+  `tools/bench/runs/harness/g9hn_cap.py` (net console, RAK serial paced 16 B / 80 ms), logs `g9hn-<ssid>.log`.
+- PASS: (1) HN from GW+MESH node (DK5EN-1) and nRF52 GW (DK5EN-90, after clearing a leftover ping mode);
+  (2) rxdrop removes the call from HN (after `--nbrreset`, the HN freshness is 60 min); (3) G9 need set on ESP32 relay
+  (DK5EN-1) and nRF52 relay (DK5EN-90), `fakegw` takes effect on the next HEY of A; (4) `trk=1800` on DK5EN-1 and -90;
+  TRUNC-VETO 3 cases via `--injectraw` on DK5EN-1 (ESP32 only, nRF52 answers unsupported); GWUP-01 H after 65 s
+  silence, HG after the 5 min guard, neighbours follow within 5 s.
+- FAIL -> W5: a UDP reconnect announced "H" at once (receive stamp cleared by `gwLinkSetDest()`), held 5 min.
+- Running (2026-12-17 ~10:00): GWUP re-test on the fixed image (`g9hn_gwup2.sh`), GW hold expiry (A airgapped
+  09:54:35, DK5EN-90 expects `GW|DK5EN-92|0|EXP` ~11:24), mixed fleet (DK5EN-14 on pre-campaign `596c04fb`, worktree
+  `/tmp/g9hn-old`), HN/HEY airtime per node 09:55-11:25.
+- Cleanup after the run: DK5EN-92 `--airgap off` (or reboot), DK5EN-90 `--inject fakegw off`, DK5EN-14 back to the
+  campaign image, `--setlog off` on DK5EN-1/-92, mock server stop (`g9hn-mock.pid`), DK5EN-1 `--srvip 0.0.0.0`,
+  stop captures (`g9hn.pids`), remove worktree `/tmp/g9hn-old`.
+
+## W5 (2026-12-17): GWUP-01 reconnect fix, committed
+
+- `gwLinkAnnounceAlive()` (`src/gw_link_status.*`): last frame of any destination, kept across `gwLinkSetDest()`,
+  dropped when stale or gateway off; `gwAnnounceTick()` uses it. `gwLinkServerAlive()` (#1324) unchanged.
+- Tests `test_gw_link_status`: fail-before 3 red, pass-after green, two mutations red. Advisor APPROVED, 3 should-fix
+  applied. Gate `--changed`: 5346/5347 ok (1 skip in `native_topo_shadow`, untouched), inventory regenerated.
+- Bench DK5EN-1 (fixed image): reconnect to mock and to the same server, guard open: 0 announce lines in 2 min each;
+  H 65 s after the last frame (09:56:49 -> 09:57:54); HG 5 min later; DK5EN-90 and the old-firmware DK5EN-14 follow
+  within 1 s.
 
 ## W4 (2026-12-17): docs done
 
