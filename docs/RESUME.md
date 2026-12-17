@@ -32,7 +32,7 @@
 
 - **Upstream PR #1417 (opened 2026-12-17):** everything since #1405 incl. G9-HN (W3 bench done on DK5EN-1/-14/-92/-90, summary `tools/bench/runs/harness/g9hn-w3-20261217.summary`; its two defects fixed in W5 `8fe8a194` and W6), NAT reconnect (W7) and generic GPS power-off (W8). Branch `pr/fork-catchup-20261213`, worktree `../MeshCom-PR-next`, German body `../pr-fork-catchup-20261213-body.md`; closes #1408-#1416. The PR keeps `--ina226 tx` default off (operator 2026-12-13, body 6.1/6.2). After merge: `/sync-upstream` (merge), remove the worktree. Display follow-ups in the campaign doc.
 
-- **POS-VKEY-01 (2026-12-13), release blocker for INA226/BME680/CCS811 nodes:** `/V=` restored on fork-dev (BACKLOG row, plan `~/Desktop/fix-plan-pos-v-key-20261213.md`); `v4.41a.12.14` sends INA226 telemetry nowhere on APRS-IS. Offline server decode passed (version 5/3/2, 1 without key). Open: bench frame check (no bench node has these sensors), follow-up release (operator), on-air aprs.fi check with OK.
+- **POS-VKEY-01:** `/V=` restored, released in `v4.41a.12.17`, upstream in PR #1417; bench and aprs.fi checks closed (operator 2026-12-17).
 
 1. **Measure (MC5-RES-01, FLASH-STR-01 step 1):** linker map file and a per-symbol size report per board, flash and
    static RAM budget per board in `tools/regression.sh`. Without it no saving holds.
