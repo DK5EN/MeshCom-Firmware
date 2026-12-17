@@ -22,3 +22,16 @@ Moved out of [RESUME.md](../RESUME.md) on 2026-12-06 (housekeeping). Verbatim; l
 - **Housekeeping 2026-12-05:** 25 backlog rows closed (shipped, merged upstream or superseded) into
   [archive/backlog-closed-20261205.md](archive/backlog-closed-20261205.md); the RESUME day log 2026-11-22 to
   2026-12-05 moved to [archive/resume-journal-20261122-20261205.md](archive/resume-journal-20261122-20261205.md).
+- **Bench run done (2026-12-06, evening)** on fork-dev `65fcfc44` (firmware = `v4.41a.12.06` plus the #1390 version
+  string), flashed over USB to DK5EN-1, DK5EN-92 and DK5EN-90; identity guard ok on all, 2 dBm.
+  - **UK spectrum scan (SPECTRUM-RANGE-01):** DK5EN-14 (T-Deck Plus, official `v4.41a`) set to UK (439.9125 MHz):
+    the console scan starts at 438.900 MHz, centred on the channel (before the fix: 432-434 MHz). Country restored
+    to EU8, `--info` unchanged apart from counters. The capture ended before `SCAN END`.
+  - **AppLink log (APPLINK-LOG-01):** DK5EN-1 (WiFi) and DK5EN-90 (Ethernet) print `login ok`, `session closed`,
+    five `login failed (wrong password)`, `lockout ... for 60 s (5 failures)` and `login refused ... locked`; a
+    second refusal within 10 s is coalesced. LAN takeover on DK5EN-1: old client gets `bye` takeover/4409, log
+    `session ... taken over by LAN`. DK5EN-90 refuses a second client at TCP level while a session runs, as
+    documented (`docs/applink-api-contract.md`). AppLink on DK5EN-1 is off again; on DK5EN-90 it is left on.
+  - **T-Beam idle heap (DK5EN-92):** 62,204 B after a fresh reboot, baseline 64,016 B, delta -1,812 B, pass
+    (`tools/bench/runs/harness/heap-idle-forkdev-65fcfc44-20261206.json`). 12.05: 61,724 B.
+  - BLE takeover: checked by Rainer (done, operator 2026-12-17).
