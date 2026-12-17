@@ -227,7 +227,7 @@ def test_moved_cards_sit_inside_content_inner() -> None:
 
 def test_temperature_card_names_sensors_and_has_no_swap_select() -> None:
     """Operator 2026-12-12: "swap indoor/outdoor" read as if the offsets swapped too. The offsets belong to the
-    sensor (main: node_tempi_off, applied in bmx280/bme680/bmp390/aht20; second: node_tempo_off, applied in
+    sensor (main: node_tempi_off, applied in bmx280/bme680/bmp390/aht20/DHT/LPS22; second: node_tempo_off, applied in
     onewire/sht21), so the card names each sensor. POSFRAME-BUILDER D9: the role select left the card for the
     position frame builder (setter posframe)."""
     setup = (SRC / "web_functions" / "web_page_setup.cpp").read_text(errors="replace")
@@ -239,6 +239,10 @@ def test_temperature_card_names_sensors_and_has_no_swap_select() -> None:
     i = tmp.index("Offset main sensor"); assert tmp.index("node_tempi_off", i) < tmp.index("Offset second sensor")
     for drv, off in (("bmx280.cpp", "node_tempi_off"), ("sht21.cpp", "node_tempo_off"), ("onewire_functions.cpp", "node_tempo_off")):
         assert off in (SRC / drv).read_text(errors="replace"), drv
+    # TEMP-OFF-01: the DHT and the RAK's LPS22 take the main offset, so the label has to name them
+    common = (SRC / "web_functions" / "web_page_common.h").read_text(errors="replace")
+    main = common[common.index("String webTempMainName()"):common.index("String webTempSecondName()")]
+    assert "bLPS33" in main and "dht_found" in main and '"DHT22"' in main
 
 
 def test_qnh_is_computed_from_the_current_altitude() -> None:

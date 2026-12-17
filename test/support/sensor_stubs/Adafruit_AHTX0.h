@@ -2,13 +2,9 @@
 // reading the test planted in mc_test_aht_temp / mc_test_aht_hum.
 #pragma once
 
+#include <Adafruit_Sensor.h>
 #include <Wire.h>
 
-struct sensors_event_t
-{
-    float temperature;
-    float relative_humidity;
-};
 
 inline float mc_test_aht_temp = 0.0f;
 inline float mc_test_aht_hum = 0.0f;
