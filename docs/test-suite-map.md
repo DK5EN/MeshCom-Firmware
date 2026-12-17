@@ -144,7 +144,13 @@ Regression, own env `native_temp_offset`) compiles `src/aht20.cpp` and
 `src/sht21.cpp` unchanged against the library stubs in
 `test/support/sensor_stubs/` and pins that the AHT20 adds `node_tempi_off` and
 the SHT21 adds `node_tempo_off`. The nRF52 SHTC3 read in `nrf52_main.cpp`
-received the same fix but has no host test.
+received the same fix but has no host test. TEMP-OFF-01 (2026-12-17, upstream
+#1418): the suite now has 8 cases and also compiles `src/onewire_functions.cpp`
+against the DHT/OneWire stubs, pinning that the DHT11/22 adds `node_tempi_off`
+once, ignores `node_tempo_off`, leaves humidity alone and turns a failed read
+into no reading. The LPS22 read site (`nrf52_main.cpp`, not host-compilable) is
+covered by the source scan `tools/tests/test_temp_offset_sites.py`, which checks
+every temperature read site in `src/` for an added offset.
 
 ### Everything else
 

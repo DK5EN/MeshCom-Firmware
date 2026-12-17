@@ -131,13 +131,13 @@ bool loop_onewire_dht()
     }
     else
     {
-        meshcom_settings.node_temp = event.temperature;
+        meshcom_settings.node_temp = event.temperature + meshcom_settings.node_tempi_off;
         node_temp_ok = true;    // concept B.8
 
         if(bWXDEBUG)
         {
             Serial.print(F("Temperature (DHT) = "));
-            Serial.print(event.temperature);
+            Serial.print(meshcom_settings.node_temp);   // corrected, like the other drivers
             Serial.println(F("°C"));
         }
     }

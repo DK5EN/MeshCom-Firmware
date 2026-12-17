@@ -40,7 +40,7 @@
 #include <maxhop.h>         // CS-02: drop-down values for the text hop limit
 
 // WEB-UI-02 (operator 2026-12-12): names of the two temperature sources, as the firmware fills them.
-// Main sensor -> node_temp, offset node_tempi_off (BMP280/BME280/BME680/BMP390/AHT20); second sensor ->
+// Main sensor -> node_temp, offset node_tempi_off (BMP280/BME280/BME680/BMP390/AHT20/LPS33/DHT); second sensor ->
 // node_temp2, offset node_tempo_off (DS18B20 on 1-Wire, SHT21). Default: main -> indoor /T=, second ->
 // outdoor /O=; the swap select of the position frame builder (--tempswap on, TEMP-SWAP-01) exchanges the two tags.
 static inline String webTempMainName()
@@ -55,6 +55,14 @@ static inline String webTempMainName()
     #if defined(ENABLE_AHT20)
     if (bAHT20ON) n += n.length() ? "/AHT20" : "AHT20";
     #endif
+    #if defined(LPS33)
+    if (bLPS33) n += n.length() ? "/LPS33" : "LPS33";
+    #endif
+    if (dht_found)   // --onewire on drives both buses; name the DHT only once it has answered
+    {
+        if (n.length()) n += "/";
+        n += (meshcom_settings.node_dht_type == 22) ? "DHT22" : "DHT11";
+    }
     return n;   // empty: no main sensor switched on
 }
 static inline String webTempSecondName()

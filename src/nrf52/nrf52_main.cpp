@@ -3172,7 +3172,7 @@ void getPRESSURE(void)
     if(bLPS33)
     {
         meshcom_settings.node_press = pressure.pressure;
-        meshcom_settings.node_temp = temp.temperature;
+        meshcom_settings.node_temp = temp.temperature + meshcom_settings.node_tempi_off;
         node_temp_ok = lps22_read_ok && isfinite(temp.temperature);   // concept B.8
         {
             // ALT-QNH wave 6b: the LPS22 feeds node_press, so QNH is reduced the same way (0.0 = unknown)

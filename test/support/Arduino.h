@@ -40,6 +40,10 @@ typedef bool boolean;
 #define F(x) (x)
 #endif
 
+#ifndef HEX
+#define HEX 16
+#endif
+
 // ------------------------------------------------------------------ Zeitgeber
 // Steuerbare Uhr: Tests setzen die Zeit explizit, statt zu warten.
 // Header-only (C++17 inline variables), damit keine separate
@@ -253,6 +257,13 @@ public:
         char buf[32];
         snprintf(buf, sizeof(buf), "%.2f", (double)v);
         out_ += buf;
+    }
+    void write(int c) { out_ += (char)c; }
+    void print(int v, int base)   // only HEX and decimal
+    {
+        char buf[16];
+        snprintf(buf, sizeof(buf), base == HEX ? "%X" : "%d", (unsigned)v);
+        print(buf);
     }
     void println(const char *s = "")
     {

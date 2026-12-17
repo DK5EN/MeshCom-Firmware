@@ -7037,6 +7037,7 @@
    "-D UNIT_TEST=1",
    "-D ENABLE_AHT20",
    "-D ENABLE_SHT21",
+   "-D OneWire_GPIO=4",
    "-I test/support/sensor_stubs",
    "-I test/support",
    "-I src",
@@ -7049,7 +7050,9 @@
   "build_src_filter": [
    "-<*>",
    "+<aht20.cpp>",
-   "+<sht21.cpp>"
+   "+<sht21.cpp>",
+   "+<onewire_functions.cpp>",
+   "+<settings_sanitize.cpp>"
   ],
   "build_type": "debug",
   "extra_scripts": [
