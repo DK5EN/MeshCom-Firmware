@@ -35,6 +35,13 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 | W8   | generic GPS power-off on `--gps off` and at boot (upstream #1406 generalised, operator 2026-12-17)           | done   |
 | W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done   |
 
+## Campaign closed (2026-12-17)
+
+- All waves done; bench PASS for W3, W5, W6, W7 and W8.
+- Upstream: layered on `pr/fork-catchup-20261213` without the fork test hooks and opened as PR #1417 (closes #1408-#1416).
+- Released in fork release `v4.41a.12.17` (17.12.2026).
+- Open after the merge: `/sync-upstream`; field effect of HN from every node on airtime (estimate only); GPS power-off on V4, 1W, T114, FakeTec on hardware.
+
 ## W7 and W8 results (2026-12-17)
 
 - **W7 NAT reconnect, bench PASS** on DK5EN-1 (Heltec V3, WiFi) and DK5EN-90 (RAK4631, Ethernet), official server:
