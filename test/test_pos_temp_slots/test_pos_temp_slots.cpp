@@ -154,8 +154,8 @@ static void test_pin_bmx280_failed_read_clears_flag(void)
     TEST_ASSERT_TRUE_MESSAGE(fb != std::string::npos && no != std::string::npos && yes != std::string::npos, "NaN branch / good branch must set fTempOk");
     TEST_ASSERT_TRUE_MESSAGE(fb < no && no < yes, "fTempOk=false belongs to the NaN fallback, true to the reading");
     // both mains hand the flag over together with the value
-    TEST_ASSERT_TRUE(repo_slurp("src/esp32/esp32_main.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
-    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
+    // SENS-07: both mains share sensorReadBmxGroup() (src/sensor_refresh.cpp)
+    TEST_ASSERT_TRUE(repo_slurp("src/sensor_refresh.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
 }
 
 static void test_pin_boot_init_clears_flags(void)
@@ -218,10 +218,9 @@ static void test_pin_other_writers_set_flag(void)
     const char *files[] = {"src/bme680.cpp", "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
     for(const char *f : files)
         TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("node_temp_ok = true;") != std::string::npos, f);
-    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    const std::string e = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: shared BMx/AHT/SHT body of both mains
     TEST_ASSERT_TRUE(e.find("node_temp_ok = true;   // concept B.8: loopAHT20()") != std::string::npos);
     TEST_ASSERT_TRUE(e.find("node_temp2_ok = true;   // concept B.8: loopSHT21()") != std::string::npos);
-    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_temp_ok = true;   // concept B.8: loopAHT20()") != std::string::npos);
 }
 
 // Concept B.8, advisor round 2: a failed SHT21 / AHT20 read returns false (no fresh value) and the caller clears the flag;
@@ -233,10 +232,9 @@ static void test_pin_failed_reads_never_flag_a_reading(void)
     TEST_ASSERT_TRUE(err != std::string::npos);
     TEST_ASSERT_TRUE_MESSAGE(sht.find("return false;", err) < sht.find("else", err), "sht21: readSample error must return false");
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/aht20.cpp").find("if(!aht.getEvent(&humidity, &temp))") != std::string::npos, "aht20: getEvent result checked");
-    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
-    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)\n                    node_temp_ok = false;") != std::string::npos);
-    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)\n                    node_temp2_ok = false;") != std::string::npos);
-    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("else if(bAHT20ON && aht20_found)\n                    node_temp_ok = false;") != std::string::npos);
+    const std::string e = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: shared BMx/AHT/SHT body of both mains
+    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)\n        node_temp_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)\n        node_temp2_ok = false;") != std::string::npos);
     const std::string x = repo_slurp("src/extudp_functions.cpp");
     TEST_ASSERT_TRUE(x.find("node_temp_ok = inputJson[\"temp\"].is<float>();") != std::string::npos);
     TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);

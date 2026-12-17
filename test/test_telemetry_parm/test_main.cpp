@@ -318,7 +318,7 @@ void test_posb_js_block(void)
     // rework: the byte math is one pure function (node test tools/tests/test_webgui_posbuilder.mjs), the node's refusal reaches #posstat
     TEST_ASSERT_TRUE_MESSAGE(b.find("function posbModel(") != std::string::npos, "POSB-JS lacks the pure posbModel()");
     TEST_ASSERT_TRUE_MESSAGE(b.find("Not saved by the node: ") != std::string::npos, "POSB-JS does not show the node's refusal in #posstat");
-    TEST_ASSERT_TRUE_MESSAGE(js.find("function setvalue(param,value,refresh,done)") != std::string::npos, "setvalue() has no callback for the refusal");
+    TEST_ASSERT_TRUE_MESSAGE(js.find("function setvalue(param,value,refresh,done") != std::string::npos, "setvalue() has no callback for the refusal");
     const size_t tb = js.find("// TELE-JS-BEGIN"), te = js.find("// TELE-JS-END");
     TEST_ASSERT_TRUE_MESSAGE(js.substr(tb, te - tb).find("new Event('telchange')") != std::string::npos, "telR() does not dispatch telchange");
     TEST_ASSERT_TRUE_MESSAGE(js.substr(tb, te - tb).find("function telSay(t,e,id)") != std::string::npos, "telSay has no id argument");

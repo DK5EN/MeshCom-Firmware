@@ -61,10 +61,13 @@ void test_rtc_set_uses_checked_parser(void)
 void test_softser_reader_is_bounded(void)
 {
     std::string s = repo_slurp("src/softser_functions.cpp");
+    // LIVE-FU-03: the bounded line buffer moved into the non-blocking state machine in the header
+    std::string h = repo_slurp("src/softser_functions.h");
     TEST_ASSERT_FALSE_MESSAGE(has(s, "String tmp_data"), "unbounded String tmp_data still present");
-    TEST_ASSERT_TRUE(has(s, "softserRxReset("));
-    TEST_ASSERT_TRUE(has(s, "softserRxPush("));
-    TEST_ASSERT_TRUE(has(s, "dropped"));
+    TEST_ASSERT_TRUE_MESSAGE(has(s, "softserRecvPoll("), "reader does not use the bounded receive state machine");
+    TEST_ASSERT_TRUE_MESSAGE(has(h, "softserRxReset("), "state machine does not reset the bounded buffer");
+    TEST_ASSERT_TRUE_MESSAGE(has(h, "softserRxPush("), "state machine does not push into the bounded buffer");
+    TEST_ASSERT_TRUE_MESSAGE(has(s, "dropped"), "overflow is not reported");
 }
 
 int main(int, char **)

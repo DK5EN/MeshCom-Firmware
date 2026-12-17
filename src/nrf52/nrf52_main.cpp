@@ -169,6 +169,7 @@ void sendHeartbeat();
 #include <phone_commands.h>
 #include "phone_link.h"
 #include "applink.h"
+#include "lowpower_nrf52.h"   // PWR-02: low-power relay profile (RAK4631, runtime switch node_lowpower)
 #include <mh_phone.h>
 #include <topo_ui.h>
 #include <clock.h>
@@ -177,6 +178,7 @@ void sendHeartbeat();
 #include "bmp390.h"
 #include "aht20.h"
 #include "bme680.h"
+#include "sensor_refresh.h"   // SENS-07
 #include "mcu811.h"
 #include "io_functions.h"
 #include "ina226_functions.h"
@@ -876,6 +878,12 @@ void nrf52setup()
         Serial.println("[APPLINK] on (port 8002)");   // visible: the setting may be a stale pair of old bits (applink.h)
     applinkSetPassword(meshcom_settings.node_passwd);
     applinkApplySetting();
+
+    // PWR-02: latch the low-power profile once (setting node_lowpower, supported boards only) and switch GPS, display
+    // and the Ethernet flags off in RAM before the setup code below acts on them (stored settings stay).
+    lowpowerLatch(meshcom_settings.node_lowpower);
+    if(lowpowerActive())
+        lowpowerNrf52Apply();
 
     bDisplayInfo = bLORADEBUG;
 
@@ -2433,6 +2441,10 @@ void nrf52loop()
     //Serial.print(getTimeString());
     //Serial.printf(" posinfo_timer:%ld posinfo_interval:%ld timer:%ld millis:%ld\n", posinfo_timer, posinfo_interval, (posinfo_timer + (posinfo_interval * 1000)), millis());
 
+    // PWR-02: the low-power profile keeps POS at most hourly; the GPS blocks above, --postime and the GPS commands
+    // all write posinfo_interval, so the minimum is applied right before the test (no-op without the profile).
+    posinfo_interval = lpEffectivePosIntervalS(lowpowerActive(), posinfo_interval);
+
     // posinfo_interval in Seconds
     if (posinfoDue(millis(), posinfo_timer, posinfo_interval, (millis() > 100000 && millis() < 130000 && bPosFirst), posinfo_shot))
     {
@@ -2867,22 +2879,7 @@ void nrf52loop()
                 // reset one_start after a read so the next cycle starts a new conversion, and come back
                 // 1 s after a start (12 bit conversion: 750 ms) instead of 30 s. Without the reset only the
                 // very first conversion ever ran and the temperature never changed again.
-                unsigned long lreduction = 0;
-
-                if(one_found)
-                {
-                    if(loop_onewire_ds18())
-                    {
-                        one_start = 0;
-                    }
-                    else
-                    {
-                        if(one_start > 0)
-                            lreduction = 29000;
-                    }
-                }
-
-                loop_onewire_dht();   // DHT-PROBE-01: probes itself (three tries), then reads only a found DHT
+                unsigned long lreduction = sensorReadOneWire();   // SENS-07: shared with sensorRefreshNow()
 
                 onewireTimeWait = millis() - lreduction;
 
@@ -2898,59 +2895,13 @@ void nrf52loop()
 
     // read BMP Sensor
     #if defined(ENABLE_BMX280) || defined(ENABLE_AHT20)
-    if(((bBMPON || bBMEON) && bmx_found) || (bAHT20ON && aht20_found))
+    if(sensorBmxGroupPresent())
     {
         unsigned long lreduction = 0;
 
         if ((uint32_t)(millis() - BMXTimeWait) >= 60000)   // 60 sec
         {
-            #if defined(ENABLE_BMX280)
-                if(loopBMX280())
-                {
-                    if(!aht20_found && !bmp3_found)
-                    {
-                        meshcom_settings.node_temp = getTemp();
-                        node_temp_ok = getTempOk();   // concept B.8: a NaN read is the 0.0 fallback, not a reading
-                    }
-
-                    if(!aht20_found)
-                    {
-                        meshcom_settings.node_hum = getHum();
-                    }
-
-                    if(!bmp3_found)
-                    {
-                        meshcom_settings.node_press = getPress();
-                        // ALT-QNH wave 6b: one QNH formula; 0.0 = unknown (no altitude). node_press_alt is the
-                        // barometric altitude against the base (bmxBaseSet, baroBaseEnsure) and stays 0 until a base exists.
-                        {
-                            const float qnh_bmx = qnhFromQfe(meshcom_settings.node_press, getTemp(), nodeAltNow());
-                            meshcom_settings.node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;
-                        }
-                        baroBaseEnsure();   // a stored altitude anchors the base before the altitude is read
-                        meshcom_settings.node_press_alt = getPressALT();
-                    }
-
-                    bmx_start = 0;
-                }
-                else
-                {
-                    if(bmx_start > 0)
-                        lreduction = 58000;
-                }
-            #endif
-
-
-            #if defined(ENABLE_AHT20)
-                if(loopAHT20())
-                {
-                    meshcom_settings.node_temp = getAHT20Temp();
-                    node_temp_ok = true;   // concept B.8: loopAHT20() delivered
-                    meshcom_settings.node_hum = getAHT20Hum();
-                }
-                else if(bAHT20ON && aht20_found)
-                    node_temp_ok = false;   // concept B.8: failed read, the old value is no reading
-            #endif
+            lreduction = sensorReadBmxGroup();   // SENS-07: shared with sensorRefreshNow()
 
             if(wx_shot)
             {
@@ -3147,6 +3098,10 @@ void nrf52loop()
     #if defined(HAS_TFT_114) or defined(BOARD_T_ECHO)
     }   // else from 
     #endif
+
+    // PWR-02: low-power profile, hardware actions after the setup and the Ethernet guard (RAK4631)
+    if(lowpowerActive())
+        lowpowerNrf52LoopTail();
 
     //  We are on FreeRTOS, give other tasks a chance to run
     // CSMA-03: while a CAD runs or its result waits to be consumed, poll fast so the

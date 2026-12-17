@@ -3355,22 +3355,27 @@ static void sys_msg_save_timer_cb(lv_timer_t *timer)
                 #ifdef HEAP_TEST
                 const char* sys_filename = "/system_messages.json";
                 // Check size limit (approx 10000 messages * 100 bytes = 1MB)
-                if(SD.exists(sys_filename))
+                // not held across log_message_to_sd(): log_json_to_sd() takes the bus itself
+                if(tdeck_sd_bus_take("system_messages rotation"))
                 {
-                    File f = SD.open(sys_filename, FILE_READ);
-                    if(f)
+                    if(SD.exists(sys_filename))
                     {
-                        if(f.size() > 1000000) // 1MB limit
+                        File f = SD.open(sys_filename, FILE_READ);
+                        if(f)
                         {
-                            f.close();
-                            SD.remove("/system_messages.json.bak");
-                            SD.rename(sys_filename, "/system_messages.json.bak");
-                        }
-                        else
-                        {
-                            f.close();
+                            if(f.size() > 1000000) // 1MB limit
+                            {
+                                f.close();
+                                SD.remove("/system_messages.json.bak");
+                                SD.rename(sys_filename, "/system_messages.json.bak");
+                            }
+                            else
+                            {
+                                f.close();
+                            }
                         }
                     }
+                    tdeck_sd_bus_give();
                 }
                 log_message_to_sd(sys_msg_save_group, last, sys_filename);
                 #endif
@@ -4488,9 +4493,17 @@ void savePosPersistence()
         if(bDisplayCont)
             Serial.println("[TDECK]...POS persisting to SD");
 
+        // LIVE-FU-03: the whole write holds the SPI2 bus mutex (rows come from the LVGL table, no TFT access)
+        if(!tdeck_sd_bus_take("pos.dat write"))
+            return;
+
         if(SD.exists("/pos.dat")) SD.remove("/pos.dat");
         File file = SD.open("/pos.dat", FILE_WRITE);
-        if(!file) return;
+        if(!file)
+        {
+            tdeck_sd_bus_give();
+            return;
+        }
 
         unsigned char pos[30] = {0};
         char u_pos[30]={0};
@@ -4511,6 +4524,7 @@ void savePosPersistence()
         }
 
         file.close();
+        tdeck_sd_bus_give();
 
     #endif
 }
@@ -4562,6 +4576,19 @@ static void tdeck_restore_pos_point(const String &callsign, double lat, char lat
 }
 #endif
 
+#if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+// LIVE-FU-03: one SD read under the SPI2 bus mutex. Returns the byte count, 0 when the bus was busy
+// (the caller treats that like a short read and stops; tdeck_sd_bus_take() logged it).
+static size_t posReadLocked(File &file, unsigned char *dst, size_t n)
+{
+    if(!tdeck_sd_bus_take("pos.dat read"))
+        return 0;
+    size_t got = (size_t)file.read(dst, n);
+    tdeck_sd_bus_give();
+    return got;
+}
+#endif
+
 void loadPosPersistence()
 {
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
@@ -4572,7 +4599,12 @@ void loadPosPersistence()
             return;
         }
 
+        // LIVE-FU-03: the bus mutex is held per SD call (open, read, close), not across the LVGL
+        // table updates between the reads; a failed take ends the load with a log line.
+        if(!tdeck_sd_bus_take("pos.dat open"))
+            return;
         File file = SD.open("/pos.dat", FILE_READ);
+        tdeck_sd_bus_give();
         if(!file) return;
 
         unsigned char pos[30] = {0};
@@ -4582,7 +4614,7 @@ void loadPosPersistence()
 
         while(1)
         {
-           if(file.read(pos, 10) != 10)
+           if(posReadLocked(file, pos, 10) != 10)
                 break;
 
             pos[10]=0x00;
@@ -4597,7 +4629,7 @@ void loadPosPersistence()
 
             tdeck_tbl_set(position_ta, posrow, 0, s_pos.c_str());
 
-            if(file.read(pos, 6) != 6)
+            if(posReadLocked(file, pos, 6) != 6)
                 break;
 
             pos[6]=0x00;
@@ -4606,7 +4638,7 @@ void loadPosPersistence()
             s_pos.trim();
             tdeck_tbl_set(position_ta, posrow, 1, s_pos.c_str());
 
-            if(file.read(pos, 24) != 24)
+            if(posReadLocked(file, pos, 24) != 24)
                 break;
 
             pos[24]=0x00;
@@ -4624,7 +4656,13 @@ void loadPosPersistence()
                 tdeck_restore_pos_point(s_call, r_lat, r_lat_c, r_lon, r_lon_c);
         }
 
-        file.close();
+        if(tdeck_sd_bus_take("pos.dat close"))
+        {
+            file.close();
+            tdeck_sd_bus_give();
+        }
+        else
+            file.close();   // the close is not skipped: leaking the handle would keep the file open
 
     #endif
 }

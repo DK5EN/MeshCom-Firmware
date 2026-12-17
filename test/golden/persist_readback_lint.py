@@ -58,6 +58,7 @@ ALIASES = {
     "modus": "node_modus",
     "wifion": "node_wifion",
     "bleon": "node_bleon",
+    "lowpower": "node_lowpower",
     "blday": "node_blday",
     "blnight": "node_blnight",
     "blauto": "node_blauto",

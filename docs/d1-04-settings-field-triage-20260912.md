@@ -274,6 +274,10 @@ exported and never imported. Read back by `--persiststat` (`[PERSIST];fwage;node
 "RTC" time source may advance `node_fwtday`): **PERSIST**, persist-only, never exported and never imported. Read
 back by `--persiststat` (`[PERSIST];fwage;node_rtctrust;<0|1>`). `FIELD_CLASSIFICATION` count 194.
 
+**Addendum 2026-12-17 (PWR-02, low-power relay).** `node_lowpower` (bool, default false: the low-power relay profile, set by
+`--lowpower on|off` or the web setup switch, read once at boot, Heltec V3 and RAK4631 only): **PERSIST**, a real setting.
+Read back by `--persiststat` (`[PERSIST];lowpower;<0|1>`). `FIELD_CLASSIFICATION` count 195.
+
 ## 4. The disagreements -- this is the part someone has to decide in W3
 
 ### (a) In the `X()` table, but not persisted in ESP32 NVS -- **none**

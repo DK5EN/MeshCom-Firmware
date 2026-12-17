@@ -377,7 +377,7 @@ void test_pin_parmkeep_wired()
 // The validity state is fed at every place that can change what the sensor delivers.
 void test_pin_uv_state_fed_everywhere()
 {
-    const std::string esp = repo_slurp("src/esp32/esp32_main.cpp");
+    const std::string esp = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: sensorReadUv() shared by loop and refresh
     const size_t rd = esp.find("if(ltr390Read(&uvRaw, &uvi))");
     TEST_ASSERT_TRUE_MESSAGE(rd != std::string::npos, "UV read path not found");
     const size_t ok = esp.find("posUvSampled(&wx_uv_state", rd);
@@ -385,9 +385,10 @@ void test_pin_uv_state_fed_everywhere()
     const size_t wxm = esp.find("wxMeanAdd(&wx_uv_mean, uvi);", rd);
     TEST_ASSERT_TRUE_MESSAGE(ok != std::string::npos && ok < wxm, "a successful read does not mark the sample valid");
     TEST_ASSERT_TRUE_MESSAGE(bad != std::string::npos && bad > wxm && bad - rd < 600, "a failed read does not invalidate");
-    const size_t beg = esp.find("posUvInvalidate(&wx_uv_state);   // POS-CFG-01 w3: no reading before the first sample");
-    TEST_ASSERT_TRUE_MESSAGE(beg != std::string::npos && esp.find("ltr390_found = ltr390Begin();", beg) - beg < 200, "boot begin does not invalidate");
-    TEST_ASSERT_TRUE_MESSAGE(esp.find("POS_UV_READ_MS") != std::string::npos, "read gate not tied to POS_UV_READ_MS");
+    const std::string mainc = repo_slurp("src/esp32/esp32_main.cpp");   // boot begin and the loop's read gate stay there
+    const size_t beg = mainc.find("posUvInvalidate(&wx_uv_state);   // POS-CFG-01 w3: no reading before the first sample");
+    TEST_ASSERT_TRUE_MESSAGE(beg != std::string::npos && mainc.find("ltr390_found = ltr390Begin();", beg) - beg < 200, "boot begin does not invalidate");
+    TEST_ASSERT_TRUE_MESSAGE(mainc.find("POS_UV_READ_MS") != std::string::npos, "read gate not tied to POS_UV_READ_MS");
     const std::string cmd = repo_slurp("src/command_functions.cpp");
     const size_t on = cmd.find("static void tg_post_uv_on()");
     const size_t off = cmd.find("static void tg_post_uv_off()");
