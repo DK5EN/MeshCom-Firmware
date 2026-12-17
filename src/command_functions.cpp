@@ -212,6 +212,7 @@ extern TinyGPSPlus gps;
 #include "loop_breadcrumb.h"   // F3: --info ...BOOT line
 #include "gw_link_status.h"   // --info ...Server line
 #include "gw_reg_runtime.h"   // --info ...REGISTRATION line
+#include "fw_expiry_runtime.h"   // IDEE-08: --info firmware-age line
 #include "nvs_diag.h"         // --info ...NVS line
 #include "pin_board.h"        // GPIO-01: pin policy with the board context (after the variant includes)
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: --info shows the effective TX power (T-Beam 1W)
@@ -2012,7 +2013,7 @@ void commandAction(char *umsg_text, bool ble)
             #endif
             delay(100);
 
-            printdeb("\n== Node ==\n--setcall <call>        callsign (OE0XXX-1)\n--setname <name>/none   operator first name (alias --operatorname)\n--setctry 0-99          country -> LoRa preset\n--setgrc 9;..9;         groups\n--utcoff -12..14        UTC offset h (clears --settz)\n--settz <rule>|none    POSIX TZ rule, e.g. CET-1CEST,M3.5.0,M10.5.0/3\n--settime yyyy.mm.dd hh:mm:ss  set clock\n");
+            printdeb("\n== Node ==\n--setcall <call>        callsign (OE0XXX-1)\n--setname <name>/none   operator first name (alias --operatorname)\n--setctry 0-99          country -> LoRa preset\n--setgrc 9;..9;         groups\n--utcoff -12..14        UTC offset h (clears --settz)\n--settz <rule>|none    POSIX TZ rule, e.g. CET-1CEST,M3.5.0,M10.5.0/3\n--settime yyyy.mm.dd hh:mm:ss  set clock (UTC)\n");
             #if defined(ENABLE_RTC)
             printdeb("--setrtc d.m.yyyy h:m:s  set RTC chip\n");
             #endif
@@ -7577,6 +7578,7 @@ void commandAction(char *umsg_text, bool ble)
         Serial.printf("[PERSIST];sens;dht;%d\n", meshcom_settings.node_dht_type);   // SENS-04
 
         Serial.printf("[PERSIST];fwage;node_fwtday;%u\n", (unsigned)meshcom_settings.node_fwtday);   // IDEE-08 last trusted day, persist-only
+        Serial.printf("[PERSIST];fwage;node_rtctrust;%d\n", meshcom_settings.node_rtctrust ? 1 : 0);   // IDEE-08 RTC last set from GPS/NTP
 
         Serial.printf("[PERSIST];sound;beep;%d\n", meshcom_settings.node_beep ? 1 : 0);   // T114 beeper (upstream #1347), member exists on every board
         Serial.printf("[PERSIST];sound;beepalarm;%d;beeptime;%d;beepemg;%d\n", meshcom_settings.node_beep_alarm, meshcom_settings.node_beep_time, meshcom_settings.node_beep_emgrp);   // NOTIFY-01
@@ -9457,6 +9459,10 @@ void commandAction(char *umsg_text, bool ble)
             printfdeb("--MeshCom %-4.4s%-1.1s (build: %s / %s)\n...UPDATE: %s\n...Call: <%s> ...ID %08X ...NODE %i <%s> ...UTC-OFF %f [%s]\n...BATT %.2f V ...BATT %d %% ...MAXV %.3f V\n...TIME %li ms\n", 
                     SOURCE_VERSION, SOURCE_VERSION_SUB , __DATE__ , __TIME__ , meshcom_settings.node_update,
                     meshcom_settings.node_call, _GW_ID, BOARD_HARDWARE, nbrHardwareName(BOARD_HARDWARE), meshcom_settings.node_utcoff, cTimeSource, global_batt/1000.0, global_proz, meshcom_settings.node_maxv, millis());
+
+            // IDEE-08: firmware age banner
+            if(fwExpiryBannerText())
+                printfdeb("...%s\n", fwExpiryBannerText());   // the warning text already carries the days
 
             // BAT-04: charge state line, only on boards that report one
             {

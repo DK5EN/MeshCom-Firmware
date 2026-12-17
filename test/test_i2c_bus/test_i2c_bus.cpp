@@ -121,6 +121,43 @@ void test_bus_begin(void)
     TEST_ASSERT_EQUAL_UINT32(400000, w.clockHz);
 }
 
+void test_oled_label_ssd1306(void)
+{
+    char o[32];
+    i2cOledLabel(true, 0x08, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("OLED SSD1306 0x08", o);
+    i2cOledLabel(true, 0xC8, o, sizeof(o));   // power bit set: still SSD1306 after the mask
+    TEST_ASSERT_EQUAL_STRING("OLED SSD1306 0xC8", o);
+    i2cOledLabel(true, 0x00, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("OLED SSD1306 0x00", o);
+}
+
+void test_oled_label_sh1106(void)
+{
+    char o[32];
+    i2cOledLabel(true, 0x03, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("OLED SH1106 0x03", o);
+}
+
+void test_oled_label_failed_read_is_plain(void)
+{
+    char o[32];
+    i2cOledLabel(false, 0x00, o, sizeof(o));   // a dead bus must not read as "SSD1306 0x00"
+    TEST_ASSERT_EQUAL_STRING("OLED", o);
+    i2cOledLabel(false, 0x03, o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("OLED", o);
+}
+
+void test_oled_label_via_failed_bus_read(void)
+{
+    FakeWire w; w.endTxResult = 2; w.availableBytes = 0;   // OLED NACKs
+    uint8_t b[1] = {0};
+    char o[32];
+    bool ok = i2cReadReg(w, 0x3C, 0x00, b, 1);
+    i2cOledLabel(ok, b[0], o, sizeof(o));
+    TEST_ASSERT_EQUAL_STRING("OLED", o);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -131,5 +168,9 @@ int main(int, char **)
     RUN_TEST(test_read_minus_one);
     RUN_TEST(test_write_ok_and_nack);
     RUN_TEST(test_bus_begin);
+    RUN_TEST(test_oled_label_ssd1306);
+    RUN_TEST(test_oled_label_sh1106);
+    RUN_TEST(test_oled_label_failed_read_is_plain);
+    RUN_TEST(test_oled_label_via_failed_bus_read);
     return UNITY_END();
 }

@@ -12,6 +12,7 @@
 #include "watchdog_feed.h"
 #include "web_commonServer.h"
 #include "web_txbuf.h"
+#include "../lora_web_wait.h"
 #include <instrument.h>   // INSTRUMENT_ENABLED
 
 #if defined(ESP32)
@@ -59,6 +60,7 @@ static void txFeed(void *)
 #if defined(ESP32)
     loraRxParkService(); // WEB-RX-01: park a pending LoRa packet while the loop is blocked in a web send
 #endif
+    loraWebWaitService(); // TDECK-LAG-01: CSMA/TX/TX-done while armed (park + TX step, throttled, no RX processing)
 }
 static void txIdle(void *)
 {
@@ -91,6 +93,10 @@ static void txLogGap(const char *how)
                   (unsigned long)s_tx.maxGapMs, (unsigned long)s_tx.gapAtBytes,
                   (unsigned long)s_tx.eagain, (unsigned long)s_tx.sentBytes,
                   (unsigned long)(millis() - s_tx.startMs));
+    LoraWebWaitStats w;   // TDECK-LAG-01: LoRa service during this transfer (armed span of the request)
+    loraWebWaitStats(&w);
+    Serial.printf("[WEB];radio;svc;n;%lu;tx;%lu;max_gap_ms;%lu\n", (unsigned long)w.svc,
+                  (unsigned long)w.tx, (unsigned long)w.maxGapMs);
 }
 #endif
 
