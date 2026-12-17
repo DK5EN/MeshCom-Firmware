@@ -8,6 +8,7 @@
 #include <unity.h>
 #include <string.h>
 #include "../../src/nbr_matrix.cpp"
+#include "../../src/nbr_report_policy.h"
 
 static NbrMatrix m;
 
@@ -154,6 +155,22 @@ void test_full_edge_pool_evicts_oldest_edge_not_touching_row_zero(void)
     TEST_ASSERT_EQUAL_INT(NBR_MAX_EDGES, nbrEdgesUsed(p));
 }
 
+// HN-RELAY-01 (2026-12-17): jeder Knoten sendet HN, Relay und Gateway eingeschlossen;
+// NBR_REPORT_FROM_RELAYS 0 stellt die BL-01-Regel wieder her.
+static void test_hn_sendet_von_jedem_knoten(void)
+{
+    TEST_ASSERT_TRUE(nbrReportShouldSend(false, false));
+#if NBR_REPORT_FROM_RELAYS
+    TEST_ASSERT_TRUE(nbrReportShouldSend(true, false));
+    TEST_ASSERT_TRUE(nbrReportShouldSend(false, true));
+    TEST_ASSERT_TRUE(nbrReportShouldSend(true, true));
+#else
+    TEST_ASSERT_FALSE(nbrReportShouldSend(true, false));
+    TEST_ASSERT_FALSE(nbrReportShouldSend(false, true));
+    TEST_ASSERT_FALSE(nbrReportShouldSend(true, true));
+#endif
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -161,5 +178,6 @@ int main(int, char **)
     RUN_TEST(test_exactly_max_entries_has_no_plus);
     RUN_TEST(test_truncated_report_round_trip_clears_complete_flag);
     RUN_TEST(test_full_edge_pool_evicts_oldest_edge_not_touching_row_zero);
+    RUN_TEST(test_hn_sendet_von_jedem_knoten);
     return UNITY_END();
 }

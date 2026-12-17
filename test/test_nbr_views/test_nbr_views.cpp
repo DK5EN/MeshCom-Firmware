@@ -1338,7 +1338,7 @@ void test_load_clears_foreign_gateway_flag_keeps_row_zero_and_the_rest(void)
 // Stapelgrenze geprueft.
 void test_gw_expiry_logs_every_lapsed_row_with_its_own_call(void)
 {
-#if NBR_GW_HOLD_MIN == 45 && NBR_MAX_ROWS >= 14
+#if NBR_GW_HOLD_MIN > 1 && NBR_GW_HOLD_MIN < 150 && NBR_MAX_ROWS >= 14
     NbrMatrix *mp = mk(100);
     NbrMatrix &m = *mp;
     char call[16];
@@ -1349,21 +1349,21 @@ void test_gw_expiry_logs_every_lapsed_row_with_its_own_call(void)
         TEST_ASSERT_TRUE(nbrRowHasFlag(m, nbrFind(m, call), NBR_FLAG_GW));
     }
     logstart();
-    nbrSweep(m, 100 + 44);
+    nbrSweep(m, 100 + NBR_GW_HOLD_MIN - 1);
     TEST_ASSERT_EQUAL_INT(0, count_substr(g_log, "|EXP"));
-    nbrSweep(m, 100 + 45);
+    nbrSweep(m, 100 + NBR_GW_HOLD_MIN);
     TEST_ASSERT_EQUAL_INT(12, count_substr(g_log, "|0|EXP\n"));
     for (int k = 0; k < 12; k++)
     {
         char want[64];
-        snprintf(want, sizeof(want), "[NBR]|GW|145|DL1G%02d-1|0|EXP\n", k);
+        snprintf(want, sizeof(want), "[NBR]|GW|%d|DL1G%02d-1|0|EXP\n", 100 + NBR_GW_HOLD_MIN, k);
         TEST_ASSERT_NOT_NULL(strstr(g_log, want));
         snprintf(call, sizeof(call), "DL1G%02d-1", k);
         TEST_ASSERT_FALSE(nbrRowHasFlag(m, nbrFind(m, call), NBR_FLAG_GW));
     }
     free(mp);
 #else
-    TEST_IGNORE_MESSAGE("needs 45 min hold and >= 14 rows");
+    TEST_IGNORE_MESSAGE("needs a hold of 2..149 min and >= 14 rows");
 #endif
 }
 

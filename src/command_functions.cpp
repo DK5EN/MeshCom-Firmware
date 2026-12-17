@@ -8269,6 +8269,17 @@ void commandAction(char *umsg_text, bool ble)
         return;
     }
     else
+#if INSTRUMENT_ENABLED
+    if(commandCheck(msg_text+2, (char*)"inject ") == 0)
+    {
+        // G9-HN bench (INSTRUMENT builds only, RAM only): "rxdrop <CALL>|off",
+        // "fakegw <CALL>|off", "g9alias on|off". Calls are matched exactly (uppercase).
+        if(!test_inject_command(msg_text+9))
+            Serial.println("[INJ];inject;err;usage");
+        return;
+    }
+    else
+#endif
     if(commandCheck(msg_text+2, (char*)"loratx ") == 0)
     {
         // TM-06(b): non-blocking TX burst -- n frames (cap 20) at ms intervals

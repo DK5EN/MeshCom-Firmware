@@ -1388,7 +1388,7 @@ static void test_d2_own_beacon_ist_prio2_relay_bleibt_4_5(void)
         TEST_ASSERT_TRUE(s >= 0);
         TEST_ASSERT_EQUAL_UINT8_MESSAGE(MSG_PRIO_HIGH, ringPriority[s], ownPos[k]);
     }
-    const char *ownHey[] = {"user_hey", "nbr_report"};
+    const char *ownHey[] = {"user_hey"};
     for (size_t k = 0; k < sizeof(ownHey) / sizeof(ownHey[0]); k++)
     {
         resetRing();
@@ -1396,6 +1396,15 @@ static void test_d2_own_beacon_ist_prio2_relay_bleibt_4_5(void)
         int s = addTxRingEntry(h.bytes, h.len, 0xFF, ownHey[k]);
         TEST_ASSERT_TRUE(s >= 0);
         TEST_ASSERT_EQUAL_UINT8_MESSAGE(MSG_PRIO_HIGH, ringPriority[s], ownHey[k]);
+    }
+    // HN-RELAY-01 (2026-12-17): the own HN report ("nbr_report") is BACKGROUND, never ahead of
+    // a relay -- every node sends it now, relays and gateways included.
+    resetRing();
+    {
+        BuiltFrame hn = buildHeyFrame();
+        int s = addTxRingEntry(hn.bytes, hn.len, 0xFF, "nbr_report");
+        TEST_ASSERT_TRUE(s >= 0);
+        TEST_ASSERT_EQUAL_UINT8(MSG_PRIO_BACKGROUND, ringPriority[s]);
     }
 
     // relayed beacons (status DONE, rx_relay) and a server-injected one stay 4/5
