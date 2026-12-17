@@ -1,11 +1,47 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261214`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261217`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.17 (Donnerstag, 2026-12-17)
+
+Getaggt am 2026-12-17 auf `fork-dev` auf Anweisung des Betreibers. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.17`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261217, `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+Handlungsbedarf: keiner.
+
+Inhalt, neu gegenüber `v4.41a.12.14`:
+
+- `/V=` im Positionsframe wieder da (POS-VKEY-01, `07c7fe5c`): Der Server wählt damit den Telemetriesatz für APRS-IS; ohne `/V=5` gehen keine INA226-Werte weiter. Klassischer Frame byte-gleich zum Stand vor `v4.41a.12.14`, im Baukasten aus den tatsächlich gesendeten Werten abgeleitet.
+- Gruppe 9 wird an Gateways vorbei weitergeleitet (G9-01, `f8ba2d90`, upstream #1413).
+- HN von jedem Knoten alle 15 Minuten, auch von Relais und Gateways; ein auf 8 Einträge gekürzter Bericht widerspricht der Symmetrie-Annahme ebenfalls (HN-RELAY-01, TRUNC-VETO, `f8ba2d90`, `927d9143`, upstream #1414).
+- HEY höchstens alle 30 statt 15 Minuten (TRICKLE-30); ein Gateway sendet trotzdem mindestens alle 30 Minuten `HG` (`e8d8a45d`); Haltezeit des Gateway-Kennzeichens 90 statt 45 Minuten.
+- Gateway ohne Server meldet sich nach 65 s mit `H` ab, mit `HG` zurück, höchstens alle 5 Minuten; ein Neuaufbau der Verbindung zählt nicht als Ausfall (GWUP-01, `f8ba2d90`, `8fe8a194`, upstream #1415).
+- NAT: Nach 3 Minuten ohne Server-Frame öffnet ein Gateway seinen UDP-Socket auf einem zufälligen Port 40000 bis 48999 neu, danach nach 6, 12, 24 und 30 Minuten; ESP32 und RAK4631-Ethernet (`70d927b1`, upstream #1416).
+- GPS-Abschaltung je Variante beschrieben, verallgemeinert aus upstream #1406 (Christian Ammer): T-Beam v1.x über die PMU-Schiene, T-Beam 1W, Heltec V4 und FakeTec v4 über den Versorgungspin, T114 über den L76K-Standby; auch beim Start mit GPS aus; `--gps on` schaltet wieder ein (`218d09bc`).
+- T114: Display wacht bei Ping und Pong wieder auf (`14c9367a`); POS- und DM-Seite folgen `--theme dark` (upstream #1407).
+- Alles oben ist als ein Upstream-PR eingereicht: #1417.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- 17.12.2026, DK5EN-1 (Heltec V3), DK5EN-14 (T-Deck Plus, ältere und neue Firmware), DK5EN-90 (RAK4631), DK5EN-92 (T-Beam), INSTRUMENT-Images desselben Stands: HN von Relais und Gateways in beide Richtungen zwischen alter und neuer Firmware gelesen; einseitige Strecke und gekürzter Bericht führen zum Weiterleiten; Gruppe 9 am Gateway vorbei weitergeleitet; HEY bei 30 Minuten.
+- Gateway-HEY 11:37 bis 13:10 mit allen vier Knoten auf neuer Firmware: längste Pause 30,0 Minuten, kein Knoten verliert das Gateway-Kennzeichen.
+- Gateway-Abmeldung: `H` 65 s nach dem letzten Server-Frame, `HG` nach der 5-Minuten-Sperre, Neuaufbau allein ohne Meldung; Empfänger mit alter und neuer Firmware folgen innerhalb 1 s.
+- NAT auf DK5EN-1 (WLAN) und DK5EN-90 (Ethernet) gegen den offiziellen Server: Portwechsel genau 3 Minuten nach dem letzten Server-Frame, der nächste 6 Minuten später; nach Rückkehr des Servers BEAT in Sekunden; erzwungener Wechsel bei gesunder Verbindung: BEAT nach 68 und 84 s, keine Duplikate.
+- GPS auf DK5EN-92 (AXP2101): `--gps off` schaltet ALDO3 ab (vom PMU gelesen), Neustart mit GPS aus schaltet sie beim Start ab, `--gps on` bringt Fix mit 7 Satelliten in einer Minute.
+- Sendezeit HEY und HN 10:10 bis 11:25: 4,8 s pro Stunde je neuem Knoten, 3,7 s mit `v4.41a.12.14`.
+- Freier Heap im Leerlauf auf DK5EN-92 mit dem Release-Image: 60.552 B nach frischem Start (6 Messwerte, kein Browser), 3.464 B unter der Basis vom November (64.016 B, Toleranz 3.072 B); die Prüfung schlägt fehl wie bei `v4.41a.12.14` (60.404 B), kein neuer Verlust (HEAP-TBEAM-01).
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- GPS-Abschaltung auf Heltec V4, T-Beam 1W, T114 und FakeTec v4: nur Build und Quelltext-Prüfungen.
+- NAT-Wechsel hinter einem Router, der die Zuordnung wirklich festhält: nachgestellt mit unerreichbarer Serveradresse und erzwungenem Portwechsel.
+- `/V=` aus dem Baukasten auf dem Funk; Host-Tests decken den Frame ab.
 
 ---
 

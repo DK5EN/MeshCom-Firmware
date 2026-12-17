@@ -1,120 +1,110 @@
 > [!IMPORTANT]
-> **This is not the official MeshCom firmware.** The official firmware is developed and released by the ICSSW team at [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) — please look there first, and support the project there.
+> **This is not the official MeshCom firmware.** The official firmware is developed and released by the ICSSW team at [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware) — please use that for normal operation. This fork carries fixes that are on their way upstream.
 
 ## What this release is
 
-**`v4.41a.12.14` lets you choose which values the position beacon carries and in which order, and makes altitude and QNH agree on every sensor and board. Stations without GPS whose altitude was never set must enter it.** Your configuration survives the update.
+**`v4.41a.12.17` brings `/V=` back into the position beacon, so INA226 and gas-sensor telemetry reach APRS-IS again, and makes nodes measure their neighbourhood better: every node sends its neighbour report, gateways say when their server is gone, and group 9 is relayed past gateways. Gateways behind a router with a stuck NAT mapping reconnect by themselves, and `--gps off` cuts the GPS power on five more boards.**
 
-Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel.
+Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel. Your configuration survives the update.
 
-### Action needed
-
-> [!WARNING]
-> **Stations without GPS: enter your altitude** (ALT-QNH).
->
-> - A stored altitude of 0 now means "not set": older firmware stored 0 when nobody had entered an altitude. The update converts it once.
-> - Without an altitude the node sends no `/A=` and reports no QNH (`/Q=`, `/F=`, APRS-IS `b`). Before, it sent QNH equal to the station pressure.
-> - Enter the altitude on the Position page, or `--setalt <metres>`. A station really at 0 m enters 0 again; it is kept from then on.
-> - With GPS the altitude is taken over automatically once the fix has settled.
-
-Everyone else: update as usual.
+Nobody needs to act. Everyone else: update as usual.
 
 ### Key facts
 
-- **Base:** the official `v4.41a` (upstream `dev` up to #1404 and #1392), plus the fork-only firmware of `v4.41a.12.13` and the work below, so the images are not byte-identical to the official ones.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.14` and `FLASH_VERSION 20261214`; `--id` ends in `:v4.41a.12.14`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. New settings: the position value list (`--posvalues`, default empty: the frame stays as it was) and the APRS-IS report fields (`--aprswxfields`, default: the report stays byte-identical). Changed meaning: altitude 0 (see Action needed).
+- **Base:** the official `v4.41a` (upstream `dev` up to #1407), plus the fork-only firmware of `v4.41a.12.14` and the work below, so the images are not byte-identical to the official ones.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.17` and `FLASH_VERSION 20261217`; `--id` ends in `:v4.41a.12.17`.
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. No new settings.
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
-- **Assets (73):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files. Same list as `v4.41a.12.13`.
+- **Upstream:** everything new in this release is offered upstream as one pull request, [#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417).
+- **Assets (73):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files. Same list as `v4.41a.12.14`.
 
-## New in `v4.41a.12.14`
+## New in `v4.41a.12.17`
 
-**Position frame builder** (POSFRAME-BUILDER, POSFRAME-01)
+**Position frame** (POS-VKEY-01)
 
-- **You choose the values of the position beacon and their order**, within the 100-byte frame.
-  - Position page, card "Position frame and Sensor Data": tap or drag values into the frame, reorder them, see every value at its longest and the total against 100 bytes. Saving is refused above 100 bytes, with the reason.
-  - Console: `--posvalues <list>` sets the list, `--posvalues none` keeps battery, altitude and neighbours only, `--posvalues off` returns to the classic frame. `--info` names values left out.
-  - With a list set, battery, altitude and neighbours stay in the beacon even with APRS PARM set. A value that does not fit is left out whole, never the comment or the name.
-- **The classic frame is unchanged, apart from `/V=`**, which is no longer sent from any frame (see What changes on the air).
-- **The Telemetry card sits below the builder**, and values sent in both are marked "also in telemetry".
-- **A preview shows the next beacon** with its size and airtime per send and per hour.
-- Background: [`docs/campaign-posframe-builder-20261213.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.14/docs/campaign-posframe-builder-20261213.md).
+- **`/V=` is sent again.** `v4.41a.12.14` dropped it on the premise that nobody used it. That was wrong: the MeshCom server picks the APRS-IS telemetry set by `/V=`.
+  - Cause: without `/V=5` the server forwards no INA226 values to APRS-IS; BME680 and CCS811 nodes lose their gas or CO2 channel without `/V=3` or `/V=2`.
+  - Now: the classic frame is byte-identical to the frame before `v4.41a.12.14`. A frame from a value list derives the key from the values it actually carries (`/U` or `/I` gives `/V=5`, else `/C` gives `/V=2`, else `/G` gives `/V=3`), and the 100-byte budget counts it.
 
-**Altitude and QNH** (ALT-QNH)
+**Neighbourhood and relay** (G9-01, HN-RELAY-01, TRICKLE-30, GWUP-01)
 
-- **One altitude for everything:** the settled GPS altitude, else the stored one. It feeds QNH on BMx280, BME680, BMP390 and the RAK LPS22, the `/A=` tag and every page.
-  - Cause: each sensor path computed altitude its own way; the WX page derived altitude backwards from a latched base, and QNH was missing until the second page load after a reboot.
-  - Now: the GPS altitude is stored when the fix has settled, then on a change above 5 m, at most once per hour. `/F=` is the barometric altitude anchored at that base on all sensors.
-- **Right after boot** the WX page says "waiting for the first reading" instead of QFE 0.0 hPa.
-- **The altitude field on the Position page** shows the altitude in use; typing a value stores it, -1 clears it.
+- **Group 9 is relayed past gateways** (#1413).
+  - Cause: a neighbouring gateway counted as served for every message, because the server hands it every frame. Group 9 is radio only and never comes from the server, so a relay could skip a message the gateway only gets through it.
+  - Now: for text messages to group 9 a gateway stays in the list of neighbours that still need the frame.
+- **Every node sends its neighbour report HN** (#1414), relays and gateways included, every 15 minutes, the first 5 minutes after boot. HN lists whom a node hears directly, with SNR, at most 8 entries; it travels one hop and is never relayed.
+  - Before, only nodes without relaying and without gateway sent HN, so exactly the relays the relay brake is about measured nothing.
+  - A report cut to 8 entries now counts as evidence too: if the sender hears us at least as well as the weakest neighbour it lists and we are missing, the relay brake no longer assumes the link is symmetric, and the node relays.
+- **HEY at most every 30 minutes** instead of 15 (`TRICKLE_IMAX_S`, #1414). After a change in the neighbourhood a node still sends fast, from 30 s. HN stays at 15 minutes.
+  - A gateway still sends `HG` at least every 30 minutes. Without that rule a gateway stayed silent for 58 minutes on our bench after a topology change, and nodes on older firmware (45-minute hold) dropped its gateway flag for 13 minutes.
+  - A node keeps a neighbour's gateway flag for 90 minutes instead of 45.
+- **A gateway without its server signs off** (#1415). After 65 s without any server frame it sends a HEY to `H` instead of `HG`, so neighbours stop counting it as served; when the server answers again it sends `HG`. The announcement changes at most every 5 minutes. A WiFi reconnect, a UDP restart or a server change alone does not count as an outage.
+- Background: [`docs/antwort-hb9cu-relay-vorschlaege-20261217.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.17/docs/antwort-hb9cu-relay-vorschlaege-20261217.md) (German, with all bench measurements), [`docs/campaign-g9-hn-20261217.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.17/docs/campaign-g9-hn-20261217.md).
 
-**Weather**
+**Gateway behind a router with a stuck NAT mapping** (#1416)
 
-- **0.0 °C is a reading:** it goes to APRS-IS as `t032` and on LoRa as `/T=0.0` and `/O=0.0`.
-  - Cause: 0.0 doubled as "no temperature", so a station at exactly 0.0 °C sent no temperature.
-  - Now: each sensor slot has its own "reading present" flag, cleared on a failed read.
-- **APRS-IS weather report: you choose the fields** (`--aprswxfields`: wind, gust, main and second temperature, humidity, QNH or station pressure). The default report is byte-identical to before.
-- **A refusal says what is missing** (WX call, passcode, Wi-Fi or a value) on `--aprswx on`, the web switch and "Send now". Nodes already on stay on and warn once per boot.
-- **`/aprswxpreview`** returns the exact upload line, never the passcode. The WX page shows it live, with the missing item in red.
-- **The cards "Telemetry over LoRa" and "Weather to APRS-IS"** moved from Settings to the WX page. The warning "Not sent: set a WX call first" shows only while reports are on.
+- **The gateway reconnects by itself instead of waiting for a reboot.**
+  - Cause: some home routers keep a dead NAT mapping for the gateway's fixed local port after a change on the WAN side. The gateway kept sending keepalives, the server never answered.
+  - Now: after 3 minutes without any server frame the gateway reopens its UDP socket on a random local port 40000 to 48999 and sends a heartbeat at once. Further tries after 6, 12, 24 and 30 minutes. Every server frame resets the timer, so a healthy link never changes its port. ESP32 over WiFi and the RAK4631 over Ethernet.
+  - The server accepts the new port once the old entry expires: about 90 s after the last keepalive it took on the old port. Server frames sent in that window are lost; nothing arrives twice.
+  - Log: `[GW];port;<port>;ms;<ms>`.
 
-**Web interface**
+**GPS power-off** (generalises upstream #1406 by Christian Ammer)
 
-- **External Interfaces card** on Settings: the node password and the interfaces it protects (App Link, Net Console, KISS/TCP, LoRa remote management). A set password shows `*****`. The "RM strict security" switch left the web page; the console command stays.
-- **APRS symbol picker** on every board, the RAK4631 included:
-  - "Most used" shows the 32 symbols that 98 % of the nodes on the MeshCom map use (MeshMap census, 2026-12-13, 2,065 nodes) as images.
-  - Every other symbol is listed by name in the tabs Primary, Alternate and Overlay, and a search finds any symbol by name.
-  - It costs about 8 KB of flash. The first cut of this release showed all 190 images (28 KB) and left no room for Auto Update on the classic ESP32 boards.
-  - Symbol images: [hessu/aprs-symbols](https://github.com/hessu/aprs-symbols), CC BY-SA 2.0. Names: [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index), CC BY-SA 4.0.
-- **Turning Via on asks first**, in red: a via path costs packet loss and makes your own transmissions less reliable.
-- **The page's own dialogs replace the browser's pop-ups** for every warning and confirmation. Severe ones (Via, restore configuration, purge stored messages, clear the MCP23017 pins, store node on, WiFi and IP settings) are red, the rest use the normal text colour. They follow the light and dark theme and the font size S/M/L.
-- **"Keep display off"** is the new label of the message wake switch: on means an incoming message does not light an off display.
-- **The WiFi password confirmation** no longer shows the typed password.
-- **Position page:** the latitude, longitude, altitude and symbol rows left the status table (they are in the card); the old locked-row table above the builder is gone.
-- **Mailbox page:** the stored messages in a card, then the counters, then the store node settings.
+- **`--gps off` cuts the GPS power on the T-Beam v1.x, T-Beam 1W, Heltec V4, Heltec T114 and FakeTec v4**, as each board's variant describes it: a power pin, the L76K standby pin of the T114 (from #1406), or the GPS rail of the T-Beam's power chip (AXP192 LDO3, AXP2101 ALDO3).
+  - A boot with GPS off switches it off once at start. `--gps on` powers it back on, also on the FakeTec. The Heltec V4 keeps its previous reset sequence exactly.
+  - Boards whose GPS shares its supply with other parts (RAK4631, T-Deck, Wireless Tracker) or whose switch-off is unconfirmed (T-Echo, T-Beam Supreme) are left as they were; `--gps off` only logs there.
+  - Log: `[GPS];power;off;<standby|pin|pmu|none>`; on the T-Beam also `[GPS];rail;<LDO3|ALDO3>;<0|1>`, read back from the power chip.
+
+**Heltec T114**
+
+- **The display wakes on ping and pong again** (a merge had dropped the three calls that upstream still has).
+- **The POS and DM pages follow `--theme dark`** (upstream #1407).
 
 ## What changes on the air
 
-- **`/V=` is no longer sent** from any position frame. The map server stores it but uses it nowhere we could find; if you rely on it, please report it.
-- **Stations without GPS and without an entered altitude** send no `/A=`, `/Q=` or `/F=` (see Action needed).
-- **0.0 °C** is sent as `/T=0.0` or `/O=0.0` instead of being left out.
-- **With a value list set** (`--posvalues`), the beacon carries the chosen values in the chosen order. Without one it is the classic frame.
-- Everything else is local: web, console and app link.
+- **`/V=` is back** in every position frame that has a telemetry set (see Position frame).
+- **HN from every node,** every 15 minutes, one hop, never relayed: about 0.8 s of airtime per report with four neighbours (SF11, 250 kHz, CR 4/6).
+- **HEY every 30 minutes** at most instead of 15; gateways send `HG` at least every 30 minutes and `H` while their server is gone.
+- **Airtime per node, measured on our four-node bench (17.12.2026, 75 minutes):** 4.8 s per hour for HEY and HN on the new firmware, 3.7 s per hour on `v4.41a.12.14`. Across the fleet our estimate is roughly even, because each HEY is flooded and HN is not; that estimate is not measured.
+- **Group 9 messages** are relayed in neighbourhoods where a gateway would have stopped the relay before.
+- Nodes on older firmware read the new HN and the `H`/`HG` change without trouble (bench, both directions).
 
 ## Supported hardware
 
-- **Bench-tested for this release:** Heltec V3 (DK5EN-1), RAK4631 (DK5EN-90), T-Beam (DK5EN-92), T-Deck Plus (DK5EN-14).
-- **Built and shipped, not on our bench for this release:** every other board.
+- **Bench-tested for this release:** Heltec V3 (DK5EN-1), RAK4631 (DK5EN-90), T-Beam v1.2 (DK5EN-92), T-Deck Plus (DK5EN-14).
+- **Built and shipped, not on our bench for this release:** every other board, including the GPS power-off on the Heltec V4, T-Beam 1W, T114 and FakeTec v4.
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-13): 5,311 Unity test cases passed in 177 native environments, the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,480 pytest cases (3 skipped). Every fix has a test that fails on the old code.
-- **Build:** CI builds all 35 shipped environments from the tagged tree; RAK4631 flash use 91.7 % of the 95 % limit (local link build), Heltec V3 56.0 %.
-- **Bench, 2026-12-13, same firmware apart from the tag string:**
-  - DK5EN-1 (Heltec V3) in Chrome: the builder (over budget 116/100 refused, reset, "also in telemetry", no `/V=` in the preview), the symbol picker (94 symbols), the Via warning, the altitude field (493 m, matching `/A=001617`).
-  - DK5EN-92 (T-Beam), DK5EN-90 (RAK4631) and DK5EN-14 (T-Deck Plus) in Chrome: Position builder and Telemetry card, altitude from GPS (471, 484 and 483 m), symbol picker and the RAK text fields (the T-Beam showed the picker on that build; the release gives classic ESP32 boards the text fields, checked in the image), "Keep display off", Mailbox order, the WX warning hidden while reports are off.
-  - The final symbol picker on all four nodes (DK5EN-1, -14, -92, -90): each serves the 32-symbol image (3,253 B, byte-identical to the source) and the name table.
-  - Dialogs on DK5EN-92: dark theme at font M, light at L and dark at S, red and normal; Escape cancels and nothing runs. The real Reboot dialog on all three nodes; the empty via call dialog on DK5EN-14.
-- **Idle heap on the T-Beam (DK5EN-92), 2026-12-13:** 60,404 B free at 15 and 20 minutes uptime, no browser open (10 minutes after the flash, not a fresh boot capture). That is 3,612 B below the November baseline (64,016 B, tolerance 3,072 B), so the check fails, in the same range as `v4.41a.12.13` (59,948 to 60,728 B): no new loss in this release (HEAP-TBEAM-01).
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-17): 5,381 Unity test cases passed in 178 native environments (1 skipped), the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,480 pytest cases (3 skipped). Every fix has a test that fails on the old code.
+- **Build:** CI builds all 35 shipped environments from the tagged tree. A local build of the tightest classic ESP32 boards passes the Auto Update stage check: room to grow 19 KB on the T-Beam, 9 KB on the T-Beam SX1262 and SX1268, 17 KB on the E22_XML.
+- **Bench, 2026-12-17, same firmware apart from the tag string and bench diagnostics:**
+  - Neighbourhood on DK5EN-1, -14, -90 and -92: HN from relays and gateways, read across old and new firmware; a one-way link and a cut report both make the node relay; group 9 relayed past a gateway; HEY at 30 minutes.
+  - Gateway HEY over 93 minutes with all four nodes on the new firmware: longest gap 30.0 minutes, no node lost a gateway flag.
+  - Gateway sign-off: `H` 65 s after the last server frame, `HG` again after the 5-minute lock; a reconnect alone sent nothing; DK5EN-90 and DK5EN-14 (older firmware) followed within 1 s.
+  - NAT reconnect on DK5EN-1 (WiFi) and DK5EN-90 (Ethernet) against the official server: port change exactly 3 minutes after the last server frame and again 6 minutes later; replies within seconds once the server was reachable again; a forced change on a healthy link answered again after 68 and 84 s; no duplicates.
+  - GPS power-off on DK5EN-92 (T-Beam, AXP2101): `--gps off` cut the rail, a reboot with GPS off cut it again at start, `--gps on` brought it back with a fix on 7 satellites within a minute.
+- **Idle heap on the T-Beam (DK5EN-92):** 60,552 B free after a fresh boot of the release image (2026-12-17, 6 samples, no browser open). That is 3,464 B below the November baseline (64,016 B, tolerance 3,072 B), so the check fails as it did for `v4.41a.12.14` (60,404 B): no new loss in this release (HEAP-TBEAM-01).
 
 ### Still pending
 
-- **Beacons from a saved value list on the air:** host tests cover the frame; the bench nodes kept the classic frame.
-- **An APRS-IS weather report with chosen fields** (no WX call on the bench).
-- **A station with a stored altitude of 0 after the update** (the conversion runs once; host tests cover it).
+- **GPS power-off on the Heltec V4, T-Beam 1W, T114 and FakeTec v4:** builds and source checks only.
+- **NAT reconnect behind a router that really keeps a dead mapping:** the bench forced the condition with an unreachable server address and a forced port change.
 
 ## Known gaps, stated plainly
 
 **New in this release**
 
-- **The T-Deck Plus web pages are slow** on a weak WiFi signal (6 to 20 s per page at -84 dBm on DK5EN-14). Once, with the console and the browser loading in parallel, a page arrived cut off and the page said "Node did not answer completely"; a reload fixed it.
-- **`/V=` removal** could not be checked against production use: the map server logs carry no raw position frames.
-- **Classic ESP32 boards are at the Auto Update limit:** the image may grow by 11 KB on the T-Beam SX1262 and SX1268, 18 KB on the E22_XML and 21 KB on the T-Beam before nodes refuse the update. The first release run of this tag refused three of these boards. The next feature on them needs room found elsewhere first.
+- **During a NAT port change the server keeps sending to the old port for about 90 s:** messages from the server to the gateway in that window are lost.
+- **The neighbour report costs airtime on each node:** about 1 s per hour more than before on our bench (see What changes on the air).
+- **Older firmware still drops a gateway flag after 45 minutes** if it misses one `HG`; the new firmware holds it for 90 minutes.
 
 **From earlier releases, still open**
 
-- **Idle heap on the T-Beam** sits about 4 KB below the November baseline (HEAP-TBEAM-01), the gap that predates `v4.41a.12.13`.
+- **Classic ESP32 boards are at the Auto Update limit** (T-Beam, T-Beam SX1262 and SX1268, E22_XML): the image may grow by 19, 9, 9 and 17 KB before nodes refuse the update. The next feature on them needs room found elsewhere first.
+- **Idle heap on the T-Beam** sits about 4 KB below the November baseline (HEAP-TBEAM-01).
+- **The T-Deck Plus web pages are slow** on a weak WiFi signal (6 to 20 s per page at -84 dBm).
 - **UV index `/S=` is not sent:** the reflector, the map server and the official firmware do not know the tag.
 - **Sounds during an update:** a sound that plays while an update runs still costs 33 KB for 3 s.
 - **Not on the bench:** the T-Deck (without Plus), the T-Deck Pro, the EoRa-S3-400TB; `--tempswap` with a real outdoor sensor.
@@ -132,10 +122,10 @@ Everyone else: update as usual.
 
 ## Upstream
 
-- **Merged upstream, not yet in an official release:** the e-paper OTA fix and the E290 OTP build flags (#1405), the console, Spectrum and App Link fixes (#1399), the EoRa-S3-400TB board (#1394), temperature swap (#1401), the T-Deck update RAM fixes (#1403), the App Link refusals and WiFi TX power (#1404).
-- **Not yet offered upstream:** the position frame builder, the altitude and QNH work, the 0.0 °C fix, the APRS-IS field choice, and the web work of this release and of `v4.41a.12.13`.
+- **Offered upstream in one pull request, [#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417):** everything since #1405, that is the work of `v4.41a.12.13`, `v4.41a.12.14` and this release. It closes the issues #1408 to #1416.
+- **Merged upstream, not yet in an official release:** #1405, #1399, #1394, #1401, #1403, #1404 and the T114 theme fix #1407.
 - **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
 
 ## Earlier fork releases
 
-The notes of `v4.41a.12.13` and every older fork release are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
+The notes of `v4.41a.12.14` and every older fork release are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
