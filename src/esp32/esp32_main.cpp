@@ -107,6 +107,7 @@ Timeout timerSerial;
 
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
 #include <t-deck/tdeck_sdmap.h>
+#include "node_position.h"   // TD-38: signed node position for the map boundary poll
 #endif
 
 #if defined(HAS_TFT_CONNECT)
@@ -5550,6 +5551,8 @@ void esp32loop()
             // SD-Kartenmodus: alle 30 Sekunden pruefen, ob die eigene Position die
             // aktuell geladene Kachel verlassen hat, und bei Bedarf nachladen -
             // nur solange der Kartenbildschirm auch tatsaechlich sichtbar ist.
+            sdmap_view_tick(millis(), false);   // TD-38: debounced write of the map zoom/centre
+
             static unsigned long sdmap_boundary_timer = 0;
             if ((uint32_t)(millis() - sdmap_boundary_timer) >= 30000UL)   // N-08 idiom, rollover-safe
             {
@@ -5565,8 +5568,8 @@ void esp32loop()
 
                         if (sdmap_lastKnownLat == 0.0 && sdmap_lastKnownLon == 0.0)
                         {
-                            sdmap_lastKnownLat = meshcom_settings.node_lat;
-                            sdmap_lastKnownLon = meshcom_settings.node_lon;
+                            sdmap_lastKnownLat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);   // TD-38
+                            sdmap_lastKnownLon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
                         }
 
                         sdmap_refresh(map_ta, sdmap_lastKnownLat, sdmap_lastKnownLon, "boundary");

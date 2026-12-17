@@ -2325,10 +2325,11 @@ void add_map_point(String callsign, double dlat, double dlon, bool bHome)
     if(bHome)
     {
         int vw = sdmap_view_w(), vh = sdmap_view_h();
-        Serial.printf("[MAP];zoom;%d;home_px;%d;%d;view;%d;%d;map_pos;%d;%d;center_err;%d;%d\n",
+        // TD-38: zoom = the user's zoom; view_zoom (appended, parsers match up to center_err) = the composed one.
+        Serial.printf("[MAP];zoom;%d;home_px;%d;%d;view;%d;%d;map_pos;%d;%d;center_err;%d;%d;view_zoom;%d\n",
                       sdmap_get_zoom(), (int)x, (int)y, vw, vh,
                       (int)lv_obj_get_x(map_ta), (int)lv_obj_get_y(map_ta),
-                      (int)(x - vw / 2), (int)(y - vh / 2));
+                      (int)(x - vw / 2), (int)(y - vh / 2), sdmap_get_view_zoom());
     }
 
     // MAP screen
@@ -2358,29 +2359,6 @@ void init_map()
 
 }
 
-/**
- * zoom the SD map in (dir > 0) or out (dir < 0) around the own position.
- * Single implementation for the keyboard, the touch buttons and --mapzoom.
- */
-void tdeck_map_zoom(int dir)
-{
-    if (gpsData.latitude != 0.0 || gpsData.longitude != 0.0)
-    {
-        sdmap_lastKnownLat = gpsData.latitude;
-        sdmap_lastKnownLon = gpsData.longitude;
-    }
-    if (sdmap_lastKnownLat == 0.0 && sdmap_lastKnownLon == 0.0)
-    {
-        sdmap_lastKnownLat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
-        sdmap_lastKnownLon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
-    }
-    if (dir > 0) sdmap_zoom_in();
-    else         sdmap_zoom_out();
-    sdmap_refresh(map_ta, sdmap_lastKnownLat, sdmap_lastKnownLon, "zoom");
-    refresh_map(meshcom_settings.node_map);
-    add_map_point(meshcom_settings.node_call, sdmap_lastKnownLat, sdmap_lastKnownLon, true);
-}
-
 // TD-07: pan state. While s_map_user_panned is set, the four auto-recentre
 // call sites (tab switch to MAP, set_map(), tdeck_add_pos_point() on an own-
 // position beacon, the 30 s tile-boundary poll in esp32_main.cpp) must not
@@ -2398,19 +2376,75 @@ bool tdeck_map_user_panned()
 }
 
 /**
+ * current SD map view centre: the panned point while the user has panned;
+ * otherwise the tracked own position (GPS fix, else node position), else the
+ * saved view (TD-38). The saved view is only a view centre: it is never
+ * written into sdmap_lastKnownLat/Lon (the own position), so the first GPS fix
+ * and a recenter still win. 0/0 when there is no centre at all (the caller's
+ * sdmap_refresh then shows the empty-map label instead of composing 0/0).
+ * Used by every call site that redraws the viewport so a pan survives them.
+ */
+static void tdeck_map_view_center(double * lat, double * lon)
+{
+    if (s_map_user_panned)
+    {
+        *lat = s_map_pan_lat;
+        *lon = s_map_pan_lon;
+        return;
+    }
+    *lat = sdmap_lastKnownLat;
+    *lon = sdmap_lastKnownLon;
+    if (*lat == 0.0 && *lon == 0.0)
+    {
+        *lat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
+        *lon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
+    }
+    sdmap_centre_or_saved(lat, lon);
+}
+
+/**
+ * zoom the SD map in (dir > 0) or out (dir < 0) around the view centre (the
+ * own position, or the panned point while panned).
+ * Single implementation for the keyboard, the touch buttons and --mapzoom.
+ */
+void tdeck_map_zoom(int dir)
+{
+    if (gpsData.latitude != 0.0 || gpsData.longitude != 0.0)
+    {
+        sdmap_lastKnownLat = gpsData.latitude;
+        sdmap_lastKnownLon = gpsData.longitude;
+    }
+    if (sdmap_lastKnownLat == 0.0 && sdmap_lastKnownLon == 0.0)
+    {
+        sdmap_lastKnownLat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
+        sdmap_lastKnownLon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
+    }
+    double cLat, cLon;
+    tdeck_map_view_center(&cLat, &cLon);
+    // TD-38: nothing to look at without any position; a key press here must
+    // not replace the 50 km default that the first real centre will pick.
+    if (cLat == 0.0 && cLon == 0.0)
+        return;
+    if (dir > 0) sdmap_zoom_in();
+    else         sdmap_zoom_out();
+    sdmap_refresh(map_ta, cLat, cLon, "zoom");   // refuses 0/0
+    sdmap_view_note_change(cLat, cLon);   // TD-38 (a 0/0 centre is never stored)
+    refresh_map(meshcom_settings.node_map);
+    add_map_point(meshcom_settings.node_call, sdmap_lastKnownLat, sdmap_lastKnownLon, true);
+}
+
+/**
  * pans the SD map by (dxPx, dyPx) screen pixels at the current zoom, keeping
  * the pan centred wherever the user left it until tdeck_map_recenter() is
  * called. Single implementation for the keyboard i/j/k/l keys.
  */
 void tdeck_map_pan(int dxPx, int dyPx)
 {
-    double lat = s_map_user_panned ? s_map_pan_lat : sdmap_lastKnownLat;
-    double lon = s_map_user_panned ? s_map_pan_lon : sdmap_lastKnownLon;
+    double lat, lon;
+    tdeck_map_view_center(&lat, &lon);
+    // TD-38: no centre at all -> nothing to pan from; never persist a pan centre near 0/0.
     if (lat == 0.0 && lon == 0.0)
-    {
-        lat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
-        lon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
-    }
+        return;
     sdmap_pan_latlon(&lat, &lon, dxPx, dyPx);
     s_map_pan_lat = lat;
     s_map_pan_lon = lon;
@@ -2424,29 +2458,11 @@ void tdeck_map_pan(int dxPx, int dyPx)
     // key repeats it per repeat event, so it is discrete-step usable but not
     // smooth. Accepted for v1 per operator decision.
     sdmap_refresh(map_ta, s_map_pan_lat, s_map_pan_lon, "pan");
+    sdmap_view_note_change(s_map_pan_lat, s_map_pan_lon);   // TD-38
     refresh_map(meshcom_settings.node_map);
     // The GPS/own-position marker always tracks the real position, never the
     // pan point (TD-07 requirement: pan must not fight the marker draw).
     add_map_point(meshcom_settings.node_call, sdmap_lastKnownLat, sdmap_lastKnownLon, true);
-}
-
-/**
- * current SD map view centre: the panned point while the user has panned,
- * the tracked own/GPS position otherwise. Used by call sites that redraw the
- * viewport (e.g. on a map-set switch) so a pan survives them.
- */
-static void tdeck_map_view_center(double * lat, double * lon)
-{
-    if (s_map_user_panned)
-    {
-        *lat = s_map_pan_lat;
-        *lon = s_map_pan_lon;
-    }
-    else
-    {
-        *lat = sdmap_lastKnownLat;
-        *lon = sdmap_lastKnownLon;
-    }
 }
 
 /**
@@ -2467,7 +2483,10 @@ void tdeck_map_recenter()
         sdmap_lastKnownLat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
         sdmap_lastKnownLon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
     }
-    sdmap_refresh(map_ta, sdmap_lastKnownLat, sdmap_lastKnownLon, "recenter");
+    double cLat, cLon;
+    tdeck_map_view_center(&cLat, &cLon);
+    sdmap_refresh(map_ta, cLat, cLon, "recenter");   // refuses 0/0
+    sdmap_view_note_change(cLat, cLon);   // TD-38: the recentred view is the one to restore
     refresh_map(meshcom_settings.node_map);
     add_map_point(meshcom_settings.node_call, sdmap_lastKnownLat, sdmap_lastKnownLon, true);
 }
@@ -2522,10 +2541,19 @@ void set_map(int iMap)
         {
             sdmap_set_active_set(iMap);
 
+            // TD-38: centre chain GPS fix -> node position -> saved view. The first
+            // two are the own position (sdmap_lastKnown*); the saved view is only
+            // the view centre (tdeck_map_view_center) and never becomes the own
+            // position. With none of them sdmap_refresh shows the empty map.
             if (gpsData.latitude != 0.0 || gpsData.longitude != 0.0)
             {
                 sdmap_lastKnownLat = gpsData.latitude;
                 sdmap_lastKnownLon = gpsData.longitude;
+            }
+            else if (sdmap_lastKnownLat == 0.0 && sdmap_lastKnownLon == 0.0)
+            {
+                sdmap_lastKnownLat = nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c);
+                sdmap_lastKnownLon = nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c);
             }
             {
                 lv_obj_t *vp = lv_obj_get_parent(map_ta);
@@ -2540,7 +2568,7 @@ void set_map(int iMap)
             {
                 double centerLat, centerLon;
                 tdeck_map_view_center(&centerLat, &centerLon);
-                sdmap_refresh(map_ta, centerLat, centerLon, "setmap");
+                sdmap_refresh(map_ta, centerLat, centerLon, "setmap");   // refuses 0/0
             }
             map_x[iMap] = sdmap_view_w();
             map_y[iMap] = sdmap_view_h();
@@ -4467,7 +4495,9 @@ void tdeck_add_pos_point(String callsign, double u_dlat, char lat_c, double u_dl
         // TD-07: an incoming own-position beacon still updates the tracked
         // GPS position above and the marker draw at the call site below, but
         // must not snap the viewport back while the user has panned.
-        if (!tdeck_map_user_panned())
+        // TD-38: no own position at all -> keep the view (sdmap_refresh would
+        // replace a map composed at the saved centre with the "no data" label).
+        if (!tdeck_map_user_panned() && (sdmap_lastKnownLat != 0.0 || sdmap_lastKnownLon != 0.0))
             sdmap_refresh(map_ta, sdmap_lastKnownLat, sdmap_lastKnownLon, "beacon");
     }
 

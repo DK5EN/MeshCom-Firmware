@@ -91,7 +91,9 @@ It applies only when no saved zoom exists. In Central Europe this gives zoom 9.
   only when the value changed. A held pan key does not write per step.
 - Restore at boot:
   - zoom: always restored, clamped to the active set's range;
-  - centre: live GPS fix if present, else the saved centre, else the node position.
+  - centre: live GPS fix if present, else the node position, else the saved centre (the saved centre
+    only matters for a node without a position; it is restored as the view centre, never as the own
+    position).
 - A pan is not restored across a reboot (GPS wins at boot). It still survives tab and map-set
   switches as today (TD-07).
 

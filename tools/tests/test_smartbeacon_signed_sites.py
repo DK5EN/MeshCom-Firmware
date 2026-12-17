@@ -135,8 +135,9 @@ def test_station_course_uses_hemisphere():
 
 # T-Deck map: without a GPS fix the map centre and own marker fall back to the stored position,
 # which is then mixed with signed GPS degrees and signed station points.
-MAP_FALLBACKS = {"t-deck/lv_obj_functions.cpp": 5,  # one (~2907) was already signed
-                  "t-deck/event_functions.cpp": 1}
+MAP_FALLBACKS = {"t-deck/lv_obj_functions.cpp": 6,  # one (~2907) was already signed; TD-38 added set_map()
+                  "t-deck/event_functions.cpp": 1,
+                  "esp32/esp32_main.cpp": 1}  # TD-38: 30 s tile-boundary poll (upstream #1284 pattern)
 
 
 def test_tdeck_map_fallback_is_signed():
