@@ -23,17 +23,33 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 
 ## Waves
 
-| Wave | Content                                                                                                      | Status  |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ------- |
-| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done    |
-| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done    |
-| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done    |
-| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | done    |
-| W5   | GWUP-01 reconnect fix (bench finding of W3)                                                                  | done    |
-| W6   | gateway HEY gap bound to Imax (bench finding of W3, mixed fleet)                                             | done    |
-| W7   | NAT reconnect: reopen on a new local port after 3 min server silence (operator 2026-12-17, P-0445)           | running |
-| W8   | generic GPS power-off on `--gps off` and at boot (upstream #1406 generalised, operator 2026-12-17)           | running |
-| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done    |
+| Wave | Content                                                                                                      | Status |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
+| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done   |
+| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done   |
+| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done   |
+| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | done   |
+| W5   | GWUP-01 reconnect fix (bench finding of W3)                                                                  | done   |
+| W6   | gateway HEY gap bound to Imax (bench finding of W3, mixed fleet)                                             | done   |
+| W7   | NAT reconnect: reopen on a new local port after 3 min server silence (operator 2026-12-17, P-0445)           | done   |
+| W8   | generic GPS power-off on `--gps off` and at boot (upstream #1406 generalised, operator 2026-12-17)           | done   |
+| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done   |
+
+## W7 and W8 results (2026-12-17)
+
+- **W7 NAT reconnect, bench PASS** on DK5EN-1 (Heltec V3, WiFi) and DK5EN-90 (RAK4631, Ethernet), official server:
+  - Silent server (`--srvip 192.0.2.1`): first port change exactly 3 min after the last server frame (13:27:35 /
+    13:27:49), the second 6 min later (13:33:35 / 13:33:49), gateway sign-off H in between.
+  - Server back (`--srvip 0.0.0.0`): BEAT within 1 to 12 s on the rotated port, HG again, no further change.
+  - Forced change on a healthy link (`--inject portrot`): first BEAT after 84 s (DK5EN-1) and 68 s (DK5EN-90), i.e.
+    90 s after the last KEEP accepted on the old port; no duplicates, no further change, outage buffer `held 0`.
+  - Advisor APPROVED with S1-S4 applied; twin 23/23, `test_gw_port_rotate` 8/8, red on the old code.
+- **W8 generic GPS power-off, bench PASS** on DK5EN-92 (T-Beam v1.2, AXP2101), read back from the PMU:
+  `--gps off` -> `[GPS];rail;ALDO3;0`, 0 satellites; reboot with GPS off -> rail off again at boot; `--gps on` ->
+  `ALDO3;1`, UBLOX detected, GPS clock, fix with 7 satellites. Other boards: build and source pins only.
+  - Advisor: REWORK (FakeTec `--gps on` never re-powered, V4 reset sequence, TX release), fixed by a fresh implementer,
+    second pass APPROVED; its two should items (FakeTec settle 1000 ms, PMU rail settle) applied by the orchestrator.
+- Bench summary: `tools/bench/runs/harness/g9hn-w3-20261217.summary`.
 
 ## W1 file ownership
 

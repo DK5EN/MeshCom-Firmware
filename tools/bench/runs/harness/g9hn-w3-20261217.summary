@@ -51,3 +51,19 @@ Own HEY/HN airtime 10:10:30-11:25:00 (74 min), TX_FRAME hex, EU8 SF11 BW250 CR4/
   DK5EN-90      4   1.84      5  4.07      4.77    3.22
   DK5EN-92     13   5.99      5  3.83      7.91   10.47   (airgapped: frames never left the node)
   HEY 0.46 s each, HN 0.81 s each (4 neighbours). The window includes trickle resets from topology changes.
+
+W7 NAT reconnect (image W6+W7+W8, INSTRUMENT, flashed 13:20)                PASS
+  silent server --srvip 192.0.2.1 (13:24:41 / 13:24:43)
+    DK5EN-1  last server frame 13:24:35  port 42065 13:27:35  port 46824 13:33:35  (3 min, then 6 min)
+    DK5EN-90 last server frame 13:24:49  port 42150 13:27:49  port 44257 13:33:49
+    gateway sign-off H 13:26:12 / 13:28:05
+  server back --srvip 0.0.0.0 13:34:05: BEAT 13:34:05 / 13:34:19, HG, then BEAT every 30 s, no further port change
+  forced --inject portrot on the healthy link, official server
+    DK5EN-1  port 40134 13:36:41, first BEAT 13:38:05 (84 s; 90 s after the last accepted KEEP), outage dur_s 90 held 0
+    DK5EN-90 port 42466 13:36:42, first BEAT 13:37:50 (68 s; 91 s after the last accepted KEEP)
+    no duplicate downlink, no second change; the double KEEP at 13:38:05 is the existing 89 s heartbeat retry
+W8 GPS power-off, DK5EN-92 T-Beam v1.2 (AXP2101), rail read back from the PMU   PASS
+  13:28:41 --gps off   [GPS];rail;ALDO3;0  [GPS];power;off;pmu   --pos: SAT 0 nofix, GPS off
+  13:29:02 --reboot    setupPMU ALDO3 + 3300 mV, then boot hook [GPS];rail;ALDO3;0  [GPS];power;off;pmu
+  13:29:51 --gps on    [GPS];rail;ALDO3;1, UBLOX erkannt 13:29:54, GPS clock 13:30:04, SAT 7 fix HDOP 1.0
+  not on the bench: Heltec V4, T-Beam 1W, T114, FakeTec (builds and source pins only)
