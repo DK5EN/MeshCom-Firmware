@@ -130,7 +130,7 @@
 - **AppLink serial log (APPLINK-LOG-01, 2026-12-06):** `--applinkdebug on/off` (runtime only, off by default) prints
   login, lockout, takeover and session-closed lines for AppLink. On fork-dev, host gate PASS; bench on DK5EN-1 and
   DK5EN-90 open (both offline), BLE takeover checked by the app maintainer (done 2026-12-17); upstream deferred.
-- **Operator open:** `fork-nightly` (NIGHTLY-01). The remote branch `backup/fork-dev-code-review-xdxqzv-fbb5e966` was deleted 2026-12-17 (operator); all 19 commits are on fork-dev (same subjects, 2026-10-26).
+- **Closed 2026-12-17 (operator):** `fork-nightly` (NIGHTLY-01) is no longer tracked in the backlog. The remote branch `backup/fork-dev-code-review-xdxqzv-fbb5e966` was deleted 2026-12-17 (operator); all 19 commits are on fork-dev (same subjects, 2026-10-26).
 
 ## Fleet
 
