@@ -3600,6 +3600,29 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_bq27220_io": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-I test/support",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_filter": [
+   "test_bq27220_io"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_byte_fifo": {
   "build_flags": [
    "-std=gnu++17",
@@ -5395,6 +5418,29 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_lowpower_relay": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-I test/support",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_filter": [
+   "test_lowpower_relay"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_ltr390_calc": {
   "build_flags": [
    "-std=gnu++17",
@@ -6636,6 +6682,29 @@
   "platform": "native",
   "test_filter": [
    "test_screen_shadow"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_sensor_refresh": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-I test/support",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_filter": [
+   "test_sensor_refresh"
   ],
   "test_framework": "unity"
  },

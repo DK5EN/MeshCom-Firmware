@@ -4,6 +4,7 @@
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "pos_temp_slots.h"   // TEMP-DISP-01: tempReadingText
 #include "web_page_cards.h"   // webTelemetryCard(), webAprsWxCard()
+#include "sensor_refresh.h"   // SENS-07: sensorRefreshNow()
 
 /**
  * one sensor row of the WX table, in the order of the setup Sensors card: only an enabled sensor gets a row, its value is
@@ -23,6 +24,7 @@ static bool _wx_sensor_row(const char *label, bool on, bool found)
  */
 void sub_page_wx()
 {
+    sensorRefreshNow(millis());   // SENS-07: one fresh read of every present sensor (rate-limited); BMx280 and DS18B20 are only armed (value 1-2 s later)
     _create_meshcom_subheader("WX Information");
     web_client.println("<div id=\"content_inner\">");
     web_client.println("<table class=\"table mw-600\">");

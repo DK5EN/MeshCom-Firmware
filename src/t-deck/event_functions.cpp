@@ -15,7 +15,7 @@
 #include <debugconf.h>
 #include "event_functions.h"
 #include "tdeck_extern.h"
-#include "tdeck_helpers.h"
+#include "tdeck_helpers.h"   // tdeck_sd_bus_take/give (LIVE-FU-03)
 #include "msg_input_budget.h"   // TD-25
 #include "lv_obj_functions.h"
 #include "lv_obj_functions_extern.h"
@@ -534,8 +534,13 @@ void btn_event_handler_clear_mheards(lv_event_t * e)
     uint16_t now_min = uptimeMin16();
     nbrReset(nbrMatrix, now_min);
 
-    if (SD.exists("/topo.dat"))
-        SD.remove("/topo.dat");
+    // LIVE-FU-03: SD shares SPI2 with the TFT; LVGL event context, lock not held.
+    if (tdeck_sd_bus_take("remove /topo.dat"))
+    {
+        if (SD.exists("/topo.dat"))
+            SD.remove("/topo.dat");
+        tdeck_sd_bus_give();
+    }
 }
 
 /**

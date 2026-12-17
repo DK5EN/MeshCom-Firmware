@@ -113,6 +113,8 @@ size_t fieldCount();
     X("node_gwrf",      CFG_INT, node_gwrf,       CFG_NORANGE, CFG_NOESC)                        \
     /* IDEE-08: last trusted day (days since 2000-01-01); persisted, never exported/imported. */ \
     X("node_fwtday",    CFG_U32, node_fwtday,     CFG_NORANGE, CFG_NOESC)                        \
+    /* PWR-02: low-power relay profile (--lowpower), latched at boot. */                          \
+    X("node_lowpower",  CFG_BOOL, node_lowpower,  CFG_NORANGE, CFG_NOESC)                        \
     /* IDEE-08: RTC chip last written from GPS or NTP (trusted time source); persisted, never exported/imported. */ \
     X("node_rtctrust",  CFG_BOOL, node_rtctrust,  CFG_NORANGE, CFG_NOESC)                        \
     /* SENS-04: one-wire DHT type (11 or 22), --dht; persisted, not exported. */                  \

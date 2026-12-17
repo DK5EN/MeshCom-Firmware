@@ -211,7 +211,8 @@ static void test_base_ensure_latches_stored_altitude_and_sites_call_it(void)
     TEST_ASSERT_TRUE(h.find("void baroBaseEnsure(void);") != std::string::npos);
     TEST_ASSERT_TRUE(h.find("bool baroBaseKnown(void);") != std::string::npos);
     TEST_ASSERT_TRUE(h.find("void baroBaseClear(void);") != std::string::npos);
-    for (const char *f : {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp", "src/esp32/loop_actions_esp32.cpp",
+    // SENS-07: the BMx280 body of both main loops moved into sensorReadBmxGroup() (src/sensor_refresh.cpp)
+    for (const char *f : {"src/sensor_refresh.cpp", "src/esp32/loop_actions_esp32.cpp",
                           "src/nrf52/loop_actions_nrf52.cpp", "src/bme680.cpp"})
     {
         const std::string c = repo_slurp(f);

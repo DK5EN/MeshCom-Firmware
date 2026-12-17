@@ -13,6 +13,7 @@
 #include "t114_wx_page.h"
 #include "t114_theme.h"
 #include "pos_temp_slots.h"   // TEMP-DISP-01: tempReadingText
+#include "sensor_refresh.h"   // SENS-07
 
 #define PAL (t114Palette(bDisplayDark))
 
@@ -140,6 +141,7 @@ void t114WxPageRedraw()
 
 void t114WxPageOpen()
 {
+    sensorRefreshNow(millis());   // SENS-07: fresh values for the first draw (rate-limited)
     if(!t114WxAvailable())
         return;
 

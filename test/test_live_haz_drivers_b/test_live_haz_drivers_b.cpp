@@ -37,7 +37,7 @@ void test_live18_bme_altitude_checked_before_cast()
 // ALT-QNH wave 6b: QNH on every sensor is qnhFromQfe(qfe, temp, nodeAltNow()), 0.0 = unknown; no second formula.
 void test_altqnh_every_sensor_uses_shared_qnh()
 {
-  const char *sites[] = {"src/bme680.cpp", "src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp",
+  const char *sites[] = {"src/bme680.cpp", "src/sensor_refresh.cpp", "src/nrf52/nrf52_main.cpp",   // SENS-07: BMx body of both mains
                          "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
   for (const char *f : sites)
   {

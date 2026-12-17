@@ -1,5 +1,6 @@
 #include "mc_text.h"
 #include "fw_expiry_runtime.h"   // IDEE-08: firmware-age banner on the status line
+#include "sensor_refresh.h"   // SENS-07: sensorRefreshNow() for the weather page
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "node_position.h"   // nodeSignedLat/Lon: own position as signed degrees (#1279)
 #include "Arduino.h"
@@ -2220,6 +2221,9 @@ void sendDisplayWX()
         bSetDisplay=false;
         return;
     }
+
+    if(iDisplayType != 9)
+        sensorRefreshNow(millis());   // SENS-07: one fresh read when the weather page is entered (rate-limited)
 
     iDisplayType=9;
 

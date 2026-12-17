@@ -217,6 +217,8 @@ extern TinyGPSPlus gps;
 #include "pin_board.h"        // GPIO-01: pin policy with the board context (after the variant includes)
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: --info shows the effective TX power (T-Beam 1W)
 #include "gpio_control.h"     // GPIO-01 Part B: --gpio / --gpiocontrol (state machine; hardware glue on ESP32 only)
+#include "sensor_refresh.h"    // SENS-07: sensorRefreshNow() for --wx
+#include "lowpower_profile.h"  // PWR-02: MC_LP_SUPPORTED, lowpowerActive() for --lowpower and --info
 
 #if defined(BOARD_T5_EPAPER)
 #include <t5-epaper/t5epaper_extern.h>
@@ -2005,6 +2007,7 @@ void commandAction(char *umsg_text, bool ble)
             #ifndef DISABLE_NET_CONSOLE
             printdeb("--netconsole            net console status\n");
             #endif
+            printdeb("--lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)\n");
             #if defined(ESP32)
             printdeb("--wifi on/off           WiFi radio (T-Deck, saved)\n--ble on/off            BLE advertising (T-Deck, saved)\n--wifistat              WiFi link/counters\n--udpstat               MeshCom UDP RX/TX counters\n");
             #endif
@@ -4956,6 +4959,7 @@ void commandAction(char *umsg_text, bool ble)
     else
     if(commandCheck(msg_text+2, (char*)"weather") == 0 || commandCheck(msg_text+2, (char*)"wx") == 0)
     {
+        sensorRefreshNow(millis());   // SENS-07: fresh read before the report (rate-limited)
         bWeather=true;
     }
     else
@@ -7546,6 +7550,34 @@ void commandAction(char *umsg_text, bool ble)
     }
     #endif
     else
+    if(commandCheck(msg_text+2, (char*)"lowpower on") == 0 || commandCheck(msg_text+2, (char*)"lowpower off") == 0)
+    {
+        // PWR-02: low-power relay profile, stored now, latched at the next boot (WiFi/Ethernet, display and GPS off;
+        // light sleep on the Heltec V3)
+        bool on = (commandCheck(msg_text+2, (char*)"lowpower on") == 0);
+        #if MC_LP_SUPPORTED
+        meshcom_settings.node_lowpower = on;
+        save_settings();
+        printfdeb("[LPR];lowpower;%d;note;takes effect after reboot\n", on ? 1 : 0);
+        #else
+        printfdeb("[LPR];lowpower;n/a;note;only the Heltec V3 and the RAK4631 have the low-power relay profile (requested %d)\n", on ? 1 : 0);
+        #endif
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"lowpower") == 0)
+    {
+        // PWR-02: status form: stored setting and whether the profile runs now
+        #if MC_LP_SUPPORTED
+        printfdeb("[LPR];lowpower;stored;%d;active;%d\n", meshcom_settings.node_lowpower ? 1 : 0, lowpowerActive() ? 1 : 0);
+        if(lowpowerKeptReason()[0])
+            printfdeb("Low power: the %s. These modules keep drawing power.\n", lowpowerKeptReason());   // power hint
+        #else
+        printfdeb("[LPR];lowpower;n/a\n");
+        #endif
+        return;
+    }
+    else
     // --persiststat: every setting that is persisted but NEVER exported.
     //
     // settings_schema.h's SETTINGS_PERSIST_ONLY_LIST(_PLATFORM) rows are
@@ -7578,6 +7610,7 @@ void commandAction(char *umsg_text, bool ble)
         Serial.printf("[PERSIST];sens;dht;%d\n", meshcom_settings.node_dht_type);   // SENS-04
 
         Serial.printf("[PERSIST];fwage;node_fwtday;%u\n", (unsigned)meshcom_settings.node_fwtday);   // IDEE-08 last trusted day, persist-only
+        Serial.printf("[PERSIST];lowpower;%d\n", meshcom_settings.node_lowpower ? 1 : 0);   // PWR-02 low-power relay profile
         Serial.printf("[PERSIST];fwage;node_rtctrust;%d\n", meshcom_settings.node_rtctrust ? 1 : 0);   // IDEE-08 RTC last set from GPS/NTP
 
         Serial.printf("[PERSIST];sound;beep;%d\n", meshcom_settings.node_beep ? 1 : 0);   // T114 beeper (upstream #1347), member exists on every board
@@ -9604,6 +9637,11 @@ void commandAction(char *umsg_text, bool ble)
                 else
                     printfdeb("...RELAYNOISE %s / none / n %u / age %u s\n", meshcom_settings.node_relaynoise ? "on" : "off", (unsigned)rnN, (unsigned)rnAge);
             }
+            #if MC_LP_SUPPORTED
+            printfdeb("Low power: %s\n", lowpowerActive() ? (meshcom_settings.node_lowpower ? "on (active)" : "off (active until reboot)") : (meshcom_settings.node_lowpower ? "on (after reboot)" : "off"));   // PWR-02
+            if(lowpowerKeptReason()[0])
+                printfdeb("Low power hint: the %s\n", lowpowerKeptReason());   // what still draws the battery
+            #endif
             #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
             printfdeb("...LOWBATTSLEEP %s (sleep below %.1f V, wake above %.1f V)\n", (meshcom_settings.node_lowbattsleep?"on":"off"), BAT_CUTOFF_VOLTAGE, BAT_RECOVER_VOLTAGE);   // TBEAM1W-UVLO-01
             #endif

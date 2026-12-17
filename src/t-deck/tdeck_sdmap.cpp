@@ -6,6 +6,7 @@
 #include "tdeck_debug.h"             // TM-07: tdeck_dbg_spitrace_note_sd()
 #include "lv_obj_functions_extern.h" // fuer map_no_data_label
 #include "tile_cache.h"
+#include "tdeck_extern.h"          // xSemaphore: SPI2 bus mutex (TFT, SD)
 #include "instrument_heapmark.h"   // AU-33 heap marks, INSTRUMENT only (no-op otherwise)
 
 // lodepng-Funktionen direkt deklarieren statt lodepng.h einzubinden
@@ -123,16 +124,35 @@ const char * sdmap_get_set_name(int idx)
     return sdmap_names[idx];
 }
 
+// LIVE-FU-03: SD shares SPI2 with the TFT (disp_flush() holds xSemaphore).
+// Every SD access here takes the same mutex as esp32_audio.cpp (bounded wait,
+// give on every path). None of the callers holds xSemaphore: disp_flush() and
+// the tdeck_debug pushers only talk to the TFT.
+// Failed takes since sdmap_refresh() started: a tile skipped for a busy bus is not
+// a missing tile, so the composed view must not be remembered as valid (see sdmap_refresh).
+static uint32_t sdmap_busFails = 0;
+#include "tdeck_helpers.h"   // tdeck_sd_bus_take/give (LIVE-FU-03: SD shares SPI2 with the TFT)
+static bool sdmap_bus_take()
+{
+    if (tdeck_sd_bus_take("SDMAP tile access"))
+        return true;
+    sdmap_busFails++;
+    return false;
+}
+static void sdmap_bus_give() { tdeck_sd_bus_give(); }
+
 void sdmap_init()
 {
     memset(&sdmap_dsc, 0, sizeof(sdmap_dsc));
 
     sdmap_setCount = 0;
 
+    if (!sdmap_bus_take()) return;
     File root = SD.open("/maps");
     if (!root || !root.isDirectory())
     {
         Serial.println("[ SDMAP ]...Ordner /maps nicht gefunden!");
+        sdmap_bus_give();
         return;
     }
 
@@ -220,6 +240,7 @@ void sdmap_init()
         entry = root.openNextFile();
     }
     root.close();
+    sdmap_bus_give();
 }
 
 int sdmap_get_zoom()
@@ -274,11 +295,17 @@ static unsigned char * sdmap_load_tile_rgba(int zoom, int tx, int ty, unsigned *
     // TM-07: direct S count -- SD.exists() below already touches the shared
     // SPI2 bus, and the CS-edge poll misses these bursts (tdeck_debug.h).
     tdeck_dbg_spitrace_note_sd();
-    if (!SD.exists(path))
+    if (!sdmap_bus_take())
         return nullptr;
+    if (!SD.exists(path))
+    {
+        sdmap_bus_give();
+        return nullptr;
+    }
     File f = SD.open(path, FILE_READ);
     if (!f)
     {
+        sdmap_bus_give();
         Serial.printf("[ SDMAP ]...Kachel konnte nicht geoeffnet werden: %s\n", path);
         return nullptr;
     }
@@ -286,13 +313,15 @@ static unsigned char * sdmap_load_tile_rgba(int zoom, int tx, int ty, unsigned *
     uint8_t * pngRaw = (uint8_t *)malloc(fsize);
     if (pngRaw == nullptr)
     {
-        Serial.println("[ SDMAP ]...malloc fuer PNG-Rohdaten fehlgeschlagen");
         f.close();
+        sdmap_bus_give();
+        Serial.println("[ SDMAP ]...malloc fuer PNG-Rohdaten fehlgeschlagen");
         return nullptr;
     }
     uint32_t tr = millis();
     size_t readLen = f.read(pngRaw, fsize);
     f.close();
+    sdmap_bus_give();
     sdmap_tReadMs += millis() - tr;
     sdmap_bytesRead += fsize;
     if (readLen != fsize)
@@ -336,6 +365,7 @@ bool sdmap_refresh(lv_obj_t * img, double lat, double lon, const char * why)
     uint32_t t0 = millis();
     instrument_heapmark("sdmap:compose-pre");
     sdmap_tReadMs = 0; sdmap_tDecodeMs = 0; sdmap_bytesRead = 0;
+    sdmap_busFails = 0;
     sdmap_lastLat = lat;
     sdmap_lastLon = lon;
 
@@ -349,7 +379,15 @@ bool sdmap_refresh(lv_obj_t * img, double lat, double lon, const char * why)
         xtile = (int)sdmap_lon2xf(lon, useZoom);
         ytile = (int)sdmap_lat2yf(lat, useZoom);
         snprintf(path, sizeof(path), "%s/%d/%d/%d.png", sdmap_dirs[sdmap_activeSet], useZoom, xtile, ytile);
-        if (SD.exists(path))
+        // A busy bus is not a missing tile: do not lower the zoom for it, abort the refresh.
+        if (!sdmap_bus_take())
+        {
+            sdmap_lastValid = false;   // nothing was composed, the next call must retry
+            return false;
+        }
+        bool tileThere = SD.exists(path);
+        sdmap_bus_give();
+        if (tileThere)
         {
             bTileFound = true;
             break;
@@ -484,6 +522,9 @@ bool sdmap_refresh(lv_obj_t * img, double lat, double lon, const char * why)
         else                    lv_obj_add_flag(map_no_data_label, LV_OBJ_FLAG_HIDDEN);
     }
     instrument_heapmark("sdmap:compose-post");
+    if (sdmap_busFails > 0)
+        Serial.printf("[ SDMAP ]...%lu Kachel(n) wegen belegtem SPI-Bus uebersprungen, Ansicht wird beim naechsten Aufruf neu gebaut\n",
+                      (unsigned long)sdmap_busFails);
     Serial.printf("[ SDMAP ]...Karte zusammengesetzt: zoom %d, Kacheln %d (fehlend %d), %dx%d px, %lu ms (read %lu ms / %lu KB, decode %lu ms, cache %lu/%lu) from=%s\n",
                   sdmap_zoom, nTiles, nMissing, vw, vh, (unsigned long)(millis() - t0),
                   (unsigned long)sdmap_tReadMs, (unsigned long)(sdmap_bytesRead / 1024), (unsigned long)sdmap_tDecodeMs,
@@ -496,7 +537,7 @@ bool sdmap_refresh(lv_obj_t * img, double lat, double lon, const char * why)
     sdmap_lastComposedLon  = lon;
     sdmap_lastComposedVw   = vw;
     sdmap_lastComposedVh   = vh;
-    sdmap_lastValid        = true;
+    sdmap_lastValid        = (sdmap_busFails == 0);   // a skipped tile (busy bus) must not pin the grey tile
     return true;
 }
 

@@ -249,8 +249,11 @@ def test_qnh_is_computed_from_the_current_altitude() -> None:
     """ALT-QNH 2026-12-13: QNH comes from the shared qnhFromQfe() with nodeAltNow() (stored or settled GPS altitude),
     never from a base altitude latched once; unknown altitude -> 0 (no QNH), never QFE as QNH."""
     for p in ("esp32/esp32_main.cpp", "nrf52/nrf52_main.cpp"):
+        assert "getPressASL(" not in (SRC / p).read_text(errors="replace"), p
+    n = (SRC / "nrf52/nrf52_main.cpp").read_text(errors="replace")   # the LPS33 QNH site stays in the nRF52 loop
+    assert "nodeAltNow()" in n[n.index("qnhFromQfe("):n.index("qnhFromQfe(") + 200]
+    for p in ("sensor_refresh.cpp",):   # SENS-07: the BMx280 body of both mains moved into sensorReadBmxGroup()
         t = (SRC / p).read_text(errors="replace")
-        assert "getPressASL(" not in t, p
         i = t.index("qnhFromQfe(")
         assert "nodeAltNow()" in t[i:i + 200], p
         assert t.index("node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;") < t.index("node_press_alt = getPressALT()"), p
@@ -545,7 +548,7 @@ def test_position_builder_script_reworked_after_the_review() -> None:
         assert needle in blk, needle
     assert "now+=0" not in blk and "Classic frame: save to choose" not in blk and "(sensor off)" not in blk
     # the refusal reason of the node reaches #posstat through setvalue()'s callback, one air time code for both frames
-    assert "function setvalue(param,value,refresh,done)" in js and "setvalue('posframe'" in blk
+    assert "function setvalue(param,value,refresh,done" in js and "setvalue('posframe'" in blk
     assert "function posFrameInit(pl,iv)" in js and js.count("function posToA(") == 1
     cards = (SRC / "web_functions" / "web_page_cards.h").read_text()
     assert "Cards of the WX page" not in cards

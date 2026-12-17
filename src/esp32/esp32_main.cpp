@@ -147,6 +147,7 @@ Arduino_GFX *gfx = new Arduino_ST7796(
 #include "aht20.h"
 #include "sht21.h"
 #include "bme680.h"
+#include "sensor_refresh.h"   // SENS-07
 #include "mcu811.h"
 #include "io_functions.h"
 #include "ina226_functions.h"
@@ -1179,6 +1180,7 @@ static void loraRxParkDrain(void);
 // (no publish/forward step as on nRF52). Counters always run; prints and chip reads only under --loradebug.
 #include "rx_silence.h"
 #include "esp32_radio_diag.h"
+#include "esp32/lowpower_relay.h"   // PWR-02: low-power relay profile (Heltec V3, runtime switch node_lowpower)
 static RxSilenceTracker g_rxs;
 static uint32_t g_rxs_cad_busy = 0, g_rxs_cad_scans = 0, g_rxs_restarts = 0;
 
@@ -1326,6 +1328,13 @@ static inline bool loraRssiIsSignal(float rssi)
 static bool loraPacketMidAir(void)
 {
     return loraIrqPacketActive(radio.getIrqFlags()) && loraRssiIsSignal(radio.getRSSI(false));
+}
+
+// PWR-02: the low-power relay sleep gate (src/esp32/lowpower_relay.cpp) reads it too; the function itself stays static
+// (test_spectral_sweep pins that).
+bool lowpowerPacketMidAir(void)
+{
+    return loraPacketMidAir();
 }
 
 #if !defined(BOARD_T5_EPAPER)
@@ -2962,10 +2971,23 @@ void esp32setup()
     printlndeb("==============");
     delay(500);
 
+    // PWR-02: latch the low-power profile once (setting node_lowpower, supported boards only), then apply it before
+    // the network starts: WiFi, display, GPS off, 80 MHz, POS hourly (RAM only, the stored settings stay)
+    lowpowerLatch(meshcom_settings.node_lowpower);
+#if defined(BOARD_HELTEC_V3)
+    if(lowpowerActive())
+        lowpowerRelaySetup();
+#endif
+
     ///////////////////////////////////////////////////////
     // WIFI
     // AU-05 (#1187): the firmware auto update needs the STA link on its own, independent of the gateway flag.
     // D15: for AU alone only with an SSID set and not in AP mode (wifi_start_gate.h)
+    if(lowpowerActive())
+    {
+        // PWR-02: the low-power profile keeps WiFi off (lowpowerRelaySetup), no boot-time start either for AU
+    }
+    else
     if(wifiStartWanted(bGATEWAY, bEXTUDP, bWEBSERVER, bNETCONSOLE, meshcom_settings.node_autoupd, bWIFIAP, meshcom_settings.node_ssid, bAPRSWX))
     {
         bAllStarted=false;
@@ -5563,6 +5585,10 @@ void esp32loop()
     // interval; neighbour count and signal go out in the HEY frames. (The old 60 s NCNT trigger never fired:
     // posinfo_timer_min was refreshed on every idle pass.)
 
+    // PWR-02: the low-power profile keeps POS at most hourly; the GPS block above, --postime and the GPS commands
+    // all write posinfo_interval, so the minimum is applied right before the test (no-op without the profile).
+    posinfo_interval = lpEffectivePosIntervalS(lowpowerActive(), posinfo_interval);
+
     // posinfo_interval in Seconds
     if (posinfoDue(millis(), posinfo_timer, posinfo_interval, (millis() > 100000 && millis() < 130000 && bPosFirst), posinfo_shot))
     {
@@ -5864,20 +5890,7 @@ void esp32loop()
 
             if (tx_is_active == false && is_receiving == false)
             {
-                if(one_found)
-                {
-                    if(loop_onewire_ds18())
-                    {
-                        one_start = 0;
-                    }
-                    else
-                    {
-                        if(one_start > 0)
-                            lreduction = 29000;
-                    }
-                }
-
-                loop_onewire_dht();   // DHT-PROBE-01: gates itself (found or probe tries left)
+                lreduction = sensorReadOneWire();   // SENS-07: shared with sensorRefreshNow()
 
                 onewireTimeWait = millis() - lreduction;
 
@@ -5894,21 +5907,11 @@ void esp32loop()
     // WX-01: UV sample on its own 60 s gate, wind on its own 1 s gate (both non-blocking)
     #if defined(ENABLE_LTR390)
     {
-        static unsigned long uvTimeWait = 0;
+        // uvTimeWait lives in sensor_refresh.cpp (SENS-07: a refresh restarts it)
         if(bUVON && ltr390_found && (uint32_t)(millis() - uvTimeWait) >= POS_UV_READ_MS)
         {
             uvTimeWait = millis();
-            uint32_t uvRaw = 0;
-            float uvi = 0.0f;
-            if(ltr390Read(&uvRaw, &uvi))
-            {
-                wx_uv_raw = uvRaw;
-                wx_uv_last = uvi;
-                posUvSampled(&wx_uv_state, (uint32_t)millis());   // POS-CFG-01 w3: /S= may go on air from this reading
-                wxMeanAdd(&wx_uv_mean, uvi);
-            }
-            else
-                posUvInvalidate(&wx_uv_state);   // a failed read keeps no old value alive for /S=
+            sensorReadUv();   // SENS-07: shared with sensorRefreshNow()
         }
     }
     #endif
@@ -5944,70 +5947,13 @@ void esp32loop()
 
     // read BMP Sensor
     #if defined(ENABLE_BMX280) || defined(ENABLE_AHT20) || defined(ENABLE_SHT21)
-    if(((bBMPON || bBMEON) && bmx_found) || (bAHT20ON && aht20_found) || (bSHT21ON && sht21_found))
+    if(sensorBmxGroupPresent())
     {
         unsigned long lreduction = 0;
 
         if ((uint32_t)(millis() - BMXTimeWait) >= 60000)   // 60 sec
         {
-            #if defined(ENABLE_BMX280)
-                if(loopBMX280())
-                {
-                    if(!aht20_found && !bmp3_found)
-                    {
-                        meshcom_settings.node_temp = getTemp();
-                        node_temp_ok = getTempOk();   // concept B.8: a NaN read is the 0.0 fallback, not a reading
-                    }
-
-                    if(!aht20_found)
-                    {
-                        meshcom_settings.node_hum = getHum();
-                    }
-
-                    if(!bmp3_found)
-                    {
-                        meshcom_settings.node_press = getPress();
-                        // ALT-QNH wave 6b: one QNH formula; 0.0 = unknown (no altitude). node_press_alt is the
-                        // barometric altitude against the base (bmxBaseSet, baroBaseEnsure) and stays 0 until a base exists.
-                        {
-                            const float qnh_bmx = qnhFromQfe(meshcom_settings.node_press, getTemp(), nodeAltNow());
-                            meshcom_settings.node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;
-                        }
-                        baroBaseEnsure();   // a stored altitude anchors the base before the altitude is read
-                        meshcom_settings.node_press_alt = getPressALT();
-                    }
-
-                    bmx_start = 0;
-                }
-                else
-                {
-                    if(bmx_start > 0)
-                        lreduction = 58000;
-                }
-            #endif
-
-
-            #if defined(ENABLE_AHT20)
-                if(loopAHT20())
-                {
-                    meshcom_settings.node_temp = getAHT20Temp();
-                    node_temp_ok = true;   // concept B.8: loopAHT20() delivered
-                    meshcom_settings.node_hum = getAHT20Hum();
-                }
-                else if(bAHT20ON && aht20_found)
-                    node_temp_ok = false;   // concept B.8: failed read, the old value is no reading
-            #endif
-
-            #if defined(ENABLE_SHT21)
-                if(loopSHT21())
-                {
-                    meshcom_settings.node_temp2 = getSHT21Temp();
-                    node_temp2_ok = true;   // concept B.8: loopSHT21() delivered
-                    meshcom_settings.node_hum = getSHT21Hum();
-                }
-                else if(bSHT21ON && sht21_found)
-                    node_temp2_ok = false;   // concept B.8: failed read, the old value is no reading
-            #endif
+            lreduction = sensorReadBmxGroup();   // SENS-07: shared with sensorRefreshNow()
 
             if(wx_shot)
             {
@@ -6291,6 +6237,11 @@ void esp32loop()
     ////////////////////////////////////////////////
 
     // WOR/KBC not necesary     delay(100);
+
+#if defined(BOARD_HELTEC_V3)
+    if(lowpowerActive())
+        lowpowerRelayLoopTail();   // PWR-02: light sleep until DIO1, UART or the next due job
+#endif
 
     // yield();
     delay(5); // Save power by allowing IDLE task to run
