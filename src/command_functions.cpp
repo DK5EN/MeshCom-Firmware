@@ -7571,7 +7571,7 @@ void commandAction(char *umsg_text, bool ble)
         #if MC_LP_SUPPORTED
         printfdeb("[LPR];lowpower;stored;%d;active;%d\n", meshcom_settings.node_lowpower ? 1 : 0, lowpowerActive() ? 1 : 0);
         if(lowpowerKeptReason()[0])
-            printfdeb("Low power: the %s. These modules keep drawing power.\n", lowpowerKeptReason());   // power hint
+            printfdeb("Low power hint: %s\n", lowpowerKeptReason());   // power hint
         #else
         printfdeb("[LPR];lowpower;n/a\n");
         #endif
@@ -9640,7 +9640,7 @@ void commandAction(char *umsg_text, bool ble)
             #if MC_LP_SUPPORTED
             printfdeb("Low power: %s\n", lowpowerActive() ? (meshcom_settings.node_lowpower ? "on (active)" : "off (active until reboot)") : (meshcom_settings.node_lowpower ? "on (after reboot)" : "off"));   // PWR-02
             if(lowpowerKeptReason()[0])
-                printfdeb("Low power hint: the %s\n", lowpowerKeptReason());   // what still draws the battery
+                printfdeb("Low power hint: %s\n", lowpowerKeptReason());   // what still draws the battery
             #endif
             #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
             printfdeb("...LOWBATTSLEEP %s (sleep below %.1f V, wake above %.1f V)\n", (meshcom_settings.node_lowbattsleep?"on":"off"), BAT_CUTOFF_VOLTAGE, BAT_RECOVER_VOLTAGE);   // TBEAM1W-UVLO-01

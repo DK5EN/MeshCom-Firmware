@@ -61,8 +61,17 @@ static uint32_t s_lastWakeMs = 0;         // millis() at the end of the last lig
 
 // Counters for PWR-01 measurements, printed every 15 min as one [LPR] line.
 static uint32_t s_sleeps = 0, s_sleptMs = 0, s_wakeDio1 = 0, s_wakeTimer = 0, s_wakeUart = 0, s_rejects = 0;
-static uint32_t s_statTimer = 0;
 static uint32_t s_rejectHoldUntil = 0;
+// Power hint (what held the sleep off), static buffers only.
+static LpAcct s_acct;
+static bool   s_acctInit = false;
+static char   s_keptText[240];     // composed hint (live blocker or last finished period)
+static char   s_keptShares[160];   // machine line
+static LpAcct s_prev;              // last finished period, kept to refresh the "N min ago" text
+static uint32_t s_prevTotalMs = 0, s_prevEndMs = 0;
+static bool   s_prevValid = false;
+static bool   s_hintInit = false, s_hintPhone = false, s_hintWifi = false;
+static uint32_t s_hintAge = 0, s_hintSerial = 0, s_prevSerial = 0;
 
 void lowpowerRelaySetup(void)
 {
@@ -95,6 +104,9 @@ void lowpowerRelaySetup(void)
     posinfo_interval = lpEffectivePosIntervalS(true, (uint32_t)(meshcom_settings.node_postime > 0 ? meshcom_settings.node_postime : POSINFO_INTERVAL));
 
     setCpuFrequencyMhz(LP_CPU_MHZ);
+
+    if (!LP_LIGHT_SLEEP_ENABLED)
+        lowpowerSetKeptReason("Light sleep is off in this build: the CPU stays awake between packets.");   // power hint, set once
 
     // The mode is printed at boot (and by --info): a node switched to low power by mistake has no WiFi and no web page
     // until it is switched back over BLE or serial.
@@ -142,25 +154,77 @@ void lowpowerRelayLoopTail(void)
         s_lastConsoleMs = now;
     }
 
-    if ((uint32_t)(now - s_statTimer) >= 900000UL)
+    if (!s_acctInit)
     {
-        s_statTimer = now;
+        lpAcctInit(s_acct, now);
+        s_acctInit = true;
+    }
+
+    if (lpAcctPeriodDue(s_acct, now))
+    {
         Serial.printf("[LPR];stat;sleeps;%lu;slept_ms;%lu;dio1;%lu;timer;%lu;uart;%lu;reject;%lu\n",
                       (unsigned long)s_sleeps, (unsigned long)s_sleptMs, (unsigned long)s_wakeDio1,
                       (unsigned long)s_wakeTimer, (unsigned long)s_wakeUart, (unsigned long)s_rejects);
+        // Close the open segment into the finished period, then restart the counters (the segment carries over).
+        lpAcctNote(s_acct, now, s_acct.lastBlocker);
+        if (LP_LIGHT_SLEEP_ENABLED)
+        {
+            // Power hint: what held the light sleep off in the last period. The machine line has every reason, the
+            // stored text only what a person can act on (lpFormatShares).
+            const uint32_t total = (uint32_t)(now - s_acct.periodStartMs);
+            lpFormatSharesEx(s_acct.ms, total, s_keptShares, sizeof(s_keptShares), true);
+            Serial.printf("[LPR];kept;sleep;%s%sasleep;%u\n", s_keptShares, s_keptShares[0] ? ";" : "", (unsigned)lpPct(s_acct.sleptMs, total));
+            lpFormatKept(s_acct, total, 0, s_keptText, sizeof(s_keptText));
+            if (s_keptText[0])
+                Serial.printf("Low power: %s\n", s_keptText);
+            s_prev = s_acct;
+            s_prevTotalMs = total;
+            s_prevEndMs = now;
+            s_prevValid = true;
+            s_prevSerial++;
+        }
+        lpAcctReset(s_acct, now);
+    }
+
+    if (LP_LIGHT_SLEEP_ENABLED)
+    {
+        // Stored hint (--lowpower, --info, web Info): a phone or WiFi that holds the sleep off shows at once, else the
+        // last finished period with its age (refreshed once a minute). Written only when its inputs change.
+        const bool phone = deviceConnected;
+        const bool wifi = WiFi.getMode() != WIFI_OFF;
+        const uint32_t age = s_prevValid ? (uint32_t)(now - s_prevEndMs) / 60000UL : 0;
+        if (!s_hintInit || phone != s_hintPhone || wifi != s_hintWifi || age != s_hintAge || s_prevSerial != s_hintSerial)
+        {
+            s_hintInit = true;
+            s_hintPhone = phone;
+            s_hintWifi = wifi;
+            s_hintAge = age;
+            s_hintSerial = s_prevSerial;
+            lpComposeHint(phone, wifi, s_prev, s_prevValid ? s_prevTotalMs : 0, age, s_keptText, sizeof(s_keptText));
+            lowpowerSetKeptReason(s_keptText);
+        }
     }
 
     // After a rejected sleep (esp_light_sleep_start() != ESP_OK) wait before the next try, no spin.
     if ((int32_t)(s_rejectHoldUntil - now) > 0)
+    {
+        lpAcctNote(s_acct, now, LP_B_SLEEP_REFUSED);
         return;
+    }
 
     LpState s;
     lpFillState(s, now);
     if (!lpCanSleep(s))
+    {
+        lpAcctNote(s_acct, now, lpFirstBlocker(s));
         return;
+    }
     s.packetMidAir = lowpowerPacketMidAir();
     if (!lpCanSleep(s))
+    {
+        lpAcctNote(s_acct, now, lpFirstBlocker(s));
         return;
+    }
 
     LpJobs jobs;
     jobs.posTimerMs = (uint32_t)posinfo_timer;
@@ -173,7 +237,11 @@ void lowpowerRelayLoopTail(void)
     const size_t nDue = lpBuildDue(jobs, due);
     const uint32_t budget = lpSleepBudgetMs(now, due, nDue, LP_SLEEP_CAP_MS);
     if (budget == 0)
+    {
+        lpAcctNote(s_acct, now, LP_B_NEXT_JOB);
         return;
+    }
+    lpAcctNote(s_acct, now, LP_B_NONE);
 
     esp32SleepConsoleDrain();
 
@@ -216,6 +284,7 @@ void lowpowerRelayLoopTail(void)
     {
         s_rejects++;
         s_rejectHoldUntil = t1 + 1000u;
+        lpAcctNote(s_acct, t1, LP_B_SLEEP_REFUSED);
         return;
     }
 
@@ -223,6 +292,8 @@ void lowpowerRelayLoopTail(void)
     s_lastWakeMs = t1;   // the awake window (lpCanSleep) starts here
     s_sleeps++;
     s_sleptMs += (uint32_t)(t1 - t0);
+    lpAcctSlept(s_acct, (uint32_t)(t1 - t0));
+    lpAcctNote(s_acct, t1, LP_B_NONE);
     switch (esp_sleep_get_wakeup_cause())
     {
         case ESP_SLEEP_WAKEUP_GPIO:  s_wakeDio1++; break;
