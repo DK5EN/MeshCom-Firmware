@@ -22,7 +22,7 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 | ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
 | W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done   |
 | W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done   |
-| W2   | TRUNC-VETO (row field, replay reference)                                                                     | open   |
+| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done   |
 | W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | open   |
 | W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | open   |
 
@@ -58,12 +58,22 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 - Applied: bench hooks fakegw/g9alias and `--inject` only in INSTRUMENT builds; a held GW announce shot is retried
   as soon as the 30 s floor allows; trickle exemption follows the announced role, not `bGATEWAY`.
 
+## W2 (2026-12-17): TRUNC-VETO, committed
+
+- New per-row byte `rpt_snr` (weakest SNR of a valid truncated HN report, not persisted, +1 B per row: +32/+64/+128 B
+  by matrix family). `nbrIHearsSym()` vetoes when the assumption SNR is >= that value; equal SNR vetoes (operator).
+- Advisor APPROVED; applied: `rpt_snr` cleared in `nbrLoad()` and `vBlankRow()`; tie comment.
+- Gate `--changed` PASS (178 envs, 5341 cases). Orchestrator mutation check: `>` instead of `>=` turns the equal-SNR
+  test red, a reversed comparison turns 5 tests red.
+
 ## Follow-ups
 
 - **Mixed fleet:** nodes on older firmware keep a 45 min GW hold; a new gateway sends HG about every 30 min, so one
   lost HG clears the flag there (fails safe: more relaying). Document in release notes.
 - **Own row 0 GW flag** still follows `bGATEWAY` (`lora_functions.cpp` ~1369, ~1649): local views show GW=Y while the
   node announces H. Display only.
+- **Report age wrap:** `nbrPrivRptValid`/`nbrPrivRptTruncValid` compare 16-bit minutes; after about 45 days a stale
+  report can look valid again for 45 min (pre-existing for complete reports). Fix: clear in `nbrSweep()`.
 - **`--inject rxdrop/fakegw`** match calls case-sensitively: use uppercase calls.
 - **Load:** operator 2026-12-17: HN stays at 15 min despite the roughly neutral W0 balance.
 

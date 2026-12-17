@@ -78,6 +78,35 @@ void test_truncated_report_round_trip_clears_complete_flag(void)
     int sx = nbrFind(r, "DK5EN-98");
     TEST_ASSERT_TRUE(sx > 0);
     TEST_ASSERT_FALSE(nbrRowHasFlag(r, sx, NBR_FLAG_RPT));   // gekappt: kein Veto
+    // TRUNC-VETO: der schwaechste gelistete SNR (alle 5) ist gemerkt, +128 verschoben
+    TEST_ASSERT_EQUAL_UINT8(5 + 128, r.rpt_snr[sx]);
+}
+
+void test_truncated_report_records_weakest_snr_not_first(void)
+{
+    NbrMatrix r;
+    nbrInit(r, "DK5EN-1", 0);
+    nbrNoteFrame(r, "DK5EN-98", '@', NULL, false, -60, 6, 11);
+    int sx = nbrFind(r, "DK5EN-98");
+    TEST_ASSERT_TRUE(sx > 0);
+    TEST_ASSERT_TRUE(nbrNoteReport(r, "DK5EN-98", "R1;N2+;DA1AA-1,7;DA1AB-1,-9;", 11) >= 0);
+    TEST_ASSERT_EQUAL_UINT8(-9 + 128, r.rpt_snr[sx]);
+    // ein vollstaendiger Bericht loescht den Zustand
+    TEST_ASSERT_TRUE(nbrNoteReport(r, "DK5EN-98", "R2;N1;DA1AA-1,7;", 12) >= 0);
+    TEST_ASSERT_EQUAL_UINT8(0, r.rpt_snr[sx]);
+}
+
+void test_malformed_report_changes_no_truncated_state(void)
+{
+    NbrMatrix r;
+    nbrInit(r, "DK5EN-1", 0);
+    nbrNoteFrame(r, "DK5EN-98", '@', NULL, false, -60, 6, 11);
+    int sx = nbrFind(r, "DK5EN-98");
+    TEST_ASSERT_TRUE(nbrNoteReport(r, "DK5EN-98", "R1;N1+;DA1AA-1,-4;", 11) >= 0);
+    TEST_ASSERT_EQUAL_UINT8(-4 + 128, r.rpt_snr[sx]);
+    TEST_ASSERT_EQUAL_INT(-1, nbrNoteReport(r, "DK5EN-98", "R1;N2+;DA1AA-1,x;DA1AB-1,-30;", 12));
+    TEST_ASSERT_EQUAL_UINT8(-4 + 128, r.rpt_snr[sx]);
+    TEST_ASSERT_EQUAL_UINT16(11, r.row[sx].rpt_min);
 }
 
 // Kantenpool voll (Welle 2, Konzept 4.1): es weicht die aelteste Kante, die
@@ -177,6 +206,8 @@ int main(int, char **)
     RUN_TEST(test_more_than_max_entries_truncates_with_plus);
     RUN_TEST(test_exactly_max_entries_has_no_plus);
     RUN_TEST(test_truncated_report_round_trip_clears_complete_flag);
+    RUN_TEST(test_truncated_report_records_weakest_snr_not_first);
+    RUN_TEST(test_malformed_report_changes_no_truncated_state);
     RUN_TEST(test_full_edge_pool_evicts_oldest_edge_not_touching_row_zero);
     RUN_TEST(test_hn_sendet_von_jedem_knoten);
     return UNITY_END();
