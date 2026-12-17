@@ -2415,44 +2415,44 @@ void test_gw_hg_sets_h_clears_other_leaves_the_flag(void)
     TEST_ASSERT_TRUE(gw_of(m, ig));
 }
 
-// Ein Gateway ohne HG faellt nach NBR_GW_HOLD_MIN aus der Liste: 44 min danach
-// noch da, bei 45 weg. Ein neues HG im Fenster stellt den Zeitgeber neu.
-void test_gw_flag_lapses_45_min_after_last_hg_and_hg_rearms(void)
+// Ein Gateway ohne HG faellt nach NBR_GW_HOLD_MIN aus der Liste: NBR_GW_HOLD_MIN-1 min danach
+// noch da, bei NBR_GW_HOLD_MIN weg. Ein neues HG im Fenster stellt den Zeitgeber neu.
+void test_gw_flag_lapses_hold_min_after_last_hg_and_hg_rearms(void)
 {
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 100);
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 100);
     int ig = nbrFind(m, "OE1GGG-1");
     TEST_ASSERT_TRUE(ig > 0);
-    TEST_ASSERT_EQUAL_INT(45, NBR_GW_HOLD_MIN);
-    for (uint16_t t = 101; t <= 100 + 44; t++)
+    TEST_ASSERT_EQUAL_INT(90, NBR_GW_HOLD_MIN);
+    for (uint16_t t = 101; t <= 100 + NBR_GW_HOLD_MIN - 1; t++)
     {
         nbrSweep(m, t);
         TEST_ASSERT_TRUE(gw_of(m, ig));
     }
-    nbrSweep(m, 100 + 45);
+    nbrSweep(m, 100 + NBR_GW_HOLD_MIN);
     TEST_ASSERT_FALSE(gw_of(m, ig));
     TEST_ASSERT_TRUE(nbrRowHasFlag(m, ig, NBR_FLAG_USED));   // die Zeile bleibt
 
     // Neues HG bei 120 setzt das Flag; ein weiteres bei 140 (im Fenster) stellt
-    // den Zeitgeber neu: weg erst 45 min nach 140, nicht nach 120.
+    // den Zeitgeber neu: weg erst NBR_GW_HOLD_MIN min nach 140, nicht nach 120.
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 120);
     TEST_ASSERT_TRUE(gw_of(m, ig));
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 140);
-    for (uint16_t t = 141; t <= 140 + 44; t++)
+    for (uint16_t t = 141; t <= 140 + NBR_GW_HOLD_MIN - 1; t++)
     {
         nbrSweep(m, t);
         TEST_ASSERT_TRUE(gw_of(m, ig));
     }
-    nbrSweep(m, 140 + 45);
+    nbrSweep(m, 140 + NBR_GW_HOLD_MIN);
     TEST_ASSERT_FALSE(gw_of(m, ig));
 
     // Ein HEY an "H" oder ein Bericht stellt den Zeitgeber NICHT neu.
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 200);
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;N0;", NBR_GW_UNKNOWN, -80, 5, 230);
-    nbrSweep(m, 200 + 44);
+    nbrSweep(m, 200 + NBR_GW_HOLD_MIN - 1);
     TEST_ASSERT_TRUE(gw_of(m, ig));
-    nbrSweep(m, 200 + 45);
+    nbrSweep(m, 200 + NBR_GW_HOLD_MIN);
     TEST_ASSERT_FALSE(gw_of(m, ig));
 }
 
@@ -2467,11 +2467,11 @@ void test_gw_lapse_reaches_relay_need_without_a_sweep(void)
     int ig = nbrFind(m, "OE1GGG-1");
     TEST_ASSERT_TRUE(ig > 0);
     // GGG ist direkt gehoert und Gateway: kein Abhaengiger, kein Wissen.
-    NbrNeed r = nbrRelayNeed(m, "OE9ORG-1", 100 + 44, false, 0);
+    NbrNeed r = nbrRelayNeed(m, "OE9ORG-1", 100 + NBR_GW_HOLD_MIN - 1, false, 0);
     TEST_ASSERT_FALSE(r.known);
     TEST_ASSERT_TRUE(nbrMaskEmpty(r.need));
-    // 45 min nach dem HG, KEIN Sweep gelaufen: GGG ist wieder Abhaengiger.
-    r = nbrRelayNeed(m, "OE9ORG-1", 100 + 45, false, 0);
+    // NBR_GW_HOLD_MIN min nach dem HG, KEIN Sweep gelaufen: GGG ist wieder Abhaengiger.
+    r = nbrRelayNeed(m, "OE9ORG-1", 100 + NBR_GW_HOLD_MIN, false, 0);
     TEST_ASSERT_TRUE(r.known);
     TEST_ASSERT_MASK_EQ(nbrMaskBit(ig), r.need);
     TEST_ASSERT_TRUE(gw_of(m, ig));   // das Zeilenflag steht noch, erst der Sweep loescht es
@@ -2520,6 +2520,60 @@ void test_gwrx01_server_need_without_edge_stays_alone(void)
     TEST_ASSERT_TRUE(s.known);
     TEST_ASSERT_MASK_EQ(nbrMaskBit(ix), s.need);
     TEST_ASSERT_MASK_EQ(nbrMaskBit(ix), s.alone);
+}
+
+// G9-01: Gruppe 9 ist nur Funk, der Server verteilt sie nicht. Ein Nachbar-Gateway
+// G, das nur uns hoert, ist dann ein echter Abhaengiger; nbrRelayNeed (Server
+// liefert jedem Gateway) nimmt ihn aus dem Bedarf.
+static void g9_setup(NbrMatrix &m, int &ig)
+{
+    nbrInit(m, "DK5EN-93", 0);
+    nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 5);
+    nbrNoteFrame(m, "DK5EN-93,OE1GGG-1", '!', NULL, false, -80, 5, 5); // G hoert mich
+    ig = nbrFind(m, "OE1GGG-1");
+    TEST_ASSERT_TRUE(ig > 0);
+}
+
+void test_g9_radio_only_keeps_neighbour_gateway_in_need(void)
+{
+    NbrMatrix m;
+    int ig;
+    g9_setup(m, ig);
+    const uint16_t now = 10;
+    NbrNeed r = nbrRelayNeed(m, "OE9ORG-1", now, false, 0);
+    TEST_ASSERT_FALSE(nbrMaskTest(r.need, ig)); // unveraendert: Server versorgt G
+    NbrNeed g = nbrRelayNeedRadioOnly(m, "OE9ORG-1", now, false, 0);
+    TEST_ASSERT_TRUE(g.known);
+    TEST_ASSERT_TRUE(nbrMaskTest(g.need, ig));
+    TEST_ASSERT_TRUE(nbrMaskTest(g.alone, ig));
+}
+
+void test_g9_radio_only_need_is_covered_by_a_relayer(void)
+{
+    NbrMatrix m;
+    int ig;
+    g9_setup(m, ig);
+    const uint16_t now = 10;
+    // G hoert einen Relayer R: R deckt G, die Abbruchrechnung des Aufrufers greift.
+    nbrNoteFrame(m, "OE1RRR-1", ':', NULL, false, -80, 5, now);
+    int ir = nbrFind(m, "OE1RRR-1");
+    TEST_ASSERT_TRUE(ir > 0);
+    eset(m, ir, ig, 1, now);
+    NbrNeed g = nbrRelayNeedRadioOnly(m, "OE9ORG-1", now, false, 0);
+    TEST_ASSERT_TRUE(nbrMaskTest(g.need, ig));
+    NbrMask cover = nbrCoverMask(m, "OE1RRR-1", now, false, nbrMaskNone(), 0, NULL);
+    TEST_ASSERT_TRUE(nbrMaskTest(cover, ig));
+    TEST_ASSERT_FALSE(nbrMaskTest(nbrMaskAndNot(g.need, cover), ig));
+}
+
+void test_nbr_frame_radio_only_is_group_9_text_only(void)
+{
+    TEST_ASSERT_TRUE(nbrFrameRadioOnly(':', "9"));
+    TEST_ASSERT_FALSE(nbrFrameRadioOnly(':', "9999"));
+    TEST_ASSERT_FALSE(nbrFrameRadioOnly(':', "99"));
+    TEST_ASSERT_FALSE(nbrFrameRadioOnly(':', "*"));
+    TEST_ASSERT_FALSE(nbrFrameRadioOnly('!', "9"));
+    TEST_ASSERT_FALSE(nbrFrameRadioOnly(':', NULL));
 }
 
 void test_gwrx01_server_need_expired_gw_flag_is_no_provider(void)
@@ -2582,12 +2636,12 @@ void test_gw_lapse_is_wraparound_safe(void)
         nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, t0);
         int ig = nbrFind(m, "OE1GGG-1");
         TEST_ASSERT_TRUE(ig > 0);
-        for (int d = 1; d <= 44; d++)
+        for (int d = 1; d <= NBR_GW_HOLD_MIN - 1; d++)
         {
             nbrSweep(m, (uint16_t)(t0 + d));
             TEST_ASSERT_TRUE(gw_of(m, ig));
         }
-        nbrSweep(m, (uint16_t)(t0 + 45));
+        nbrSweep(m, (uint16_t)(t0 + NBR_GW_HOLD_MIN));
         TEST_ASSERT_FALSE(gw_of(m, ig));
     }
 }
@@ -2614,11 +2668,11 @@ void test_gw_changes_of_foreign_rows_are_logged(void)
     // Verfall im Sweep: eine EXP-Zeile.
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 120);
     test_log_reset();
-    for (uint16_t t = 121; t <= 120 + 45; t++)
+    for (uint16_t t = 121; t <= 120 + NBR_GW_HOLD_MIN; t++)
         nbrSweep(m, t);
-    const char *exp_line = strstr(g_log_buf, "[NBR]|GW|165|OE1GGG-1|0|EXP\n");
+    const char *exp_line = strstr(g_log_buf, "[NBR]|GW|210|OE1GGG-1|0|EXP\n");
     TEST_ASSERT_NOT_NULL(exp_line);
-    TEST_ASSERT_NULL(strstr(exp_line + strlen("[NBR]|GW|165|OE1GGG-1|0|EXP\n"), "|GW|"));   // genau eine Zeile
+    TEST_ASSERT_NULL(strstr(exp_line + strlen("[NBR]|GW|210|OE1GGG-1|0|EXP\n"), "|GW|"));   // genau eine Zeile
     // Zeile 0 wird nicht geloggt.
     test_log_reset();
     nbrNoteFrameGw(m, "DK5EN-93,OE1AAA-1", '@', "R0;", NBR_GW_YES, -80, 5, 170);
@@ -2736,14 +2790,14 @@ static uint16_t teleMin(const TeleportClock &c, bool continuous)
     return continuous ? (uint16_t)c.true_minutes() : c.fw_minutes();
 }
 
-// Gateway flag hold (NBR_GW_HOLD_MIN = 45 min after the last HG) with the
-// millis() wrap 1 s .. 100 min after the HG: held for exactly 44 true minutes,
-// lapsed from the 45th, exactly one lapse, never back (also not 256 min later,
+// Gateway flag hold (NBR_GW_HOLD_MIN = 90 min after the last HG) with the
+// millis() wrap 1 s .. 100 min after the HG: held for exactly NBR_GW_HOLD_MIN-1 true minutes,
+// lapsed from the NBR_GW_HOLD_MIN-th, exactly one lapse, never back (also not 256 min later,
 // when the 8-bit stamp comes round again), one nbrSweep() per minute as the loop does.
 static void teleGwHold(bool continuous)
 {
-    const uint32_t offs[] = {1000u, 60000u, 10u * 60000u + 30000u, 30u * 60000u, 44u * 60000u,
-                             45u * 60000u, 46u * 60000u, 100u * 60000u};
+    const uint32_t offs[] = {1000u, 60000u, 10u * 60000u + 30000u, 30u * 60000u, 89u * 60000u,
+                             90u * 60000u, 91u * 60000u, 120u * 60000u};
     for (unsigned oi = 0; oi < sizeof(offs) / sizeof(offs[0]); oi++)
     {
         NbrMatrix m;
@@ -2864,6 +2918,9 @@ int main(int, char **)
     RUN_TEST(test_gwrx01_server_need_gw_provider_makes_dependent_not_alone);
     RUN_TEST(test_gwrx01_server_need_without_edge_stays_alone);
     RUN_TEST(test_gwrx01_server_need_expired_gw_flag_is_no_provider);
+    RUN_TEST(test_g9_radio_only_keeps_neighbour_gateway_in_need);
+    RUN_TEST(test_g9_radio_only_need_is_covered_by_a_relayer);
+    RUN_TEST(test_nbr_frame_radio_only_is_group_9_text_only);
     RUN_TEST(test_gwrx01_server_need_without_dependents_is_unknown);
     RUN_TEST(test_exclusive_direct_ignores_two_hop_hearers);
     RUN_TEST(test_sym_alt_fallback_makes_lone_dependent_not_alone);
@@ -2906,7 +2963,7 @@ int main(int, char **)
     RUN_TEST(test_echoed_hey_group_leaves_me_snr_mean_alone);
     RUN_TEST(test_nbr_check_counts_each_inconsistency_class);
     RUN_TEST(test_gw_hg_sets_h_clears_other_leaves_the_flag);
-    RUN_TEST(test_gw_flag_lapses_45_min_after_last_hg_and_hg_rearms);
+    RUN_TEST(test_gw_flag_lapses_hold_min_after_last_hg_and_hg_rearms);
     RUN_TEST(test_gw_lapse_reaches_relay_need_without_a_sweep);
     RUN_TEST(test_gw_row_zero_never_lapses_and_can_be_cleared_by_the_caller);
     RUN_TEST(test_gw_lapse_is_wraparound_safe);

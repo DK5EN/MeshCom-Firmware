@@ -121,6 +121,20 @@ void test_inject_raw_report(uint16_t len, uint16_t res);
 void test_inject_tempnan_set(bool on);
 float test_inject_temp(float t);
 
+// Bench switches, RAM only (never saved, cleared by a reboot).
+//  rxdrop:  frames whose last hop equals the set call are dropped (one-way link).
+//  fakegw:  a HEY from the set call counts as if its destination were "HG".
+//  g9alias: group 9999 is treated like group 9 for the radio-only rule.
+// test_inject_command() parses "rxdrop <CALL>|off", "fakegw <CALL>|off",
+// "g9alias on|off"; returns true when handled.
+void test_inject_rxdrop_set(const char *call);
+bool test_inject_rxdrop(const char *last_hop);
+void test_inject_fakegw_set(const char *call);
+bool test_inject_fakegw(const char *src);
+void test_inject_g9alias_set(bool on);
+bool test_inject_g9alias();
+bool test_inject_command(const char *args);
+
 #else
 
 // MC_INJECT_HOOKS=0: compiled out. Callers may call this unconditionally --
@@ -153,6 +167,32 @@ inline void test_inject_tempnan_set(bool)
 inline float test_inject_temp(float t)
 {
     return t;
+}
+
+inline void test_inject_rxdrop_set(const char *)
+{
+}
+inline bool test_inject_rxdrop(const char *)
+{
+    return false;
+}
+inline void test_inject_fakegw_set(const char *)
+{
+}
+inline bool test_inject_fakegw(const char *)
+{
+    return false;
+}
+inline void test_inject_g9alias_set(bool)
+{
+}
+inline bool test_inject_g9alias()
+{
+    return false;
+}
+inline bool test_inject_command(const char *)
+{
+    return false;
 }
 
 #endif // MC_INJECT_HOOKS

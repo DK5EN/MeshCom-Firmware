@@ -2124,10 +2124,10 @@ void test_production_rules_against_dense(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, (int)cat_count["SHARE"], "category SHARE");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)cat_count["HALVE/SNRAVG"], "category HALVE/SNRAVG");
     TEST_ASSERT_EQUAL_INT_MESSAGE(177, (int)cat_count["CAPACITY"], "category CAPACITY");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(724, (int)cat_count["GW-EXPIRY"], "category GW-EXPIRY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(602, (int)cat_count["GW-EXPIRY"], "category GW-EXPIRY");   // 724 -> 602: NBR_GW_HOLD_MIN 45 -> 90 (G9-HN, 2026-12-17)
     TEST_ASSERT_EQUAL_INT_MESSAGE(35, (int)share_eff, "isolated effect SHARE");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)halve_eff, "isolated effect HALVE/SNRAVG");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(724, (int)gw_eff, "isolated effect GW-EXPIRY");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(602, (int)gw_eff, "isolated effect GW-EXPIRY");   // 724 -> 602, see above
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, gd.probe_x, "dense: DB0ED-99 #X at the final snapshot");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, gp.probe_x, "production: DB0ED-99 #X at the final snapshot");
     TEST_ASSERT_TRUE_MESSAGE(

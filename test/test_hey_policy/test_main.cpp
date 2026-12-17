@@ -10,7 +10,7 @@
 
 #include <hey_policy.h>
 
-#define IMAX_MS (900UL * 1000UL)   // TRICKLE_IMAX_S = 900
+#define IMAX_MS (1800UL * 1000UL)   // TRICKLE_IMAX_S = 1800 (30 min)
 #define K 2
 
 void setUp(void) {}
@@ -69,7 +69,7 @@ static void test_millis_wraparound(void)
     TEST_ASSERT_EQUAL_UINT32(30000u, since);
     TEST_ASSERT_TRUE(heyShouldSuppress(K, K, true, since, IMAX_MS));
 
-    // 15 min after a HEY sent just before the wrap: not suppressed.
+    // 30 min after a HEY sent just before the wrap: not suppressed.
     now = (uint32_t)(last + IMAX_MS);
     since = heySinceLastOwn(now, last, true);
     TEST_ASSERT_EQUAL_UINT32((uint32_t)IMAX_MS, since);
