@@ -15,6 +15,7 @@
 #include "extern_notice_json.h"
 #include "extern_tele_json.h"
 #include "extern_msg_json.h"
+#include "ble_json_frame.h"   // jsonDocFits (LIVE-FU-03)
 #include "mcp17_bits.h"
 #include "gw_phone_route.h"   // gwTextIsForeignDm (D1 --nopmother)
 #include "posinfo_timer.h"   // POSINFO_AUTO_MIN_MS gate for the tele beacon (D6)
@@ -1059,6 +1060,12 @@ void sendExtern(bool bUDP, char *src_type, uint8_t buffer[500], uint16_t buflen,
     // than c_json overflowed it (BND-03 pattern). serializeJson() stops at
     // bufsize-1 and null-terminates; see src/ble_json_frame.h for the BLE
     // counterpart of this same fix.
+    {
+      // LIVE-FU-03 (c): never send a truncated or member-dropped position document
+      static bool warned_pos = false;
+      if(!jsonDocFits(cJson, sizeof(c_json), "extern_pos", warned_pos))
+        return;
+    }
     serializeJson(cJson, c_json, sizeof(c_json));
 
 
@@ -1150,7 +1157,7 @@ void sendExtern(bool bUDP, char *src_type, uint8_t buffer[500], uint16_t buflen,
       // EXTERN_MSG_JSON_BUF because the worst frame off the air measures
       // ~640 B (see the header).
       memset(c_json, 0x00, sizeof(c_json));
-      externMsgJson(c_json, sizeof(c_json), src_type,
+      if(externMsgJson(c_json, sizeof(c_json), src_type,
                     aprsmsg.msg_source_path,
                     aprsmsg.msg_destination_path,
                     aprsmsg.msg_payload, _msgId,
@@ -1158,7 +1165,8 @@ void sendExtern(bool bUDP, char *src_type, uint8_t buffer[500], uint16_t buflen,
                     aprsmsg.msg_source_fw_version, c_fw_sub,
                     rssi, snr,
                     aprsmsg.msg_source_hw, aprsmsg.msg_source_mod,
-                    aprsmsg.max_hop);
+                    aprsmsg.max_hop) == 0)
+        return;   // LIVE-FU-03 (c): overflow already logged, nothing to send
 
       }
   }

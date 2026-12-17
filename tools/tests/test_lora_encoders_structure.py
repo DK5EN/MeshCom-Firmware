@@ -317,7 +317,7 @@ def test_binary_pos_is_smaller_than_text_pos() -> None:
     "payload",
     [
         "5223.31N/01323.11E#name/A=1640",  # %05i altitude: not the %06i form
-        "5223.31N/01323.11E#name/A=001640/B=087",  # keys out of emission order
+        "5223.31N/01323.11E#name/A=001640/B=087/A=001640",  # duplicate key after a reorder
         "5223.31N/01323.11E#name/B=087/B=087",  # duplicate key
         "5223.31N/01323.11E#name/B=087/Z=5",  # unknown key
         "5260.00N/01323.11E#",  # minutes >= 60
@@ -334,6 +334,48 @@ def test_odd_pos_falls_back_to_raw_text_and_stays_lossless(payload: str) -> None
     _data, tally, dec, exp = roundtrip(S.V4, f)
     assert tally["pos_raw"] == 1
     assert dec == exp and dec.payload == payload
+
+
+REORDERED = "5223.31N/01323.11E#name/B=087/R=3;/G=1961.8/V=3"  # /G= after /R=, /V= last
+
+
+def test_reordered_tags_round_trip_and_are_not_raw() -> None:
+    for payload in (REORDERED, "5223.31N/01323.11E#name/A=001640/B=087", "5223.31N/01323.11E#n/Y=1/N5/B=087"):
+        f = frame(KIND_POS, "!", ("DL0ABC-1",), "*", payload)
+        for cfg in (S.V4, EXTRA[0]):
+            _data, tally, dec, exp = roundtrip(cfg, f)
+            assert tally["pos_raw"] == 0
+            assert dec == exp and dec.payload == payload
+        parts = S.pos_parse(payload)
+        assert parts is not None and S.pos_render(parts) == payload
+
+
+def test_order_code_cost_is_counted_and_default_order_pays_only_the_flag() -> None:
+    def size(payload: str) -> int:
+        data, _t = Codec(S.V4).encode(frame(KIND_POS, "!", ("DL0ABC-1",), "*", payload), Counter())
+        assert data is not None
+        return len(data)
+
+    default = "5223.31N/01323.11E#name/B=087/G=1961.8/R=3;/V=3"
+    assert S.pos_parse(default).order == ""  # type: ignore[union-attr]
+    assert S.order_perm_bits(4) == 5  # ceil(log2(24))
+    # Reordered: flag (1 bit) + 5 bits for 4 tags, so at most one byte more than the default order.
+    assert 0 <= size(REORDERED) - size(default) <= 1
+    # One tag has no order: no flag, no code.
+    one = Codec(S.V4)
+    w1, _ = one.encode(frame(KIND_POS, "!", ("DL0ABC-1",), "*", "5223.31N/01323.11E#name/B=087"), Counter())
+    w0, _ = one.encode(frame(KIND_POS, "!", ("DL0ABC-1",), "*", "5223.31N/01323.11E#name"), Counter())
+    assert w1 is not None and w0 is not None and len(w1) - len(w0) <= 3
+
+
+def test_order_code_is_a_bijection() -> None:
+    import itertools
+
+    canon = ["B", "A", "N", "P"]
+    codes = {S.order_encode("".join(p), canon) for p in itertools.permutations(canon)}
+    assert codes == set(range(24))
+    for p in itertools.permutations(canon):
+        assert S.order_decode(S.order_encode("".join(p), canon), canon) == "".join(p)
 
 
 def test_pos_comment_text_is_the_only_text_left() -> None:

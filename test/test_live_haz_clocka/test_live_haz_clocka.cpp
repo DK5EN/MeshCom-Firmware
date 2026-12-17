@@ -66,7 +66,7 @@ static void check_file(const char *rel, const char *pol)
 }
 
 void test_esp32_main() { check_file("src/esp32/esp32_main.cpp", "pppnpp"); }
-void test_nrf52_main() { check_file("src/nrf52/nrf52_main.cpp", "pppnp"); }
+void test_nrf52_main() { check_file("src/nrf52/nrf52_main.cpp", "ppppnp"); /* RTC-06 adds one year-valid gate */ }
 void test_clock() { check_file("src/clock.cpp", "pn"); }
 void test_gps_functions() { check_file("src/gps_functions.cpp", "ppp"); }
 void test_tdeck_pro() { check_file("src/t-deck-pro/tdeck_pro.cpp", "p"); }
