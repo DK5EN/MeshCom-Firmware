@@ -342,6 +342,12 @@ Zeilen mit `NBR_FLAG_GW` aus der Bedarfsmenge. Das Flag ist beobachtet (HEY mit 
 Absender mit Zeile), nicht verbuergt; ein Fehlurteil geht in die unsichere Richtung und ist mit R6
 zu beobachten.
 
+Nachtrag 2026-12-17 (G9-01, GWUP-01): Fuer Texte an Gruppe 9 (reine Funkgruppe, der Server verteilt sie
+nicht an Gateways) zaehlt ein Gateway nicht mehr als versorgt und bleibt in der Bedarfsmenge. Und ein
+Gateway, dessen Server nicht mehr antwortet, meldet "H" statt "HG". Die Praemisse "der Server verteilt jeden
+Frame an jedes Gateway" setzt damit auch eine lebende Serververbindung voraus. Siehe
+[campaign-g9-hn-20261217.md](campaign-g9-hn-20261217.md).
+
 ### 5.5 Reichweite: nur Anzeige
 
 Gestrichen als Faktor (2.6). `nbrReach()` bleibt fuer die Zeilentabelle.
