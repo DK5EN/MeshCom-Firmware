@@ -76,11 +76,11 @@ void lowpowerNrf52LoopTail(void)
         {
             char names[120];
             lpFormatFound(found, nfound < sizeof(found) ? nfound : sizeof(found), names, sizeof(names));
-            char hint[160];
-            snprintf(hint, sizeof(hint), "3.3 V slot rail stays on, found on I2C: %s", names);
+            char hint[220];
+            snprintf(hint, sizeof(hint), "3.3 V slot rail stays on, found on I2C: %s. These modules keep drawing power.", names);
             lowpowerSetKeptReason(hint);
             Serial.printf("[LPR];kept;rail_3v3s;found;%s\n", names);
-            Serial.printf("Low power: the %s. These modules keep drawing power.\n", hint);
+            Serial.printf("Low power hint: %s\n", hint);
         }
         #endif
 

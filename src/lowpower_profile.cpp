@@ -19,7 +19,7 @@ void lowpowerLatch(bool settingOn)
 }
 
 // PWR-02 power hint (operator 2026-12-17): what stays on, set once by the platform glue.
-static char s_keptReason[160];
+static char s_keptReason[240];
 
 void lowpowerSetKeptReason(const char *text)
 {

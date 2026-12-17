@@ -358,9 +358,351 @@ static void test_pin_dio1_rearm_order(void)
     TEST_ASSERT_TRUE(at(c, "esp_task_wdt_reset") == std::string::npos);
 }
 
+
+// ---- power hint: blocker attribution, accounting, share formatting ----
+static void test_first_blocker_priority(void)
+{
+    LpState s = idle();
+    TEST_ASSERT_EQUAL(LP_B_NONE, lpFirstBlocker(s));
+    s.phoneConnected = true;
+    TEST_ASSERT_EQUAL(LP_B_PHONE, lpFirstBlocker(s));
+    s.txRingBusy = true;   // higher priority than the phone
+    TEST_ASSERT_EQUAL(LP_B_TX_QUEUE, lpFirstBlocker(s));
+    s.rxReading = true;
+    TEST_ASSERT_EQUAL(LP_B_RADIO_RECEIVING, lpFirstBlocker(s));
+    s.txActive = true;
+    TEST_ASSERT_EQUAL(LP_B_RADIO_SENDING, lpFirstBlocker(s));
+    s.radioUp = false;
+    TEST_ASSERT_EQUAL(LP_B_RADIO_OFF, lpFirstBlocker(s));
+}
+
+static void test_first_blocker_matches_can_sleep(void)
+{
+    LpState s = idle();
+    s.wifiOn = true;               TEST_ASSERT_EQUAL(LP_B_WIFI, lpFirstBlocker(s));  s = idle();
+    s.rxFlagPending = true;        TEST_ASSERT_EQUAL(LP_B_PACKET_WAITING, lpFirstBlocker(s));  s = idle();
+    s.csmaGatePending = true;      TEST_ASSERT_EQUAL(LP_B_CSMA_WAIT, lpFirstBlocker(s));  s = idle();
+    s.nowMs = 1000;                TEST_ASSERT_EQUAL(LP_B_BOOT_HOLD, lpFirstBlocker(s));  s = idle();
+    s.consoleSeen = true; s.lastConsoleMs = s.nowMs - 10;
+                                   TEST_ASSERT_EQUAL(LP_B_CONSOLE_HOLD, lpFirstBlocker(s));
+    // every single blocker: lpCanSleep false <=> a named reason
+    bool LpState::*f[] = { &LpState::txActive, &LpState::txIrqArmed, &LpState::txDonePending, &LpState::rxIrqDisarmed,
+                           &LpState::rxFlagPending, &LpState::rxReading, &LpState::rxParked, &LpState::packetMidAir,
+                           &LpState::dio1High, &LpState::txRingBusy, &LpState::csmaGatePending, &LpState::serialInput,
+                           &LpState::phoneConnected, &LpState::wifiOn };
+    for (auto m : f)
+    {
+        LpState t = idle();
+        t.*m = true;
+        TEST_ASSERT_FALSE(lpCanSleep(t));
+        TEST_ASSERT_TRUE(lpFirstBlocker(t) != LP_B_NONE);
+        TEST_ASSERT_TRUE(lpBlockerName(lpFirstBlocker(t))[0] != 0);
+    }
+    TEST_ASSERT_EQUAL_STRING("phone connected", lpBlockerName(LP_B_PHONE));
+    TEST_ASSERT_EQUAL_STRING("", lpBlockerName(LP_B_NONE));
+}
+
+static void test_acct_attribution_and_wrap(void)
+{
+    LpAcct a;
+    lpAcctInit(a, 0xFFFFFF00u);
+    lpAcctNote(a, 0xFFFFFF00u, LP_B_PHONE);
+    lpAcctNote(a, 0xFFFFFF80u, LP_B_TX_QUEUE);   // 128 ms to the phone
+    lpAcctNote(a, 0x00000040u, LP_B_NONE);       // across the wrap: 0xC0 = 192 ms to the TX queue
+    lpAcctNote(a, 0x00000240u, LP_B_PHONE);      // not blocked: nothing added
+    lpAcctNote(a, 0x00000250u, LP_B_PHONE);      // 16 ms
+    TEST_ASSERT_EQUAL_UINT32(144u, a.ms[LP_B_PHONE]);
+    TEST_ASSERT_EQUAL_UINT32(192u, a.ms[LP_B_TX_QUEUE]);
+    lpAcctSlept(a, 500);
+    TEST_ASSERT_EQUAL_UINT32(500u, a.sleptMs);
+}
+
+static void test_shares_format(void)
+{
+    uint32_t ms[LP_B_COUNT] = {};
+    char out[120];
+    ms[LP_B_RADIO_RECEIVING] = 90; ms[LP_B_PHONE] = 720; ms[LP_B_WIFI] = 49;   // 49/1000 < 5 %
+    TEST_ASSERT_TRUE(lpFormatShares(ms, 1000, out, sizeof(out)) > 0);
+    TEST_ASSERT_EQUAL_STRING("phone connected 72 %, radio traffic 9 %", out);
+    ms[LP_B_WIFI] = 50;   // exactly 5 % counts, comes last
+    lpFormatShares(ms, 1000, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("phone connected 72 %, radio traffic 9 %, WiFi on 5 %", out);
+    char mc[120];
+    lpFormatSharesEx(ms, 1000, mc, sizeof(mc), true);
+    TEST_ASSERT_EQUAL_STRING("phone_connected;72;radio_receiving;9;wifi_on;5", mc);
+    uint32_t low[LP_B_COUNT] = {};
+    low[LP_B_PHONE] = 40;
+    TEST_ASSERT_EQUAL_UINT32(0u, lpFormatShares(low, 1000, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_STRING("", out);
+    TEST_ASSERT_EQUAL_UINT32(0u, lpFormatShares(ms, 0, out, sizeof(out)));
+    // truncation: always terminated, whole reasons only (test_truncation_whole_reasons)
+    char small[24];
+    lpFormatShares(ms, 1000, small, sizeof(small));
+    TEST_ASSERT_EQUAL_STRING("phone connected 72 %", small);
+    TEST_ASSERT_EQUAL_UINT32(0u, lpFormatShares(ms, 1000, small, 0));
+}
+
+static void test_kept_text_and_period(void)
+{
+    LpAcct a;
+    lpAcctInit(a, 0xFFFFF000u);
+    TEST_ASSERT_FALSE(lpAcctPeriodDue(a, 0xFFFFF000u + LP_KEPT_PERIOD_MS - 1u));
+    const uint32_t end = 0xFFFFF000u + (uint32_t)LP_KEPT_PERIOD_MS;   // wraps
+    TEST_ASSERT_TRUE(lpAcctPeriodDue(a, end));
+    a.ms[LP_B_PHONE] = 648000; a.ms[LP_B_RADIO_RECEIVING] = 81000; a.sleptMs = 549000;
+    char out[160];
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Light sleep held off by phone connected 72 %, radio traffic 9 % (last 15 min, asleep 61 %). "
+                             "These keep the node awake and draw battery.", out);
+    lpAcctReset(a, end);   // roll-over clears everything
+    TEST_ASSERT_EQUAL_UINT32(0u, a.ms[LP_B_PHONE]);
+    TEST_ASSERT_EQUAL_UINT32(0u, a.sleptMs);
+    TEST_ASSERT_FALSE(lpAcctPeriodDue(a, end + 1u));
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("", out);   // nothing qualifies: empty
+}
+
+static void test_pin_kept_hint_glue(void)
+{
+    const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
+    TEST_ASSERT_TRUE(at(c, "lpComposeHint(phone, wifi, s_prev,") != std::string::npos);   // full sentence, printed as is
+    TEST_ASSERT_TRUE(at(c, "lowpowerSetKeptReason(s_keptText)") != std::string::npos);    // "" when nothing qualifies
+    TEST_ASSERT_TRUE(at(c, "[LPR];kept;sleep;") != std::string::npos);
+    TEST_ASSERT_TRUE(at(c, "Light sleep is off in this build") != std::string::npos);
+    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(at(cmd, "\"Low power hint: the ") == std::string::npos, "hints are full sentences, no prefix");
+}
+
+// ---- power hint rework (wave 3b): plain words, normal operation is not a blocker, live actionable hints ----
+static void test_plain_hint_hides_normal_operation(void)
+{
+    LpAcct a;
+    lpAcctInit(a, 0);
+    a.ms[LP_B_AWAKE_WINDOW] = 180000; a.ms[LP_B_BOOT_HOLD] = 270000; a.ms[LP_B_NEXT_JOB] = 90000; a.sleptMs = 300000;
+    char out[200];
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("", out);   // a fully idle node: no hint
+    char mc[160];
+    lpFormatSharesEx(a.ms, (uint32_t)LP_KEPT_PERIOD_MS, mc, sizeof(mc), true);
+    TEST_ASSERT_TRUE(strstr(mc, "boot_hold;30") != NULL);        // the machine line keeps every reason
+    TEST_ASSERT_TRUE(strstr(mc, "awake_window;20") != NULL);
+    TEST_ASSERT_TRUE(strstr(mc, "next_job_due;10") != NULL);
+    a.ms[LP_B_PHONE] = 450000;
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, out, sizeof(out));
+    TEST_ASSERT_TRUE(strstr(out, "phone connected 50 %") != NULL);
+    TEST_ASSERT_TRUE(strstr(out, "awake window") == NULL);
+    TEST_ASSERT_TRUE(strstr(out, "boot hold") == NULL);
+    TEST_ASSERT_TRUE(strstr(out, "next job") == NULL);
+}
+
+static void test_plain_groups(void)
+{
+    uint32_t ms[LP_B_COUNT] = {};
+    char out[160];
+    // none of the radio states reaches 5 % alone (9000 ms of 900000 = 1 %... use 4 % each), together 16 %
+    ms[LP_B_RADIO_RECEIVING] = 36000; ms[LP_B_RADIO_SENDING] = 36000; ms[LP_B_PACKET_WAITING] = 36000;
+    ms[LP_B_TX_QUEUE] = 36000;
+    ms[LP_B_CONSOLE_INPUT] = 27000; ms[LP_B_CONSOLE_HOLD] = 27000;   // 3 % + 3 % = 6 % console activity
+    lpFormatShares(ms, 900000, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("radio traffic 16 %, console activity 6 %", out);
+    uint32_t r[LP_B_COUNT] = {};
+    r[LP_B_SLEEP_REFUSED] = 90000;
+    lpFormatShares(r, 900000, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("the chip refused light sleep (please report) 10 %", out);
+    // the machine form keeps the detailed snake_case names
+    uint32_t m[LP_B_COUNT] = {};
+    m[LP_B_RADIO_SENDING] = 45000; m[LP_B_PACKET_WAITING] = 45000; m[LP_B_RADIO_RECEIVING] = 45000; m[LP_B_CONSOLE_HOLD] = 45000;
+    lpFormatSharesEx(m, 900000, out, sizeof(out), true);
+    TEST_ASSERT_EQUAL_STRING("radio_sending;5;packet_waiting;5;radio_receiving;5;console_activity;5", out);
+}
+
+static void test_truncation_whole_reasons(void)
+{
+    uint32_t ms[LP_B_COUNT] = {};
+    ms[LP_B_PHONE] = 720; ms[LP_B_WIFI] = 90;
+    char out[64];
+    lpFormatShares(ms, 1000, out, 24);   // "phone connected 72 %" = 20 chars, ", WiFi on 9 %" does not fit
+    TEST_ASSERT_EQUAL_STRING("phone connected 72 %", out);
+    lpFormatShares(ms, 1000, out, 21);
+    TEST_ASSERT_EQUAL_STRING("phone connected 72 %", out);
+    lpFormatShares(ms, 1000, out, 20);   // not even the first one fits whole: nothing, never half a name
+    TEST_ASSERT_EQUAL_STRING("", out);
+    lpFormatSharesEx(ms, 1000, out, 22, true);   // "phone_connected;72" + ";wifi_on;9"
+    TEST_ASSERT_EQUAL_STRING("phone_connected;72", out);
+    lpFormatSharesEx(ms, 1000, out, 18, true);
+    TEST_ASSERT_EQUAL_STRING("", out);
+    // the "(last 15 min, asleep N %)" tail survives a small buffer: the shares are trimmed to whole reasons instead
+    LpAcct a;
+    lpAcctInit(a, 0);
+    a.ms[LP_B_PHONE] = 450000; a.ms[LP_B_WIFI] = 100000; a.ms[LP_B_CONSOLE_HOLD] = 90000; a.sleptMs = 200000;
+    char full[240], small[240];
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, full, sizeof(full));
+    TEST_ASSERT_TRUE(strstr(full, "phone connected 50 %, WiFi on 11 %, console activity 10 % (last 15 min, asleep 22 %)") != NULL);
+    const size_t fl = strlen(full);
+    lpFormatKept(a, (uint32_t)LP_KEPT_PERIOD_MS, 0, small, fl - 5);   // 5 bytes short: the last reason drops out whole
+    TEST_ASSERT_TRUE(strstr(small, "phone connected 50 %, WiFi on 11 % (last 15 min, asleep 22 %)") != NULL);
+    TEST_ASSERT_TRUE(strstr(small, "console") == NULL);
+}
+
+static void test_reset_carries_segment(void)
+{
+    LpAcct a;
+    lpAcctInit(a, 0);
+    lpAcctNote(a, 0, LP_B_PHONE);
+    lpAcctNote(a, 200, LP_B_PHONE);    // roll-over: the glue closes the segment, then resets
+    TEST_ASSERT_EQUAL_UINT32(200u, a.ms[LP_B_PHONE]);
+    lpAcctReset(a, 200);
+    TEST_ASSERT_EQUAL_UINT32(0u, a.ms[LP_B_PHONE]);
+    lpAcctNote(a, 300, LP_B_NONE);     // the loop pass that straddles the roll-over is not lost
+    TEST_ASSERT_EQUAL_UINT32(100u, a.ms[LP_B_PHONE]);
+}
+
+// Host model of the glue order in lowpowerRelayLoopTail(): blocked pass -> note(reason); sleep pass -> note(NONE)
+// BEFORE the sleep, slept ms, note(NONE) after it.
+struct SimGlue
+{
+    LpAcct a;
+    uint32_t t;
+    bool mutant;   // the bug the order prevents: no note before the sleep
+};
+static void simBlocked(SimGlue &g, uint32_t dt, LpBlocker b) { g.t += dt; lpAcctNote(g.a, g.t, b); }
+static void simSleep(SimGlue &g, uint32_t ms)
+{
+    if (!g.mutant)
+        lpAcctNote(g.a, g.t, LP_B_NONE);
+    g.t += ms;
+    lpAcctSlept(g.a, ms);
+    lpAcctNote(g.a, g.t, LP_B_NONE);
+}
+static uint32_t simSum(const SimGlue &g)
+{
+    uint32_t sum = g.a.sleptMs;
+    for (size_t i = 0; i < (size_t)LP_B_COUNT; i++)
+        sum += g.a.ms[i];
+    return sum;
+}
+static void simRun(SimGlue &g)
+{
+    lpAcctInit(g.a, g.t);
+    simBlocked(g, 10, LP_B_PHONE);            // phone held it off for a while
+    for (int i = 0; i < 20; i++) simBlocked(g, 50, LP_B_PHONE);
+    simBlocked(g, 10, LP_B_TX_QUEUE);
+    for (int i = 0; i < 10; i++)
+    {
+        simSleep(g, 1000);
+        for (int k = 0; k < 25; k++) simBlocked(g, 10, LP_B_AWAKE_WINDOW);
+    }
+}
+static void test_sim_glue_shares_never_exceed_total(void)
+{
+    SimGlue g = {};
+    g.t = 0xFFFFFF00u;   // across the millis() wrap
+    simRun(g);
+    const uint32_t total = (uint32_t)(g.t - g.a.periodStartMs);
+    TEST_ASSERT_TRUE(simSum(g) <= total);
+    TEST_ASSERT_EQUAL_UINT32(10000u, g.a.sleptMs);
+    TEST_ASSERT_EQUAL_UINT32(1010u, g.a.ms[LP_B_PHONE]);        // 20 x 50 ms + the 10 ms into the TX queue note; no sleep time in it
+    TEST_ASSERT_EQUAL_UINT32(0u, g.a.ms[LP_B_TX_QUEUE]);        // the sleep follows at once: its 1000 ms are not charged to the TX queue
+    TEST_ASSERT_EQUAL_UINT32(2400u, g.a.ms[LP_B_AWAKE_WINDOW]); // 10 windows x 24 charged passes of 10 ms
+    // the mutant (sleep charged to the previous blocker) busts 100 %: the check above has teeth
+    SimGlue m = {};
+    m.t = 0xFFFFFF00u;
+    m.mutant = true;
+    simRun(m);
+    TEST_ASSERT_TRUE(simSum(m) > (uint32_t)(m.t - m.a.periodStartMs));
+}
+
+static void test_boundary_first_blocker_matches_can_sleep(void)
+{
+    LpState s = idle();
+    s.nowMs = LP_BOOT_HOLD_MS - 1u;
+    TEST_ASSERT_EQUAL(LP_B_BOOT_HOLD, lpFirstBlocker(s));  TEST_ASSERT_FALSE(lpCanSleep(s));
+    s.nowMs = LP_BOOT_HOLD_MS;
+    TEST_ASSERT_EQUAL(LP_B_NONE, lpFirstBlocker(s));       TEST_ASSERT_TRUE(lpCanSleep(s));
+    s = idle();
+    s.haveSlept = true; s.lastWakeMs = s.nowMs - (LP_AWAKE_WINDOW_MS - 1u);
+    TEST_ASSERT_EQUAL(LP_B_AWAKE_WINDOW, lpFirstBlocker(s)); TEST_ASSERT_FALSE(lpCanSleep(s));
+    s.lastWakeMs = s.nowMs - LP_AWAKE_WINDOW_MS;
+    TEST_ASSERT_EQUAL(LP_B_NONE, lpFirstBlocker(s));       TEST_ASSERT_TRUE(lpCanSleep(s));
+    s = idle();
+    s.consoleSeen = true; s.lastConsoleMs = s.nowMs - (LP_CONSOLE_HOLD_MS - 1u);
+    TEST_ASSERT_EQUAL(LP_B_CONSOLE_HOLD, lpFirstBlocker(s)); TEST_ASSERT_FALSE(lpCanSleep(s));
+    s.lastConsoleMs = s.nowMs - LP_CONSOLE_HOLD_MS;
+    TEST_ASSERT_EQUAL(LP_B_NONE, lpFirstBlocker(s));       TEST_ASSERT_TRUE(lpCanSleep(s));
+    // after the one-shot boot hold latched, a wrapped millis() < LP_BOOT_HOLD_MS does not block
+    s = idle();
+    s.nowMs = 1000; s.bootHoldDone = true;
+    TEST_ASSERT_EQUAL(LP_B_NONE, lpFirstBlocker(s));       TEST_ASSERT_TRUE(lpCanSleep(s));
+}
+
+static void test_live_hint(void)
+{
+    char out[200];
+    lpFormatLive(false, false, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("", out);
+    lpFormatLive(true, false, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Light sleep is held off right now: phone connected. Disconnect the app to let the node sleep.", out);
+    lpFormatLive(false, true, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Light sleep is held off right now: WiFi on. Switch WiFi off to let the node sleep.", out);
+    lpFormatLive(true, true, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Light sleep is held off right now: phone connected, WiFi on. Disconnect the app and switch WiFi off to let the node sleep.", out);
+    lpFormatLive(true, true, out, 30);   // always terminated, never overruns
+    TEST_ASSERT_EQUAL_UINT32(29u, strlen(out));
+}
+
+static void test_compose_hint_and_age(void)
+{
+    LpAcct a;
+    lpAcctInit(a, 0);
+    a.ms[LP_B_RADIO_RECEIVING] = 108000; a.ms[LP_B_CONSOLE_HOLD] = 54000; a.sleptMs = 666000;
+    char out[240];
+    lpComposeHint(false, false, a, (uint32_t)LP_KEPT_PERIOD_MS, 0, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("Light sleep held off by radio traffic 12 %, console activity 6 % (last 15 min, asleep 74 %). "
+                             "These keep the node awake and draw battery.", out);
+    lpComposeHint(false, false, a, (uint32_t)LP_KEPT_PERIOD_MS, 7, out, sizeof(out));
+    TEST_ASSERT_TRUE(strstr(out, "(15 min up to 7 min ago, asleep 74 %)") != NULL);
+    lpComposeHint(true, false, a, (uint32_t)LP_KEPT_PERIOD_MS, 7, out, sizeof(out));   // a live blocker wins, also with no period yet
+    TEST_ASSERT_EQUAL_STRING("Light sleep is held off right now: phone connected. Disconnect the app to let the node sleep.", out);
+    LpAcct none;
+    lpAcctInit(none, 0);
+    lpComposeHint(false, false, none, 0, 0, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("", out);
+    lpComposeHint(true, false, none, 0, 0, out, sizeof(out));   // first minutes after boot: live hint without any period
+    TEST_ASSERT_TRUE(strstr(out, "right now: phone connected") != NULL);
+}
+
+static void test_pin_acct_glue_order(void)
+{
+    const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
+    const size_t pre   = at(c, "lpAcctNote(s_acct, now, LP_B_NONE);");
+    const size_t sl    = at(c, "= esp_light_sleep_start();");
+    const size_t slept = at(c, "lpAcctSlept(s_acct,", sl);
+    const size_t post  = at(c, "lpAcctNote(s_acct, t1, LP_B_NONE);", slept);
+    TEST_ASSERT_TRUE(pre != std::string::npos && sl != std::string::npos && slept != std::string::npos && post != std::string::npos);
+    TEST_ASSERT_TRUE(pre < at(c, "esp32SleepConsoleDrain();") && pre < sl);   // the note comes before the sleep ...
+    TEST_ASSERT_TRUE(sl < slept && slept < post);                             // ... slept ms, then the note after it
+    // one roll-over mechanism: the acct period, no second stat timer; the segment is closed before the reset
+    TEST_ASSERT_TRUE(at(c, "s_statTimer") == std::string::npos);
+    const size_t due = at(c, "lpAcctPeriodDue(s_acct, now)");
+    TEST_ASSERT_TRUE(due != std::string::npos && due < pre);
+    TEST_ASSERT_TRUE(at(c, "lpAcctNote(s_acct, now, s_acct.lastBlocker)") != std::string::npos);
+    TEST_ASSERT_TRUE(at(c, "lpAcctNote(s_acct, now, s_acct.lastBlocker)") < at(c, "lpAcctReset(s_acct, now)"));
+}
+
+static void test_putstr_clamps_position(void)
+{
+    char buf[8] = { 'x','x','x','x','x','x','x','x' };
+    char guard = 'G';
+    (void)guard;
+    TEST_ASSERT_EQUAL_UINT32(7u, (uint32_t)lpPutStr(buf, sizeof(buf), 20, "abc"));   // position past cap is clamped
+    TEST_ASSERT_EQUAL_CHAR(0, buf[7]);
+    TEST_ASSERT_EQUAL_UINT32(0u, (uint32_t)lpPutStr(buf, 0, 0, "abc"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_putstr_clamps_position);
     RUN_TEST(test_idle_sleeps);
     RUN_TEST(test_no_radio_blocks);
     RUN_TEST(test_tx_active_blocks);
@@ -402,5 +744,20 @@ int main(int, char **)
     RUN_TEST(test_found_list_format);
     RUN_TEST(test_pin_rail_cut_after_scan);
     RUN_TEST(test_pin_rak_apply_before_eth_init);
+    RUN_TEST(test_first_blocker_priority);
+    RUN_TEST(test_first_blocker_matches_can_sleep);
+    RUN_TEST(test_acct_attribution_and_wrap);
+    RUN_TEST(test_shares_format);
+    RUN_TEST(test_kept_text_and_period);
+    RUN_TEST(test_pin_kept_hint_glue);
+    RUN_TEST(test_plain_hint_hides_normal_operation);
+    RUN_TEST(test_plain_groups);
+    RUN_TEST(test_truncation_whole_reasons);
+    RUN_TEST(test_reset_carries_segment);
+    RUN_TEST(test_sim_glue_shares_never_exceed_total);
+    RUN_TEST(test_boundary_first_blocker_matches_can_sleep);
+    RUN_TEST(test_live_hint);
+    RUN_TEST(test_compose_hint_and_age);
+    RUN_TEST(test_pin_acct_glue_order);
     return UNITY_END();
 }
