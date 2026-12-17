@@ -357,8 +357,8 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 | C HEY als Rohtext lassen | verworfen | Das HEY ist 36 % der gehörten Ereignisse, die Typisierung spart dort 65,9 % Bytes |
 
 - **Lücke: HN fehlt in MC5.** Das MC5-HEY kennt nur 1 Bit für H oder HG (3.2). Den Nachbarschaftsbericht HN gibt es in diesem Konzept nicht. Diese Lücke muss die Spezifikation schließen.
-  - **HN heute:** Frame-Typ `@` an Ziel `HN`, Hop-Budget 0, wird nie weitergeleitet. Inhalt: wen der Knoten direkt hört, mit SNR, höchstens 8 Einträge, SNR ab -16 dB, gehört in den letzten 60 min, alle 15 min (`src/loop_functions.cpp:6445`, `src/nbr_matrix.h:186-203`).
-  - **Wer sendet:** nur Knoten ohne Relay- und Gateway-Betrieb (`src/loop_functions.cpp:6526`). Gerade die Relays melden also nicht, wen sie hören.
+  - **HN heute:** Frame-Typ `@` an Ziel `HN`, Hop-Budget 0, wird nie weitergeleitet. Inhalt: wen der Knoten direkt hört, mit SNR, höchstens 8 Einträge, SNR ab -16 dB, gehört in den letzten 60 min, alle 15 min (`nbrReportTick()` und `sendNbrReport()` in `src/loop_functions.cpp`, `NBR_REPORT_INTERVAL_S` in `src/configuration_global.h`, Berichtsformat in `src/nbr_matrix.h`).
+  - **Wer sendet:** bis 2026-12-16 nur Knoten ohne Relay- und Gateway-Betrieb (Prüfung in `nbrReportTick()`), gerade die Relays meldeten also nicht, wen sie hören. Seit 2026-12-17 sendet die MC4-Fork-Firmware HN von jedem Knoten, Relays und Gateways eingeschlossen (HN-RELAY-01); das HEY-Trickle-Maximum ist 30 min, HN bleibt bei 15 min. Das ist der MC4-Feldversuch zu Entscheidung 12.
   - **Warum es zählt:** Nur HN belegt eine Strecke in Senderichtung des Nachbarn. Weitergeleitete HEY belegen Strecken nur zum Hörer hin. Gezielte Wege aus der Nachbartabelle und die Meldung von Hash-Kollisionen im 2-Hop-Umkreis brauchen HN (4.9).
   - **Kosten in MC5:** mit 2-Byte-Hash und 1 Byte SNR je Eintrag etwa 24 Byte für 8 Einträge, heute bis etwa 112 Byte. Eigene Abschätzung.
 - **Kein Klartext im ACK:** Das ACK trägt weder das Rufzeichen des Gateways noch den Absender im Klartext, wie heute. Die Anforderung aus 4.3 gilt für das ACK nicht. Mit Klartext-Absender wüchse es von 5 auf etwa 10 Byte, eigene Abschätzung aus 8 + 54 + 15 Bit.
@@ -741,7 +741,7 @@ Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der We
 - **Die Tabelle gibt es schon:** Sie ist im Feld gebaut. Für Wege braucht es nur eine weitere Sicht darauf, keinen neuen Speicher.
 - **Weitergeleitete HEY belegen die falsche Richtung:** Jeder Relay hängt an ein HEY seinen Signalbericht an (`src/aprs_functions.cpp:1185`). Das belegt Strecken zum Hörer hin. Ein Weg für eine Nachricht braucht die Gegenrichtung.
 - **Nur HN belegt die Senderichtung:** HN listet, wen ein Knoten direkt hört, mit SNR, höchstens 8 Einträge (4.5).
-- **Gerade Relays senden kein HN:** Heute melden nur Knoten ohne Relay- und Gateway-Betrieb (`src/loop_functions.cpp:6526`). Für Wege über Relays fehlt damit jeder Beleg.
+- **Relays sendeten kein HN:** Bis 2026-12-16 meldeten nur Knoten ohne Relay- und Gateway-Betrieb (`nbrReportTick()`), für Wege über Relays fehlte jeder Beleg. Seit 2026-12-17 sendet die MC4-Fork-Firmware HN von jedem Knoten (HN-RELAY-01, im Feld noch nicht ausgewertet), HEY-Trickle-Maximum 30 min, HN 15 min.
 - **Die Richtungen unterscheiden sich:** im Median um 4 dB, bei einem Zehntel um 11 dB oder mehr (Anhang F). Die Symmetrie-Annahme allein trägt einen Weg darum nicht.
 - **Der Nahbereich bleibt sichtbar:** Auch mit der HEY-Kappung auf 2 Relays (Entscheidung 6) kennt ein Knoten Stationen bis 3 Hops. Weiter reicht diese Wegquelle nicht, dafür gibt es die Wegsuche aus 4.9.
 
@@ -766,7 +766,7 @@ Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der We
 | Hop-Budget   | 0             | wird nie weitergeleitet, wie heute                                                                     |
 
 - **Größe:** mit Kopf etwa 37 Byte bei 8 Einträgen, 247 ms bei SF10, CR 4/5. Ein heutiges HN mit 8 Einträgen liegt bei etwa 140 Byte und 1.444 ms auf EU8. Eigene Abschätzung mit `tools/lora_corpus/toa.py`, Kopf 86 Bit aus 3.1.
-- **Senderegel:** alle Knoten, auch Relays und Gateways, alle 15 min mit Zufallsversatz wie heute (`src/configuration_global.h:613-615`). Das HN-Intervall bleibt kürzer als das HEY-Intervall aus Entscheidung 7, sonst veralten die Belege.
+- **Senderegel:** alle Knoten, auch Relays und Gateways, alle 15 min mit Zufallsversatz wie heute (`NBR_REPORT_INTERVAL_S` in `src/configuration_global.h`; die MC4-Fork-Firmware sendet seit 2026-12-17 ebenso von jedem Knoten, HN-RELAY-01). Das HN-Intervall bleibt kürzer als das HEY-Intervall aus Entscheidung 7, sonst veralten die Belege.
 - **Kollisionsmeldung:** Hört ein Knoten zwei Absender mit gleichem Hash, setzt er im Eintrag das Bit „Kollision“. Der Knoten mit dem größeren Rufzeichen wählt einen neuen Salzwert (4.9).
 - **Last:** Ein HN je Knoten und 15 min, ohne Relay. Gegenüber dem MC4-HN sinkt die Sendezeit je Bericht auf etwa ein Sechstel. Die Zusatzlast der Relays und Gateways ist nicht gerechnet.
 
@@ -1269,7 +1269,7 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 - **Morgen:** Dateiübertragung und Sprachclips gehen von Station zu Station. Ein Clip von 9 KB sind bei 200 Byte je Block etwa 45 Blöcke, geflutet wiederholt jeder Relay in Reichweite jeden davon. Die Blockgröße ist eine Annahme, das Transferformat ist offen (4.7).
 - **Warum es eine Formatfrage ist:** Ein Relay muss ein gezieltes Frame am Kopf erkennen. Kennt die MC5-Firmware das Bit nicht, flutet oder verwirft sie das Frame.
 - **Was im Übergang passiert:** nichts. Die MC4-Kopie flutet ohnehin, die Absender-Seite bleibt aus (4.9).
-- **HN gehört dazu:** Wege aus der Nachbartabelle brauchen Belege in Senderichtung, und die liefert nur HN. Heute senden Relays und Gateways kein HN (`src/loop_functions.cpp:6526`). Art des HEY und Senderegel stehen in 4.10.
+- **HN gehört dazu:** Wege aus der Nachbartabelle brauchen Belege in Senderichtung, und die liefert nur HN. Bis 2026-12-16 sendeten Relays und Gateways kein HN (`nbrReportTick()`); seit 2026-12-17 sendet die MC4-Fork-Firmware es von jedem Knoten (HN-RELAY-01). Art des HEY und Senderegel stehen in 4.10.
 
 | Option                                                | Folge                                                                      | Kosten                                                                                                      | Risiko und Verlust                                                                                                             |
 | ----------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

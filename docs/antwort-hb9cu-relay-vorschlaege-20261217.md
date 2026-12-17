@@ -2,9 +2,9 @@
 
 **Die stufenweise Weiterleitungsbremse aus der Studie (M0 bis M2) läuft seit `v4.40a.10.28` auf jedem Knoten der Fork-Firmware und ist im offiziellen `dev`. Dort ist nichts mehr zu tun. Aus den neuen Vorschlägen übernehmen wir zwei Lücken und gehen mit drei Änderungen einen Schritt in Richtung MeshCom 5.**
 
-- **Stand:** 17.12.2026, geprüft gegen `fork-dev` Commit `596c04fb`
+- **Stand:** 17.12.2026, umgesetzt auf `fork-dev` in den Commits `f8ba2d90` und `927d9143`
 - **Eingang:** Studie "Relay-Prioritäten & Flooding", [Version 1.9 vom 15.12.2026](https://meshcom.hb9vqq.ch/relay-prioritaeten.html) auf meshcom.hb9vqq.ch, im MeshCom-Chat vorgestellt von HB9CU-4 (14. bis 16.12.2026)
-- **Status der Änderungen:** geplant, noch nicht gebaut und nicht im Feld
+- **Status der Änderungen:** gebaut, Host-Tests grün, Bench-Test steht aus, noch nicht im Feld und noch nicht upstream
 
 > [!NOTE]
 > **Danke für die Messungen.** Die Zahlen zu einseitigen Funkstrecken und die Beobachtung zu Gruppe 9 haben zwei echte Lücken in unserer Weiterleitung gezeigt.
@@ -15,7 +15,7 @@
 - **MPR bringt dem Netz keinen Mehrwert:** Auf den gemessenen Funkstrecken erreicht eine MPR-Auswahl 6 bis 11 % der Stationen nicht mehr, die das Fluten erreicht. Abschnitt 2.
 - **Gruppe 9 wird repariert:** Ein Gateway in der Nachbarschaft gilt für Gruppe 9 nicht mehr als versorgt. Abschnitt 3.1.
 - **Jeder Knoten sendet künftig den Nachbarschaftsbericht HN:** auch Relais und Gateways. Das liefert die gemessene Rückrichtung, die Vorschlag 1 fordert. Abschnitt 3.2.
-- **Der HEY kommt nur noch alle 30 statt 15 Minuten:** Das fängt die Zusatzlast aus HN mehr als ab. Abschnitt 3.3.
+- **Der HEY kommt nur noch alle 30 statt 15 Minuten:** Das fängt die Zusatzlast aus HN etwa auf. Unter dem Strich bleibt die Sendezeit ungefähr gleich. Abschnitt 3.3.
 - **Ein Gateway ohne Server meldet sich selbst ab:** Das ist Vorschlag 3, wir übernehmen ihn. Abschnitt 3.4.
 - **Vorschlag 2 übernehmen wir nicht.** Abschnitt 4.
 
@@ -65,7 +65,7 @@ Die Studie schlug im September drei Stufen vor. Alle drei sind gebaut, laufen au
   - Ursache: `nbrReportTick()` in `src/loop_functions.cpp:6773` sendet nur bei `!bMESH && !bGATEWAY`.
   - Jetzt: Alle Knoten senden HN, auch Relais und Gateways.
 - **Das ist unsere Antwort auf Vorschlag 1.** Die Firmware nimmt heute an, dass ein Knoten X uns hört, wenn wir ihn mit mindestens -16 dB hören. Ein HN von X, das uns nicht nennt, widerspricht dieser Annahme, und dann wird weitergeleitet. Mit HN von allen Knoten ist die Rückrichtung dort gemessen, wo sie zählt.
-- **Auch abgeschnittene Berichte widersprechen künftig.** Ein HN listet höchstens 8 Nachbarn. Hört uns X mindestens so gut wie den schwächsten Nachbarn, den es listet, und fehlen wir trotzdem, zählt das als Widerspruch.
+- **Auch abgeschnittene Berichte widersprechen jetzt.** Ein HN listet höchstens 8 Nachbarn. Hört uns X mindestens so gut wie den schwächsten Nachbarn, den es listet, und fehlen wir trotzdem, zählt das als Widerspruch.
 - **Erster Schritt zu MeshCom 5:** Dort ist HN von allen Knoten die Grundlage für gezielte Weiterleitung im Nahbereich. Hintergrund: [MeshCom-5-Protokoll, Abschnitt 4.10](architecture/12-mc5-protokoll.md)
 
 ### 3.3 HEY nur noch alle 30 Minuten
@@ -73,8 +73,11 @@ Die Studie schlug im September drei Stufen vor. Alle drei sind gebaut, laufen au
 - **Was ändert sich:** Das längste HEY-Intervall steigt von 15 auf 30 Minuten (`TRICKLE_IMAX_S`). Nach einer Änderung in der Nachbarschaft sendet ein Knoten weiter schnell, ab 30 s.
 - **HN bleibt bei 15 Minuten:** Der Bericht wird vom HEY-Intervall entkoppelt. So bleibt ein Widerspruch aus HN 45 Minuten gültig, auch bei Knoten mit älterer Firmware.
 - **Warum:** HEY sind laut den Messungen der Studie 53 % aller Weiterleitungen auf HB9CU-4 und HB9CU-5 (6. bis 15.12.2026). Jeder HEY wird geflutet, jeder HN nicht.
-- **Was es spart (Schätzung, noch nicht gemessen):** Im eingeschwungenen Netz halbiert sich die Zahl der HEY je Knoten. Das spart mehr Sendezeit, als die HN-Berichte kosten, weil ein HEY von vielen Relais wiederholt wird und ein HN genau einmal gesendet wird.
-  - Alte Firmware sendet ihren HEY weiter wie bisher. Die Ersparnis wächst mit jedem aktualisierten Knoten.
+- **Was es spart (Schätzung vom 17.12.2026, nicht gemessen):** Je aktualisiertem Knoten und Tag kostet HN etwa 73 s Sendezeit. Die halbierten HEY sparen etwa 64 s, alle Wiederholungen durch Relais eingerechnet. Das ist ungefähr ausgeglichen, keine Entlastung.
+  - In dichten Zellen mit 13 und mehr Nachbarn steigt die Belegung um bis zu 0,9 % Kanalzeit, wenn die ganze Flotte aktualisiert ist.
+  - Grundlage: Firmware-Verteilung der Flotte am 17.12.2026, HEY-Verkehr vom 07.12.2026 (im Mittel 46,7 HEY je Station und Tag, 4,1 Aussendungen je HEY), Sendezeit für SF11, 250 kHz, CR 4/6.
+  - Alte Firmware sendet ihren HEY weiter wie bisher. Heute würden nur Knoten mit `4.41a` die Änderung bekommen, etwa ein Drittel der Flotte.
+- **Warum trotzdem:** HN von allen Knoten liefert die gemessene Rückrichtung und ist die Grundlage für MeshCom 5. Der längere HEY hält die Zusatzlast im Rahmen.
 
 ### 3.4 Gateway ohne Server meldet sich ab (GWUP-01)
 
@@ -82,7 +85,7 @@ Die Studie schlug im September drei Stufen vor. Alle drei sind gebaut, laufen au
   - Ursache: Der HEY geht an "HG", sobald `--gateway on` gesetzt ist (`src/loop_functions.cpp:6634`).
   - Jetzt: Das Gateway merkt selbst, dass der Server nicht mehr antwortet. Die Prüfung gibt es schon (`gwLinkServerAlive()`, kein Server-Frame seit 65 s). Es sendet dann sofort einen HEY an "H" statt "HG", als Änderung der Topologie.
   - Nachbarn löschen das Gateway-Kennzeichen beim ersten HEY an "H" sofort, auch mit älterer Firmware ab `4.40a`. Antwortet der Server wieder, meldet sich das Gateway mit "HG" zurück.
-- **Damit eine wackelige Leitung nicht flattert,** wechselt die Meldung höchstens alle paar Minuten. Den genauen Wert legen wir beim Bau fest.
+- **Damit eine wackelige Leitung nicht flattert,** wechselt die Meldung höchstens alle 5 Minuten.
 - **Die Haltezeit ist nur noch die Rückfallebene:** Sie greift nur, wenn ein Gateway ganz verstummt, etwa bei Stromausfall. Ein verstummtes Gateway, das noch als versorgt gilt, kostet nichts, weil es ohnehin nichts mehr empfängt.
 
 ## 4. Die drei neuen Vorschläge im Einzelnen
@@ -95,9 +98,9 @@ Die Studie schlug im September drei Stufen vor. Alle drei sind gebaut, laufen au
 
 ## 5. Was nicht geprüft ist
 
-**Noch nicht gebaut**
+**Noch nicht im Feld**
 
-- Alle Änderungen aus Abschnitt 3 sind geplant. Bench und Feldtest stehen aus.
+- Alle Änderungen aus Abschnitt 3 sind gebaut und mit Host-Tests geprüft, auf ESP32 und nRF52. Bench und Feldtest stehen aus.
 
 **Nicht auf dem Bench**
 
@@ -106,7 +109,7 @@ Die Studie schlug im September drei Stufen vor. Alle drei sind gebaut, laufen au
 
 **Annahmen**
 
-- **Die Lastbilanz aus 3.3 ist geschätzt.** Sie wird vor dem Bau mit Sendezeitrechnung und Nachbarzahlen aus den Kartendaten nachgerechnet.
+- **Die Lastbilanz aus 3.3 ist geschätzt,** aus Kartendaten und Sendezeitrechnung. Die Annahme ist, dass ein doppelt so langes Intervall die HEY halbiert. Knoten, die ihren HEY heute schon unterdrücken, sparen weniger.
 - **Ein Teil der einseitigen Strecken ist nur ein fehlender Bericht,** kein echter Funkunterschied. Das gilt für die Florenz-Rechnung und für die Messungen der Studie.
 
 <details>

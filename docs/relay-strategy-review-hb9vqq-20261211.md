@@ -1,6 +1,7 @@
 # Relay strategy: "Relay-Prioritäten & Flooding" (HB9VQQ) checked against our plan
 
-**Status:** 2026-12-11, second check. First check: 2026-09-20, `docs/archive/Relay-Prioritaeten-Verdict.html`.
+**Status:** 2026-12-17, third check (version 1.9). Second check: 2026-12-11. First check: 2026-09-20,
+`docs/archive/Relay-Prioritaeten-Verdict.html`.
 
 **Source:** HB9VQQ, [Relay-Prioritäten & Flooding](https://meshcom.hb9vqq.ch/relay-prioritaeten.html), version 1.8 of
 21.09.2026, a private analysis published on [meshcom.hb9vqq.ch](https://meshcom.hb9vqq.ch). It is announced for further
@@ -106,3 +107,18 @@ The MeshCom 5 design (`docs/architecture/12-mc5-protokoll.md`, topology concept
 - **Already done:** count first, then cancel only against a heard repeat, never cancel a sole provider.
 - **Not pursued:** Σ(1/NC) order, MPR, an automatic backbone for MeshCom 4.
 - **Next:** MeshCom 5, with targeted forwarding for personal messages as the next big saving.
+
+## Third check: version 1.9 (2026-12-17)
+
+- **Proposal 1 (relays and gateways report their neighbours too):** adopted as HN-RELAY-01. Every node sends HN now,
+  HN stays at 15 min, decoupled from HEY. Added a truncated-report veto (TRUNC-VETO): a truncated HN ('+') also
+  vetoes the symmetry assumption when our SNR of X is at least the weakest SNR X listed.
+- **Proposal 2:** not adopted. Reasons in the answer document.
+- **Proposal 3 (a gateway without server must not announce itself as gateway):** adopted as GWUP-01. After 65 s
+  without a server frame the gateway announces "H", back to "HG" on the first server frame, at least 5 min between
+  changes.
+- **Group 9 (G9-01):** a neighbouring gateway no longer counts as served for a text to group 9, which is radio-only.
+  Pinned to group 9, no setting. Gateway hold is now 3 x HEY interval (90 min); HEY trickle maximum 30 min.
+- **Status:** implemented on fork-dev, bench pending, one upstream PR later.
+- **Details:** [answer to HB9CU](antwort-hb9cu-relay-vorschlaege-20261217.md),
+  [campaign](campaign-g9-hn-20261217.md).

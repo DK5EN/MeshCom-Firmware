@@ -18,13 +18,13 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 
 ## Waves
 
-| Wave | Content                                                                                                      | Status |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
-| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done   |
-| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done   |
-| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done   |
-| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | open   |
-| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | open   |
+| Wave | Content                                                                                                      | Status     |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ---------- |
+| W0   | read-only: HN-vs-HEY load balance, baseline cancel/inference rates on the previous commit                    | done       |
+| W1   | A G9-01 + GW hold, B HN-RELAY-01 + TRICKLE-30, B2 GWUP-01 policy header, C test_inject hooks (4 in parallel) | done       |
+| W2   | TRUNC-VETO (row field, replay reference)                                                                     | done       |
+| W3   | full host gate, INSTRUMENT build on DK5EN-1/-14/-90, bench checks                                            | bench open |
+| W4   | docs: BACKLOG, RESUME, review doc v1.9 section, MC5 doc refs, NBR concept 5.4, release notes, HB9CU answer   | done       |
 
 ## W1 file ownership
 
@@ -65,6 +65,23 @@ Resume point of this campaign. Input: HB9CU / HB9VQQ study v1.9, answer in
 - Advisor APPROVED; applied: `rpt_snr` cleared in `nbrLoad()` and `vBlankRow()`; tie comment.
 - Gate `--changed` PASS (178 envs, 5341 cases). Orchestrator mutation check: `>` instead of `>=` turns the equal-SNR
   test red, a reversed comparison turns 5 tests red.
+
+## W3 (2026-12-17): host gate done, bench open
+
+- `tools/regression.sh --stage 1,2` on `927d9143`: PASS (178 envs, 5341 cases, ESP32 and nRF52 board links).
+- Bench not run: a LAN sweep found only DK5EN-98 (production, off limits); DK5EN-1/-14/-92 not on the network, no board
+  on USB. Needs the operator to power the nodes (ESP32 on WiFi for OTA, DK5EN-90 on USB).
+- Bench plan: INSTRUMENT build (`PLATFORMIO_BUILD_FLAGS="-D INSTRUMENT_ENABLED=1"`), `--nbrdebug on`, 2 dBm, identity
+  guard first. (1) a MESH-on node sends `[NBR]|RPTTX` about 5 to 7 min after boot, neighbours log `RPT`/`RPTSUM`;
+  (2) `--inject rxdrop <CALL>` on A: A's HN no longer lists that call; (3) on relay B `--inject fakegw <A>` and
+  `--inject g9alias on`, A with `rxdrop <origin>`: a 9999 text from the origin gives B a `NEED` with A in need, and
+  without g9alias A is not in need; (4) STAT `trk_interval_s` reaches 1800 after about 1 h.
+
+## W4 (2026-12-17): docs done
+
+- BACKLOG rows G9-01, HN-RELAY-01, TRICKLE-30, GWUP-01, TRUNC-VETO; RESUME; review doc third check; MC5 doc 4.5/4.10
+  and decision 12 (stale line refs replaced, MC4 field trial noted); NBR concept 5.4 addendum; HB9CU answer corrected
+  (status, load balance roughly neutral, 5 min flap guard). Release notes follow at the next fork-nightly.
 
 ## Follow-ups
 
