@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "mc5_codec.h"
+#include "mc5_rm.h"
 #include "mc5_text.h"
 
 namespace
@@ -200,6 +201,31 @@ int text(Mc5Frame &f, Ctx &c, const Fr &x)
     }
     P p = x.pay;
     size_t n = x.pn;
+    // Remote management: a command or reply of exactly the RM1 grammar to a station is type 24 (no EMCOM marker, part mark or
+    // ACK request exists there: all of them make the text something else). Anything off the grammar stays text.
+    Mc5Rm rm;
+    if (directed && f.destKind == MC5_TO_CALL && mc5RmParse(p, n, rm))
+    {
+        f.type = MC5_RM;
+        f.rmReply = rm.reply;
+        f.rmCmd = rm.cmd;
+        f.rmResult = rm.result;
+        f.rmCtr = rm.ctr;
+        memcpy(f.rmTag, rm.tag, sizeof f.rmTag);
+        f.text = rm.text;
+        f.textLen = (uint8_t)rm.textLen;
+        if (c.compress && rm.textLen)
+        {
+            size_t k = mc5TextPack(rm.text, rm.textLen, c.tbuf, sizeof c.tbuf);
+            if (k)
+            {
+                f.text = c.tbuf;
+                f.textLen = (uint8_t)k;
+                f.textKind = MC5_TXT_TABLE1;
+            }
+        }
+        return 0;
+    }
     // Text ack: "<dest padded to 9>:ack123" or ":rej123" (not when the text is a control text "RM1 ")
     if (directed && n == 16 && memcmp(p, "RM1 ", 4) && p[9] == ':' && (!memcmp(p + 10, "ack", 3) || !memcmp(p + 10, "rej", 3)) &&
         allDigits(p + 13, 3))

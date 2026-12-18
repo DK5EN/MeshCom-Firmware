@@ -1,7 +1,7 @@
 # RM1-Befehle: vollständige Referenz / RM1 commands: complete reference
 
 Deutsch zuerst, English below (ab Abschnitt "English"). Stand: Firmware-Quelltext `fork-dev`,
-26 Befehle / 26 commands.
+28 Befehle / 28 commands.
 
 Die Signatur (HMAC-SHA-256, Schlüsselableitung, Antwort-Tag) steht in [rm1-hmac.md](rm1-hmac.md) und wird hier
 nicht wiederholt. Dieses Dokument beschreibt, was in der Zeile steht, was der Knoten antwortet und wann er
@@ -75,7 +75,7 @@ antwortet er `err storage` und führt nichts aus.
 
 ### Nie erreichbar
 
-Die Erlaubnisliste ist geschlossen und im Knoten fest eingebaut: genau die 26 Befehle unten. Alles andere
+Die Erlaubnisliste ist geschlossen und im Knoten fest eingebaut: genau die 28 Befehle unten. Alles andere
 antwortet (bei gültigem Tag) `err blocked`, auch diese Konsolenbefehle: `cleanflash`, `ota-update`, `dfu`,
 `deepsleep`, `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`,
 `autoupdate`, `rm`, `stor`. Jedes Argument (und jeder Befehlsname), das `;`, `{`, `%` oder `--` enthält, wird
@@ -373,6 +373,47 @@ eingeschaltet sein, per RM lässt er sich nie schalten).
   (Form falsch, `n` > 48, `release` und andere Wörter).
 - Beispiel: `RM1 81 gpio 13 on <tag>` -> `RM1 81 ok m=1 o=0000000002000 i=0000000000000 l=0000000002000 <rtag>`.
 
+## 4. Befehlsnummern in MeshCom 5
+
+Wird RM1 als MeshCom-5-Frame (Typ 24) übertragen, steht statt des Befehlsnamens eine Nummer im Frame
+([13-mc5-frame-format.md](architecture/13-mc5-frame-format.md)). Die Nummer ist die Stelle des Befehls in
+`RM_COMMAND_LIST` (`src/rm_commands.h`), von 1 an gezählt. **Die Nummern sind dauerhaft:** ein neuer Befehl
+wird hinten angehängt und bekommt die nächste Nummer; eine Nummer wird nie wieder vergeben oder verschoben. Eine
+andere Reihenfolge der Liste lässt `test/test_mc5_codec` und `tools/tests/test_mc5_frame.py` fehlschlagen. 0 ist
+ungültig (in einer Antwort: "nicht angegeben", der Antworttext nennt den Befehl nicht), 29 bis 254 sind frei, 255
+ist für eine spätere Erweiterung reserviert. Ein Knoten, der eine Nummer nicht kennt, verwirft den Frame.
+
+| Nr. | Befehl      |
+| --- | ----------- |
+| 1   | `reboot`    |
+| 2   | `status`    |
+| 3   | `sendpos`   |
+| 4   | `sendtrack` |
+| 5   | `sync`      |
+| 6   | `gps`       |
+| 7   | `track`     |
+| 8   | `display`   |
+| 9   | `led`       |
+| 10  | `gateway`   |
+| 11  | `mesh`      |
+| 12  | `txpower`   |
+| 13  | `setout`    |
+| 14  | `chgled`    |
+| 15  | `radio`     |
+| 16  | `sens`      |
+| 17  | `txq`       |
+| 18  | `mbox`      |
+| 19  | `maxhop`    |
+| 20  | `name`      |
+| 21  | `atxt`      |
+| 22  | `pos`       |
+| 23  | `mh`        |
+| 24  | `net`       |
+| 25  | `upd`       |
+| 26  | `blockcall` |
+| 27  | `pins`      |
+| 28  | `gpio`      |
+
 ---
 
 # English
@@ -438,7 +479,7 @@ node cannot persist the counter it answers `err storage` and executes nothing.
 
 ### Never reachable
 
-The allowlist is closed and compiled in: exactly the 26 commands below. Everything else (with a valid tag)
+The allowlist is closed and compiled in: exactly the 28 commands below. Everything else (with a valid tag)
 answers `err blocked`, including these console commands: `cleanflash`, `ota-update`, `dfu`, `deepsleep`,
 `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`, `autoupdate`,
 `rm`, `stor`. Any argument (or command name) containing `;`, `{`, `%` or `--` is refused with `err blocked`
@@ -720,3 +761,44 @@ interface, RM can never switch it).
 - Errors: `err master` (master switch off), `err refused` (pin not free), `err unsupported` (nRF52), `err blocked`
   (wrong shape, `n` > 48, `release` and other words).
 - Example: `RM1 81 gpio 13 on <tag>` -> `RM1 81 ok m=1 o=0000000002000 i=0000000000000 l=0000000002000 <rtag>`.
+
+## 4. Command numbers in MeshCom 5
+
+When RM1 travels as a MeshCom 5 frame (type 24), the frame carries a number instead of the command name
+([13-mc5-frame-format.md](architecture/13-mc5-frame-format.md)). The number is the command's place in
+`RM_COMMAND_LIST` (`src/rm_commands.h`), counted from 1. **The numbers are permanent:** a new command is
+appended and gets the next number; a number is never reused or moved. A different order of the list fails
+`test/test_mc5_codec` and `tools/tests/test_mc5_frame.py`. 0 is invalid (in a reply: "not given", the reply text
+does not name its command), 29 to 254 are free, 255 is kept for a later extension. A node that does not know a
+number drops the frame.
+
+| No. | Command     |
+| --- | ----------- |
+| 1   | `reboot`    |
+| 2   | `status`    |
+| 3   | `sendpos`   |
+| 4   | `sendtrack` |
+| 5   | `sync`      |
+| 6   | `gps`       |
+| 7   | `track`     |
+| 8   | `display`   |
+| 9   | `led`       |
+| 10  | `gateway`   |
+| 11  | `mesh`      |
+| 12  | `txpower`   |
+| 13  | `setout`    |
+| 14  | `chgled`    |
+| 15  | `radio`     |
+| 16  | `sens`      |
+| 17  | `txq`       |
+| 18  | `mbox`      |
+| 19  | `maxhop`    |
+| 20  | `name`      |
+| 21  | `atxt`      |
+| 22  | `pos`       |
+| 23  | `mh`        |
+| 24  | `net`       |
+| 25  | `upd`       |
+| 26  | `blockcall` |
+| 27  | `pins`      |
+| 28  | `gpio`      |

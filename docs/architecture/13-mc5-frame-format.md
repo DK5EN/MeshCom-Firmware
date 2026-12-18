@@ -12,7 +12,7 @@ Where the two differ, this sheet is valid (list at the end).
   not 0, wrong length.
 - Types 1 to 5 have a fixed end: pad to a full byte, then the frame ends. More or fewer bytes: reject.
 - Types 0 and 6 end with text: pad to a full byte, then the text runs to the end of the frame.
-- Unknown version, types 7 to 15: drop, do not relay. Types 16 to 31: relay, do not display (see "Types 16 to 31").
+- Unknown version, types 7 to 15: drop, do not relay. Types 16 to 31: relay, do not display (see "Types 16 to 31"), except type 24, which is remote management (see "Type 24").
 - A field without a stated range accepts every bit pattern, for example battery 101 to 127. Beyond the rules written here there
   are no cross-field checks: repeated groups or hashes, heard count against entries, report count against relay count, UTF-8
   validity and NUL bytes in text are all accepted.
@@ -34,6 +34,7 @@ Where the two differ, this sheet is valid (list at the end).
 | 6     | Text part: one part of a long text (see type 6)                                            |
 | 7     | Reserved: gateway ACK with path. Drop today                                                |
 | 8-15  | Free. Drop, do not relay                                                                   |
+| 24    | Remote management (RM1): a command or the reply to it (see type 24)                        |
 | 16-31 | Extensions: standard header, then a body this version does not read. Relay, do not display |
 
 ## Callsign and SSID code
@@ -270,9 +271,58 @@ No header, no sender, as in MC4. One form, 6 bytes: 3 bits hop, 32 bits id of th
 | 32   | id of the acknowledged frame, as in the MC4 ACK (bytes 6 to 9) |
 | 5    | padding, zero                                                  |
 
+## Type 24: remote management
+
+The command and the reply of RM1 ([rm1-hmac.md](../rm1-hmac.md), [rm1-commands.md](../rm1-commands.md)). Standard header, then padding
+to a full byte (as for every type 16 to 31, so a relay that does not know the type carries the body as an opaque block), then:
+
+| Field       | Bits | Content                                                                                                                                                                                        |
+| ----------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Destination | 41   | coded as for type 0, a station only (kind 2: 6 characters and SSID code): the node for a command, the asker for a reply                                                                        |
+| Reply       | 1    | 0 command, 1 reply                                                                                                                                                                             |
+| Counter     | 32   | the counter of the command, as a number (RM1 text: decimal, no leading zeros). A reply carries the counter of its command                                                                      |
+| Command     | 8    | number of the command (table below). 0 is invalid in a command and means "not given" in a reply                                                                                                |
+| Result      | 2    | reply: 0 `ok`, 1 `err`. In a command always 0; 2 and 3 do not exist                                                                                                                            |
+| Text kind   | 2    | as type 0 (0 plain, 1 table 1, 2 and 3 reserved)                                                                                                                                               |
+| Padding     | 0-7  | zero, to the next full byte                                                                                                                                                                    |
+| Tag         | 64   | the 8 bytes of the RM1 tag (HMAC-SHA256, shortened), as in the RM1 text; carried, never computed or checked on the way                                                                         |
+| Text        | 8 n  | command: the arguments (empty without arguments, at most 39 characters). Reply: the result text after `ok ` or `err ` (1 to 105 characters). Only a command with text kind 0 may have it empty |
+
+- **The tag covers the same canonical string as RM1 today**, so the node verifies it exactly as before. The converters never touch it.
+- **A reply does not name its command**: the RM1 text of a reply has no command, so the converter cannot know the number. It writes 0.
+  A node that sends type 24 itself may fill the number; the reader accepts 0 and any number of the list in a reply and writes the
+  same text either way.
+- **Numbers:** the place of the command in `RM_COMMAND_LIST` (`src/rm_commands.h`), counted from 1 (`reboot` 1 ... `gpio` 28; the
+  table is in [rm1-commands.md](../rm1-commands.md)). A new command is appended and gets the next number; a number is never
+  reused or moved, reordering the list fails the pinned tables of `test/test_mc5_codec` and `tools/tests/test_mc5_frame.py`. 29 to
+  254 are free, 255 is kept for a later extension. The codec carries every number 1 to 255; the converter back to MeshCom 4 drops a
+  number of no known command.
+- **Reader (codec):** destination other than a station, number 0 in a command, a result above 1 or other than 0 in a command, padding
+  bits, text kind other than 0 without text and a reply without text are errors. The codec does not know the commands.
+- **MeshCom 4 form:** the direct message `RM1 <ctr> <cmd>[ <args>] <tag>` or `RM1 <ctr> ok|err <result> <tag>` without `{NNN` tail,
+  exactly as in rm1-hmac.md: counter in decimal without leading zeros (0 only for `sync`), one space between the parts, `<tag>`
+  16 lower-case hex digits, command name of the list in lower case, arguments and result printable ASCII without a space at the
+  start or the end and without a double space. `mc5FromMc4()` writes type 24 for exactly that text, to a station (not to all, a
+  group, a service name or a name the 6 character form cannot hold); anything else stays a type 0 text, byte for byte (unknown
+  command, leading zero, upper-case hex, double space, no tag, counter 0 for another command, more than 39 characters of
+  arguments or 105 of result, marker `[EMCOM]` or part prefix in front, ACK request tail). `mc4FromMc5()` writes the same text back,
+  so MeshCom 4 to 5 to 4 is the identity; the message id stays. No type 24 frame carries priority text: the header priority is left
+  out like on every type but 0 and 6, and a text with `[EMCOM] ` in front is a type 0 text.
+- **Drop on receive (MeshCom 5 to 4):** number of no known command, counter 0 in a command but `sync`, a destination that is no
+  station, a text off the grammar (control byte, double space, space at an end, too long). The frame is dropped with the reason `rm`, never
+  guessed. Type 24 is delivered to the normal receive path; the other types 16 to 31 stay extensions.
+- **Size:** header 47 bytes at most with 15 relays, body 11 bytes plus the 8 byte tag, so a command and the longest reply (105
+  characters of result) always fit. `reboot` from `DK5EN-1` to `DK5EN-90`, hop 2, no relays: 32 bytes (61 as MeshCom 4);
+  `ok rebooting`: 41 bytes (67); a `status` reply of 48 characters: 80 bytes plain (106).
+
+Example, the `reboot` command of the vectors (`98444B35454EE20000000724008F0EBE922D0000000040400102030405060708`): byte 0 `98`, sender
+`DK5EN`, SSID byte `E2`, id, flags and padding, destination `8F0EBE922D00` (kind 2, `DK5EN`, SSID code 90), reply 0, counter 1,
+number 1, result 0, kind 0, tag `0102030405060708`.
+
 ## Types 16 to 31: extensions
 
-Standard header, padding to a full byte, then bytes this version does not read, at most 195. A node relays them like any other frame
+Standard header, padding to a full byte, then bytes this version does not read, at most 195 (type 24 is no extension any more, see
+above). A node relays them like any other frame A node relays them like any other frame
 and does not display them. Without this range every new frame type would need an update of all relays first: the presence bits
 of type 1 are all used and types 1 to 5 have no spare bit.
 

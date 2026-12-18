@@ -360,6 +360,39 @@ def _systematic() -> list[M.Frame]:
     add(_header(type=16, body=b""))
     add(_header(type=31, body=bytes(range(195)), relays=[], call="Q", ssid=0))
     add(_header(type=18, body=b"x", relays=relays[:15], targeted=1, hop=3, id=1000))
+    # remote management, type 24: commands and replies, the numbers at both ends, text kinds, header variants
+    rm = _header(
+        type=24,
+        to="call:DK5EN:90",
+        reply=0,
+        ctr=1,
+        cmd=1,
+        res=0,
+        kind=0,
+        tag=bytes(range(1, 9)),
+        text=b"",
+    )
+    add(rm)
+    for cmd in (2, 5, 28, 29, 254, 255):
+        add(rm | {"cmd": cmd, "ctr": 0 if cmd == 5 else 1000 + cmd})
+    for ctr in (0, 1, 999, 1023, 1024, 0xFFFFFFFF):
+        add(rm | {"ctr": ctr})
+    for text in (b"a2 on", b"48.40812 11.73812 492", b"n" * 39, b"x" * 195):
+        add(rm | {"cmd": 22, "text": text})
+    add(rm | {"cmd": 22, "kind": 1, "text": b"\x01\x02\xff"})
+    add(rm | {"cmd": 22, "kind": 3, "text": b"\x01"})
+    for res in (0, 1):
+        add(rm | {"reply": 1, "res": res, "cmd": 0, "text": b"rebooting"})
+    add(rm | {"reply": 1, "cmd": 7, "ctr": 5, "text": b"ok"})
+    add(rm | {"reply": 1, "res": 1, "kind": 1, "cmd": 0, "text": b"\x80\x01"})
+    add(rm | {"reply": 1, "cmd": 0, "text": b"y" * 105})
+    for to in ("call:Q:0", "call:QB2XYZ:110", "call:A1B2C3:7"):
+        add(rm | {"to": to})
+    add(rm | {"call": "Q", "ssid": 0, "id": 0, "server": 1, "track": 1, "offline": 1, "mesh": 0})
+    for prio in (1, 2, 3):
+        add(rm | {"prio": prio})
+    add(rm | {"relays": relays[:15], "text": b"gps off"[:7], "cmd": 6})
+    add(rm | {"relays": relays[:3], "targeted": 1, "hop": 2})
     return out
 
 
@@ -558,6 +591,34 @@ _EMCOM_RE = re.compile(r"\[EMCOM(!?)\] (?=.)", re.S)  # MC4 form of the priority
 _PART_RE = re.compile(r"\(([1-9][0-9]?)/([1-9][0-9]?)\) (?=.)", re.S)  # MC4 form of a text part
 
 
+# Remote management: "RM1 <ctr> <cmd>[ <args>] <tag>" or "RM1 <ctr> ok|err <result> <tag>", <tag> 16 lower-case hex digits.
+_RM_RE = re.compile(r"RM1 (0|[1-9][0-9]{0,9}) ([a-z]+)(?: ([\x20-\x7e]+))? ([0-9a-f]{16})", re.S)
+_RM_ARGS_MAX, _RM_RESULT_MAX = 39, 105
+
+
+def _convert_rm(h: M.Frame, payload: str) -> M.Frame | None:
+    """Type 24 frame for a command or reply of exactly the grammar, else None (the text stays type 0)."""
+    m = _RM_RE.fullmatch(payload) if payload.isascii() else None
+    if not m or not h["to"].startswith("call:"):
+        return None
+    ctr, word, body, tag = int(m[1]), m[2], m[3] or "", bytes.fromhex(m[4])
+    if ctr > 0xFFFFFFFF or body.startswith(" ") or body.endswith(" ") or "  " in body:
+        return None
+    reply = word in ("ok", "err")
+    if reply:
+        if not 1 <= len(body) <= _RM_RESULT_MAX:
+            return None
+        cmd, res = 0, int(word == "err")
+    else:
+        if word not in M.RM_COMMANDS or len(body) > _RM_ARGS_MAX or (ctr == 0 and word != "sync"):
+            return None
+        cmd, res = M.RM_COMMANDS.index(word) + 1, 0
+    return h | {
+        "type": M.RM_TYPE, "reply": int(reply), "ctr": ctr, "cmd": cmd, "res": res, "kind": 0, "tag": tag,
+        "text": body.encode("ascii"),
+    }  # fmt: skip
+
+
 def _convert_text(f: Frame) -> M.Frame:
     h = _header_of(f, 0)
     dest = f.dest
@@ -575,6 +636,8 @@ def _convert_text(f: Frame) -> M.Frame:
         if m and m[1] == f"{dest:<9.9}":
             return h | {"type": 4, "rej": int(m[2] == "rej"), "no": int(m[3])}
     payload = f.payload
+    if (rm := _convert_rm(h, payload)) is not None:
+        return rm
     ack = 0
     m2 = re.search(r"\{(\d{3})$", payload)
     if directed and m2 and int(m2[1]) == f.msg_id & 0x3FF:

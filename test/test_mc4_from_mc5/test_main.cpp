@@ -38,6 +38,7 @@
 #include <gw_ack_frame.h>
 #include <mc5_codec.h>
 #include <mc5_from_mc4.h>
+#include "rm_list.h"
 #include <mc5_text.h>
 // the blocklist core (pure matching functions), compiled into this test: the env builds no other source of it
 #include "../../src/blocked_calls.cpp"
@@ -361,7 +362,7 @@ static void test_golden_round_trip(void)
 static void test_rebuilt_bytes_equal_real_encoder_for_text_hey_hn(void)
 {
     load();
-    int same = 0, diff = 0;
+    int same = 0, diff = 0, firstLine = 0;
     for (size_t i = 0; i < g_pairs.size(); i++)
     {
         const Pair &p = g_pairs[i];
@@ -389,6 +390,7 @@ static void test_rebuilt_bytes_equal_real_encoder_for_text_hey_hn(void)
         {
             if (!diff)
             {
+                firstLine = p.line;
                 printf("FIRST DIFF line %d rl %d r %d path '%s' dst '%s' pay '%s'\n real:", p.line, (int)rl, r, a.msg_source_path, a.msg_destination_call, a.msg_payload);
                 for (size_t k = 0; k < rl; k++) printf("%02X", ref[k]);
                 printf("\n mine:");
@@ -400,7 +402,7 @@ static void test_rebuilt_bytes_equal_real_encoder_for_text_hey_hn(void)
         (void)b;
     }
     printf("INFO text frames byte-equal to the real encoder: %d, different: %d\n", same, diff);
-    TEST_ASSERT_EQUAL_INT(0, diff);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, diff, firstLine ? ("first difference at from_mc4.txt line " + std::to_string(firstLine)).c_str() : "");
     TEST_ASSERT_TRUE(same > 20);
 }
 
@@ -918,6 +920,8 @@ static void test_types_16_to_31_are_routed_apart_and_never_rebuilt(void)
     Mc4Info info;
     for (uint8_t t = MC5_EXT_FIRST; t < 32; t++)
     {
+        if (t == MC5_RM)
+            continue; // delivered, see test_remote_management_*
         Mc5Frame f = textFrame();
         f.type = t;
         uint8_t body[3] = {1, 2, 3};
@@ -940,8 +944,16 @@ static void test_types_16_to_31_are_routed_apart_and_never_rebuilt(void)
     f.type = MC5_POS;
     TEST_ASSERT_EQUAL_INT(MC5_ROUTE_TARGETED, mc5RouteDecide(f));
     TEST_ASSERT_EQUAL_INT(MC5_ROUTE_DELIVER, mc5RouteDecide(textFrame()));
-    // a type 16..31 frame stays an extension, targeted or not
+    // a type 16..31 frame stays an extension, targeted or not; type 24 is delivered (a targeted one still waits for MC5-ROUTE-01)
     f.type = MC5_EXT_FIRST;
+    TEST_ASSERT_EQUAL_INT(MC5_ROUTE_EXTENSION, mc5RouteDecide(f));
+    f.type = MC5_RM;
+    TEST_ASSERT_EQUAL_INT(MC5_ROUTE_TARGETED, mc5RouteDecide(f));
+    f.targeted = false;
+    f.relayCount = 0;
+    f.hop = 0;
+    TEST_ASSERT_EQUAL_INT(MC5_ROUTE_DELIVER, mc5RouteDecide(f));
+    f.type = 25;
     TEST_ASSERT_EQUAL_INT(MC5_ROUTE_EXTENSION, mc5RouteDecide(f));
 }
 
@@ -1470,6 +1482,178 @@ static void test_prefix_round_trip_is_byte_identical(void)
                 }
 }
 
+// ---- remote management, type 24 -----------------------------------------------------------------------------------------
+
+static Mc5Frame rmFrame(uint8_t cmd, uint32_t ctr, const char *args, bool reply = false, uint8_t res = 0)
+{
+    Mc5Frame f = textFrame();
+    f.type = MC5_RM;
+    f.destKind = MC5_TO_CALL;
+    strcpy(f.destName, "DK5EN");
+    f.destSsid = 90;
+    f.rmReply = reply;
+    f.rmCmd = cmd;
+    f.rmResult = res;
+    f.rmCtr = ctr;
+    for (int i = 0; i < 8; i++)
+        f.rmTag[i] = (uint8_t)(0x10 * i + 0x0F - i);
+    f.text = (const uint8_t *)args;
+    f.textLen = (uint8_t)strlen(args);
+    return f;
+}
+
+static const char *const RM_TAG_HEX = "0f1e2d3c4b5a6978";
+
+// payload of the rebuilt frame, "" when it is refused
+static std::string rebuilt(const Mc5Frame &f, int *drop = nullptr)
+{
+    uint8_t out[255];
+    Mc4Info info;
+    int r = mc4FromMc5(f, env(g_m), out, sizeof out, info);
+    if (drop)
+        *drop = r;
+    if (r <= 0)
+        return "";
+    struct aprsMessage a;
+    TEST_ASSERT_TRUE(dec(out, (size_t)r, a) != 0);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-90", a.msg_destination_call);
+    TEST_ASSERT_EQUAL_UINT32(f.id, a.msg_id);
+    TEST_ASSERT_EQUAL_UINT8(':', a.payload_type);
+    return a.msg_payload;
+}
+
+static void test_remote_management_is_rebuilt_as_the_text(void)
+{
+    matrixReset();
+    // every number of the list, bare and with arguments; the same text mc5FromMc4() read
+    for (unsigned no = 1; no <= rmListCount(); no++)
+    {
+        const std::string name = rmListName((uint8_t)no);
+        const uint32_t ctr = name == "sync" ? 0 : 1000 + no;
+        Bytes b;
+        Mc5Frame d;
+        Mc5Frame f = rmFrame((uint8_t)no, ctr, "");
+        TEST_ASSERT_EQUAL_INT(0, viaWire(f, b, d));
+        TEST_ASSERT_EQUAL_INT(MC5_ROUTE_DELIVER, mc5RouteDecide(d));
+        TEST_ASSERT_EQUAL_STRING((("RM1 " + std::to_string(ctr) + " ") + name + " " + RM_TAG_HEX).c_str(), rebuilt(d).c_str());
+        f = rmFrame((uint8_t)no, ctr, "a2 on");
+        TEST_ASSERT_EQUAL_INT(0, viaWire(f, b, d));
+        TEST_ASSERT_EQUAL_STRING((("RM1 " + std::to_string(ctr) + " ") + name + " a2 on " + RM_TAG_HEX).c_str(), rebuilt(d).c_str());
+    }
+    TEST_ASSERT_EQUAL_STRING((std::string("RM1 4294967295 status ") + RM_TAG_HEX).c_str(), rebuilt(rmFrame(2, 4294967295u, "")).c_str());
+    // replies: number 0 or a known number, result ok or err
+    TEST_ASSERT_EQUAL_STRING((std::string("RM1 1 ok rebooting ") + RM_TAG_HEX).c_str(), rebuilt(rmFrame(0, 1, "rebooting", true)).c_str());
+    TEST_ASSERT_EQUAL_STRING((std::string("RM1 44 err range ") + RM_TAG_HEX).c_str(), rebuilt(rmFrame(0, 44, "range", true, 1)).c_str());
+    TEST_ASSERT_EQUAL_STRING((std::string("RM1 0 ok ctr=42 v=4.40a ") + RM_TAG_HEX).c_str(), rebuilt(rmFrame(5, 0, "ctr=42 v=4.40a", true)).c_str());
+    const std::string longest(105, 'x');
+    TEST_ASSERT_EQUAL_STRING(("RM1 7 ok " + longest + " " + RM_TAG_HEX).c_str(), rebuilt(rmFrame(0, 7, longest.c_str(), true)).c_str());
+    TEST_ASSERT_EQUAL_STRING(("RM1 7 err " + longest + " " + RM_TAG_HEX).c_str(), rebuilt(rmFrame(0, 7, longest.c_str(), true, 1)).c_str());
+    // the header priority has no MeshCom 4 form on this type: left out, no marker
+    Mc5Frame p = rmFrame(1, 9, "");
+    p.prio = 2;
+    TEST_ASSERT_EQUAL_STRING((std::string("RM1 9 reboot ") + RM_TAG_HEX).c_str(), rebuilt(p).c_str());
+    // the sender and the flags come from the frame
+    uint8_t out[255];
+    Mc4Info info;
+    Mc5Frame q = rmFrame(1, 9, "");
+    q.server = true;
+    q.hop = 5;
+    int r = mc4FromMc5(q, env(g_m), out, sizeof out, info);
+    TEST_ASSERT_TRUE(r > 0);
+    struct aprsMessage a;
+    TEST_ASSERT_TRUE(dec(out, (size_t)r, a) != 0);
+    TEST_ASSERT_TRUE(a.msg_server);
+    TEST_ASSERT_EQUAL_UINT8(5, a.max_hop);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-1", a.msg_source_path);
+}
+
+static void test_remote_management_never_guesses(void)
+{
+    matrixReset();
+    int d = 0;
+    // numbers: 0 in a command, beyond the list, the kept 255; a reply may carry 0 or a number of the list
+    for (int no : {0, 29, 30, 100, 254, 255})
+    {
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("", rebuilt(rmFrame((uint8_t)no, 5, ""), &d).c_str(), "command number");
+        TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+        if (no)
+        {
+            TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame((uint8_t)no, 5, "x", true), &d).c_str());
+            TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+        }
+    }
+    TEST_ASSERT_NOT_EQUAL(0, rebuilt(rmFrame(28, 5, "x", true)).size());
+    // counter 0 only for sync
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(1, 0, ""), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    TEST_ASSERT_NOT_EQUAL(0, rebuilt(rmFrame(5, 0, "")).size());
+    // result 1 or beyond in a command
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(1, 5, "", false, 1), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(0, 5, "x", true, 2), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(0, 5, "x", true, 3), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    // texts off the grammar
+    const std::string a40(40, 'n'), r106(106, 'z');
+    const char *bad[] = {" a", "a ", "a  b", "a\tb", "a\x7f", "a\x80", "\xc3\xa4"};
+    for (const char *t : bad)
+    {
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("", rebuilt(rmFrame(20, 5, t), &d).c_str(), t);
+        TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("", rebuilt(rmFrame(0, 5, t, true), &d).c_str(), t);
+        TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    }
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(20, 5, a40.c_str()), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(0, 5, r106.c_str(), true), &d).c_str());
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    TEST_ASSERT_EQUAL_STRING("", rebuilt(rmFrame(0, 5, "", true), &d).c_str()); // a reply without result text
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_RM, d);
+    // destination that is no station
+    for (uint8_t k : {(uint8_t)MC5_TO_ALL, (uint8_t)MC5_TO_GROUP, (uint8_t)MC5_TO_TAG, (uint8_t)MC5_TO_SERVICE})
+    {
+        Mc5Frame f = rmFrame(1, 5, "");
+        f.destKind = k;
+        f.destGroup = 9999;
+        strcpy(f.destName, "SERVICE-AB");
+        uint8_t out[255];
+        Mc4Info info;
+        TEST_ASSERT_TRUE(mc4FromMc5(f, env(g_m), out, sizeof out, info) < 0);
+    }
+    // text kinds 2 and 3, coded text that does not decode
+    Mc5Frame f = rmFrame(20, 5, "x");
+    f.textKind = 2;
+    rebuilt(f, &d);
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TEXT_KIND, d);
+    f.textKind = 3;
+    rebuilt(f, &d);
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TEXT_KIND, d);
+    const uint8_t junk[] = {0xFF, 0xFF, 0xFF, 0xFF};
+    f.textKind = 1;
+    f.text = junk;
+    f.textLen = 4;
+    rebuilt(f, &d);
+    TEST_ASSERT_TRUE(d < 0);
+    // a NUL in the text
+    const uint8_t nul[] = {'a', 0, 'b'};
+    f = rmFrame(20, 5, "");
+    f.text = nul;
+    f.textLen = 3;
+    rebuilt(f, &d);
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_NUL, d);
+    // an exactly sized output buffer works, one byte less is a refusal
+    const std::string x105(105, 'x');
+    f = rmFrame(0, 7, x105.c_str(), true);
+    uint8_t out[255];
+    Mc4Info info;
+    int n = mc4FromMc5(f, env(g_m), out, sizeof out, info);
+    TEST_ASSERT_TRUE(n > 0);
+    Exact ex(out, (size_t)n);
+    TEST_ASSERT_EQUAL_INT(n, mc4FromMc5(f, env(g_m), ex.p, ex.n, info));
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_LONG, mc4FromMc5(f, env(g_m), ex.p, ex.n - 1, info));
+}
+
 static void test_hostile_input_every_length_random_and_bit_flipped(void)
 {
     load();
@@ -1824,6 +2008,8 @@ int main(int, char **)
     RUN_TEST(test_prefix_that_does_not_fit_is_dropped_never_cut);
     RUN_TEST(test_part_frame_a_decoder_cannot_deliver_is_refused);
     RUN_TEST(test_prefix_round_trip_is_byte_identical);
+    RUN_TEST(test_remote_management_is_rebuilt_as_the_text);
+    RUN_TEST(test_remote_management_never_guesses);
     RUN_TEST(test_hostile_input_every_length_random_and_bit_flipped);
     RUN_TEST(test_no_state_and_no_heap_between_calls);
     RUN_TEST(test_unknown_relay_marks_the_path_edges_and_the_last_hop);

@@ -5,10 +5,11 @@ into bytes and back, anything the sheet rejects raises `FrameError`.
 
 Keys. Header (types 0-4, 6, 16-31): type call ssid id server track mesh offline targeted hop prio
 relays (list of hashes). Type 0: to ackreq kind text. Type 6 (one part of a long text): to ackreq
-kind part total text. Type 1: lat lon sym (2 chars) fields (dict keyed as in FIELDS; R list,
+kind part total text. Type 24 (remote management): to (a station) reply ctr cmd res kind tag (8 bytes)
+text (arguments or result text, coded as `kind` says). Type 1: lat lon sym (2 chars) fields (dict keyed as in FIELDS; R list,
 K (course, speed), Y 1) extra (list of (number, value), further values) comment name. Type 2: gw hw fw sub (int) salt ncnt
 (None = unknown) reports [(count or None, rssi, snr)]. Type 3: heard trunc entries
-[(hash, snr, collision)]. Type 4: to rej no. Type 5: type hop id. Types 16-31: body.
+[(hash, snr, collision)]. Type 4: to rej no. Type 5: type hop id. Other types 16-31: body.
 `to` is "all", "group:N", "call:BASE:SSIDCODE", "tag:NAME" or "service:NAME"; text, comment, name,
 body are bytes.
 """
@@ -29,6 +30,14 @@ COUNTER_MAX = 999
 EXTRA_MAX = 15
 SSID_MAX = 110
 EXT_FIRST, EXT_LAST = 16, 31
+RM_TYPE = 24
+# Command numbers of remote management: the place in RM_COMMAND_LIST of src/rm_commands.h, from 1. Appended, never reordered;
+# 0 is "not given" (reply) or invalid (command), 255 is kept. test_mc5_frame.py compares this table with the header.
+RM_COMMANDS: tuple[str, ...] = (
+    "reboot", "status", "sendpos", "sendtrack", "sync", "gps", "track", "display", "led", "gateway", "mesh", "txpower",
+    "setout", "chgled", "radio", "sens", "txq", "mbox", "maxhop", "name", "atxt", "pos", "mh", "net", "upd", "blockcall",
+    "pins", "gpio",
+)  # fmt: skip
 # Optional position fields in wire order (field 0 = highest of 19 bits): key, bits, offset.
 FIELDS: tuple[tuple[str, int, int], ...] = (
     ("B", 7, 0), ("A", 18, 4000), ("N", 7, 0), ("P", 14, 0), ("H", 10, 0), ("T", 12, 550),
@@ -63,6 +72,7 @@ _BODY_KEYS: dict[int, tuple[str, ...]] = {
     4: ("to", "rej", "no"),
     5: ("type", "hop", "id"),
     6: ("to", "ackreq", "kind", "part", "total", "text"),
+    24: ("to", "reply", "ctr", "cmd", "res", "kind", "tag", "text"),
 }
 
 
@@ -318,6 +328,25 @@ def _encode(f: Frame) -> bytes:
             w.put(total - 1, 4)
         tail = _bytes(f["text"], TEXT_MAX, "text")
         _need(tk == 0 and t == 0 or tail != b"", "empty coded text or empty part")
+    elif t == RM_TYPE:
+        _pad_w(w)
+        _need(_put_dest(w, f, False) == "call", "remote management destination")
+        reply = _int(f["reply"], 0, 1, "reply")
+        w.put(reply, 1)
+        w.put(_int(f["ctr"], 0, 0xFFFFFFFF, "counter"), 32)
+        cmd = _int(f["cmd"], 0, 255, "command number")
+        res = _int(f["res"], 0, 1, "result")
+        _need(reply or (cmd >= 1 and res == 0), "command number 0 or result in a command")
+        w.put(cmd, 8)
+        w.put(res, 2)
+        tk = _int(f["kind"], 0, 3, "text kind")
+        w.put(tk, 2)
+        _pad_w(w)
+        tag = _bytes(f["tag"], 8, "tag")
+        _need(len(tag) == 8, "tag")
+        w.put_bytes(tag)
+        tail = _bytes(f["text"], TEXT_MAX, "text")
+        _need(bool(tail) or (tk == 0 and not reply), "empty coded text or empty result")
     elif t == 1:
         tail = _put_position(w, f)
     elif t == 2:
@@ -476,6 +505,26 @@ def _decode(data: bytes) -> Frame:
         f["text"] = r.get_bytes(r.remaining() // 8)
         _need(len(f["text"]) <= TEXT_MAX, "text above 195 bytes")
         _need(f["kind"] == 0 and t == 0 or f["text"] != b"", "empty coded text or empty part")
+    elif t == RM_TYPE:
+        _pad_r(r)
+        f["to"] = _get_dest(r, False)
+        _need(f["to"].startswith("call:"), "remote management destination")
+        f["reply"], f["ctr"], f["cmd"], f["res"], f["kind"] = (
+            r.get(1),
+            r.get(32),
+            r.get(8),
+            r.get(2),
+            r.get(2),
+        )
+        _need(f["res"] <= 1 and (f["reply"] or (f["cmd"] >= 1 and f["res"] == 0)), "command fields")
+        _pad_r(r)
+        f["tag"] = r.get_bytes(8)
+        f["text"] = r.get_bytes(r.remaining() // 8)
+        _need(len(f["text"]) <= TEXT_MAX, "text above 195 bytes")
+        _need(
+            bool(f["text"]) or (f["kind"] == 0 and not f["reply"]),
+            "empty coded text or empty result",
+        )
     elif t == 1:
         _get_position(r, f)
     elif t == 2:
@@ -611,7 +660,7 @@ def _keys(f: Frame) -> tuple[str, ...]:
     t = f["type"]
     if t == 5:
         return _BODY_KEYS[5]
-    return _HEADER_KEYS + (_BODY_KEYS[t] if t <= 4 or t == 6 else ("body",))
+    return _HEADER_KEYS + _BODY_KEYS.get(t, ("body",))
 
 
 def text_line(f: Frame) -> str:
@@ -622,7 +671,7 @@ def text_line(f: Frame) -> str:
             v = f[k]
             if k == "relays":
                 s = ",".join(f"{h:04X}" for h in v) or "-"
-            elif k in ("text", "comment", "name", "body"):
+            elif k in ("text", "comment", "name", "body", "tag"):
                 s = _hex(v)
             elif k == "sym":
                 s = v.encode("ascii").hex().upper()
@@ -686,7 +735,7 @@ def parse_text(s: str) -> Frame:
                 f[k] = [] if v == "-" else [int(h, 16) for h in v.split(",")]
             elif k == "sub":
                 f[k] = int(v, 16)
-            elif k in ("text", "comment", "name", "body"):
+            elif k in ("text", "comment", "name", "body", "tag"):
                 f[k] = _unhex(v)
             elif k == "sym":
                 f[k] = bytes.fromhex(v).decode("ascii")

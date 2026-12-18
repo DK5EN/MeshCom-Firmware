@@ -17,6 +17,8 @@
 //   gateway ACK id   bytes 1 to 4 of the MeshCom 4 ACK: gwAckIdOf(), fnv1a of the acked id, the same on every node. A gateway of an
 //                    MC5_ENABLED build gives its own ACK this id too (gw_ack_frame.h), so both are one frame for the duplicate check.
 //   FCS              the byte sum of the MeshCom 4 frame, as encodeAPRS() writes it.
+// Remote management (type 24) is rebuilt as the RM1 text of mc5_rm.h, exactly the text mc5FromMc4() read it from; the tag is only
+// carried, never computed. The header priority of a type 24 frame is left out like that of the other types.
 // Priority and long text (types 0 and 6) have a MeshCom 4 form, a prefix of the text in this order, each optional: "[EMCOM] " (priority 1)
 // or "[EMCOM!] " (2), then "(part/total) " for type 6; priority 0 and 3 write no marker. A native type 0 frame with priority 0 whose
 // text itself starts with "(2/3) " renders to the same MeshCom 4 text as the type 6 frame: harmless, because both show the same
@@ -47,6 +49,7 @@ enum Mc4Drop : int
     MC4_DROP_DEST,            // destination without a MeshCom 4 form (hashtag, one character, all digits, name too long)
     MC4_DROP_TYPE,            // a type this converter does not build (only reachable with a hand made Mc5Frame)
     MC4_DROP_HEY_PATH,        // a HEY with an unknown relay: its signal reports belong to the relays by position
+    MC4_DROP_RM,              // type 24 with an unknown command number, a counter 0 on a command but sync, or a text off the RM1 grammar
     MC4_DROP_COUNT            // array size for counters (index 0 unused)
 };
 
@@ -76,7 +79,7 @@ inline uint8_t mc4PathGap(const Mc4Info &i) { return (uint8_t)((i.unknownRelays 
 enum Mc5Route : uint8_t
 {
     MC5_ROUTE_DELIVER = 0,   // rebuild the MeshCom 4 frame and hand it to the normal receive path
-    MC5_ROUTE_EXTENSION,     // types 16 to 31: valid, not known to this version: count, do not rebuild, do not hand on
+    MC5_ROUTE_EXTENSION,     // types 16 to 31 but 24: valid, not known to this version: count, do not rebuild, do not hand on
     MC5_ROUTE_TARGETED       // f.targeted: the hashes are the relays still ahead; flooding it would be wrong: count, do not hand on
 };
 

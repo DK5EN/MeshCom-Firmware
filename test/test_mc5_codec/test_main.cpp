@@ -18,6 +18,7 @@
 
 #include "../support/repo_file.h"
 #include <mc5_codec.h>
+#include <mc5_rm.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -215,6 +216,9 @@ static std::string fmt(const Mc5Frame &f)
             r += sf("%s%04X/%d/%d", i ? "," : "", f.heard[i].hash, f.heard[i].snr, f.heard[i].collision);
         return fmtHead(f) + sf(" heard=%u trunc=%d entries=%s", f.ncnt, f.truncated, r.empty() ? "-" : r.c_str());
     }
+    case MC5_RM:
+        return fmtHead(f) + fmtDest(f) + sf(" reply=%d ctr=%u cmd=%u res=%u kind=%u tag=%s text=%s", f.rmReply, (unsigned)f.rmCtr, f.rmCmd,
+                                            f.rmResult, f.textKind, hx(f.rmTag, 8).c_str(), hx(f.text, f.textLen).c_str());
     default: return fmtHead(f) + sf(" body=%s", hx(f.text, f.textLen).c_str());
     }
 }
@@ -493,6 +497,22 @@ static bool parseFrame(const std::string &keys, Fr &x)
                 q.snr = (int8_t)strtol(p[1].c_str(), NULL, 10);
                 q.collision = p[2] == "1";
             }
+        break;
+    }
+    case MC5_RM:
+    {
+        ok = parseDest(kv, f) && ok;
+        f.rmReply = num(kv, "reply", ok);
+        f.rmCtr = (uint32_t)num(kv, "ctr", ok);
+        f.rmCmd = (uint8_t)num(kv, "cmd", ok);
+        f.rmResult = (uint8_t)num(kv, "res", ok);
+        f.textKind = (uint8_t)num(kv, "kind", ok);
+        uint8_t tg[8];
+        uint8_t tn = 0;
+        ok = bytesKey(kv, "tag", tg, tn, 8) && tn == 8 && ok;
+        if (tn == 8)
+            memcpy(f.rmTag, tg, 8);
+        ok = bytesKey(kv, "text", x.text, f.textLen, MC5_TEXT_MAX) && ok;
         break;
     }
     default:
@@ -835,6 +855,19 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
             f.heard[i].snr = (int8_t)r.next();
             f.heard[i].collision = r.below(2);
         }
+        break;
+    case MC5_RM:
+        genDest(r, f, true);
+        while (f.destKind != MC5_TO_CALL)
+            genDest(r, f, true);
+        f.rmReply = r.below(2);
+        f.rmCtr = r.below(2) ? r.next() : r.below(3);
+        f.rmCmd = (uint8_t)(f.rmReply ? r.below(40) : 1 + r.below(255));
+        f.rmResult = f.rmReply ? (uint8_t)r.below(2) : 0;
+        f.textKind = (uint8_t)r.below(4);
+        genBytes(r, f.rmTag, 8);
+        f.textLen = (uint8_t)(f.textKind || f.rmReply ? 1 + r.below(100) : r.below(101));
+        genBytes(r, x.text, f.textLen);
         break;
     default:
         f.textLen = (uint8_t)r.below(MC5_TEXT_MAX + 1);
@@ -1357,7 +1390,7 @@ void test_encoder_ignores(void)
             f.textKind = 3;
             f.ackRequest = true;
         }
-        if (t != MC5_TEXT && t != MC5_TEXT_ACK && t != MC5_TEXT_PART)
+        if (t != MC5_TEXT && t != MC5_TEXT_ACK && t != MC5_TEXT_PART && t != MC5_RM)
         {
             f.destKind = 4;
             f.destGroup = 0xFFFFFFFFu;
@@ -1416,6 +1449,14 @@ void test_encoder_ignores(void)
         }
         if (t == MC5_ACK || t == MC5_TEXT_ACK || t == MC5_HN || t == MC5_HEY || t == MC5_POS)
             f.textKind = 3;
+        if (t != MC5_RM)
+        {
+            f.rmReply = true;
+            f.rmCmd = 99;
+            f.rmResult = 3;
+            f.rmCtr = 0xFFFFFFFFu;
+            memset(f.rmTag, 0xEE, sizeof f.rmTag);
+        }
         if (t == MC5_TEXT || t == MC5_TEXT_PART)
         {
             f.destSsid = f.destKind == MC5_TO_CALL ? f.destSsid : 250;
@@ -1568,6 +1609,171 @@ void test_relay_keeps_body(void)
     TEST_ASSERT_GREATER_THAN(100, exts);
 }
 
+// ---- 7. remote management, type 24 ------------------------------------------------
+
+// The command numbers are permanent: this table is the pin. A new command is appended to RM_COMMAND_LIST and to this table with
+// the next number; reordering or removing one fails here, because a node of an older version would run another command.
+static const char *const RM_PINNED[] = {"reboot", "status", "sendpos", "sendtrack", "sync",  "gps",       "track", "display", "led",
+                                        "gateway", "mesh",  "txpower",  "setout",    "chgled", "radio",   "sens",  "txq",     "mbox",
+                                        "maxhop", "name",   "atxt",     "pos",       "mh",     "net",     "upd",   "blockcall", "pins",
+                                        "gpio"};
+
+void test_rm_command_numbers_are_pinned(void)
+{
+    const size_t n = sizeof RM_PINNED / sizeof RM_PINNED[0];
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(n, RM_COMMAND_COUNT, "RM_COMMAND_LIST and the pinned table differ in length");
+    for (size_t i = 0; i < n; i++)
+    {
+        const char *c = mc5RmName((uint8_t)(i + 1));
+        TEST_ASSERT_NOT_NULL(c);
+        if (strcmp(c, RM_PINNED[i]))
+            FAIL_AT("rm numbers", (int)i + 1, sf("number %u is '%s', pinned '%s'", (unsigned)i + 1, c, RM_PINNED[i]));
+        TEST_ASSERT_EQUAL_UINT8((uint8_t)(i + 1), mc5RmNumber((const uint8_t *)RM_PINNED[i], strlen(RM_PINNED[i])));
+    }
+    TEST_ASSERT_NULL(mc5RmName(0));
+    TEST_ASSERT_NULL(mc5RmName((uint8_t)(n + 1)));
+    TEST_ASSERT_NULL(mc5RmName(254));
+    TEST_ASSERT_NULL(mc5RmName(MC5_RM_KEPT));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5RmNumber((const uint8_t *)"dfu", 3));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5RmNumber((const uint8_t *)"rebo", 4));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5RmNumber((const uint8_t *)"rebootx", 7));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5RmNumber((const uint8_t *)"", 0));
+    TEST_ASSERT_TRUE(mc5RmIsSync(5));
+    TEST_ASSERT_FALSE(mc5RmIsSync(1));
+    TEST_ASSERT_FALSE(mc5RmIsSync(0));
+}
+
+static Mc5Frame rmCommand(void)
+{
+    Mc5Frame f;
+    memset(&f, 0, sizeof f);
+    f.type = MC5_RM;
+    strcpy(f.call, "DK5EN");
+    f.ssid = 98;
+    f.id = 7;
+    f.mesh = true;
+    f.hop = 4;
+    f.destKind = MC5_TO_CALL;
+    strcpy(f.destName, "DK5EN");
+    f.destSsid = 90;
+    f.rmCtr = 1;
+    f.rmCmd = 1;
+    for (int i = 0; i < 8; i++)
+        f.rmTag[i] = (uint8_t)(i + 1);
+    return f;
+}
+
+void test_rm_frame_layout_and_rejects(void)
+{
+    // layout of the sheet, byte for byte: the `reboot` command of the vectors is 32 bytes
+    Mc5Frame f = rmCommand();
+    uint8_t out[255];
+    int n = mc5Encode(f, out, sizeof out);
+    TEST_ASSERT_EQUAL_INT(32, n);
+    TEST_ASSERT_EQUAL_STRING("98444B35454EE20000000724008F0EBE922D0000000040400102030405060708", hx(out, (size_t)n).c_str());
+    Mc5Frame d;
+    TEST_ASSERT_EQUAL_INT(0, mc5Decode(out, (size_t)n, d));
+    TEST_ASSERT_EQUAL_STRING(fmt(f).c_str(), fmt(d).c_str());
+    TEST_ASSERT_EQUAL_UINT8(0, d.textLen);
+
+    // a relay that knows no type 24 body keeps the frame: the body after the header padding is one opaque block
+    {
+        Mc5Frame o = d;
+        o.type = 17;
+        o.text = out + 13;
+        o.textLen = (uint8_t)(n - 13);
+        uint8_t o2[255];
+        int n2 = mc5Encode(o, o2, sizeof o2);
+        TEST_ASSERT_EQUAL_INT(n, n2);
+        TEST_ASSERT_EQUAL_MEMORY(out + 1, o2 + 1, (size_t)n - 1);
+    }
+
+    // encoder refusals
+    struct { const char *why; void (*mut)(Mc5Frame &); } bad[] = {
+        {"destination all", [](Mc5Frame &m) { m.destKind = MC5_TO_ALL; }},
+        {"destination group", [](Mc5Frame &m) { m.destKind = MC5_TO_GROUP; m.destGroup = 5; }},
+        {"destination tag", [](Mc5Frame &m) { m.destKind = MC5_TO_TAG; strcpy(m.destName, "TAG"); }},
+        {"destination service", [](Mc5Frame &m) { m.destKind = MC5_TO_SERVICE; strcpy(m.destName, "SERVICE-1234"); }},
+        {"command number 0", [](Mc5Frame &m) { m.rmCmd = 0; }},
+        {"result 1 in a command", [](Mc5Frame &m) { m.rmResult = 1; }},
+        {"result 2", [](Mc5Frame &m) { m.rmReply = true; m.rmResult = 2; m.text = (const uint8_t *)"x"; m.textLen = 1; }},
+        {"result 3", [](Mc5Frame &m) { m.rmReply = true; m.rmResult = 3; m.text = (const uint8_t *)"x"; m.textLen = 1; }},
+        {"reply without text", [](Mc5Frame &m) { m.rmReply = true; m.rmCmd = 0; }},
+        {"coded text kind without text", [](Mc5Frame &m) { m.textKind = 1; }},
+        {"text kind 4", [](Mc5Frame &m) { m.textKind = 4; m.text = (const uint8_t *)"x"; m.textLen = 1; }},
+        {"text above 195", [](Mc5Frame &m) { static uint8_t big[196]; m.text = big; m.textLen = 196; }},
+    };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+    {
+        Mc5Frame m = rmCommand();
+        bad[i].mut(m);
+        int r = mc5Encode(m, out, sizeof out);
+        if (r >= 0)
+            FAIL_AT("rm reject", (int)i, sf("encoder accepted: %s", bad[i].why));
+    }
+    // a reply with number 0 and with a number, an unknown number in a command: the codec carries them, the converters decide
+    {
+        Mc5Frame m = rmCommand();
+        m.rmReply = true;
+        m.rmCmd = 0;
+        m.text = (const uint8_t *)"rebooting";
+        m.textLen = 9;
+        TEST_ASSERT_GREATER_THAN(0, mc5Encode(m, out, sizeof out));
+        m.rmCmd = 7;
+        m.rmResult = 1;
+        TEST_ASSERT_GREATER_THAN(0, mc5Encode(m, out, sizeof out));
+        Mc5Frame c = rmCommand();
+        for (int no : {29, 100, 254, 255})
+        {
+            c.rmCmd = (uint8_t)no;
+            c.rmCtr = 0xFFFFFFFFu;
+            int r = mc5Encode(c, out, sizeof out);
+            TEST_ASSERT_GREATER_THAN(0, r);
+            Mc5Frame e;
+            Exact ex(out, (size_t)r);
+            TEST_ASSERT_EQUAL_INT(0, mc5Decode(ex.p, ex.n, e));
+            TEST_ASSERT_EQUAL_UINT8((uint8_t)no, e.rmCmd);
+        }
+    }
+    // decoder refusals: every one-bit change of the fixed part is either another valid frame or an error, never a crash;
+    // the named ones are errors
+    Mc5Frame g = rmCommand();
+    n = mc5Encode(g, out, sizeof out);
+    for (int cut = 0; cut < n; cut++)
+    {
+        Exact ex(out, (size_t)cut);
+        if (cut && mc5Decode(ex.p, ex.n, d) == 0)
+            FAIL_AT("rm truncation", cut, std::string("accepted"));
+    }
+    uint8_t b[64];
+    memcpy(b, out, (size_t)n);
+    b[12] |= 0x01; // padding bits of the header block (the 13th byte holds the last header bits and the padding)
+    TEST_ASSERT_NOT_EQUAL(0, mc5Decode(b, (size_t)n, d));
+    memcpy(b, out, (size_t)n);
+    b[23] |= 0x02; // padding between the text kind and the tag
+    TEST_ASSERT_NOT_EQUAL(0, mc5Decode(b, (size_t)n, d));
+    for (int bit = 0; bit < n * 8; bit++)
+    {
+        memcpy(b, out, (size_t)n);
+        b[bit >> 3] ^= (uint8_t)(0x80 >> (bit & 7));
+        Exact ex(b, (size_t)n);
+        Mc5Frame e;
+        int r = mc5Decode(ex.p, ex.n, e);
+        if (r == 0 && e.type == MC5_RM)
+        {
+            // a changed frame that still decodes must encode back to exactly the changed bytes
+            uint8_t again[255];
+            if (mc5Encode(e, again, sizeof again) != n || memcmp(again, b, (size_t)n))
+                FAIL_AT("rm bit flip", bit, std::string("decoded but does not encode back"));
+        }
+    }
+    // a command with destination other than a station, as bytes: kind bits 00 (all) right after the header block
+    memcpy(b, out, (size_t)n);
+    b[13] &= 0x3F; // the first two bits after the header padding are the destination kind: station is 10
+    TEST_ASSERT_NOT_EQUAL(0, mc5Decode(b, (size_t)n, d));
+}
+
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -1585,5 +1791,7 @@ int main(int, char **)
     RUN_TEST(test_call_parse_format);
     RUN_TEST(test_call_hash);
     RUN_TEST(test_relay_keeps_body);
+    RUN_TEST(test_rm_command_numbers_are_pinned);
+    RUN_TEST(test_rm_frame_layout_and_rejects);
     return UNITY_END();
 }

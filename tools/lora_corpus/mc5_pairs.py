@@ -17,10 +17,12 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import hashlib
+import json
 import os
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):  # run as a script
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -150,6 +152,110 @@ POS = "4825.35N/01147.19E-"  # head with symbol table '/' and symbol '-'
 
 def _pos(tail: str, head: str = POS, **kw: int) -> Frame:
     return mk("!", "DK5EN-1", "*", head + tail, hop=2, **kw)
+
+
+RM_VECTORS = V.REPO / "tools" / "tests" / "remote_cmd_vectors.json"
+_TAG = "0123456789abcdef"
+# example arguments per command (docs/rm1-commands.md); "" is the form without arguments, a command with none lists only that
+RM_ARGS: dict[str, tuple[str, ...]] = {
+    "gps": ("on",), "track": ("off",), "display": ("on",), "led": ("flash",), "gateway": ("off",), "mesh": ("on",),
+    "txpower": ("14",), "setout": ("a2 on",), "chgled": ("auto",), "name": ("DK5EN-99",), "atxt": ("MeshCom Garten",),
+    "pos": ("48.40812 11.73812 492",), "mh": ("5", "DK5EN-98"), "upd": ("check", "go v4.41a", "chan dev"),
+    "blockcall": ("none", "DK5EN-1,DK5EN-2"), "pins": ("ow 12",), "gpio": ("13 on", "0 in"),
+}  # fmt: skip
+
+
+def rm_frames() -> list[Frame]:
+    """Remote management: every command of the list with and without arguments, the vectors of remote_cmd_vectors.json
+    (commands and replies), the longest reply, and the near misses that stay type 0 text."""
+    fr: list[Frame] = []
+    a = fr.append
+
+    def cmd(text: str, dest: str = "DK5EN-90", **kw: Any) -> None:
+        a(mk(":", "DK5EN-1", dest, text, mid=0x2A3B0045, hop=2, **kw))
+
+    def rep(text: str, **kw: Any) -> None:
+        a(mk(":", "DK5EN-90", "DK5EN-1", text, mid=0x2A3B0046, hop=3, **kw))
+
+    for i, name in enumerate(M.RM_COMMANDS):
+        ctr = 0 if name == "sync" else 7 + i
+        cmd(f"RM1 {ctr} {name} {_TAG}")
+        for args in RM_ARGS.get(name, ()):
+            cmd(f"RM1 {ctr} {name} {args} {_TAG}")
+    vec = json.loads(RM_VECTORS.read_text())
+    for c in vec["commands"]:
+        cmd(c["dm_text"])
+    for r in vec["replies"]:
+        rep(r["reply_text"])
+    rep(f"RM1 12 ok {'x' * 105} {_TAG}")  # longest result text
+    rep(f"RM1 12 err {'y' * 105} {_TAG}")
+    rep(f"RM1 12 ok {'z' * 106} {_TAG}")  # one over
+    cmd(f"RM1 4294967295 status {_TAG}")
+    cmd(f"RM1 12 name {'n' * 39} {_TAG}")  # longest arguments
+    cmd(f"RM1 12 name {'n' * 40} {_TAG}")  # one over
+    rep(f"RM1 0 ok ctr=1 v=4.40a {_TAG}")
+    rep(f"RM1 1 ok a {_TAG}")
+    # near misses: all of them stay type 0 text
+    for text in (
+        f"RM1 5 dfu {_TAG}",  # unknown command
+        f"RM1 5 Reboot {_TAG}",
+        f"RM1 05 reboot {_TAG}",  # leading zero
+        f"RM1 00 sync {_TAG}",
+        f"RM1 0 reboot {_TAG}",  # counter 0 only for sync
+        f"RM1 0 status {_TAG}",
+        f"RM1 4294967296 reboot {_TAG}",
+        f"RM1 +5 reboot {_TAG}",
+        f"RM1 5a reboot {_TAG}",
+        f"RM1  5 reboot {_TAG}",  # double spaces
+        f"RM1 5  reboot {_TAG}",
+        f"RM1 5 setout  a2 on {_TAG}",
+        f"RM1 5 setout a2  on {_TAG}",
+        f"RM1 5 setout a2 on  {_TAG}",
+        f"RM1 5 reboot  {_TAG}",
+        f"RM1 5 reboot {_TAG.upper()}",  # upper-case hex
+        "RM1 5 reboot 0123456789abcdeF",
+        "RM1 5 reboot 0123456789abcde",  # 15 and 17 hex digits
+        "RM1 5 reboot 0123456789abcdef0",
+        "RM1 5 reboot 0123456789abcdeg",
+        "RM1 5 reboot",  # no tag
+        "RM1 5 reboot ",
+        f"RM1 5 reboot {_TAG} ",
+        f" RM1 5 reboot {_TAG}",
+        f"rm1 5 reboot {_TAG}",
+        f"RM1 5 reboot{_TAG}",
+        f"RM1 5 ok {_TAG}",  # a reply needs a result text
+        f"RM1 5 err {_TAG}",
+        f"RM1 5 ok  x {_TAG}",
+        f"RM1 5 ok x  {_TAG}",
+        f"RM1 5 OK x {_TAG}",
+        f"RM1 5 status x{{069 {_TAG}",
+        f"RM1 5 name \xe4 {_TAG}",  # not ASCII
+        f"[EMCOM] RM1 5 reboot {_TAG}",
+        f"(1/2) RM1 5 reboot {_TAG}",
+        f"RM1 5 reboot {_TAG}{{069",  # ACK request tail
+    ):
+        cmd(text)
+    cmd(f"RM1 5 reboot {_TAG}", dest="*")  # not to a station
+    cmd(f"RM1 5 reboot {_TAG}", dest="9999")
+    cmd(f"RM1 5 reboot {_TAG}", dest="QB2XYZABC")  # service name
+    cmd(f"RM1 5 reboot {_TAG}", dest="QB2XYZ-123")
+    cmd(f"RM1 5 reboot {_TAG}", dest="QB2XYZ-07")
+    cmd(f"RM1 5 reboot {_TAG}", dest="QB2XYZ")  # a station without ssid is fine
+    a(
+        mk(
+            ":",
+            "DK5EN-1,QA1ABC,Q0ABC-9",
+            "DK5EN-90",
+            f"RM1 5 reboot {_TAG}",
+            mid=0x2A3B0100,
+            hop=5,
+            s=1,
+        )
+    )  # relayed
+    a(
+        mk(":", "DK5EN-1", "DK5EN-90", f"RM1 5 reboot {_TAG}", mid=0x2A3B03E8)
+    )  # counter above 999 changes nothing
+    return fr
 
 
 def golden_frames() -> list[Frame]:
@@ -587,7 +693,7 @@ def hand_pairs() -> list[tuple[str, str]]:
 
 def golden_text() -> str:
     body: list[str] = []
-    for f in golden_frames():
+    for f in golden_frames() + rm_frames():
         r = build_raw(f)
         assert r is not None, f
         body.append(f"{r.hex().upper()}|{expected(f)}")

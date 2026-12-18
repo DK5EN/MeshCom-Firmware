@@ -452,3 +452,104 @@ def test_non_canonical_widths_are_rejected_by_the_decoder() -> None:
         "further value 5 in 2 bytes" in ln
         for ln in (GOLDEN / "reject.txt").read_text().splitlines()
     )
+
+
+# ---------------------------------------------------------------- remote management, type 24
+
+_RM_PINNED = (
+    "reboot", "status", "sendpos", "sendtrack", "sync", "gps", "track", "display", "led", "gateway", "mesh",
+    "txpower", "setout", "chgled", "radio", "sens", "txq", "mbox", "maxhop", "name", "atxt", "pos", "mh", "net",
+    "upd", "blockcall", "pins", "gpio",
+)  # fmt: skip
+
+
+def _rm(**kw: object) -> Frame:
+    f: Frame = {
+        "type": 24, "call": "DK5EN", "ssid": 98, "id": 7, "server": 0, "track": 0, "mesh": 1, "offline": 0,
+        "targeted": 0, "hop": 4, "prio": 0, "relays": [], "to": "call:DK5EN:90", "reply": 0, "ctr": 1,
+        "cmd": 1, "res": 0, "kind": 0, "tag": bytes(range(1, 9)), "text": b"",
+    }  # fmt: skip
+    f.update(kw)
+    return f
+
+
+def test_rm_numbers_are_the_list_position_and_pinned() -> None:
+    import re
+
+    assert M.RM_COMMANDS == _RM_PINNED  # the numbers are permanent: only ever append
+    src = (TOOLS.parent / "src" / "rm_commands.h").read_text()
+    rows = re.findall(r"^\s*X\((\w+),\s*(\w+),\s*(\w+)\)", src, re.M)
+    assert tuple(r[0] for r in rows) == M.RM_COMMANDS, "rm_commands.h reordered or extended"
+
+
+def test_rm_reboot_command_is_32_bytes() -> None:
+    data = M.encode(_rm())
+    assert len(data) == 32
+    assert data.hex().upper() == "98444B35454EE20000000724008F0EBE922D0000000040400102030405060708"
+    assert M.decode(data) == _rm()
+
+
+def test_rm_sizes_of_the_usual_frames() -> None:
+    reply = _rm(reply=1, cmd=0, text=b"rebooting")
+    assert len(M.encode(reply)) == 32 + 9
+    status = _rm(reply=1, cmd=0, text=b"v=4.40a up=125 bat=87 heap=212 s=gtdMW p=14/2/22")
+    assert len(M.encode(status)) == 32 + len(status["text"])
+
+
+def test_rm_body_is_header_padding_then_opaque_for_a_relay() -> None:
+    data = M.encode(_rm(text=b"a2 on", cmd=13))
+    # a relay that knows no type 24 reads it as an extension: header, padding, body; the bytes are the same
+    f = M.decode(data)
+    keys = (
+        "call",
+        "ssid",
+        "id",
+        "server",
+        "track",
+        "mesh",
+        "offline",
+        "targeted",
+        "hop",
+        "prio",
+        "relays",
+    )
+    ext = {k: f[k] for k in keys} | {"type": 17, "body": data[13:]}
+    assert M.encode(ext)[1:] == data[1:]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"to": "all"}, {"to": "group:5"}, {"to": "tag:TAG"}, {"to": "service:SERVICE-1234"}, {"cmd": 0},
+        {"res": 1}, {"reply": 1, "res": 2, "text": b"x"}, {"reply": 1, "cmd": 0}, {"kind": 1},
+        {"kind": 4, "text": b"x"}, {"tag": b"1234567"}, {"tag": b"123456789"}, {"ctr": -1}, {"ctr": 2**32},
+        {"cmd": 256}, {"text": b"x" * 196}, {"reply": 2},
+    ],
+)  # fmt: skip
+def test_rm_encoder_refuses(change: dict[str, object]) -> None:
+    with pytest.raises(M.FrameError):
+        M.encode(_rm(**change))
+
+
+def test_rm_numbers_beyond_the_list_and_replies_are_carried() -> None:
+    for cmd in (28, 29, 254, 255):
+        assert M.decode(M.encode(_rm(cmd=cmd, ctr=2**32 - 1)))["cmd"] == cmd
+    for res in (0, 1):
+        f = _rm(reply=1, res=res, cmd=0, text=b"x")
+        assert M.decode(M.encode(f)) == f
+
+
+def test_rm_decoder_refuses_padding_and_truncation() -> None:
+    data = M.encode(_rm(text=b"a2 on"))
+    for cut in range(1, 32):  # a shorter text is still a frame, a shorter tag is not
+        with pytest.raises(M.FrameError):
+            M.decode(data[:cut])
+    for index, mask in ((12, 0x01), (23, 0x02)):  # the two padding blocks
+        bad = bytearray(data)
+        bad[index] |= mask
+        with pytest.raises(M.FrameError):
+            M.decode(bytes(bad))
+    bad = bytearray(data)
+    bad[13] &= 0x3F  # destination kind 00 (all): not a station
+    with pytest.raises(M.FrameError):
+        M.decode(bytes(bad))
