@@ -6,6 +6,8 @@ bench nodes are flashed together. Sheet: `docs/architecture/13-mc5-frame-format.
 ## Operator decisions (2026-12-18)
 
 - EMCOM priority: two bits in the header. Yes.
+- An EMCOM message gets priority without a signature too, with a cap per sender. This replaces the earlier rule in
+  `docs/mesh-evolution-concept-20261021.md` 4.8 (unsigned = not prioritised).
 - Long text: one text is split into several frames and put together in the right order by the receiver.
 - RM1: commands get fixed numbers, with room for new ones.
 - Position: check for missing sensor values.
@@ -17,7 +19,7 @@ bench nodes are flashed together. Sheet: `docs/architecture/13-mc5-frame-format.
 ### Priority (header, types 0 to 4, 6 and 16 to 31)
 
 Two bits directly after `hop`: 0 normal, 1 EMCOM, 2 EMCOM urgent, 3 reserved (decoded and relayed, treated as 0). A
-relay never changes them. The gateway ACK has none.
+relay never changes them. The gateway ACK has none. In MeshCom 4 the text starts with `[EMCOM] ` or `[EMCOM!] `.
 
 ### Long text (type 6)
 
@@ -30,7 +32,8 @@ the text. `total` is 2 to 16, `part` at most `total`, the text is never empty.
   conversion loses nothing in either direction. Old nodes show numbered messages.
 - **Each part stands alone:** compressed separately, cut at a space or at a character boundary, never inside one.
 - **Direct message:** every part has its own ACK and its own repeats, as today.
-- **Receiver:** shows the text once all parts are there. After a timeout it shows what arrived and names the gap.
+- **Receiver:** the node keeps the parts as single messages and needs no buffer for them. Web GUI and T-Deck join them for
+  display and name a missing part. The phone app shows numbered messages until it joins them too.
 
 ### Position: further values
 
@@ -68,12 +71,12 @@ At most 25,000 bytes for an image and 60 s for voice (9,000 bytes with Codec2 at
 
 ## Waves
 
-| Wave | Content                                                                                 | State   |
-| ---- | --------------------------------------------------------------------------------------- | ------- |
-| 1    | Codec in C++ and Python, vectors, sheet: priority bits, type 6, further position values | running |
-| 2    | Long text: split on sending, both converters, reassembly, web GUI limit, phone          | open    |
-| 3    | Priority in the send queue, cap per sender, visible marker in MeshCom 4                 | open    |
-| 4    | Wind, gust, power, NTC, analog from the sensors into the MeshCom 5 position             | open    |
-| 5    | Remote management as type 24, both directions                                           | open    |
-| 6    | Bench: all types again, long text over a relay and with a lost part; full gate          | open    |
-| 7    | Files (types 19 to 21), after MeshCom 5 routing                                         | open    |
+| Wave | Content                                                                                 | State                                   |
+| ---- | --------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1    | Codec in C++ and Python, vectors, sheet: priority bits, type 6, further position values | done, `395efa2b` on branch `mc5-format` |
+| 2    | Long text: split on sending, both converters, reassembly, web GUI limit, phone          | running                                 |
+| 3    | Priority in the send queue, cap per sender, visible marker in MeshCom 4                 | open                                    |
+| 4    | Wind, gust, power, NTC, analog from the sensors into the MeshCom 5 position             | open                                    |
+| 5    | Remote management as type 24, both directions                                           | open                                    |
+| 6    | Bench: all types again, long text over a relay and with a lost part; full gate          | open                                    |
+| 7    | Files (types 19 to 21), after MeshCom 5 routing                                         | open                                    |
