@@ -3961,14 +3961,59 @@ static void mc5ApplyIdle(void)
     lora_setchip_meshcom();     // always: a radio setting changed during the send is applied here
 }
 
-// Listening for 5: the channel scan before a send runs in MeshCom 5; this one is the MeshCom 4 scan. true = free.
-static bool mc5ScanMc4Free(void)
+// Listening for 5: the channel check before a send, rule and reasons in mc5_seq.h (mc5ScanNext). MeshCom 4 scan, MeshCom 5 scan, one
+// each, a detection in either is busy at once (no double-check). true = both free, the radio is in the MeshCom 4 profile for the send.
+// false = busy: s_mc5ScanInIdle says whether the radio is already in the idle profile (MeshCom 5), else the caller restores it.
+// CAD parameters: RadioLib sets the detection peak from the spreading factor at the scan (SF + 13, SX126x_commands.cpp), so each
+// profile scans with its own value: SF11 24, SF10 23. The SX127x CAD has no parameters (startChannelScan ignores the config).
+static bool s_mc5ScanInIdle = false;
+
+static bool mc5ScanIn(uint8_t prof, int *r)    // false = the profile could not be set, no scan was made
 {
-    lora_setchip_mc4();
-    int r = radio.scanChannel();
-    if(r != RADIOLIB_CHANNEL_FREE)
-        r = radio.scanChannel();
-    return r == RADIOLIB_CHANNEL_FREE;
+    if(prof == MC5_SCAN_FIRST)
+        lora_setchip_mc4();
+    else if(!lora_setchip_mc5())
+    {
+        // no MeshCom 5 profile (spreading factor too low, bad frequency): no scan, no send; the idle restore sets listen back to 4
+        Serial.printf("[MC5];scan;profile;fail\n");
+        *r = RADIOLIB_ERR_UNKNOWN;
+        return false;
+    }
+    #if INSTRUMENT_ENABLED
+    g_csma04_cad_t0 = micros();   // CSMA-04 fork-only: window of the scan that decided
+    #endif
+    *r = radio.scanChannel();
+    g_rxs.noteAction(RXS_BY_CAD, millis());   // LRF W2b
+    g_rxs_cad_scans++;
+    if(*r == RADIOLIB_LORA_DETECTED) g_rxs_cad_busy++;   // scan errors are not busy
+    if(bLORADEBUG)
+        printfdeb("[MC-DBG] CAD_SCAN result=%d prof=%u\n", *r, (unsigned)prof);
+    return true;
+}
+
+static bool mc5ScanListen5(void)
+{
+    s_mc5ScanInIdle = false;
+    uint8_t prof = MC5_SCAN_FIRST;
+    for(;;)
+    {
+        int r = RADIOLIB_ERR_UNKNOWN;
+        const bool scanned = mc5ScanIn(prof, &r);
+        const uint8_t next = mc5ScanNext(prof, r != RADIOLIB_CHANNEL_FREE);
+        if(next == MC5SN_BUSY)
+        {
+            s_mc5ScanInIdle = scanned && prof == MC5_SCAN_LAST;   // MeshCom 5 busy: receive in this profile at once
+            if(bLORADEBUG)
+                printfdeb("[MC-DBG] CAD_BUSY_MC%u no double-check\n", (unsigned)prof);
+            return false;
+        }
+        if(next == MC5SN_SEND)
+        {
+            lora_setchip_mc4();
+            return true;
+        }
+        prof = MC5_SCAN_LAST;
+    }
 }
 
 static void mc5PhaseEnd(bool sent)
@@ -4390,6 +4435,15 @@ static void loraTxStep(bool fromWait)
                 if(bLORADEBUG)
                     printfdeb("[CHECK] radio.scanChannel() / 1\n");
 
+                #if MC5_RADIO
+                bool channel_free = false;
+                s_mc5ScanInIdle = false;
+                // listening for 5: MeshCom 4 scan, MeshCom 5 scan, a detection in either is busy (mc5_seq.h: why no double-check)
+                if(mc5Listen5())
+                    channel_free = mc5ScanListen5();
+                else
+                {
+                #endif
                 // CAD Scan 1
                 #if defined(BOARD_T_ETH_ELITE)
                 int cad_result = RADIOLIB_CHANNEL_FREE; //!!!!!!!!!!!!!! ACHTUNG !!!!!!!!!!!!!!!! muss raus
@@ -4407,7 +4461,9 @@ static void loraTxStep(bool fromWait)
                 if(bLORADEBUG)
                     printfdeb("[MC-DBG] CAD_SCAN result=%d\n", cad_result);
 
+                #if !MC5_RADIO
                 bool channel_free = false;
+                #endif
                 if(cad_result == RADIOLIB_CHANNEL_FREE)
                 {
                     channel_free = true;
@@ -4439,9 +4495,7 @@ static void loraTxStep(bool fromWait)
                 }
 
                 #if MC5_RADIO
-                // listening for 5: the scan above ran in MeshCom 5; the MeshCom 4 scan decides the send
-                if(channel_free && mc5Listen5())
-                    channel_free = mc5ScanMc4Free();
+                }
                 #endif
 
                 if(channel_free)
@@ -4518,7 +4572,8 @@ static void loraTxStep(bool fromWait)
 
                     // Restore RX
                     #if MC5_RADIO
-                    mc5ApplyIdle();
+                    if(!s_mc5ScanInIdle)    // listening for 5 and the MeshCom 5 scan was busy: already in the idle profile, receive at once
+                        mc5ApplyIdle();
                     #endif
                     bEnableInterruptReceive = true;
                     radio.setPacketReceivedAction(setFlagReceive);

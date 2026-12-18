@@ -350,6 +350,18 @@ unsigned long cad_start_time = 0;
 // Both are written under the same critical sections as the flags above.
 volatile uint32_t g_cad_done_us = 0;
 bool cad_recheck_used = false;
+#if MC5_NRF
+// MC5-PIGGY-01: listening for 5 scans twice before a send, MeshCom 4 then MeshCom 5 (order and why: mc5_seq.h). Profile of the scan
+// running or just finished; written in the loop task only.
+static uint8_t s_cadProf = MC5_SCAN_FIRST;
+static inline void mc5NrfCadProfile(uint8_t prof)
+{
+    if(mc5Listen5())
+        mc5NrfScanProfile(prof);
+    else
+        mc5NrfEnterMc4();   // the scan and the send behind it are MeshCom 4
+}
+#endif
 
 bool g_meshcom_initialized;
 bool init_flash_done=false;
@@ -1566,7 +1578,8 @@ static void nrf52LoraTxStep(void)
                 taskEXIT_CRITICAL();
                 taskENTER_CRITICAL();
                 #if MC5_NRF
-                mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                s_cadProf = MC5_SCAN_FIRST;     // MC5-PIGGY-01: the first scan is MeshCom 4, also when listening for 5
+                mc5NrfCadProfile(s_cadProf);
                 #endif
                 Radio.Standby();
                 Radio.StartCad();
@@ -1592,6 +1605,31 @@ static void nrf52LoraTxStep(void)
                 // gap (radio in standby, nothing listens): run one fresh CAD and decide on that.
                 // A busy fresh result takes the existing double-check/back-off path.
                 uint32_t _cad_age_us = csmaCadResultAgeUs(g_cad_done_us, micros());
+                #if MC5_NRF
+                if(bLORADEBUG && mc5Listen5())
+                    Serial.printf("[MC-DBG] CAD_PROF=%u\n", (unsigned)s_cadProf);
+                if(!_cad_cb && mc5Listen5() && mc5ScanNext(s_cadProf, false) == MC5SN_SCAN_5)
+                {
+                    // MC5-PIGGY-01: MeshCom 4 scan free, now the MeshCom 5 scan (the last one before the send); a fresh scan has its own recheck
+                    taskENTER_CRITICAL();
+                    s_cadProf = MC5_SCAN_LAST;
+                    cad_recheck_used = false;
+                    cad_in_progress = true;
+                    cad_done_flag = false;
+                    cad_start_time = millis();
+                    taskEXIT_CRITICAL();
+                    taskENTER_CRITICAL();
+                    mc5NrfCadProfile(s_cadProf);
+                    Radio.Standby();
+                    Radio.StartCad();
+#if INSTRUMENT_ENABLED
+                    g_csma04_cad_t0 = micros();   // CSMA-04 fork-only
+#endif
+                    taskEXIT_CRITICAL();
+                    g_rxs.noteAction(RXS_BY_CAD, millis());
+                }
+                else
+                #endif
                 if(!_cad_cb && csmaCadFreeNeedsRecheck(_cad_age_us, cad_recheck_used))
                 {
                     if(bLORADEBUG)
@@ -1604,7 +1642,7 @@ static void nrf52LoraTxStep(void)
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
                     #if MC5_NRF
-                    mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                    mc5NrfCadProfile(s_cadProf);    // MC5-PIGGY-01: the same scan again (listening for 5: the MeshCom 5 one)
                     #endif
                     Radio.Standby();
                     Radio.StartCad();
@@ -1634,6 +1672,11 @@ static void nrf52LoraTxStep(void)
 
                     tx_cad_attempt = cad_attempt; // honest cad= in the TX log (csma_reset zeroes it)
                     csma_reset();
+                    #if MC5_NRF
+                    taskENTER_CRITICAL();
+                    mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 5, the MeshCom 5 scan was the last: the send is MeshCom 4 (no-op otherwise)
+                    taskEXIT_CRITICAL();
+                    #endif
                     bool _tx_ok;
                     { INSTR_SECTION("lora_tx"); _tx_ok = doTX(); }
                     if(_tx_ok)
@@ -1663,7 +1706,11 @@ static void nrf52LoraTxStep(void)
                         iReceiveTimeOutTime = millis();
                     }
                 }
+                #if MC5_NRF
+                else if(!_cad_dc && !mc5Listen5())      // listening for 5: a detection is busy at once (mc5_seq.h: why)
+                #else
                 else if(!_cad_dc)
+                #endif
                 {
                     // First scan busy — double-check
                     if(bLORADEBUG)
@@ -1677,7 +1724,7 @@ static void nrf52LoraTxStep(void)
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
                     #if MC5_NRF
-                    mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                    mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 4 only (listening for 5 never double-checks): MeshCom 4
                     #endif
                     Radio.Standby();
                     Radio.StartCad();

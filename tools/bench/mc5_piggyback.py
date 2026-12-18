@@ -10,7 +10,8 @@ other nodes stay on 4. A copy counts as received when the listener logs exactly 
     mc5_piggyback.py --self-test
 
 Safety: identity guard on every node first (own callsign, at most 2 dBm), text only to group 9999. ``--listen 4``,
-``--mc5tx on`` and the previous ``--setlog`` are restored, also after an error. Exit 0 = run done, 1 = refused or failed.
+``--mc5tx on`` and the previous ``--setlog`` and the gateway role (off during the run) are restored, also after an error.
+Exit 0 = run done, 1 = refused or failed.
 """
 
 from __future__ import annotations
@@ -51,8 +52,8 @@ def analyse_logs(
     logs: Logs, windows: dict[str, tuple[float, float]], listener: str
 ) -> list[dict[str, object]]:
     """One row per sender: own messages sent, copies sent, copies received byte for byte, MeshCom 4 delivery."""
-    heard = [m for _, ln in logs.get(listener, []) if (m := _MC5_RX.search(ln))]
-    rx_hex = {m[5] for m in heard}
+    ears = [c for c in listener.split(",") if c in logs]
+    heard = {c: {m[5] for _, ln in logs[c] if (m := _MC5_RX.search(ln))} for c in ears}
     rows: list[dict[str, object]] = []
     for snd, (t0, t1) in windows.items():
         lines = [ln for t, ln in logs.get(snd, []) if t0 <= t <= t1]
@@ -65,7 +66,7 @@ def analyse_logs(
                 skips[m[2]] = skips.get(m[2], 0) + 1
         mc4: dict[str, int] = {}
         for rcv, rl in logs.items():
-            if rcv not in (snd, listener):
+            if rcv != snd and rcv not in ears:
                 got = {r[0] for _, ln in rl if (r := parse_rx(ln)) and r[1] == snd and r[2]}
                 mc4[rcv] = len(own & got)
         waits = sorted(int(m[4]) for m in copies)
@@ -74,10 +75,13 @@ def analyse_logs(
                 "sender": snd,
                 "own": len(own),
                 "own_copies": len(mine),
-                "own_copies_rx": sum(m[5] in rx_hex for m in mine),
                 "all_copies": len(copies),
-                "all_copies_rx": sum(m[5] in rx_hex for m in copies),
-                "missing": [m[1] for m in copies if m[5] not in rx_hex],
+                "all_copies_rx": {
+                    c: sum(m[5] in heard[c] for m in copies) for c in ears if c != snd
+                },
+                "missing": {
+                    c: [m[1] for m in copies if m[5] not in heard[c]] for c in ears if c != snd
+                },
                 "skips": skips,
                 "wait_ms": [waits[0], waits[-1]] if waits else None,
                 "len4": sum(int(m[2]) for m in mine),
@@ -94,9 +98,11 @@ def analyse(d: Path) -> int:
     logs = load_logs(d)
     rows = analyse_logs(logs, windows, meta["listener"])
     (d / "result.json").write_text(json.dumps(rows, indent=1))
-    bad = sum("[MC5];rxbad" in ln for _, ln in logs.get(meta["listener"], []))
+    bad = {c: sum("[MC5];rxbad" in ln for _, ln in rows) for c, rows in logs.items()}
+    err = {c: sum("[LOG] ERR" in ln for _, ln in rows) for c, rows in logs.items()}
     print(
-        f"run {meta['label']}: listener {meta['listener']}, gap {meta['gap']} ms, undecodable frames {bad}"
+        f"run {meta['label']}: listener {meta['listener']}, sync {meta.get('sync', '56')}, gap {meta['gap']} ms, "
+        f"undecodable {bad}, receive errors {err}"
     )
     for r in rows:
         print(json.dumps(r))
@@ -119,8 +125,10 @@ def run(a: argparse.Namespace) -> int:
     if a.rak_port:
         hosts[RAK_CALL] = a.rak_host
         caps[RAK_CALL] = SerialCapture(RAK_CALL, a.rak_port, out / f"{RAK_CALL}.log")
-    if a.listener != "none" and a.listener not in caps:
-        print(f"listener {a.listener} is not among the nodes", file=sys.stderr)
+    ears = [] if a.listener == "none" else a.listener.split(",")
+    senders = a.senders.split(",") if a.senders else [c for c in caps if c not in ears]
+    if unknown := [c for c in ears + senders if c not in caps]:
+        print(f"not among the nodes: {unknown}", file=sys.stderr)
         return 1
     try:
         for c in caps.values():
@@ -138,18 +146,28 @@ def run(a: argparse.Namespace) -> int:
                 f"--setlog {m.group(1) if m else 'off'}",
                 "--listen 4",
                 "--mc5tx on",
+                "--mc5sync 56",
                 "--mc5gap 30",
             ]
-            for cmd in ("--setlog on", f"--mc5tx {a.copies}", f"--mc5gap {a.gap}"):
+            if a.gateway == "off" and re.search(r"Gateway\s+on\b", info):
+                restore[call].append("--gateway on")
+                ask(c, "--gateway off", 2)
+            if call in ears and re.search(r"LORADEBUG\s+off\b", info):
+                restore[call].append("--loradebug off")
+                ask(c, "--loradebug on", 1)
+            for cmd in (
+                "--setlog on",
+                f"--mc5tx {a.copies}",
+                f"--mc5gap {a.gap}",
+                f"--mc5sync {a.sync}",
+            ):
                 ask(c, cmd, 1)
-            want = 5 if call == a.listener else 4
+            want = 5 if call in ears else 4
             # refused while the node is sending: try again
             if not any(f"[MC5];listen;{want}" in ask(c, f"--listen {want}", 2) for _ in range(6)):
                 print(f"{call}: --listen {want} not confirmed", file=sys.stderr)
                 return 1
-        for snd in caps:
-            if snd == a.listener:
-                continue
+        for snd in senders:
             t0 = time.time()
             for i in range(a.count):
                 res = send_group(hosts[snd], f"MC5 test {a.label} {snd} {i + 1}/{a.count}")
@@ -166,6 +184,7 @@ def run(a: argparse.Namespace) -> int:
             "listener": a.listener,
             "gap": a.gap,
             "copies": a.copies,
+            "sync": a.sync,
             "windows": windows,
         }
         (out / "run.json").write_text(json.dumps(meta, indent=1))
@@ -196,8 +215,9 @@ def self_test() -> int:
         "DK5EN-92": [(1.5, mc4)],
     }
     r = analyse_logs(logs, {"DK5EN-1": (0.0, 10.0)}, "DK5EN-14")[0]
-    assert (r["own"], r["own_copies"], r["own_copies_rx"]) == (1, 1, 1), r
-    assert (r["all_copies"], r["all_copies_rx"], r["missing"]) == (2, 1, ["EA25A2BB"]), r
+    assert (r["own"], r["own_copies"], r["all_copies"]) == (1, 1, 2), r
+    assert r["all_copies_rx"] == {"DK5EN-14": 1}, r
+    assert r["missing"] == {"DK5EN-14": ["EA25A2BB"]}, r
     assert r["skips"] == {"late": 1} and r["wait_ms"] == [31, 40], r
     assert r["mc4_direct"] == {"DK5EN-92": 1}, r
     print("mc5_piggyback self-test ok")
@@ -207,7 +227,10 @@ def self_test() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--label")
-    ap.add_argument("--listener", default="none")
+    ap.add_argument("--listener", default="none", help="callsign, or several with commas")
+    ap.add_argument(
+        "--senders", help="callsigns with commas; default: every node that does not listen for 5"
+    )
     ap.add_argument("--esp", action="append", default=[], metavar="CALL=HOST")
     ap.add_argument("--rak-port")
     ap.add_argument("--rak-host")
@@ -215,6 +238,13 @@ def main() -> int:
     ap.add_argument("--spacing", type=float, default=12.0)
     ap.add_argument("--tail", type=float, default=20.0)
     ap.add_argument("--gap", type=int, default=30)
+    ap.add_argument("--sync", choices=["73", "55", "56"], default="56", help="sync word (hex)")
+    ap.add_argument(
+        "--gateway",
+        choices=["off", "keep"],
+        default="off",
+        help="role of gateway nodes during the run",
+    )
     ap.add_argument("--copies", choices=["on", "off"], default="on")
     ap.add_argument("--out", default="tools/bench/runs/harness/mc5-piggy-20261218")
     ap.add_argument("--analyse", metavar="DIR")

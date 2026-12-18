@@ -325,7 +325,7 @@ bool lora_setchip_mc5()
     const uint8_t sf = mc5SfFor5(meshcom_settings.node_sf);
     if(sf == 0)     // SF6 has no explicit header on the SX127x, SF5 does not exist there
         return false;
-    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, sf, 5, 0x56, 8, true);
+    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, sf, 5, g_mc5.sync, 8, true);
 }
 #endif
 
@@ -358,7 +358,7 @@ bool lora_setchip_meshcom()
         rf_sf_n = mc5SfFor5(meshcom_settings.node_sf);
         rf_cr_n = 1;
         rf_pre_n = 8;
-        rf_sync_n = 0x56;
+        rf_sync_n = g_mc5.sync;
     }
     g_mc5NrfProfile = mc5Listen5() ? 5 : 4;
     #define MCP_SF   rf_sf_n
@@ -428,7 +428,13 @@ bool lora_setchip_meshcom()
     startRadioReceive();
 
     // Configure CAD parameters: 4 symbols, DETPEAK/DETMIN from config, CAD_ONLY mode
+    #if MC5_NRF
+    // idle profile MeshCom 5: the detection peak recommended for its spreading factor (mc5_seq.h), as mc5NrfApply sets it
+    Radio.SetCadParams(LORA_CAD_04_SYMBOL, mc5Listen5() ? mc5CadDetPeak((uint8_t)MCP_SF, RADIOLIB_SX126X_DETPEAK) : RADIOLIB_SX126X_DETPEAK,
+                       RADIOLIB_SX126X_DETMIN, LORA_CAD_ONLY, 0);
+    #else
     Radio.SetCadParams(LORA_CAD_04_SYMBOL, RADIOLIB_SX126X_DETPEAK, RADIOLIB_SX126X_DETMIN, LORA_CAD_ONLY, 0);
+    #endif
 
     #undef MCP_SF
     #undef MCP_CR

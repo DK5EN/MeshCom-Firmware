@@ -7,6 +7,9 @@
 
 #include "debugconf.h"      // Serial -> MSerial (also on the network console)
 #include "mc5_codec.h"
+#include "lora_setchip.h"      // getMOD()
+#include "meshcom_settings.h"   // node_call, node_country
+#include "blocked_calls.h"      // blockListGet(): a blocked relay must resolve, so the receive path can drop the frame on it
 
 Mc5State g_mc5;
 volatile uint32_t g_mc5IrqMs = 0;
@@ -71,13 +74,15 @@ void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
     mc5LogSkip(mc5SkipName(n));
 }
 
-void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr)
+bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **mc4, uint16_t *mc4Len)
 {
 #if MC5_NRF
     static Mc5Frame f;      // 328 bytes: not on the stack of the radio task; OnRxDone is the only caller
 #else
     Mc5Frame f;
 #endif
+    static uint8_t rebuilt[MC5_COPY_MAX];   // the MeshCom 4 frame; OnRxDone is the only caller, on the RAK the radio task (16 kB stack)
+    g_mc5.rxGap = 0;
     int err = mc5Decode(payload, size, f);
     if(err != 0)
     {
@@ -89,7 +94,7 @@ void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr)
 #else
         Serial.printf("[MC5];rxbad;len;%u;err;%d;hex;%s\n", (unsigned)size, err, hexLine(payload, size));
 #endif
-        return;
+        return false;
     }
     g_mc5.rxOk++;
     Mc5RxEntry &e = g_mc5.rx[g_mc5.rxHead];
@@ -112,17 +117,65 @@ void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr)
 #else
     Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;%s\n", (unsigned)f.id, (unsigned)size, rssi, snr, hexLine(payload, size));
 #endif
+
+    // wave 5: the outcome in one short line (the rx line above stays as it was)
+    if(mc5RouteDecide(f) == MC5_ROUTE_EXTENSION)
+    {
+        g_mc5.rxExt++;
+        Serial.printf("[MC5];rx4;id;%08X;res;ext;type;%u\n", (unsigned)f.id, (unsigned)f.type);
+        return false;
+    }
+    if(mc5RouteDecide(f) == MC5_ROUTE_TARGETED)
+    {
+        // the hashes of a targeted frame are the relays still ahead, not the ones behind: flooding it would be wrong (MC5-ROUTE-01)
+        g_mc5.rxTargeted++;
+        Serial.printf("[MC5];rx4;id;%08X;res;targeted;relays;%u\n", (unsigned)f.id, (unsigned)f.relayCount);
+        return false;
+    }
+    Mc4Env env;
+    env.nbr = &nbrMatrix;
+    env.ownCall = meshcom_settings.node_call;
+    env.mod = (uint8_t)((getMOD() & 0xF) | (meshcom_settings.node_country << 4));
+    char blocked[BLOCKLIST_CSV_MAX];
+    blockListGet(blocked, sizeof(blocked));
+    env.blocked = blocked;
+    Mc4Info info;
+    int n = mc4FromMc5(f, env, rebuilt, sizeof(rebuilt), info);
+    if(n <= 0)
+    {
+        int r = -n;
+        if(r > 0 && r < MC4_DROP_COUNT)
+            g_mc5.drop4[r]++;
+        Serial.printf("[MC5];rx4;id;%08X;res;drop;why;%s\n", (unsigned)f.id, mc4DropName(n));
+        return false;
+    }
+    g_mc5.rx4++;
+    g_mc5.relayUnknown += info.unknownRelays;
+    g_mc5.hnDropped += info.hnDropped;
+    g_mc5.rxGap = mc4PathGap(info);
+    Serial.printf("[MC5];rx4;id;%08X;res;handed;len4;%d;relays;%u;unknown;%u;gap;%u;hn_dropped;%u;sender;%s\n", (unsigned)f.id, n,
+                  (unsigned)info.relays, (unsigned)info.unknownRelays, (unsigned)g_mc5.rxGap, (unsigned)info.hnDropped,
+                  info.senderKnown ? "known" : "unknown");
+    *mc4 = rebuilt;
+    *mc4Len = (uint16_t)n;
+    return true;
 }
 
 void mc5PrintState(void)
 {
-    Serial.printf("[MC5];state;listen;%d;copies;%s;gap;%u;sent;%lu;late;%lu;errors;%lu;deadline;%lu;rxok;%lu;rxbad;%lu\n",
-                  g_mc5.listen, g_mc5.copies ? "on" : "off", (unsigned)g_mc5.gap, (unsigned long)g_mc5.sent,
+    Serial.printf("[MC5];state;listen;%d;sync;%02X;copies;%s;gap;%u;sent;%lu;late;%lu;errors;%lu;deadline;%lu;rxok;%lu;rxbad;%lu\n",
+                  g_mc5.listen, (unsigned)g_mc5.sync, g_mc5.copies ? "on" : "off", (unsigned)g_mc5.gap, (unsigned long)g_mc5.sent,
                   (unsigned long)g_mc5.late, (unsigned long)g_mc5.errors, (unsigned long)g_mc5.deadline,
                   (unsigned long)g_mc5.rxOk, (unsigned long)g_mc5.rxBad);
     for(int r = 1; r < MC5_SKIP_COUNT; r++)
         if(g_mc5.skip[r])
             Serial.printf("[MC5];skipped;%s;%lu\n", mc5SkipName(r), (unsigned long)g_mc5.skip[r]);
+    Serial.printf("[MC5];rx4;handed;%lu;ext;%lu;targeted;%lu;relay_unknown;%lu;hn_dropped;%lu\n", (unsigned long)g_mc5.rx4,
+                  (unsigned long)g_mc5.rxExt, (unsigned long)g_mc5.rxTargeted, (unsigned long)g_mc5.relayUnknown,
+                  (unsigned long)g_mc5.hnDropped);
+    for(int r = 1; r < MC4_DROP_COUNT; r++)
+        if(g_mc5.drop4[r])
+            Serial.printf("[MC5];rx4;dropped;%s;%lu\n", mc4DropName(r), (unsigned long)g_mc5.drop4[r]);
 #if MC5_NRF
     Serial.printf("[MC5];loopstack;free;%lu\n", (unsigned long)(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t)));  // lowest so far
 #endif

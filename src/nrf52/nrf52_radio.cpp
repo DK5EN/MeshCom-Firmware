@@ -51,11 +51,16 @@ static void mc5NrfApply(bool five, uint32_t txTimeoutMs)
         sf = mc5SfFor5(meshcom_settings.node_sf);
         cr = 1;
         pre = 8;
-        sync = 0x56;
+        sync = g_mc5.sync;
     }
     Radio.Standby();
     Radio.SetRxConfig(MODEM_LORA, (uint32_t)meshcom_settings.node_bw, sf, cr, 0, pre, LORA_SYMBOL_TIMEOUT, LORA_FIX_LENGTH_PAYLOAD_ON, 0,
                       true, 0, 0, LORA_IQ_INVERSION_ON, true);
+    // CAD parameters follow the profile: the MeshCom 5 scan uses the detection peak recommended for its (lower) spreading factor, the
+    // MeshCom 4 scan the configured one (as set up at the radio init). Written here so no scan depends on what the chip kept.
+    // The library's SetCadParams leaves its cached operating mode at CAD; the SetTxConfig behind it starts with Standby and corrects it.
+    Radio.SetCadParams(LORA_CAD_04_SYMBOL, five ? mc5CadDetPeak((uint8_t)sf, RADIOLIB_SX126X_DETPEAK) : RADIOLIB_SX126X_DETPEAK,
+                       RADIOLIB_SX126X_DETMIN, LORA_CAD_ONLY, 0);
     Radio.SetTxConfig(MODEM_LORA, mc5NrfPower(), 0, (uint32_t)meshcom_settings.node_bw, sf, cr, pre, LORA_FIX_LENGTH_PAYLOAD_ON, true, 0, 0,
                       LORA_IQ_INVERSION_ON, txTimeoutMs);
     Radio.SetCustomSyncWord(loraSyncWordSx126x(sync));
@@ -71,7 +76,7 @@ static bool mc5NrfApplyCopy(void)
     Radio.Standby();
     Radio.SetTxConfig(MODEM_LORA, mc5NrfPower(), 0, (uint32_t)meshcom_settings.node_bw, sf, 1, 8, LORA_FIX_LENGTH_PAYLOAD_ON, true, 0, 0,
                       LORA_IQ_INVERSION_ON, MC5_NRF_TX_TIMEOUT_MS);
-    Radio.SetCustomSyncWord(loraSyncWordSx126x(0x56));
+    Radio.SetCustomSyncWord(loraSyncWordSx126x(g_mc5.sync));
     g_mc5NrfProfile = 5;
     return true;
 }
@@ -80,6 +85,16 @@ void mc5NrfEnterMc4(void)
 {
     if(g_mc5NrfProfile == 5 && !mc5NrfInPhase(g_mc5NrfState))
         mc5NrfApply(false, TX_TIMEOUT_VALUE);
+}
+
+// Listening for 5: the chip goes to the profile of the next scan (4 or 5), CAD parameters included (mc5NrfApply). Scans and the
+// switch run in the loop task; a phase (MeshCom 4 send + copy) owns the chip and is never interrupted by one.
+void mc5NrfScanProfile(uint8_t prof)
+{
+    if(mc5NrfInPhase(g_mc5NrfState))
+        return;
+    if(g_mc5NrfProfile != 0 && g_mc5NrfProfile != prof)     // 0: the LoRa APRS profile is on, its own reset restores
+        mc5NrfApply(prof == MC5_SCAN_LAST, TX_TIMEOUT_VALUE);
 }
 
 bool mc5NrfReceiveGuard(void)
