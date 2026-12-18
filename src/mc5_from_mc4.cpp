@@ -137,6 +137,31 @@ bool fitsCall(P s, size_t n)
     return i >= 1 && i <= 6 && (i == n || (n - i - 1 >= 1 && n - i - 1 <= 2));
 }
 
+// "(p/t) " at s: decimal without leading zeros, total 2..16, part 1..total, one space. Returns its length or 0.
+size_t partMark(P s, size_t n, uint8_t &part, uint8_t &total)
+{
+    if (n < 2 || s[0] != '(')
+        return 0;
+    size_t i = 1;
+    uint8_t v[2] = {0, 0};
+    for (int k = 0; k < 2; k++)
+    {
+        size_t b = i;
+        unsigned a = 0;
+        while (i < n && i - b < 2 && isD(s[i]))
+            a = a * 10 + (s[i++] - '0');
+        if (i == b || s[b] == '0' || (k == 0 ? i >= n || s[i] != '/' : i >= n || s[i] != ')'))
+            return 0;
+        v[k] = (uint8_t)a;
+        i++;
+    }
+    if (i >= n || s[i] != ' ' || v[1] < 2 || v[1] > 16 || v[0] > v[1])
+        return 0;
+    part = v[0];
+    total = v[1];
+    return i + 1;
+}
+
 int text(Mc5Frame &f, Ctx &c, const Fr &x)
 {
     int r = header(f, MC5_TEXT, x);
@@ -197,6 +222,24 @@ int text(Mc5Frame &f, Ctx &c, const Fr &x)
         f.ackRequest = true;
         n -= 4;
     }
+    // MeshCom 4 form of priority and long text: "[EMCOM] " or "[EMCOM!] ", then "(p/t) ", each only with text behind it
+    size_t em = n > 8 && !memcmp(p, "[EMCOM", 6) ? (p[6] == ']' && p[7] == ' ' ? 8 : p[6] == '!' && p[7] == ']' && p[8] == ' ' ? 9 : 0) : 0;
+    if (em && n > em)
+    {
+        f.prio = em == 8 ? 1 : 2;
+        p += em;
+        n -= em;
+    }
+    // type 6 always fits 255 bytes: the MeshCom 4 frame has 254 at most, so sender, relays and destination leave less than the corner of the sheet
+    size_t pk = n > 6 && (x.id & 0x3FF) <= 999 ? partMark(p, n, f.part, f.total) : 0;
+    if (pk && n > pk)
+    {
+        f.type = MC5_TEXT_PART;
+        p += pk;
+        n -= pk;
+    }
+    else
+        f.part = f.total = 0;
     if (n > MC5_TEXT_MAX)
         return err(MC5_SKIP_TEXT_LEN);
     f.text = p;

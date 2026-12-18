@@ -17,8 +17,13 @@
 //   gateway ACK id   bytes 1 to 4 of the MeshCom 4 ACK: gwAckIdOf(), fnv1a of the acked id, the same on every node. A gateway of an
 //                    MC5_ENABLED build gives its own ACK this id too (gw_ack_frame.h), so both are one frame for the duplicate check.
 //   FCS              the byte sum of the MeshCom 4 frame, as encodeAPRS() writes it.
-// Not representable in MeshCom 4 and left out: the position field "course and speed" (K), the HEY salt, the relay hash form of
-// the path. Hop counts above 7 do not exist in MeshCom 5.
+// Priority and long text (types 0 and 6) have a MeshCom 4 form, a prefix of the text in this order, each optional: "[EMCOM] " (priority 1)
+// or "[EMCOM!] " (2), then "(part/total) " for type 6; priority 0 and 3 write no marker. A native type 0 frame with priority 0 whose
+// text itself starts with "(2/3) " renders to the same MeshCom 4 text as the type 6 frame: harmless, because both show the same
+// text and mc5FromMc4() reads the MeshCom 4 text back as type 6 either way, so nothing is lost or invented. A rebuilt text that
+// does not fit the frame is dropped (MC4_DROP_LONG), never cut.
+// Not representable in MeshCom 4 and left out: the priority of every type but 0 and 6, the further position values (Mc5Frame::extra),
+// the position field "course and speed" (K), the HEY salt, the relay hash form of the path. Hop counts above 7 do not exist in MeshCom 5.
 #pragma once
 
 #include <stddef.h>

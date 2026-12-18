@@ -1242,6 +1242,234 @@ static void fuzzOne(const uint8_t *b, size_t n, FuzzStat &st)
     free(ex);
 }
 
+// ---- priority marker and text part prefix ------------------------------------------------------------------------------------
+
+// The MeshCom 4 payload of a text frame rebuilt from f (as decodeAPRS() reads it), or the negative drop reason.
+static int payloadOf(const Mc5Frame &f, std::string &pay, int *len = nullptr)
+{
+    uint8_t out[255];
+    Mc4Info info;
+    Bytes buf;
+    Mc5Frame d;
+    TEST_ASSERT_EQUAL_INT(0, viaWire(f, buf, d));
+    const int r = mc4FromMc5(d, env(g_m), out, sizeof out, info);
+    if (len)
+        *len = r;
+    if (r <= 0)
+        return r;
+    struct aprsMessage a;
+    TEST_ASSERT_TRUE(dec(out, (size_t)r, a) != 0);
+    pay = a.msg_payload;
+    return r;
+}
+
+static Mc5Frame partFrame(uint8_t prio, uint8_t part, uint8_t total, const char *t)
+{
+    Mc5Frame f = textFrame();
+    f.type = part ? MC5_TEXT_PART : MC5_TEXT;
+    f.prio = prio;
+    f.part = part;
+    f.total = total;
+    f.text = (const uint8_t *)t;
+    f.textLen = (uint8_t)strlen(t);
+    return f;
+}
+
+static void test_priority_and_part_prefix_come_back_in_order(void)
+{
+    matrixReset();
+    std::string p;
+    TEST_ASSERT_TRUE(payloadOf(partFrame(0, 0, 0, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(1, 0, 0, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM] hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(2, 0, 0, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM!] hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(3, 0, 0, "hi"), p) > 0); // reserved: no marker, relayed as received
+    TEST_ASSERT_EQUAL_STRING("hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(0, 2, 3, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("(2/3) hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(1, 1, 2, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM] (1/2) hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(2, 16, 16, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM!] (16/16) hi", p.c_str());
+    TEST_ASSERT_TRUE(payloadOf(partFrame(3, 16, 16, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("(16/16) hi", p.c_str());
+    // a text that starts with a marker itself is not touched: one more marker in front
+    TEST_ASSERT_TRUE(payloadOf(partFrame(1, 0, 0, "[EMCOM] hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM] [EMCOM] hi", p.c_str());
+    // a native type 0 frame with priority 0 and a text that starts with "(2/3) " gives the same MeshCom 4 text as the part
+    std::string q;
+    TEST_ASSERT_TRUE(payloadOf(partFrame(0, 0, 0, "(2/3) hi"), q) > 0);
+    TEST_ASSERT_TRUE(payloadOf(partFrame(0, 2, 3, "hi"), p) > 0);
+    TEST_ASSERT_EQUAL_STRING(p.c_str(), q.c_str());
+    // ACK request: the tail stays behind the text, after the prefix
+    Mc5Frame f = partFrame(2, 2, 3, "dm");
+    f.destKind = MC5_TO_CALL;
+    strcpy(f.destName, "DK5EN");
+    f.destSsid = 14;
+    f.ackRequest = true;
+    TEST_ASSERT_TRUE(payloadOf(f, p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM!] (2/3) dm{069", p.c_str());
+    // compressed text kind: the prefix is not part of the compressed text
+    uint8_t zip[MC5_TEXT_MAX];
+    const size_t zn = mc5TextPack((const uint8_t *)"hello group", 11, zip, sizeof zip);
+    TEST_ASSERT_TRUE(zn > 0);
+    f = partFrame(1, 1, 2, "");
+    f.text = zip;
+    f.textLen = (uint8_t)zn;
+    f.textKind = MC5_TXT_TABLE1;
+    TEST_ASSERT_TRUE(payloadOf(f, p) > 0);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM] (1/2) hello group", p.c_str());
+}
+
+static void test_other_types_drop_priority_and_further_values(void)
+{
+    matrixReset();
+    uint8_t out[255], ref[255];
+    Mc4Info info;
+    Mc5Frame f;
+    memset(&f, 0, sizeof f);
+    f.type = MC5_POS;
+    strcpy(f.call, "DK5EN");
+    f.ssid = 1;
+    f.id = 0x2A3B0045;
+    f.lat = 48 * 6000 + 2535;
+    f.lon = 11 * 6000 + 4719;
+    f.symTable = '/';
+    f.symbol = '-';
+    Bytes buf;
+    Mc5Frame d, e;
+    TEST_ASSERT_EQUAL_INT(0, viaWire(f, buf, d));
+    const int a = mc4FromMc5(d, env(g_m), ref, sizeof ref, info);
+    TEST_ASSERT_TRUE(a > 0);
+    f.prio = 2;
+    f.extraCount = 1;
+    f.extra[0].no = MC5_X_WIND;
+    f.extra[0].val = 12;
+    Bytes buf2;
+    TEST_ASSERT_EQUAL_INT(0, viaWire(f, buf2, e));
+    TEST_ASSERT_EQUAL_INT(2, e.prio);
+    TEST_ASSERT_EQUAL_INT(a, mc4FromMc5(e, env(g_m), out, sizeof out, info));
+    TEST_ASSERT_EQUAL_MEMORY(ref, out, (size_t)a);
+    // text ACK and HN too
+    f = textFrame();
+    f.type = MC5_TEXT_ACK;
+    f.destKind = MC5_TO_CALL;
+    strcpy(f.destName, "DK5EN");
+    f.destSsid = 1;
+    f.ackNo = 45;
+    TEST_ASSERT_EQUAL_INT(0, viaWire(f, buf, d));
+    const int b = mc4FromMc5(d, env(g_m), ref, sizeof ref, info);
+    f.prio = 1;
+    TEST_ASSERT_EQUAL_INT(0, viaWire(f, buf2, e));
+    TEST_ASSERT_EQUAL_INT(b, mc4FromMc5(e, env(g_m), out, sizeof out, info));
+    TEST_ASSERT_EQUAL_MEMORY(ref, out, (size_t)b);
+}
+
+static void test_prefix_that_does_not_fit_is_dropped_never_cut(void)
+{
+    matrixReset();
+    std::string t(195, 'x'), p;
+    int r = 0;
+    // short path: 195 bytes of text and the longest prefix fit (254 bytes)
+    Mc5Frame f = partFrame(2, 16, 16, t.c_str());
+    f.destKind = MC5_TO_CALL;
+    strcpy(f.destName, "DK5EN");
+    f.destSsid = 14;
+    f.ackRequest = true;
+    TEST_ASSERT_TRUE(payloadOf(f, p, &r) > 0);
+    TEST_ASSERT_EQUAL_STRING(("[EMCOM!] (16/16) " + t + "{069").c_str(), p.c_str());
+    // a path of known relays: some length passes without the prefix and tips over with it; then the frame is dropped, not shortened
+    std::vector<std::string> calls = {"DK5EN-1"};
+    for (int i = 0; i < 15; i++)
+        calls.push_back(std::string("QA") + (char)('A' + i) + "BCD-" + std::to_string(i + 10));
+    matrixReset(calls);
+    Mc4Info info;
+    uint8_t out[MC4_FRAME_MAX];
+    bool tipped = false;
+    for (uint8_t k = 1; k <= 15 && !tipped; k++)
+    {
+        Mc5Frame g = partFrame(0, 0, 0, t.c_str()), h = partFrame(2, 16, 16, t.c_str());
+        g.relayCount = h.relayCount = k;
+        for (uint8_t i = 0; i < k; i++)
+        {
+            char base[10];
+            uint8_t ss;
+            mc5CallParse(calls[1 + i].c_str(), base, ss);
+            g.relay[i] = h.relay[i] = mc5CallHash(base, ss, 0);
+        }
+        const int plain = mc4FromMc5(g, env(g_m), out, sizeof out, info);
+        const int full = mc4FromMc5(h, env(g_m), out, sizeof out, info);
+        TEST_ASSERT_TRUE(plain == -MC4_DROP_LONG || plain > 0);
+        if (plain > 0 && full == -MC4_DROP_LONG)
+            tipped = true;
+        TEST_ASSERT_TRUE(full == -MC4_DROP_LONG || full > plain); // never shorter than the text without the prefix
+    }
+    TEST_ASSERT_TRUE(tipped);
+    // output buffers that are too small refuse and never cut
+    Mc5Frame h = partFrame(2, 16, 16, t.c_str());
+    const int need = mc4FromMc5(h, env(g_m), out, sizeof out, info);
+    TEST_ASSERT_TRUE(need > 200);
+    for (int cap = 0; cap < need; cap++)
+        TEST_ASSERT_EQUAL_INT(-MC4_DROP_LONG, mc4FromMc5(h, env(g_m), out, (size_t)cap, info));
+    TEST_ASSERT_EQUAL_INT(need, mc4FromMc5(h, env(g_m), out, (size_t)need, info));
+}
+
+static void test_part_frame_a_decoder_cannot_deliver_is_refused(void)
+{
+    matrixReset();
+    uint8_t out[255];
+    Mc4Info info;
+    Mc5Frame f = partFrame(0, 2, 3, "x");
+    TEST_ASSERT_TRUE(mc4FromMc5(f, env(g_m), out, sizeof out, info) > 0);
+    f.total = 1;
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f.total = 17;
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f = partFrame(0, 4, 3, "x");
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f = partFrame(0, 0, 3, "x");
+    f.type = MC5_TEXT_PART;
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f = partFrame(0, 2, 3, "");
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f = partFrame(0, 2, 3, "x");
+    f.id = 0x2A3B03E8; // counter 1000
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+    f.type = 7;
+    TEST_ASSERT_EQUAL_INT(-MC4_DROP_TYPE, mc4FromMc5(f, env(g_m), out, sizeof out, info));
+}
+
+// MeshCom 4 -> 5 -> 4 of the prefix forms, text frames only: byte for byte the same, on both paths
+static void test_prefix_round_trip_is_byte_identical(void)
+{
+    matrixReset();
+    static const char *const pays[] = {"[EMCOM] a", "[EMCOM!] a", "(2/3) a", "[EMCOM!] (16/16) a", "[EMCOM] (1/2) ", "(1/1) a", "[EMCOM] [EMCOM] a",
+                                       "(1/3) (1/3) a", "(1/3) [EMCOM] a", "[EMCOM]  a", "(1/3)  a", "[EMCOM!]", "[emcom] a"};
+    static const char *const dsts[] = {"9999", "*", "DK5EN-14"};
+    for (const char *dst : dsts)
+        for (const char *pay : pays)
+            for (int ack = 0; ack < 2; ack++)
+                for (int c = 0; c < 2; c++)
+                {
+                    std::string pl = std::string(pay) + (ack ? "{069" : "");
+                    const RealMsg m = {':', 0x2A3B0045, 4, false, false, true, 43, 8, 40, 0xAB, 'a', "DK5EN-1", dst, pl.c_str()};
+                    uint8_t fr[REAL_FRAME_MAX], out[255];
+                    const size_t len = realEncode(m, fr, sizeof fr);
+                    TEST_ASSERT_TRUE(len > 0);
+                    Bytes b(fr, fr + len);
+                    Mc4Info info;
+                    const int r = roundTrip(b, c != 0, out, info);
+                    TEST_ASSERT_TRUE_MESSAGE(r > 0, pl.c_str());
+                    struct aprsMessage a;
+                    TEST_ASSERT_TRUE(dec(out, (size_t)r, a) != 0);
+                    // an ACK request is only taken for a personal destination; elsewhere "{069" is text and travels as such
+                    TEST_ASSERT_EQUAL_STRING_MESSAGE(pl.c_str(), a.msg_payload, pl.c_str());
+                    TEST_ASSERT_EQUAL_UINT32(0x2A3B0045, a.msg_id);
+                }
+}
+
 static void test_hostile_input_every_length_random_and_bit_flipped(void)
 {
     load();
@@ -1258,7 +1486,7 @@ static void test_hostile_input_every_length_random_and_bit_flipped(void)
             for (size_t i = 0; i < n; i++)
                 b[i] = (uint8_t)rng.next();
             if (n)
-                b[0] = (uint8_t)(0x80 | (rep % 6 == 5 ? 16 + rng.below(16) : rep % 6));
+                b[0] = (uint8_t)(0x80 | (rep % 8 == 7 ? 16 + rng.below(16) : rep % 8)); // types 0 to 6, and 16 to 31
             fuzzOne(b.data(), b.size(), st);
         }
     // valid frames, truncated at every length and with flipped bits
@@ -1591,6 +1819,11 @@ int main(int, char **)
     RUN_TEST(test_type_ack_of_every_golden_ack_matches_the_original_payload);
     RUN_TEST(test_position_tags_and_symbols);
     RUN_TEST(test_hey_and_hn);
+    RUN_TEST(test_priority_and_part_prefix_come_back_in_order);
+    RUN_TEST(test_other_types_drop_priority_and_further_values);
+    RUN_TEST(test_prefix_that_does_not_fit_is_dropped_never_cut);
+    RUN_TEST(test_part_frame_a_decoder_cannot_deliver_is_refused);
+    RUN_TEST(test_prefix_round_trip_is_byte_identical);
     RUN_TEST(test_hostile_input_every_length_random_and_bit_flipped);
     RUN_TEST(test_no_state_and_no_heap_between_calls);
     RUN_TEST(test_unknown_relay_marks_the_path_edges_and_the_last_hop);

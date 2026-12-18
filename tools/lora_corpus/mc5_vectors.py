@@ -554,6 +554,10 @@ def _header_of(f: Frame, t: int) -> M.Frame:
     }  # fmt: skip
 
 
+_EMCOM_RE = re.compile(r"\[EMCOM(!?)\] (?=.)", re.S)  # MC4 form of the priority, text behind it
+_PART_RE = re.compile(r"\(([1-9][0-9]?)/([1-9][0-9]?)\) (?=.)", re.S)  # MC4 form of a text part
+
+
 def _convert_text(f: Frame) -> M.Frame:
     h = _header_of(f, 0)
     dest = f.dest
@@ -575,10 +579,22 @@ def _convert_text(f: Frame) -> M.Frame:
     m2 = re.search(r"\{(\d{3})$", payload)
     if directed and m2 and int(m2[1]) == f.msg_id & 0x3FF:
         ack, payload = 1, payload[:-4]
+    if m := _EMCOM_RE.match(payload):
+        h["prio"] = 1 + len(m[1])
+        payload = payload[m.end() :]
+    out: M.Frame = {"ackreq": ack, "kind": 0}
+    if (
+        (m := _PART_RE.match(payload))
+        and 2 <= int(m[2]) <= 16
+        and int(m[1]) <= int(m[2])
+        and f.msg_id & 0x3FF <= M.COUNTER_MAX
+    ):
+        out |= {"type": 6, "part": int(m[1]), "total": int(m[2])}
+        payload = payload[m.end() :]
     text = payload.encode("utf-8", "surrogateescape")
     if len(text) > M.TEXT_MAX:
         raise NotConvertible("text_length")
-    return h | {"ackreq": ack, "kind": 0, "text": text}
+    return h | out | {"text": text}
 
 
 def _bad(why: str) -> str:

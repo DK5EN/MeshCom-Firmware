@@ -64,3 +64,49 @@ def test_raw_builder_round_trips_the_wire_layout() -> None:
 def test_corpus_output_path_inside_the_repo_is_refused() -> None:
     with pytest.raises(SystemExit):
         P.V.check_out_path(REPO / "from_mc4_corpus.txt")
+
+
+def _conv(payload: str, dest: str = "9999", mid: int = 0x2A3B0045) -> M.Frame:
+    return P.V.convert(P.mk(":", "DK5EN-1", dest, payload, mid=mid))
+
+
+@pytest.mark.parametrize(
+    ("payload", "prio", "part", "total", "text"),
+    [
+        ("[EMCOM] a", 1, None, None, b"a"),
+        ("[EMCOM!] a", 2, None, None, b"a"),
+        ("(2/3) a", 0, 2, 3, b"a"),
+        ("[EMCOM!] (16/16) a", 2, 16, 16, b"a"),
+        ("[EMCOM] (1/2)  a", 1, 1, 2, b" a"),
+        ("(1/3) (1/3) a", 0, 1, 3, b"(1/3) a"),
+        ("(1/3) [EMCOM] a", 0, 1, 3, b"[EMCOM] a"),
+        ("[EMCOM] [EMCOM] a", 1, None, None, b"[EMCOM] a"),
+    ],
+)
+def test_markers_are_stripped(
+    payload: str, prio: int, part: int | None, total: int | None, text: bytes
+) -> None:
+    fr = _conv(payload)
+    assert (fr["prio"], fr.get("part"), fr.get("total"), fr["text"]) == (prio, part, total, text)
+    assert fr["type"] == (0 if part is None else 6)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "(0/3) a", "(4/3) a", "(1/1) a", "(1/17) a", "(01/3) a", "(1/3)a", "(1/3) ", "[emcom] a",
+        "[EMCOM]a", "[EMCOM] ", "[EMCOM!] ", "x [EMCOM] a", "x (1/3) a", "[EMCOM!!] a",
+    ],
+)  # fmt: skip
+def test_near_misses_stay_text(payload: str) -> None:
+    fr = _conv(payload)
+    assert fr["type"] == 0 and fr["prio"] == 0 and fr["text"] == payload.encode()
+
+
+def test_dm_ack_request_and_counter_limit() -> None:
+    fr = _conv("[EMCOM!] (2/3) dm{069", dest="DK5EN-14")
+    assert (fr["type"], fr["prio"], fr["ackreq"], fr["text"]) == (6, 2, 1, b"dm")
+    fr = _conv("(2/3) {069", dest="DK5EN-14")  # nothing behind the prefix
+    assert (fr["type"], fr["ackreq"], fr["text"]) == (0, 1, b"(2/3) ")
+    fr = _conv("[EMCOM] (2/3) a", mid=0x2A3B03E8)  # counter 1000: priority only
+    assert (fr["type"], fr["prio"], fr["text"]) == (0, 1, b"(2/3) a")
