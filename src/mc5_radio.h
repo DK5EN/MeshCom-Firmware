@@ -3,6 +3,12 @@
 // (the ESP32 branch of lora_setchip_new, without the T-ETH-Elite, whose channel scan hangs) and on the RAK4631 (MC5_NRF,
 // SX126x-Arduino; not T114, T-Echo, faketec). Elsewhere every call below is an inline no-op, so the release images do not change.
 // The radio part of the phase lives in esp32/esp32_main.cpp (ESP32, it owns `radio`) and nrf52/nrf52_radio.cpp (RAK4631).
+//
+// Log lines of the MeshCom 5 profile (prefix [MC5]; fields after the tag are plain, "key;value" pairs where named):
+//   [MC5];rx;more;<call>;<no>=<value>;...   MC5-FORMAT-01: the further values of a received position frame (Mc5Frame::extra), one
+//                                            line, only if there are any; <no> 1..63 as in docs/architecture/13-mc5-frame-format.md,
+//                                            <value> the signed integer on the air (units in that table); unknown numbers included.
+//                                            Own position copies carry values 1, 2, 7, 8, 9, 10 (src/mc5_extra.h) when the sensor delivers.
 #pragma once
 
 #include <stddef.h>
