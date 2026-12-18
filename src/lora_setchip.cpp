@@ -311,7 +311,7 @@ void lora_setcountry(int iCtry)
 void RadioInit();
 #endif
 
-#if MC5_RADIO
+#if MC5_RADIO && !MC5_NRF
 // MC5-PIGGY-01: MeshCom 4 profile as set up, MeshCom 5 profile derived from it: same frequency, bandwidth, power and CRC,
 // spreading factor minus 1, CR 4/5, preamble 8, sync word 0x56.
 bool lora_setchip_mc4()
@@ -322,26 +322,61 @@ bool lora_setchip_mc4()
 
 bool lora_setchip_mc5()
 {
-    if(meshcom_settings.node_sf < 8)    // SF6 has no explicit header on the SX127x, SF5 does not exist there
+    const uint8_t sf = mc5SfFor5(meshcom_settings.node_sf);
+    if(sf == 0)     // SF6 has no explicit header on the SX127x, SF5 does not exist there
         return false;
-    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, meshcom_settings.node_sf - 1, 5, 0x56, 8, true);
+    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, sf, 5, 0x56, 8, true);
 }
 #endif
 
 bool lora_setchip_meshcom()
 {
 #if MC5_RADIO
+    // The spreading factor was changed under a node that listens for 5: no MeshCom 5 profile below SF8, so listen for 4 again.
+    if(mc5Listen5() && mc5SfFor5(meshcom_settings.node_sf) == 0)
+    {
+        g_mc5.listen = 4;
+        Serial.printf("[MC5];listen;4;sf\n");
+    }
+#endif
+#if MC5_RADIO && !MC5_NRF
     // the idle profile: MeshCom 4, or MeshCom 5 while the node listens for 5
     return mc5Listen5() ? lora_setchip_mc5() : lora_setchip_mc4();
 #endif
 
 #if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
 
+    // RAK4631 MC5 build: the idle profile of "listen 4/5" (MeshCom 5: SF minus 1, CR 4/5 = 1 in the library's units, preamble 8,
+    // sync word 0x56). Without MC5_NRF the macros below are the original expressions (image unchanged).
+    #if MC5_NRF
+    uint32_t rf_sf_n = (uint32_t)meshcom_settings.node_sf;
+    uint8_t rf_cr_n = (uint8_t)meshcom_settings.node_cr;
+    uint16_t rf_pre_n = (uint16_t)meshcom_settings.node_preamplebits;
+    uint8_t rf_sync_n = SYNC_WORD_SX127x;
+    if(mc5Listen5())
+    {
+        rf_sf_n = mc5SfFor5(meshcom_settings.node_sf);
+        rf_cr_n = 1;
+        rf_pre_n = 8;
+        rf_sync_n = 0x56;
+    }
+    g_mc5NrfProfile = mc5Listen5() ? 5 : 4;
+    #define MCP_SF   rf_sf_n
+    #define MCP_CR   rf_cr_n
+    #define MCP_PRE  rf_pre_n
+    #define MCP_SYNC rf_sync_n
+    #else
+    #define MCP_SF   (uint32_t)meshcom_settings.node_sf
+    #define MCP_CR   (uint8_t)meshcom_settings.node_cr
+    #define MCP_PRE  (uint16_t)meshcom_settings.node_preamplebits
+    #define MCP_SYNC SYNC_WORD_SX127x
+    #endif
+
     //  Initialize the LoRa Transceiver
     RadioInit();
 
     // MeshCom sync word (SX126x-Arduino writes the two-byte register form raw)
-    Radio.SetCustomSyncWord(loraSyncWordSx126x(SYNC_WORD_SX127x));
+    Radio.SetCustomSyncWord(loraSyncWordSx126x(MCP_SYNC));
 
     if(bLORADEBUG)
         Serial.printf("[LoRa]...RF_FREQUENCY: %.4f kHz\n", getFreq());
@@ -356,10 +391,10 @@ bool lora_setchip_meshcom()
     Radio.SetRxConfig(
         MODEM_LORA,
         (uint32_t)meshcom_settings.node_bw,
-        (uint32_t)meshcom_settings.node_sf,
-        (uint8_t)meshcom_settings.node_cr,
+        MCP_SF,
+        MCP_CR,
         0, //  AFC bandwidth: Unused with LoRa
-        (uint16_t)meshcom_settings.node_preamplebits,
+        MCP_PRE,
         LORA_SYMBOL_TIMEOUT,
         LORA_FIX_LENGTH_PAYLOAD_ON,
         0,    //  Fixed payload length: N/A
@@ -379,9 +414,9 @@ bool lora_setchip_meshcom()
         getPower(),
         0, // fsk only
         (uint32_t)meshcom_settings.node_bw,
-        (uint32_t)meshcom_settings.node_sf,
-        (uint8_t)meshcom_settings.node_cr,
-        (uint16_t)meshcom_settings.node_preamplebits,
+        MCP_SF,
+        MCP_CR,
+        MCP_PRE,
         LORA_FIX_LENGTH_PAYLOAD_ON,
         true, // CRC ON
         0,    // fsk only frequ hop
@@ -394,6 +429,11 @@ bool lora_setchip_meshcom()
 
     // Configure CAD parameters: 4 symbols, DETPEAK/DETMIN from config, CAD_ONLY mode
     Radio.SetCadParams(LORA_CAD_04_SYMBOL, RADIOLIB_SX126X_DETPEAK, RADIOLIB_SX126X_DETMIN, LORA_CAD_ONLY, 0);
+
+    #undef MCP_SF
+    #undef MCP_CR
+    #undef MCP_PRE
+    #undef MCP_SYNC
     
 #else
     // Set MeshCom parameter
@@ -428,6 +468,9 @@ void RadioInit();
 bool lora_setchip_aprs()
 {
 #if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+    #if MC5_NRF
+    g_mc5NrfProfile = 0;    // the LoRa APRS profile: the MeshCom 5 switch must not touch it; lora_setchip_meshcom() restores
+    #endif
     //  Initialize the LoRa Transceiver
     RadioInit();
 

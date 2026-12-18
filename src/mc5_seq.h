@@ -87,3 +87,71 @@ static inline Mc5SeqAct mc5SeqStep(Mc5Seq &s, uint32_t nowMs, bool sentFlag)
     }
     return MC5S_WAIT;
 }
+
+// ---- nRF52 (RAK4631): the interrupt side of the phase (wave 3) --------------------------------------------------------
+// OnTxDone/OnTxTimeout run in the radio task and may not touch the SPI bus (Ethernet may own it). They only move this state;
+// the loop does the profile switch and the send (mc5SeqTxDone/StartResult/Step above). Writers: IDLE and MC4_AIR..: the loop
+// (doTX hook, phase end); TXDONE4, MC5_DONE, MC5_FAIL: the interrupt side. The state byte is written last.
+#define MC5_SF_MIN          8u     // the MeshCom 5 profile is SF minus 1: below SF8 it would be SF6 or lower (no explicit header)
+#define MC5_NRF_TX_TIMEOUT_MS (MC5_DEADLINE_MS - 500u)   // chip send timeout of the copy: fires before the phase deadline
+
+enum Mc5NrfState : uint8_t
+{
+    MC5N_IDLE = 0,      // nothing running (also: a MeshCom 4 frame of a kind that gets no copy)
+    MC5N_MC4_AIR,       // MeshCom 4 frame on air, send-done not yet seen
+    MC5N_TXDONE4,       // MeshCom 4 send-done seen: the loop decides (no copy, late, or start the phase)
+    MC5N_MC5_AIR,       // MeshCom 5 frame on air (the loop set this before the send call)
+    MC5N_MC5_DONE,      // MeshCom 5 send-done seen: the loop ends the phase
+    MC5N_MC5_FAIL       // MeshCom 5 send timeout seen: the loop ends the phase
+};
+
+enum Mc5NrfConv : uint8_t { MC5C_PENDING = 0, MC5C_READY, MC5C_NONE };   // conversion result of the MeshCom 4 frame
+
+// Everything from the first loop decision on belongs to the phase: no receive restart, no TX step, no profile change by others.
+static inline bool mc5NrfInPhase(uint8_t s) { return s >= MC5N_TXDONE4; }
+
+// MeshCom 5 profile spreading factor for a node SF; 0 = refused.
+static inline uint8_t mc5SfFor5(int nodeSf) { return nodeSf >= (int)MC5_SF_MIN && nodeSf <= 12 ? (uint8_t)(nodeSf - 1) : 0; }
+
+// Send-done interrupt. *defer true = the interrupt does nothing more (the loop finishes); false = the normal end runs now.
+// A MeshCom 4 frame with no copy (switch off or not convertible) ends at once, as without MeshCom 5.
+static inline uint8_t mc5NrfTxDone(uint8_t s, bool copies, uint8_t conv, bool *defer)
+{
+    *defer = true;
+    switch(s)
+    {
+    case MC5N_MC4_AIR:
+        if(!copies || conv == MC5C_NONE)
+        {
+            *defer = false;
+            return MC5N_IDLE;
+        }
+        return MC5N_TXDONE4;
+    case MC5N_MC5_AIR:
+        return MC5N_MC5_DONE;
+    case MC5N_IDLE:
+        *defer = false;
+        return MC5N_IDLE;
+    default:            // a send-done in a phase state it does not belong to: nothing to do
+        return s;
+    }
+}
+
+// Send-timeout interrupt. A MeshCom 4 timeout ends normally and drops the copy; a MeshCom 5 timeout ends the phase in the loop.
+static inline uint8_t mc5NrfTxTimeout(uint8_t s, bool *defer)
+{
+    *defer = true;
+    switch(s)
+    {
+    case MC5N_MC4_AIR:
+        *defer = false;
+        return MC5N_IDLE;
+    case MC5N_MC5_AIR:
+        return MC5N_MC5_FAIL;
+    case MC5N_IDLE:
+        *defer = false;
+        return MC5N_IDLE;
+    default:
+        return s;
+    }
+}

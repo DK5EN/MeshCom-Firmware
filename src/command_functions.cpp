@@ -245,7 +245,14 @@ size_t json_len = 0;
 // Radio commands: write the chip now. MC5-PIGGY-01: not during a send, the end of every send applies the settings.
 static void applyRadioSettings(void)
 {
-#if MC5_RADIO
+#if MC5_NRF
+    // RAK4631: serialLoraTxBusy() is not there; the loop applies the settings when the send (and its copy) is over
+    if(tx_is_active || mc5PhaseActive())
+    {
+        g_mc5NrfDirty = true;
+        return;
+    }
+#elif MC5_RADIO
     if(serialLoraTxBusy() || mc5PhaseActive())
         return;
 #endif
@@ -7923,13 +7930,18 @@ void commandAction(char *umsg_text, bool ble)
             Serial.printf("[MC5];listen;refused;sending\n");
             return;
         }
+        if(a[0] == '5' && mc5SfFor5(meshcom_settings.node_sf) == 0)
+        {
+            Serial.printf("[MC5];listen;refused;no MeshCom 5 profile for this spreading factor\n");
+            return;
+        }
         const int before = g_mc5.listen;
         g_mc5.listen = a[0] - '0';
         if(!lora_setchip_meshcom())     // applies the idle profile; the next RX restart listens in it
         {
             g_mc5.listen = before;
             lora_setchip_meshcom();
-            Serial.printf("[MC5];listen;refused;no MeshCom 5 profile for this spreading factor\n");
+            Serial.printf("[MC5];listen;refused;radio error\n");
             return;
         }
         Serial.printf("[MC5];listen;%d\n", g_mc5.listen);

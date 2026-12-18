@@ -3409,6 +3409,9 @@ bool doTX()
                         // N-16, see the "track" send above for why vTaskSuspendAll()
                         // replaces taskENTER_CRITICAL() here.
                         logRadioTx(sendlng, "msg");
+                        #if MC5_NRF
+                        mc5NrfMc4Sending(lora_tx_buffer, (size_t)sendlng);   // MC5-PIGGY-01: MeshCom 4 profile, phase state; the loop converts
+                        #endif
                         vTaskSuspendAll();
                         Radio.Send(lora_tx_buffer, sendlng);
                         xTaskResumeAll();
@@ -4090,6 +4093,13 @@ void OnTxDone(void)
     if(bLORADEBUG)
         printfdeb("OnTXDone\n");
 
+    #if MC5_NRF
+    // MC5-PIGGY-01: no SPI here (Ethernet may own the bus). A MeshCom 4 frame with a copy waiting: stamp, mark due, the loop
+    // switches and sends; the send-done of the copy itself ends up here too. tx_is_active stays true until the phase is over.
+    if(mc5NrfOnTxDone())
+        return;
+    #endif
+
     #if defined BOARD_RAK4630
 
         // reset MeshCom
@@ -4134,6 +4144,12 @@ void OnTxTimeout(void)
 
     if(bLORADEBUG)
         printfdeb("OnTXTimeout\n");
+
+    #if MC5_NRF
+    // MC5-PIGGY-01: timeout of the MeshCom 4 frame: no copy, normal end. Timeout of the copy: the loop ends the phase.
+    if(mc5NrfOnTxTimeout())
+        return;
+    #endif
 
     #if defined BOARD_RAK4630
 
