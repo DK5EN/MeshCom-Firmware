@@ -163,6 +163,28 @@ static void test_encode_start_never_writes_past_target_for_any_path_width()
     delete[] arena;
 }
 
+// ENC-ROOM-01: the payload was copied behind the start part in full and cut only afterwards, so a long path plus a long
+// payload wrote past the 255-byte target. The frame itself must stay the same: cut at UDP_TX_BUF_SIZE - 10, then the trailer.
+static void test_encode_aprs_never_writes_past_target_for_long_path_and_payload()
+{
+    static struct aprsMessage m;
+    memset(&m, 0, sizeof(m));
+    m.payload_type = ':';
+    m.msg_id = 0x11223344u;
+    m.max_hop = 5;
+    memset(m.msg_source_path, 'A', MC_PATH_LEN - 2);
+    strcpy(m.msg_destination_path, "9999");
+    memset(m.msg_payload, 'x', 240);
+
+    uint8_t *buf = new uint8_t[UDP_TX_BUF_SIZE];   // exactly the declared target; ASan flags any byte past it
+    uint16_t r = encodeAPRS(buf, m);
+    TEST_ASSERT_EQUAL_UINT16(UDP_TX_BUF_SIZE - 10 + 9, r);
+    TEST_ASSERT_EQUAL_UINT8('x', buf[UDP_TX_BUF_SIZE - 11]);
+    TEST_ASSERT_EQUAL_UINT8(0, buf[UDP_TX_BUF_SIZE - 10]);
+    TEST_ASSERT_EQUAL_UINT8(0x7e, buf[r - 1]);
+    delete[] buf;
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -176,5 +198,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_track_beacon_cut_never_splits_utf8);
     RUN_TEST(test_track_beacon_worst_case_length_is_bounded);
     RUN_TEST(test_encode_start_never_writes_past_target_for_any_path_width);
+    RUN_TEST(test_encode_aprs_never_writes_past_target_for_long_path_and_payload);
     return UNITY_END();
 }
