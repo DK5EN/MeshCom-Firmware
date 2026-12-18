@@ -172,6 +172,9 @@ firmware v4.35p and v4.40a next to MeshCom 5, upstream.
    MeshCom 5 copy. Only the test command `--mc5tx off` suppresses the copy, for comparison runs and the relay test.
 3. **Firmware: local bench builds only.**
 
+4. **Order:** relay, ACK and gateway tests on the bench (wave 6) first, then MC5-ROUTE-01
+   ([campaign-mc5-routing-20261218.md](campaign-mc5-routing-20261218.md)), starting with its wave 1.
+
 ### What "Listen for: MeshCom 5" means for the radio
 
 - Idle profile is MeshCom 5. To send: switch to MeshCom 4, channel check there, MeshCom 4 frame, gap, MeshCom 5 copy, back to MeshCom 5 receive.
