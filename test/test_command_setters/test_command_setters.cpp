@@ -2331,6 +2331,18 @@ static std::string pin_board_list(const std::string &src, const char *arr)
     return src.substr(a, b - a);
 }
 
+// command_functions.cpp with the fixed W keys of src/ble_wx_json.h written in at the call, so the checks below see the
+// whole register in the order it is built.
+static std::string cmd_with_w_keys()
+{
+    std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string hdr = read_repo_file("src/ble_wx_json.h"), call = "bleWxFixedKeys(wdoc, meshcom_settings);";
+    const size_t a = hdr.find("wdoc[\"TYP\"] = \"W\""), b = hdr.find("\n}", a), at = cmd.find(call);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos, "no fixed W keys in ble_wx_json.h");
+    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "W is not built by bleWxFixedKeys()");
+    return cmd.replace(at, call.size(), hdr.substr(a, b - a));
+}
+
 // Worst-case JSON size of one BLE register document, computed from the source block (no ArduinoJson in this
 // env): every key of the block counts (all #if branches on; a key that appears twice counts once), values by kind:
 // string literal as written, bool "false" = 5, float = 15 ("-1.23456789e-05"), int = 11 ("-2147483648").
@@ -2560,7 +2572,7 @@ static void test_wx_ble_keys_live_in_s1_and_fit_the_budget()
 // telemetry windows are never reset here). All three registers must stay <= BLE_JSON_PAYLOAD_MAX 244 in the worst case.
 static void test_ble_feedback_keys_present_and_read_only()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = cmd_with_w_keys();
     // BLEDS lives in SN1 (SN has no room: 228 typical, 252 honest worst case), only with the board LED fitted, before LEDNF
     const size_t sn = cmd.find("nsetdoc1[\"TYP\"] = \"SN1\"");
     TEST_ASSERT_TRUE_MESSAGE(sn != std::string::npos, "no SN1 block");
@@ -2591,7 +2603,7 @@ static void test_ble_feedback_keys_present_and_read_only()
 // Worst case per register (helper widths: bool 5, int 11, float 15, string as written). Numbers are printed by the test.
 static void test_ble_feedback_registers_fit_the_budget()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = cmd_with_w_keys();
     std::vector<std::string> sn_keys, s1_keys, w_keys;
     // SN1: the helper counts a string value as 11; the real worst case is VIACALL 39 + WSPWD 19 + TZ 39 chars
     // (quoted 41 + 21 + 41 = 103 instead of 33: +70). LEDNF is dropped first by bleJsonFrameFailSoft, so the
