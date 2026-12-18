@@ -7,6 +7,11 @@
 
 #include "debugconf.h"      // Serial -> MSerial (also on the network console)
 #include "mc5_codec.h"
+#include "mc5_extra.h"          // further position values of the own copy
+#include "loop_functions_extern.h"   // bINA226ON, ina226_found, bAnalogCheck, fAnalogValue, bWINDON, wx_aprs_wind
+#if defined(ENABLE_WIND)
+#include "wind_counter.h"       // windActive()
+#endif
 #include "lora_setchip.h"      // getMOD()
 #include "meshcom_settings.h"   // node_call, node_country
 #include "blocked_calls.h"      // blockListGet(): a blocked relay must resolve, so the receive path can drop the frame on it
@@ -51,6 +56,71 @@ void mc5LogTx(uint32_t wait)
 #endif
 }
 
+// MC5-FORMAT-01: the node's OWN position frame, not relayed, gets the measured values MeshCom 4 has no tag for. A value goes in
+// only if its sensor is enabled and has delivered one, decided as the firmware does for its own pages:
+//   wind 1, gust 2: ENABLE_WIND && bWINDON && windActive(), mean / best gust of wx_aprs_wind read without reset
+//                   (aprs_is_client.cpp:314-328, the APRS weather report); gust only with 3 samples (wx_avg.h:46)
+//   power 7, shunt 8: bINA226ON && ina226_found (ina226_functions.cpp:28-36, loopINA226 :69), node_vpower / node_vshunt
+//                   (nrf52/loop_actions_nrf52.cpp:189-191, esp32/loop_actions_esp32.cpp:296-298)
+//   NTC 9: NTC_PIN && FAN_CTRL (the 1W T-Beam: web_functions/web_page_wx.cpp:133, esp32_main.cpp:6030), node_ntctemp
+//                   (esp32_main.cpp:6061); there is no "valid" flag, the boot value 0.0 counts as not delivered
+//   analog 10: ANALOG_PIN && bAnalogCheck && pin 1..98 (adc_functions.cpp:73), fAnalogValue (adc_functions.cpp:114); no valid
+//                   flag either, the boot value 0.0 counts as not delivered
+// A relay keeps these values only if it relays MeshCom 5 natively; today relays rebuild the frame from MeshCom 4 and lose them.
+// One frame, static on the RAK4631 (loop task, 4 kB stack). Returns the new length; on any failure the old one (copy unchanged).
+static int mc5AddOwnExtra(uint8_t *copy, int n, size_t cap)
+{
+    Mc5ExtraIn in;
+    memset(&in, 0, sizeof(in));
+#if defined(ENABLE_WIND)
+    if(bWINDON && windActive())
+    {
+        float g = 0.0f;
+        in.windOk = wxMeanGet(&wx_aprs_wind.mean, &in.windKmh);
+        in.gustOk = in.windOk && wxGustGet(&wx_aprs_wind.gust, &g);
+        in.gustKmh = g;
+    }
+#endif
+    if(bINA226ON && ina226_found)
+    {
+        in.powerOk = in.shuntOk = true;
+        in.powerMw = meshcom_settings.node_vpower;
+        in.shuntMv = meshcom_settings.node_vshunt;
+    }
+#if defined(NTC_PIN) && defined(FAN_CTRL)
+    in.ntcC = meshcom_settings.node_ntctemp;
+    in.ntcOk = in.ntcC != 0.0f;
+#endif
+#if defined(ANALOG_PIN)
+    if(bAnalogCheck && meshcom_settings.node_analog_pin > 0 && meshcom_settings.node_analog_pin < 99)
+    {
+        in.analogV = fAnalogValue;
+        in.analogOk = fAnalogValue != 0.0f;
+    }
+#endif
+    if(!(in.windOk || in.powerOk || in.ntcOk || in.analogOk))
+        return n;
+#if MC5_NRF
+    static Mc5Frame f;
+#else
+    Mc5Frame f;
+#endif
+    static uint8_t tmp[MC5_COPY_MAX];   // the decoded comment and name point into copy: encode elsewhere, then copy back
+    if(mc5Decode(copy, (size_t)n, f) != 0 || f.type != 1 || f.relayCount != 0)
+        return n;
+    char base[10];
+    uint8_t ssid;
+    if(!mc5CallParse(meshcom_settings.node_call, base, ssid) || ssid != f.ssid || strcmp(base, f.call) != 0)
+        return n;
+    if(!mc5ExtraApply(f, in))
+        return n;
+    int m = mc5Encode(f, tmp, sizeof(tmp));
+    if(m <= 0 || (size_t)m > cap)
+        return n;
+    memcpy(copy, tmp, (size_t)m);
+    return m;
+}
+
 void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
 {
     g_mc5.seq.copyLen = 0;      // an old copy that was never sent is gone
@@ -64,6 +134,8 @@ void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
     int n = mc5FromMc4(mc4, len, true, g_mc5.copy, sizeof(g_mc5.copy));
     if(n > 0)
     {
+        if(mc4[0] == '!')       // MeshCom 4 position; mc5AddOwnExtra checks the rest (own call, no relays) on the decoded copy
+            n = mc5AddOwnExtra(g_mc5.copy, n, sizeof(g_mc5.copy));
         g_mc5.len5 = (uint16_t)n;
         mc5SeqCopyReady(g_mc5.seq, (uint16_t)n);
         return;
@@ -117,6 +189,20 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
 #else
     Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;%s\n", (unsigned)f.id, (unsigned)size, rssi, snr, hexLine(payload, size));
 #endif
+
+    // MC5-FORMAT-01: the further values of a received position, one line (format in mc5_radio.h); unknown numbers the same way.
+    // Built in one buffer: the Adafruit Print::printf() formats into 256 bytes only.
+    if(f.extraCount > 0)
+    {
+        char line[160], who[14];
+        if(!mc5CallFormat(f.call, f.ssid, who, sizeof(who)))
+            snprintf(who, sizeof(who), "%s", f.call);
+        int l = snprintf(line, sizeof(line), "[MC5];rx;more;%s", who);
+        for(uint8_t i = 0; i < f.extraCount && l > 0 && (size_t)l + 16 < sizeof(line); i++)
+            l += snprintf(line + l, sizeof(line) - (size_t)l, ";%u=%ld", (unsigned)f.extra[i].no, (long)f.extra[i].val);
+        Serial.print(line);
+        Serial.print("\n");
+    }
 
     // wave 5: the outcome in one short line (the rx line above stays as it was)
     if(mc5RouteDecide(f) == MC5_ROUTE_EXTENSION)
