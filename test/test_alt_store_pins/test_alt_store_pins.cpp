@@ -160,12 +160,15 @@ static void test_migration_hook_present_on_both_platforms(void)
     TEST_ASSERT_TRUE(nrf.find("altMigrateOnLoad(false);\n\tsanitize_loaded_settings();") != std::string::npos);
 }
 
-static void test_qnh_json_omits_unknown(void)
+// APP-INFO-QNH-01: the phone register W carries QNH always (0 = unknown). The app crashes on a missing key. The
+// register itself is tested in test_ble_json_frame; this pins that the firmware builds W only through that function.
+static void test_w_register_built_by_fixed_keys(void)
 {
     const std::string cmd = repo_slurp("src/command_functions.cpp");
-    const size_t at = cmd.find("wdoc[\"QNH\"]");
-    TEST_ASSERT_TRUE(at != std::string::npos);
-    TEST_ASSERT_TRUE(cmd.substr(at - 140, 140).find("node_press_asl != 0.0f") != std::string::npos);
+    TEST_ASSERT_TRUE(cmd.find("bleWxFixedKeys(wdoc, meshcom_settings);") != std::string::npos);
+    TEST_ASSERT_TRUE(cmd.find("wdoc[\"QNH\"]") == std::string::npos);
+    TEST_ASSERT_TRUE(cmd.find("pdoc[\"LAT\"] = jsonFinite(d_lat);") != std::string::npos);
+    TEST_ASSERT_TRUE(cmd.find("pdoc[\"LON\"] = jsonFinite(d_lon);") != std::string::npos);
 }
 
 // ---- wave 6b rework ------------------------------------------------------------------------------------------
@@ -382,7 +385,7 @@ int main(int, char **)
     RUN_TEST(test_relatch_resets_base_pressure_in_the_drivers_and_allows_stored_alt);
     RUN_TEST(test_save_position_stores_no_altitude);
     RUN_TEST(test_migration_hook_present_on_both_platforms);
-    RUN_TEST(test_qnh_json_omits_unknown);
+    RUN_TEST(test_w_register_built_by_fixed_keys);
     RUN_TEST(test_nrf52_main_includes_gps_and_alt_unconditionally);
     RUN_TEST(test_relatch_on_kalman_value_and_fusion_reset);
     RUN_TEST(test_base_ensure_latches_stored_altitude_and_sites_call_it);

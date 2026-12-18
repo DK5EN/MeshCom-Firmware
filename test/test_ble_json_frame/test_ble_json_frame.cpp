@@ -22,6 +22,8 @@
 #include <configuration.h> // BLE_JSON_PAYLOAD_MAX -- test/support shim, see there
 
 #include <ble_json_frame.h>
+#include <ble_wx_json.h>
+#include <math.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -237,6 +239,68 @@ static void test_fail_soft_behaelt_typ_wenn_es_allein_das_budget_sprengt(void)
     TEST_ASSERT_FALSE(parsed["EXTRA"].is<const char *>());
 }
 
+// ---- APP-INFO-QNH-01: phone register W. The app calls toFixed() on these keys without a check. ----
+struct WxSet
+{
+    float node_temp = 0, node_tempi_off = 0, node_temp2 = 0, node_tempo_off = 0, node_hum = 0, node_press = 0;
+    float node_press_asl = 0;
+    int node_press_alt = 0;
+    float node_gas_res = 0, node_co2 = 0, node_vbus = 0, node_vshunt = 0, node_vcurrent = 0, node_vpower = 0;
+};
+
+static const char *const kWxAppKeys[] = {"TEMP", "TOUT", "HUM",  "PRES",   "QNH",  "ALT",
+                                         "GAS",  "CO2",  "VBUS", "VSHUNT", "VAMP", "VPOW"};
+
+// sends the register through the real frame builder and reads it back as the app does
+static void wx_expect_all_numbers(const WxSet &s, bool optional_keys = false)
+{
+    JsonDocument doc, back;
+    bleWxFixedKeys(doc, s);
+    if (optional_keys)
+        doc["UVI"] = 11.5f, doc["WSPD"] = 123.4f, doc["WGST"] = 234.5f;
+    uint8_t buf[300] = {0};
+    buf[0] = 0x44;
+    const uint16_t len = bleJsonFrameFailSoft(doc, buf, sizeof(buf), BLE_JSON_PAYLOAD_MAX);
+    TEST_ASSERT_TRUE(len > 1);
+    TEST_ASSERT_TRUE(deserializeJson(back, (const char *)buf + 1, len - 1) == DeserializationError::Ok);
+    for (const char *k : kWxAppKeys)
+        TEST_ASSERT_TRUE_MESSAGE(back[k].is<float>(), k); // false for a missing key and for null
+}
+
+void test_wx_register_no_sensor_has_every_key(void)
+{
+    WxSet s;
+    wx_expect_all_numbers(s);
+    JsonDocument doc;
+    bleWxFixedKeys(doc, s);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, doc["QNH"].as<float>());
+}
+
+void test_wx_register_nan_and_inf_are_zero(void)
+{
+    WxSet s;
+    s.node_temp = s.node_temp2 = s.node_hum = s.node_press = s.node_press_asl = NAN;
+    s.node_gas_res = s.node_co2 = s.node_tempi_off = s.node_tempo_off = NAN;
+    s.node_vbus = s.node_vshunt = INFINITY;
+    s.node_vcurrent = s.node_vpower = -INFINITY;
+    wx_expect_all_numbers(s);
+}
+
+// Every sensor at once with long fractions plus the optional keys does not fit 244 bytes. The frame builder drops
+// from the end, so only the optional UVI/WSPD/WGST may go; the keys the app reads must all survive.
+void test_wx_register_overlong_keeps_app_keys(void)
+{
+    WxSet s;
+    s.node_temp = -23.456789f, s.node_tempi_off = -12.345678f, s.node_temp2 = -34.567891f;
+    s.node_tempo_off = -11.234567f, s.node_hum = 98.765432f, s.node_press = 1013.256789f;
+    s.node_press_asl = 1023.456789f, s.node_press_alt = -1000, s.node_gas_res = 12345.67891f, s.node_co2 = 65535.0f;
+    s.node_vbus = 14.123456f, s.node_vshunt = -81.234567f, s.node_vcurrent = -8123.456789f, s.node_vpower = 114567.891f;
+    wx_expect_all_numbers(s, true);
+    JsonDocument doc;
+    bleWxFixedKeys(doc, s);
+    TEST_ASSERT_LESS_OR_EQUAL_size_t(BLE_JSON_PAYLOAD_MAX, measureJson(doc));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -248,5 +312,8 @@ int main(int, char **)
     RUN_TEST(test_sonderzeichen_im_wert_ueberleben_escape_und_reparse);
     RUN_TEST(test_fail_soft_kuerzt_optionale_felder_bleibt_gueltiges_json);
     RUN_TEST(test_fail_soft_behaelt_typ_wenn_es_allein_das_budget_sprengt);
+    RUN_TEST(test_wx_register_no_sensor_has_every_key);
+    RUN_TEST(test_wx_register_nan_and_inf_are_zero);
+    RUN_TEST(test_wx_register_overlong_keeps_app_keys);
     return UNITY_END();
 }
