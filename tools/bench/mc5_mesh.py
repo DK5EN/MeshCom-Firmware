@@ -24,7 +24,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from mc5_piggyback import gateway_restored
+from mc5_piggyback import applied, confirmed, gateway_restored
 from syncword_ab import (
     NODE_OF,
     RAK_CALL,
@@ -233,10 +233,6 @@ def analyse(d: Path) -> int:
     return 0
 
 
-def listen(c: Capture, want: int) -> bool:
-    return any(f"[MC5];listen;{want}" in ask(c, f"--listen {want}", 2) for _ in range(6))
-
-
 def run(a: argparse.Namespace) -> int:
     from identity_guard import IdentityError, require
 
@@ -288,13 +284,17 @@ def run(a: argparse.Namespace) -> int:
                     return 1
             elif was_on:
                 ask(c, "--gateway off", 2)
-            for cmd in ("--setlog on", "--loradebug on", "--mc5gap 30", f"--mc5sync {a.sync}"):
+            for cmd in ("--setlog on", "--loradebug on"):
                 ask(c, cmd, 1)
+            for name, value in (("mc5gap", 30), ("mc5sync", a.sync)):
+                if not confirmed(c, name, value):
+                    print(f"{call}: --{name} {value} not confirmed", file=sys.stderr)
+                    return 1
         for case in BLOCKS[a.block]:
             for call, c in caps.items():
                 ask(c, f"--mesh {'on' if call == case.relay else 'off'}", 1)
                 ask(c, f"--mc5tx {'on' if case.copies or call == case.relay else 'off'}", 1)
-                if not listen(c, 5 if call in case.listen5 else 4):
+                if not confirmed(c, "listen", 5 if call in case.listen5 else 4):
                     print(f"{case.name} {call}: listen not confirmed", file=sys.stderr)
                     rc = 1
             case.t0 = time.time()
@@ -317,7 +317,8 @@ def run(a: argparse.Namespace) -> int:
         for call, cmds in restore.items():
             for cmd in cmds:
                 try:
-                    ask(caps[call], cmd, 1)
+                    if not applied(caps[call], cmd):
+                        print(f"{call}: restore '{cmd}' not confirmed", file=sys.stderr)
                 except Exception as e:  # noqa: BLE001 - report and restore the others
                     print(f"{call}: restore '{cmd}' failed: {e}", file=sys.stderr)
             if "--gateway on" in cmds and not gateway_restored(caps[call]):
