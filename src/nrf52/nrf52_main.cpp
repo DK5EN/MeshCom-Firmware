@@ -534,6 +534,7 @@ void blinkLED2();                                    // blink RED
 #include "csma_timing.h"   // CSMA-05: csmaIdleCeilingMs()
 #include "ping_budget.h"   // PING-NRF-01: pingBudgetOpen(), pingCountAfterSend()
 #include "reboot_defer.h"   // rebootDeferService(): deferred reboot of the config import (B9)
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 
 
 #if defined(ENABLE_RTC)
@@ -2289,7 +2290,7 @@ void nrf52loop()
             // BP-01: tag the origin so the back-pressure notice goes back to
             // the phone that just typed, and never over the air.
             setMsgOrigin(ORIGIN_BLE);
-            (void)sendMessage(textbuff_phone, txt_msg_len_phone);
+            (void)sendLongText(textbuff_phone, txt_msg_len_phone);
             setMsgOrigin(ORIGIN_NONE);
         }
 

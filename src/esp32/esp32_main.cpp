@@ -1506,6 +1506,7 @@ bool is_new_packet(uint8_t compBuffer[4]);     // switch if we have a packet rec
 #include "csma_timing.h"   // CSMA-05: csmaIdleCeilingMs() (idle re-anchor), independent of ENABLE_WIND
 #include "ping_budget.h"   // PING-NRF-01: pingBudgetOpen(), pingCountAfterSend()
 #include "reboot_defer.h"   // rebootDeferService(): deferred reboot of the config import (B9)
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 
 bool g_meshcom_initialized;
 bool init_flash_done=false;
@@ -5544,7 +5545,7 @@ void esp32loop()
             // BP-01: tag the origin so the back-pressure notice goes back to
             // the phone that just typed, and never over the air.
             setMsgOrigin(ORIGIN_BLE);
-            (void)sendMessage(textbuff_phone, txt_msg_len_phone);
+            (void)sendLongText(textbuff_phone, txt_msg_len_phone);
             setMsgOrigin(ORIGIN_NONE);
         }
 

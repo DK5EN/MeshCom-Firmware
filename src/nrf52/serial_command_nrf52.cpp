@@ -4,6 +4,7 @@
 #include "printfdeb_functions.h"
 #include "command_functions.h"
 #include "serial_line_guard.h"
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 
 // C3 carve-out of checkSerialCommand() out of nrf52_main.cpp; see
 // serial_command.h for why the two copies are not merged here. Moved
@@ -126,7 +127,7 @@ void checkSerialCommand(void)
             {
                 // BP-01: origin serial -- the notice comes back on the console.
                 setMsgOrigin(ORIGIN_SERIAL);
-                (void)sendMessage(msg_buffer, inext);
+                (void)sendLongText(msg_buffer, inext);
                 setMsgOrigin(ORIGIN_NONE);
             }
             else

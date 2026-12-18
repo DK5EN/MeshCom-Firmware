@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <long_text.h>
+#include <msgid_counter.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -326,6 +327,340 @@ void test_build_small_cap(void)
     TEST_ASSERT_EQUAL_UINT(0, ltBuildPart(t.c_str(), t.size(), &p, 2, big, sizeof(big)));   // out of range
 }
 
+// ---- send side: fake sendMessage() that applies the limits the real one applies --------------------------------
+
+struct Sent { std::string msg; unsigned id; };
+
+struct Fake
+{
+    std::vector<Sent> sent;
+    LtSendEnv env;
+    int counter = 0;           // node_msgid
+    int failAt = -1;           // index of the call that returns -2
+    int roomRc = 0;
+    unsigned roomCalls = 0, roomParts = 0;
+    bool dm = false;
+    unsigned refusedLength = 0;   // calls the real sendMessage() would have refused for length
+    unsigned hops = 3, src = 9, via = 0;
+};
+
+static Fake *g;
+
+// sendMessage(): 160 incl. {DEST}, then 6 + source + 1 + path + 1 + payload + hops * 10 (+ 4 for a DM) <= frame limit
+static int fakeSend(void *, char *msg, int len, unsigned int *id)
+{
+    std::string m(msg, (size_t)len);
+    if((int)g->sent.size() == g->failAt)
+        return -2;
+    size_t lead = 0;
+    if(m.size() && m[0] == ':')
+        lead = (m.size() > 1 && m[1] == ':') ? 2 : 1;
+    std::string body = m.substr(lead);
+    size_t tag = 0, destLen = 1;
+    bool dm = false;
+    if(!body.empty() && body[0] == '{')
+    {
+        size_t e = body.find('}');
+        if(e != std::string::npos && e < 11)
+        {
+            tag = e + 1;
+            destLen = e - 1;
+            dm = g->dm;
+        }
+    }
+    size_t decoded = ltDecodedLen(body.c_str(), body.size());
+    size_t payload = decoded - tag;
+    if(decoded > 160 || 6 + g->src + 1 + destLen + (g->via ? g->via + 1 : 0) + 1 + payload + g->hops * 10 + (dm ? 4 : 0) > 245)
+        g->refusedLength++;
+    Sent s;
+    s.msg = m;
+    s.id = (0xABCDu << 10) | ((unsigned)g->counter & 0x3FF);
+    g->counter = msgIdAdvance(g->counter);
+    if(id)
+        *id = s.id;
+    g->sent.push_back(s);
+    return 0;
+}
+static int fakeRoom(void *, unsigned parts, const char *, const char *)
+{
+    g->roomCalls++;
+    g->roomParts = parts;
+    return g->roomRc;
+}
+static bool fakeIsDm(void *, const char *) { return g->dm; }
+
+static void setup(Fake &f)
+{
+    g = &f;
+    memset(&f.env, 0, sizeof(f.env));
+    f.env.base.srcLen = (uint8_t)f.src;
+    f.env.base.viaLen = (uint8_t)f.via;
+    f.env.base.hops = (uint8_t)f.hops;
+    f.env.base.hopReserve = 10;
+    f.env.base.frameLimit = 245;
+    f.env.maxParts = LT_SEND_PARTS;
+    f.env.send = fakeSend;
+    f.env.room = fakeRoom;
+    f.env.isDm = fakeIsDm;
+}
+
+static int go(Fake &f, const std::string &t, LtSendOut *out)
+{
+    static char buf[3 + LT_WIRE_MAX + 1];
+    return ltSendText(t.c_str(), t.size(), &f.env, buf, sizeof(buf), out);
+}
+
+static std::string words(size_t bytes)
+{
+    std::string s;
+    unsigned k = 0;
+    while(s.size() < bytes)
+        s += "w" + std::to_string(k++) + " ";
+    return s.substr(0, bytes);
+}
+
+void test_budget_formula(void)
+{
+    LtBudgetIn b = {};
+    b.srcLen = 9; b.hops = 3; b.hopReserve = 10; b.frameLimit = 245;
+    // group text, no tag: 245 - (6 + 9 + 1 + 1 + 1 + 30) = 197 -> the 160 wins
+    TEST_ASSERT_EQUAL_UINT(160, ltPartBudget(&b));
+    b.hops = 8;                                        // 245 - (18 + 80) = 147
+    TEST_ASSERT_EQUAL_UINT(147, ltPartBudget(&b));
+    b.tag = true; b.destLen = 9; b.dm = true;          // path 9, +4: 245 - (6+9+1+9+1+80+4) = 135; wire 160 - 11 = 149
+    TEST_ASSERT_EQUAL_UINT(135, ltPartBudget(&b));
+    b.viaLen = 5;                                      // "VIA,DEST": 6 more
+    TEST_ASSERT_EQUAL_UINT(129, ltPartBudget(&b));
+    b.hops = 15;                                       // 245 - 150 - ... still positive, then nothing
+    TEST_ASSERT_TRUE(ltPartBudget(&b) < 129);
+    b.srcLen = 200; b.hops = 15;
+    TEST_ASSERT_EQUAL_UINT(0, ltPartBudget(&b));
+    b = {}; b.tag = true; b.destLen = 9; b.hopReserve = 10; b.frameLimit = 245;   // wire limit: 160 - 11
+    TEST_ASSERT_EQUAL_UINT(149, ltPartBudget(&b));
+}
+
+// Whatever the settings, no part is one the real sendMessage() would refuse for its length.
+void test_parts_never_refused(void)
+{
+    for(int iter = 0; iter < 3000; iter++)
+    {
+        Fake f;
+        f.hops = rnd() % 9;
+        f.src = 4 + rnd() % 6;
+        f.via = rnd() % 3 == 0 ? 3 + rnd() % 12 : 0;
+        f.dm = rnd() % 2;
+        f.counter = (int)(rnd() % 1000);
+        setup(f);
+        std::string t = randomText(150 + rnd() % 551, (rnd() % 3) * 10);
+        if(t.empty())
+            continue;
+        if(rnd() % 3)
+            t = (rnd() % 2 ? ":{DL1ABC-12}" : ":{2321}") + t;
+        else if(rnd() % 2)
+            t = "::" + t;
+        else
+            t = ":" + t;
+        LtSendOut out;
+        int rc = go(f, t, &out);
+        TEST_ASSERT_EQUAL_INT(0, rc);
+        TEST_ASSERT_EQUAL_UINT(out.parts, out.sent);
+        if(out.parts > 1)
+            TEST_ASSERT_EQUAL_UINT(0, f.refusedLength);   // all or nothing: a part is never refused for its length
+        else
+            TEST_ASSERT_EQUAL_size_t(1, f.sent.size());
+    }
+}
+
+void test_single_call_cases(void)
+{
+    Fake f;
+    setup(f);
+    LtSendOut out;
+    const std::string longText = words(400);
+    std::string cases[] = {
+        ":hello", ":{DL1ABC-12}hello", "::console", "-help", ":{ping}", ":{DL1ABC-12}{ping}" + longText,
+        ":{DL1ABC-12}{CET}2026" + longText, ":{2321}{mcp}" + longText, ":{DL1ABC-12}{SET}" + longText,
+        ":RM1 12 cmd " + longText, ":{DL1ABC-12}RM1 12 cmd " + longText, ":{BAD" + longText, ":{}" , ":{DL1ABC}",
+        ":" + words(160), ":{2321}" + words(100), "hello without colon"};
+    for(const std::string &c : cases)
+    {
+        f.sent.clear();
+        f.roomCalls = 0;
+        int rc = go(f, c, &out);
+        TEST_ASSERT_EQUAL_INT(0, rc);
+        TEST_ASSERT_EQUAL_size_t(1, f.sent.size());                 // exactly one call ...
+        TEST_ASSERT_TRUE(f.sent[0].msg == c);                       // ... with the caller's bytes
+        TEST_ASSERT_EQUAL_UINT(0, f.roomCalls);
+        TEST_ASSERT_EQUAL_UINT(1, out.parts);
+    }
+    // a text 5 parts cannot carry: one call too, sendMessage() refuses it with its own notice
+    f.sent.clear();
+    std::string huge = ":" + words(1500);
+    go(f, huge, &out);
+    TEST_ASSERT_EQUAL_size_t(1, f.sent.size());
+    TEST_ASSERT_TRUE(f.sent[0].msg == huge);
+    // the sendMessage() errors of a single message are handed back as they are
+    f.failAt = 0;
+    f.sent.clear();
+    TEST_ASSERT_EQUAL_INT(-2, go(f, ":hello", &out));
+    TEST_ASSERT_EQUAL_UINT(0, out.sent);
+}
+
+void test_parts_and_counters(void)
+{
+    Fake f;
+    f.counter = 998;                                    // 998, 999, 0, 1: the wrap inside one text
+    setup(f);
+    LtSendOut out;
+    const std::string body = words(600);
+    TEST_ASSERT_EQUAL_INT(0, go(f, ":{DL1ABC-12}" + body, &out));
+    TEST_ASSERT_TRUE(out.parts >= 4 && out.parts <= LT_SEND_PARTS);
+    TEST_ASSERT_EQUAL_UINT(out.parts, f.sent.size());
+    TEST_ASSERT_EQUAL_UINT(f.sent[0].id, out.first);
+    TEST_ASSERT_EQUAL_UINT(f.roomParts, out.parts);
+    std::string joined;
+    unsigned key = ltGroupKey(f.sent[0].id & 0x3FF, 1);
+    for(size_t i = 0; i < f.sent.size(); i++)
+    {
+        const std::string &m = f.sent[i].msg;
+        TEST_ASSERT_TRUE(m.compare(0, 12, ":{DL1ABC-12}") == 0);
+        LongTextInfo info;
+        TEST_ASSERT_TRUE(ltParsePrefix(m.c_str() + 12, m.size() - 12, &info));
+        TEST_ASSERT_EQUAL_UINT(i + 1, info.part);
+        TEST_ASSERT_EQUAL_UINT(out.parts, info.total);
+        const unsigned ctr = f.sent[i].id & 0x3FF;
+        TEST_ASSERT_EQUAL_UINT((998 + i) % 1000, ctr);       // consecutive, 999 -> 0
+        TEST_ASSERT_EQUAL_UINT(key, ltGroupKey(ctr, info.part));
+        joined += m.substr(12 + info.prefix_len);
+    }
+    TEST_ASSERT_EQUAL_UINT(998, key);
+    TEST_ASSERT_TRUE(joined == body);
+}
+
+void test_console_and_emcom_lead(void)
+{
+    Fake f;
+    setup(f);
+    LtSendOut out;
+    std::string body = "[EMCOM] " + words(400);
+    TEST_ASSERT_EQUAL_INT(0, go(f, "::" + body, &out));
+    TEST_ASSERT_TRUE(out.parts > 1);
+    for(const Sent &s : f.sent)
+        TEST_ASSERT_TRUE(s.msg.compare(0, 10, "::[EMCOM] ") == 0);
+}
+
+void test_refusal_and_error(void)
+{
+    Fake f;
+    setup(f);
+    LtSendOut out;
+    f.roomRc = -1;                                      // not enough room: nothing sent, the refusal comes back
+    TEST_ASSERT_EQUAL_INT(-1, go(f, ":" + words(400), &out));
+    TEST_ASSERT_EQUAL_size_t(0, f.sent.size());
+    TEST_ASSERT_EQUAL_UINT(0, out.sent);
+    f.roomRc = 0;
+    f.failAt = 2;                                       // error after two parts: stop, report, no more calls
+    f.sent.clear();
+    TEST_ASSERT_EQUAL_INT(-2, go(f, ":" + words(600), &out));
+    TEST_ASSERT_EQUAL_size_t(2, f.sent.size());
+    TEST_ASSERT_EQUAL_UINT(2, out.sent);
+    TEST_ASSERT_TRUE(out.parts > 2);
+}
+
+void test_msgid_wrap_matches_group_key(void)
+{
+    // msgIdAdvance() wraps 999 -> 0 (not 1023) and ltGroupKey() counts mod 1000: same wrap
+    TEST_ASSERT_EQUAL_INT(0, msgIdAdvance(999));
+    for(int c0 = 0; c0 < 1000; c0++)
+    {
+        int c = c0;
+        for(unsigned part = 1; part <= LT_MAX_PARTS; part++)
+        {
+            TEST_ASSERT_EQUAL_UINT((unsigned)c0, ltGroupKey((unsigned)c, part));
+            c = msgIdAdvance(c);
+        }
+    }
+}
+
+// ---- %-escapes (the phone's emoji form; sendMessage() decodes %C2 %EF %E2 %F0 %0A) ----------------------------
+
+void test_escape_helpers(void)
+{
+    TEST_ASSERT_EQUAL_size_t(12, ltEscapeLen("%F0%9F%98%80", 12, 0));
+    TEST_ASSERT_EQUAL_size_t(9, ltEscapeLen("%E2%82%AC", 9, 0));
+    TEST_ASSERT_EQUAL_size_t(0, ltEscapeLen("%C3%A4", 6, 0));            // %C3 is not decoded by sendMessage()
+    TEST_ASSERT_EQUAL_size_t(3, ltEscapeLen("%0A", 3, 0));
+    TEST_ASSERT_EQUAL_size_t(0, ltEscapeLen("a%0A", 4, 0));
+    TEST_ASSERT_EQUAL_size_t(3, ltEscapeLen("%F0", 3, 0));              // cut off: clipped at the end
+    TEST_ASSERT_EQUAL_size_t(1, ltDecodedLen("%0A", 3) );
+    TEST_ASSERT_EQUAL_size_t(4, ltDecodedLen("%F0%9F%98%80", 12));
+    TEST_ASSERT_EQUAL_size_t(4, ltDecodedLen("a%C2%A0b", 8));          // 'a', 2 bytes, 'b'
+    TEST_ASSERT_EQUAL_size_t(5, ltDecodedLen("ab%E2%82%AC", 11) );
+}
+
+// A forced cut (no space) never lands inside an escape, at every offset and every escape kind.
+void test_escape_never_split(void)
+{
+    static const char *esc[] = {"%F0%9F%98%80", "%E2%82%AC", "%C2%A0", "%EF%BF%BD", "%0A"};
+    for(size_t k = 0; k < 5; k++)
+        for(size_t pre = 0; pre < 40; pre++)
+        {
+            std::string t = std::string(pre, 'x') + esc[k] + std::string(150, 'y');
+            Result r = run(t, 30 + pre % 20);
+            TEST_ASSERT_TRUE(r.parts >= 2);
+            for(const std::string &p : r.texts)
+            {
+                // every '%' that starts an escape is whole inside the part
+                for(size_t i = 0; i < p.size(); i++)
+                {
+                    size_t n = ltEscapeLen(p.c_str(), p.size(), i);
+                    if(n)
+                    {
+                        size_t want = (strncmp(p.c_str() + i, "%F0", 3) == 0) ? 12 : (strncmp(p.c_str() + i, "%0A", 3) == 0) ? 3
+                                      : (strncmp(p.c_str() + i, "%C2", 3) == 0) ? 6 : 9;
+                        TEST_ASSERT_EQUAL_size_t(want, n);
+                    }
+                }
+            }
+        }
+}
+
+// Sent encoded, each part is decoded once by sendMessage(): the text it makes of the parts is the one it would have
+// made of the whole. A text whose decoded form fits is not split just because its encoded form is long.
+void test_escape_through_send(void)
+{
+    Fake f;
+    setup(f);
+    LtSendOut out;
+    std::string emoji = "%F0%9F%98%80";
+    std::string fits;
+    for(int i = 0; i < 12; i++)
+        fits += emoji;                                   // 144 characters encoded, 48 bytes decoded
+    TEST_ASSERT_EQUAL_INT(0, go(f, ":" + fits, &out));
+    TEST_ASSERT_EQUAL_size_t(1, f.sent.size());
+    f.sent.clear();
+    std::string over;                                    // 240 characters encoded, 80 decoded: sendMessage() reads 199
+    for(int i = 0; i < 20; i++)
+        over += emoji;
+    TEST_ASSERT_EQUAL_INT(0, go(f, ":" + over, &out));
+    TEST_ASSERT_TRUE(out.parts >= 2);
+    f.sent.clear();
+    std::string t;
+    for(int i = 0; i < 20; i++)   // encoded form 340 bytes: planned on that (conservative), 5 parts carry it
+        t += "word" + emoji + " ";
+    TEST_ASSERT_EQUAL_INT(0, go(f, ":" + t, &out));
+    TEST_ASSERT_TRUE(out.parts >= 2);
+    std::string joined;
+    for(const Sent &s : f.sent)
+    {
+        LongTextInfo info;
+        TEST_ASSERT_TRUE(ltParsePrefix(s.msg.c_str() + 1, s.msg.size() - 1, &info));
+        joined += s.msg.substr(1 + info.prefix_len);
+        TEST_ASSERT_EQUAL_UINT(0, f.refusedLength);
+    }
+    TEST_ASSERT_TRUE(joined == t);                       // same bytes, still encoded: decoded once, by sendMessage()
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -344,5 +679,15 @@ int main(int, char **)
     RUN_TEST(test_group_key);
     RUN_TEST(test_may_split);
     RUN_TEST(test_build_small_cap);
+    RUN_TEST(test_budget_formula);
+    RUN_TEST(test_parts_never_refused);
+    RUN_TEST(test_single_call_cases);
+    RUN_TEST(test_parts_and_counters);
+    RUN_TEST(test_console_and_emcom_lead);
+    RUN_TEST(test_refusal_and_error);
+    RUN_TEST(test_msgid_wrap_matches_group_key);
+    RUN_TEST(test_escape_helpers);
+    RUN_TEST(test_escape_never_split);
+    RUN_TEST(test_escape_through_send);
     return UNITY_END();
 }

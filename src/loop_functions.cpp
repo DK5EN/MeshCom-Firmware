@@ -5590,6 +5590,25 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
     return BP_SEND_OK;
 }
 
+#if MC5_ENABLED
+// Long text (long_text_send.cpp): all or nothing before the first part. Every part takes a ring slot, so the refusal
+// of one of them half-way would leave a text with a hole. Needs the slots of all parts plus 2 free, the ring
+// still below the refusal line after the last part, and the back-pressure state not refusing; else the refusal and the notice are those of one refused message above.
+int longTextRoom(int parts, const char *dst, const char *text)
+{
+    if(bp_origin != ORIGIN_NONE && bp_state.refusing())
+        return BP_SEND_OK;   // the first sendMessage() refuses with its own notice, before it has any effect
+    // The last part must not be the one that lifts the ring to the refusal line: then the next text would be cut
+    // short by sendMessage() half-way, which is what this check is for.
+    if(txRingDepth() + parts + 2 <= (int)MAX_RING && txRingDepth() + parts < bp_state.refuseThreshold())
+        return BP_SEND_OK;
+    snprintf(bp_origin_dst, sizeof(bp_origin_dst), "%.11s", (dst == NULL || dst[0] == 0) ? "*" : dst);
+    Serial.printf("[BP];refuse;depth;%d;max;%d;ms;%lu\n", txRingDepth(), (int)MAX_RING, (unsigned long)millis());
+    bpEmitNack(bp_state.onRefuse(), bp_origin, bp_origin_dst, text);
+    return BP_SEND_REFUSED;
+}
+#endif
+
 // Inject an APRS position (received over the KISS interface) into the mesh
 // under a foreign source callsign. Mirrors the ring-insertion sequence of
 // SendAckMessage()/sendMessage(); the caller (kiss_functions) has already
