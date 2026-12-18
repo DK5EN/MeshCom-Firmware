@@ -10,10 +10,15 @@
 #include <web_setup.h>
 #include <backpressure.h>
 #include <web_txbuf.h>
+#include <fw_expiry_runtime.h>
 
 // OTA-BTN-01: when set, "otaupdate" answers like a refused auRebootToSafeboot() ("dio" / "nopart" / "bootset"):
 // FAIL plus the reason, the way the production webFunctionCall reports it. Null (default) = the plain success rule.
 const char *webRigOtaRefuseWhy = nullptr;
+
+// IDEE-08: the firmware-expired state the web send path reads; tests flip it.
+bool webRigFwExpired = false;
+bool fwExpiryActive(void) { return webRigFwExpired; }
 
 // webFunctionCall: record name/parameter, answer by a fixed rule (the known actions succeed)
 void webFunctionCall(funCallStruct *d)

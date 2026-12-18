@@ -1490,6 +1490,36 @@ static void test_call_and_send_extraction_live_equals_frozen(void)
     TEST_ASSERT_TRUE(webRig().out.find("sendmessage failed") != std::string::npos);
 }
 
+// IDEE-08: an expired firmware does not send from the web page; the answer says so and sendMessage() is not called.
+extern bool webRigFwExpired;
+static void test_send_message_expired(void)
+{
+    const char *const tail = " HTTP/1.1\r\nHost: 192.0.2.10\r\nX-MC: 1\r\n\r\n";
+    const std::string req = std::string("GET /?sendmessage&tocall=9999&message=hi") + tail;
+    webRigFwExpired = true;
+    webRigBegin(req, false, kProfiles[0]);
+    kEntries[1].run();
+    webRigFwExpired = false;
+    TEST_ASSERT_TRUE_MESSAGE(webRig().out.find("sendmessage expired") != std::string::npos, webRigEsc(webRig().out).c_str());
+    TEST_ASSERT_EQUAL_STRING("(none)", traceWithPrefix("sendMessage").c_str());
+    // empty message while expired: unchanged (ok, nothing sent)
+    webRigFwExpired = true;
+    webRigBegin(std::string("GET /?sendmessage&tocall=9999&message=") + tail, false, kProfiles[0]);
+    kEntries[1].run();
+    webRigFwExpired = false;
+    TEST_ASSERT_TRUE(webRig().out.find("sendmessage expired") == std::string::npos);
+    TEST_ASSERT_TRUE(webRig().out.find("sendmessage ok") != std::string::npos);
+    // not expired: sent once, ok
+    webRigBegin(req, false, kProfiles[0]);
+    kEntries[1].run();
+    TEST_ASSERT_TRUE(webRig().out.find("sendmessage ok") != std::string::npos);
+    int calls = 0;
+    for (const std::string &x : webRig().trace)
+        if (x.compare(0, 11, "sendMessage") == 0)
+            calls++;
+    TEST_ASSERT_EQUAL(1, calls);
+}
+
 // OTA-BTN-01 (D1): a refused otaupdate answers HTTP 422 {"otaupdate":"failed","why":"<reason>"} (key order fixed, the
 // web page follows it); every other failing function keeps {"<name>":"failed"} without "why"; a success is unchanged.
 extern const char *webRigOtaRefuseWhy;
@@ -1846,6 +1876,7 @@ int main(int, char **)
     RUN_TEST(test_param_extraction_live_equals_frozen);
     RUN_TEST(test_call_and_send_extraction_live_equals_frozen);
     RUN_TEST(test_call_and_send_deliberate_deltas);
+    RUN_TEST(test_send_message_expired);
     RUN_TEST(test_otaupdate_refusal_reports_why);
     RUN_TEST(test_otaupdate_why_source_pins);
     RUN_TEST(test_b7_value_verdicts);
