@@ -109,6 +109,24 @@ def analyse(d: Path) -> int:
     return 0
 
 
+def confirmed(c: Capture, name: str, value: object, tries: int = 8) -> bool:
+    """Set ``--<name> <value>`` until the node answers with the value: it refuses a change while it is sending.
+
+    Run S67-old (2026-12-18): DK5EN-1 refused ``--mc5sync 67`` unnoticed and nobody could hear its copies.
+    """
+    want = re.compile(rf"\[MC5\];{name};{value}(?![0-9A-Za-z])")
+    return any(want.search(ask(c, f"--{name} {value}", 2)) for _ in range(tries))
+
+
+def applied(c: Capture, cmd: str) -> bool:
+    """One restore command; the settings a sending node refuses are repeated until it confirms them."""
+    name, _, value = cmd.removeprefix("--").partition(" ")
+    if name in ("listen", "mc5sync", "mc5gap"):
+        return confirmed(c, name, value)
+    ask(c, cmd, 1)
+    return True
+
+
 def gateway_restored(c: Capture) -> bool:
     """The RAK lost the last command when the port was closed 1 s after it: read the role back, try three times."""
     for _ in range(3):
@@ -170,15 +188,13 @@ def run(a: argparse.Namespace) -> int:
             for cmd in (
                 "--setlog on",
                 f"--mc5tx {a.copies}",
-                f"--mc5gap {a.gap}",
-                f"--mc5sync {a.sync}",
             ):
                 ask(c, cmd, 1)
             want = 5 if call in ears else 4
-            # refused while the node is sending: try again
-            if not any(f"[MC5];listen;{want}" in ask(c, f"--listen {want}", 2) for _ in range(6)):
-                print(f"{call}: --listen {want} not confirmed", file=sys.stderr)
-                return 1
+            for name, value in (("mc5gap", a.gap), ("mc5sync", a.sync), ("listen", want)):
+                if not confirmed(c, name, value):
+                    print(f"{call}: --{name} {value} not confirmed", file=sys.stderr)
+                    return 1
         for snd in senders:
             t0 = time.time()
             for i in range(a.count):
@@ -204,7 +220,8 @@ def run(a: argparse.Namespace) -> int:
         for call, cmds in restore.items():
             for cmd in cmds:
                 try:
-                    ask(caps[call], cmd, 1)
+                    if not applied(caps[call], cmd):
+                        print(f"{call}: restore '{cmd}' not confirmed", file=sys.stderr)
                 except Exception as e:  # noqa: BLE001 - report and restore the others
                     print(f"{call}: restore '{cmd}' failed: {e}", file=sys.stderr)
             if "--gateway on" in cmds and not gateway_restored(caps[call]):
