@@ -338,6 +338,21 @@ void test_timer_millis_wrap(void)
     TEST_ASSERT_TRUE(storTimerDue(t, b, t0 + 10000UL + (uint32_t)STOR_DEBOUNCE_MS, true));
 }
 
+// HASH-DRY-01: recorded values, pinned before the FNV-1a code moved into src/fnv1a.h. Bytes >= 0x80 included.
+void test_set_hash_pinned_values(void)
+{
+    StorSet a;
+    memset(&a, 0, sizeof(a));
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, storSetHash(a));
+    a.n = 2;
+    strcpy(a.call[0], "DK5EN-1");
+    strcpy(a.call[1], "DL1ABC-2");
+    TEST_ASSERT_EQUAL_HEX32(0xE496D9DAu, storSetHash(a));
+    a.n = 1;
+    strcpy(a.call[0], "A\xE2\x81");
+    TEST_ASSERT_EQUAL_HEX32(0x1E36BAFEu, storSetHash(a));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -363,5 +378,6 @@ int main(int, char **)
     RUN_TEST(test_timer_disable_forgets_sent_and_never_due);
     RUN_TEST(test_timer_disabled_never_due_on_fresh_timer);
     RUN_TEST(test_timer_millis_wrap);
+    RUN_TEST(test_set_hash_pinned_values);
     return UNITY_END();
 }

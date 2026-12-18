@@ -211,6 +211,15 @@ static void test_key_includes_client_nn(void)
     TEST_ASSERT_EQUAL(KR_RETRYCAP, kissRateAdmit(c, now, 100, k, false, 0, BP_QUIET));
 }
 
+// HASH-DRY-01: recorded values, pinned before the FNV-1a code moved into src/fnv1a.h. Bytes >= 0x80 included.
+static void test_key_pinned_values(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0x805EEB8Eu, kissRateKey(':', "DK5EN-1", "hello", "01"));
+    TEST_ASSERT_EQUAL_HEX32(0x5B5035F8u, kissRateKey(':', "", "", ""));
+    TEST_ASSERT_EQUAL_HEX32(0x5B5035F8u, kissRateKey(':', nullptr, nullptr, nullptr));
+    TEST_ASSERT_EQUAL_HEX32(0x5003D844u, kissRateKey('!', "\xE2\x81", "gr\xC3\xBC\xC3\x9F", "\x80"));
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_first_ok);
@@ -228,5 +237,6 @@ int main(int, char**) {
     RUN_TEST(test_encode_ok_carries_msg_id_le);
     RUN_TEST(test_encode_wait_for_5_6_7);
     RUN_TEST(test_encode_no_wait_for_other_codes);
+    RUN_TEST(test_key_pinned_values);
     return UNITY_END();
 }
