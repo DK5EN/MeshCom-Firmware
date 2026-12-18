@@ -2985,6 +2985,32 @@ static void test_getNextTxSlot_reihenfolge_unveraendert(void)
     TEST_ASSERT_EQUAL_INT(sr, getNextTxSlot());
 }
 
+// MC5-FORMAT-01: without MC5_ENABLED an EMCOM text is an ordinary text: same order, no rank, same timing class.
+void test_emcom_ohne_flag_ordnet_wie_zuvor(void)
+{
+    BuiltFrame hey = buildHeyFrame(0x00000A01UL);
+    BuiltFrame grp = buildTextFrame("9999", "[EMCOM] help", 0x00000A02UL);
+    BuiltFrame urg = buildTextFrame("9999", "[EMCOM!] help", 0x00000A03UL);
+    BuiltFrame dm = buildTextFrame("DK5EN-91", "hello", 0x00000A04UL);
+    BuiltFrame rel = buildTextFrame("9999", "[EMCOM] relay", 0x00000A05UL, "DK9ZZZ");
+    int s_hey = addTxRingEntry(hey.bytes, hey.len, RING_STATUS_READY, "t");
+    int s_grp = addTxRingEntry(grp.bytes, grp.len, RING_STATUS_READY, "t");
+    int s_urg = addTxRingEntry(urg.bytes, urg.len, RING_STATUS_READY, "t");
+    int s_dm = addTxRingEntry(dm.bytes, dm.len, RING_STATUS_READY, "t");
+    int s_rel = addTxRingEntry(rel.bytes, rel.len, RING_STATUS_DONE, "rx_relay");
+    TEST_ASSERT_EQUAL(0, txRingRank(s_grp));
+    TEST_ASSERT_EQUAL(MSG_PRIO_NORMAL, txRingTimingPrio(s_rel));
+    TEST_ASSERT_EQUAL(MSG_PRIO_HIGH, txRingTimingPrio(s_grp));
+    // class 1 first, then the two group texts in arrival order, the relay, the HEY
+    int expect[5] = { s_dm, s_grp, s_urg, s_rel, s_hey };
+    for(int i = 0; i < 5; i++)
+    {
+        int s = getNextTxSlot();
+        TEST_ASSERT_EQUAL(expect[i], s);
+        ringBuffer[s][0] = 0;
+    }
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -3109,5 +3135,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_rearm_mit_extra_nie_unter_klassenwartezeit_plus_extra);
     RUN_TEST(test_rearm_retry_relay_bekommt_extra_nichtrelay_nicht);
     RUN_TEST(test_getNextTxSlot_reihenfolge_unveraendert);
+    RUN_TEST(test_emcom_ohne_flag_ordnet_wie_zuvor);
     return UNITY_END();
 }
