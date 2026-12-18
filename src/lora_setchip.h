@@ -27,6 +27,9 @@ void lora_setcountry(int iCtry);
 
 bool lora_setchip_meshcom();
 bool lora_setchip_aprs();
+// MC5-PIGGY-01 (RadioLib ESP32 boards, MC5_ENABLED builds only): apply one profile explicitly.
+bool lora_setchip_mc4();
+bool lora_setchip_mc5();
 
 bool lora_setchip_new(float rf_freq, float rf_bw, int rf_sf, int rf_cr, int rf_syncword, uint16_t rf_preamble_length, bool rf_crc);
 

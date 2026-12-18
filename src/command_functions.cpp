@@ -54,6 +54,8 @@
 #include "gw_servers.h"   // GWU: gwCodes(), gwSelectNet() for --setnet / --gateway srv
 #include "pos_precision.h"  // WEB-UI-02 D2: --posprec
 #include "pos_values.h"     // POSFRAME-BUILDER: --posvalues, value table and byte budget
+#include "serial_command.h"   // serialLoraTxBusy()
+#include "mc5_radio.h"   // MC5-PIGGY-01: --listen, --mc5tx, --mc5gap, --mc5 (MC5_ENABLED builds)
 #include "radio_units.h"   // RF-01..RF-03 unit conversions
 #include "web_functions/web_auth.h" // WEB-AUTH-01: webAuthReset()
 #include "extudp_functions.h"
@@ -239,6 +241,16 @@ char msg_detail[100];
 bool bRxFromPhone = false;
 
 size_t json_len = 0;
+
+// Radio commands: write the chip now. MC5-PIGGY-01: not during a send, the end of every send applies the settings.
+static void applyRadioSettings(void)
+{
+#if MC5_RADIO
+    if(serialLoraTxBusy() || mc5PhaseActive())
+        return;
+#endif
+    lora_setchip_meshcom();
+}
 
 // JSN-01: shared sender for the BLE "register" builders below (TM/W/IO/I/SE/
 // S1/SW/S2/G/SN/AN/SA/CONFFIN). All thirteen call sites used to
@@ -2038,6 +2050,9 @@ void commandAction(char *umsg_text, bool ble)
             printdeb("\n== LoRa / mesh ==\n--txpower 99            TX power dBm\n--txfreq 999.999        TX frequency MHz\n--txbw 999              bandwidth kHz\n--txsf 6-12             spreading factor\n--txcr 5-8              coding rate 4/x\n");
             // --maxhop: printfdeb needed here for the %i/%i substitution.
             printfdeb("--maxhop %d-%-13dtext hop limit (no value: show)\n", MAXHOP_TEXT_MIN, MAXHOP_TEXT_MAX);
+            #if MC5_RADIO
+            printdeb("--listen 4|5            listen in MeshCom 4 or 5 (RAM only)\n--mc5tx on|off          MeshCom 5 copy after every MeshCom 4 frame\n--mc5gap 0-200         guard gap before the copy, ms\n--mc5                   MeshCom 5 state and counters\n");
+            #endif
             // "--store" alone (no value: show) is the one rung that compiles
             // on every board (command_ladder_lint.py does not know
             // ENABLE_MSGSTORE is mutually exclusive with anything, so the
@@ -7210,7 +7225,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            lora_setchip_meshcom();
+            applyRadioSettings();
         }
 
         return;
@@ -7251,7 +7266,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            lora_setchip_meshcom();
+            applyRadioSettings();
         }
 
         return;
@@ -7286,7 +7301,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            lora_setchip_meshcom();
+            applyRadioSettings();
         }
 
         return;
@@ -7315,7 +7330,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            lora_setchip_meshcom();
+            applyRadioSettings();
         }
 
         return;
@@ -7349,7 +7364,7 @@ void commandAction(char *umsg_text, bool ble)
 
             save_settings();
 
-            lora_setchip_meshcom();
+            applyRadioSettings();
         }
 
         return;
@@ -7889,6 +7904,69 @@ void commandAction(char *umsg_text, bool ble)
     if(commandCheck(msg_text+2, (char*)"chatfont") == 0)
     {
         Serial.printf("[TFT];chatfont;%s\n", tdeck_chatfont_name(meshcom_settings.node_tdeck_chatfont));
+        return;
+    }
+    #endif
+    #if MC5_RADIO
+    // MC5-PIGGY-01 bench switches, RAM only (a reboot returns to listen 4, copies on, gap 30). Argument forms end in a
+    // space; the bare "mc5" is an exact token, so "mc5tx " and "mc5gap " do not collide with it.
+    if(commandCheck(msg_text+2, (char*)"listen ") == 0)
+    {
+        const char *a = msg_text + 9;
+        if(strcmp(a, "4") != 0 && strcmp(a, "5") != 0)
+        {
+            Serial.printf("[MC5];listen;refused;use 4 or 5\n");
+            return;
+        }
+        if(mc5PhaseActive() || tx_is_active)
+        {
+            Serial.printf("[MC5];listen;refused;sending\n");
+            return;
+        }
+        const int before = g_mc5.listen;
+        g_mc5.listen = a[0] - '0';
+        if(!lora_setchip_meshcom())     // applies the idle profile; the next RX restart listens in it
+        {
+            g_mc5.listen = before;
+            lora_setchip_meshcom();
+            Serial.printf("[MC5];listen;refused;no MeshCom 5 profile for this spreading factor\n");
+            return;
+        }
+        Serial.printf("[MC5];listen;%d\n", g_mc5.listen);
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"mc5tx ") == 0)
+    {
+        const char *a = msg_text + 8;
+        if(strcmp(a, "on") != 0 && strcmp(a, "off") != 0)
+        {
+            Serial.printf("[MC5];mc5tx;refused;use on or off\n");
+            return;
+        }
+        g_mc5.copies = strcmp(a, "on") == 0;
+        Serial.printf("[MC5];mc5tx;%s\n", g_mc5.copies ? "on" : "off");
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"mc5gap ") == 0)
+    {
+        const char *a = msg_text + 9;
+        char *end = NULL;
+        long v = strtol(a, &end, 10);
+        if(end == a || *end != 0 || v < 0 || v > (long)MC5_GAP_MAX_MS)
+        {
+            Serial.printf("[MC5];mc5gap;refused;use 0..%u\n", (unsigned)MC5_GAP_MAX_MS);
+            return;
+        }
+        g_mc5.gap = (uint16_t)v;
+        Serial.printf("[MC5];mc5gap;%u\n", (unsigned)g_mc5.gap);
+        return;
+    }
+    else
+    if(commandCheck(msg_text+2, (char*)"mc5") == 0)
+    {
+        mc5PrintState();
         return;
     }
     #endif

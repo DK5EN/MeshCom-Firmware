@@ -4,6 +4,7 @@
 #include "loop_functions_extern.h"
 
 #include "lora_setchip.h"
+#include "mc5_radio.h"   // MC5-PIGGY-01: idle profile MeshCom 4 or 5
 #include "lora_syncword.h"   // one-byte -> SX126x two-byte sync word (nRF52)
 #include "radio_units.h"   // RF-01..RF-03 unit conversions
 #include "rf_pa.h"   // TBEAM1W-PWR-01: same PA setup as the boot path
@@ -310,8 +311,29 @@ void lora_setcountry(int iCtry)
 void RadioInit();
 #endif
 
+#if MC5_RADIO
+// MC5-PIGGY-01: MeshCom 4 profile as set up, MeshCom 5 profile derived from it: same frequency, bandwidth, power and CRC,
+// spreading factor minus 1, CR 4/5, preamble 8, sync word 0x56.
+bool lora_setchip_mc4()
+{
+    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, meshcom_settings.node_sf,
+                            meshcom_settings.node_cr, SYNC_WORD_SX127x, meshcom_settings.node_preamplebits, true);
+}
+
+bool lora_setchip_mc5()
+{
+    if(meshcom_settings.node_sf < 8)    // SF6 has no explicit header on the SX127x, SF5 does not exist there
+        return false;
+    return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, meshcom_settings.node_sf - 1, 5, 0x56, 8, true);
+}
+#endif
+
 bool lora_setchip_meshcom()
 {
+#if MC5_RADIO
+    // the idle profile: MeshCom 4, or MeshCom 5 while the node listens for 5
+    return mc5Listen5() ? lora_setchip_mc5() : lora_setchip_mc4();
+#endif
 
 #if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
 

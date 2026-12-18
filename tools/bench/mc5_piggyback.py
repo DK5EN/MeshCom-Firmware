@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Bench test A of MC5-PIGGY-01: every MeshCom 4 send is followed by a MeshCom 5 copy; one node listens for MeshCom 5.
+
+Senders write ``--count`` messages to group 9999 in turn through their web API. The listener is set to ``--listen 5``, all
+other nodes stay on 4. A copy counts as received when the listener logs exactly the bytes the sender logged.
+
+    mc5_piggyback.py --label A1 --listener DK5EN-14 --esp DK5EN-1=192.168.68.70 --esp DK5EN-14=192.168.68.77 \\
+        --count 20 [--gap 30] [--copies off] [--rak-port /dev/cu.usbmodem1101 --rak-host 192.168.68.78]
+    mc5_piggyback.py --analyse DIR
+    mc5_piggyback.py --self-test
+
+Safety: identity guard on every node first (own callsign, at most 2 dBm), text only to group 9999. ``--listen 4``,
+``--mc5tx on`` and the previous ``--setlog`` are restored, also after an error. Exit 0 = run done, 1 = refused or failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+from syncword_ab import (
+    _SETLOG,
+    NODE_OF,
+    RAK_CALL,
+    Capture,
+    NetCapture,
+    SerialCapture,
+    ask,
+    load_logs,
+    parse_rx,
+    parse_tx,
+    send_group,
+)
+
+_MC5_TX = re.compile(
+    r"\[MC5\];tx;id;([0-9A-F]{8});len4;(\d+);len5;(\d+);wait;(\d+);hex;([0-9a-f]+)"
+)
+_MC5_RX = re.compile(
+    r"\[MC5\];rx;id;([0-9A-F]{8});len;(\d+);rssi;(-?\d+);snr;(-?\d+);hex;([0-9a-f]+)"
+)
+_MC5_SKIP = re.compile(r"\[MC5\];skip;id;([0-9A-F]{8});why;(\w+)")
+
+Logs = dict[str, list[tuple[float, str]]]
+
+
+def analyse_logs(
+    logs: Logs, windows: dict[str, tuple[float, float]], listener: str
+) -> list[dict[str, object]]:
+    """One row per sender: own messages sent, copies sent, copies received byte for byte, MeshCom 4 delivery."""
+    heard = [m for _, ln in logs.get(listener, []) if (m := _MC5_RX.search(ln))]
+    rx_hex = {m[5] for m in heard}
+    rows: list[dict[str, object]] = []
+    for snd, (t0, t1) in windows.items():
+        lines = [ln for t, ln in logs.get(snd, []) if t0 <= t <= t1]
+        own = {i for ln in lines if (i := parse_tx(ln))}
+        copies = [m for ln in lines if (m := _MC5_TX.search(ln))]
+        mine = [m for m in copies if m[1] in own]
+        skips: dict[str, int] = {}
+        for ln in lines:
+            if m := _MC5_SKIP.search(ln):
+                skips[m[2]] = skips.get(m[2], 0) + 1
+        mc4: dict[str, int] = {}
+        for rcv, rl in logs.items():
+            if rcv not in (snd, listener):
+                got = {r[0] for _, ln in rl if (r := parse_rx(ln)) and r[1] == snd and r[2]}
+                mc4[rcv] = len(own & got)
+        waits = sorted(int(m[4]) for m in copies)
+        rows.append(
+            {
+                "sender": snd,
+                "own": len(own),
+                "own_copies": len(mine),
+                "own_copies_rx": sum(m[5] in rx_hex for m in mine),
+                "all_copies": len(copies),
+                "all_copies_rx": sum(m[5] in rx_hex for m in copies),
+                "missing": [m[1] for m in copies if m[5] not in rx_hex],
+                "skips": skips,
+                "wait_ms": [waits[0], waits[-1]] if waits else None,
+                "len4": sum(int(m[2]) for m in mine),
+                "len5": sum(int(m[3]) for m in mine),
+                "mc4_direct": mc4,
+            }
+        )
+    return rows
+
+
+def analyse(d: Path) -> int:
+    meta = json.loads((d / "run.json").read_text())
+    windows = {k: (v[0], v[1]) for k, v in meta["windows"].items()}
+    logs = load_logs(d)
+    rows = analyse_logs(logs, windows, meta["listener"])
+    (d / "result.json").write_text(json.dumps(rows, indent=1))
+    bad = sum("[MC5];rxbad" in ln for _, ln in logs.get(meta["listener"], []))
+    print(
+        f"run {meta['label']}: listener {meta['listener']}, gap {meta['gap']} ms, undecodable frames {bad}"
+    )
+    for r in rows:
+        print(json.dumps(r))
+    return 0
+
+
+def run(a: argparse.Namespace) -> int:
+    from identity_guard import IdentityError, require
+
+    out = Path(a.out) / a.label
+    out.mkdir(parents=True, exist_ok=True)
+    caps: dict[str, Capture] = {}
+    hosts: dict[str, str] = {}
+    restore: dict[str, list[str]] = {}
+    windows: dict[str, tuple[float, float]] = {}
+    for spec in a.esp:
+        call, host = spec.split("=", 1)
+        hosts[call] = host
+        caps[call] = NetCapture(call, host, out / f"{call}.log")
+    if a.rak_port:
+        hosts[RAK_CALL] = a.rak_host
+        caps[RAK_CALL] = SerialCapture(RAK_CALL, a.rak_port, out / f"{RAK_CALL}.log")
+    if a.listener != "none" and a.listener not in caps:
+        print(f"listener {a.listener} is not among the nodes", file=sys.stderr)
+        return 1
+    try:
+        for c in caps.values():
+            c.start()
+        time.sleep(2)
+        for call, c in caps.items():
+            info = ask(c, "--info", 5)
+            try:
+                require(info, NODE_OF[call], offline_ok=call == RAK_CALL)
+            except IdentityError as e:
+                print(f"{call}: identity guard refused: {e}", file=sys.stderr)
+                return 1
+            m = _SETLOG.search(info)
+            restore[call] = [
+                f"--setlog {m.group(1) if m else 'off'}",
+                "--listen 4",
+                "--mc5tx on",
+                "--mc5gap 30",
+            ]
+            for cmd in ("--setlog on", f"--mc5tx {a.copies}", f"--mc5gap {a.gap}"):
+                ask(c, cmd, 1)
+            want = 5 if call == a.listener else 4
+            if f"[MC5];listen;{want}" not in ask(c, f"--listen {want}", 2):
+                print(f"{call}: --listen {want} not confirmed", file=sys.stderr)
+                return 1
+        for snd in caps:
+            if snd == a.listener:
+                continue
+            t0 = time.time()
+            for i in range(a.count):
+                res = send_group(hosts[snd], f"MC5 test {a.label} {snd} {i + 1}/{a.count}")
+                if res != "ok":
+                    print(f"{snd}: send {i + 1}: {res}", file=sys.stderr)
+                time.sleep(a.spacing)
+            time.sleep(a.tail)
+            windows[snd] = (t0, time.time())
+            print(f"{snd}: done", flush=True)
+        for c in caps.values():
+            ask(c, "--mc5", 2)
+        meta = {
+            "label": a.label,
+            "listener": a.listener,
+            "gap": a.gap,
+            "copies": a.copies,
+            "windows": windows,
+        }
+        (out / "run.json").write_text(json.dumps(meta, indent=1))
+    finally:
+        for call, cmds in restore.items():
+            for cmd in cmds:
+                try:
+                    ask(caps[call], cmd, 1)
+                except Exception as e:  # noqa: BLE001 - report and restore the others
+                    print(f"{call}: restore '{cmd}' failed: {e}", file=sys.stderr)
+        for c in caps.values():
+            c.close()
+    return analyse(out)
+
+
+def self_test() -> int:
+    own = "[LOG] TX xEA25A2BA : H02 prio=5 src=o wait=10 q=1 cad=0 len=54 t=0"
+    tx = "[MC5];tx;id;EA25A2BA;len4;54;len5;30;wait;31;hex;80aabb"
+    other = "[MC5];tx;id;EA25A2BB;len4;90;len5;40;wait;40;hex;81cc"
+    rx = "[MC5];rx;id;EA25A2BA;len;30;rssi;-40;snr;9;hex;80aabb"
+    skip = "[MC5];skip;id;EA25A2BC;why;late"
+    mc4 = (
+        "[LOG] 029 : xEA25A2BA H02 S0 T0 M01 DK5EN-1>{9999}x; HW:43 RSSI:-43 SNR:6 DUP:n OWN:- t=1"
+    )
+    logs: Logs = {
+        "DK5EN-1": [(1.0, own), (2.0, tx), (3.0, other), (4.0, skip)],
+        "DK5EN-14": [(2.5, rx)],
+        "DK5EN-92": [(1.5, mc4)],
+    }
+    r = analyse_logs(logs, {"DK5EN-1": (0.0, 10.0)}, "DK5EN-14")[0]
+    assert (r["own"], r["own_copies"], r["own_copies_rx"]) == (1, 1, 1), r
+    assert (r["all_copies"], r["all_copies_rx"], r["missing"]) == (2, 1, ["EA25A2BB"]), r
+    assert r["skips"] == {"late": 1} and r["wait_ms"] == [31, 40], r
+    assert r["mc4_direct"] == {"DK5EN-92": 1}, r
+    print("mc5_piggyback self-test ok")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    ap.add_argument("--label")
+    ap.add_argument("--listener", default="none")
+    ap.add_argument("--esp", action="append", default=[], metavar="CALL=HOST")
+    ap.add_argument("--rak-port")
+    ap.add_argument("--rak-host")
+    ap.add_argument("--count", type=int, default=20)
+    ap.add_argument("--spacing", type=float, default=12.0)
+    ap.add_argument("--tail", type=float, default=20.0)
+    ap.add_argument("--gap", type=int, default=30)
+    ap.add_argument("--copies", choices=["on", "off"], default="on")
+    ap.add_argument("--out", default="tools/bench/runs/harness/mc5-piggy-20261218")
+    ap.add_argument("--analyse", metavar="DIR")
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    if a.analyse:
+        return analyse(Path(a.analyse))
+    if not a.label or not a.esp or bool(a.rak_port) != bool(a.rak_host):
+        ap.error("--label and --esp are required, --rak-port and --rak-host only together")
+    return run(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

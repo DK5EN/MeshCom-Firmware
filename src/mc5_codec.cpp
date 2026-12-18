@@ -127,14 +127,6 @@ bool fitsCall(const char *s)
 const uint8_t FBITS[MC5_F_COUNT] = {7, 18, 7, 14, 10, 12, 12, 14, 14, 17, 16, 0, 2, 14, 19, 8, 0, 8, 0};
 const uint32_t FOFF[MC5_F_COUNT] = {0, 4000, 0, 0, 0, 550, 550, 500, 0, 0, 0, 0, 0, 0, 262144, 0, 0, 0, 0};
 
-void idField(Cur &c, Mc5Frame &f, int wide) // wide: 0, 1, or 2 = a flag bit precedes the id
-{
-    bool w = wide == 2 ? c.f((f.id & 0x3FF) > 999, 1) : wide;
-    c.F(f.id, w ? 32 : 12);
-    if (((f.id & 0x3FF) > 999) != w)
-        c.fail(MC5_E_RANGE);
-}
-
 void header(Cur &c, Mc5Frame &f)
 {
     for (uint8_t i = 0; !c.err; i++)
@@ -153,7 +145,7 @@ void header(Cur &c, Mc5Frame &f)
         else if (!c.wr)
             f.call[i] = (char)b;
     }
-    idField(c, f, 2);
+    c.F(f.id, 32);
     c.F(f.server, 1);
     c.F(f.track, 1);
     c.F(f.mesh, 1);
@@ -355,16 +347,14 @@ void walk(Cur &c, Mc5Frame &f)
     uint8_t t = b & 31;
     if (c.err)
         return;
-    if ((b >> 5) != MC5_VERSION || (t > MC5_ACK_WIDE && t < MC5_EXT_FIRST))
+    if ((b >> 5) != MC5_VERSION || (t > MC5_ACK && t < MC5_EXT_FIRST))
         return c.fail(MC5_E_TYPE);
     if (!c.wr)
         f.type = t;
-    if (t == MC5_ACK || t == MC5_ACK_WIDE)
+    if (t == MC5_ACK)
     {
         c.F(f.hop, 3);
-        if (t == MC5_ACK)
-            c.F(f.ackHash, 16);
-        idField(c, f, t == MC5_ACK_WIDE);
+        c.F(f.id, 32);
     }
     else
     {

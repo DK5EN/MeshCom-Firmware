@@ -69,7 +69,8 @@ def test_vectors_file_is_what_export_produces() -> None:
 def test_vectors_cover_the_required_cases() -> None:
     frames = [M.parse_line(ln)[1] for ln in VECTORS]
     types = {f["type"] for f in frames}
-    assert types >= {0, 1, 2, 3, 4, 5, 6, 16, 31}
+    assert types >= {0, 1, 2, 3, 4, 5, 16, 31}
+    assert 6 not in types
     texts = [f for f in frames if f["type"] == 0]
     assert {f["to"].partition(":")[0] for f in texts} == {"all", "group", "call", "tag", "service"}
     assert {f["kind"] for f in texts} == {0, 1, 2, 3}
@@ -91,14 +92,14 @@ def test_vectors_cover_the_required_cases() -> None:
     assert any(f["lon"] == 1080000 for f in frames if f["type"] == 1)
     assert any(f["gw"] for f in frames if f["type"] == 2)
     assert any(len(f["entries"]) == 8 for f in frames if f["type"] == 3)
-    assert {f["type"] for f in frames if f["type"] in (5, 6)} == {5, 6}
+    assert any(f["id"] > 0xFFF for f in frames if f["type"] == 5)
 
 
 def test_fixed_length_frames_reject_truncation_and_extension() -> None:
     n = 0
     for line in HAND + VECTORS:
         data, frame = M.parse_line(line)
-        if not 1 <= frame["type"] <= 6:
+        if not 1 <= frame["type"] <= 5:
             continue
         for cut in range(len(data)):
             with pytest.raises(M.FrameError):
@@ -170,7 +171,7 @@ def test_call_format_rejects_bad_code() -> None:
 def test_encoder_rejects_what_the_decoder_rejects() -> None:
     base = M.parse_line(HAND[1])[1]
     for patch in (
-        {"id": 1000}, {"id": 5000}, {"hop": 8, "targeted": 0}, {"hop": 3, "targeted": 1, "relays": [1]},
+        {"id": 1000}, {"id": 1 << 32}, {"hop": 8, "targeted": 0}, {"hop": 3, "targeted": 1, "relays": [1]},
         {"ssid": 111}, {"call": ""}, {"call": "Q" * 10}, {"call": "q0abc"}, {"to": "group:0"}, {"to": "call:Q0ABC:111"},
         {"to": "service:Q0ABC"}, {"to": "tag:a"}, {"text": b"x" * 196}, {"kind": 1, "text": b""}, {"ackreq": 2},
         {"to": "all", "ackreq": 1}, {"relays": [0] * 16}, {"server": 2},
@@ -179,7 +180,7 @@ def test_encoder_rejects_what_the_decoder_rejects() -> None:
             M.encode(base | patch)
     with pytest.raises(M.FrameError):
         M.encode({"type": 0})
-    for t in (7, 8, 15, 32, -1):
+    for t in (6, 7, 8, 15, 32, -1):
         with pytest.raises(M.FrameError):
             M.encode({"type": t})
 
@@ -236,26 +237,40 @@ def test_convert_text_group_and_ack_request() -> None:
     f = _mc4(
         KIND_TXT, ":", dest="Q0ABC-5", payload="hello{007", path=("DK5EN-98", "Q1XYZ"), flag_m=1
     )
-    fr = V.convert(f, {})
+    fr = V.convert(f)
     assert fr["to"] == "call:Q0ABC:5" and fr["ackreq"] == 1 and fr["text"] == b"hello"
-    assert fr["id"] == 7 and fr["relays"] == [M.call_hash("Q1XYZ", 0)] and fr["mesh"] == 1
-    g = V.convert(_mc4(KIND_TXT, ":", dest="232", payload="hi{007"), {})
+    assert fr["id"] == 0x11223007 and fr["relays"] == [M.call_hash("Q1XYZ", 0)] and fr["mesh"] == 1
+    g = V.convert(_mc4(KIND_TXT, ":", dest="232", payload="hi{007"))
     assert g["to"] == "group:232" and g["ackreq"] == 0 and g["text"] == b"hi{007"
-    s = V.convert(_mc4(KIND_TXT, ":", dest="QSERVICE-1", payload="x"), {})
+    s = V.convert(_mc4(KIND_TXT, ":", dest="QSERVICE-1", payload="x"))
     assert s["to"] == "service:QSERVICE-1"
 
 
 def test_convert_text_ack_and_gateway_ack() -> None:
     f = _mc4(KIND_TXT_ACK, ":", dest="Q0ABC", payload="Q0ABC    :ack012")
-    assert V.convert(f, {}) | {} == V.convert(f, {}) and V.convert(f, {})["type"] == 4
+    assert V.convert(f)["type"] == 4
     a = _mc4(KIND_ACK, "A", acked_id=0x00012007, path=())
-    known = V.convert(a, {0x12: "Q0ABC-1"})
-    assert known == {"type": 5, "hop": 3, "hash": M.call_hash("Q0ABC", 1), "id": 7}
-    assert V.convert(a, {})["type"] == 5
-    wide = V.convert(_mc4(KIND_ACK, "A", acked_id=0x123456FF & ~0x3FF | 1000, path=()), {})
-    assert wide["type"] == 6
+    assert V.convert(a) == {"type": 5, "hop": 3, "id": 0x12007}
+    for acked in (0, 1000, 0x123456FF, 0xFFFFFFFF):
+        assert V.convert(_mc4(KIND_ACK, "A", acked_id=acked, path=()))["id"] == acked
     with pytest.raises(V.NotConvertible):
-        V.convert(_mc4(KIND_ACK, "A", acked_id=-1, path=()), {})
+        V.convert(_mc4(KIND_ACK, "A", acked_id=-1, path=()))
+
+
+def test_convert_clamps_hop_and_reads_via_lists() -> None:
+    assert V.convert(_mc4(KIND_TXT, ":", dest="*", payload="x", hop=9))["hop"] == 7
+    fr = V.convert(_mc4(KIND_TXT, ":", dest="DB0XYZ,DK5EN-14", payload="x"))
+    assert fr["to"] == "call:DK5EN:14"
+    assert (
+        V.convert(_mc4(KIND_POS, "!", dest="DB0XYZ,*", payload="4812.34N\\01012.34E>"))["type"] == 1
+    )
+    hey = _mc4(KIND_HEY, "@", dest="A,B,HG", payload="R4;3, 101, -9;", hw=43, fw=41, fw_sub="a")
+    assert V.convert(hey)["gw"] == 1
+    assert V.convert(hey)["reports"] == [(3, 101, -9)]
+    uv = V.convert(_mc4(KIND_POS, "!", payload="4812.34N\\01012.34E>/B=090/S=5.3"))
+    assert uv["fields"] == {"B": 90, "S": 53}
+    with pytest.raises(V.NotConvertible, match="pos_unparsable"):
+        V.convert(_mc4(KIND_POS, "!", payload="4812.34N\\01012.34E>/S=5"))
 
 
 def test_convert_reasons_name_no_content() -> None:
@@ -263,7 +278,7 @@ def test_convert_reasons_name_no_content() -> None:
         (_mc4(KIND_TXT, ":", dest="q0abc", payload="x"), "dest_form"),
         (_mc4(KIND_TXT, ":", dest="0", payload="x"), "group_range"),
         (_mc4(KIND_TXT, ":", dest="*", payload="x" * 300), "text_length"),
-        (_mc4(KIND_TXT, ":", dest="*", payload="x", hop=9), "hop_above_7"),
+        (_mc4(KIND_ACK, "A", acked_id=5, path=(), hop=9), "hop_above_7"),
         (_mc4(KIND_TXT, ":", dest="*", payload="x", path=("q0abc",)), "sender_call"),
         (_mc4(KIND_AT_OTHER, "@", dest="XY", payload="x"), "at_other"),
         (_mc4(KIND_POS, "!", dest="*", payload="garbage"), "pos_unparsable"),
@@ -271,18 +286,18 @@ def test_convert_reasons_name_no_content() -> None:
     ]
     for f, why in cases:
         with pytest.raises(V.NotConvertible, match=why):
-            V.convert(f, {})
+            V.convert(f)
 
 
 def test_convert_position_hey_and_hn() -> None:
     pos = _mc4(
         KIND_POS, "!", payload="4812.34N\\01012.34E>Q0ABC test#Name/B=090/T=21.5/R=232;5;/V=3"
     )
-    fr = V.convert(pos, {})
+    fr = V.convert(pos)
     assert fr["fields"] == {"B": 90, "T": 215, "R": [232, 5], "V": 2}
     assert fr["comment"] == b"Q0ABC test" and fr["name"] == b"Name" and fr["sym"] == "\\>"
     hey = _mc4(KIND_HEY, "@", dest="HG", payload="R4;3,101,-9;88,7;", hw=43, fw=41, fw_sub="a")
-    h = V.convert(hey, {})
+    h = V.convert(hey)
     assert (
         h["gw"] == 1
         and h["ncnt"] == 4
@@ -290,7 +305,7 @@ def test_convert_position_hey_and_hn() -> None:
         and h["sub"] == 0x61
     )
     hn = _mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3+;Q0ABC,-14;Q1XYZ,6;Q0ABC-1,2;", hop=0)
-    n = V.convert(hn, {})
+    n = V.convert(hn)
     assert n["heard"] == 20 and n["trunc"] == 1 and [e[1] for e in n["entries"]] == [-14, 6, 2]
     with pytest.raises(V.NotConvertible):
-        V.convert(_mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3;Q0ABC,-14;", hop=0), {})
+        V.convert(_mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3;Q0ABC,-14;", hop=0))

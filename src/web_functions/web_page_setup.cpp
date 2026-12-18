@@ -1,6 +1,7 @@
 #if !defined(NRF52_SERIES) || HAS_NRF_ETH   // web GUI is reachable over Ethernet only on nRF52
 #include "web_page_common.h"
 #include "gps_functions.h"   // nodeAltNow()
+#include "mc5_radio.h"   // MC5-PIGGY-01: the "Listen for" select (MC5_ENABLED builds)
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
 #include "lowpower_profile.h"   // PWR-02: MC_LP_SUPPORTED (the "Low-power relay" switch)
@@ -567,6 +568,15 @@ void sub_page_setup()
         web_client.println("</select>");
         setupSelButton("maxhop", "maxhop", "Max hop");
     }
+    #if MC5_RADIO
+    // MC5-PIGGY-01: which radio profile the node listens in (it sends MeshCom 4 and a MeshCom 5 copy either way)
+    web_client.println("<label for=\"listen\">Listen for:</label>");
+    web_client.println("<select id=\"listen\" name=\"listen\">");
+    setupOption("4", "MeshCom 4", g_mc5.listen != 5);
+    setupOption("5", "MeshCom 5", g_mc5.listen == 5);
+    web_client.println("</select>");
+    setupSelButton("listen", "listen", "Listen for");
+    #endif
     setupCardClose();
 
     // 2. Mesh and gateway (operator 2026-12-12: right after Station)

@@ -7,7 +7,7 @@ Keys. Header (types 0-4, 16-31): type call ssid id server track mesh offline tar
 (list of hashes). Type 0: to ackreq kind text. Type 1: lat lon sym (2 chars) fields (dict keyed as
 in FIELDS; R list, K (course, speed), Y 1) comment name. Type 2: gw hw fw sub (int) salt ncnt
 (None = unknown) reports [(count or None, rssi, snr)]. Type 3: heard trunc entries
-[(hash, snr, collision)]. Type 4: to rej no. Types 5/6: type hop hash id. Types 16-31: body.
+[(hash, snr, collision)]. Type 4: to rej no. Type 5: type hop id. Types 16-31: body.
 `to` is "all", "group:N", "call:BASE:SSIDCODE", "tag:NAME" or "service:NAME"; text, comment, name,
 body are bytes.
 """
@@ -58,8 +58,7 @@ _BODY_KEYS: dict[int, tuple[str, ...]] = {
     2: ("gw", "hw", "fw", "sub", "salt", "ncnt", "reports"),
     3: ("heard", "trunc", "entries"),
     4: ("to", "rej", "no"),
-    5: ("type", "hop", "hash", "id"),
-    6: ("type", "hop", "id"),
+    5: ("type", "hop", "id"),
 }
 
 
@@ -176,10 +175,7 @@ def _put_header(w: BitWriter, f: Frame) -> None:
     w.put_bytes(base.encode("ascii"))
     w.put(0x80 + _int(f["ssid"], 0, SSID_MAX, "ssid"), 8)
     fid = _int(f["id"], 0, 0xFFFFFFFF, "id")
-    wide = (fid & 0x3FF) > COUNTER_MAX
-    _need(wide or fid <= 0xFFF, "narrow id above 4095")
-    w.put(int(wide), 1)
-    w.put(fid, 32 if wide else 12)
+    w.put(fid, 32)
     for k in ("server", "track", "mesh", "offline", "targeted"):
         w.put(_int(f[k], 0, 1, k), 1)
     relays = f["relays"]
@@ -204,10 +200,7 @@ def _get_header(r: BitReader, t: int) -> Frame:
     _need(len(chars) > 0, "sender without a character")
     _need(b - 0x80 <= SSID_MAX, "sender ssid code")
     f["call"], f["ssid"] = chars.decode("ascii"), b - 0x80
-    wide = r.get(1)
-    fid = r.get(32 if wide else 12)
-    _need(((fid & 0x3FF) > COUNTER_MAX) == bool(wide), "id width")
-    f["id"] = fid
+    f["id"] = r.get(32)
     for k in ("server", "track", "mesh", "offline", "targeted"):
         f[k] = r.get(1)
     f["hop"] = r.get(4 if f["targeted"] else 3)
@@ -291,19 +284,12 @@ def encode(f: Frame) -> bytes:
 
 def _encode(f: Frame) -> bytes:
     t = _int(f["type"], 0, EXT_LAST, "type")
-    _need(t <= 6 or t >= EXT_FIRST, "type")
+    _need(t <= 5 or t >= EXT_FIRST, "type")
     w = BitWriter()
-    if t in (5, 6):
+    if t == 5:
         w.put((VERSION << 5) | t, 8)
         w.put(_int(f["hop"], 0, 7, "hop"), 3)
-        fid = _int(f["id"], 0, 0xFFFFFFFF, "id")
-        if t == 5:
-            _need(fid <= 0xFFF and (fid & 0x3FF) <= COUNTER_MAX, "type 5 id")
-            w.put(_int(f["hash"], 0, 0xFFFF, "hash"), 16)
-            w.put(fid, 12)
-        else:
-            _need((fid & 0x3FF) > COUNTER_MAX, "type 6 id")
-            w.put(fid, 32)
+        w.put(_int(f["id"], 0, 0xFFFFFFFF, "id"), 32)
         _pad_w(w)
         return w.to_bytes()
     _put_header(w, f)
@@ -312,7 +298,7 @@ def _encode(f: Frame) -> bytes:
         kind = _put_dest(w, f, False)
         ack = _int(f["ackreq"], 0, 1, "ackreq")
         if kind in ("call", "service"):
-            _need(not (ack and (f["id"] & 0x3FF) > COUNTER_MAX), "ACK request with a wide id")
+            _need(not (ack and (f["id"] & 0x3FF) > COUNTER_MAX), "ACK request above counter 999")
             w.put(ack, 1)
         else:
             _need(not ack, "ACK request without personal destination")
@@ -437,18 +423,11 @@ def _decode(data: bytes) -> Frame:
     _need(1 <= len(data) <= FRAME_MAX, "frame length")
     _need(data[0] >> 5 == VERSION, "unknown version")
     t = data[0] & 31
-    _need(t <= 6 or t >= EXT_FIRST, "type to drop")
+    _need(t <= 5 or t >= EXT_FIRST, "type to drop")
     r = BitReader(data)
     r.get(8)
-    if t in (5, 6):
-        f: Frame = {"type": t, "hop": r.get(3)}
-        if t == 5:
-            f["hash"] = r.get(16)
-            f["id"] = r.get(12)
-            _need((f["id"] & 0x3FF) <= COUNTER_MAX, "type 5 id")
-        else:
-            f["id"] = r.get(32)
-            _need((f["id"] & 0x3FF) > COUNTER_MAX, "type 6 id")
+    if t == 5:
+        f: Frame = {"type": t, "hop": r.get(3), "id": r.get(32)}
         _pad_r(r)
         _end(r)
         return f
@@ -459,7 +438,8 @@ def _decode(data: bytes) -> Frame:
         if f["to"].startswith(("call:", "service:")):
             f["ackreq"] = r.get(1)
             _need(
-                not (f["ackreq"] and (f["id"] & 0x3FF) > COUNTER_MAX), "ACK request with a wide id"
+                not (f["ackreq"] and (f["id"] & 0x3FF) > COUNTER_MAX),
+                "ACK request above counter 999",
             )
         f["kind"] = r.get(2)
         _pad_r(r)
@@ -579,8 +559,8 @@ def _fields_text(fields: dict[str, Any]) -> str:
 
 def _keys(f: Frame) -> tuple[str, ...]:
     t = f["type"]
-    if t in (5, 6):
-        return _BODY_KEYS[t]
+    if t == 5:
+        return _BODY_KEYS[5]
     return _HEADER_KEYS + (_BODY_KEYS[t] if t <= 4 else ("body",))
 
 
@@ -592,8 +572,6 @@ def text_line(f: Frame) -> str:
             v = f[k]
             if k == "relays":
                 s = ",".join(f"{h:04X}" for h in v) or "-"
-            elif k == "hash":
-                s = f"{v:04X}"
             elif k in ("text", "comment", "name", "body"):
                 s = _hex(v)
             elif k == "sym":
@@ -647,14 +625,14 @@ def parse_text(s: str) -> Frame:
         kv = {k: v for k, _, v in toks}
         _need(len(kv) == len(toks) and all(sep for _, sep, _ in toks), "key=value tokens")
         t = int(kv["type"])
-        _need(0 <= t <= EXT_LAST and t not in range(7, EXT_FIRST), "type")
+        _need(0 <= t <= EXT_LAST and t not in range(6, EXT_FIRST), "type")
         _need([k for k, _, _ in toks] == list(_keys({"type": t})), "keys or key order")
         f: Frame = {}
         for k in _keys({"type": t}):
             v = kv[k]
             if k == "relays":
                 f[k] = [] if v == "-" else [int(h, 16) for h in v.split(",")]
-            elif k == "hash" or k == "sub":
+            elif k == "sub":
                 f[k] = int(v, 16)
             elif k in ("text", "comment", "name", "body"):
                 f[k] = _unhex(v)

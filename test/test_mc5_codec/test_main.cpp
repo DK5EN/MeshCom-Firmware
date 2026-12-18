@@ -177,8 +177,7 @@ static std::string fmt(const Mc5Frame &f)
 {
     switch (f.type)
     {
-    case MC5_ACK: return sf("type=5 hop=%u hash=%04X id=%u", f.hop, f.ackHash, (unsigned)f.id);
-    case MC5_ACK_WIDE: return sf("type=6 hop=%u id=%u", f.hop, (unsigned)f.id);
+    case MC5_ACK: return sf("type=5 hop=%u id=%u", f.hop, (unsigned)f.id);
     case MC5_TEXT:
         return fmtHead(f) + fmtDest(f) + sf(" ackreq=%d kind=%u text=%s", f.ackRequest, f.textKind, hx(f.text, f.textLen).c_str());
     case MC5_TEXT_ACK: return fmtHead(f) + fmtDest(f) + sf(" rej=%d no=%u", f.rej, f.ackNo);
@@ -383,12 +382,10 @@ static bool parseFrame(const std::string &keys, Fr &x)
     f.type = (uint8_t)num(kv, "type", ok);
     if (!ok)
         return false;
-    if (f.type == MC5_ACK || f.type == MC5_ACK_WIDE)
+    if (f.type == MC5_ACK)
     {
         f.hop = (uint8_t)num(kv, "hop", ok);
         f.id = (uint32_t)num(kv, "id", ok);
-        if (f.type == MC5_ACK)
-            f.ackHash = (uint16_t)strtoul(str(kv, "hash", ok), NULL, 16);
         return ok;
     }
     if (!parseHead(kv, f))
@@ -585,7 +582,7 @@ static void checkVectors(const char *file, const std::vector<Line> &h, size_t le
         if (fmt(d) != l.rest)
             FAIL_AT(file, l.no, sf("decode gives %s", fmt(d).c_str()));
     }
-    for (int t = 0; t <= 6; t++)
+    for (int t = 0; t <= 5; t++)
         TEST_ASSERT_TRUE_MESSAGE(seen[t], file);
     bool ext = false;
     for (int t = 16; t < 32; t++)
@@ -656,10 +653,7 @@ static void genHead(Rng &r, Fr &x, bool hn)
     Mc5Frame &f = x.f;
     genName(r, f.call, 1, 9, false);
     f.ssid = (uint8_t)r.below(111);
-    if (r.below(4) == 0)
-        f.id = (r.next() & ~0x3FFu) | (1000 + r.below(24));
-    else
-        f.id = (r.below(4) << 10) | r.below(1000);
+    f.id = r.below(2) ? r.next() : (r.below(4) << 10) | r.below(1000);
     f.server = r.below(2);
     f.track = r.below(2);
     f.mesh = r.below(2);
@@ -702,11 +696,10 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
 {
     Mc5Frame &f = x.f;
     f.type = type;
-    if (type == MC5_ACK || type == MC5_ACK_WIDE)
+    if (type == MC5_ACK)
     {
         f.hop = (uint8_t)r.below(8);
-        f.ackHash = (uint16_t)r.next();
-        f.id = type == MC5_ACK ? r.below(4) << 10 | r.below(1000) : (r.next() & ~0x3FFu) | (1000 + r.below(24));
+        f.id = r.next();
         return;
     }
     genHead(r, x, type == MC5_HN);
@@ -795,8 +788,8 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
 
 static uint8_t randType(Rng &r)
 {
-    uint32_t t = r.below(7 + 16);
-    return (uint8_t)(t < 7 ? t : t - 7 + MC5_EXT_FIRST);
+    uint32_t t = r.below(6 + 16);
+    return (uint8_t)(t < 6 ? t : t - 6 + MC5_EXT_FIRST);
 }
 
 void test_random_valid_frames_roundtrip(void)
@@ -805,7 +798,7 @@ void test_random_valid_frames_roundtrip(void)
     for (int it = 0; it < 60000; it++)
     {
         Fr x;
-        uint8_t type = it < 7 * 2000 ? (uint8_t)(it / 2000) : randType(r);
+        uint8_t type = it < 6 * 2000 ? (uint8_t)(it / 2000) : randType(r);
         genFrame(r, x, type);
         uint8_t out[255];
         int n = mc5Encode(x.f, out, sizeof out);
@@ -884,7 +877,7 @@ void test_truncation_and_extension(void)
     for (int it = 0; it < 1400; it++)
     {
         Fr x;
-        uint8_t type = (uint8_t)(1 + it % 6);
+        uint8_t type = (uint8_t)(1 + it % 5);
         genFrame(r, x, type);
         uint8_t out[255];
         int n = mc5Encode(x.f, out, sizeof out);
@@ -991,13 +984,13 @@ void test_encoder_capacity(void)
         genFrame(r, x, randType(r));
         checkCaps(x.f, "random", it);
     }
-    Fr x; // longest frame: 15 relays, wide id, name destination, 195 text bytes
+    Fr x; // longest frame: 15 relays (targeted: 4 bit hop), name destination, 195 text bytes
     Rng q = {1};
     genFrame(q, x, MC5_TEXT);
     memset(x.f.call, 'A', 9);
     x.f.call[9] = 0;
     x.f.relayCount = 15;
-    x.f.targeted = 0;
+    x.f.targeted = 1;
     x.f.hop = 0;
     x.f.id = 0xFFFFFFFFu;
     x.f.ackRequest = 0;
@@ -1029,11 +1022,11 @@ void test_encoder_errors(void)
     const Mc5Frame &hn = baseOf([](const Mc5Frame &f) { return f.type == MC5_HN; }, "no HN");
     const Mc5Frame &ack4 = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT_ACK; }, "no type 4");
     const Mc5Frame &ack5 = baseOf([](const Mc5Frame &f) { return f.type == MC5_ACK; }, "no type 5");
-    const Mc5Frame &ack6 = baseOf([](const Mc5Frame &f) { return f.type == MC5_ACK_WIDE; }, "no type 6");
     const Mc5Frame &ext = baseOf([](const Mc5Frame &f) { return f.type >= MC5_EXT_FIRST; }, "no extension");
     Mc5Frame m;
 
     // types
+    m = text; m.type = 6; REJ(m, MC5_E_TYPE); // reserved since the id is always 32 bits
     m = text; m.type = 7; REJ(m, MC5_E_TYPE);
     for (int t = 8; t < 16; t++) { m = text; m.type = (uint8_t)t; REJ(m, MC5_E_TYPE); }
     m = text; m.type = 32; REJ(m, MC5_E_TYPE);
@@ -1051,8 +1044,6 @@ void test_encoder_errors(void)
     m = text; m.ssid = 111; REJ_R(m);
     m = text; m.ssid = 127; REJ_R(m);
     m = text; m.ssid = 200; REJ_R(m);
-    m = text; m.id = 4096; REJ_R(m);
-    m = text; m.id = 4096 + 5; REJ_R(m);
     m = text; m.hop = 8; m.targeted = 0; REJ_R(m);
     m = text; m.targeted = 1; m.relayCount = 15; m.hop = 16; REJ_R(m);
     m = text; m.targeted = 1; m.relayCount = 2; m.hop = 3; REJ_R(m);
@@ -1085,7 +1076,7 @@ void test_encoder_errors(void)
     m = text; m.ackRequest = true; REJ_R(m); // group
     m = text; m.destKind = MC5_TO_ALL; m.ackRequest = true; REJ_R(m);
     m = tag; m.ackRequest = true; REJ_R(m);
-    m = call; m.id = 1000; m.ackRequest = true; REJ_R(m); // wide id
+    m = call; m.id = 1000; m.ackRequest = true; REJ_R(m); // counter above 999
     m = ext; m.textLen = 196; REJ_R(m);
 
     // type 4
@@ -1095,14 +1086,9 @@ void test_encoder_errors(void)
     m = ack4; m.ackNo = 1000; REJ_R(m);
     m = ack4; m.ackNo = 1024; REJ_R(m);
 
-    // types 5 and 6
-    m = ack5; m.id = 4096; REJ_R(m);
-    m = ack5; m.id = 1000; REJ_R(m);
-    m = ack5; m.id = 1023; REJ_R(m);
+    // type 5 takes every id, only the hop is limited
     m = ack5; m.hop = 8; REJ_R(m);
-    m = ack6; m.id = 5; REJ_R(m);
-    m = ack6; m.id = 999; REJ_R(m);
-    m = ack6; m.hop = 8; REJ_R(m);
+    m = ack5; m.type = 6; REJ(m, MC5_E_TYPE);
 
     // position
     m = pos; m.lat = 540001; REJ_R(m);
@@ -1180,9 +1166,7 @@ void test_encoder_ignores(void)
         y.f.name = y.name;
         Mc5Frame &f = y.f;
         uint8_t t = f.type;
-        if (t != MC5_ACK)
-            f.ackHash = (uint16_t)r.next();
-        if (t == MC5_ACK || t == MC5_ACK_WIDE)
+        if (t == MC5_ACK)
         {
             f.server = f.track = f.mesh = f.offline = true;
             f.relayCount = 9;
@@ -1254,7 +1238,7 @@ void test_encoder_ignores(void)
             f.heardCount = 99;
             f.truncated = true;
         }
-        if (t == MC5_ACK || t == MC5_ACK_WIDE || t == MC5_TEXT_ACK || t == MC5_HN || t == MC5_HEY || t == MC5_POS)
+        if (t == MC5_ACK || t == MC5_TEXT_ACK || t == MC5_HN || t == MC5_HEY || t == MC5_POS)
             f.textKind = 3;
         if (t == MC5_TEXT)
         {

@@ -26,6 +26,7 @@
 #include "reack_limiter.h"  // stage 0.2: rate-limited re-ACK for duplicate DMs
 #include "dm_dedup.h"       // stage 2.1: second dedup layer, keyed on (source call, NNN)
 #include "gw_reg_runtime.h"
+#include "mc5_radio.h"      // MC5-PIGGY-01
 #include "instrument.h"     // stage 0.5: --airgap (bAirgap), INSTRUMENT_ENABLED
 #include "pn_retry.h"       // PN retry (XOR form): pnRetryCore/pnRetryId/pnFrameIsOwnPn etc.
 #include "own_msg_status.h"  // late ACK -> durable web GUI status (ring slot may be gone)
@@ -1091,6 +1092,19 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
         rxBufInUse[rxBufIndex] = false;
         taskEXIT_CRITICAL();
 #endif
+        is_receiving = false;
+        iReceiveTimeOutTime = millis();
+        csma_timeout = csma_compute_timeout(cad_attempt);
+        INSTR_ONRX_END();
+        return;
+    }
+#endif
+
+#if MC5_RADIO
+    // MC5-PIGGY-01: listening for 5: every frame is a MeshCom 5 frame, same cleanup as the airgap block
+    if(mc5Listen5())
+    {
+        mc5OnRx(payload, size, rssi, snr);
         is_receiving = false;
         iReceiveTimeOutTime = millis();
         csma_timeout = csma_compute_timeout(cad_attempt);
@@ -3418,6 +3432,7 @@ bool doTX()
                             txRingFinishTx(save_read, prev_status, TXRING_FIN_ROLLBACK);
                             return false;
                         }
+                        mc5OnMc4TxStarted(lora_tx_buffer, (size_t)sendlng);   // MC5-PIGGY-01: copy while it is on air
                         #endif
                         bLED_RED = true;
                     #endif
