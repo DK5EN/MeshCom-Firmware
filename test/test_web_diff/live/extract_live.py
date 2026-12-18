@@ -129,7 +129,6 @@ def generate():
     rd = only(wf, r"^static uint8_t __attribute__\(\(noinline\)\) webRouteDecide\(", "webRouteDecide")
     route_seg = (WF, "web_send_refusal .. webRouteDecide", r0, end_brace(wf, rd, "webRouteDecide"))
     segs["rest"] = [
-        seg_func(WF, wf, r"^WebHeadAcc \*web_head_acc_get\(", "web_head_acc_get"),
         route_seg,
         seg_func(WF, wf, r"^void work_webpage\(", "work_webpage"),
         seg_func(WF, wf, r"^String decodeURLPercentCoding\(", "decodeURLPercentCoding"),
@@ -187,6 +186,7 @@ def generate():
     live_pre = live_pre.replace("#define ESP32 1\n", "#define ESP32 1\n#include <web_route.h>\n")
     body.append(ren(live_pre) + "\n")
     body.append("size_t urlDecode_live(char *buf, size_t len, uint8_t policy); // own plumbing: the live decoder (url_decode_live.cpp)\n")
+    body.append("void *malloc(size_t n); // own plumbing: test_web_diff.cpp defines it, one allocation of the head accumulator can be refused\n")
     for s in segs["pre"]:
         body.append(seg(s))
     # 9f: production webFunctionCall() = mbox actions first, then the rest; the rest is the rig stub (rig/web_stubs.cpp)

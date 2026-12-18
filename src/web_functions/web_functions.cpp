@@ -35,22 +35,10 @@ void sub_page_neighbours();
 
 
 String web_header;
-// FORMAL-02 web step 3: the head accumulator (~2.4 kB) of work_webpage(), one heap block for the life of
-// the server, never on the loop stack. Allocated by startWebserver(); web_head_acc_get() retries.
-static WebHeadAcc *web_head_acc = NULL;
 
 unsigned long web_currentTime = millis(); // Current time
 unsigned long web_previousTime = 0;       // Previous time
 bool bweb_server_running = false;
-
-// The accumulator, allocated on first use (startWebserver() calls this once at server start); NULL when the
-// heap is exhausted, work_webpage() then answers 503 and keeps the server alive.
-WebHeadAcc *web_head_acc_get(void)
-{
-    if (web_head_acc == NULL)
-        web_head_acc = (WebHeadAcc *)malloc(sizeof(WebHeadAcc));
-    return web_head_acc;
-}
 
 #if defined(BOARD_RAK4630)
 #include "nrf52/eth_mss.h"   // ethApplyWebServerMss (W5100S MSS glue, #1183)
@@ -128,13 +116,6 @@ void startWebserver()
     #endif
 
     s_noIpLogged = false;               // IP is set now; log again if it goes away
-
-    static bool s_noAccLogged = false; // FORMAL-02 web step 3: request-head accumulator, once per boot; log once
-    if (web_head_acc_get() == NULL && !s_noAccLogged)
-    {
-        s_noAccLogged = true;
-        Serial.println("[WEB]...no heap for the request head accumulator, requests answer 503");
-    }
 
 #ifdef ESP32
     // Check if WiFi is actually connected or AP is active before trying to start MDNS
@@ -668,9 +649,19 @@ void work_webpage(void)
     // window, the line in progress, the Content-Length (CS-03: picked off the line as it completes, so it
     // does not depend on the window) and the "mcs=" cookie pair (WEB-AUTH-01). web_header is built from the
     // window once, when the blank line arrives.
-    WebHeadAcc *web_acc = web_head_acc_get();
+    //
+    // The accumulator (~2.4 kB) is one heap block for the duration of this call only: the head is read to its end (or to
+    // the deadline) inside this call, no partial head survives a loop pass, and the single exit at the bottom frees it.
+    // Nothing is held between requests (d787c11b held it for good: -2.3 kB idle heap).
+    WebHeadAcc *web_acc = (WebHeadAcc *)malloc(sizeof(WebHeadAcc));
     if (web_acc == NULL)
     {
+        static bool s_noAccLogged = false; // once per boot
+        if (!s_noAccLogged)
+        {
+            s_noAccLogged = true;
+            Serial.println("[WEB]...no heap for the request head accumulator, requests answer 503");
+        }
         // no heap for the accumulator: refuse cleanly, the server stays up
         static const char kNoMem[] = "{\"ok\":false,\"err\":\"out of memory\"}";
         web_cors_ok = false;
@@ -1097,10 +1088,11 @@ void work_webpage(void)
         #endif
     }
 
-    // the session cookie, and any request line still in the accumulator (a /rmsend or login line)
-    memset(web_acc->cookie, 0, sizeof(web_acc->cookie));
-    memset(web_acc->head, 0, sizeof(web_acc->head));
-    memset(web_acc->line, 0, sizeof(web_acc->line));
+    // the session cookie, and any request line still in the accumulator (a /rmsend or login line). rm_wipe, not
+    // memset: a memset right before free() is a dead store and GCC drops it, the secrets would go back to the heap
+    rm_wipe(web_acc, sizeof(*web_acc));
+    free(web_acc); // no use of web_acc, web_verdict spans, the cookie pointer or the Content-Length past this line
+    web_acc = NULL;
 }
 
 /**

@@ -18,11 +18,13 @@
 
 #include "msgstore_api.h" // MSGSTORE_SLOTS_MAX: the live unit defines its own copy (extract_live.py), pinned below
 #include "web_io.h" // webStatusText (inline, pure); webSendFixedHead is tested through its live copy
+#include "web_request.h" // WebHeadAcc: its heap block is watched by the allocator hooks below
 #include "web_route.h" // reads no build macro: the feature mask is computed in web_functions.cpp
 
 #include "../support/repo_file.h"
 #include "rig/web_rig.h"
 
+#include <sanitizer/allocator_interface.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <map>
@@ -1088,6 +1090,99 @@ static void test_live_leaves_no_request_bytes(void)
     TEST_ASSERT_GREATER_OR_EQUAL_size_t_MESSAGE(1000, armed, "the request-line probe must have been armed for most runs");
 }
 
+// d787c11b held the request-head accumulator (WebHeadAcc, ~2.4 kB) in one heap block for the life of the server (-2.3 kB idle
+// heap on the T-Beam). work_webpage() now allocates it per request and frees it on exit. The ASan allocator hooks count the
+// blocks of exactly that size that are alive.
+static long g_accLive = 0;
+static long g_accEver = 0;
+static long g_accDirty = 0; // blocks freed with a byte of the request (cookie, login line, head) still in them
+extern "C" void __sanitizer_malloc_hook(const volatile void *, size_t size)
+{
+    if (size == sizeof(WebHeadAcc))
+    {
+        g_accLive++;
+        g_accEver++;
+    }
+}
+extern "C" void __sanitizer_free_hook(const volatile void *ptr)
+{
+    // the size of a freed block is not passed: ask the allocator
+    if (ptr != NULL && __sanitizer_get_allocated_size(const_cast<void *>(ptr)) == sizeof(WebHeadAcc))
+    {
+        g_accLive--;
+        const volatile unsigned char *b = (const volatile unsigned char *)ptr; // still readable: the hook runs before the free
+        for (size_t i = 0; i < sizeof(WebHeadAcc); i++)
+            if (b[i] != 0)
+            {
+                g_accDirty++;
+                break;
+            }
+    }
+}
+// the live copy allocates through this one (declared by extract_live.py): one request can be made to find no heap
+static bool g_accFailOnce = false;
+namespace web_live
+{
+void *malloc(size_t n)
+{
+    if (g_accFailOnce && n == sizeof(WebHeadAcc))
+    {
+        g_accFailOnce = false;
+        return NULL;
+    }
+    return ::malloc(n);
+}
+} // namespace web_live
+
+static void test_live_holds_no_head_accumulator_between_requests(void)
+{
+    const std::vector<std::string> names = corpusNames();
+    TEST_ASSERT_FALSE(names.empty());
+    // the counters run from process start: an accumulator an earlier test left allocated counts too
+    const long ever0 = g_accEver;
+    int runs = 0;
+    for (const std::string &n : names)
+    {
+        if (runs >= 40)
+            break;
+        const std::string bytes = readCorpus(n);
+        webRigBegin(bytes, closedVariant(n), kProfiles[0]);
+        kEntries[1].run();
+        runs++;
+        char m[160];
+        snprintf(m, sizeof(m), "%s: %ld head accumulator block(s) still allocated after the request (WebHeadAcc held between requests)", n.c_str(), g_accLive);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_accLive, m);
+    }
+    // each request allocated its own (a second request works again)
+    char m[120];
+    snprintf(m, sizeof(m), "%d requests allocated the accumulator %ld times, expected once each", runs, g_accEver - ever0);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(runs, (int)(g_accEver - ever0), m);
+    // every block of the whole run went back to the heap wiped (login line, "mcs=" cookie)
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_accDirty, "accumulator freed with request bytes in it");
+    // host builds keep a dead memset, the board compilers drop it: pin the volatile wipe in the source
+    const std::string src = repo_slurp("src/web_functions/web_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("rm_wipe(web_acc, sizeof(*web_acc));\n    free(web_acc);") != std::string::npos, "rm_wipe(web_acc) must stand right before free(web_acc)");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("memset(web_acc") == std::string::npos, "memset before free() is a dead store: use rm_wipe");
+    TEST_ASSERT_GREATER_OR_EQUAL_INT(2, runs);
+}
+
+// no heap for the accumulator at request time: 503, the client is closed, the next request works
+static void test_live_no_heap_for_the_head_answers_503(void)
+{
+    const std::string bytes = "GET /?page=info HTTP/1.1\r\nHost: n\r\n\r\n";
+    webRigBegin(bytes, false, kProfiles[0]);
+    g_accFailOnce = true;
+    kEntries[1].run();
+    TEST_ASSERT_FALSE_MESSAGE(g_accFailOnce, "the accumulator allocation must have been refused");
+    TEST_ASSERT_EQUAL_STRING("HTTP/1.1 503 ", webRig().out.substr(0, 13).c_str());
+    TEST_ASSERT_TRUE(webRig().out.find("{\"ok\":false,\"err\":\"out of memory\"}") != std::string::npos);
+    TEST_ASSERT_TRUE(webRig().stopped);
+    webRigBegin(bytes, false, kProfiles[0]);
+    kEntries[1].run();
+    TEST_ASSERT_EQUAL_STRING("HTTP/1.1 200 ", webRig().out.substr(0, 13).c_str());
+    TEST_ASSERT_EQUAL_INT(0, (int)g_accLive);
+}
+
 // the rig must not be vacuous: the corpus reaches many handlers and statuses (minimum counts)
 static void test_corpus_reaches_the_handlers(void)
 {
@@ -1769,6 +1864,8 @@ int main(int, char **)
     RUN_TEST(test_b7_rows_answer_422_and_set_nothing);
     RUN_TEST(test_b6_content_length_past_the_window);
     RUN_TEST(test_live_leaves_no_request_bytes);
+    RUN_TEST(test_live_holds_no_head_accumulator_between_requests);
+    RUN_TEST(test_live_no_heap_for_the_head_answers_503);
     RUN_TEST(test_live_copy_is_current);
     RUN_TEST(test_corpus_reaches_the_handlers);
     RUN_TEST(test_every_entry_ran);
