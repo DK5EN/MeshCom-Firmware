@@ -155,3 +155,77 @@ static inline uint8_t mc5NrfTxTimeout(uint8_t s, bool *defer)
         return s;
     }
 }
+
+// ---- Listening for 5: the channel check before a send (campaign MC5-PIGGY-01, bench finding 2026-12-18) -----------------
+// A node that listens for 5 sits in the MeshCom 5 profile and does not hear the MeshCom 4 frames. Bench: 6 of 72 copies missed, always
+// the same way: the node entered the send gate while a MeshCom 4 frame (or its copy) was on air, its MeshCom 4 scan said busy, the
+// double-check scan fell into the gap or onto the copy and said free ("false positive"), and the node sent over the copy.
+//
+// Rule (only while listening for 5; listening for 4 keeps the old scan with its double-check):
+//  1. Scan MeshCom 4 first, then MeshCom 5, then send in MeshCom 4. One scan per profile.
+//  2. A detection in either scan is BUSY at once: back off as before (attempt count and ladder unchanged) and receive in the
+//     MeshCom 5 profile. No double-check scan.
+//  3. The MeshCom 5 scan is the last one before the send.
+// Why no double-check: a MeshCom 4 frame on air is followed by its copy about 30 ms after its end. A second MeshCom 4 scan after a
+// busy first one finds the channel free exactly when the frame has ended, which is when the copy is about to start: "free" would
+// mean "the copy follows now", the worst moment to send. A real false alarm costs one back-off instead (3 s ladder, then the 100 ms
+// rapid mode of CSMA_MAX_ATTEMPTS), the same as any busy channel; nothing forces a send, nothing is added to the attempt limit.
+// Why MeshCom 5 last: if the MeshCom 4 scan finds the channel free and a frame ended just before it, the copy starts about 30 ms after
+// that end, i.e. no later than the end of a MeshCom 4 scan of 4 symbols (>= 32.8 ms at SF11 / BW250, mc5ScanCoversGap), and the MeshCom 5
+// scan that follows sees the copy's preamble (12.25 symbols = 50 ms at SF10 / BW250). With the scans the other way round the long
+// MeshCom 4 scan would sit between the MeshCom 5 look and the send, blind to the copy (host model in test_mc5_seq: a send over the
+// copy on 0.3 percent of the gate times with this order, 11 percent the other way, 45 percent with the old double-check).
+// MeshCom 5 busy: the node goes to receive at once; the copy is on air and its preamble, or most of it, is still to come.
+#define MC5_SCAN_FIRST      4u     // profile of the first scan (the numbers are the profile numbers of g_mc5NrfProfile)
+#define MC5_SCAN_LAST       5u
+#define MC5_CAD_SYMBOLS     4u     // both libraries: CAD over 4 symbols
+
+enum Mc5ScanNext : uint8_t
+{
+    MC5SN_SCAN_5 = 0,   // MeshCom 4 scan free: switch to MeshCom 5 and scan
+    MC5SN_SEND,         // MeshCom 5 scan free: the channel is free in both, switch to MeshCom 4 and send
+    MC5SN_BUSY          // detection: back-off path, receive in the MeshCom 5 profile
+};
+
+// A scan in profile `prof` (4 or 5) just ended. busy: anything but "channel free" (a scan error counts as busy, as before).
+static inline uint8_t mc5ScanNext(uint8_t prof, bool busy)
+{
+    if(busy)
+        return MC5SN_BUSY;
+    return prof == MC5_SCAN_FIRST ? MC5SN_SCAN_5 : MC5SN_SEND;
+}
+
+// Symbol time in microseconds (BW in Hz).
+static inline uint32_t mc5SymbolUs(uint8_t sf, uint32_t bwHz)
+{
+    return bwHz == 0 ? 0u : (uint32_t)(((uint64_t)(1u << sf) * 1000000u) / bwHz);
+}
+
+// The MeshCom 4 scan (4 symbols at the node SF) is at least as long as the guard gap between the frame and its copy: only then a MeshCom
+// 4 scan that is free means the copy has begun when the MeshCom 5 scan starts. false = narrow settings (e.g. SF9 / BW250: 8 ms): the
+// MeshCom 5 scan can still fall into the gap.
+static inline bool mc5ScanCoversGap(uint8_t sf4, uint32_t bwHz, uint32_t gapMs)
+{
+    return (uint64_t)MC5_CAD_SYMBOLS * mc5SymbolUs(sf4, bwHz) >= (uint64_t)gapMs * 1000u;
+}
+
+// Time the two scans take, microseconds, without the chip overhead and the profile switches (4 symbols each; MeshCom 5 is SF minus 1).
+static inline uint32_t mc5ScanBothUs(uint8_t sf4, uint32_t bwHz)
+{
+    return MC5_CAD_SYMBOLS * (mc5SymbolUs(sf4, bwHz) + mc5SymbolUs((uint8_t)(sf4 - 1u), bwHz));
+}
+
+// SX126x CAD detection peak. Datasheet recommendation (DS.SX1261-2 rev 1.1, as RadioLib 7.6.0 implements it: SX126x_commands.cpp:75,
+// spreading factor + 13): SF10 23, SF11 24, SF12 25. The RAK4631 sets one value for all (RADIOLIB_SX126X_DETPEAK, 25), which at the
+// MeshCom 5 SF (10 for the default SF11) is two steps too deaf. The MeshCom 5 scan uses the recommendation, never above the configured
+// value; the MeshCom 4 scan keeps the configured value (listening for 4 unchanged).
+static inline uint8_t mc5CadDetPeak(uint8_t sf, uint8_t cfgPeak)
+{
+    const uint8_t rec = (uint8_t)(sf + 13u);
+    return rec < cfgPeak ? rec : cfgPeak;
+}
+
+#if defined(MC5_NRF) && MC5_NRF
+// RAK4631 (nrf52_radio.cpp): put the chip into the profile of the next scan (4 or 5) with its CAD parameters. Not in a phase.
+void mc5NrfScanProfile(uint8_t prof);
+#endif

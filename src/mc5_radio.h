@@ -29,11 +29,13 @@
 #if MC5_RADIO
 
 #include <Arduino.h>
+#include "mc4_from_mc5.h"
 #include "mc5_from_mc4.h"
 #include "mc5_seq.h"
 
 #define MC5_COPY_MAX 255
 #define MC5_RX_KEEP  8
+#define MC5_SYNC_DEFAULT 0x56   // both digits 0 to 7: sent identically by SX126x and SX127x (docs/syncword-onair-20261121.md)
 
 struct Mc5RxEntry
 {
@@ -51,12 +53,17 @@ struct Mc5State
 {
     int      listen = 4;                     // 4 or 5: the idle profile (int: the web setup table points at it)
     bool     copies = true;                  // send a MeshCom 5 copy after every MeshCom 4 frame
+    uint8_t  sync = MC5_SYNC_DEFAULT;        // sync word of the MeshCom 5 profile; --mc5sync for the bench comparison
     uint16_t gap = MC5_GAP_DEFAULT_MS;       // guard gap in ms, counted from the send-done interrupt
     Mc5Seq   seq = { 0, false, 0 };
     uint32_t copyId = 0;                     // message id of the waiting copy
     uint16_t len4 = 0, len5 = 0;             // lengths of the MeshCom 4 frame and of its copy
     uint32_t sent = 0, late = 0, errors = 0, deadline = 0, rxOk = 0, rxBad = 0;
     uint32_t skip[MC5_SKIP_COUNT] = {};
+    uint32_t rx4 = 0, rxExt = 0, relayUnknown = 0, hnDropped = 0;   // wave 5: handed on, types 16..31, relays and HN entries left out
+    uint32_t rxTargeted = 0;                 // targeted frames (MC5-ROUTE-01 decides them later): counted, not handed on
+    uint8_t  rxGap = 0;                      // MC4_GAP_* of the frame the last mc5OnRx() handed on (0 when it handed on none)
+    uint32_t drop4[MC4_DROP_COUNT] = {};     // MeshCom 5 frames with no MeshCom 4 form, per reason
     uint8_t  rxHead = 0;                     // next slot to write
     uint8_t  rxCount = 0;                    // 0..MC5_RX_KEEP
     Mc5RxEntry rx[MC5_RX_KEEP] = {};
@@ -67,6 +74,7 @@ extern Mc5State g_mc5;
 extern volatile uint32_t g_mc5IrqMs;   // millis() at the last send-done interrupt
 
 static inline bool mc5Listen5(void)      { return g_mc5.listen == 5; }
+static inline uint8_t mc5RxGap(void)     { return g_mc5.rxGap; }
 static inline void mc5StampSendIrq(void) { g_mc5IrqMs = (uint32_t)millis(); }   // ISR safe
 
 #if MC5_NRF
@@ -101,17 +109,22 @@ void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len);
 // Log lines (Serial.printf, also on the network console). wait = ms from the send-done interrupt to the start.
 void mc5LogTx(uint32_t wait);
 void mc5LogSkip(const char *why);
-// OnRxDone() while listening for 5: decode, count, keep, log.
-void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr);
+// OnRxDone() while listening for 5: decode, count, keep, log, rebuild the MeshCom 4 frame (wave 5). true: *mc4 / *mc4Len hold it, the
+// caller goes on with it as if it had been received in MeshCom 4. false: nothing to hand on (damaged, types 16..31, no MeshCom 4
+// form, targeted), the caller ends OnRxDone(). *mc4 points to one static buffer, valid until the next call. After a true result
+// mc5RxGap() says what the rebuilt path may not be used for (MC4_GAP_*: a relay hash this node could not resolve left it shorter than
+// the real one): no "heard directly" or "who heard whom" from it. A MeshCom 4 frame has gap 0.
+bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **mc4, uint16_t *mc4Len);
 // --mc5: state and counters.
 void mc5PrintState(void);
 
 #else
 
 static inline bool mc5Listen5(void)      { return false; }
+static inline uint8_t mc5RxGap(void)     { return 0; }
 static inline bool mc5PhaseActive(void)  { return false; }
 static inline void mc5StampSendIrq(void) {}
 static inline void mc5OnMc4TxStarted(const uint8_t *, size_t) {}
-static inline void mc5OnRx(const uint8_t *, size_t, int, int) {}
+static inline bool mc5OnRx(const uint8_t *, size_t, int, int, uint8_t **, uint16_t *) { return false; }
 
 #endif

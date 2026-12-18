@@ -27,6 +27,7 @@
 #include "dm_dedup.h"       // stage 2.1: second dedup layer, keyed on (source call, NNN)
 #include "gw_reg_runtime.h"
 #include "mc5_radio.h"      // MC5-PIGGY-01
+#include "mc4_from_mc5.h"  // MC4_GAP_*: what the path of a frame rebuilt from MeshCom 5 may be used for (wave 5)
 #include "instrument.h"     // stage 0.5: --airgap (bAirgap), INSTRUMENT_ENABLED
 #include "pn_retry.h"       // PN retry (XOR form): pnRetryCore/pnRetryId/pnFrameIsOwnPn etc.
 #include "own_msg_status.h"  // late ACK -> durable web GUI status (ring slot may be gone)
@@ -1100,16 +1101,41 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
     }
 #endif
 
+    // MC5-PIGGY-01 wave 5: MC4_GAP_* of a frame rebuilt from MeshCom 5; always 0 for a MeshCom 4 frame and in builds without MeshCom 5.
+    // A relay hash this node could not resolve leaves the rebuilt path shorter than the real one, so the consumers below that read the
+    // path as "who did I hear directly" or "who heard whom" (neighbour matrix, live MHeard, mailbox presence, relay need, cover,
+    // heard-from message to the phone) skip such a frame. Everything that uses the content (display, ACK, upload, relay) goes on.
 #if MC5_RADIO
-    // MC5-PIGGY-01: listening for 5: every frame is a MeshCom 5 frame, same cleanup as the airgap block
+    uint8_t mc5Gap = 0;
+#else
+    constexpr uint8_t mc5Gap = 0;   // folds at compile time: the release images do not change
+#endif
+#if MC5_RADIO
+    // MC5-PIGGY-01: listening for 5: every frame is a MeshCom 5 frame. Wave 5: a frame that has a MeshCom 4 form goes on
+    // below as that MeshCom 4 frame (payload and size replaced); the others end here, same cleanup as the airgap block
     if(mc5Listen5())
     {
-        mc5OnRx(payload, size, rssi, snr);
-        is_receiving = false;
-        iReceiveTimeOutTime = millis();
-        csma_timeout = csma_compute_timeout(cad_attempt);
-        INSTR_ONRX_END();
-        return;
+        uint8_t *mc4Frame = nullptr;
+        uint16_t mc4Len = 0;
+        if(mc5OnRx(payload, size, rssi, snr, &mc4Frame, &mc4Len))
+        {
+            payload = mc4Frame;
+            size = mc4Len;
+            mc5Gap = mc5RxGap();
+        }
+        else
+        {
+#if defined BOARD_RAK4630
+            taskENTER_CRITICAL();
+            rxBufInUse[rxBufIndex] = false;   // the airgap block does the same; the wave 2 and 3 diversion left the slot marked in use
+            taskEXIT_CRITICAL();
+#endif
+            is_receiving = false;
+            iReceiveTimeOutTime = millis();
+            csma_timeout = csma_compute_timeout(cad_attempt);
+            INSTR_ONRX_END();
+            return;
+        }
     }
 #endif
 
@@ -1449,6 +1475,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
         if(bNBRRELAY && msg_type_b_lora != 0 && !rx_blocked &&
            (aprsmsg.payload_type == ':' || aprsmsg.payload_type == '!' || aprsmsg.payload_type == '@') &&
            strchr(aprsmsg.msg_source_path, ',') != NULL &&
+           !(mc5Gap & MC4_GAP_LAST) &&   // MeshCom 5: the last hop of the rebuilt path is not the station that sent this copy
            !is_equ(aprsmsg.msg_source_last, meshcom_settings.node_call))
         {
             uint16_t now_min_cover = uptimeMin16();
@@ -1680,10 +1707,12 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                 // Welle 4: Kantenminute des letzten Hops vor dem Rahmen (Live-MH).
                 NbrMhEdgeMark edge_before = nbrMhEdgeBefore(aprsmsg.msg_source_last);
 
-                nbrNoteFrameGw(nbrMatrix, aprsmsg.msg_source_path, aprsmsg.payload_type,
-                               aprsmsg.msg_payload,
-                               nbrGwHintFromDest(aprsmsg.payload_type, aprsmsg.msg_destination_path, aprsmsg.msg_source_call),
-                               rssi, snr, now_min);
+                // MeshCom 5: a relay left out of the path would make the stations next to the gap look like direct neighbours
+                if(!(mc5Gap & MC4_GAP_EDGES))
+                    nbrNoteFrameGw(nbrMatrix, aprsmsg.msg_source_path, aprsmsg.payload_type,
+                                   aprsmsg.msg_payload,
+                                   nbrGwHintFromDest(aprsmsg.payload_type, aprsmsg.msg_destination_path, aprsmsg.msg_source_call),
+                                   rssi, snr, now_min);
                 if(aprsmsg.msg_source_fw_on_air)   // sonst stuende hier mein eigener Stand
                     nbrNoteFw(nbrMatrix, aprsmsg.msg_source_call, aprsmsg.msg_source_fw_version,
                               aprsmsg.msg_source_fw_sub_version);
@@ -1743,7 +1772,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                     }
                 }
 
-                if(!is_equ(aprsmsg.msg_source_last, meshcom_settings.node_call))
+                if(!is_equ(aprsmsg.msg_source_last, meshcom_settings.node_call) && !(mc5Gap & MC4_GAP_LAST))
                 {
                     // W3b: "R<n>" des HEY-Berichts ist die gemeldete Nachbarzahl
                     // des ABSENDERS (bis Welle 4 trug das MHeard sie als
@@ -1799,7 +1828,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                 // server-flag guard -- a gateway that relayed or emitted
                 // this frame already appended its own call to the path,
                 // which fails the comma test below on its own.
-                if(strchr(aprsmsg.msg_source_path, ',') == NULL)
+                if(strchr(aprsmsg.msg_source_path, ',') == NULL && !(mc5Gap & MC4_GAP_EDGES))   // MeshCom 5: no relay left out
                     msgstorePresence(aprsmsg.msg_source_call);
 #endif
 
@@ -1842,7 +1871,8 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                 // unconditional so the web rxlog heard/ACK ticks keep working as today.
                 if(msg_type_b_lora == MSG_TYPE_TEXT && (bAckInfo || own_msg_id[heardIcheck][4] == 0x00))   // 00...not heard, 01...heard, 02...ACK, 03...failed, 04...held
                 {
-                    if(ackMsgIdFromNode(heardMsgId, _GW_ID))
+                    // MeshCom 5: the frame names the station that was heard; with the last relay unknown it would name the wrong one
+                    if(ackMsgIdFromNode(heardMsgId, _GW_ID) && !(mc5Gap & MC4_GAP_LAST))
                     {
                         uint16_t plen = buildAckPhoneFrame(print_buff, heardMsgId, 0x00, aprsmsg.msg_source_last);
 
@@ -2666,7 +2696,9 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                 // Ansicht, die nbrRelayNeed() braucht. Nach bSHORTPATH/dem
                                 // Anhaengen des eigenen Rufzeichens waere es bereits die
                                 // eigene Aussendung.
-                                if(bNBRRELAY)
+                                // MeshCom 5: a path with a relay left out gives no relay need; nn_relay stays "no knowledge" and the
+                                // frame is relayed as without the matrix (nothing is suppressed on a guess)
+                                if(bNBRRELAY && !(mc5Gap & MC4_GAP_EDGES))
                                 {
                                     now_min_relay = uptimeMin16();
                                     // G9-01: group 9 is radio only, the server never hands it to a

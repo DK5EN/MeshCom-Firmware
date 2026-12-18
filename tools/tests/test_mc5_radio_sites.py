@@ -128,17 +128,104 @@ def test_nrf_service_runs_first_and_owns_the_pass() -> None:
     assert "mc5SeqStep(" in svc and "MC5S_END_DEADLINE" in svc and "g_mc5.deadline++" in svc
 
 
-def test_nrf_every_channel_scan_is_in_the_mc4_profile() -> None:
-    assert NRF_MAIN.count("Radio.StartCad();") == 3
-    assert NRF_MAIN.count("mc5NrfEnterMc4();") == 3
+def test_nrf_every_channel_scan_sets_its_profile_first() -> None:
+    # three scan starts; each one puts the chip in the profile of that scan right before StartCad
+    assert NRF_MAIN.count("Radio.StartCad();") == 4
+    assert NRF_MAIN.count("mc5NrfCadProfile(s_cadProf);") == 3
+    assert (
+        NRF_MAIN.count("mc5NrfEnterMc4();") == 3
+    )  # listening for 4 double-check, the helper, and the send
     pos = 0
-    for _ in range(3):
+    for _ in range(4):
         cad = NRF_MAIN.index("Radio.StartCad();", pos)
-        enter = NRF_MAIN.rindex("mc5NrfEnterMc4();", 0, cad)
+        enter = max(
+            NRF_MAIN.rindex("mc5NrfEnterMc4();", 0, cad),
+            NRF_MAIN.rindex("mc5NrfCadProfile(", 0, cad),
+        )
         assert 0 < cad - enter < 400
         pos = cad + 1
     sending = body(RADIO, "void mc5NrfMc4Sending(const uint8_t *frame, size_t len)")
     assert sending.index("mc5NrfEnterMc4()") < sending.index("g_mc5NrfState = MC5N_MC4_AIR;")
+
+
+def _nrf_scan() -> str:
+    step = body(NRF_MAIN, "static void nrf52LoraTxStep(void)")
+    return step[step.index("Start CAD scan") :]
+
+
+def test_nrf_listen5_scans_mc4_then_mc5_then_sends_in_mc4() -> None:
+    scan = _nrf_scan()
+    # the gate starts in MeshCom 4, the next scan is MeshCom 5 and decided by the pure function, before the stale recheck
+    assert scan.index("s_cadProf = MC5_SCAN_FIRST;") < scan.index("Radio.StartCad();")
+    nxt = scan.index("mc5ScanNext(s_cadProf, false) == MC5SN_SCAN_5")
+    assert "mc5Listen5()" in scan[nxt - 40 : nxt]
+    assert nxt < scan.index("csmaCadFreeNeedsRecheck(")
+    nxt_body = scan[nxt : scan.index("csmaCadFreeNeedsRecheck(")]
+    assert nxt_body.index("s_cadProf = MC5_SCAN_LAST;") < nxt_body.index(
+        "mc5NrfCadProfile(s_cadProf);"
+    )
+    assert nxt_body.index("mc5NrfCadProfile(s_cadProf);") < nxt_body.index("Radio.StartCad();")
+    assert "cad_recheck_used = false;" in nxt_body  # the last scan keeps its own fresh-scan recheck
+    # the stale recheck repeats the scan that ended, in its own profile
+    stale = scan[scan.index("csmaCadFreeNeedsRecheck(") :]
+    assert stale.index("mc5NrfCadProfile(s_cadProf);") < stale.index("Radio.StartCad();")
+    # free in both: back to MeshCom 4 right before the send
+    assert scan.index("mc5NrfEnterMc4();", scan.index("csma_reset();")) < scan.index(
+        "_tx_ok = doTX();"
+    )
+
+
+def test_nrf_listen5_has_no_double_check() -> None:
+    scan = _nrf_scan()
+    cond = scan[scan.index("#if MC5_NRF\n                else if(!_cad_dc") :][:200]
+    assert (
+        "else if(!_cad_dc && !mc5Listen5())" in cond
+    )  # a detection while listening for 5 goes to the back-off at once
+    assert (
+        "#else\n                else if(!_cad_dc)\n" in scan
+    )  # listening for 4 and no-flag builds: as before
+    # the back-off ends in the receive, which restores the idle profile through the guard
+    busy = scan[scan.index("Double-check confirmed busy") :]
+    assert busy.index("cad_attempt++;") < busy.index("startRadioReceive();")
+
+
+def test_nrf_cad_parameters_follow_the_profile() -> None:
+    apply = body(NRF_RADIO, "static void mc5NrfApply(bool five, uint32_t txTimeoutMs)")
+    assert "Radio.SetCadParams(" in apply and "mc5CadDetPeak((uint8_t)sf" in apply
+    # the library's SetCadParams leaves its cached mode at CAD: SetTxConfig (Standby first) behind it corrects it
+    assert apply.index("Radio.SetCadParams(") < apply.index("Radio.SetTxConfig(")
+    scan = body(NRF_RADIO, "void mc5NrfScanProfile(uint8_t prof)")
+    assert scan.index("mc5NrfInPhase(g_mc5NrfState)") < scan.index("mc5NrfApply(")
+    assert "g_mc5NrfProfile != 0" in scan
+    meshcom = body(SETCHIP, "bool lora_setchip_meshcom()")
+    assert "mc5CadDetPeak((uint8_t)MCP_SF, RADIOLIB_SX126X_DETPEAK)" in meshcom
+
+
+def test_esp32_listen5_scans_mc4_then_mc5_without_double_check() -> None:
+    scan = body(MAIN, "static bool mc5ScanListen5(void)")
+    assert "mc5ScanNext(prof, r != RADIOLIB_CHANNEL_FREE)" in scan
+    assert "uint8_t prof = MC5_SCAN_FIRST;" in scan and "prof = MC5_SCAN_LAST;" in scan
+    one = body(MAIN, "static bool mc5ScanIn(uint8_t prof, int *r)")
+    assert (
+        one.count("radio.scanChannel()") == 1
+    )  # one scan per profile, never a second one in the same profile
+    assert (
+        one.index("lora_setchip_mc4()")
+        < one.index("lora_setchip_mc5()")
+        < one.index("radio.scanChannel()")
+    )
+    # both free: MeshCom 4 again for the send; MeshCom 5 busy: already idle, no restore
+    assert scan.index("MC5SN_SEND") < scan.index("lora_setchip_mc4();") < scan.index("return true;")
+    assert "scanned && prof == MC5_SCAN_LAST" in scan
+    loop = body(MAIN, "static void loraTxStep(bool fromWait)")
+    gate = loop[loop.index("channel_free = mc5ScanListen5();") :]
+    assert gate.index("else\n                {\n                #endif") < gate.index(
+        "radio.scanChannel()"
+    )
+    assert "mc5Listen5()" in loop[loop.index("channel_free = mc5ScanListen5();") - 80 :]
+    busy = gate[gate.index("// Channel busy confirmed") :]
+    assert busy.index("if(!s_mc5ScanInIdle)") < busy.index("mc5ApplyIdle();")
+    assert busy.index("mc5ApplyIdle();") < busy.index("radio.startReceive(")
 
 
 def test_nrf_mc4_send_arms_the_phase_and_the_loop_converts_after_it() -> None:
@@ -192,3 +279,52 @@ def test_nrf_loop_polls_fast_while_a_send_or_its_copy_runs() -> None:
     fast = NRF_MAIN.index("if(g_mc5NrfState != MC5N_IDLE && _dl_ms > 5UL)")
     assert NRF_MAIN.index("csmaLoopDelayMs(_dl_ip, _dl_df)") < fast
     assert fast < NRF_MAIN.index("delay(_dl_ms);", fast)
+
+
+# ---- MeshCom 5 receive as a full node (wave 5) --------------------------------------------------------------------------------
+
+
+def _divert() -> str:
+    start = LORA.index("if(mc5Listen5())")
+    return LORA[start : LORA.index("if(handleACK(payload, size, rssi, snr))", start)]
+
+
+def test_rx_rebuilt_frame_replaces_payload_before_the_ack_and_dedup_path() -> None:
+    div = _divert()
+    # the frame the rest of OnRxDone reads is the rebuilt MeshCom 4 frame, not the MeshCom 5 bytes
+    assert div.index("mc5OnRx(payload, size, rssi, snr, &mc4Frame, &mc4Len)") < div.index(
+        "payload = mc4Frame;"
+    )
+    assert div.index("payload = mc4Frame;") < div.index("size = mc4Len;")
+    assert LORA.index("if(mc5Listen5())") < LORA.index("if(handleACK(payload, size, rssi, snr))")
+    # everything else ends OnRxDone as before, and on the RAK gives its receive slot back
+    tail = div[div.index("else") :]
+    assert tail.index("rxBufInUse[rxBufIndex] = false;") < tail.index("return;")
+    assert "is_receiving = false;" in tail and "INSTR_ONRX_END();" in tail
+
+
+def test_rx_converter_uses_the_matrix_the_own_call_and_the_own_profile() -> None:
+    rx = body(
+        RADIO,
+        "bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **mc4, uint16_t *mc4Len)",
+    )
+    assert "env.nbr = &nbrMatrix;" in rx
+    assert "env.ownCall = meshcom_settings.node_call;" in rx
+    assert "getMOD() & 0xF) | (meshcom_settings.node_country << 4)" in rx
+    # types 16 to 31 are decided before anything is rebuilt, and never handed on
+    assert rx.index("mc5RouteDecide(f)") < rx.index("mc4FromMc5(f, env")
+    # the outcome line and the hand-over come last
+    assert rx.index("res;handed") < rx.index("*mc4 = rebuilt;")
+    # the large objects: the frame and the rebuilt buffer are static on the RAK, whose radio task runs OnRxDone
+    assert "static Mc5Frame f;" in rx and "static uint8_t rebuilt[MC5_COPY_MAX];" in rx
+
+
+def test_one_sync_word_for_every_mc5_profile() -> None:
+    # the copy and the receiver must use the same word, on both radio libraries, also after --mc5sync
+    assert "g_mc5.sync, 8, true)" in body(SETCHIP, "bool lora_setchip_mc5()")
+    assert "rf_sync_n = g_mc5.sync;" in body(SETCHIP, "bool lora_setchip_meshcom()")
+    assert "sync = g_mc5.sync;" in NRF_RADIO
+    assert "loraSyncWordSx126x(g_mc5.sync)" in body(NRF_RADIO, "static bool mc5NrfApplyCopy(void)")
+    for src in (SETCHIP, NRF_RADIO):
+        code = "\n".join(ln.split("//")[0] for ln in src.splitlines())
+        assert "0x56" not in code

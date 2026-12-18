@@ -18,6 +18,17 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "fnv1a.h"
+
+#ifndef MC5_ENABLED
+#define MC5_ENABLED 0
+#endif
+// 1: gwAckBuildPair() takes the ACK id from the acked id (gwAckIdOf) and not from the clock. Default: MC5_ENABLED builds only; the
+// release images keep the clock id. A host test may define it before the include.
+#ifndef GW_ACK_ID_FNV
+#define GW_ACK_ID_FNV MC5_ENABLED
+#endif
+
 #define GW_ACK_FRAME_LEN 12
 
 typedef uint32_t (*GwAckClock)(void);
@@ -46,13 +57,28 @@ static inline void gwAckFrame(uint8_t *out, uint32_t ackId, uint32_t origId, uin
     out[11] = 0x00;
 }
 
+// MeshCom 5 (MC5-PIGGY-01 wave 5): a node that listens for MeshCom 5 rebuilds the gateway ACK from the six byte MeshCom 5 ACK, which
+// carries the acked id only. The rebuilt ACK has this id, fnv1a over the four little endian bytes of the acked id: the same on every
+// node, so the nodes' duplicate check sees the gateway's own ACK and the rebuilt one as one frame. Used by src/mc4_from_mc5.cpp and,
+// in MC5_ENABLED builds (GW_ACK_ID_FNV, default = MC5_ENABLED), by gwAckBuildPair() for the id of the gateway's own ACK.
+static inline uint32_t gwAckIdOf(uint32_t origId)
+{
+    const uint8_t b[4] = {(uint8_t)origId, (uint8_t)(origId >> 8), (uint8_t)(origId >> 16), (uint8_t)(origId >> 24)};
+    return fnv1aBuf(FNV1A_INIT, b, sizeof b);
+}
+
 // The second copy is a repeat of the first, byte for byte: the clock is read
-// once. Two reads gave two ids whenever the millisecond ticked in between
+// once (GW_ACK_ID_FNV: not at all). Two reads gave two ids whenever the millisecond ticked in between
 // (DisplayInfo on: 25 of 28 pairs on the bench), and every relay then
 // forwarded both copies as separate frames.
 static inline void gwAckBuildPair(GwAckPair *p, GwAckClock now, uint32_t origId, uint8_t maxHopText)
 {
+#if GW_ACK_ID_FNV
+    (void)now;
+    p->firstId = gwAckIdOf(origId);   // MeshCom 5 listeners rebuild this ACK with the same id: one frame for the duplicate check
+#else
     p->firstId = now();
+#endif
     gwAckFrame(p->first, p->firstId, origId, maxHopText);
     p->secondId = p->firstId;
     memcpy(p->second, p->first, GW_ACK_FRAME_LEN);

@@ -60,6 +60,23 @@ void test_pair_carries_acked_id_and_hop(void)
     TEST_ASSERT_EQUAL_HEX8(0x01, p.second[10]);
 }
 
+// MeshCom 5 (wave 5): the id a listener rebuilds the gateway ACK with, a function of the acked id alone (little endian bytes, fnv1a)
+void test_ack_id_of_is_fnv1a_of_the_acked_id(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0x0E730179, gwAckIdOf(0x4106E12E));
+    TEST_ASSERT_EQUAL_HEX32(0xE6C37796, gwAckIdOf(0x2A3B0145));
+    TEST_ASSERT_TRUE(gwAckIdOf(0x4106E12E) != gwAckIdOf(0x4106E12F));
+}
+
+// Without GW_ACK_ID_FNV (this env: no MC5_ENABLED) the id of the gateway's own ACK stays the clock, so the release images do not change
+void test_pair_id_is_the_clock_without_the_mc5_switch(void)
+{
+    TEST_ASSERT_EQUAL_INT(0, GW_ACK_ID_FNV);
+    GwAckPair p;
+    gwAckBuildPair(&p, tickingClock, 0x4106E12E, 0x04);
+    TEST_ASSERT_EQUAL_HEX32(0x0002286C, p.firstId);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -67,5 +84,7 @@ int main(int, char **)
     RUN_TEST(test_pair_shares_one_id_on_a_ticking_clock);
     RUN_TEST(test_pair_reads_the_clock_once);
     RUN_TEST(test_pair_carries_acked_id_and_hop);
+    RUN_TEST(test_ack_id_of_is_fnv1a_of_the_acked_id);
+    RUN_TEST(test_pair_id_is_the_clock_without_the_mc5_switch);
     return UNITY_END();
 }

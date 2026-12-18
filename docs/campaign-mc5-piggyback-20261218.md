@@ -105,6 +105,9 @@ gateway. The gateway itself uploads group 9 like every group, so the upload path
 one upload per message with unchanged id, also when the RAK hears both copies. The gateway role is on only during this block. All other blocks use
 group 9999.
 
+**Server (operator, 2026-12-18):** every bench node uses the test server TT, also with the gateway role off; `identity_guard.py` refuses a gateway on
+any other server. Runs A1 to A4 of that evening had DK5EN-1 on the live server OE.
+
 **F. Old firmware next to it (wave 6).** One board (V3) with the released v4.41a.12.19: receives A-type traffic and the rebuilt frames of C3, shows each
 message once, answers direct messages, reports no damaged or unknown frames beyond the baseline.
 
@@ -156,6 +159,12 @@ This replaces the choice in the concept, section 4.2, which had rejected 32 bits
 - RAK: low-power sleep (`nrf52_sleep.cpp`) knows nothing of MeshCom 5. Loop stack: `--mc5` prints the lowest free value; load the messages page
   while sending before trusting it.
 - RAK: the send-done time is taken in the radio task. If the loop is busy, the logged wait is shorter than the real gap.
+- A text or position with an unknown relay is relayed and uploaded with the shorter path. MeshCom 4 nodes then see the relaying node as if it had
+  heard the sender directly, and the hop limit of a gateway can let one hop more through.
+- Narrow profiles (SF10 with 250 kHz, SF11 with 500 kHz): the MeshCom 4 scan is shorter than the guard gap, so the check before a send can miss the
+  copy. A longer MeshCom 5 scan would close it.
+- T-Beam (SX127x) missed 10 of 75 copies on 2026-12-18, nine of them without a send of its own or an error in the log. Cause unknown; compared with the
+  sync words 0x73 and 0x55.
 - `relayOnce()` and `parseLine()` in two test suites should move to `test/support/`.
 
 ## Not in this campaign

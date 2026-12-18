@@ -335,6 +335,18 @@ bool nbrFresh(uint16_t last_min, uint16_t now_min);
 // ihrem USED-Flag gefunden (sie ist immer gueltig).
 int nbrFind(const NbrMatrix &m, const char *call);
 
+// MC5-PIGGY-01 wave 5 (MeshCom 5 receive, src/mc4_from_mc5.cpp): read-only lookups, no row is created or changed.
+// nbrCallsFrom(): copies stored callsigns into out[0..cap): the used rows (own row 0 included), then the distant list (hz_call[]).
+// *cursor starts at 0 and moves on; the walk is over when *cursor >= NBR_CALLS_END. Returns the number copied by this call (may be 0).
+// One call holds the scheduler clamp for at most one block: the caller works on the copies AFTER it and calls again (no hashing
+// of 240 names inside the clamp). A row that appears or goes between two calls may be missed or seen twice; a callsign in a row
+// and in the distant list is passed twice.
+#define NBR_CALLS_END (NBR_MAX_ROWS + NBR_HZ_ENTRIES)
+int nbrCallsFrom(const NbrMatrix &m, int *cursor, char (*out)[NBR_CALL_LEN], int cap);
+// nbrSenderInfo(): hardware, firmware version and firmware letter stored for a FOREIGN row. false when there is no such row or it
+// is row 0 (this node: its values never belong to a sender). Stored zeros (hw 0, version 0, letter 0) mean "not known".
+bool nbrSenderInfo(const NbrMatrix &m, const char *call, uint8_t *hw, uint8_t *fwVer, char *fwSub);
+
 // Setzt alles zurueck bis auf das Rufzeichen von Zeile 0 (Konzept 4.2:
 // "Reset per Kommando nullt alles ausser Zeile 0").
 void nbrReset(NbrMatrix &m, uint16_t now_min);

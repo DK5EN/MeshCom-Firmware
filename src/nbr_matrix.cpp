@@ -37,6 +37,16 @@
 //
 // Unter der Klammer: kein nbrLog (Serial kann auf nRF52 blockieren), kein
 // printf mit Gleitkomma (newlib-dtoa alloziert).
+
+// MC5-PIGGY-01 wave 5: a frame rebuilt from MeshCom 5 may carry hardware 0 ("not known"); with this switch on, hardware 0 does not overwrite
+// a known hardware (nbrNotePos(), nbrNoteDirect()). Default: on in MC5_ENABLED builds only, so the release images stay byte-identical.
+#ifndef MC5_ENABLED
+#define MC5_ENABLED 0
+#endif
+#ifndef NBR_KEEP_KNOWN_HW
+#define NBR_KEEP_KNOWN_HW MC5_ENABLED
+#endif
+
 #if (defined(NRF52_SERIES) || defined(ARDUINO_ARCH_NRF52)) && !defined(NATIVE_BUILD)
 #include <FreeRTOS.h>
 #include <task.h>
@@ -1996,6 +2006,55 @@ int nbrFind(const NbrMatrix &m, const char *call)
     return idx;
 }
 
+int nbrCallsFrom(const NbrMatrix &m, int *cursor, char (*out)[NBR_CALL_LEN], int cap)
+{
+    if (!cursor || !out || cap <= 0)
+        return 0;
+    int n = 0, at = *cursor < 0 ? 0 : *cursor;
+    NBR_LOCK();
+    if (nbrIReady(m))
+    {
+        for (; at < NBR_CALLS_END && n < cap; at++)
+        {
+            if (at < NBR_MAX_ROWS)
+            {
+                if (m.call[at] && (at == 0 || nbrIUsed(m, at)))
+                    nbrIDecode(m.call[at], out[n++]);
+            }
+            else if (m.hz_call[at - NBR_MAX_ROWS])
+                nbrIDecode(m.hz_call[at - NBR_MAX_ROWS], out[n++]);
+        }
+    }
+    else
+        at = NBR_CALLS_END;
+    NBR_UNLOCK();
+    *cursor = at;
+    return n;
+}
+
+bool nbrSenderInfo(const NbrMatrix &m, const char *call, uint8_t *hw, uint8_t *fwVer, char *fwSub)
+{
+    uint64_t w = nbrIEncode(call);
+    bool ok = false;
+    NBR_LOCK();
+    int x = nbrIReady(m) ? nbrIFindWord(m, w) : -1;
+    if (x > 0)
+    {
+        ok = true;
+        if (hw)
+            *hw = m.row[x].hw;
+        if (fwVer)
+            *fwVer = (uint8_t)(m.fw[x] & 0xFF);
+        if (fwSub)
+        {
+            unsigned l = (m.fw[x] >> 8) & 0x1F;
+            *fwSub = (l >= 1 && l <= 26) ? (char)('a' + l - 1) : 0;
+        }
+    }
+    NBR_UNLOCK();
+    return ok;
+}
+
 void nbrReset(NbrMatrix &m, uint16_t now_min)
 {
     NBR_LOCK();
@@ -2381,7 +2440,10 @@ void nbrNotePos(NbrMatrix &m, const char *call, float lat, float lon, bool mesh,
             r.flags |= NBR_FLAG_MESH;
         else
             r.flags &= (uint8_t)~NBR_FLAG_MESH;
-        r.hw = hw;
+#if NBR_KEEP_KNOWN_HW
+        if (hw)   // hardware 0 = not known (a frame rebuilt from MeshCom 5): it must not wipe a known value
+#endif
+            r.hw = hw;
         r.last_min = now_min;
     }
     NBR_UNLOCK();
@@ -2436,7 +2498,10 @@ void nbrNoteDirect(NbrMatrix &m, const char *last_hop, const NbrDirectInfo &info
         }
         if (info.own_frame && fw)
             nbrBitsPut(slot, NBR_XO_FW, NBR_XW_FW, fw);
-        m.row[x].hw = (uint8_t)(info.hw & 0x7F);
+#if NBR_KEEP_KNOWN_HW
+        if (info.hw & 0x7F)   // 0 = not known: keeps the stored hardware
+#endif
+            m.row[x].hw = (uint8_t)(info.hw & 0x7F);
         nbrISymUpdate(m, x);
     }
     NBR_UNLOCK();
