@@ -58,6 +58,44 @@ static inline size_t ltPrefixLen(uint8_t marker, unsigned i, unsigned n)
     return (size_t)(marker == LT_MARK_EMCOM ? 8 : marker == LT_MARK_EMCOM_URGENT ? 9 : 0) + 4 + ltDigits(i) + ltDigits(n);
 }
 
+// %-escapes that sendMessage() decodes (loop_functions.cpp, "umwandeln %F0%9F%98%80%"): a leading "%C2" (2 bytes, 6
+// characters), "%EF" / "%E2" (3 bytes, 9), "%F0" (4 bytes, 12), and "%0A" (a space, 3). Same test as there, on 3 bytes.
+// Returns the length of the escape that starts at pos, 0 if none (clipped at len).
+static inline size_t ltEscapeLen(const char *s, size_t len, size_t pos)
+{
+    if(pos + 3 > len || s[pos] != '%')
+        return 0;
+    size_t n = 0;
+    if(memcmp(s + pos, "%0A", 3) == 0) n = 3;
+    else if(memcmp(s + pos, "%C2", 3) == 0) n = 6;
+    else if(memcmp(s + pos, "%EF", 3) == 0 || memcmp(s + pos, "%E2", 3) == 0) n = 9;
+    else if(memcmp(s + pos, "%F0", 3) == 0) n = 12;
+    return pos + n > len ? len - pos : n;
+}
+
+// Bytes sendMessage() makes of s[0..len) (what it checks against its 160). No escape: len.
+static inline size_t ltDecodedLen(const char *s, size_t len)
+{
+    size_t out = 0;
+    for(size_t i = 0; i < len; out++)
+    {
+        const size_t n = ltEscapeLen(s, len, i);
+        i += n ? n : 1;
+        if(n > 3)
+            out += n / 3 - 1;
+    }
+    return out;
+}
+
+// A cut at e must not fall inside an escape: pull it back to the escape's start. 0 if that leaves the piece empty.
+static inline size_t ltEscapeFloor(const char *text, size_t start, size_t e, size_t len)
+{
+    for(size_t s = e; s-- > start && e - s < 12;)
+        if(text[s] == '%' && s + ltEscapeLen(text, len, s) > e)
+            return s > start ? s : 0;
+    return e;
+}
+
 // End of the piece that starts at `start` with at most `room` bytes; 0 if no progress is possible.
 static inline size_t ltCut(const char *text, size_t start, size_t len, size_t room)
 {
@@ -70,6 +108,7 @@ static inline size_t ltCut(const char *text, size_t start, size_t len, size_t ro
     size_t e = limit;
     while(e > start && ((unsigned char)text[e] & 0xC0) == 0x80)
         e--;                                           // never inside a character
+    e = ltEscapeFloor(text, start, e, len);            // never inside a %-escape either
     return e > start ? e : 0;
 }
 
@@ -166,11 +205,17 @@ static inline size_t ltBuildPart(const char *text, size_t len, const LongTextPla
 
 // The text part (after the {DEST} part, after the %-decode) may be split. Never: texts starting with '{' ({ping},
 // {CET}, {MCP}, {SET}), RM1 frames and replies (dmTextIsRm1Frame(): exact leading "RM1 "), a KISS client's message.
+// N form: text need not be NUL-terminated.
+static inline bool ltMaySplitN(const char *text, size_t len, bool fromKissClient)
+{
+    if(fromKissClient || text == NULL || len == 0 || text[0] == '{')
+        return false;
+    return !(len >= 4 && memcmp(text, "RM1 ", 4) == 0);   // same test as dmTextIsRm1Frame() in dm_text_escape.h
+}
+
 static inline bool ltMaySplit(const char *text, bool fromKissClient)
 {
-    if(fromKissClient || text == NULL || text[0] == 0 || text[0] == '{')
-        return false;
-    return strncmp(text, "RM1 ", 4) != 0;   // same test as dmTextIsRm1Frame() in dm_text_escape.h
+    return ltMaySplitN(text, text ? strlen(text) : 0, fromKissClient);
 }
 
 // Receiver side.
@@ -227,4 +272,127 @@ static inline bool ltParsePrefix(const char *text, size_t len, LongTextInfo *inf
 static inline unsigned ltGroupKey(unsigned counter, unsigned part)
 {
     return (counter % 1000 + 1000 - ((part - 1) % 1000)) % 1000;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Send side (src/long_text_send.cpp calls this with the real sendMessage()). Pure: the host test uses a fake.
+//
+// Each part goes through the unchanged sendMessage() as ":" [":"] {DEST} part-text, so ids, DM ACK and repeats,
+// statistics, upload and echo work per part as for any message. What can make sendMessage() refuse a part is its
+// 160 byte limit (the {DEST} counts) and aprsFrameFits(): 6 + source + 1 + path + 1 + payload + reserve <= frame
+// limit, reserve = hops * MC_HOP_PATH_RESERVE (+4 for a DM's "{NNN"), path = [via ","] dest. ltPartBudget() is that
+// sum solved for the payload, so a part within it is never refused for its length.
+#define LT_SEND_PARTS 5    // at most this many parts per long text (ring slots, air time)
+#define LT_WIRE_MAX   160  // sendMessage(): whole string incl. {DEST}
+#define LT_RAW_MAX    199  // sendMessage(): bytes it reads before the %-decode (msg_text_check)
+
+struct LtBudgetIn
+{
+    uint8_t srcLen;        // strlen(node_call)
+    uint8_t viaLen;        // strlen(node_via) if the path carries it, else 0 (adds "," too)
+    uint8_t destLen;       // name inside {...}, 0 without {DEST} (the path then holds "*")
+    bool tag;              // a {DEST} is in front
+    bool dm;               // destination is a station, not a group: "{NNN" follows
+    uint8_t hops;          // max_hop_text & 0x0F
+    uint8_t hopReserve;    // MC_HOP_PATH_RESERVE
+    uint16_t frameLimit;   // UDP_TX_BUF_SIZE - 10
+};
+
+// Bytes of payload one part may have (prefix included). 0 if nothing fits.
+static inline size_t ltPartBudget(const LtBudgetIn *b)
+{
+    const size_t dest = b->tag ? (b->destLen ? b->destLen : 1) : 1;   // "{}" falls back to "*"-like short path
+    const size_t path = dest + (b->viaLen ? (size_t)b->viaLen + 1 : 0);
+    const size_t fixed = 6 + (size_t)b->srcLen + 1 + path + 1 + (size_t)b->hops * b->hopReserve + (b->dm ? 4 : 0);
+    const size_t frame = b->frameLimit > fixed ? b->frameLimit - fixed : 0;
+    const size_t tagLen = b->tag ? (size_t)b->destLen + 2 : 0;
+    const size_t wire = LT_WIRE_MAX > tagLen ? LT_WIRE_MAX - tagLen : 0;
+    return frame < wire ? frame : wire;
+}
+
+struct LtSendEnv
+{
+    LtBudgetIn base;       // destLen, tag and dm are filled per text
+    uint8_t maxParts;      // LT_SEND_PARTS
+    int  (*send)(void *ctx, char *msg, int len, unsigned int *id);                       // sendMessage(), 0 = OK
+    int  (*room)(void *ctx, unsigned parts, const char *dst, const char *text);          // 0 = go on, else refusal
+    bool (*isDm)(void *ctx, const char *dst);                                            // station, not a group
+    void *ctx;
+};
+
+struct LtSendOut
+{
+    unsigned int first;    // message id of the first part (of the one message if not split)
+    uint8_t parts;         // parts planned (1 = sent as one message)
+    uint8_t sent;          // parts that went out
+};
+
+#define LT_ERR_INTERNAL (-3)   // = BP_SEND_INVALID
+
+// Send `text` (the form sendMessage() takes) as one message or as numbered parts. Returns sendMessage()'s result.
+// buf/cap: the caller's one part buffer, at least 3 + LT_WIRE_MAX + 1 bytes. Everything that is not a plain text
+// longer than one message (commands, {..} texts, RM1, a text that fits, one that 5 parts cannot carry) is ONE call
+// with the caller's bytes, so every behaviour and error message of today stays.
+static inline int ltSendText(const char *text, size_t len, const LtSendEnv *env, char *buf, size_t cap, LtSendOut *out)
+{
+    memset(out, 0, sizeof(*out));
+    out->parts = 1;
+#define LT_SINGLE() do { const int rc_ = env->send(env->ctx, (char *)text, (int)len, &out->first); out->sent = rc_ == 0; return rc_; } while(0)
+    if(text == NULL || len == 0 || text[0] == '-')
+        LT_SINGLE();
+    size_t lead = 0;                                   // ':' or "::" as sendMessage() reads it
+    if(text[0] == ':')
+        lead = (len > 1 && text[1] == ':') ? 2 : 1;
+    size_t clen = 0;                                   // sendMessage() takes len bytes from text + lead
+    while(clen < len && text[lead + clen])
+        clen++;
+    const char *body = text + lead;
+    size_t tagLen = 0;
+    char dst[12] = {0};
+    LtBudgetIn b = env->base;
+    b.tag = false;
+    b.dm = false;
+    b.destLen = 0;
+    if(clen > 0 && body[0] == '{')
+    {
+        size_t i = 1;
+        while(i < clen && i < 11 && body[i] != '}')
+            i++;
+        if(i >= clen || i >= 11 || body[i] != '}' || memchr(body, '%', i) != NULL)
+            LT_SINGLE();                               // no {DEST}: a '{' text, never split
+        tagLen = i + 1;
+        memcpy(dst, body + 1, i - 1);
+        b.tag = true;
+        b.destLen = (uint8_t)(i - 1);
+        b.dm = env->isDm(env->ctx, dst);
+    }
+    const char *tp = body + tagLen;
+    const size_t tlen = clen - tagLen;
+    if(!ltMaySplitN(tp, tlen, false))
+        LT_SINGLE();
+    const size_t budget = ltPartBudget(&b);
+    // clen: an escaped text can fit decoded and still be longer than what sendMessage() reads; it would cut it silently
+    if((ltDecodedLen(tp, tlen) <= budget && clen <= LT_RAW_MAX) || lead + tagLen + budget + 1 > cap)
+        LT_SINGLE();                                   // fits (or cannot be planned): sendMessage() decides
+    LongTextPlan plan;
+    const uint8_t n = ltPlan(tp, tlen, budget, env->maxParts, &plan);
+    if(n < 2)
+        LT_SINGLE();                                   // 5 parts cannot carry it: sendMessage() refuses with its notice
+    out->parts = n;
+    int rc = env->room(env->ctx, n, dst, tp);
+    if(rc != 0)
+        return rc;
+    memcpy(buf, text, lead + tagLen);                  // ":" "{DEST}" exactly as the caller wrote them
+    for(unsigned i = 0; i < n; i++)
+    {
+        const size_t m = ltBuildPart(tp, tlen, &plan, i, buf + lead + tagLen, cap - lead - tagLen);
+        if(m == 0)
+            return LT_ERR_INTERNAL;
+        rc = env->send(env->ctx, buf, (int)(lead + tagLen + m), i == 0 ? &out->first : NULL);
+        if(rc != 0)
+            return rc;
+        out->sent++;
+    }
+    return 0;
+#undef LT_SINGLE
 }

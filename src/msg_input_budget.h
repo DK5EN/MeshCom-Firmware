@@ -10,8 +10,14 @@
 #include <stdbool.h>
 #include <string.h>
 #include "charset_filter.h"
+#include "long_text_send.h"   // LT_SEND_MAX
 
+// A text longer than one message goes out as numbered parts (sendLongText()): the cap is its limit, the {DEST} counts.
+#if MC5_ENABLED
+#define MSG_INPUT_TEXT_BYTES LT_SEND_MAX
+#else
 #define MSG_INPUT_TEXT_BYTES 149
+#endif
 
 static inline size_t msg_input_budget(const char *dm_call)
 {

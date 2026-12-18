@@ -2044,7 +2044,7 @@ void setDisplayLayout(lv_obj_t *parent)
     lv_textarea_set_text_selection(text_input, false);
     lv_obj_set_size(text_input, 300, LV_VER_RES * 0.5);
     lv_textarea_set_text(text_input, "");
-    lv_textarea_set_max_length(text_input, 300);  // TD-25: LVGL cap stays above the byte budget; msg_input_budget_cb() clamps
+    lv_textarea_set_max_length(text_input, LT_SEND_MAX > 280 ? LT_SEND_MAX + 20 : 300);  // TD-25: LVGL cap stays above the byte budget; msg_input_budget_cb() clamps
     lv_obj_align(text_input, LV_ALIGN_TOP_MID, 0, 0);
     lv_obj_add_style(text_input, &ta_input_style, LV_PART_MAIN);
     lv_obj_add_style(text_input, &tdeck_style_chat_body, LV_PART_MAIN);   // S/M/L font size, live via tdeck_chatfont_apply

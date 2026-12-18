@@ -19,6 +19,7 @@
 #include "clock_valid.h"
 #include <esp32/esp32_main.h>   // TD-32: esp32SetBleEnabled
 #include "tdeck_pro_gps_sky.h"   // GPS-SKY W4
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 
 #define SETTING_PAGE_MAX_ITEM 7
 #define GET_BUFF_LEN(a) sizeof(a)/sizeof(a[0])
@@ -1817,7 +1818,7 @@ static void lora_mode_send()
     const char *in_txt = lv_textarea_get_text(input_keypad);
     size_t in_keep = msg_input_clamp(in_txt, strlen(in_txt), msg_input_budget(input_budget_dm()));
 
-    char sendtxt[200];
+    char sendtxt[LT_SEND_MAX > 160 ? LT_SEND_MAX + 16 : 200];
     if(input_budget_dm() != NULL)
         snprintf(sendtxt, sizeof(sendtxt), "{%s}%.*s", lv_textarea_get_text(dm_keypad), (int)in_keep, in_txt);
     else
@@ -1830,7 +1831,7 @@ static void lora_mode_send()
     // BP-01: origin GUI -- a QRS/QRT/QTA/QRV is written into the on-screen
     // message view (TDeck_pro_lora_disp()), where received texts appear.
     setMsgOrigin(ORIGIN_GUI);
-    (void)sendMessage(sendtxt, len);  // result intentionally ignored, see below
+    (void)sendLongText(sendtxt, len);  // result intentionally ignored, see below
     setMsgOrigin(ORIGIN_NONE);
 
     // BP-07/BP-09 interaction: TDeck_pro_lora_disp() (called from the
@@ -1981,7 +1982,7 @@ static void create7(lv_obj_t *parent)
     lv_obj_set_style_text_font(input_keypad, FONT_BOLD_SIZE_14, LV_PART_MAIN);
     lv_obj_set_style_radius(input_keypad, 5, LV_PART_MAIN);
     lv_obj_clear_state(input_keypad, LV_STATE_FOCUSED);
-    lv_textarea_set_max_length(input_keypad, 300);  // TD-25: LVGL cap stays above the byte budget; input_budget_cb() clamps
+    lv_textarea_set_max_length(input_keypad, LT_SEND_MAX > 280 ? LT_SEND_MAX + 20 : 300);  // TD-25: LVGL cap stays above the byte budget; input_budget_cb() clamps
     lv_obj_add_style(input_keypad, &ta_style, LV_PART_MAIN);
     lv_obj_add_event_cb(input_keypad, check_active_input, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(input_keypad, input_budget_cb, LV_EVENT_VALUE_CHANGED, NULL);

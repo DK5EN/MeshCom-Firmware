@@ -44,6 +44,7 @@ extern TFT_eSPI tft;
 
 #include <gps_functions.h>
 
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 #ifdef GPS_L76K
 #include "gps_l76k.h"
 #endif 
@@ -795,7 +796,7 @@ void btn_event_handler_setup(lv_event_t * e)
  */
 void btn_event_handler_send(lv_event_t * e)
 {
-    char message_text[200] = {0};
+    char message_text[LT_SEND_MAX > 160 ? LT_SEND_MAX + 16 : 200] = {0};   // ":{CALL}" + text
 
     lv_event_code_t code = lv_event_get_code(e);
 
@@ -823,7 +824,7 @@ void btn_event_handler_send(lv_event_t * e)
         // BP-01: origin GUI -- a QRS/QRT/QTA/QRV lands in the on-screen
         // message list (addMessage()), the same place a received text goes.
         setMsgOrigin(ORIGIN_GUI);
-        int bp_rc = sendMessage(message_text, iml);
+        int bp_rc = sendLongText(message_text, iml);
         setMsgOrigin(ORIGIN_NONE);
 
         // BP-07/BP-09 interaction: a refusal writes its "QRT/QTA NOT SENT"
