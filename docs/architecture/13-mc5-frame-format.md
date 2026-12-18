@@ -132,6 +132,27 @@ body of type 0 (destination, ACK request with the same rule, text kind), then tw
   minus the part index. Each part is an ordinary frame for the relays; they forward it like type 0 and do not look at part or total.
 - **Size:** the header of type 6 is 8 bits longer than that of type 0. In one corner 195 text bytes no longer fit (see "Frame size").
 
+## MeshCom 4 form of priority and long text
+
+The converters (`src/mc5_from_mc4.cpp`, `src/mc4_from_mc5.cpp`) carry priority and text parts through MeshCom 4 as a prefix of the
+message text. The form is frozen; each part is optional, in this order:
+
+1. `[EMCOM] ` is priority 1, `[EMCOM!] ` priority 2. Exact, upper case, one space. Priority 0 and 3 write no marker.
+2. `(2/3) ` is type 6, part 2 of 3. Decimal without leading zeros, total 2 to 16, part 1 to total, exactly one space.
+
+- **MeshCom 4 to 5:** a prefix is cut off only when at least one byte of text is left behind it (for a personal message the
+  ACK request tail `{NNN` does not count) and, for the part, the counter (id AND 0x3FF) is at most 999. Anything else stays text
+  of a type 0 frame, byte for byte. Only the first marker and the first prefix are read: `(1/3) (1/3) x` is part 1 of 3 with the
+  text `(1/3) x`; a marker behind the prefix is text. Text of special meaning (`{ping}`, `{CET}`, `RM1 `, `:ack`) does not start
+  with a marker and is not touched. The 195 byte limit applies to the text behind the prefix. A type 6 frame always fits 255
+  bytes here, because the MeshCom 4 frame has 254 at most.
+- **MeshCom 5 to 4:** marker, then prefix, then text, then the ACK request tail, for type 0 and type 6. A rebuilt text that does
+  not fit the MeshCom 4 frame is dropped (`long`), never cut.
+- **Round trip:** every accepted MeshCom 4 frame comes back byte for byte, id included. A native type 0 frame with priority 0
+  whose text itself starts with `(2/3) ` renders to the same MeshCom 4 text as the type 6 frame; that is harmless, because a
+  MeshCom 4 reader cannot tell them apart anyway and the way back reads both as type 6.
+- **Left out:** the priority of every type but 0 and 6, and the further position values, have no place in MeshCom 4 and are dropped.
+
 ## Type 1: position
 
 Always broadcast, no destination field.

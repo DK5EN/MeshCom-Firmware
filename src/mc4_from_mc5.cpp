@@ -399,7 +399,7 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
         return err(MC4_DROP_LONG);
     if (f.type == MC5_ACK)
         return ackFrame(f, out, cap);
-    if (f.type > MC5_ACK)
+    if (f.type > MC5_TEXT_PART)
         return err(MC4_DROP_TYPE);
 
     // sender
@@ -449,7 +449,8 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
     char sub;
 
     // 1. everything that can refuse before a byte is written
-    if (f.type == MC5_TEXT || f.type == MC5_TEXT_ACK)
+    const bool textual = f.type == MC5_TEXT || f.type == MC5_TEXT_PART;
+    if (textual || f.type == MC5_TEXT_ACK)
     {
         if (!destOf(f, dest))
             return err(MC4_DROP_DEST);
@@ -458,7 +459,9 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
     }
     uint8_t tb[MC5_TEXT_MAX + 1];
     int tl = 0;
-    if (f.type == MC5_TEXT)
+    if (f.type == MC5_TEXT_PART && (f.total < 2 || f.total > 16 || f.part < 1 || f.part > f.total || !f.textLen || (f.id & 0x3FF) > 999))
+        return err(MC4_DROP_TYPE); // not a frame mc5Decode() returns
+    if (textual)
     {
         if (f.textKind > MC5_TXT_TABLE1)
             return err(MC4_DROP_TEXT_KIND);
@@ -486,6 +489,7 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
     switch (f.type)
     {
     case MC5_TEXT:
+    case MC5_TEXT_PART:
     case MC5_TEXT_ACK:
         ptype = ':';
         break;
@@ -513,7 +517,19 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
 
     switch (f.type)
     {
+    case MC5_TEXT_PART:
     case MC5_TEXT:
+        // marker, then part prefix, then the text; exactly the form mc5FromMc4() strips (see "MeshCom 4 form" in the sheet)
+        if (f.prio == 1 || f.prio == 2)
+            w.str(f.prio == 1 ? "[EMCOM] " : "[EMCOM!] ");
+        if (f.type == MC5_TEXT_PART)
+        {
+            w.put('(');
+            w.num(f.part);
+            w.put('/');
+            w.num(f.total);
+            w.str(") ");
+        }
         w.bytes(f.textKind == MC5_TXT_TABLE1 ? tb : f.text, (size_t)tl);
         if (f.ackRequest)
         {

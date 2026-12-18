@@ -36,6 +36,9 @@ enum Mc5Skip : int
 
 // MeshCom 4 frame exactly as sent -> MeshCom 5 frame. Returns the MeshCom 5 length (> 0) or -Mc5Skip. The message id is
 // carried unchanged, the hop count of a data frame is clamped to 7 like a relay does, "VIA,DEST" is read as DEST.
+// A text frame carries two optional prefixes of its MeshCom 4 text, in this order: "[EMCOM] " (priority 1) or "[EMCOM!] " (2), then
+// "(part/total) " (type 6: total 2..16, part 1..total, no leading zeros, counter at most 999). Each is cut off only when at least one
+// byte of text is left behind it (an ACK request tail "{NNN" does not count); anything else stays text of a type 0 frame, byte for byte.
 // compress: text kind 1 via mc5TextPack when it is shorter. `out` must not overlap `mc4`. Stack: one Mc5Frame plus 195 bytes.
 int mc5FromMc4(const uint8_t *mc4, size_t len, bool compress, uint8_t *out, size_t cap);
 

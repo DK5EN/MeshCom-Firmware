@@ -169,17 +169,17 @@ def golden_frames() -> list[Frame]:
     a(mk(":", "DK5EN-1", "QB2XYZABC", "service name above six characters"))
     a(mk(":", "DK5EN-1", "QB2XYZ-123", "service name with a three digit ssid"))
     # text: ack request, ids, flags, path
-    a(mk(":", "DK5EN-1", "DK5EN-14", "please confirm{045", mid=0x2A3B0045))
+    a(mk(":", "DK5EN-1", "DK5EN-14", "please confirm{069", mid=0x2A3B0045))
     a(mk(":", "DK5EN-1", "DK5EN-14", "wrong counter{046", mid=0x2A3B0045))
     a(mk(":", "DK5EN-1", "QB2XYZ", "service ack request{999", mid=0x2A3B03E7))
-    a(mk(":", "DK5EN-1", "*", "broadcast with brace{045", mid=0x2A3B0045))
+    a(mk(":", "DK5EN-1", "*", "broadcast with brace{069", mid=0x2A3B0045))
     a(mk(":", "DK5EN-1", "DK5EN-14", "closing brace{045}", mid=0x2A3B0045))
     a(mk(":", "DK5EN-1", "*", "wide id counter 1005", mid=0x2A3B03ED))
     a(mk(":", "DK5EN-1", "DK5EN-14", "wide id, no ack request{005", mid=0x2A3B03ED))
     a(mk(":", "DK5EN-1", "*", "retry bits in the id", mid=0x2A3B0C45))
     a(mk(":", "DK5EN-1", "*", "every id bit set", mid=0xFFFFFFFF))
     a(mk(":", "DK5EN-1", "*", "id zero", mid=0))
-    a(mk(":", "DK5EN-1", "DK5EN-14", "retry bits and ack request{045", mid=0x2A3B0C45))
+    a(mk(":", "DK5EN-1", "DK5EN-14", "retry bits and ack request{069", mid=0x2A3B0C45))
     a(mk(":", "DK5EN-1", "DK5EN-14", "counter 1000 is no ack request{000", mid=0x2A3B03E8))
     a(
         mk(
@@ -209,7 +209,7 @@ def golden_frames() -> list[Frame]:
     a(mk(":", "DK5EN-1", "*", "{CET}2026-12-18 12:00:00", hop=0))
     a(mk(":", "DK5EN-1", "*", "Gr\u00fc\u00dfe aus M\u00fcnchen \u2603"))
     # text: via list in the destination, only the part after the last comma counts
-    a(mk(":", "DK5EN-1", "DB0XYZ-1,DK5EN-14", "via direct message{045", mid=0x2A3B0045))
+    a(mk(":", "DK5EN-1", "DB0XYZ-1,DK5EN-14", "via direct message{069", mid=0x2A3B0045))
     a(mk(":", "DK5EN-1", "DB0XYZ,9999", "via group"))
     a(mk(":", "DK5EN-1", "DB0XYZ,DK5EN-92,*", "two vias, broadcast"))
     a(mk(":", "DK5EN-1", "DB0XYZ,QB2XYZABC", "via, service name"))
@@ -451,6 +451,69 @@ def golden_frames() -> list[Frame]:
     a(ack(0x11223344, 0x2A3B0045, hop=8))
     a(ack(0x11223344, 0x2A3B0045, hop=15))
     a(ack7(0x11223344))
+    # text: priority marker and text part prefix (MeshCom 4 form), then near misses that stay plain text
+    for pay in (
+        "[EMCOM] help",
+        "[EMCOM!] help now",
+        "(2/3) middle part",
+        "[EMCOM] (1/2) first",
+        "[EMCOM!] (16/16) last",
+    ):
+        a(mk(":", "DK5EN-1", "9999", pay))
+        a(mk(":", "DK5EN-1", "*", pay))
+    for pay in ("[EMCOM] help{069", "[EMCOM!] (2/3) both{069", "(2/3) part{069"):
+        a(mk(":", "DK5EN-1", "DK5EN-14", pay, mid=0x2A3B0045))
+        a(mk(":", "DK5EN-1", "QB2XYZ", pay, mid=0x2A3B0045))
+    a(mk(":", "DK5EN-1", "9999", "(10/12) two digits each"))
+    a(mk(":", "DK5EN-1", "9999", "(2/3) " + "x" * 195))
+    a(mk(":", "DK5EN-1", "9999", "[EMCOM!] (16/16) " + "x" * 195))
+    a(mk(":", "DK5EN-1", "9999", "(2/3) " + "x" * 196))
+    a(mk(":", "DK5EN-1", "9999", "[EMCOM] " + "x" * 195))
+    a(mk(":", "DK5EN-1", "9999", "(2/3) counter above 999", mid=0x2A3B03E8))
+    a(mk(":", "DK5EN-1", "9999", "[EMCOM] counter above 999", mid=0x2A3B03E8))
+    a(mk(":", "DK5EN-1", "9999", "(2/3) counter 999", mid=0x2A3B03E7))
+    for pay in (
+        "(0/3) zero",
+        "(4/3) past the end",
+        "(1/1) single",
+        "(1/17) too many",
+        "(01/3) leading zero",
+        "(1/03) leading zero",
+        "(1/3)x no space",
+        "(1/3)  two spaces",
+        "(1/3) ",
+        "(1/3)",
+        "(1/",
+        "(a/3) letter",
+        "(1/3 ) space",
+        "( 1/3) space",
+        "(100/3) three digits",
+        "(1/3) (1/3) twice",
+        "[emcom] lower case",
+        "[EMCOM]x no space",
+        "[EMCOM]  two spaces",
+        "[EMCOM] ",
+        "[EMCOM!]",
+        "[EMCOM!] ",
+        "[EMCOM!!] two",
+        "[EMCOM ] x",
+        "[EMCOM]",
+        "EMCOM] x",
+        " [EMCOM] x",
+        "x [EMCOM] x",
+        "x (1/3) x",
+        "(1/3) [EMCOM] marker behind prefix",
+        "[EMCOM] [EMCOM] twice",
+        "[EMCOM] (1/3) ",
+        "{ping}",
+        "{CET}",
+        "RM1 x",
+        "[EMCOM] RM1 x",
+    ):
+        a(mk(":", "DK5EN-1", "9999", pay))
+    for pay in ("[EMCOM] {069", "(2/3) {069", "[EMCOM!] (2/3) {069", "[EMCOM] ", "(1/1) x{069"):
+        a(mk(":", "DK5EN-1", "DK5EN-14", pay, mid=0x2A3B0045))
+    a(mk(":", "DK5EN-1,QA1ABC", "9999", "[EMCOM!] (3/3) relayed", hop=2, s=1))
     return fr
 
 

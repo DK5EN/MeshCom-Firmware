@@ -269,7 +269,7 @@ static void test_compress_decodes_to_the_same_text(void)
         Mc5Frame fa, fb;
         if (mc5Decode(plain, (size_t)a, fa) || b < 0 || mc5Decode(zip, (size_t)b, fb))
             fail(p, "decode");
-        if (fa.type != MC5_TEXT)
+        if (fa.type != MC5_TEXT && fa.type != MC5_TEXT_PART)
         {
             if (a != b || memcmp(plain, zip, (size_t)a))
                 fail(p, "compress changes a frame that is no text");
@@ -280,7 +280,8 @@ static void test_compress_decodes_to_the_same_text(void)
         int na = text_of(fa, ta), nb = text_of(fb, tb);
         if (na < 0 || na != nb || memcmp(ta, tb, (size_t)na))
             fail(p, "compressed text decodes differently");
-        if (fb.ackRequest != fa.ackRequest || fb.destKind != fa.destKind || fb.id != fa.id)
+        if (fb.ackRequest != fa.ackRequest || fb.destKind != fa.destKind || fb.id != fa.id || fb.type != fa.type || fb.prio != fa.prio ||
+            fb.part != fa.part || fb.total != fa.total)
             fail(p, "compress changes the header");
         if (fb.textKind == MC5_TXT_TABLE1)
         {
@@ -470,6 +471,95 @@ static void test_real_encoder_wire_golden_frames(void)
     }
 }
 
+
+// ---- priority marker and text part prefix ------------------------------------
+
+// One text frame made by the firmware's encoder, converted and decoded. Returns the conversion result.
+static int convText(const char *dst, const char *payload, uint32_t id, bool compress, Mc5Frame &f, uint8_t *out, size_t cap)
+{
+    const RealMsg m = {':', id, 4, false, false, true, 43, 8, 40, 0xAB, 'a', "DK5EN-1", dst, payload};
+    uint8_t frame[REAL_FRAME_MAX];
+    const size_t len = realEncode(m, frame, sizeof frame);
+    TEST_ASSERT_TRUE(len > 0);
+    Exact x(frame, len);
+    const int r = mc5FromMc4(x.p, x.n, compress, out, cap);
+    memset(&f, 0, sizeof f);
+    if (r > 0)
+        TEST_ASSERT_EQUAL_INT(0, mc5Decode(out, (size_t)r, f));
+    return r;
+}
+
+// expected: type, prio, part, total, text left after the strip
+static void expectText(const char *dst, const char *payload, uint32_t id, uint8_t type, uint8_t prio, uint8_t part, uint8_t total, const char *rest, bool ack = false)
+{
+    for (int z = 0; z < 2; z++)
+    {
+        Mc5Frame f;
+        uint8_t out[255], t[MC5_TEXT_MAX];
+        TEST_ASSERT_TRUE_MESSAGE(convText(dst, payload, id, z != 0, f, out, sizeof out) > 0, payload);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(type, f.type, payload);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(prio, f.prio, payload);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(part, f.part, payload);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(total, f.total, payload);
+        TEST_ASSERT_EQUAL_UINT32(id, f.id);
+        TEST_ASSERT_EQUAL_INT(ack, f.ackRequest);
+        const int n = text_of(f, t);
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)strlen(rest), n, payload);
+        TEST_ASSERT_EQUAL_MEMORY_MESSAGE(rest, t, (size_t)n, payload);
+    }
+}
+
+static void test_priority_and_part_markers(void)
+{
+    // both markers alone and together; group, DM with an ACK request (counter 69), service, broadcast (a hashtag has no MeshCom 4 frame: mc5FromMc4 skips it)
+    expectText("9999", "[EMCOM] help", 0x2A3B0045, MC5_TEXT, 1, 0, 0, "help");
+    expectText("9999", "[EMCOM!] help", 0x2A3B0045, MC5_TEXT, 2, 0, 0, "help");
+    expectText("9999", "(2/3) mid", 0x2A3B0045, MC5_TEXT_PART, 0, 2, 3, "mid");
+    expectText("9999", "[EMCOM] (1/2) a", 0x2A3B0045, MC5_TEXT_PART, 1, 1, 2, "a");
+    expectText("9999", "[EMCOM!] (16/16) z", 0x2A3B0045, MC5_TEXT_PART, 2, 16, 16, "z");
+    expectText("*", "[EMCOM] cq", 0x2A3B0045, MC5_TEXT, 1, 0, 0, "cq");
+    expectText("DK5EN-14", "[EMCOM!] (2/3) dm{069", 0x2A3B0045, MC5_TEXT_PART, 2, 2, 3, "dm", true);
+    expectText("DK5EN-14", "(2/3) dm{069", 0x2A3B0045, MC5_TEXT_PART, 0, 2, 3, "dm", true);
+    expectText("QB2XYZ", "[EMCOM] svc{069", 0x2A3B0045, MC5_TEXT, 1, 0, 0, "svc", true);
+    expectText("DK5EN-14", "(2/3) dm{070", 0x2A3B0045, MC5_TEXT_PART, 0, 2, 3, "dm{070"); // not the counter: part of the text
+    // only the first marker and the first prefix are taken
+    expectText("9999", "[EMCOM] [EMCOM] x", 0x2A3B0045, MC5_TEXT, 1, 0, 0, "[EMCOM] x");
+    expectText("9999", "(1/3) (1/3) x", 0x2A3B0045, MC5_TEXT_PART, 0, 1, 3, "(1/3) x");
+    expectText("9999", "(1/3) [EMCOM] x", 0x2A3B0045, MC5_TEXT_PART, 0, 1, 3, "[EMCOM] x");
+    expectText("9999", "[EMCOM]  x", 0x2A3B0045, MC5_TEXT, 1, 0, 0, " x");
+    // counter above 999: no type 6 (the marker stays text), the priority still goes
+    expectText("9999", "(2/3) x", 0x2A3B03E8, MC5_TEXT, 0, 0, 0, "(2/3) x");
+    expectText("9999", "[EMCOM] (2/3) x", 0x2A3B03E8, MC5_TEXT, 1, 0, 0, "(2/3) x");
+    expectText("9999", "(2/3) x", 0x2A3B03E7, MC5_TEXT_PART, 0, 2, 3, "x");
+}
+
+static void test_near_misses_stay_plain_text(void)
+{
+    static const char *const plain[] = {
+        "(0/3) x", "(4/3) x", "(1/1) x", "(1/17) x", "(01/3) x", "(1/03) x", "(1/3)x", "(1/3) ", "(1/3)", "(1/",
+        "(100/3) x", "(a/3) x", "( 1/3) x", "(1/3 ) x", "(1 /3) x", "[emcom] x", "[EMCOM]x", "[EMCOM!]x", "[EMCOM!!] x", "[EMCOM ] x", "[EMCOM]",
+        "[EMCOM] ", "[EMCOM!] ", "x [EMCOM] x", " [EMCOM] x", "x (1/3) x", "{ping}", "{CET}", "RM1 x",
+    };
+    for (size_t i = 0; i < sizeof plain / sizeof *plain; i++)
+        if (plain[i][0])
+            expectText("9999", plain[i], 0x2A3B0045, MC5_TEXT, 0, 0, 0, plain[i]);
+    // a DM with nothing but the prefix before the ACK request: no text behind it, no strip
+    expectText("DK5EN-14", "(2/3) {069", 0x2A3B0045, MC5_TEXT, 0, 0, 0, "(2/3) ", true);
+    expectText("DK5EN-14", "[EMCOM!] {069", 0x2A3B0045, MC5_TEXT, 0, 0, 0, "[EMCOM!] ", true);
+    expectText("DK5EN-14", "[EMCOM] (1/2) {069", 0x2A3B0045, MC5_TEXT, 1, 0, 0, "(1/2) ", true);
+}
+
+static void test_prefix_text_limits(void)
+{
+    // the limit of 195 applies to the text behind the prefix; 195 bytes of text and a full prefix convert
+    std::string a(195, 'x');
+    expectText("9999", ("[EMCOM!] (16/16) " + a).c_str(), 0x2A3B0045, MC5_TEXT_PART, 2, 16, 16, a.c_str());
+    expectText("9999", ("[EMCOM!] " + a).c_str(), 0x2A3B0045, MC5_TEXT, 2, 0, 0, a.c_str());
+    Mc5Frame f;
+    uint8_t out[255];
+    TEST_ASSERT_EQUAL_INT(-MC5_SKIP_TEXT_LEN, convText("9999", ("[EMCOM!] (16/16) " + a + "x").c_str(), 0x2A3B0045, false, f, out, sizeof out));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -478,6 +568,9 @@ int main(int, char **)
     RUN_TEST(test_truncation_every_length);
     RUN_TEST(test_mutated_frames);
     RUN_TEST(test_compress_decodes_to_the_same_text);
+    RUN_TEST(test_priority_and_part_markers);
+    RUN_TEST(test_near_misses_stay_plain_text);
+    RUN_TEST(test_prefix_text_limits);
     RUN_TEST(test_real_encoder_vectors);
     RUN_TEST(test_real_encoder_wire_golden_frames);
     return UNITY_END();
