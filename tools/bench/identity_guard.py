@@ -51,6 +51,7 @@ import mc_console  # noqa: E402
 FLEET_FILE = HERE / "fleet.json"
 TESTDATA = HERE / "testdata" / "identity"
 
+TT_HOSTS = ("89.185.97.35", "44.143.8.141")  # src/gw_servers.cpp, row TT
 BENCH_SERVERS = ("TT", "LB")  # MeshCom test server, or a lab server of our own (--gateway lab)
 PLACEHOLDER_CALLS = {"XX0XXX", ""}
 
@@ -70,6 +71,7 @@ class NodeInfo:
     clock_source: str | None
     gateway: bool | None = None
     gw_server: str | None = None
+    gw_peer: str | None = None
     waived: list[str] = field(default_factory=list)  # checks waived by offline_ok: wifi, web, clock
 
 
@@ -89,6 +91,7 @@ def parse_info(text: str) -> NodeInfo:
     m_ip = last(r"\.\.\.IP address\s*: ([0-9.]+)")
     m_gw = last(r"/ Gateway\s+(on|off)\b")
     m_srv = last(r"\.\.\.GW server\s*: (\S+)")
+    m_peer = last(r"\.\.\.Server\s*: (?:Internet|Hamnet) ([^\s,]+)")
     m_upd = last(r"\.\.\.UPDATE: (\d{4})-")
     return NodeInfo(
         call=m_call.group(1).strip() if m_call else None,
@@ -100,6 +103,7 @@ def parse_info(text: str) -> NodeInfo:
         clock_source=m_src.group(1) if m_src else None,
         gateway=(m_gw.group(1) == "on") if m_gw else None,
         gw_server=m_srv.group(1) if m_srv else None,
+        gw_peer=m_peer.group(1) if m_peer else None,
     )
 
 
@@ -143,6 +147,9 @@ def check(info: NodeInfo, node: str, fleet: dict, offline_ok: bool = False,
     # Operator rule 2026-12-18: bench traffic never reaches a live server. The server line is printed only with the gateway role on.
     if info.gateway and info.gw_server not in BENCH_SERVERS:
         reasons.append(f"gateway on server {info.gw_server}, bench nodes use TT (--gateway srv TT)")
+
+    elif info.gateway and info.gw_server == "TT" and info.gw_peer and info.gw_peer not in TT_HOSTS:
+        reasons.append(f"set to TT but still connected to {info.gw_peer}: restart the node")
 
     if entry["family"] == "esp32":
         if not info.has_ip:
@@ -360,6 +367,8 @@ def self_test() -> int:
         return check(parse_info(text), "t-beam-92", fleet)
 
     expect("gateway on the test server", gw("\n...GW server    : TT\n"), [])
+    old = gw("\n...GW server    : TT\n...Server       : Internet meshcom.oevsv.at, connected (last rx 2 s)\n")
+    expect("TT set but still on the live server refused", len(old), 1)
     expect("gateway on a live server refused", len(gw("\n...GW server    : OE\n")), 1)
     expect("gateway with unknown server refused", len(gw("")), 1)
 
