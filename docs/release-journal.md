@@ -1,11 +1,52 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261217`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261219`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
 Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `release.md` im
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.19 (Samstag, 2026-12-19)
+
+Geschnitten am 2026-12-18 auf `fork-dev`, datiert auf den 19., weil upstream den Namen `v4.41a.12.18` schon benutzt. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.19`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261219, `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+Handlungsbedarf: Fork-Firmware läuft ab jetzt 90 Tage nach dem Baudatum ab. Dieses Release verstummt ohne Update am 2027-03-18 auf LoRa.
+
+Inhalt, neu gegenüber `v4.41a.12.17`:
+
+- Firmware-Alter (IDEE-08, `877c0ce3`, `ad6be4dc`, `ba33e98d`): kein LoRa-Empfang und keine Sendung mehr 90 Tage nach dem Baudatum in Builds mit `MC_AU_DEV_CHANNEL`, sonst 365 Tage. Vertrauenswürdig sind nur GPS, NTP und ein daraus gestellter Uhrenbaustein. Warnung ab weniger als 30 Tagen. Updates bleiben möglich.
+- Sparsames Relais (PWR-02, `fdee8cb2`, `9b287029`, upstream #1432, #1433): `--lowpower on` auf Heltec V3 und RAK4631, dazu ein Hinweis im Klartext, was den Knoten wach hält.
+- Info-Seite der App stürzt auf Knoten ohne QNH nicht mehr ab (APP-INFO-QNH-01): Das Register `W` sendet `QNH` wieder immer, 0 für unbekannt. Betroffen waren `v4.41a.12.14`, `v4.41a.12.17` und upstream `v4.41a.12.18`.
+- Frische Sensorwerte beim Öffnen einer Wetteransicht (SENS-07, `fdee8cb2`, #1430); „--“ statt eines veralteten Temperaturwerts (TEMP-DISP-01, `76a9c4e9`); Temperatur-Offset auch für DHT11/22 und LPS22 (TEMP-OFF-01, `51d6fa80`, #1418).
+- Geprüfte I2C-Zugriffe (LIVE-I2C-01, `877c0ce3`, `ad6be4dc`, #1421, #1428).
+- T-Deck: Karte behält den Zoom (TD-38, `706d7bba`, #1429); SD-Zugriffe unter der Bus-Sperre (`fdee8cb2`, #1423).
+- LoRa sendet weiter, während der Webserver auf einen langsamen Client wartet (TDECK-LAG-01, `ad6be4dc`, #1431).
+- nRF52: Datum aus GPS und NTP auch mit Uhrenbaustein (RTC-06, `877c0ce3`, #1422).
+- Kleinere Korrekturen (LIVE-FU-03, #1424 bis #1427) und errno in der Abbruchzeile des Webservers (`80e1b71e`, #1434).
+- Speicher (HEAP-TBEAM-01, `1c28990f`, `aecd2979`): rund 2,8 KB mehr freier Heap auf dem T-Beam (63.316 statt 60.552 B), 912 bis 1.376 B weniger statischer RAM.
+- Upstream-Stand: `v4.41a.12.18` mit #1417, #1419 und #1420 ist enthalten.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-92 (T-Beam), 17.12.2026: Ablauf mit zurückgesetztem Baudatum. `--info` zeigt `FW expired - update`, Sendung und Empfang stehen.
+- DK5EN-92, 18.12.2026: App-Link-Anmeldung, Sperre nach fünf falschen Passwörtern, Sperre hält über App Link aus und ein, danach wieder Anmeldung; Registerabfrage über externes UDP zehnmal vollständig mit stabilem Heap.
+- DK5EN-92, 18.12.2026, freier Heap im Leerlauf mit dem Release-Image: 63.316 B nach 15 Minuten ohne Browser, 700 B unter der Basis vom November (64.016 B, Toleranz 3.072 B); die Prüfung besteht wieder (`v4.41a.12.17`: 60.552 B).
+- DK5EN-92, 18.12.2026, Knoten ohne Drucksensor: Register `W` über App Link vor der Korrektur ohne `QNH`, mit dem Release-Image `"QNH":0` und kein Wert fehlt.
+- DK5EN-1 (Heltec V3), 17.12.2026: leitet im Sparbetrieb einen Gruppen-Frame weiter, 42 % der ersten 15 Minuten im Schlaf; Web-Schalter samt Abbrechen.
+- DK5EN-90 (RAK4631), 17.12.2026: Versorgung der Steckplätze wird ohne I2C-Gerät abgeschaltet; Datum aus NTP, über Nacht innerhalb 1 s.
+- DK5EN-14 (T-Deck Plus), 17.12.2026: Seite mit 28 KB kommt durch eine Stockung von 2,5 s vollständig an; Lücke im Funkdienst bis 596 ms.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Karte und SD-Zugriffe auf dem T-Deck: nur Host-Tests und Build.
+- Stromaufnahme im Sparbetrieb.
+- Temperatur-Offset mit echtem DHT oder LPS22.
+- APRS-IS-Upload und Klang des Summers nach dem Speicherumbau.
+- Das Warnbanner auf einem Display.
+- Die Info-Seite der App auf einem Telefon; geprüft sind die Daten, die sie bekommt.
 
 ---
 
