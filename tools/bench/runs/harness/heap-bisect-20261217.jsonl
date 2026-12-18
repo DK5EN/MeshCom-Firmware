@@ -13,3 +13,31 @@
 {"sha": "d528d071", "label": "bisect 368/543", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 65616, "fw": "unknown"}
 {"sha": "d787c11b", "label": "confirm first-bad", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 63352, "fw": "unknown"}
 {"sha": "d528d071", "label": "confirm parent", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 65664, "fw": "unknown"}
+{"sha": "47f339ad", "label": "[A] endpoint 47f339ad", "date": "2026-11-01", "build_s": 41, "result": "ok", "idle_free": 69208, "fw": "unknown", "idle_s": 180}
+{"sha": "ee3338d9", "label": "[A] endpoint ee3338d9", "date": "2026-11-22", "build_s": 64, "result": "ok", "idle_free": 66384, "fw": "unknown", "idle_s": 180}
+{"sha": "68ee6dcf", "label": "[A] bisect 134/271", "date": "2026-11-08", "build_s": 62, "result": "ok", "idle_free": 66192, "fw": "unknown", "idle_s": 180}
+{"sha": "70cef5e2", "label": "[A] bisect 66/271", "date": "2026-11-06", "build_s": 61, "result": "ok", "idle_free": 66208, "fw": "unknown", "idle_s": 180}
+{"sha": "ffe097aa", "label": "[A] bisect 32/271", "date": "2026-11-02", "build_s": 63, "result": "ok", "idle_free": 69024, "fw": "unknown", "idle_s": 180}
+{"sha": "810ed1cc", "label": "[A] bisect 49/271", "date": "2026-11-04", "build_s": 61, "result": "ok", "idle_free": 67752, "fw": "unknown", "idle_s": 180}
+{"sha": "560e65ab", "label": "[A] bisect 40/271", "date": "2026-11-02", "build_s": 61, "result": "ok", "idle_free": 67752, "fw": "unknown", "idle_s": 180}
+{"sha": "42bbe18f", "label": "[A] bisect 36/271", "date": "2026-11-02", "build_s": 63, "result": "ok", "idle_free": 68832, "fw": "unknown", "idle_s": 180}
+{"sha": "61867a20", "label": "[A] bisect 38/271", "date": "2026-11-02", "build_s": 41, "result": "ok", "idle_free": 68816, "fw": "unknown", "idle_s": 180}
+{"sha": "6a39bbe6", "label": "[A] bisect 39/271", "date": "2026-11-02", "build_s": 61, "result": "ok", "idle_free": 67744, "fw": "unknown", "idle_s": 180}
+{"sha": "6a39bbe6", "label": "[A] confirm first-bad", "date": "2026-11-02", "build_s": 38, "result": "ok", "idle_free": 67040, "fw": "unknown", "idle_s": 900}
+{"sha": "61867a20", "label": "[A] confirm parent", "date": "2026-11-02", "build_s": 63, "result": "ok", "idle_free": 68332, "fw": "unknown", "idle_s": 900}
+{"sha": "d787c11b", "label": "[B] endpoint d787c11b", "date": "2026-11-27", "build_s": 64, "result": "ok", "idle_free": 64156, "fw": "unknown", "idle_s": 180}
+{"sha": "938dcb07", "label": "[B] endpoint 938dcb07", "date": "2026-12-05", "build_s": 64, "result": "ok", "idle_free": 63184, "fw": "unknown", "idle_s": 180}
+{"sha": "642175ce", "label": "[B] bisect 85/173", "date": "2026-12-01", "build_s": 63, "result": "ok", "idle_free": 64704, "fw": "unknown", "idle_s": 180}
+{"sha": "7daaa1a5", "label": "[B] bisect 128/173", "date": "2026-12-03", "build_s": 65, "result": "ok", "idle_free": 64704, "fw": "unknown", "idle_s": 180}
+{"sha": "53e4e853", "label": "[B] bisect 150/173", "date": "2026-12-05", "build_s": 64, "result": "ok", "idle_free": 63464, "fw": "unknown", "idle_s": 180}
+{"sha": "353f33d3", "label": "[B] bisect 139/173", "date": "2026-12-05", "build_s": 64, "result": "ok", "idle_free": 64580, "fw": "unknown", "idle_s": 180}
+{"sha": "5662c69f", "label": "[B] bisect 144/173", "date": "2026-12-05", "build_s": 64, "result": "ok", "idle_free": 64544, "fw": "unknown", "idle_s": 180}
+{"sha": "a229ec7d", "label": "[B] bisect 147/173", "date": "2026-12-05", "build_s": 63, "result": "ok", "idle_free": 64332, "fw": "unknown", "idle_s": 180}
+{"sha": "64668626", "label": "[B] bisect 148/173", "date": "2026-12-05", "build_s": 50, "result": "ok", "idle_free": 64344, "fw": "unknown", "idle_s": 180}
+{"sha": "54c70012", "label": "[B] bisect 149/173", "date": "2026-12-05", "build_s": 63, "result": "ok", "idle_free": 63468, "fw": "unknown", "idle_s": 180}
+{"sha": "54c70012", "label": "[B] confirm first-bad", "date": "2026-12-05", "build_s": 41, "result": "ok", "idle_free": 62388, "fw": "unknown", "idle_s": 900}
+{"sha": "64668626", "label": "[B] confirm parent", "date": "2026-12-05", "build_s": 64, "result": "ok", "idle_free": 63072, "fw": "unknown", "idle_s": 900}
+{"sha": "810ed1cc", "label": "[C] endpoint 810ed1cc", "date": "2026-11-04", "build_s": 61, "result": "ok", "idle_free": 67752, "fw": "unknown", "idle_s": 180}
+{"sha": "6dd06719", "label": "[FIX] 6dd06719", "date": "2026-12-18", "build_s": 67, "result": "ok", "idle_free": 61500, "fw": "unknown", "idle_s": 900}
+{"sha": "1c28990f", "label": "[FIX] 1c28990f", "date": "2026-12-18", "build_s": 49, "result": "ok", "idle_free": 63500, "fw": "unknown", "idle_s": 900}
+{"sha": "aecd2979", "label": "[RAM] on-demand buffers", "date": "2026-12-18", "build_s": 66, "result": "ok", "idle_free": 65076, "fw": "unknown", "idle_s": 900}
