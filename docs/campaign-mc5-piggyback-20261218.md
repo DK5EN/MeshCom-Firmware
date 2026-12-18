@@ -180,9 +180,12 @@ firmware v4.35p and v4.40a next to MeshCom 5, upstream.
     Two stored callsigns with the same hash count as unknown. Unknown relays stay possible shortly after a reboot and when the
     matrix is full; they are left out of the path and counted. Expected in wave 6: none after one status interval.
   - **Hardware and firmware of the sender** (only HEY carries them in MeshCom 5): taken from the neighbour matrix when the sender is known
-    there. Otherwise the safe default "unknown" (operator, 2026-12-18): firmware 0 with sub-version `#`, hardware 0. Never the values of the
-    node that rebuilds the frame. The decoder accepts firmware 0 and `nbrNoteFw()` ignores it, so it overwrites nothing. Wave 5 must make sure
-    that hardware 0 does not overwrite a known value either, and test the released v4.41a.12.19 with such a frame (block F).
+    there. Otherwise (operator, 2026-12-18, corrected the same day): firmware 41 with sub-version `#`, hardware 0. Never the values of the
+    node that rebuilds the frame. **Not firmware 0:** the server drops frames below its minimum firmware version, so the message would be
+    lost there. 41 is the first version that can speak MeshCom 5. It applies to every rebuilt frame, not only to uploads: relays keep the
+    sender's version, and another gateway may upload the frame. `nbrNoteFw()` stores 41 without a letter, also over a known "41a", until the
+    next frame with the real value. Wave 5 must make sure that hardware 0 does not overwrite a known value, and test the released
+    v4.41a.12.19 with such a frame (block F).
   - **ACK received:** the MeshCom 5 copies of text ACK (type 4) and gateway ACK (types 5, 6) end the repeats of own messages, matched by the full id as today, or by the `{NNN}` number.
   - **ACK sent:** a direct message to this node heard in MeshCom 5 is answered as usual, MeshCom 4 ACK plus MeshCom 5 copy; it needs only the number.
   - **Positions, HEY, HN:** update node list and neighbour table as in MeshCom 4. The sender is in clear. A relay is a hash and is
