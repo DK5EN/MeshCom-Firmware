@@ -1,0 +1,120 @@
+# Campaign MC5-CODEC-01 - a lean MeshCom 5 frame encoder and decoder
+
+Status: **approved by the operator 2026-12-18, wave H next.** Base: fork-dev `760bebac` (2026-12-18).
+Format source: [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) (sections 3, 4.2-4.6, 4.9, 4.10, 7, appendix A-C).
+
+## Goal
+
+One small C++ module that turns a frame description into MC5 bytes and back, for text, position, HEY/HG/HN, text ACK
+and gateway ACK. No transmission, no radio change, no effect on a release image until something calls it.
+
+## What exists (checked 2026-12-18)
+
+- Python prototype `tools/lora_corpus/encoders/structure.py` (class `Codec`, 1,053 lines): encoder and decoder, 382 tests
+  pass; documented run V5 on 613,479 captured frames without a round-trip failure. Mean bytes MC4 to MC5: text 103.5 to
+  67.0, position 120.7 to 54.3, HEY 76.7 to 26.2, ACK 12 to 5, all frames 79.9 to 35.3.
+- It is older than the spec: version 1 instead of 4 (position byte 0x21 collides with MC4), sender base 37 instead of
+  clear text plus SSID byte, 22/23 instead of 21/22 position bits, no "targeted" bit, no HN, no salt.
+- Firmware: no MC5 code, no bit reader/writer. Reusable: `struct aprsMessage`, `decodeAPRS`/`encodeAPRS`,
+  `decodeAPRSPOS` into `struct aprsPosition` (`src/aprs_functions.cpp`), native test env pattern (`native_stor_announce`).
+- FNV-1a is written out in eight source files; hash test vectors for MC5 are in spec 4.9 (DK5EN-98, salt 0: 0x9B5C). Consolidation: wave H below.
+- Flash fill: RAK4631 92.7 % of 815,104 B (about 59 KB free), all other gate boards below 60 %.
+
+## Design (lean by construction)
+
+- One walk function per frame type for both directions: `uint32_t Mc5Bits::f(uint32_t v, uint8_t n)` writes `v` when
+  encoding and returns the read value when decoding. Layout exists once, so encoder and decoder cannot drift apart.
+- 18 optional position fields (with UV index, decision 6) from one const table (width, offset), one loop.
+- `src/mc5_codec.h/.cpp`: no Arduino, no heap, no String, no static RAM; caller owns buffers. API:
+  `int mc5Encode(const Mc5Frame &f, uint8_t *out, size_t cap)` and `bool mc5Decode(const uint8_t *in, size_t n, Mc5Frame &f)`.
+- Decoder rejects unknown version, unknown type, values out of range, non-zero padding and, for bodies of fixed shape,
+  truncated or surplus bytes (text has no length field, its end is the end of the frame).
+- Left out: file transfer, voice,
+  routing table, any MC4/MC5 send sequence, radio profile.
+- Budget (estimate, not measured): codec at most 3 KB flash, text decoder about 2 KB, table about 5 KB, 0 B static RAM, stack for one frame struct at most 400 B.
+  Over 12 KB in total on the RAK4631: stop and report.
+
+## Operator decisions (2026-12-18)
+
+1. Relay path: 16-bit hash per relay.
+2. Position: 21/22 bit as a whole number of 0.01 minutes (18.5 m steps, exactly the MC4 raster, no floating point; the 9.55 m
+   in spec 7.2 belongs to another coding). Plus an optional speed and course field, the useful part of Mic-E; Mic-E itself
+   needs 11 bytes for position and symbol against 5.5 to 7.5 here, at the same precision.
+3. Trailer bytes MOD and LASTHW: dropped. (Firmware expiry exists only in fork `v4.41a.12.19` so far; HEY carries the hardware.)
+4. Targeted forwarding and neighbour report HN: in the format. 1 bit per frame, plus 1 hop bit only in targeted frames.
+5. Text compression: now, message text only, one order-1 table of about 5 KB, balanced over the languages. Text kind is 2 bits:
+   plain, table 1, two reserved. A node that does not know a kind relays the frame and does not display it. A text that would
+   grow goes out plain.
+6. UV index as 18th optional position field: 1 bit per position.
+7. Addresses: `*` broadcast, number = group, `#NAME` = hashtag, callsign-SSID = personal message. Hashtag: A-Z, 0-9, `-`, up to
+   15 characters in the format; one marker bit in this form covers service names such as `APRS2SOTA`.
+8. Log text rework (FLASH-STR-01): separate step after the codec. Measured on the RAK4631: about 21 KB of debug and log text.
+
+Table source: messages of the meshmap and rpizero databases (operator), copies in `~/.mc5-text` outside the repo. 29,451
+messages of about 1,600 senders after removing repeats and a cap of 60 per sender. Held-out senders, messages over 20 bytes:
+5 KB 38 %, 10 KB 40 %, 25 KB 42 %. The table holds only how often one byte follows another.
+
+## Format sheet to freeze first (W0, orchestrator)
+
+Settled in the sheet by the author, listed there for objection: version 4; hash input normalises `-01` to `-1` (spec 4.9 and
+4.3 disagree, 0x9DC9 against 0x85F5); gateway ACK hash always with salt 0; sender A-Z/0-9 with SSID 0-99, anything else is
+rejected; flooded hop 0-7, higher is rejected, not clamped; one valid encoding per frame (wide id only above 999); text
+starts on a byte boundary (0 extra bytes); HN entries signed dB, at most 8; gateway ACK with path only as a reserved type
+number; MC4 via lists are not carried.
+
+## Wave H first: one FNV-1a (HASH-DRY-01, operator 2026-12-18)
+
+The same step `h = (h ^ v) * 16777619` with the start value 2166136261 is written out in eight files:
+
+| File                                                                   | Used for                                 | Fed with                                |
+| ---------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------- |
+| `src/kiss_rate.h` `kissRateKey()`                                      | KISS retry limit                         | bytes, separators 0xFF and 0xFE         |
+| `src/remote_cmd.cpp` `cmdArgsHash()`                                   | remote management, repeated guesses      | bytes, bounded by field size            |
+| `src/stor_announce.h` `storSetHash()`                                  | storage announcement, change detection   | bytes, separator `;`                    |
+| `src/rm_queue.h` `rmqTextHash()`                                       | remote management, duplicate texts       | bytes                                   |
+| `src/nrf52/t114_wx_page.cpp` `hashRows()`                              | T114 weather page, redraw only on change | bytes, then XOR with the row count      |
+| `src/t-deck/tdeck_gps_sky.cpp`, `src/t-deck-pro/tdeck_pro_gps_sky.cpp` | satellite view, redraw only on change    | whole values; both blocks are identical |
+| `src/instrument_heap.cpp` `hw_site_hash()`                             | bench heap statistics                    | 32-bit addresses                        |
+
+- **New:** `src/fnv1a.h`, header-only like `src/crc32_util.h`: `FNV1A_INIT`; `uint32_t fnv1aAdd(uint32_t h, uint32_t v)` takes
+  the whole 32-bit value; `uint32_t fnv1aStr(uint32_t h, const char *s)` reads bytes as unsigned and accepts nullptr;
+  `uint32_t fnv1aBuf(uint32_t h, const void *p, size_t n)`. The MC5 path hash uses `fnv1aBuf` and folds in the codec.
+- **Satellite view:** one `gpsSkyHash()` in `src/gps_skyplot.h/.cpp` replaces both blocks.
+- **No value changes.** Casts, separators and final folds stay at the call sites. `cmdArgsHash()` keeps its bounded length
+  and uses `fnv1aBuf`, its fields may be unterminated.
+- **Pinned on the host before the change:** KISS key, storage set, text hash directly; `cmdArgsHash()` through the recorded
+  reject entry; satellite view against the old loop kept in the test. **Not callable on the host:** `hashRows()` (T114) and
+  `hw_site_hash()` (bench heap statistics): diff review plus a host test of the same pattern.
+- **Vectors:** published FNV-1a values ("" 0x811C9DC5, "a" 0xE40C292C, "foobar" 0xBF9CF968) and the four MC5 values of spec 4.9,
+  in the existing `test/test_gps_skyplot`, no new suite or env.
+- **Guard:** a pytest lint fails when the prime or the start value (decimal or hex, any case, suffix or leading zeros) appears
+  in `src/` outside `src/fnv1a.h`; entered in `PYTEST_FIRMWARE` of `tools/regression_select.py`, so `--changed` runs it too.
+- **Builds besides the six gate boards:** T-Deck Plus, T-Deck Pro, and one ESP32 board with `INSTRUMENT_ENABLED=1`,
+  `INSTR_HEAPWATCH=1` and the heap wrap linker flags through `PLATFORMIO_BUILD_FLAGS` (no own env exists).
+- **Not touched:** the satellite redraw hash in `src/nrf52/t114_gps_page.cpp` (another function, times 31, other inputs), the
+  64-bit variant in `test/test_udp_frame_diff`, the Python prototype.
+- **Size:** flash of the six gate boards before and after; expected equal or smaller, not measured.
+
+## Waves
+
+| Wave | Task                                                                                                                           | Agent                             | Exclusive files                                                                                                                                                                                                                                                                    | Acceptance                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| H    | One FNV-1a helper, eight call sites moved, guard lint                                                                          | implementer, Sonnet medium        | new `src/fnv1a.h`, the eight files above, `src/gps_skyplot.h/.cpp`, `test/test_gps_skyplot`, `test/test_kiss_rate`, `test/test_stor_announce`, `test/test_remote_cmd`, new `tools/tests/test_fnv1a_single_source.py`, `tools/regression_select.py`, `docs/test-suite-inventory.md` | recorded values unchanged; lint red on a planted copy; gate and the three extra builds green      |
+| W0   | Format sheet, frame header `src/mc5_codec.h`, vector line format, 6 frames computed by hand, test env                          | orchestrator                      | this doc, spec 12, `src/mc5_codec.h`, `platformio.ini`, `test/golden/native/variant-ini-effective.json`                                                                                                                                                                            | every field has width, range and order; hash vectors recomputed (done 2026-12-18, all four match) |
+| W1-A | Prototype: new variant to the sheet (V1-V6 unchanged), vector exporter                                                         | implementer, Sonnet medium        | `tools/lora_corpus/encoders/structure.py`, its run script, new `tools/lora_corpus/mc5_vectors.py`, `tools/tests/test_lora_encoders_structure.py`, new `test/golden/mc5/**`                                                                                                         | hand frames identical; round trip on all local captures; sizes re-measured                        |
+| W1-B | C++ codec written from the sheet, not from the Python                                                                          | implementer, Sonnet medium        | `src/mc5_codec.cpp`, new `test/test_mc5_codec/**`                                                                                                                                                                                                                                  | hand frames identical; hostile input (truncated, random bytes) under ASan/UBSan                   |
+| Gate | C++ against Python in both directions on the vectors and on all local captures; size on the boards; advisor; full gate; commit | orchestrator, advisor Opus medium | `tools/regression_select.py`, `docs/test-suite-*.md`                                                                                                                                                                                                                               | 0 unexplained mismatches; flash within budget                                                     |
+
+- W1-A and W1-B run in parallel and share only the sheet. The hand-computed frames catch an error in the sheet itself.
+- **Size:** `size` on the codec object file per toolchain, plus a throwaway link that forces both functions in. An
+  unchanged release image only proves that the linker dropped unused code.
+- **Privacy:** captures and records made from them stay outside the repo; failure output and summaries carry counts and frame
+  numbers, never callsigns or text. Vectors use DK5EN-x and Q-prefix callsigns.
+- **Machine:** two writers, one pio slot through `tools/piolock.sh`.
+
+## Not part of this campaign, and why
+
+- MC4/MC5 bridge on a bench node (former W2): dropped after the plan review, the captures on the host cover far more frames.
+  `struct aprsPosition` cannot tell a missing value from zero, so a bridge needs its own work later.
+- Sending MC5: sync word, SF10 and switching time are not measured, send order not bench tested (spec section 8).
+- One message id over both formats and the gateway/server mapping: needs the server side.
