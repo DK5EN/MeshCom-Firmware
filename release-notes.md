@@ -3,115 +3,151 @@
 
 ## What this release is
 
-**`v4.41a.12.17` brings `/V=` back into the position beacon, so INA226 and gas-sensor telemetry reach APRS-IS again, and makes nodes measure their neighbourhood better: every node sends its neighbour report, gateways say when their server is gone, and group 9 is relayed past gateways. Gateways behind a router with a stuck NAT mapping reconnect by themselves, and `--gps off` cuts the GPS power on five more boards.**
+**`v4.41a.12.19` adds a low-power relay mode for the Heltec V3 and the RAK4631, fresh sensor values in every weather view, and a T-Deck map that keeps its zoom. From this release on, fork firmware expires: 90 days after its build date a node stops sending and receiving on LoRa until it is updated.**
 
 Update as usual: web flasher, `.bin` over USB, `tools/webflash.py`, or Auto Update on the `dev` channel. Your configuration survives the update.
 
-Nobody needs to act. Everyone else: update as usual.
+### Action needed
+
+> [!WARNING]
+> **Fork firmware now expires 90 days after it was built** (IDEE-08).
+>
+> - This release was built on 2026-12-18. Without an update the node stops LoRa transmission and reception on 2027-03-18.
+> - Fewer than 30 days before that date the display, the web Info page and `--info` show `FW expires in N d - update`, afterwards `FW expired - update`.
+> - An expired node can still be updated over WiFi, Bluetooth and USB, and works again after the update.
+> - Update every node at least once every 90 days, also nodes at remote sites that nobody looks at.
+> - Do not go back to a fork release that has this expiry and is older than 90 days: it stops at once on a node that knows the date.
+> - Only this fork's builds use 90 days.
+
+Nobody has to do anything else today.
 
 ### Key facts
 
-- **Base:** the official `v4.41a` (upstream `dev` up to #1407), plus the fork-only firmware of `v4.41a.12.14` and the work below, so the images are not byte-identical to the official ones.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.17` and `FLASH_VERSION 20261217`; `--id` ends in `:v4.41a.12.17`.
-- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. No new settings.
+- **Base:** the official `v4.41a.12.18`, plus the fork-only firmware of earlier releases and the work below, so the images are not byte-identical to the official ones.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.19` and `FLASH_VERSION 20261219`; `--id` ends in `:v4.41a.12.19`.
+- **Date in the name:** built and published on 2026-12-18. The official release of that day already uses the name `v4.41a.12.18`.
+- **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept. One new setting: `--lowpower`, off by default.
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
-- **Upstream:** everything new in this release is offered upstream as one pull request, [#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417).
-- **Assets (73):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files. Same list as `v4.41a.12.14`.
+- **Assets (73):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and seven support files. Same list as `v4.41a.12.17`.
 
-## New in `v4.41a.12.17`
+## New in `v4.41a.12.19`
 
-**Position frame** (POS-VKEY-01)
+**Firmware age** (IDEE-08)
 
-- **`/V=` is sent again.** `v4.41a.12.14` dropped it on the premise that nobody used it. That was wrong: the MeshCom server picks the APRS-IS telemetry set by `/V=`.
-  - Cause: without `/V=5` the server forwards no INA226 values to APRS-IS; BME680 and CCS811 nodes lose their gas or CO2 channel without `/V=3` or `/V=2`.
-  - Now: the classic frame is byte-identical to the frame before `v4.41a.12.14`. A frame from a value list derives the key from the values it actually carries (`/U` or `/I` gives `/V=5`, else `/C` gives `/V=2`, else `/G` gives `/V=3`), and the 100-byte budget counts it.
+- **A node stops LoRa RX and TX 90 days after its build date.** This keeps old development builds off the air.
+  - The node trusts only dates from GPS, NTP, or a clock chip that was last set from one of them. Time from LoRa, the phone app or `--setdate` does not count.
+  - A node that never gets a trusted date does not expire.
+  - The check runs at boot, every hour and at midnight.
 
-**Neighbourhood and relay** (G9-01, HN-RELAY-01, TRICKLE-30, GWUP-01)
+**Low-power relay** (PWR-02, #1432, #1433)
 
-- **Group 9 is relayed past gateways** (#1413).
-  - Cause: a neighbouring gateway counted as served for every message, because the server hands it every frame. Group 9 is radio only and never comes from the server, so a relay could skip a message the gateway only gets through it.
-  - Now: for text messages to group 9 a gateway stays in the list of neighbours that still need the frame.
-- **Every node sends its neighbour report HN** (#1414), relays and gateways included, every 15 minutes, the first 5 minutes after boot. HN lists whom a node hears directly, with SNR, at most 8 entries; it travels one hop and is never relayed.
-  - Before, only nodes without relaying and without gateway sent HN, so exactly the relays the relay brake is about measured nothing.
-  - A report cut to 8 entries now counts as evidence too: if the sender hears us at least as well as the weakest neighbour it lists and we are missing, the relay brake no longer assumes the link is symmetric, and the node relays.
-- **HEY at most every 30 minutes** instead of 15 (`TRICKLE_IMAX_S`, #1414). After a change in the neighbourhood a node still sends fast, from 30 s. HN stays at 15 minutes.
-  - A gateway still sends `HG` at least every 30 minutes. Without that rule a gateway stayed silent for 58 minutes on our bench after a topology change, and nodes on older firmware (45-minute hold) dropped its gateway flag for 13 minutes.
-  - A node keeps a neighbour's gateway flag for 90 minutes instead of 45.
-- **A gateway without its server signs off** (#1415). After 65 s without any server frame it sends a HEY to `H` instead of `HG`, so neighbours stop counting it as served; when the server answers again it sends `HG`. The announcement changes at most every 5 minutes. A WiFi reconnect, a UDP restart or a server change alone does not count as an outage.
-- Background: [`docs/antwort-hb9cu-relay-vorschlaege-20261217.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.17/docs/antwort-hb9cu-relay-vorschlaege-20261217.md) (German, with all bench measurements), [`docs/campaign-g9-hn-20261217.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.17/docs/campaign-g9-hn-20261217.md).
+- **`--lowpower on` turns a Heltec V3 or RAK4631 into a relay that draws less current.** The setting is saved and takes effect after a reboot; the web setup has a switch with a confirmation.
+  - WiFi or Ethernet, display and GPS are off. Bluetooth stays on and is the only way in without a cable. The position goes out once an hour.
+  - Heltec V3: 80 MHz CPU clock and light sleep between frames, woken by the radio.
+  - RAK4631: the 3.3 V supply of the module slots is cut, but only if no I2C device is found on it.
+- **The node says what keeps it awake,** for example `Light sleep held off by radio traffic 32 % (last 15 min, asleep 42 %)`. Shown by `--lowpower`, `--info` and the web Info page.
 
-**Gateway behind a router with a stuck NAT mapping** (#1416)
+**Phone app**
 
-- **The gateway reconnects by itself instead of waiting for a reboot.**
-  - Cause: some home routers keep a dead NAT mapping for the gateway's fixed local port after a change on the WAN side. The gateway kept sending keepalives, the server never answered.
-  - Now: after 3 minutes without any server frame the gateway reopens its UDP socket on a random local port 40000 to 48999 and sends a heartbeat at once. Further tries after 6, 12, 24 and 30 minutes. Every server frame resets the timer, so a healthy link never changes its port. ESP32 over WiFi and the RAK4631 over Ethernet.
-  - The server accepts the new port once the old entry expires: about 90 s after the last keepalive it took on the old port. Server frames sent in that window are lost; nothing arrives twice.
-  - Log: `[GW];port;<port>;ms;<ms>`.
+- **The app's Info page opens again on nodes without a QNH value** (APP-INFO-QNH-01).
+  - Cause: since `v4.41a.12.14` the node left QNH out of its weather data when it was unknown. The app expects the value and crashed, over Bluetooth and App Link. It had to be closed and restarted.
+  - Affected: nodes without a pressure sensor, or with one but without a known altitude. The official `v4.41a.12.18` has the same fault.
+  - Now: QNH is always sent, 0 for unknown. Other sensor values that are not a valid number are sent as 0 too.
+  - Background: [`docs/rca-app-info-qnh-01-20261218.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.19/docs/rca-app-info-qnh-01-20261218.md).
 
-**GPS power-off** (generalises upstream #1406 by Christian Ammer)
+**Sensors and weather**
 
-- **`--gps off` cuts the GPS power on the T-Beam v1.x, T-Beam 1W, Heltec V4, Heltec T114 and FakeTec v4**, as each board's variant describes it: a power pin, the L76K standby pin of the T114 (from #1406), or the GPS rail of the T-Beam's power chip (AXP192 LDO3, AXP2101 ALDO3).
-  - A boot with GPS off switches it off once at start. `--gps on` powers it back on, also on the FakeTec. The Heltec V4 keeps its previous reset sequence exactly.
-  - Boards whose GPS shares its supply with other parts (RAK4631, T-Deck, Wireless Tracker) or whose switch-off is unconfirmed (T-Echo, T-Beam Supreme) are left as they were; `--gps off` only logs there.
-  - Log: `[GPS];power;off;<standby|pin|pmu|none>`; on the T-Beam also `[GPS];rail;<LDO3|ALDO3>;<0|1>`, read back from the power chip.
+- **Weather views read the sensors when they open** (SENS-07, #1430): web WX page, `--wx`, the T114 weather page and the OLED and E290 weather page. Before, they showed the last periodic reading, which could be minutes old.
+- **A failed temperature reading shows `--`** on the displays, the web WX page and `--wx`, instead of the last value (TEMP-DISP-01).
+- **`--tempoff in` works on DHT11, DHT22 and the RAK4631's LPS22** (TEMP-OFF-01, upstream #1418).
+- **I2C reads are checked** (LIVE-I2C-01, #1421): a missing or failing sensor no longer delivers random values. Covers the sensor drivers, the clock chip, the I2C scan, and keyboard and battery gauge of the T-Deck family (#1428).
 
-**Heltec T114**
+**T-Deck**
 
-- **The display wakes on ping and pong again** (a merge had dropped the three calls that upstream still has).
-- **The POS and DM pages follow `--theme dark`** (upstream #1407).
+- **The map keeps its zoom** (TD-38, #1429).
+  - Cause: one missing tile overwrote the chosen zoom for good, down to the widest view, and without a GPS fix the map opened at 0°/0°.
+  - Now: a missing tile changes the zoom for that one picture only. The map opens around the GPS fix, else the stored position, else the last view. Zoom and view survive a reboot; the first view is about 50 km across.
+- **SD card access no longer collides with display and radio** on the shared bus (#1423).
+
+**Radio, web and interfaces**
+
+- **LoRa keeps sending while a web page loads slowly** (TDECK-LAG-01, #1431). Before, a weak WiFi link could hold up transmission for seconds. Received frames are still processed after the page is done.
+- **The RAK4631 takes its date from GPS and NTP** also with a clock chip fitted (RTC-06, #1422).
+- **The soft-serial reader no longer blocks the main loop** (#1424).
+- **JSON replies that do not fit are refused and logged** instead of being sent cut off (#1425).
+- **Coordinates with trailing text are refused** in the web setup: `48.1abc` used to be read as 48.1 (#1427).
+- **Time texts no longer share one buffer** between web server and main loop (#1426).
+- **`[WEB];tx;abort` names the cause** with `;errno;<n>` (#1434).
+
+**Memory**
+
+- **About 2.8 KB more free heap on the T-Beam** (HEAP-TBEAM-01): 63,316 B idle instead of 60,552 B with `v4.41a.12.17`.
+  - Web request, APRS-IS upload, App Link lockout and register query take their memory only while they need it, and the beeper melodies take less.
+  - Static RAM: T-Beam 1,368 B less, Heltec V3 1,376 B less, RAK4631 912 B less.
+  - An App Link lockout after wrong passwords still holds when App Link is switched off and on again.
 
 ## What changes on the air
 
-- **`/V=` is back** in every position frame that has a telemetry set (see Position frame).
-- **HN from every node,** every 15 minutes, one hop, never relayed: about 0.8 s of airtime per report with four neighbours (SF11, 250 kHz, CR 4/6).
-- **HEY every 30 minutes** at most instead of 15; gateways send `HG` at least every 30 minutes and `H` while their server is gone.
-- **Airtime per node, measured on our four-node bench (17.12.2026, 75 minutes):** 4.8 s per hour for HEY and HN on the new firmware, 3.7 s per hour on `v4.41a.12.14`. Across the fleet our estimate is roughly even, because each HEY is flooded and HN is not; that estimate is not measured.
-- **Group 9 messages** are relayed in neighbourhoods where a gateway would have stopped the relay before.
-- Nodes on older firmware read the new HN and the `H`/`HG` change without trouble (bench, both directions).
+- **Expired nodes fall silent:** no transmission, no relaying, no reception.
+- **Nodes with `--lowpower on`** send their position once an hour. Neighbour traffic stays as it was.
+- **DHT11, DHT22 and LPS22 nodes** with a temperature offset now send the corrected temperature.
+- The frame formats are unchanged.
 
 ## Supported hardware
 
 - **Bench-tested for this release:** Heltec V3 (DK5EN-1), RAK4631 (DK5EN-90), T-Beam v1.2 (DK5EN-92), T-Deck Plus (DK5EN-14).
-- **Built and shipped, not on our bench for this release:** every other board, including the GPS power-off on the Heltec V4, T-Beam 1W, T114 and FakeTec v4.
+- **Built and shipped, not on our bench for this release:** every other board.
 
 ## Verification for this release
 
-- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-17): 5,381 Unity test cases passed in 178 native environments (1 skipped), the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,480 pytest cases (3 skipped). Every fix has a test that fails on the old code.
-- **Build:** CI builds all 35 shipped environments from the tagged tree. A local build of the tightest classic ESP32 boards passes the Auto Update stage check: room to grow 19 KB on the T-Beam, 9 KB on the T-Beam SX1262 and SX1268, 17 KB on the E22_XML.
-- **Bench, 2026-12-17, same firmware apart from the tag string and bench diagnostics:**
-  - Neighbourhood on DK5EN-1, -14, -90 and -92: HN from relays and gateways, read across old and new firmware; a one-way link and a cut report both make the node relay; group 9 relayed past a gateway; HEY at 30 minutes.
-  - Gateway HEY over 93 minutes with all four nodes on the new firmware: longest gap 30.0 minutes, no node lost a gateway flag.
-  - Gateway sign-off: `H` 65 s after the last server frame, `HG` again after the 5-minute lock; a reconnect alone sent nothing; DK5EN-90 and DK5EN-14 (older firmware) followed within 1 s.
-  - NAT reconnect on DK5EN-1 (WiFi) and DK5EN-90 (Ethernet) against the official server: port change exactly 3 minutes after the last server frame and again 6 minutes later; replies within seconds once the server was reachable again; a forced change on a healthy link answered again after 68 and 84 s; no duplicates.
-  - GPS power-off on DK5EN-92 (T-Beam, AXP2101): `--gps off` cut the rail, a reboot with GPS off cut it again at start, `--gps on` brought it back with a fix on 7 satellites within a minute.
-- **Idle heap on the T-Beam (DK5EN-92):** 60,552 B free after a fresh boot of the release image (2026-12-17, 6 samples, no browser open). That is 3,464 B below the November baseline (64,016 B, tolerance 3,072 B), so the check fails as it did for `v4.41a.12.14` (60,404 B): no new loss in this release (HEAP-TBEAM-01).
+- **Host suite:** `tools/regression.sh --stage 1,2` PASS on the release tree (2026-12-18): 5,573 Unity test cases passed in 187 native environments (1 skipped), the golden selftest, the board link builds of Heltec V3, T-Beam, T-Beam-1W, RAK4631, T114 and T-Echo, 2,486 pytest cases (3 skipped).
+- **Build:** CI builds all 35 shipped environments from the tagged tree.
+- **Bench, 2026-12-17 and 2026-12-18:**
+  - Expiry on DK5EN-92 with a build date set to the past: the banner text appears in `--info`, frames are neither sent nor received. The 90 days themselves are covered by host tests and were found in the Heltec V3 and RAK4631 images.
+  - Low power on DK5EN-1: relays a group frame while sleeping, asleep 42 % of the first 15 minutes. On DK5EN-90 the slot supply is cut when no device is found.
+  - App data on DK5EN-92, a node without a pressure sensor: before the fix QNH was missing, with the release image it arrives as 0 and no other value is missing.
+  - App Link on DK5EN-92: login, lock after five wrong passwords, lock still held after App Link off and on, login again after the lock time.
+  - Register query over external UDP on DK5EN-92: ten full runs with identical results and steady heap.
+  - Clock on DK5EN-90: date from NTP, within 1 s over a night.
+  - Slow web client on DK5EN-14: a 28 KB page arrives complete through a 2.5 s stall.
+- **Idle heap on the T-Beam (DK5EN-92):** 63,316 B free after 15 minutes on the release image (2026-12-18, no browser open). That is 700 B below the November baseline (64,016 B, tolerance 3,072 B), so the check passes again; `v4.41a.12.17` had 60,552 B.
 
 ### Still pending
 
-- **GPS power-off on the Heltec V4, T-Beam 1W, T114 and FakeTec v4:** builds and source checks only.
-- **NAT reconnect behind a router that really keeps a dead mapping:** the bench forced the condition with an unreachable server address and a forced port change.
+- **The app's Info page on a phone:** the data it receives was checked, the app itself was not.
+- **T-Deck map and SD card:** host tests and builds only.
+- **Current draw in low-power mode:** not measured.
+- **Temperature offset** with a real DHT or LPS22.
+- **APRS-IS upload and beeper sound** after the memory change: host tests only.
+- **The expiry banner on a display:** read in `--info` only.
 
 ## Known gaps, stated plainly
 
-**New in this release**
+**Can take a node off the air**
 
-- **During a NAT port change the server keeps sending to the old port for about 90 s:** messages from the server to the gateway in that window are lost.
-- **The neighbour report costs airtime on each node:** about 1 s per hour more than before on our bench (see What changes on the air).
-- **Older firmware still drops a gateway flag after 45 minutes** if it misses one `HG`; the new firmware holds it for 90 minutes.
+- **An expired node still answers `sendmessage ok` on the web page** and lists the message, although nothing is sent. The banner is the only sign.
+- **A node in low-power mode has no WiFi.** Switch it back over Bluetooth or serial.
 
-**From earlier releases, still open**
+**Open defects**
 
-- **Classic ESP32 boards are at the Auto Update limit** (T-Beam, T-Beam SX1262 and SX1268, E22_XML): the image may grow by 19, 9, 9 and 17 KB before nodes refuse the update. The next feature on them needs room found elsewhere first.
-- **Idle heap on the T-Beam** sits about 4 KB below the November baseline (HEAP-TBEAM-01).
+- **LoRa service during a slow web page still has gaps:** up to 596 ms on the T-Deck Plus setup page. A transmission inside such a wait has not been seen on the bench yet.
+- **The first Auto Update check, about 10 minutes after WiFi comes up, takes about 0.9 KB of heap** that does not come back (T-Beam).
 - **The T-Deck Plus web pages are slow** on a weak WiFi signal (6 to 20 s per page at -84 dBm).
 - **UV index `/S=` is not sent:** the reflector, the map server and the official firmware do not know the tag.
 - **Sounds during an update:** a sound that plays while an update runs still costs 33 KB for 3 s.
-- **Not on the bench:** the T-Deck (without Plus), the T-Deck Pro, the EoRa-S3-400TB; `--tempswap` with a real outdoor sensor.
-- **Classic ESP32 with a connected phone:** the update uses the forced Bluetooth pause; the web page still asks to disconnect the phone when memory is short.
-- **Going back to an official build** removes the fork fixes. Auto Update does not offer the official `v4.41a` to this release; flash it by hand.
 - **A console line that arrives during a LoRa transmission** must still be sent again.
-- Everything else is the official `v4.41a`: report its issues to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware).
+
+**Accepted behaviour**
+
+- **Classic ESP32 boards are close to the Auto Update size limit** (T-Beam, T-Beam SX1262 and SX1268, E22_XML).
+- **During a NAT port change the server keeps sending to the old port for about 90 s:** messages from the server to the gateway in that window are lost.
+- **Classic ESP32 with a connected phone:** the update uses the forced Bluetooth pause; the web page still asks to disconnect the phone when memory is short.
+- **Going back to an official build** removes the fork fixes and the 90-day limit. Auto Update does not offer the official `v4.41a.12.18` to this release; flash it by hand.
+
+**Not on the bench:** the T-Deck (without Plus), the T-Deck Pro, the EoRa-S3-400TB; `--tempswap` with a real outdoor sensor.
+
+Everything else is the official `v4.41a.12.18`: report its issues to [icssw-org/MeshCom-Firmware](https://github.com/icssw-org/MeshCom-Firmware).
 
 ## Installing
 
@@ -122,10 +158,10 @@ Nobody needs to act. Everyone else: update as usual.
 
 ## Upstream
 
-- **Offered upstream in one pull request, [#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417):** everything since #1405, that is the work of `v4.41a.12.13`, `v4.41a.12.14` and this release. It closes the issues #1408 to #1416.
-- **Merged upstream, not yet in an official release:** #1405, #1399, #1394, #1401, #1403, #1404 and the T114 theme fix #1407.
-- **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`) and the INSTRUMENT bench diagnostics (not in release images).
+- **In the official `v4.41a.12.18`:** [#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417) with the content of `v4.41a.12.17`, and the temperature fixes #1419 and #1420.
+- **Not upstream yet:** the work of this release. Issues #1421 to #1434 describe it; one pull request follows.
+- **Fork-only by design:** the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`), the 90-day limit tied to it, and the INSTRUMENT bench diagnostics (not in release images).
 
 ## Earlier fork releases
 
-The notes of `v4.41a.12.14` and every older fork release are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).
+The notes of `v4.41a.12.17` and every older fork release are in [`docs/release-notes-archive.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-notes-archive.md).

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MeshCom-Fork von DK5EN: Firmware zum Flashen und sechs belegte Analysen</title>
-<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.41a.12.17 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
+<meta name="description" content="Web-Flasher für die MeshCom-Fork-Firmware v4.41a.12.19 und sechs belegte Vorträge und Analysen zu Protokoll, Nachbarschaftsmatrix, Fernsteuerung, Hauptschleife und Pull Requests.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,14 +25,14 @@
   <div class="eyebrow">MeshCom · Fork DK5EN</div>
   <h1>Fork-Firmware zum Flashen und sechs belegte Analysen dazu</h1>
   <ul class="meta">
-    <li>Stand: 17.12.2026, Aussagen geprüft gegen den Quellcode von <code>fork-dev</code></li>
-    <li>Firmware: Release v4.41a.12.17 vom 17.12.2026</li>
+    <li>Stand: 18.12.2026, Aussagen geprüft gegen den Quellcode von <code>fork-dev</code></li>
+    <li>Firmware: Release v4.41a.12.19 vom 18.12.2026</li>
     <li>Quellen: Quellcode, Repo-Dokumente, GitHub-API; jede Seite nennt ihre Quellen am Ende</li>
   </ul>
 
   <div class="bluf">
-    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.41a.12.17 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
-    <p class="reco">Kein Handlungsbedarf: das Release wie gewohnt einspielen. Die Release-Karte nennt die Änderungen.</p>
+    <p class="lead">Diese Seite führt zum Web-Flasher für die MeshCom-Firmware v4.41a.12.19 aus dem Fork von DK5EN und zu sechs Seiten, die erklären, wie MeshCom funktioniert und was der Fork verbessert hat.</p>
+    <p class="reco">Fork-Firmware läuft ab diesem Release 90 Tage nach dem Baudatum ab: Knoten rechtzeitig aktualisieren.</p>
   </div>
 
   <h2 style="margin-top:1.4rem;padding-top:0;border-top:0">Wer findet was</h2>
@@ -41,37 +41,45 @@
     <li><strong>Verstehen (Betreiber):</strong> der <a href="meshcom-protocol.html">Vortrag zum Protokoll</a>, die <a href="Nachbarschaftsmatrix.html">Nachbarschaftsmatrix</a> und die <a href="mesh-roadmap.html">Roadmap des Sendepuffers</a>.</li>
     <li><strong>Nachvollziehen (Entwickler, App-Bauer):</strong> die <a href="rm1-protokoll.html">Fernsteuerung RM1</a>, die <a href="main-loop-timing.html">gemessenen Verbesserungen der Hauptschleife</a> und <a href="pr-history.html">alle Pull Requests nach upstream</a>.</li>
     <li><strong>Bedienen:</strong> die <a href="net-console.html">Anleitung zur Net Console</a>, dem Log des Knotens über WLAN oder LAN, auch mit Passwort.</li>
-    <li><strong>Basis:</strong> das offizielle 4.41a vom 06.12.2026 plus alles, was upstream bis 17.12.2026 in <code>dev</code> gemergt hat. Das offizielle Release enthält die Fork-Firmware mit Server-Tabelle, Netzmodus auto/inet/hamnet, Auto Update und Fernsteuerung per LoRa schon. Speichern-und-Weiterleiten über den Server ist in Release-Builds gesperrt.</li>
+    <li><strong>Basis:</strong> das offizielle v4.41a.12.18 vom 18.12.2026. Das offizielle Release enthält die Fork-Firmware mit Server-Tabelle, Netzmodus auto/inet/hamnet, Auto Update und Fernsteuerung per LoRa schon. Speichern-und-Weiterleiten über den Server ist in Release-Builds gesperrt.</li>
     <li><strong>Belegt:</strong> jede Aussage kommt aus dem Quellcode oder aus GitHub. Was nicht geprüft ist, sagt die jeweilige Seite.</li>
   </ul>
 
   <div class="cards">
     <div class="card wide">
-      <div class="eyebrow">Aktuelles Release · 17.12.2026</div>
-      <h2>v4.41a.12.17: /V= zurück, HN von jedem Knoten, Gateway mit Abmeldung, GPS-Abschaltung</h2>
-      <p><strong>Die Positionsbake trägt <code>/V=</code> wieder, damit INA226- und Gas-Telemetrie APRS-IS erreicht, und jeder Knoten sendet seinen Nachbarbericht HN. Gateways melden sich ohne Server ab und senden HG mindestens alle 30 Minuten; Gruppe 9 läuft an Gateways vorbei, und ein Gateway hinter hängender NAT verbindet sich auf neuem Port neu.</strong> <code>--gps off</code> schaltet die GPS-Versorgung auf fünf weiteren Boards ab. Die Einstellungen bleiben erhalten.</p>
-      <div class="callout">
-        <p><strong>Kein Handlungsbedarf</strong></p>
+      <div class="eyebrow">Aktuelles Release · 18.12.2026</div>
+      <h2>v4.41a.12.19: sparsames Relais, frische Sensorwerte, T-Deck-Karte, Ablauf nach 90 Tagen</h2>
+      <p><strong>Heltec V3 und RAK4631 lassen sich als sparsames Relais betreiben, Wetteransichten zeigen frische Messwerte, und die T-Deck-Karte behält ihren Zoom. Ab diesem Release läuft Fork-Firmware 90 Tage nach dem Baudatum ab: Der Knoten sendet und empfängt dann nicht mehr auf LoRa, bis er aktualisiert wird.</strong> Die Einstellungen bleiben erhalten.</p>
+      <div class="callout warn">
+        <p><strong>Handlungsbedarf: jeden Knoten spätestens alle 90 Tage aktualisieren</strong></p>
         <ul>
-          <li><strong>Alle:</strong> wie gewohnt aktualisieren (Web-Flasher, <code>.bin</code> per USB, <code>tools/webflash.py</code> oder Auto Update im Kanal <code>dev</code>).</li>
-          <li><strong>Zurück zur offiziellen Firmware nur von Hand:</strong> Auto Update hält v4.41a.12.17 für neuer als das offizielle v4.41a. Zurück geht es mit dem Web-Flasher des offiziellen Projekts oder per USB.</li>
+          <li><strong>Dieses Release</strong> wurde am 18.12.2026 gebaut und läuft am 18.03.2027 ab.</li>
+          <li><strong>Vorwarnung:</strong> Wenn weniger als 30 Tage bleiben, zeigen Display, Info-Seite und <code>--info</code> den Hinweis <code>FW expires in N d - update</code>.</li>
+          <li><strong>Abgelaufen:</strong> Updates über WLAN, Bluetooth und USB gehen weiter; danach funkt der Knoten wieder.</li>
+          <li><strong>Zurück zur offiziellen Firmware nur von Hand:</strong> Auto Update hält v4.41a.12.19 für neuer als das offizielle v4.41a.12.18. Zurück geht es mit dem Web-Flasher des offiziellen Projekts oder per USB.</li>
         </ul>
       </div>
       <h3>Kernfakten</h3>
       <ul>
-        <li><strong>Positionsbake:</strong> <code>/V=</code> wird wieder gesendet, weil der MeshCom-Server den APRS-IS-Telemetriesatz daran wählt. Ohne <code>/V=5</code> kommen keine INA226-Werte, ohne <code>/V=3</code> oder <code>/V=2</code> fehlt BME680 und CCS811 der Gas- oder CO2-Kanal. Der klassische Frame ist wieder byte-gleich zu dem vor v4.41a.12.14 (POS-VKEY-01).</li>
-        <li><strong>HN von jedem Knoten:</strong> alle 15 Minuten, erstmals 5 Minuten nach dem Start, ein Hop, nie weitergeleitet, höchstens 8 Einträge mit SNR. Bisher sendeten nur Knoten ohne Relais und ohne Gateway HN (#1414).</li>
-        <li><strong>HEY höchstens alle 30 Minuten</strong> statt 15; nach einer Änderung der Nachbarschaft weiter ab 30 s. Ein Gateway sendet HG mindestens alle 30 Minuten, und ein Knoten behält das Gateway-Flag eines Nachbarn 90 statt 45 Minuten.</li>
-        <li><strong>Gateway ohne Server meldet sich ab:</strong> nach 65 s ohne Server-Frame sendet es HEY an <code>H</code> statt <code>HG</code>, mit Server wieder <code>HG</code>; die Meldung wechselt höchstens alle 5 Minuten (#1415).</li>
-        <li><strong>Gruppe 9 an Gateways vorbei:</strong> ein Nachbar-Gateway gilt für Textnachrichten an Gruppe 9 nicht mehr als versorgt, weil Gruppe 9 nur über Funk läuft (#1413).</li>
-        <li><strong>NAT hängt:</strong> nach 3 Minuten ohne Server-Frame öffnet das Gateway den UDP-Socket auf einem Zufallsport 40000 bis 48999 neu und sendet sofort einen Heartbeat; weitere Versuche nach 6, 12, 24 und 30 Minuten. ESP32 über WLAN und RAK4631 über Ethernet (#1416).</li>
-        <li><strong>GPS aus spart Strom:</strong> <code>--gps off</code> schaltet die GPS-Versorgung auf T-Beam v1.x, T-Beam 1W, Heltec V4, Heltec T114 und FakeTec v4 ab; <code>--gps on</code> schaltet sie wieder ein. RAK4631, T-Deck und Wireless Tracker bleiben unverändert (verallgemeinert upstream #1406 von Christian Ammer).</li>
-        <li><strong>Heltec T114:</strong> das Display wacht bei Ping und Pong wieder auf, und die Seiten POS und DM folgen <code>--theme dark</code> (upstream #1407 von Christian Ammer).</li>
-        <li><strong>Upstream:</strong> alles Neue dieses Releases steht als ein Pull Request in <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1417">#1417</a> und schließt #1408 bis #1416.</li>
-        <li><strong>Geprüft:</strong> Host-Tests, alle Images von CI gebaut, Heltec V3 (DK5EN-1), T-Deck Plus (DK5EN-14), RAK4631 (DK5EN-90) und T-Beam (DK5EN-92) am 17.12.2026. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.17">Release-Text</a>.</li>
+        <li><strong>Ablauf:</strong> Es zählt nur ein Datum aus GPS, NTP oder einem daraus gestellten Uhrenbaustein. Ein Knoten ohne solches Datum läuft nicht ab.</li>
+        <li><strong>App:</strong> Die Info-Seite der MeshCom-App öffnet wieder auf Knoten ohne QNH-Wert; seit v4.41a.12.14 stürzte die App dort ab (APP-INFO-QNH-01).</li>
+        <li><strong>Sparsames Relais:</strong> <code>--lowpower on</code> schaltet nach dem Neustart WLAN oder Ethernet, Display und GPS ab; Bluetooth bleibt an. Der Heltec V3 schläft zwischen den Frames. Der Knoten nennt im Klartext, was ihn wach hält (#1432, #1433).</li>
+        <li><strong>Wetter:</strong> Web-Seite, <code>--wx</code> und Display lesen die Sensoren beim Öffnen. Nach einem Lesefehler steht „--“ statt des alten Werts (#1430).</li>
+        <li><strong>T-Deck:</strong> Eine fehlende Kachel verstellt den Zoom nicht mehr; Zoom und Ausschnitt überstehen einen Neustart (#1429).</li>
+        <li><strong>LoRa sendet weiter,</strong> während der Knoten eine Webseite über schwaches WLAN ausliefert (#1431).</li>
+        <li><strong>Speicher:</strong> rund 2,8 KB mehr freier Heap auf dem T-Beam (Messung 18.12.2026).</li>
+        <li><strong>Nicht geprüft:</strong> Karte und SD-Karte auf dem T-Deck sowie die Stromaufnahme des sparsamen Relais.</li>
+        <li><strong>Geprüft:</strong> Host-Tests, Heltec V3 (DK5EN-1), T-Deck Plus (DK5EN-14), RAK4631 (DK5EN-90) und T-Beam (DK5EN-92) am 17. und 18.12.2026. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.19">Release-Text</a>.</li>
       </ul>
       <details>
         <summary>Was seit v4.40a.10.16 dazukam</summary>
+        <h4>v4.41a.12.17</h4>
+        <ul>
+          <li><strong>Positionsbake:</strong> <code>/V=</code> ist zurück, damit INA226- und Gas-Telemetrie APRS-IS erreicht.</li>
+          <li><strong>Nachbarschaft:</strong> Jeder Knoten sendet seinen Nachbarbericht HN, HEY höchstens alle 30 Minuten; Gruppe 9 läuft an Gateways vorbei.</li>
+          <li><strong>Gateway:</strong> Abmeldung nach 65 s ohne Server, neuer UDP-Port bei hängender NAT.</li>
+          <li><strong>GPS aus:</strong> <code>--gps off</code> schaltet die Versorgung auf fünf weiteren Boards ab (upstream PR #1417).</li>
+        </ul>
         <h4>v4.41a.12.14</h4>
         <ul>
           <li><strong>Baukasten für die Positionsbake:</strong> Werte und Reihenfolge frei wählbar, Summe gegen 100 Byte (<code>--posvalues</code>); <code>/V=</code> entfiel hier, kommt mit v4.41a.12.17 zurück.</li>
@@ -275,7 +283,7 @@
           <li><strong>Offizielles v4.40a.hbserver</strong> plus die Fork-Funktionen aus #1187 bis #1189: Auto Update über GitHub, Speichern-und-Weiterleiten über den Server (seit v4.40a.10.19 in Release-Builds gesperrt) und HMAC-gesicherte Fernsteuerung per LoRa (ab Werk aus).</li>
         </ul>
       </details>
-      <div class="card-meta"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.17">Release v4.41a.12.17</a> · <a href="flash/">Web-Flasher</a> · <a href="pr-history.html">Historie der Pull Requests</a></div>
+      <div class="card-meta"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.19">Release v4.41a.12.19</a> · <a href="flash/">Web-Flasher</a> · <a href="pr-history.html">Historie der Pull Requests</a></div>
     </div>
 
     <a class="card" href="meshcom-protocol.html">
@@ -329,16 +337,16 @@
     </a>
     <a class="card" href="flash/">
       <div class="eyebrow">Werkzeug · 33 Boards</div>
-      <h2>Web-Flasher: v4.41a.12.17 direkt aus dem Browser</h2>
+      <h2>Web-Flasher: v4.41a.12.19 direkt aus dem Browser</h2>
       <p><strong>Das aktuelle Release per USB auf den Knoten, ohne Installation und ohne esptool.</strong> Bootloader, Partitionstabelle, Safeboot und Anwendung gehen in einem Durchgang; das Board wird am Knoten erkannt oder aus dem Flash gelesen.</p>
       <p>Ohne Löschen bleiben die Einstellungen erhalten. Läuft in Chrome, Edge und Opera auf dem Desktop.</p>
-      <div class="card-meta">v4.41a.12.17 · Web Serial</div>
+      <div class="card-meta">v4.41a.12.19 · Web Serial</div>
     </a>
   </div>
 
   <div class="foot">
     <p>Quellcode und Release Notes: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a>
-    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.17">v4.41a.12.17</a> (17.12.2026)
+    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.19">v4.41a.12.19</a> (18.12.2026)
     · Web-Flasher <a href="https://dk5en.github.io/MeshCom-Firmware/flash/">dk5en.github.io/MeshCom-Firmware/flash</a></p>
     <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
     ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
