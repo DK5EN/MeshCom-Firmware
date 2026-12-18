@@ -6,6 +6,8 @@ bench nodes are flashed together. Sheet: `docs/architecture/13-mc5-frame-format.
 ## Operator decisions (2026-12-18)
 
 - EMCOM priority: two bits in the header. Yes.
+- An EMCOM message gets priority without a signature too, with a cap per sender. This replaces the earlier rule in
+  `docs/mesh-evolution-concept-20261021.md` 4.8 (unsigned = not prioritised).
 - Long text: one text is split into several frames and put together in the right order by the receiver.
 - RM1: commands get fixed numbers, with room for new ones.
 - Position: check for missing sensor values.

@@ -434,6 +434,9 @@ Any of these is fakeable without authentication. Assessment: E1 or E4 for visibi
 the old fleet, and priority only when the frame also carries a valid signature (4.9);
 an unsigned EMCOMM frame is shown, relayed normally, not prioritised.
 
+**Superseded 2026-12-18 (operator):** unsigned EMCOMM frames get priority too, with a cap per sender
+([`campaign-mc5-format-20261218.md`](campaign-mc5-format-20261218.md)).
+
 ### 4.9 Sender authentication for EMCOMM
 
 RM1's HMAC authenticates a command to one node with that node's password. For EMCOMM many
