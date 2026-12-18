@@ -71,12 +71,20 @@ At most 25,000 bytes for an image and 60 s for voice (9,000 bytes with Codec2 at
 
 ## Waves
 
-| Wave | Content                                                                                 | State                                   |
-| ---- | --------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1    | Codec in C++ and Python, vectors, sheet: priority bits, type 6, further position values | done, `395efa2b` on branch `mc5-format` |
-| 2    | Long text: split on sending, both converters, reassembly, web GUI limit, phone          | running                                 |
-| 3    | Priority in the send queue, cap per sender, visible marker in MeshCom 4                 | open                                    |
-| 4    | Wind, gust, power, NTC, analog from the sensors into the MeshCom 5 position             | open                                    |
-| 5    | Remote management as type 24, both directions                                           | open                                    |
-| 6    | Bench: all types again, long text over a relay and with a lost part; full gate          | open                                    |
-| 7    | Files (types 19 to 21), after MeshCom 5 routing                                         | open                                    |
+| Wave | Content                                                                                 | State                                                                                                      |
+| ---- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1    | Codec in C++ and Python, vectors, sheet: priority bits, type 6, further position values | done, `395efa2b` on branch `mc5-format`                                                                    |
+| 2    | Long text: split on sending, both converters, reassembly, web GUI limit, phone          | code done, bench open: `38c71d27` `d66a2124` `29405416` `963cb7da` `c3cda1a1`                              |
+| 3    | Priority in the send queue, cap per sender, visible marker in MeshCom 4                 | code done, bench open: `7ec6689c`                                                                          |
+| 4    | Wind, gust, power, NTC, analog from the sensors into the MeshCom 5 position             | code done, bench open: `d39b20f1`                                                                          |
+| 5    | Remote management as type 24, both directions                                           | code done, bench open: `9e886fa5`                                                                          |
+| 6    | Bench: all types again, long text over a relay and with a lost part; full gate          | script `tools/bench/mc5_format.py` ready; waits for the sync word runs, then flash all four nodes together |
+| 7    | Files (types 19 to 21), after MeshCom 5 routing                                         | open                                                                                                       |
+
+## Open points after waves 2 to 5 (2026-12-18)
+
+- T-Deck: after a reboot the parts of an older long text show as single messages (the message id is not in the stored file).
+- NTC and analog input: exactly 0.0 is not sent, because the firmware has no "measured" flag for them.
+- Received further values are only in the log, not in the web GUI. A relay that rebuilds from MeshCom 4 loses them.
+- RAK4631 test build: about 27 kB flash left before waves 6 and 7. Files and routing need room there first.
+- `encodeAPRS` overflow (`2026f77e`): fixed; whether a received frame could trigger it on another path is not checked. No upstream issue.
