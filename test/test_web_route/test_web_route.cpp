@@ -256,6 +256,9 @@ static void test_api_prefix_rows_keep_the_trailing_slash(void)
 static void test_method_masks(void)
 {
     TEST_ASSERT_EQUAL(WR_RM_SEND, routeOf("POST", "/rmsend"));
+    TEST_ASSERT_EQUAL(WR_SENDMESSAGE_POST, routeOf("POST", "/sendmessage"));
+    TEST_ASSERT_NOT_EQUAL(WR_SENDMESSAGE_POST, routeOf("GET", "/sendmessage"));
+    TEST_ASSERT_EQUAL_UINT8(WRF_BODY | WRF_STATE, webRouteFlags(WR_SENDMESSAGE_POST));
     TEST_ASSERT_EQUAL(WR_NONE, routeOf("GET", "/rmsend")); // B1: today a 405 branch
     TEST_ASSERT_EQUAL(WR_RM_PASSWD, routeOf("POST", "/rmpasswd"));
     TEST_ASSERT_EQUAL(WR_NONE, routeOf("GET", "/rmpasswd"));
@@ -835,6 +838,7 @@ static std::string routeClass(uint8_t r)
     case WR_AU_STATUS: return "au_status";
     case WR_APRSWX_PREVIEW: return "aprswx_preview";
     case WR_SCREEN_RGB565: return "screen_rgb565";
+    case WR_SENDMESSAGE_POST: return "sendmessage_post";
     case WR_SCREEN_OLED: return "screen_oled";
     case WR_CALLFUNCTION: return "callfunction";
     case WR_SENDMESSAGE: return "sendmessage";
@@ -1318,7 +1322,8 @@ static void test_corpus_reaches_every_route(void)
         if (c.hit.find((uint8_t)r) == c.hit.end())
             missing += routeClass((uint8_t)r) + "(" + std::to_string(r) + ") ";
     // aprswx_preview (WEBUI-EXT-APRSWX B.6) is new: today's router has no branch for it, so the corpus cannot show it identical
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("aprswx_preview(21) screen_rgb565(22) ", missing.c_str(), "routes without an identical corpus request");
+    // the same holds for POST /sendmessage (MC5-FORMAT-01, long text)
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("aprswx_preview(21) screen_rgb565(22) sendmessage_post(26) ", missing.c_str(), "routes without an identical corpus request");
 }
 
 static void test_corpus_dump(void)
