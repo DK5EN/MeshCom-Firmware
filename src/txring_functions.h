@@ -47,6 +47,18 @@ extern uint8_t  ringKind[MAX_RING];
 // only in addTxRingEntryCore() under its lock, cleared by every other enqueue.
 extern bool     ringRxRelay[MAX_RING];
 
+// MC5-FORMAT-01: EMCOM text rank per slot (emcom_rank.h), only in MC5_ENABLED builds; elsewhere the array does not
+// exist and txRingRank() is 0. ringPriority[] keeps the class; the rank only moves the slot in the send and evict
+// order, and txRingTimingPrio() is the class the back-off uses.
+#include "emcom_rank.h"
+#if EMCOM_RANK_ENABLED
+extern uint8_t ringRank[MAX_RING];
+static inline uint8_t txRingRank(int slot) { return ringRank[slot]; }
+#else
+static inline uint8_t txRingRank(int slot) { (void)slot; return 0; }
+#endif
+extern uint8_t txRingTimingPrio(int slot);
+
 // RELAY-ORDER-01: current relay-noise hold penalty in ms (0 = none). Weak default 0 in
 // txring_functions.cpp; the radio glue (lora_functions.cpp) provides the strong definition.
 uint32_t relayNoiseCurrentPenaltyMs(void);

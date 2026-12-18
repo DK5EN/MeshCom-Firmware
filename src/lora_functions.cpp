@@ -4282,7 +4282,7 @@ static unsigned long csma_compute_timeout_slot_nofloor_today(int attempt, int sl
     if(attempt >= CSMA_MAX_ATTEMPTS)
         return CSMA_RAPID_RX_MS; // rapid-fire with preamble check, wie csma_compute_timeout_prio()
 
-    uint8_t prio = (slot >= 0) ? ringPriority[slot] : MSG_PRIO_NORMAL;
+    uint8_t prio = (slot >= 0) ? txRingTimingPrio(slot) : MSG_PRIO_NORMAL;   // MC5-FORMAT-01: relayed EMCOM text = class 2
 
     // CSMA-01: remember what this wait is armed for (csmaRearmOnEnqueue() in txring_functions.cpp).
     // The jitter is overwritten by the single draw in csma_compute_timeout_prio(); paths without
@@ -4330,7 +4330,7 @@ unsigned long csma_compute_timeout_slot(int attempt, int slot) {
     bool is_ack = txRingFrameIsAck(ringBuffer[slot] + 2, ringBuffer[slot][0]);   // ACK-AGE-01
     if(csmaAgeStageFor(age, is_ack) == 0)
         return today;
-    uint8_t prio = ringPriority[slot];
+    uint8_t prio = txRingTimingPrio(slot);
     long jit = random(0, CSMA_AGE_SLOTS + 1);
     unsigned long res = csmaApplyAgeFloorEx(today, age, prio, lora_time_on_air_ms(ringBuffer[slot][0]), jit, is_ack);
     if(bLORADEBUG && prio >= 1 && prio <= MSG_PRIO_NORMAL)
