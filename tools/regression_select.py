@@ -51,7 +51,7 @@ ALL_STEPS = (
 # The pytest files that read firmware sources, the build configuration or the build patches.
 # A firmware change runs these; a tool change runs the whole pytest step ("pytest").
 PYTEST_FIRMWARE = (
-    "tools/tests/test_fnv1a_single_source.py",
+    "tools/tests/test_fnv1a_single_source.py", "tools/tests/test_mc5_text_table.py",
     "tools/tests/test_mesh_policy_sites.py", "tools/tests/test_smartbeacon_signed_sites.py",
     "tools/tests/test_au_fences.py", "tools/tests/test_gen_web_assets.py",
     "tools/tests/test_gw_servers_golden.py", "tools/tests/test_tdeck_fonts.py",

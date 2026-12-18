@@ -8,7 +8,7 @@ Where the two differ, this sheet is valid (list at the end).
 
 - Bits are written most significant bit first. Numbers are unsigned unless stated. `offset n` means: value + n is written.
 - One frame is at most 255 bytes. No checksum field: the LoRa CRC covers the frame.
-- **One valid encoding per content.** The decoder rejects what the encoder would not produce: value out of range, padding bits
+- **One valid encoding per content** (the frame; compressed text see type 0). The decoder rejects what the encoder would not produce: value out of range, padding bits
   not 0, wrong length.
 - Types 1 to 6 have a fixed end: pad to a full byte, then the frame ends. More or fewer bytes: reject.
 - Type 0 ends with text: pad to a full byte, then the text runs to the end of the frame.
@@ -104,8 +104,9 @@ unchanged; compression is its own module and does the checks of table 1.
 
 **Table 1:** order-1 byte model with a 32-bit arithmetic coder, message ended by its own end symbol, trailing zero bytes not
 transmitted (the reader reads zeros past the end). Plain text is sent when the coded form is not shorter. The
-reader rejects an empty coded text, a last byte 0x00 and a text that is not longer than its coded form. Bytes after the end symbol
-are not detected. Definition and test vectors:
+reader rejects an empty coded text, a last byte 0x00, a text that is not longer than its coded form and a text of more than 195
+bytes: the limit is the same for plain and compressed text. Coded text is not canonical: several last bytes can give the same
+text and bytes after the end symbol are not detected, so nothing may compare coded bytes to find duplicates. Definition and test vectors:
 `src/mc5_text_table.h`, `test/golden/mc5/text.txt`.
 
 ## Type 1: position
