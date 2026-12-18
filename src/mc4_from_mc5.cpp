@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "gw_ack_frame.h"
+#include "mc5_rm.h"
 #include "mc5_text.h"
 
 namespace
@@ -385,7 +386,7 @@ int ackFrame(const Mc5Frame &f, uint8_t *out, size_t cap)
 Mc5Route mc5RouteDecide(const Mc5Frame &f)
 {
     // TODO(MC5-ROUTE-01): types 16 and 17 and the targeted form are decided here, before the duplicate check.
-    if (f.type >= MC5_EXT_FIRST)
+    if (f.type >= MC5_EXT_FIRST && f.type != MC5_RM)
         return MC5_ROUTE_EXTENSION;
     return f.targeted ? MC5_ROUTE_TARGETED : MC5_ROUTE_DELIVER;
 }
@@ -399,7 +400,7 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
         return err(MC4_DROP_LONG);
     if (f.type == MC5_ACK)
         return ackFrame(f, out, cap);
-    if (f.type > MC5_TEXT_PART)
+    if (f.type > MC5_TEXT_PART && f.type != MC5_RM)
         return err(MC4_DROP_TYPE);
 
     // sender
@@ -449,7 +450,8 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
     char sub;
 
     // 1. everything that can refuse before a byte is written
-    const bool textual = f.type == MC5_TEXT || f.type == MC5_TEXT_PART;
+    const bool rmf = f.type == MC5_RM;
+    const bool textual = f.type == MC5_TEXT || f.type == MC5_TEXT_PART || rmf;
     if (textual || f.type == MC5_TEXT_ACK)
     {
         if (!destOf(f, dest))
@@ -482,6 +484,18 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
         if (f.ackRequest && (f.id & 0x3FF) > 999)
             return err(MC4_DROP_TEXT_DATA);
     }
+    const uint8_t *rmText = f.textKind == MC5_TXT_TABLE1 ? tb : f.text;
+    if (rmf)
+    {
+        // never guess: a command number this version does not know, a text off the grammar, a destination that is no station
+        const bool known = f.rmCmd >= 1 && mc5RmName(f.rmCmd);
+        const bool ok = f.destKind == MC5_TO_CALL && f.rmResult <= 1 &&
+                        (f.rmReply ? (f.rmCmd == 0 || known) && tl >= 1 && mc5RmBodyOk(rmText, (size_t)tl, MC5_RM_RESULT_MAX)
+                                   : known && !f.rmResult && (f.rmCtr || mc5RmIsSync(f.rmCmd)) &&
+                                         (tl == 0 || mc5RmBodyOk(rmText, (size_t)tl, MC5_RM_ARGS_MAX)));
+        if (!ok)
+            return err(MC4_DROP_RM);
+    }
     if (f.type == MC5_POS && (hasNul(f.comment, f.comment ? f.commentLen : 0) || hasNul(f.name, f.name ? f.nameLen : 0)))
         return err(MC4_DROP_NUL);
 
@@ -491,6 +505,7 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
     case MC5_TEXT:
     case MC5_TEXT_PART:
     case MC5_TEXT_ACK:
+    case MC5_RM:
         ptype = ':';
         break;
     case MC5_POS:
@@ -537,6 +552,26 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
             w.num(f.id & 0x3FF, 3);
         }
         break;
+    case MC5_RM:
+    {
+        // "RM1 <ctr> <cmd>[ <args>] <tag>" or "RM1 <ctr> ok|err <result> <tag>"
+        w.str("RM1 ");
+        w.num(f.rmCtr);
+        w.put(' ');
+        w.str(f.rmReply ? (f.rmResult ? "err" : "ok") : mc5RmName(f.rmCmd));
+        if (tl)
+        {
+            w.put(' ');
+            w.bytes(rmText, (size_t)tl);
+        }
+        w.put(' ');
+        for (int i = 0; i < 8; i++)
+        {
+            w.put((uint8_t)"0123456789abcdef"[f.rmTag[i] >> 4]);
+            w.put((uint8_t)"0123456789abcdef"[f.rmTag[i] & 15]);
+        }
+        break;
+    }
     case MC5_TEXT_ACK:
     {
         // "<destination padded to 9>:ack123"
@@ -640,7 +675,7 @@ int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, M
 
 const char *mc4DropName(int reason)
 {
-    static const char *const names[MC4_DROP_COUNT] = {"?", "text_kind", "text_data", "nul", "long", "path", "sender", "dest", "type", "hey_path"};
+    static const char *const names[MC4_DROP_COUNT] = {"?", "text_kind", "text_data", "nul", "long", "path", "sender", "dest", "type", "hey_path", "rm"};
     int i = reason < 0 ? -reason : reason;
     return i >= 1 && i < MC4_DROP_COUNT ? names[i] : "?";
 }

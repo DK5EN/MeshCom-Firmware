@@ -12,12 +12,13 @@
 #define MC5_REPORTS_MAX 15
 #define MC5_HN_MAX 8
 #define MC5_TEXT_MAX 195   // coded text or extension body: 15 relay hashes and the longest destination still fit 255 bytes (type 6: exactly)
-#define MC5_EXT_FIRST 16   // types 16..31: relay, do not display; the body is in text/textLen, may be empty
+#define MC5_EXT_FIRST 16   // types 16..31: relay, do not display; the body is in text/textLen, may be empty (type 24 has its own fields)
 
 enum Mc5Type : uint8_t
 {
     MC5_TEXT = 0, MC5_POS = 1, MC5_HEY = 2, MC5_HN = 3, MC5_TEXT_ACK = 4, MC5_ACK = 5,
-    MC5_TEXT_PART = 6   // one part of a long text; types 7..15 stay unknown
+    MC5_TEXT_PART = 6,  // one part of a long text; types 7..15 stay unknown
+    MC5_RM = 24         // remote management (RM1); the other types 16..31 stay opaque
 };
 enum Mc5DestKind : uint8_t { MC5_TO_ALL = 0, MC5_TO_GROUP, MC5_TO_CALL, MC5_TO_TAG, MC5_TO_SERVICE };
 enum Mc5TextKind : uint8_t { MC5_TXT_PLAIN = 0, MC5_TXT_TABLE1 = 1 }; // 2 and 3: relay, do not display
@@ -67,7 +68,7 @@ struct Mc5Frame
     uint8_t relayCount;
     uint16_t relay[MC5_RELAYS_MAX];
 
-    // destination, types 0, 4 and 6
+    // destination, types 0, 4, 6 and 24 (24: a station only)
     uint8_t destKind;    // Mc5DestKind
     uint32_t destGroup;
     char destName[16];   // base callsign, hashtag without '#', or service name
@@ -79,6 +80,14 @@ struct Mc5Frame
     const uint8_t *text;
     uint8_t textLen;     // 0..MC5_TEXT_MAX; type 6: 1..MC5_TEXT_MAX
     uint8_t part, total; // type 6, 1-based: total 2..16, part 1..total
+
+    // remote management, type 24 (header, destination as a station, text and textKind as above; the text is the arguments of a
+    // command or the result text of a reply). Command: rmCmd 1..255 and rmResult 0. Reply: rmCmd 0 ("not given") or a number, result 0 ok, 1 error.
+    // Not checked here: that the number is known, counter 0 only for sync (src/mc5_rm.h and the converters do)
+    bool rmReply;
+    uint8_t rmCmd, rmResult;
+    uint32_t rmCtr;
+    uint8_t rmTag[8];
 
     // text ACK (type 4); the gateway ACK (type 5) is only hop and id
     bool rej;

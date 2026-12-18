@@ -110,3 +110,82 @@ def test_dm_ack_request_and_counter_limit() -> None:
     assert (fr["type"], fr["ackreq"], fr["text"]) == (0, 1, b"(2/3) ")
     fr = _conv("[EMCOM] (2/3) a", mid=0x2A3B03E8)  # counter 1000: priority only
     assert (fr["type"], fr["prio"], fr["text"]) == (0, 1, b"(2/3) a")
+
+
+# ---------------------------------------------------------------- remote management (type 24)
+
+TAG = "0123456789abcdef"
+
+
+def _rm(payload: str, dest: str = "DK5EN-90", mid: int = 0x2A3B0045) -> M.Frame:
+    return P.V.convert(P.mk(":", "DK5EN-1", dest, payload, mid=mid))
+
+
+def test_every_command_converts_with_its_list_number() -> None:
+    for no, name in enumerate(M.RM_COMMANDS, 1):
+        ctr = 0 if name == "sync" else 40 + no
+        for args in ("", "a2 on", "n" * 39):
+            text = f"RM1 {ctr} {name}{' ' + args if args else ''} {TAG}"
+            fr = _rm(text)
+            assert fr["type"] == 24 and fr["cmd"] == no and fr["reply"] == 0 and fr["res"] == 0
+            assert (fr["ctr"], fr["text"], fr["tag"]) == (ctr, args.encode(), bytes.fromhex(TAG))
+            assert fr["to"] == "call:DK5EN:90" and fr["prio"] == 0 and fr["id"] == 0x2A3B0045
+
+
+def test_replies_convert_without_a_number() -> None:
+    fr = _rm(f"RM1 1 ok rebooting {TAG}")
+    assert (fr["type"], fr["reply"], fr["cmd"], fr["res"], fr["text"]) == (
+        24,
+        1,
+        0,
+        0,
+        b"rebooting",
+    )
+    fr = _rm(f"RM1 44 err range 0..22 {TAG}")
+    assert (fr["reply"], fr["res"], fr["ctr"], fr["text"]) == (1, 1, 44, b"range 0..22")
+    assert _rm(f"RM1 3 ok {'x' * 105} {TAG}")["text"] == b"x" * 105
+    assert _rm(f"RM1 0 ok ctr=1 v=4.40a {TAG}")["ctr"] == 0
+
+
+def test_vectors_of_remote_cmd_vectors_json_convert() -> None:
+    import json
+
+    vec = json.loads(P.RM_VECTORS.read_text())
+    for c in vec["commands"]:
+        fr = _rm(c["dm_text"])
+        if c["cmd"] in M.RM_COMMANDS:
+            assert fr["type"] == 24 and fr["cmd"] == M.RM_COMMANDS.index(c["cmd"]) + 1
+            assert fr["text"] == c["args"].encode() and fr["ctr"] == c["ctr"]
+            assert fr["tag"] == bytes.fromhex(c["tag"])
+        else:
+            assert fr["type"] == 0
+    for r in vec["replies"]:
+        fr = _rm(r["reply_text"])
+        assert fr["type"] == 24 and fr["reply"] == 1 and fr["tag"] == bytes.fromhex(r["reply_tag"])
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        f"RM1 5 dfu {TAG}", f"RM1 5 Reboot {TAG}", f"RM1 05 reboot {TAG}", f"RM1 0 reboot {TAG}",
+        f"RM1 4294967296 reboot {TAG}", f"RM1 5a reboot {TAG}", f"RM1  5 reboot {TAG}", f"RM1 5  reboot {TAG}",
+        f"RM1 5 setout  a2 on {TAG}", f"RM1 5 setout a2  on {TAG}", f"RM1 5 reboot  {TAG}",
+        f"RM1 5 reboot {TAG.upper()}", "RM1 5 reboot 0123456789abcde", "RM1 5 reboot 0123456789abcdef0",
+        "RM1 5 reboot", f"RM1 5 ok {TAG}", f"RM1 5 ok  x {TAG}", f"RM1 5 OK x {TAG}",
+        f"RM1 5 name {'n' * 40} {TAG}", f"RM1 5 ok {'z' * 106} {TAG}", f"RM1 5 reboot {TAG}{{069",
+        f"[EMCOM] RM1 5 reboot {TAG}", f"(1/2) RM1 5 reboot {TAG}", f" RM1 5 reboot {TAG}",
+        f"rm1 5 reboot {TAG}", f"RM1 5 name \u00e4 {TAG}",
+    ],
+)  # fmt: skip
+def test_rm_near_misses_stay_type_0_text(payload: str) -> None:
+    fr = _rm(payload)
+    assert fr["type"] in (0, 6) and "cmd" not in fr
+
+
+@pytest.mark.parametrize("dest", ["*", "9999", "QB2XYZABC", "QB2XYZ-123"])
+def test_rm_to_no_station_stays_text(dest: str) -> None:
+    assert _rm(f"RM1 5 reboot {TAG}", dest=dest)["type"] == 0
+
+
+def test_rm_counter_above_999_changes_nothing() -> None:
+    assert _rm(f"RM1 5 reboot {TAG}", mid=0x2A3B03E8)["type"] == 24

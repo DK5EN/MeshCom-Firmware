@@ -370,6 +370,23 @@ void hn(Cur &c, Mc5Frame &f)
     }
 }
 
+// Type 24 after the header: padding (as every type 16..31, so a relay that knows no body still carries it), then bits, then the tag.
+void rm(Cur &c, Mc5Frame &f)
+{
+    c.pad();
+    dest(c, f);
+    c.F(f.rmReply, 1);
+    c.F(f.rmCtr, 32);
+    c.F(f.rmCmd, 8);
+    c.F(f.rmResult, 2);
+    c.F(f.textKind, 2);
+    if (!c.err && (f.destKind != MC5_TO_CALL || f.rmResult > 1 || (!f.rmReply && (!f.rmCmd || f.rmResult))))
+        c.fail(MC5_E_RANGE);
+    c.pad();
+    for (uint8_t i = 0; i < 8; i++)
+        c.F(f.rmTag[i], 8);
+}
+
 void walk(Cur &c, Mc5Frame &f)
 {
     if (c.wr && f.type > 31)
@@ -430,12 +447,15 @@ void walk(Cur &c, Mc5Frame &f)
             hey(c, f);
         else if (t == MC5_HN)
             hn(c, f);
+        else if (t == MC5_RM)
+            rm(c, f);
     }
     c.pad();
     if (t == MC5_TEXT || t == MC5_TEXT_PART || t >= MC5_EXT_FIRST)
     {
         uint32_t n = c.wr ? f.textLen : (c.lim - c.pos) >> 3;
-        if (n > MC5_TEXT_MAX || (n == 0 && (t == MC5_TEXT_PART || (t == MC5_TEXT && f.textKind))))
+        if (n > MC5_TEXT_MAX ||
+            (n == 0 && (t == MC5_TEXT_PART || ((t == MC5_TEXT || t == MC5_RM) && f.textKind) || (t == MC5_RM && f.rmReply))))
             c.fail(MC5_E_RANGE);
         if (!c.wr)
             f.textLen = (uint8_t)n;

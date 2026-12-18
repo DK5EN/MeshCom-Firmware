@@ -19,6 +19,7 @@
 #include "real_encoder.h"
 #include <mc5_codec.h>
 #include <mc5_from_mc4.h>
+#include <mc5_rm.h>
 #include <mc5_text.h>
 
 void setUp(void) {}
@@ -269,7 +270,7 @@ static void test_compress_decodes_to_the_same_text(void)
         Mc5Frame fa, fb;
         if (mc5Decode(plain, (size_t)a, fa) || b < 0 || mc5Decode(zip, (size_t)b, fb))
             fail(p, "decode");
-        if (fa.type != MC5_TEXT && fa.type != MC5_TEXT_PART)
+        if (fa.type != MC5_TEXT && fa.type != MC5_TEXT_PART && fa.type != MC5_RM)
         {
             if (a != b || memcmp(plain, zip, (size_t)a))
                 fail(p, "compress changes a frame that is no text");
@@ -281,7 +282,8 @@ static void test_compress_decodes_to_the_same_text(void)
         if (na < 0 || na != nb || memcmp(ta, tb, (size_t)na))
             fail(p, "compressed text decodes differently");
         if (fb.ackRequest != fa.ackRequest || fb.destKind != fa.destKind || fb.id != fa.id || fb.type != fa.type || fb.prio != fa.prio ||
-            fb.part != fa.part || fb.total != fa.total)
+            fb.part != fa.part || fb.total != fa.total || fb.rmReply != fa.rmReply || fb.rmCmd != fa.rmCmd || fb.rmResult != fa.rmResult ||
+            fb.rmCtr != fa.rmCtr || memcmp(fb.rmTag, fa.rmTag, sizeof fa.rmTag))
             fail(p, "compress changes the header");
         if (fb.textKind == MC5_TXT_TABLE1)
         {
@@ -560,6 +562,209 @@ static void test_prefix_text_limits(void)
     TEST_ASSERT_EQUAL_INT(-MC5_SKIP_TEXT_LEN, convText("9999", ("[EMCOM!] (16/16) " + a + "x").c_str(), 0x2A3B0045, false, f, out, sizeof out));
 }
 
+// ---- remote management (type 24): exactly the grammar of docs/rm1-hmac.md, everything else stays text ----------------
+
+static const char *const TAG = "0123456789abcdef";
+
+static std::string renderRm(const Mc5Rm &r)
+{
+    char h[17];
+    for (int i = 0; i < 8; i++)
+        snprintf(h + 2 * i, 3, "%02x", r.tag[i]);
+    std::string s = "RM1 " + std::to_string(r.ctr) + " " + (r.reply ? (r.result ? "err" : "ok") : mc5RmName(r.cmd));
+    if (r.textLen)
+        s += " " + std::string((const char *)r.text, r.textLen);
+    return s + " " + h;
+}
+
+// the DM to DK5EN-90 as a type 24 frame; false when it stays something else
+static bool asRm(const std::string &text, Mc5Frame &f, uint8_t *out, bool compress = false)
+{
+    TEST_ASSERT_TRUE_MESSAGE(convText("DK5EN-90", text.c_str(), 0x2A3B0045, compress, f, out, 255) > 0, text.c_str());
+    return f.type == MC5_RM;
+}
+
+static void expectRm(const std::string &text, bool reply, uint8_t cmd, uint8_t res, uint32_t ctr, const std::string &rest)
+{
+    for (int z = 0; z < 2; z++)
+    {
+        Mc5Frame f;
+        uint8_t wire[255];
+        TEST_ASSERT_TRUE_MESSAGE(asRm(text, f, wire, z != 0), text.c_str());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(reply, f.rmReply, text.c_str());
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(cmd, f.rmCmd, text.c_str());
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(res, f.rmResult, text.c_str());
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(ctr, f.rmCtr, text.c_str());
+        TEST_ASSERT_EQUAL_UINT8(0, f.prio);
+        TEST_ASSERT_FALSE(f.ackRequest);
+        TEST_ASSERT_EQUAL_UINT32(0x2A3B0045, f.id);
+        TEST_ASSERT_EQUAL_UINT8(MC5_TO_CALL, f.destKind);
+        TEST_ASSERT_EQUAL_STRING("DK5EN", f.destName);
+        TEST_ASSERT_EQUAL_UINT8(90, f.destSsid);
+        uint8_t t[MC5_TEXT_MAX];
+        const int n = text_of(f, t);
+        TEST_ASSERT_EQUAL_INT_MESSAGE((int)rest.size(), n, text.c_str());
+        if (n)
+            TEST_ASSERT_EQUAL_MEMORY_MESSAGE(rest.data(), t, (size_t)n, text.c_str());
+        for (int i = 0; i < 8; i++)
+            TEST_ASSERT_EQUAL_UINT8((uint8_t)(strtoul(std::string(TAG).substr(2 * i, 2).c_str(), NULL, 16)), f.rmTag[i]);
+    }
+}
+
+static void test_remote_commands_and_replies_become_type_24(void)
+{
+    // every command of RM_COMMAND_LIST, without and with arguments, counter 0 only for sync
+    for (unsigned no = 1; no <= RM_COMMAND_COUNT; no++)
+    {
+        const std::string name = mc5RmName((uint8_t)no);
+        const uint32_t ctr = name == "sync" ? 0 : 41 + no;
+        expectRm("RM1 " + std::to_string(ctr) + " " + name + " " + TAG, false, (uint8_t)no, 0, ctr, "");
+        expectRm("RM1 " + std::to_string(ctr) + " " + name + " a2 on " + TAG, false, (uint8_t)no, 0, ctr, "a2 on");
+        expectRm("RM1 " + std::to_string(ctr) + " " + name + " " + std::string(39, 'n') + " " + TAG, false, (uint8_t)no, 0, ctr, std::string(39, 'n'));
+    }
+    expectRm(std::string("RM1 4294967295 status ") + TAG, false, 2, 0, 4294967295u, "");
+    expectRm(std::string("RM1 1 name Martin ") + TAG, false, 20, 0, 1, "Martin");
+    expectRm(std::string("RM1 43 setout a2 on ") + TAG, false, 13, 0, 43, "a2 on");
+    expectRm(std::string("RM1 44 upd go v4.41a ") + TAG, false, 25, 0, 44, "go v4.41a");
+    expectRm(std::string("RM1 5 pos 48.40812 11.73812 492 ") + TAG, false, 22, 0, 5, "48.40812 11.73812 492");
+    // the tag as last 16 characters, whatever the arguments look like
+    expectRm(std::string("RM1 5 name ") + TAG + " " + TAG, false, 20, 0, 5, TAG);
+    // replies: number not given
+    expectRm(std::string("RM1 1 ok rebooting ") + TAG, true, 0, 0, 1, "rebooting");
+    expectRm(std::string("RM1 44 err range ") + TAG, true, 0, 1, 44, "range");
+    expectRm(std::string("RM1 0 ok ctr=42 v=4.40a ") + TAG, true, 0, 0, 0, "ctr=42 v=4.40a");
+    expectRm("RM1 9 ok " + std::string(105, 'x') + " " + TAG, true, 0, 0, 9, std::string(105, 'x'));
+    expectRm("RM1 9 err " + std::string(105, 'y') + " " + TAG, true, 0, 1, 9, std::string(105, 'y'));
+    expectRm(std::string("RM1 9 ok a b c ") + TAG, true, 0, 0, 9, "a b c");
+}
+
+static void test_remote_near_misses_stay_text_byte_for_byte(void)
+{
+    static const char *const miss[] = {
+        "RM1 5 dfu", "RM1 5 Reboot", "RM1 05 reboot", "RM1 00 sync", "RM1 0 reboot", "RM1 0 status", "RM1 4294967296 reboot", "RM1 +5 reboot",
+        "RM1 5a reboot", "RM1 -5 reboot", "RM1  5 reboot", "RM1 5  reboot", "RM1 5 setout  a2 on", "RM1 5 setout a2  on", "RM1 5 setout a2 on ",
+        "RM1 5 reboot ", "RM1 5 ok", "RM1 5 err", "RM1 5 ok ", "RM1 5 ok  x", "RM1 5 ok x ", "RM1 5 OK x", "RM1 5 Err x", "RM1 5 okx", "RM1 5 ok_x",
+        "RM1 5 reboot x", "RM1 5 sync x",
+    };
+    for (size_t i = 0; i < sizeof miss / sizeof *miss; i++)
+    {
+        // each with the tag after it, and again with a malformed tag
+        const std::string good = std::string(miss[i]) + " " + TAG;
+        const std::string tags[] = {good, std::string(miss[i]) + " 0123456789abcdeF", std::string(miss[i]) + " 0123456789abcde",
+                                    std::string(miss[i]) + " 0123456789abcdef0", std::string(miss[i]) + "0123456789abcdef", std::string(miss[i]),
+                                    std::string(miss[i]) + " 0123456789abcdeg"};
+        for (size_t k = 0; k < sizeof tags / sizeof *tags; k++)
+        {
+            // "RM1 5 reboot x" with a tag is a command with arguments: a command off the shape, but inside the grammar
+            if (k == 0 && (!strcmp(miss[i], "RM1 5 reboot x") || !strcmp(miss[i], "RM1 5 sync x")))
+                continue;
+            // the tag glued on behind a space is the one space before the tag
+            if (k == 4 && miss[i][strlen(miss[i]) - 1] == ' ')
+                continue;
+            expectText("DK5EN-90", tags[k].c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, tags[k].c_str());
+        }
+    }
+    // marker, part mark and ACK request around a good command make it text again (type 24 has none of them)
+    const std::string cmd = std::string("RM1 5 reboot ") + TAG;
+    expectText("DK5EN-90", ("[EMCOM] " + cmd).c_str(), 0x2A3B0045, MC5_TEXT, 1, 0, 0, cmd.c_str());
+    expectText("DK5EN-90", ("[EMCOM!] " + cmd).c_str(), 0x2A3B0045, MC5_TEXT, 2, 0, 0, cmd.c_str());
+    expectText("DK5EN-90", ("(1/2) " + cmd).c_str(), 0x2A3B0045, MC5_TEXT_PART, 0, 1, 2, cmd.c_str());
+    expectText("DK5EN-90", (cmd + "{069").c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, cmd.c_str(), true);
+    expectText("DK5EN-90", (" " + cmd).c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, (" " + cmd).c_str());
+    expectText("DK5EN-90", ("x" + cmd).c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, ("x" + cmd).c_str());
+    expectText("DK5EN-90", ("rm1" + cmd.substr(3)).c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, ("rm1" + cmd.substr(3)).c_str());
+    // lengths: 40 characters of arguments, 106 of a result
+    const std::string a40 = "RM1 5 name " + std::string(40, 'n') + " " + TAG, r106 = "RM1 5 ok " + std::string(106, 'z') + " " + TAG;
+    expectText("DK5EN-90", a40.c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, a40.c_str());
+    expectText("DK5EN-90", r106.c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, r106.c_str());
+    // not to a station: all, group, a service name, a name with a three digit ssid
+    for (const char *dst : {"*", "9999", "QB2XYZABC", "QB2XYZ-123"})
+        expectText(dst, cmd.c_str(), 0x2A3B0045, MC5_TEXT, 0, 0, 0, cmd.c_str());
+    // a station without ssid is a station
+    {
+        Mc5Frame f;
+        uint8_t out[255];
+        TEST_ASSERT_TRUE(convText("QB2XYZ", cmd.c_str(), 0x2A3B0045, false, f, out, sizeof out) > 0);
+        TEST_ASSERT_EQUAL_UINT8(MC5_RM, f.type);
+    }
+    // the counter above 999 changes nothing: there is no ACK request in type 24
+    {
+        Mc5Frame f;
+        uint8_t out[255];
+        TEST_ASSERT_TRUE(convText("DK5EN-90", cmd.c_str(), 0x2A3B03E8, false, f, out, sizeof out) > 0);
+        TEST_ASSERT_EQUAL_UINT8(MC5_RM, f.type);
+    }
+}
+
+// the grammar function on its own, over every byte value and every length, with exactly sized buffers (ASan)
+static void test_remote_parser_is_total_and_reversible(void)
+{
+    Rng rng = {0x524D312D4752414DULL};
+    std::vector<std::string> seeds;
+    for (unsigned no = 1; no <= RM_COMMAND_COUNT; no++)
+    {
+        seeds.push_back("RM1 " + std::to_string(no) + " " + mc5RmName((uint8_t)no) + " " + TAG);
+        seeds.push_back("RM1 " + std::to_string(no * 100003u) + " " + mc5RmName((uint8_t)no) + " a2 on " + TAG);
+    }
+    seeds.push_back(std::string("RM1 0 sync ") + TAG);
+    seeds.push_back(std::string("RM1 7 ok rebooting ") + TAG);
+    seeds.push_back(std::string("RM1 7 err range 0..22 ") + TAG);
+    int accepted = 0;
+    for (const std::string &sd : seeds)
+    {
+        for (size_t cut = 0; cut <= sd.size(); cut++)
+        {
+            Exact x((const uint8_t *)sd.data(), cut);
+            Mc5Rm r;
+            if (mc5RmParse(x.p, x.n, r))
+                TEST_ASSERT_EQUAL_STRING_MESSAGE(sd.c_str(), renderRm(r).c_str(), "a prefix parsed");
+        }
+        for (int it = 0; it < 4000; it++)
+        {
+            std::string m = sd;
+            const uint32_t k = 1 + rng.below(3);
+            for (uint32_t j = 0; j < k; j++)
+            {
+                const uint32_t at = rng.below((uint32_t)m.size());
+                const uint32_t how = rng.below(4);
+                if (how == 0)
+                    m[at] = (char)rng.next();
+                else if (how == 1)
+                    m[at] = (char)(0x20 + rng.below(0x5F));
+                else if (how == 2)
+                    m.insert(at, 1, rng.below(2) ? ' ' : (char)(0x20 + rng.below(0x5F)));
+                else
+                    m.erase(at, 1);
+                if (m.empty())
+                    m = "R";
+            }
+            Exact x((const uint8_t *)m.data(), m.size());
+            Mc5Rm r;
+            if (!mc5RmParse(x.p, x.n, r))
+                continue;
+            accepted++;
+            // anything accepted writes back as exactly the same text, the arguments point inside the input
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(m.c_str(), renderRm(r).c_str(), "parse is not reversible");
+            TEST_ASSERT_TRUE(r.text >= x.p && r.text + r.textLen <= x.p + x.n);
+            TEST_ASSERT_TRUE(r.reply ? r.cmd == 0 : r.cmd >= 1 && r.cmd <= RM_COMMAND_COUNT);
+            TEST_ASSERT_TRUE(r.reply || r.ctr || mc5RmIsSync(r.cmd));
+            TEST_ASSERT_TRUE(r.textLen <= (r.reply ? MC5_RM_RESULT_MAX : MC5_RM_ARGS_MAX));
+        }
+    }
+    TEST_ASSERT_TRUE_MESSAGE(accepted > 1000, "the mutations never hit the grammar");
+    // control, high and NUL bytes anywhere in a good text are refused
+    const std::string good = std::string("RM1 5 name Martin ") + TAG;
+    for (size_t at = 0; at < good.size(); at++)
+        for (int c : {0, 1, 9, 10, 0x1F, 0x7F, 0x80, 0xC3, 0xFF})
+        {
+            std::string m = good;
+            m[at] = (char)c;
+            Mc5Rm r;
+            Exact x((const uint8_t *)m.data(), m.size());
+            TEST_ASSERT_FALSE_MESSAGE(mc5RmParse(x.p, x.n, r), m.c_str());
+        }
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -571,6 +776,9 @@ int main(int, char **)
     RUN_TEST(test_priority_and_part_markers);
     RUN_TEST(test_near_misses_stay_plain_text);
     RUN_TEST(test_prefix_text_limits);
+    RUN_TEST(test_remote_commands_and_replies_become_type_24);
+    RUN_TEST(test_remote_near_misses_stay_text_byte_for_byte);
+    RUN_TEST(test_remote_parser_is_total_and_reversible);
     RUN_TEST(test_real_encoder_vectors);
     RUN_TEST(test_real_encoder_wire_golden_frames);
     return UNITY_END();
