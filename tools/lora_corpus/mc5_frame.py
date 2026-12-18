@@ -3,9 +3,10 @@
 Format: docs/architecture/13-mc5-frame-format.md. A frame is a dict; `encode` and `decode` turn it
 into bytes and back, anything the sheet rejects raises `FrameError`.
 
-Keys. Header (types 0-4, 16-31): type call ssid id server track mesh offline targeted hop relays
-(list of hashes). Type 0: to ackreq kind text. Type 1: lat lon sym (2 chars) fields (dict keyed as
-in FIELDS; R list, K (course, speed), Y 1) comment name. Type 2: gw hw fw sub (int) salt ncnt
+Keys. Header (types 0-4, 6, 16-31): type call ssid id server track mesh offline targeted hop prio
+relays (list of hashes). Type 0: to ackreq kind text. Type 6 (one part of a long text): to ackreq
+kind part total text. Type 1: lat lon sym (2 chars) fields (dict keyed as in FIELDS; R list,
+K (course, speed), Y 1) extra (list of (number, value), further values) comment name. Type 2: gw hw fw sub (int) salt ncnt
 (None = unknown) reports [(count or None, rssi, snr)]. Type 3: heard trunc entries
 [(hash, snr, collision)]. Type 4: to rej no. Type 5: type hop id. Types 16-31: body.
 `to` is "all", "group:N", "call:BASE:SSIDCODE", "tag:NAME" or "service:NAME"; text, comment, name,
@@ -25,6 +26,7 @@ VERSION = 4
 FRAME_MAX = 255
 TEXT_MAX = 195
 COUNTER_MAX = 999
+EXTRA_MAX = 15
 SSID_MAX = 110
 EXT_FIRST, EXT_LAST = 16, 31
 # Optional position fields in wire order (field 0 = highest of 19 bits): key, bits, offset.
@@ -50,15 +52,17 @@ _HEADER_KEYS = (
     "offline",
     "targeted",
     "hop",
+    "prio",
     "relays",
 )
 _BODY_KEYS: dict[int, tuple[str, ...]] = {
     0: ("to", "ackreq", "kind", "text"),
-    1: ("lat", "lon", "sym", "fields", "comment", "name"),
+    1: ("lat", "lon", "sym", "fields", "extra", "comment", "name"),
     2: ("gw", "hw", "fw", "sub", "salt", "ncnt", "reports"),
     3: ("heard", "trunc", "entries"),
     4: ("to", "rej", "no"),
     5: ("type", "hop", "id"),
+    6: ("to", "ackreq", "kind", "part", "total", "text"),
 }
 
 
@@ -183,6 +187,7 @@ def _put_header(w: BitWriter, f: Frame) -> None:
     hop = _int(f["hop"], 0, 15 if f["targeted"] else 7, "hop")
     _need(not f["targeted"] or hop <= len(relays), "targeted hop above relay count")
     w.put(hop, 4 if f["targeted"] else 3)
+    w.put(_int(f["prio"], 0, 3, "prio"), 2)
     w.put(len(relays), 4)
     for h in relays:
         w.put(_int(h, 0, 0xFFFF, "relay hash"), 16)
@@ -204,6 +209,7 @@ def _get_header(r: BitReader, t: int) -> Frame:
     for k in ("server", "track", "mesh", "offline", "targeted"):
         f[k] = r.get(1)
     f["hop"] = r.get(4 if f["targeted"] else 3)
+    f["prio"] = r.get(2)
     n = r.get(4)
     _need(not f["targeted"] or f["hop"] <= n, "targeted hop above relay count")
     f["relays"] = [r.get(16) for _ in range(n)]
@@ -284,7 +290,7 @@ def encode(f: Frame) -> bytes:
 
 def _encode(f: Frame) -> bytes:
     t = _int(f["type"], 0, EXT_LAST, "type")
-    _need(t <= 5 or t >= EXT_FIRST, "type")
+    _need(t <= 6 or t >= EXT_FIRST, "type")
     w = BitWriter()
     if t == 5:
         w.put((VERSION << 5) | t, 8)
@@ -294,7 +300,7 @@ def _encode(f: Frame) -> bytes:
         return w.to_bytes()
     _put_header(w, f)
     tail = b""
-    if t == 0:
+    if t in (0, 6):
         kind = _put_dest(w, f, False)
         ack = _int(f["ackreq"], 0, 1, "ackreq")
         if kind in ("call", "service"):
@@ -304,8 +310,14 @@ def _encode(f: Frame) -> bytes:
             _need(not ack, "ACK request without personal destination")
         tk = _int(f["kind"], 0, 3, "text kind")
         w.put(tk, 2)
+        if t == 6:
+            total = _int(f["total"], 2, 16, "total parts")
+            part = _int(f["part"], 1, total, "part number")
+            _need((f["id"] & 0x3FF) <= COUNTER_MAX, "long text part above counter 999")
+            w.put(part - 1, 4)
+            w.put(total - 1, 4)
         tail = _bytes(f["text"], TEXT_MAX, "text")
-        _need(tk == 0 or tail != b"", "empty coded text")
+        _need(tk == 0 and t == 0 or tail != b"", "empty coded text or empty part")
     elif t == 1:
         tail = _put_position(w, f)
     elif t == 2:
@@ -384,6 +396,9 @@ def _put_position(w: BitWriter, f: Frame) -> bytes:
         if k in fields:
             present |= 1 << (18 - i)
     w.put(present, 19)
+    extra = f["extra"]
+    _need(isinstance(extra, (list, tuple)) and len(extra) <= EXTRA_MAX, "further values")
+    w.put(int(len(extra) > 0), 1)
     for k, bits, off in FIELDS:
         if k not in fields:
             continue
@@ -403,6 +418,17 @@ def _put_position(w: BitWriter, f: Frame) -> bytes:
             w.put(_int(v, 1, 3, "sensor block version"), 2)
         else:
             w.put(_int(v, -off, (1 << bits) - 1 - off, k) + off, bits)
+    if extra:
+        w.put(len(extra), 4)
+        last = 0
+        for no, val in extra:
+            _need(_int(no, 1, 63, "value number") > last, "value numbers not ascending")
+            last = no
+            _int(val, -(1 << 31), (1 << 31) - 1, "further value")
+            nbytes = next(n for n in (1, 2, 3, 4) if -(1 << (8 * n - 1)) <= val < 1 << (8 * n - 1))
+            w.put(no, 6)
+            w.put(nbytes - 1, 2)
+            w.put(val & ((1 << (8 * nbytes)) - 1), 8 * nbytes)
     return comment + name
 
 
@@ -423,7 +449,7 @@ def _decode(data: bytes) -> Frame:
     _need(1 <= len(data) <= FRAME_MAX, "frame length")
     _need(data[0] >> 5 == VERSION, "unknown version")
     t = data[0] & 31
-    _need(t <= 5 or t >= EXT_FIRST, "type to drop")
+    _need(t <= 6 or t >= EXT_FIRST, "type to drop")
     r = BitReader(data)
     r.get(8)
     if t == 5:
@@ -432,7 +458,7 @@ def _decode(data: bytes) -> Frame:
         _end(r)
         return f
     f = _get_header(r, t)
-    if t == 0:
+    if t in (0, 6):
         f["to"] = _get_dest(r, False)
         f["ackreq"] = 0
         if f["to"].startswith(("call:", "service:")):
@@ -442,10 +468,14 @@ def _decode(data: bytes) -> Frame:
                 "ACK request above counter 999",
             )
         f["kind"] = r.get(2)
+        if t == 6:
+            f["part"], f["total"] = r.get(4) + 1, r.get(4) + 1
+            _need(2 <= f["total"] and f["part"] <= f["total"], "part numbers")
+            _need((f["id"] & 0x3FF) <= COUNTER_MAX, "long text part above counter 999")
         _pad_r(r)
         f["text"] = r.get_bytes(r.remaining() // 8)
         _need(len(f["text"]) <= TEXT_MAX, "text above 195 bytes")
-        _need(f["kind"] == 0 or f["text"] != b"", "empty coded text")
+        _need(f["kind"] == 0 and t == 0 or f["text"] != b"", "empty coded text or empty part")
     elif t == 1:
         _get_position(r, f)
     elif t == 2:
@@ -506,6 +536,7 @@ def _get_position(r: BitReader, f: Frame) -> None:
         f["sym"] = "/#"
     clen, nlen = r.get(5), r.get(5)
     present = r.get(19)
+    more = r.get(1)
     fields: dict[str, Any] = {}
     for i, (k, bits, off) in enumerate(FIELDS):
         if not present >> (18 - i) & 1:
@@ -527,10 +558,29 @@ def _get_position(r: BitReader, f: Frame) -> None:
         else:
             fields[k] = r.get(bits) - off
     f["fields"] = fields
+    f["extra"] = _get_extra(r) if more else []
     _pad_r(r)
     _need(r.remaining() == 8 * (clen + nlen), "comment and name length")
     f["comment"] = r.get_bytes(clen)
     f["name"] = r.get_bytes(nlen)
+
+
+def _get_extra(r: BitReader) -> list[tuple[int, int]]:
+    n = r.get(4)
+    _need(n >= 1, "further values: count 0")
+    out: list[tuple[int, int]] = []
+    for _ in range(n):
+        no, nbytes = r.get(6), r.get(2) + 1
+        _need(no > (out[-1][0] if out else 0), "value numbers not ascending")
+        raw = r.get(8 * nbytes)
+        val = raw - (1 << 8 * nbytes) if raw >> (8 * nbytes - 1) else raw
+        if nbytes > 1:  # the next smaller width would have held it
+            _need(
+                not -(1 << (8 * nbytes - 9)) <= val < 1 << (8 * nbytes - 9),
+                "width not the smallest",
+            )
+        out.append((no, val))
+    return out
 
 
 # ---------------------------------------------------------------- text form
@@ -561,7 +611,7 @@ def _keys(f: Frame) -> tuple[str, ...]:
     t = f["type"]
     if t == 5:
         return _BODY_KEYS[5]
-    return _HEADER_KEYS + (_BODY_KEYS[t] if t <= 4 else ("body",))
+    return _HEADER_KEYS + (_BODY_KEYS[t] if t <= 4 or t == 6 else ("body",))
 
 
 def text_line(f: Frame) -> str:
@@ -580,6 +630,8 @@ def text_line(f: Frame) -> str:
                 s = f"{v:02X}"
             elif k == "fields":
                 s = _fields_text(v)
+            elif k == "extra":
+                s = ",".join(f"{no}:{val}" for no, val in v) or "-"
             elif k == "ncnt":
                 s = "-" if v is None else str(v)
             elif k == "reports":
@@ -625,7 +677,7 @@ def parse_text(s: str) -> Frame:
         kv = {k: v for k, _, v in toks}
         _need(len(kv) == len(toks) and all(sep for _, sep, _ in toks), "key=value tokens")
         t = int(kv["type"])
-        _need(0 <= t <= EXT_LAST and t not in range(6, EXT_FIRST), "type")
+        _need(0 <= t <= EXT_LAST and t not in range(7, EXT_FIRST), "type")
         _need([k for k, _, _ in toks] == list(_keys({"type": t})), "keys or key order")
         f: Frame = {}
         for k in _keys({"type": t}):
@@ -642,6 +694,8 @@ def parse_text(s: str) -> Frame:
                 f[k] = v
             elif k == "fields":
                 f[k] = _parse_fields(v)
+            elif k == "extra":
+                f[k] = [] if v == "-" else [_extra(x) for x in v.split(",")]
             elif k == "ncnt":
                 f[k] = None if v == "-" else int(v)
             elif k == "reports":
@@ -660,6 +714,11 @@ def parse_text(s: str) -> Frame:
 def _report(s: str) -> tuple[int | None, int, int]:
     c, r, n = s.split("/")
     return (None if c == "-" else int(c)), int(r), int(n)
+
+
+def _extra(s: str) -> tuple[int, int]:
+    no, val = s.split(":")
+    return int(no), int(val)
 
 
 def _entry(s: str) -> tuple[int, int, int]:

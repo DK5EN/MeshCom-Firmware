@@ -75,7 +75,7 @@ _SERVICES = ("APRS2SOTA", "Q0ABCDE", "QSERVICE-1", "0123456789ABCDE", "QQQQQQQ-9
 def _header(**kw: Any) -> M.Frame:
     f: M.Frame = {
         "type": 0, "call": "DK5EN", "ssid": 98, "id": 7, "server": 0, "track": 0, "mesh": 1,
-        "offline": 0, "targeted": 0, "hop": 4, "relays": [],
+        "offline": 0, "targeted": 0, "hop": 4, "prio": 0, "relays": [],
     }  # fmt: skip
     f.update(kw)
     return f
@@ -114,6 +114,28 @@ def _systematic() -> list[M.Frame]:
             add(_text_frame(relays=relays[:n], hop=hop))
     for n, hop in ((0, 0), (1, 1), (3, 2), (3, 3), (15, 15), (15, 1), (15, 0), (4, 0)):
         add(_text_frame(targeted=1, relays=relays[:n], hop=hop))
+    # priority: every value, with flooded and targeted hop, on types with the header
+    for prio in (1, 2, 3):
+        add(_text_frame(prio=prio))
+        add(_text_frame(prio=prio, targeted=1, relays=relays[:3], hop=2))
+        add(_text_frame(prio=prio, targeted=1, relays=relays[:15], hop=15))
+        add(
+            _header(
+                type=1,
+                prio=prio,
+                lat=1,
+                lon=2,
+                sym="/#",
+                fields={"B": 50},
+                extra=[],
+                comment=b"",
+                name=b"",
+            )
+        )
+        add(_header(type=2, prio=prio, gw=0, hw=43, fw=41, sub=0x61, salt=0, ncnt=None, reports=[]))
+        add(_header(type=3, prio=prio, hop=0, heard=3, trunc=0, entries=[(0x85F5, -4, 0)]))
+        add(_header(type=4, prio=prio, to="call:Q0ABC:1", rej=0, no=7))
+        add(_header(type=17, prio=prio, body=b"\x01"))
     # destinations
     for g in (1, 232, 65536, 131071):
         add(_text_frame(to=f"group:{g}"))
@@ -142,8 +164,45 @@ def _systematic() -> list[M.Frame]:
         to="all", ackreq=0, kind=0, text=b"a" * 195, relays=relays[:15], call="Q", ssid=0, id=0
     )
     add(big)
+    # long text, type 6: every part of every total, every destination kind, both text kinds
+    part = _text_frame(type=6, part=1, total=2)
+    for total in range(2, 17):
+        for no in sorted({1, 2, total - 1, total}):
+            add(part | {"part": no, "total": total, "id": 100 + no})
+    for to in (
+        "group:232",
+        "call:Q0ABC:5",
+        "tag:TESTTAG",
+        "service:APRS2SOTA",
+        "service:QSERVICE-1",
+    ):
+        for ack in (0, 1):
+            if ack and not to.startswith(("call", "service")):
+                continue
+            add(part | {"to": to, "ackreq": ack, "part": 2, "total": 3, "id": 999})
+    add(part | {"kind": 1, "text": b"\x01\x02\xff", "part": 3, "total": 9})
+    add(part | {"text": b"x"})
+    add(part | {"id": 999 | 5 << 10, "part": 16, "total": 16})
+    add(part | {"prio": 2, "targeted": 1, "relays": relays[:3], "hop": 3, "part": 4, "total": 4})
+    add(
+        part
+        | {
+            "to": "service:ABCDEFGHIJKLMNO",
+            "relays": relays[:15],
+            "targeted": 1,
+            "hop": 15,
+            "prio": 3,
+            "text": b"a" * 195,
+            "call": "Q",
+            "ssid": 0,
+            "id": 0,
+            "part": 16,
+            "total": 16,
+            "ackreq": 1,
+        }
+    )
     # position
-    base = _header(type=1, lat=0, lon=0, sym="/#", fields={}, comment=b"", name=b"")
+    base = _header(type=1, lat=0, lon=0, sym="/#", fields={}, extra=[], comment=b"", name=b"")
     for lat in (-540000, -1, 0, 1, 540000):
         add(base | {"lat": lat, "lon": 2 * lat})
     for lon in (-1080000, 0, 1080000):
@@ -186,6 +245,52 @@ def _systematic() -> list[M.Frame]:
         "Y": 1,
         "K": (359, 1023),
     }
+    # further values: every width at and around its limits, every number, unknown numbers, counts 1 to 15
+    edges = (
+        0,
+        1,
+        -1,
+        127,
+        -128,
+        128,
+        -129,
+        32767,
+        -32768,
+        32768,
+        -32769,
+        8388607,
+        -8388608,
+        8388608,
+        -8388609,
+    )
+    for v in edges + (2**31 - 1, -(2**31)):
+        add(base | {"extra": [(1, v)]})
+    for no in range(1, 64):
+        add(base | {"extra": [(no, no * 1000 - 17000)]})
+    add(base | {"extra": [(62, 5), (63, -1)]})
+    add(base | {"extra": [(no, edges[no % len(edges)]) for no in range(1, 16)]})
+    add(base | {"extra": [(no, 2**31 - 1 - no) for no in range(40, 55)], "fields": allmin})
+    add(
+        base
+        | {
+            "extra": [(7, 5000), (9, -235), (21, 70000), (63, 1 << 30)],
+            "comment": b"wx",
+            "name": b"S",
+        }
+    )
+    add(
+        base
+        | {
+            "extra": [(1, 0)],
+            "sym": "\\>",
+            "relays": relays[:15],
+            "targeted": 1,
+            "hop": 15,
+            "comment": b"c" * 31,
+            "name": b"n" * 31,
+            "fields": allmax,
+        }
+    )
     add(base | {"fields": allmin})
     add(base | {"fields": allmax, "comment": b"c" * 31, "name": b"n" * 31, "sym": "\\>"})
     add(
@@ -270,7 +375,7 @@ def _rand_header(rng: random.Random, t: int) -> M.Frame:
     targeted = rng.random() < 0.3
     return _header(
         type=t, call=rng.choice(_CALLS) + ("" if rng.random() < 0.5 else "Z"), ssid=rng.choice((0, rng.randint(1, 110))),
-        id=fid, server=rng.getrandbits(1), track=rng.getrandbits(1), mesh=rng.getrandbits(1), offline=rng.getrandbits(1),
+        id=fid, prio=rng.choice((0, 0, 0, 1, 2, 3)), server=rng.getrandbits(1), track=rng.getrandbits(1), mesh=rng.getrandbits(1), offline=rng.getrandbits(1),
         targeted=int(targeted), hop=rng.randint(0, n) if targeted else rng.randint(0, 7), relays=[rng.getrandbits(16) for _ in range(n)],
     )  # fmt: skip
 
@@ -304,12 +409,19 @@ def _rand_fields(rng: random.Random) -> dict[str, Any]:
     return out
 
 
+def _rand_extra(rng: random.Random) -> list[tuple[int, int]]:
+    if rng.random() < 0.5:
+        return []
+    nos = sorted(rng.sample(range(1, 64), rng.randint(1, 15)))
+    return [(no, rng.getrandbits(32) - (1 << 31) >> (8 * rng.randint(0, 3))) for no in nos]
+
+
 def _random_frame(rng: random.Random) -> M.Frame:
-    t = rng.choice((0, 0, 0, 1, 1, 2, 3, 4, 5, 16, 31, 20))
+    t = rng.choice((0, 0, 0, 6, 6, 1, 1, 2, 3, 4, 5, 16, 31, 20))
     if t == 5:
         return {"type": 5, "hop": rng.randint(0, 7), "id": rng.getrandbits(32)}
     f = _rand_header(rng, t)
-    if t == 0:
+    if t in (0, 6):
         to = _rand_dest(rng, False)
         directed = to.startswith(("call", "service"))
         kind = rng.choice((0, 0, 0, 1, 2, 3))
@@ -320,6 +432,14 @@ def _random_frame(rng: random.Random) -> M.Frame:
         )
         if kind == 0 and rng.random() < 0.05:
             text = b""
+        if t == 6:
+            total = rng.randint(2, 16)
+            f |= {
+                "id": f["id"] & ~0x3FF | rng.randrange(1000),
+                "total": total,
+                "part": rng.randint(1, total),
+            }
+            text = text or b"x"
         f |= {
             "to": to,
             "ackreq": int(directed and (f["id"] & 0x3FF) <= 999 and rng.random() < 0.5),
@@ -329,7 +449,7 @@ def _random_frame(rng: random.Random) -> M.Frame:
     elif t == 1:
         f |= {
             "lat": rng.randint(-540000, 540000), "lon": rng.randint(-1080000, 1080000),
-            "sym": rng.choice(("/#", "\\>", "/-", "a~")), "fields": _rand_fields(rng),
+            "sym": rng.choice(("/#", "\\>", "/-", "a~")), "fields": _rand_fields(rng), "extra": _rand_extra(rng),
             "comment": _rand_text(rng)[: rng.randint(0, 31)], "name": rng.choice(_CALLS).encode()[: rng.randint(0, 31)],
         }  # fmt: skip
     elif t == 2:
@@ -361,7 +481,7 @@ def _random_frame(rng: random.Random) -> M.Frame:
     return f
 
 
-def generate(count: int = 300) -> list[M.Frame]:
+def generate(count: int = 700) -> list[M.Frame]:
     """Deterministic frame list: systematic cases first, then seeded random ones up to `count`."""
     rng = random.Random(SEED)
     seen: set[bytes] = set()
@@ -430,7 +550,7 @@ def _header_of(f: Frame, t: int) -> M.Frame:
     return {
         "type": t, "call": base, "ssid": code, "id": f.msg_id,
         "server": f.flag_s, "track": f.flag_t, "mesh": f.flag_m, "offline": int(bool(f.msg_app_offline)),
-        "targeted": 0, "hop": min(f.hop, 7), "relays": relays,
+        "targeted": 0, "hop": min(f.hop, 7), "prio": 0, "relays": relays,
     }  # fmt: skip
 
 
@@ -534,6 +654,7 @@ def _convert_pos(f: Frame) -> M.Frame:
         "lon": p.lon_u,
         "sym": sym,
         "fields": fields,
+        "extra": [],
         "comment": comment,
         "name": name,
     }
