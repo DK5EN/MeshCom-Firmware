@@ -85,8 +85,13 @@ The exact bit layout goes into [13-mc5-frame-format.md](architecture/13-mc5-fram
 
 Size: about 80 bytes per partner with both paths, 1.3 KB (estimate). The captures have gaps (662 personal messages), so the figures are a guide.
 
-**Failure counter:** only a targeted message that was acknowledged resets it. Learning a path again does not. Otherwise the same bad
-path is learned after every flood and the next message fails again, as MeshCore users report.
+**Failure counter and pause** (operator, 2026-12-18):
+
+- A targeted message that was acknowledged resets the counter.
+- Learning the **same** path again changes nothing: counter and pause stay. Otherwise the same bad path is learned after every flood and
+  the next message fails again, as MeshCore users report.
+- Learning a **different** path (other relays or another order) clears both, and the new path is used at once. Meshtastic resets its counter the same way.
+- To compare, the last failed path stays in the table during the pause, marked as not usable.
 
 ## What the gateway must deliver to the server
 
@@ -115,24 +120,26 @@ The path is attached at the moment the MeshCom 5 copy is made, so the send seque
 
 **Host simulation (wave 1 and 2).** Chains of 1 to 16 hops, and:
 
-| Case                                          | Expected                                                                          |
-| --------------------------------------------- | --------------------------------------------------------------------------------- |
-| R2 hears A first, then R1, then R1 again      | R2 transmits exactly once, after R1                                               |
-| Own hash later or earlier in the path         | silent                                                                            |
-| Hop 0, or own hash not in the path            | silent                                                                            |
-| Two nodes with the same hash                  | each transmits at most once, B shows the message once                             |
-| Relay dead, frame lost                        | no ACK, repeat floods, new path learned                                           |
-| ACK lost                                      | repeat floods, B shows the message once and acknowledges again                    |
-| One-way link: path A to B differs from B to A | both directions learned separately, then targeted both ways                       |
-| Plain ACK copy arrives before the path ACK    | ACK counted once, path still learned                                              |
-| B restarted, path to A lost                   | B floods a path ACK, A adds the return path again                                 |
-| Return path does not fit into the frame       | message goes without it, nothing cut off                                          |
-| Path always fails                             | two failures, then 60 min flooding, although the path is learned again in between |
-| B hears A directly although the path is long  | shown once, acknowledged once                                                     |
-| Gateway overhears                             | one upload, silent on radio, path holds only the relays passed                    |
-| Gateway on the path                           | one upload and one transmission                                                   |
-| Same message then arrives from the server     | not transmitted again by a gateway that knows the id                              |
-| Random and damaged frames                     | no crash, no transmission                                                         |
+| Case                                           | Expected                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| R2 hears A first, then R1, then R1 again       | R2 transmits exactly once, after R1                                               |
+| Own hash later or earlier in the path          | silent                                                                            |
+| Hop 0, or own hash not in the path             | silent                                                                            |
+| Two nodes with the same hash                   | each transmits at most once, B shows the message once                             |
+| Relay dead, frame lost                         | no ACK, repeat floods, new path learned                                           |
+| ACK lost                                       | repeat floods, B shows the message once and acknowledges again                    |
+| One-way link: path A to B differs from B to A  | both directions learned separately, then targeted both ways                       |
+| Plain ACK copy arrives before the path ACK     | ACK counted once, path still learned                                              |
+| B restarted, path to A lost                    | B floods a path ACK, A adds the return path again                                 |
+| Return path does not fit into the frame        | message goes without it, nothing cut off                                          |
+| Path always fails                              | two failures, then 60 min flooding, although the path is learned again in between |
+| Two failures, then the same path is learned    | counter and pause stay, messages flood until the 60 min are over                  |
+| Two failures, then a different path is learned | counter and pause cleared, next message targeted over the new path                |
+| B hears A directly although the path is long   | shown once, acknowledged once                                                     |
+| Gateway overhears                              | one upload, silent on radio, path holds only the relays passed                    |
+| Gateway on the path                            | one upload and one transmission                                                   |
+| Same message then arrives from the server      | not transmitted again by a gateway that knows the id                              |
+| Random and damaged frames                      | no crash, no transmission                                                         |
 
 **Forged frames on the bench (wave 5).** Path `85F5, 9B48`, salt 0.
 
