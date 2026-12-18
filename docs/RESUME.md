@@ -53,6 +53,10 @@
 4. **MC5 decisions (MC5-IMPL-01), format part answered 2026-12-18:** operator answers on the format decisions 1, 2, 3 and 12 of
    [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) section 7; SF10 on the bench. Then a firmware
    plan with a flash and heap budget per board.
+5. **Running: MC5-PIGGY-01**, MeshCom 5 copy after every MeshCom 4 frame on bench nodes:
+   [campaign-mc5-piggyback-20261218.md](campaign-mc5-piggyback-20261218.md).
+6. **Next after MC5-PIGGY-01 wave 5: MC5-ROUTE-01**, personal messages over a learned hash path. Plan ready, no code:
+   [campaign-mc5-routing-20261218.md](campaign-mc5-routing-20261218.md), start with its wave 1.
 
 ## Focus: MeshCom 5 and resources
 
