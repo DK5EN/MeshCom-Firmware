@@ -86,9 +86,16 @@ def test_lockout_tick_called_by_both_glues():
     for rel in ("src/esp32/applink_esp32.cpp", "src/nrf52/applink_nrf52.cpp"):
         src = (ROOT / rel).read_text()
         body = src[src.index("void applinkLoop()"):]
-        assert "alLockoutTick(&s_lock, millis());" in body, rel
-        assert body.index("alLockoutTick(&s_lock, millis());") < body.index("return;"), f"{rel}: tick after an early return"
+        service = "alLockoutService(&s_lock, s_mem != nullptr, millis());"
+        assert service in body, rel
+        assert body.index(service) < body.index("return;"), f"{rel}: tick after an early return"
         assert "s_lockTickAt" not in src, f"{rel}: the signed-delta tick timer stalls after 2^31 ms"
+    # the service prunes: alLockoutService() -> alLockoutShouldFree() -> alLockoutTick()
+    auth = (ROOT / "src/applink_auth.h").read_text()
+    decide = auth[auth.index("static inline bool alLockoutShouldFree("):]
+    assert "alLockoutTick(l, now_ms);" in decide[:decide.index("\n}\n")]
+    serve = auth[auth.index("static inline void alLockoutService("):]
+    assert "alLockoutShouldFree(*l, mem_present, now_ms)" in serve[:serve.index("\n}\n")]
 
 
 def test_trng_refusal_log_has_no_failure_counter():

@@ -16,16 +16,25 @@ static void expectSteps(const BeepSeq &s, const BeepStep *e, size_t n)
     TEST_ASSERT_EQUAL_UINT(n, s.n);
     for(size_t i = 0; i < n; i++)
     {
-        TEST_ASSERT_EQUAL_UINT16(e[i].hz, s.step[i].hz);
-        TEST_ASSERT_EQUAL_UINT16(e[i].ms, s.step[i].ms);
+        TEST_ASSERT_EQUAL_UINT16(e[i].hz, beepSeqStep(s, i).hz);
+        TEST_ASSERT_EQUAL_UINT16(e[i].ms, beepSeqStep(s, i).ms);
     }
 }
 #define EXPECT_STEPS(seq, ...) do { const BeepStep e_[] = { __VA_ARGS__ }; expectSteps(seq, e_, sizeof(e_) / sizeof(e_[0])); } while(0)
 
+static void expectSameSteps(const BeepSeq &a, uint8_t ao, const BeepSeq &b, uint8_t bo, uint8_t n)
+{
+    for(uint8_t i = 0; i < n; i++)
+    {
+        TEST_ASSERT_EQUAL_UINT16(beepSeqStep(a, ao + i).hz, beepSeqStep(b, bo + i).hz);
+        TEST_ASSERT_EQUAL_UINT16(beepSeqStep(a, ao + i).ms, beepSeqStep(b, bo + i).ms);
+    }
+}
+
 static uint32_t totalMs(const BeepSeq &s)
 {
     uint32_t t = 0;
-    for(uint8_t i = 0; i < s.n; i++) t += s.step[i].ms;
+    for(uint8_t i = 0; i < s.n; i++) t += beepSeqStep(s, i).ms;
     return t;
 }
 
@@ -46,6 +55,76 @@ void test_builder_replaces_previous_content()
     EXPECT_STEPS(s, {3400, 120});
 }
 
+void test_seq_static_size_budget()
+{
+    TEST_ASSERT_TRUE(sizeof(BeepSeq) <= 160);
+}
+
+static void expectTableCodes(const BeepSeq &s)
+{
+    TEST_ASSERT_FALSE(s.has_custom);
+    for(uint8_t i = 0; i < s.n; i++)
+        TEST_ASSERT_TRUE(s.code[i] < BEEP_NSTEPS);
+}
+
+void test_every_builder_uses_table_codes_only()
+{
+    BeepSeq s = {};
+    beepBuildMsg(s);   expectTableCodes(s);
+    beepBuildPos(s);   expectTableCodes(s);
+    beepBuildGroup(s); expectTableCodes(s);
+    beepBuildStart(s); expectTableCodes(s);
+    beepBuildWake(s);  expectTableCodes(s);
+    beepBuildSleep(s); expectTableCodes(s);
+    const char *all = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/";
+    for(const char *p = all; *p; p++)
+    {
+        char one[2] = { *p, 0 };
+        beepBuildMorse(s, one); expectTableCodes(s);
+    }
+    beepBuildMorse(s, all);
+    expectTableCodes(s);
+    beepBuildAlarmCycle(s, BEEP_ALARM_DM, "DK5EN-14");  expectTableCodes(s);
+    beepBuildAlarmCycle(s, BEEP_ALARM_EMC, "DK5EN-14"); expectTableCodes(s);
+    beepBuildTest(s, "DK5EN-14"); expectTableCodes(s);
+}
+
+void test_custom_tone_plays_exactly_after_previous_sequence()
+{
+    BeepCore c = {};
+    beepCoreTone(c, 1234, 77, 0);
+    beepCoreTick(c, 1000);
+    BeepOut o = beepCoreTone(c, 4321, 99, 2000);
+    TEST_ASSERT_TRUE(o.change);
+    TEST_ASSERT_EQUAL_UINT16(4321, o.hz);
+    TEST_ASSERT_EQUAL_UINT32(99, c.seq.dur);
+    o = beepCoreTick(c, 2099);
+    TEST_ASSERT_TRUE(o.change);
+    TEST_ASSERT_EQUAL_UINT16(0, o.hz);
+    // a built-in sequence in between, then another custom tone
+    beepBuildMorse(c.seq, "DK5EN");
+    beepSeqBegin(c.seq, 3000);
+    c.seq.run = false;
+    o = beepCoreTone(c, 777, 13, 4000);
+    TEST_ASSERT_EQUAL_UINT16(777, o.hz);
+    TEST_ASSERT_EQUAL_UINT32(13, c.seq.dur);
+}
+
+void test_second_different_custom_pair_is_dropped()
+{
+    BeepSeq s = {};
+    beepSeqAdd(s, 1111, 22);
+    beepSeqAdd(s, 1111, 22);
+    beepSeqAdd(s, 2222, 33);
+    TEST_ASSERT_EQUAL_UINT(2, s.n);
+    TEST_ASSERT_EQUAL_UINT16(1111, beepSeqStep(s, 1).hz);
+    beepSeqClear(s);
+    beepSeqAdd(s, 2222, 33);
+    TEST_ASSERT_EQUAL_UINT(1, s.n);
+    TEST_ASSERT_EQUAL_UINT16(2222, beepSeqStep(s, 0).hz);
+    TEST_ASSERT_EQUAL_UINT16(33, beepSeqStep(s, 0).ms);
+}
+
 void test_morse_dk5en14()
 {
     BeepSeq s = {};
@@ -54,17 +133,17 @@ void test_morse_dk5en14()
     const BeepStep d[] = { {3400, 150}, {0, 50}, {3400, 50}, {0, 50}, {3400, 50}, {0, 50}, {0, 100} };
     for(size_t i = 0; i < 7; i++)
     {
-        TEST_ASSERT_EQUAL_UINT16(d[i].hz, s.step[i].hz);
-        TEST_ASSERT_EQUAL_UINT16(d[i].ms, s.step[i].ms);
+        TEST_ASSERT_EQUAL_UINT16(d[i].hz, beepSeqStep(s, i).hz);
+        TEST_ASSERT_EQUAL_UINT16(d[i].ms, beepSeqStep(s, i).ms);
     }
     // 14 elements (10 dots, 4 dashes) with 2 steps each, plus 5 letter gaps
     TEST_ASSERT_EQUAL_UINT(33, s.n);
     TEST_ASSERT_EQUAL_UINT32(10 * 50 + 4 * 150 + 14 * 50 + 5 * 100, totalMs(s));
     // last letter N = -. ; the final steps are dot, element gap, letter gap
-    TEST_ASSERT_EQUAL_UINT16(150, s.step[28].ms);   // dash
-    TEST_ASSERT_EQUAL_UINT16(3400, s.step[30].hz); TEST_ASSERT_EQUAL_UINT16(50, s.step[30].ms);   // dot
-    TEST_ASSERT_EQUAL_UINT16(0, s.step[31].hz);    TEST_ASSERT_EQUAL_UINT16(50, s.step[31].ms);
-    TEST_ASSERT_EQUAL_UINT16(0, s.step[32].hz);    TEST_ASSERT_EQUAL_UINT16(100, s.step[32].ms);
+    TEST_ASSERT_EQUAL_UINT16(150, beepSeqStep(s, 28).ms);   // dash
+    TEST_ASSERT_EQUAL_UINT16(3400, beepSeqStep(s, 30).hz); TEST_ASSERT_EQUAL_UINT16(50, beepSeqStep(s, 30).ms);   // dot
+    TEST_ASSERT_EQUAL_UINT16(0, beepSeqStep(s, 31).hz);    TEST_ASSERT_EQUAL_UINT16(50, beepSeqStep(s, 31).ms);
+    TEST_ASSERT_EQUAL_UINT16(0, beepSeqStep(s, 32).hz);    TEST_ASSERT_EQUAL_UINT16(100, beepSeqStep(s, 32).ms);
 }
 
 void test_morse_ssid_left_out()
@@ -73,7 +152,7 @@ void test_morse_ssid_left_out()
     beepBuildMorse(a, "DK5EN-14");
     beepBuildMorse(b, "DK5EN");
     TEST_ASSERT_EQUAL_UINT(b.n, a.n);
-    TEST_ASSERT_EQUAL_MEMORY(b.step, a.step, sizeof(BeepStep) * a.n);
+    expectSameSteps(b, 0, a, 0, a.n);
     beepBuildMorse(b, "DK5EN-");
     TEST_ASSERT_EQUAL_UINT(a.n, b.n);
 }
@@ -84,12 +163,12 @@ void test_morse_lowercase_and_slash()
     beepBuildMorse(a, "dk5en");
     beepBuildMorse(b, "DK5EN");
     TEST_ASSERT_EQUAL_UINT(b.n, a.n);
-    TEST_ASSERT_EQUAL_MEMORY(b.step, a.step, sizeof(BeepStep) * a.n);
+    expectSameSteps(b, 0, a, 0, a.n);
     beepBuildMorse(a, "/");   // -..-.
     TEST_ASSERT_EQUAL_UINT(11, a.n);   // 5 elements x 2 + letter gap
-    TEST_ASSERT_EQUAL_UINT16(150, a.step[0].ms);
-    TEST_ASSERT_EQUAL_UINT16(150, a.step[6].ms);
-    TEST_ASSERT_EQUAL_UINT16(50, a.step[8].ms);
+    TEST_ASSERT_EQUAL_UINT16(150, beepSeqStep(a, 0).ms);
+    TEST_ASSERT_EQUAL_UINT16(150, beepSeqStep(a, 6).ms);
+    TEST_ASSERT_EQUAL_UINT16(50, beepSeqStep(a, 8).ms);
 }
 
 void test_morse_unknown_chars_skipped()
@@ -98,7 +177,7 @@ void test_morse_unknown_chars_skipped()
     beepBuildMorse(a, "D!K#5.E N");
     beepBuildMorse(b, "DK5EN");
     TEST_ASSERT_EQUAL_UINT(b.n, a.n);
-    TEST_ASSERT_EQUAL_MEMORY(b.step, a.step, sizeof(BeepStep) * a.n);
+    expectSameSteps(b, 0, a, 0, a.n);
 }
 
 void test_morse_empty_and_null()
@@ -337,9 +416,9 @@ void test_alarm_cycle_builders()
     beepBuildMorse(m, "DK5EN");
     beepBuildAlarmCycle(s, BEEP_ALARM_DM, "DK5EN-14");
     TEST_ASSERT_EQUAL_UINT(m.n + 1, s.n);
-    TEST_ASSERT_EQUAL_MEMORY(m.step, s.step, sizeof(BeepStep) * m.n);
-    TEST_ASSERT_EQUAL_UINT16(0, s.step[m.n].hz);
-    TEST_ASSERT_EQUAL_UINT16(3000, s.step[m.n].ms);
+    expectSameSteps(m, 0, s, 0, m.n);
+    TEST_ASSERT_EQUAL_UINT16(0, beepSeqStep(s, m.n).hz);
+    TEST_ASSERT_EQUAL_UINT16(3000, beepSeqStep(s, m.n).ms);
 }
 
 void test_alarm_dm_start_and_repeat()
@@ -480,7 +559,7 @@ void test_alarm_new_dm_sender_replaces_call_at_next_cycle()
     advance(c, 10, 3199);
     BeepOut o = beepCoreTick(c, 3200);
     TEST_ASSERT_TRUE(o.change); TEST_ASSERT_EQUAL_UINT16(3400, o.hz);
-    TEST_ASSERT_EQUAL_UINT16(150, c.seq.step[0].ms);          // dash now
+    TEST_ASSERT_EQUAL_UINT16(150, beepSeqStep(c.seq, 0).ms);          // dash now
 }
 
 void test_alarm_call_truncated_and_terminated()
@@ -605,8 +684,8 @@ void test_build_test_is_dm_cycle_then_emc_cycle()
     beepBuildAlarmCycle(dm, BEEP_ALARM_DM, "DK5EN-14");
     beepBuildAlarmCycle(em, BEEP_ALARM_EMC, "DK5EN-14");
     TEST_ASSERT_EQUAL_UINT(dm.n + em.n, t.n);
-    TEST_ASSERT_EQUAL_MEMORY(dm.step, t.step, sizeof(BeepStep) * dm.n);
-    TEST_ASSERT_EQUAL_MEMORY(em.step, t.step + dm.n, sizeof(BeepStep) * em.n);
+    expectSameSteps(dm, 0, t, 0, dm.n);
+    expectSameSteps(em, 0, t, dm.n, em.n);
 }
 
 void test_build_test_plays_once_without_alarm()
@@ -1033,5 +1112,9 @@ int main(int, char **)
     RUN_TEST(test_pin_beep_output_holds_only_rtc_pins_and_arms_no_global_hold);
     RUN_TEST(test_pin_beep_glue_led_active_high_and_buzzer_polarity);
     RUN_TEST(test_pin_build_test_keeps_no_temporary_sequence);
+    RUN_TEST(test_seq_static_size_budget);
+    RUN_TEST(test_every_builder_uses_table_codes_only);
+    RUN_TEST(test_custom_tone_plays_exactly_after_previous_sequence);
+    RUN_TEST(test_second_different_custom_pair_is_dropped);
     return UNITY_END();
 }

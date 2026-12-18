@@ -6,6 +6,11 @@
 #include "aprs_is_format.h"
 
 #include "../../src/aprs_is_format.cpp"
+#include "../../src/hmac_sha256.cpp"
+#include "../../src/aprs_is_buf.h"
+#include "../support/repo_file.h"
+#include "../support/src_pin.h"
+#include <string>
 
 void setUp() {}
 void tearDown() {}
@@ -130,6 +135,128 @@ static void test_login_rejects_malformed_call()
     TEST_ASSERT_FALSE(aprsIsFormatLogin(out, sizeof(out), "", "00000", "4.40a"));
 }
 
+// ---- per-cycle buffer block (src/aprs_is_buf.h) ----
+static int g_alloc_calls, g_free_calls, g_fail_alloc;
+static unsigned char g_seen[sizeof(AprsIsBuf)];
+static bool g_seen_valid;
+
+static void *hook_alloc(size_t n)
+{
+    g_alloc_calls++;
+    if(g_fail_alloc)
+        return NULL;
+    void *p = malloc(n);
+    memset(p, 0xA5, n);   // dirty heap: the helper must zero it itself
+    return p;
+}
+
+static void hook_free(void *p)
+{
+    g_free_calls++;
+    memcpy(g_seen, p, sizeof(g_seen));   // what the allocator would see at free()
+    g_seen_valid = true;
+    free(p);
+}
+
+static void buf_reset_hooks()
+{
+    g_alloc_calls = g_free_calls = g_fail_alloc = 0;
+    g_seen_valid = false;
+}
+
+static void test_buf_alloc_is_zeroed()
+{
+    buf_reset_hooks();
+    AprsIsBuf *b = NULL;
+    TEST_ASSERT_TRUE(aprsIsBufAlloc(&b, hook_alloc));
+    TEST_ASSERT_NOT_NULL(b);
+    const unsigned char *p = (const unsigned char *)b;
+    for(size_t i = 0; i < sizeof(AprsIsBuf); i++)
+        TEST_ASSERT_EQUAL_UINT8(0, p[i]);
+    TEST_ASSERT_EQUAL(sizeof(b->line), 200);
+    TEST_ASSERT_EQUAL(sizeof(b->login), 96);
+    TEST_ASSERT_EQUAL(sizeof(b->rx), 160);
+    aprsIsBufRelease(&b, hook_free);
+}
+
+static void test_buf_release_wipes_and_nulls()
+{
+    buf_reset_hooks();
+    AprsIsBuf *b = NULL;
+    TEST_ASSERT_TRUE(aprsIsBufAlloc(&b, hook_alloc));
+    memset(b->line, 'L', sizeof(b->line));
+    memset(b->login, 'P', sizeof(b->login));
+    memset(b->rx, 'R', sizeof(b->rx));
+    b->rx_len = 77;
+    aprsIsBufRelease(&b, hook_free);
+    TEST_ASSERT_NULL(b);
+    TEST_ASSERT_EQUAL(1, g_free_calls);
+    TEST_ASSERT_TRUE(g_seen_valid);
+    for(size_t i = 0; i < sizeof(g_seen); i++)
+        TEST_ASSERT_EQUAL_UINT8(0, g_seen[i]);
+}
+
+static void test_buf_double_release_is_harmless()
+{
+    buf_reset_hooks();
+    AprsIsBuf *b = NULL;
+    aprsIsBufRelease(&b, hook_free);   // never allocated
+    TEST_ASSERT_EQUAL(0, g_free_calls);
+    TEST_ASSERT_TRUE(aprsIsBufAlloc(&b, hook_alloc));
+    aprsIsBufRelease(&b, hook_free);
+    aprsIsBufRelease(&b, hook_free);
+    TEST_ASSERT_NULL(b);
+    TEST_ASSERT_EQUAL(1, g_free_calls);
+}
+
+static void test_buf_no_memory_is_reported()
+{
+    buf_reset_hooks();
+    g_fail_alloc = 1;
+    AprsIsBuf *b = NULL;
+    TEST_ASSERT_FALSE(aprsIsBufAlloc(&b, hook_alloc));
+    TEST_ASSERT_NULL(b);
+    aprsIsBufRelease(&b, hook_free);
+    TEST_ASSERT_EQUAL(0, g_free_calls);
+}
+
+static void test_buf_alloc_twice_keeps_block()
+{
+    buf_reset_hooks();
+    AprsIsBuf *b = NULL;
+    TEST_ASSERT_TRUE(aprsIsBufAlloc(&b, hook_alloc));
+    AprsIsBuf *first = b;
+    TEST_ASSERT_TRUE(aprsIsBufAlloc(&b, hook_alloc));
+    TEST_ASSERT_TRUE(first == b);
+    TEST_ASSERT_EQUAL(1, g_alloc_calls);
+    aprsIsBufRelease(&b, hook_free);
+}
+
+// Source pins: the three buffers must not come back as statics, the client must use the block and the volatile wipe.
+static void test_client_has_no_static_cycle_buffers()
+{
+    const std::string src = repo_slurp("src/aprs_is_client.cpp");
+    TEST_ASSERT_TRUE(src.find("static char s_line[") == std::string::npos);
+    TEST_ASSERT_TRUE(src.find("static char s_login[") == std::string::npos);
+    TEST_ASSERT_TRUE(src.find("static char s_rx[") == std::string::npos);
+    // every ended cycle (sent, failed, aborted) goes through aprsIsReset(): it must release the block
+    TEST_ASSERT_TRUE(src_has(src_fn_body(src, "static void aprsIsReset(void)"), "aprsIsBufRelease(&s_buf);"));
+    // allocated before the line builder takes the wind window; both early returns after it release
+    const std::string st = src_fn_body(src, "static AprsStart aprsIsStartCycle(void)");
+    const char *const order[] = {"if(!aprsIsBufAlloc(&s_buf))\n        return APS_NOMEM;", "aprsWxBuildLine(", "aprsIsBufRelease(&s_buf);\n        return built;",
+                                 "aprsIsFormatLogin(", "aprsIsBufRelease(&s_buf);\n        return APS_NOCALL;"};
+    TEST_ASSERT_TRUE_MESSAGE(src_in_order(st, order, 5), "alloc / build / release order of aprsIsStartCycle");
+    // GCC drops a memset right before free(): the release must use the volatile wipe
+    const std::string rel = src_fn_body(repo_slurp("src/aprs_is_buf.h"), "static inline void aprsIsBufRelease(");
+    const char *const wipe[] = {"hmac_sha256_detail::wipe(*slot, sizeof(AprsIsBuf));", "release(*slot);", "*slot = NULL;"};
+    TEST_ASSERT_TRUE(src_in_order(rel, wipe, 3));
+    TEST_ASSERT_FALSE(src_has(rel, "memset("));
+    TEST_ASSERT_TRUE(src.find("APS_NOMEM") != std::string::npos);
+    // the passcode wipe after sending is volatile, never a plain memset
+    TEST_ASSERT_TRUE(src.find("memset(s_buf->login") == std::string::npos);
+    TEST_ASSERT_TRUE(src.find("hmac_sha256_detail::wipe(s_buf->login") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -147,5 +274,11 @@ int main(int, char **)
     RUN_TEST(test_login);
     RUN_TEST(test_login_empty_pass_is_receive_only);
     RUN_TEST(test_login_rejects_malformed_call);
+    RUN_TEST(test_buf_alloc_is_zeroed);
+    RUN_TEST(test_buf_release_wipes_and_nulls);
+    RUN_TEST(test_buf_double_release_is_harmless);
+    RUN_TEST(test_buf_no_memory_is_reported);
+    RUN_TEST(test_buf_alloc_twice_keeps_block);
+    RUN_TEST(test_client_has_no_static_cycle_buffers);
     return UNITY_END();
 }
