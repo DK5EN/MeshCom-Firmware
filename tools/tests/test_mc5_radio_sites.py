@@ -185,3 +185,10 @@ def test_nrf_profile_switch_never_prints() -> None:
     ):
         code = "\n".join(ln.split("//")[0] for ln in body(NRF_RADIO, fn).splitlines())
         assert "print" not in code and "getPower()" not in code
+
+
+def test_nrf_loop_polls_fast_while_a_send_or_its_copy_runs() -> None:
+    # measured 2026-12-18: with the normal 100 ms loop delay the copy started 54 to 102 ms after the send
+    fast = NRF_MAIN.index("if(g_mc5NrfState != MC5N_IDLE && _dl_ms > 5UL)")
+    assert NRF_MAIN.index("csmaLoopDelayMs(_dl_ip, _dl_df)") < fast
+    assert fast < NRF_MAIN.index("delay(_dl_ms);", fast)
