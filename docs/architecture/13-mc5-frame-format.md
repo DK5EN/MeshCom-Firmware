@@ -10,7 +10,7 @@ Where the two differ, this sheet is valid (list at the end).
 - One frame is at most 255 bytes. No checksum field: the LoRa CRC covers the frame.
 - **One valid encoding per content** (the frame; compressed text see type 0). The decoder rejects what the encoder would not produce: value out of range, padding bits
   not 0, wrong length.
-- Types 1 to 6 have a fixed end: pad to a full byte, then the frame ends. More or fewer bytes: reject.
+- Types 1 to 5 have a fixed end: pad to a full byte, then the frame ends. More or fewer bytes: reject.
 - Type 0 ends with text: pad to a full byte, then the text runs to the end of the frame.
 - Unknown version, types 7 to 15: drop, do not relay. Types 16 to 31: relay, do not display (see "Types 16 to 31").
 - A field without a stated range accepts every bit pattern, for example battery 101 to 127. Beyond the rules written here there
@@ -31,7 +31,7 @@ Where the two differ, this sheet is valid (list at the end).
 | 3     | HN, neighbour report                                                                       |
 | 4     | Text ACK                                                                                   |
 | 5     | Gateway ACK                                                                                |
-| 6     | Gateway ACK, wide id                                                                       |
+| 6     | Reserved (was: gateway ACK, wide id). Drop today                                           |
 | 7     | Reserved: gateway ACK with path. Drop today                                                |
 | 8-15  | Free. Drop, do not relay                                                                   |
 | 16-31 | Extensions: standard header, then a body this version does not read. Relay, do not display |
@@ -59,8 +59,7 @@ Vectors: salt 0 DK5EN-98 `0x9B5C`, salt 1 DK5EN-98 `0x9930`, salt 0 DK5EN-1 and 
 | Version, type | 8             | byte 0                                                                                                                                                      |
 | Sender        | 8 per char    | base callsign in ASCII, 1 to 9 characters                                                                                                                   |
 | Sender SSID   | 8             | `0x80 + SSID code`; bit 7 ends the callsign                                                                                                                 |
-| Wide          | 1             | 0: 12-bit id, 1: 32-bit id                                                                                                                                  |
-| Id            | 12 or 32      | low 10 bits counter, above it 2 retry bits. Wide exactly when the low 10 bits are above 999. Narrow: the id must be at most 4095, the encoder does not mask |
+| Id            | 32            | as in MC4: low 10 bits counter, above it 2 retry bits and the node part. Any value. ACK request (type 0) only when the counter (low 10 bits) is at most 999 |
 | Server        | 1             | flag                                                                                                                                                        |
 | Track         | 1             | flag                                                                                                                                                        |
 | Mesh          | 1             | flag                                                                                                                                                        |
@@ -91,13 +90,13 @@ Vectors: salt 0 DK5EN-98 `0x9B5C`, salt 1 DK5EN-98 `0x9930`, salt 0 DK5EN-1 and 
 
 ## Type 0: text
 
-| Field       | Bits | Content                                                                                                                                            |
-| ----------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Destination |      | see above                                                                                                                                          |
-| ACK request | 1    | only present for personal and service destinations: the sender asks for a text ACK with the number = counter of the id. Not allowed with a wide id |
-| Text kind   | 2    | 0 plain, 1 compressed with table 1, 2 and 3 reserved                                                                                               |
-| Padding     | 0-7  | zero, to the next full byte                                                                                                                        |
-| Text        | 8 n  | to the end of the frame, at most 195 bytes, so 15 relay hashes always fit. Only kind 0 may be empty                                                |
+| Field       | Bits | Content                                                                                                                                                           |
+| ----------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Destination |      | see above                                                                                                                                                         |
+| ACK request | 1    | only present for personal and service destinations: the sender asks for a text ACK with the number = counter of the id. Not allowed when the counter is above 999 |
+| Text kind   | 2    | 0 plain, 1 compressed with table 1, 2 and 3 reserved                                                                                                              |
+| Padding     | 0-7  | zero, to the next full byte                                                                                                                                       |
+| Text        | 8 n  | to the end of the frame, at most 195 bytes, so 15 relay hashes always fit. Only kind 0 may be empty                                                               |
 
 A node that does not know the text kind relays the frame and does not display the text. The codec hands the coded bytes over
 unchanged; compression is its own module and does the checks of table 1.
@@ -177,22 +176,24 @@ Never relayed: targeted 0, hop 0 and relay count 0 are required.
 
 Destination (personal or service only), 1 bit (0 ack, 1 rej), 10 bits number 0 to 999. Other numbers travel as plain text.
 
-## Types 5 and 6: gateway ACK
+## Type 5: gateway ACK
 
-No header, no sender, as in MC4.
+No header, no sender, as in MC4. One form, 6 bytes: 3 bits hop, 32 bits id of the acknowledged frame, 5 bits padding (zero). Any id is valid.
 
-| Type | Fields after byte 0                                                                          | Size    |
-| ---- | -------------------------------------------------------------------------------------------- | ------- |
-| 5    | 3 bits hop, 16 bits hash of the sender of the acknowledged frame (always salt 0), 12 bits id | 5 bytes |
-| 6    | 3 bits hop, 32 bits id                                                                       | 6 bytes |
+| Bits | Content                                                        |
+| ---- | -------------------------------------------------------------- |
+| 8    | `0x85`                                                         |
+| 3    | hop                                                            |
+| 32   | id of the acknowledged frame, as in the MC4 ACK (bytes 6 to 9) |
+| 5    | padding, zero                                                  |
 
-Type 5 when the low 10 bits of the id are at most 999 (id at most 4095), type 6 exactly when they are above.
+Type 6 (the former form with a wide id) is reserved and dropped like type 7.
 
 ## Types 16 to 31: extensions
 
 Standard header, padding to a full byte, then bytes this version does not read, at most 195. A node relays them like any other frame
 and does not display them. Without this range every new frame type would need an update of all relays first: the presence bits
-of type 1 are all used and types 1 to 6 have no spare bit.
+of type 1 are all used and types 1 to 5 have no spare bit.
 
 ## Differences to 12-mc5-protokoll.md
 
@@ -201,6 +202,7 @@ of type 1 are all used and types 1 to 6 have no spare bit.
 - Text compression from the start, hashtag and service names as destination, UV index, course and speed.
 - Text starts on a full byte; this costs nothing, the padding only moves.
 - Unknown types are not all dropped: 16 to 31 are relayed (4.6 drops every unknown type).
+- The id is always 32 bits, unchanged from MC4 (decision of 2026-12-18, replaces 12-mc5-protokoll.md 4.2): no wide bit, no 12-bit form, one gateway ACK form of 6 bytes, no callsign hash in the ACK. Type 6 is reserved.
 - The hash uses the SSID number, so `-01` and `-1` give the same hash (4.9 says so, the byte values of 4.3 did not).
 
 ## Encoder input
@@ -211,4 +213,4 @@ targeted, hop or relays, presence bits 19 and up, any value that does not fit. I
 
 ## Not carried over from MC4
 
-MOD, LASTHW, the node part of the 32-bit message id, via lists in the destination, positions to a destination other than `*`.
+MOD, LASTHW, via lists in the destination, positions to a destination other than `*`.

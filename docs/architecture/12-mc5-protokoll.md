@@ -130,7 +130,7 @@ _Empfehlung (DK5EN): Stufe 1 sofort beginnen, weil sie ohne Format auskommt und 
 
 **Ein MC5-Frame beginnt mit dem Typbyte und dem Absender im Klartext, danach folgt ein Bitstrom ohne Ausrichtung: Rest des Kopfs, typabhängiger Körper, kein Trailer.** Der Kopf hat im Mittel 86 Bit, im Prototyp mit Absender zur Basis 37 waren es 72. Der Text ist der Rest des Frames, seine Länge liefert der LoRa-Header. Bitbreiten und Herleitungen stehen in der technischen Tiefe.
 
-Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartext, nur einen Hash des Absenders (4.5).
+Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartext, nur die Nachrichten-ID des quittierten Frames (4.5).
 
 ### 3.1 Aufbau
 
@@ -138,7 +138,7 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 | --------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Version und Typ | 8 Bit                       | 3 Bit Version, 5 Bit Typ. Das erste Byte ist zugleich die Kennung auf der Luft. Empfehlung: MC5 beginnt mit Version 4, das Byte liegt dann ab 0x80 (3.3) |
 | Absender        | 8 Bit je Zeichen plus 8 Bit | Rufzeichen als ASCII ab Byte 1, ohne Bindestrich. Danach ein SSID-Byte mit gesetztem Bit 7, es beendet zugleich das Rufzeichen (4.3)                     |
-| Nachrichten-ID  | 13 Bit                      | 1 Bit Breitform, 12 Bit Zähler mit Wiederholungsbits. Breitform: 32 Bit                                                                                  |
+| Nachrichten-ID  | 32 Bit                      | Wie in MC4: 10 Bit Zähler, 2 Wiederholungsbits, 20 Bit Knotenanteil (4.2)                                                                                |
 | Flags und Hop   | 7 Bit                       | Server, Track, Mesh, App offline je 1 Bit, Rest-Hop 3 Bit. Mit Entscheidung 12 kommt 1 Bit „gezielt“ dazu (4.9)                                          |
 | Relay-Zahl      | 4 Bit                       | 0 bis 15                                                                                                                                                 |
 | Relay-Pfad      | 16 Bit je Relay             | Hash des Rufzeichens, kein Klartext. Pfadform: Entscheidung 1 in 7.1                                                                                     |
@@ -159,10 +159,10 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 | TXT, Steuertext | wie TXT, Text bleibt UTF-8                                                                                                                                                 |     70,0 |     36,7 |                 0,63 |
 | POS             | 1 Bit Ziel, 1 Bit Form, Breite und Länge, 1 oder 17 Bit Symbol, zwei Längen je 5 Bit, 17 Bit Präsenz-Bitmap, typisierte Felder, Kommentar                                  |    120,7 |     54,3 |                 0,51 |
 | HEY             | 1 Bit: HEY eines normalen Knotens H oder eines Gateways HG, Gerätedaten 24 Bit, optional Nachbarzahl 8 Bit, 4 Bit Berichtszahl, je Bericht 15 oder 22 Bit                  |     76,7 |     26,2 |                 0,49 |
-| ACK vom Gateway | Typbyte, 3 Bit Hop, 16 Bit Hash des Absenders, 12 Bit quittierter Zähler. Breitform 6 Byte                                                                                 |     12,0 |      5,0 |                 0,69 |
+| ACK vom Gateway | Typbyte, 3 Bit Hop, 32 Bit ID des quittierten Frames, 5 Bit Füllung. Eine Form, 6 Byte                                                                                     |     12,0 |      6,0 |                 0,50 |
 
 - **Zahlen:** Byte sind Mittelwerte der gehörten Frames ohne Textkompression (05a §4). Das Verhältnis gilt mit Textkompression bei Chat und POS, ohne sie sind es 0,71 und 0,53. Bei den übrigen Typen ist es der Wert ohne Kompression (05 §2).
-- **Warum ACK nur 0,69 spart:** 3, 4 und 5 Byte sind derselbe Block von 6 Symbolen mit 215,0 ms. Die 2 Byte Absenderkennung kosten keine Sendezeit (05a §5.5).
+- **Warum das ACK kaum Sendezeit spart:** 3, 4 und 5 Byte sind derselbe Block von 6 Symbolen mit 215,0 ms (05a §5.5); 6 Byte mit der vollen 32-Bit-ID rechnet die Kampagne MC5-PIGGY-01 ebenso. Die ID statt Hash und 12 Bit Zähler kostet keine Sendezeit.
 - **POS und HEY:** Sie liegen bei 0,51 und 0,49, weil typisierte Felder den ASCII-Rest ersetzen. Das HEY wächst je Relay um 4,7 statt 18,4 Byte (05a §5.5).
 - **Präsenz-Bitmap:** Sie sagt, welche der 17 optionalen Felder wie Batterie, Höhe oder Druck im POS folgen.
 
@@ -180,10 +180,10 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
   - **Kosten:** etwa 27 % zusätzliche Sendezeit über den ganzen Übergang (Abschnitt 6).
 - **Relays:** Ein MC5-Relay leitet beide Frames weiter, wieder das MC4-Frame zuerst und das MC5-Frame direkt danach. Ein MC4-Relay empfängt das MC5-Frame im anderen Profil nicht und kann es daher nicht weiterleiten. Neue Frame-Typen versteht und behandelt nur ein MC5-Relay.
   - **Nur die MC4-Kopie gehört:** Das MC5-Relay bildet die MC5-Kopie aus der MC4-Kopie neu. Sonst risse die MC5-Kette am ersten MC4-Relay und an jeder Strecke, die nur SF11 trägt. Vorschlag, nicht spezifiziert (Abschnitt 8).
-  - **Nur die MC5-Kopie gehört:** Die MC4-Kopie lässt sich nicht zurückbilden, weil die MC4-ID aus MC5 nicht rückrechenbar ist (4.2). Das Relay leitet die Nachricht dann nicht weiter, denn ein MC5-Frame allein empfängt im Übergang niemand. Der Fall ist selten, die MC4-Kopie hat die größere Reichweite.
+  - **Nur die MC5-Kopie gehört:** Die MC4-Kopie lässt sich nicht zurückbilden, weil MOD und die Relay-Namen aus MC5 nicht rückrechenbar sind (7.1). Die MC4-ID bleibt erhalten (4.2). Das Relay leitet die Nachricht dann nicht weiter, denn ein MC5-Frame allein empfängt im Übergang niemand. Der Fall ist selten, die MC4-Kopie hat die größere Reichweite.
 - **Empfang:** Ein MC5-Knoten versteht beide Formate. Beide Kopien derselben Nachricht müssen als eine gelten. Der Schlüssel dafür steht noch nicht fest (Abschnitt 8).
 - **Gateway:** Ziel ist, dass das Gateway MC5 in dieselben UDP- und JSON-Daten umsetzt wie MC4, damit Server, App und Web unverändert bleiben (Q9 in 00). Hardware und Firmware holt es aus dem zuletzt gehörten HEY.
-  - **Grenze:** Die MC4-ID ist nicht rückrechenbar (4.2), Relay-Namen sind Hashes (7.1), MOD entfällt. Ein Gateway, das nur die MC5-Kopie hört, liefert weder dieselbe msg_id noch dieselben Pfad-Rufzeichen.
+  - **Grenze:** Die MC4-ID bleibt erhalten (4.2), Relay-Namen sind Hashes (7.1), MOD entfällt. Ein Gateway, das nur die MC5-Kopie hört, liefert dieselbe msg_id, aber nicht dieselben Pfad-Rufzeichen.
   - **Folge:** Hören zwei Gateways verschiedene Kopien, zeigt der Server die Nachricht vermutlich doppelt, weil er nach ID dedupliziert. Annahme, der Server liegt nicht in diesem Repository.
 - **Fähigkeit:** Ein MC5-Knoten sendet MC5 nur dort, wo er einen MC5-Nachbarn gehört hat. Das senkt die Last auf reinen MC4-Strecken (04 §9.3 E). Der Mechanismus ist ein Vorschlag, nicht gemessen. Im eigenen Profil kostet das MC5-Frame nur noch 0,27 der MC4-Sendezeit, der Hebel wiegt damit weniger.
 
@@ -288,17 +288,17 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 
 ### 4.2 Nachrichten-ID und Doppelerkennung
 
-**Entscheidung:** 12 Bit Zähler samt Wiederholungsbits, dazu 1 Bit für die Breitform mit 32 Bit. Der Schlüssel zur Doppelerkennung ist Ursprung plus 12 Bit.
+**Entscheidung (18.12.2026, ersetzt die frühere Wahl "12 Bit plus Breitform"):** Jedes MC5-Frame trägt die volle 32-Bit-ID unverändert wie MC4: 10 Bit Zähler, 2 Wiederholungsbits, 20 Bit Knotenanteil. Die ID ist der Schlüssel zur Doppelerkennung wie in MC4. Das Breitform-Bit und die 12-Bit-Form entfallen.
 
-**Prämissen:** Die 20 Bit Knotenanteil der MC4-ID gleichen dem zuerst gesehenen Wert in 98,0 % der Nicht-Steuerframes, aber nur in 13,5 % der Steuerframes (05a §5.1).
+**Prämissen:** Die 20 Bit Knotenanteil der MC4-ID (aus der MAC-Adresse) lassen sich aus dem Rufzeichen nicht zurückrechnen. Sie gleichen dem zuerst gesehenen Wert in 98,0 % der Nicht-Steuerframes, aber nur in 13,5 % der Steuerframes (05a §5.1). Dieselbe ID in beiden Kopien verknüpft MC4- und MC5-Frame, ordnet ein ACK zu und stimmt mit dem Server überein.
 
-| Option                  | Bewertung | Grund                                                                                            |
-| ----------------------- | --------- | ------------------------------------------------------------------------------------------------ |
-| A 12 Bit plus Breitform | gewählt   | Die Breitform deckt die 0,28 % der Ereignisse mit Zähler über 999 ab                             |
-| B Immer 32 Bit          | verworfen | 2,5 Byte mehr in jedem Frame                                                                     |
-| C 12 Bit ohne Breitform | verworfen | Die 0,28 % gingen verloren, die Forderung "keine sichtbare Information geht verloren" (Q1 in 00) |
+| Option                  | Bewertung | Grund                                                                                                                               |
+| ----------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A Immer 32 Bit          | gewählt   | Wie MC4, keine Sonderregeln. 2,5 Byte mehr in jedem Frame, gerechnet etwa 10 ms bei SF10                                            |
+| B 12 Bit plus Breitform | verworfen | Bis 2026-12-18 gewählt. Spart 2,5 Byte, aber die ID ist nicht rückrechenbar und der Zähler über 999 braucht eine Sonderform         |
+| C 12 Bit ohne Breitform | verworfen | Die 0,28 % der Ereignisse mit Zähler über 999 gingen verloren, die Forderung "keine sichtbare Information geht verloren" (Q1 in 00) |
 
-- **Folge:** Die MC4-ID lässt sich aus MC5 nicht zurückrechnen. Das betrifft vor allem Steuerframes, siehe Abschnitt 8.
+- **Folge:** Die MC4-ID bleibt aus MC5 ablesbar. Das ACK vom Gateway hat 6 statt 5 Byte, ohne Hash und ohne Zuordnung von ID zu Rufzeichen (4.5). Format: 13-mc5-frame-format.md.
 
 ### 4.3 Rufzeichen
 
@@ -347,15 +347,16 @@ Ausnahme ist das ACK vom Gateway: Es trägt wie heute kein Rufzeichen im Klartex
 
 ### 4.5 HEY und ACK
 
-**Entscheidung:** HEY als Regelformat mit Berichten je Relay. ACK mit 5 Byte inklusive Hash des Absenders.
+**Entscheidung:** HEY als Regelformat mit Berichten je Relay. ACK mit 6 Byte und der vollen 32-Bit-ID des quittierten Frames, ohne Hash (Entscheidung vom 18.12.2026, ersetzt das ACK mit 5 Byte und Hash).
 
-**Prämissen:** MC4 ordnet ein ACK über die volle 32-Bit-ID zu. Mit nur 12 Bit Zähler teilen 71,5 % der quittierten IDs ihren Zähler mit dem ACK eines anderen Absenders, mit Hash 0,0 % (05a §5.5).
+**Prämissen:** MC4 ordnet ein ACK über die volle 32-Bit-ID zu. Mit nur 12 Bit Zähler teilen 71,5 % der quittierten IDs ihren Zähler mit dem ACK eines anderen Absenders, mit Hash 0,0 % (05a §5.5). Die volle ID ordnet wie in MC4 eindeutig zu und braucht keine Zuordnung von ID zu Rufzeichen.
 
-| Option                   | Bewertung | Grund                                                                             |
-| ------------------------ | --------- | --------------------------------------------------------------------------------- |
-| A ACK 5 Byte mit Hash    | gewählt   | Gleiche Sendezeit wie 3 Byte, aber kein fremdes ACK wird angenommen               |
-| B ACK 3 Byte nur Zähler  | verworfen | Ein Knoten nähme ein fremdes ACK mit seinem Zähler an                             |
-| C HEY als Rohtext lassen | verworfen | Das HEY ist 36 % der gehörten Ereignisse, die Typisierung spart dort 65,9 % Bytes |
+| Option                     | Bewertung | Grund                                                                                                       |
+| -------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
+| A ACK 6 Byte mit voller ID | gewählt   | Wie MC4, kein fremdes ACK wird angenommen, gleiche Sendezeit wie mit 5 Byte                                 |
+| B ACK 5 Byte mit Hash      | verworfen | Bis 2026-12-18 gewählt. Braucht einen Zwischenspeicher von ID zu Rufzeichen und teilt den Zähler auf 12 Bit |
+| C ACK 3 Byte nur Zähler    | verworfen | Ein Knoten nähme ein fremdes ACK mit seinem Zähler an                                                       |
+| D HEY als Rohtext lassen   | verworfen | Das HEY ist 36 % der gehörten Ereignisse, die Typisierung spart dort 65,9 % Bytes                           |
 
 - **Lücke: HN fehlt in MC5.** Das MC5-HEY kennt nur 1 Bit für H oder HG (3.2). Den Nachbarschaftsbericht HN gibt es in diesem Konzept nicht. Diese Lücke muss die Spezifikation schließen.
   - **HN heute:** Frame-Typ `@` an Ziel `HN`, Hop-Budget 0, wird nie weitergeleitet. Inhalt: wen der Knoten direkt hört, mit SNR, höchstens 8 Einträge, SNR ab -16 dB, gehört in den letzten 60 min, alle 15 min (`nbrReportTick()` und `sendNbrReport()` in `src/loop_functions.cpp`, `NBR_REPORT_INTERVAL_S` in `src/configuration_global.h`, Berichtsformat in `src/nbr_matrix.h`).
@@ -841,7 +842,7 @@ Geprüfte Stände: fork-dev `b8c94f94`, das offizielle Release v4.40a (78 % des 
 | Zeit-Sync verloren                                              | Knoten ohne NTP, GPS und RTC hat keine Uhrzeit                                                                                                                                                          | wartet auf das nächste Beacon, bis zu 30 Minuten statt 10                                                                                                      | Neustart ohne Uhr zeigt bis zu 30 Minuten keine Zeit. MC4-Beacons bleiben den ganzen Übergang                                                                                            |        1 |
 | HEY-Kappung blendet einen Knoten aus                            | Der Knoten fehlt in der HEY-Sicht, kein Alarm                                                                                                                                                           | Er bleibt über POS und Text sichtbar, wenn er sendet                                                                                                           | Bei höchstens 2 Relays sind 25,7 % der Absender nicht mehr in HEY zu sehen, 13,5 % in keinem Verkehr (06b §4)                                                                            |        1 |
 | Ein quittierendes Gateway erreicht den Absender nicht           | Kein ACK, der Absender wiederholt nach etwa 40 s bis zu 3-mal (`src/lora_functions.cpp:3380-3383`)                                                                                                      | Zusätzliche Text-Frames                                                                                                                                        | Verlust der Redundanz: der Hörer verpasst 25 % je Kopie, bei zwei Kopien 6 % (06a, ACK)                                                                                                  |        1 |
-| MC4- und MC5-Kopie gelten als zwei Nachrichten                  | Doppelte Anzeige oder doppeltes ACK                                                                                                                                                                     | Schlüssel Ursprung plus 12 Bit verknüpft beide                                                                                                                 | Nicht spezifiziert und nicht getestet (06a, Annahme)                                                                                                                                     |        3 |
+| MC4- und MC5-Kopie gelten als zwei Nachrichten                  | Doppelte Anzeige oder doppeltes ACK                                                                                                                                                                     | Dieselbe 32-Bit-ID in beiden Kopien verknüpft beide (4.2)                                                                                                      | Nicht spezifiziert und nicht getestet (06a, Annahme)                                                                                                                                     |        3 |
 | Server bekommt beide Kopien mit verschiedener ID oder Hash-Pfad | Server zeigt die Nachricht doppelt oder einen Pfad aus Hashes statt Rufzeichen                                                                                                                          | Gateway müsste MC5- und MC4-Kopie einer ID zuordnen. Das ist nicht festgelegt                                                                                  | Server dedupliziert vermutlich nach ID und liegt außerhalb des Repositorys. Zuordnung offen (Abschnitt 8)                                                                                |        4 |
 | MC4-Knoten sendet in ein MC5-Frame                              | MC5-Empfänger hört das MC4-Frame, aber kein MC5-Frame, Empfangsquote sinkt                                                                                                                              | keine, die MC4-Kopie trägt die Nachricht im Übergang                                                                                                           | Schnellmodus nach drei belegten Kanalabfragen wartet nur 100 ms, verdeckte Knoten halten gar nicht. Auf upstream `dev` hält ein Knoten mit lange wartendem Frame nur 0,1 bis 1,5 s (4.1) |        4 |
 | MC5-Frame reicht nicht so weit wie MC4                          | Empfangsquote je Strecke unter der des MC4-Frames                                                                                                                                                       | keine im Übergang, die MC4-Kopie trägt. Vor der Umschaltung mehr Relays an den schwachen Strecken                                                              | SF10 kostet 2,5 dB. Gerechnet 11,6 bis 24,1 % der Strecken und 4,0 bis 10,9 % der Sender (7.11)                                                                                          |        4 |
@@ -1297,7 +1298,7 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 | Bytes 1 bis 4 des MC5-Kopfs gegen MC4-IDs                            | Ein Treffer mit der ID einer offenen MC4-Sendung stoppt deren Wiederholung auf v4.40a und älter. Bytes 1 bis 4 tragen ID-, Flag- und Ursprungsbits                                     | Host-Test: Bytes 1 bis 4 aller MC5-Frames des Mitschnitts gegen alle MC4-IDs. Auch die breite Form und die MC5-Kopie derselben Nachricht prüfen. Treffer ausschließen, wo das Layout es erlaubt, sonst Rate messen |
 | Typnummern des ersten Bytes                                          | Der Prototyp-POS trägt 0x21, das MC4-Positionsbyte. Mit Version 1 und 2 liegen weitere Typen auf MC4-Bytes (3.3)                                                                       | Version 4 festlegen, erstes Byte ab 0x80, Testvektor. Regel für spätere Versionen: kein MC5-Byte in `{0x21, 0x3A, 0x3C, 0x40, 0x41}`                                                                               |
 | Server- und Web-Verhalten bei stillen Knoten                         | Es bestimmt den längsten POS-Heartbeat und das HEY-Maximum                                                                                                                             | Betreiber des Servers fragen. Liegt außerhalb dieses Repositorys                                                                                                                                                   |
-| Schlüssel für die Doppelerkennung über beide Formate                 | Beide Kopien einer Nachricht sollen eine sein. Ursprung plus 12 Bit ist nicht gegen MC4 getestet                                                                                       | Host-Test mit gepaarten MC4- und MC5-Frames, Regel für Steuerframes ohne Knotenanteil                                                                                                                              |
+| Schlüssel für die Doppelerkennung über beide Formate                 | Beide Kopien einer Nachricht sollen eine sein. Die 32-Bit-ID ist in beiden Formaten gleich, das Zusammenführen ist nicht getestet                                                      | Host-Test mit gepaarten MC4- und MC5-Frames                                                                                                                                                                        |
 | ID-Zuordnung im Gateway                                              | Ein Gateway mit nur einer Kopie kann weder die MC4-ID noch Pfad-Rufzeichen liefern. Zwei Gateways mit verschiedenen Kopien führen vermutlich zu doppelten Meldungen am Server          | Regel festlegen, welche ID das Gateway meldet, Server-Betreiber fragen, Test mit gepaarten Frames                                                                                                                  |
 | Rückwirkung der HEY-Kappung auf den Trickle                          | Ohne Simulation liegt der echte Gewinn bei 2 Relays zwischen 9,0 % und 22,4 %. Bei Knoten mit beiden Formaten hängt er an der Zählregel                                                | Trickle-Korrektur bauen und im Netz oder in einer Simulation messen                                                                                                                                                |
 | CR 4/5 und Fähigkeits-Flag                                           | CR 4/5 im MC5-Profil spart gegenüber 4/6 etwa 13 % der MC5-Sendezeit. Das Fähigkeits-Flag wiegt im schnellen Profil weniger (3.3)                                                      | Bench: Paketfehlerrate bei CR 4/5 auf schwachen Strecken                                                                                                                                                           |
@@ -1375,7 +1376,7 @@ Die Übergangslasten in 7.4 bis 7.10 gelten für MC5 im eigenen Funkprofil mit S
 **Akzeptiertes Verhalten:**
 
 - Das Ziel 40 % bleibt nach heutiger Messung verfehlt.
-- Die Quittung wird nur über 16 Bit Hash des Absenders und 12 Bit Zähler zugeordnet. Die Gateway-Kennung ist nicht auf der Luft, wie heute.
+- Die Quittung wird über die volle 32-Bit-ID zugeordnet, wie in MC4. Die Gateway-Kennung ist nicht auf der Luft, wie heute.
 - Die MC5-Kopie kostet im Übergang etwa 27 % zusätzliche Sendezeit und schafft keine zusätzliche Verbindung. Sie dient der Erprobung und der Messung (Abschnitt 6).
 - Dateiübertragung und Sprachclips starten erst nach der Umschaltung (3.3, 4.7).
 - Die Laufzeit einer Nachricht sinkt im Übergang nicht, die Wartezeiten bleiben (4.8).
@@ -1413,28 +1414,27 @@ Der Prototyp ist `tools/lora_corpus/encoders/structure.py`. Er wurde in Stufen V
 
 ### B. Körper je Typ
 
-| Typ       | Feld                          | Bits                       | Inhalt                                                                            |
-| --------- | ----------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
-| TXT       | Zieltyp                       | 2                          | 0 Rundruf, 1 Gruppe plus 17 Bit, 2 Rufzeichen plus 40 Bit, 3 ASCII plus 5 plus 8n |
-| TXT       | `{NNN` abgeleitet             | 1, nur Zieltyp 2           | 1: Suffix gleich Zähler, entfällt                                                 |
-| TXT       | Textart, danach Text          | 1 nur mit Codec, dann Rest | 0 Chat, 1 Steuertext. Text als UTF-8, Länge aus dem PHY-Header                    |
-| Text-ACK  | Zieltyp, ack oder rej, Nummer | 2 plus Ziel plus 1 plus 10 | Nummer 0 bis 999                                                                  |
-| POS       | Ziel                          | 1 plus optional 5 plus 8n  | 0 Rundruf                                                                         |
-| POS       | Form                          | 1                          | 1 typisiert, 0 Rohtext                                                            |
-| POS       | Breite, Länge                 | 22 und 23 im Prototyp      | Empfehlung 21 und 22                                                              |
-| POS       | Symbol                        | 1 oder 17                  | 0: `/` und `#`, sonst 1 plus 8 plus 8                                             |
-| POS       | Längen                        | 5 und 5                    | Kommentar, Name plus 1                                                            |
-| POS       | Präsenz-Bitmap                | 17                         | ein Bit je Tail-Feld                                                              |
-| POS       | Tail-Felder                   | je Bitmap                  | siehe Tabelle C                                                                   |
-| POS       | Kommentar, Name               | Bytes                      | UTF-8                                                                             |
-| HEY       | H oder HG                     | 1                          | 1 für Gateway                                                                     |
-| HEY       | Gerätedaten                   | 24                         | HW 8, FW 8, Unterversion 8                                                        |
-| HEY       | Form                          | 1                          | 1 typisiert                                                                       |
-| HEY       | Nachbarzahl                   | 1 plus 7                   | optional                                                                          |
-| HEY       | Berichtszahl                  | 4                          | 0 bis 15                                                                          |
-| HEY       | Bericht                       | 1 plus 7 plus 8 plus 6     | Vorhanden-Bit und Zahl, RSSI 8, SNR plus 32 in 6. 22 Bit, ohne Zahl 15 Bit        |
-| ACK       | Typbyte, Hop, Hash, Zähler    | 8, 3, 16, 12               | 39 Bit, 5 Byte                                                                    |
-| ACK breit | Typbyte, Hop, ID              | 8, 3, 32                   | 43 Bit, 6 Byte                                                                    |
+| Typ      | Feld                          | Bits                       | Inhalt                                                                            |
+| -------- | ----------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| TXT      | Zieltyp                       | 2                          | 0 Rundruf, 1 Gruppe plus 17 Bit, 2 Rufzeichen plus 40 Bit, 3 ASCII plus 5 plus 8n |
+| TXT      | `{NNN` abgeleitet             | 1, nur Zieltyp 2           | 1: Suffix gleich Zähler, entfällt                                                 |
+| TXT      | Textart, danach Text          | 1 nur mit Codec, dann Rest | 0 Chat, 1 Steuertext. Text als UTF-8, Länge aus dem PHY-Header                    |
+| Text-ACK | Zieltyp, ack oder rej, Nummer | 2 plus Ziel plus 1 plus 10 | Nummer 0 bis 999                                                                  |
+| POS      | Ziel                          | 1 plus optional 5 plus 8n  | 0 Rundruf                                                                         |
+| POS      | Form                          | 1                          | 1 typisiert, 0 Rohtext                                                            |
+| POS      | Breite, Länge                 | 22 und 23 im Prototyp      | Empfehlung 21 und 22                                                              |
+| POS      | Symbol                        | 1 oder 17                  | 0: `/` und `#`, sonst 1 plus 8 plus 8                                             |
+| POS      | Längen                        | 5 und 5                    | Kommentar, Name plus 1                                                            |
+| POS      | Präsenz-Bitmap                | 17                         | ein Bit je Tail-Feld                                                              |
+| POS      | Tail-Felder                   | je Bitmap                  | siehe Tabelle C                                                                   |
+| POS      | Kommentar, Name               | Bytes                      | UTF-8                                                                             |
+| HEY      | H oder HG                     | 1                          | 1 für Gateway                                                                     |
+| HEY      | Gerätedaten                   | 24                         | HW 8, FW 8, Unterversion 8                                                        |
+| HEY      | Form                          | 1                          | 1 typisiert                                                                       |
+| HEY      | Nachbarzahl                   | 1 plus 7                   | optional                                                                          |
+| HEY      | Berichtszahl                  | 4                          | 0 bis 15                                                                          |
+| HEY      | Bericht                       | 1 plus 7 plus 8 plus 6     | Vorhanden-Bit und Zahl, RSSI 8, SNR plus 32 in 6. 22 Bit, ohne Zahl 15 Bit        |
+| ACK      | Typbyte, Hop, ID              | 8, 3, 32                   | 43 Bit, 6 Byte                                                                    |
 
 - **HEY ohne Relay:** 72 + 1 + 24 + 1 + 1 + 7 + 4 = 110 Bit, 14 Byte. Gemessen 14,03 Byte (05a §5.5).
 - **HEY je Relay:** 16 Bit Hash plus 22 Bit Bericht = 38 Bit, 4,75 Byte. Gemessen 4,72 Byte und 37,7 ms gegen 18,35 Byte und 163,7 ms bei MC4 (05a §5.5).

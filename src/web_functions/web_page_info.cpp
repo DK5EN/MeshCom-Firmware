@@ -3,6 +3,7 @@
 #include "gps_functions.h"   // nodeAltNow()
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
+#include "mc5_radio.h"   // MC5-PIGGY-01: counters and last frames (MC5_ENABLED builds)
 #include "pos_precision.h"   // WEB-UI-02 D2: precision name and rounding
 #include "pos_values.h"   // POSFRAME-BUILDER: posValsToKw
 #include "aprs_is_format.h"   // MCFW-WX1: aprsIsWxCall (the WX call as the reports use it)
@@ -527,6 +528,24 @@ void sub_page_info()
         blkshow.replace(",", ", ");
         web_client.printf("<tr><td>Blocked callsigns</td><td>%s (dropped %lu)</td></tr>\n", htmlEscape(blkshow).c_str(), (unsigned long)blockListDrops());
     }
+
+    #if MC5_RADIO
+    { // MC5-PIGGY-01: counters and the last frames heard in MeshCom 5 (newest first)
+        web_client.printf("<tr><td>MeshCom 5</td><td>listen %d, copies %s, gap %u ms<br>sent %lu, late %lu, errors %lu (deadline %lu), rx ok %lu, rx bad %lu",
+            g_mc5.listen, g_mc5.copies ? "on" : "off", (unsigned)g_mc5.gap, (unsigned long)g_mc5.sent, (unsigned long)g_mc5.late,
+            (unsigned long)g_mc5.errors, (unsigned long)g_mc5.deadline, (unsigned long)g_mc5.rxOk, (unsigned long)g_mc5.rxBad);
+        for(int r = 1; r < MC5_SKIP_COUNT; r++)
+            if(g_mc5.skip[r])
+                web_client.printf("<br>skipped %s: %lu", htmlEscape(String(mc5SkipName(r))).c_str(), (unsigned long)g_mc5.skip[r]);
+        for(int k = 0; k < g_mc5.rxCount; k++)
+        {
+            const Mc5RxEntry &e = g_mc5.rx[(g_mc5.rxHead + MC5_RX_KEEP - 1 - k) % MC5_RX_KEEP];
+            web_client.printf("<br>%lu s: type %u, %s-%u, id %08X, %u bytes, rssi %d, snr %d", (unsigned long)(e.ms / 1000u), (unsigned)e.type,
+                htmlEscape(String(e.call)).c_str(), (unsigned)e.ssid, (unsigned)e.id, (unsigned)e.len, (int)e.rssi, (int)e.snr);
+        }
+        web_client.print("</td></tr>\n");
+    }
+    #endif
 
     #if defined(ESP32) && (defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO))
     web_client.print("<tr><td>Persistence</td><td>");

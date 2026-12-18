@@ -30,9 +30,9 @@
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "56059e77700d2980",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "828027d68d0e2647",
-        "src/lora_functions.cpp::doTX": "fd15eeb39e78b584"
+        "src/lora_functions.cpp::doTX": "880adc649d8dc0d9"
       },
-      "reviewed": "2026-12-17",
+      "reviewed": "2026-12-18",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {
@@ -80,12 +80,12 @@
         }
       ],
       "hashes": {
-        "src/esp32/esp32_main.cpp::setFlagReceive": "3d85f5fbf361ab7f",
-        "src/esp32/esp32_main.cpp::setFlagSent": "66359f1580102746",
+        "src/esp32/esp32_main.cpp::setFlagReceive": "86d416885b1286df",
+        "src/esp32/esp32_main.cpp::setFlagSent": "a1ed7392d06944ce",
         "src/esp32/esp32_main.cpp::loraRxParkService": "8f3a6f1bd7d4d474",
         "src/esp32/esp32_main.cpp::loraRxParkDrain": "e6af2880619e3fae"
       },
-      "reviewed": "2026-11-23",
+      "reviewed": "2026-12-18",
       "review_depth": "timeout restart re-read and corrected in the model; the rest is baseline only"
     },
     {

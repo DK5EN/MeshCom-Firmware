@@ -25,6 +25,7 @@
 #include "dedup_functions.h"
 #include "ntp_async.h"      // NTP-01: isPending() haelt das GPS-Gate fuer --ntpsync offen
 #include "configuration_global.h"
+#include "mc5_radio.h"     // MC5-PIGGY-01: MeshCom 5 copy after every MeshCom 4 frame (MC5_ENABLED builds)
 #include "instrument.h"     // TEMPORARY -- measurement scaffolding, see src/instrument.h
 #include "instrument_heapmark.h"   // AU-33: [HMARK] boot heap marks (INSTRUMENT only)
 #if INSTRUMENT_ENABLED
@@ -1293,6 +1294,7 @@ void setFlagReceive(void)
 
     if(bEnableInterruptTransmit)
     {
+        mc5StampSendIrq();      // MC5-PIGGY-01: no-op without MC5_ENABLED
         transmittedFlag = true;
     }
 }
@@ -1309,6 +1311,7 @@ void setFlagSent(void)
 
     if(bEnableInterruptTransmit)
     {
+        mc5StampSendIrq();      // MC5-PIGGY-01: no-op without MC5_ENABLED
         transmittedFlag = true;
     }
 }
@@ -1421,7 +1424,7 @@ bool loraRxDisarmForScan(void)
     if(!bRadio)
         return false;
 
-    if(serialLoraTxBusy() || is_receiving || receiveFlag || loraPacketMidAir())
+    if(serialLoraTxBusy() || is_receiving || receiveFlag || loraPacketMidAir() || mc5PhaseActive())
         return false;
 
     bEnableInterruptReceive = false;
@@ -3886,6 +3889,170 @@ static void tftSpriteReconcile(void)
 #endif
 
 #if !defined(BOARD_T5_EPAPER)
+// The normal end of a send, moved here unchanged (MC5-PIGGY-01): profile reset, OnTxDone, back to RX, timers.
+// Called at once when no MeshCom 5 copy follows, or when the MeshCom 5 phase is over.
+static void loraTxNormalEnd(void)
+{
+        #ifndef BOARD_TLORA_OLV216
+        // reset MeshCom now
+        if(bSetLoRaAPRS)
+        {
+            lora_setchip_meshcom();
+            bSetLoRaAPRS = false;
+        }
+        #endif
+
+        OnTxDone();
+
+        // Atomarer RX-Restart: Radio in RX BEVOR ISR aktiv
+        bEnableInterruptTransmit = false;
+        bEnableInterruptReceive = false;
+        radio.clearPacketSentAction();
+        radio.clearPacketReceivedAction();
+        #ifdef RADIO_CTRL
+            digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
+            delay(2);
+        #endif
+        int state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);           // Radio in RX zuerst
+        radio.setPacketReceivedAction(setFlagReceive);
+        bEnableInterruptReceive = true;
+        radio.setPacketReceivedAction(setFlagReceive); //KBC 0801
+
+        // Verpasste Flanke erkennen: wenn DIO1 bereits HIGH ist, hat ein Paket
+        // waehrend der Umschaltung ausgeloest
+        #ifdef LORA_DIO1
+        if(digitalRead(LORA_DIO1) == HIGH)
+        {
+            receiveFlag = true;
+            if(bLORADEBUG)
+                printlndeb(F("[MC-DBG] RX_RESTART missed_edge recovery"));
+        }
+        #endif
+
+        // Debug H: RX_RESTARTED after TX
+        if(bLORADEBUG)
+        {
+            printfdeb("[MC-SM] TX_DONE -> RX_LISTEN rc=%d\n", state);
+            printfdeb("[MC-DBG] RX_RESTARTED src=after_tx state=%d\n", state);
+        }
+
+        if (state != RADIOLIB_ERR_NONE)
+        {
+            if(bLORADEBUG)
+            {
+                printdeb(F("[LoRa]...Starting to listen again (1)... "));
+                printdeb(F("failed, code "));
+                printlndeb(state);
+            }
+        }
+
+        inoReceiveTimeOutTime=millis();
+
+        iReceiveTimeOutTime = millis(); // start to wait for next transmit
+        csma_reset();
+}
+
+#if MC5_RADIO
+// MC5-PIGGY-01 phase. Begin: the MeshCom 4 send is done (flag handled, PA off). Returns true when the normal end runs now.
+static uint32_t s_mc5TxStartMs = 0;
+
+static void mc5ApplyIdle(void)
+{
+    lora_setchip_meshcom();     // always: a radio setting changed during the send is applied here
+}
+
+// Listening for 5: the channel scan before a send runs in MeshCom 5; this one is the MeshCom 4 scan. true = free.
+static bool mc5ScanMc4Free(void)
+{
+    lora_setchip_mc4();
+    int r = radio.scanChannel();
+    if(r != RADIOLIB_CHANNEL_FREE)
+        r = radio.scanChannel();
+    return r == RADIOLIB_CHANNEL_FREE;
+}
+
+static void mc5PhaseEnd(bool sent)
+{
+    bEnableInterruptTransmit = false;
+    transmittedFlag = false;
+    radio.clearPacketSentAction();
+    radio.finishTransmit();
+    #ifdef BOARD_HELTEC_V4
+    disablePATransmit();
+    #endif
+    if(sent)
+    {
+        ch_util_tx_accum.fetch_add(g_mc5IrqMs - s_mc5TxStartMs);   // MeshCom 5 airtime, the gap is not in it
+        g_mc5.sent++;
+    }
+    lora_setchip_meshcom();     // the idle profile
+    loraTxNormalEnd();
+}
+
+static bool mc5PhaseBegin(void)
+{
+    const uint32_t now = (uint32_t)millis();
+    uint32_t waitMs = 0;
+    const Mc5SeqAct a = mc5SeqTxDone(g_mc5.seq, now, now - g_mc5IrqMs, g_mc5.gap, &waitMs);
+    if(a == MC5S_NONE || a == MC5S_LATE)
+    {
+        if(a == MC5S_LATE)
+        {
+            g_mc5.late++;
+            mc5LogSkip("late");
+        }
+        mc5ApplyIdle();
+        return true;
+    }
+    // MeshCom 4 airtime as today, booked now so the gap and the copy are not in it
+    {
+        unsigned long t0 = ch_util_tx_start.exchange(0);
+        if(t0 > 0)
+            ch_util_tx_accum.fetch_add(now - t0);
+    }
+    const bool profileOk = lora_setchip_mc5();
+    const uint32_t spent = (uint32_t)millis() - now;
+    if(waitMs > spent)
+        delay(waitMs - spent);
+    #ifdef RADIO_CTRL
+        digitalWrite(RADIO_CTRL, LOW);  // TX Mode
+        delay(2);
+    #endif
+    #ifdef BOARD_HELTEC_V4
+    enablePATransmit();
+    #endif
+    transmittedFlag = false;
+    bEnableInterruptTransmit = true;
+    radio.setPacketSentAction(setFlagSent);
+    const bool started = profileOk && radio.startTransmit(g_mc5.copy, g_mc5.len5) == RADIOLIB_ERR_NONE;
+    s_mc5TxStartMs = (uint32_t)millis();
+    if(mc5SeqStartResult(g_mc5.seq, started) == MC5S_END_ERROR)
+    {
+        g_mc5.errors++;
+        mc5LogSkip("txerr");
+        mc5PhaseEnd(false);     // runs the normal end itself
+        return false;
+    }
+    mc5LogTx(s_mc5TxStartMs - g_mc5IrqMs);
+    return false;
+}
+
+// Top of loraTxStep() while the phase is active: nothing else may run.
+static void mc5PhaseService(void)
+{
+    const Mc5SeqAct a = mc5SeqStep(g_mc5.seq, (uint32_t)millis(), transmittedFlag);
+    if(a == MC5S_WAIT || a == MC5S_NONE)
+        return;
+    if(a == MC5S_END_DEADLINE)
+    {
+        g_mc5.errors++;
+        g_mc5.deadline++;
+        mc5LogSkip("deadline");
+    }
+    mc5PhaseEnd(a == MC5S_END_SENT);
+}
+#endif
+
 // TX/CSMA half of the local-radio block of esp32loop(), moved here unchanged (TDECK-LAG-01) so the
 // web send wait can run it too (loraWebWaitService). fromWait == false is the loop call and behaves
 // exactly as the inline block did. fromWait == true skips the park drain and the RX processing
@@ -3895,6 +4062,13 @@ static void loraTxStep(bool fromWait)
 {
     if(!bRadio)
         return;
+    #if MC5_RADIO
+    if(mc5PhaseActive())
+    {
+        mc5PhaseService();     // MC5-PIGGY-01: nothing else (TX gate, RX restart, watchdog) while the phase runs
+        return;
+    }
+    #endif
     {
         // TX-IRQ Watchdog: Wenn bEnableInterruptTransmit zu lange true bleibt
         // (TX-Done-IRQ wurde nie gefeuert), ist die State Machine eingefroren.
@@ -3922,6 +4096,11 @@ static void loraTxStep(bool fromWait)
 
                 #ifdef BOARD_HELTEC_V4
                 disablePATransmit();
+                #endif
+                #if MC5_RADIO
+                mc5SeqDrop(g_mc5.seq);      // MC5-PIGGY-01: no copy, idle profile, TX no longer active
+                lora_setchip_meshcom();
+                tx_is_active = false;
                 #endif
                 #ifdef RADIO_CTRL
                     digitalWrite(RADIO_CTRL, HIGH);  // RX Mode
@@ -4152,63 +4331,11 @@ static void loraTxStep(bool fromWait)
                 disablePATransmit();
                 #endif
 
-                #ifndef BOARD_TLORA_OLV216
-                // reset MeshCom now
-                if(bSetLoRaAPRS)
-                {
-                    lora_setchip_meshcom();
-                    bSetLoRaAPRS = false;
-                }
+                #if MC5_RADIO
+                if(!mc5PhaseBegin())
+                    return;     // the MeshCom 5 phase runs; its end calls loraTxNormalEnd()
                 #endif
-
-                OnTxDone();
-
-                // Atomarer RX-Restart: Radio in RX BEVOR ISR aktiv
-                bEnableInterruptTransmit = false;
-                bEnableInterruptReceive = false;
-                radio.clearPacketSentAction();
-                radio.clearPacketReceivedAction();
-                #ifdef RADIO_CTRL
-                    digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
-                    delay(2);
-                #endif
-                int state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);           // Radio in RX zuerst
-                radio.setPacketReceivedAction(setFlagReceive);
-                bEnableInterruptReceive = true;
-                radio.setPacketReceivedAction(setFlagReceive); //KBC 0801
-
-                // Verpasste Flanke erkennen: wenn DIO1 bereits HIGH ist, hat ein Paket
-                // waehrend der Umschaltung ausgeloest
-                #ifdef LORA_DIO1
-                if(digitalRead(LORA_DIO1) == HIGH)
-                {
-                    receiveFlag = true;
-                    if(bLORADEBUG)
-                        printlndeb(F("[MC-DBG] RX_RESTART missed_edge recovery"));
-                }
-                #endif
-
-                // Debug H: RX_RESTARTED after TX
-                if(bLORADEBUG)
-                {
-                    printfdeb("[MC-SM] TX_DONE -> RX_LISTEN rc=%d\n", state);
-                    printfdeb("[MC-DBG] RX_RESTARTED src=after_tx state=%d\n", state);
-                }
-
-                if (state != RADIOLIB_ERR_NONE)
-                {
-                    if(bLORADEBUG)
-                    {
-                        printdeb(F("[LoRa]...Starting to listen again (1)... "));
-                        printdeb(F("failed, code "));
-                        printlndeb(state);
-                    }
-                }
-
-                inoReceiveTimeOutTime=millis();
-
-                iReceiveTimeOutTime = millis(); // start to wait for next transmit
-                csma_reset();
+                loraTxNormalEnd();
             }
         }
 
@@ -4311,6 +4438,12 @@ static void loraTxStep(bool fromWait)
                     }
                 }
 
+                #if MC5_RADIO
+                // listening for 5: the scan above ran in MeshCom 5; the MeshCom 4 scan decides the send
+                if(channel_free && mc5Listen5())
+                    channel_free = mc5ScanMc4Free();
+                #endif
+
                 if(channel_free)
                 {
                     #if INSTRUMENT_ENABLED
@@ -4356,6 +4489,9 @@ static void loraTxStep(bool fromWait)
                             printfdeb("[MC-DBG] CAD_FREE_NO_TX restoring RX\n");
                         bEnableInterruptTransmit = false;
                         radio.clearPacketSentAction();
+                        #if MC5_RADIO
+                        mc5ApplyIdle();
+                        #endif
 
                         bEnableInterruptReceive = true;
                         radio.setPacketReceivedAction(setFlagReceive);
@@ -4381,6 +4517,9 @@ static void loraTxStep(bool fromWait)
                     }
 
                     // Restore RX
+                    #if MC5_RADIO
+                    mc5ApplyIdle();
+                    #endif
                     bEnableInterruptReceive = true;
                     radio.setPacketReceivedAction(setFlagReceive);
                     #ifdef RADIO_CTRL

@@ -14,7 +14,7 @@
 #define MC5_TEXT_MAX 195   // coded text or extension body: 15 relay hashes always still fit
 #define MC5_EXT_FIRST 16   // types 16..31: relay, do not display; the body is in text/textLen, may be empty
 
-enum Mc5Type : uint8_t { MC5_TEXT = 0, MC5_POS = 1, MC5_HEY = 2, MC5_HN = 3, MC5_TEXT_ACK = 4, MC5_ACK = 5, MC5_ACK_WIDE = 6 };
+enum Mc5Type : uint8_t { MC5_TEXT = 0, MC5_POS = 1, MC5_HEY = 2, MC5_HN = 3, MC5_TEXT_ACK = 4, MC5_ACK = 5 };
 enum Mc5DestKind : uint8_t { MC5_TO_ALL = 0, MC5_TO_GROUP, MC5_TO_CALL, MC5_TO_TAG, MC5_TO_SERVICE };
 enum Mc5TextKind : uint8_t { MC5_TXT_PLAIN = 0, MC5_TXT_TABLE1 = 1 }; // 2 and 3: relay, do not display
 
@@ -43,10 +43,10 @@ struct Mc5Frame
 {
     uint8_t type;        // Mc5Type, or 16..31
 
-    // header, types 0 to 4 and 16 to 31 (hop and id also types 5 and 6)
+    // header, types 0 to 4 and 16 to 31 (hop and id also type 5)
     char call[10];       // sender base callsign, NUL-terminated, no SSID
     uint8_t ssid;        // SSID code 0..110
-    uint32_t id;         // 12 bit, or 32 bit when (id & 0x3FF) > 999
+    uint32_t id;         // 32 bit as in MC4: low 10 bits counter, above it the retry bits
     bool server, track, mesh, offline, targeted;
     uint8_t hop;
     uint8_t relayCount;
@@ -59,15 +59,14 @@ struct Mc5Frame
     uint8_t destSsid;    // SSID code, personal only (a service name carries its SSID in destName)
 
     // text, type 0: bytes as on the air. Decoding sets `text` into the input buffer.
-    bool ackRequest;     // personal and service only, not with a wide id
+    bool ackRequest;     // personal and service only, not when the counter (id & 0x3FF) is above 999
     uint8_t textKind;    // 0..3
     const uint8_t *text;
     uint8_t textLen;     // 0..MC5_TEXT_MAX
 
-    // text ACK (type 4) and gateway ACK (type 5)
+    // text ACK (type 4); the gateway ACK (type 5) is only hop and id
     bool rej;
     uint16_t ackNo;      // 0..999
-    uint16_t ackHash;    // hash of the sender of the acknowledged frame, salt 0
 
     // position, type 1. Units as in the format sheet, without the transmitted offset.
     int32_t lat, lon;    // 0.01 minutes

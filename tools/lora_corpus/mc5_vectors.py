@@ -31,10 +31,13 @@ from lora_corpus.parse import (  # noqa: E402
     KIND_AT_OTHER,
     KIND_CTRL,
     KIND_HEY,
+    KIND_MALFORMED,
     KIND_POS,
     KIND_TXT,
     KIND_TXT_ACK,
     Frame,
+    _valid_addressing,
+    classify_text,
 )
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -117,7 +120,9 @@ def _systematic() -> list[M.Frame]:
     for base in ("Q", "Q0ABC", "QQQQQQ", "000000", "ZZZZZZ", "A1", "DK5EN"):
         for code in (0, 98, 110):
             add(_header(to=f"call:{base}:{code}", ackreq=int(code == 98), kind=0, text=b"ok"))
-    add(_header(to="call:DK5EN:14", ackreq=0, kind=0, text=b"", id=1000))  # wide id, no ACK request
+    add(
+        _header(to="call:DK5EN:14", ackreq=0, kind=0, text=b"", id=1000)
+    )  # counter above 999, no ACK request
     for name in _TAGS:
         add(_header(to=f"tag:{name}", ackreq=0, kind=0, text=b"qrv"))
     for name in _SERVICES:
@@ -241,22 +246,9 @@ def _systematic() -> list[M.Frame]:
         add(ack | {"to": to})
     add(ack | {"id": 1000, "relays": relays[:3], "targeted": 1, "hop": 2})
     # gateway ACK
-    for t, fid in (
-        (5, 0),
-        (5, 999),
-        (5, 4071),
-        (5, 2048),
-        (6, 1000),
-        (6, 1023),
-        (6, 4095),
-        (6, 0xFFFFFFFF),
-    ):
-        for hop in (0, 7):
-            fr: M.Frame = {"type": t, "hop": hop, "id": fid}
-            if t == 5:
-                fr["hash"] = M.call_hash("DK5EN", 98) if hop else 0xFFFF
-            add(fr)
-    add({"type": 5, "hop": 3, "hash": 0, "id": 5})
+    for fid in (0, 5, 999, 1000, 1023, 2048, 4071, 4095, 0x2A3B0045, 0xFFFFFFFF):
+        for hop in (0, 3, 7):
+            add({"type": 5, "hop": hop, "id": fid})
     # extensions
     for t in (16, 17, 20, 31):
         add(_header(type=t, body=b"\xde\xad"))
@@ -271,11 +263,8 @@ def _rand_text(rng: random.Random) -> bytes:
 
 
 def _rand_header(rng: random.Random, t: int) -> M.Frame:
-    wide = rng.random() < 0.15
     fid = (
-        rng.randrange(1000, 1024) | rng.randrange(1 << 22) << 10
-        if wide
-        else rng.randrange(1000) | rng.randrange(4) << 10
+        rng.getrandbits(32) if rng.random() < 0.5 else rng.randrange(1000) | rng.randrange(4) << 10
     )
     n = rng.choice((0, 0, 1, 2, 3, 15, rng.randint(0, 15)))
     targeted = rng.random() < 0.3
@@ -316,19 +305,10 @@ def _rand_fields(rng: random.Random) -> dict[str, Any]:
 
 
 def _random_frame(rng: random.Random) -> M.Frame:
-    t = rng.choice((0, 0, 0, 1, 1, 2, 3, 4, 5, 6, 16, 31, 20))
-    if t in (5, 6):
-        fid = (
-            rng.randint(0, 999) | rng.randrange(4) << 10
-            if t == 5
-            else rng.randint(1000, 1023) | rng.randrange(1 << 22) << 10
-        )
-        fr: M.Frame = {"type": t, "hop": rng.randint(0, 7), "id": fid}
-        if t == 5:
-            fr["hash"] = rng.getrandbits(16)
-        return fr
+    t = rng.choice((0, 0, 0, 1, 1, 2, 3, 4, 5, 16, 31, 20))
+    if t == 5:
+        return {"type": 5, "hop": rng.randint(0, 7), "id": rng.getrandbits(32)}
     f = _rand_header(rng, t)
-    wide = (f["id"] & 0x3FF) > 999
     if t == 0:
         to = _rand_dest(rng, False)
         directed = to.startswith(("call", "service"))
@@ -342,7 +322,7 @@ def _random_frame(rng: random.Random) -> M.Frame:
             text = b""
         f |= {
             "to": to,
-            "ackreq": int(directed and not wide and rng.random() < 0.5),
+            "ackreq": int(directed and (f["id"] & 0x3FF) <= 999 and rng.random() < 0.5),
             "kind": kind,
             "text": text,
         }
@@ -417,6 +397,8 @@ class NotConvertible(Exception):
 
 _TXTACK_RE = re.compile(r"(.{9}):(ack|rej)(\d{3})", re.S)
 _HN_RE = re.compile(r"R(\d+);N(\d+)(\+?);((?:[^,;]+,-?\d+;)*)", re.S)
+_UV_RE = re.compile(r"/S=([^/]*)")
+_HEY_BLANKS_RE = re.compile(r"(?<=[R;,]) +(?=[-\d])")
 _V_CODE = {"2": 1, "3": 2, "5": 3}
 _V_TEXT = {1: "2", 2: "3", 3: "5"}
 
@@ -444,14 +426,11 @@ def _header_of(f: Frame, t: int) -> M.Frame:
     base, code = _call(f.path[0], "sender_call")
     if len(f.path) - 1 > 15:
         raise NotConvertible("relays_above_15")
-    if f.hop > 7:
-        raise NotConvertible("hop_above_7")
     relays = [M.call_hash(*_call(c, "relay_call")) for c in f.path[1:]]
-    wide = (f.msg_id & 0x3FF) > M.COUNTER_MAX
     return {
-        "type": t, "call": base, "ssid": code, "id": f.msg_id if wide else f.msg_id & 0xFFF,
+        "type": t, "call": base, "ssid": code, "id": f.msg_id,
         "server": f.flag_s, "track": f.flag_t, "mesh": f.flag_m, "offline": int(bool(f.msg_app_offline)),
-        "targeted": 0, "hop": f.hop, "relays": relays,
+        "targeted": 0, "hop": min(f.hop, 7), "relays": relays,
     }  # fmt: skip
 
 
@@ -474,7 +453,7 @@ def _convert_text(f: Frame) -> M.Frame:
     payload = f.payload
     ack = 0
     m2 = re.search(r"\{(\d{3})$", payload)
-    if directed and m2 and (h["id"] & 0x3FF) <= M.COUNTER_MAX and int(m2[1]) == f.msg_id & 0x3FF:
+    if directed and m2 and int(m2[1]) == f.msg_id & 0x3FF:
         ack, payload = 1, payload[:-4]
     text = payload.encode("utf-8", "surrogateescape")
     if len(text) > M.TEXT_MAX:
@@ -484,6 +463,19 @@ def _convert_text(f: Frame) -> M.Frame:
 
 def _bad(why: str) -> str:
     raise NotConvertible(why)
+
+
+def _split_uv(payload: str) -> tuple[str, int | None]:
+    """The UV tag /S= is not known to the structure module: cut it out, return the rest and the value."""
+    rest = payload[19:]
+    found = _UV_RE.findall(rest)
+    if not found:
+        return payload, None
+    m = re.fullmatch(r"(-?)(\d+)\.(\d)", found[0])
+    if len(found) > 1 or m is None:
+        raise NotConvertible("pos_unparsable")
+    v = int(m[2]) * 10 + int(m[3])
+    return payload[:19] + _UV_RE.sub("", rest), -v if m[1] else v
 
 
 def _parts_of(fr: M.Frame) -> S.PosParts:
@@ -507,10 +499,13 @@ def _parts_of(fr: M.Frame) -> S.PosParts:
 def _convert_pos(f: Frame) -> M.Frame:
     if f.dest != "*":
         raise NotConvertible("pos_dest")
-    p = S.pos_parse(f.payload)
+    payload, uv = _split_uv(f.payload)
+    p = S.pos_parse(payload)
     if p is None:
         raise NotConvertible("pos_unparsable")
     fields: dict[str, Any] = dict(p.fields)
+    if uv is not None:
+        fields["S"] = uv
     if p.groups:
         fields["R"] = list(p.groups)
     if p.d_bits:
@@ -552,7 +547,7 @@ def _check_pos_render(orig: str, fr: M.Frame) -> None:
 
 
 def _convert_hey(f: Frame) -> M.Frame:
-    items = S.Codec._hey_items(f.payload)
+    items = S.Codec._hey_items(_HEY_BLANKS_RE.sub("", f.payload))
     if items is None:
         raise NotConvertible("hey_form")
     if not (
@@ -586,20 +581,33 @@ def _convert_hn(f: Frame) -> M.Frame:
     }  # fmt: skip
 
 
-def _convert_ack(f: Frame, node_calls: dict[int, str]) -> M.Frame:
+def _convert_ack(f: Frame) -> M.Frame:
     if f.acked_id < 0:
         raise NotConvertible("ack_legacy")
-    if f.hop > 7:
+    if f.hop > 7:  # handleACK() does not take such a frame for an ACK, so there is nothing to clamp
         raise NotConvertible("hop_above_7")
-    if (f.acked_id & 0x3FF) > M.COUNTER_MAX:
-        return {"type": 6, "hop": f.hop, "id": f.acked_id}
-    node = f.acked_id >> 12
-    known = node_calls.get(node)
-    try:
-        h = M.call_hash(*M.call_parse(known)) if known else S.call_hash(f"#{node:05X}", 16)
-    except M.FrameError:
-        h = S.call_hash(f"#{node:05X}", 16)
-    return {"type": 5, "hop": f.hop, "hash": h, "id": f.acked_id & 0xFFF}
+    return {"type": 5, "hop": f.hop, "id": f.acked_id}
+
+
+def kind_of(ftype: str, path: tuple[str, ...], dest: str, payload: str) -> str:
+    """Kind of a data frame; `dest` may be "VIA,DEST" (only the part after the last comma counts)."""
+    dest = dest.rpartition(",")[2]
+    if not _valid_addressing(path, dest, ftype):
+        return KIND_MALFORMED
+    if ftype == ":":
+        return classify_text(dest, payload)
+    if ftype == "!":
+        return KIND_POS
+    return KIND_HEY if dest in ("H", "HG") else KIND_AT_OTHER
+
+
+def _strip_via(f: Frame) -> Frame:
+    """Destination "VIA,DEST" -> "DEST" (checkVia() writes it, decodeAPRS() reads the part after the last comma)."""
+    if "," not in f.dest:
+        return f
+    return dataclasses.replace(
+        f, dest=f.dest.rpartition(",")[2], kind=kind_of(f.ftype, f.path, f.dest, f.payload)
+    )
 
 
 def label(f: Frame) -> str:
@@ -607,10 +615,11 @@ def label(f: Frame) -> str:
     return "HN" if f.kind == KIND_AT_OTHER and f.dest == "HN" else f.kind
 
 
-def convert(f: Frame, node_calls: dict[int, str]) -> M.Frame:
+def convert(f: Frame) -> M.Frame:
     """MC4 frame -> MC5 frame dict, round trip checked; NotConvertible when there is no MC5 form."""
+    f = _strip_via(f)
     if f.kind == KIND_ACK:
-        fr = _convert_ack(f, node_calls)
+        fr = _convert_ack(f)
     elif f.kind in (KIND_TXT, KIND_CTRL, KIND_TXT_ACK):
         fr = _convert_text(f)
     elif f.kind == KIND_POS:
@@ -631,7 +640,7 @@ def convert(f: Frame, node_calls: dict[int, str]) -> M.Frame:
     if back != fr:
         raise RoundTripError
     if f.kind == KIND_POS:
-        _check_pos_render(f.payload, back)
+        _check_pos_render(_split_uv(f.payload)[0], back)
     return fr
 
 
@@ -657,13 +666,13 @@ def run_corpus(roots: list[Path], out: Path | None, max_lines: int) -> str:
     bytes4: Counter[str] = Counter()
     bytes5: Counter[str] = Counter()
     reasons: Counter[tuple[str, str]] = Counter()
-    node_calls: dict[int, str] = {}
     lines: dict[bytes, str] = {}
     for n, (_i, _src, _res, f, _ts, _dated) in enumerate(iter_corpus(discover(roots)), 1):
+        f = _strip_via(f)
         lab = label(f)
         frames[lab] += 1
         try:
-            fr = convert(f, node_calls)
+            fr = convert(f)
         except NotConvertible as exc:
             reasons[(lab, str(exc))] += 1
         except RoundTripError:
@@ -678,8 +687,6 @@ def run_corpus(roots: list[Path], out: Path | None, max_lines: int) -> str:
             bytes5[lab] += len(data)
             if out is not None and len(lines) < max_lines and data not in lines:
                 lines[data] = f"{data.hex().upper()}|{M.text_line(fr)}\n"
-        if f.path and f.kind != KIND_ACK:
-            node_calls[f.msg_id >> 12] = f.path[0]
     if out is not None:
         fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as fh:
