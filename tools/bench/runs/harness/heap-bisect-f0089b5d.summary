@@ -1,0 +1,40 @@
+{
+  "init_free": 148460,
+  "boot_marks": [
+    {
+      "label": "ble",
+      "free": 127376
+    },
+    {
+      "label": "wifi",
+      "free": 68068
+    },
+    {
+      "label": "udp",
+      "free": 61656
+    },
+    {
+      "label": "web",
+      "free": 61656
+    },
+    {
+      "label": "mdns",
+      "free": 61656
+    },
+    {
+      "label": "netconsole",
+      "free": 61656
+    }
+  ],
+  "last_mon_free": 61484,
+  "last_stat_free": null,
+  "idle_free": 61484,
+  "min_free": 19352,
+  "min_free_seen": 61324,
+  "largest_block": 110580,
+  "psram_last_free": 0,
+  "samples": 13,
+  "firmware_version": "unknown",
+  "channel": "usb",
+  "raw_log": "/Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/tools/bench/runs/harness/heap_idle_usb_20261217_223845.log"
+}

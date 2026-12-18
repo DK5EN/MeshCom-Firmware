@@ -1,0 +1,15 @@
+{"sha": "938dcb07", "label": "v4.40a.12.05", "date": "2026-12-05", "build_s": 83, "result": "ok", "idle_free": 62200, "fw": "unknown"}
+{"sha": "f69390ff", "label": "v4.41a.12.12", "date": "2026-12-12", "build_s": 65, "result": "ok", "idle_free": 61772, "fw": "unknown"}
+{"sha": "f0089b5d", "label": "HEAD", "date": "2026-12-17", "build_s": 65, "result": "ok", "idle_free": 61484, "fw": "unknown"}
+{"sha": "47f339ad", "label": "v4.40a.11.01", "date": "2026-11-01", "build_s": 63, "result": "ok", "idle_free": 68388, "fw": "unknown"}
+{"sha": "ee3338d9", "label": "bisect 270/543", "date": "2026-11-22", "build_s": 62, "result": "ok", "idle_free": 65528, "fw": "unknown"}
+{"sha": "55f2d728", "label": "bisect 406/543", "date": "2026-11-27", "build_s": 63, "result": "ok", "idle_free": 63304, "fw": "unknown"}
+{"sha": "7c4a2b60", "label": "bisect 338/543", "date": "2026-11-25", "build_s": 63, "result": "ok", "idle_free": 66088, "fw": "unknown"}
+{"sha": "1b876b95", "label": "bisect 372/543", "date": "2026-11-27", "build_s": 62, "result": "ok", "idle_free": 63188, "fw": "unknown"}
+{"sha": "f4f541d5", "label": "bisect 355/543", "date": "2026-11-27", "build_s": 63, "result": "ok", "idle_free": 65828, "fw": "unknown"}
+{"sha": "28eb83bf", "label": "bisect 363/543", "date": "2026-11-27", "build_s": 62, "result": "ok", "idle_free": 65780, "fw": "unknown"}
+{"sha": "a5ab35e1", "label": "bisect 367/543", "date": "2026-11-27", "build_s": 39, "result": "ok", "idle_free": 65784, "fw": "unknown"}
+{"sha": "d787c11b", "label": "bisect 369/543", "date": "2026-11-27", "build_s": 63, "result": "ok", "idle_free": 63328, "fw": "unknown"}
+{"sha": "d528d071", "label": "bisect 368/543", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 65616, "fw": "unknown"}
+{"sha": "d787c11b", "label": "confirm first-bad", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 63352, "fw": "unknown"}
+{"sha": "d528d071", "label": "confirm parent", "date": "2026-11-27", "build_s": 44, "result": "ok", "idle_free": 65664, "fw": "unknown"}
