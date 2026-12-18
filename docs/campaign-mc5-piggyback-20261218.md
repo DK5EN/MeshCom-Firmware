@@ -151,7 +151,11 @@ This replaces the choice in the concept, section 4.2, which had rejected 32 bits
 - While a node listens for MeshCom 5, the hold time for frames that waited long is computed from the MeshCom 5 airtime, about half of what it
   should be (`lora_time_on_air_ms()`).
 - The gateway ACK of MeshCom 5 does not carry the ACK's own id (MeshCom 4 bytes 1 to 4). Wave 5 needs a rule for it when it rebuilds the frame.
-- 2.5 s deadline is too short for the longest copies at SF12 with 125 kHz, which no country profile uses.
+- The 2.5 s deadline (RAK: 2.0 s send timeout) cuts the longest copies at SF12, and at SF11 with 125 kHz. Only manual settings reach this, no
+  country profile. The node recovers, the copy is lost.
+- RAK: low-power sleep (`nrf52_sleep.cpp`) knows nothing of MeshCom 5. Loop stack: `--mc5` prints the lowest free value; load the messages page
+  while sending before trusting it.
+- RAK: the send-done time is taken in the radio task. If the loop is busy, the logged wait is shorter than the real gap.
 - `relayOnce()` and `parseLine()` in two test suites should move to `test/support/`.
 
 ## Not in this campaign

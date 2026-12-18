@@ -1,7 +1,8 @@
-// MeshCom 5 on the radio: state, counters, copy buffer, log lines (campaign MC5-PIGGY-01, wave 2).
-// Build flag MC5_ENABLED (default 0, local bench builds: -DMC5_ENABLED=1). MC5_RADIO is 1 only on RadioLib ESP32 boards
-// (the ESP32 branch of lora_setchip_new, without the T-ETH-Elite, whose channel scan hangs). Elsewhere every call below is an inline no-op, so nRF52 and
-// the release images do not change. The radio part of the phase lives in esp32/esp32_main.cpp (it owns `radio`).
+// MeshCom 5 on the radio: state, counters, copy buffer, log lines (campaign MC5-PIGGY-01, waves 2 and 3).
+// Build flag MC5_ENABLED (default 0, local bench builds: -DMC5_ENABLED=1). MC5_RADIO is 1 on RadioLib ESP32 boards
+// (the ESP32 branch of lora_setchip_new, without the T-ETH-Elite, whose channel scan hangs) and on the RAK4631 (MC5_NRF,
+// SX126x-Arduino; not T114, T-Echo, faketec). Elsewhere every call below is an inline no-op, so the release images do not change.
+// The radio part of the phase lives in esp32/esp32_main.cpp (ESP32, it owns `radio`) and nrf52/nrf52_radio.cpp (RAK4631).
 #pragma once
 
 #include <stddef.h>
@@ -11,7 +12,15 @@
 #define MC5_ENABLED 0
 #endif
 
-#if MC5_ENABLED && defined(ESP32) && !defined(BOARD_T5_EPAPER) && !defined(EXTERNAL_RADIO) && !defined(BOARD_T_ETH_ELITE)
+// BOARD_RAK4630 is inherited by the T114, T-Echo and faketec envs: the board macros exclude them.
+#if MC5_ENABLED && defined(NRF52_SERIES) && defined(BOARD_RAK4630) && !defined(BOARD_HELTEC_T114) && !defined(BOARD_T_ECHO) && \
+    !defined(BOARD_FAKETEC_V4)
+#define MC5_NRF 1
+#else
+#define MC5_NRF 0
+#endif
+
+#if MC5_NRF || (MC5_ENABLED && defined(ESP32) && !defined(BOARD_T5_EPAPER) && !defined(EXTERNAL_RADIO) && !defined(BOARD_T_ETH_ELITE))
 #define MC5_RADIO 1
 #else
 #define MC5_RADIO 0
@@ -58,8 +67,34 @@ extern Mc5State g_mc5;
 extern volatile uint32_t g_mc5IrqMs;   // millis() at the last send-done interrupt
 
 static inline bool mc5Listen5(void)      { return g_mc5.listen == 5; }
-static inline bool mc5PhaseActive(void)  { return g_mc5.seq.active; }
 static inline void mc5StampSendIrq(void) { g_mc5IrqMs = (uint32_t)millis(); }   // ISR safe
+
+#if MC5_NRF
+// RAK4631 (wave 3). Shared between the radio task (OnTxDone, OnTxTimeout, OnRxDone) and the loop: single bytes, written in the
+// order data first, state last.
+extern volatile uint8_t g_mc5NrfState;     // Mc5NrfState (mc5_seq.h)
+extern volatile uint8_t g_mc5NrfConv;      // Mc5NrfConv: conversion result of the MeshCom 4 frame on air
+extern volatile uint8_t g_mc5NrfProfile;   // what the chip is set to: 4, 5, or 0 = not ours (LoRa APRS profile): never switch from 0
+extern volatile bool    g_mc5NrfDirty;     // a radio command came during a send: the loop applies the settings when it is over
+
+static inline bool mc5PhaseActive(void)  { return mc5NrfInPhase(g_mc5NrfState); }
+
+// doTX(), RAK branch, before Radio.Send of a normal frame: arms the phase state and makes sure the chip is in the MeshCom 4 profile.
+void mc5NrfMc4Sending(const uint8_t *frame, size_t len);
+// Radio task: send-done / send-timeout. true = the interrupt did all (the loop ends the send); false = run the normal end now.
+bool mc5NrfOnTxDone(void);
+bool mc5NrfOnTxTimeout(void);
+// Loop, right after doTX() started a frame: convert it into the copy buffer while it is on air.
+void mc5NrfConvert(void);
+// Loop, top of nrf52LoraTxStep(): runs the phase. true = the phase owns this pass, the caller returns.
+bool mc5NrfService(void);
+// Before a channel scan: the scan and the send that may follow are MeshCom 4, also when the node listens for 5.
+void mc5NrfEnterMc4(void);
+// startRadioReceive(): a radio command waiting, an idle profile to restore. true = do not start the receive now (phase running).
+bool mc5NrfReceiveGuard(void);
+#else
+static inline bool mc5PhaseActive(void)  { return g_mc5.seq.active; }
+#endif
 
 // doTX(), normal branch, after startTransmit succeeded: convert the frame into g_mc5.copy while the radio sends.
 void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len);

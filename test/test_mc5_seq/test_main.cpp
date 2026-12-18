@@ -146,6 +146,124 @@ void test_done_while_active_and_drop(void)
     TEST_ASSERT_EQUAL(MC5S_NONE, mc5SeqTxDone(s, 6, 0, 30, &w));
 }
 
+// ---- nRF52: interrupt side (wave 3) ----
+
+void test_nrf_sf_for_5(void)
+{
+    TEST_ASSERT_EQUAL_UINT8(0, mc5SfFor5(5));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5SfFor5(7));
+    TEST_ASSERT_EQUAL_UINT8(7, mc5SfFor5(8));
+    TEST_ASSERT_EQUAL_UINT8(10, mc5SfFor5(11));
+    TEST_ASSERT_EQUAL_UINT8(11, mc5SfFor5(12));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5SfFor5(13));
+    TEST_ASSERT_EQUAL_UINT8(0, mc5SfFor5(-1));
+}
+
+void test_nrf_phase_states(void)
+{
+    TEST_ASSERT_FALSE(mc5NrfInPhase(MC5N_IDLE));
+    TEST_ASSERT_FALSE(mc5NrfInPhase(MC5N_MC4_AIR));    // the frame itself: legacy behaviour, no guard
+    TEST_ASSERT_TRUE(mc5NrfInPhase(MC5N_TXDONE4));
+    TEST_ASSERT_TRUE(mc5NrfInPhase(MC5N_MC5_AIR));
+    TEST_ASSERT_TRUE(mc5NrfInPhase(MC5N_MC5_DONE));
+    TEST_ASSERT_TRUE(mc5NrfInPhase(MC5N_MC5_FAIL));
+}
+
+void test_nrf_txdone_mc4_with_copy_defers(void)
+{
+    bool defer = false;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_TXDONE4, mc5NrfTxDone(MC5N_MC4_AIR, true, MC5C_READY, &defer));
+    TEST_ASSERT_TRUE(defer);
+    // conversion not finished yet: still deferred, the loop converts first and decides
+    TEST_ASSERT_EQUAL_UINT8(MC5N_TXDONE4, mc5NrfTxDone(MC5N_MC4_AIR, true, MC5C_PENDING, &defer));
+    TEST_ASSERT_TRUE(defer);
+}
+
+void test_nrf_txdone_mc4_without_copy_ends_now(void)
+{
+    bool defer = true;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_IDLE, mc5NrfTxDone(MC5N_MC4_AIR, false, MC5C_READY, &defer));
+    TEST_ASSERT_FALSE(defer);
+    defer = true;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_IDLE, mc5NrfTxDone(MC5N_MC4_AIR, true, MC5C_NONE, &defer));
+    TEST_ASSERT_FALSE(defer);
+    defer = true;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_IDLE, mc5NrfTxDone(MC5N_IDLE, true, MC5C_READY, &defer));   // track frame, APRS: normal end
+    TEST_ASSERT_FALSE(defer);
+}
+
+void test_nrf_txdone_of_the_copy(void)
+{
+    bool defer = false;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_MC5_DONE, mc5NrfTxDone(MC5N_MC5_AIR, true, MC5C_READY, &defer));
+    TEST_ASSERT_TRUE(defer);
+    // even with the switch off meanwhile: a copy on air is finished by the loop
+    defer = false;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_MC5_DONE, mc5NrfTxDone(MC5N_MC5_AIR, false, MC5C_NONE, &defer));
+    TEST_ASSERT_TRUE(defer);
+}
+
+void test_nrf_txdone_in_other_phase_states_changes_nothing(void)
+{
+    const uint8_t st[] = {MC5N_TXDONE4, MC5N_MC5_DONE, MC5N_MC5_FAIL};
+    for(uint8_t s : st)
+    {
+        bool defer = false;
+        TEST_ASSERT_EQUAL_UINT8(s, mc5NrfTxDone(s, true, MC5C_READY, &defer));
+        TEST_ASSERT_TRUE(defer);        // never the normal end from the interrupt inside the phase
+    }
+}
+
+void test_nrf_timeout(void)
+{
+    bool defer = true;
+    // MeshCom 4 timeout: no copy, normal end
+    TEST_ASSERT_EQUAL_UINT8(MC5N_IDLE, mc5NrfTxTimeout(MC5N_MC4_AIR, &defer));
+    TEST_ASSERT_FALSE(defer);
+    // copy timeout: the loop ends the phase
+    defer = false;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_MC5_FAIL, mc5NrfTxTimeout(MC5N_MC5_AIR, &defer));
+    TEST_ASSERT_TRUE(defer);
+    defer = true;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_IDLE, mc5NrfTxTimeout(MC5N_IDLE, &defer));
+    TEST_ASSERT_FALSE(defer);
+    defer = false;
+    TEST_ASSERT_EQUAL_UINT8(MC5N_TXDONE4, mc5NrfTxTimeout(MC5N_TXDONE4, &defer));
+    TEST_ASSERT_TRUE(defer);
+}
+
+// The whole nRF52 round: interrupt, loop decision, interrupt of the copy, loop end. The same pure functions the radio code runs.
+void test_nrf_round(void)
+{
+    Mc5Seq s = {0, false, 0};
+    mc5SeqCopyReady(s, 40);
+    bool defer = false;
+    uint8_t st = mc5NrfTxDone(MC5N_MC4_AIR, true, MC5C_READY, &defer);
+    TEST_ASSERT_EQUAL_UINT8(MC5N_TXDONE4, st);
+    uint32_t wait = 99;
+    TEST_ASSERT_EQUAL(MC5S_START, mc5SeqTxDone(s, 1010, 10, 30, &wait));      // loop pass 10 ms after the interrupt
+    TEST_ASSERT_EQUAL_UINT32(20, wait);
+    TEST_ASSERT_EQUAL(MC5S_WAIT, mc5SeqStartResult(s, true));
+    st = mc5NrfTxDone(MC5N_MC5_AIR, true, MC5C_READY, &defer);
+    TEST_ASSERT_EQUAL_UINT8(MC5N_MC5_DONE, st);
+    TEST_ASSERT_EQUAL(MC5S_END_SENT, mc5SeqStep(s, 1300, st == MC5N_MC5_DONE));
+    TEST_ASSERT_FALSE(s.active);
+}
+
+void test_nrf_late_loop(void)
+{
+    Mc5Seq s = {0, false, 0};
+    mc5SeqCopyReady(s, 40);
+    uint32_t wait = 0;
+    TEST_ASSERT_EQUAL(MC5S_LATE, mc5SeqTxDone(s, 5000, MC5_LATE_MS + 1, 30, &wait));   // the loop was busy: no copy
+    TEST_ASSERT_FALSE(s.active);
+}
+
+void test_nrf_copy_timeout_before_deadline(void)
+{
+    TEST_ASSERT_TRUE(MC5_NRF_TX_TIMEOUT_MS + MC5_GAP_MAX_MS + 100u < MC5_DEADLINE_MS);   // the chip timeout of the copy fires first
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -158,5 +276,15 @@ int main(int, char **)
     RUN_TEST(test_sent_beats_deadline);
     RUN_TEST(test_second_send_after);
     RUN_TEST(test_done_while_active_and_drop);
+    RUN_TEST(test_nrf_sf_for_5);
+    RUN_TEST(test_nrf_phase_states);
+    RUN_TEST(test_nrf_txdone_mc4_with_copy_defers);
+    RUN_TEST(test_nrf_txdone_mc4_without_copy_ends_now);
+    RUN_TEST(test_nrf_txdone_of_the_copy);
+    RUN_TEST(test_nrf_txdone_in_other_phase_states_changes_nothing);
+    RUN_TEST(test_nrf_timeout);
+    RUN_TEST(test_nrf_round);
+    RUN_TEST(test_nrf_late_loop);
+    RUN_TEST(test_nrf_copy_timeout_before_deadline);
     return UNITY_END();
 }

@@ -29,6 +29,7 @@
 #include <time.h>
 #include <nrf52_functions.h>
 #include <nrf52_radio.h>
+#include "mc5_radio.h"     // MC5-PIGGY-01: MeshCom 5 copy after every MeshCom 4 frame (MC5_ENABLED, RAK4631)
 #include "lora_syncword.h"     // one-byte -> SX126x two-byte sync word
 #include <settings_sanitize.h> // #1132: resolve_tx_power sentinel normalization
 #include <extudp_functions.h>
@@ -1460,6 +1461,11 @@ void nrf52setup()
 // OnRxDone runs in the LORA task.
 static void nrf52LoraTxStep(void)
 {
+    #if MC5_NRF
+    // MC5-PIGGY-01: while the MeshCom 5 phase runs nothing else may touch the chip (no TX gate, no receive restart)
+    if(mc5NrfService())
+        return;
+    #endif
 
     if(iReceiveTimeOutTime > 0)
     {
@@ -1559,6 +1565,9 @@ static void nrf52LoraTxStep(void)
                 cad_start_time = millis();
                 taskEXIT_CRITICAL();
                 taskENTER_CRITICAL();
+                #if MC5_NRF
+                mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                #endif
                 Radio.Standby();
                 Radio.StartCad();
 #if INSTRUMENT_ENABLED
@@ -1594,6 +1603,9 @@ static void nrf52LoraTxStep(void)
                     cad_start_time = millis();
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
+                    #if MC5_NRF
+                    mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                    #endif
                     Radio.Standby();
                     Radio.StartCad();
 #if INSTRUMENT_ENABLED
@@ -1628,6 +1640,9 @@ static void nrf52LoraTxStep(void)
                     {
                         g_rxs.noteAction(RXS_BY_TX, millis());
                         ch_util_tx_start = millis();
+                        #if MC5_NRF
+                        mc5NrfConvert();    // MC5-PIGGY-01: the copy is made while the frame is on air (shallow stack: not inside doTX())
+                        #endif
                         if(bLORADEBUG)
                         {
                             Serial.printf("[MC-SM] TX_PREPARE -> TX_ACTIVE rc=0\n");
@@ -1661,6 +1676,9 @@ static void nrf52LoraTxStep(void)
                     cad_start_time = millis();
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
+                    #if MC5_NRF
+                    mc5NrfEnterMc4();   // MC5-PIGGY-01: the scan and the send behind it are MeshCom 4, also when listening for 5
+                    #endif
                     Radio.Standby();
                     Radio.StartCad();
 #if INSTRUMENT_ENABLED

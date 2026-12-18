@@ -1,5 +1,6 @@
-// MeshCom 5 on the radio: state, copy conversion, receive bookkeeping, log lines (MC5-PIGGY-01, wave 2).
-// See mc5_radio.h. The profile switch and the send phase are in lora_setchip.cpp and esp32/esp32_main.cpp.
+// MeshCom 5 on the radio: state, copy conversion, receive bookkeeping, log lines (MC5-PIGGY-01, waves 2 and 3).
+// See mc5_radio.h. The profile switch and the send phase are in lora_setchip.cpp and esp32/esp32_main.cpp (ESP32), the
+// interrupt side of the RAK4631 phase is here, its radio side in nrf52/nrf52_radio.cpp.
 #include "mc5_radio.h"
 
 #if MC5_RADIO
@@ -10,10 +11,12 @@
 Mc5State g_mc5;
 volatile uint32_t g_mc5IrqMs = 0;
 
-// One line of hex, not reentrant: loop task only.
-static const char *hexLine(const uint8_t *b, size_t n)
+// One line of hex, not reentrant per slot. Slot 0: loop task (copy). Slot 1: the receive log in the radio task (RAK4631 only,
+// there OnRxDone and the loop run in different tasks).
+static const char *hexLine(const uint8_t *b, size_t n, int slot = 0)
 {
-    static char buf[2 * MC5_COPY_MAX + 1];
+    static char bufs[MC5_NRF ? 2 : 1][2 * MC5_COPY_MAX + 1];
+    char *buf = bufs[MC5_NRF ? slot : 0];
     static const char d[] = "0123456789abcdef";
     if(n > MC5_COPY_MAX)
         n = MC5_COPY_MAX;
@@ -33,8 +36,16 @@ void mc5LogSkip(const char *why)
 
 void mc5LogTx(uint32_t wait)
 {
+#if MC5_NRF
+    // Print::printf() of the Adafruit core formats into 256 bytes and writes the length it WANTED: a long hex tail goes out apart.
+    Serial.printf("[MC5];tx;id;%08X;len4;%u;len5;%u;wait;%lu;hex;", (unsigned)g_mc5.copyId, (unsigned)g_mc5.len4, (unsigned)g_mc5.len5,
+                  (unsigned long)wait);
+    Serial.print(hexLine(g_mc5.copy, g_mc5.len5));
+    Serial.print("\n");
+#else
     Serial.printf("[MC5];tx;id;%08X;len4;%u;len5;%u;wait;%lu;hex;%s\n", (unsigned)g_mc5.copyId, (unsigned)g_mc5.len4,
                   (unsigned)g_mc5.len5, (unsigned long)wait, hexLine(g_mc5.copy, g_mc5.len5));
+#endif
 }
 
 void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
@@ -62,12 +73,22 @@ void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
 
 void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr)
 {
+#if MC5_NRF
+    static Mc5Frame f;      // 328 bytes: not on the stack of the radio task; OnRxDone is the only caller
+#else
     Mc5Frame f;
+#endif
     int err = mc5Decode(payload, size, f);
     if(err != 0)
     {
         g_mc5.rxBad++;
+#if MC5_NRF
+        Serial.printf("[MC5];rxbad;len;%u;err;%d;hex;", (unsigned)size, err);
+        Serial.print(hexLine(payload, size, 1));
+        Serial.print("\n");
+#else
         Serial.printf("[MC5];rxbad;len;%u;err;%d;hex;%s\n", (unsigned)size, err, hexLine(payload, size));
+#endif
         return;
     }
     g_mc5.rxOk++;
@@ -84,7 +105,13 @@ void mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr)
     g_mc5.rxHead = (uint8_t)((g_mc5.rxHead + 1) % MC5_RX_KEEP);
     if(g_mc5.rxCount < MC5_RX_KEEP)
         g_mc5.rxCount++;
+#if MC5_NRF
+    Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;", (unsigned)f.id, (unsigned)size, rssi, snr);
+    Serial.print(hexLine(payload, size, 1));
+    Serial.print("\n");
+#else
     Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;%s\n", (unsigned)f.id, (unsigned)size, rssi, snr, hexLine(payload, size));
+#endif
 }
 
 void mc5PrintState(void)
@@ -96,6 +123,67 @@ void mc5PrintState(void)
     for(int r = 1; r < MC5_SKIP_COUNT; r++)
         if(g_mc5.skip[r])
             Serial.printf("[MC5];skipped;%s;%lu\n", mc5SkipName(r), (unsigned long)g_mc5.skip[r]);
+#if MC5_NRF
+    Serial.printf("[MC5];loopstack;free;%lu\n", (unsigned long)(uxTaskGetStackHighWaterMark(NULL) * sizeof(StackType_t)));  // lowest so far
+#endif
 }
+
+
+#if MC5_NRF
+// ---- RAK4631: interrupt side and conversion of the phase (the radio side is in nrf52/nrf52_radio.cpp) -------------------
+volatile uint8_t g_mc5NrfState = MC5N_IDLE;
+volatile uint8_t g_mc5NrfConv = MC5C_NONE;
+volatile uint8_t g_mc5NrfProfile = 4;
+volatile bool    g_mc5NrfDirty = false;
+
+static const uint8_t *s_mc4Frame = nullptr;     // the frame in lora_tx_buffer that is on air
+static size_t s_mc4Len = 0;
+
+void mc5NrfMc4Sending(const uint8_t *frame, size_t len)
+{
+    s_mc4Frame = frame;
+    s_mc4Len = len;
+    g_mc5NrfConv = MC5C_PENDING;
+    mc5NrfEnterMc4();               // no-op unless the chip is still in the idle profile 5
+    g_mc5NrfState = MC5N_MC4_AIR;   // last: from here on the send-done interrupt may come
+}
+
+void mc5NrfConvert(void)
+{
+    const uint8_t s = g_mc5NrfState;
+    if(g_mc5NrfConv != MC5C_PENDING || (s != MC5N_MC4_AIR && s != MC5N_TXDONE4))
+        return;
+    mc5OnMc4TxStarted(s_mc4Frame, s_mc4Len);
+    g_mc5NrfConv = g_mc5.seq.copyLen != 0 ? MC5C_READY : MC5C_NONE;
+}
+
+bool mc5NrfOnTxDone(void)
+{
+    bool defer = false;
+    const uint8_t s = g_mc5NrfState;
+    const uint8_t n = mc5NrfTxDone(s, g_mc5.copies, g_mc5NrfConv, &defer);
+    if(n != s)
+    {
+        if(defer)
+            mc5StampSendIrq();      // the stamp before the state: the loop reads it when it sees the state
+        g_mc5NrfState = n;
+    }
+    return defer;
+}
+
+bool mc5NrfOnTxTimeout(void)
+{
+    bool defer = false;
+    const uint8_t s = g_mc5NrfState;
+    const uint8_t n = mc5NrfTxTimeout(s, &defer);
+    if(n != s)
+    {
+        if(defer)
+            mc5StampSendIrq();      // the loop waits 10 ms from here before it touches the chip
+        g_mc5NrfState = n;
+    }
+    return defer;
+}
+#endif
 
 #endif
