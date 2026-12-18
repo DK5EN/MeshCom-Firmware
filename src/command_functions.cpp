@@ -2058,7 +2058,7 @@ void commandAction(char *umsg_text, bool ble)
             // --maxhop: printfdeb needed here for the %i/%i substitution.
             printfdeb("--maxhop %d-%-13dtext hop limit (no value: show)\n", MAXHOP_TEXT_MIN, MAXHOP_TEXT_MAX);
             #if MC5_RADIO
-            printdeb("--listen 4|5            listen in MeshCom 4 or 5 (RAM only)\n--mc5tx on|off          MeshCom 5 copy after every MeshCom 4 frame\n--mc5gap 0-200         guard gap before the copy, ms\n--mc5sync 73|55|56      MeshCom 5 sync word (hex)\n--mc5                   MeshCom 5 state and counters\n");
+            printdeb("--listen 4|5            listen in MeshCom 4 or 5 (RAM only)\n--mc5tx on|off          MeshCom 5 copy after every MeshCom 4 frame\n--mc5gap 0-200         guard gap before the copy, ms\n--mc5sync 67|73|55|56   MeshCom 5 sync word (hex)\n--mc5                   MeshCom 5 state and counters\n");
             #endif
             // "--store" alone (no value: show) is the one rung that compiles
             // on every board (command_ladder_lint.py does not know
@@ -7961,13 +7961,13 @@ void commandAction(char *umsg_text, bool ble)
         return;
     }
     else
-    // --mc5sync 73|55|56: sync word of the MeshCom 5 profile, RAM only. Every node of a test needs the same one.
+    // --mc5sync 67|73|55|56: sync word of the MeshCom 5 profile, RAM only. Every node of a test needs the same one.
     if(commandCheck(msg_text+2, (char*)"mc5sync ") == 0)
     {
         const char *a = msg_text + 10;
-        if(strcmp(a, "73") != 0 && strcmp(a, "55") != 0 && strcmp(a, "56") != 0)
+        if(strcmp(a, "67") != 0 && strcmp(a, "73") != 0 && strcmp(a, "55") != 0 && strcmp(a, "56") != 0)
         {
-            Serial.printf("[MC5];mc5sync;refused;use 73, 55 or 56\n");
+            Serial.printf("[MC5];mc5sync;refused;use 67, 73, 55 or 56\n");
             return;
         }
         if(mc5PhaseActive() || tx_is_active)
