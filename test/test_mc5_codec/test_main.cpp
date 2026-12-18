@@ -1,0 +1,1427 @@
+// Host test for src/mc5_codec.cpp (MC5-CODEC-01): MeshCom 5 frame encoder and decoder.
+// Format: docs/architecture/13-mc5-frame-format.md. Golden frames: test/golden/mc5/hand.txt, reject.txt.
+//
+//   pio test -e native_mc5_codec
+
+#include <unity.h>
+
+#include <ctype.h>
+#include <stdarg.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <map>
+#include <string>
+#include <vector>
+
+#include "../support/repo_file.h"
+#include <mc5_codec.h>
+
+void setUp(void) {}
+void tearDown(void) {}
+
+// ---- helpers ------------------------------------------------------------
+
+#define FAIL_AT(file, line, what) \
+    do { \
+        char m_[600]; \
+        snprintf(m_, sizeof m_, "%s:%d %s", file, line, (what).c_str()); \
+        TEST_FAIL_MESSAGE(m_); \
+    } while (0)
+
+static std::string sf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static std::string sf(const char *fmt, ...)
+{
+    char b[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof b, fmt, ap);
+    va_end(ap);
+    return b;
+}
+
+struct Rng
+{
+    uint64_t s;
+    uint32_t next()
+    {
+        s ^= s >> 12;
+        s ^= s << 25;
+        s ^= s >> 27;
+        return (uint32_t)((s * 0x2545F4914F6CDD1DULL) >> 32);
+    }
+    uint32_t below(uint32_t n) { return next() % n; }
+};
+
+// exactly sized heap buffer: ASan sees every overread and overwrite
+struct Exact
+{
+    uint8_t *p;
+    size_t n;
+    Exact(const uint8_t *src, size_t len) : p((uint8_t *)malloc(len ? len : 1)), n(len)
+    {
+        if (len)
+            memcpy(p, src, len);
+    }
+    ~Exact() { free(p); }
+    Exact(const Exact &) = delete;
+    Exact &operator=(const Exact &) = delete;
+};
+
+static std::string hx(const uint8_t *p, size_t n)
+{
+    if (!n)
+        return "-";
+    std::string s;
+    for (size_t i = 0; i < n; i++)
+        s += sf("%02X", p[i]);
+    return s;
+}
+
+static bool unhex(const std::string &s, std::vector<uint8_t> &out)
+{
+    out.clear();
+    if (s == "-")
+        return true;
+    if (s.size() % 2)
+        return false;
+    for (size_t i = 0; i < s.size(); i += 2)
+    {
+        char t[3] = {s[i], s[i + 1], 0};
+        char *e;
+        unsigned v = (unsigned)strtoul(t, &e, 16);
+        if (*e || !isxdigit((unsigned char)t[0]) || !isxdigit((unsigned char)t[1]))
+            return false;
+        out.push_back((uint8_t)v);
+    }
+    return true;
+}
+
+// Frame with its own byte storage for text, comment and name.
+struct Fr
+{
+    Mc5Frame f;
+    uint8_t text[256], comment[32], name[32];
+    Fr()
+    {
+        memset(&f, 0, sizeof f);
+        memset(text, 0, sizeof text);
+        memset(comment, 0, sizeof comment);
+        memset(name, 0, sizeof name);
+        f.text = text;
+        f.comment = comment;
+        f.name = name;
+    }
+    Fr(const Fr &) = delete;
+    Fr &operator=(const Fr &) = delete;
+};
+
+static const char FKEYS[] = "BANPHTOFQGCRVUIDYSK";
+// own copy of the sheet table: bits and transmitted offset, for the generator
+static const uint8_t TB[19] = {7, 18, 7, 14, 10, 12, 12, 14, 14, 17, 16, 0, 2, 14, 19, 8, 0, 8, 0};
+static const int32_t TO[19] = {0, 4000, 0, 0, 0, 550, 550, 500, 0, 0, 0, 0, 0, 0, 262144, 0, 0, 0, 0};
+
+// ---- frame -> key string (the format of hand.txt) -----------------------
+
+static std::string fmtHead(const Mc5Frame &f)
+{
+    std::string r;
+    for (int i = 0; i < f.relayCount && i < MC5_RELAYS_MAX; i++)
+        r += sf("%s%04X", i ? "," : "", f.relay[i]);
+    if (r.empty())
+        r = "-";
+    return sf("type=%u call=%s ssid=%u id=%u server=%d track=%d mesh=%d offline=%d targeted=%d hop=%u relays=%s", f.type,
+              f.call, f.ssid, (unsigned)f.id, f.server, f.track, f.mesh, f.offline, f.targeted, f.hop, r.c_str());
+}
+
+static std::string fmtDest(const Mc5Frame &f)
+{
+    switch (f.destKind)
+    {
+    case MC5_TO_ALL: return " to=all";
+    case MC5_TO_GROUP: return sf(" to=group:%u", (unsigned)f.destGroup);
+    case MC5_TO_CALL: return sf(" to=call:%s:%u", f.destName, f.destSsid);
+    case MC5_TO_TAG: return sf(" to=tag:%s", f.destName);
+    default: return sf(" to=service:%s", f.destName);
+    }
+}
+
+static std::string fmtFields(const Mc5Frame &f)
+{
+    std::string r;
+    for (int i = 0; i < MC5_F_COUNT; i++)
+    {
+        if (!((f.present >> i) & 1))
+            continue;
+        if (!r.empty())
+            r += ",";
+        r += FKEYS[i];
+        if (i == MC5_F_Y)
+            continue;
+        if (i == MC5_F_GROUPS)
+        {
+            for (int j = 0; j < f.val[i] && j < MC5_GROUPS_MAX; j++)
+                r += sf("%c%u", j ? '/' : ':', (unsigned)f.group[j]);
+        }
+        else if (i == MC5_F_MOVE)
+            r += sf(":%d/%d", f.val[i] >> 10, f.val[i] & 1023);
+        else
+            r += sf(":%d", f.val[i]);
+    }
+    return r.empty() ? "-" : r;
+}
+
+static std::string fmt(const Mc5Frame &f)
+{
+    switch (f.type)
+    {
+    case MC5_ACK: return sf("type=5 hop=%u hash=%04X id=%u", f.hop, f.ackHash, (unsigned)f.id);
+    case MC5_ACK_WIDE: return sf("type=6 hop=%u id=%u", f.hop, (unsigned)f.id);
+    case MC5_TEXT:
+        return fmtHead(f) + fmtDest(f) + sf(" ackreq=%d kind=%u text=%s", f.ackRequest, f.textKind, hx(f.text, f.textLen).c_str());
+    case MC5_TEXT_ACK: return fmtHead(f) + fmtDest(f) + sf(" rej=%d no=%u", f.rej, f.ackNo);
+    case MC5_POS:
+        return fmtHead(f) + sf(" lat=%d lon=%d sym=%02X%02X fields=%s comment=%s name=%s", f.lat, f.lon, (uint8_t)f.symTable,
+                               (uint8_t)f.symbol, fmtFields(f).c_str(), hx(f.comment, f.commentLen).c_str(),
+                               hx(f.name, f.nameLen).c_str());
+    case MC5_HEY:
+    {
+        std::string r;
+        for (int i = 0; i < f.reportCount && i < MC5_REPORTS_MAX; i++)
+        {
+            const Mc5Report &p = f.report[i];
+            r += (i ? "," : "") + (p.cntKnown ? sf("%u", p.cnt) : std::string("-")) + sf("/%u/%d", p.rssi, p.snr);
+        }
+        return fmtHead(f) + sf(" gw=%d hw=%u fw=%u sub=%02X salt=%u ncnt=%s reports=%s", f.gateway, f.hw, f.fw, (uint8_t)f.fwSub,
+                               f.salt, f.ncntKnown ? sf("%u", f.ncnt).c_str() : "-", r.empty() ? "-" : r.c_str());
+    }
+    case MC5_HN:
+    {
+        std::string r;
+        for (int i = 0; i < f.heardCount && i < MC5_HN_MAX; i++)
+            r += sf("%s%04X/%d/%d", i ? "," : "", f.heard[i].hash, f.heard[i].snr, f.heard[i].collision);
+        return fmtHead(f) + sf(" heard=%u trunc=%d entries=%s", f.ncnt, f.truncated, r.empty() ? "-" : r.c_str());
+    }
+    default: return fmtHead(f) + sf(" body=%s", hx(f.text, f.textLen).c_str());
+    }
+}
+
+// ---- key string -> frame --------------------------------------------------
+
+typedef std::map<std::string, std::string> KV;
+
+static bool splitKv(const std::string &s, KV &kv)
+{
+    size_t i = 0;
+    while (i < s.size())
+    {
+        size_t e = s.find(' ', i);
+        if (e == std::string::npos)
+            e = s.size();
+        std::string tok = s.substr(i, e - i);
+        size_t q = tok.find('=');
+        if (q == std::string::npos)
+            return false;
+        kv[tok.substr(0, q)] = tok.substr(q + 1);
+        i = e + 1;
+    }
+    return true;
+}
+
+static std::vector<std::string> splitStr(const std::string &s, char sep)
+{
+    std::vector<std::string> r;
+    size_t i = 0;
+    for (;;)
+    {
+        size_t e = s.find(sep, i);
+        r.push_back(s.substr(i, e == std::string::npos ? std::string::npos : e - i));
+        if (e == std::string::npos)
+            break;
+        i = e + 1;
+    }
+    return r;
+}
+
+static long num(const KV &kv, const char *k, bool &ok)
+{
+    KV::const_iterator it = kv.find(k);
+    if (it == kv.end() || it->second.empty())
+    {
+        ok = false;
+        return 0;
+    }
+    char *e;
+    long v = strtol(it->second.c_str(), &e, 10);
+    if (*e)
+        ok = false;
+    return v;
+}
+
+static const char *str(const KV &kv, const char *k, bool &ok)
+{
+    KV::const_iterator it = kv.find(k);
+    if (it == kv.end())
+    {
+        ok = false;
+        return "";
+    }
+    return it->second.c_str();
+}
+
+static bool bytesKey(const KV &kv, const char *k, uint8_t *dst, uint8_t &n, size_t max)
+{
+    KV::const_iterator it = kv.find(k);
+    std::vector<uint8_t> v;
+    if (it == kv.end() || !unhex(it->second, v) || v.size() > max)
+        return false;
+    n = (uint8_t)v.size();
+    if (n)
+        memcpy(dst, v.data(), n);
+    return true;
+}
+
+static bool parseHead(const KV &kv, Mc5Frame &f)
+{
+    bool ok = true;
+    snprintf(f.call, sizeof f.call, "%s", str(kv, "call", ok));
+    f.ssid = (uint8_t)num(kv, "ssid", ok);
+    f.id = (uint32_t)num(kv, "id", ok);
+    f.server = num(kv, "server", ok);
+    f.track = num(kv, "track", ok);
+    f.mesh = num(kv, "mesh", ok);
+    f.offline = num(kv, "offline", ok);
+    f.targeted = num(kv, "targeted", ok);
+    f.hop = (uint8_t)num(kv, "hop", ok);
+    std::string rl = str(kv, "relays", ok);
+    f.relayCount = 0;
+    if (rl != "-")
+        for (const std::string &h : splitStr(rl, ','))
+        {
+            if (f.relayCount >= MC5_RELAYS_MAX)
+                return false;
+            f.relay[f.relayCount++] = (uint16_t)strtoul(h.c_str(), NULL, 16);
+        }
+    return ok;
+}
+
+static bool parseDest(const KV &kv, Mc5Frame &f)
+{
+    bool ok = true;
+    std::string to = str(kv, "to", ok);
+    std::vector<std::string> p = splitStr(to, ':');
+    if (p[0] == "all")
+        f.destKind = MC5_TO_ALL;
+    else if (p[0] == "group" && p.size() == 2)
+    {
+        f.destKind = MC5_TO_GROUP;
+        f.destGroup = (uint32_t)strtoul(p[1].c_str(), NULL, 10);
+    }
+    else if (p[0] == "call" && p.size() == 3)
+    {
+        f.destKind = MC5_TO_CALL;
+        snprintf(f.destName, sizeof f.destName, "%s", p[1].c_str());
+        f.destSsid = (uint8_t)strtoul(p[2].c_str(), NULL, 10);
+    }
+    else if ((p[0] == "tag" || p[0] == "service") && p.size() == 2)
+    {
+        f.destKind = p[0] == "tag" ? MC5_TO_TAG : MC5_TO_SERVICE;
+        snprintf(f.destName, sizeof f.destName, "%s", p[1].c_str());
+    }
+    else
+        return false;
+    return ok;
+}
+
+static bool parseFields(const std::string &s, Mc5Frame &f)
+{
+    if (s == "-")
+        return true;
+    for (const std::string &tok : splitStr(s, ','))
+    {
+        const char *k = tok.empty() ? NULL : strchr(FKEYS, tok[0]);
+        if (!k)
+            return false;
+        int i = (int)(k - FKEYS);
+        f.present |= 1u << i;
+        if (i == MC5_F_Y)
+            continue;
+        if (tok.size() < 3 || tok[1] != ':')
+            return false;
+        std::string v = tok.substr(2);
+        if (i == MC5_F_GROUPS)
+        {
+            std::vector<std::string> g = splitStr(v, '/');
+            if (g.size() > MC5_GROUPS_MAX)
+                return false;
+            f.val[i] = (int32_t)g.size();
+            for (size_t j = 0; j < g.size(); j++)
+                f.group[j] = (uint32_t)strtoul(g[j].c_str(), NULL, 10);
+        }
+        else if (i == MC5_F_MOVE)
+        {
+            std::vector<std::string> g = splitStr(v, '/');
+            if (g.size() != 2)
+                return false;
+            f.val[i] = (int32_t)(strtol(g[0].c_str(), NULL, 10) * 1024 + strtol(g[1].c_str(), NULL, 10));
+        }
+        else
+            f.val[i] = (int32_t)strtol(v.c_str(), NULL, 10);
+    }
+    return true;
+}
+
+static bool parseFrame(const std::string &keys, Fr &x)
+{
+    Mc5Frame &f = x.f;
+    KV kv;
+    if (!splitKv(keys, kv))
+        return false;
+    bool ok = true;
+    f.type = (uint8_t)num(kv, "type", ok);
+    if (!ok)
+        return false;
+    if (f.type == MC5_ACK || f.type == MC5_ACK_WIDE)
+    {
+        f.hop = (uint8_t)num(kv, "hop", ok);
+        f.id = (uint32_t)num(kv, "id", ok);
+        if (f.type == MC5_ACK)
+            f.ackHash = (uint16_t)strtoul(str(kv, "hash", ok), NULL, 16);
+        return ok;
+    }
+    if (!parseHead(kv, f))
+        return false;
+    switch (f.type)
+    {
+    case MC5_TEXT:
+        ok = parseDest(kv, f) && ok;
+        f.ackRequest = num(kv, "ackreq", ok);
+        f.textKind = (uint8_t)num(kv, "kind", ok);
+        ok = bytesKey(kv, "text", x.text, f.textLen, MC5_TEXT_MAX) && ok;
+        break;
+    case MC5_TEXT_ACK:
+        ok = parseDest(kv, f) && ok;
+        f.rej = num(kv, "rej", ok);
+        f.ackNo = (uint16_t)num(kv, "no", ok);
+        break;
+    case MC5_POS:
+    {
+        f.lat = (int32_t)num(kv, "lat", ok);
+        f.lon = (int32_t)num(kv, "lon", ok);
+        std::string sy = str(kv, "sym", ok);
+        if (sy.size() != 4)
+            return false;
+        f.symTable = (char)strtoul(sy.substr(0, 2).c_str(), NULL, 16);
+        f.symbol = (char)strtoul(sy.substr(2, 2).c_str(), NULL, 16);
+        ok = parseFields(str(kv, "fields", ok), f) && ok;
+        ok = bytesKey(kv, "comment", x.comment, f.commentLen, 31) && ok;
+        ok = bytesKey(kv, "name", x.name, f.nameLen, 31) && ok;
+        break;
+    }
+    case MC5_HEY:
+    {
+        f.gateway = num(kv, "gw", ok);
+        f.hw = (uint8_t)num(kv, "hw", ok);
+        f.fw = (uint8_t)num(kv, "fw", ok);
+        f.fwSub = (char)strtoul(str(kv, "sub", ok), NULL, 16);
+        f.salt = (uint8_t)num(kv, "salt", ok);
+        std::string nc = str(kv, "ncnt", ok);
+        f.ncntKnown = nc != "-";
+        f.ncnt = f.ncntKnown ? (uint8_t)strtoul(nc.c_str(), NULL, 10) : 0;
+        std::string rp = str(kv, "reports", ok);
+        if (rp != "-")
+            for (const std::string &r : splitStr(rp, ','))
+            {
+                std::vector<std::string> p = splitStr(r, '/');
+                if (p.size() != 3 || f.reportCount >= MC5_REPORTS_MAX)
+                    return false;
+                Mc5Report &q = f.report[f.reportCount++];
+                q.cntKnown = p[0] != "-";
+                q.cnt = q.cntKnown ? (uint8_t)strtoul(p[0].c_str(), NULL, 10) : 0;
+                q.rssi = (uint8_t)strtoul(p[1].c_str(), NULL, 10);
+                q.snr = (int8_t)strtol(p[2].c_str(), NULL, 10);
+            }
+        break;
+    }
+    case MC5_HN:
+    {
+        f.ncnt = (uint8_t)num(kv, "heard", ok);
+        f.truncated = num(kv, "trunc", ok);
+        std::string en = str(kv, "entries", ok);
+        if (en != "-")
+            for (const std::string &r : splitStr(en, ','))
+            {
+                std::vector<std::string> p = splitStr(r, '/');
+                if (p.size() != 3 || f.heardCount >= MC5_HN_MAX)
+                    return false;
+                Mc5Heard &q = f.heard[f.heardCount++];
+                q.hash = (uint16_t)strtoul(p[0].c_str(), NULL, 16);
+                q.snr = (int8_t)strtol(p[1].c_str(), NULL, 10);
+                q.collision = p[2] == "1";
+            }
+        break;
+    }
+    default:
+        if (f.type < MC5_EXT_FIRST)
+            return false;
+        ok = bytesKey(kv, "body", x.text, f.textLen, MC5_TEXT_MAX) && ok;
+    }
+    return ok;
+}
+
+// ---- golden files ----------------------------------------------------------
+
+struct Line
+{
+    int no;
+    std::string hex, rest;
+    std::vector<uint8_t> bytes;
+};
+
+static std::vector<Line> loadLines(const char *rel)
+{
+    std::string all = repo_slurp(rel);
+    std::vector<Line> r;
+    int no = 0;
+    size_t i = 0;
+    while (i < all.size())
+    {
+        size_t e = all.find('\n', i);
+        if (e == std::string::npos)
+            e = all.size();
+        std::string l = all.substr(i, e - i);
+        i = e + 1;
+        no++;
+        while (!l.empty() && (l.back() == '\r' || l.back() == ' '))
+            l.pop_back();
+        if (l.empty() || l[0] == '#')
+            continue;
+        size_t q = l.find('|');
+        if (q == std::string::npos)
+            FAIL_AT(rel, no, std::string("no | in line"));
+        Line x;
+        x.no = no;
+        x.hex = l.substr(0, q);
+        x.rest = l.substr(q + 1);
+        if (!unhex(x.hex.empty() ? std::string("-") : x.hex, x.bytes))
+            FAIL_AT(rel, no, std::string("bad hex"));
+        r.push_back(x);
+    }
+    return r;
+}
+
+static const std::vector<Line> &hand()
+{
+    static std::vector<Line> h;
+    if (h.empty())
+        h = loadLines("test/golden/mc5/hand.txt");
+    return h;
+}
+
+// Decoded hand frames, kept alive for the mutation bases (their pointers point into hand()).
+struct HandFr
+{
+    const Line *line;
+    Mc5Frame f;
+};
+
+static const std::vector<HandFr> &handFrames()
+{
+    static std::vector<HandFr> v;
+    if (v.empty())
+    {
+        const std::vector<Line> &h = hand();
+        v.resize(h.size());
+        for (size_t i = 0; i < h.size(); i++)
+        {
+            v[i].line = &h[i];
+            int r = mc5Decode(h[i].bytes.data(), h[i].bytes.size(), v[i].f);
+            if (r)
+                FAIL_AT("hand.txt", h[i].no, sf("decode failed %d", r));
+        }
+    }
+    return v;
+}
+
+template <class P> static const Mc5Frame &baseOf(P pred, const char *what)
+{
+    for (const HandFr &h : handFrames())
+        if (pred(h.f))
+            return h.f;
+    TEST_FAIL_MESSAGE(what);
+    return handFrames()[0].f;
+}
+
+// ---- 1. hand frames ----------------------------------------------------------
+
+// Every line of a vector file: keys -> encode gives the hex, hex -> decode gives the keys.
+static void checkVectors(const char *file, const std::vector<Line> &h, size_t least)
+{
+    TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(least, h.size(), file);
+    bool seen[32] = {false};
+    for (const Line &l : h)
+    {
+        Fr in;
+        if (!parseFrame(l.rest, in))
+            FAIL_AT(file, l.no, std::string("cannot parse keys"));
+        seen[in.f.type] = true;
+        uint8_t out[300];
+        memset(out, 0xA5, sizeof out);
+        int n = mc5Encode(in.f, out, 255);
+        if (n < 0)
+            FAIL_AT(file, l.no, sf("encode error %d", n));
+        if (hx(out, (size_t)n) != l.hex)
+            FAIL_AT(file, l.no, sf("encode gives %s", hx(out, (size_t)n).c_str()));
+        for (int i = 255; i < 300; i++)
+            if (out[i] != 0xA5)
+                FAIL_AT(file, l.no, std::string("encoder wrote past 255"));
+        Exact ex(l.bytes.data(), l.bytes.size());
+        Mc5Frame d;
+        int r = mc5Decode(ex.p, ex.n, d);
+        if (r)
+            FAIL_AT(file, l.no, sf("decode error %d", r));
+        if (fmt(d) != l.rest)
+            FAIL_AT(file, l.no, sf("decode gives %s", fmt(d).c_str()));
+    }
+    for (int t = 0; t <= 6; t++)
+        TEST_ASSERT_TRUE_MESSAGE(seen[t], file);
+    bool ext = false;
+    for (int t = 16; t < 32; t++)
+        ext |= seen[t];
+    TEST_ASSERT_TRUE_MESSAGE(ext, file);
+}
+
+void test_hand_frames(void)
+{
+    checkVectors("hand.txt", hand(), 15);
+}
+
+// Written by the independent Python codec (tools/lora_corpus/mc5_vectors.py export).
+void test_python_vectors(void)
+{
+    checkVectors("vectors.txt", loadLines("test/golden/mc5/vectors.txt"), 300);
+}
+
+// No callsign form (empty base), so it is a valid service name.
+void test_service_name_without_base(void)
+{
+    Mc5Frame f = {}, d;
+    f.type = MC5_TEXT;
+    strcpy(f.call, "DK5EN");
+    f.destKind = MC5_TO_SERVICE;
+    strcpy(f.destName, "-1");
+    uint8_t out[255];
+    int n = mc5Encode(f, out, sizeof out);
+    TEST_ASSERT_GREATER_THAN(0, n);
+    TEST_ASSERT_EQUAL_INT(0, mc5Decode(out, (size_t)n, d));
+    TEST_ASSERT_EQUAL_STRING("-1", d.destName);
+}
+
+// ---- 2. reject frames ----------------------------------------------------------
+
+void test_reject_frames(void)
+{
+    std::vector<Line> rj = loadLines("test/golden/mc5/reject.txt");
+    TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(40, (int)rj.size(), "reject.txt has fewer lines than expected");
+    for (const Line &l : rj)
+    {
+        Exact ex(l.bytes.data(), l.bytes.size());
+        Mc5Frame d;
+        int r = mc5Decode(ex.p, ex.n, d);
+        if (r >= 0)
+            FAIL_AT("reject.txt", l.no, sf("accepted: %s", l.rest.c_str()));
+    }
+}
+
+// ---- random valid frames --------------------------------------------------------
+
+static const char AN[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+static void genName(Rng &r, char *dst, uint32_t minN, uint32_t maxN, bool dash)
+{
+    uint32_t n = minN + r.below(maxN - minN + 1);
+    for (uint32_t i = 0; i < n; i++)
+        dst[i] = AN[r.below(36)];
+    dst[n] = 0;
+    if (dash)
+        for (uint32_t i = 0; i < n; i++)
+            if (r.below(8) == 0)
+                dst[i] = '-';
+}
+
+static void genHead(Rng &r, Fr &x, bool hn)
+{
+    Mc5Frame &f = x.f;
+    genName(r, f.call, 1, 9, false);
+    f.ssid = (uint8_t)r.below(111);
+    if (r.below(4) == 0)
+        f.id = (r.next() & ~0x3FFu) | (1000 + r.below(24));
+    else
+        f.id = (r.below(4) << 10) | r.below(1000);
+    f.server = r.below(2);
+    f.track = r.below(2);
+    f.mesh = r.below(2);
+    f.offline = r.below(2);
+    if (!hn)
+    {
+        f.targeted = r.below(2);
+        f.relayCount = (uint8_t)r.below(16);
+        f.hop = (uint8_t)(f.targeted ? r.below(f.relayCount + 1u) : r.below(8));
+        for (int i = 0; i < f.relayCount; i++)
+            f.relay[i] = (uint16_t)r.next();
+    }
+}
+
+static void genDest(Rng &r, Mc5Frame &f, bool callOrSvc)
+{
+    f.destKind = (uint8_t)(callOrSvc ? (r.below(2) ? MC5_TO_CALL : MC5_TO_SERVICE) : r.below(5));
+    memset(f.destName, 0, sizeof f.destName);
+    f.destGroup = 0;
+    f.destSsid = 0;
+    switch (f.destKind)
+    {
+    case MC5_TO_GROUP: f.destGroup = 1 + r.below(131071); break;
+    case MC5_TO_CALL:
+        genName(r, f.destName, 1, 6, false);
+        f.destSsid = (uint8_t)r.below(111);
+        break;
+    case MC5_TO_TAG: genName(r, f.destName, 1, 15, true); break;
+    case MC5_TO_SERVICE: genName(r, f.destName, 10, 15, true); break;
+    }
+}
+
+static void genBytes(Rng &r, uint8_t *dst, uint8_t n)
+{
+    for (int i = 0; i < n; i++)
+        dst[i] = (uint8_t)r.next();
+}
+
+static void genFrame(Rng &r, Fr &x, uint8_t type)
+{
+    Mc5Frame &f = x.f;
+    f.type = type;
+    if (type == MC5_ACK || type == MC5_ACK_WIDE)
+    {
+        f.hop = (uint8_t)r.below(8);
+        f.ackHash = (uint16_t)r.next();
+        f.id = type == MC5_ACK ? r.below(4) << 10 | r.below(1000) : (r.next() & ~0x3FFu) | (1000 + r.below(24));
+        return;
+    }
+    genHead(r, x, type == MC5_HN);
+    switch (type)
+    {
+    case MC5_TEXT:
+        genDest(r, f, false);
+        f.ackRequest = (f.destKind == MC5_TO_CALL || f.destKind == MC5_TO_SERVICE) && (f.id & 0x3FF) <= 999 && r.below(2);
+        f.textKind = (uint8_t)r.below(4);
+        f.textLen = (uint8_t)(f.textKind ? 1 + r.below(MC5_TEXT_MAX) : r.below(MC5_TEXT_MAX + 1));
+        genBytes(r, x.text, f.textLen);
+        break;
+    case MC5_TEXT_ACK:
+        genDest(r, f, true);
+        f.rej = r.below(2);
+        f.ackNo = (uint16_t)r.below(1000);
+        break;
+    case MC5_POS:
+        f.lat = (int32_t)r.below(1080001) - 540000;
+        f.lon = (int32_t)r.below(2160001) - 1080000;
+        f.symTable = '/';
+        f.symbol = '#';
+        if (r.below(2))
+        {
+            f.symTable = (char)(0x21 + r.below(0x5E));
+            f.symbol = (char)(0x21 + r.below(0x5E));
+            if (f.symTable == '/' && f.symbol == '#')
+                f.symbol = '$';
+        }
+        f.present = r.below(1u << 19);
+        for (int i = 0; i < MC5_F_COUNT; i++)
+        {
+            if (!((f.present >> i) & 1))
+                continue;
+            if (i == MC5_F_GROUPS)
+            {
+                f.val[i] = 1 + (int32_t)r.below(6);
+                for (int j = 0; j < f.val[i]; j++)
+                    f.group[j] = 1 + r.below(131071);
+            }
+            else if (i == MC5_F_VER)
+                f.val[i] = 1 + (int32_t)r.below(3);
+            else if (i == MC5_F_MOVE)
+                f.val[i] = (int32_t)(r.below(360) << 10 | r.below(1024));
+            else if (TB[i])
+                f.val[i] = (int32_t)r.below(1u << TB[i]) - TO[i];
+        }
+        f.commentLen = (uint8_t)r.below(32);
+        f.nameLen = (uint8_t)r.below(32);
+        genBytes(r, x.comment, f.commentLen);
+        genBytes(r, x.name, f.nameLen);
+        break;
+    case MC5_HEY:
+        f.gateway = r.below(2);
+        f.hw = (uint8_t)r.next();
+        f.fw = (uint8_t)r.next();
+        f.fwSub = (char)(0x21 + r.below(0x5E));
+        f.salt = (uint8_t)r.below(16);
+        f.ncntKnown = r.below(2);
+        f.ncnt = f.ncntKnown ? (uint8_t)r.below(128) : 0;
+        f.reportCount = (uint8_t)r.below(16);
+        for (int i = 0; i < f.reportCount; i++)
+        {
+            f.report[i].cntKnown = r.below(2);
+            f.report[i].cnt = f.report[i].cntKnown ? (uint8_t)r.below(128) : 0;
+            f.report[i].rssi = (uint8_t)r.next();
+            f.report[i].snr = (int8_t)((int)r.below(64) - 32);
+        }
+        break;
+    case MC5_HN:
+        f.ncnt = (uint8_t)r.below(128);
+        f.truncated = r.below(2);
+        f.heardCount = (uint8_t)r.below(9);
+        for (int i = 0; i < f.heardCount; i++)
+        {
+            f.heard[i].hash = (uint16_t)r.next();
+            f.heard[i].snr = (int8_t)r.next();
+            f.heard[i].collision = r.below(2);
+        }
+        break;
+    default:
+        f.textLen = (uint8_t)r.below(MC5_TEXT_MAX + 1);
+        genBytes(r, x.text, f.textLen);
+    }
+}
+
+static uint8_t randType(Rng &r)
+{
+    uint32_t t = r.below(7 + 16);
+    return (uint8_t)(t < 7 ? t : t - 7 + MC5_EXT_FIRST);
+}
+
+void test_random_valid_frames_roundtrip(void)
+{
+    Rng r = {0x1234567887654321ULL};
+    for (int it = 0; it < 60000; it++)
+    {
+        Fr x;
+        uint8_t type = it < 7 * 2000 ? (uint8_t)(it / 2000) : randType(r);
+        genFrame(r, x, type);
+        uint8_t out[255];
+        int n = mc5Encode(x.f, out, sizeof out);
+        if (n < 0)
+            FAIL_AT("random", it, sf("encode %d of %s", n, fmt(x.f).c_str()));
+        Exact ex(out, (size_t)n);
+        Mc5Frame d;
+        int e = mc5Decode(ex.p, ex.n, d);
+        if (e)
+            FAIL_AT("random", it, sf("decode %d of %s", e, hx(out, (size_t)n).c_str()));
+        if (fmt(d) != fmt(x.f))
+            FAIL_AT("random", it, sf("%s != %s", fmt(d).c_str(), fmt(x.f).c_str()));
+        uint8_t out2[255];
+        if (mc5Encode(d, out2, sizeof out2) != n || memcmp(out, out2, (size_t)n))
+            FAIL_AT("random", it, std::string("re-encode differs"));
+    }
+}
+
+// ---- 3. truncation, extension, random bytes -------------------------------------
+
+static bool inside(const uint8_t *p, size_t n, const uint8_t *in, size_t len)
+{
+    return n == 0 || p == NULL || (p >= in && p + n <= in + len);
+}
+
+static bool pointersInside(const Mc5Frame &f, const uint8_t *in, size_t len)
+{
+    return inside(f.text, f.textLen, in, len) && inside(f.comment, f.commentLen, in, len) &&
+           inside(f.name, f.nameLen, in, len) && (f.text == NULL || f.textLen || f.text <= in + len);
+}
+
+static void checkFixedEnd(const uint8_t *b, size_t n, const char *what, int no)
+{
+    for (size_t k = 0; k < n; k++)
+    {
+        Exact ex(b, k);
+        Mc5Frame d;
+        if (mc5Decode(ex.p, ex.n, d) >= 0)
+            FAIL_AT(what, no, sf("truncated to %u bytes accepted", (unsigned)k));
+        if (!pointersInside(d, ex.p, ex.n))
+            FAIL_AT(what, no, std::string("pointer outside input"));
+    }
+    for (int x = 0; x < 256; x++)
+    {
+        uint8_t big[256];
+        memcpy(big, b, n);
+        big[n] = (uint8_t)x;
+        Exact ex(big, n + 1);
+        Mc5Frame d;
+        if (mc5Decode(ex.p, ex.n, d) >= 0)
+            FAIL_AT(what, no, sf("extension by %02X accepted", x));
+    }
+}
+
+void test_truncation_and_extension(void)
+{
+    for (const Line &l : hand())
+    {
+        uint8_t t = l.bytes[0] & 31;
+        if (t == MC5_TEXT || t >= MC5_EXT_FIRST)
+        {
+            // text may legitimately get shorter or longer; it must stay inside its buffer
+            for (size_t k = 0; k <= l.bytes.size(); k++)
+            {
+                Exact ex(l.bytes.data(), k);
+                Mc5Frame d;
+                mc5Decode(ex.p, ex.n, d);
+                if (!pointersInside(d, ex.p, ex.n))
+                    FAIL_AT("hand.txt", l.no, std::string("pointer outside input"));
+            }
+            continue;
+        }
+        checkFixedEnd(l.bytes.data(), l.bytes.size(), "hand.txt", l.no);
+    }
+    Rng r = {99};
+    for (int it = 0; it < 1400; it++)
+    {
+        Fr x;
+        uint8_t type = (uint8_t)(1 + it % 6);
+        genFrame(r, x, type);
+        uint8_t out[255];
+        int n = mc5Encode(x.f, out, sizeof out);
+        if (n < 0)
+            FAIL_AT("random", it, std::string("encode failed"));
+        checkFixedEnd(out, (size_t)n, "random", it);
+    }
+}
+
+static void fuzzOne(const uint8_t *buf, size_t len, int it)
+{
+    Exact ex(buf, len);
+    Mc5Frame d;
+    int r = mc5Decode(ex.p, ex.n, d);
+    if (!pointersInside(d, ex.p, ex.n))
+        FAIL_AT("fuzz", it, std::string("pointer outside input"));
+    if (r < 0)
+        return;
+    uint8_t out[255];
+    int n = mc5Encode(d, out, sizeof out);
+    if (n != (int)len || memcmp(out, buf, len))
+        FAIL_AT("fuzz", it, sf("decoded frame does not re-encode: %s", hx(buf, len).c_str()));
+}
+
+void test_random_bytes_one_valid_encoding(void)
+{
+    Rng r = {0xC0FFEE1234ULL};
+    uint8_t buf[256];
+    for (int it = 0; it < 1000000; it++)
+    {
+        size_t len = r.below(256);
+        for (size_t i = 0; i < len; i++)
+            buf[i] = (uint8_t)r.next();
+        if (len && (it & 1))
+            buf[0] = (uint8_t)(0x80 | (r.below(2) ? r.below(7) : MC5_EXT_FIRST + r.below(16)));
+        fuzzOne(buf, len, it);
+    }
+}
+
+void test_mutated_valid_frames(void)
+{
+    Rng r = {777};
+    uint32_t okCount = 0;
+    for (int it = 0; it < 400000; it++)
+    {
+        Fr x;
+        genFrame(r, x, randType(r));
+        uint8_t out[255];
+        int n = mc5Encode(x.f, out, sizeof out);
+        if (n < 0)
+            FAIL_AT("mutate", it, std::string("encode failed"));
+        uint32_t flips = 1 + r.below(3);
+        for (uint32_t k = 0; k < flips; k++)
+            out[r.below((uint32_t)n)] ^= (uint8_t)(1u << r.below(8));
+        Mc5Frame d;
+        if (mc5Decode(out, (size_t)n, d) == 0)
+            okCount++;
+        fuzzOne(out, (size_t)n, it);
+    }
+    TEST_ASSERT_GREATER_THAN_MESSAGE(1000, okCount, "mutation fuzz reaches too few valid frames");
+}
+
+// ---- 5. encoder: capacity and errors ---------------------------------------------
+
+static void checkCaps(const Mc5Frame &f, const char *what, int no)
+{
+    uint8_t full[255];
+    int len = mc5Encode(f, full, sizeof full);
+    if (len < 0)
+        FAIL_AT(what, no, sf("encode error %d", len));
+    for (int cap = 0; cap < len; cap++)
+    {
+        uint8_t big[300];
+        memset(big, 0xA5, sizeof big);
+        if (mc5Encode(f, big, (size_t)cap) != MC5_E_LENGTH)
+            FAIL_AT(what, no, sf("cap %d is not MC5_E_LENGTH", cap));
+        for (int i = cap; i < 300; i++)
+            if (big[i] != 0xA5)
+                FAIL_AT(what, no, sf("cap %d: byte %d written", cap, i));
+        Exact ex(big, (size_t)cap); // exactly sized: ASan sees a write past cap
+        if (mc5Encode(f, ex.p, ex.n) != MC5_E_LENGTH)
+            FAIL_AT(what, no, sf("exact cap %d is not MC5_E_LENGTH", cap));
+    }
+    Exact ex(full, (size_t)len);
+    if (mc5Encode(f, ex.p, ex.n) != len || memcmp(ex.p, full, (size_t)len))
+        FAIL_AT(what, no, std::string("exact cap differs"));
+    uint8_t huge[400];
+    memset(huge, 0xA5, sizeof huge);
+    if (mc5Encode(f, huge, sizeof huge) != len || memcmp(huge, full, (size_t)len))
+        FAIL_AT(what, no, std::string("cap 400 differs"));
+    for (int i = 255; i < 400; i++)
+        if (huge[i] != 0xA5)
+            FAIL_AT(what, no, std::string("cap 400: wrote past the frame limit"));
+}
+
+void test_encoder_capacity(void)
+{
+    for (const HandFr &h : handFrames())
+        checkCaps(h.f, "hand.txt", h.line->no);
+    Rng r = {5};
+    for (int it = 0; it < 700; it++)
+    {
+        Fr x;
+        genFrame(r, x, randType(r));
+        checkCaps(x.f, "random", it);
+    }
+    Fr x; // longest frame: 15 relays, wide id, name destination, 195 text bytes
+    Rng q = {1};
+    genFrame(q, x, MC5_TEXT);
+    memset(x.f.call, 'A', 9);
+    x.f.call[9] = 0;
+    x.f.relayCount = 15;
+    x.f.targeted = 0;
+    x.f.hop = 0;
+    x.f.id = 0xFFFFFFFFu;
+    x.f.ackRequest = 0;
+    x.f.destKind = MC5_TO_SERVICE;
+    snprintf(x.f.destName, sizeof x.f.destName, "ABCDEFGHIJKLMNO");
+    x.f.textKind = 1;
+    x.f.textLen = MC5_TEXT_MAX;
+    uint8_t out[300];
+    TEST_ASSERT_EQUAL_INT_MESSAGE(255, mc5Encode(x.f, out, sizeof out), "longest frame is 255 bytes");
+}
+
+#define REJ(m, code) \
+    do { \
+        uint8_t o_[300]; \
+        int r_ = mc5Encode(m, o_, sizeof o_); \
+        if (r_ != (code)) \
+            FAIL_AT("encoder", __LINE__, sf("expected %d, got %d", (int)(code), r_)); \
+    } while (0)
+#define REJ_R(m) REJ(m, MC5_E_RANGE)
+
+void test_encoder_errors(void)
+{
+    const Mc5Frame &text = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT && f.destKind == MC5_TO_GROUP; }, "no group text");
+    const Mc5Frame &call = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT && f.destKind == MC5_TO_CALL; }, "no call text");
+    const Mc5Frame &svc = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT && f.destKind == MC5_TO_SERVICE; }, "no service text");
+    const Mc5Frame &tag = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT && f.destKind == MC5_TO_TAG; }, "no tag text");
+    const Mc5Frame &pos = baseOf([](const Mc5Frame &f) { return f.type == MC5_POS && f.present == (1u << 19) - 1; }, "no full position");
+    const Mc5Frame &hey = baseOf([](const Mc5Frame &f) { return f.type == MC5_HEY && f.reportCount > 0; }, "no HEY");
+    const Mc5Frame &hn = baseOf([](const Mc5Frame &f) { return f.type == MC5_HN; }, "no HN");
+    const Mc5Frame &ack4 = baseOf([](const Mc5Frame &f) { return f.type == MC5_TEXT_ACK; }, "no type 4");
+    const Mc5Frame &ack5 = baseOf([](const Mc5Frame &f) { return f.type == MC5_ACK; }, "no type 5");
+    const Mc5Frame &ack6 = baseOf([](const Mc5Frame &f) { return f.type == MC5_ACK_WIDE; }, "no type 6");
+    const Mc5Frame &ext = baseOf([](const Mc5Frame &f) { return f.type >= MC5_EXT_FIRST; }, "no extension");
+    Mc5Frame m;
+
+    // types
+    m = text; m.type = 7; REJ(m, MC5_E_TYPE);
+    for (int t = 8; t < 16; t++) { m = text; m.type = (uint8_t)t; REJ(m, MC5_E_TYPE); }
+    m = text; m.type = 32; REJ(m, MC5_E_TYPE);
+    m = text; m.type = 255; REJ(m, MC5_E_TYPE);
+    m = text; m.type = 128; REJ(m, MC5_E_TYPE); // 0x80 | 128 would go out as type 0
+    m = text; m.type = 159; REJ(m, MC5_E_TYPE);
+
+    // header
+    m = text; m.call[0] = 0; REJ_R(m);
+    m = text; strcpy(m.call, "dk5en"); REJ_R(m);
+    m = text; strcpy(m.call, "DK5EN-1"); REJ_R(m);
+    m = text; strcpy(m.call, "ABCDEFGHIJ"); REJ_R(m);
+    m = text; memset(m.call, 'A', 10); REJ_R(m); // no NUL
+    m = text; m.call[1] = (char)0xC4; REJ_R(m);
+    m = text; m.ssid = 111; REJ_R(m);
+    m = text; m.ssid = 127; REJ_R(m);
+    m = text; m.ssid = 200; REJ_R(m);
+    m = text; m.id = 4096; REJ_R(m);
+    m = text; m.id = 4096 + 5; REJ_R(m);
+    m = text; m.hop = 8; m.targeted = 0; REJ_R(m);
+    m = text; m.targeted = 1; m.relayCount = 15; m.hop = 16; REJ_R(m);
+    m = text; m.targeted = 1; m.relayCount = 2; m.hop = 3; REJ_R(m);
+    m = text; m.relayCount = 16; REJ_R(m);
+
+    // destination
+    m = text; m.destKind = 5; REJ_R(m);
+    m = text; m.destGroup = 0; REJ_R(m);
+    m = text; m.destGroup = 131072; REJ_R(m);
+    m = call; m.destName[0] = 0; REJ_R(m);
+    m = call; strcpy(m.destName, "ABCDEFG"); REJ_R(m);
+    m = call; strcpy(m.destName, "dl1abc"); REJ_R(m);
+    m = call; strcpy(m.destName, "DL-1"); REJ_R(m);
+    m = call; m.destSsid = 111; REJ_R(m);
+    m = tag; m.destName[0] = 0; REJ_R(m);
+    memset(m.destName, 'A', 16); REJ_R(m);
+    m = tag; strcpy(m.destName, "#ABC"); REJ_R(m);
+    m = tag; strcpy(m.destName, "abc"); REJ_R(m);
+    m = svc; strcpy(m.destName, "DL1ABC"); REJ_R(m);
+    m = svc; strcpy(m.destName, "DL1ABC-1"); REJ_R(m);
+    m = svc; strcpy(m.destName, "DL1ABC-12"); REJ_R(m);
+    m = svc; strcpy(m.destName, "A-0"); REJ_R(m);
+
+    // text
+    m = call; m.textKind = 4; REJ_R(m);
+    m = call; m.textLen = 196; REJ_R(m);
+    m = call; m.textKind = 1; m.textLen = 0; REJ_R(m);
+    m = call; m.textKind = 3; m.textLen = 0; REJ_R(m);
+    m = call; m.text = NULL; m.textLen = 3; REJ_R(m);
+    m = text; m.ackRequest = true; REJ_R(m); // group
+    m = text; m.destKind = MC5_TO_ALL; m.ackRequest = true; REJ_R(m);
+    m = tag; m.ackRequest = true; REJ_R(m);
+    m = call; m.id = 1000; m.ackRequest = true; REJ_R(m); // wide id
+    m = ext; m.textLen = 196; REJ_R(m);
+
+    // type 4
+    m = ack4; m.destKind = MC5_TO_ALL; REJ_R(m);
+    m = ack4; m.destKind = MC5_TO_GROUP; m.destGroup = 5; REJ_R(m);
+    m = ack4; m.destKind = MC5_TO_TAG; strcpy(m.destName, "ABC"); REJ_R(m);
+    m = ack4; m.ackNo = 1000; REJ_R(m);
+    m = ack4; m.ackNo = 1024; REJ_R(m);
+
+    // types 5 and 6
+    m = ack5; m.id = 4096; REJ_R(m);
+    m = ack5; m.id = 1000; REJ_R(m);
+    m = ack5; m.id = 1023; REJ_R(m);
+    m = ack5; m.hop = 8; REJ_R(m);
+    m = ack6; m.id = 5; REJ_R(m);
+    m = ack6; m.id = 999; REJ_R(m);
+    m = ack6; m.hop = 8; REJ_R(m);
+
+    // position
+    m = pos; m.lat = 540001; REJ_R(m);
+    m = pos; m.lat = -540001; REJ_R(m);
+    m = pos; m.lat = INT32_MIN; REJ_R(m);
+    m = pos; m.lon = 1080001; REJ_R(m);
+    m = pos; m.lon = -1080001; REJ_R(m);
+    m = pos; m.lon = INT32_MAX; REJ_R(m);
+    m = pos; m.symTable = ' '; REJ_R(m);
+    m = pos; m.symbol = 0x7F; REJ_R(m);
+    m = pos; m.symTable = (char)0x80; REJ_R(m);
+    m = pos; m.commentLen = 32; REJ_R(m);
+    m = pos; m.nameLen = 32; REJ_R(m);
+    m = pos; m.comment = NULL; m.commentLen = 2; REJ_R(m);
+    m = pos; m.present = 1u << 19; REJ_R(m);
+    m = pos; m.present |= 0x80000000u; REJ_R(m);
+    for (int i = 0; i < MC5_F_COUNT; i++)
+    {
+        if (!TB[i] || i == MC5_F_VER)
+            continue;
+        m = pos; m.val[i] = -TO[i] - 1; REJ_R(m);
+        m = pos; m.val[i] = (int32_t)((1u << TB[i]) - TO[i]); REJ_R(m);
+        m = pos; m.val[i] = INT32_MIN; REJ_R(m);
+        m = pos; m.val[i] = INT32_MAX; REJ_R(m);
+    }
+    m = pos; m.val[MC5_F_GROUPS] = 0; REJ_R(m);
+    m = pos; m.val[MC5_F_GROUPS] = 7; REJ_R(m);
+    m = pos; m.val[MC5_F_GROUPS] = -1; REJ_R(m);
+    m = pos; m.group[0] = 0; REJ_R(m);
+    m = pos; m.group[m.val[MC5_F_GROUPS] - 1] = 131072; REJ_R(m);
+    m = pos; m.val[MC5_F_VER] = 0; REJ_R(m);
+    m = pos; m.val[MC5_F_VER] = 4; REJ_R(m);
+    m = pos; m.val[MC5_F_VER] = -1; REJ_R(m);
+    m = pos; m.val[MC5_F_MOVE] = 360 << 10; REJ_R(m);
+    m = pos; m.val[MC5_F_MOVE] = -1; REJ_R(m);
+    m = pos; m.val[MC5_F_MOVE] = (360 << 10) | 5; REJ_R(m);
+
+    // HEY
+    m = hey; m.fwSub = 0x20; REJ_R(m);
+    m = hey; m.fwSub = 0x7F; REJ_R(m);
+    m = hey; m.salt = 16; REJ_R(m);
+    m = hey; m.ncntKnown = true; m.ncnt = 128; REJ_R(m);
+    m = hey; m.reportCount = 16; REJ_R(m);
+    m = hey; m.report[0].snr = 32; REJ_R(m);
+    m = hey; m.report[0].snr = -33; REJ_R(m);
+    m = hey; m.report[0].cntKnown = true; m.report[0].cnt = 128; REJ_R(m);
+
+    // HN
+    m = hn; m.targeted = true; REJ_R(m);
+    m = hn; m.hop = 1; REJ_R(m);
+    m = hn; m.relayCount = 1; REJ_R(m);
+    m = hn; m.ncnt = 128; REJ_R(m);
+    m = hn; m.heardCount = 9; REJ_R(m);
+    m = hn; m.heardCount = 16; REJ_R(m);
+}
+
+void test_encoder_ignores(void)
+{
+    // fields of other types and values whose "known" flag is 0 are ignored
+    Rng r = {31};
+    for (int it = 0; it < 3000; it++)
+    {
+        Fr x;
+        genFrame(r, x, randType(r));
+        uint8_t a[255], b[255];
+        int n = mc5Encode(x.f, a, sizeof a);
+        TEST_ASSERT_GREATER_THAN(0, n);
+        Fr y;
+        memcpy(&y.f, &x.f, sizeof y.f);
+        memcpy(y.text, x.text, sizeof y.text);
+        memcpy(y.comment, x.comment, sizeof y.comment);
+        memcpy(y.name, x.name, sizeof y.name);
+        y.f.text = y.text;
+        y.f.comment = y.comment;
+        y.f.name = y.name;
+        Mc5Frame &f = y.f;
+        uint8_t t = f.type;
+        if (t != MC5_ACK)
+            f.ackHash = (uint16_t)r.next();
+        if (t == MC5_ACK || t == MC5_ACK_WIDE)
+        {
+            f.server = f.track = f.mesh = f.offline = true;
+            f.relayCount = 9;
+            f.targeted = true;
+            f.ssid = 200;
+            f.call[0] = 'a';
+        }
+        if (t != MC5_TEXT && t < MC5_EXT_FIRST)
+        {
+            f.text = NULL;
+            f.textLen = 77;
+            f.textKind = 3;
+            f.ackRequest = true;
+        }
+        if (t != MC5_TEXT && t != MC5_TEXT_ACK)
+        {
+            f.destKind = 4;
+            f.destGroup = 0xFFFFFFFFu;
+            strcpy(f.destName, "dl1abc-1");
+            f.destSsid = 250;
+        }
+        if (t != MC5_TEXT_ACK)
+        {
+            f.rej = true;
+            f.ackNo = 5000;
+        }
+        if (t != MC5_POS)
+        {
+            f.lat = INT32_MAX;
+            f.lon = INT32_MIN;
+            f.present = 0xFFFFFFFFu;
+            f.commentLen = f.nameLen = 200;
+            f.comment = NULL;
+            for (int i = 0; i < MC5_F_COUNT; i++)
+                f.val[i] = INT32_MIN;
+        }
+        else
+        {
+            f.val[MC5_F_Y] = 12345;
+            for (int i = 0; i < MC5_F_COUNT; i++)
+                if (!((f.present >> i) & 1))
+                    f.val[i] = INT32_MIN;
+            if (!((f.present >> MC5_F_GROUPS) & 1))
+                f.group[0] = 0;
+        }
+        if (t != MC5_HEY)
+        {
+            f.gateway = true;
+            f.fwSub = 1;
+            f.salt = 99;
+            f.reportCount = 200;
+            f.fw = f.hw = 3;
+        }
+        else
+        {
+            if (!f.ncntKnown)
+                f.ncnt = 200;
+            for (int i = 0; i < f.reportCount; i++)
+                if (!f.report[i].cntKnown)
+                    f.report[i].cnt = 250;
+        }
+        if (t != MC5_HN && t != MC5_HEY)
+        {
+            f.ncnt = 250;
+            f.ncntKnown = true;
+        }
+        if (t != MC5_HN)
+        {
+            f.heardCount = 99;
+            f.truncated = true;
+        }
+        if (t == MC5_ACK || t == MC5_ACK_WIDE || t == MC5_TEXT_ACK || t == MC5_HN || t == MC5_HEY || t == MC5_POS)
+            f.textKind = 3;
+        if (t == MC5_TEXT)
+        {
+            f.destSsid = f.destKind == MC5_TO_CALL ? f.destSsid : 250;
+            if (f.destKind != MC5_TO_GROUP)
+                f.destGroup = 0xFFFFFFFFu;
+            if (f.destKind == MC5_TO_ALL || f.destKind == MC5_TO_GROUP)
+                strcpy(f.destName, "zz#");
+        }
+        int n2 = mc5Encode(f, b, sizeof b);
+        if (n2 != n || memcmp(a, b, (size_t)n))
+            FAIL_AT("ignores", it, sf("type %u: %d vs %d", t, n, n2));
+    }
+}
+
+// ---- 6. callsigns and hash ---------------------------------------------------------
+
+void test_call_parse_format(void)
+{
+    struct { const char *s; const char *base; int code; } ok[] = {
+        {"DK5EN-98", "DK5EN", 98}, {"DK5EN", "DK5EN", 0}, {"DK5EN-0", "DK5EN", 110}, {"DK5EN-00", "DK5EN", 100},
+        {"DK5EN-01", "DK5EN", 101}, {"DK5EN-09", "DK5EN", 109}, {"DK5EN-1", "DK5EN", 1}, {"DK5EN-9", "DK5EN", 9},
+        {"DK5EN-10", "DK5EN", 10}, {"A-99", "A", 99}, {"ABCDEFGHI-5", "ABCDEFGHI", 5}, {"9", "9", 0},
+    };
+    for (size_t i = 0; i < sizeof ok / sizeof ok[0]; i++)
+    {
+        char base[10];
+        uint8_t ssid = 77;
+        if (!mc5CallParse(ok[i].s, base, ssid) || strcmp(base, ok[i].base) || ssid != ok[i].code)
+            FAIL_AT("call", (int)i, std::string(ok[i].s));
+    }
+    const char *bad[] = {"", "-1", "dk5en", "DK5EN-", "DK5EN--1", "DK5EN-100", "DK5EN-000", "DK5EN-1x", "DK5EN-x", "DK5EN-1-2",
+                         "DK5EN ", "ABCDEFGHIJ", "ABCDEFGHIJ-1", "DK5EN-001", "DK-5EN", "DK5en-1", "DK5EN/P", "DK5EN-+1"};
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
+    {
+        char base[10] = "keep";
+        uint8_t ssid = 77;
+        if (mc5CallParse(bad[i], base, ssid))
+            FAIL_AT("call", (int)i, std::string("accepted ") + bad[i]);
+    }
+    for (int code = 0; code < 128; code++)
+    {
+        char s[16], base[10];
+        uint8_t back = 0;
+        bool f = mc5CallFormat("DK5EN", (uint8_t)code, s, sizeof s);
+        if (f != (code <= 110))
+            FAIL_AT("call", code, std::string("format validity"));
+        if (!f)
+            continue;
+        if (!mc5CallParse(s, base, back) || strcmp(base, "DK5EN") || back != code)
+            FAIL_AT("call", code, std::string("round trip ") + s);
+    }
+    char s[16];
+    TEST_ASSERT_TRUE(mc5CallFormat("DK5EN", 98, s, sizeof s));
+    TEST_ASSERT_EQUAL_STRING("DK5EN-98", s);
+    mc5CallFormat("DK5EN", 101, s, sizeof s);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-01", s);
+    mc5CallFormat("DK5EN", 100, s, sizeof s);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-00", s);
+    mc5CallFormat("DK5EN", 110, s, sizeof s);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-0", s);
+    mc5CallFormat("DK5EN", 0, s, sizeof s);
+    TEST_ASSERT_EQUAL_STRING("DK5EN", s);
+    mc5CallFormat("DK5EN", 7, s, sizeof s);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-7", s);
+    // capacity: exact fit works, one less fails and leaves the buffer alone
+    char tight[9];
+    memset(tight, 'x', sizeof tight);
+    TEST_ASSERT_TRUE(mc5CallFormat("DK5EN", 98, tight, 9));
+    TEST_ASSERT_EQUAL_STRING("DK5EN-98", tight);
+    memset(tight, 'x', sizeof tight);
+    TEST_ASSERT_FALSE(mc5CallFormat("DK5EN", 98, tight, 8));
+    TEST_ASSERT_EQUAL_CHAR('x', tight[0]);
+    TEST_ASSERT_FALSE(mc5CallFormat("DK5EN", 98, tight, 0));
+    TEST_ASSERT_FALSE(mc5CallFormat("", 0, s, sizeof s));
+    TEST_ASSERT_FALSE(mc5CallFormat("ABCDEFGHIJ", 0, s, sizeof s));
+    TEST_ASSERT_TRUE(mc5CallFormat("ABCDEFGHI", 99, s, 14)); // 14 always fits
+}
+
+void test_call_hash(void)
+{
+    TEST_ASSERT_EQUAL_HEX16(0x9B5C, mc5CallHash("DK5EN", 98, 0));
+    TEST_ASSERT_EQUAL_HEX16(0x9930, mc5CallHash("DK5EN", 98, 1));
+    TEST_ASSERT_EQUAL_HEX16(0x85F5, mc5CallHash("DK5EN", 1, 0));
+    TEST_ASSERT_EQUAL_HEX16(0x85F5, mc5CallHash("DK5EN", 101, 0)); // DK5EN-01
+    TEST_ASSERT_EQUAL_HEX16(0x9B48, mc5CallHash("DK5EN", 14, 0));
+    uint16_t none = mc5CallHash("DK5EN", 0, 0);
+    TEST_ASSERT_EQUAL_HEX16(none, mc5CallHash("DK5EN", 110, 0)); // -0
+    TEST_ASSERT_EQUAL_HEX16(none, mc5CallHash("DK5EN", 100, 0)); // -00
+    for (int c = 1; c < 10; c++)
+        TEST_ASSERT_EQUAL_HEX16(mc5CallHash("DK5EN", (uint8_t)c, 3), mc5CallHash("DK5EN", (uint8_t)(100 + c), 3));
+    TEST_ASSERT_NOT_EQUAL(mc5CallHash("DK5EN", 98, 0), mc5CallHash("DK5EN", 97, 0));
+    TEST_ASSERT_NOT_EQUAL(mc5CallHash("DK5EN", 98, 0), mc5CallHash("DK5EM", 98, 0));
+}
+
+// ---- 7. relay use --------------------------------------------------------------------
+
+static void relayCheck(const uint8_t *in, size_t len, const char *what, int no)
+{
+    Exact ex(in, len);
+    Mc5Frame d;
+    if (mc5Decode(ex.p, ex.n, d))
+        FAIL_AT(what, no, std::string("decode"));
+    if (d.type != MC5_TEXT && d.type < MC5_EXT_FIRST)
+        return;
+    if (!d.targeted && d.relayCount < MC5_RELAYS_MAX)
+        d.relay[d.relayCount++] = 0xBEEF;
+    if (d.hop)
+        d.hop--;
+    uint8_t out[255];
+    int n = mc5Encode(d, out, sizeof out);
+    if (n < 0)
+        FAIL_AT(what, no, sf("re-encode %d", n));
+    // body bytes: the last textLen bytes of both frames
+    if (n < d.textLen || memcmp(out + n - d.textLen, in + len - d.textLen, d.textLen))
+        FAIL_AT(what, no, std::string("body changed"));
+    Mc5Frame e;
+    if (mc5Decode(out, (size_t)n, e))
+        FAIL_AT(what, no, std::string("relayed frame does not decode"));
+    if (e.textLen != d.textLen || (d.textLen && memcmp(e.text, d.text, d.textLen)) || e.textKind != d.textKind)
+        FAIL_AT(what, no, std::string("relayed body differs"));
+    if (e.hop != d.hop || e.relayCount != d.relayCount)
+        FAIL_AT(what, no, std::string("relayed header differs"));
+}
+
+void test_relay_keeps_body(void)
+{
+    for (const Line &l : hand())
+        relayCheck(l.bytes.data(), l.bytes.size(), "hand.txt", l.no);
+    Rng r = {4242};
+    int kinds[4] = {0, 0, 0, 0}, exts = 0;
+    for (int it = 0; it < 6000; it++)
+    {
+        Fr x;
+        uint8_t type = it & 1 ? (uint8_t)(MC5_EXT_FIRST + r.below(16)) : (uint8_t)MC5_TEXT;
+        genFrame(r, x, type);
+        if (type == MC5_TEXT)
+            kinds[x.f.textKind]++;
+        else
+            exts++;
+        uint8_t out[255];
+        int n = mc5Encode(x.f, out, sizeof out);
+        if (n < 0)
+            FAIL_AT("relay", it, std::string("encode"));
+        relayCheck(out, (size_t)n, "relay", it);
+    }
+    for (int k = 0; k < 4; k++)
+        TEST_ASSERT_GREATER_THAN_MESSAGE(100, kinds[k], "relay test lacks a text kind");
+    TEST_ASSERT_GREATER_THAN(100, exts);
+}
+
+int main(int, char **)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_hand_frames);
+    RUN_TEST(test_python_vectors);
+    RUN_TEST(test_service_name_without_base);
+    RUN_TEST(test_reject_frames);
+    RUN_TEST(test_random_valid_frames_roundtrip);
+    RUN_TEST(test_truncation_and_extension);
+    RUN_TEST(test_random_bytes_one_valid_encoding);
+    RUN_TEST(test_mutated_valid_frames);
+    RUN_TEST(test_encoder_capacity);
+    RUN_TEST(test_encoder_errors);
+    RUN_TEST(test_encoder_ignores);
+    RUN_TEST(test_call_parse_format);
+    RUN_TEST(test_call_hash);
+    RUN_TEST(test_relay_keeps_body);
+    return UNITY_END();
+}

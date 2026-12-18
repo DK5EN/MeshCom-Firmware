@@ -1,6 +1,7 @@
 # MC5 im eigenen Funkprofil mit SF10 hält den Übergang bei etwa 1,27 und kostet 12 bis 24 % der heutigen Strecken
 
 - **Stand:** 03.12.2026, letzte Prüfung gegen den Code.
+  - **Neu am 18.12.2026:** Das Frameformat ist bitgenau festgelegt in [13-mc5-frame-format.md](13-mc5-frame-format.md). Wo beide abweichen, gilt das Formatblatt. Encoder und Decoder stehen in C++ und Python, gesendet ist nichts.
   - **Neu am 03.12.2026, gezielte Weiterleitung:** Weg der Hinrichtung, Hash mit Salz und Kollisionserkennung im 2-Hop-Umkreis, Weg über den Server ohne neue Server-Funktion (gegen den Server-Code geprüft), alte Firmware, Hash-Liste statt Via (4.9). Lücke: HN fehlt in MC5 (4.5). MeshCore im Detail, Breite gegen Netzgröße und verworfene Ideen, Briefkasten am Server (4.9). Lokale Tabelle als Wegquelle und HN als MC5-Frame (4.10). Ziel der gezielten Weiterleitung, Hop-Grenze 16 für gezielte Frames (4.9), Vergleich mit Meshtastic und MeshCore (7.11), Lastbericht der Knoten an die Karte (4.11), Entscheidung 12 um HN von Relays erweitert. Hash-Funktion FNV-1a, auf 16 Bit gefaltet, mit Testvektoren (4.9).
   - **Neu am 02.12.2026, Beschlüsse:** eigenes Funkprofil für MC5 und Sendefolge im Übergang (4.1), Länderprofile (4.1), Spreizfaktor eine Stufe unter dem Länderprofil, auf EU8 SF10 (7.11).
   - **Neu am 02.12.2026, Prüfung der Reichweite und der Sendefolge:** Streckenbilanz aus den Signalberichten der Relays (7.11, Anhang F), Sperrzeit auf upstream `dev` gelesen (4.1), Schutzlücke vor dem MC5-Frame (4.1).

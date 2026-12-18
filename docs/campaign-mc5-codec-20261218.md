@@ -1,7 +1,40 @@
 # Campaign MC5-CODEC-01 - a lean MeshCom 5 frame encoder and decoder
 
-Status: **approved by the operator 2026-12-18, wave H next.** Base: fork-dev `760bebac` (2026-12-18).
+Status: **done 2026-12-18, encoder, decoder and text compression on fork-dev. Nothing calls them and nothing is transmitted.** Base: fork-dev `760bebac`.
 Format source: [architecture/12-mc5-protokoll.md](architecture/12-mc5-protokoll.md) (sections 3, 4.2-4.6, 4.9, 4.10, 7, appendix A-C).
+
+## Result
+
+- **In place:** format sheet [13-mc5-frame-format.md](architecture/13-mc5-frame-format.md), `src/mc5_codec.h/.cpp` (frames),
+  `src/mc5_text.h/.cpp` with `src/mc5_text_table.h` (text compression), Python counterpart `tools/lora_corpus/mc5_frame.py` and
+  `mc5_text_table.py`, vectors in `test/golden/mc5/`, envs `native_mc5_codec` and `native_mc5_text`.
+- **Checked:** C++ and Python were written apart from each other from the same sheet. 434,216 distinct frames from the local captures: 0
+  differences in either direction. 600,000 damaged frames: the same verdict each time. 84,343 real texts packed and unpacked
+  without an error. Opus review approved; its findings are worked in.
+- **Mean frame size on the captures, without text compression (MC4 to MC5, bytes):** text 103.5 to 68.6, position 120.6 to 55.5,
+  HEY 76.6 to 27.8, HN 90.9 to 28.3, gateway ACK 12.0 to 5.0, all 80.4 to 36.8.
+- **Text compression:** table 5,065 bytes. Saving on senders not used in training, texts over 20 bytes: DE 40.6 %, IT 41.0 %,
+  PL 41.3 %, FR 39.1 %, NL 42.1 %, ES 42.5 %. A byte statistic is only in the table when at least 5 senders produced it.
+- **Flash once something calls it, measured with a forced link:** RAK4631 +9,864 B (92.7 to 93.9 %), T-Beam +10,516 B, Heltec V3
+  +10,400 B; 0 B static RAM.
+  Run time on a board is estimated (about 4 ms, worst case 11 ms for 195 bytes on the nRF52), not measured.
+- **Gate 2026-12-18:** full host gate PASS, 5,607 Unity cases in 189 envs, 0 failed; the images of the six gate boards are unchanged
+  because nothing calls the codec.
+- **Over target:** the codec object is 3.4 KB instead of 3 KB; the total stays below the 12 KB limit.
+- **Added to the format, not in the operator decisions:** types 16 to 31 are relayed unread; text is at most 195 bytes, plain or
+  compressed.
+- **Not converted from MC4 (0.5 % of the valid frames):** HEY in an unusual form (3,119), positions that do not parse (765).
+
+## Before MC5 goes on air
+
+1. **Bench, own nodes, group 9999, 2 dBm:** sync word on all radio chips, SF10 against SF11 on weak links, switching time of the
+   receiver (33 ms preamble), v4.40a, v4.35p and v4.41a ignore MC5 frames.
+2. **Official firmware:** after a received frame a node whose own frame has waited over 60 s holds only 100 ms plus jitter; the
+   longest MC5 frame takes 1,127 ms. The official 4.41a ships this (`CSMA_AGE_STAGE2_MS`). Settle with Kurt early.
+3. **Firmware:** receive first, then send after the MC4 twin; conversion from `struct aprsMessage` (positions cannot tell missing
+   from zero today); one duplicate key over both formats; a relay that heard only the MC4 copy builds the MC5 copy.
+4. **Server and apps:** which message id a gateway reports; `#NAME` in server and apps, rule for MC4 nodes.
+5. **Open decisions:** readiness threshold for the switch; rules on 868 and 915 MHz.
 
 ## Goal
 

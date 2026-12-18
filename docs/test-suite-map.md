@@ -70,7 +70,7 @@ every entry point, no env callback under the lock, `msgstoreSameBaseCall`). `tes
 a sibling SSID stored on both twins, echo guard, server `:ack` purge, PN repeat,
 frames outside the mailbox incl. an unconfigured source, PM to the exact own call). `test_stor_announce` (SNF-GW W3: STOR announce set,
 encoder byte-exact against the concept example, chunking, 15 min / 60 s timer;
-own env `native_stor_announce`). Extended: `test_command_setters` (+2, `--stor`
+own env `native_stor_announce`). `test_mc5_codec` and `test_mc5_text` (MC5-CODEC-01: MeshCom 5 frames and text compression against hand frames, Python vectors and hostile input, ASan/UBSan, envs `native_mc5_codec`, `native_mc5_text`). Extended: `test_command_setters` (+2, `--stor`
 rung and ladder collisions), `test_config_json` (+2, `node_stor` range and absent
 key); `tools/mock/test_mock_server.py` (STOR parser, chunk assembly, expiry,
 routing). `test_hmac_sha256` (RM-01: portable SHA-256 / HMAC

@@ -23,6 +23,7 @@ Version `SOURCE_VERSION 4.35p`, `FLASH_VERSION 20260712`.
 | 10  | [Buffer & Type Inventory](10-buffer-inventory.md)                | Every buffer, its size, its bounds and the input channel that reaches it — and how to make overflow structurally impossible                       |
 | 11  | [Wire Format](11-wire-format.md)                                 | Byte-level reference of all four protocol layers (LoRa, server UDP, EXTUDP JSON, BLE) — the basis for mock services and spec-derived test vectors |
 | 12  | [MC5 Protocol (German)](12-mc5-protokoll.md)                     | MC5 on-air concept for the ICSSW team: frame layout, MC4/MC5 coexistence, frame-count levers, ten open decisions with recommendations             |
+| 13  | [MC5 Frame Format](13-mc5-frame-format.md)                       | Bit-exact format sheet of MeshCom 5 version 4, the basis of `src/mc5_codec.cpp`; valid where it differs from 12                                   |
 
 Documents 01–05 describe the system as it is. 06 and 07 describe how to make changes to it
 verifiable: 06 is the strategy (which layers, why), 07 is the build-out (existing
