@@ -74,6 +74,7 @@ enum WebRoute : uint8_t
     WR_SCREEN_OLED,
     WR_CALLFUNCTION,
     WR_SENDMESSAGE,
+    WR_SENDMESSAGE_POST,
     WR_GETMESSAGES,
     WR_SETPARAM,
     WR_GETPARAM,
@@ -131,7 +132,7 @@ struct WebRouteDef
     uint8_t flags;
 };
 
-#define WEB_ROUTE_ROWS_FULL 44
+#define WEB_ROUTE_ROWS_FULL 45
 #ifdef WEB_ROUTE_PROOF
 #define WEB_ROUTE_ROWS 6 // proof tier: the first six rows
 #else
@@ -168,6 +169,7 @@ inline const WebRouteDef *webRouteRows(uint8_t *n)
         {"/screen.oled",  NULL,         NULL,         WRM_GET,  WR_SCREEN_OLED,    0},                                  // :1409 (OLED_SHOT_WEB only)
         {"/callfunction/", NULL,        NULL,         WRM_GET,  WR_CALLFUNCTION,   WRF_STATE},                          // :1377 indexOf("/callfunction/")
         {"/",             "sendmessage", NULL,        WRM_GET,  WR_SENDMESSAGE,    WRF_STATE},                          // :1382 indexOf("/?sendmessage")
+        {"/sendmessage",  NULL,         NULL,         WRM_POST, WR_SENDMESSAGE_POST, WRF_BODY | WRF_STATE},             // MC5-FORMAT-01: long text (up to 700 bytes) does not fit the 1023-byte request line; body "&tocall=..&message=.."
         {"/",             "getmessages", NULL,        WRM_GET,  WR_GETMESSAGES,    0},                                  // :1387 indexOf("/?getmessages")
         {"/setparam/",    NULL,         NULL,         WRM_GET,  WR_SETPARAM,       WRF_STATE},                          // :1392 indexOf("/setparam/")
         {"/getparam/",    NULL,         NULL,         WRM_GET,  WR_GETPARAM,       0},                                  // :1397 indexOf("/getparam/")

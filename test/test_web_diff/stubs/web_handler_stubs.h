@@ -69,6 +69,7 @@ static void wrRmBody(const char *id, long content_length)
 void sub_rm_send(long content_length) { wrRmBody("sub_rm_send", content_length); }
 void sub_rm_passwd(long content_length) { wrRmBody("sub_rm_passwd", content_length); }
 void sub_web_passwd(long content_length) { wrRmBody("sub_web_passwd", content_length); }
+void send_message_post(long content_length) { wrRmBody("send_message_post", content_length); }
 void sub_rm_nodes_post(long content_length) { wrRmBody("sub_rm_nodes_post", content_length); }
 
 void sub_config_upload(long content_length)
