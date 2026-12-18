@@ -1,4 +1,5 @@
-// IDEE-08: firmware age. 12 months after the build date the node stops RX and TX.
+// IDEE-08: firmware age. FW_EXPIRY_DAYS after the build date the node stops RX and TX: 365 days, 90 in a build
+// with the dev channel (MC_AU_DEV_CHANNEL: fork CI releases and local fork builds).
 // Pure logic, header-only, no Arduino includes. Wiring (boot, nightly, TX/RX gate, banner) lives elsewhere.
 // Trusted date sources: GPS, NTP and the RTC chip only. {CET} over LoRa, --setdate (CMD), the phone app
 // (PHONE) and soft-serial (SER) never move the stored date. The stored day (settings key node_fwtday)
@@ -12,7 +13,11 @@
 
 #include "clock_valid.h" // mcBuildYear, mcBdMonthAt, mcBdDigit
 
+#if defined(MC_AU_DEV_CHANNEL)
+#define FW_EXPIRY_DAYS 90U
+#else
 #define FW_EXPIRY_DAYS 365U
+#endif
 #define FW_EXPIRY_PLAUSIBLE_DAYS 400U
 
 // Bench tests may pin the build date: -D MC_FW_BUILD_DATE_OVERRIDE=\"Jan 01 2026\"
@@ -76,7 +81,7 @@ inline bool fwTimeSourceTrusted(const char *src)
 
 // New stored day. A clock day moves it (forward only) when the clock is valid, the source is trusted and the
 // day is not before build_day. A day after build_day + 400 is clamped to build_day + 400, not ignored: a node
-// that was shelved and comes back much later must expire (400 > 365). stored_day 0 starts from build_day.
+// that was shelved and comes back much later must expire (400 > FW_EXPIRY_DAYS). stored_day 0 starts from build_day.
 // Unparsable build (0): unchanged.
 inline uint32_t fwTrustedDay(uint32_t clock_day, bool clock_valid, bool source_trusted, uint32_t stored_day,
                              uint32_t build_day)
@@ -95,7 +100,7 @@ inline uint32_t fwTrustedDay(uint32_t clock_day, bool clock_valid, bool source_t
     return stored_day;
 }
 
-// Expired when the trusted day is 365 or more days after the build day. Unparsable build never expires.
+// Expired when the trusted day is FW_EXPIRY_DAYS or more days after the build day. Unparsable build never expires.
 inline bool fwExpired(uint32_t build_day, uint32_t trusted_day)
 {
     return build_day != 0 && trusted_day >= build_day + FW_EXPIRY_DAYS;
@@ -111,7 +116,7 @@ inline bool fwSourceTrusted(const char *src, bool rtc_trusted)
     return strcmp(src, "RTC") != 0 || rtc_trusted;
 }
 
-// Days left until expiry (build_day + 365 - trusted_day). Negative or 0 when expired. Unparsable build: a large
+// Days left until expiry (build_day + FW_EXPIRY_DAYS - trusted_day). Negative or 0 when expired. Unparsable build: a large
 // value (never expires).
 inline int fwDaysLeft(uint32_t build_day, uint32_t trusted_day)
 {

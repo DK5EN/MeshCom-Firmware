@@ -1,7 +1,17 @@
 #include <string.h>
 #include <unity.h>
+#ifdef FW_TEST_RELEASE_VIEW
+#undef MC_AU_DEV_CHANNEL
+#endif
 #define MC_FW_BUILD_DATE_OVERRIDE "Mar  3 2026"
 #include "fw_expiry.h"
+
+// written out on purpose, not taken from FW_EXPIRY_DAYS: native_fw_expiry (release) and native_fw_expiry_dev
+#if defined(MC_AU_DEV_CHANNEL)
+static const uint32_t LIFE = 90;
+#else
+static const uint32_t LIFE = 365;
+#endif
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -38,9 +48,9 @@ static void test_expiry_boundary(void)
 {
     uint32_t b = fwDayIndex(2026, 12, 7);
     TEST_ASSERT_FALSE(fwExpired(b, b));
-    TEST_ASSERT_FALSE(fwExpired(b, b + 364));
-    TEST_ASSERT_TRUE(fwExpired(b, b + 365));
-    TEST_ASSERT_TRUE(fwExpired(b, b + 366));
+    TEST_ASSERT_FALSE(fwExpired(b, b + LIFE - 1));
+    TEST_ASSERT_TRUE(fwExpired(b, b + LIFE));
+    TEST_ASSERT_TRUE(fwExpired(b, b + LIFE + 1));
     TEST_ASSERT_FALSE(fwExpired(0, 100000));
 }
 
@@ -112,17 +122,17 @@ static void test_rtc_trust_rule(void)
 static void test_days_left_and_banner(void)
 {
     const uint32_t b = fwDayIndex(2026, 12, 7);
-    TEST_ASSERT_EQUAL_INT(365, fwDaysLeft(b, b));
-    TEST_ASSERT_EQUAL_INT(1, fwDaysLeft(b, b + 364));
-    TEST_ASSERT_EQUAL_INT(0, fwDaysLeft(b, b + 365));
-    TEST_ASSERT_EQUAL_INT(-5, fwDaysLeft(b, b + 370));
+    TEST_ASSERT_EQUAL_INT((int)LIFE, fwDaysLeft(b, b));
+    TEST_ASSERT_EQUAL_INT(1, fwDaysLeft(b, b + LIFE - 1));
+    TEST_ASSERT_EQUAL_INT(0, fwDaysLeft(b, b + LIFE));
+    TEST_ASSERT_EQUAL_INT(-5, fwDaysLeft(b, b + LIFE + 5));
     TEST_ASSERT_EQUAL_INT(0, fwBannerKind(b, b));
-    TEST_ASSERT_EQUAL_INT(0, fwBannerKind(b, b + 335)); // 30 left: no banner yet
-    TEST_ASSERT_EQUAL_INT(1, fwBannerKind(b, b + 336)); // 29 left
-    TEST_ASSERT_EQUAL_INT(1, fwBannerKind(b, b + 364));
-    TEST_ASSERT_EQUAL_INT(2, fwBannerKind(b, b + 365));
+    TEST_ASSERT_EQUAL_INT(0, fwBannerKind(b, b + LIFE - 30)); // 30 left: no banner yet
+    TEST_ASSERT_EQUAL_INT(1, fwBannerKind(b, b + LIFE - 29)); // 29 left
+    TEST_ASSERT_EQUAL_INT(1, fwBannerKind(b, b + LIFE - 1));
+    TEST_ASSERT_EQUAL_INT(2, fwBannerKind(b, b + LIFE));
     TEST_ASSERT_EQUAL_INT(0, fwBannerKind(0, 1000)); // unparsable build never banners
-    TEST_ASSERT_TRUE(fwExpired(b, b + 365) == (fwBannerKind(b, b + 365) == 2));
+    TEST_ASSERT_TRUE(fwExpired(b, b + LIFE) == (fwBannerKind(b, b + LIFE) == 2));
 }
 
 static void test_banner_format(void)
