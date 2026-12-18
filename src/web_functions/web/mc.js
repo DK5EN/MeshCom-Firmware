@@ -41,11 +41,17 @@ function autorefresh() {if(cpage=='messages')updateMessages();if(cpage=='wx'&&!m
 // from the handler because the onclick chain has long since run its own
 // call by the time the answer arrives.
 //
+// IDEE-08: "sendmessage expired" means the firmware is expired and nothing was
+// queued; the page shows a dialog (mcAlert, appended to body, so the
+// updateMessages() of the Send onclick does not touch it) and keeps the text.
+// Answers: ok, refused, dropped, invalid, failed, expired. Keep them in sync
+// with send_message() in web_functions.cpp and tools/tests/test_webgui_sendexpired.mjs.
+//
 // The destination survives the send when it is a group number: the tab
 // bar puts the selected group into #sendcall, and clearing it after every
 // send silently turned the next quick message into a broadcast to '*'
 // (DJ8MEH, 2026-09-11). A DM call sign is still cleared as before.
-function sendMessage() {var xhttp=new XMLHttpRequest();xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage ok")>=0){var sc=document.getElementById("sendcall");if(!/^[0-9]+$/.test(sc.value))sc.value=""; document.getElementById("messagetext").value=""; updateCharsLeft();}};xhttp.open("GET","/?sendmessage&tocall="+encodeURIComponent(document.getElementById("sendcall").value)+"&message="+encodeURIComponent(document.getElementById("messagetext").value),true);xhttp.send();}
+function sendMessage() {var xhttp=new XMLHttpRequest();xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage ok")>=0){var sc=document.getElementById("sendcall");if(!/^[0-9]+$/.test(sc.value))sc.value=""; document.getElementById("messagetext").value=""; updateCharsLeft();}else if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage expired")>=0){mcAlert("Not sent","Not sent: this firmware has expired. Please update the firmware.",null,1);}};xhttp.open("GET","/?sendmessage&tocall="+encodeURIComponent(document.getElementById("sendcall").value)+"&message="+encodeURIComponent(document.getElementById("messagetext").value),true);xhttp.send();}
 // counts what is left of the node's 150-byte message limit (send_message() adds ":" or ":{call}").
 // #1173: count UTF-8 bytes, not characters -- "ą" costs 2, an emoji 4 -- and cut an over-long
 // text between characters (for..of walks code points, so no surrogate pair is split).

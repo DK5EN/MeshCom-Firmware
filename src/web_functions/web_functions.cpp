@@ -6,6 +6,7 @@
 #include "gps_functions.h"   // ALT-QNH: nodeAltNow()
 #include "alt_qnh.h"         // ALT-QNH: altKnown()
 #include "web_page_common.h"
+#include "fw_expiry_runtime.h" // IDEE-08: fwExpiryActive()
 #include "lora_web_wait.h"   // TDECK-LAG-01
 #include "web_page_cards.h"    // webTelemetryCard() (Position page, POSFRAME-BUILDER D15)
 #include "web_sym_top.h"      // WEB_SYM_TOP: the 32 symbol pairs of aprs-sym-top.png (tools/build_sym_assets.py)
@@ -2939,10 +2940,17 @@ void send_message(const WebReq &wr)
         // below, search for "onreadystatechange") tests this response for
         // "sendmessage ok" and only clears the input fields on a match, so
         // a refused or dropped message leaves the operator's text on screen.
-        // Keep the four strings and that test in sync.
+        // Answers: ok, refused, dropped, invalid, failed (parameters missing)
+        // and expired (IDEE-08: firmware expired, nothing queued; the page shows
+        // a dialog). Keep these strings and that test in sync.
         const char *bp_result_text = "sendmessage ok";
 
-        if (message.length() > 0)
+        if (message.length() > 0 && fwExpiryActive())
+        {
+            // IDEE-08: LoRa TX is blocked; what does not go on air goes to no other output (server, EXTUDP) either
+            bp_result_text = "sendmessage expired";
+        }
+        else if (message.length() > 0)
         {
             if (tocall.length() > 0)
                 message = ":{" + tocall + "}" + message;

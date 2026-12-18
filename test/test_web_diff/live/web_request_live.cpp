@@ -12,6 +12,7 @@
 #include <ArduinoJson.h>
 
 #include <web_functions.h>
+#include <fw_expiry_runtime.h> // IDEE-08: fwExpiryActive() (rig stub)
 #include <web_request.h>
 #include <web_query.h>
 #include <web_body.h>    // 7b step 7: WB_* codes of webReadBody
@@ -55,12 +56,12 @@ void getparam_live(const WebReq &wr);
 size_t urlDecode_live(char *buf, size_t len, uint8_t policy); // own plumbing: the live decoder (url_decode_live.cpp)
 void *malloc(size_t n); // own plumbing: test_web_diff.cpp defines it, one allocation of the head accumulator can be refused
 
-// ==== web_cors_ok (web_functions.cpp) lines 13-15 (working tree) ====
+// ==== web_cors_ok (web_functions.cpp) lines 14-16 (working tree) ====
 // RM GUI W1c: set per request in work_webpage_live() (webGuardCorsAllowed). No CORS headers are emitted any more
 // (the GUI is same-origin and there is no documented cross-origin consumer); kept for the request plumbing.
 bool web_cors_ok = true;
 
-// ==== web_header + clock globals (web_functions.cpp) lines 37-41 (working tree) ====
+// ==== web_header + clock globals (web_functions.cpp) lines 38-42 (working tree) ====
 String web_header;
 
 unsigned long web_currentTime = millis(); // Current time
@@ -258,7 +259,7 @@ const char *rmReadBody_live(char *buf, size_t cap, long content_length)
 #define WEB_RIG_CFG_BUF web_cfg_buf
 #include "../stubs/web_handler_stubs.h"
 
-// ==== deliver_web_asset (web_functions.cpp) lines 438-487 (working tree) ====
+// ==== deliver_web_asset (web_functions.cpp) lines 439-488 (working tree) ====
 /**
  * ###########################################################################################################################
  * Serves one of the static GUI assets (web_assets.h): gzip blob, own header (send_http_header_live() says no-cache and
@@ -310,7 +311,7 @@ static bool deliver_web_asset_live(const String &req)
     return true;
 }
 
-// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 543-630 (working tree) ====
+// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 544-631 (working tree) ====
 static void web_send_refusal(uint8_t route, uint8_t allow)
 {
     if (route == WRD_NOT_ALLOWED)
@@ -400,7 +401,7 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
     return v.route;
 }
 
-// ==== work_webpage (web_functions.cpp) lines 632-1096 (working tree) ====
+// ==== work_webpage (web_functions.cpp) lines 633-1097 (working tree) ====
 void work_webpage_live(void)
 {
     // RAM-Rueckgewinn (2026-09-20): der 1-kB-Sammelpuffer web_header_collect
@@ -867,7 +868,7 @@ void work_webpage_live(void)
     web_acc = NULL;
 }
 
-// ==== decodeURLPercentCoding (web_functions.cpp) lines 1098-1108 (working tree) ====
+// ==== decodeURLPercentCoding (web_functions.cpp) lines 1099-1109 (working tree) ====
 /**
  * ###########################################################################################################################
  * decodes Percent-Coded Strings (e.g. URLs and its parameters)
@@ -880,7 +881,7 @@ String decodeURLPercentCoding_live(const String &input)
     return String(buf.data());
 }
 
-// ==== webDecodeSpan (web_functions.cpp) lines 1110-1124 (working tree) ====
+// ==== webDecodeSpan (web_functions.cpp) lines 1111-1125 (working tree) ====
 /**
  * The same decode as decodeURLPercentCoding_live() for a span of the parsed request (FORMAL-02 web step 5a): URLD_LEGACY, the
  * result is a String (the handlers keep their setupStruct Strings until B7). The temporary decode buffer is wiped before it
@@ -897,7 +898,7 @@ static String webDecodeSpan(WebSpan s)
     return out;
 }
 
-// ==== webCutAtNul (web_functions.cpp) lines 1126-1139 (working tree) ====
+// ==== webCutAtNul (web_functions.cpp) lines 1127-1140 (working tree) ====
 /**
  * The span ends at the first raw NUL: today's String searches (indexOf = strstr) and c_str() decodes stop there, so the
  * text of a handler does too.
@@ -913,7 +914,7 @@ static WebSpan webCutAtNul(WebSpan w)
     return w;
 }
 
-// ==== webFindLit (web_functions.cpp) lines 1141-1151 (working tree) ====
+// ==== webFindLit (web_functions.cpp) lines 1142-1152 (working tree) ====
 /**
  * Offset of the first occurrence of the literal `lit` in the span, or -1 (indexOf on the cut text).
  */
@@ -926,7 +927,7 @@ static int webFindLit(WebSpan w, const char *lit)
     return -1;
 }
 
-// ==== webParamText (web_functions.cpp) lines 1153-1173 (working tree) ====
+// ==== webParamText (web_functions.cpp) lines 1154-1174 (working tree) ====
 /**
  * The text setparam / getparam / call_function take their name and value from: the query. A request without '?'
  * ("GET /setparam/") has no query; today's header scan then cuts the header from byte 10 ("GET /setparam/" minus 10 =
@@ -949,7 +950,7 @@ static WebSpan webParamText(const WebReq &wr, bool legacyWindow, uint16_t skip =
     return webCutAtNul(w);
 }
 
-// ==== send_http_header (web_functions.cpp) lines 2771-2794 (working tree) ====
+// ==== send_http_header (web_functions.cpp) lines 2772-2795 (working tree) ====
 /**
  * ###########################################################################################################################
  * Sends a valid HTTP header. Takes care of the status code.
@@ -975,7 +976,7 @@ void send_http_header_live(uint16_t http_status_code, uint8_t content_type, cons
     webTxBeginChunked(web_client);                                            // WEB-TX-01: every flush from here on is one chunk
 }
 
-// ==== send_message (web_functions.cpp) lines 2895-2998 (working tree) ====
+// ==== send_message (web_functions.cpp) lines 2896-3006 (working tree) ====
 /**
  * ###########################################################################################################################
  * handles incoming sendmessage request
@@ -1023,10 +1024,17 @@ void send_message_live(const WebReq &wr)
         // below, search for "onreadystatechange") tests this response for
         // "sendmessage ok" and only clears the input fields on a match, so
         // a refused or dropped message leaves the operator's text on screen.
-        // Keep the four strings and that test in sync.
+        // Answers: ok, refused, dropped, invalid, failed (parameters missing)
+        // and expired (IDEE-08: firmware expired, nothing queued; the page shows
+        // a dialog). Keep these strings and that test in sync.
         const char *bp_result_text = "sendmessage ok";
 
-        if (message.length() > 0)
+        if (message.length() > 0 && fwExpiryActive())
+        {
+            // IDEE-08: LoRa TX is blocked; what does not go on air goes to no other output (server, EXTUDP) either
+            bp_result_text = "sendmessage expired";
+        }
+        else if (message.length() > 0)
         {
             if (tocall.length() > 0)
                 message = ":{" + tocall + "}" + message;
@@ -1081,7 +1089,7 @@ void send_message_live(const WebReq &wr)
     web_client.println(); // The HTTP response ends with another blank line
 }
 
-// ==== call_function (web_functions.cpp) lines 3041-3090 (working tree) ====
+// ==== call_function (web_functions.cpp) lines 3049-3098 (working tree) ====
 /**
  * ###########################################################################################################################
  * Tries to execute a Web-API function call.
@@ -1133,7 +1141,7 @@ void call_function_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(functionData.functionName);
 }
 
-// ==== webSetparamValueVerdict (web_functions.cpp) lines 3092-3127 (working tree) ====
+// ==== webSetparamValueVerdict (web_functions.cpp) lines 3100-3135 (working tree) ====
 /**
  * B7 (step 5b): may this decoded setparam value reach the setter? 0 = yes, else a refusal (1 too long, 2 "--", 3 leading
  * "&&"). A value over 200 bytes is refused for every name (the setters' own buffers may still cut a value near that
@@ -1171,7 +1179,7 @@ static uint8_t webSetparamValueVerdict(const char *name, const char *value, size
     return dashes ? 2 : 0;
 }
 
-// ==== setparam (web_functions.cpp) lines 3129-3279 (working tree) ====
+// ==== setparam (web_functions.cpp) lines 3137-3287 (working tree) ====
 /**
  * ###########################################################################################################################
  * Set the Value of a parameter (if known)
@@ -1324,7 +1332,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(setupData.returnValue);
 }
 
-// ==== getparam (web_functions.cpp) lines 3281-3346 (working tree) ====
+// ==== getparam (web_functions.cpp) lines 3289-3354 (working tree) ====
 /**
  * ###########################################################################################################################
  * Get the Value of a parameter (if known)
@@ -2322,10 +2330,17 @@ void send_message(const WebReq &wr)
         // below, search for "onreadystatechange") tests this response for
         // "sendmessage ok" and only clears the input fields on a match, so
         // a refused or dropped message leaves the operator's text on screen.
-        // Keep the four strings and that test in sync.
+        // Answers: ok, refused, dropped, invalid, failed (parameters missing)
+        // and expired (IDEE-08: firmware expired, nothing queued; the page shows
+        // a dialog). Keep these strings and that test in sync.
         const char *bp_result_text = "sendmessage ok";
 
-        if (message.length() > 0)
+        if (message.length() > 0 && fwExpiryActive())
+        {
+            // IDEE-08: LoRa TX is blocked; what does not go on air goes to no other output (server, EXTUDP) either
+            bp_result_text = "sendmessage expired";
+        }
+        else if (message.length() > 0)
         {
             if (tocall.length() > 0)
                 message = ":{" + tocall + "}" + message;
