@@ -7,6 +7,7 @@
 #include <sstream>
 #include <string>
 #include "gps_skyplot.h"
+#include "fnv1a.h"
 
 void setUp(void) { gpsSkySetLock(NULL, NULL); gpsSkyReset(); }
 void tearDown(void) {}
@@ -350,6 +351,104 @@ void test_tdeck_pro_loop_does_not_suspend_gps_task(void)
     TEST_ASSERT_TRUE(src.find("tdeck_set_gps(false);") == std::string::npos);
 }
 
+// ---- HASH-DRY-01: the one FNV-1a (src/fnv1a.h) ----------------------------------------
+
+void test_fnv1a_published_vectors(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, fnv1aStr(FNV1A_INIT, ""));
+    TEST_ASSERT_EQUAL_HEX32(0xE40C292Cu, fnv1aStr(FNV1A_INIT, "a"));
+    TEST_ASSERT_EQUAL_HEX32(0xBF9CF968u, fnv1aStr(FNV1A_INIT, "foobar"));
+    TEST_ASSERT_EQUAL_HEX32(0xBF9CF968u, fnv1aBuf(FNV1A_INIT, "foobar", 6));
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, fnv1aStr(FNV1A_INIT, nullptr));
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, fnv1aBuf(FNV1A_INIT, nullptr, 0));
+    TEST_ASSERT_EQUAL_HEX32(0xE40C292Cu, fnv1aAdd(FNV1A_INIT, 'a'));
+}
+
+// MC5 path hash (spec 4.9): salt byte, "DK5EN", one SSID byte, folded to 16 bits.
+static uint16_t mc5Fold(uint8_t salt, uint8_t ssid)
+{
+    uint32_t h = fnv1aAdd(FNV1A_INIT, salt);
+    h = fnv1aStr(h, "DK5EN");
+    h = fnv1aAdd(h, ssid);
+    return (uint16_t)((h >> 16) ^ (h & 0xFFFFu));
+}
+
+void test_fnv1a_mc5_vectors(void)
+{
+    TEST_ASSERT_EQUAL_HEX16(0x9B5C, mc5Fold(0, 0xE2));
+    TEST_ASSERT_EQUAL_HEX16(0x9930, mc5Fold(1, 0xE2));
+    TEST_ASSERT_EQUAL_HEX16(0x85F5, mc5Fold(0, 0x81));
+    TEST_ASSERT_EQUAL_HEX16(0x9B48, mc5Fold(0, 0x8E));
+}
+
+// The loop the two T-Deck screens carried before gpsSkyHash(), verbatim.
+static uint32_t oldSkyHash(const GpsSkySat *s_sats, int n)
+{
+    uint32_t h = 2166136261u;
+    for(int i = 0; i < n; i++)
+    {
+        const GpsSkySat &s = s_sats[i];
+        h = (h ^ s.prn) * 16777619u;
+        h = (h ^ (uint8_t)s.elev) * 16777619u;
+        h = (h ^ (uint16_t)s.az) * 16777619u;
+        h = (h ^ (s.snr <= 0 ? 255u : (uint32_t)gpsSkySnrLevel(s.snr))) * 16777619u;
+    }
+    h = (h ^ (uint32_t)n) * 16777619u;
+    return h;
+}
+
+void test_gps_sky_hash_matches_old_loop(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(oldSkyHash(nullptr, 0), gpsSkyHash(nullptr, 0));
+    const int8_t snrs[] = {0, -1, 1, 19, 20, 34, 35, 60};
+    const int8_t elevs[] = {-1, 0, 45, 90};
+    const int16_t azs[] = {-1, 0, 180, 359};
+    GpsSkySat sats[40];
+    int n = 0;
+    for(int8_t snr : snrs)
+        for(int8_t el : elevs)
+            for(int16_t az : azs)
+            {
+                if(n >= 40) n = 0;
+                sats[n].prn = (uint16_t)(1 + n * 7);
+                sats[n].sys = 'P';
+                sats[n].elev = el;
+                sats[n].az = az;
+                sats[n].snr = snr;
+                sats[n].seen_ms = 0;
+                n++;
+                TEST_ASSERT_EQUAL_HEX32(oldSkyHash(sats, n), gpsSkyHash(sats, n));
+            }
+    sats[0].prn = 65535;
+    TEST_ASSERT_EQUAL_HEX32(oldSkyHash(sats, 1), gpsSkyHash(sats, 1));
+}
+
+// hashRows() (T114) and hw_site_hash() (ESP32 heap statistics) cannot be called on the host: their pattern against the old formula.
+void test_fnv1a_row_and_site_patterns(void)
+{
+    const char rows[3][12] = {"T : 21.5 C", "H : 40 %", "p\xE2\x81 x"};
+    uint32_t old = 2166136261u;
+    for(int i = 0; i < 3; i++)
+        for(const char *p = rows[i]; *p; p++)
+            old = (old ^ (uint8_t)*p) * 16777619u;
+    old ^= (uint32_t)3;
+    uint32_t h = FNV1A_INIT;
+    for(int i = 0; i < 3; i++)
+        h = fnv1aStr(h, rows[i]);
+    TEST_ASSERT_EQUAL_HEX32(old, h ^ (uint32_t)3);
+
+    const uint32_t pc[4] = {0x400D1234u, 0x40081ABCu, 0xFFFFFFFFu, 0x80000001u};
+    uint32_t o = 2166136261u;
+    for(int i = 0; i < 4; i++)
+        o = (o ^ pc[i]) * 16777619u;
+    o = (o ^ (o >> 15)) & (512 - 1);
+    uint32_t n = FNV1A_INIT;
+    for(int i = 0; i < 4; i++)
+        n = fnv1aAdd(n, pc[i]);
+    n = (n ^ (n >> 15)) & (512 - 1);
+    TEST_ASSERT_EQUAL_HEX32(o, n);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -381,5 +480,9 @@ int main(int, char **)
     RUN_TEST(test_age_valid);
     RUN_TEST(test_age_invalid_fix);
     RUN_TEST(test_age_uint32_max);
+    RUN_TEST(test_fnv1a_published_vectors);
+    RUN_TEST(test_fnv1a_mc5_vectors);
+    RUN_TEST(test_gps_sky_hash_matches_old_loop);
+    RUN_TEST(test_fnv1a_row_and_site_patterns);
     return UNITY_END();
 }

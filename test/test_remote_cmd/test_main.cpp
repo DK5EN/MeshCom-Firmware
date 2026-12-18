@@ -2469,6 +2469,31 @@ static void test_refused_is_rate_and_replay_gated(void)
     TEST_ASSERT_EQUAL_UINT8(0, ent(s).rejCount);
 }
 
+// HASH-DRY-01: recorded values, pinned before the FNV-1a code moved into src/fnv1a.h. Bytes >= 0x80 included.
+static void test_text_hash_pinned_values(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, rmqTextHash(""));
+    TEST_ASSERT_EQUAL_HEX32(0x811C9DC5u, rmqTextHash(nullptr));
+    TEST_ASSERT_EQUAL_HEX32(0x19EE7323u, rmqTextHash("RM1 status"));
+    TEST_ASSERT_EQUAL_HEX32(0x791E44CDu, rmqTextHash("a\xE2\x81\x8E"));
+}
+
+// cmdArgsHash() is file-local: observed through the frame the reject entry records.
+static void test_cmd_args_hash_pinned_values(void)
+{
+    struct Case { const char *cmd, *args; uint32_t want; };
+    const Case cases[] = {{"status", "", 0x13CD9ADDu}, {"txpower", "5", 0x25748B29u}, {"st\xE2", "\x81\x8E", 0xFEE23867u}};
+    for (const Case &k : cases)
+    {
+        RmState s;
+        strictInit(s, 0);
+        RmCmd c = withBadTag(mk(1, k.cmd, k.args));
+        ASSERT_VERDICT(RM_REJ_TAG, chk(s, c, 1000));
+        TEST_ASSERT_EQUAL_UINT8(1, ent(s).nFrames);
+        TEST_ASSERT_EQUAL_HEX32(k.want, ent(s).frame[0].cmdArgsHash);
+    }
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -2574,5 +2599,7 @@ int main(int, char **)
     RUN_TEST(test_unterminated_fields_are_hashed_bounded);
     RUN_TEST(test_refused_consumes_the_counter);
     RUN_TEST(test_refused_is_rate_and_replay_gated);
+    RUN_TEST(test_text_hash_pinned_values);
+    RUN_TEST(test_cmd_args_hash_pinned_values);
     return UNITY_END();
 }
