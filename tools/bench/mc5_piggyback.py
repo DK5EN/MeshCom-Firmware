@@ -109,6 +109,18 @@ def analyse(d: Path) -> int:
     return 0
 
 
+def gateway_restored(c: Capture) -> bool:
+    """The RAK lost the last command when the port was closed 1 s after it: read the role back, try three times."""
+    for _ in range(3):
+        try:
+            if re.search(r"/ Gateway\s+on\b", ask(c, "--info", 6)):
+                return True
+            ask(c, "--gateway on", 4)
+        except Exception as e:  # noqa: BLE001 - reported by the caller as not restored
+            print(f"{c}: {e}", file=sys.stderr)
+    return False
+
+
 def run(a: argparse.Namespace) -> int:
     from identity_guard import IdentityError, require
 
@@ -195,6 +207,8 @@ def run(a: argparse.Namespace) -> int:
                     ask(caps[call], cmd, 1)
                 except Exception as e:  # noqa: BLE001 - report and restore the others
                     print(f"{call}: restore '{cmd}' failed: {e}", file=sys.stderr)
+            if "--gateway on" in cmds and not gateway_restored(caps[call]):
+                print(f"{call}: GATEWAY ROLE NOT RESTORED, switch it on by hand", file=sys.stderr)
         for c in caps.values():
             c.close()
     return analyse(out)
@@ -238,7 +252,9 @@ def main() -> int:
     ap.add_argument("--spacing", type=float, default=12.0)
     ap.add_argument("--tail", type=float, default=20.0)
     ap.add_argument("--gap", type=int, default=30)
-    ap.add_argument("--sync", choices=["73", "55", "56"], default="56", help="sync word (hex)")
+    ap.add_argument(
+        "--sync", choices=["67", "73", "55", "56"], default="56", help="sync word (hex)"
+    )
     ap.add_argument(
         "--gateway",
         choices=["off", "keep"],

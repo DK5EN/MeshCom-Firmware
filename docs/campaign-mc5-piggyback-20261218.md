@@ -108,6 +108,18 @@ group 9999.
 **Server (operator, 2026-12-18):** every bench node uses the test server TT, also with the gateway role off; `identity_guard.py` refuses a gateway on
 any other server. Runs A1 to A4 of that evening had DK5EN-1 on the live server OE.
 
+**Results, 2026-12-18 evening** (firmware `8f3d219e`, gap 30 ms, 2 dBm; scripts `tools/bench/mc5_piggyback.py` and `tools/bench/mc5_mesh.py`):
+
+- **C, relay:** every board was the relay once. 43 of 48 messages heard, all 43 relayed once in both formats. Via the relay 43 of 43 arrived at the
+  MeshCom 5 listener and 41 of 43 at the MeshCom 4 listener. Path, hop count and duplicate check right everywhere.
+- **D, direct messages:** 60 of 60 delivered and acknowledged in all four combinations, two of them on the retry.
+- **E, gateway:** 19 of 20 heard, all 19 uploaded once with unchanged id, gateway ACK back at the sender, in both formats.
+- **Sync word, RAK4631 and T-Beam listening:** 0x73 RAK 49 of 49, T-Beam 39 of 49; 0x55 47 and 42 of 49, with 20 receive errors at the RAK, 18 of them
+  during a MeshCom 4 frame: ruled out; 0x56 47 and 41 of 47. 0x67 (operator, 2026-12-18) has the largest distance to 0x12, 0x34 and 0x2B (3 steps per
+  digit) and is being measured.
+- **T-Beam (SX127x):** misses about one copy in six with every sync word, without an error in the log. Open.
+- **MeshCom 4 reception:** 291 of 330 direct with copies, 244 of 252 without; gateway roles differed, comparison is repeated.
+
 **F. Old firmware next to it (wave 6).** One board (V3) with the released v4.41a.12.19: receives A-type traffic and the rebuilt frames of C3, shows each
 message once, answers direct messages, reports no damaged or unknown frames beyond the baseline.
 
