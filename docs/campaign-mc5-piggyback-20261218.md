@@ -222,3 +222,12 @@ firmware v4.35p and v4.40a next to MeshCom 5, upstream.
     copy as one message by the id. Open for the design of wave 5: the path of a frame whose relay is unknown to the gateway. Uploads on the bench use group 9, see block E.
 - It cannot hold after MeshCom 4 frames it does not hear. Before every send it checks the channel in both profiles.
 - The selection is RAM only: a reboot returns to MeshCom 4.
+
+## Frame format: additions requested on 2026-12-18 (not built)
+
+Drawn bit by bit as drafts in `~/Desktop/meshcom5-frames.html`; type numbers are proposals.
+
+- **RM1 in its own binary frame** (operator): no longer as text in MeshCom 5. Draft type 24: counter 32 bit, command number 6 bit, 8-byte tag over the same canonical string as today, arguments or result after it.
+- **EMCOM proof frame** (operator): the 64-byte signature travels binary. Draft type 22: one frame for several messages (concept 4.9.3, 4.9.4). Type 23 for the key is open.
+- **EMCOM priority** is not in the format. Proposal: two bits in the header, to be decided before the format is frozen.
+- **Other drafts:** time (type 18), file transfer (types 19 to 21).

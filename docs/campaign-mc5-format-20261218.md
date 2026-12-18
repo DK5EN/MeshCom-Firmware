@@ -1,0 +1,79 @@
+# MC5-FORMAT-01: priority bits, long text, more sensors, remote management, files
+
+Operator request of 2026-12-18. The MeshCom 5 format is not released, so it changes in place (version stays 4); all
+bench nodes are flashed together. Sheet: `docs/architecture/13-mc5-frame-format.md`.
+
+## Operator decisions (2026-12-18)
+
+- EMCOM priority: two bits in the header. Yes.
+- Long text: one text is split into several frames and put together in the right order by the receiver.
+- RM1: commands get fixed numbers, with room for new ones.
+- Position: check for missing sensor values.
+- Voice: at most 60 s. Images: at most 25 kB (25,000 bytes).
+- EMCOM signature: no legal question, because signing does not encrypt. Item closed.
+
+## Format
+
+### Priority (header, types 0 to 4, 6 and 16 to 31)
+
+Two bits directly after `hop`: 0 normal, 1 EMCOM, 2 EMCOM urgent, 3 reserved (decoded and relayed, treated as 0). A
+relay never changes them. The gateway ACK has none.
+
+### Long text (type 6)
+
+Body as type 0 (destination, ACK request, text kind), then `part - 1` (4 bit) and `total - 1` (4 bit), then padding and
+the text. `total` is 2 to 16, `part` at most `total`, the text is never empty.
+
+- **No extra number:** the sender gives all parts consecutive counters (low 10 bits of the message id, 0 to 999,
+  wrapping). Key of a long text = sender, destination, total and `(counter - part index) mod 1000`.
+- **MeshCom 4 twin:** an ordinary text that starts with `(2/3) `. The prefix is exactly the type 6 information, so the
+  conversion loses nothing in either direction. Old nodes show numbered messages.
+- **Each part stands alone:** compressed separately, cut at a space or at a character boundary, never inside one.
+- **Direct message:** every part has its own ACK and its own repeats, as today.
+- **Receiver:** shows the text once all parts are there. After a timeout it shows what arrived and names the gap.
+
+### Position: further values
+
+The 19 flags get a 20th: "further values follow". The block comes after the fixed values: count (4 bit, 1 to 15), then
+per value the number (6 bit), the width (2 bit: 1, 2, 3 or 4 bytes) and the signed value. Numbers ascend, the width is
+the smallest that fits. An unknown number is skipped by its width and relayed.
+
+| No.      | Value                           | Unit              |
+| -------- | ------------------------------- | ----------------- |
+| 1, 2, 3  | wind mean, gust, direction      | 0.1 km/h, degree  |
+| 4, 5     | rain last hour, last 24 h       | 0.1 mm            |
+| 6        | illuminance                     | lux               |
+| 7, 8     | power, shunt voltage            | mW, 0.01 mV       |
+| 9, 10    | NTC temperature, analog input   | 0.1 degree, 0.001 |
+| 11       | air quality index               | 1                 |
+| 12, 13   | particulates PM2.5, PM10        | 0.1 ug/m3         |
+| 14, 15   | soil temperature, soil moisture | 0.1 degree, 0.1 % |
+| 16       | dose rate                       | nSv/h             |
+| 17, 18   | second supply: voltage, current | 0.01 V, 0.1 mA    |
+| 19, 20   | water level, snow depth         | mm                |
+| 21 to 63 | free                            |                   |
+
+The firmware measures only 1, 2 and 7 to 10 today. MeshCom 4 has no tag for any of these values.
+
+### Remote management (type 24)
+
+Header, padding, destination (station), reply (1), counter (32), command number (8), result (2: ok, error), text kind
+(2), padding, tag (8 bytes), then arguments or result. The tag covers the same canonical string as RM1 today.
+Numbers: 1 to 28 in the order of `RM_COMMAND_LIST` (`src/rm_commands.h`); new commands are appended, a number is never
+reused. 0 is invalid, 29 to 254 are free, 255 is kept for a later extension.
+
+### Files (types 19 to 21)
+
+At most 25,000 bytes for an image and 60 s for voice (9,000 bytes with Codec2 at 1200 bit/s).
+
+## Waves
+
+| Wave | Content                                                                                 | State   |
+| ---- | --------------------------------------------------------------------------------------- | ------- |
+| 1    | Codec in C++ and Python, vectors, sheet: priority bits, type 6, further position values | running |
+| 2    | Long text: split on sending, both converters, reassembly, web GUI limit, phone          | open    |
+| 3    | Priority in the send queue, cap per sender, visible marker in MeshCom 4                 | open    |
+| 4    | Wind, gust, power, NTC, analog from the sensors into the MeshCom 5 position             | open    |
+| 5    | Remote management as type 24, both directions                                           | open    |
+| 6    | Bench: all types again, long text over a relay and with a lost part; full gate          | open    |
+| 7    | Files (types 19 to 21), after MeshCom 5 routing                                         | open    |
