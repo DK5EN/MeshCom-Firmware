@@ -143,7 +143,8 @@ def run(a: argparse.Namespace) -> int:
             for cmd in ("--setlog on", f"--mc5tx {a.copies}", f"--mc5gap {a.gap}"):
                 ask(c, cmd, 1)
             want = 5 if call == a.listener else 4
-            if f"[MC5];listen;{want}" not in ask(c, f"--listen {want}", 2):
+            # refused while the node is sending: try again
+            if not any(f"[MC5];listen;{want}" in ask(c, f"--listen {want}", 2) for _ in range(6)):
                 print(f"{call}: --listen {want} not confirmed", file=sys.stderr)
                 return 1
         for snd in caps:

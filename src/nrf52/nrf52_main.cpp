@@ -3130,6 +3130,12 @@ void nrf52loop()
         bool _dl_df = cad_done_flag;
         taskEXIT_CRITICAL();
         unsigned long _dl_ms = csmaLoopDelayMs(_dl_ip, _dl_df);
+        #if MC5_NRF
+        // MC5-PIGGY-01: from the MeshCom 4 send to the end of its copy poll fast. The normal 100 ms would start the copy up to
+        // 100 ms after the send, and the receiver as late after the copy.
+        if(g_mc5NrfState != MC5N_IDLE && _dl_ms > 5UL)
+            _dl_ms = 5UL;
+        #endif
         #if defined(BOARD_HELTEC_T114)
         // The loop body is cheap (measured: ~0 ms), so this delay IS the loop period: poll the
         // button every 10 ms so double/triple clicks register (upstream #1265), and empty the
