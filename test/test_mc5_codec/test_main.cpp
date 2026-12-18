@@ -132,8 +132,9 @@ static std::string fmtHead(const Mc5Frame &f)
         r += sf("%s%04X", i ? "," : "", f.relay[i]);
     if (r.empty())
         r = "-";
-    return sf("type=%u call=%s ssid=%u id=%u server=%d track=%d mesh=%d offline=%d targeted=%d hop=%u relays=%s", f.type,
-              f.call, f.ssid, (unsigned)f.id, f.server, f.track, f.mesh, f.offline, f.targeted, f.hop, r.c_str());
+    return sf("type=%u call=%s ssid=%u id=%u server=%d track=%d mesh=%d offline=%d targeted=%d hop=%u prio=%u relays=%s",
+              f.type, f.call, f.ssid, (unsigned)f.id, f.server, f.track, f.mesh, f.offline, f.targeted, f.hop, f.prio,
+              r.c_str());
 }
 
 static std::string fmtDest(const Mc5Frame &f)
@@ -173,6 +174,14 @@ static std::string fmtFields(const Mc5Frame &f)
     return r.empty() ? "-" : r;
 }
 
+static std::string fmtExtra(const Mc5Frame &f)
+{
+    std::string r;
+    for (int i = 0; i < f.extraCount && i < MC5_EXTRA_MAX; i++)
+        r += sf("%s%u:%d", i ? "," : "", f.extra[i].no, f.extra[i].val);
+    return r.empty() ? "-" : r;
+}
+
 static std::string fmt(const Mc5Frame &f)
 {
     switch (f.type)
@@ -180,10 +189,13 @@ static std::string fmt(const Mc5Frame &f)
     case MC5_ACK: return sf("type=5 hop=%u id=%u", f.hop, (unsigned)f.id);
     case MC5_TEXT:
         return fmtHead(f) + fmtDest(f) + sf(" ackreq=%d kind=%u text=%s", f.ackRequest, f.textKind, hx(f.text, f.textLen).c_str());
+    case MC5_TEXT_PART:
+        return fmtHead(f) + fmtDest(f) +
+               sf(" ackreq=%d kind=%u part=%u total=%u text=%s", f.ackRequest, f.textKind, f.part, f.total, hx(f.text, f.textLen).c_str());
     case MC5_TEXT_ACK: return fmtHead(f) + fmtDest(f) + sf(" rej=%d no=%u", f.rej, f.ackNo);
     case MC5_POS:
-        return fmtHead(f) + sf(" lat=%d lon=%d sym=%02X%02X fields=%s comment=%s name=%s", f.lat, f.lon, (uint8_t)f.symTable,
-                               (uint8_t)f.symbol, fmtFields(f).c_str(), hx(f.comment, f.commentLen).c_str(),
+        return fmtHead(f) + sf(" lat=%d lon=%d sym=%02X%02X fields=%s extra=%s comment=%s name=%s", f.lat, f.lon,
+                               (uint8_t)f.symTable, (uint8_t)f.symbol, fmtFields(f).c_str(), fmtExtra(f).c_str(), hx(f.comment, f.commentLen).c_str(),
                                hx(f.name, f.nameLen).c_str());
     case MC5_HEY:
     {
@@ -294,6 +306,7 @@ static bool parseHead(const KV &kv, Mc5Frame &f)
     f.offline = num(kv, "offline", ok);
     f.targeted = num(kv, "targeted", ok);
     f.hop = (uint8_t)num(kv, "hop", ok);
+    f.prio = (uint8_t)num(kv, "prio", ok);
     std::string rl = str(kv, "relays", ok);
     f.relayCount = 0;
     if (rl != "-")
@@ -372,6 +385,21 @@ static bool parseFields(const std::string &s, Mc5Frame &f)
     return true;
 }
 
+static bool parseExtra(const std::string &s, Mc5Frame &f)
+{
+    if (s == "-")
+        return true;
+    for (const std::string &tok : splitStr(s, ','))
+    {
+        std::vector<std::string> p = splitStr(tok, ':');
+        if (p.size() != 2 || f.extraCount >= MC5_EXTRA_MAX)
+            return false;
+        f.extra[f.extraCount].no = (uint8_t)strtoul(p[0].c_str(), NULL, 10);
+        f.extra[f.extraCount++].val = (int32_t)strtol(p[1].c_str(), NULL, 10);
+    }
+    return true;
+}
+
 static bool parseFrame(const std::string &keys, Fr &x)
 {
     Mc5Frame &f = x.f;
@@ -393,9 +421,15 @@ static bool parseFrame(const std::string &keys, Fr &x)
     switch (f.type)
     {
     case MC5_TEXT:
+    case MC5_TEXT_PART:
         ok = parseDest(kv, f) && ok;
         f.ackRequest = num(kv, "ackreq", ok);
         f.textKind = (uint8_t)num(kv, "kind", ok);
+        if (f.type == MC5_TEXT_PART)
+        {
+            f.part = (uint8_t)num(kv, "part", ok);
+            f.total = (uint8_t)num(kv, "total", ok);
+        }
         ok = bytesKey(kv, "text", x.text, f.textLen, MC5_TEXT_MAX) && ok;
         break;
     case MC5_TEXT_ACK:
@@ -413,6 +447,7 @@ static bool parseFrame(const std::string &keys, Fr &x)
         f.symTable = (char)strtoul(sy.substr(0, 2).c_str(), NULL, 16);
         f.symbol = (char)strtoul(sy.substr(2, 2).c_str(), NULL, 16);
         ok = parseFields(str(kv, "fields", ok), f) && ok;
+        ok = parseExtra(str(kv, "extra", ok), f) && ok;
         ok = bytesKey(kv, "comment", x.comment, f.commentLen, 31) && ok;
         ok = bytesKey(kv, "name", x.name, f.nameLen, 31) && ok;
         break;
@@ -598,7 +633,7 @@ void test_hand_frames(void)
 // Written by the independent Python codec (tools/lora_corpus/mc5_vectors.py export).
 void test_python_vectors(void)
 {
-    checkVectors("vectors.txt", loadLines("test/golden/mc5/vectors.txt"), 300);
+    checkVectors("vectors.txt", loadLines("test/golden/mc5/vectors.txt"), 700);
 }
 
 // No callsign form (empty base), so it is a valid service name.
@@ -658,6 +693,7 @@ static void genHead(Rng &r, Fr &x, bool hn)
     f.track = r.below(2);
     f.mesh = r.below(2);
     f.offline = r.below(2);
+    f.prio = (uint8_t)r.below(4);
     if (!hn)
     {
         f.targeted = r.below(2);
@@ -706,10 +742,17 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
     switch (type)
     {
     case MC5_TEXT:
+    case MC5_TEXT_PART:
         genDest(r, f, false);
+        if (type == MC5_TEXT_PART)
+        {
+            f.id = (f.id & ~0x3FFu) | r.below(1000);
+            f.total = (uint8_t)(2 + r.below(15));
+            f.part = (uint8_t)(1 + r.below(f.total));
+        }
         f.ackRequest = (f.destKind == MC5_TO_CALL || f.destKind == MC5_TO_SERVICE) && (f.id & 0x3FF) <= 999 && r.below(2);
         f.textKind = (uint8_t)r.below(4);
-        f.textLen = (uint8_t)(f.textKind ? 1 + r.below(MC5_TEXT_MAX) : r.below(MC5_TEXT_MAX + 1));
+        f.textLen = (uint8_t)(f.textKind || type == MC5_TEXT_PART ? 1 + r.below(MC5_TEXT_MAX) : r.below(MC5_TEXT_MAX + 1));
         genBytes(r, x.text, f.textLen);
         break;
     case MC5_TEXT_ACK:
@@ -746,6 +789,19 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
                 f.val[i] = (int32_t)(r.below(360) << 10 | r.below(1024));
             else if (TB[i])
                 f.val[i] = (int32_t)r.below(1u << TB[i]) - TO[i];
+        }
+        if (r.below(2))
+        {
+            // further values: ascending numbers, values over all four widths
+            f.extraCount = (uint8_t)(1 + r.below(MC5_EXTRA_MAX));
+            uint8_t no = 0;
+            for (int i = 0; i < f.extraCount; i++)
+            {
+                no = (uint8_t)(no + 1 + r.below((62 - no - (f.extraCount - 1 - i)) / (f.extraCount - i) + 1)); // leaves room for the rest
+                int32_t v = (int32_t)r.next();
+                f.extra[i].no = no;
+                f.extra[i].val = v >> (r.below(4) * 8);
+            }
         }
         f.commentLen = (uint8_t)r.below(32);
         f.nameLen = (uint8_t)r.below(32);
@@ -788,8 +844,8 @@ static void genFrame(Rng &r, Fr &x, uint8_t type)
 
 static uint8_t randType(Rng &r)
 {
-    uint32_t t = r.below(6 + 16);
-    return (uint8_t)(t < 6 ? t : t - 6 + MC5_EXT_FIRST);
+    uint32_t t = r.below(7 + 16);
+    return (uint8_t)(t < 7 ? t : t - 7 + MC5_EXT_FIRST);
 }
 
 void test_random_valid_frames_roundtrip(void)
@@ -798,7 +854,7 @@ void test_random_valid_frames_roundtrip(void)
     for (int it = 0; it < 60000; it++)
     {
         Fr x;
-        uint8_t type = it < 6 * 2000 ? (uint8_t)(it / 2000) : randType(r);
+        uint8_t type = it < 7 * 2000 ? (uint8_t)(it / 2000) : randType(r);
         genFrame(r, x, type);
         uint8_t out[255];
         int n = mc5Encode(x.f, out, sizeof out);
@@ -858,7 +914,7 @@ void test_truncation_and_extension(void)
     for (const Line &l : hand())
     {
         uint8_t t = l.bytes[0] & 31;
-        if (t == MC5_TEXT || t >= MC5_EXT_FIRST)
+        if (t == MC5_TEXT || t == MC5_TEXT_PART || t >= MC5_EXT_FIRST)
         {
             // text may legitimately get shorter or longer; it must stay inside its buffer
             for (size_t k = 0; k <= l.bytes.size(); k++)
@@ -912,7 +968,7 @@ void test_random_bytes_one_valid_encoding(void)
         for (size_t i = 0; i < len; i++)
             buf[i] = (uint8_t)r.next();
         if (len && (it & 1))
-            buf[0] = (uint8_t)(0x80 | (r.below(2) ? r.below(7) : MC5_EXT_FIRST + r.below(16)));
+            buf[0] = (uint8_t)(0x80 | (r.below(2) ? r.below(8) : MC5_EXT_FIRST + r.below(16)));
         fuzzOne(buf, len, it);
     }
 }
@@ -1000,6 +1056,46 @@ void test_encoder_capacity(void)
     x.f.textLen = MC5_TEXT_MAX;
     uint8_t out[300];
     TEST_ASSERT_EQUAL_INT_MESSAGE(255, mc5Encode(x.f, out, sizeof out), "longest frame is 255 bytes");
+    // long text part: 8 bits more than type 0 (part and total), so the corner of 15 relays, a 9 character sender and a
+    // 15 character name does not hold 195 text bytes: the encoder says MC5_E_LENGTH, 194 give exactly 255 bytes
+    x.f.type = MC5_TEXT_PART;
+    x.f.part = 16;
+    x.f.total = 16;
+    x.f.id = 999;
+    x.f.prio = 3;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MC5_E_LENGTH, mc5Encode(x.f, out, sizeof out), "type 6, 195 bytes in the worst corner");
+    x.f.textLen = MC5_TEXT_MAX - 1;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(255, mc5Encode(x.f, out, sizeof out), "type 6, 194 bytes in the worst corner");
+    snprintf(x.f.destName, sizeof x.f.destName, "ABCDEFGHIJKLMN"); // 14 characters
+    x.f.textLen = MC5_TEXT_MAX;
+    TEST_ASSERT_GREATER_THAN_MESSAGE(0, mc5Encode(x.f, out, sizeof out), "type 6, 195 bytes with a 14 character name");
+    x.f.textLen = MC5_TEXT_MAX + 1;
+    TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, mc5Encode(x.f, out, sizeof out));
+    // longest position: all 19 values, 15 further values of 4 bytes, 15 relays, comment and name of 31 bytes
+    Fr y;
+    Rng q2 = {3};
+    genFrame(q2, y, MC5_POS);
+    y.f.relayCount = 15;
+    y.f.targeted = 1;
+    y.f.hop = 15;
+    y.f.present = (1u << 19) - 1;
+    y.f.val[MC5_F_GROUPS] = 6;
+    y.f.val[MC5_F_MOVE] = 359 << 10;
+    for (int i = 0; i < MC5_F_COUNT; i++)
+        if (TB[i] && i != MC5_F_VER)
+            y.f.val[i] = (int32_t)((1u << TB[i]) - 1) - TO[i];
+    y.f.val[MC5_F_VER] = 3;
+    for (int j = 0; j < 6; j++)
+        y.f.group[j] = 131071;
+    y.f.extraCount = 15;
+    for (int i = 0; i < 15; i++)
+        y.f.extra[i].no = (uint8_t)(1 + i), y.f.extra[i].val = INT32_MAX;
+    y.f.symTable = '\\';
+    y.f.symbol = '>';
+    y.f.commentLen = y.f.nameLen = 31;
+    int pl = mc5Encode(y.f, out, sizeof out);
+    TEST_ASSERT_GREATER_THAN_MESSAGE(0, pl, "longest position does not fit 255 bytes");
+    printf("longest position: %d bytes\n", pl);
 }
 
 #define REJ(m, code) \
@@ -1010,6 +1106,12 @@ void test_encoder_capacity(void)
             FAIL_AT("encoder", __LINE__, sf("expected %d, got %d", (int)(code), r_)); \
     } while (0)
 #define REJ_R(m) REJ(m, MC5_E_RANGE)
+#define REJ_OK(m) \
+    do { \
+        uint8_t o_[300]; \
+        if (mc5Encode(m, o_, sizeof o_) < 0) \
+            FAIL_AT("encoder", __LINE__, std::string("expected success")); \
+    } while (0)
 
 void test_encoder_errors(void)
 {
@@ -1026,7 +1128,6 @@ void test_encoder_errors(void)
     Mc5Frame m;
 
     // types
-    m = text; m.type = 6; REJ(m, MC5_E_TYPE); // reserved since the id is always 32 bits
     m = text; m.type = 7; REJ(m, MC5_E_TYPE);
     for (int t = 8; t < 16; t++) { m = text; m.type = (uint8_t)t; REJ(m, MC5_E_TYPE); }
     m = text; m.type = 32; REJ(m, MC5_E_TYPE);
@@ -1048,6 +1149,15 @@ void test_encoder_errors(void)
     m = text; m.targeted = 1; m.relayCount = 15; m.hop = 16; REJ_R(m);
     m = text; m.targeted = 1; m.relayCount = 2; m.hop = 3; REJ_R(m);
     m = text; m.relayCount = 16; REJ_R(m);
+
+    // priority: 2 bits, all four values are valid (3 is reserved, but a relay must keep it)
+    m = text; m.prio = 4; REJ_R(m);
+    m = text; m.prio = 255; REJ_R(m);
+    for (uint8_t p = 0; p < 4; p++)
+    {
+        m = text; m.prio = p; REJ_OK(m);
+        m = hn; m.prio = p; REJ_OK(m);
+    }
 
     // destination
     m = text; m.destKind = 5; REJ_R(m);
@@ -1079,6 +1189,34 @@ void test_encoder_errors(void)
     m = call; m.id = 1000; m.ackRequest = true; REJ_R(m); // counter above 999
     m = ext; m.textLen = 196; REJ_R(m);
 
+    // type 6: long text part
+    Mc5Frame part = text;
+    part.type = MC5_TEXT_PART;
+    part.part = 1;
+    part.total = 2;
+    part.id = 5;
+    m = part; REJ_OK(m);
+    m = part; m.part = 16; m.total = 16; REJ_OK(m);
+    m = part; m.part = 2; m.total = 16; REJ_OK(m);
+    m = part; m.total = 1; m.part = 1; REJ_R(m);
+    m = part; m.total = 0; m.part = 0; REJ_R(m);
+    m = part; m.total = 17; REJ_R(m);
+    m = part; m.total = 255; REJ_R(m);
+    m = part; m.part = 0; REJ_R(m);
+    m = part; m.part = 3; REJ_R(m);       // above total
+    m = part; m.part = 17; m.total = 16; REJ_R(m);
+    m = part; m.textLen = 0; REJ_R(m);    // never empty
+    m = part; m.textKind = 1; m.textLen = 0; REJ_R(m);
+    m = part; m.textLen = 196; REJ_R(m);
+    m = part; m.id = 1000; REJ_R(m);      // counter above 999, also without ACK request
+    m = part; m.id = (3u << 10) | 1023; REJ_R(m);
+    m = part; m.id = (3u << 10) | 999; REJ_OK(m);
+    m = part; m.ackRequest = true; REJ_R(m); // group destination
+    m = part; m.destKind = MC5_TO_CALL; strcpy(m.destName, "DL1ABC"); m.ackRequest = true; REJ_OK(m);
+    m = part; m.destKind = MC5_TO_CALL; strcpy(m.destName, "DL1ABC"); m.ackRequest = true; m.id = 1000; REJ_R(m);
+    m = part; m.textKind = 4; REJ_R(m);
+    m = part; m.prio = 3; m.targeted = 1; m.relayCount = 2; m.hop = 2; REJ_OK(m);
+
     // type 4
     m = ack4; m.destKind = MC5_TO_ALL; REJ_R(m);
     m = ack4; m.destKind = MC5_TO_GROUP; m.destGroup = 5; REJ_R(m);
@@ -1088,7 +1226,8 @@ void test_encoder_errors(void)
 
     // type 5 takes every id, only the hop is limited
     m = ack5; m.hop = 8; REJ_R(m);
-    m = ack5; m.type = 6; REJ(m, MC5_E_TYPE);
+    m = ack5; m.prio = 3; REJ_OK(m); // type 5 has no priority bits: ignored
+    m = ack5; m.type = 6; REJ_R(m); // now long text: the hop-only fields give an empty destination and part 0
 
     // position
     m = pos; m.lat = 540001; REJ_R(m);
@@ -1125,6 +1264,30 @@ void test_encoder_errors(void)
     m = pos; m.val[MC5_F_MOVE] = 360 << 10; REJ_R(m);
     m = pos; m.val[MC5_F_MOVE] = -1; REJ_R(m);
     m = pos; m.val[MC5_F_MOVE] = (360 << 10) | 5; REJ_R(m);
+
+    // further position values
+    {
+        Mc5Frame px = pos;
+        px.extraCount = 1;
+        px.extra[0].no = 1;
+        px.extra[0].val = 0;
+        m = px; REJ_OK(m);
+        m = px; m.extraCount = 16; REJ_R(m);
+        m = px; m.extraCount = 255; REJ_R(m);
+        m = px; m.extra[0].no = 0; REJ_R(m);
+        m = px; m.extra[0].no = 64; REJ_R(m);
+        m = px; m.extra[0].no = 255; REJ_R(m);
+        m = px; m.extra[0].no = 63; REJ_OK(m);
+        m = px; m.extraCount = 2; m.extra[1].no = 1; REJ_R(m);   // equal
+        m = px; m.extraCount = 2; m.extra[0].no = 5; m.extra[1].no = 4; REJ_R(m); // descending
+        m = px; m.extraCount = 2; m.extra[1].no = 2; REJ_OK(m);
+        m = px; m.extraCount = 3; m.extra[1].no = 2; m.extra[2].no = 2; REJ_R(m);
+        m = px; m.extraCount = 15; for (int i = 0; i < 15; i++) m.extra[i].no = (uint8_t)(49 + i); REJ_OK(m);
+        m = px; m.extraCount = 15; for (int i = 0; i < 15; i++) m.extra[i].no = (uint8_t)(50 + i); REJ_R(m); // 64
+        m = px; m.present = 1u << 19; REJ_R(m); // the 20th flag is extraCount, never a bit of `present`
+        m = px; m.extraCount = 0; m.extra[0].no = 200; REJ_OK(m); // no flag: entries ignored
+        m = ext; m.extraCount = 5; REJ_OK(m);
+    }
 
     // HEY
     m = hey; m.fwSub = 0x20; REJ_R(m);
@@ -1174,14 +1337,27 @@ void test_encoder_ignores(void)
             f.ssid = 200;
             f.call[0] = 'a';
         }
-        if (t != MC5_TEXT && t < MC5_EXT_FIRST)
+        if (t != MC5_POS)
+        {
+            f.extraCount = 9;
+            for (int i = 0; i < MC5_EXTRA_MAX; i++)
+                f.extra[i].no = 0, f.extra[i].val = INT32_MIN;
+        }
+        if (t != MC5_TEXT_PART)
+        {
+            f.part = 0;
+            f.total = 77;
+        }
+        if (t == MC5_ACK)
+            f.prio = 3;
+        if (t != MC5_TEXT && t != MC5_TEXT_PART && t < MC5_EXT_FIRST)
         {
             f.text = NULL;
             f.textLen = 77;
             f.textKind = 3;
             f.ackRequest = true;
         }
-        if (t != MC5_TEXT && t != MC5_TEXT_ACK)
+        if (t != MC5_TEXT && t != MC5_TEXT_ACK && t != MC5_TEXT_PART)
         {
             f.destKind = 4;
             f.destGroup = 0xFFFFFFFFu;
@@ -1240,7 +1416,7 @@ void test_encoder_ignores(void)
         }
         if (t == MC5_ACK || t == MC5_TEXT_ACK || t == MC5_HN || t == MC5_HEY || t == MC5_POS)
             f.textKind = 3;
-        if (t == MC5_TEXT)
+        if (t == MC5_TEXT || t == MC5_TEXT_PART)
         {
             f.destSsid = f.destKind == MC5_TO_CALL ? f.destSsid : 250;
             if (f.destKind != MC5_TO_GROUP)
@@ -1342,7 +1518,7 @@ static void relayCheck(const uint8_t *in, size_t len, const char *what, int no)
     Mc5Frame d;
     if (mc5Decode(ex.p, ex.n, d))
         FAIL_AT(what, no, std::string("decode"));
-    if (d.type != MC5_TEXT && d.type < MC5_EXT_FIRST)
+    if (d.type != MC5_TEXT && d.type != MC5_TEXT_PART && d.type < MC5_EXT_FIRST)
         return;
     if (!d.targeted && d.relayCount < MC5_RELAYS_MAX)
         d.relay[d.relayCount++] = 0xBEEF;
@@ -1360,6 +1536,8 @@ static void relayCheck(const uint8_t *in, size_t len, const char *what, int no)
         FAIL_AT(what, no, std::string("relayed frame does not decode"));
     if (e.textLen != d.textLen || (d.textLen && memcmp(e.text, d.text, d.textLen)) || e.textKind != d.textKind)
         FAIL_AT(what, no, std::string("relayed body differs"));
+    if (e.prio != d.prio || e.part != d.part || e.total != d.total)
+        FAIL_AT(what, no, std::string("relay changed priority or part"));
     if (e.hop != d.hop || e.relayCount != d.relayCount)
         FAIL_AT(what, no, std::string("relayed header differs"));
 }
@@ -1373,9 +1551,9 @@ void test_relay_keeps_body(void)
     for (int it = 0; it < 6000; it++)
     {
         Fr x;
-        uint8_t type = it & 1 ? (uint8_t)(MC5_EXT_FIRST + r.below(16)) : (uint8_t)MC5_TEXT;
+        uint8_t type = it & 1 ? (uint8_t)(MC5_EXT_FIRST + r.below(16)) : (uint8_t)(it & 2 ? MC5_TEXT : MC5_TEXT_PART);
         genFrame(r, x, type);
-        if (type == MC5_TEXT)
+        if (type == MC5_TEXT || type == MC5_TEXT_PART)
             kinds[x.f.textKind]++;
         else
             exts++;

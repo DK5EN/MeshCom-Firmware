@@ -77,7 +77,7 @@ void mc5OnMc4TxStarted(const uint8_t *mc4, size_t len)
 bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **mc4, uint16_t *mc4Len)
 {
 #if MC5_NRF
-    static Mc5Frame f;      // 328 bytes: not on the stack of the radio task; OnRxDone is the only caller
+    static Mc5Frame f;      // about 450 bytes: not on the stack of the radio task; OnRxDone is the only caller
 #else
     Mc5Frame f;
 #endif

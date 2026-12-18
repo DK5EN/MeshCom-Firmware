@@ -152,6 +152,7 @@ void header(Cur &c, Mc5Frame &f)
     c.F(f.offline, 1);
     c.F(f.targeted, 1);
     c.F(f.hop, f.targeted ? 4 : 3);
+    c.F(f.prio, 2);
     c.F(f.relayCount, 4);
     if (f.targeted && f.hop > f.relayCount)
         c.fail(MC5_E_RANGE);
@@ -231,6 +232,12 @@ void dest(Cur &c, Mc5Frame &f)
     }
 }
 
+// width code (bytes - 1) of the smallest signed width that holds v
+uint32_t widthOf(int32_t v)
+{
+    return v >= -128 && v < 128 ? 0 : v >= -32768 && v < 32768 ? 1 : v >= -8388608 && v < 8388608 ? 2 : 3;
+}
+
 void position(Cur &c, Mc5Frame &f)
 {
     c.S(f.lat, 21, 540000);
@@ -259,6 +266,7 @@ void position(Cur &c, Mc5Frame &f)
         pr |= c.f((f.present >> i) & 1, 1) << i;
     if (!c.wr)
         f.present = pr;
+    bool more = c.f(f.extraCount > 0, 1); // the 20th flag
     for (uint8_t i = 0; i < MC5_F_COUNT; i++)
     {
         int32_t &v = f.val[i];
@@ -295,6 +303,29 @@ void position(Cur &c, Mc5Frame &f)
         }
         else if (FBITS[i])
             c.S(v, FBITS[i], FOFF[i]);
+    }
+    if (!more || c.err)
+        return;
+    // further values: count, then number, width code (bytes - 1) and two's complement value each
+    uint8_t n = (uint8_t)c.f(f.extraCount, 4), prev = 0;
+    if (!n)
+        c.fail(MC5_E_RANGE);
+    if (!c.wr)
+        f.extraCount = n;
+    for (uint8_t i = 0; i < n && !c.err; i++)
+    {
+        Mc5Extra &x = f.extra[i];
+        c.F(x.no, 6);
+        if (x.no <= prev)
+            c.fail(MC5_E_RANGE);
+        prev = x.no;
+        uint32_t w = c.f(c.wr ? widthOf(x.val) : 0, 2), bits = 8 * (w + 1);
+        uint32_t u = c.f((uint32_t)x.val & (0xFFFFFFFFu >> (32 - bits)), (uint8_t)bits);
+        int32_t v = (int32_t)(u << (32 - bits)) >> (32 - bits);
+        if (widthOf(v) != w)
+            c.fail(MC5_E_RANGE); // not the smallest width: another encoding of the same value
+        if (!c.wr)
+            x.val = v;
     }
 }
 
@@ -347,7 +378,7 @@ void walk(Cur &c, Mc5Frame &f)
     uint8_t t = b & 31;
     if (c.err)
         return;
-    if ((b >> 5) != MC5_VERSION || (t > MC5_ACK && t < MC5_EXT_FIRST))
+    if ((b >> 5) != MC5_VERSION || (t > MC5_TEXT_PART && t < MC5_EXT_FIRST))
         return c.fail(MC5_E_TYPE);
     if (!c.wr)
         f.type = t;
@@ -359,10 +390,10 @@ void walk(Cur &c, Mc5Frame &f)
     else
     {
         header(c, f);
-        if (t == MC5_TEXT || t == MC5_TEXT_ACK)
+        if (t == MC5_TEXT || t == MC5_TEXT_ACK || t == MC5_TEXT_PART)
         {
             dest(c, f);
-            if (t == MC5_TEXT)
+            if (t != MC5_TEXT_ACK)
             {
                 if (f.destKind == MC5_TO_CALL || f.destKind == MC5_TO_SERVICE)
                 {
@@ -373,6 +404,15 @@ void walk(Cur &c, Mc5Frame &f)
                 else if (f.ackRequest)
                     c.fail(MC5_E_RANGE);
                 c.F(f.textKind, 2);
+                if (t == MC5_TEXT_PART)
+                {
+                    // part - 1 and total - 1: a 0 wraps in the encoder and is then too wide for 4 bits
+                    uint32_t p = c.f(f.part - 1u, 4) + 1, n = c.f(f.total - 1u, 4) + 1;
+                    if (!c.wr)
+                        f.part = (uint8_t)p, f.total = (uint8_t)n;
+                    if (n < 2 || p > n || (f.id & 0x3FF) > 999)
+                        c.fail(MC5_E_RANGE);
+                }
             }
             else
             {
@@ -392,10 +432,10 @@ void walk(Cur &c, Mc5Frame &f)
             hn(c, f);
     }
     c.pad();
-    if (t == MC5_TEXT || t >= MC5_EXT_FIRST)
+    if (t == MC5_TEXT || t == MC5_TEXT_PART || t >= MC5_EXT_FIRST)
     {
         uint32_t n = c.wr ? f.textLen : (c.lim - c.pos) >> 3;
-        if (n > MC5_TEXT_MAX || (n == 0 && t == MC5_TEXT && f.textKind))
+        if (n > MC5_TEXT_MAX || (n == 0 && (t == MC5_TEXT_PART || (t == MC5_TEXT && f.textKind))))
             c.fail(MC5_E_RANGE);
         if (!c.wr)
             f.textLen = (uint8_t)n;

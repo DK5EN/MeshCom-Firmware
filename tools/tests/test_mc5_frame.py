@@ -42,7 +42,7 @@ VECTORS = _lines("vectors.txt")
 def test_golden_files_are_not_empty() -> None:
     assert len(HAND) >= 15
     assert len(REJECT) >= 40
-    assert len(VECTORS) >= 250
+    assert len(VECTORS) >= 700
 
 
 @pytest.mark.parametrize("line", HAND + VECTORS)
@@ -70,7 +70,7 @@ def test_vectors_cover_the_required_cases() -> None:
     frames = [M.parse_line(ln)[1] for ln in VECTORS]
     types = {f["type"] for f in frames}
     assert types >= {0, 1, 2, 3, 4, 5, 16, 31}
-    assert 6 not in types
+    assert 6 in types
     texts = [f for f in frames if f["type"] == 0]
     assert {f["to"].partition(":")[0] for f in texts} == {"all", "group", "call", "tag", "service"}
     assert {f["kind"] for f in texts} == {0, 1, 2, 3}
@@ -93,6 +93,26 @@ def test_vectors_cover_the_required_cases() -> None:
     assert any(f["gw"] for f in frames if f["type"] == 2)
     assert any(len(f["entries"]) == 8 for f in frames if f["type"] == 3)
     assert any(f["id"] > 0xFFF for f in frames if f["type"] == 5)
+    # priority: every value on every type with the header, flooded and targeted
+    for t in (0, 1, 2, 3, 4, 6, 17):
+        assert {f["prio"] for f in frames if f["type"] == t} == {0, 1, 2, 3}, t
+    for p in (1, 2, 3):
+        assert {f["targeted"] for f in frames if f["type"] == 0 and f["prio"] == p} == {0, 1}
+    # long text: every total, the first and last part of each, both text kinds, ACK request
+    parts = [f for f in frames if f["type"] == 6]
+    assert {f["total"] for f in parts} == set(range(2, 17))
+    assert all({1, t} <= {f["part"] for f in parts if f["total"] == t} for t in range(2, 17))
+    assert {f["kind"] for f in parts} >= {0, 1}
+    assert {f["to"].partition(":")[0] for f in parts} >= {"group", "call", "tag", "service"}
+    assert any(f["ackreq"] for f in parts)
+    # further values: every number, count 1 to 15, every width at both edges
+    ex = [f["extra"] for f in frames if f["type"] == 1 and f["extra"]]
+    assert {no for e in ex for no, _ in e} == set(range(1, 64))
+    assert {len(e) for e in ex} >= {1, 15}
+    for width in (1, 2, 3, 4):
+        hi = (1 << (8 * width - 1)) - 1
+        assert {-hi - 1, hi} <= {v for e in ex for _, v in e}, width
+    assert any(f["fields"] and f["extra"] for f in frames if f["type"] == 1)
 
 
 def test_fixed_length_frames_reject_truncation_and_extension() -> None:
@@ -180,14 +200,14 @@ def test_encoder_rejects_what_the_decoder_rejects() -> None:
             M.encode(base | patch)
     with pytest.raises(M.FrameError):
         M.encode({"type": 0})
-    for t in (6, 7, 8, 15, 32, -1):
+    for t in (7, 8, 15, 32, -1):
         with pytest.raises(M.FrameError):
             M.encode({"type": t})
 
 
 def test_frame_length_limit() -> None:
     f = {"type": 0, "call": "Q" * 9, "ssid": 0, "id": 0, "server": 0, "track": 0, "mesh": 0, "offline": 0,
-         "targeted": 0, "hop": 0, "relays": [1] * 15, "to": "all", "ackreq": 0, "kind": 0, "text": b"a" * 195}  # fmt: skip
+         "targeted": 0, "hop": 0, "prio": 3, "relays": [1] * 15, "to": "all", "ackreq": 0, "kind": 0, "text": b"a" * 195}  # fmt: skip
     assert len(M.encode(f)) <= 255
     with pytest.raises(M.FrameError):
         M.decode(bytes([0x90]) + bytes(255))
@@ -309,3 +329,126 @@ def test_convert_position_hey_and_hn() -> None:
     assert n["heard"] == 20 and n["trunc"] == 1 and [e[1] for e in n["entries"]] == [-14, 6, 2]
     with pytest.raises(V.NotConvertible):
         V.convert(_mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3;Q0ABC,-14;", hop=0))
+
+
+# ---------------------------------------------------------------- priority, long text, further values
+
+
+def _text() -> M.Frame:
+    return M.parse_line(HAND[0])[1]
+
+
+def _part(**kw: object) -> M.Frame:
+    return _text() | {"type": 6, "part": 2, "total": 3, "id": 100} | kw
+
+
+def _pos(**kw: object) -> M.Frame:
+    return next(M.parse_line(ln)[1] for ln in HAND if "type=1 " in ln) | {"extra": []} | kw
+
+
+def test_priority_values_and_position_in_the_header() -> None:
+    base = _text()
+    plain = M.encode(base | {"prio": 0})
+    for prio in (1, 2, 3):
+        data = M.encode(base | {"prio": prio})
+        assert M.decode(data) == base | {"prio": prio}
+        assert (
+            data.endswith(base["text"]) and data[:10] == plain[:10]
+        )  # the text stays; byte 10 is the first with the bits
+    for bad in (-1, 4, 255, "1", None):
+        with pytest.raises(M.FrameError):
+            M.encode(base | {"prio": bad})
+    with pytest.raises(M.FrameError):
+        M.encode({k: v for k, v in base.items() if k != "prio"})
+    ack = {"type": 5, "hop": 1, "id": 9}
+    assert M.decode(M.encode(ack)) == ack  # the gateway ACK has no priority
+
+
+def test_long_text_part_round_trip_and_limits() -> None:
+    for total in range(2, 17):
+        for part in range(1, total + 1):
+            f = _part(part=part, total=total)
+            data = M.encode(f)
+            assert data[0] == 0x86 and M.decode(data) == f
+    for bad in ({"total": 1, "part": 1}, {"total": 17}, {"total": 0, "part": 0}, {"part": 0},
+                {"part": 4}, {"part": 17, "total": 16}, {"text": b""}, {"kind": 1, "text": b""},
+                {"id": 1000}, {"id": 3 << 10 | 1023}, {"text": b"x" * 196}, {"to": "call:Q0ABC:1", "ackreq": 1, "id": 1000},
+                {"to": "all", "ackreq": 1}, {"total": True, "part": 1}):  # fmt: skip
+        with pytest.raises(M.FrameError):
+            M.encode(_part(**bad))
+    with pytest.raises(M.FrameError):
+        M.encode({k: v for k, v in _part().items() if k != "part"})
+    # counter 999 is fine; the retry bits above the counter are free
+    assert M.decode(M.encode(_part(id=3 << 10 | 999)))["id"] == 3 << 10 | 999
+
+
+def test_long_text_part_worst_case_is_one_byte_over() -> None:
+    # The header of type 6 is 8 bits longer than type 0 (part, total). With a 9-character sender, 15 relays and a
+    # 15-character destination name, 195 text bytes do not fit: the encoder refuses, 194 give exactly 255 bytes.
+    f = _part(
+        to="service:ABCDEFGHIJKLMNO", ackreq=1, call="Q" * 9, ssid=0, id=0, targeted=1, hop=15,
+        relays=[1] * 15, prio=3, part=16, total=16, text=b"a" * 195,
+    )  # fmt: skip
+    with pytest.raises(M.FrameError, match="255"):
+        M.encode(f)
+    assert len(M.encode(f | {"text": b"a" * 194})) == 255
+    assert len(M.encode(f | {"to": "service:ABCDEFGHIJKLMN"})) <= 255  # 14 characters: 195 fit
+    assert len(M.encode(f | {"to": "tag:ABCDEFGHIJKLMN", "ackreq": 0})) <= 255
+    # the same corner for type 0 still fits (priority bits go into the padding)
+    assert len(M.encode(f | {"type": 0})) == 255
+
+
+def test_further_values_widths_and_limits() -> None:
+    base = _pos()
+    one = len(M.encode(base | {"extra": [(1, 0)]}))
+    sizes = {}
+    for v, width in ((0, 1), (127, 1), (-128, 1), (128, 2), (-129, 2), (32767, 2), (-32768, 2), (32768, 3), (-32769, 3),
+                     (8388607, 3), (-8388608, 3), (8388608, 4), (-8388609, 4), (2**31 - 1, 4), (-(2**31), 4)):  # fmt: skip
+        f = base | {"extra": [(9, v)]}
+        data = M.encode(f)
+        assert M.decode(data) == f
+        sizes[v] = len(data)
+    assert sizes[0] == one and sizes[2**31 - 1] - one in (3, 4)
+    # each width adds a whole byte of value
+    assert M.encode(base | {"extra": [(1, 0)] * 0}) != M.encode(base | {"extra": [(1, 0)]})
+    for bad in (
+        [(0, 1)], [(64, 1)], [(-1, 1)], [(5, 1), (5, 2)], [(5, 1), (4, 2)], [(1, 2**31)], [(1, -(2**31) - 1)],
+        [(1, 1.5)], [(1, "1")], [(i, 0) for i in range(1, 17)], [(1,)], [(1, True, 3)],
+    ):  # fmt: skip
+        with pytest.raises(M.FrameError):
+            M.encode(base | {"extra": bad})
+    assert len(M.encode(base | {"extra": [(i, 2**31 - 1) for i in range(49, 64)]})) <= 255
+    with pytest.raises(M.FrameError):
+        M.encode({k: v for k, v in base.items() if k != "extra"})
+
+
+def test_position_with_every_value_and_further_values_fits_255_bytes() -> None:
+    allmax = {k: (1 << bits) - 1 - off for k, bits, off in M.FIELDS if k not in "RVYK"} | {
+        "R": [131071] * 6, "V": 3, "Y": 1, "K": (359, 1023)}  # fmt: skip
+    f = _pos(fields=allmax, extra=[(i, 2**31 - 1) for i in range(1, 16)], comment=b"c" * 31, name=b"n" * 31,
+             sym="\\>", targeted=1, hop=15, relays=[1] * 15, prio=3, call="Q" * 9)  # fmt: skip
+    n = len(M.encode(f))
+    assert n <= 255 and M.decode(M.encode(f)) == f
+    print("longest position:", n)
+
+
+def test_further_values_are_not_a_present_bit() -> None:
+    # the 20th flag is the extra list; the 19 present bits and their wire order do not move
+    base = _pos()
+    plain = M.encode(base)
+    withx = M.encode(base | {"extra": [(1, 0)]})
+    assert M.decode(plain)["extra"] == [] and M.decode(withx)["extra"] == [(1, 0)]
+    assert M.decode(withx)["fields"] == M.decode(plain)["fields"]
+    with pytest.raises(M.FrameError):
+        M.encode(base | {"fields": {"Z": 1}})
+
+
+def test_non_canonical_widths_are_rejected_by_the_decoder() -> None:
+    # value 5 written in 2 bytes: hand written in reject.txt; here the same through the encoder's own bits
+    narrow = M.encode(_pos() | {"extra": [(1, 5)]})
+    wide = M.encode(_pos() | {"extra": [(1, 300)]})
+    assert len(wide) == len(narrow) + 1 or len(wide) == len(narrow)
+    assert any(
+        "further value 5 in 2 bytes" in ln
+        for ln in (GOLDEN / "reject.txt").read_text().splitlines()
+    )

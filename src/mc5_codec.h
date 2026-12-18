@@ -11,10 +11,14 @@
 #define MC5_GROUPS_MAX 6
 #define MC5_REPORTS_MAX 15
 #define MC5_HN_MAX 8
-#define MC5_TEXT_MAX 195   // coded text or extension body: 15 relay hashes always still fit
+#define MC5_TEXT_MAX 195   // coded text or extension body: 15 relay hashes and the longest destination still fit 255 bytes (type 6: exactly)
 #define MC5_EXT_FIRST 16   // types 16..31: relay, do not display; the body is in text/textLen, may be empty
 
-enum Mc5Type : uint8_t { MC5_TEXT = 0, MC5_POS = 1, MC5_HEY = 2, MC5_HN = 3, MC5_TEXT_ACK = 4, MC5_ACK = 5 };
+enum Mc5Type : uint8_t
+{
+    MC5_TEXT = 0, MC5_POS = 1, MC5_HEY = 2, MC5_HN = 3, MC5_TEXT_ACK = 4, MC5_ACK = 5,
+    MC5_TEXT_PART = 6   // one part of a long text; types 7..15 stay unknown
+};
 enum Mc5DestKind : uint8_t { MC5_TO_ALL = 0, MC5_TO_GROUP, MC5_TO_CALL, MC5_TO_TAG, MC5_TO_SERVICE };
 enum Mc5TextKind : uint8_t { MC5_TXT_PLAIN = 0, MC5_TXT_TABLE1 = 1 }; // 2 and 3: relay, do not display
 
@@ -27,6 +31,15 @@ enum Mc5Field : uint8_t
     MC5_F_COUNT
 };
 
+// Numbers of the further position values (Mc5Frame::extra, sheet table). Numbers not listed are normal entries too.
+enum Mc5ExtraNo : uint8_t
+{
+    MC5_X_WIND = 1, MC5_X_GUST, MC5_X_WDIR, MC5_X_RAIN1H, MC5_X_RAIN24H, MC5_X_LUX, MC5_X_POWER, MC5_X_SHUNT, MC5_X_NTC,
+    MC5_X_ANALOG, MC5_X_AQI, MC5_X_PM25, MC5_X_PM10, MC5_X_SOILT, MC5_X_SOILH, MC5_X_DOSE, MC5_X_VOLT2, MC5_X_CURR2,
+    MC5_X_WATER, MC5_X_SNOW
+};
+#define MC5_EXTRA_MAX 15
+
 // Results below 0 of both functions.
 enum Mc5Err : int
 {
@@ -36,6 +49,7 @@ enum Mc5Err : int
 };
 
 struct Mc5Report { bool cntKnown; uint8_t cnt; uint8_t rssi; int8_t snr; };
+struct Mc5Extra { uint8_t no; int32_t val; }; // further position value: number 1..63, signed value
 struct Mc5Heard { uint16_t hash; int8_t snr; bool collision; };
 
 // Only the fields of the frame's type are read (encode) or meaningful (decode; the rest is zero).
@@ -43,26 +57,28 @@ struct Mc5Frame
 {
     uint8_t type;        // Mc5Type, or 16..31
 
-    // header, types 0 to 4 and 16 to 31 (hop and id also type 5)
+    // header, types 0 to 4, 6 and 16 to 31 (hop and id also type 5)
     char call[10];       // sender base callsign, NUL-terminated, no SSID
     uint8_t ssid;        // SSID code 0..110
     uint32_t id;         // 32 bit as in MC4: low 10 bits counter, above it the retry bits
     bool server, track, mesh, offline, targeted;
     uint8_t hop;
+    uint8_t prio;        // 0 normal, 1 EMCOM, 2 EMCOM urgent, 3 reserved: kept and relayed as received (also type 3)
     uint8_t relayCount;
     uint16_t relay[MC5_RELAYS_MAX];
 
-    // destination, types 0 and 4
+    // destination, types 0, 4 and 6
     uint8_t destKind;    // Mc5DestKind
     uint32_t destGroup;
     char destName[16];   // base callsign, hashtag without '#', or service name
     uint8_t destSsid;    // SSID code, personal only (a service name carries its SSID in destName)
 
-    // text, type 0: bytes as on the air. Decoding sets `text` into the input buffer.
-    bool ackRequest;     // personal and service only, not when the counter (id & 0x3FF) is above 999
+    // text, types 0 and 6: bytes as on the air. Decoding sets `text` into the input buffer.
+    bool ackRequest;     // types 0 and 6: personal and service only, not when the counter (id & 0x3FF) is above 999
     uint8_t textKind;    // 0..3
     const uint8_t *text;
-    uint8_t textLen;     // 0..MC5_TEXT_MAX
+    uint8_t textLen;     // 0..MC5_TEXT_MAX; type 6: 1..MC5_TEXT_MAX
+    uint8_t part, total; // type 6, 1-based: total 2..16, part 1..total
 
     // text ACK (type 4); the gateway ACK (type 5) is only hop and id
     bool rej;
@@ -77,6 +93,8 @@ struct Mc5Frame
     const uint8_t *comment; // decoding: into the input buffer
     const uint8_t *name;
     uint8_t commentLen, nameLen; // 0..31
+    uint8_t extraCount;  // further values, 0..MC5_EXTRA_MAX; above 0 is the 20th flag. Numbers 1..63 strictly ascending
+    Mc5Extra extra[MC5_EXTRA_MAX]; // the width on the air is the smallest that holds val
 
     // HEY, type 2
     bool gateway;

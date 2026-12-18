@@ -11,7 +11,7 @@ Where the two differ, this sheet is valid (list at the end).
 - **One valid encoding per content** (the frame; compressed text see type 0). The decoder rejects what the encoder would not produce: value out of range, padding bits
   not 0, wrong length.
 - Types 1 to 5 have a fixed end: pad to a full byte, then the frame ends. More or fewer bytes: reject.
-- Type 0 ends with text: pad to a full byte, then the text runs to the end of the frame.
+- Types 0 and 6 end with text: pad to a full byte, then the text runs to the end of the frame.
 - Unknown version, types 7 to 15: drop, do not relay. Types 16 to 31: relay, do not display (see "Types 16 to 31").
 - A field without a stated range accepts every bit pattern, for example battery 101 to 127. Beyond the rules written here there
   are no cross-field checks: repeated groups or hashes, heard count against entries, report count against relay count, UTF-8
@@ -31,7 +31,7 @@ Where the two differ, this sheet is valid (list at the end).
 | 3     | HN, neighbour report                                                                       |
 | 4     | Text ACK                                                                                   |
 | 5     | Gateway ACK                                                                                |
-| 6     | Reserved (was: gateway ACK, wide id). Drop today                                           |
+| 6     | Text part: one part of a long text (see type 6)                                            |
 | 7     | Reserved: gateway ACK with path. Drop today                                                |
 | 8-15  | Free. Drop, do not relay                                                                   |
 | 16-31 | Extensions: standard header, then a body this version does not read. Relay, do not display |
@@ -52,7 +52,7 @@ The base callsign is A-Z and 0-9. The SSID is a code from 0 to 110:
 `(h >> 16) XOR (h AND 0xFFFF)`. The SSID number is the numeric value: `-01` counts as 1; no SSID, `-0` and `-00` all count as 0.
 Vectors: salt 0 DK5EN-98 `0x9B5C`, salt 1 DK5EN-98 `0x9930`, salt 0 DK5EN-1 and DK5EN-01 `0x85F5`, salt 0 DK5EN-14 `0x9B48`.
 
-## Header (types 0 to 4)
+## Header (types 0 to 4, 6 and 16 to 31)
 
 | Field         | Bits          | Content                                                                                                                                                     |
 | ------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,12 +66,15 @@ Vectors: salt 0 DK5EN-98 `0x9B5C`, salt 1 DK5EN-98 `0x9930`, salt 0 DK5EN-1 and 
 | App offline   | 1             | flag                                                                                                                                                        |
 | Targeted      | 1             | 0 flooded, 1 only the listed relays forward                                                                                                                 |
 | Hop           | 3, targeted 4 | hops left                                                                                                                                                   |
+| Priority      | 2             | 0 normal, 1 EMCOM, 2 EMCOM urgent, 3 reserved. Every value is valid; a relay never changes it and relays 3 as received. Type 3 has it too                   |
 | Relay count   | 4             | 0 to 15. Targeted: hop must not be above the relay count                                                                                                    |
 | Relay hashes  | 16 each       | flooded: relays passed so far. Targeted: the whole way                                                                                                      |
 
 - **Targeted:** a relay forwards when hop is above 0 and its own hash is at index `relay count - hop`; it lowers the hop by 1.
   Relay count 0 with hop 0 is valid: a direct neighbour, nobody forwards.
 - **Flooded:** a relay adds its hash and lowers the hop by 1. Hop 0 or relay count 15: not forwarded.
+- **Priority:** the two bits sit directly after the hop and before the relay count. They only mark the frame; what a node does with
+  them (queue order, caps) is not part of the frame format. Type 5 has no header and no priority.
 
 ## Destination (types 0 and 4)
 
@@ -96,7 +99,7 @@ Vectors: salt 0 DK5EN-98 `0x9B5C`, salt 1 DK5EN-98 `0x9930`, salt 0 DK5EN-1 and 
 | ACK request | 1    | only present for personal and service destinations: the sender asks for a text ACK with the number = counter of the id. Not allowed when the counter is above 999 |
 | Text kind   | 2    | 0 plain, 1 compressed with table 1, 2 and 3 reserved                                                                                                              |
 | Padding     | 0-7  | zero, to the next full byte                                                                                                                                       |
-| Text        | 8 n  | to the end of the frame, at most 195 bytes, so 15 relay hashes always fit. Only kind 0 may be empty                                                               |
+| Text        | 8 n  | to the end of the frame, at most 195 bytes, so 15 relay hashes always fit (worst case exactly 255 bytes, see "Frame size"). Only kind 0 may be empty              |
 
 A node that does not know the text kind relays the frame and does not display the text. The codec hands the coded bytes over
 unchanged; compression is its own module and does the checks of table 1.
@@ -107,6 +110,27 @@ reader rejects an empty coded text, a last byte 0x00, a text that is not longer 
 bytes: the limit is the same for plain and compressed text. Coded text is not canonical: several last bytes can give the same
 text and bytes after the end symbol are not detected, so nothing may compare coded bytes to find duplicates. Definition and test vectors:
 `src/mc5_text_table.h`, `test/golden/mc5/text.txt`.
+
+## Type 6: text part (long text)
+
+One text that is longer than a frame is cut into 2 to 16 frames of this type; the receiver puts them back in order. The body is the
+body of type 0 (destination, ACK request with the same rule, text kind), then two more fields before the padding:
+
+| Field       | Bits | Content                                                                           |
+| ----------- | ---- | --------------------------------------------------------------------------------- |
+| Destination |      | as type 0                                                                         |
+| ACK request | 1    | as type 0, only personal and service; the number is the counter of this part's id |
+| Text kind   | 2    | as type 0; every part is coded on its own                                         |
+| Part        | 4    | part number - 1, so 1 to 16 on the sheet; at most the total                       |
+| Total       | 4    | number of parts - 1, so 2 to 16 on the sheet (1 would be a plain type 0)          |
+| Padding     | 0-7  | zero                                                                              |
+| Text        | 8 n  | to the end of the frame, 1 to 195 bytes, never empty (also not for text kind 0)   |
+
+- **Counter:** the counter of every part (id AND 0x3FF) is at most 999, with or without an ACK request, so the parts can take
+  consecutive numbers. The frame format does not say how the sender numbers them.
+- **Which parts belong together** is the job of the reassembly, not of this codec: sender, destination, total and the counter
+  minus the part index. Each part is an ordinary frame for the relays; they forward it like type 0 and do not look at part or total.
+- **Size:** the header of type 6 is 8 bits longer than that of type 0. In one corner 195 text bytes no longer fit (see "Frame size").
 
 ## Type 1: position
 
@@ -120,7 +144,9 @@ Always broadcast, no destination field.
 | Comment length | 5      | 0 to 31 bytes                                                                                                  |
 | Name length    | 5      | 0 to 31 bytes, 0 = no name                                                                                     |
 | Present        | 19     | one bit per field below, field 0 is the highest bit (the C++ API numbers them the other way: field 0 is bit 0) |
+| Further values | 1      | flag, directly after the 19 bits: 1 = a block of further values follows the fixed values (see below)           |
 | Fields         |        | the present ones in this order                                                                                 |
+| Further block  |        | only with the flag: count 4 bits (1 to 15), then per entry number 6, width 2, value                            |
 | Padding        | 0-7    | zero                                                                                                           |
 | Comment, name  | 8 each | bytes, UTF-8                                                                                                   |
 
@@ -148,6 +174,42 @@ Always broadcast, no destination field.
 
 The order of the tags in an MC4 text is not information and is not transmitted.
 
+### Further values
+
+The 19 fields above are full; the 20th flag opens a second list so that new sensors need no new frame version. The 19 bits and their
+wire order stay as they are. The block comes after the last fixed value and before the padding:
+
+| Field  | Bits    | Content                                               |
+| ------ | ------- | ----------------------------------------------------- |
+| Count  | 4       | 1 to 15 entries (0 is invalid: no block means flag 0) |
+| Number | 6       | 1 to 63                                               |
+| Width  | 2       | bytes of the value minus 1: 1, 2, 3 or 4 bytes        |
+| Value  | 8 to 32 | signed, two's complement of that width                |
+
+- **Canonical form:** numbers strictly ascending (so none twice), count not 0, and the width is the smallest that holds the value:
+  1 byte for -128 to 127, 2 for -32768 to 32767, 3 for -8388608 to 8388607, else 4. A wider form of the same value is rejected.
+- **Unknown numbers** are normal entries, decoded and kept. A relay that re-encodes a frame writes them byte for byte; a node
+  that does not know a number does not use the value.
+- The C++ side keeps the flag in `extraCount` (above 0 = flag set), not in `present`; `present` above 19 bits stays an encoder error.
+
+| No.      | Value                           | Unit              |
+| -------- | ------------------------------- | ----------------- |
+| 1, 2, 3  | wind mean, gust, direction      | 0.1 km/h, degree  |
+| 4, 5     | rain last hour, last 24 h       | 0.1 mm            |
+| 6        | illuminance                     | lux               |
+| 7, 8     | power, shunt voltage            | mW, 0.01 mV       |
+| 9, 10    | NTC temperature, analog input   | 0.1 degree, 0.001 |
+| 11       | air quality index               | 1                 |
+| 12, 13   | particulates PM2.5, PM10        | 0.1 ug/m3         |
+| 14, 15   | soil temperature, soil moisture | 0.1 degree, 0.1 % |
+| 16       | dose rate                       | nSv/h             |
+| 17, 18   | second supply: voltage, current | 0.01 V, 0.1 mA    |
+| 19, 20   | water level, snow depth         | mm                |
+| 21 to 63 | free                            |                   |
+
+The codec carries the numbers and values and does not check units or ranges. The firmware measures only 1, 2 and 7 to 10 today.
+MeshCom 4 has no tag for any of these values, so a conversion to MeshCom 4 drops them.
+
 ## Type 2: HEY
 
 | Field            | Bits | Content                                                                                                                   |
@@ -163,7 +225,7 @@ The order of the tags in an MC4 text is not information and is not transmitted.
 
 ## Type 3: HN, neighbour report
 
-Never relayed: targeted 0, hop 0 and relay count 0 are required.
+Never relayed: targeted 0, hop 0 and relay count 0 are required. The priority bits are free.
 
 | Field       | Bits    | Content                                                                                                                 |
 | ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -187,13 +249,31 @@ No header, no sender, as in MC4. One form, 6 bytes: 3 bits hop, 32 bits id of th
 | 32   | id of the acknowledged frame, as in the MC4 ACK (bytes 6 to 9) |
 | 5    | padding, zero                                                  |
 
-Type 6 (the former form with a wide id) is reserved and dropped like type 7.
-
 ## Types 16 to 31: extensions
 
 Standard header, padding to a full byte, then bytes this version does not read, at most 195. A node relays them like any other frame
 and does not display them. Without this range every new frame type would need an update of all relays first: the presence bits
 of type 1 are all used and types 1 to 5 have no spare bit.
+
+## Frame size
+
+Bits before the text of the longest header: byte 0 (8), sender of 9 characters and SSID byte (80), id (32), five flags (5), targeted
+hop (4), priority (2), relay count (4), 15 relay hashes (240) = 375 bits. With the longest destination (a 15 character name: 97
+bits) and the ACK request bit (1, service only):
+
+| Type | Fixed part after the destination | Bits before the text | Bytes | Text of 195 bytes   |
+| ---- | -------------------------------- | -------------------- | ----- | ------------------- |
+| 0    | text kind 2                      | 475                  | 60    | 255 bytes, fits     |
+| 6    | text kind 2, part 4, total 4     | 483                  | 61    | 256 bytes, too long |
+
+- **Type 0** still fits exactly: the two priority bits moved into padding. `MC5_TEXT_MAX` stays 195.
+- **Type 6** is one byte over only in the corner of a 9 character sender, 15 relay hashes and a 15 character destination name
+  (a name of 14 characters or a personal destination fits). There the encoder returns the length error, never a shortened frame;
+  with 194 text bytes the frame is exactly 255 bytes. A sender that splits text should cut by the real header length.
+- **Position** with all 19 values, 6 groups, 15 further values of 4 bytes, comment and name of 31 bytes each, 15 relays and the
+  longest header takes 236 bytes.
+- Typical frames (hop 4, no relays, short text): group text 21 bytes (unchanged), direct message 25 (unchanged), text ACK 19 to
+  20, position with 6 values 43 to 44. The three new bits (priority and flag) are absorbed by the padding in most frames.
 
 ## Differences to 12-mc5-protokoll.md
 
@@ -202,13 +282,15 @@ of type 1 are all used and types 1 to 5 have no spare bit.
 - Text compression from the start, hashtag and service names as destination, UV index, course and speed.
 - Text starts on a full byte; this costs nothing, the padding only moves.
 - Unknown types are not all dropped: 16 to 31 are relayed (4.6 drops every unknown type).
-- The id is always 32 bits, unchanged from MC4 (decision of 2026-12-18, replaces 12-mc5-protokoll.md 4.2): no wide bit, no 12-bit form, one gateway ACK form of 6 bytes, no callsign hash in the ACK. Type 6 is reserved.
+- The id is always 32 bits, unchanged from MC4 (decision of 2026-12-18, replaces 12-mc5-protokoll.md 4.2): no wide bit, no 12-bit form, one gateway ACK form of 6 bytes, no callsign hash in the ACK. Type 6 is now the text part of a long text.
+- Priority bits (2, after the hop) in every header, a text part type 6 for long texts and a 20th position flag with a list of further
+  values (campaign MC5-FORMAT-01, 2026-12-18; the version stays 4, the format was not released).
 - The hash uses the SSID number, so `-01` and `-1` give the same hash (4.9 says so, the byte values of 4.3 did not).
 
 ## Encoder input
 
 The encoder returns an error instead of changing a value. Error: ACK request with another destination, hop above the limit, HN with
-targeted, hop or relays, presence bits 19 and up, any value that does not fit. Ignored: fields of other types and values whose
+targeted, hop or relays, presence bits 19 and up, a priority above 3, a text part with total below 2, part 0 or above total, no text or a counter above 999, further values with a number outside 1 to 63, not ascending or more than 15, any value that does not fit. Ignored: fields of other types and values whose
 "known" flag is 0. The caller clamps RSSI, SNR and sensor values.
 
 ## Not carried over from MC4
