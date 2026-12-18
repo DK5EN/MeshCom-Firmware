@@ -2,6 +2,7 @@
 //   piolock.sh pio test -e native_ext_reg
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/src_pin.h"
 #include <string.h>
 #include <stdio.h>
 #include <unistd.h>
@@ -728,6 +729,61 @@ static void test_wiring_review2_rings_i2s_retry(void)
     TEST_ASSERT_TRUE_MESSAGE(inst.find("if (err != ESP_OK)") != std::string::npos, "audio_i2s_install() ignores the install result");
 }
 
+// ---- register reply buffer: on demand, never static (EXT-REG heap, 264 bytes) ----
+// The register section is not compiled on the host (NATIVE_BUILD has no socket), so this is pinned in the text.
+
+static void test_wiring_reg_reply_is_not_static_storage(void)
+{
+    const std::string src = read_repo_file("src/extudp_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("static char regReply[") == std::string::npos, "regReply is still a static array");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("sizeof(regReply)") == std::string::npos, "sizeof(regReply) is the pointer size");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("EXT_REG_REPLY_MAX") != std::string::npos, "capacity must be EXT_REG_REPLY_MAX");
+}
+
+static void test_wiring_reg_reply_alloc_free_paths(void)
+{
+    const std::string src = read_repo_file("src/extudp_functions.cpp");
+    // one allocation site; its failure is printed in every build (regLog() is silent on a release node)
+    TEST_ASSERT_EQUAL_INT(1, (int)src_count(src, "regReply = (char *)malloc(EXT_REG_REPLY_MAX)"));
+    const std::string al = src_fn_body(src, "static bool regBufAlloc()");
+    TEST_ASSERT_TRUE_MESSAGE(al.find("Serial.println(") != std::string::npos && al.find("bLORADEBUG") == std::string::npos,
+                             "allocation failure not printed in every build");
+    const std::string fr = src_fn_body(src, "static void regBufFree(");
+    TEST_ASSERT_TRUE(fr.find("free(regReply)") != std::string::npos && fr.find("regReply = nullptr") != std::string::npos);
+    // extRegTick() itself never allocates: nothing to do = no allocation on the main loop pass
+    const std::string tick = src_fn_body(src, "void extRegTick()\n{\n  if(!regPeerReady())");
+    TEST_ASSERT_TRUE_MESSAGE(tick.find("malloc(") == std::string::npos && tick.find("regBufAlloc(") == std::string::npos,
+                             "extRegTick() allocates directly");
+    const std::string run = src_fn_body(src, "static bool regRun(int idx)");
+    // the buffer is held across the whole build; without it the register counts as not sent
+    const char *const order[] = {"if(!regBufAlloc())\n    return false;", "regSinkOn = true;", "commandAction(", "regSinkOn = false;", "regBufFree();", "return regEmitted;"};
+    TEST_ASSERT_TRUE_MESSAGE(src_in_order(run, order, 6), "alloc / build / free order of regRun");
+    TEST_ASSERT_EQUAL_INT(1, src_count(run, "regBufFree()"));
+    // the short answers need no heap
+    const char *fns[] = {"static void __attribute__((noinline)) regSendError(const char *what)", "static void __attribute__((noinline)) regSendDone()"};
+    for (const char *f : fns)
+    {
+        const std::string b = src_fn_body(src, f);
+        TEST_ASSERT_TRUE_MESSAGE(b.find("char buf[EXT_REG_SHORT_MAX]") != std::string::npos, f);
+        TEST_ASSERT_TRUE_MESSAGE(b.find("regReply") == std::string::npos && b.find("regBuf") == std::string::npos, f);
+    }
+    // and fit their 64-byte stack buffer
+    TEST_ASSERT_EQUAL_INT(1, (int)src_count(src, "#define EXT_REG_SHORT_MAX 64\n"));
+    char buf[64];
+    TEST_ASSERT_GREATER_THAN(0, (int)extRegErrorJson(buf, sizeof(buf), "unavailable"));
+    TEST_ASSERT_GREATER_THAN(0, (int)extRegErrorJson(buf, sizeof(buf), "unknown"));
+    TEST_ASSERT_GREATER_THAN(0, (int)extRegDoneJson(buf, sizeof(buf)));
+}
+
+static void test_wiring_reg_sink_frame_survives_no_buffer(void)
+{
+    const std::string src = read_repo_file("src/extudp_functions.cpp");
+    const std::string b = src_fn_body(src, "void extRegSinkFrame(const uint8_t *json, uint16_t len)\n{\n  if(");
+    const size_t g = b.find("!regReply");
+    const size_t f = b.find("extRegFilter(");
+    TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos && f != std::string::npos && g < f, "no NULL guard before the filter");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -773,6 +829,9 @@ int main(int, char **)
     RUN_TEST(test_wiring_ble_on_during_a_job_is_not_lost_and_off_is_finished_by_the_loop);
     RUN_TEST(test_wiring_review2_rings_i2s_retry);
     RUN_TEST(test_error_and_done_json);
+    RUN_TEST(test_wiring_reg_reply_is_not_static_storage);
+    RUN_TEST(test_wiring_reg_reply_alloc_free_paths);
+    RUN_TEST(test_wiring_reg_sink_frame_survives_no_buffer);
     RUN_TEST(test_limiter);
     return UNITY_END();
 }

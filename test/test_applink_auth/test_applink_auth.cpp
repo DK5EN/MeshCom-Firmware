@@ -2,6 +2,8 @@
 #include <string.h>
 #include <stdio.h>
 #include "applink_auth.h"
+#include "../support/repo_file.h"
+#include "../support/src_pin.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -563,6 +565,102 @@ void test_hw_label_name_or_number(void)
     TEST_ASSERT_EQUAL_STRING("HEL", alHwLabel("HELTEC_V3", 43, small, sizeof(small)));
 }
 
+
+// ---- on-demand lockout block: empty test and keep/free decision ----
+void test_lockout_empty_states(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    TEST_ASSERT_TRUE(alLockoutEmpty(&l));
+    alLockoutFail(&l, 0x0A000001, 1000);                  // per-address entry (and a global one)
+    TEST_ASSERT_FALSE(alLockoutEmpty(&l));
+    alLockoutInit(&l);
+    l.g_n = 1;                                            // global-only entry
+    TEST_ASSERT_FALSE(alLockoutEmpty(&l));
+    alLockoutInit(&l);
+    l.n[3] = 1;                                           // per-address only
+    TEST_ASSERT_FALSE(alLockoutEmpty(&l));
+    alLockoutInit(&l);
+    for (int i = 0; i < APPLINK_LOCK_FAILS; i++)          // full, locked list
+        alLockoutFail(&l, 0x0A000002, 1000 + (uint32_t)i);
+    TEST_ASSERT_FALSE(alLockoutEmpty(&l));
+    alLockoutTick(&l, 1000 + APPLINK_LOCK_MS + 10);       // after expiry and pruning
+    TEST_ASSERT_TRUE(alLockoutEmpty(&l));
+}
+
+void test_lockout_keep_while_locked_and_mem_released(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    for (int i = 0; i < APPLINK_LOCK_FAILS; i++)
+        alLockoutFail(&l, 0x0A000003, 5000 + (uint32_t)i);
+    // connection memory released (network dropped / AppLink off): the block must stay
+    TEST_ASSERT_FALSE(alLockoutShouldFree(&l, false, 6000));
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0x0A000003, 6000));   // still locked afterwards
+    TEST_ASSERT_FALSE(alLockoutShouldFree(&l, false, 5000 + APPLINK_LOCK_MS - 100));
+    TEST_ASSERT_TRUE(alLockoutActive(&l, 0x0A000003, 5000 + APPLINK_LOCK_MS - 100));
+    // after the lock time: freed
+    TEST_ASSERT_TRUE(alLockoutShouldFree(&l, false, 5000 + APPLINK_LOCK_MS + 100));
+}
+
+void test_lockout_never_freed_while_mem_present(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    TEST_ASSERT_FALSE(alLockoutShouldFree(&l, true, 1000));   // empty but connections exist
+    TEST_ASSERT_TRUE(alLockoutShouldFree(&l, false, 1000));   // empty and no memory
+}
+
+void test_lockout_partial_failures_pruned_then_freed(void)
+{
+    AlLockout l;
+    alLockoutInit(&l);
+    alLockoutFail(&l, 0x0A000004, 1000);
+    TEST_ASSERT_FALSE(alLockoutShouldFree(&l, false, 2000));
+    TEST_ASSERT_TRUE(alLockoutShouldFree(&l, false, 1000 + APPLINK_LOCK_WINDOW_MS + 1));
+}
+
+// the block of the glues: a lock survives the loss of the connection memory, an empty table is given back
+static void test_lockout_block_lifecycle(void)
+{
+    AlLockout *l = nullptr;
+    alLockoutService(&l, false, 1000);   // nothing allocated: harmless
+    TEST_ASSERT_NULL(l);
+    TEST_ASSERT_TRUE(alLockoutEnsure(&l));
+    TEST_ASSERT_TRUE(alLockoutEmpty(l));
+    alLockoutService(&l, true, 1000);    // connection memory there: kept
+    TEST_ASSERT_NOT_NULL(l);
+    for (int i = 0; i < APPLINK_LOCK_FAILS; i++)
+        alLockoutFail(l, 42, 1000);
+    AlLockout *held = l;
+    alLockoutService(&l, false, 2000);   // network gone
+    TEST_ASSERT_EQUAL_PTR(held, l);
+    TEST_ASSERT_TRUE(alLockoutEnsure(&l)); // network back: same block, still locked
+    TEST_ASSERT_EQUAL_PTR(held, l);
+    TEST_ASSERT_TRUE(alLockoutActive(l, 42, 3000));
+    alLockoutService(&l, false, 1000 + APPLINK_LOCK_MS + APPLINK_LOCK_WINDOW_MS);
+    TEST_ASSERT_NULL(l);
+}
+
+// alConnRx() accepts a NULL lockout (no lockout at all) and any free() would reset it: pin both glues
+static void test_lockout_wiring_of_both_glues(void)
+{
+    struct { const char *file, *ensure, *release; } g[] = {
+        {"src/esp32/applink_esp32.cpp", "static bool memEnsure()", "static void memRelease()"},
+        {"src/nrf52/applink_nrf52.cpp", "static bool alMemEnsure()", "static void alMemRelease()"}};
+    for (auto &x : g)
+    {
+        const std::string src = repo_slurp(x.file);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(2, src_count(src, "= alConnRx("), x.file);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(2, src_count(src, "info, s_lock, now)"), x.file);
+        TEST_ASSERT_TRUE_MESSAGE(src_has(src_fn_body(src, x.ensure), "alLockoutEnsure(&s_lock) ?"), x.file);
+        TEST_ASSERT_FALSE_MESSAGE(src_has(src_fn_body(src, x.release), "s_lock"), x.file);
+        TEST_ASSERT_FALSE_MESSAGE(src_has(src, "free(s_lock)"), x.file);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, src_count(src, "s_lock = "), x.file);   // the definition only
+        TEST_ASSERT_TRUE_MESSAGE(src_has(src_fn_body(src, "void applinkLoop()"), "alLockoutService(&s_lock, s_mem != nullptr, millis());"), x.file);
+    }
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -594,10 +692,16 @@ int main(int, char **)
     RUN_TEST(test_lockout_wrap_per_ip_and_global);
     RUN_TEST(test_lockout_tick_prunes_before_wrap);
     RUN_TEST(test_lockout_sizeof);
+    RUN_TEST(test_lockout_empty_states);
+    RUN_TEST(test_lockout_keep_while_locked_and_mem_released);
+    RUN_TEST(test_lockout_never_freed_while_mem_present);
+    RUN_TEST(test_lockout_partial_failures_pruned_then_freed);
     RUN_TEST(test_resume_parse);
     RUN_TEST(test_resume_parse_bad);
     RUN_TEST(test_ok_resume_cap_and_bound);
     RUN_TEST(test_sq_gap_json);
     RUN_TEST(test_hw_label_name_or_number);
+    RUN_TEST(test_lockout_block_lifecycle);
+    RUN_TEST(test_lockout_wiring_of_both_glues);
     return UNITY_END();
 }
