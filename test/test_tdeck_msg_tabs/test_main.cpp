@@ -2,6 +2,7 @@
 #include <unity.h>
 #include <cstdint>
 #include <t-deck/msg_tab_policy.h>
+#include <t-deck/msg_longtext_join.h>
 #include <string>
 #include "../support/repo_file.h"
 
@@ -156,6 +157,172 @@ static void test_heap_trim_never_removes_a_tab(void)
                              "heap trim must not remove a tab (TD-35)");
 }
 
+// ---- MC5-FORMAT-01: parts of a long text as one bubble (msg_longtext_join.h) ----
+static LtjResult ltAdd(LtJoin &j, const char *scope, int ctr, uint32_t ts, const std::string &t, uint8_t st = 0, uint32_t id = 0)
+{
+    return j.add(scope, ctr, ts, t.data(), t.size(), st, id);
+}
+
+static void test_lt_single_unchanged(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", 5, 0, "hello (1/2) world");
+    TEST_ASSERT_EQUAL(LTJ_PLAIN, r.kind);
+    TEST_ASSERT_EQUAL_STRING("hello (1/2) world", r.text.c_str());
+    TEST_ASSERT_EQUAL_UINT8(0, r.marker);
+    r = ltAdd(j, "a", 5, 0, "(0/3) x");
+    TEST_ASSERT_EQUAL(LTJ_PLAIN, r.kind);
+    TEST_ASSERT_EQUAL_STRING("(0/3) x", r.text.c_str());
+}
+
+static void test_lt_emcom_single(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", 5, 0, "[EMCOM] help here");
+    TEST_ASSERT_EQUAL(LTJ_PLAIN, r.kind);
+    TEST_ASSERT_EQUAL_UINT8(1, r.marker);
+    TEST_ASSERT_EQUAL_STRING("help here", r.text.c_str());
+    r = ltAdd(j, "a", 6, 0, "[EMCOM!] now");
+    TEST_ASSERT_EQUAL_UINT8(2, r.marker);
+    TEST_ASSERT_EQUAL_STRING("now", r.text.c_str());
+    r = ltAdd(j, "a", 7, 0, "[EMCOM] ");   // bare marker stays text
+    TEST_ASSERT_EQUAL_UINT8(0, r.marker);
+    TEST_ASSERT_EQUAL_STRING("[EMCOM] ", r.text.c_str());
+}
+
+static void test_lt_order_and_join_no_trim(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", 10, 1000, "(1/3) one ");
+    TEST_ASSERT_EQUAL(LTJ_NEW, r.kind);
+    TEST_ASSERT_EQUAL_STRING("one [parts 2-3 missing]", r.text.c_str());
+    r = ltAdd(j, "a", 11, 2000, "(2/3) two ");
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    TEST_ASSERT_EQUAL_STRING("one two [part 3 missing]", r.text.c_str());
+    r = ltAdd(j, "a", 12, 3000, "(3/3) three");
+    TEST_ASSERT_EQUAL_STRING("one two three", r.text.c_str());
+    TEST_ASSERT_EQUAL_UINT8(3, r.got);
+    TEST_ASSERT_EQUAL_STRING("3 parts", ltjDetail(*j.find(r.gid)).c_str());
+}
+
+static void test_lt_gap_and_late_part(void)
+{
+    LtJoin j;
+    ltAdd(j, "a", 20, 0, "(1/4) A");
+    LtjResult r = ltAdd(j, "a", 23, 10, "(4/4) D");
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    TEST_ASSERT_EQUAL_STRING("A[parts 2-3 missing]D", r.text.c_str());
+    TEST_ASSERT_EQUAL_STRING("2 of 4 parts", ltjDetail(*j.find(r.gid)).c_str());
+    r = ltAdd(j, "a", 21, 20, "(2/4) B");
+    TEST_ASSERT_EQUAL_STRING("AB[part 3 missing]D", r.text.c_str());
+    r = ltAdd(j, "a", 22, 30, "(3/4) C");
+    TEST_ASSERT_EQUAL_STRING("ABCD", r.text.c_str());
+}
+
+static void test_lt_part_before_part_one(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", 31, 0, "(2/2) B");
+    TEST_ASSERT_EQUAL(LTJ_NEW, r.kind);
+    TEST_ASSERT_EQUAL_STRING("[part 1 missing]B", r.text.c_str());
+    r = ltAdd(j, "a", 30, 5, "(1/2) A");
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    TEST_ASSERT_EQUAL_STRING("AB", r.text.c_str());
+}
+
+static void test_lt_duplicate_ignored(void)
+{
+    LtJoin j;
+    ltAdd(j, "a", 40, 0, "(1/2) A");
+    LtjResult r = ltAdd(j, "a", 40, 5, "(1/2) other");
+    TEST_ASSERT_EQUAL(LTJ_DUP, r.kind);
+    TEST_ASSERT_EQUAL_STRING("A[part 2 missing]", r.text.c_str());
+}
+
+static void test_lt_two_interleaved_texts(void)
+{
+    LtJoin j;
+    LtjResult a1 = ltAdd(j, "a", 50, 0, "(1/2) A1");
+    LtjResult b1 = ltAdd(j, "a", 60, 1, "(1/2) B1");   // other counter, same sender
+    LtjResult c1 = ltAdd(j, "b", 50, 2, "(1/2) C1");   // other sender, same counter
+    TEST_ASSERT_NOT_EQUAL(a1.gid, b1.gid);
+    TEST_ASSERT_NOT_EQUAL(a1.gid, c1.gid);
+    LtjResult b2 = ltAdd(j, "a", 61, 3, "(2/2) B2");
+    LtjResult a2 = ltAdd(j, "a", 51, 4, "(2/2) A2");
+    TEST_ASSERT_EQUAL_STRING("B1B2", b2.text.c_str());
+    TEST_ASSERT_EQUAL_STRING("A1A2", a2.text.c_str());
+    TEST_ASSERT_EQUAL(a1.gid, a2.gid);
+}
+
+static void test_lt_counter_wrap(void)
+{
+    LtJoin j;
+    ltAdd(j, "a", 999, 0, "(1/3) x");
+    LtjResult r = ltAdd(j, "a", 0, 1, "(2/3) y");     // 999 + 1 wraps to 0 (counter mod 1000)
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    r = ltAdd(j, "a", 1, 2, "(3/3) z");
+    TEST_ASSERT_EQUAL_STRING("xyz", r.text.c_str());
+}
+
+static void test_lt_same_key_after_window(void)
+{
+    LtJoin j;
+    LtjResult a = ltAdd(j, "a", 70, 0, "(1/2) A");
+    LtjResult in = ltAdd(j, "a", 71, LTJ_WINDOW_MS, "(2/2) B");        // exactly 15 min: still the same text
+    TEST_ASSERT_EQUAL(LTJ_MERGED, in.kind);
+    TEST_ASSERT_EQUAL(a.gid, in.gid);
+    LtjResult late = ltAdd(j, "a", 70, LTJ_WINDOW_MS + 1, "(1/2) C");  // one ms later than the first part + window
+    TEST_ASSERT_EQUAL(LTJ_NEW, late.kind);
+    TEST_ASSERT_NOT_EQUAL(a.gid, late.gid);
+    TEST_ASSERT_EQUAL_STRING("C[part 2 missing]", late.text.c_str());
+}
+
+static void test_lt_unknown_counter_not_grouped(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", -1, 0, "(1/2) A");
+    TEST_ASSERT_EQUAL(LTJ_PLAIN, r.kind);
+    TEST_ASSERT_EQUAL_STRING("(1/2) A", r.text.c_str());
+}
+
+static void test_lt_weakest_state(void)
+{
+    LtJoin j;
+    ltAdd(j, "a", 80, 0, "(1/3) a", 2, 101);   // ACK
+    LtjResult r = ltAdd(j, "a", 81, 1, "(2/3) b", 1, 102);   // heard
+    TEST_ASSERT_EQUAL_UINT8(1, r.status);
+    r = ltAdd(j, "a", 82, 2, "(3/3) c", 4, 103);   // held
+    TEST_ASSERT_EQUAL_UINT8(1, r.status);          // heard < held < ACK
+    TEST_ASSERT_EQUAL_UINT16(r.gid, j.setStatus(102, 4, &r));
+    TEST_ASSERT_EQUAL_UINT8(4, r.status);          // held, held, ACK
+    j.setStatus(102, 2, &r);
+    TEST_ASSERT_EQUAL_UINT8(4, r.status);          // held is weaker than ACK
+    j.setStatus(103, 2, &r);
+    TEST_ASSERT_EQUAL_UINT8(2, r.status);          // all ACK
+    j.setStatus(101, 3, &r);
+    TEST_ASSERT_EQUAL_UINT8(3, r.status);          // any failed part = failed
+    TEST_ASSERT_EQUAL_UINT16(0, j.setStatus(999, 1, &r));
+}
+
+static void test_lt_emcom_long(void)
+{
+    LtJoin j;
+    LtjResult r = ltAdd(j, "a", 90, 0, "[EMCOM] (1/2) first ");
+    TEST_ASSERT_EQUAL_UINT8(1, r.marker);
+    r = ltAdd(j, "a", 91, 1, "[EMCOM!] (2/2) second");
+    TEST_ASSERT_EQUAL_UINT8(2, r.marker);
+    TEST_ASSERT_EQUAL_STRING("first second", r.text.c_str());
+}
+
+static void test_lt_group_cap_forgets_oldest(void)
+{
+    LtJoin j;
+    LtjResult first = ltAdd(j, "a", 0, 0, "(1/2) x");
+    for(int i = 1; i <= LTJ_MAX_GROUPS; i++) ltAdd(j, "a", i * 10, 0, "(1/2) y");
+    TEST_ASSERT_NULL(j.find(first.gid));
+}
+
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -178,5 +345,18 @@ int main(int, char **)
     RUN_TEST(test_system_body_keep_from);
     RUN_TEST(test_utf8_align_skips_continuation);
     RUN_TEST(test_heap_trim_never_removes_a_tab);
+    RUN_TEST(test_lt_single_unchanged);
+    RUN_TEST(test_lt_emcom_single);
+    RUN_TEST(test_lt_order_and_join_no_trim);
+    RUN_TEST(test_lt_gap_and_late_part);
+    RUN_TEST(test_lt_part_before_part_one);
+    RUN_TEST(test_lt_duplicate_ignored);
+    RUN_TEST(test_lt_two_interleaved_texts);
+    RUN_TEST(test_lt_counter_wrap);
+    RUN_TEST(test_lt_same_key_after_window);
+    RUN_TEST(test_lt_unknown_counter_not_grouped);
+    RUN_TEST(test_lt_weakest_state);
+    RUN_TEST(test_lt_emcom_long);
+    RUN_TEST(test_lt_group_cap_forgets_oldest);
     return UNITY_END();
 }
