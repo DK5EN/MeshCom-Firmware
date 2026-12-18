@@ -43,6 +43,10 @@ LV_IMG_DECLARE(mc_logo_img);
 #include "pos_persist.h"
 #include "msg_persist_policy.h"
 #include "msg_tab_policy.h"
+#include "mc5_radio.h"            // MC5_ENABLED
+#if MC5_ENABLED
+#include "msg_longtext_join.h"   // MC5-FORMAT-01: parts of a long text as one bubble, EMCOM marker
+#endif
 #include <esp_heap_caps.h>
 #include "event_functions.h"
 #include "dm_prefill.h"
@@ -195,6 +199,15 @@ struct MsgBubble
     // messages.json (after a reboot both are 0 = unknown, no glyph).
     uint32_t msg_id = 0;   // 0 = unknown / not an own message
     uint8_t status = 0;    // own_msg_id[][4]: 0 pending, 1 heard, 2 ACK, 3 failed, 4 held
+#if MC5_ENABLED
+    // MC5-FORMAT-01, RAM only (messages.json unchanged): lt_ctr/lt_ts come with a received or sent text (counter 0..1023,
+    // millis), the rest is set when the bubble holds a long text (lt_gid != 0) or an EMCOM marker (lt_marker 1 / 2).
+    int16_t lt_ctr = -1;
+    uint32_t lt_ts = 0;
+    uint16_t lt_gid = 0;
+    uint8_t lt_marker = 0;
+    uint8_t lt_got = 0, lt_total = 0;
+#endif
 };
 
 struct MsgTabEntry
@@ -3413,6 +3426,46 @@ static void sys_msg_save_timer_cb(lv_timer_t *timer)
     sys_msg_save_timer = NULL; 
 }
 
+#if MC5_ENABLED
+// MC5-FORMAT-01: the open long texts (at most LTJ_MAX_GROUPS, pieces and states). The model keeps ONE bubble per text:
+// its body is the joined text, msg_id is the id of the first part seen. persisted_msgs and messages.json keep one raw
+// entry per part, as before; after a reboot (or tdeck_reset_msg_tabs) the parts show as single bubbles again.
+static LtJoin s_lt;
+static bool s_lt_merged = false;   // the last msg_tabs_add_message() folded a part into an existing bubble
+
+// Strips the EMCOM marker, joins parts. true: `shown` is not a new bubble, an existing one took the part.
+static bool msg_lt_apply(MsgTabEntry &entry, const String &group, MsgBubble &shown)
+{
+    s_lt_merged = false;
+    if(shown.type == MsgBubbleType::System)
+        return false;
+    LtjResult r = s_lt.add(std::string(group.c_str()) + "\n" + shown.header.c_str(), shown.lt_ctr, shown.lt_ts,
+                           shown.body.c_str(), shown.body.length(), shown.status, shown.msg_id);
+    shown.body = r.text.c_str();
+    shown.lt_marker = r.marker;
+    if(r.kind == LTJ_PLAIN)
+        return false;
+    shown.lt_gid = r.gid;
+    shown.lt_got = r.got;
+    shown.lt_total = r.total;
+    shown.status = r.status;
+    if(r.kind == LTJ_NEW)
+        return false;
+    for(MsgBubble &b : entry.bubbles)
+    {
+        if(b.lt_gid != r.gid)
+            continue;
+        b.body = shown.body;
+        b.lt_marker = shown.lt_marker;
+        b.lt_got = r.got;
+        b.status = r.status;
+        s_lt_merged = true;
+        return true;
+    }
+    return false;   // the bubble of this text was trimmed away: the joined text so far is shown as a new bubble
+}
+#endif
+
 static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
 {
     String normalized = group;
@@ -3481,10 +3534,21 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
         }
     }
 
-    entry->bubbles.push_back(bubble);
-    msg_tabs_trim_history(entry->bubbles);
+#if MC5_ENABLED
+    MsgBubble shown = bubble;
+    const bool lt_joined = msg_lt_apply(*entry, normalized, shown);
+    const MsgBubble &vb = shown;
+#else
+    const bool lt_joined = false;
+    const MsgBubble &vb = bubble;
+#endif
+    if(!lt_joined)
+    {
+        entry->bubbles.push_back(vb);
+        msg_tabs_trim_history(entry->bubbles);
+    }
 
-    /* Persist messages */
+    /* Persist messages (the raw part, as received) */
     if(!loading_messages_from_file)
     {
         if (bubble.type != MsgBubbleType::System)
@@ -3533,17 +3597,23 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
     // Also do NOT switch tabs if we are currently loading messages from file.
     if (!loading_messages_from_file)
     {
-        if (index == msg_active_tab_index)
+        if (lt_joined)
+        {
+            // a part of an open long text: the bubble changed, no new bubble, no tab switch
+            if (index == msg_active_tab_index)
+                msg_render_active_tab();
+        }
+        else if (index == msg_active_tab_index)
         {
             // Already active, just append to view -- and trim it like the model
-            msg_list_append_bubble(bubble);
+            msg_list_append_bubble(vb);
             msg_list_trim_view();
 
             lv_obj_t *last = lv_obj_get_child(msg_list, -1);
             if(last != NULL)
                 lv_obj_scroll_to_view(last, LV_ANIM_ON);
         }
-        else if (bubble.type != MsgBubbleType::System || msg_active_tab_index < 0)
+        else if (vb.type != MsgBubbleType::System || msg_active_tab_index < 0)
         {
             msg_tabs_select_index(index);
         }
@@ -3649,6 +3719,15 @@ static String msg_footer_text(const MsgBubble &bubble)
             text += glyph;
         }
     }
+#if MC5_ENABLED
+    if(bubble.lt_total > 0)   // long text: "3 parts" / "2 of 3 parts"
+    {
+        text += "  ";
+        if(bubble.lt_got < bubble.lt_total)
+            text += String((unsigned)bubble.lt_got) + " of ";
+        text += String((unsigned)bubble.lt_total) + " parts";
+    }
+#endif
     return text;
 }
 
@@ -3753,6 +3832,14 @@ static void msg_list_append_bubble(const MsgBubble &bubble)
         }
     }
 
+#if MC5_ENABLED
+    if(bubble.lt_marker != 0)   // EMCOM: red label in front of the header, theme accent, existing font
+    {
+        lv_obj_t *emcom = lv_label_create(header_row);
+        lv_label_set_text(emcom, bubble.lt_marker == 2 ? "EMCOM urgent" : "EMCOM");
+        lv_obj_set_style_text_color(emcom, lv_color_hex(tdeck_theme_pal().accent), LV_PART_MAIN);
+    }
+#endif
     lv_obj_t *header = lv_label_create(header_row);
     lv_label_set_text(header, display_header.c_str());
     lv_obj_add_style(header, &tdeck_style_muted, LV_PART_MAIN);
@@ -3967,6 +4054,10 @@ static void bubble_delete_event_cb(lv_event_t * e)
     // Find the tab entry for the group
     int idx = -1;
     MsgTabEntry *entry = msg_tabs_find_entry(data->group, &idx);
+#if MC5_ENABLED
+    uint16_t del_gid = 0;      // long text deleted: all its raw parts go from persisted_msgs
+    uint8_t del_marker = 0;    // EMCOM single: persisted body still has the marker
+#endif
     if(entry != NULL)
     {
         // find matching bubble
@@ -3975,6 +4066,10 @@ static void bubble_delete_event_cb(lv_event_t * e)
             const MsgBubble &b = entry->bubbles[i];
             if(b.timestamp == data->timestamp && b.header == data->header && b.body == data->body)
             {
+#if MC5_ENABLED
+                del_gid = b.lt_gid;
+                del_marker = b.lt_marker;
+#endif
                 entry->bubbles.erase(entry->bubbles.begin() + i);
 
                 // If this conversation became empty, remove its tab so empty groups are not shown
@@ -3995,7 +4090,23 @@ static void bubble_delete_event_cb(lv_event_t * e)
     {
         const String &g = it->first;
         const MsgBubble &b = it->second;
-        if(g.equalsIgnoreCase(data->group) && b.timestamp == data->timestamp && b.header == data->header && b.body == data->body)
+        bool hit = g.equalsIgnoreCase(data->group) && b.timestamp == data->timestamp && b.header == data->header && b.body == data->body;
+#if MC5_ENABLED
+        if(!hit && g.equalsIgnoreCase(data->group) && b.header == data->header)
+        {
+            // the persisted copy is raw: a part of the deleted long text, or the text with its EMCOM marker
+            const LtjGroup *lg = del_gid != 0 ? s_lt.find(del_gid) : NULL;
+            LongTextInfo li;
+            uint8_t skip = 0;
+            if(lg != NULL && ltParsePrefix(b.body.c_str(), b.body.length(), &li) && li.total == lg->total && lg->part[li.part].have &&
+               lg->part[li.part].piece == b.body.c_str() + li.prefix_len)
+                hit = true;
+            else if(del_gid == 0 && del_marker != 0 && b.timestamp == data->timestamp &&
+                    ltMarkerOf(b.body.c_str(), b.body.length(), &skip) == del_marker && data->body == (b.body.c_str() + skip))
+                hit = true;
+        }
+#endif
+        if(hit)
         {
             it = persisted_msgs.erase(it);
         }
@@ -5179,11 +5290,22 @@ void tdeck_add_MSG(aprsMessage aprsmsg, bool bWithAudio)
         bubble.msg_id = aprsmsg.msg_id;
         Serial.printf("[MSGSTAT];%08X;new\n", (unsigned)bubble.msg_id);
     }
+#if MC5_ENABLED
+    if(aprsmsg.msg_id != 0)   // same counter the web GUI groups by (id & 1023)
+    {
+        bubble.lt_ctr = (int16_t)(aprsmsg.msg_id & 1023);
+        bubble.lt_ts = (uint32_t)millis();
+    }
+#endif
 
     msg_tabs_add_message(conversation, bubble);
     
-    // Only focus and alert if NOT loading from file
-    if (!loading_messages_from_file) {
+    // Only focus and alert if NOT loading from file. A further part of an open long text raises no second alert.
+    if (!loading_messages_from_file
+#if MC5_ENABLED
+        && !s_lt_merged
+#endif
+        ) {
         msg_focus_and_alert(bWithAudio);
     }
 }                  
@@ -5250,15 +5372,31 @@ void tdeck_set_msg_status(uint32_t msg_id, uint8_t status)
     if(msg_id != 0)
     {
         MsgBubble match;   // copy of the updated model bubble, source of the footer text
+        uint32_t wrapper_id = msg_id;   // msg_id the live wrapper is tagged with
+        uint16_t lt_gid = 0;
+        uint8_t lt_status = status;
+#if MC5_ENABLED
+        // a part of a long text: the bubble shows the weakest state of its parts
+        LtjResult lr;
+        lt_gid = s_lt.setStatus(msg_id, status, &lr);
+        if(lt_gid != 0)
+            lt_status = lr.status;
+#endif
 
         for(MsgTabEntry &entry : msg_tab_entries)
         {
             for(MsgBubble &b : entry.bubbles)
             {
-                if(b.type == MsgBubbleType::Outgoing && b.msg_id == msg_id)
+                const bool lt_hit = false
+#if MC5_ENABLED
+                    || (lt_gid != 0 && b.lt_gid == lt_gid)
+#endif
+                    ;
+                if(b.type == MsgBubbleType::Outgoing && (b.msg_id == msg_id || lt_hit))
                 {
-                    b.status = status;
+                    b.status = lt_hit ? lt_status : status;
                     match = b;
+                    wrapper_id = b.msg_id;
                     found = true;
                 }
             }
@@ -5278,7 +5416,7 @@ void tdeck_set_msg_status(uint32_t msg_id, uint8_t status)
             for(uint32_t i = 0; i < cnt; ++i)
             {
                 lv_obj_t *wrapper = lv_obj_get_child(msg_list, i);
-                if(wrapper == NULL || (uintptr_t)lv_obj_get_user_data(wrapper) != (uintptr_t)msg_id)
+                if(wrapper == NULL || (uintptr_t)lv_obj_get_user_data(wrapper) != (uintptr_t)wrapper_id)
                     continue;
 
                 lv_obj_t *bubble_obj = lv_obj_get_child(wrapper, 0);
