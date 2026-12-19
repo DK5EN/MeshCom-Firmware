@@ -77,9 +77,29 @@ static void test_both_paths_use_the_helper(void)
     }
 }
 
+// RX-SINGLE-01: an SX127x takes the SX126x "endless" value as a limit of 1023 symbols and then stops
+// receiving, so every receive start must use the per-chip constant.
+static void test_endless_receive_is_per_chip(void)
+{
+    std::string s = slurp("src/esp32/esp32_main.cpp");
+    const char *def = "#ifdef SX127X\n#define LORA_RX_ENDLESS 0\n#else\n#define LORA_RX_ENDLESS RADIOLIB_SX126X_RX_TIMEOUT_INF\n#endif";
+    TEST_ASSERT_TRUE(s.find(def) != std::string::npos);
+    int raw = 0, starts = 0;
+    for (size_t p = s.find("RADIOLIB_SX126X_RX_TIMEOUT_INF"); p != std::string::npos; p = s.find("RADIOLIB_SX126X_RX_TIMEOUT_INF", p + 1))
+        raw++;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, raw, "use LORA_RX_ENDLESS");
+    const std::string call = "radio.startReceive(";
+    for (size_t p = s.find(call); p != std::string::npos; p = s.find(call, p + 1)) {
+        starts++;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.compare(p + call.size(), 15, "LORA_RX_ENDLESS"), "startReceive without LORA_RX_ENDLESS");
+    }
+    TEST_ASSERT_GREATER_THAN_INT(5, starts);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_endless_receive_is_per_chip);
     RUN_TEST(test_helper_passes_optimize_false_by_default);
     RUN_TEST(test_helper_tdeckpro_keeps_table);
     RUN_TEST(test_tdeckpro_dispatch_uses_the_one_arg_overload);

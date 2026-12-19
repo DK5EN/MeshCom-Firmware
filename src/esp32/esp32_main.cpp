@@ -1076,6 +1076,14 @@ void esp32SetWifiEnabled(bool on)
 // LRF W2b: the Module* of the radio, kept for the read-only chip diagnostic (esp32_radio_diag.h).
 static Module *g_radio_mod = nullptr;
 #define MC_RADIO_MODULE(...) (g_radio_mod = new Module(__VA_ARGS__))
+
+// RX-SINGLE-01: the "receive without end" value of startReceive() differs per chip. An SX127x reads the
+// SX126x value 0xFFFFFF as a limit of 1023 symbols (8.4 s at SF11, 4.2 s at SF10) and switches its receiver off.
+#ifdef SX127X
+#define LORA_RX_ENDLESS 0
+#else
+#define LORA_RX_ENDLESS RADIOLIB_SX126X_RX_TIMEOUT_INF
+#endif
 #if defined(SX1262X) || defined(SX126X) || defined(SX1262_E22) || defined(SX1268_E22) || \
     defined(SX1262_V3) || defined(USING_SX1262) || defined(SX1262_E290) || defined(SX1262_V4) || defined(BOARD_E220)
 #define MC_RADIO_SX126X_FAMILY 1
@@ -1450,7 +1458,7 @@ bool loraRxRearmAfterScan(void)
         delay(2);
     #endif
 
-    const int state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+    const int state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
     radio.setPacketReceivedAction(setFlagReceive);
     bEnableInterruptReceive = true;
 
@@ -2753,7 +2761,7 @@ void esp32setup()
 
         // start scanning the channel
         printdeb(F("[LoRa]...Starting to listen ... "));
-        state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+        state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
         if (state == RADIOLIB_ERR_NONE)
         {
             printlndeb(F("success"));
@@ -2794,7 +2802,7 @@ void esp32setup()
             digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
             delay(2);
         #endif
-        state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+        state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
         if (state == RADIOLIB_ERR_NONE)
         {
             printlndeb("success");
@@ -2828,7 +2836,7 @@ void esp32setup()
 
             // start scanning the channel
             printdeb(F("[LoRa]...Starting to listen ... "));
-            state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+            state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
             if (state == RADIOLIB_ERR_NONE)
             {
                 printlndeb("success");
@@ -2856,7 +2864,7 @@ void esp32setup()
 
             // start scanning the channel
             printdeb(F("[E220] Starting to listen ... "));
-            state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+            state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
             if (state == RADIOLIB_ERR_NONE)
             {
                 printlndeb("success!");
@@ -3914,7 +3922,7 @@ static void loraTxNormalEnd(void)
             digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
             delay(2);
         #endif
-        int state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);           // Radio in RX zuerst
+        int state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);           // Radio in RX zuerst
         radio.setPacketReceivedAction(setFlagReceive);
         bEnableInterruptReceive = true;
         radio.setPacketReceivedAction(setFlagReceive); //KBC 0801
@@ -4153,7 +4161,7 @@ static void loraTxStep(bool fromWait)
                     delay(2);
                 #endif
 
-                radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF,
+                radio.startReceive(LORA_RX_ENDLESS,
                     RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED),
                     RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
                 radio.setPacketReceivedAction(setFlagReceive);
@@ -4259,7 +4267,7 @@ static void loraTxStep(bool fromWait)
                         #endif
                         // LRF W2b: chip mode just before the restart (read-only; debug only)
                         const char *rxs_mode_before = bLORADEBUG ? rxsChipModeName() : "na";
-                        int state = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+                        int state = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
                         g_rxs_restarts++;
                         g_rxs.noteAction(RXS_BY_WATCHDOG, millis());
 
@@ -4554,7 +4562,7 @@ static void loraTxStep(bool fromWait)
                             digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
                             delay(2);
                         #endif
-                        radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+                        radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
                         iReceiveTimeOutTime = millis();
                     }
                 }
@@ -4582,7 +4590,7 @@ static void loraTxStep(bool fromWait)
                         digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
                         delay(2);
                     #endif
-                    radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+                    radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
 
                     iReceiveTimeOutTime = millis();
                 }
@@ -6530,7 +6538,7 @@ static bool checkRXRead(RxCtx &c)
                 digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
                 delay(2);
             #endif
-            int rxstate = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);          // Radio in RX zuerst
+            int rxstate = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);          // Radio in RX zuerst
             radio.setPacketReceivedAction(setFlagReceive);
             bEnableInterruptReceive = true;
             #ifdef LORA_DIO1
@@ -6565,7 +6573,7 @@ static bool checkRXRead(RxCtx &c)
                 digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
                 delay(2);
             #endif
-            int rxstate = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+            int rxstate = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
 
             if(bLORADEBUG)
                 printfdeb("[MC-DBG] RX_RESTARTED src=after_crc_error state=%d\n", rxstate);
@@ -6587,7 +6595,7 @@ static bool checkRXRead(RxCtx &c)
                 digitalWrite(RADIO_CTRL, HIGH);  // RX Mode [OE1KBC]
                 delay(2);
             #endif
-            int rxstate = radio.startReceive(RADIOLIB_SX126X_RX_TIMEOUT_INF, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
+            int rxstate = radio.startReceive(LORA_RX_ENDLESS, RADIOLIB_IRQ_RX_DEFAULT_FLAGS | (1UL << RADIOLIB_IRQ_PREAMBLE_DETECTED), RADIOLIB_IRQ_RX_DEFAULT_MASK, 0);
 
             if(bLORADEBUG)
                 printfdeb("[MC-DBG] RX_RESTARTED src=after_other_error state=%d\n", rxstate);
