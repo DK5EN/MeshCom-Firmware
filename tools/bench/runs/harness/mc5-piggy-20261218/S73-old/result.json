@@ -1,0 +1,62 @@
+[
+ {
+  "sender": "DK5EN-1",
+  "own": 22,
+  "own_copies": 27,
+  "all_copies": 29,
+  "all_copies_rx": {
+   "DK5EN-92": 22,
+   "DK5EN-90": 29
+  },
+  "missing": {
+   "DK5EN-92": [
+    "EA25A20A",
+    "EA25A20E",
+    "EA25A210",
+    "EA25A211",
+    "EA25A214",
+    "EA25A21C",
+    "EA25A21D"
+   ],
+   "DK5EN-90": []
+  },
+  "skips": {},
+  "wait_ms": [
+   36,
+   37
+  ],
+  "len4": 1494,
+  "len5": 960,
+  "mc4_direct": {
+   "DK5EN-14": 22
+  }
+ },
+ {
+  "sender": "DK5EN-14",
+  "own": 20,
+  "own_copies": 20,
+  "all_copies": 20,
+  "all_copies_rx": {
+   "DK5EN-92": 17,
+   "DK5EN-90": 20
+  },
+  "missing": {
+   "DK5EN-92": [
+    "B5978386",
+    "B5978390",
+    "B5978397"
+   ],
+   "DK5EN-90": []
+  },
+  "skips": {},
+  "wait_ms": [
+   36,
+   38
+  ],
+  "len4": 1191,
+  "len5": 748,
+  "mc4_direct": {
+   "DK5EN-1": 20
+  }
+ }
+]

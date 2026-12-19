@@ -1,0 +1,154 @@
+[
+ {
+  "case": "C12-DK5EN-1",
+  "sent": 6,
+  "relay_heard": 5,
+  "relay_sent_mc4": 5,
+  "relay_sent_mc5": 5,
+  "relay_twice": [],
+  "DK5EN-92 L4": {
+   "direct": 5,
+   "via_relay": "5/5",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 0,
+   "via_relay": "5/5",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C34-DK5EN-1",
+  "sent": 6,
+  "relay_heard": 6,
+  "relay_sent_mc4": 6,
+  "relay_sent_mc5": 6,
+  "relay_twice": [],
+  "DK5EN-92 L4": {
+   "direct": 5,
+   "via_relay": "5/6",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C12-DK5EN-14",
+  "sent": 6,
+  "relay_heard": 6,
+  "relay_sent_mc4": 6,
+  "relay_sent_mc5": 6,
+  "relay_twice": [],
+  "DK5EN-92 L4": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 0,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C34-DK5EN-14",
+  "sent": 6,
+  "relay_heard": 6,
+  "relay_sent_mc4": 6,
+  "relay_sent_mc5": 6,
+  "relay_twice": [],
+  "DK5EN-92 L4": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C12-DK5EN-92",
+  "sent": 6,
+  "relay_heard": 5,
+  "relay_sent_mc4": 5,
+  "relay_sent_mc5": 5,
+  "relay_twice": [],
+  "DK5EN-14 L4": {
+   "direct": 6,
+   "via_relay": "5/5",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 0,
+   "via_relay": "5/5",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C34-DK5EN-92",
+  "sent": 6,
+  "relay_heard": 4,
+  "relay_sent_mc4": 4,
+  "relay_sent_mc5": 4,
+  "relay_twice": [],
+  "DK5EN-14 L4": {
+   "direct": 6,
+   "via_relay": "4/4",
+   "new_not_once": []
+  },
+  "DK5EN-90 L5": {
+   "direct": 6,
+   "via_relay": "4/4",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C12-DK5EN-90",
+  "sent": 6,
+  "relay_heard": 5,
+  "relay_sent_mc4": 5,
+  "relay_sent_mc5": 5,
+  "relay_twice": [],
+  "DK5EN-14 L5": {
+   "direct": 0,
+   "via_relay": "5/5",
+   "new_not_once": []
+  },
+  "DK5EN-92 L4": {
+   "direct": 5,
+   "via_relay": "4/5",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ },
+ {
+  "case": "C34-DK5EN-90",
+  "sent": 6,
+  "relay_heard": 6,
+  "relay_sent_mc4": 6,
+  "relay_sent_mc5": 6,
+  "relay_twice": [],
+  "DK5EN-14 L5": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "DK5EN-92 L4": {
+   "direct": 6,
+   "via_relay": "6/6",
+   "new_not_once": []
+  },
+  "hop_wrong": []
+ }
+]
