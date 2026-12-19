@@ -4132,6 +4132,46 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_emcom_rank": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-D MC5_ENABLED=1",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<Regexp.cpp>",
+   "+<regex_functions.cpp>",
+   "+<aprs_functions.cpp>",
+   "+<charset_filter.cpp>",
+   "+<txring_functions.cpp>",
+   "+<dm_stats.cpp>",
+   "+<dm_dedup.cpp>",
+   "+<reack_limiter.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_emcom_rank"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_esp32_flash_lifecycle": {
   "build_flags": [
    "-std=gnu++17",
@@ -4326,7 +4366,8 @@
    "+<regex_functions.cpp>",
    "+<aprs_functions.cpp>",
    "+<charset_filter.cpp>",
-   "+<extudp_functions.cpp>"
+   "+<extudp_functions.cpp>",
+   "+<long_text_send.cpp>"
   ],
   "extra_scripts": [
    "pre:tools/mc_build_defines.py",
@@ -5388,6 +5429,38 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_long_text": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<msgid_counter.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_long_text"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_loop_scheduler": {
   "build_flags": [
    "-std=gnu++17",
@@ -5585,6 +5658,38 @@
   "test_build_src": "True",
   "test_filter": [
    "test_mc5_codec"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_mc5_extra": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<mc5_codec.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_mc5_extra"
   ],
   "test_framework": "unity"
  },
@@ -6914,7 +7019,8 @@
   ],
   "build_src_filter": [
    "-<*>",
-   "+<esp32/serial_command_esp32.cpp>"
+   "+<esp32/serial_command_esp32.cpp>",
+   "+<long_text_send.cpp>"
   ],
   "extra_scripts": [
    "pre:tools/mc_build_defines.py",
@@ -6944,7 +7050,8 @@
   ],
   "build_src_filter": [
    "-<*>",
-   "+<nrf52/serial_command_nrf52.cpp>"
+   "+<nrf52/serial_command_nrf52.cpp>",
+   "+<long_text_send.cpp>"
   ],
   "extra_scripts": [
    "pre:tools/mc_build_defines.py",
