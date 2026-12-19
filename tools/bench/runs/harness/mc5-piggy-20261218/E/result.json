@@ -1,0 +1,52 @@
+[
+ {
+  "case": "E4",
+  "from": "DK5EN-1 L4",
+  "gateway": "DK5EN-90 L4",
+  "sent": 5,
+  "gateway_heard": 5,
+  "uploaded": 5,
+  "uploaded_twice": [],
+  "ack_on_air": 5,
+  "ack_at_sender": 5,
+  "no_ack": []
+ },
+ {
+  "case": "E4",
+  "from": "DK5EN-92 L4",
+  "gateway": "DK5EN-90 L4",
+  "sent": 5,
+  "gateway_heard": 4,
+  "uploaded": 4,
+  "uploaded_twice": [],
+  "ack_on_air": 4,
+  "ack_at_sender": 4,
+  "no_ack": [
+   "4106E130"
+  ]
+ },
+ {
+  "case": "E5",
+  "from": "DK5EN-1 L4",
+  "gateway": "DK5EN-90 L5",
+  "sent": 5,
+  "gateway_heard": 5,
+  "uploaded": 5,
+  "uploaded_twice": [],
+  "ack_on_air": 5,
+  "ack_at_sender": 5,
+  "no_ack": []
+ },
+ {
+  "case": "E5",
+  "from": "DK5EN-14 L5",
+  "gateway": "DK5EN-90 L5",
+  "sent": 5,
+  "gateway_heard": 5,
+  "uploaded": 5,
+  "uploaded_twice": [],
+  "ack_on_air": 5,
+  "ack_at_sender": 5,
+  "no_ack": []
+ }
+]

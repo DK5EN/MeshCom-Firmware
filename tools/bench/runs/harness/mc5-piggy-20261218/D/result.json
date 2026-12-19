@@ -1,0 +1,202 @@
+[
+ {
+  "case": "D1",
+  "from": "DK5EN-1 L4",
+  "to": "DK5EN-14 L4",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D1",
+  "from": "DK5EN-92 L4",
+  "to": "DK5EN-90 L4",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D2",
+  "from": "DK5EN-1 L4",
+  "to": "DK5EN-14 L5",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D2",
+  "from": "DK5EN-92 L4",
+  "to": "DK5EN-90 L5",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D3",
+  "from": "DK5EN-14 L5",
+  "to": "DK5EN-1 L4",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D3",
+  "from": "DK5EN-90 L5",
+  "to": "DK5EN-92 L4",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D4a",
+  "from": "DK5EN-1 L5",
+  "to": "DK5EN-90 L5",
+  "sent": 14,
+  "arrived": 13,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": [
+   "B59783E7",
+   "B5978000",
+   "B59787E7",
+   "B5978001",
+   "B5978002",
+   "B5978003",
+   "B5978004",
+   "EA25A6AD"
+  ]
+ },
+ {
+  "case": "D4a",
+  "from": "DK5EN-14 L5",
+  "to": "DK5EN-92 L5",
+  "sent": 7,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": [
+   "B59787E7"
+  ]
+ },
+ {
+  "case": "D4b",
+  "from": "DK5EN-90 L5",
+  "to": "DK5EN-1 L5",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ },
+ {
+  "case": "D4b",
+  "from": "DK5EN-92 L5",
+  "to": "DK5EN-14 L5",
+  "sent": 6,
+  "arrived": 6,
+  "acked": 6,
+  "on_air": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "new_not_once": [],
+  "not_acked": []
+ }
+]

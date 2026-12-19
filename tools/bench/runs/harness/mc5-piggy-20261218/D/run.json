@@ -1,0 +1,117 @@
+{
+ "label": "D",
+ "sync": "73",
+ "cases": [
+  {
+   "name": "D1",
+   "listen5": [],
+   "sends": [
+    [
+     "DK5EN-1",
+     "DK5EN-14"
+    ],
+    [
+     "DK5EN-92",
+     "DK5EN-90"
+    ]
+   ],
+   "relay": "DK5EN-1",
+   "copies": true,
+   "t0": 1797627155.0423481,
+   "t1": 1797627401.375804,
+   "sent": {}
+  },
+  {
+   "name": "D2",
+   "listen5": [
+    "DK5EN-14",
+    "DK5EN-90"
+   ],
+   "sends": [
+    [
+     "DK5EN-1",
+     "DK5EN-14"
+    ],
+    [
+     "DK5EN-92",
+     "DK5EN-90"
+    ]
+   ],
+   "relay": "DK5EN-1",
+   "copies": true,
+   "t0": 1797627417.419489,
+   "t1": 1797627663.31083,
+   "sent": {}
+  },
+  {
+   "name": "D3",
+   "listen5": [
+    "DK5EN-14",
+    "DK5EN-90"
+   ],
+   "sends": [
+    [
+     "DK5EN-14",
+     "DK5EN-1"
+    ],
+    [
+     "DK5EN-90",
+     "DK5EN-92"
+    ]
+   ],
+   "relay": "DK5EN-1",
+   "copies": true,
+   "t0": 1797627679.3610811,
+   "t1": 1797627896.0593102,
+   "sent": {}
+  },
+  {
+   "name": "D4a",
+   "listen5": [
+    "DK5EN-1",
+    "DK5EN-14",
+    "DK5EN-92",
+    "DK5EN-90"
+   ],
+   "sends": [
+    [
+     "DK5EN-1",
+     "DK5EN-90"
+    ],
+    [
+     "DK5EN-14",
+     "DK5EN-92"
+    ]
+   ],
+   "relay": "DK5EN-1",
+   "copies": true,
+   "t0": 1797627912.1049652,
+   "t1": 1797628160.8481312,
+   "sent": {}
+  },
+  {
+   "name": "D4b",
+   "listen5": [
+    "DK5EN-1",
+    "DK5EN-14",
+    "DK5EN-92",
+    "DK5EN-90"
+   ],
+   "sends": [
+    [
+     "DK5EN-90",
+     "DK5EN-1"
+    ],
+    [
+     "DK5EN-92",
+     "DK5EN-14"
+    ]
+   ],
+   "relay": "DK5EN-1",
+   "copies": true,
+   "t0": 1797628176.899766,
+   "t1": 1797628391.2924979,
+   "sent": {}
+  }
+ ]
+}

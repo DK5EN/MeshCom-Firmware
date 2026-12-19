@@ -1,0 +1,13 @@
+{
+ "label": "S73-first",
+ "listener": "DK5EN-92,DK5EN-90",
+ "gap": 30,
+ "copies": "on",
+ "sync": "73",
+ "windows": {
+  "DK5EN-1": [
+   1797622996.4275992,
+   1797623080.211232
+  ]
+ }
+}
