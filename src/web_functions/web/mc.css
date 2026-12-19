@@ -270,6 +270,12 @@ p.symnone,.symhint{font-size:var(--fs-s);color:var(--mcmute);margin:4px 0;}
 .mcdlg .dlgbtns {display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;}
 .mcdlg .dlgbtns button {font-size:var(--fs-m);font-family:inherit;background:var(--mcbg);color:var(--mcgray);border:1px solid var(--mcbord);border-radius:6px;padding:.4rem .9rem;cursor:pointer;}
 .mcdlg .dlgbtns .dlgdanger {border-color:var(--mcred);color:var(--mcred);font-weight:bold;}
+/* MC5-FORMAT-01: EMCOM badge and the gap text of a long text with a missing part */
+.mcemcom {font-size:var(--fs-s);font-weight:bold;border:1px solid var(--mcred);color:var(--mcred);border-radius:4px;padding:0 4px;white-space:nowrap;}
+.mcemcom-urgent {background-color:var(--mcred);color:var(--mcbg);}
+.mcgap {font-style:italic;font-weight:bold;color:var(--mcred);margin:0 .2em;}
+/* MC5-FORMAT-01: a long text fills the bubble up to 300px; on a narrow screen the bubble (300px + 78px of padding and tail) must not be wider than the panel, or an own message is cut off at the right edge */
+@media (max-width:420px) {#messages_panel .message {max-width:calc(100% - 78px);}}
 /* Remote page (sub_page_remote); keep it after the shared rules above */
 .rmrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:7px 0;}
 .rmrow input[type=text],.rmrow input[type=password]{flex:1;min-width:9em;}
@@ -324,9 +330,3 @@ p.symnone,.symhint{font-size:var(--fs-s);color:var(--mcmute);margin:4px 0;}
 #rm_msgs td:nth-child(2),#rm_msgs td:nth-child(4),#rm_log td:nth-child(4),#rm_log td:nth-child(5){display:block;}
 #rm_log td:nth-child(2)::before{content:"from ";}
 #rm_log td:nth-child(3)::before{content:"ctr ";}}
-/* MC5-FORMAT-01: EMCOM badge and the gap text of a long text with a missing part */
-.mcemcom {font-size:var(--fs-s);font-weight:bold;border:1px solid var(--mcred);color:var(--mcred);border-radius:4px;padding:0 4px;white-space:nowrap;}
-.mcemcom-urgent {background-color:var(--mcred);color:var(--mcbg);}
-.mcgap {font-style:italic;font-weight:bold;color:var(--mcred);margin:0 .2em;}
-/* MC5-FORMAT-01: a long text fills the bubble up to 300px; on a narrow screen the bubble (300px + 78px of padding and tail) must not be wider than the panel, or an own message is cut off at the right edge */
-@media (max-width:420px) {#messages_panel .message {max-width:calc(100% - 78px);}}
