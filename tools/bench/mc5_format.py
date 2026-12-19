@@ -632,6 +632,11 @@ class Ctx:
         return ok
 
 
+def node_groups(info: str) -> list[str]:
+    """The groups a node has set, from the "GC-1:9 GC-2:20" line of --info."""
+    return [g for g in re.findall(r"\bGC-\d:(\d+)", info) if g != "0"]
+
+
 def ring(snd: str) -> tuple[str, str, str]:
     """(listen 5 receiver, listen 4 receiver, plain node) for a sender: the next nodes in OWN order."""
     i = OWN.index(snd)
@@ -699,7 +704,8 @@ def run_gap(cx: Ctx) -> None:
     r5, r4, _ = ring(snd)
     if not cx.configure({r5}):
         return
-    texts = ["(1/3) aaa ", f"{cx.a.label} gap short", "(3/3) ccc"]
+    # no space at the end: the web GUI trims a typed text. Sent close together, so no frame of the node itself takes a counter.
+    texts = ["(1/3) aaa", f"{cx.a.label} gap short", "(3/3) ccc"]
     ev = cx.add(
         block="gap",
         kind="gap",
@@ -713,11 +719,11 @@ def run_gap(cx: Ctx) -> None:
     )
     for t in texts:
         cx.send(snd, GROUP, t)
-        time.sleep(cx.a.spacing)
+        time.sleep(1.0)
     time.sleep(cx.a.tail)
     ev["t1"] = time.time()
     cx.pages(ev, [r5, r4])
-    ev["url"] = f"http://{cx.hosts[r5]}/?page=messages"
+    ev["url"] = f"http://{cx.hosts[r5]}/ (Messages)"
     cx.save()
     print(f"gap: done; look at the gap text on {ev['url']}", flush=True)
 
@@ -914,6 +920,13 @@ def run(a: argparse.Namespace) -> int:
                 restore[call].append("--gateway on")
             if re.search(r"Gateway\s+on\b", info):
                 ask(c, "--gateway off", 2)
+            groups = node_groups(info)
+            if GROUP not in groups:  # the message page shows only the groups the node has set
+                restore[call].append(f"--setgrc {';'.join(groups)}")
+                ask(c, f"--setgrc {';'.join([*groups, GROUP][-6:])}", 2)
+            if a.block in ("rm", "all") and re.search(r"\.\.\.RM: off", info):
+                restore[call].append("--remotemgmt off")
+                ask(c, "--remotemgmt on", 2)
             for cmd in ("--setlog on", "--loradebug on"):
                 ask(c, cmd, 1)
             for name, value in (("mc5gap", 30), ("mc5sync", a.sync)):

@@ -25,14 +25,14 @@
         }
       ],
       "hashes": {
-        "src/txring_functions.cpp::addTxRingEntryCore": "240e886e03710e3f",
+        "src/txring_functions.cpp::addTxRingEntryCore": "48aada1521724a50",
         "src/txring_functions.cpp::txRingBeginTx": "5763d221825a9032",
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "56059e77700d2980",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "828027d68d0e2647",
         "src/lora_functions.cpp::doTX": "ef5a7cff990a85cf"
       },
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-19",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {
@@ -264,13 +264,13 @@
       ],
       "hashes": {
         "src/dedup_functions.cpp::is_new_packet": "20727684034c1aa6",
-        "src/txring_functions.cpp::getNextTxSlot": "87deeb7b03380a42",
+        "src/txring_functions.cpp::getNextTxSlot": "99c817c45fe1dca4",
         "src/csma_timing.h::csmaSlotsForPrio": "de0794b7ddcdf268",
         "src/csma_timing.h::csmaTimeoutPrio": "7de5c02ac85b304a",
         "src/csma_timing.h::csmaRearm": "49de83fbb82bcd2b",
         "src/csma_timing.h::csmaShouldRearm": "1e660d2f4e4f6f3e"
       },
-      "reviewed": "2026-11-27",
+      "reviewed": "2026-12-19",
       "review_depth": "model written from the code 2026-11-27 (FORMAL-02 wave 5): today's rules fail DeafNotFirst and RedundantRelayBound for a loud-but-deaf node; candidate rule (noise-scaled hold plus cancel on a heard copy) holds both; operator decision open (RELAY-ORDER-01)"
     }
   ]

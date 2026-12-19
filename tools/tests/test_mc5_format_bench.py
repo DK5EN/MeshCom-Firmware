@@ -294,3 +294,8 @@ def test_long_text_goes_as_post(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_self_test() -> None:
     assert F.self_test() == 0
+
+
+def test_node_groups_reads_the_info_line() -> None:
+    assert F.node_groups(" ...GC-1:9 GC-2:20 GC-3:232 GC-4:262 \n") == ["9", "20", "232", "262"]
+    assert F.node_groups("no groups here") == []
