@@ -1,0 +1,71 @@
+[
+ {
+  "block": "rm",
+  "case": "DK5EN-1 to DK5EN-14",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "-",
+  "verdict": "SKIP",
+  "why": "no password for the target"
+ },
+ {
+  "block": "rm",
+  "case": "DK5EN-1 to DK5EN-92",
+  "from": "DK5EN-1",
+  "to": "DK5EN-92",
+  "mode": "status",
+  "verdict": "PASS",
+  "why": "",
+  "cmd_type24": true,
+  "reply_type24": true,
+  "reply_seen": true,
+  "target": [
+   "ok:ctr"
+  ]
+ },
+ {
+  "block": "rm",
+  "case": "DK5EN-1 to DK5EN-92",
+  "from": "DK5EN-1",
+  "to": "DK5EN-92",
+  "mode": "txq",
+  "verdict": "PASS",
+  "why": "",
+  "cmd_type24": true,
+  "reply_type24": true,
+  "reply_seen": true,
+  "target": [
+   "ok:ctr"
+  ]
+ },
+ {
+  "block": "rm",
+  "case": "DK5EN-1 to DK5EN-90",
+  "from": "DK5EN-1",
+  "to": "DK5EN-90",
+  "mode": "status",
+  "verdict": "PASS",
+  "why": "",
+  "cmd_type24": true,
+  "reply_type24": true,
+  "reply_seen": true,
+  "target": [
+   "ok:ctr"
+  ]
+ },
+ {
+  "block": "rm",
+  "case": "DK5EN-1 to DK5EN-90",
+  "from": "DK5EN-1",
+  "to": "DK5EN-90",
+  "mode": "txq",
+  "verdict": "PASS",
+  "why": "",
+  "cmd_type24": true,
+  "reply_type24": true,
+  "reply_seen": true,
+  "target": [
+   "ok:ctr"
+  ]
+ }
+]

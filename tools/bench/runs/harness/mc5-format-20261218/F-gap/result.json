@@ -1,0 +1,44 @@
+[
+ {
+  "block": "gap",
+  "case": "DK5EN-1 gap",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "L5 web",
+  "verdict": "PASS",
+  "got": 3,
+  "counters_fit": true
+ },
+ {
+  "block": "gap",
+  "case": "DK5EN-1 gap",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "L5 capture",
+  "verdict": "PASS",
+  "got": 3,
+  "counters_fit": true
+ },
+ {
+  "block": "gap",
+  "case": "DK5EN-1 gap",
+  "from": "DK5EN-1",
+  "to": "DK5EN-92",
+  "mode": "L4 web",
+  "verdict": "PARTIAL",
+  "why": "1 of 3 missing",
+  "got": 2,
+  "counters_fit": true
+ },
+ {
+  "block": "gap",
+  "case": "DK5EN-1 gap",
+  "from": "DK5EN-1",
+  "to": "DK5EN-92",
+  "mode": "L4 capture",
+  "verdict": "PARTIAL",
+  "why": "1 of 3 missing",
+  "got": 2,
+  "counters_fit": true
+ }
+]

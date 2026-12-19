@@ -1,0 +1,70 @@
+[
+ {
+  "block": "longdm",
+  "case": "DK5EN-1 to DK5EN-14",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "acks",
+  "verdict": "PASS",
+  "why": "",
+  "acks": 3,
+  "parts": 3,
+  "sent_parts": 3
+ },
+ {
+  "block": "longdm",
+  "case": "DK5EN-1 to DK5EN-14",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "L5 web",
+  "verdict": "PASS",
+  "parts": 3,
+  "got": 3,
+  "sent_parts": 3
+ },
+ {
+  "block": "longdm",
+  "case": "DK5EN-1 to DK5EN-14",
+  "from": "DK5EN-1",
+  "to": "DK5EN-14",
+  "mode": "L5 capture",
+  "verdict": "PASS",
+  "parts": 3,
+  "got": 3,
+  "sent_parts": 3
+ },
+ {
+  "block": "longdm",
+  "case": "DK5EN-92 to DK5EN-90",
+  "from": "DK5EN-92",
+  "to": "DK5EN-90",
+  "mode": "acks",
+  "verdict": "PASS",
+  "why": "",
+  "acks": 3,
+  "parts": 3,
+  "sent_parts": 3
+ },
+ {
+  "block": "longdm",
+  "case": "DK5EN-92 to DK5EN-90",
+  "from": "DK5EN-92",
+  "to": "DK5EN-90",
+  "mode": "L4 web",
+  "verdict": "PASS",
+  "parts": 3,
+  "got": 3,
+  "sent_parts": 3
+ },
+ {
+  "block": "longdm",
+  "case": "DK5EN-92 to DK5EN-90",
+  "from": "DK5EN-92",
+  "to": "DK5EN-90",
+  "mode": "L4 capture",
+  "verdict": "PASS",
+  "parts": 3,
+  "got": 3,
+  "sent_parts": 3
+ }
+]

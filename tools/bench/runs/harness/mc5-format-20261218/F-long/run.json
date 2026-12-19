@@ -1,0 +1,279 @@
+{
+ "label": "F-long",
+ "sync": "67",
+ "spacing": 12.0,
+ "events": [
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-1 2p",
+   "sender": "DK5EN-1",
+   "dest": "9999",
+   "text": "F-long 12p <F-long 12p.01> aus dem Büro <F-long 12p.02> dem Büro Öl <F-long 12p.03> Büro Öl Äpfel <F-long 12p.04> Öl Äpfel ß-Test <F-long 12p.05> Äpfel ß-Test 😀 <F-long 12p.06> ß-Test 😀 wetter",
+   "listen": {
+    "DK5EN-14": 5,
+    "DK5EN-92": 4
+   },
+   "relay": null,
+   "t0": 1797636427.902567,
+   "idx": 0,
+   "res": "ok",
+   "t1": 1797636457.1516428
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-1 3p",
+   "sender": "DK5EN-1",
+   "dest": "9999",
+   "text": "F-long 13p <F-long 13p.01> aus dem Büro <F-long 13p.02> dem Büro Öl <F-long 13p.03> Büro Öl Äpfel <F-long 13p.04> Öl Äpfel ß-Test <F-long 13p.05> Äpfel ß-Test 😀 <F-long 13p.06> ß-Test 😀 wetter <F-long 13p.07> 😀 wetter gut <F-long 13p.08> wetter gut und <F-long 13p.09> gut und kalt <F-long 13p.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-14": 5,
+    "DK5EN-92": 4
+   },
+   "relay": null,
+   "t0": 1797636467.5634391,
+   "idx": 1,
+   "res": "ok",
+   "t1": 1797636508.9209511
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-1 5p",
+   "sender": "DK5EN-1",
+   "dest": "9999",
+   "text": "F-long 15p <F-long 15p.01> aus dem Büro <F-long 15p.02> dem Büro Öl <F-long 15p.03> Büro Öl Äpfel <F-long 15p.04> Öl Äpfel ß-Test <F-long 15p.05> Äpfel ß-Test 😀 <F-long 15p.06> ß-Test 😀 wetter <F-long 15p.07> 😀 wetter gut <F-long 15p.08> wetter gut und <F-long 15p.09> gut und kalt <F-long 15p.10> und kalt Grüße <F-long 15p.11> kalt Grüße aus <F-long 15p.12> Grüße aus dem <F-long 15p.13> aus dem Büro <F-long 15p.14> dem Büro Öl <F-long 15p.15> Büro Öl Äpfel <F-long 15p.16> Öl Äpfel ß-Test <F-long 15p.17> Äpfel ß-Test 😀",
+   "listen": {
+    "DK5EN-14": 5,
+    "DK5EN-92": 4
+   },
+   "relay": null,
+   "t0": 1797636517.0267131,
+   "idx": 2,
+   "res": "ok",
+   "t1": 1797636582.570533
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-1 3pE",
+   "sender": "DK5EN-1",
+   "dest": "9999",
+   "text": "[EMCOM] F-long 13pE <F-long 13pE.01> aus dem Büro <F-long 13pE.02> dem Büro Öl <F-long 13pE.03> Büro Öl Äpfel <F-long 13pE.04> Öl Äpfel ß-Test <F-long 13pE.05> Äpfel ß-Test 😀 <F-long 13pE.06> ß-Test 😀 wetter <F-long 13pE.07> 😀 wetter gut <F-long 13pE.08> wetter gut und <F-long 13pE.09> gut und kalt <F-long 13pE.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-14": 5,
+    "DK5EN-92": 4
+   },
+   "relay": null,
+   "t0": 1797636593.004935,
+   "idx": 3,
+   "res": "ok",
+   "t1": 1797636634.2243469
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-14 2p",
+   "sender": "DK5EN-14",
+   "dest": "9999",
+   "text": "F-long 142p <F-long 142p.01> aus dem Büro <F-long 142p.02> dem Büro Öl <F-long 142p.03> Büro Öl Äpfel <F-long 142p.04> Öl Äpfel ß-Test <F-long 142p.05> Äpfel ß-Test 😀 <F-long 142p.06> ß-Test 😀 wetter",
+   "listen": {
+    "DK5EN-92": 5,
+    "DK5EN-90": 4
+   },
+   "relay": null,
+   "t0": 1797636660.7181911,
+   "idx": 4,
+   "res": "ok",
+   "t1": 1797636691.03927
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-14 3p",
+   "sender": "DK5EN-14",
+   "dest": "9999",
+   "text": "F-long 143p <F-long 143p.01> aus dem Büro <F-long 143p.02> dem Büro Öl <F-long 143p.03> Büro Öl Äpfel <F-long 143p.04> Öl Äpfel ß-Test <F-long 143p.05> Äpfel ß-Test 😀 <F-long 143p.06> ß-Test 😀 wetter <F-long 143p.07> 😀 wetter gut <F-long 143p.08> wetter gut und <F-long 143p.09> gut und kalt <F-long 143p.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-92": 5,
+    "DK5EN-90": 4
+   },
+   "relay": null,
+   "t0": 1797636696.317475,
+   "idx": 5,
+   "res": "ok",
+   "t1": 1797636739.1825101
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-14 5p",
+   "sender": "DK5EN-14",
+   "dest": "9999",
+   "text": "F-long 145p <F-long 145p.01> aus dem Büro <F-long 145p.02> dem Büro Öl <F-long 145p.03> Büro Öl Äpfel <F-long 145p.04> Öl Äpfel ß-Test <F-long 145p.05> Äpfel ß-Test 😀 <F-long 145p.06> ß-Test 😀 wetter <F-long 145p.07> 😀 wetter gut <F-long 145p.08> wetter gut und <F-long 145p.09> gut und kalt <F-long 145p.10> und kalt Grüße <F-long 145p.11> kalt Grüße aus <F-long 145p.12> Grüße aus dem <F-long 145p.13> aus dem Büro <F-long 145p.14> dem Büro Öl <F-long 145p.15> Büro Öl Äpfel <F-long 145p.16> Öl Äpfel ß-Test <F-long 145p.17> Äpfel ß-Test 😀",
+   "listen": {
+    "DK5EN-92": 5,
+    "DK5EN-90": 4
+   },
+   "relay": null,
+   "t0": 1797636744.393976,
+   "idx": 6,
+   "res": "ok",
+   "t1": 1797636812.0382369
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-14 3pE",
+   "sender": "DK5EN-14",
+   "dest": "9999",
+   "text": "[EMCOM] F-long 143pE <F-long 143pE.01> aus dem Büro <F-long 143pE.02> dem Büro Öl <F-long 143pE.03> Büro Öl Äpfel <F-long 143pE.04> Öl Äpfel ß-Test <F-long 143pE.05> Äpfel ß-Test 😀 <F-long 143pE.06> ß-Test 😀 wetter <F-long 143pE.07> 😀 wetter gut <F-long 143pE.08> wetter gut und <F-long 143pE.09> gut und kalt",
+   "listen": {
+    "DK5EN-92": 5,
+    "DK5EN-90": 4
+   },
+   "relay": null,
+   "t0": 1797636817.3581598,
+   "idx": 7,
+   "res": "ok",
+   "t1": 1797636860.533395
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-92 2p",
+   "sender": "DK5EN-92",
+   "dest": "9999",
+   "text": "F-long 922p <F-long 922p.01> aus dem Büro <F-long 922p.02> dem Büro Öl <F-long 922p.03> Büro Öl Äpfel <F-long 922p.04> Öl Äpfel ß-Test <F-long 922p.05> Äpfel ß-Test 😀 <F-long 922p.06> ß-Test 😀 wetter",
+   "listen": {
+    "DK5EN-90": 5,
+    "DK5EN-1": 4
+   },
+   "relay": null,
+   "t0": 1797636881.861904,
+   "idx": 8,
+   "res": "ok",
+   "t1": 1797636910.998821
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-92 3p",
+   "sender": "DK5EN-92",
+   "dest": "9999",
+   "text": "F-long 923p <F-long 923p.01> aus dem Büro <F-long 923p.02> dem Büro Öl <F-long 923p.03> Büro Öl Äpfel <F-long 923p.04> Öl Äpfel ß-Test <F-long 923p.05> Äpfel ß-Test 😀 <F-long 923p.06> ß-Test 😀 wetter <F-long 923p.07> 😀 wetter gut <F-long 923p.08> wetter gut und <F-long 923p.09> gut und kalt <F-long 923p.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-90": 5,
+    "DK5EN-1": 4
+   },
+   "relay": null,
+   "t0": 1797636914.237529,
+   "idx": 9,
+   "res": "ok",
+   "t1": 1797636955.467639
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-92 5p",
+   "sender": "DK5EN-92",
+   "dest": "9999",
+   "text": "F-long 925p <F-long 925p.01> aus dem Büro <F-long 925p.02> dem Büro Öl <F-long 925p.03> Büro Öl Äpfel <F-long 925p.04> Öl Äpfel ß-Test <F-long 925p.05> Äpfel ß-Test 😀 <F-long 925p.06> ß-Test 😀 wetter <F-long 925p.07> 😀 wetter gut <F-long 925p.08> wetter gut und <F-long 925p.09> gut und kalt <F-long 925p.10> und kalt Grüße <F-long 925p.11> kalt Grüße aus <F-long 925p.12> Grüße aus dem <F-long 925p.13> aus dem Büro <F-long 925p.14> dem Büro Öl <F-long 925p.15> Büro Öl Äpfel <F-long 925p.16> Öl Äpfel ß-Test <F-long 925p.17> Äpfel ß-Test 😀",
+   "listen": {
+    "DK5EN-90": 5,
+    "DK5EN-1": 4
+   },
+   "relay": null,
+   "t0": 1797636960.732831,
+   "idx": 10,
+   "res": "ok",
+   "t1": 1797637025.9569201
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-92 3pE",
+   "sender": "DK5EN-92",
+   "dest": "9999",
+   "text": "[EMCOM] F-long 923pE <F-long 923pE.01> aus dem Büro <F-long 923pE.02> dem Büro Öl <F-long 923pE.03> Büro Öl Äpfel <F-long 923pE.04> Öl Äpfel ß-Test <F-long 923pE.05> Äpfel ß-Test 😀 <F-long 923pE.06> ß-Test 😀 wetter <F-long 923pE.07> 😀 wetter gut <F-long 923pE.08> wetter gut und <F-long 923pE.09> gut und kalt",
+   "listen": {
+    "DK5EN-90": 5,
+    "DK5EN-1": 4
+   },
+   "relay": null,
+   "t0": 1797637031.282963,
+   "idx": 11,
+   "res": "ok",
+   "t1": 1797637072.599401
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-90 2p",
+   "sender": "DK5EN-90",
+   "dest": "9999",
+   "text": "F-long 902p <F-long 902p.01> aus dem Büro <F-long 902p.02> dem Büro Öl <F-long 902p.03> Büro Öl Äpfel <F-long 902p.04> Öl Äpfel ß-Test <F-long 902p.05> Äpfel ß-Test 😀 <F-long 902p.06> ß-Test 😀 wetter",
+   "listen": {
+    "DK5EN-1": 5,
+    "DK5EN-14": 4
+   },
+   "relay": null,
+   "t0": 1797637093.9954429,
+   "idx": 12,
+   "res": "ok",
+   "t1": 1797637118.122048
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-90 3p",
+   "sender": "DK5EN-90",
+   "dest": "9999",
+   "text": "F-long 903p <F-long 903p.01> aus dem Büro <F-long 903p.02> dem Büro Öl <F-long 903p.03> Büro Öl Äpfel <F-long 903p.04> Öl Äpfel ß-Test <F-long 903p.05> Äpfel ß-Test 😀 <F-long 903p.06> ß-Test 😀 wetter <F-long 903p.07> 😀 wetter gut <F-long 903p.08> wetter gut und <F-long 903p.09> gut und kalt <F-long 903p.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-1": 5,
+    "DK5EN-14": 4
+   },
+   "relay": null,
+   "t0": 1797637126.523756,
+   "idx": 13,
+   "res": "ok",
+   "t1": 1797637162.653915
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-90 5p",
+   "sender": "DK5EN-90",
+   "dest": "9999",
+   "text": "F-long 905p <F-long 905p.01> aus dem Büro <F-long 905p.02> dem Büro Öl <F-long 905p.03> Büro Öl Äpfel <F-long 905p.04> Öl Äpfel ß-Test <F-long 905p.05> Äpfel ß-Test 😀 <F-long 905p.06> ß-Test 😀 wetter <F-long 905p.07> 😀 wetter gut <F-long 905p.08> wetter gut und <F-long 905p.09> gut und kalt <F-long 905p.10> und kalt Grüße <F-long 905p.11> kalt Grüße aus <F-long 905p.12> Grüße aus dem <F-long 905p.13> aus dem Büro <F-long 905p.14> dem Büro Öl <F-long 905p.15> Büro Öl Äpfel <F-long 905p.16> Öl Äpfel ß-Test <F-long 905p.17> Äpfel ß-Test 😀",
+   "listen": {
+    "DK5EN-1": 5,
+    "DK5EN-14": 4
+   },
+   "relay": null,
+   "t0": 1797637173.112731,
+   "idx": 14,
+   "res": "ok",
+   "t1": 1797637233.290286
+  },
+  {
+   "block": "long",
+   "kind": "long",
+   "case": "DK5EN-90 3pE",
+   "sender": "DK5EN-90",
+   "dest": "9999",
+   "text": "[EMCOM] F-long 903pE <F-long 903pE.01> aus dem Büro <F-long 903pE.02> dem Büro Öl <F-long 903pE.03> Büro Öl Äpfel <F-long 903pE.04> Öl Äpfel ß-Test <F-long 903pE.05> Äpfel ß-Test 😀 <F-long 903pE.06> ß-Test 😀 wetter <F-long 903pE.07> 😀 wetter gut <F-long 903pE.08> wetter gut und <F-long 903pE.09> gut und kalt",
+   "listen": {
+    "DK5EN-1": 5,
+    "DK5EN-14": 4
+   },
+   "relay": null,
+   "t0": 1797637243.768965,
+   "idx": 15,
+   "res": "ok",
+   "t1": 1797637279.905764
+  }
+ ]
+}

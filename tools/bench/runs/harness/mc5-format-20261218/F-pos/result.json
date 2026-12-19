@@ -1,0 +1,54 @@
+[
+ {
+  "block": "pos",
+  "case": "DK5EN-1 position",
+  "from": "DK5EN-1",
+  "to": "all",
+  "mode": "more",
+  "verdict": "NODATA",
+  "why": "",
+  "rx": [],
+  "numbers": [],
+  "values": {},
+  "on_own_page": {}
+ },
+ {
+  "block": "pos",
+  "case": "DK5EN-14 position",
+  "from": "DK5EN-14",
+  "to": "all",
+  "mode": "more",
+  "verdict": "NODATA",
+  "why": "",
+  "rx": [],
+  "numbers": [],
+  "values": {},
+  "on_own_page": {}
+ },
+ {
+  "block": "pos",
+  "case": "DK5EN-92 position",
+  "from": "DK5EN-92",
+  "to": "all",
+  "mode": "more",
+  "verdict": "NODATA",
+  "why": "",
+  "rx": [],
+  "numbers": [],
+  "values": {},
+  "on_own_page": {}
+ },
+ {
+  "block": "pos",
+  "case": "DK5EN-90 position",
+  "from": "DK5EN-90",
+  "to": "all",
+  "mode": "more",
+  "verdict": "NODATA",
+  "why": "",
+  "rx": [],
+  "numbers": [],
+  "values": {},
+  "on_own_page": {}
+ }
+]
