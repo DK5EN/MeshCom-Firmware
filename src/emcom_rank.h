@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "configuration_global.h"
+#include "fnv1a.h"
 #include "long_text.h"
 
 #ifndef MC5_ENABLED
@@ -43,9 +44,7 @@
 // frame is counted once instead of twice or shares a sender's budget, never a drop.
 static inline uint16_t emcomHash16(const uint8_t *p, size_t n, uint16_t seed)
 {
-    uint32_t h = 2166136261u ^ seed;
-    for(size_t i = 0; i < n; i++)
-        h = (h ^ p[i]) * 16777619u;
+    const uint32_t h = fnv1aBuf(FNV1A_INIT ^ seed, p, n);
     return (uint16_t)(h ^ (h >> 16));
 }
 
