@@ -112,8 +112,13 @@ Runs in `tools/bench/runs/harness/mc5-format-20261218/`: `F-*` before the receiv
 - Frames that began more than 3 s after the last receiver restart: 58 of 93 received before, 20 of 21 after.
 - Fix: `LORA_RX_ENDLESS` per chip in `src/esp32/esp32_main.cpp`, test `native_rf_pa`.
 
-### T-Beam still loses MeshCom 4 frames (open, cause unknown)
+### T-Beam and MeshCom 4 (no effect of the fix proven)
 
-DK5EN-92 lost 99 of 866 frames before the fix and 5 of 56 after it, so the fix does not show in MeshCom 4. DK5EN-14 lost 5
-of 878. In two of the five cases the chip measured a strong signal (-57 dBm) and never reported a preamble; one case was a
-collision with another frame.
+- Test messages received directly at DK5EN-92, all nodes on MeshCom 4: 120 of 125 before the fix (`A0`, `A0b`), 81 of 84
+  after it (`FIX-MC4`). Both 96 %. DK5EN-90 also had 120 of 125 in `A0` and `A0b`.
+- All MeshCom 4 frames in the same runs: 29 of 395 lost before, 5 of 105 after. DK5EN-14 lost 2 of 396 before, 0 of 68 after.
+- The loss was higher when many frames followed each other: 11 of 28 in `F-emcom`, 9 of 35 in `F-gap`. Not repeated
+  as a like-for-like run with the fix.
+- DK5EN-92 reported 20 receive errors in `FIX-MC4`, the other nodes none. 19 of them are frames at the edge of reception
+  (-126 to -130 dBm, SNR -18 to -21 dB) that the other nodes do not hear. A strong frame that arrives during such a weak
+  one can be lost. This is the likely reason for the rest, not proven.
