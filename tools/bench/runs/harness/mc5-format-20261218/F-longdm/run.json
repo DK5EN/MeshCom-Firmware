@@ -1,0 +1,37 @@
+{
+ "label": "F-longdm",
+ "sync": "67",
+ "spacing": 12.0,
+ "events": [
+  {
+   "block": "longdm",
+   "kind": "longdm",
+   "case": "DK5EN-1 to DK5EN-14",
+   "sender": "DK5EN-1",
+   "dest": "DK5EN-14",
+   "text": "F-longdm dm1 <F-longdm dm1.01> aus dem Büro <F-longdm dm1.02> dem Büro Öl <F-longdm dm1.03> Büro Öl Äpfel <F-longdm dm1.04> Öl Äpfel ß-Test <F-longdm dm1.05> Äpfel ß-Test 😀 <F-longdm dm1.06> ß-Test 😀 wetter <F-longdm dm1.07> 😀 wetter gut <F-longdm dm1.08> wetter gut und <F-longdm dm1.09> gut und kalt <F-longdm dm1.10> und kalt Grüße",
+   "listen": {
+    "DK5EN-14": 5
+   },
+   "t0": 1797637953.236886,
+   "idx": 0,
+   "res": "ok",
+   "t1": 1797638014.6245801
+  },
+  {
+   "block": "longdm",
+   "kind": "longdm",
+   "case": "DK5EN-92 to DK5EN-90",
+   "sender": "DK5EN-92",
+   "dest": "DK5EN-90",
+   "text": "F-longdm dm92 <F-longdm dm92.01> aus dem Büro <F-longdm dm92.02> dem Büro Öl <F-longdm dm92.03> Büro Öl Äpfel <F-longdm dm92.04> Öl Äpfel ß-Test <F-longdm dm92.05> Äpfel ß-Test 😀 <F-longdm dm92.06> ß-Test 😀 wetter <F-longdm dm92.07> 😀 wetter gut <F-longdm dm92.08> wetter gut und <F-longdm dm92.09> gut und kalt",
+   "listen": {
+    "DK5EN-90": 4
+   },
+   "t0": 1797638034.020824,
+   "idx": 1,
+   "res": "ok",
+   "t1": 1797638095.223403
+  }
+ ]
+}

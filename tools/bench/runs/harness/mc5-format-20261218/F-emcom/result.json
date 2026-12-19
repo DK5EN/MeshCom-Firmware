@@ -1,0 +1,23 @@
+[
+ {
+  "block": "emcom",
+  "case": "DK5EN-1 order",
+  "from": "DK5EN-1",
+  "to": "air",
+  "mode": "order",
+  "verdict": "PASS",
+  "sequence": "o o o o o u e o",
+  "waiting": 1
+ },
+ {
+  "block": "emcom",
+  "case": "DK5EN-92 cap",
+  "from": "DK5EN-92",
+  "to": "air",
+  "mode": "cap",
+  "verdict": "PASS",
+  "cap_lines": 1,
+  "cap_at": 6,
+  "sixth_sent": true
+ }
+]

@@ -1,0 +1,65 @@
+{
+ "label": "G-rm",
+ "sync": "67",
+ "spacing": 12.0,
+ "events": [
+  {
+   "block": "rm",
+   "kind": "rm",
+   "case": "DK5EN-92 to DK5EN-1",
+   "sender": "DK5EN-92",
+   "target": "DK5EN-1",
+   "cmd": "status",
+   "ctr": 1797639282,
+   "t0": 1797639282.929194,
+   "idx": 0,
+   "t1": 1797639328.315089
+  },
+  {
+   "block": "rm",
+   "kind": "rm",
+   "case": "DK5EN-92 to DK5EN-1",
+   "sender": "DK5EN-92",
+   "target": "DK5EN-1",
+   "cmd": "txq",
+   "ctr": 1797639285,
+   "t0": 1797639340.3212411,
+   "idx": 1,
+   "t1": 1797639385.6831932
+  },
+  {
+   "block": "rm",
+   "kind": "skip",
+   "case": "DK5EN-92 to DK5EN-14",
+   "sender": "DK5EN-92",
+   "target": "DK5EN-14",
+   "t0": 1797639397.691023,
+   "t1": 1797639397.6910238,
+   "idx": 2
+  },
+  {
+   "block": "rm",
+   "kind": "rm",
+   "case": "DK5EN-92 to DK5EN-90",
+   "sender": "DK5EN-92",
+   "target": "DK5EN-90",
+   "cmd": "status",
+   "ctr": 1797639288,
+   "t0": 1797639397.691649,
+   "idx": 3,
+   "t1": 1797639443.0980868
+  },
+  {
+   "block": "rm",
+   "kind": "rm",
+   "case": "DK5EN-92 to DK5EN-90",
+   "sender": "DK5EN-92",
+   "target": "DK5EN-90",
+   "cmd": "txq",
+   "ctr": 1797639291,
+   "t0": 1797639455.107262,
+   "idx": 4,
+   "t1": 1797639500.5336409
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "label": "F-pos",
+ "sync": "67",
+ "spacing": 12.0,
+ "events": [
+  {
+   "block": "pos",
+   "kind": "pos",
+   "case": "DK5EN-1 position",
+   "sender": "DK5EN-1",
+   "t0": 1797638575.269869,
+   "idx": 0,
+   "t1": 1797638588.283036
+  },
+  {
+   "block": "pos",
+   "kind": "pos",
+   "case": "DK5EN-14 position",
+   "sender": "DK5EN-14",
+   "t0": 1797638598.631875,
+   "idx": 1,
+   "t1": 1797638611.644369
+  },
+  {
+   "block": "pos",
+   "kind": "pos",
+   "case": "DK5EN-92 position",
+   "sender": "DK5EN-92",
+   "t0": 1797638621.9973419,
+   "idx": 2,
+   "t1": 1797638635.0138948
+  },
+  {
+   "block": "pos",
+   "kind": "pos",
+   "case": "DK5EN-90 position",
+   "sender": "DK5EN-90",
+   "t0": 1797638645.450552,
+   "idx": 3,
+   "t1": 1797638658.464708
+  }
+ ]
+}
