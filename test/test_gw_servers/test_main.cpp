@@ -10,8 +10,8 @@
 void setUp(void) {}
 void tearDown(void) {}
 
-static const char *ALL[] = {"OE", "DL", "IT", "HC", "HB", "SP", "TT"};
-static const int NALL = 7;
+static const char *ALL[] = {"OE", "DL", "IT", "HC", "HB", "SP", "TT", "PA"};
+static const int NALL = 8;
 
 static void eqIp(const uint8_t *exp, const uint8_t *got)
 {
@@ -73,6 +73,7 @@ static void test_all_rows_both_nets_resolve_one_step_to_direct(void)
         for (int n = 0; n < 2; n++) {
             GwTarget t;
             TEST_ASSERT_TRUE_MESSAGE(gwResolve(ALL[i], (GwNet)n, nullptr, true, &t), ALL[i]);
+            if (strcmp(ALL[i], "PA") == 0 && n == 0) continue;   // GW-PA-01: no Internet address upstream, out with the fix
             TEST_ASSERT_TRUE(nonZero(t.srv_ip));
             TEST_ASSERT_TRUE(nonZero(t.ntp_ip));
             TEST_ASSERT_TRUE(t.ntp_host == nullptr || strlen(t.ntp_host) > 0);
@@ -147,6 +148,7 @@ static void test_table_values_every_cell(void)
     static const uint8_t hbI[4] = {157, 143, 4, 44}, hbH[4] = {44, 142, 42, 59}, hbN[4] = {44, 142, 163, 2};
     static const uint8_t spI[4] = {146, 59, 232, 234};
     static const uint8_t ttI[4] = {89, 185, 97, 35}, ttH[4] = {44, 143, 8, 141}, ttN[4] = {44, 143, 0, 9};
+    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123}, none[4] = {0, 0, 0, 0};
 
     expectTarget("OE", GW_NET_INET, "meshcom.oevsv.at", oeI, "pool.ntp.org", pool);
     expectTarget("OE", GW_NET_HAMNET, nullptr, oeH, nullptr, oeN);
@@ -162,6 +164,10 @@ static void test_table_values_every_cell(void)
     expectTarget("SP", GW_NET_HAMNET, "sp.meshcom.pl", spI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_INET, nullptr, ttI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_HAMNET, nullptr, ttH, nullptr, ttN);
+    // GW-PA-01: as upstream #1439 has it. HAMNET only, but the Internet side says DIRECT with no address: such a node gets
+    // 0.0.0.0 for server and time. Left as it is until the PA server is settled (operator 2026-12-19, docs/RESUME.md).
+    expectTarget("PA", GW_NET_INET, nullptr, none, nullptr, none);
+    expectTarget("PA", GW_NET_HAMNET, nullptr, paH, nullptr, paN);
 
     // table structure
     TEST_ASSERT_EQUAL(GWM_VIA, gwFind("DL")->side[GW_NET_HAMNET].mode);
@@ -304,6 +310,7 @@ static void test_resolve_node_end_to_end(void)
     static const uint8_t hbI[4] = {157, 143, 4, 44}, hbH[4] = {44, 142, 42, 59}, hbN[4] = {44, 142, 163, 2};
     static const uint8_t spI[4] = {146, 59, 232, 234};
     static const uint8_t ttI[4] = {89, 185, 97, 35}, ttH[4] = {44, 143, 8, 141}, ttN[4] = {44, 143, 0, 9};
+    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123}, none[4] = {0, 0, 0, 0};
     const uint8_t ip[4] = {10, 0, 0, 1};
     struct C { const char *code; uint8_t mode; const char *path, *sh; const uint8_t *sip; const char *nh; const uint8_t *nip; };
     const C cs[] = {
@@ -321,6 +328,8 @@ static void test_resolve_node_end_to_end(void)
         {"SP", 1, "inet", "sp.meshcom.pl", spI, "pool.ntp.org", pool},
         {"TT", 0, "inet", nullptr, ttI, "pool.ntp.org", pool},
         {"TT", 1, "hamnet", nullptr, ttH, nullptr, ttN},
+        {"PA", 0, "inet", nullptr, none, nullptr, none},   // GW-PA-01
+        {"PA", 1, "hamnet", nullptr, paH, nullptr, paN},
     };
     for (const C &c : cs) {
         GwTarget t;
