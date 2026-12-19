@@ -51,6 +51,27 @@ static void test_codes_unique_two_chars_not_fr_us(void)
     }
 }
 
+// WEB-GWSRV-01: the dropdown of the setup page
+static void test_offered_countries_always_test_server_only_in_dev_builds_or_when_stored(void)
+{
+    for (int i = 0; i < NALL; i++) {
+        const bool tt = strcmp(ALL[i], "TT") == 0;
+        TEST_ASSERT_EQUAL_MESSAGE(!tt, gwOffered(ALL[i], "OE", false), ALL[i]);
+        TEST_ASSERT_TRUE_MESSAGE(gwOffered(ALL[i], "OE", true), ALL[i]);
+        TEST_ASSERT_TRUE_MESSAGE(gwOffered(ALL[i], "TT", false), ALL[i]);   // stored: the page shows the real state
+    }
+    TEST_ASSERT_FALSE(gwOffered("TT", nullptr, false));
+    TEST_ASSERT_FALSE(gwOffered("TT", "", false));
+    TEST_ASSERT_FALSE(gwOffered(nullptr, "OE", true));
+}
+
+static void test_hamnet_only_is_a_row_without_internet_address(void)
+{
+    for (int i = 0; i < NALL; i++)
+        TEST_ASSERT_EQUAL_MESSAGE(strcmp(ALL[i], "PA") == 0, gwHamnetOnly(gwFind(ALL[i])), ALL[i]);
+    TEST_ASSERT_FALSE(gwHamnetOnly(nullptr));
+}
+
 static void test_find_unknown_empty_null_is_oe(void)
 {
     TEST_ASSERT_EQUAL_STRING("OE", gwFind(nullptr)->code);
@@ -413,6 +434,8 @@ int main(int, char **)
     UNITY_BEGIN();
     RUN_TEST(test_codes_order_and_count);
     RUN_TEST(test_codes_unique_two_chars_not_fr_us);
+    RUN_TEST(test_offered_countries_always_test_server_only_in_dev_builds_or_when_stored);
+    RUN_TEST(test_hamnet_only_is_a_row_without_internet_address);
     RUN_TEST(test_find_unknown_empty_null_is_oe);
     RUN_TEST(test_all_rows_both_nets_resolve_one_step_to_direct);
     RUN_TEST(test_path_cases);
