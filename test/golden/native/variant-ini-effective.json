@@ -1883,6 +1883,7 @@
    "-D CFG_TUD_VENDOR=0",
    "-D CFG_TUD_VIDEO=0",
    "-D CFG_TUD_VIDEO_STREAMING=0",
+   "-Wl,--wrap=_ZN5Print6printfEPKcz",
    "-I variants/faketec_v4",
    "-D BOARD_FAKETEC_V4",
    "-D CONFIG_NFCT_PINS_AS_GPIOS",
@@ -2008,6 +2009,7 @@
    "-D CFG_TUD_VENDOR=0",
    "-D CFG_TUD_VIDEO=0",
    "-D CFG_TUD_VIDEO_STREAMING=0",
+   "-Wl,--wrap=_ZN5Print6printfEPKcz",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -6581,6 +6583,33 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_print_printf": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "build_src_filter": [
+   "-<*>"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_print_printf"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_prod_lock": {
   "build_flags": [
    "-std=gnu++17",
@@ -8772,6 +8801,7 @@
    "-D CFG_TUD_VENDOR=0",
    "-D CFG_TUD_VIDEO=0",
    "-D CFG_TUD_VIDEO_STREAMING=0",
+   "-Wl,--wrap=_ZN5Print6printfEPKcz",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -10182,6 +10212,7 @@
    "-D CFG_TUD_VENDOR=0",
    "-D CFG_TUD_VIDEO=0",
    "-D CFG_TUD_VIDEO_STREAMING=0",
+   "-Wl,--wrap=_ZN5Print6printfEPKcz",
    "-I variants/wiscore_rak4631",
    "-D DISABLE_NET_CONSOLE",
    "-D HAS_NRF_ETH=1",
