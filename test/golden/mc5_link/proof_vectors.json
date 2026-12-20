@@ -1,0 +1,210 @@
+{
+  "about": "EMCOM signature vectors (docs/mc5-app-api.md). Every private seed here is a PUBLIC TEST KEY (RFC 8032 section 7.1 tests 1 to 3), never use it for real. Integers in signed bytes are big endian; hash_input_hex and signed_hex are the exact bytes hashed or signed; Ed25519 is deterministic so signature and body_hex are exact. id is the raw 32 bit id, masked_id is id AND 0xFFFFF3FF.",
+  "vectors": [
+    {
+      "name": "ascii text to a station",
+      "kind": "proof",
+      "test_private_seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "key_number": "21fe31df",
+      "fingerprint": "21fe 31df a154 a261",
+      "call": "DK5EN-1",
+      "utc": 1800000000,
+      "messages": [
+        {
+          "id": 439041101,
+          "priority": 2,
+          "destination": "DK5EN-98",
+          "text": "Hello EMCOM",
+          "masked_id": 439038029,
+          "hash_input_hex": "4d4335453100444b35454e2d31001a2b304d02444b35454e2d39380048656c6c6f20454d434f4d",
+          "hash": "2678597272523f16"
+        }
+      ],
+      "signed_hex": "4d4335503100444b35454e2d310021fe31df6b49d200011a2b304d2678597272523f16",
+      "signature": "d910360d658fc04addb686c77c36fec2dc52411d6a0a1368005038f0d72631a8c1a6ff4c380866046a552550c2152ac9148e3fb260580cd87a9586b4c41e4a0f",
+      "body_hex": "21fe31df6b49d200011a2b304d2678597272523f16d910360d658fc04addb686c77c36fec2dc52411d6a0a1368005038f0d72631a8c1a6ff4c380866046a552550c2152ac9148e3fb260580cd87a9586b4c41e4a0f"
+    },
+    {
+      "name": "UTF-8 text, bits 10 and 11 set in the id",
+      "kind": "proof",
+      "test_private_seed": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+      "public_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "key_number": "39f713d0",
+      "fingerprint": "39f7 13d0 a644 253f",
+      "call": "DK5EN-99",
+      "utc": 1800000100,
+      "messages": [
+        {
+          "id": 439042047,
+          "priority": 1,
+          "destination": "DK5EN-98",
+          "text": "Gruesse aus Muenchen: äöüß € ❤ 📡 漢字",
+          "masked_id": 439038975,
+          "hash_input_hex": "4d4335453100444b35454e2d3939001a2b33ff01444b35454e2d3938004772756573736520617573204d75656e6368656e3a20c3a4c3b6c3bcc39f20e282ac20e29da420f09f93a120e6bca2e5ad97",
+          "hash": "b0d721256fdc1aed"
+        }
+      ],
+      "signed_hex": "4d4335503100444b35454e2d39390039f713d06b49d264011a2b33ffb0d721256fdc1aed",
+      "signature": "d89abc48dd6ab805e9d1b3a996213d31136bac4c8376ec3ac150aef67cff1637eecf54a83f573c7c7c4c9cbdbf0390721eb889511a7514cc91a3ee37263e6d07",
+      "body_hex": "39f713d06b49d264011a2b33ffb0d721256fdc1aedd89abc48dd6ab805e9d1b3a996213d31136bac4c8376ec3ac150aef67cff1637eecf54a83f573c7c7c4c9cbdbf0390721eb889511a7514cc91a3ee37263e6d07"
+    },
+    {
+      "name": "group destination",
+      "kind": "proof",
+      "test_private_seed": "c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7",
+      "public_key": "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+      "key_number": "dac073e0",
+      "fingerprint": "dac0 73e0 123b dea5",
+      "call": "DK5EN-97-12",
+      "utc": 1800000200,
+      "messages": [
+        {
+          "id": 1,
+          "priority": 3,
+          "destination": "262",
+          "text": "Alarm [test] ohne Marker",
+          "masked_id": 1,
+          "hash_input_hex": "4d4335453100444b35454e2d39372d313200000000010332363200416c61726d205b746573745d206f686e65204d61726b6572",
+          "hash": "00bae85b83586879"
+        }
+      ],
+      "signed_hex": "4d4335503100444b35454e2d39372d313200dac073e06b49d2c8010000000100bae85b83586879",
+      "signature": "0e16719c232c62eddf04f7b41f1b57306233574a717b903cef59c94893e75517c9beba513957dc0a3a5f80371d079e1b4b4a4c64856766827819243c5d46b806",
+      "body_hex": "dac073e06b49d2c8010000000100bae85b835868790e16719c232c62eddf04f7b41f1b57306233574a717b903cef59c94893e75517c9beba513957dc0a3a5f80371d079e1b4b4a4c64856766827819243c5d46b806"
+    },
+    {
+      "name": "ten messages",
+      "kind": "proof",
+      "test_private_seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "key_number": "21fe31df",
+      "fingerprint": "21fe 31df a154 a261",
+      "call": "DK5EN-1",
+      "utc": 1800000300,
+      "messages": [
+        {
+          "id": 268435456,
+          "priority": 0,
+          "destination": "DK5EN-98",
+          "text": "message 0 é",
+          "masked_id": 268435456,
+          "hash_input_hex": "4d4335453100444b35454e2d31001000000000444b35454e2d3938006d657373616765203020c3a9",
+          "hash": "6fa98d6954092071"
+        },
+        {
+          "id": 268435729,
+          "priority": 1,
+          "destination": "9999",
+          "text": "message 1 é",
+          "masked_id": 268435729,
+          "hash_input_hex": "4d4335453100444b35454e2d3100100001110139393939006d657373616765203120c3a9",
+          "hash": "db68cf4e3f853051"
+        },
+        {
+          "id": 268436002,
+          "priority": 2,
+          "destination": "DK5EN-98",
+          "text": "message 2 é",
+          "masked_id": 268436002,
+          "hash_input_hex": "4d4335453100444b35454e2d31001000022202444b35454e2d3938006d657373616765203220c3a9",
+          "hash": "9249619f244660e6"
+        },
+        {
+          "id": 268436275,
+          "priority": 3,
+          "destination": "9999",
+          "text": "message 3 é",
+          "masked_id": 268436275,
+          "hash_input_hex": "4d4335453100444b35454e2d3100100003330339393939006d657373616765203320c3a9",
+          "hash": "f5591e7b2ff7c00a"
+        },
+        {
+          "id": 268436548,
+          "priority": 0,
+          "destination": "DK5EN-98",
+          "text": "message 4 é",
+          "masked_id": 268435524,
+          "hash_input_hex": "4d4335453100444b35454e2d31001000004400444b35454e2d3938006d657373616765203420c3a9",
+          "hash": "d83b959777b225f8"
+        },
+        {
+          "id": 268436821,
+          "priority": 1,
+          "destination": "9999",
+          "text": "message 5 é",
+          "masked_id": 268435797,
+          "hash_input_hex": "4d4335453100444b35454e2d3100100001550139393939006d657373616765203520c3a9",
+          "hash": "49a493d1009389c3"
+        },
+        {
+          "id": 268437094,
+          "priority": 2,
+          "destination": "DK5EN-98",
+          "text": "message 6 é",
+          "masked_id": 268436070,
+          "hash_input_hex": "4d4335453100444b35454e2d31001000026602444b35454e2d3938006d657373616765203620c3a9",
+          "hash": "f84981ee476c46d0"
+        },
+        {
+          "id": 268437367,
+          "priority": 3,
+          "destination": "9999",
+          "text": "message 7 é",
+          "masked_id": 268436343,
+          "hash_input_hex": "4d4335453100444b35454e2d3100100003770339393939006d657373616765203720c3a9",
+          "hash": "a9ee65721330a9e4"
+        },
+        {
+          "id": 268437640,
+          "priority": 0,
+          "destination": "DK5EN-98",
+          "text": "message 8 é",
+          "masked_id": 268435592,
+          "hash_input_hex": "4d4335453100444b35454e2d31001000008800444b35454e2d3938006d657373616765203820c3a9",
+          "hash": "1030b62166a69f83"
+        },
+        {
+          "id": 268437913,
+          "priority": 1,
+          "destination": "9999",
+          "text": "message 9 é",
+          "masked_id": 268435865,
+          "hash_input_hex": "4d4335453100444b35454e2d3100100001990139393939006d657373616765203920c3a9",
+          "hash": "15b3e4377da0e29f"
+        }
+      ],
+      "signed_hex": "4d4335503100444b35454e2d310021fe31df6b49d32c0a100000006fa98d695409207110000111db68cf4e3f853051100002229249619f244660e610000333f5591e7b2ff7c00a10000044d83b959777b225f81000015549a493d1009389c310000266f84981ee476c46d010000377a9ee65721330a9e4100000881030b62166a69f831000019915b3e4377da0e29f",
+      "signature": "60d7a617bf7510c48787bca81a0dc1377ba497a3b576aa25d28eb79ed11ce132f11552a456106173e748c91fd5f44954e09096e288965c42917045c557a2bc02",
+      "body_hex": "21fe31df6b49d32c0a100000006fa98d695409207110000111db68cf4e3f853051100002229249619f244660e610000333f5591e7b2ff7c00a10000044d83b959777b225f81000015549a493d1009389c310000266f84981ee476c46d010000377a9ee65721330a9e4100000881030b62166a69f831000019915b3e4377da0e29f60d7a617bf7510c48787bca81a0dc1377ba497a3b576aa25d28eb79ed11ce132f11552a456106173e748c91fd5f44954e09096e288965c42917045c557a2bc02"
+    },
+    {
+      "name": "key body",
+      "kind": "key",
+      "test_private_seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "key_number": "21fe31df",
+      "fingerprint": "21fe 31df a154 a261",
+      "call": "DK5EN-1",
+      "flags": 0,
+      "created": 1799990000,
+      "signed_hex": "4d43354b3100444b35454e2d3100006b49aaf0d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "signature": "5da43ef1335f092115d9897fbfe2ea349d8850f9777f0d8d7d6d3506d15a965ba1a8a33b991eb31398ed05d91c3d3779c0bc3ca65e30a27d19720ee79a783c09",
+      "body_hex": "006b49aaf0d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a5da43ef1335f092115d9897fbfe2ea349d8850f9777f0d8d7d6d3506d15a965ba1a8a33b991eb31398ed05d91c3d3779c0bc3ca65e30a27d19720ee79a783c09"
+    },
+    {
+      "name": "revoked key body",
+      "kind": "key",
+      "test_private_seed": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+      "public_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "key_number": "39f713d0",
+      "fingerprint": "39f7 13d0 a644 253f",
+      "call": "DK5EN-99",
+      "flags": 1,
+      "created": 1799990500,
+      "signed_hex": "4d43354b3100444b35454e2d393900016b49ace43d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "signature": "8c3d7d634e6f1449f60b89229f9c8b6c2aabc54791d3248928ef54a1eda11a96983561b597774d6984c31da97946caf65fe6093745a2ecc86c8172eb17c93f0e",
+      "body_hex": "016b49ace43d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c8c3d7d634e6f1449f60b89229f9c8b6c2aabc54791d3248928ef54a1eda11a96983561b597774d6984c31da97946caf65fe6093745a2ecc86c8172eb17c93f0e"
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import io
 import json
 import subprocess
 import sys
@@ -146,3 +147,96 @@ def test_help() -> None:
     cp = subprocess.run([sys.executable, str(TOOLS / "flash_map.py"), "--help"],
                         capture_output=True, text=True)
     assert cp.returncode == 0 and "firmware.map" in cp.stdout
+
+
+# ------------------------------------------------------------------ nRF52 ELF
+SIZE_A = """fake.elf  :
+section              size        addr
+.text                 400      131072
+.ARM.exidx              8      131472
+.data                  16   536870912
+.bss                  100   536870928
+.debug_frame           50           0
+Total                 574
+"""
+NM_OUT = (
+    "00020000 00000040 T _Z4mainv\n"
+    "00020040 00000030 t helper\n"
+    "00020100 00000020 R web_mc_js_gz\n"
+    "00020120 00000010 r kTable\n"
+    "20000000 00000008 d state\n"
+    "20000010 00000040 b scratch\n"
+)
+TEXT = bytearray(b"\x00" * 400)
+TEXT[0x80:0x80 + 24] = b"<div class=\"x\">hi</div>\x00"
+TEXT[0xA0:0xA0 + 12] = b"[BLE] ready\x00"
+TEXT[0xB0:0xB0 + 15] = b"--help show it\x00"
+TEXT[0xC0:0xC0 + 12] = b"Temperature\x00"
+TEXT[0xD0:0xD0 + 9] = b"<svg  />\x00"
+
+
+def fake_run(cmd, **kw):  # noqa: ANN001, ANN201
+    tool = Path(cmd[0]).name
+    if tool.endswith("size"):
+        return subprocess.CompletedProcess(cmd, 0, stdout=SIZE_A, stderr="")
+    if tool.endswith("nm"):
+        return subprocess.CompletedProcess(cmd, 0, stdout=NM_OUT, stderr="")
+    Path(cmd[-1]).write_bytes(bytes(TEXT))  # objcopy -O binary ... ELF OUT
+    return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
+
+
+@pytest.fixture
+def elf_rep(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict:
+    monkeypatch.setattr(fm, "find_tool", lambda suffix, chip: "/x/arm-none-eabi-" + suffix)
+    monkeypatch.setattr(fm.subprocess, "run", fake_run)
+    elf = tmp_path / "fake.elf"
+    elf.write_bytes(b"\x7fELF")
+    return fm.build_elf_report(elf, label="rak")
+
+
+def test_classify_string() -> None:
+    assert fm.classify_string('<div class="a">x</div>') == "html"
+    assert fm.classify_string('<svg viewBox="0 0 1 1"/>') == "svg"
+    assert fm.classify_string("[BLE] time rejected\n") == "log-tag"
+    assert fm.classify_string("--bledebug on") == "help"
+    assert fm.classify_string("Temperature") == "other"
+
+
+def test_elf_report_shape(elf_rep: dict) -> None:
+    assert elf_rep["chip"] == "nrf52"
+    assert elf_rep["image_bytes"] == 424  # .text + .ARM.exidx + .data, no .bss
+    assert elf_rep["ram_static_bytes"] == 116
+    assert elf_rep["symbols"][0]["name"] == "_Z4mainv"
+    assert all(s["name"] != "scratch" for s in elf_rep["symbols"])  # .bss is no image
+    assert elf_rep["groups"]["functions"]["bytes"] == 0x70
+    sc = elf_rep["string_classes"]
+    assert sc["html"]["count"] == 2  # the scanned div plus the web_mc_js_gz blob
+    assert sc["html"]["bytes"] >= 0x20 + 24
+    assert sc["log-tag"]["bytes"] == 12 and sc["help"]["bytes"] == 15
+    assert sc["svg"]["count"] == 1
+    assert sc["other"]["deflated"] > 0
+
+
+def test_elf_diff_prints_symbols_and_strings(elf_rep: dict) -> None:
+    new = copy.deepcopy(elf_rep)
+    new["image_bytes"] += 100
+    new["string_classes"]["log-tag"]["bytes"] += 100
+    new["symbols"].append({"name": "added", "bytes": 100})
+    text = "\n".join(fm.diff_reports(elf_rep, new))
+    assert "image: 424 -> 524 (+100 B)" in text
+    assert "+100  log-tag" in text
+    assert "+100  added" in text
+
+
+def test_elf_cli_autodetect(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(fm, "find_tool", lambda suffix, chip: "/x/arm-none-eabi-" + suffix)
+    monkeypatch.setattr(fm.subprocess, "run", fake_run)
+    elf = tmp_path / "fake.elf"
+    elf.write_bytes(b"\x7fELF")
+    out = tmp_path / "r.json"
+    assert fm.main([str(elf), "--json", str(out)]) == 0
+    assert json.loads(out.read_text())["chip"] == "nrf52"
+    assert "string_classes" in json.loads(out.read_text())
+    buf = io.StringIO()
+    fm.print_text(json.loads(out.read_text()), 5, buf)
+    assert "String classes" in buf.getvalue()

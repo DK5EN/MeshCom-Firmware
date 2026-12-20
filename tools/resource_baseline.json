@@ -1,479 +1,479 @@
 {
   "E22-DevKitC": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107340
+      "used": 109364
     },
     "flash_total": 3403776,
-    "flash_used": 1884709,
+    "flash_used": 1997321,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 532480,
-    "ram_used": 107336
+    "ram_used": 109360
   },
   "E22_1262-DevKitC": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107340
+      "used": 109364
     },
     "flash_total": 3403776,
-    "flash_used": 1884817,
+    "flash_used": 1997441,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 532480,
-    "ram_used": 107336
+    "ram_used": 109360
   },
   "E22_1262_S3-DevKitC-1-N16R8": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 211680
+      "used": 220056
     },
     "flash_total": 3403776,
-    "flash_used": 1803361,
+    "flash_used": 1951717,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 90236
+      "used": 90252
     },
     "ram_total": 327680,
-    "ram_used": 137820
+    "ram_used": 146184
   },
   "E22_1268_S3-DevKitC-1-N16R8": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 211680
+      "used": 220056
     },
     "flash_total": 3403776,
-    "flash_used": 1803329,
+    "flash_used": 1951657,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 90236
+      "used": 90252
     },
     "ram_total": 327680,
-    "ram_used": 137820
+    "ram_used": 146184
   },
   "E22_XML-DevKitC": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 109108
+      "used": 111364
     },
     "flash_total": 3403776,
-    "flash_used": 1896449,
+    "flash_used": 2008885,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 129672
+      "used": 126536
     },
     "ram_total": 532480,
-    "ram_used": 109104
+    "ram_used": 111360
   },
   "EoRa-S3-400TB": {
-    "date": "2026-12-11",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 205080
+      "used": 218192
     },
     "flash_total": 3403776,
-    "flash_used": 1807225,
+    "flash_used": 1907241,
     "iram0_0_seg": {
       "length": 362240,
       "used": 89092
     },
     "ram_total": 327680,
-    "ram_used": 132356
+    "ram_used": 145468
   },
   "LilyGo_T-Beam-1W": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 211224
+      "used": 219616
     },
     "flash_total": 3403776,
-    "flash_used": 1806965,
+    "flash_used": 1961681,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 89808
+      "used": 89824
     },
     "ram_total": 532480,
-    "ram_used": 137796
+    "ram_used": 146176
   },
   "LilyGo_T3_S3_V1_3": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 209632
+      "used": 218024
     },
     "flash_total": 3403776,
-    "flash_used": 1802429,
+    "flash_used": 1954237,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 88152
+      "used": 88168
     },
     "ram_total": 327680,
-    "ram_used": 137856
+    "ram_used": 146228
   },
   "LilyGo_T_Connect_Pro": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 214936
+      "used": 223344
     },
     "flash_total": 3403776,
-    "flash_used": 1853089,
+    "flash_used": 2004329,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 92936
+      "used": 92952
     },
     "ram_total": 327680,
-    "ram_used": 138372
+    "ram_used": 146768
   },
   "T-ETH-ELITE_1262": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 215344
+      "used": 211584
     },
     "flash_total": 3403776,
-    "flash_used": 1822257,
+    "flash_used": 1908045,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 93952
+      "used": 93968
     },
     "ram_total": 327680,
-    "ram_used": 137772
+    "ram_used": 134000
   },
   "esp32-S3-safeboot": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "flash_total": 3403776,
-    "flash_used": 652039,
+    "flash_used": 652543,
     "ram_total": 327680,
-    "ram_used": 43836
+    "ram_used": 43916
   },
   "esp32-loraprs-e22": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107236
+      "used": 109252
     },
     "flash_total": 3403776,
-    "flash_used": 1884521,
+    "flash_used": 1997073,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 532480,
-    "ram_used": 107232
+    "ram_used": 109248
   },
   "esp32-loraprs-ra01": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 106996
+      "used": 109004
     },
     "flash_total": 3403776,
-    "flash_used": 1874405,
+    "flash_used": 1985133,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 532480,
-    "ram_used": 106992
+    "ram_used": 109000
   },
   "esp32-safeboot": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "flash_total": 3403776,
-    "flash_used": 690879,
+    "flash_used": 691243,
     "ram_total": 327680,
-    "ram_used": 48556
+    "ram_used": 48620
   },
   "faketec_v4": {
-    "date": "2026-12-06",
+    "date": "2026-12-20",
     "flash_total": 815104,
-    "flash_used": 462180,
+    "flash_used": 522180,
     "ram_total": 248832,
-    "ram_used": 88924
+    "ram_used": 103456
   },
   "heltec_t114": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "flash_total": 815104,
-    "flash_used": 433880,
+    "flash_used": 516604,
     "ram_total": 235520,
-    "ram_used": 96612
+    "ram_used": 107924
   },
   "heltec_wifi_lora_32_V2": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107124
+      "used": 109132
     },
     "flash_total": 3403776,
-    "flash_used": 1875777,
+    "flash_used": 1986585,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 327680,
-    "ram_used": 107120
+    "ram_used": 109128
   },
   "heltec_wifi_lora_32_V3": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 206208
+      "used": 215752
     },
     "flash_total": 3403776,
-    "flash_used": 1790729,
+    "flash_used": 1948433,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 85488
+      "used": 85772
     },
     "ram_total": 327680,
-    "ram_used": 137100
+    "ram_used": 146360
   },
   "heltec_wifi_lora_32_V4": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 207080
+      "used": 215440
     },
     "flash_total": 3403776,
-    "flash_used": 1787333,
+    "flash_used": 1933113,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 86240
+      "used": 86256
     },
     "ram_total": 327680,
-    "ram_used": 137220
+    "ram_used": 145568
   },
   "heltec_wireless_stick": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 206208
+      "used": 214592
     },
     "flash_total": 3403776,
-    "flash_used": 1787833,
+    "flash_used": 1938225,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 85488
+      "used": 85504
     },
     "ram_total": 327680,
-    "ram_used": 137100
+    "ram_used": 145472
   },
   "heltec_wireless_tracker": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 207472
+      "used": 215856
     },
     "flash_total": 3403776,
-    "flash_used": 1809277,
+    "flash_used": 1958773,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 86240
+      "used": 86256
     },
     "ram_total": 327680,
-    "ram_used": 137612
+    "ram_used": 145984
   },
   "t_deck": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 236200
+      "used": 245272
     },
     "flash_total": 12582912,
-    "flash_used": 2418097,
+    "flash_used": 2605425,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 94308
+      "used": 94324
     },
     "ram_total": 327680,
-    "ram_used": 158260
+    "ram_used": 167316
   },
   "t_deck_plus": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 236200
+      "used": 245272
     },
     "flash_total": 12582912,
-    "flash_used": 2417785,
+    "flash_used": 2605181,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 94308
+      "used": 94324
     },
     "ram_total": 327680,
-    "ram_used": 158260
+    "ram_used": 167316
   },
   "t_deck_pro": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 238192
+      "used": 246872
     },
     "flash_total": 12582912,
-    "flash_used": 2213397,
+    "flash_used": 2394933,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 90836
+      "used": 90852
     },
     "ram_total": 327680,
-    "ram_used": 163728
+    "ram_used": 172392
   },
   "t_echo": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "flash_total": 815104,
-    "flash_used": 454080,
+    "flash_used": 526528,
     "ram_total": 248832,
-    "ram_used": 100268
+    "ram_used": 109612
   },
   "ttgo-lora32-v21": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107156
+      "used": 109164
     },
     "flash_total": 3403776,
-    "flash_used": 1873985,
+    "flash_used": 1984657,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 327680,
-    "ram_used": 107152
+    "ram_used": 109160
   },
   "ttgo_tbeam": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107260
+      "used": 109268
     },
     "flash_total": 3403776,
-    "flash_used": 1894641,
+    "flash_used": 2006541,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 1310720,
-    "ram_used": 107256
+    "ram_used": 109264
   },
   "ttgo_tbeam_SX1262": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107340
+      "used": 109356
     },
     "flash_total": 3403776,
-    "flash_used": 1902681,
+    "flash_used": 2016729,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 1310720,
-    "ram_used": 107336
+    "ram_used": 109352
   },
   "ttgo_tbeam_SX1268": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 124580,
-      "used": 107340
+      "used": 109356
     },
     "flash_total": 3403776,
-    "flash_used": 1902625,
+    "flash_used": 2016689,
     "iram0_0_seg": {
       "length": 131072,
-      "used": 128728
+      "used": 125592
     },
     "ram_total": 1310720,
-    "ram_used": 107336
+    "ram_used": 109352
   },
   "ttgo_tbeam_supreme": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 209072
+      "used": 217448
     },
     "flash_total": 3403776,
-    "flash_used": 1811469,
+    "flash_used": 1961745,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 88032
+      "used": 88048
     },
     "ram_total": 327680,
-    "ram_used": 137420
+    "ram_used": 145784
   },
   "vision-master-e213": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 209072
+      "used": 217400
     },
     "flash_total": 3403776,
-    "flash_used": 1771565,
+    "flash_used": 1920641,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 86108
+      "used": 86124
     },
     "ram_total": 327680,
-    "ram_used": 139340
+    "ram_used": 147656
   },
   "vision-master-e290": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 213752
+      "used": 222536
     },
     "flash_total": 3403776,
-    "flash_used": 1811645,
+    "flash_used": 1963453,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 87052
+      "used": 87068
     },
     "ram_total": 327680,
-    "ram_used": 143076
+    "ram_used": 151848
   },
   "vision-master-e290-otp": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 218624
+      "used": 227280
     },
     "flash_total": 3403776,
-    "flash_used": 1972109,
+    "flash_used": 1963517,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 87052
+      "used": 87068
     },
     "ram_total": 327680,
-    "ram_used": 147948
+    "ram_used": 156592
   },
   "wireless-paper": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "dram0_0_seg": {
       "length": 345856,
-      "used": 207904
+      "used": 216160
     },
     "flash_total": 3403776,
-    "flash_used": 1746113,
+    "flash_used": 1894737,
     "iram0_0_seg": {
       "length": 362240,
-      "used": 85356
+      "used": 85372
     },
     "ram_total": 327680,
-    "ram_used": 138924
+    "ram_used": 147168
   },
   "wiscore_rak4631": {
-    "date": "2026-11-22",
+    "date": "2026-12-20",
     "flash_total": 815104,
-    "flash_used": 681200,
+    "flash_used": 763340,
     "ram_total": 248832,
-    "ram_used": 103756
+    "ram_used": 114164
   }
 }

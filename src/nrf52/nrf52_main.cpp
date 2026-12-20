@@ -2,6 +2,7 @@
 //
 // 20230326: Version 4.00: START
 
+#include "debug_gate.h"  // DBG_GEN/DBG_BLE/DBG_WX: debug lines compiled out on normal nRF52
 #include "configuration.h"
 #include "ip_change_notify.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
@@ -30,6 +31,7 @@
 #include <nrf52_functions.h>
 #include <nrf52_radio.h>
 #include "mc5_radio.h"     // MC5-PIGGY-01: MeshCom 5 copy after every MeshCom 4 frame (MC5_ENABLED, RAK4631)
+#include "mc5_app_glue.h"  // MC5-APP-01 wave 3: mc5AppBoot(), PHONE_OUT_PENDING(), PHONE_PACE_MS() (the old expressions without MC5_RADIO)
 #include "lora_syncword.h"     // one-byte -> SX126x two-byte sync word
 #include <settings_sanitize.h> // #1132: resolve_tx_power sentinel normalization
 #include <extudp_functions.h>
@@ -361,6 +363,24 @@ static inline void mc5NrfCadProfile(uint8_t prof)
         mc5NrfScanProfile(prof);
     else
         mc5NrfEnterMc4();   // the scan and the send behind it are MeshCom 4
+}
+
+// MC5-APP-01 wave 3: the CAD cycle that runs (or starts now) is for an own frame of types 16 to 31 (mc5_app.h): the chip stays in the
+// MeshCom 5 profile, one scan, then mc5NrfAppSend() instead of doTX(). Decided when a cycle starts, kept until it ends; a normal message
+// that arrives meanwhile waits for the end of our send. Loop task only.
+static bool s_appCycle = false;
+static bool mc5NrfAppCycle(void)
+{
+    if(cad_in_progress || cad_done_flag)
+        return s_appCycle;
+    s_appCycle = false;
+    if(!mc5AppWants())
+        return false;
+    const Mc5AppGate g = mc5AppGateNow(is_receiving);
+    if(g == MC5AG_TX_OFF)
+        mc5AppTxOff();
+    s_appCycle = (g == MC5AG_GO);
+    return s_appCycle;
 }
 #endif
 
@@ -773,6 +793,10 @@ void nrf52setup()
     snprintf(meshcom_settings.node_fwversion, sizeof(meshcom_settings.node_fwversion), "%-4.4s%-1.1s", SOURCE_VERSION, SOURCE_VERSION_SUB);
     gwRegBoot();
 
+#if MC5_RADIO
+    mc5AppBoot();       // MC5-APP-01 wave 3: after the settings are loaded
+#endif
+
 #if defined(ENABLE_MSGSTORE)
     // S3: store node -- glue first (installs the MsgStoreEnv), then the persisted
     // --store/--storecall/--storetime/--storeslots/--storenotice settings.
@@ -862,6 +886,7 @@ void nrf52setup()
     bBMP3ON = meshcom_settings.node_sset3 & 0x0010;
     bAHT20ON = meshcom_settings.node_sset3 & 0x0020;
     bUSER_BOARD_LED = meshcom_settings.node_sset3 & 0x0080;   // LED-07: --board led
+    bWXDEBUG = meshcom_settings.node_sset3 & 0x0200;   // --wxdebug survives a reboot (ESP32 restores it too)
     bGPSAutosymbol = meshcom_settings.node_sset3 & 0x1000;   // --gps autosymbol (as on ESP32)
     bGPSUBLOX = meshcom_settings.node_sset3 & 0x2000;   // --setublox on (as on ESP32)
     bGPSL76K = meshcom_settings.node_sset3 & 0x4000;    // --setl76k on (as on ESP32)
@@ -1421,14 +1446,14 @@ void nrf52setup()
    
         if(ethIsStaticConfigured())
         {
-            if(bDEBUG)
+            if(DBG_GEN)
                 Serial.println("[init] ETH FIX-IP init");
 
             neth.initethfixIP();
         }
         else
         {
-            if(bDEBUG)
+            if(DBG_GEN)
                 Serial.println("[init] ETH DHCP init");
 
             neth.initethDHCP();
@@ -1488,7 +1513,12 @@ static void nrf52LoraTxStep(void)
     if(iReceiveTimeOutTime > 0)
     {
         INSTR_SECTION("lora_rx_timeout");
-        if((uint32_t)(millis() - iReceiveTimeOutTime) >= (uint32_t)csma_timeout)
+        #if MC5_RADIO
+        const unsigned long csma_wait = mc5AppWaitNow(iReceiveTimeOutTime, is_receiving);   // MC5-APP-01: the hold of an own frame of types 16 to 31, else (also while a reception runs) csma_timeout
+        #else
+        const unsigned long csma_wait = csma_timeout;
+        #endif
+        if((uint32_t)(millis() - iReceiveTimeOutTime) >= (uint32_t)csma_wait)
         {
             if(bLORADEBUG)
                 Serial.printf("[MC-DBG] RX_TIMEOUT_FIRE ts=%lu wait=%lu delta=%lu\n",
@@ -1551,7 +1581,12 @@ static void nrf52LoraTxStep(void)
         // CAD is async over several passes; the sendable slot may vanish in
         // between, e.g. TTL sweep or ACK): otherwise a stale "channel free"
         // result would be reused for the next frame without a fresh CAD.
-        if (getNextTxSlot() >= 0 || cad_in_progress || cad_done_flag)
+        #if MC5_NRF
+        const bool mc5AppGo = mc5NrfAppCycle();     // MC5-APP-01: an own frame of types 16 to 31 may go (normal messages first, mc5AppGate)
+        #else
+        constexpr bool mc5AppGo = false;
+        #endif
+        if (mc5AppGo || getNextTxSlot() >= 0 || cad_in_progress || cad_done_flag)
         {
             // RACE-05 fix: snapshot CAD flags under critical section,
             // then act on snapshot values outside the lock
@@ -1584,7 +1619,7 @@ static void nrf52LoraTxStep(void)
                 taskEXIT_CRITICAL();
                 taskENTER_CRITICAL();
                 #if MC5_NRF
-                s_cadProf = MC5_SCAN_FIRST;     // MC5-PIGGY-01: the first scan is MeshCom 4, also when listening for 5
+                s_cadProf = s_appCycle ? MC5_SCAN_LAST : MC5_SCAN_FIRST;   // MC5-PIGGY-01: the first scan is MeshCom 4, also when listening for 5; an own frame: the MeshCom 5 scan only
                 mc5NrfCadProfile(s_cadProf);
                 #endif
                 Radio.Standby();
@@ -1679,11 +1714,22 @@ static void nrf52LoraTxStep(void)
                     tx_cad_attempt = cad_attempt; // honest cad= in the TX log (csma_reset zeroes it)
                     csma_reset();
                     #if MC5_NRF
-                    taskENTER_CRITICAL();
-                    mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 5, the MeshCom 5 scan was the last: the send is MeshCom 4 (no-op otherwise)
-                    taskEXIT_CRITICAL();
+                    if(!s_appCycle)
+                    {
+                        taskENTER_CRITICAL();
+                        mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 5, the MeshCom 5 scan was the last: the send is MeshCom 4 (no-op otherwise)
+                        taskEXIT_CRITICAL();
+                    }
                     #endif
                     bool _tx_ok;
+                    #if MC5_NRF
+                    if(s_appCycle)
+                    {
+                        mc5AppScanFree();
+                        _tx_ok = mc5NrfAppSend();   // MC5-APP-01: the chip is in the MeshCom 5 profile, no profile switch, not doTX()
+                    }
+                    else
+                    #endif
                     { INSTR_SECTION("lora_tx"); _tx_ok = doTX(); }
                     if(_tx_ok)
                     {
@@ -1743,8 +1789,18 @@ static void nrf52LoraTxStep(void)
                 else
                 {
                     // Double-check confirmed busy — backoff
-                    cad_attempt++;
-                    csma_timeout = csma_compute_timeout_nofloor(cad_attempt); // CAD_BUSY: no age floor
+                    #if MC5_NRF
+                    if(s_appCycle)
+                        mc5AppScanBusy();       // MC5-APP-01: busy for too long: the frame goes back to its queue. cad_attempt and csma_timeout belong to the normal messages
+                    else
+                    #endif
+                    {
+                        #if MC5_NRF
+                        if(!mc5AppWants())
+                        #endif
+                        cad_attempt++;
+                        csma_timeout = csma_compute_timeout_nofloor(cad_attempt); // CAD_BUSY: no age floor
+                    }
 
                     if(bLORADEBUG)
                     {
@@ -2209,6 +2265,10 @@ void nrf52loop()
         }
     }
 
+    #if MC5_RADIO
+    mc5AppStep((uint32_t)millis());   // MC5-APP-01 wave 3: the MeshCom 5 functions for the apps, once per pass, before the TX gate sees what they queued
+    mc5AppRadioTick();
+    #endif
     nrf52LoraTxStep();
 
     #if defined(ENABLE_GPS)
@@ -2476,7 +2536,7 @@ void nrf52loop()
                     // Kommando-Ring leer: naechste Portion der MHeard-Liste nachlegen
                     mhPhoneListStep();
                 }
-                else if (!bf_empty(&phoneRing))
+                else if (PHONE_OUT_PENDING())
                 {
                     sendToPhone();
                 }
@@ -2709,7 +2769,7 @@ void nrf52loop()
         // no need on static IPs
         if(!ethIsStaticConfigured())
         {
-            if(bDEBUG)
+            if(DBG_GEN)
             {
                 Serial.print(getTimeString());
                 Serial.println(" [MAIN] checkDHCP");
@@ -3242,7 +3302,7 @@ void getTEMP(void)
 
     const bool shtc3_read_ok = shtc3.getEvent(&humidity, &temp); // populate temp and humidity objects with fresh data
 
-    if(bWXDEBUG)
+    if(DBG_WX)
     {
         Serial.print("Temperature: "); Serial.print(temp.temperature); Serial.println(" degrees C");
         Serial.print("Humidity: "); Serial.print(humidity.relative_humidity); Serial.println("% rH");
@@ -3262,7 +3322,7 @@ void getPRESSURE(void)
     
     const bool lps22_read_ok = g_lps22hb.getEvent(&pressure, &temp);
 
-    if(bWXDEBUG)
+    if(DBG_WX)
     {
         Serial.print("Temperature: ");Serial.print(temp.temperature);Serial.println(" degrees C");
         Serial.print("Pressure: ");Serial.print(pressure.pressure);Serial.println(" hPa");

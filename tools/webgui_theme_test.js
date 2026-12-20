@@ -284,16 +284,26 @@ check('every font-size is a --fs-* token', [...sizes].every((s) => /^var\(--fs-(
 check('font tokens defined', tokens.length === 2);
 
 // ---- nav icons ----------------------------------------------------------------------------------------------------
-const navLines = WF.split('\n').filter((l) => l.includes('class=\\"nav_button') && l.includes('<svg'));
-check('nav SVG buttons found (>= 8)', navLines.length >= 8, navLines.length);
-const hard = [];
-navLines.forEach((l) => {
-  const s = l.replace(/base64,[A-Za-z0-9+\/=]+/g, '');
-  const hit = s.match(/(?:fill|stroke)\s*[=:]\s*\\?"?\s*#(?:f{3}|f{6})\b/i);
-  if (hit) hard.push(s.match(/loadPage\('(\w+)'/) ? s.match(/loadPage\('(\w+)'/)[1] : s.slice(0, 40));
-});
-check('no nav SVG hard-codes a #fff fill/stroke', hard.length === 0, hard.join(','));
-check('nav SVGs use currentColor', navLines.every((l) => /currentColor/.test(l)), navLines.filter((l) => !/currentColor/.test(l)).length + ' without');
+// IMAGE-SLIM-01: the nav icons are <i class="ic ic-NAME"> CSS masks (mc.css) painted in the button's text colour, so every
+// icon follows --navfg / --navselfg in both themes; no inline SVG and no hard-coded icon colour is left in the page.
+const navLines = WF.split('\n').filter((l) => l.includes('class=\\"nav_button') && l.includes('<i class=\\"ic ic-'));
+check('nav icon buttons found (>= 8)', navLines.length >= 8, navLines.length);
+check('no inline <svg> or <img> is left in a nav button', !WF.split('\n').some((l) => l.includes('class=\\"nav_button') && /<svg|<img/.test(l)));
+const icNames = navLines.map((l) => (l.match(/ic ic-(\w+)/) || [])[1]);
+const icMissing = icNames.filter((n) => lookup(['.ic-' + n], '--i', 'light') === undefined);
+check('every nav icon class has its mask image in mc.css', icMissing.length === 0, icMissing.join(','));
+const icDefs = css.split('\n').filter((l) => /^\.ic-\w+\{--i:/.test(l));
+check('every .ic-* mask is one complete SVG data URI (xmlns, closed, single-quoted attributes, # escaped)', icDefs.length >= 8 && icDefs.every((l) => /^\.ic-\w+\{--i:url\("data:image\/svg\+xml,<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg'[^"#]*<\/svg>"\)\}$/.test(l) || /^\.ic-\w+\{--i:url\("data:image\/svg\+xml,<svg [^"#]*xmlns='http:\/\/www\.w3\.org\/2000\/svg'[^"#]*<\/svg>"\)\}$/.test(l)), icDefs.length);
+check('the mask is painted in the text colour (background-color:currentColor)', lookup(['.ic'], 'background-color', 'light') === 'currentColor', lookup(['.ic'], 'background-color', 'light'));
+check('no icon mask hard-codes white (#fff / %23fff / white)', !/(?:%23f{3,6}\b|#f{3,6}\b|white)/i.test(css.split('\n').filter((l) => /^\.ic-/.test(l)).join('\n')));
+// without the mask an icon is a solid square, without a paint it is empty
+const icRule = (css.split('\n').find((l) => l.startsWith('.ic {')) || '');
+check('.ic masks with and without the -webkit- prefix', ['-webkit-mask', ';mask'].every((k) => icRule.includes(k + ':var(--i) center/contain no-repeat;')), icRule);
+check('every icon mask has a visible stroke or fill', icDefs.every((l) => /(?:stroke|fill)\s*[=:]\s*'?(?:%23|black)/.test(l) || !/fill='none'|fill:none/.test(l)), icDefs.filter((l) => !/(?:stroke|fill)\s*[=:]\s*'?(?:%23|black)/.test(l) && /fill='none'|fill:none/.test(l)).map((l) => l.slice(0, 20)).join(','));
+const icUnused = icDefs.map((l) => l.match(/^\.ic-(\w+)/)[1]).filter((n) => !icNames.includes(n));
+check('no unused .ic-* rule', icUnused.length === 0, icUnused.join(','));
+check('forced-colors mode keeps the icons visible', /@media \(forced-colors:active\) \{\.ic \{background-color:ButtonText;\}\}/.test(css));
+check('the logo art is the background of #mc_logo', /^#mc_logo \{[^\n]*background:url\("data:image\/svg\+xml,<svg [^"#]*<path[^"#]*<\/svg>"\)/m.test(css));
 check('nav_button sets an explicit colour', lookup(['.nav_button'], 'color', 'light') !== undefined);
 // WEB-NAV-03 (replaces the WEB-NAV-02 75 % button): the button fills the bar up to a small left inset, right-aligned so
 // the active one still touches the content area; no colour border eats the icon's room; the icon has a fixed size
@@ -303,12 +313,7 @@ check('nav_button fills the bar up to a left inset (calc(100% - ...))', /^calc\(
 check('nav_button is right-aligned (margin-left auto, right 0)', /^calc\(.*\) 0(px)? calc\(.*\) auto$/.test(lookup(['.nav_button'], 'margin', 'light') || ''), lookup(['.nav_button'], 'margin', 'light'));
 check('nav_button has no border that eats the icon room', /^(0|none)(px)?$/.test(lookup(['.nav_button'], 'border', 'light') || ''), lookup(['.nav_button'], 'border', 'light'));
 check('nav_button sizes padding inside its width (box-sizing border-box)', lookup(['.nav_button'], 'box-sizing', 'light') === 'border-box', lookup(['.nav_button'], 'box-sizing', 'light'));
-check('nav icon has a fixed size (var(--navicon))', lookup(['.nav_button>svg'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>svg'], 'height', 'light') === 'var(--navicon)', lookup(['.nav_button>svg'], 'width', 'light'));
-// WEB-NAV-04: the setup cog is an <img> (SVG data URI without width/height, web_functions.cpp sub_page nav); without the
-// same fixed size it stretches to the whole button (54 px against 24 px in v4.40a.12.02)
-check('nav image icon (setup cog) has the same fixed size as the svg icons', lookup(['.nav_button>img'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>img'], 'height', 'light') === 'var(--navicon)' && lookup(['.nav_button>img'], 'display', 'light') === 'block', lookup(['.nav_button>img'], 'width', 'light'));
-const navImgs = (WF.match(/class=\\"nav_button[^"\\]*\\"[^>]*><img /g) || []).length;
-check('the setup cog is the only <img> nav icon (any other one is covered by the same rule)', navImgs === 1, navImgs);
+check('nav icon has a fixed size (var(--navicon))', lookup(['.nav_button>i'], 'width', 'light') === 'var(--navicon)' && lookup(['.nav_button>i'], 'height', 'light') === 'var(--navicon)', lookup(['.nav_button>i'], 'width', 'light'));
 check('nav icon is 24 px on the desktop', lookup([':root'], '--navicon', 'light') === '24px', lookup([':root'], '--navicon', 'light'));
 const cssFlat = css.replace(/\/\*[\s\S]*?\*\//g, '');
 check('phone (max-width:600px) gets a 20 px icon and the 0.7 bar', /@media screen and \(max-width:600px\)\s*\{[^@]*--widthfactor:0\.7;[^@]*--navicon:20px;/.test(cssFlat));
@@ -330,37 +335,8 @@ const stray = hardCss.filter((s) => !allowed.test(s));
 check('no stray hard-coded colours in rules (' + stray.length + ')', stray.length === 0, stray.join(' | '));
 check('login error colour from palette', !/color:#[0-9a-fA-F]{3,6}/.test(LOGIN));
 
-// ---- nav <img> icon (Setup): white-stroke SVG, recoloured by the .nbactive>img filter --------------------------------
-// The <img> cannot use currentColor, so its stroke is a literal; the selected-state filter (--navinv) must keep it readable
-// on every tile state (normal / hover / selected) in both themes (WCAG 1.4.11, 3:1).
-function applyFilter(c, f) {
-  return /invert\(\s*1\s*\)/.test(f || '') ? c.map((x) => 255 - x) : c;
-}
-const imgLines = WF.split('\n').filter((l) => l.includes('class=\\"nav_button') && l.includes('<img') && l.includes('base64,'));
-check('nav <img> buttons found (>= 1)', imgLines.length >= 1, imgLines.length);
-check('nav <img> selected state has a filter rule', lookup(['.nav_button.nbactive>img'], 'filter', 'light') !== undefined);
-imgLines.forEach((l) => {
-  const b64 = l.match(/base64,([A-Za-z0-9+\/=]+)/);
-  const svgSrc = Buffer.from(b64[1], 'base64').toString('utf8');
-  const strokes = [...svgSrc.matchAll(/(?:stroke|fill)="(#[0-9a-fA-F]{3,6})"/g)].map((m) => parseColor(m[1]));
-  const id = (l.match(/loadPage\('(\w+)'/) || [0, '?'])[1];
-  check('nav <img> ' + id + ' has literal stroke colours', strokes.length > 0, strokes.length);
-  for (const theme of ['light', 'dark']) {
-    const f = resolve(lookup(['.nav_button.nbactive>img'], 'filter', theme), theme);
-    const states = [
-      ['normal', colour(['.nav_button'], 'background-color', theme), false],
-      ['hover', colour(['.nav_button', '.nav_button:hover'], 'background-color', theme), false],
-      ['selected', colour(['.nav_button', '.nav_button.nbactive'], 'background-color', theme), true],
-    ];
-    for (const [st, bg, filtered] of states) {
-      for (const sc of strokes) {
-        const fg = filtered ? applyFilter(sc, f) : sc;
-        const r = bg ? ratio(fg, bg) : 0;
-        check(theme + ' nav <img> ' + id + ' ' + st + ' ' + r.toFixed(2) + ':1 >= 3', r >= 3, r.toFixed(2));
-      }
-    }
-  }
-});
+// ---- nav icon contrast: the setup cog is a mask like the others (was a white <img> with an invert filter), so the nav icon
+// checks above (colour on tile background, normal / hover / selected, both themes) cover it; the old <img> checks are gone.
 
 // ---- handler-emitted colours (inline style=, JS colour literals) -------------------------------------------------------
 // Everything outside the two <style> blocks and the nav buttons is scanned: a text colour literal must reach 4.5:1 on the
@@ -380,7 +356,8 @@ WF.split('\n').forEach((l, i) => { if (i + 1 > specStart && specEnd === specStar
 const logoStart = WF.split('\n').findIndex((l) => l.includes('id=\\"mc_logo\\"')) + 1;
 let logoEnd = logoStart;
 WF.split('\n').forEach((l, i) => { if (i + 1 > logoStart && logoEnd === logoStart && l.includes('</svg>')) logoEnd = i + 1; });
-check('logo SVG range found', logoStart > 0 && logoEnd > logoStart, logoStart + '-' + logoEnd);
+if (WF.split('\n')[logoStart - 1].includes('</svg>')) logoEnd = logoStart;   // IMAGE-SLIM-01: the logo art is CSS now, the element is one line
+check('logo SVG range found', logoStart > 0 && logoEnd >= logoStart, logoStart + '-' + logoEnd);
 // literals that are knowingly outside the contrast scan (none since WEB-DARK-02)
 const followUp = [];
 // WEB-DARK-02: chart segments sit on the track (--mcempty), not on the page: dark values need 3:1 against the dark track

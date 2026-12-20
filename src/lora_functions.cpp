@@ -1,3 +1,4 @@
+#include "debug_gate.h"  // DBG_GEN/DBG_BLE/DBG_WX: debug lines compiled out on normal nRF52
 #include "mc_text.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "node_position.h"   // nodeSignedLat/Lon: own position as signed degrees (#1279)
@@ -27,6 +28,7 @@
 #include "dm_dedup.h"       // stage 2.1: second dedup layer, keyed on (source call, NNN)
 #include "gw_reg_runtime.h"
 #include "mc5_radio.h"      // MC5-PIGGY-01
+#include "mc5_route.h"      // Mc5RouteVerdict, also in builds without MeshCom 5
 #include "mc4_from_mc5.h"  // MC4_GAP_*: what the path of a frame rebuilt from MeshCom 5 may be used for (wave 5)
 #include "instrument.h"     // stage 0.5: --airgap (bAirgap), INSTRUMENT_ENABLED
 #include "pn_retry.h"       // PN retry (XOR form): pnRetryCore/pnRetryId/pnFrameIsOwnPn etc.
@@ -116,6 +118,7 @@
 #define CET_AGE_WITH_CLOCK
 #include "cet_age.h"
 #include "cet_restamp.h"   // CET-RESTAMP-01: TX restamp of {CET} (#1340, Option B)
+#include "net_time.h"      // liveUtcMs()
 #if !(defined(NRF52_SERIES) && !(defined(HAS_NRF_ETH) && HAS_NRF_ETH))
 #include "ntp_async.h"     // CET-RESTAMP-01: timeClient.nowUtcMs() (nRF52 without Ethernet has no NTP client)
 #endif
@@ -569,6 +572,58 @@ static uint32_t gwAckMillis(void)
 {
     return (uint32_t)millis();
 }
+
+#if MC5_RADIO
+// MC5-ROUTE-01: a targeted copy names this node as the next relay while its own relay of the same id still waits in the send queue: that one
+// goes out, and the neighbour rules may not cancel it any more. False: nothing waits.
+static bool ringKeepForPath(const uint8_t *id)
+{
+    bool found = false;
+#if defined(BOARD_RAK4630)
+    taskENTER_CRITICAL();
+#endif
+    for(int i = 0; i < MAX_RING; i++)
+        if(ringBuffer[i][0] != 0 && ringBuffer[i][1] == RING_STATUS_DONE && memcmp(ringBuffer[i] + 3, id, 4) == 0)
+        {
+            ringKind[i] = RING_KIND_OTHER;
+            found = true;
+        }
+#if defined(BOARD_RAK4630)
+    taskEXIT_CRITICAL();
+#endif
+    return found;
+}
+
+// MC5-ROUTE-01: the relay of a frame whose id is known already, without the neighbour rules: the same changes as the relay block of OnRxDone()
+// makes to a new frame (hop, hardware, modulation, server flag, path). Uses RcvBuffer. False: it did not go into the send queue.
+static bool relayKnownTargeted(struct aprsMessage &m)
+{
+    if((m.max_hop & 0x0F) == 0 || setlogPathHasCall(m.msg_source_path, meshcom_settings.node_call))
+        return false;
+    if(gwLinkServerAlive(bGATEWAY, meshcom_settings.node_hasIPaddress, millis()))
+        m.msg_server = true;
+    const uint8_t hop = m.max_hop & 0x0F;
+    m.max_hop = relayHopNext(m.max_hop);
+    m.msg_last_hw = BOARD_HARDWARE | 0x80;
+    m.msg_source_mod = (getMOD() & 0xF) | (meshcom_settings.node_country << 4);
+    mcSet(m.msg_destination_path, sizeof(m.msg_destination_path), m.msg_destination_call);
+    checkVia(m);
+    if(!appendCallToPath(m.msg_source_path, sizeof(m.msg_source_path), meshcom_settings.node_call) || !aprsFrameFits(m))
+        return false;
+    memset(RcvBuffer, 0x00, UDP_TX_BUF_SIZE);
+    uint16_t n = encodeAPRS(RcvBuffer, m);
+    if(n > UDP_TX_BUF_SIZE - 1)
+        n = UDP_TX_BUF_SIZE - 1;
+    const int slot = addTxRingEntry(RcvBuffer, n, RING_STATUS_DONE, "rx_relay", 0, true);
+    if(bDisplayLog)
+    {
+        char line[160];
+        setlogFormatRly(line, sizeof(line), m.msg_id, m.payload_type, hop, slot >= 0 ? "tx" : "full", slot >= 0 ? ringPriority[slot] : 0, slot);
+        setlogPrint(line);
+    }
+    return slot >= 0;
+}
+#endif
 
 /**
  * Handle incoming ACK packet (msg_type 0x41).
@@ -1110,6 +1165,14 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
 #else
     constexpr uint8_t mc5Gap = 0;   // folds at compile time: the release images do not change
 #endif
+    // MC5-ROUTE-01: what the route module says about a targeted frame (mc5_route.h); always NORMAL without MeshCom 5
+#if MC5_RADIO
+    uint8_t mc5Rt = MC5_RR_NORMAL;
+    bool mc5Relayed = false;        // the frame went into the send queue
+    bool mc5Queued = false;         // targeted, this node's turn, and its relay of the same id waits in the send queue already
+#else
+    constexpr uint8_t mc5Rt = MC5_RR_NORMAL;
+#endif
 #if MC5_RADIO
     // MC5-PIGGY-01: listening for 5: every frame is a MeshCom 5 frame. Wave 5: a frame that has a MeshCom 4 form goes on
     // below as that MeshCom 4 frame (payload and size replaced); the others end here, same cleanup as the airgap block
@@ -1122,6 +1185,8 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
             payload = mc4Frame;
             size = mc4Len;
             mc5Gap = mc5RxGap();
+            mc5Rt = mc5RxRoute();
+            mc5Queued = g_mc5.rxMyTurn && size > 5 && ringKeepForPath(payload + 1);
         }
         else
         {
@@ -1188,6 +1253,9 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
         // while the neighbour still hears us: a one-way link on a 2 dBm bench.
         if(msg_type_b_lora != 0 && test_inject_rxdrop(aprsmsg.msg_source_last))
         {
+#if MC5_RADIO
+            mc5RouteRxEnd(false);   // MC5-ROUTE-01: not relayed. What it taught stays: --mc5ignore is the clean way for paths
+#endif
 #if defined BOARD_RAK4630
             taskENTER_CRITICAL();
             rxBufInUse[rxBufIndex] = false;
@@ -1609,6 +1677,10 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                         taskEXIT_CRITICAL();
 #endif
 
+#if MC5_RADIO
+                        if(nbr_do_cancel)
+                            mc5RouteCancelled(nbr_mid);   // not relayed: a later targeted copy may still be ours to forward
+#endif
                         if((nbr_do_cancel || nbr_do_possible) && nbrLog != NULL)
                         {
                             char before_hex[NBR_MASK_HEX_LEN + 1];
@@ -1941,7 +2013,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                         case MSG_TYPE_HEY: DEBUG_MSG("RADIO", "Received Hey"); break;
                         default:
                             DEBUG_MSG("RADIO", "Received unknown");
-                            if(bDEBUG)
+                            if(DBG_GEN)
                                 printBuffer(RcvBuffer, size);
                             break;
                     }
@@ -2283,7 +2355,8 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                 bool bMboxPathTwoCalls = (pMboxComma1 != NULL &&
                                                           pMboxComma1 > aprsmsg.msg_source_path &&
                                                           strchr(pMboxComma1 + 1, ',') == NULL);
-                                bool bMboxPeerDelivery = (rly_hop == 0 &&
+                                // MC5-ROUTE-01: the last relay of a path also sends hop 0 and two calls, but that is no delivery
+                                bool bMboxPeerDelivery = (rly_hop == 0 && mc5Rt == MC5_RR_NORMAL &&
                                                           bMboxPathTwoCalls &&
                                                           strcmp(pMboxComma1 + 1, aprsmsg.msg_source_call) != 0 &&
                                                           iMboxTagPos > 0);
@@ -2625,6 +2698,12 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                 rly_reason = "self";
                         }
                         else
+                        if(mc5Rt == MC5_RR_SILENT)
+                        {
+                            if(rly_reason == NULL)
+                                rly_reason = "targeted";    // MC5-ROUTE-01: another relay's turn
+                        }
+                        else
                         if(bSetLoRaAPRS)
                         {
                             if(rly_reason == NULL)
@@ -2698,7 +2777,8 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                 // eigene Aussendung.
                                 // MeshCom 5: a path with a relay left out gives no relay need; nn_relay stays "no knowledge" and the
                                 // frame is relayed as without the matrix (nothing is suppressed on a guess)
-                                if(bNBRRELAY && !(mc5Gap & MC4_GAP_EDGES))
+                                // MC5-ROUTE-01: a targeted frame at this node's turn is never held or cancelled: no need either
+                                if(bNBRRELAY && !(mc5Gap & MC4_GAP_EDGES) && mc5Rt != MC5_RR_FORWARD)
                                 {
                                     now_min_relay = uptimeMin16();
                                     // G9-01: group 9 is radio only, the server never hands it to a
@@ -2793,6 +2873,9 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                 // wenn der Ring den Eintrag verworfen hat.
                                 if(rly_slot >= 0)
                                 {
+#if MC5_RADIO
+                                    mc5Relayed = true;
+#endif
                                     rly_reason = "tx";
                                     rly_prio = ringPriority[rly_slot];
 
@@ -2867,7 +2950,7 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                 else
                 {
                     // print hex of message
-                    if(bDEBUG)
+                    if(DBG_GEN)
                         printBuffer(RcvBuffer, size);
                 }
 
@@ -2881,6 +2964,12 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                 // 0.2: split the dedup gate. This is the pure duplicate
                 // branch (rx_is_new was false above -- SL-01's dedup verdict
                 // above is unchanged, we only read what it already decided).
+#if MC5_RADIO
+                // MC5-ROUTE-01: heard before, but the targeted copy names this node as the next relay: forward it now. Nothing else of the
+                // duplicate runs twice (display, upload, ACK).
+                if(mc5Rt == MC5_RR_FORWARD && !bSetLoRaAPRS)
+                    mc5Relayed = mc5Queued || relayKnownTargeted(aprsmsg);
+#endif
                 // A duplicate DM addressed to us may be a lost :ackNNN's only
                 // sign of life; re-ACK it, rate-limited, and stop here: no
                 // display, no phone/server forward, no relay. aprsmsg is
@@ -2918,6 +3007,10 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
             }
         }
     }
+
+#if MC5_RADIO
+    mc5RouteRxEnd(mc5Relayed);
+#endif
 
     // Note: Radio.Rx() for RAK4630 is now called at the beginning of OnRxDone
     // to minimize the RX blind window (BUG #2 fix).
@@ -3115,6 +3208,40 @@ static inline void logRadioTx(int len, const char *kind)
 #endif
 }
 
+// The transmit guards of the one place that starts a send (doTX()): TX switched on, no --airgap (INSTRUMENT builds), gateway registration
+// not blocking, firmware not expired. One macro (not a function: the expression stays textually what it was, so the image does not change),
+// so the MeshCom 5 only frames (MC5-APP-01, mc5_app.h) obey the same switches.
+#if INSTRUMENT_ENABLED
+#define LORA_TX_GUARDS_OPEN (TX_ENABLE == 1 && !bAirgap && !gwRegBlocked() && !fwExpiryActive())
+#else
+#define LORA_TX_GUARDS_OPEN (TX_ENABLE == 1 && !gwRegBlocked() && !fwExpiryActive())
+#endif
+
+#if MC5_RADIO
+// MC5-APP-01 wave 3: the same guards plus the hard backstop of doTX() (an unconfigured node, factory callsign, never transmits).
+bool mc5TxGuardsOpen(void)
+{
+    return LORA_TX_GUARDS_OPEN && !isUnconfiguredCall(meshcom_settings.node_call);
+}
+#endif
+
+// The time of a source that is live now (rank TR_NTP, or TR_GPS with a fix): the {CET} restamp and the MeshCom 5 time frame use it.
+bool liveUtcMs(int rank, uint64_t *now_ms)
+{
+    // UTC ms from the sources themselves (NTP reply fraction + rtt/2, GPS time sentence
+    // stamp), never from the whole-second system clock
+    uint64_t cetNtpMs = 0, cetGpsMs = 0;
+    bool cetNtpOk = false, cetGpsOk = false;
+#if !(defined(NRF52_SERIES) && !(defined(HAS_NRF_ETH) && HAS_NRF_ETH))
+    extern NtpAsync timeClient;
+    cetNtpOk = timeClient.nowUtcMs(&cetNtpMs);
+#endif
+#if defined(ENABLE_GPS) || defined(ENABLE_RAK_GPS)
+    cetGpsOk = gpsNowUtcMs(&cetGpsMs);   // declared in cet_restamp.h
+#endif
+    return cetRestampNowMs(rank, cetNtpOk, cetNtpMs, cetGpsOk, cetGpsMs, now_ms);
+}
+
 bool doTX()
 {
     //#if not defined(BOARD_T_DECK_PRO)
@@ -3211,18 +3338,8 @@ bool doTX()
             const int cetRk = bNTPDateTimeValid ? (int)TR_NTP : (posinfo_fix ? (int)TR_GPS : (int)TR_NONE);
             if(cetRestampAllowed(cetRk, posinfo_fix, cetSet))
             {
-                // UTC ms from the sources themselves (NTP reply fraction + rtt/2, GPS time sentence
-                // stamp), never from the whole-second system clock
-                uint64_t cetNtpMs = 0, cetGpsMs = 0, cetNowMs = 0;
-                bool cetNtpOk = false, cetGpsOk = false;
-                #if !(defined(NRF52_SERIES) && !(defined(HAS_NRF_ETH) && HAS_NRF_ETH))
-                extern NtpAsync timeClient;
-                cetNtpOk = timeClient.nowUtcMs(&cetNtpMs);
-                #endif
-                #if defined(ENABLE_GPS) || defined(ENABLE_RAK_GPS)
-                cetGpsOk = gpsNowUtcMs(&cetGpsMs);   // declared in cet_restamp.h
-                #endif
-                if(cetRestampNowMs(cetRk, cetNtpOk, cetNtpMs, cetGpsOk, cetGpsMs, &cetNowMs))
+                uint64_t cetNowMs = 0;
+                if(liveUtcMs(cetRk, &cetNowMs))
                 {
                     const uint32_t cetAir = (uint32_t)lora_time_on_air_ms((int)sendlng);
                     uint32_t cetOld = 0;
@@ -3292,13 +3409,9 @@ bool doTX()
             captureFrame('T', lora_tx_buffer, (uint16_t)sendlng, 0, 0);
 
         // we can now tx the message
-#if INSTRUMENT_ENABLED
         // 0.5 --airgap: treat like TX disabled, same drop semantics (slot
-        // is consumed below -- non-rollback).
-        if (TX_ENABLE == 1 && !bAirgap && !gwRegBlocked() && !fwExpiryActive())
-#else
-        if (TX_ENABLE == 1 && !gwRegBlocked() && !fwExpiryActive())
-#endif
+        // is consumed below -- non-rollback). The guards are LORA_TX_GUARDS_OPEN.
+        if (LORA_TX_GUARDS_OPEN)
         {
             // TX-01 (BACKLOG 3.8k): hard backstop -- an unconfigured node
             // (factory callsign) must not transmit, no matter what made it

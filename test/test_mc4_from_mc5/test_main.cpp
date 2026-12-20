@@ -1895,6 +1895,46 @@ static void test_blocked_relay_stays_in_the_path(void)
     TEST_ASSERT_TRUE(blockListMatchPath(a.c_str(), pathOf(out, (size_t)r).c_str()));
 }
 
+// SSID codes 100..110 ("-00".."-09" and "-0") are valid SSIDs: the blocklist covers them like the others
+// MC5-ROUTE-01: the same question before a path is learned from a frame
+static void test_relay_blocked_by_hash(void)
+{
+    const uint16_t h[3] = {mc5CallHash("DK5EN", 1, 0), mc5CallHash("DL0BLK", 3, 0), mc5CallHash("DL0AAA", 1, 0)};
+    TEST_ASSERT_TRUE(mc4RelayBlocked(h, 3, "DL1AB,DL0BLK-3"));
+    TEST_ASSERT_TRUE(mc4RelayBlocked(h, 3, "DL0BLK"));          // every SSID
+    TEST_ASSERT_FALSE(mc4RelayBlocked(h, 3, "DL0BLK-4"));
+    TEST_ASSERT_FALSE(mc4RelayBlocked(h, 1, "DL0BLK-3"));       // only the relays of the frame
+    TEST_ASSERT_FALSE(mc4RelayBlocked(h, 3, ""));
+    TEST_ASSERT_FALSE(mc4RelayBlocked(h, 3, nullptr));
+    TEST_ASSERT_FALSE(mc4RelayBlocked(h, 0, "DL0BLK"));
+}
+
+static void test_blocked_relay_with_ssid_code_above_99(void)
+{
+    uint8_t out[255];
+    Mc4Info info;
+    matrixReset({"DK5EN-1"});
+    // an entry without SSID blocks every SSID; "-0" and "-05" hash like "" and "-5", so the relay is that callsign
+    const char *any = "DL0XYZ";
+    int r = rebuildEnv(text4("DK5EN-1,DL0XYZ-0"), out, info, Mc4Env{g_m, OWN, MOD, any});
+    TEST_ASSERT_TRUE(r > 0);
+    TEST_ASSERT_TRUE(blockListMatchPath(any, pathOf(out, (size_t)r).c_str()));
+    TEST_ASSERT_EQUAL_UINT8(0, info.unknownRelays);
+    r = rebuildEnv(text4("DK5EN-1,DL0XYZ-05"), out, info, Mc4Env{g_m, OWN, MOD, any});
+    TEST_ASSERT_TRUE(r > 0);
+    TEST_ASSERT_TRUE(blockListMatchPath(any, pathOf(out, (size_t)r).c_str()));
+    TEST_ASSERT_EQUAL_UINT8(0, info.unknownRelays);
+    // an entry with such an SSID blocks that one only (the loop of resBlockedEntry stopped at code 99: the entry was ignored)
+    const char *one = "DL0BLK-0,DL0BLK-05";
+    r = rebuildEnv(text4("DK5EN-1,DL0BLK-0,DL0BLK-05"), out, info, Mc4Env{g_m, OWN, MOD, one});
+    TEST_ASSERT_TRUE(r > 0);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-1,DL0BLK-0,DL0BLK-05", pathOf(out, (size_t)r).c_str());
+    TEST_ASSERT_EQUAL_UINT8(0, info.unknownRelays);
+    r = rebuildEnv(text4("DK5EN-1,DL0BLK-06"), out, info, Mc4Env{g_m, OWN, MOD, one});
+    TEST_ASSERT_TRUE(r > 0);
+    TEST_ASSERT_EQUAL_UINT8(1, info.unknownRelays);
+}
+
 // 5. a destination whose meaning would change: all digits reads as a group, a name over 13 characters is cut to another name
 static void test_destination_that_would_change_meaning_is_refused(void)
 {
@@ -2016,6 +2056,8 @@ int main(int, char **)
     RUN_TEST(test_hey_with_an_unknown_relay_is_dropped_with_its_own_reason);
     RUN_TEST(test_gateway_own_ack_and_rebuilt_ack_are_one_frame);
     RUN_TEST(test_blocked_relay_stays_in_the_path);
+    RUN_TEST(test_blocked_relay_with_ssid_code_above_99);
+    RUN_TEST(test_relay_blocked_by_hash);
     RUN_TEST(test_destination_that_would_change_meaning_is_refused);
     RUN_TEST(test_matrix_callsigns_come_out_in_blocks);
     return UNITY_END();

@@ -297,8 +297,8 @@ void test_pin_vkey_literals_and_conditions()
     const size_t ina = flat.find("posTags==POS_TAGS_INA226)");
     const size_t v5 = flat.find("snprintf(cversion,sizeof(cversion),\"%s\",\"/V=5\");");
     TEST_ASSERT_TRUE(ina != std::string::npos && v5 != std::string::npos && v5 > ina);
-    const size_t g = flat.find("if(gasres>0&&bBME680ON){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=3\");");
-    const size_t c = flat.find("if(co2>0&&bMCU811ON){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=2\");");
+    const size_t g = flat.find("if(gasres>0&&(bBME680ON||test_inject_sens_has(TI_GAS))){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=3\");");
+    const size_t c = flat.find("if(co2>0&&(bMCU811ON||test_inject_sens_has(TI_CO2))){snprintf(cversion,sizeof(cversion),\"%s\",\"/V=2\");");
     TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos, "/V=3 not under gasres>0 && bBME680ON");
     TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, "/V=2 not under co2>0 && bMCU811ON");
     TEST_ASSERT_TRUE_MESSAGE(c > g, "/V=2 must come after /V=3 (CO2 wins)");

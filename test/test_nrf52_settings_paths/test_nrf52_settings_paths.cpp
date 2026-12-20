@@ -32,6 +32,7 @@
 #include <crc32_util.h>		// crc32_buf() -- must match nrf52_flash.cpp's own legacy-blob CRC
 #include <msgid_counter.h>
 #include <nrf52/WisBlock-API.h> // s_meshcom_settings, meshcom_settings, init_flash_done, MESHCOM_DATA_MARKER
+#include <nrf52/ble_adv_ident.h> // bleAdvIdent()
 #include <nrf52/ble_settings_v1.h> // s_ble_settings_v1, bleSettingsToV1() -- legacy blobs are v1 images now (D1-04 W3 step 4)
 #include <nrf52/settings_store_nrf52.h> // SettingsLoadResult, settingsStoreLoad()/Save()
 #include <settings_dump_mask.h>
@@ -1329,6 +1330,37 @@ static void test_dump_overlong_lines_mask_secret_and_keep_other(void)
     TEST_ASSERT_TRUE(out.find("bt_code=0\n") != std::string::npos);
 }
 
+// ---------------------------------------------------------------------------
+// BLE-IOS-RAK-01: callsign as manufacturer data in the scan response. 7 = flags + 16 bit service UUID.
+// ---------------------------------------------------------------------------
+static void test_ble_adv_ident_bytes(void)
+{
+    uint8_t out[BLE_ADV_MAX - BLE_ADV_AD_HEAD];
+    const uint8_t n = bleAdvIdent("MC-690d-DK5EN-90", 7, out);
+    TEST_ASSERT_EQUAL_UINT8(18, n);
+    TEST_ASSERT_EQUAL_MEMORY("MCMC-690d-DK5EN-90", out, 18);   // company id 17229 ("MC"), then the name, as on ESP32
+}
+
+static void test_ble_adv_ident_limits(void)
+{
+    uint8_t out[BLE_ADV_MAX - BLE_ADV_AD_HEAD];
+    TEST_ASSERT_EQUAL_UINT8(24, bleAdvIdent("MC-690d-ABCDEFGHIJKL-9", 7, out));   // 22 characters: fills the packet
+    TEST_ASSERT_EQUAL_UINT8(0, bleAdvIdent("MC-690d-ABCDEFGHIJKL-90", 7, out));   // 23: name would be cut
+    TEST_ASSERT_EQUAL_UINT8(0, bleAdvIdent("", 7, out));
+    TEST_ASSERT_EQUAL_UINT8(29, bleAdvIdent("123456789012345678901234567", 0, out));
+    TEST_ASSERT_EQUAL_UINT8(0, bleAdvIdent("1234567890123456789012345678", 0, out));
+}
+
+static void test_ble_adv_ident_is_sent(void)
+{
+    const std::string src = repo_slurp("src/nrf52/nrf52_ble.cpp");
+    const size_t call = src.find("bleAdvIdent(bleName, Bluefruit.Advertising.count(), ident)");
+    TEST_ASSERT_TRUE(call != std::string::npos);
+    const size_t send = src.find("Bluefruit.ScanResponse.addManufacturerData(ident, identLen);");
+    TEST_ASSERT_TRUE(send != std::string::npos && send > call);
+    TEST_ASSERT_TRUE(src.find("Bluefruit.Advertising.addName();") > send);   // count() is read before the name goes in
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -1390,6 +1422,10 @@ int main(void)
     RUN_TEST(test_dump_masks_across_chunk_boundaries);
     RUN_TEST(test_dump_secret_list_covers_schema_names);
     RUN_TEST(test_dump_overlong_lines_mask_secret_and_keep_other);
+
+    RUN_TEST(test_ble_adv_ident_bytes);
+    RUN_TEST(test_ble_adv_ident_limits);
+    RUN_TEST(test_ble_adv_ident_is_sent);
 
     return UNITY_END();
 }

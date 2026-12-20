@@ -68,14 +68,15 @@ static void mc5NrfApply(bool five, uint32_t txTimeoutMs)
 }
 
 // The copy: only the TX side changes (SetTxConfig pushes the shared parameters to the chip), no receive follows.
-static bool mc5NrfApplyCopy(void)
+// txTimeoutMs: the chip send timeout, the airtime of the frame plus margin (mc5TxTimeoutMs / mc5AppTxTimeoutMs).
+static bool mc5NrfApplyCopy(uint32_t txTimeoutMs)
 {
     const uint8_t sf = mc5SfFor5(meshcom_settings.node_sf);
     if(sf == 0)
         return false;
     Radio.Standby();
     Radio.SetTxConfig(MODEM_LORA, mc5NrfPower(), 0, (uint32_t)meshcom_settings.node_bw, sf, 1, 8, LORA_FIX_LENGTH_PAYLOAD_ON, true, 0, 0,
-                      LORA_IQ_INVERSION_ON, MC5_NRF_TX_TIMEOUT_MS);
+                      LORA_IQ_INVERSION_ON, txTimeoutMs);
     Radio.SetCustomSyncWord(loraSyncWordSx126x(g_mc5.sync));
     g_mc5NrfProfile = 5;
     return true;
@@ -149,7 +150,10 @@ static void mc5NrfBegin(void)
         mc5NrfFinish(false);
         return;
     }
-    const bool profileOk = mc5NrfApplyCopy();
+    // the chip timeout and the phase deadline follow the airtime of this copy (255 bytes need 2.3 s at SF11 / BW125 in the MeshCom 5 profile)
+    const uint32_t air = mc5AirMs(g_mc5.len5);
+    mc5SeqSetAir(g_mc5.seq, air);
+    const bool profileOk = mc5NrfApplyCopy(mc5TxTimeoutMs(air));
     const uint32_t spent = (uint32_t)millis() - now;
     if(waitMs > spent)
         delay(waitMs - spent);
@@ -170,6 +174,70 @@ static void mc5NrfBegin(void)
         return;
     }
     mc5LogTx(startMs - g_mc5IrqMs);
+}
+
+// ---- Own frames of types 16 to 31 (MC5-APP-01 wave 3) ------------------------------------------------------------------------
+// Loop task: the channel scan came back free, the chip is in the MeshCom 5 profile (listening for 5): no profile switch, no MeshCom 4
+// frame before it. States: IDLE -> APP_AIR (loop, before the send call) -> APP_DONE or APP_FAIL (radio task, OnTxDone / OnTxTimeout)
+// -> loop ends it (mc5NrfFinish) -> IDLE. The frame sits in g_mc5.copy (a copy phase never runs at the same time).
+static bool s_appChipTouched = false;     // the chip send timeout was raised for a long frame: the end restores the idle settings
+
+bool mc5NrfAppSend(void)
+{
+    if(g_mc5NrfState != MC5N_IDLE || g_mc5NrfProfile != 5 || !mc5Listen5())
+        return false;
+    const size_t n = mc5AppTxTake(g_mc5.copy, sizeof(g_mc5.copy));
+    if(n == 0)
+        return false;
+    const uint32_t air = mc5AirMs(n);
+    if(air == 0)    // no MeshCom 5 profile for this SF any more: the frame goes back
+    {
+        mc5AppTxEnded(false, (uint32_t)millis());
+        return false;
+    }
+    s_appChipTouched = false;
+    const uint32_t to = mc5AppTxTimeoutMs(air);
+    if(to > TX_TIMEOUT_VALUE)       // the idle chip timeout is shorter than this frame: raise it (same profile, only the TX side)
+        s_appChipTouched = mc5NrfApplyCopy(to);
+    g_mc5.appLen = (uint16_t)n;
+    g_mc5.appBusy = 0;
+    mc5LogAppTx(n, air);
+    tx_is_active = true;
+    ch_util_tx_start = millis();            // OnTxDone / OnTxTimeout book the airtime
+    mc5AppSendBegin(g_mc5.app, (uint32_t)millis(), air);
+    g_mc5NrfState = MC5N_APP_AIR;           // before the send: its send-done interrupt moves this state
+    vTaskSuspendAll();                      // as the MeshCom 4 send in doTX() (N-16)
+    Radio.Send(g_mc5.copy, (uint8_t)n);
+    xTaskResumeAll();
+    return true;
+}
+
+static void mc5NrfAppEnd(Mc5AppAct a)
+{
+    const bool sent = a == MC5A_END_SENT;
+    const char *how = sent ? "sent" : (a == MC5A_END_DEADLINE ? "deadline" : "error");
+    if(sent)
+        g_mc5.appSent++;
+    else
+    {
+        g_mc5.appErr++;
+        if(a == MC5A_END_DEADLINE)
+            g_mc5.appDeadline++;
+    }
+    Serial.printf("[MC5];app;end;%s;len;%u\n", how, (unsigned)g_mc5.appLen);
+    mc5AppTxEnded(sent, (uint32_t)millis());
+    g_mc5.app.active = false;
+    mc5NrfFinish(s_appChipTouched || !sent);    // after a failure the chip is brought back to the idle settings in any case
+    s_appChipTouched = false;
+}
+
+static void mc5NrfAppService(uint8_t st)
+{
+    if(st == MC5N_APP_FAIL && (uint32_t)(millis() - g_mc5IrqMs) < 10)   // the driver still puts the chip to sleep after the callback
+        return;
+    const Mc5AppAct a = mc5AppSendStep(g_mc5.app, (uint32_t)millis(), st == MC5N_APP_DONE, st == MC5N_APP_FAIL);
+    if(a != MC5A_WAIT)      // a state without a running send (NONE) ends as an error: never stay in the phase
+        mc5NrfAppEnd(a == MC5A_NONE ? MC5A_END_ERROR : a);
 }
 
 bool mc5NrfService(void)
@@ -196,7 +264,9 @@ bool mc5NrfService(void)
     if(st == MC5N_MC5_FAIL && (uint32_t)(millis() - g_mc5IrqMs) < 10)   // the driver still puts the chip to sleep after the callback
         return true;
     busy = true;
-    if(st == MC5N_TXDONE4)
+    if(st >= MC5N_APP_AIR)
+        mc5NrfAppService(st);
+    else if(st == MC5N_TXDONE4)
         mc5NrfBegin();
     else if(st == MC5N_MC5_FAIL)
     {

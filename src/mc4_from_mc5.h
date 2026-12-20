@@ -70,6 +70,9 @@ struct Mc4Info
     bool senderKnown;        // hardware and firmware come from the frame or from the neighbour matrix
 };
 
+// One of these relay hashes is a callsign of the blocklist (text as in Mc4Env::blocked).
+bool mc4RelayBlocked(const uint16_t *hash, uint8_t n, const char *blocked);
+
 // What the rebuilt path may be used for (bit set = not): the path is shorter than the real one when a relay is unknown.
 #define MC4_GAP_EDGES 1   // any relay unknown: no "who heard whom" edge from the path, no relay need from the path, not "heard from the sender"
 #define MC4_GAP_LAST  2   // the last relay unknown: the last hop is wrong, so nobody was heard directly from it

@@ -9,11 +9,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 
 #include <long_text.h>
 #include <msgid_counter.h>
+#include <mc5_app_glue.h>   // MC5-APP-01: message id and SEND_TEXT text
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -661,6 +664,143 @@ void test_escape_through_send(void)
     TEST_ASSERT_TRUE(joined == t);                       // same bytes, still encoded: decoded once, by sendMessage()
 }
 
+// ---- MC5-APP-01: message ids of the MeshCom 5 functions ------------------------------------------------------------
+
+static void checkIds(uint32_t gwId, uint32_t entropy, int count, bool hitOwnBlock)
+{
+    Mc5IdState st = {0, 0, false};
+    if(hitOwnBlock)
+    {
+        // start in this node's own block: GW_ID22 >> 2 is the block whose ids would be the node's normal ids
+        st.seeded = true;
+        st.base = ((gwId & 0x3FFFFF) >> 2) - 3;   // the walk crosses it after 3000 ids
+        st.n = 0;
+    }
+    int normal = 0;                               // node_msgid, advanced like sendMessage() does
+    std::vector<uint32_t> mine;
+    mine.reserve(count);
+    for(int i = 0; i < count; i++)
+    {
+        const uint32_t id = mc5AppNewId(st, gwId, entropy);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(0, (id >> 10) & 3u, "bits 10 and 11 are 0");
+        TEST_ASSERT_TRUE_MESSAGE((id & 0x3FFu) <= 999u, "low 10 bits are a counter 0..999");
+        TEST_ASSERT_TRUE_MESSAGE(id != 0, "never 0");
+        TEST_ASSERT_TRUE_MESSAGE((id >> 10) != (gwId & 0x3FFFFFu), "not the node's own block");
+        mine.push_back(id);
+        // a normal message of this node in between (every second id, then three in a row now and then)
+        const int burst = (i % 7 == 0) ? 3 : (i % 2);
+        for(int k = 0; k < burst; k++)
+        {
+            normal = msgIdAdvance(normal);
+            const uint32_t nid = ((gwId & 0x3FFFFF) << 10) | ((uint32_t)normal & 0x3FF);
+            TEST_ASSERT_TRUE_MESSAGE(nid != id, "equal to a normal id of this node");
+            // and none of the ids handed out so far equals it
+            for(size_t j = mine.size() > 64 ? mine.size() - 64 : 0; j < mine.size(); j++)
+                TEST_ASSERT_TRUE(mine[j] != nid);
+        }
+    }
+    std::vector<uint32_t> sorted = mine;
+    std::sort(sorted.begin(), sorted.end());
+    TEST_ASSERT_TRUE_MESSAGE(std::adjacent_find(sorted.begin(), sorted.end()) == sorted.end(), "an id twice");
+}
+
+static void test_mc5_ids_10000_with_normal_messages_between(void)
+{
+    checkIds(0x12345678u, 1234567u, 10000, false);                 // low two bits of GW_ID22 are 2 and 0: see below
+    checkIds(0x12345670u, 99u, 10000, false);                      // GW_ID22 low 2 bits 0: its own block exists
+    checkIds(0x12345670u, 99u, 10000, true);                       // and the walk goes through it
+    checkIds(0xFFFFFFFFu, 0xFFFFFFFFu, 10000, false);
+    checkIds(0u, 0u, 10000, false);                                // GW_ID 0, entropy 0: block 0 would hold id 0 and the own block
+    checkIds(0x00000003u, 0u, 10000, false);
+}
+
+static void test_mc5_ids_skip_the_own_block_and_zero(void)
+{
+    const uint32_t gw = 0x12345670u;
+    Mc5IdState st = {0, 0, true};
+    st.base = ((gw & 0x3FFFFF) >> 2) - 1;
+    uint32_t last = 0;
+    for(int i = 0; i < 2500; i++)
+    {
+        last = mc5AppNewId(st, gw, 0);
+        TEST_ASSERT_TRUE((last >> 12) != ((gw & 0x3FFFFF) >> 2));  // 1000 ids of the block below, the own block is skipped, 1000 above it, then 500 of the next
+    }
+    TEST_ASSERT_EQUAL_UINT32(((gw & 0x3FFFFF) >> 2) + 2, last >> 12);
+    // the first id of a node whose seed lands on block 0 is not 0
+    Mc5IdState z = {0, 0, true};
+    z.base = 0;
+    TEST_ASSERT_TRUE(mc5AppNewId(z, 0x00000001u, 0) != 0);
+}
+
+static void test_mc5_ids_differ_after_a_restart(void)
+{
+    Mc5IdState a = {0, 0, false}, b = {0, 0, false};
+    const uint32_t ia = mc5AppNewId(a, 0x1234u, 111111u);
+    const uint32_t ib = mc5AppNewId(b, 0x1234u, 222222u);
+    TEST_ASSERT_TRUE(ia != ib);                                    // another start moment, another start block
+    // the first 5000 ids of two different starts share none
+    std::vector<uint32_t> va, vb;
+    Mc5IdState c = {0, 0, false}, d = {0, 0, false};
+    for(int i = 0; i < 5000; i++) { va.push_back(mc5AppNewId(c, 0x1234u, 333u)); vb.push_back(mc5AppNewId(d, 0x1234u, 987654321u)); }
+    std::sort(va.begin(), va.end());
+    std::sort(vb.begin(), vb.end());
+    std::vector<uint32_t> both;
+    std::set_intersection(va.begin(), va.end(), vb.begin(), vb.end(), std::back_inserter(both));
+    TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)both.size());
+}
+
+// ---- MC5-APP-01: text of SEND_TEXT ---------------------------------------------------------------------------------
+
+static std::string built(uint8_t prio, const char *dest, const std::string &text, int *rc = NULL)
+{
+    char out[800];
+    const int n = mc5AppBuildText(prio, dest, text.c_str(), text.size(), out, sizeof(out));
+    if(rc)
+        *rc = n;
+    return n < 0 ? std::string() : std::string(out, (size_t)n);
+}
+
+static void test_mc5_send_text_build(void)
+{
+    int rc = 0;
+    // priority 0: exactly what the app path gives: ':' then {DEST} unless "*", then the text, nothing else
+    TEST_ASSERT_EQUAL_STRING(":hello", built(0, "*", "hello").c_str());
+    TEST_ASSERT_EQUAL_STRING(":{2321}hello", built(0, "2321", "hello").c_str());
+    TEST_ASSERT_EQUAL_STRING(":{DK5EN-12}hello", built(0, "DK5EN-12", "hello").c_str());
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] typed", built(0, "*", "[EMCOM] typed").c_str());      // priority 0 does not touch the text
+    TEST_ASSERT_EQUAL_STRING(":--listen 5", built(0, "*", "--listen 5").c_str());            // a text, never a command
+    // priority 1 and 2
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] help", built(1, "*", "help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM!] help", built(2, "*", "help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":{OE1ABC-1}[EMCOM] help", built(1, "OE1ABC-1", "help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":{9999}[EMCOM!] help", built(2, "9999", "help").c_str());
+    // a marker the user typed goes first, also two of them and the other one
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] help", built(1, "*", "[EMCOM] help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM!] help", built(2, "*", "[EMCOM] help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] help", built(1, "*", "[EMCOM!] [EMCOM] help").c_str());
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] [EMCOM][EMCOM]x", built(1, "*", "[EMCOM][EMCOM]x").c_str());   // no space: not a marker
+    TEST_ASSERT_EQUAL_STRING(":[EMCOM] mid [EMCOM] dle", built(1, "*", "mid [EMCOM] dle").c_str());   // only at the start
+    // cut at the first NUL, as the phone path does
+    TEST_ASSERT_EQUAL_STRING(":ab", built(0, "*", std::string("ab\0cd", 5)).c_str());
+    // refused
+    built(3, "*", "x", &rc);          TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "*", "", &rc);           TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "*", "[EMCOM] ", &rc);   TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);       // only the marker
+    built(1, "", "x", &rc);           TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "ABCDEFGHIJ", "x", &rc); TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);       // 10 bytes: the brace would not close in time
+    built(1, "A}B", "x", &rc);        TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "A{B", "x", &rc);        TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "A%41", "x", &rc);       TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    built(1, "**", "x", &rc);         TEST_ASSERT_EQUAL_INT(MC5_E_RANGE, rc);
+    TEST_ASSERT_EQUAL_STRING(":{ABCDEFGHI}x", built(0, "ABCDEFGHI", "x").c_str()); // 9 bytes still fit
+    // cap: the text must fit with its NUL
+    char small[8];
+    TEST_ASSERT_EQUAL_INT(7, mc5AppBuildText(0, "*", "123456", 6, small, sizeof(small)));              // ':' + 6 + NUL = 8 fits
+    TEST_ASSERT_EQUAL_INT(MC5_E_LENGTH, mc5AppBuildText(0, "*", "123456", 6, small, 7));
+    TEST_ASSERT_EQUAL_INT(MC5_E_LENGTH, mc5AppBuildText(0, "*", "1234567", 7, small, sizeof(small)));
+    TEST_ASSERT_EQUAL_INT(MC5_E_LENGTH, mc5AppBuildText(2, "*", "1", 1, small, sizeof(small)));        // marker does not fit
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -689,5 +829,9 @@ int main(int, char **)
     RUN_TEST(test_escape_helpers);
     RUN_TEST(test_escape_never_split);
     RUN_TEST(test_escape_through_send);
+    RUN_TEST(test_mc5_ids_10000_with_normal_messages_between);
+    RUN_TEST(test_mc5_ids_skip_the_own_block_and_zero);
+    RUN_TEST(test_mc5_ids_differ_after_a_restart);
+    RUN_TEST(test_mc5_send_text_build);
     return UNITY_END();
 }

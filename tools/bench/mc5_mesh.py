@@ -267,7 +267,7 @@ def run(a: argparse.Namespace) -> int:
             restore[call] = [
                 "--listen 4",
                 "--mc5tx on",
-                "--mc5sync 56",
+                "--mc5sync 67",
                 f"--mesh {mesh[1]}",
                 "--loradebug off",
             ]
@@ -391,7 +391,7 @@ def main() -> int:
     ap.add_argument("--esp", action="append", default=[], metavar="CALL=HOST")
     ap.add_argument("--rak-port")
     ap.add_argument("--rak-host")
-    ap.add_argument("--sync", choices=["67", "73", "55", "56"], default="73")
+    ap.add_argument("--sync", choices=["67", "73", "55", "56"], default="67")
     ap.add_argument("--count", type=int, default=6)
     ap.add_argument("--spacing", type=float, default=12.0)
     ap.add_argument("--tail", type=float, default=40.0)

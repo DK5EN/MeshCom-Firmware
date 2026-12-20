@@ -25,8 +25,8 @@
 <div class="eyebrow">Protokoll · Fernwartung</div>
 <h1>RM1 steuert einen Knoten aus der Ferne, und nur mit dem richtigen Passwort</h1>
 <ul class="meta">
-<li>Stand: 25.10.2026, geprüft gegen <code>fork-dev</code></li>
-<li>Firmware: <code>v4.40a.10.24</code> (DK5EN-Fork, nicht byte-gleich mit einem offiziellen Release)</li>
+<li>Stand: 20.12.2026, geprüft gegen <code>fork-dev</code></li>
+<li>Firmware: Quelltext <code>fork-dev</code> nach <code>v4.41a.12.20</code>; der Fork kann dem offiziellen Release voraus sein</li>
 <li>Quellen: <code>src/remote_cmd.cpp</code>, <code>src/rm_commands.h</code>, <code>src/rm_runtime.cpp</code>, <code>docs/rm1-hmac.md</code>, <code>docs/rm1-commands.md</code></li>
 <li>Rufzeichen im Text: DK5EN-1 und DK5EN-90 sind Bench-Knoten des Autors</li>
 </ul>
@@ -51,10 +51,10 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 <li><strong>Was es ist:</strong> Eine normale Direktnachricht an das Rufzeichen des Zielknotens, deren Text mit <code>RM1 </code> beginnt. Sie läuft wie jede andere Nachricht durch das Mesh.</li>
 <li><strong>Signatur:</strong> Jeder Befehl trägt eine 64-Bit-Signatur aus HMAC-SHA256 über Ziel, Absender, Zähler und Befehl. Die Antwort ist ebenfalls signiert.</li>
 <li><strong>Wer es braucht:</strong> Betreiber abgesetzter Knoten, etwa auf einem Berg. Wer seinen Knoten nicht aus der Ferne betreut, schaltet es nicht ein.</li>
-<li><strong>Aus ab Werk:</strong> Die Einstellung <code>node_rm</code> steht auf 0 (<code>src/meshcom_settings.h:203</code>). Ohne Passwort bleibt RM1 auch bei <code>--remotemgmt on</code> inaktiv (<code>src/command_functions.cpp:5032-5033</code>).</li>
+<li><strong>Aus ab Werk:</strong> Die Einstellung <code>node_rm</code> steht auf 0 (<code>src/meshcom_settings.h:229</code>). Ohne Passwort bleibt RM1 auch bei <code>--remotemgmt on</code> inaktiv (<code>src/command_functions.cpp:6814-6815</code>).</li>
 <li><strong>Echt, nicht geheim:</strong> Befehl und Antwort bleiben im Klartext lesbar. Geschützt ist nur, <em>wer</em> etwas befiehlt, und dass eine Antwort zu genau diesem Befehl gehört.</li>
 <li><strong>Wiedereinspielschutz:</strong> Ein streng steigender Zähler macht mitgeschnittene Befehle wertlos. Der Knoten speichert ihn vor der Ausführung, er überlebt Neustarts.</li>
-<li><strong>Geschlossene Liste:</strong> Genau 26 Befehle sind aus der Ferne erreichbar. Rufzeichen, Passwörter, WLAN, Flash löschen und Firmwarewechsel außerhalb des Auto Updates gehören nicht dazu.</li>
+<li><strong>Geschlossene Liste:</strong> Genau 28 Befehle sind aus der Ferne erreichbar. Rufzeichen, Passwörter, WLAN, Flash löschen und Firmwarewechsel außerhalb des Auto Updates gehören nicht dazu.</li>
 <li><strong>Stumm bei Fehlern:</strong> Falsche Signatur, Formatfehler und alter Zähler bekommen keine Antwort. Ein Angreifer lernt daraus nichts.</li>
 <li><strong>Öffentlich sichtbar:</strong> Ein Gateway lädt RM1-Nachrichten auf den öffentlichen Server hoch. Keine Geheimnisse in Argumente oder Antworten schreiben.</li>
 </ul>
@@ -62,7 +62,7 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 <ol class="toc">
 <li><a href="#s1">Ablauf eines Befehls</a></li>
 <li><a href="#s2">Was der Knoten prüft</a></li>
-<li><a href="#s3">Die 26 Befehle</a></li>
+<li><a href="#s3">Die 28 Befehle</a></li>
 <li><a href="#s4">Sicherheit und Grenzen</a></li>
 <li><a href="#s5">Einschalten</a></li>
 <li><a href="#s6">Was nicht geprüft ist</a></li>
@@ -86,7 +86,7 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
   <line class="d-line-acc" x1="130" y1="96" x2="758" y2="96" marker-end="url(#ah1)"/>
   <text x="450" y="86" text-anchor="middle" class="d-mono">RM1 0 sync &lt;tag&gt;</text>
   <line class="d-line-acc" x1="770" y1="130" x2="142" y2="130" marker-end="url(#ah1)"/>
-  <text x="450" y="120" text-anchor="middle" class="d-mono">RM1 0 ok ctr=41 v=4.40a &lt;rtag&gt;</text>
+  <text x="450" y="120" text-anchor="middle" class="d-mono">RM1 0 ok ctr=41 v=4.41a &lt;rtag&gt;</text>
 
   <line class="d-line-acc" x1="130" y1="178" x2="758" y2="178" marker-end="url(#ah1)"/>
   <text x="450" y="168" text-anchor="middle" class="d-mono">RM1 42 txpower 2 &lt;tag&gt;</text>
@@ -103,7 +103,7 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 </figure>
 
 <h2 id="s2">Was der Knoten prüft</h2>
-<p><strong>Der Knoten führt einen Befehl erst aus, wenn Signatur, Zähler und Liste stimmen. Jede andere Zeile bleibt stumm oder bekommt eine kurze Ablehnung.</strong> Die Reihenfolge folgt dem Code (<code>rmCheck</code>, <code>src/remote_cmd.cpp:631-697</code>).</p>
+<p><strong>Der Knoten führt einen Befehl erst aus, wenn Signatur, Zähler und Liste stimmen. Jede andere Zeile bleibt stumm oder bekommt eine kurze Ablehnung.</strong> Die Reihenfolge folgt dem Code (<code>rmCheck</code>, <code>src/remote_cmd.cpp:748-830</code>).</p>
 <figure>
 <svg viewBox="0 0 900 430" role="img" aria-label="Prüfkette des Knotens: sechs Prüfungen, danach Ausführung">
   <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="d-fill-acc" d="M0,0 L10,5 L0,10 z"/></marker></defs>
@@ -178,11 +178,11 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 </div>
 <ul>
 <li><strong>Keine Antwort heißt nicht Funkverlust.</strong> Der Knoten schweigt auch bei falschem Passwort. Ein Client darf daraus nicht schließen, dass der Befehl nie ankam.</li>
-<li><strong>Ein alter Zähler zählt nicht als Angriff.</strong> Wer ein gültiges Tag mit zu kleinem Zähler schickt, bekommt keinen Strafpunkt. Sonst könnte ein einzelner mitgeschnittener Befehl, dreimal wiederholt, den Knoten sperren (<code>src/remote_cmd.cpp:665-670</code>).</li>
+<li><strong>Ein alter Zähler zählt nicht als Angriff.</strong> Wer ein gültiges Tag mit zu kleinem Zähler schickt, bekommt keinen Strafpunkt. Sonst könnte ein einzelner mitgeschnittener Befehl, dreimal wiederholt, den Knoten sperren (<code>src/remote_cmd.cpp:790-799</code>).</li>
 </ul>
 
-<h2 id="s3">Die 26 Befehle</h2>
-<p><strong>Die Liste ist im Knoten fest eingebaut und steht an einer einzigen Stelle im Code (<code>src/rm_commands.h:35-61</code>).</strong> Die Tabelle ist aus dieser Liste erzeugt. Ein Test pinnt sie Name für Name (<code>test/test_remote_cmd/test_main.cpp:1317</code>).</p>
+<h2 id="s3">Die 28 Befehle</h2>
+<p><strong>Die Liste ist im Knoten fest eingebaut und steht an einer einzigen Stelle im Code (<code>src/rm_commands.h:38-66</code>).</strong> Die Tabelle ist aus dieser Liste erzeugt. Ein Test pinnt sie Name für Name (<code>test/test_remote_cmd/test_main.cpp:1307</code>).</p>
 <div class="table-wrap">
 <table class="cmdgrid">
 <tr><th>Art</th><th>Befehle</th><th>Gespeichert</th></tr>
@@ -193,18 +193,19 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 <tr><td>Parameter</td><td><code>chgled auto|on|off</code></td><td>nein</td></tr>
 <tr><td>Lesen</td><td><code>radio</code>, <code>sens</code>, <code>txq</code>, <code>mbox</code>, <code>maxhop</code>, <code>net</code>, <code>mh &lt;zeile|rufzeichen&gt;</code></td><td>nein</td></tr>
 <tr><td>Lesen und Schreiben</td><td><code>name</code>, <code>atxt</code>, <code>pos</code></td><td>Schreiben: ja</td></tr>
-<tr><td>Auto Update</td><td><code>upd</code>, <code>upd check</code>, <code>upd go &lt;tag&gt;</code>, nur ESP32 mit Auto Update</td><td>nein</td></tr>
+<tr><td>Auto Update</td><td><code>upd</code>, <code>upd check</code>, <code>upd go &lt;tag&gt;</code>, nur ESP32 mit Auto Update; <code>upd chan prod|dev</code> nur in Builds mit Dev-Kanal</td><td>nein</td></tr>
 <tr><td>Sperrliste</td><td><code>blockcall</code> liest, <code>blockcall none</code> oder <code>blockcall &lt;liste&gt;</code> ersetzt die ganze Liste</td><td>ja</td></tr>
+<tr><td>Pins</td><td><code>pins</code> liest die Zuordnung, <code>pins &lt;ow|an|wind&gt; &lt;n&gt;</code> setzt eine; <code>gpio</code> liest, <code>gpio &lt;n&gt; on|off|in</code> schaltet einen freien Pin (nur mit <code>--gpiocontrol on</code>)</td><td><code>pins</code>: ja, <code>gpio</code>: nein</td></tr>
 </table>
 </div>
 <ul>
-<li><strong>Zuletzt dazugekommen:</strong> <code>blockcall</code> mit <code>v4.40a.10.23</code>, davor <code>net</code> und <code>upd</code> mit <code>v4.40a.10.18</code>. Frames eines gesperrten Rufzeichens werden verworfen und nicht weitergeleitet.</li>
-<li><strong>Grenze bei <code>blockcall</code>:</strong> Über RM1 sind Argumente auf 39 Zeichen begrenzt. Eine remote gesetzte Liste hält deshalb nur etwa drei bis vier Rufzeichen (<code>src/rm_commands.h:22-24</code>).</li>
+<li><strong>Zuletzt dazugekommen:</strong> <code>pins</code> und <code>gpio</code> mit <code>v4.40a.11.08</code>, <code>upd chan</code> mit <code>v4.40a.11.01</code>, <code>blockcall</code> mit <code>v4.40a.10.23</code>, <code>net</code> und <code>upd</code> mit <code>v4.40a.10.18</code>. Frames eines gesperrten Rufzeichens werden verworfen und nicht weitergeleitet.</li>
+<li><strong>Grenze bei <code>blockcall</code>:</strong> Über RM1 sind Argumente auf 39 Zeichen begrenzt. Eine remote gesetzte Liste hält deshalb nur etwa drei bis vier Rufzeichen (<code>src/rm_commands.h:23-24</code>).</li>
 <li><strong><code>net</code> und <code>upd</code>:</strong> <code>net</code> nennt MTU, Server und Netzmodus. <code>upd go</code> installiert auch bei <code>--autoupdate off</code> und braucht das Passwort.</li>
 <li><strong>Nie erreichbar</strong>, auch mit gültigem Tag (<code>err blocked</code>): <code>cleanflash</code>, <code>ota-update</code>, <code>dfu</code>, <code>deepsleep</code>, <code>setcall</code>, <code>passwd</code>, <code>webpwd</code>, <code>btcode</code>, <code>setssid</code>, <code>setpwd</code>, <code>wifiset</code>, <code>updrepo</code>, <code>updchan</code>, <code>autoupdate</code>, <code>rm</code>, <code>stor</code>.</li>
-<li><strong>Verbotene Zeichen:</strong> Jedes Argument mit <code>;</code>, <code>{</code>, <code>%</code> oder <code>--</code> wird abgelehnt (<code>src/remote_cmd.cpp:99-109</code>).</li>
+<li><strong>Verbotene Zeichen:</strong> Jedes Argument mit <code>;</code>, <code>{</code>, <code>%</code> oder <code>--</code> wird abgelehnt (<code>src/remote_cmd.cpp:168-178</code>).</li>
 </ul>
-<p>Beispiele: <code>status</code> antwortet <code>ok v=4.40a up=417 bat=87 heap=115 s=GtdmW p=14/2/22 rs=0</code>.
+<p>Beispiele: <code>status</code> antwortet <code>ok v=4.41a up=417 bat=87 heap=115 s=GtdmW p=14/2/22 rs=0</code>.
 <code>mh DL2JA-2</code> antwortet <code>ok d g=1 m=1 r=-95 s=8 … n=15 x=14 h=18 t=0</code>, also direkt gehört, mit den Werten aus der Nachbarschaftsmatrix.
 <code>txq</code> antwortet <code>ok q=3/20 bp=quiet tx=17 rt=0 dr=0 u=0</code>. Alle Antwortformen: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/rm1-commands.md">docs/rm1-commands.md</a>.</p>
 
@@ -224,8 +225,8 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 </div>
 <ul>
 <li><strong>Die Sperre gilt je Absender-Rufzeichen.</strong> Der Knoten merkt sich bis zu sechs Absender gleichzeitig (<code>RM_REJ_SOURCES</code>, <code>src/remote_cmd.h:92</code>).</li>
-<li><strong>Dieselbe Zeile zählt nur einmal.</strong> Wiederholungen eines Befehls sind ein Rateversuch, nicht drei (<code>src/remote_cmd.cpp:345-347</code>).</li>
-<li><strong>Immer aktiv, auch ohne strenge Sicherheit:</strong> Der Knoten beantwortet höchstens ein <code>sync</code> je 10&nbsp;s. Das verhindert, dass ein mitgeschnittenes <code>sync</code> den Knoten zum Verstärker macht (<code>src/rm_runtime.cpp:740-758</code>).</li>
+<li><strong>Dieselbe Zeile zählt nur einmal.</strong> Wiederholungen eines Befehls sind ein Rateversuch, nicht drei (<code>src/remote_cmd.cpp:439-466</code>).</li>
+<li><strong>Immer aktiv, auch ohne strenge Sicherheit:</strong> Der Knoten beantwortet höchstens ein <code>sync</code> je 10&nbsp;s. Das verhindert, dass ein mitgeschnittenes <code>sync</code> den Knoten zum Verstärker macht (<code>src/rm_runtime.cpp:741-761</code>).</li>
 </ul>
 
 <h2 id="s5">Einschalten</h2>
@@ -234,9 +235,9 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 --remotemgmt on              RM1 einschalten (Standard: aus)
 --rmstrictsecurity on        optional: Ratenbegrenzung und Sperre</pre>
 <ul>
-<li><strong>WebGUI:</strong> Ein Fork-Knoten hat die Seite „Remote“. Zielknoten wählen, Befehl absetzen, Antwort geprüft anzeigen.</li>
+<li><strong>WebGUI:</strong> Die Web-Oberfläche des Knotens hat die Seite „Remote“. Zielknoten wählen, Befehl absetzen, Antwort geprüft anzeigen.</li>
 <li><strong>Eigene App:</strong> Schritt-für-Schritt-Anleitung in <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/rm1-hmac.md">docs/rm1-hmac.md</a>, Python-Referenz in <code>tools/remote_cmd.py</code>.</li>
-<li><strong>Heute nutzbar:</strong> das WebGUI eines Fork-Knotens, der Python-Client und der Knoten selbst mit <code>--rm</code>. Eine App muss das Protokoll selbst unterstützen.</li>
+<li><strong>Heute nutzbar:</strong> das WebGUI des Knotens, der Python-Client und der Knoten selbst mit <code>--rm</code>. Eine App muss das Protokoll selbst unterstützen.</li>
 </ul>
 
 <h2 id="s6">Was nicht geprüft ist</h2>
@@ -262,16 +263,16 @@ Ab Werk ist RM1 aus; es läuft nur mit <code>--remotemgmt on</code> und einem ge
 <table>
 <tr><th>Teil</th><th>Form</th><th>Regel</th></tr>
 <tr><td>Befehl (DM-Text)</td><td><code>RM1 &lt;ctr&gt; &lt;befehl&gt;[ &lt;argumente&gt;] &lt;tag&gt;</code></td><td>DM an das Rufzeichen des Zielknotens, ohne <code>{NNN</code>. Befehl klein, höchstens 15 Zeichen. Argumente höchstens 39 Zeichen, druckbares ASCII.</td></tr>
-<tr><td>Schlüssel</td><td><code>K = SHA-256(passwort)</code></td><td>Knotenpasswort <code>node_passwd</code>, höchstens 14 Zeichen, Leerzeichen am Ende entfernt (<code>src/remote_cmd.cpp:84-92, 529-538</code>).</td></tr>
-<tr><td>Kanonischer String</td><td><code>RM1|&lt;dst&gt;|&lt;src&gt;|&lt;ctr&gt;|&lt;befehl&gt;[ &lt;argumente&gt;]</code></td><td>Rufzeichen in Großbuchstaben, genau wie konfiguriert bzw. empfangen. Der Knoten normalisiert nichts (<code>:540-558</code>).</td></tr>
-<tr><td>Tag</td><td>erste 8 Byte von <code>HMAC-SHA256(K, kanonisch)</code></td><td>16 kleine Hexzeichen (<code>:247-256</code>).</td></tr>
+<tr><td>Schlüssel</td><td><code>K = SHA-256(passwort)</code></td><td>Knotenpasswort <code>node_passwd</code>, höchstens 14 Zeichen, Leerzeichen am Ende entfernt (<code>src/remote_cmd.cpp:135-144, 636-645</code>).</td></tr>
+<tr><td>Kanonischer String</td><td><code>RM1|&lt;dst&gt;|&lt;src&gt;|&lt;ctr&gt;|&lt;befehl&gt;[ &lt;argumente&gt;]</code></td><td>Rufzeichen in Großbuchstaben, genau wie konfiguriert bzw. empfangen. Der Knoten normalisiert nichts (<code>:650-669</code>).</td></tr>
+<tr><td>Tag</td><td>erste 8 Byte von <code>HMAC-SHA256(K, kanonisch)</code></td><td>16 kleine Hexzeichen (<code>:351-359</code>).</td></tr>
 <tr><td>Antwort</td><td><code>RM1 &lt;ctr&gt; ok|err &lt;ergebnis&gt; &lt;rtag&gt;</code></td><td>Ergebnis höchstens 108 Zeichen, ganze Zeile höchstens 140 (<code>src/remote_cmd.h:47</code>).</td></tr>
-<tr><td>Antwort-Tag</td><td>über <code>RM1R|&lt;dst&gt;|&lt;src&gt;|&lt;ctr&gt;|&lt;ergebnis&gt;</code></td><td>Gleiche Reihenfolge wie im Befehl: <code>dst</code> ist der antwortende Knoten, <code>src</code> der ursprüngliche Absender. In konstanter Zeit vergleichen (<code>:560-575</code>).</td></tr>
+<tr><td>Antwort-Tag</td><td>über <code>RM1R|&lt;dst&gt;|&lt;src&gt;|&lt;ctr&gt;|&lt;ergebnis&gt;</code></td><td>Gleiche Reihenfolge wie im Befehl: <code>dst</code> ist der antwortende Knoten, <code>src</code> der ursprüngliche Absender. In konstanter Zeit vergleichen (<code>:671-684</code>).</td></tr>
 </table>
 </div>
 
 <details class="dev">
-<summary>Rechenbeispiel mit dem gemeinsamen Testvektor, nachgerechnet am 25.10.2026</summary>
+<summary>Rechenbeispiel mit dem gemeinsamen Testvektor, nachgerechnet am 20.12.2026</summary>
 <p>Aus <code>tools/tests/remote_cmd_vectors.json</code>: Passwort <code>secret</code>, Ziel <code>DK5EN-90</code>, Absender <code>DK5EN-1</code>, Zähler 1, Befehl <code>reboot</code>. Die Werte stimmen mit einer unabhängigen Rechnung in Python (<code>hashlib</code>, <code>hmac</code>) überein.</p>
 <pre>Schlüssel (hex)    2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b
 Kanonisch          RM1|DK5EN-90|DK5EN-1|1|reboot
@@ -287,23 +288,23 @@ Antwort-DM         RM1 1 ok rebooting facf04f881d89cde</pre>
 <h2 id="s8">Technisch: Zähler, Wiederholung, Stopp</h2>
 <ul>
 <li><strong>Zähler:</strong> 1 bis 4294967295, bei jedem Befehl größer als alles bisher Angenommene. Der Knoten speichert den neuen Höchstwert <em>vor</em> der Ausführung. Der Client speichert seinen Zähler ebenfalls vor dem Senden und nutzt ihn nie für einen zweiten Befehl.</li>
-<li><strong><code>sync</code> mit Zähler 0:</strong> liefert <code>ok ctr=&lt;hwm&gt; v=&lt;version&gt;</code> und ändert nichts. Nur <code>sync</code> darf Zähler 0 tragen (<code>src/remote_cmd.cpp:522-523</code>).</li>
+<li><strong><code>sync</code> mit Zähler 0:</strong> liefert <code>ok ctr=&lt;hwm&gt; v=&lt;version&gt;</code> und ändert nichts. Nur <code>sync</code> darf Zähler 0 tragen (<code>src/remote_cmd.cpp:763-764</code>).</li>
 <li><strong>Antwort verloren:</strong> denselben Befehl mit gleichem Zähler und Tag noch einmal senden. Binnen 10 Minuten liefert der Knoten die gespeicherte Antwort erneut, ohne den Befehl auszuführen (<code>RM_CACHE_MS</code>, <code>src/remote_cmd.h:43</code>).</li>
-<li><strong>Zwei Wege hinein:</strong> Ein Befehl wird über LoRa und über den Server eines Gateways angenommen. Signatur und Zähler gelten auf beiden Wegen. Kommt dieselbe Zeile zweimal an, antwortet der Knoten aus dem Speicher und führt nichts doppelt aus (<code>src/rm_rx_gate.h:5-17</code>).</li>
+<li><strong>Zwei Wege hinein:</strong> Ein Befehl wird über LoRa und über den Server eines Gateways angenommen. Signatur und Zähler gelten auf beiden Wegen. Kommt dieselbe Zeile zweimal an, antwortet der Knoten aus dem Speicher und führt nichts doppelt aus (<code>src/rm_rx_gate.h:5-14</code>).</li>
 <li><strong>Die Antwort selbst wird nicht wiederholt.</strong> Sie geht genau einmal in die Luft. Der Befehl trägt kein <code>{NNN</code> und wird nicht per ACK bestätigt; die Bestätigung ist die signierte Antwort.</li>
 </ul>
 
 <details class="dev">
 <summary>Wiederholung eines eigenen Befehls und Stopp durch die Antwort</summary>
 <ul>
-<li><strong>Eigener Befehl (<code>--rm</code> am Knoten):</strong> Original plus drei Wiederholungen mit gleichem Zähler und Tag, auf der Wiederholungsleiter der persönlichen Nachrichten (<code>src/rm_sender_policy.h:32-37</code>). Die msg_id-Bits 10 und 11 sind gekippt, der Text bleibt byte-gleich (<code>src/lora_functions.cpp:604-610</code>).</li>
-<li><strong>Abstand:</strong> Der Code-Kommentar in <code>src/lora_functions.cpp:3317</code> nennt 40&nbsp;s je Wiederholung, die Konstante <code>RM_REPEAT_GAP_MS</code> rechnet mit 42&nbsp;s (Schwelle <code>0x15</code> bei 2-s-Takt). Gemessen ist der Abstand hier nicht.</li>
+<li><strong>Eigener Befehl (<code>--rm</code> am Knoten):</strong> Original plus drei Wiederholungen mit gleichem Zähler und Tag, auf der Wiederholungsleiter der persönlichen Nachrichten (<code>src/rm_sender_policy.h:32-37</code>). Die msg_id-Bits 10 und 11 sind gekippt, der Text bleibt byte-gleich (<code>src/lora_functions.cpp:626-631</code>).</li>
+<li><strong>Abstand:</strong> Der Code-Kommentar in <code>src/lora_functions.cpp:3577-3579</code> nennt 40&nbsp;s je Wiederholung, die Konstante <code>RM_REPEAT_GAP_MS</code> rechnet mit 42&nbsp;s (Schwelle <code>0x15</code> bei 2-s-Takt). Gemessen ist der Abstand hier nicht.</li>
 <li><strong>Stopp:</strong> Nur eine <em>geprüfte</em> Antwort stoppt die Leiter. Eine normale Quittung oder ein Echo stoppt sie nicht.</li>
 </ul>
 <p><strong>Neu seit <code>v4.40a.10.24</code>: Auch ein Befehl aus der App stoppt.</strong></p>
 <ul>
 <li><strong>Befehle aus McApp, serieller Konsole oder WebGUI:</strong> Der Knoten reicht sie nur durch und hat keinen Schlüssel dafür. Bisher liefen die drei Wiederholungen weiter, auch wenn das Ziel nach Sekunden geantwortet hatte. Der Knoten meldete dann <code>RETRANSMIT_GIVEUP</code> (Feldlog <code>DK5EN-98</code> an <code>DK5EN-1</code>, 24.10.2026).</li>
-<li><strong>Jetzt:</strong> Die erste Antwort desselben Rufzeichens mit demselben Zähler stoppt die Wiederholungen. Der Knoten meldet <code>[RM];stop;client;&lt;dst&gt;;ctr;&lt;n&gt;;slot;&lt;s&gt;</code> (<code>src/rm_runtime.cpp:548-556</code>).</li>
+<li><strong>Jetzt:</strong> Die erste Antwort desselben Rufzeichens mit demselben Zähler stoppt die Wiederholungen. Der Knoten meldet <code>[RM];stop;client;&lt;dst&gt;;ctr;&lt;n&gt;;slot;&lt;s&gt;</code> (<code>src/rm_runtime.cpp:550-557</code>).</li>
 <li><strong>Ungeprüft:</strong> Der Knoten kann die Antwort nicht verifizieren. Eine gefälschte Antwort kann die Wiederholungen nur abkürzen, das ist das alte Sendeeinmal-Verhalten. Der Client prüft die Antwort weiter selbst.</li>
 <li><strong>Tabelle:</strong> vier Einträge, jeder verfällt nach Ende der Leiter plus Antwortzeit, 171&nbsp;s (<code>src/rm_client_cmd.h</code>, <code>RM_CLIENT_SLOTS</code>, <code>RM_NOANSWER_MS</code>).</li>
 <li><strong>Beleg:</strong> <code>test/test_rm_client_cmd</code> prüft Anlegen, Treffer, Ablauf, Verdrängung und den Torweg zur Warteschlange.</li>
@@ -313,7 +314,7 @@ Antwort-DM         RM1 1 ok rebooting facf04f881d89cde</pre>
 <details class="dev">
 <summary>Sendebegrenzung im WebGUI-Client (nur mit strenger Sicherheit)</summary>
 <ul>
-<li><strong>Regel:</strong> höchstens 2 unbeantwortete Sendungen an ein Ziel, solange noch keine Antwort mit dem aktuellen Schlüssel geprüft wurde. Danach höchstens 10. Zwischen zwei Sendungen an ein Ziel liegen mindestens 10&nbsp;s (<code>src/rm_sender_policy.h:1-22, 44-46</code>).</li>
+<li><strong>Regel:</strong> höchstens 2 unbeantwortete Sendungen an ein Ziel, solange noch keine Antwort mit dem aktuellen Schlüssel geprüft wurde. Danach höchstens 10. Zwischen zwei Sendungen an ein Ziel liegen mindestens 10&nbsp;s (<code>src/rm_sender_policy.h:6-17, 44-46</code>).</li>
 <li><strong>Grund:</strong> Eine abgelehnte Zeile ist auf Funk stumm und zählt gegen die Sperre des Ziels. Der Absender sieht davon nichts und bremst sich deshalb selbst.</li>
 <li><strong>Ohne strenge Sicherheit</strong> darf jede Sendung raus.</li>
 </ul>

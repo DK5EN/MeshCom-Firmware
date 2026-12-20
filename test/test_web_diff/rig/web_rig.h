@@ -44,6 +44,7 @@ struct MeshcomSettingsStub
 };
 extern MeshcomSettingsStub meshcom_settings;
 extern bool bDEBUG;
+#include "debug_gate.h"   // DBG_GEN for the live copy (native: the variable)
 
 // ---- the fake peer
 struct WebRigState

@@ -24,11 +24,13 @@ struct W
     uint8_t *p;
     size_t lim, n;
     bool over;
+    uint16_t sum; // of every byte written so far (the FCS of trailer(); 255 bytes of 255 are 65025, no wrap), in the padding after `over`
     bool put(uint8_t c)
     {
         if (n >= lim)
             return over = true, false;
         p[n++] = c;
+        sum = (uint16_t)(sum + c);
         return true;
     }
     void str(const char *s)
@@ -45,9 +47,14 @@ struct W
     {
         char t[11];
         unsigned k = 0;
-        do
-            t[k++] = (char)('0' + v % 10), v /= 10;
-        while (v);
+        for (unsigned i = 0; i < 10; i++) // 10 places hold every uint32_t; one division per place
+        {
+            if (i && !v)
+                break;
+            const uint32_t q = v / 10;
+            t[k++] = (char)('0' + (v - q * 10));
+            v = q;
+        }
         for (; k < minDigits && k < sizeof t; k++)
             t[k] = '0';
         while (k)
@@ -59,12 +66,19 @@ struct W
         uint32_t a = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
         if (v < 0)
             put('-');
-        uint32_t s = dec == 0 ? 1 : dec == 1 ? 10 : 100;
-        num(a / s);
-        if (dec)
+        if (dec == 0)
+            num(a);
+        else if (dec == 1) // constant divisors: no division by a variable
         {
+            num(a / 10);
             put('.');
-            num(a % s, dec);
+            num(a % 10, dec);
+        }
+        else
+        {
+            num(a / 100);
+            put('.');
+            num(a % 100, dec);
         }
     }
 };
@@ -81,6 +95,30 @@ struct Res
 
 inline bool known(uint8_t st) { return st == 1 || st == 3; }
 
+// strncpy(d, s, MC4_CALL_MAX - 1) and a NUL, and strcmp() == 0, with constant bounds: a callsign slot is MC4_CALL_MAX bytes, s a valid callsign.
+void callCopy(char *d, const char *s)
+{
+    bool end = false;
+    for (uint8_t i = 0; i < MC4_CALL_MAX - 1; i++)
+    {
+        end = end || !s[i];
+        d[i] = end ? 0 : s[i];
+    }
+    d[MC4_CALL_MAX - 1] = 0;
+}
+
+bool callSame(const char *a, const char *b) // a is NUL-terminated inside MC4_CALL_MAX bytes
+{
+    for (uint8_t i = 0; i < MC4_CALL_MAX; i++)
+    {
+        if (a[i] != b[i])
+            return false;
+        if (!a[i])
+            return true;
+    }
+    return true;
+}
+
 // Called for every stored callsign (neighbour matrix rows, distant list, own callsign).
 void resCb(Res &r, const char *call)
 {
@@ -95,11 +133,10 @@ void resCb(Res &r, const char *call)
             continue;
         if (r.st[i] == 0)
         {
-            strncpy(r.call[i], call, MC4_CALL_MAX - 1);
-            r.call[i][MC4_CALL_MAX - 1] = 0;
+            callCopy(r.call[i], call);
             r.st[i] = 1;
         }
-        else if (strcmp(r.call[i], call) != 0)
+        else if (!callSame(r.call[i], call))
             r.st[i] = 2;
     }
 }
@@ -112,8 +149,11 @@ void resBlockedEntry(Res &r, const char *e)
     uint8_t ssid;
     if (!mc5CallParse(e, base, ssid))
         return;
-    const bool anySsid = strchr(e, '-') == nullptr;
-    for (unsigned code = anySsid ? 0 : ssid; code <= (anySsid ? 99u : ssid) && code < 100; code++)
+    bool anySsid = true; // no '-' in the entry (e is a NUL-terminated string of at most MC4_CALL_MAX - 1 characters)
+    for (uint8_t i = 0; i < MC4_CALL_MAX && e[i]; i++)
+        if (e[i] == '-')
+            anySsid = false;
+    for (unsigned code = anySsid ? 0 : ssid; code <= (anySsid ? 110u : ssid); code++) // SSID codes 0..110, "-00".."-09" are 100..109
     {
         const uint16_t h = mc5CallHash(base, (uint8_t)code, 0);
         for (uint8_t i = 0; i < r.n; i++)
@@ -189,9 +229,7 @@ bool trailer(W &w, uint8_t hw, uint8_t mod, uint8_t fw, uint8_t lastHw, char sub
     w.put(0);
     w.put(hw);
     w.put(mod);
-    unsigned sum = 0;
-    for (size_t i = 0; i < w.n; i++)
-        sum += w.p[i];
+    const uint16_t sum = w.sum;
     w.put((uint8_t)(sum >> 8));
     w.put((uint8_t)sum);
     w.put(fw);
@@ -269,10 +307,12 @@ void tags(W &w, const Mc5Frame &f)
 void coord(W &w, int32_t v, bool lon, char pos, char neg)
 {
     const uint32_t a = v < 0 ? 0u - (uint32_t)v : (uint32_t)v;
-    w.num(a / 6000, lon ? 3 : 2);
-    w.num(a % 6000 / 100, 2);
+    const uint32_t deg = a / 6000, rest = a - deg * 6000; // rest: 0..5999, hundredths of a minute
+    const uint32_t min = rest / 100;
+    w.num(deg, lon ? 3 : 2);
+    w.num(min, 2);
     w.put('.');
-    w.num(a % 100, 2);
+    w.num(rest - min * 100, 2);
     w.put((uint8_t)(v < 0 ? neg : pos));
 }
 
@@ -389,6 +429,21 @@ Mc5Route mc5RouteDecide(const Mc5Frame &f)
     if (f.type >= MC5_EXT_FIRST && f.type != MC5_RM)
         return MC5_ROUTE_EXTENSION;
     return f.targeted ? MC5_ROUTE_TARGETED : MC5_ROUTE_DELIVER;
+}
+
+bool mc4RelayBlocked(const uint16_t *hash, uint8_t n, const char *blocked)
+{
+    if (!blocked || !*blocked || n > MC5_RELAYS_MAX)
+        return false;
+    Res r;
+    memset(&r, 0, sizeof r);
+    r.n = n;
+    memcpy(r.h, hash, n * sizeof r.h[0]);
+    resBlocked(r, blocked);
+    for (uint8_t i = 0; i < n; i++)
+        if (r.st[i] == 3)
+            return true;
+    return false;
 }
 
 int mc4FromMc5(const Mc5Frame &f, const Mc4Env &env, uint8_t *out, size_t cap, Mc4Info &info)

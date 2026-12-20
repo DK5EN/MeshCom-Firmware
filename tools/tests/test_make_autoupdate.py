@@ -102,7 +102,7 @@ def test_check_detects_corruption(
 ) -> None:
     real = mz.compress
 
-    def broken(data: bytes) -> bytes:
+    def broken(data: bytes, **_: object) -> bytes:
         z = bytearray(real(data))
         z[len(z) // 2] ^= 0xFF
         return bytes(z)
@@ -173,3 +173,16 @@ def test_every_env_asset_name_fits_buffer() -> None:
     for env in envs:
         base = RENAMES.get(env, env)
         assert len(base + AU_SUFFIX) + 1 <= AU_BUF, env
+
+
+def test_best_needs_zopfli_or_is_not_larger(tmp_path: Path) -> None:
+    src = tmp_path / "app.bin"
+    src.write_bytes(b"\xe9" + bytes(range(256)) * 64)
+    try:
+        import zopfli  # noqa: F401
+    except ImportError:
+        assert mz.main([str(src), "--best", "--check"]) == 1  # never a silent fallback
+        assert not (tmp_path / "app.autoupdate").exists()
+        return
+    assert mz.main([str(src), "--best", "--check"]) == 0
+    assert len((tmp_path / "app.autoupdate").read_bytes()) <= len(mz.compress(src.read_bytes()))

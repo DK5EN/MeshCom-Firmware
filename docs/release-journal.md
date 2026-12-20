@@ -1,6 +1,6 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261219`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261221`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
@@ -8,6 +8,34 @@ Dieses Journal ist seit 2026-10-02 hier (`docs/release-journal.md`); das `releas
 Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ---
+
+## Release v4.41a.12.21 (Montag, 2026-12-21)
+
+Geschnitten am 2026-12-20 auf `fork-dev`, datiert auf den 21., damit der Name nicht mit dem offiziellen Release vom 20. zusammenfällt. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.21`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261221, `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+Früher Entwicklungsstand: Er bereitet die nächsten MeshCom-Schritte für Tests vor und ist nicht für den Alltag gedacht. Ablauf ohne Update am 2027-03-20.
+
+Inhalt, neu gegenüber `v4.41a.12.19`:
+
+- Zweite, kurze Aussendung nach jeder normalen, auf allen Boards außer dem T-ETH Elite. Andere Firmware beachtet sie nicht. Das Image enthält weitere Versuchsteile, die hier noch nicht beschrieben sind.
+- Upstream bis `v4.41a.12.20` (#1438, #1439, #1440).
+- nRF52-Boards erscheinen auf dem iPhone unter ihrem Rufzeichen (BLE-IOS-RAK-01): Rufzeichen zusätzlich als Herstellerdaten in der Scan-Antwort.
+- Ein fehlgeschlagener Sensorwert überschreibt keinen guten mehr (APP-SENS-01), dazu CCS811, BMP280 und BMP390 korrigiert.
+- Länder-Server als Auswahlliste (WEB-GWSRV-01), Setup- und Positionsseite auf dem Handy, lange Texte der Web-Oberfläche als nummerierte Teile.
+- Größe: RAK4631 rund 40 KB kleiner. Klassische ESP32-Images ohne doppelte printf- und scanf-Teile der C-Bibliothek und ohne die Fehlersätze von mbedTLS; die `.autoupdate`-Dateien packt zopfli. Ohne das passten Image und Download nicht mehr zusammen in den Update-Bereich.
+- nRF52: `printf` schreibt lange Zeilen vollständig (NRF-PRINTF-01).
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- DK5EN-1 (Heltec V3), DK5EN-92 (T-Beam) und DK5EN-90 (RAK4631) mit den Images dieses Stands, DK5EN-14 (T-Deck Plus) mit `v4.41a.12.19`, 20.12.2026: Relais über den RAK4631. Zwischen V3, T-Beam und T-Deck Plus kamen 12 von 12 Direktnachrichten an, von und zum RAK4631 10 von 12, eine davon erst nach 94 s. Am RAK4631 war während des Tests das Ethernet-Kabel gezogen, jeder Neuversuch hält ihn etwa 3 s an. Von vier Gruppennachrichten erreichten zwei alle Knoten, eine fehlte am RAK4631, eine wartete bei Testende noch auf das Senden.
+- DK5EN-92 (T-Beam): Die Update-Prüfung brach mit einem Zwischenstand ab, weil kein freier Block von 33 KB mehr da war. 5,8 KB Tabellen liegen auf klassischen ESP32 jetzt im RTC-Speicher; danach 2 von 2 Prüfungen gut, größter Block 38.900 B.
+- DK5EN-92: Leerlauf-Heap 58.656 B über 15 Minuten, neuer Vergleichswert in `tools/heap_baseline.json` (vorher 64.016 B vom 06.11.2026). `tools/resource_baseline.json` für alle 35 Boards neu gesetzt.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Die Wirkung auf ein volles Netz: Dafür ist das Release da.
+- T114, T-Echo und FakeTec mit der zweiten Aussendung.
+- Auto Update von `v4.41a.12.19` auf einem klassischen ESP32: aus den Image-Größen berechnet, vor der Veröffentlichung nicht ausgeführt.
 
 ## Release v4.41a.12.19 (Samstag, 2026-12-19)
 

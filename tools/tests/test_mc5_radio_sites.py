@@ -95,7 +95,7 @@ def test_nrf_interrupt_side_does_not_touch_the_chip() -> None:
 
 def test_nrf_copy_switch_is_not_a_chip_reset() -> None:
     for fn in (
-        "static bool mc5NrfApplyCopy(void)",
+        "static bool mc5NrfApplyCopy(uint32_t txTimeoutMs)",
         "static void mc5NrfApply(bool five, uint32_t txTimeoutMs)",
     ):
         sw = body(NRF_RADIO, fn)
@@ -107,7 +107,9 @@ def test_nrf_copy_switch_is_not_a_chip_reset() -> None:
     begin = body(NRF_RADIO, "static void mc5NrfBegin(void)")
     # the state tells the two send-done interrupts apart: set before the copy is sent
     assert begin.index("g_mc5NrfState = MC5N_MC5_AIR;") < begin.index("Radio.Send(g_mc5.copy")
-    assert begin.index("mc5NrfApplyCopy()") < begin.index("Radio.Send(g_mc5.copy")
+    assert begin.index("mc5NrfApplyCopy(mc5TxTimeoutMs(air))") < begin.index(
+        "Radio.Send(g_mc5.copy"
+    )
     assert begin.index("mc5SeqStartResult(") > begin.index("Radio.Send(g_mc5.copy")
 
 
@@ -156,7 +158,9 @@ def _nrf_scan() -> str:
 def test_nrf_listen5_scans_mc4_then_mc5_then_sends_in_mc4() -> None:
     scan = _nrf_scan()
     # the gate starts in MeshCom 4, the next scan is MeshCom 5 and decided by the pure function, before the stale recheck
-    assert scan.index("s_cadProf = MC5_SCAN_FIRST;") < scan.index("Radio.StartCad();")
+    # (an own frame of types 16 to 31 goes out in the MeshCom 5 profile: its only scan is the MeshCom 5 one)
+    first = "s_cadProf = s_appCycle ? MC5_SCAN_LAST : MC5_SCAN_FIRST;"
+    assert scan.index(first) < scan.index("Radio.StartCad();")
     nxt = scan.index("mc5ScanNext(s_cadProf, false) == MC5SN_SCAN_5")
     assert "mc5Listen5()" in scan[nxt - 40 : nxt]
     assert nxt < scan.index("csmaCadFreeNeedsRecheck(")
@@ -252,9 +256,24 @@ def test_nrf_radio_commands_wait_for_the_send_and_apply_afterwards() -> None:
     assert "g_mc5NrfDirty" in body(NRF_RADIO, "static void mc5NrfFinish(bool chipTouched)")
 
 
-def test_nrf_only_the_rak4631_and_the_idle_profile_follows_listen() -> None:
-    assert "!defined(BOARD_HELTEC_T114) && !defined(BOARD_T_ECHO)" in HDR
-    assert "!defined(BOARD_FAKETEC_V4)" in HDR
+def test_firmware_defaults_listen_4_copy_on() -> None:
+    # every image sends the second frame and receives MeshCom 4; the T-ETH-Elite stays out, its channel scan hangs
+    assert "int      listen = 4;" in HDR
+    assert "bool     copies = true;" in HDR
+    assert "bool     route = true;" in HDR
+    assert "!defined(BOARD_T_ETH_ELITE)" in HDR
+    script = (Path(__file__).resolve().parents[2] / "tools/mc_build_defines.py").read_text()
+    assert 'CPPDEFINES=[("MC5_ENABLED", "1")]' in script and '!= "native"' in script
+
+
+def test_page_and_help_do_not_offer_the_switches() -> None:
+    for name in ("web_functions/web_page_setup.cpp", "web_functions/web_page_info.cpp"):
+        assert "g_mc5" not in (SRC / name).read_text()
+    assert 'printhelp("--listen' not in (SRC / "command_functions.cpp").read_text()
+
+
+def test_nrf_boards_and_the_idle_profile_follows_listen() -> None:
+    assert "#if MC5_ENABLED && defined(NRF52_SERIES) && defined(BOARD_RAK4630)\n" in HDR
     meshcom = body(SETCHIP, "bool lora_setchip_meshcom()")
     # below SF8 the node listens for 4 again instead of leaving the chip on the old settings
     assert meshcom.index("g_mc5.listen = 4;") < meshcom.index("RadioInit();")
@@ -267,7 +286,7 @@ def test_nrf_profile_switch_never_prints() -> None:
     # it runs inside critical sections, where a full USB buffer would hang the node
     for fn in (
         "static void mc5NrfApply(bool five, uint32_t txTimeoutMs)",
-        "static bool mc5NrfApplyCopy(void)",
+        "static bool mc5NrfApplyCopy(uint32_t txTimeoutMs)",
         "static int8_t mc5NrfPower(void)",
     ):
         code = "\n".join(ln.split("//")[0] for ln in body(NRF_RADIO, fn).splitlines())
@@ -324,7 +343,9 @@ def test_one_sync_word_for_every_mc5_profile() -> None:
     assert "g_mc5.sync, 8, true)" in body(SETCHIP, "bool lora_setchip_mc5()")
     assert "rf_sync_n = g_mc5.sync;" in body(SETCHIP, "bool lora_setchip_meshcom()")
     assert "sync = g_mc5.sync;" in NRF_RADIO
-    assert "loraSyncWordSx126x(g_mc5.sync)" in body(NRF_RADIO, "static bool mc5NrfApplyCopy(void)")
+    assert "loraSyncWordSx126x(g_mc5.sync)" in body(
+        NRF_RADIO, "static bool mc5NrfApplyCopy(uint32_t txTimeoutMs)"
+    )
     for src in (SETCHIP, NRF_RADIO):
         code = "\n".join(ln.split("//")[0] for ln in src.splitlines())
         assert "0x56" not in code

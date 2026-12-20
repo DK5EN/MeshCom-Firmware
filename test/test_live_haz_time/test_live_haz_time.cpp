@@ -54,8 +54,10 @@ void test_sscanf_position_sites_checked(void)
     TEST_ASSERT_FALSE_MESSAGE(has(s, "sscanf(scan_text, \"%d\", &alt);"), "bare alt sscanf");
     TEST_ASSERT_FALSE_MESSAGE(has(s, "sscanf(scan_text, \"%lf\", &lat);"), "bare lat sscanf");
     TEST_ASSERT_FALSE_MESSAGE(has(s, "sscanf(scan_text, \"%lf\", &lon);"), "bare lon sscanf");
-    TEST_ASSERT_TRUE_MESSAGE(has(s, "sscanf(scan_text, \"%lf\", &dlat) == 1 && isfinite(dlat) && dlat >= -90.0 && dlat <= 90.0"), "lat check");
-    TEST_ASSERT_TRUE_MESSAGE(has(s, "sscanf(scan_text, \"%lf\", &dlon) == 1 && isfinite(dlon) && dlon >= -180.0 && dlon <= 180.0"), "lon check");
+    TEST_ASSERT_FALSE_MESSAGE(has(s, "scanNum(scan_text, &lat);"), "bare lat scanNum");
+    TEST_ASSERT_FALSE_MESSAGE(has(s, "scanNum(scan_text, &lon);"), "bare lon scanNum");
+    TEST_ASSERT_TRUE_MESSAGE(has(s, "scanNum(scan_text, &dlat) == 1 && isfinite(dlat) && dlat >= -90.0 && dlat <= 90.0"), "lat check");
+    TEST_ASSERT_TRUE_MESSAGE(has(s, "scanNum(scan_text, &dlon) == 1 && isfinite(dlon) && dlon >= -180.0 && dlon <= 180.0"), "lon check");
     TEST_ASSERT_TRUE_MESSAGE(has(s, "mcParseInt(scan_text, strlen(scan_text), 0, 100, &ibat)"), "bat check");
     TEST_ASSERT_TRUE_MESSAGE(has(s, "mcParseInt(scan_text, strlen(scan_text), -2000, 300000, &ialt)"), "alt check");
 }

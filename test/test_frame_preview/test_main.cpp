@@ -87,7 +87,7 @@ void test_builder_guards_every_side_effect_with_dryrun(void)
     const std::string body = funcBody("static bool telemetryBuildFrame(");
     TEST_ASSERT_EQUAL_INT(1, countOf(body, "iNextTelemetry++"));
     TEST_ASSERT_TRUE(body.find("if(!dryRun)\n        {\n            iNextTelemetry++;") != std::string::npos);
-    TEST_ASSERT_TRUE(body.find("if(!dryRun)\n            {\n                if(bWXDEBUG)") != std::string::npos);
+    TEST_ASSERT_TRUE(body.find("if(!dryRun)\n            {\n                if(DBG_WX)") != std::string::npos);
     TEST_ASSERT_TRUE(body.find("if(!dryRun)\n            {\n                memset(meshcom_settings.node_parm_1") != std::string::npos);
     TEST_ASSERT_TRUE(body.find("dryRun ? strTelemetryLocal : ::strTelemetry") != std::string::npos);
     TEST_ASSERT_TRUE(body.find("finalizeAndSendAPRS") == std::string::npos);

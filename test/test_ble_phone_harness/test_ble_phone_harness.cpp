@@ -23,6 +23,7 @@
 // place (it must lose the frame), so the instrument itself is checked too.
 
 #include <unity.h>
+#include "repo_file.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1011,6 +1012,292 @@ static void test_sw_applink_fields_fit_worst_case_ap()
     TEST_ASSERT_NOT_NULL(strstr(p.c_str(), "\"ALPW\":1"));
 }
 
+// ---------------------------------------------------------------------------
+// MC5-APP-01: the one-place buffer of the 0x4D frames next to the rings
+// ---------------------------------------------------------------------------
+
+static BlePhoneSlot slot;
+
+// A 0x4D frame to the app: [0x4D][length][op 0x81+]..., `len` bytes in all.
+static Bytes mc5_frame(size_t len, uint8_t seed)
+{
+    Bytes f(len);
+    for (size_t i = 0; i < len; i++)
+        f[i] = (uint8_t)(seed * 13u + i * 5u + 3u);
+    f[0] = 0x4D;
+    f[1] = (uint8_t)len;
+    f[2] = (uint8_t)(0x81 + (seed & 0x0F));
+    return f;
+}
+
+// One window of sendToPhone() (phone_commands.cpp), the same order: the slot's turn first, else the ring.
+// Returns 'S' slot frame sent, 'R' ring frame sent, 's' slot refused, 'r' ring refused, '-' nothing, 'x' slot frame dropped.
+static char window(void)
+{
+    if (blePhoneSlotTurn(&slot, !bf_empty(&phoneRingT)))
+    {
+        const BlePhoneDrain r = blePhoneSlotDrain(&slot, fake_sink, NULL, phone.mtu);
+        return r == BLE_DRAIN_SENT ? 'S' : r == BLE_DRAIN_RETRY ? 's' : r == BLE_DRAIN_BAD ? 'x' : '-';
+    }
+    uint8_t wire[MAX_MSG_LEN_PHONE];
+    const BlePhoneDrain r = blePhoneDrainOne(&phoneRingT, &phoneState, &st, fake_sink, NULL, phone.mtu, wire, sizeof(wire), NULL);
+    if (r == BLE_DRAIN_SENT)
+    {
+        blePhoneSlotRingSent(&slot);
+        return 'R';
+    }
+    if (r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
+        blePhoneSlotRingRefused(&slot);
+    return r == BLE_DRAIN_RETRY ? 'r' : '-';
+}
+
+static void slot_reset(uint16_t mtu)
+{
+    phone_reset(mtu);
+    blePhoneSlotInit(&slot);
+    memset(&st, 0, sizeof(st));
+    memset(&phoneState, 0, sizeof(phoneState));
+    bf_reset(&phoneRingT);
+}
+
+void test_mc5_slot_keeps_one_frame_and_says_try_again(void)
+{
+    slot_reset(247);
+    const Bytes a = mc5_frame(40, 1), b = mc5_frame(60, 2);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, a.data(), a.size()));
+    TEST_ASSERT_FALSE(blePhoneSlotPut(&slot, b.data(), b.size()));   // taken: nothing evicted, nothing replaced
+    TEST_ASSERT_EQUAL_UINT8(40, slot.len);
+    TEST_ASSERT_EQUAL_INT(0, memcmp(slot.buf, a.data(), a.size()));
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    TEST_ASSERT_EQUAL_UINT8(0, slot.len);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, b.data(), b.size()));    // free again only now
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    TEST_ASSERT_EQUAL_UINT32(2, (uint32_t)phone.rx.size());
+}
+
+void test_mc5_slot_frame_goes_out_unchanged(void)
+{
+    slot_reset(247);
+    // every length the protocol allows, content of every byte value
+    for (size_t len = 3; len <= 244; len++)
+    {
+        const Bytes f = mc5_frame(len, (uint8_t)len);
+        phone.rx.clear();
+        phone.rx_len.clear();
+        TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+        TEST_ASSERT_EQUAL_CHAR('S', window());
+        TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)phone.rx.size());
+        TEST_ASSERT_EQUAL_UINT16((uint16_t)len, phone.rx_len[0]);     // no pad, no time tag, no 0x40 in front
+        assert_bytes(f, phone.rx[0], "0x4D frame");
+    }
+}
+
+void test_mc5_slot_refusing_link_keeps_the_frame_until_taken(void)
+{
+    slot_reset(247);
+    const Bytes f = mc5_frame(100, 7);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    TEST_ASSERT_TRUE(slot.lastOk);
+    phone.busy_calls = 40;                       // far more refusals than the ring frames survive (BLE_PHONE_MAX_RETRIES)
+    for (int i = 0; i < 40; i++)
+    {
+        TEST_ASSERT_EQUAL_CHAR('s', window());
+        TEST_ASSERT_EQUAL_UINT8(100, slot.len);  // never dropped, never freed
+        TEST_ASSERT_FALSE(slot.lastOk);          // so the caller keeps its normal pause
+        TEST_ASSERT_FALSE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    }
+    TEST_ASSERT_EQUAL_UINT32(40, slot.refused);
+    TEST_ASSERT_EQUAL_UINT32(0, slot.dropped);
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    TEST_ASSERT_TRUE(slot.lastOk);
+    TEST_ASSERT_EQUAL_UINT8(0, slot.len);
+    TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)phone.rx.size());
+    assert_bytes(f, phone.rx[0], "refused 40 times, then taken");
+    // a link that is down keeps it as well
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    phone.down = true;
+    TEST_ASSERT_EQUAL_CHAR('-', window());
+    TEST_ASSERT_EQUAL_UINT8(100, slot.len);
+}
+
+void test_mc5_slot_and_ring_take_turns(void)
+{
+    slot_reset(247);
+    // 6 ring frames (text and JSON, the old wire form) and a slot that is refilled as soon as it is free
+    std::vector<Bytes> cells;
+    const uint8_t types[] = {':', 'D', '!', ':', '@', 'D'};
+    for (size_t i = 0; i < 6; i++)
+    {
+        Bytes f = make_frame(types[i], 60 + i * 7, (uint8_t)(i + 90));
+        const uint32_t t = 0x65A1B2C0u + (uint32_t)i;
+        TEST_ASSERT_EQUAL_INT(0, push_msg(f, t));
+        Bytes cell = f;
+        if (types[i] != 'D')
+        {
+            uint8_t tag[4];
+            blePhoneTimeTag(t, tag);
+            cell.insert(cell.end(), tag, tag + 4);
+        }
+        cells.push_back(cell);
+    }
+    std::vector<Bytes> mine;
+    std::string order;
+    size_t next = 0;
+    for (int w = 0; w < 30 && (!bf_empty(&phoneRingT) || slot.len || next < 6); w++)
+    {
+        if (next < 6 && slot.len == 0)
+        {
+            mine.push_back(mc5_frame(80 + next, (uint8_t)(next + 1)));
+            TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, mine.back().data(), mine.back().size()));
+            next++;
+        }
+        order += window();
+    }
+    TEST_ASSERT_EQUAL_STRING("RSRSRSRSRSRS", order.c_str());    // neither starves the other
+    TEST_ASSERT_TRUE(bf_empty(&phoneRingT));
+    TEST_ASSERT_EQUAL_UINT32(12, (uint32_t)phone.rx.size());
+    for (size_t i = 0; i < 6; i++)
+    {
+        assert_bytes(expected_wire(cells[i]), phone.rx[2 * i], "ring frame in turn");
+        assert_bytes(mine[i], phone.rx[2 * i + 1], "slot frame in turn");   // old wire form, byte for byte
+    }
+    // with the slot empty the ring runs alone, as before
+    for (int i = 0; i < 3; i++)
+        TEST_ASSERT_EQUAL_CHAR('-', window());
+}
+
+// A refused or unreachable slot frame must not hold the turn: the ring gets its window too (before: ringLast stayed 1, the frame
+// kept every turn until the link took it, the ring waited)
+void test_mc5_slot_refused_or_down_gives_the_ring_its_turn(void)
+{
+    slot_reset(247);
+    for (size_t i = 0; i < 3; i++)
+        TEST_ASSERT_EQUAL_INT(0, push_msg(make_frame(':', 60 + i * 7, (uint8_t)(i + 40)), 0x65A1B2C0u + (uint32_t)i));
+    const Bytes f = mc5_frame(80, 5);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    std::string order;
+    order += window();                      // ring frame: the slot is next
+    phone.busy_calls = 1;                   // the link refuses the slot frame once
+    order += window();
+    order += window();
+    order += window();
+    order += window();
+    TEST_ASSERT_EQUAL_STRING("RsRSR", order.c_str());
+    TEST_ASSERT_TRUE(bf_empty(&phoneRingT));
+
+    // link down at the slot's turn: the ring has the next window, lastOk is 0
+    TEST_ASSERT_EQUAL_INT(0, push_msg(make_frame(':', 70, 99), 0x65A1B2D0u));
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    slot.ringLast = 1;
+    phone.down = true;
+    TEST_ASSERT_EQUAL_CHAR('-', window());
+    TEST_ASSERT_EQUAL_UINT8(0, slot.ringLast);
+    TEST_ASSERT_FALSE(slot.lastOk);
+    TEST_ASSERT_FALSE(blePhoneSlotTurn(&slot, true));
+}
+
+// A ring frame has BLE_PHONE_MAX_RETRIES tries: while the link refuses it, the caller keeps its normal pause (lastOk 0, mc5PhonePaceMs), also
+// when a slot frame waits and the link took the last one. The source calls it in both drains, as window() does here.
+void test_mc5_ring_refusal_brings_the_normal_pace_back(void)
+{
+    slot_reset(247);
+    TEST_ASSERT_EQUAL_INT(0, push_msg(make_frame(':', 60, 40), 0x65A1B2C0u));
+    const Bytes f = mc5_frame(80, 5);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    TEST_ASSERT_TRUE(slot.lastOk);
+    phone.busy_calls = 2;
+    TEST_ASSERT_EQUAL_CHAR('r', window());
+    TEST_ASSERT_FALSE(slot.lastOk);
+    TEST_ASSERT_EQUAL_CHAR('r', window());
+    TEST_ASSERT_EQUAL_CHAR('R', window());
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    TEST_ASSERT_TRUE(slot.lastOk);              // the link takes frames again: no pause
+    const std::string p = repo_slurp("src/phone_commands.cpp");
+    size_t n = 0;
+    for (size_t i = p.find("blePhoneSlotRingRefused(&s_mc5Slot);"); i != std::string::npos; i = p.find("blePhoneSlotRingRefused(&s_mc5Slot);", i + 1))
+        n++;
+    TEST_ASSERT_EQUAL_UINT32(2, (uint32_t)n);
+}
+
+void test_mc5_slot_empty_leaves_every_ring_frame_as_before(void)
+{
+    slot_reset(512);
+    // MH list (0x91), JSON (0x44), text, position: same bytes as test_happy_message_ring_text_and_json_in_order and the config burst
+    const uint8_t types[] = {0x91, 0x44, ':', '!', 0x44, '@', ':'};
+    const uint16_t lens[] = {30, 120, 90, 40, 200, 60, 251};
+    std::vector<Bytes> cells;
+    for (size_t i = 0; i < sizeof(types); i++)
+    {
+        Bytes f = make_frame(types[i], lens[i], (uint8_t)(i + 5));
+        const uint32_t t = 0x65A1B2C0u + (uint32_t)i;
+        TEST_ASSERT_EQUAL_INT(0, push_msg(f, t));
+        Bytes cell = f;
+        if (types[i] != 0x44)
+        {
+            uint8_t tag[4];
+            blePhoneTimeTag(t, tag);
+            cell.insert(cell.end(), tag, tag + 4);
+        }
+        cells.push_back(cell);
+    }
+    for (size_t i = 0; i < cells.size(); i++)
+        TEST_ASSERT_EQUAL_CHAR('R', window());
+    TEST_ASSERT_EQUAL_UINT32(cells.size(), (uint32_t)phone.rx.size());
+    for (size_t i = 0; i < cells.size(); i++)
+        assert_bytes(expected_wire(cells[i]), phone.rx[i], "old frame with the slot present");
+    TEST_ASSERT_EQUAL_UINT32(0, slot.sent);
+}
+
+void test_mc5_slot_session_end_empties_the_place(void)
+{
+    slot_reset(247);
+    const Bytes f = mc5_frame(50, 3);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    phone.down = true;
+    TEST_ASSERT_EQUAL_CHAR('-', window());
+    blePhoneSlotClear(&slot);                         // phoneSessionEnded()
+    TEST_ASSERT_EQUAL_UINT8(0, slot.len);
+    phone.down = false;
+    TEST_ASSERT_EQUAL_CHAR('-', window());            // the next session does not get the old frame
+    TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)phone.rx.size());
+    TEST_ASSERT_TRUE(slot.lastOk);
+    const Bytes g = mc5_frame(30, 4);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, g.data(), g.size()));
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    assert_bytes(g, phone.rx[0], "first frame of the new session");
+}
+
+void test_mc5_slot_mtu_and_bad_frames(void)
+{
+    slot_reset(100);                                   // 97 bytes fit
+    Bytes f = mc5_frame(97, 1);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    TEST_ASSERT_EQUAL_CHAR('S', window());
+    f = mc5_frame(98, 1);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    TEST_ASSERT_EQUAL_CHAR('x', window());             // the peer would cut it: freed and counted, the place is not blocked
+    TEST_ASSERT_EQUAL_UINT8(0, slot.len);
+    TEST_ASSERT_EQUAL_UINT32(1, slot.dropped);
+    TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)phone.rx.size());
+    // mtu 0 (AppLink, unknown): no clamp
+    phone.mtu = 0;
+    f = mc5_frame(244, 2);
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, f.data(), f.size()));
+    TEST_ASSERT_EQUAL_UINT8(244, slot.len);
+    // frames that are no 0x4D frame to the app: taken (so the caller does not wait forever), never sent
+    blePhoneSlotClear(&slot);
+    uint8_t bad[10] = {0x40, 10, 0x81};
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, bad, 10));
+    uint8_t bad2[10] = {0x4D, 9, 0x81};                // length byte differs
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, bad2, 10));
+    uint8_t big[250] = {0x4D, 250, 0x81};
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, big, 250));
+    TEST_ASSERT_TRUE(blePhoneSlotPut(&slot, NULL, 0));
+    TEST_ASSERT_EQUAL_UINT8(0, slot.len);
+    TEST_ASSERT_EQUAL_UINT32(4, slot.bad);
+}
+
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -1046,6 +1333,15 @@ int main(int, char **)
     RUN_TEST(test_net_sink_down_never_pops);
     RUN_TEST(test_sw_applink_fields_fit_worst_case_station);
     RUN_TEST(test_sw_applink_fields_fit_worst_case_ap);
+    RUN_TEST(test_mc5_slot_keeps_one_frame_and_says_try_again);
+    RUN_TEST(test_mc5_slot_frame_goes_out_unchanged);
+    RUN_TEST(test_mc5_slot_refusing_link_keeps_the_frame_until_taken);
+    RUN_TEST(test_mc5_slot_and_ring_take_turns);
+    RUN_TEST(test_mc5_slot_refused_or_down_gives_the_ring_its_turn);
+    RUN_TEST(test_mc5_ring_refusal_brings_the_normal_pace_back);
+    RUN_TEST(test_mc5_slot_empty_leaves_every_ring_frame_as_before);
+    RUN_TEST(test_mc5_slot_session_end_empties_the_place);
+    RUN_TEST(test_mc5_slot_mtu_and_bad_frames);
     RUN_TEST(test_old_logic_loses_a_frame_on_busy);
     RUN_TEST(test_old_logic_wraps_the_length_of_a_max_text_frame);
     return UNITY_END();

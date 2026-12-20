@@ -343,7 +343,7 @@ EXT_OUT = r"\[EXT\] Out:"
 EXT_HWM = re.compile(r"\[EXT\];(rx|tx);len;(-?\d+);stack_hwm;(\d+);ms;(\d+)")
 POS_SUPPRESSED = r"\[POS\];shot;suppressed"
 # Console evidence that a frame reached the TX ring / the send path. RING_WRITE
-# and OnTXDone need --debug on; [BP];notice carries the ring depth and is a raw
+# and OnTXDone need --loradebug on; [BP];notice carries the ring depth and is a raw
 # printf, so it survives a node with debug off.
 TX_EVIDENCE = r"OnTXDone|TX-LoRa|RING_WRITE|\[BP\];(notice|refuse)"
 BOOTED = r"\[BOOT\]|RESETREAS="

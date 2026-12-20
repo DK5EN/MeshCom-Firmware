@@ -259,7 +259,7 @@ static void wx_expect_all_numbers(const WxSet &s, bool optional_keys = false, bo
     bleWxFixedKeys(doc, s);
     bleWxValidKeys(doc, 0x7FF, 0x7FF);   // APP-SENS-01: the widest masks (all 11 bits)
     if (optional_keys)
-        doc["UVI"] = 11.5f, doc["WSPD"] = 123.4f, doc["WGST"] = 234.5f;
+        bleWxOptionalKeys(doc, true, 11.5f, true, 123.4f, true, 234.5f);
     uint8_t buf[300] = {0};
     buf[0] = 0x44;
     const uint16_t len = bleJsonFrameFailSoft(doc, buf, sizeof(buf), BLE_JSON_PAYLOAD_MAX);
@@ -339,11 +339,25 @@ void test_wx_validity_keys_order_and_size(void)
     JsonDocument doc;
     bleWxFixedKeys(doc, s);
     bleWxValidKeys(doc, 0x1FF, 0x600);
-    doc["UVI"] = 5.0f, doc["WSPD"] = 24.0f, doc["WGST"] = 30.0f;
+    bleWxOptionalKeys(doc, true, 5.0f, true, 24.0f, true, 30.0f);
     std::string out;
     serializeJson(doc, out);
     TEST_ASSERT_TRUE(out.find("\"VPOW\":0,\"VOK\":511,\"VBAD\":1536,\"UVI\":5") != std::string::npos);
     TEST_ASSERT_LESS_OR_EQUAL_size_t(BLE_JSON_PAYLOAD_MAX, out.size());
+}
+
+// UVI / WSPD / WGST: absent (never 0, never null) without a sample or with a value that is not finite.
+void test_wx_optional_keys_absent_when_not_finite(void)
+{
+    JsonDocument doc;
+    bleWxOptionalKeys(doc, true, NAN, true, INFINITY, true, -INFINITY);
+    TEST_ASSERT_FALSE(doc.containsKey("UVI") || doc.containsKey("WSPD") || doc.containsKey("WGST"));
+    bleWxOptionalKeys(doc, false, 5.0f, false, 6.0f, false, 7.0f);   // no sample: absent even with a number at hand
+    TEST_ASSERT_EQUAL_UINT32(0, doc.size());
+    bleWxOptionalKeys(doc, true, 0.0f, true, 0.0f, true, 12.34f);   // a real 0 stays a 0
+    TEST_ASSERT_TRUE(doc.containsKey("UVI") && doc.containsKey("WSPD"));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, doc["WSPD"].as<float>());
+    TEST_ASSERT_EQUAL_FLOAT(12.3f, doc["WGST"].as<float>());
 }
 
 int main(int, char **)
@@ -362,5 +376,6 @@ int main(int, char **)
     RUN_TEST(test_wx_validity_keys_order_and_size);
     RUN_TEST(test_wx_register_heavy_realistic_keeps_validity_keys);
     RUN_TEST(test_wx_register_overlong_keeps_app_keys);
+    RUN_TEST(test_wx_optional_keys_absent_when_not_finite);
     return UNITY_END();
 }

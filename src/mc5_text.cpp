@@ -11,6 +11,8 @@ const uint32_t kQ1 = 0x40000000u;
 const uint32_t kQ3 = 0xC0000000u;
 const unsigned kEos = 256;
 const unsigned kBos = 256;
+// Renormalisation: every pass shifts one bit out of the 32-bit interval, after 32 passes it is the full range again.
+const unsigned kMaxShift = 32;
 
 // Frequencies of a context slot: end symbol, symbols kMc5CtxStart[slot]..[slot + 1], escape.
 // slot -1 = no table for this context (order 0 only).
@@ -92,7 +94,7 @@ struct Encoder
         const uint64_t rng = (uint64_t)high - low + 1;
         high = low + (uint32_t)(rng * hi / total) - 1;
         low = low + (uint32_t)(rng * lo / total);
-        for (;;)
+        for (unsigned k = 0; k < kMaxShift; k++)
         {
             if (high < kHalf)
                 emit(0);
@@ -164,6 +166,7 @@ struct Decoder
     size_t bitpos;
     uint32_t low, high, value;
     uint64_t rng;
+    bool bad;
 
     unsigned bit()
     {
@@ -174,6 +177,14 @@ struct Decoder
     }
     uint32_t target(uint32_t total)
     {
+        // A valid state always has low <= value <= high. Anything else is refused here, so the division is safe without
+        // any argument about the steps before it.
+        if (value < low || value > high)
+        {
+            bad = true;
+            rng = 1;
+            return 0;
+        }
         rng = (uint64_t)high - low + 1;
         return (uint32_t)((((uint64_t)value - low + 1) * total - 1) / rng);
     }
@@ -181,7 +192,7 @@ struct Decoder
     {
         high = low + (uint32_t)(rng * hi / total) - 1;
         low = low + (uint32_t)(rng * lo / total);
-        for (;;)
+        for (unsigned k = 0; k < kMaxShift; k++)
         {
             if (high < kHalf)
             {
@@ -280,21 +291,22 @@ int mc5TextUnpack(const uint8_t *in, size_t len, uint8_t *out, size_t cap)
     d.high = 0xFFFFFFFFu;
     d.value = 0;
     d.rng = 0;
+    d.bad = false;
     for (int i = 0; i < 32; i++)
         d.value = (d.value << 1) | d.bit();
-    size_t n = 0;
+    // One symbol per pass, at most cap characters and the end symbol: a text without an end symbol by then is refused.
     unsigned prev = kBos;
-    for (;;)
+    for (size_t n = 0; n <= cap; n++)
     {
         const unsigned s = d.get(prev);
-        if (s == kEos)
-            break;
-        if (n >= cap)
+        if (d.bad)
             return -1;
-        out[n++] = (uint8_t)s;
+        if (s == kEos)
+            return n <= len ? -1 : (int)n;
+        if (n == cap)
+            return -1;
+        out[n] = (uint8_t)s;
         prev = s;
     }
-    if (n <= len)
-        return -1;
-    return (int)n;
+    return -1;
 }

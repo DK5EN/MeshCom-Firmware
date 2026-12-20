@@ -334,7 +334,7 @@ Page renderers, `deliver_scaffold`, `_create_*` helpers, `sub_content_messages`,
 
 ### 6.8 Proof targets (explicit lengths, constant loop bounds, the pattern of `specs/cbmc/applink_ws` and `url_decode`)
 
-The runner is `specs/cbmc/run_cbmc.sh`, engine ESBMC 8.7 pinned in `specs/tools.lock`; jobs are `*.check` + `harness.cpp`
+The runner is `specs/cbmc/run_cbmc.sh`, engine ESBMC, version pinned in `specs/tools.lock`; jobs are `*.check` + `harness.cpp`
 in a group directory. Formal checks run only on request and locally (`CLAUDE.md`, `specs/README.md`).
 Existing: `specs/cbmc/url_decode` (len 0..24, buffer len+1, any bytes; mutations `mut_cap`, `mut_code_noroom`).
 

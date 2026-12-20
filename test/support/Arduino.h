@@ -286,6 +286,21 @@ public:
             out_ += buf;
         return n;
     }
+#ifdef MC_TEST_SERIAL_NUM
+    // APP-SENS-01 (env native_app_sens only): the sensor drivers print numbers. Off elsewhere so print(0) keeps
+    // resolving to print(const char *) in the other envs.
+    template <typename T, typename std::enable_if<std::is_arithmetic<T>::value, int>::type = 0>
+    void println(T v)
+    {
+        print(v);
+        out_ += "\n";
+    }
+    template <typename T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    void print(T v)
+    {
+        out_ += std::to_string((long long)v);
+    }
+#endif
     void flush() {}
     operator bool() const { return true; }
 

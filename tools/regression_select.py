@@ -53,7 +53,7 @@ ALL_STEPS = (
 PYTEST_FIRMWARE = (
     "tools/tests/test_fnv1a_single_source.py", "tools/tests/test_mc5_text_table.py",
     "tools/tests/test_mesh_policy_sites.py", "tools/tests/test_smartbeacon_signed_sites.py",
-    "tools/tests/test_au_fences.py", "tools/tests/test_gen_web_assets.py",
+    "tools/tests/test_au_fences.py", "tools/tests/test_gen_web_assets.py", "tools/tests/test_debug_gate.py",
     "tools/tests/test_gw_servers_golden.py", "tools/tests/test_tdeck_fonts.py",
     "tools/tests/test_nrf_eth_dns_sites.py", "tools/tests/test_nrf52_gps_probe.py",
     "tools/tests/test_info_netmode_site.py", "tools/tests/test_msgstore_echo_sites.py",
@@ -69,6 +69,7 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_web_setparam_why.py",
     "tools/tests/test_cmd_refuse_reply.py",
     "tools/tests/test_applink_state_label.py",
+    "tools/tests/test_scan_num.py",
 )
 
 FULL_GATE = (

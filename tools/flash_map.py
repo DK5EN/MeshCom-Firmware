@@ -17,6 +17,7 @@ not part of the image and are ignored.
 
 Usage:
   flash_map.py MAP [--elf ELF] [--label NAME] [--json OUT] [--top N]
+  flash_map.py ELF [--label NAME] [--json OUT] [--top N]    (nRF52 ELF, no map file; arm-none-eabi nm)
   flash_map.py diff OLD.json NEW.json [--top N]
   flash_map.py html A.json [B.json ...] -o OUT.html     (data-driven report)
 
@@ -34,6 +35,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zlib
 from collections import defaultdict
 from pathlib import Path
@@ -305,7 +307,17 @@ def symbol_of(sec: str, obj: str) -> str:
 
 
 # ------------------------------------------------------------------ toolchain
+ARM_PREFIX = "arm-none-eabi-"
+ARM_PKG = "toolchain-gccarmnoneeabi"
+
+
 def find_tool(suffix: str, chip: str) -> str | None:
+    if chip == "nrf52":
+        p = shutil.which(ARM_PREFIX + suffix)
+        if p:
+            return p
+        cand = Path.home() / ".platformio" / "packages" / ARM_PKG / "bin" / (ARM_PREFIX + suffix)
+        return str(cand) if cand.exists() else None
     prefix = "xtensa-esp32s3-elf-" if chip == "esp32s3" else "xtensa-esp32-elf-"
     p = shutil.which(prefix + suffix)
     if p:
@@ -474,6 +486,125 @@ def build_report(map_path: Path, *, label: str | None = None, top: int = 200,
     return report
 
 
+# ----------------------------------------------------------------- nRF52 ELF
+# The nRF52 builds write no map file, so the report comes from the ELF alone: sized symbols
+# from nm, and the string literals (which carry no symbol) scanned out of the .text bytes.
+NRF_IMAGE_SECTIONS = {".text", ".ARM.exidx", ".ARM.extab", ".data", ".isr_vector"}
+STRING_CLASSES = ("html", "svg", "help", "log-tag", "other")
+G_FUNC, G_DATA, G_REST = "functions", "named data", "unnamed (padding, vectors, tables)"
+_RE_SIZE_A = re.compile(r"^(\.\S+)\s+(\d+)\s+(\d+)\s*$")
+_RE_STRING = re.compile(rb"[\x20-\x7e\t\n\r]{4,}(?=\x00)")
+_RE_TAG = re.compile(r"</?[A-Za-z][^>]*>")
+_RE_LOGTAG = re.compile(r"^\s*\[[A-Za-z0-9_ ./-]{1,24}\]")
+
+
+def classify_string(text: str) -> str:
+    """Coarse class of one string literal: html, svg, help, log-tag or other (heuristic)."""
+    if "<svg" in text or "<path" in text or "viewBox" in text or "<circle" in text:
+        return "svg"
+    if _RE_TAG.search(text) or "class=\"" in text or "style=\"" in text:
+        return "html"
+    if _RE_LOGTAG.match(text):
+        return "log-tag"
+    if text.startswith("--") or " --" in text or "usage" in text.lower() or (
+            "\n" in text.strip("\n") and len(text) >= 40):
+        return "help"
+    return "other"
+
+
+def is_elf(path: Path) -> bool:
+    try:
+        with path.open("rb") as fh:
+            return fh.read(4) == b"\x7fELF"
+    except OSError:
+        return False
+
+
+def elf_sections(elf: Path, size_tool: str) -> dict[str, dict[str, int]]:
+    out = subprocess.run([size_tool, "-A", str(elf)], capture_output=True, text=True,
+                         check=True, timeout=120).stdout
+    secs: dict[str, dict[str, int]] = {}
+    for ln in out.splitlines():
+        m = _RE_SIZE_A.match(ln.strip())
+        if m:
+            secs[m.group(1)] = {"size": int(m.group(2)), "addr": int(m.group(3))}
+    return secs
+
+
+def scan_strings(text_bytes: bytes, base: int, claimed: list[tuple[int, int]]) -> dict[str, Any]:
+    """String literals of the unclaimed bytes, summed per class (bytes and deflated bytes)."""
+    buf = bytearray(text_bytes)
+    for lo, hi in claimed:
+        a, b = max(lo - base, 0), min(hi - base, len(buf))
+        if a < b:
+            buf[a:b] = b"\x01" * (b - a)
+    parts: dict[str, list[bytes]] = {c: [] for c in STRING_CLASSES}
+    for m in _RE_STRING.finditer(bytes(buf)):
+        parts[classify_string(m.group().decode("ascii"))].append(m.group())
+    res: dict[str, Any] = {}
+    for c, lst in parts.items():
+        raw = b"\x00".join(lst)
+        res[c] = {"count": len(lst), "bytes": sum(len(x) + 1 for x in lst),
+                  "deflated": len(zlib.compress(raw, 9)) if raw else 0}
+    return res
+
+
+def build_elf_report(elf: Path, *, label: str | None = None, top: int = 400,
+                     use_tools: bool = True) -> dict[str, Any]:
+    """Same JSON shape as build_report, from an nRF52 ELF (needs the arm-none-eabi tools)."""
+    size_tool, nm, objcopy = (find_tool(t, "nrf52") for t in ("size", "nm", "objcopy"))
+    if not (size_tool and nm and objcopy) or not use_tools:
+        raise SystemExit("flash_map: arm-none-eabi-size/nm/objcopy not found "
+                         "(install the PlatformIO toolchain-gccarmnoneeabi)")
+    secs = elf_sections(elf, size_tool)
+    image = {n: v for n, v in secs.items() if n in NRF_IMAGE_SECTIONS and v["size"] > 0}
+    ranges = [(v["addr"], v["addr"] + v["size"], n) for n, v in image.items()]
+    syms = elf_symbols(elf, "nrf52", ranges, 10**9)
+    sec_bytes = {n: v["size"] for n, v in image.items()}
+    image_bytes = sum(sec_bytes.values())
+    ram_bytes = sum(secs.get(n, {"size": 0})["size"] for n in (".data", ".bss"))
+
+    func = sum(x["bytes"] for x in syms if x["type"] in "Tt")
+    gz = [x for x in syms if "_gz" in x["name"] and x["type"] not in "Tt"]
+    gz_bytes = sum(x["bytes"] for x in gz)
+    data = sum(x["bytes"] for x in syms if x["type"] not in "Tt") - gz_bytes
+    claimed = [(x["addr"], x["addr"] + x["bytes"]) for x in syms]
+    strings: dict[str, Any] = {c: {"count": 0, "bytes": 0, "deflated": 0} for c in STRING_CLASSES}
+    if ".text" in image:
+        with tempfile.TemporaryDirectory() as td:
+            binp = Path(td) / "text.bin"
+            subprocess.run([objcopy, "-O", "binary", "-j", ".text", str(elf), str(binp)],
+                           check=True, timeout=120, capture_output=True)
+            strings = scan_strings(binp.read_bytes(), image[".text"]["addr"], claimed)
+    for x in gz:  # gzip-packed web assets are html or svg already deflated
+        c = "svg" if "svg" in x["name"].lower() else "html"
+        strings[c]["count"] += 1
+        strings[c]["bytes"] += x["bytes"]
+        strings[c]["deflated"] += x["bytes"]
+    str_total = sum(v["bytes"] for k, v in strings.items())
+    rest = max(image_bytes - func - data - str_total, 0)
+    groups = {G_FUNC: func, G_DATA: data, **{f"strings: {c}": strings[c]["bytes"]
+                                             for c in STRING_CLASSES}, G_REST: rest}
+    sym_rows = [{"name": x["name"], "demangled": x["name"], "object": "", "archive": "",
+                 "group": G_FUNC if x["type"] in "Tt" else G_DATA, "bytes": x["bytes"],
+                 "sections": {x["section"]: x["bytes"]}} for x in syms[:top]]
+    return {
+        "schema": SCHEMA_VERSION,
+        "label": label or elf.stem,
+        "map": str(elf),
+        "chip": "nrf52",
+        "image_bytes": image_bytes,
+        "ram_static_bytes": ram_bytes,
+        "src_bytes": 0,
+        "sections": dict(sorted(sec_bytes.items(), key=lambda kv: -kv[1])),
+        "groups": {k: {"bytes": v, "sections": {}}
+                   for k, v in sorted(groups.items(), key=lambda kv: -kv[1]) if v},
+        "archives": [], "objects": [], "src_files": [],
+        "symbols": sym_rows,
+        "string_classes": strings,
+    }
+
+
 # ------------------------------------------------------------------ text/diff
 def kb(n: int) -> str:
     return f"{n / 1024:8.1f} KB"
@@ -490,6 +621,10 @@ def print_text(rep: dict[str, Any], top: int, out=sys.stdout) -> None:
     out.write("\nGroups:\n")
     for n, g in rep["groups"].items():
         out.write(f"  {n:<32} {g['bytes']:>9} {g['bytes'] * 100 / img:5.1f}%\n")
+    if "string_classes" in rep:
+        out.write("\nString classes (bytes / deflated):\n")
+        for c, v in rep["string_classes"].items():
+            out.write(f"  {c:<10} {v['count']:>6} strings {v['bytes']:>8} {v['deflated']:>8}\n")
     out.write(f"\nTop {top} archives:\n")
     for a in rep["archives"][:top]:
         out.write(f"  {a['archive']:<40} {a['bytes']:>9} {a['bytes'] * 100 / img:5.1f}%  {a['group']}\n")
@@ -516,6 +651,15 @@ def diff_reports(old: dict[str, Any], new: dict[str, Any], top: int = 30) -> lis
           {a["archive"]: a["bytes"] for a in new["archives"]})
     table("objects", {f"{o['archive']}:{o['object']}": o["bytes"] for o in old["objects"]},
           {f"{o['archive']}:{o['object']}": o["bytes"] for o in new["objects"]})
+    if "string_classes" in old and "string_classes" in new:
+        table("string classes (bytes)", {k: v["bytes"] for k, v in old["string_classes"].items()},
+              {k: v["bytes"] for k, v in new["string_classes"].items()})
+        table("string classes (deflated)",
+              {k: v["deflated"] for k, v in old["string_classes"].items()},
+              {k: v["deflated"] for k, v in new["string_classes"].items()})
+    if old["chip"] == "nrf52" or new["chip"] == "nrf52":
+        table("symbols", {x["name"]: x["bytes"] for x in old["symbols"]},
+              {x["name"]: x["bytes"] for x in new["symbols"]})
     return out
 
 
@@ -752,7 +896,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Attribute the flash image of an ESP32 build to archives, objects and symbols "
         "using the GNU ld map file. Subcommands: 'diff OLD.json NEW.json', "
         "'html A.json [B.json ...] -o OUT.html'.")
-    ap.add_argument("map", help="path to firmware.map")
+    ap.add_argument("map", help="path to firmware.map, or an nRF52 firmware.elf")
     ap.add_argument("--elf", help="firmware.elf; adds exact ELF symbol sizes via the toolchain nm")
     ap.add_argument("--label", help="board label for the report (default: build dir name)")
     ap.add_argument("--json", help="write the full report as JSON to this file")
@@ -763,6 +907,12 @@ def main(argv: list[str] | None = None) -> int:
                     "(default: the ESP32 flash/IRAM/DRAM-data/RTC/PHY set)")
     ap.add_argument("--no-tools", action="store_true", help="never call nm / c++filt")
     a = ap.parse_args(argv)
+    if is_elf(Path(a.map)):
+        rep = build_elf_report(Path(a.map), label=a.label, top=a.keep, use_tools=not a.no_tools)
+        if a.json:
+            Path(a.json).write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8")
+        print_text(rep, a.top)
+        return 0
     rep = build_report(Path(a.map), label=a.label, top=a.keep,
                        elf=Path(a.elf) if a.elf else None,
                        sections=set(a.sections.split(",")) if a.sections else None,

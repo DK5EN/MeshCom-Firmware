@@ -233,6 +233,36 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def budget_line(env: str, current: dict[str, int], base: dict[str, int] | None,
+                warn_pct: float, min_headroom_pct: float) -> tuple[str, bool]:
+    """One report line per board: used, free and delta of flash and static RAM.
+
+    The verdict is format_notice's (growth over warn_pct of total, or headroom under
+    min_headroom_pct). Returns (line, over_budget).
+    """
+    _, over = format_notice(env, current, base, warn_pct, min_headroom_pct)
+    parts = []
+    for key, name in (("flash", "Flash"), ("ram", "RAM")):
+        used, total = current[f"{key}_used"], current[f"{key}_total"]
+        delta = f"{used - base[f'{key}_used']:+d}" if base else "no baseline"
+        parts.append(f"{name} used {used} free {total - used} of {total} delta {delta}")
+    level = "WARN" if over else "OK"
+    return f"budget {level} {env}: " + "; ".join(parts), over
+
+
+def cmd_budget(args: argparse.Namespace) -> int:
+    """Per-board size report from a build log. Exit 1 only with --strict and over budget."""
+    try:
+        current = parse_source(args.log)
+    except ParseError as e:
+        print(f"budget FAIL {args.env}: {e}")
+        return 1
+    base = load_baseline(Path(args.baseline)).get(args.env)
+    line, over = budget_line(args.env, current, base, args.warn_pct, args.min_headroom_pct)
+    print(line)
+    return 1 if over and args.strict else 0
+
+
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 # PlatformIO prints "Processing <env> (board: ...; platform: ...)" (field order varies) before each env.
 # `gh run view --log` prefixes lines with "job<TAB>step<TAB>timestamp ", so no ^ anchor.
@@ -714,6 +744,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="exit 1 when a warning fires (default: always exit 0, report-only)",
     )
     p_check.set_defaults(func=cmd_check)
+
+    p_budget = sub.add_parser(
+        "budget", help="per-board flash and RAM report (used, free, delta) from a build log"
+    )
+    p_budget.add_argument("--env", required=True, help="PlatformIO env name")
+    p_budget.add_argument("--log", default="-", help="build log path, or '-' for stdin")
+    p_budget.add_argument("--baseline", default=str(DEFAULT_BASELINE), help="baseline JSON path")
+    p_budget.add_argument("--warn-pct", type=float, default=2.0,
+                          help="growth in percentage points of total (default 2.0, as check)")
+    p_budget.add_argument("--min-headroom-pct", type=float, default=10.0,
+                          help="minimum free percentage (default 10.0, as check)")
+    p_budget.add_argument("--strict", action="store_true",
+                          help="exit 1 when over budget (default: report-only, exit 0)")
+    p_budget.set_defaults(func=cmd_budget)
 
     p_update = sub.add_parser("update", help="write/refresh the baseline entry for one env")
     p_update.add_argument("--env", help="PlatformIO env name; omit to refresh every env found in a combined CI log")

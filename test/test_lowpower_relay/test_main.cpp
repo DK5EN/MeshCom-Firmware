@@ -462,6 +462,19 @@ static void test_kept_text_and_period(void)
     TEST_ASSERT_EQUAL_STRING("", out);   // nothing qualifies: empty
 }
 
+// MC5-APP-01: a frame of types 16 to 31 waits in its own queue, not in the TX ring; without this a light sleep starts with it waiting
+static void test_pin_sleep_gate_sees_the_mc5_queue(void)
+{
+    const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
+    const size_t f = at(c, "s.txRingBusy = txRingDepth() > 0");
+    TEST_ASSERT_TRUE(f != std::string::npos);
+    const size_t e = c.find(';', f);
+    TEST_ASSERT_TRUE(e != std::string::npos);
+    const std::string stmt = c.substr(f, e - f);
+    TEST_ASSERT_TRUE(stmt.find("#if MC5_RADIO") != std::string::npos);
+    TEST_ASSERT_TRUE(stmt.find("|| mc5AppWants()") != std::string::npos);
+}
+
 static void test_pin_kept_hint_glue(void)
 {
     const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
@@ -739,6 +752,7 @@ int main(int, char **)
     RUN_TEST(test_pin_pos_clamp_before_due);
     RUN_TEST(test_pin_runtime_switch);
     RUN_TEST(test_pin_dio1_rearm_order);
+    RUN_TEST(test_pin_sleep_gate_sees_the_mc5_queue);
     RUN_TEST(test_rail_cut_only_when_bus_empty);
     RUN_TEST(test_i2c_names);
     RUN_TEST(test_found_list_format);

@@ -360,7 +360,7 @@ static void test_stor_rung_schema_row_and_default_match_the_assumptions()
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_stor = 0") != std::string::npos, "--stor off does not clear node_stor");
     TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--stor rung does not save");
     TEST_ASSERT_TRUE_MESSAGE(body.find("[STOR];%s") != std::string::npos, "--stor rung does not print [STOR];on|off");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--stor on/off           announce mailbox calls to the server (STOR, default off)") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--stor on/off\\tannounce mailbox calls to the server (STOR, default off)") != std::string::npos,
                              "--stor help line missing");
 
     const std::string cfg = read_repo_file("src/config_json.h");
@@ -436,7 +436,7 @@ static void test_rm_rung_schema_row_and_default_match_the_assumptions()
     TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];warn;no passwd, RM stays inactive") != std::string::npos,
                              "--remotemgmt on with an empty passwd does not warn");
     TEST_ASSERT_TRUE_MESSAGE(body.find("node_passwd[0] == 0x00") != std::string::npos, "--remotemgmt passwd-empty check missing");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--remotemgmt on/off     remote management via LoRa (RM1, needs --passwd)") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--remotemgmt on/off\\tremote management via LoRa (RM1, needs --passwd)") != std::string::npos,
                              "--remotemgmt help line missing");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("\"...RM: %s strict=%s ok=%lu rej=%lu\\n\"") != std::string::npos,
                              "--info RM line (with strict=) missing");
@@ -2331,20 +2331,46 @@ static std::string pin_board_list(const std::string &src, const char *arr)
     return src.substr(a, b - a);
 }
 
-// command_functions.cpp with the fixed W keys of src/ble_wx_json.h written in at the call, so the checks below see the
-// whole register in the order it is built.
+// body of the builder function whose signature starts with `sig` (the statements between its braces)
+static std::string builder_body(const std::string &hdr, const char *sig)
+{
+    const size_t a = hdr.find(sig);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, sig);
+    const size_t open = hdr.find("{\n", a), close = hdr.find("\n}", open);
+    TEST_ASSERT_TRUE_MESSAGE(open != std::string::npos && close != std::string::npos, sig);
+    return hdr.substr(open + 2, close - open - 2);
+}
+
+// command_functions.cpp with the key builders of src/ble_wx_json.h (W) and src/ble_sens_json.h (SE, S1) written in at
+// their call, so the checks below see each whole register in the order it is built.
 static std::string cmd_with_w_keys()
 {
     std::string cmd = read_repo_file("src/command_functions.cpp");
-    const std::string hdr = read_repo_file("src/ble_wx_json.h"), call = "bleWxFixedKeys(wdoc, meshcom_settings);";
-    const size_t a = hdr.find("wdoc[\"TYP\"] = \"W\""), b = hdr.find("\n}", a), at = cmd.find(call);
-    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos, "no fixed W keys in ble_wx_json.h");
-    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "W is not built by bleWxFixedKeys()");
-    cmd.replace(at, call.size(), hdr.substr(a, b - a));
-    const std::string vcall = "bleWxValidKeys(wdoc, svok, svbad);";
-    const size_t v = hdr.find('{', hdr.find("void bleWxValidKeys(")), ve = hdr.find("\n}", v), vat = cmd.find(vcall);
-    TEST_ASSERT_TRUE_MESSAGE(v != std::string::npos && ve != std::string::npos && vat != std::string::npos, "W has no bleWxValidKeys()");
-    return cmd.replace(vat, vcall.size(), hdr.substr(v + 1, ve - v - 1));
+    const std::string wx = read_repo_file("src/ble_wx_json.h"), sens = read_repo_file("src/ble_sens_json.h");
+    const struct { const char *call; const std::string *hdr; const char *sig; } subst[] = {
+        {"bleWxFixedKeys(wdoc, meshcom_settings);", &wx, "void bleWxFixedKeys("},
+        {"bleWxValidKeys(wdoc, svok, svbad);", &wx, "void bleWxValidKeys("},
+        {"bleWxOptionalKeys(wdoc, wxok_uv, wxv_uv, wxok_ws, wxv_ws, wxok_wg, wxv_wg);", &wx, "void bleWxOptionalKeys("},
+        {"bleSensSE(sensdoc, sef);", &sens, "void bleSensSE("},
+        {"bleSensS1(sensdoc1, s1f);", &sens, "void bleSensS1("},
+    };
+    for(const auto &e : subst)
+    {
+        const size_t at = cmd.find(e.call);
+        TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, e.call);
+        cmd.replace(at, strlen(e.call), builder_body(*e.hdr, e.sig));
+    }
+    return cmd;
+}
+
+// Bool members of BleSensSE / BleSensS1 (src/ble_sens_json.h): the other members are int or float, 11 / 15 wide.
+// "f.inatx" is a bool too but stays counted as 11, as it always was in this budget.
+static bool ble_flag_is_bool(const std::string &rhs)
+{
+    for(const char *n : {"bme", "bmp", "bmp3", "bmp3f", "aht", "ahtf", "bmxf", "b680", "f680", "b811", "f811", "ss", "lps33", "ow",
+                         "owf", "ina226_found", "b226", "sht", "shtf", "uv", "uvf", "wind"})
+        if(rhs == std::string("f.") + n) return true;
+    return false;
 }
 
 // Worst-case JSON size of one BLE register document, computed from the source block (no ArduinoJson in this
@@ -2366,9 +2392,9 @@ static size_t ble_doc_worst_json(const std::string &cmd, const char *docname, co
         const std::string key = (*it)[1], rhs = (*it)[2];
         size_t w;
         if(rhs[0] == '"') w = rhs.size();
-        else if(rhs.find("node_shunt") != std::string::npos || rhs.find("node_imax") != std::string::npos) w = 15;
+        else if(rhs == "f.shunt" || rhs == "f.imax") w = 15;
         else if(rhs.size() > 5 && rhs.compare(rhs.size() - 5, 5, " != 0") == 0) w = 5;   // (x & BIT) != 0 is a bool
-        else if(rhs == "false" || rhs == "true" || rhs.find("_found") != std::string::npos || std::regex_match(rhs, std::regex("b[A-Z][A-Za-z0-9]*")) || rhs == "bLPS33") w = 5;
+        else if(rhs == "false" || rhs == "true" || rhs.find("_found") != std::string::npos || std::regex_match(rhs, std::regex("b[A-Z][A-Za-z0-9]*")) || rhs == "bLPS33" || ble_flag_is_bool(rhs)) w = 5;
         else w = 11;
         bool seen = false;
         for(auto &e : kv) if(e.first == key) { e.second = std::max(e.second, w); seen = true; }
@@ -2550,7 +2576,7 @@ static void test_dht_setter_accepts_11_22_and_refuses_rest()
 // the four WX keys (56 bytes of it), 219 with WINDC (BLE-FB-01), both <= 244.
 static void test_wx_ble_keys_live_in_s1_and_fit_the_budget()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = cmd_with_w_keys();
     const std::string cfg = read_repo_file("src/configuration_global.h");
     TEST_ASSERT_TRUE_MESSAGE(cfg.find("#define BLE_JSON_PAYLOAD_MAX 244") != std::string::npos, "BLE_JSON_PAYLOAD_MAX is not 244 any more");
 
@@ -2592,7 +2618,8 @@ static void test_ble_feedback_keys_present_and_read_only()
     const size_t s1 = cmd.find("sensdoc1[\"TYP\"] = \"S1\"");
     TEST_ASSERT_TRUE_MESSAGE(s1 != std::string::npos, "no S1 block");
     const std::string s1b = cmd.substr(s1, cmd.find("sendBleJsonRegister(sensdoc1)", s1) - s1);
-    TEST_ASSERT_TRUE_MESSAGE(s1b.find("sensdoc1[\"WINDC\"] = meshcom_settings.node_wind_cal;") != std::string::npos, "S1 has no WINDC");
+    TEST_ASSERT_TRUE_MESSAGE(s1b.find("sensdoc1[\"WINDC\"] = f.wind_cal;") != std::string::npos, "S1 has no WINDC");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("s1f.wind_cal = meshcom_settings.node_wind_cal;") != std::string::npos, "WINDC does not carry node_wind_cal");
 
     const size_t w = cmd.find("wdoc[\"TYP\"] = \"W\"");
     TEST_ASSERT_TRUE_MESSAGE(w != std::string::npos, "no W block");
@@ -3026,8 +3053,9 @@ static void test_a3b_ina226_tx_console_info_and_s1_key()
     a3b_order(a3b_rung(cmd, "ina226 tx on"), "--ina226 tx on", {"node_inatx = true", "save_settings()"});
     a3b_order(a3b_rung(cmd, "ina226 tx off"), "--ina226 tx off", {"node_inatx = false", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("...INA226 TX") != std::string::npos, "--info has no INA226 TX line");
-    const std::string s1 = a3b_slice(cmd, "sensdoc1[\"TYP\"] = \"S1\"", 2400);
-    TEST_ASSERT_TRUE_MESSAGE(s1.find("sensdoc1[\"226TX\"] = meshcom_settings.node_inatx;") != std::string::npos, "S1 has no 226TX");
+    const std::string s1 = builder_body(read_repo_file("src/ble_sens_json.h"), "void bleSensS1(");
+    TEST_ASSERT_TRUE_MESSAGE(s1.find("sensdoc1[\"226TX\"] = f.inatx;") != std::string::npos, "S1 has no 226TX");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("s1f.inatx = meshcom_settings.node_inatx;") != std::string::npos, "226TX does not carry node_inatx");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--ina226 tx on/off") != std::string::npos, "no help line for --ina226 tx");
 }
 
@@ -3085,7 +3113,7 @@ static void test_a3b_posvalues_console_and_aliases()
     TEST_ASSERT_TRUE_MESSAGE(k0.find("no effect on the builder frame") != std::string::npos, "posparmkeep off: no builder note");
 
     // help: the 24-column layout of the neighbouring lines, and what none / off mean
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posvalues <list>      position frame values in send order:") != std::string::npos, "help line --posvalues not on the 24-column layout");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posvalues <list>\\tposition frame values in send order:") != std::string::npos, "help line --posvalues has no tab to the 24-column layout");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("none = mandatory parts only, off = classic frame") != std::string::npos, "help does not say what none / off mean");
 }
 
@@ -3254,8 +3282,8 @@ static void test_w1b_posprec_setter_info_snkey_help()
 static void test_w1b_nopmother_wording()
 {
     const std::string cmd = a3b_cmd_src();
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off      no foreign DMs to EXTUDP peer") == std::string::npos, "old help wording");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off      foreign DMs reach no output (ext UDP, KISS)") != std::string::npos, "new help wording missing");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off\\tno foreign DMs to EXTUDP peer") == std::string::npos, "old help wording");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off\\tforeign DMs reach no output (ext UDP, KISS)") != std::string::npos, "new help wording missing");
 }
 
 int main(int, char **)

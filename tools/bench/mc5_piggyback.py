@@ -176,7 +176,7 @@ def run(a: argparse.Namespace) -> int:
                 f"--setlog {m.group(1) if m else 'off'}",
                 "--listen 4",
                 "--mc5tx on",
-                "--mc5sync 56",
+                "--mc5sync 67",
                 "--mc5gap 30",
             ]
             if a.gateway == "off" and re.search(r"Gateway\s+on\b", info):
@@ -270,7 +270,7 @@ def main() -> int:
     ap.add_argument("--tail", type=float, default=20.0)
     ap.add_argument("--gap", type=int, default=30)
     ap.add_argument(
-        "--sync", choices=["67", "73", "55", "56"], default="56", help="sync word (hex)"
+        "--sync", choices=["67", "73", "55", "56"], default="67", help="sync word (hex)"
     )
     ap.add_argument(
         "--gateway",

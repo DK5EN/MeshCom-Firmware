@@ -1,6 +1,9 @@
 // MeshCom 5 frame encoder and decoder (campaign MC5-CODEC-01), format: docs/architecture/13-mc5-frame-format.md.
-// One walk function per direction-neutral frame layout: Cur::f() writes v and returns it, or reads and ignores v.
+// One walk function per frame layout, shared by both directions: Cur::f() writes v and returns it (wr), or reads and ignores v.
 // Fields are assigned only when reading, so the encoder never writes to its const input.
+// Bounded and deterministic by construction (the formal jobs of specs/cbmc/mc5_codec depend on it): a field is one fixed amount of
+// work (at most 5 bytes, no loop over bits), every loop has a constant bound with the frame-dependent condition inside. wr is set once
+// and never changes, so a verifier or the optimiser sees a straight path per direction.
 #include "mc5_codec.h"
 #include "fnv1a.h"
 #include <string.h>
@@ -14,12 +17,39 @@ struct Cur
     uint8_t *p; // read mode: the input, never written
     uint32_t pos, lim; // bits
     int err;           // first error, sticky
-    bool wr;
+    const bool wr; // direction: true encodes (writes p), false decodes (reads p)
 
     void fail(int e)
     {
         if (!err)
             err = e;
+    }
+
+    // n bits (0..32) at pos: no loop over bits. The bytes they touch (at most 5, nb: the most n bits can touch) make a 40 bit window,
+    // bytes 0..3 in one 32 bit word and byte 4 apart; one shift by pos & 7 aligns the field at the top of a word. A byte behind the
+    // last bit is not touched, so nothing is read or written at or past lim.
+    uint32_t get(uint8_t n) const // 1 <= n <= 32, pos + n <= lim
+    {
+        const uint8_t *q = p + (pos >> 3);
+        const uint32_t s = pos & 7, cnt = (s + n + 7) >> 3; // cnt: the bytes the field touches, 1..5
+        uint32_t a = 0, b = 0;
+        for (uint32_t k = 0; k < 4 && k < ((n + 14u) >> 3); k++)
+            if (k < cnt)
+                a |= (uint32_t)q[k] << (24 - 8 * k);
+        if (n > 25 && cnt > 4)
+            b = q[4];
+        return ((a << s) | (b >> (8 - s))) >> (32 - n);
+    }
+
+    void put(uint32_t v, uint8_t n) // same bounds, v < 2^n
+    {
+        uint8_t *q = p + (pos >> 3);
+        const uint32_t s = pos & 7, cnt = (s + n + 7) >> 3, t = v << (32 - n), a = t >> s;
+        for (uint32_t k = 0; k < 4 && k < ((n + 14u) >> 3); k++)
+            if (k < cnt)
+                q[k] |= (uint8_t)(a >> (24 - 8 * k));
+        if (n > 25 && cnt > 4)
+            q[4] |= (uint8_t)(t << (8 - s));
     }
 
     uint32_t f(uint32_t v, uint8_t n)
@@ -36,21 +66,15 @@ struct Cur
             fail(MC5_E_RANGE);
             return 0;
         }
-        uint32_t r = 0;
-        for (uint8_t i = 0; i < n; i++, pos++)
+        if (n)
         {
-            uint8_t m = (uint8_t)(0x80 >> (pos & 7));
-            uint32_t b = (v >> (n - 1 - i)) & 1;
             if (wr)
-            {
-                if (b)
-                    p[pos >> 3] |= m;
-            }
+                put(v, n);
             else
-                b = (p[pos >> 3] & m) != 0;
-            r = (r << 1) | b;
+                v = get(n);
+            pos += n;
         }
-        return r;
+        return v;
     }
 
     template <class T> void F(T &x, uint8_t n)
@@ -102,6 +126,12 @@ char ch(uint32_t v)
     return (char)(v < 10 ? '0' + v : v < 36 ? 'A' + v - 10 : '-');
 }
 
+// A loop count from the frame, cut to the size of its array: the loop bound is a constant, the count only a condition.
+uint8_t upto(uint8_t n, uint8_t max)
+{
+    return n < max ? n : max;
+}
+
 bool isDig(char c)
 {
     return c >= '0' && c <= '9';
@@ -111,14 +141,14 @@ bool isDig(char c)
 bool fitsCall(const char *s)
 {
     uint8_t i = 0;
-    while (s[i] && s[i] != '-')
+    while (i < 7 && s[i] && s[i] != '-') // 7: more than 6 characters is no call anyway
         i++;
     if (i < 1 || i > 6)
         return false;
     if (!s[i])
         return true;
     uint8_t n = 0;
-    while (isDig(s[i + 1 + n]))
+    while (n < 3 && isDig(s[i + 1 + n])) // 3: more than 2 digits is no call anyway
         n++;
     return (n == 1 || n == 2) && !s[i + 1 + n];
 }
@@ -129,7 +159,7 @@ const uint32_t FOFF[MC5_F_COUNT] = {0, 4000, 0, 0, 0, 550, 550, 500, 0, 0, 0, 0,
 
 void header(Cur &c, Mc5Frame &f)
 {
-    for (uint8_t i = 0; !c.err; i++)
+    for (uint8_t i = 0; i < 10 && !c.err; i++) // i = 9 is always a terminator or an error
     {
         uint32_t b = c.f(c.wr ? (f.call[i] ? (uint8_t)f.call[i] : 0x80u + f.ssid) : 0, 8);
         if (c.wr ? !f.call[i] : (b >> 7))
@@ -156,7 +186,7 @@ void header(Cur &c, Mc5Frame &f)
     c.F(f.relayCount, 4);
     if (f.targeted && f.hop > f.relayCount)
         c.fail(MC5_E_RANGE);
-    for (uint8_t i = 0; i < f.relayCount && !c.err; i++)
+    for (uint8_t i = 0; i < upto(f.relayCount, MC5_RELAYS_MAX) && !c.err; i++)
         c.F(f.relay[i], 16);
 }
 
@@ -171,7 +201,9 @@ void dest(Cur &c, Mc5Frame &f)
         f.destKind = (uint8_t)k;
     if (k == MC5_TO_GROUP)
     {
-        c.F(f.destGroup, 17);
+        uint32_t g = c.f(f.destGroup, 17); // not c.F: one stack frame less on the deepest call chain
+        if (!c.wr)
+            f.destGroup = g;
         if (!f.destGroup)
             c.fail(MC5_E_RANGE);
     }
@@ -197,8 +229,12 @@ void dest(Cur &c, Mc5Frame &f)
         uint8_t d[6];
         if (v >= PW6 || !v)
             c.fail(MC5_E_RANGE);
-        for (int j = 5; j >= 0; j--, v /= 37)
-            d[j] = (uint8_t)(v % 37);
+        for (int j = 5; j >= 0; j--) // one division per place, the remainder from the quotient
+        {
+            uint32_t q = v / 37;
+            d[j] = (uint8_t)(v - q * 37);
+            v = q;
+        }
         for (uint8_t j = 0, e = 0; j < 6 && !c.err; j++)
         {
             e |= !d[j];
@@ -207,7 +243,9 @@ void dest(Cur &c, Mc5Frame &f)
             else if (!c.wr && d[j])
                 f.destName[j] = ch(d[j] - 1u);
         }
-        c.F(f.destSsid, 7);
+        uint32_t ss = c.f(f.destSsid, 7);
+        if (!c.wr)
+            f.destSsid = (uint8_t)ss;
         if (f.destSsid > 110)
             c.fail(MC5_E_RANGE);
     }
@@ -219,7 +257,7 @@ void dest(Cur &c, Mc5Frame &f)
         n = (uint8_t)c.f(n, 4);
         if (!n)
             c.fail(MC5_E_RANGE);
-        for (uint8_t j = 0; j < n && !c.err; j++)
+        for (uint8_t j = 0; j < upto(n, 15) && !c.err; j++)
         {
             uint32_t v = c.f(cv((uint8_t)f.destName[j]), 6);
             if (v > 36)
@@ -288,7 +326,7 @@ void position(Cur &c, Mc5Frame &f)
                 c.fail(MC5_E_RANGE);
             if (!c.wr)
                 v = (int32_t)n;
-            for (uint8_t j = 0; j < n && !c.err; j++)
+            for (uint8_t j = 0; j < upto(n, MC5_GROUPS_MAX) && !c.err; j++) // n above 6 is an error: err is set
             {
                 c.F(f.group[j], 17);
                 if (!f.group[j])
@@ -312,7 +350,7 @@ void position(Cur &c, Mc5Frame &f)
         c.fail(MC5_E_RANGE);
     if (!c.wr)
         f.extraCount = n;
-    for (uint8_t i = 0; i < n && !c.err; i++)
+    for (uint8_t i = 0; i < upto(n, MC5_EXTRA_MAX) && !c.err; i++)
     {
         Mc5Extra &x = f.extra[i];
         c.F(x.no, 6);
@@ -342,7 +380,7 @@ void hey(Cur &c, Mc5Frame &f)
     if (f.ncntKnown)
         c.F(f.ncnt, 7);
     c.F(f.reportCount, 4);
-    for (uint8_t i = 0; i < f.reportCount && !c.err; i++)
+    for (uint8_t i = 0; i < upto(f.reportCount, MC5_REPORTS_MAX) && !c.err; i++)
     {
         Mc5Report &r = f.report[i];
         c.F(r.cntKnown, 1);
@@ -362,7 +400,7 @@ void hn(Cur &c, Mc5Frame &f)
     c.F(f.heardCount, 4);
     if (f.heardCount > MC5_HN_MAX)
         c.fail(MC5_E_RANGE);
-    for (uint8_t i = 0; i < f.heardCount && !c.err; i++)
+    for (uint8_t i = 0; i < upto(f.heardCount, MC5_HN_MAX) && !c.err; i++) // above 8 is an error: err is set
     {
         c.F(f.heard[i].hash, 16);
         c.S(f.heard[i].snr, 8, 128);
@@ -515,7 +553,8 @@ bool mc5CallParse(const char *s, char base[10], uint8_t &ssid)
         else
             code = d[0] == '0' ? 110 : d[0] - '0';
     }
-    memcpy(base, s, n);
+    for (uint8_t i = 0; i < 9 && i < n; i++) // n is 1..9: a constant bound, not a symbolic memcpy length
+        base[i] = s[i];
     base[n] = 0;
     ssid = code;
     return true;
@@ -543,14 +582,16 @@ bool mc5CallFormat(const char *base, uint8_t ssid, char *out, size_t cap)
     t[n] = 0;
     if (!out || cap < (size_t)n + 1)
         return false;
-    memcpy(out, t, n + 1);
+    for (uint8_t i = 0; i < 14 && i <= n; i++) // n is at most 13
+        out[i] = t[i];
     return true;
 }
 
 uint16_t mc5CallHash(const char *base, uint8_t ssid, uint8_t salt)
 {
     uint32_t h = fnv1aAdd(FNV1A_INIT, salt);
-    h = fnv1aBuf(h, base, strlen(base));
+    for (uint8_t i = 0; i < 14 && base[i]; i++) // base is at most 9 characters and a NUL; 14 is the bound of the proof (call_harness): one pass
+        h = fnv1aAdd(h, (uint8_t)base[i]);
     h = fnv1aAdd(h, 0x80u + (ssid < 100 ? ssid : ssid < 110 ? ssid - 100 : 0));
     return (uint16_t)((h >> 16) ^ (h & 0xFFFF));
 }

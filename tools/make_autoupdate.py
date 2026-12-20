@@ -8,10 +8,12 @@ window (wbits 15) equals TINFL_LZ_DICT_SIZE, so Safeboot needs no larger
 dictionary than the ROM provides.
 
     make_autoupdate.py firmware.bin [more.bin ...] [--out-dir DIR] [--check]
-               [--manifest out.json] [--force]
+               [--manifest out.json] [--force] [--best]
 
 Prints one line per input: name, size, zsize, ratio, sha256 of the .autoupdate.
 --check re-inflates every output and compares it byte-exact with the input.
+--best compresses with zopfli (pip install zopfli): the same format, about 1.6 % smaller. The release build uses it: on
+the classic ESP32 boards image and download only fit into the update slot together with it (tools/au_stage_check.py).
 Inputs whose first byte is not 0xE9 (ESP32 app image magic) are refused
 unless --force. Exit status: 0 ok, 1 an input failed, 2 usage error.
 """
@@ -44,8 +46,14 @@ def is_esp_image(data: bytes) -> bool:
     return len(data) > 0 and data[0] == ESP_IMAGE_MAGIC
 
 
-def compress(data: bytes) -> bytes:
-    """Standard zlib stream, level 9, 32 KB window."""
+def compress(data: bytes, *, best: bool = False) -> bytes:
+    """Standard zlib stream, 32 KB window: zlib level 9, or zopfli."""
+    if best:
+        try:
+            from zopfli.zlib import compress as zopfli_compress
+        except ImportError as exc:
+            raise MakeAutoupdateError("--best needs zopfli (pip install zopfli)") from exc
+        return bytes(zopfli_compress(data, numiterations=5))
     co = zlib.compressobj(ZLIB_LEVEL, zlib.DEFLATED, ZLIB_WBITS)
     return co.compress(data) + co.flush()
 
@@ -76,7 +84,7 @@ def asset_name(src: Path) -> str:
     return stem + ".autoupdate"
 
 
-def process(src: Path, out_dir: Path, *, check: bool, force: bool) -> dict[str, Any]:
+def process(src: Path, out_dir: Path, *, check: bool, force: bool, best: bool = False) -> dict[str, Any]:
     """Compress one input, write the asset, return its manifest entry."""
     try:
         data = src.read_bytes()
@@ -88,7 +96,7 @@ def process(src: Path, out_dir: Path, *, check: bool, force: bool) -> dict[str, 
         raise MakeAutoupdateError(
             f"not an ESP32 app image (first byte 0x{data[0]:02x}, expected 0xe9); use --force"
         )
-    zdata = compress(data)
+    zdata = compress(data, best=best)
     if check:
         verify(zdata, data)
     out = out_dir / asset_name(src)
@@ -114,6 +122,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--check", action="store_true", help="re-inflate and compare byte-exact")
     ap.add_argument("--manifest", type=Path, default=None, help="write a JSON listing here")
     ap.add_argument("--force", action="store_true", help="accept inputs without the 0xE9 magic")
+    ap.add_argument("--best", action="store_true", help="compress with zopfli (about 1.6 %% smaller)")
     return ap.parse_args(argv)
 
 
@@ -126,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     for src in args.inputs:
         out_dir = args.out_dir if args.out_dir is not None else src.parent
         try:
-            e = process(src, out_dir, check=args.check, force=args.force)
+            e = process(src, out_dir, check=args.check, force=args.force, best=args.best)
         except MakeAutoupdateError as exc:
             print(f"FAIL {src.name}: {exc}", file=sys.stderr)
             failed += 1

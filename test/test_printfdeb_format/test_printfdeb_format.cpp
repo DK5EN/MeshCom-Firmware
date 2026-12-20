@@ -21,6 +21,8 @@
 #include <string.h>
 
 #include <printfdeb_format.h>
+#include <help_text.h>
+#include <string>
 
 static char out[300];
 
@@ -126,6 +128,40 @@ static void test_ueberlauf_zerreisst_kein_prozent_paar(void)
     TEST_ASSERT_EQUAL_STRING("AB", small);
 }
 
+// --- --help text (src/help_text.h): a tab stands for the padding up to column 24 ---
+
+static std::string expandHelp(const char *text, size_t *maxChunk = nullptr)
+{
+    std::string all;
+    helpExpand(text, [&](const char *chunk) {
+        all += chunk;
+        if (maxChunk && strlen(chunk) > *maxChunk)
+            *maxChunk = strlen(chunk);
+    });
+    return all;
+}
+
+static void test_help_tab_pads_to_the_description_column(void)
+{
+    TEST_ASSERT_EQUAL_STRING("\n--info                  node info\n--gps on/off            GPS chip\n",
+                             expandHelp("\n--info\tnode info\n--gps on/off\tGPS chip\n").c_str());
+    TEST_ASSERT_EQUAL_STRING("", expandHelp("").c_str());
+}
+
+static void test_help_tab_past_the_column_is_one_space(void)
+{
+    TEST_ASSERT_EQUAL_STRING("--autoupdate delay 0-7 99 text", expandHelp("--autoupdate delay 0-7 99\ttext").c_str());
+}
+
+static void test_help_long_line_is_split_without_loss(void)
+{
+    const std::string lng = "--x\t" + std::string(400, 'a') + "\n--y\tb";
+    size_t maxChunk = 0;
+    const std::string want = "--x" + std::string(21, ' ') + std::string(400, 'a') + "\n--y" + std::string(21, ' ') + "b";
+    TEST_ASSERT_EQUAL_STRING(want.c_str(), expandHelp(lng.c_str(), &maxChunk).c_str());
+    TEST_ASSERT_EQUAL_size_t(127, maxChunk);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -145,6 +181,10 @@ int main(int, char **)
     RUN_TEST(test_nullzeiger_liefert_leeren_string);
     RUN_TEST(test_ueberlauf_wird_abgeschnitten_und_terminiert);
     RUN_TEST(test_ueberlauf_zerreisst_kein_prozent_paar);
+
+    RUN_TEST(test_help_tab_pads_to_the_description_column);
+    RUN_TEST(test_help_tab_past_the_column_is_one_space);
+    RUN_TEST(test_help_long_line_is_split_without_loss);
 
     return UNITY_END();
 }

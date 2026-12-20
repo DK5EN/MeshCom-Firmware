@@ -15,6 +15,9 @@
 
 #include <Arduino.h>
 
+#include "instrument.h"          // INSTRUMENT_ENABLED
+#include "test_inject_sens.h"   // TiSensId (pure): the ids the one-line hooks below take
+
 #if MC_INJECT_HOOKS
 
 // Injects a text message as if it had just arrived over LoRa from src_call.
@@ -129,6 +132,7 @@ float test_inject_temp(float t);
 // "g9alias on|off"; returns true when handled.
 void test_inject_rxdrop_set(const char *call);
 bool test_inject_rxdrop(const char *last_hop);
+bool test_inject_mc5_rxdrop(const uint8_t *frame, size_t len);   // the same for a MeshCom 5 frame of types 16 to 31, MC5_ENABLED builds
 void test_inject_fakegw_set(const char *call);
 bool test_inject_fakegw(const char *src);
 void test_inject_g9alias_set(bool on);
@@ -138,6 +142,13 @@ bool test_inject_g9alias();
 void test_inject_portrot_request();
 bool test_inject_portrot_take();
 bool test_inject_command(const char *args);
+
+// Sensor values fed in over the console, "--inject sens <name>=<value>" (RAM only; test_inject_sens.h). The hooks are
+// one-liners at the point where a driver's value enters the tag or frame builder; with nothing injected they change nothing.
+//   test_inject_sens_has(id)        an injected value exists (counts as "sensor enabled")
+//   test_inject_sens_or(id, real)   the injected value, else `real`
+//   test_inject_pos_args(...)       PositionToAPRS() inputs: replaces the injected ones among them
+//   test_inject_mc5_extra(in)       mc5AddOwnExtra(): sets the injected MeshCom 5 further values, also a 0, as delivered
 
 #else
 
@@ -176,6 +187,10 @@ inline float test_inject_temp(float t)
 inline void test_inject_rxdrop_set(const char *)
 {
 }
+inline bool test_inject_mc5_rxdrop(const uint8_t *, size_t)
+{
+    return false;
+}
 inline bool test_inject_rxdrop(const char *)
 {
     return false;
@@ -207,3 +222,27 @@ inline bool test_inject_command(const char *)
 }
 
 #endif // MC_INJECT_HOOKS
+
+// The sensor hooks exist only in INSTRUMENT builds, like the command that feeds them.
+#define MC_INJECT_SENS (MC_INJECT_HOOKS && INSTRUMENT_ENABLED)
+#if MC_INJECT_SENS
+bool test_inject_sens_has(int id);
+float test_inject_sens_or(int id, float real);
+void test_inject_pos_args(float *press, float *hum, float *temp, float *temp2, float *gas, float *co2, int *qfe, float *qnh);
+void test_inject_mc5_extra(Mc5ExtraIn *in);
+#else
+inline bool test_inject_sens_has(int)
+{
+    return false;
+}
+inline float test_inject_sens_or(int, float real)
+{
+    return real;
+}
+inline void test_inject_pos_args(float *, float *, float *, float *, float *, float *, int *, float *)
+{
+}
+inline void test_inject_mc5_extra(Mc5ExtraIn *)
+{
+}
+#endif // MC_INJECT_SENS

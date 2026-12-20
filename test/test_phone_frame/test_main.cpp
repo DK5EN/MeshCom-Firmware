@@ -434,6 +434,88 @@ static void test_len_limits(void)
     TEST_ASSERT_EQUAL(PF_TRUNCATED, d.status);
 }
 
+// --- MC5-APP-01: 0x4D frames -------------------------------------------------------------------------------------
+
+// Golden: every first type byte 0..255 (0x4D included), lengths 2..70 with msg_len = len and with msg_len < len, random bytes:
+// the decoder still equals the frozen reference, so no old frame changed and 0x4D stays "no command" for it.
+static void test_every_type_byte_decodes_as_before(void)
+{
+    resetStats();
+    uint8_t f[BUFSZ];
+    for (int type = 0; type < 256; type++)
+        for (size_t len = 2; len <= 70; len++)
+            for (int shorter = 0; shorter < 2; shorter++)
+            {
+                fill(f, 0, len);
+                f[0] = (uint8_t)(shorter && len > 3 ? len - 2 : len);
+                f[1] = (uint8_t)type;
+                if (type == 0x10) { f[2] = 0x20; f[3] = 0x30; }   // hello needs its marker bytes to be a command
+                check(f, len, "type sweep");
+            }
+    PhoneFrame d;
+    uint8_t m[8] = {5, 0x4D, 0x01, 0, 0, 0, 0, 0};
+    phoneFrameDecode(m, 5, &d);
+    TEST_ASSERT_EQUAL(PF_OK, d.status);
+    TEST_ASSERT_EQUAL(PFC_NONE, d.cmd);
+}
+
+static void test_mc5_frame_from_the_app(void)
+{
+    uint8_t f[BUFSZ];
+    memset(f, 0xEE, sizeof(f));
+    // [length][0x4D][op]: QUERY is 3 bytes
+    f[0] = 3; f[1] = 0x4D; f[2] = 0x01;
+    TEST_ASSERT_EQUAL(3, phoneMc5InLen(f, 3));
+    TEST_ASSERT_EQUAL(3, phoneMc5InLen(f, 20));            // filler behind the length is not part of the frame
+    TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 2));             // claims more than received
+    TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 0));
+    TEST_ASSERT_EQUAL(0, phoneMc5InLen(NULL, 0));
+    f[2] = 0x7F; TEST_ASSERT_EQUAL(3, phoneMc5InLen(f, 3));
+    f[2] = 0x00; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 3));   // operation outside 0x01..0x7F
+    f[2] = 0x80; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 3));   // a node-to-app operation from the app
+    f[2] = 0x81; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 3));
+    f[2] = 0x02;
+    f[0] = 2; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 20));     // too short for an operation
+    f[0] = 0; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 20));
+    f[0] = 244; TEST_ASSERT_EQUAL(244, phoneMc5InLen(f, 244));
+    TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 243));
+    f[0] = 245; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 300));  // longer than any frame of this protocol
+    f[0] = 255; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 300));
+    f[0] = 10; f[1] = 0x4C; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 20));
+    f[1] = 0xA0; TEST_ASSERT_EQUAL(0, phoneMc5InLen(f, 20));  // a text frame is not a 0x4D frame
+    // every length, every operation: result is 0 or the length byte, never more than was received
+    for (size_t len = 0; len <= 300; len++)
+        for (int op = 0; op < 256; op += 5)
+        {
+            for (size_t l = 0; l < 260; l += 13)
+            {
+                f[0] = (uint8_t)l; f[1] = 0x4D; f[2] = (uint8_t)op;
+                const size_t n = phoneMc5InLen(f, len);
+                TEST_ASSERT_TRUE(n == 0 || (n == l && n <= len && n >= 3 && n <= 244 && op >= 1 && op <= 0x7F));
+            }
+        }
+}
+
+static void test_mc5_frame_to_the_app(void)
+{
+    uint8_t f[BUFSZ];
+    memset(f, 0, sizeof(f));
+    f[0] = 0x4D; f[1] = 4; f[2] = 0x81; f[3] = 7;
+    TEST_ASSERT_TRUE(phoneMc5OutOk(f, 4));
+    TEST_ASSERT_FALSE(phoneMc5OutOk(f, 5));                // the length byte is the length
+    TEST_ASSERT_FALSE(phoneMc5OutOk(f, 3));
+    TEST_ASSERT_FALSE(phoneMc5OutOk(NULL, 4));
+    f[2] = 0x80; TEST_ASSERT_FALSE(phoneMc5OutOk(f, 4));   // operations of this direction start at 0x81
+    f[2] = 0x01; TEST_ASSERT_FALSE(phoneMc5OutOk(f, 4));
+    f[2] = 0xFF; TEST_ASSERT_TRUE(phoneMc5OutOk(f, 4));
+    f[0] = 0x40; TEST_ASSERT_FALSE(phoneMc5OutOk(f, 4));   // a text frame is not one of ours
+    f[0] = 0x4D;
+    f[1] = 244; TEST_ASSERT_TRUE(phoneMc5OutOk(f, 244));
+    f[1] = 245; TEST_ASSERT_FALSE(phoneMc5OutOk(f, 245));
+    f[1] = 3;   TEST_ASSERT_TRUE(phoneMc5OutOk(f, 3));
+    f[1] = 2;   TEST_ASSERT_FALSE(phoneMc5OutOk(f, 2));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -441,5 +523,8 @@ int main(int, char **)
     RUN_TEST(test_sweep_all_lengths);
     RUN_TEST(test_named_defects);
     RUN_TEST(test_len_limits);
+    RUN_TEST(test_every_type_byte_decodes_as_before);
+    RUN_TEST(test_mc5_frame_from_the_app);
+    RUN_TEST(test_mc5_frame_to_the_app);
     return UNITY_END();
 }

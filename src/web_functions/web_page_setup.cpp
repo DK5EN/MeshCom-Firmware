@@ -568,15 +568,6 @@ void sub_page_setup()
         web_client.println("</select>");
         setupSelButton("maxhop", "maxhop", "Max hop");
     }
-    #if MC5_RADIO
-    // MC5-PIGGY-01: which radio profile the node listens in (it sends MeshCom 4 and a MeshCom 5 copy either way)
-    web_client.println("<label for=\"listen\">Listen for:</label>");
-    web_client.println("<select id=\"listen\" name=\"listen\">");
-    setupOption("4", "MeshCom 4", g_mc5.listen != 5);
-    setupOption("5", "MeshCom 5", g_mc5.listen == 5);
-    web_client.println("</select>");
-    setupSelButton("listen", "listen", "Listen for");
-    #endif
     setupCardClose();
 
     // 2. Mesh and gateway (operator 2026-12-12: right after Station)

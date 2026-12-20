@@ -1074,8 +1074,8 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 <div class="eyebrow">Vortrag · Protokoll, Physik, EMCOMM</div>
 <h1>Kein Routing, und genau das ist richtig</h1>
 <ul class="meta">
-  <li>Stand: 25.10.2026, Aussagen geprüft gegen den Quellcode von fork-dev</li>
-  <li>Firmware: Release v4.40a.10.24 dieses Forks; das offizielle Release 4.40a ist vom 02.10.2026</li>
+  <li>Stand: 20.12.2026, Aussagen geprüft gegen den Quellcode von fork-dev</li>
+  <li>Firmware: Quelltext fork-dev nach dem Fork-Release v4.41a.12.19 und dem offiziellen Release v4.41a.12.20 (20.12.2026); das offizielle Release 4.40a war vom 02.10.2026</li>
   <li>Quellen: Quellcode, Repo-Dokumente, meshmap.oevsv.at (Netzdaten vom 19.10.2026, wo nicht anders vermerkt)</li>
 </ul>
 
@@ -1098,7 +1098,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <li><strong>Kein Routing:</strong> Im Quellcode gibt es keine Routing-Tabelle, keine Next-Hop-Auswahl und keine Metrik. Ein Relay fragt nur: bin ich gemeint, ist Mesh an, ist Hop-Budget übrig.</li>
   <li><strong>Overhead:</strong> Status-Frames (HEY, Position, Telemetrie) überwiegen den Chat etwa 450 zu 1 (meshmap, 168 Stunden bis 19.10.2026).</li>
   <li><strong>Stau:</strong> 66 % der Sendeversuche fanden den Kanal belegt (5 Knoten, 16 Stunden, 13. und 14.03.2026). Am 18.10.2026 ging eine Server-Nachricht bei DK5EN-98 im Schnitt 3,8-mal in die Luft.</li>
-  <li><strong>Weniger Wiederholungen:</strong> Die Nachbarschaftsmatrix entscheidet, ob ein Relay gebraucht wird. <code>--nbrrelay on</code> ist in den Release-Builds dieses Forks seit v4.40a.10.19 fest. Die Wirkung im Feld ist noch nicht nachgemessen.</li>
+  <li><strong>Weniger Wiederholungen:</strong> Die Nachbarschaftsmatrix entscheidet, ob ein Relay gebraucht wird. <code>--nbrrelay on</code> ist in den Release-Builds seit v4.40a.10.19 fest. Die Wirkung im Feld ist noch nicht nachgemessen.</li>
   <li><strong>Zustellung:</strong> Persönliche Nachrichten werden bis zu dreimal im Abstand von 40 Sekunden wiederholt, nur die Quittung des Empfängers stoppt das. Gruppe und Broadcast bleiben ohne Quittung.</li>
   <li><strong>Sendepuffer:</strong> Seit v4.40a.10.23 ein Pool aus 20 Plätzen mit Verfall je Priorität, kein Ring mehr.</li>
   <li><strong>Sicherheit:</strong> Die Fernsteuerung RM1 ist signiert. Normale Nachrichten sind es nicht, und Verschlüsselung ist im Amateurfunk verboten.</li>
@@ -1552,7 +1552,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <p class="cite" style="margin-bottom:0">Beleg: Airtime nach Semtech-Formel gerechnet. Wartezeit: Basis 3000, 4500 oder 5500 ms plus bis 350 ms Zufall (<b>src/configuration_global.h</b>), ab dem 4. Versuch 100 ms. TX-Watchdog <b>TX_WATCHDOG_MS</b>.</p>
     </div>
   </div>
-  <p style="margin-top:1rem"><strong>Hardware:</strong> Das Release enthält 31 Boards (28 ESP32, 3 nRF52). Verbreitet sind Heltec V3, TTGO T-Beam, T-Deck und T-Deck Plus, T-Beam Supreme und WisBlock RAK4631. Die Board-Klasse bestimmt, wie viele Nachbarn die Matrix hält (128 oder 64 Zeilen) und wie viele Duplikate sich ein Knoten merkt (60 bis 100 Einträge).</p>
+  <p style="margin-top:1rem"><strong>Hardware:</strong> Das Release enthält 33 Boards (29 ESP32, 4 nRF52). Verbreitet sind Heltec V3, TTGO T-Beam, T-Deck und T-Deck Plus, T-Beam Supreme und WisBlock RAK4631. Die Board-Klasse bestimmt, wie viele Nachbarn die Matrix hält (128 oder 64 Zeilen) und wie viele Duplikate sich ein Knoten merkt (60 bis 100 Einträge).</p>
   <details>
     <summary>Rechtsrahmen: ISM/SRD gegen Amateurfunk, mit Wortlaut von § 16 Abs. 8 AFuV</summary>
     <ul>
@@ -1681,25 +1681,26 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     </div>
   </div>
   <details class="dev">
-    <summary>Die Gründe, aus denen ein Relay einen Frame nicht wiederholt (Stand fork-dev 25.10.2026)</summary>
+    <summary>Die Gründe, aus denen ein Relay einen Frame nicht wiederholt (Stand fork-dev 20.12.2026)</summary>
     <div class="table-wrap">
     <table>
-      <thead><tr><th>Grund (RLY q=)</th><th>Bedingung</th><th>Stelle in src/lora_functions.cpp</th></tr></thead>
+      <thead><tr><th>Grund (RLY q=)</th><th>Bedingung</th><th>Stelle in src/lora_functions.cpp (fork-dev 6feffc81)</th></tr></thead>
       <tbody>
-        <tr><td><code>hop0</code></td><td>Hop-Budget aufgebraucht, das Dekrement kommt vor dem Einreihen</td><td>2654, Dekrement 2496</td></tr>
-        <tr><td><code>loop</code></td><td>Das eigene Rufzeichen steht schon im Quellpfad</td><td>2509</td></tr>
+        <tr><td><code>hop0</code></td><td>Hop-Budget aufgebraucht, das Dekrement kommt vor dem Einreihen</td><td>2847, Dekrement 2661</td></tr>
+        <tr><td><code>loop</code></td><td>Das eigene Rufzeichen steht schon im Quellpfad</td><td>2673</td></tr>
         <tr><td>Dedup</td><td>Die msg_id liegt im Duplikatspeicher (<code>MAX_DEDUP_RING</code> 60 bis 100 je Board-Klasse)</td><td>vor dem Relay-Entscheid</td></tr>
-        <tr><td><code>self</code></td><td>An mich selbst adressiert (<code>strcmp</code> auf das Rufzeichen)</td><td>2462</td></tr>
-        <tr><td><code>nomesh</code></td><td>Mesh abgeschaltet (<code>checkMesh()</code>, <code>src/via_functions.cpp</code>)</td><td>2474</td></tr>
-        <tr><td><code>gwfilter</code>, <code>gwcap</code></td><td>Nur Gateways: Ziel WLNK-1, APRS2SOTA oder 100001; Pfad länger als das Hop-Limit</td><td>2382, 2387, 2393</td></tr>
-        <tr><td><code>ping</code></td><td>Ping an 100001</td><td>2405</td></tr>
-        <tr><td><code>aprs</code></td><td>Der Frame kam über den LoRa-APRS-Kanal</td><td>2468</td></tr>
-        <tr><td><code>full</code>, <code>cet</code></td><td>Sendepuffer voll und Priorität zu niedrig; veralteter <code>{CET}</code>-Zeitframe</td><td>2643</td></tr>
+        <tr><td><code>self</code></td><td>An mich selbst adressiert (<code>strcmp</code> auf das Rufzeichen)</td><td>2625</td></tr>
+        <tr><td><code>nomesh</code></td><td>Mesh abgeschaltet (<code>checkMesh()</code>, <code>src/via_functions.cpp</code>)</td><td>2637</td></tr>
+        <tr><td><code>gwfilter</code>, <code>gwcap</code></td><td>Nur Gateways: Ziel WLNK-1, APRS2SOTA oder 100001; Pfad länger als das Hop-Limit</td><td>2543, 2548, 2554</td></tr>
+        <tr><td><code>ping</code></td><td>Ping an 100001</td><td>2566</td></tr>
+        <tr><td><code>aprs</code></td><td>Der Frame kam über den LoRa-APRS-Kanal</td><td>2631</td></tr>
+        <tr><td><code>full</code>, <code>cet</code></td><td>Sendepuffer voll und Priorität zu niedrig; veralteter <code>{CET}</code>-Zeitframe</td><td>2836</td></tr>
+        <tr><td><code>pathfull</code>, <code>toolong</code></td><td>Der Quellpfad hat keinen Platz mehr für das eigene Rufzeichen; der Frame passt mit angehängtem HEY-Messwert nicht mehr in den Funkrahmen (ein Relay ändert die Nutzlast nie)</td><td>2735, 2748</td></tr>
       </tbody>
     </table>
     </div>
     <ul>
-      <li><strong>Zeilennummern:</strong> Sie gelten für fork-dev am 25.10.2026 (07d3ed69) und wandern mit jedem Commit. Dauerhaft sind die Namen der Gründe, sie stehen als <code>RLY ... q=</code> im Setlog (<code>docs/how-to-read-meshcom-logs.md</code>).</li>
+      <li><strong>Zeilennummern:</strong> Sie gelten für fork-dev am 20.12.2026 (6feffc81) und wandern mit jedem Commit. Dauerhaft sind die Namen der Gründe, sie stehen als <code>RLY ... q=</code> im Setlog (<code>docs/how-to-read-meshcom-logs.md</code>).</li>
       <li><strong>Was sich gegenüber dem Stand 23.08.2026 geändert hat:</strong> Die Entscheidung ist kein Dreizeiler mehr, sondern die Kette <code>rly_go</code> mit benannten Gründen. Der Ring ist ein Pool (<code>src/txring_functions.cpp</code>). Seit der Matrix sitzt zusätzlich <code>nbrRelayNeed()</code> vor dem Einreihen.</li>
       <li><strong>Inaktiver Sonderfall:</strong> <code>src/via_functions.cpp</code> enthält ein statisches VIA-Gate im Stil klassischer Digipeater. Es ist per Standard aus (<code>bVIA = false</code>), muss von Hand konfiguriert werden und lernt nichts.</li>
     </ul>
@@ -1718,7 +1719,8 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <ul>
         <li><strong>Hörbeweis statt Protokoll:</strong> Jeder gehörte Frame trägt im Pfad einen Beweis, wer ihn wiederholt hat, hat den Vorgänger gehört. Daraus entsteht über 12 Stunden eine Kreuztabelle „wer hört wen“.</li>
         <li><strong>Die Matrix entscheidet über das Relay:</strong> Vor dem Wiederholen fragt der Knoten, welche seiner Nachbarn den Frame brauchen. Hört er eine Kopie, die alle diese Nachbarn schon versorgt, streicht er die eigene Wiederholung. Ist er für einen Nachbarn der einzige Versorger, sendet er immer.</li>
-        <li><strong>Der Schalter ist zu:</strong> <code>--nbrrelay on</code> ist in den Release-Builds dieses Forks seit v4.40a.10.19 fest. In Bench-Builds gibt es zusätzlich <code>count</code> (nur rechnen und zählen) und <code>off</code>.</li>
+        <li><strong>Jeder Knoten meldet seine Nachbarn:</strong> Der Nachbarbericht HN (wen ich direkt höre, mit SNR, höchstens 8 Einträge) kommt seit v4.41a.12.17 von jedem Knoten, auch von Relais und Gateways, alle 15 Minuten. Er geht einen Hop weit und wird nie weitergeleitet. Ist ein Bericht auf 8 Einträge gekürzt und der Absender hört uns mindestens so gut wie seinen schwächsten gelisteten Nachbarn, ohne dass wir dort stehen, nimmt die Matrix die Verbindung nicht mehr als beidseitig an, und der Knoten sendet. Für Textnachrichten an Gruppe 9 gilt ein Gateway seit derselben Version als noch nicht versorgt, weil Gruppe 9 nie vom Server kommt.</li>
+        <li><strong>Der Schalter ist zu:</strong> <code>--nbrrelay on</code> ist in den Release-Builds seit v4.40a.10.19 fest. In Bench-Builds gibt es zusätzlich <code>count</code> (nur rechnen und zählen) und <code>off</code>.</li>
         <li><strong>Trotzdem kein Routing:</strong> Die Matrix weiß, wer in den letzten Stunden wen gehört hat, nicht ob der Weg morgen noch da ist. Sie entscheidet, <em>ob</em> eine Wiederholung gebraucht wird, nicht <em>wohin</em> ein Paket geht.</li>
       </ul>
     </div>
@@ -1825,7 +1827,8 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <ul>
       <li><strong>Grundlage:</strong> WLAN-Status, gültige IP und eine Fehlerzählung beim UDP-Senden.</li>
       <li><strong>Heartbeat:</strong> Der Server antwortet mit <code>BEAT</code>-Frames. Der Knoten überwacht sie mit einer Warnstufe und einem Timeout von 65 Sekunden (<code>MAX_HB_RX_TIME</code>). Ist das WLAN weg, setzt er die UDP-Verbindung zurück (<code>src/esp32/gateway_service_esp32.cpp</code>).</li>
-      <li><strong>Lücke:</strong> Ist das WLAN da, der Server aber stumm, loggt der Knoten „server unresponsive, waiting“ und bleibt Gateway. Sichtbar ist das nur in <code>--info</code> und auf der Web-Info-Seite als „no response for N s“ (<code>src/gw_link_status.cpp</code>).</li>
+      <li><strong>Server stumm:</strong> Ist das WLAN da, der Server aber stumm, loggt der Knoten „server unresponsive, waiting“ und bleibt Gateway. Sichtbar ist das in <code>--info</code> und auf der Web-Info-Seite als „no response for N s“ (<code>src/gw_link_status.cpp</code>). Seit v4.41a.12.17 meldet er sich nach 65 s ohne Server-Frame in seiner HEY als <code>H</code> statt <code>HG</code> ab, damit Nachbarn ihn nicht mehr als versorgt zählen; antwortet der Server wieder, sendet er <code>HG</code>. Die Meldung wechselt höchstens alle 5 Minuten (<code>src/gw_announce.h</code>).</li>
+      <li><strong>Neuverbindung:</strong> Hängt eine NAT-Zuordnung fest, öffnet das Gateway nach 3 Minuten ohne Server-Frame den UDP-Port neu, auf einem zufälligen lokalen Port, und versucht es weiter nach 6, 12, 24 und 30 Minuten.</li>
       <li><strong>Mesh-Schalter:</strong> Bit 0x0020 in <code>node_sset2</code>, gelöscht heißt an (<code>bMESH</code> in <code>src/esp32/esp32_main.cpp</code> und <code>src/nrf52/nrf52_main.cpp</code>). Gateway: Bit 0x1000 in <code>node_sset</code>.</li>
       <li><strong>Messquelle:</strong> <code>docs/lora-qrt-dk5en98-db0taw14-20261018.md</code>.</li>
     </ul>
@@ -1912,8 +1915,9 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <ul>
         <li><strong>Die Bake ist winzig:</strong> Die Nutzlast einer HEY ist nur die eigene Nachbarzahl, zum Beispiel <code>R21;</code>. Position, Hardware und Status reisen im generischen Rahmen mit.</li>
         <li><strong>Jeder Hop hängt einen Messwert an:</strong> Aus <code>R21;</code> wird <code>R21;9,71,-7;</code>, je Hop ein Schnappschuss aus Nachbarzahl, RSSI und SNR.</li>
-        <li><strong>Trickle ist aktiv:</strong> Die HEY-Rate startet nach RFC 6206 bei 30 Sekunden, verdoppelt sich bis 15 Minuten und wird unterdrückt, sobald der Knoten 2 konsistente Nachbar-Baken gehört hat.</li>
-        <li><strong>Einsparung:</strong> 53 % bei den eigenen HEY (29 bis 75 % je Knoten), im eingeschwungenen Zustand über 90 %. Fremde HEY, die ein Knoten weiterreicht, spart Trickle nicht.</li>
+        <li><strong>Trickle ist aktiv:</strong> Die HEY-Rate startet nach RFC 6206 bei 30 Sekunden, verdoppelt sich bis 30 Minuten (bis v4.41a.12.14: 15) und wird unterdrückt, sobald der Knoten 2 konsistente Nachbar-Baken gehört hat.</li>
+        <li><strong>Einsparung:</strong> 53 % bei den eigenen HEY (29 bis 75 % je Knoten), im eingeschwungenen Zustand über 90 %. Fremde HEY, die ein Knoten weiterreicht, spart Trickle nicht. Gemessen ist das noch mit dem 15-Minuten-Takt.</li>
+        <li><strong>Gateways schweigen höchstens 30 Minuten:</strong> Ein Gateway sendet sein <code>HG</code> mindestens einmal je Höchstintervall, auch wenn Trickle unterdrücken würde. Ein Knoten behält das Gateway-Merkmal eines Nachbarn 90 Minuten (vorher 45).</li>
       </ul>
     </div>
   </div>
@@ -1925,7 +1929,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <summary>Messung, Konstanten und Code-Stellen</summary>
     <ul>
       <li><strong>Feldmessung:</strong> 18.03.2026, 5 Knoten mit Firmware v4.35p, 9,5 Stunden (<code>docs/hey-supp.md</code>). Den größten Teil der HEY-Sendungen eines Knotens machen fremde HEY aus (776 bis 1390 je Knoten), die Trickle nicht erfasst.</li>
-      <li><strong>Konstanten:</strong> <code>TRICKLE_IMIN_S</code> 30, <code>TRICKLE_IMAX_S</code> 900, <code>TRICKLE_K</code> 2 in <code>src/configuration_global.h</code>.</li>
+      <li><strong>Konstanten:</strong> <code>TRICKLE_IMIN_S</code> 30, <code>TRICKLE_IMAX_S</code> 1800 (30 * 60), <code>TRICKLE_K</code> 2 in <code>src/configuration_global.h</code>.</li>
       <li><strong>Anhängen des Messwerts:</strong> <code>appendHeySignalReport()</code> in <code>src/aprs_functions.cpp</code>.</li>
       <li><strong>Nachbarzahl:</strong> <code>nbrNcnt()</code> und <code>nbrNcntAir()</code> in <code>src/nbr_views.h</code>, <code>NBR_NCNT_AIR_MAX</code> 99 in <code>src/nbr_matrix.h</code>, <code>NBR_MAX_ROWS</code> in <code>src/configuration_global.h</code>.</li>
     </ul>
@@ -2319,9 +2323,9 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 </div></section>
 
 <section class="slide" id="s18"><span class="num"></span><div class="inner">
-  <div class="eyebrow">Umgesetzt · Transport · Stand 25.10.2026</div>
+  <div class="eyebrow">Umgesetzt · Transport · Stand 20.12.2026</div>
   <h2>Persönliche Nachrichten haben eine Transportsicherung; das Postfach gibt es, es ist aber aus</h2>
-  <p class="lead">Baken dürfen verloren gehen, die nächste kommt in 15 Minuten. Eine persönliche Nachricht darf das nicht. Was der Vortrag im August als Lösungsrichtung vorgeschlagen hat, steckt heute in der Firmware, bis auf drei Punkte.</p>
+  <p class="lead">Baken dürfen verloren gehen, die nächste kommt in wenigen Minuten. Eine persönliche Nachricht darf das nicht. Was der Vortrag im August als Lösungsrichtung vorgeschlagen hat, steckt heute in der Firmware, bis auf drei Punkte.</p>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Baustein</th><th>Stand</th><th>Wo</th></tr></thead>
@@ -2329,7 +2333,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <tr><td><strong>Wiederholung bis zur Quittung:</strong> 3 × 40 s, nur <code>:ackNNN</code> stoppt sie</td><td><span class="tag ok">umgesetzt</span></td><td>Offiziell seit 4.40a</td></tr>
       <tr><td><strong>Endzustand an App und Display:</strong> zugestellt, gescheitert, gehalten</td><td><span class="tag ok">umgesetzt</span></td><td>Offiziell seit 4.40a</td></tr>
       <tr><td><strong>Erneute Quittung und Anzeige nur einmal</strong> bei doppelt eintreffender PN</td><td><span class="tag ok">umgesetzt</span></td><td>Offiziell seit 4.40a</td></tr>
-      <tr><td><strong>Postfach für abwesende Empfänger</strong> (Store-Knoten, ESP32-S3 und RAK4631)</td><td><span class="tag warn">vorhanden, Standard aus</span></td><td>Offiziell seit 4.40a; Server-Weg nur im Fork</td></tr>
+      <tr><td><strong>Postfach für abwesende Empfänger</strong> (Store-Knoten, ESP32-S3 und RAK4631)</td><td><span class="tag warn">vorhanden, Standard aus</span></td><td>Offiziell seit 4.40a; Server-Weg in Release-Builds gesperrt</td></tr>
       <tr><td><strong>Nachweis-Speicher</strong> von Baken und Positionen entkoppeln</td><td><span class="tag bad">offen</span></td><td></td></tr>
       <tr><td><strong>Sequenznummern und Fenster</strong></td><td><span class="tag bad">offen</span></td><td>Vorerst nicht nötig</td></tr>
     </tbody>
@@ -2402,7 +2406,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <div class="callout ok">
       <p><strong>Upstream gemergt:</strong> PR #1168 wurde am 27.09.2026 von OE1KBC (Kurt) nach <code>dev</code> gemergt (Merge-Commit <code>36fa70bb</code>) und ist seit dem offiziellen 4.40a vom 02.10.2026 im Feld.</p>
       <ul>
-        <li><strong>Nur im Fork:</strong> Dieselbe Leiter stoppt auch RM1-Befehle, sobald eine geprüfte Antwort kommt (und bei Befehlen aus der App, sobald eine Antwort kommt, ungeprüft).</li>
+        <li><strong>Auch im offiziellen <code>dev</code>:</strong> Dieselbe Leiter stoppt auch RM1-Befehle, sobald eine geprüfte Antwort kommt (und bei Befehlen aus der App, sobald eine Antwort kommt, ungeprüft).</li>
       </ul>
     </div>
   </div>
@@ -2427,7 +2431,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 </div></section>
 
 <section class="slide" id="s20"><span class="num"></span><div class="inner">
-  <div class="eyebrow">Der Plan vom August · Stand 25.10.2026</div>
+  <div class="eyebrow">Der Plan vom August · Stand 20.12.2026</div>
   <h2>Die Statistik gewinnen lassen: Beobachten und Unterdrücken sind gebaut, der Sturmschutz fehlt zur Hälfte</h2>
   <div class="table-wrap">
   <table>
@@ -2628,7 +2632,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <thead><tr><th>Anforderung</th><th>Status</th><th>Bemerkung</th></tr></thead>
     <tbody>
       <tr><td>Off-grid auf reinem LoRa</td><td><span class="tag ok">erfüllt</span></td><td>Kein Backbone erforderlich</td></tr>
-      <tr><td>Einfach, robust, stabil</td><td><span class="tag ok">erfüllt</span></td><td>Geringe Komplexität, breite Hardware-Basis (30 Boards im Release)</td></tr>
+      <tr><td>Einfach, robust, stabil</td><td><span class="tag ok">erfüllt</span></td><td>Geringe Komplexität, breite Hardware-Basis (33 Boards im Release)</td></tr>
       <tr><td>Kein Backbone nötig</td><td><span class="tag ok">erfüllt</span></td><td>Reines LoRa-Mesh funktioniert autonom</td></tr>
       <tr><td>Dezentral (kein SPOF im Funkteil)</td><td><span class="tag ok">erfüllt</span></td><td>Jeder Knoten eigenständig</td></tr>
       <tr><td>Stromsparend, portabel</td><td><span class="tag ok">erfüllt</span></td><td>Die Obergrenze der Sendeleistung liegt je Board bei 15 bis 22 dBm (<code>TX_POWER_MAX</code>), einstellbar mit <code>--txpower</code></td></tr>
@@ -2664,7 +2668,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 <section class="slide" id="s25"><span class="num"></span><div class="inner">
   <div class="eyebrow">EMCOMM · Delta</div>
   <h2>Das Delta zur EMCOMM-Reife: zwei Lücken geschlossen, eine zur Hälfte, eine offen</h2>
-  <p>Der Entwicklungsvorschlag vom August benannte vier Lücken. Stand 25.10.2026:</p>
+  <p>Der Entwicklungsvorschlag vom August benannte vier Lücken. Stand 20.12.2026:</p>
   <ol class="cmp-emcomm-delta-list">
     <li><span>Transportsicherung für persönliche Nachrichten:
       <span class="tag ok">umgesetzt</span> Wiederholung bis zur Quittung. Das Postfach für abwesende Empfänger ist vorhanden, aber standardmäßig aus.</span></li>
@@ -2685,7 +2689,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <h2>Was wirklich über die Luft geht: das Frame-Format</h2>
   <ul>
     <li><strong>Seit 4.35 ist der Rahmen unverändert:</strong> Alles Neue reist in der Nutzlast oder der msg_id. Deshalb relayt auch alte Firmware jedes dieser Pakete.</li>
-    <li><strong>Was neu in der Nutzlast steckt:</strong> PN-Wiederholungen kippen die msg_id-Bits 10 und 11. Jeder Hop hängt an eine HEY-Bake seinen Signalbericht an (<code>R21;9,71,-7;</code>). Die Fernsteuerung ist eine DM <code>RM1 &lt;Zähler&gt; &lt;Befehl&gt; &lt;Tag&gt;</code>. Ein Store-Knoten meldet sich mit <code>:stoNNN</code>. Positionen tragen im Kommentar bis zu 17 <code>/X=</code>-Schlüssel.</li>
+    <li><strong>Was neu in der Nutzlast steckt:</strong> PN-Wiederholungen kippen die msg_id-Bits 10 und 11. Jeder Hop hängt an eine HEY-Bake seinen Signalbericht an (<code>R21;9,71,-7;</code>). Die Fernsteuerung ist eine DM <code>RM1 &lt;Zähler&gt; &lt;Befehl&gt; &lt;Tag&gt;</code>. Ein Store-Knoten meldet sich mit <code>:stoNNN</code>. Positionen tragen im Kommentar bis zu 17 <code>/X=</code>-Schlüssel; seit v4.41a.12.14 wählt <code>--posvalues</code> aus, welche Werte in welcher Reihenfolge mitgehen, und Kommentar, Name und Schlüssel teilen sich 100 Byte. Empfänger lesen die Schlüssel deshalb unabhängig von der Reihenfolge.</li>
   </ul>
   <div class="bytes">
     <div class="by hi"><u>0</u><b>Typ</b></div>
@@ -2750,7 +2754,7 @@ AB 13 F1 E9            msg_id 0xE9F113AB
     <li><strong>Der Knoten schweigt bei Fehlern:</strong> Falsches Tag, zu kleiner Zähler oder leeres Passwort ergeben keine Antwort, ein Angreifer lernt nichts.</li>
     <li><strong>Aus im Werkszustand:</strong> Es braucht <code>--passwd</code> plus <code>--remotemgmt on</code>, optional <code>--rmstrictsecurity on</code> (Rate und Sperre je Absender).</li>
     <li><strong>Wiederholung wie bei einer PN:</strong> Original plus drei im Abstand von 40 Sekunden. Nur eine geprüfte Antwort stoppt die Leiter.</li>
-    <li><strong>RM1 gibt es nur im Fork,</strong> nicht im offiziellen 4.40a. Details und Rechenbeispiel: <a href="rm1-protokoll.html">RM1-Protokoll im Detail</a>.</li>
+    <li><strong>RM1 fehlte im offiziellen 4.40a</strong> (02.10.2026) und kam mit PR #1238 am 25.10.2026 nach upstream. Details und Rechenbeispiel: <a href="rm1-protokoll.html">RM1-Protokoll im Detail</a>.</li>
   </ul>
   <div class="grid g2 top">
     <div class="card">
@@ -2776,12 +2780,12 @@ DM-Text      RM1 1 reboot 18f287b79c551022
 Antwort      RM1R|DK5EN-90|DK5EN-1|1|ok rebooting
 Antwort-DM   RM1 1 ok rebooting facf04f881d89cde</pre>
       <p class="cite">Beleg: <b>tools/tests/remote_cmd_vectors.json</b>. Ein eigener Client testet gegen alle Vektoren, bevor er auf die Luft geht.</p>
-      <h3>26 Befehle, geschlossene Liste</h3>
-      <p style="margin-bottom:0">Aktion (<code>reboot</code>, <code>status</code>, <code>sendpos</code> ...), Schalter (<code>gps</code>, <code>mesh</code>, <code>gateway</code> ...), Parameter (<code>txpower</code>, <code>setout</code>), Sperrliste (<code>blockcall</code>), Lesen (<code>radio</code>, <code>txq</code>, <code>mh</code>, <code>net</code> ...) und Auto-Update (<code>upd go</code>). <strong>Nie erreichbar,</strong> auch mit gültigem Tag: Rufzeichen, Passwörter, WLAN, Flash löschen, OTA, Deep-Sleep.</p>
+      <h3>28 Befehle, geschlossene Liste</h3>
+      <p style="margin-bottom:0">Aktion (<code>reboot</code>, <code>status</code>, <code>sendpos</code> ...), Schalter (<code>gps</code>, <code>mesh</code>, <code>gateway</code> ...), Parameter (<code>txpower</code>, <code>setout</code>), Sperrliste (<code>blockcall</code>), Pins (<code>pins</code>, <code>gpio</code>), Lesen (<code>radio</code>, <code>txq</code>, <code>mh</code>, <code>net</code> ...) und Auto-Update (<code>upd go</code>). <strong>Nie erreichbar,</strong> auch mit gültigem Tag: Rufzeichen, Passwörter, WLAN, Flash löschen, OTA, Deep-Sleep.</p>
     </div>
   </div>
   <div class="callout warn" style="margin-top:1rem">
-    <p><strong>Grenzen:</strong> Ein mitgeschnittenes Tag erlaubt Offline-Raten des Passworts, es sollte lang und zufällig sein. Chat und Positionen bleiben unsigniert. Nutzbar ist RM1 heute über das WebGUI eines Fork-Knotens („Remote“) und den Python-Client, die Apps müssen nachziehen.</p>
+    <p><strong>Grenzen:</strong> Ein mitgeschnittenes Tag erlaubt Offline-Raten des Passworts, es sollte lang und zufällig sein. Chat und Positionen bleiben unsigniert. Nutzbar ist RM1 heute über das WebGUI des Knotens („Remote“) und den Python-Client, die Apps müssen nachziehen.</p>
     <p class="cite" style="margin-bottom:0">Beleg: <b>docs/rm1-commands.md</b> (jede Antwortform)</p>
   </div>
 </div></section>
@@ -2808,7 +2812,7 @@ Antwort-DM   RM1 1 ok rebooting facf04f881d89cde</pre>
       <ul>
         <li><strong>Netzzahlen vom 23.08.2026</strong> (Knoten, HEY je 24 Stunden, Wichtigkeit, Karten) und die Overhead-Reihe vom 19.10.2026 behalten ihr Messdatum.</li>
         <li><strong>Trickle-Messung</strong> vom 18.03.2026 mit Firmware v4.35p.</li>
-        <li><strong>Zeilennummern</strong> in den Entwickler-Abschnitten gelten für fork-dev am 25.10.2026 und ändern sich mit jedem Commit.</li>
+        <li><strong>Zeilennummern</strong> in den Entwickler-Abschnitten gelten für fork-dev am 20.12.2026 und ändern sich mit jedem Commit.</li>
       </ul>
       <h3>Akzeptiertes Verhalten</h3>
       <ul>
@@ -2819,7 +2823,7 @@ Antwort-DM   RM1 1 ok rebooting facf04f881d89cde</pre>
   </div>
   <div class="foot">
     <p>Quellcode und Release-Notes: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a>,
-    aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.24">v4.40a.10.24</a> (24.10.2026).
+    aktuelles Fork-Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">v4.41a.12.21</a> (20.12.2026).
     Weitere Seiten: <a href="index.html">Startseite</a>, <a href="rm1-protokoll.html">RM1-Protokoll</a>, <a href="Nachbarschaftsmatrix.html">Nachbarschaftsmatrix</a>.</p>
     <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
     ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>

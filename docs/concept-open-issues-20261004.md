@@ -444,7 +444,7 @@ Consequences:
 - HMAC-SHA256 exists three times, copy-pasted, ESP32-only, all for TCP challenge-response:
   `net_console.cpp:124-215` (console 2323, key `node_passwd`), `kiss_functions.cpp:488-502` (KISS
   8001, same key), `esp32/external_radio_glue.cpp:131-136` (build-time key). Nothing authenticates
-  a LoRa frame. nRF52 compiles none of it; the only nRF52 crypto is `hash_pin` on the CC310.
+  a LoRa frame. nRF52 compiles none of it; the only nRF52 crypto is the SHA-256 in `hash_pin`.
 - `node_passwd` is `char[15]`, at most 14 characters, space-padded, set by `--passwd`, masked in
   `--info` (`mask_secret.h`), exported in clear in the config JSON (operator decision 2026-08-30).
 - Inbound DM to the own call: `OnRxDone` (`lora_functions.cpp:695`) -> `decodeAPRS` -> own-call

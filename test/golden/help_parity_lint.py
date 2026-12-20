@@ -99,7 +99,7 @@ HELP_CHECK_RE = re.compile(
 )
 TOGGLES_ARRAY_RE = re.compile(r"COMMAND_TOGGLES\s*\[\s*\]\s*=\s*")
 TOGGLE_ROW_RE = re.compile(r'\{\s*"(--[^"\\]*)"')
-PRINT_CALL_RE = re.compile(r"\b(printfdeb|printlndeb|printdeb)\s*\(")
+PRINT_CALL_RE = re.compile(r"\b(printfdeb|printlndeb|printdeb|printhelp)\s*\(")
 DIRECTIVE_RE = re.compile(r"#\s*(if|ifdef|ifndef|elif|else|endif)\b(.*)")
 
 
@@ -586,6 +586,10 @@ def scan_mentions(help_calls: list[HelpCall]) -> list[Mention]:
 # ---------------------------------------------------------------------------
 
 
+# Experimental commands that --help leaves out on purpose.
+UNLISTED = frozenset({"listen", "mc5", "mc5tx", "mc5time", "mc5route", "mc5ignore", "mc5sync", "mc5gap"})
+
+
 def check_coverage(
     keyword_defs: dict[str, list[Definition]],
     help_text_all: str,
@@ -594,7 +598,7 @@ def check_coverage(
     somewhere in --help (anywhere in the text -- an alias mention counts)."""
     findings: list[Finding] = []
     for kw, defs in sorted(keyword_defs.items()):
-        if kw == "help":
+        if kw == "help" or kw in UNLISTED:
             continue
         if not any(INSTRUMENT_GUARD not in d.guard for d in defs):
             continue
@@ -757,7 +761,7 @@ def check_hazards(help_calls: list[HelpCall]) -> list[Finding]:
                     f'--debug csv): "{snippet}"',
                 )
             )
-        elif call.func in ("printlndeb", "printdeb") and "%%" in call.text:
+        elif call.func in ("printlndeb", "printdeb", "printhelp") and "%%" in call.text:
             findings.append(
                 Finding(
                     call.line,

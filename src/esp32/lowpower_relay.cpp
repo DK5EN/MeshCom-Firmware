@@ -37,6 +37,7 @@
 #include "lora_rx_park.h"           // rxParkCount()
 #include "txring_functions.h"       // txRingDepth()
 #include "esp32_sleep.h"            // esp32SleepOledPowerSave(), esp32SleepConsoleDrain()
+#include "mc5_radio.h"              // MC5_RADIO, mc5AppWants()
 
 #if !defined(LORA_DIO1)
 #error "PWR-02: LORA_DIO1 (SX1262 DIO1/IRQ pin) is not defined for this board"
@@ -128,7 +129,11 @@ static void lpFillState(LpState &s, uint32_t now)
     s.rxReading = is_receiving;
     s.rxParked = rxParkCount() > 0;
     s.dio1High = digitalRead(LORA_DIO1) == HIGH;
-    s.txRingBusy = txRingDepth() > 0;
+    s.txRingBusy = txRingDepth() > 0
+#if MC5_RADIO
+                   || mc5AppWants()   // MC5-APP-01: a relayed or own frame of types 16 to 31 waits in its own queue, not in the ring
+#endif
+        ;
     s.csmaGatePending = iReceiveTimeOutTime == 0 && !bEnableInterruptTransmit;
     s.serialInput = Serial.available() > 0;
     s.phoneConnected = deviceConnected;

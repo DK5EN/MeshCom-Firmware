@@ -227,6 +227,17 @@ BOARD_FLASH_MAX_PCT=95
 # size check fail the build when the app partition overflows.
 BOARD_LINK_ENVS_ESP32="heltec_wifi_lora_32_V3 ttgo_tbeam LilyGo_T-Beam-1W"
 BOARD_FLASH_MAX_PCT_ESP32=100
+# Flash and static-RAM budget per board (IMAGE-SLIM-01): resource_watch.py compares the
+# build log with tools/resource_baseline.json. The baselines date from 2026-11-22 and are
+# far exceeded, so by default this is a report line ("WARN ..." in the detail, step still OK).
+# REG_BUDGET_STRICT=1 turns a WARN into a FAIL.
+board_budget() {   # board_budget <env> <build log>
+    local line rc strict=""
+    [ "${REG_BUDGET_STRICT:-0}" = 1 ] && strict="--strict"
+    line=$(python3 tools/resource_watch.py budget --env "$1" --log "$2" $strict); rc=$?
+    if [ $rc -ne 0 ]; then record "board budget $1" FAIL "$line"
+    else record "board budget $1" OK "$line"; fi
+}
 board_links() {   # board_links "<envs>" <max flash percent>
     local e log rc pct BOARD_FLASH_MAX_PCT="$2"
     for e in $1; do
@@ -240,6 +251,7 @@ board_links() {   # board_links "<envs>" <max flash percent>
             record "board link $e" FAIL "flash $pct % above $BOARD_FLASH_MAX_PCT % -- $log"
         else
             record "board link $e" OK "flash $pct %"
+            board_budget "$e" "$log"
         fi
     done
 }

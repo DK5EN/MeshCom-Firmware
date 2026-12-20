@@ -5,6 +5,7 @@ meshTxAllowed(MESH_TX_FOREIGN_RELAY, ...); the always-sent sites must not look a
 
 MESH_POLICY_SRC_ROOT points the test at a mutated copy of src/ (mutation proof).
 """
+
 import os
 import re
 from pathlib import Path
@@ -20,10 +21,12 @@ BMESH_ALLOWLIST = {
     "aprs_functions.cpp": 1,
     "command_functions.cpp": 4,
     "esp32/esp32_main.cpp": 1,
-    "loop_functions.cpp": 2,   # 3 -> 2: --nbrreport comment removed (BL-01, 2026-11-07)
+    "loop_functions.cpp": 2,  # 3 -> 2: --nbrreport comment removed (BL-01, 2026-11-07)
     "loop_functions.h": 1,
     "loop_functions_extern.h": 1,
     "lora_functions.cpp": 3,
+    "mc5_app_glue.cpp": 1,  # --mesh off also gates relaying of MeshCom 5 types 16-31
+    "mc5_radio.cpp": 1,  # MC5-ROUTE-01: through meshTxAllowed(MESH_TX_FOREIGN_RELAY), targeted frames
     "nrf52/nrf52_main.cpp": 1,
     "rm_runtime.cpp": 1,
     "t-deck-pro/ui_deckpro.cpp": 3,
@@ -44,12 +47,13 @@ def test_bmesh_reads_stay_on_allowlist():
     for p in sorted(SRC.rglob("*")):
         if p.suffix not in (".cpp", ".h", ".c", ".hpp", ".ino") or not p.is_file():
             continue
-        n = sum(1 for ln in p.read_text(errors="replace").splitlines() if re.search(r"\bbMESH\b", ln))
+        n = sum(
+            1 for ln in p.read_text(errors="replace").splitlines() if re.search(r"\bbMESH\b", ln)
+        )
         if n:
             found[p.relative_to(SRC).as_posix()] = n
     assert found == BMESH_ALLOWLIST, (
-        f"bMESH use changed. --mesh off may gate only foreign-frame relay, see {DOC}. "
-        f"found={found}"
+        f"bMESH use changed. --mesh off may gate only foreign-frame relay, see {DOC}. found={found}"
     )
 
 
@@ -59,7 +63,9 @@ def test_relay_gates_use_policy():
     end = via.index("\n}\n", start)
     body = via[start:end]
     assert body.count("meshTxAllowed(MESH_TX_FOREIGN_RELAY") == 2, f"checkMesh() gate, see {DOC}"
-    assert not re.search(r"^\s*return\s+bMESH\s*;", body, re.M), f"checkMesh() reads bMESH raw, see {DOC}"
+    assert not re.search(r"^\s*return\s+bMESH\s*;", body, re.M), (
+        f"checkMesh() reads bMESH raw, see {DOC}"
+    )
 
     # rx_ack_fwd (FORMAL-02 wave 1): the decision moved into the pure ACK core (src/ack_rx_core.h); handleACK passes
     # the mesh flag in and forwards only on v.fwdCandidate.
@@ -69,7 +75,9 @@ def test_relay_gates_use_policy():
     assert "meshTxAllowed(MESH_TX_FOREIGN_RELAY" in m.group(0), f"rx_ack_fwd gate, see {DOC}"
     assert not re.search(r"\bbMESH\b", core), f"ack_rx_core.h reads the mesh flag raw, see {DOC}"
     lora = _read("lora_functions.cpp")
-    assert re.search(r"ackRxDecide\([^;]*\bbMESH\)\s*;", lora), f"handleACK does not pass bMESH to the ACK core, see {DOC}"
+    assert re.search(r"ackRxDecide\([^;]*\bbMESH\)\s*;", lora), (
+        f"handleACK does not pass bMESH to the ACK core, see {DOC}"
+    )
     fwd = re.search(r"else if\(v\.fwdCandidate\)\s*\{[^}]*?checkServerRx\(print_buff\+6\)", lora)
     assert fwd, f"rx_ack_fwd shell not found, see {DOC}"
 
@@ -122,7 +130,8 @@ def test_checkmesh_called_only_at_rx_relay():
         n = sum(
             1
             for ln in p.read_text(errors="replace").splitlines()
-            if re.search(r"\bcheckMesh\(", ln) and not ln.lstrip().startswith("//")
+            if re.search(r"\bcheckMesh\(", ln)
+            and not ln.lstrip().startswith("//")
             and not re.search(r"\bbool\s+checkMesh\(", ln)
         )
         if n:

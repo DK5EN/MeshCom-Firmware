@@ -6,10 +6,13 @@
 // result of startTransmit, then mc5SeqStep() runs until sent, error or deadline. Every END_* action clears the phase.
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
+#include "mc5_xfer.h"   // MC5_HOLD_*: the hold of the frames of types 16 to 23 (one set of numbers, also for the machines and the simulation)
+
 #define MC5_LATE_MS         100u   // more than this after the send-done interrupt: no copy
-#define MC5_DEADLINE_MS     2500u  // the phase never lasts longer than this
+#define MC5_DEADLINE_MS     2500u  // the phase never lasts longer than this, unless the copy needs more airtime (mc5SeqSetAir)
 #define MC5_GAP_DEFAULT_MS  30u
 #define MC5_GAP_MAX_MS      200u
 
@@ -29,9 +32,10 @@ struct Mc5Seq
     uint16_t copyLen;   // 0 = no copy waiting
     bool     active;    // phase running
     uint32_t startMs;   // millis() when the phase began
+    uint32_t limitMs;   // the phase ends after this, set at START (MC5_DEADLINE_MS, or longer for a long copy: mc5SeqSetAir)
 };
 
-static inline void mc5SeqInit(Mc5Seq &s) { s.copyLen = 0; s.active = false; s.startMs = 0; }
+static inline void mc5SeqInit(Mc5Seq &s) { s.copyLen = 0; s.active = false; s.startMs = 0; s.limitMs = MC5_DEADLINE_MS; }
 
 // A copy is ready (len > 0). A copy that was never used is replaced.
 static inline void mc5SeqCopyReady(Mc5Seq &s, uint16_t len) { s.copyLen = len; }
@@ -57,6 +61,7 @@ static inline Mc5SeqAct mc5SeqTxDone(Mc5Seq &s, uint32_t nowMs, uint32_t sinceIr
     *waitMs = gapMs > sinceIrqMs ? gapMs - sinceIrqMs : 0;
     s.active = true;
     s.startMs = nowMs;
+    s.limitMs = MC5_DEADLINE_MS;
     return MC5S_START;
 }
 
@@ -80,7 +85,7 @@ static inline Mc5SeqAct mc5SeqStep(Mc5Seq &s, uint32_t nowMs, bool sentFlag)
         s.active = false;
         return MC5S_END_SENT;
     }
-    if((uint32_t)(nowMs - s.startMs) >= MC5_DEADLINE_MS)
+    if((uint32_t)(nowMs - s.startMs) >= s.limitMs)
     {
         s.active = false;
         return MC5S_END_DEADLINE;
@@ -93,7 +98,7 @@ static inline Mc5SeqAct mc5SeqStep(Mc5Seq &s, uint32_t nowMs, bool sentFlag)
 // the loop does the profile switch and the send (mc5SeqTxDone/StartResult/Step above). Writers: IDLE and MC4_AIR..: the loop
 // (doTX hook, phase end); TXDONE4, MC5_DONE, MC5_FAIL: the interrupt side. The state byte is written last.
 #define MC5_SF_MIN          8u     // the MeshCom 5 profile is SF minus 1: below SF8 it would be SF6 or lower (no explicit header)
-#define MC5_NRF_TX_TIMEOUT_MS (MC5_DEADLINE_MS - 500u)   // chip send timeout of the copy: fires before the phase deadline
+#define MC5_NRF_TX_TIMEOUT_MS (MC5_DEADLINE_MS - 500u)   // chip send timeout of the copy at the least; longer copies: mc5TxTimeoutMs()
 
 enum Mc5NrfState : uint8_t
 {
@@ -102,7 +107,12 @@ enum Mc5NrfState : uint8_t
     MC5N_TXDONE4,       // MeshCom 4 send-done seen: the loop decides (no copy, late, or start the phase)
     MC5N_MC5_AIR,       // MeshCom 5 frame on air (the loop set this before the send call)
     MC5N_MC5_DONE,      // MeshCom 5 send-done seen: the loop ends the phase
-    MC5N_MC5_FAIL       // MeshCom 5 send timeout seen: the loop ends the phase
+    MC5N_MC5_FAIL,      // MeshCom 5 send timeout seen: the loop ends the phase
+    // MC5-APP-01 wave 3: an own frame of types 16 to 31 that has no MeshCom 4 twin (mc5_app.h), alone, no MeshCom 4 frame before it.
+    // Same owners as the copy: the loop sets AIR before the send call, the interrupt side sets DONE / FAIL, the loop ends it.
+    MC5N_APP_AIR,       // own frame on air in the MeshCom 5 profile
+    MC5N_APP_DONE,      // its send-done seen
+    MC5N_APP_FAIL       // its send timeout seen
 };
 
 enum Mc5NrfConv : uint8_t { MC5C_PENDING = 0, MC5C_READY, MC5C_NONE };   // conversion result of the MeshCom 4 frame
@@ -129,6 +139,8 @@ static inline uint8_t mc5NrfTxDone(uint8_t s, bool copies, uint8_t conv, bool *d
         return MC5N_TXDONE4;
     case MC5N_MC5_AIR:
         return MC5N_MC5_DONE;
+    case MC5N_APP_AIR:
+        return MC5N_APP_DONE;
     case MC5N_IDLE:
         *defer = false;
         return MC5N_IDLE;
@@ -148,6 +160,8 @@ static inline uint8_t mc5NrfTxTimeout(uint8_t s, bool *defer)
         return MC5N_IDLE;
     case MC5N_MC5_AIR:
         return MC5N_MC5_FAIL;
+    case MC5N_APP_AIR:
+        return MC5N_APP_FAIL;
     case MC5N_IDLE:
         *defer = false;
         return MC5N_IDLE;
@@ -229,3 +243,210 @@ static inline uint8_t mc5CadDetPeak(uint8_t sf, uint8_t cfgPeak)
 // RAK4631 (nrf52_radio.cpp): put the chip into the profile of the next scan (4 or 5) with its CAD parameters. Not in a phase.
 void mc5NrfScanProfile(uint8_t prof);
 #endif
+
+// ---- Airtime and limits (MC5-APP-01 wave 3) ---------------------------------------------------------------------------------
+// Time on air of a frame of `len` bytes in the MeshCom 5 profile (SF = node SF minus 1, CR 4/5, preamble 8, explicit header, CRC on),
+// computed from the profile and not from what the chip is set to: a MeshCom 4 frame may be on air. Port of RadioLib 7.6.0
+// SX126x::calculateTimeOnAir (SX126x.cpp, LoRa branch; SX127x is the same arithmetic), microseconds. The low data rate optimisation is on
+// when the symbol is 16 ms or longer (RadioLib setModulationParams, the Semtech driver of the RAK4631 sets it for the same cases).
+// bwHz 125000, 250000, 500000 (the integer divisions are exact for these; the node has no other bandwidth).
+#define MC5_CR_DENOM 5u         // coding rate 4/5 of the MeshCom 5 profile
+#define MC5_PREAMBLE 8u
+
+static inline uint32_t mc5AirUs(uint8_t sf, uint32_t bwHz, size_t len)
+{
+    if(sf < 5 || sf > 12 || bwHz == 0)
+        return 0;
+    const uint32_t symUs = (uint32_t)(((uint64_t)1000000u << sf) / bwHz);
+    const bool ldro = ((uint64_t)(1u << sf) * 1000u >= 16u * (uint64_t)bwHz);
+    uint32_t coeff1x4 = 17, coeff2 = 8;
+    if(sf == 5 || sf == 6)
+    {
+        coeff1x4 = 25;
+        coeff2 = 0;
+    }
+    const int32_t div = (int32_t)(ldro ? 4u * (sf - 2u) : 4u * sf);
+    int32_t bits = (int32_t)(8u * len) + 16 - 4 * (int32_t)sf + (int32_t)coeff2 + 20;
+    if(bits < 0)
+        bits = 0;
+    const uint32_t nPre = (uint32_t)(bits + div - 1) / (uint32_t)div;
+    const uint32_t nSymX4 = (MC5_PREAMBLE + 8u) * 4u + coeff1x4 + nPre * MC5_CR_DENOM * 4u;
+    return (uint32_t)(((uint64_t)symUs * nSymX4) / 4u);
+}
+
+// Milliseconds, rounded up.
+static inline uint32_t mc5AirMsFor(uint8_t sf, uint32_t bwHz, size_t len) { return (mc5AirUs(sf, bwHz, len) + 999u) / 1000u; }
+
+// The copy phase (MeshCom 4 frame, then its MeshCom 5 copy). The fixed 2500 ms deadline and 2000 ms chip timeout were measured for the
+// default profile; a 255 byte frame takes 2.3 s at node SF11 / BW125 and 5 s at node SF12 / BW125 in the MeshCom 5 profile. The chip
+// timeout is the airtime plus 500 ms, never below the old 2000 ms; the phase deadline stays 500 ms behind it (gap, profile switch).
+static inline uint32_t mc5TxTimeoutMs(uint32_t airMs)
+{
+    const uint32_t t = airMs + 500u;
+    return t > MC5_NRF_TX_TIMEOUT_MS ? t : MC5_NRF_TX_TIMEOUT_MS;
+}
+static inline uint32_t mc5PhaseLimitMs(uint32_t airMs) { return mc5TxTimeoutMs(airMs) + (MC5_DEADLINE_MS - MC5_NRF_TX_TIMEOUT_MS); }
+
+// The phase has started (mc5SeqTxDone gave START); the copy takes airMs. Longer than the default only.
+static inline void mc5SeqSetAir(Mc5Seq &s, uint32_t airMs)
+{
+    const uint32_t l = mc5PhaseLimitMs(airMs);
+    if(s.active && l > s.limitMs)
+        s.limitMs = l;
+}
+
+// ---- Own frames of types 16 to 31 without a MeshCom 4 twin (MC5-APP-01 wave 3, src/mc5_app.h) ---------------------------------
+// Only while the node listens for 5: the chip is in the MeshCom 5 profile, so no profile switch and no copy phase. The decision "may
+// ours go now" is one pure function; the radio code gathers the inputs, runs the scan and the send.
+#define MC5_APP_BUSY_GIVEUP  10u    // busy channel this many scans in a row: the frame goes back (mc5AppTxEnded(false))
+#define MC5_APP_MARGIN_MS    500u   // chip timeout = airtime + margin; loop deadline = airtime + 2 x margin
+
+enum Mc5AppGate : uint8_t
+{
+    MC5AG_GO = 0,       // scan, then send
+    MC5AG_NOT_LISTEN5,  // the node listens for 4: nothing of this goes out
+    MC5AG_NOTHING,      // nothing waits
+    MC5AG_NO_PROFILE,   // the chip is not in the MeshCom 5 profile (LoRa APRS profile, no MeshCom 5 profile for this SF)
+    MC5AG_PHASE,        // a copy phase or an own send is running
+    MC5AG_RX,           // a reception is under way
+    MC5AG_TX_OFF,       // transmit guards closed (airgap, registration, expiry, no call): the frame is not sent, the caller returns it
+    MC5AG_NORMAL_FIRST  // a normal message waits: every normal message goes first (operator decision), ours waits
+};
+
+struct Mc5AppGateIn
+{
+    bool    listen5;    // mc5Listen5()
+    bool    pending;    // mc5AppTxPending()
+    bool    profileOk;  // the chip is in the MeshCom 5 profile and the node SF has one
+    bool    phase;      // phase or own send active
+    bool    rxBusy;     // is_receiving, receive flag pending, preamble or header seen
+    bool    txOk;       // transmit guards open
+    bool    ringSlot;   // getNextTxSlot() >= 0
+    bool    first;      // mc5AppTxFirst(): a proof, it goes before normal messages
+};
+
+static inline Mc5AppGate mc5AppGate(const Mc5AppGateIn &in)
+{
+    if(!in.listen5)
+        return MC5AG_NOT_LISTEN5;
+    if(!in.pending)
+        return MC5AG_NOTHING;
+    if(!in.profileOk)
+        return MC5AG_NO_PROFILE;
+    if(in.phase)
+        return MC5AG_PHASE;
+    if(in.rxBusy)
+        return MC5AG_RX;
+    if(!in.txOk)
+        return MC5AG_TX_OFF;
+    if(in.ringSlot && !in.first)
+        return MC5AG_NORMAL_FIRST;
+    return MC5AG_GO;
+}
+
+// ---- The hold of own and relayed frames of types 16 to 31 ----------------------------------------------------------------------
+// They do not wait like a normal message or a relay of MeshCom 4 (csma_timeout, 3000 to 4850 ms plus the idle ceiling and the age floor): after
+// every frame heard or sent, and after every busy scan, the hold is MC5_HOLD_*_BASE_MS plus 0..MC5_HOLD_*_SLOTS slots of MC5_HOLD_SLOT_MS,
+// drawn once at that moment and counted from the same anchor as csma_timeout (iReceiveTimeOutTime). T: the frame has a way, F: flooded.
+// csma_timeout and its draws are not touched. A normal message that waits goes first (mc5AppGate). While one of ours waits behind it, it takes
+// the turn ours would have had, with the hold of ours. With its own long hold it never got a turn between the blocks of an object (one every 4 s)
+// and stopped the relay for 53 s (bench 2026-12-19). Always the hold of ours, never the shorter of the two: csma_timeout can be down to 100 ms
+// without jitter, and two relays would send together right after a MeshCom 4 frame. For the same reason a busy scan in such a turn does not
+// count for the back-off ladder of the normal messages (cad_attempt).
+struct Mc5AppHold
+{
+    uint32_t anchor;    // the event the draw belongs to
+    uint32_t holdT, holdF;
+    bool     valid;
+};
+
+static inline uint32_t mc5AppHoldSlots(bool targeted) { return targeted ? MC5_HOLD_T_SLOTS : MC5_HOLD_F_SLOTS; }
+
+// `slot` is a random number; it is cut to the slots of the class.
+static inline uint32_t mc5AppHoldMs(bool targeted, uint32_t slot)
+{
+    const uint32_t n = mc5AppHoldSlots(targeted);
+    return (targeted ? MC5_HOLD_T_BASE_MS : MC5_HOLD_F_BASE_MS) + (slot > n ? n : slot) * MC5_HOLD_SLOT_MS;
+}
+
+// A new event (the anchor moved): both classes are drawn again, from two random numbers. Same anchor: nothing changes.
+static inline void mc5AppHoldDraw(Mc5AppHold &h, uint32_t anchor, uint32_t drawT, uint32_t drawF)
+{
+    if (h.valid && h.anchor == anchor)
+        return;
+    h.valid = true;
+    h.anchor = anchor;
+    h.holdT = mc5AppHoldMs(true, drawT % (MC5_HOLD_T_SLOTS + 1u));
+    h.holdF = mc5AppHoldMs(false, drawF % (MC5_HOLD_F_SLOTS + 1u));
+}
+
+// How long after the anchor the wait ends. Nothing of ours waits: the wait of the ring. Else the hold of ours, also for a normal message before it.
+static inline uint32_t mc5AppWaitMs(uint32_t csmaMs, bool appWaits, const Mc5AppHold &h, bool targeted)
+{
+    if (!appWaits || !h.valid)
+        return csmaMs;
+    return targeted ? h.holdT : h.holdF;
+}
+
+// A small generator of its own, so that the draws for ours never move the sequence of the normal messages (random()).
+static inline uint32_t mc5AppRand(uint32_t &state)
+{
+    uint32_t x = state ? state : 0x9E3779B9u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    state = x;
+    return x;
+}
+
+static inline bool mc5AppBusyGiveUp(uint8_t busyRun) { return busyRun >= MC5_APP_BUSY_GIVEUP; }
+
+// Chip send timeout (RAK4631) and loop deadline of an own frame: the airtime plus margin, so the chip timeout fires first.
+static inline uint32_t mc5AppTxTimeoutMs(uint32_t airMs) { return airMs + MC5_APP_MARGIN_MS; }
+static inline uint32_t mc5AppLimitMs(uint32_t airMs) { return airMs + 2u * MC5_APP_MARGIN_MS; }
+
+// The send of one own frame. Begin when the send call is made, Step once per loop pass.
+struct Mc5AppSend
+{
+    bool     active;
+    uint32_t startMs;
+    uint32_t limitMs;
+};
+
+enum Mc5AppAct : uint8_t
+{
+    MC5A_NONE = 0,      // nothing running
+    MC5A_WAIT,
+    MC5A_END_SENT,      // send-done: mc5AppTxEnded(true)
+    MC5A_END_ERROR,     // the chip reported a timeout: mc5AppTxEnded(false)
+    MC5A_END_DEADLINE   // no interrupt at all in time: mc5AppTxEnded(false)
+};
+
+static inline void mc5AppSendBegin(Mc5AppSend &a, uint32_t nowMs, uint32_t airMs)
+{
+    a.active = true;
+    a.startMs = nowMs;
+    a.limitMs = mc5AppLimitMs(airMs);
+}
+
+static inline Mc5AppAct mc5AppSendStep(Mc5AppSend &a, uint32_t nowMs, bool sentFlag, bool failFlag)
+{
+    if(!a.active)
+        return MC5A_NONE;
+    if(sentFlag)
+    {
+        a.active = false;
+        return MC5A_END_SENT;
+    }
+    if(failFlag)
+    {
+        a.active = false;
+        return MC5A_END_ERROR;
+    }
+    if((uint32_t)(nowMs - a.startMs) >= a.limitMs)
+    {
+        a.active = false;
+        return MC5A_END_DEADLINE;
+    }
+    return MC5A_WAIT;
+}

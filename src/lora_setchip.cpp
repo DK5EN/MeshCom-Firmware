@@ -313,7 +313,7 @@ void RadioInit();
 
 #if MC5_RADIO && !MC5_NRF
 // MC5-PIGGY-01: MeshCom 4 profile as set up, MeshCom 5 profile derived from it: same frequency, bandwidth, power and CRC,
-// spreading factor minus 1, CR 4/5, preamble 8, sync word 0x56.
+// spreading factor minus 1, CR 4/5, preamble 8, sync word MC5_SYNC_DEFAULT (0x67).
 bool lora_setchip_mc4()
 {
     return lora_setchip_new(meshcom_settings.node_freq, meshcom_settings.node_bw, meshcom_settings.node_sf,
@@ -336,6 +336,7 @@ bool lora_setchip_meshcom()
     if(mc5Listen5() && mc5SfFor5(meshcom_settings.node_sf) == 0)
     {
         g_mc5.listen = 4;
+        g_mc5.listenNotify = true;      // MC5-APP-01: the loop tells the core (mc5AppListenChanged); this may run in the radio task
         Serial.printf("[MC5];listen;4;sf\n");
     }
 #endif
@@ -347,7 +348,7 @@ bool lora_setchip_meshcom()
 #if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
 
     // RAK4631 MC5 build: the idle profile of "listen 4/5" (MeshCom 5: SF minus 1, CR 4/5 = 1 in the library's units, preamble 8,
-    // sync word 0x56). Without MC5_NRF the macros below are the original expressions (image unchanged).
+    // sync word 0x67). Without MC5_NRF the macros below are the original expressions (image unchanged).
     #if MC5_NRF
     uint32_t rf_sf_n = (uint32_t)meshcom_settings.node_sf;
     uint8_t rf_cr_n = (uint8_t)meshcom_settings.node_cr;

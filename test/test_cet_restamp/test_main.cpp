@@ -369,14 +369,18 @@ static void test_hook_time_source_pin(void)
     const size_t a = src.find("CET-RESTAMP-01 (#1340");
     const size_t b = src.find("int save_read = txSlot;", a);
     TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos && a < b, "hook block not found");
-    const std::string blk = src.substr(a, b - a);
+    const size_t la = src.find("bool liveUtcMs(int rank, uint64_t *now_ms)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(la != std::string::npos, "liveUtcMs() not found");
+    const std::string hook = src.substr(a, b - a);
+    const std::string blk = src.substr(la, src.find("\n}\n", la) - la) + hook;   // the hook and the function it takes the time from
+    TEST_ASSERT_TRUE_MESSAGE(hook.find("liveUtcMs(cetRk, &cetNowMs)") != std::string::npos, "hook does not call liveUtcMs()");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("cetRestampNowMs(") != std::string::npos, "hook does not call cetRestampNowMs()");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("timeClient.nowUtcMs(") != std::string::npos, "NTP accessor not used");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("gpsNowUtcMs(") != std::string::npos, "GPS accessor not used");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("MsIntoSecond") == std::string::npos, "MsIntoSecond still in the hook");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("node_date") == std::string::npos, "node_date still in the hook");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("MyClock") == std::string::npos, "MyClock still in the hook");
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("cetRestampNowMs(") < blk.find("cetRestampFrame("), "time before restamp");
+    TEST_ASSERT_TRUE_MESSAGE(hook.find("liveUtcMs(") < hook.find("cetRestampFrame("), "time before restamp");
     // the first-pass clock accessor is gone
     TEST_ASSERT_TRUE(repo_slurp("src/clock.h").find("MsIntoSecond") == std::string::npos);
     TEST_ASSERT_TRUE(repo_slurp("src/clock_tick.h").find("clockMsIntoSecond") == std::string::npos);

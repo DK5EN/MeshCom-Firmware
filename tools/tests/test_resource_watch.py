@@ -201,3 +201,50 @@ def test_update_reads_regions_from_build_dir(tmp_path: Path) -> None:
     assert r.returncode == 0, r.stderr
     e = json.loads(bl.read_text())["heltec_wifi_lora_32_V3"]
     assert e["dram0_0_seg"]["used"] == 123456 and e["iram0_0_seg"]["used"] == 65432 and e["ram_used"] == 137052
+
+
+# ------------------------------------------------------------ budget report (IMAGE-SLIM-01)
+def flash_log(used: int, ram: int, total: int = 815104) -> str:
+    return (
+        f"RAM:   [==        ]  23.4% (used {ram} bytes from 248832 bytes)\n"
+        f"Flash: [==========]  93.0% (used {used} bytes from {total} bytes)\n"
+    )
+
+
+def budget_baseline(tmp_path: Path) -> Path:
+    p = tmp_path / "b.json"
+    p.write_text(json.dumps({"rak": {"ram_used": 100000, "ram_total": 248832,
+                                     "flash_used": 700000, "flash_total": 815104}}))
+    return p
+
+
+def test_budget_ok_within_tolerance(tmp_path: Path) -> None:
+    log = tmp_path / "l.log"
+    log.write_text(flash_log(710000, 100500))
+    r = run("budget", "--env", "rak", "--log", str(log), "--baseline", str(budget_baseline(tmp_path)),
+            "--strict")
+    assert r.returncode == 0
+    assert r.stdout.strip() == (
+        "budget OK rak: Flash used 710000 free 105104 of 815104 delta +10000; "
+        "RAM used 100500 free 148332 of 248832 delta +500")
+
+
+def test_budget_warns_but_exits_zero_by_default(tmp_path: Path) -> None:
+    log = tmp_path / "l.log"
+    log.write_text(flash_log(757464, 99620))  # +57464 B = 7 % of the flash
+    base = str(budget_baseline(tmp_path))
+    r = run("budget", "--env", "rak", "--log", str(log), "--baseline", base)
+    assert r.returncode == 0 and r.stdout.startswith("budget WARN rak: Flash used 757464 free 57640")
+    assert "delta +57464" in r.stdout and "delta -380" in r.stdout
+    assert run("budget", "--env", "rak", "--log", str(log), "--baseline", base,
+               "--strict").returncode == 1
+
+
+def test_budget_without_baseline_and_bad_log(tmp_path: Path) -> None:
+    log = tmp_path / "l.log"
+    log.write_text(flash_log(710000, 100500))
+    r = run("budget", "--env", "other", "--log", str(log), "--baseline", str(budget_baseline(tmp_path)))
+    assert r.returncode == 0 and "delta no baseline" in r.stdout
+    log.write_text("nothing\n")
+    r = run("budget", "--env", "rak", "--log", str(log), "--baseline", str(budget_baseline(tmp_path)))
+    assert r.returncode == 1 and r.stdout.startswith("budget FAIL rak")

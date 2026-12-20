@@ -5,7 +5,7 @@ Run: DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib uv run --with cairosvg --with 
      (macOS: cairosvg needs Homebrew's libcairo, which is not on uv's default library path)
 
   src/t-deck/mc_logo_img.c  MeshCom logo, 64x64, LV_IMG_CF_TRUE_COLOR_ALPHA (RGB565, byte-swapped
-                            for LV_COLOR_16_SWAP=1, plus alpha byte), from the inline SVG of the web GUI
+                            for LV_COLOR_16_SWAP=1, plus alpha byte), from the logo art in the web GUI's mc.css
   src/t-deck/mc_lock_img.c  padlock glyph, 14x16, LV_IMG_CF_ALPHA_8BIT (recolour with img_recolor)
 
 Deterministic: no timestamps, fixed render sizes.
@@ -21,7 +21,7 @@ import cairosvg
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB_SRC = ROOT / "src" / "web_functions" / "web_functions.cpp"
+WEB_SRC = ROOT / "src" / "web_functions" / "web" / "mc.css"
 OUT_DIR = ROOT / "src" / "t-deck"
 LOGO_SIZE = 64
 LOCK_W, LOCK_H = 14, 16
@@ -29,24 +29,12 @@ SS = 16  # supersampling for the procedural lock
 
 
 def extract_svg(path: Path) -> str:
-    """Concatenate the C string literals of the web_client.print/println calls that carry the logo SVG."""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    start = next(i for i, ln in enumerate(lines) if 'id=\\"mc_logo\\"' in ln)
-    parts: list[str] = []
-    for ln in lines[start:]:
-        m = re.search(r'web_client\.print(?:ln)?\("(.*)"\);', ln)
-        if not m:
-            raise SystemExit(f"unexpected line in logo block: {ln!r}")
-        parts.append(m.group(1))
-        if "</svg>" in ln:
-            break
-    svg = "".join(parts)
-    # the version text is a compile-time macro; the glyph carries no version
-    svg = svg.replace('" MESHCOM_VERSION_SHORT "', "")
-    svg = svg.replace('\\"', '"').replace("\\n", "\n")
-    if "MESHCOM_" in svg:
-        raise SystemExit("unresolved macro left in SVG")
-    return svg
+    """The logo art is the SVG data URI in the #mc_logo rule; the version text is not part of it."""
+    css = path.read_text(encoding="utf-8")
+    m = re.search(r'^#mc_logo \{[^\n]*url\("data:image/svg\+xml,(<svg .*?</svg>)"\)', css, re.M)
+    if not m or "<path" not in m.group(1):
+        raise SystemExit(f"no logo art in the #mc_logo rule of {path}")
+    return m.group(1).replace("%23", "#")
 
 
 def fmt_bytes(data: bytes) -> str:

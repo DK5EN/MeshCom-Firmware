@@ -243,16 +243,17 @@ static std::string funcOf(const std::string &src, const char *head)
 
 // Every sensor-backed value is gated on its sensor flag in posBuilderVals(): a value whose sensor is off or stale is NAN,
 // so the builder frame never sends a stale or never-read number (the legacy chain had the same gates per tag).
+// test_inject_sens_*: the real value, unless an INSTRUMENT build was fed one over the console (test_inject_sens.h).
 static void test_sensor_gates_pinned(void)
 {
     const std::string src = repo_slurp("src/loop_functions.cpp");
     const std::string vals = flat(funcOf(src, "static void posBuilderVals("));
     const char *const pins[] = {
-        "case'G':x=bBME680ON?gasres:NAN;break;",
-        "case'C':x=bMCU811ON?co2:NAN;break;",
-        "case'U':x=bINA226ON?meshcom_settings.node_vbus:NAN;break;",
-        "case'I':x=bINA226ON?meshcom_settings.node_vcurrent:NAN;break;",
-        "#if defined(ENABLE_LTR390)case'S':x=(bUVON&&ltr390_found&&posUvValid(&wx_uv_state,(uint32_t)millis()))?wx_uv_last:NAN;break;#endif",
+        "case'G':x=(bBME680ON||test_inject_sens_has(TI_GAS))?gasres:NAN;break;",
+        "case'C':x=(bMCU811ON||test_inject_sens_has(TI_CO2))?co2:NAN;break;",
+        "case'U':x=test_inject_sens_or(TI_VBUS,bINA226ON?meshcom_settings.node_vbus:NAN);break;",
+        "case'I':x=test_inject_sens_or(TI_VCURRENT,bINA226ON?meshcom_settings.node_vcurrent:NAN);break;",
+        "#if defined(ENABLE_LTR390)case'S':x=test_inject_sens_or(TI_UV,(bUVON&&ltr390_found&&posUvValid(&wx_uv_state,(uint32_t)millis()))?wx_uv_last:NAN);break;#else",
     };
     for(const char *pin : pins)
         TEST_ASSERT_TRUE_MESSAGE(vals.find(flat(pin)) != std::string::npos, pin);

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MeshCom Mesh-Roadmap: welche Frames gehören auf den Kanal?</title>
-<meta name="description" content="Interaktiver Vortrag zur Mesh-Evolution von MeshCom (Fork DK5EN): Slot-Pool, Verfall und {CET}-Altersgrenze sind seit v4.40a.10.23 ausgeliefert, alles andere ist Konzept. Stand 25.10.2026.">
+<meta name="description" content="Interaktiver Vortrag zur Mesh-Evolution von MeshCom (Fork DK5EN): Slot-Pool, Verfall und {CET}-Altersgrenze sind seit v4.40a.10.23 ausgeliefert, alles andere ist Konzept. Stand 20.12.2026.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -220,21 +220,21 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <div class="eyebrow">Vortrag · MeshCom Fork DK5EN · Mesh-Evolution Teil A und B</div>
 <h1>Welche Frames gehören auf den Kanal? Der Sendepuffer ist umgebaut, der Rest ist Konzept</h1>
 <ul class="meta">
-  <li>Stand: 25.10.2026, geprüft gegen <code>fork-dev</code></li>
-  <li>Firmware: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.24">v4.40a.10.24</a> (Slot-Pool seit v4.40a.10.23, 24.10.2026)</li>
+  <li>Stand: 20.12.2026, geprüft gegen <code>fork-dev</code></li>
+  <li>Firmware: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">v4.41a.12.21</a> (Slot-Pool seit v4.40a.10.23, 24.10.2026; im offiziellen Zweig seit PR #1238, 25.10.2026)</li>
   <li>Quellen: Konzeptpapiere Teil A und B vom 21.10.2026, Kampagne <code>campaign-tx-pool.md</code>, <code>release-notes.md</code></li>
   <li>Tasten: → ← blättern · U Übersicht · T Hell/Dunkel</li>
 </ul>
 <div class="bluf">
   <p class="lead">Ausgeliefert ist der Sendepuffer als Slot-Pool mit Verfall je Priorität, einer Altersgrenze für Zeitbaken (<code>{CET}</code>) und dem Ersetzen des Zwillings (v4.40a.10.23). Alles andere in diesem Vortrag ist Konzept, nichts davon ist entschieden.</p>
-  <p class="reco">Nächster Schritt: die 24-Stunden-Nacht auf dem Gateway DK5EN-98 auswerten, dann Verfallszeiten und Release entscheiden.</p>
+  <p class="reco">Nächster Schritt: Verfallszeiten entscheiden. Die 93-Stunden-Messung auf dem Gateway DK5EN-98 (25. bis 29.10.2026) ist ausgewertet: kein Frame ist durch Verfall oder volle Warteschlange verloren gegangen, höchstens 5 von 20 Slots waren belegt.</p>
 </div>
 <div class="callout warn">
   <p><strong>Handlungsbedarf</strong></p>
   <ul>
     <li><strong>Betreiber:</strong> auf v4.40a.10.23 oder neuer aktualisieren, eingestellt werden muss nichts.</li>
     <li><strong>Nebenwirkung:</strong> ein Knoten ohne GPS, NTP oder RTC leitet <code>{CET}</code>-Baken nicht mehr weiter (gewollt, Folie 11).</li>
-    <li><strong>Operator:</strong> Verfallszeiten 300, 120 und 90 s nach der Auswertung bestätigen oder ändern.</li>
+    <li><strong>Operator:</strong> Verfallszeiten 300, 120 und 90 s bestätigen oder ändern (die Auswertung zeigt große Reserve).</li>
   </ul>
 </div>
 <h2>Kernfakten</h2>
@@ -260,7 +260,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 
 <!-- 02 -->
 <section class="slide" id="stand"><span class="num">02</span><div class="inner">
-<div class="eyebrow">Überblick · Stand 25.10.2026</div>
+<div class="eyebrow">Überblick · Stand 20.12.2026</div>
 <h2>Drei Stände, die dieser Vortrag trennt: ausgeliefert, im Feld offen, Konzept</h2>
 <ul class="facts">
   <li><strong>Ausgeliefert</strong> ist, was in einem Release steht: v4.40a.10.19 (19.10.2026) und v4.40a.10.23 (24.10.2026).</li>
@@ -296,9 +296,9 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
   <g>
     <circle class="d-fill-warn" cx="680" cy="118" r="8"/>
     <text class="d-b" x="680" y="86" text-anchor="middle">25.10.2026</text>
-    <text x="680" y="62" text-anchor="middle" class="d-t2">Logger-Nacht endet 16:21</text>
+    <text x="680" y="62" text-anchor="middle" class="d-t2">Logger-Messung 25. bis 29.10.</text>
     <text x="680" y="148" text-anchor="middle">Gateway DK5EN-98,</text>
-    <text x="680" y="164" text-anchor="middle">Auswertung offen</text>
+    <text x="680" y="164" text-anchor="middle">ausgewertet am 30.10.</text>
   </g>
   <g>
     <circle class="d-box" cx="860" cy="118" r="8"/>
@@ -308,13 +308,13 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
     <text x="860" y="164" text-anchor="middle">Wellen W3 bis W9+ offen</text>
   </g>
 </svg>
-<figcaption><strong>Abb. 1:</strong> Slot-Pool, Verfall und <code>{CET}</code>-Grenze sind seit dem 24.10.2026 draußen; die Auswertung im Feld und alle weiteren Wellen stehen aus. Abstände nicht maßstäblich.</figcaption>
+<figcaption><strong>Abb. 1:</strong> Slot-Pool, Verfall und <code>{CET}</code>-Grenze sind seit dem 24.10.2026 draußen; die Entscheidung über die Verfallszeiten und alle weiteren Wellen stehen aus. Abstände nicht maßstäblich.</figcaption>
 </figure>
 <div class="table-wrap mt"><table>
 <thead><tr><th>Thema</th><th>Stand</th><th>Wo</th><th>Folie</th></tr></thead>
 <tbody>
 <tr><td>Sendepuffer als Slot-Pool</td><td><span class="tag ok">ausgeliefert</span></td><td>v4.40a.10.23</td><td>8</td></tr>
-<tr><td>Verfall je Priorität (300, 120, 90, 180 s)</td><td><span class="tag warn">Feld offen</span></td><td>v4.40a.10.23, Werte nach der Nacht prüfen</td><td>8</td></tr>
+<tr><td>Verfall je Priorität (300, 120, 90, 180 s)</td><td><span class="tag warn">Feld offen</span></td><td>v4.40a.10.23, Auswertung vom 30.10.2026 ohne Verfall, Entscheidung zu den Werten offen</td><td>8</td></tr>
 <tr><td><code>{CET}</code>-Altersgrenze 150 s, Ersetzen des Zwillings</td><td><span class="tag ok">ausgeliefert</span></td><td>v4.40a.10.23, Relay-Seite nur Host-Tests</td><td>8, 11</td></tr>
 <tr><td>QRT-Entlastung (<code>--nbrrelay</code>, Altersstufen)</td><td><span class="tag warn">Feld offen</span></td><td>v4.40a.10.19</td><td>7</td></tr>
 <tr><td>Zehn feste Protokoll-Einstellungen</td><td><span class="tag ok">ausgeliefert</span></td><td>v4.40a.10.19</td><td>5, 7</td></tr>
@@ -328,7 +328,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
   <li><strong>Ausgeliefert:</strong> <code>release-notes.md</code>, Abschnitte <code>v4.40a.10.23</code> und <code>v4.40a.10.19</code>; <code>docs/campaign-tx-pool.md</code> (Wellen W0 bis W1c erledigt, W2 geparkt).</li>
   <li><strong>Feld offen:</strong> <code>release-notes.md</code>, Abschnitt Known gaps (Sendewarteschlange im Feld, QRT-Arbeit nur Host-Tests und Builds); <code>docs/RESUME.md</code>, Zeile Next step.</li>
   <li><strong>Konzept:</strong> kein Eintrag zu Hop-Cap, EMCOMM, Multi-SF oder Source Routing in <code>docs/BACKLOG.md</code> oder <code>docs/RESUME.md</code>.</li>
-  <li><strong>Upstream:</strong> kein PR von uns offen; der Pool ist fork-only (<code>release-notes.md</code>, Abschnitt Upstream).</li>
+  <li><strong>Upstream:</strong> der Pool ist seit PR #1238 (gemergt am 25.10.2026) im offiziellen Zweig (<code>release-notes.md</code>, Abschnitt Upstream).</li>
 </ul>
 </div></details>
 </div></section>
@@ -385,7 +385,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <h2>Ein Tracker belegt den MeshCom-Kanal nicht zu 26 %: Track = On wechselt pro Paket die Frequenz</h2>
 <ul class="facts">
   <li><strong>Mit <code>--track on</code> und GPS-Fix</strong> geht die Position als LoRa-APRS-Frame (<code>&lt;</code>) auf 433,775 MHz, SF12/BW125: Profilwechsel je Paket <code>lora_setchip_aprs</code>, Senden, <code>lora_setchip_meshcom</code>. Die Frequenz (QRG) ist die Vorgabe aus <code>configuration_default.h</code>.</li>
-  <li><strong>Auf der MeshCom-QRG</strong> erscheint nur alle 5 min eine Kopie (<code>lora_functions.cpp:3070</code>). Die 26 % von Folie 3 sind ein allgemeines Rechenbeispiel, kein Tracker.</li>
+  <li><strong>Auf der MeshCom-QRG</strong> erscheint nur alle 5 min eine Kopie (<code>lora_functions.cpp:3326</code>). Die 26 % von Folie 3 sind ein allgemeines Rechenbeispiel, kein Tracker.</li>
   <li><strong>Nebenwirkung:</strong> während des Wechsels ist der Knoten auf der MeshCom-QRG taub.</li>
 </ul>
 <div class="grid g2 mt">
@@ -414,7 +414,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <p class="mt" style="font-size:.84rem"><span class="prop">Vorschlag, nicht entschieden</span>X2 erreicht das Ziel (aprs.fi-Wetterstation) ohne RF-Kosten und kann den Kanal nicht überlaufen lassen; X3, wenn ein Standard-APRS-Frame auf RF gewünscht ist.</p>
 <details class="dev"><summary>Track-Optionen K0 bis K6 und Quellen</summary><div class="body">
 <p>Track-Optionen K0 bis K6 (Track auf MeshCom-QRG, Hop 0/1, Budget je Quelle, kompakte Frames, zweites Radio) stehen in Teil B 4.4.2. K0 ist der Status quo: APRS-QRG mit einer MeshCom-Kopie alle 5 min.</p>
-<p class="cite">Code: <code>src/lora_functions.cpp:3070</code> (<code>track_to_meshcom_timer</code>, 5 min), <code>src/lora_setchip.cpp:387</code> (<code>lora_setchip_aprs()</code>), <code>src/configuration_default.h:75</code> (<code>LORA_APRS_FREQUENCY</code>).</p>
+<p class="cite">Code: <code>src/lora_functions.cpp:3326</code> (<code>track_to_meshcom_timer</code>, 5 min), <code>src/lora_setchip.cpp:474</code> (<code>lora_setchip_aprs()</code>), <code>src/configuration_default.h:75</code> (<code>LORA_APRS_FREQUENCY</code>).</p>
 </div></details>
 </div></section>
 
@@ -441,8 +441,8 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 </div>
 <details class="dev"><summary>Bits von Byte 5 und Reihenfolge im Relay-Gate</summary><div class="body">
 <ul>
-  <li><strong>Byte 5:</strong> Bits 0 bis 3 sind die Rest-Hops (der Nibble, ein halbes Byte); 0x80 Server, 0x40 Track, 0x20 App offline, 0x10 Mesh. Kein freies Bit (<code>src/aprs_functions.cpp:183-192</code>).</li>
-  <li><strong>Grenzen:</strong> <code>MAX_HOP_LIMIT</code> 7 (<code>configuration_global.h:374</code>), Text-Hop per <code>{SET}</code> 1 bis 6 (<code>maxhop.h:18</code>).</li>
+  <li><strong>Byte 5:</strong> Bits 0 bis 3 sind die Rest-Hops (der Nibble, ein halbes Byte); 0x80 Server, 0x40 Track, 0x20 App offline, 0x10 Mesh. Kein freies Bit (<code>src/aprs_functions.cpp:216-227</code>).</li>
+  <li><strong>Grenzen:</strong> <code>MAX_HOP_LIMIT</code> 7 (<code>configuration_global.h:414</code>), Text-Hop per <code>{SET}</code> 1 bis 6 (<code>maxhop.h:18</code>).</li>
   <li><strong>Relay-Gate:</strong> <code>nibble &gt; 0</code>, dann <code>max_hop--</code>, dann Loop-Check. Kein Knoten vergleicht den empfangenen Wert mit seiner eigenen Einstellung.</li>
   <li><strong>Gateway:</strong> lädt vor dem eigenen Dekrement hoch und speist Server-Frames ohne Dekrement ein.</li>
 </ul>
@@ -467,7 +467,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <div class="eyebrow">Teil B · 3 · Review der QRT-Maßnahmen <span class="tag warn">ausgeliefert, Feld offen</span></div>
 <h2>Die QRT-Maßnahmen helfen Berg-Knoten und können dichten Stadt-Clustern schaden</h2>
 <ul class="facts">
-  <li><strong>Ausgeliefert ohne Nachweis über die Luft:</strong> beide Wellen stecken in v4.40a.10.19 (19.10.2026). Geprüft wurde mit Host-Tests, Board-Builds und Review; die Bench entfiel, die DK5EN-98-Nacht ist nicht ausgewertet. QRT ist der Sendestopp bei voller Warteschlange.</li>
+  <li><strong>Ausgeliefert ohne Nachweis über die Luft:</strong> beide Wellen stecken in v4.40a.10.19 (19.10.2026). Geprüft wurde mit Host-Tests, Board-Builds und Review; die Bench entfiel. Die 93-Stunden-Messung auf DK5EN-98 (25. bis 29.10.2026) ist ausgewertet: von 8512 eingereihten Nachrichten wurden 5517 gesendet, 2925 durch einen Nachbar-Cancel gespart, 70 ersetzt, keine ging verloren. Für andere Standorte fehlt der Nachweis weiter. QRT ist der Sendestopp bei voller Warteschlange.</li>
   <li><strong>Anlass waren zwei Feldvorfälle:</strong> DB0TAW-14 (Berg, 24 direkte Nachbarn, 41 bis 43 % RX, 16 bis 19 Relays in der Queue, 0,0 % TX) und DK5EN-98 (Gateway, 3,8 Kopien je Servernachricht, 6,4 je eigener Nachricht).</li>
   <li><strong>Seit dem Review neu:</strong> Gateways überspringen Server-Frames, die sie schon auf LoRa gehört haben (v4.40a.10.23), und der Pool beseitigt die Ringlücken.</li>
 </ul>
@@ -491,8 +491,8 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <div class="callout warn mt"><span class="prop">Vorschlag, nicht entschieden</span>Behalten, was reine Verschwendung entfernt (Server-Spiegelung mit geschlossener Lücke bei der Telefonkopie, Puffer voll −2, verschobener Retry). Drei Maßnahmen zuerst messen: erzwungenes <code>--nbrrelay on</code> (falsche Abdeckung), Age floor Stufe 2 (Prioritätsinversion zwischen Knoten, Kollisionen versteckter Paare) und die READY-Echo-Freigabe am Gateway (eigene Funkinsel bekommt den Gruppentext nie). Erwägen, <code>--nbrrelay</code> per RM1 schaltbar statt fest einkompiliert zu machen.</div>
 <details class="dev"><summary>Wo die Sperren im Code stehen</summary><div class="body">
 <ul>
-  <li><strong>Erzwungen:</strong> <code>--nbrrelay on</code> (<code>src/prod_lock.h:177</code>) und <code>--shortpath off</code> (<code>src/prod_lock.h:176</code>) werden beim ersten Start in Release-Builds gesetzt. INSTRUMENT-Builds bleiben frei.</li>
-  <li><strong>Altersstufen:</strong> Zähler <code>aged1</code>, <code>aged2</code>, <code>wait_hwm</code> in der Zeile <code>[MC-HWM]</code> (<code>src/esp32/esp32_main.cpp:3536</code>), nur ESP32, nur seit dem Start.</li>
+  <li><strong>Erzwungen:</strong> <code>--nbrrelay on</code> (<code>src/prod_lock.h:221</code>) und <code>--shortpath off</code> (<code>src/prod_lock.h:220</code>) werden beim ersten Start in Release-Builds gesetzt. INSTRUMENT-Builds bleiben frei.</li>
+  <li><strong>Altersstufen:</strong> Zähler <code>aged1</code>, <code>aged2</code>, <code>wait_hwm</code> in der Zeile <code>[MC-HWM]</code> (<code>src/esp32/esp32_main.cpp:5041</code>), nur ESP32, nur seit dem Start.</li>
 </ul>
 </div></details>
 </div></section>
@@ -505,7 +505,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
   <li><strong>Jeder freie Slot ist nutzbar.</strong> Ein wartender Text blockiert die Slots dahinter nicht mehr, "Puffer voll" bei freien Slots entfällt. Der Pool hat 20 Slots (<code>MAX_RING</code>), der Ring nutzte 19.</li>
   <li><strong>Frames verfallen nach Priorität:</strong> Relay-Text 300 s, Position 120 s, ACK 90 s, HEY 180 s. Eigene Texte und DMs, die auf ein ACK warten, verfallen nicht; ihre Wiederholungsleiter regelt sie.</li>
   <li><strong>Ein neuerer Zwilling ersetzt den eingereihten:</strong> HEY und Position desselben Urhebers, dazu eine neuere <code>{CET}</code>-Bake. Eine DM-Wiederholung nutzt ihren Slot wieder.</li>
-  <li><strong>Auf der Bench belegt, im Feld offen:</strong> dieselbe Probe (voller Puffer, geparkter Kopf, zwei Lücken) scheitert vor dem Umbau und läuft im Pool durch. Die 24-Stunden-Nacht auf DK5EN-98 ist nicht ausgewertet.</li>
+  <li><strong>Auf der Bench belegt, im Feld offen:</strong> dieselbe Probe (voller Puffer, geparkter Kopf, zwei Lücken) scheitert vor dem Umbau und läuft im Pool durch. Die 93-Stunden-Messung auf DK5EN-98 (25. bis 29.10.2026) ist ausgewertet: 0 Verwürfe durch Verfall oder volle Warteschlange, Spitze 5 von 20 Slots. Das Alter beim Senden lag höchstens bei 45 s (Relay-Text, Verfall 300 s), 65 s (Position, 120 s) und 99 s (HEY, 180 s).</li>
 </ul>
 <div class="ctl mt">
   <button class="btn" id="rp-add">+3 Frames</button>
@@ -532,12 +532,12 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <tr><td class="m">3</td><td><code>{CET}</code></td><td>keine</td><td>Altersgrenze 150 s (statt der erwogenen 30 s)</td></tr>
 <tr><td class="m">4</td><td>Position</td><td>keine</td><td>120 s</td></tr>
 <tr><td class="m">5</td><td>HEY</td><td>180 s (Altersgrenze der Rückstau-Korrektur, <span style="white-space:nowrap">BP-03</span>)</td><td>180 s</td></tr>
-</tbody></table><p class="cite">Kosten 0 B RAM: <code>ringEnqueueTime[]</code> existiert, die Werte sind Konstanten (<code>configuration_global.h:472-480</code>, <code>RING_BG_MAX_AGE_MS</code> in Zeile 465). Nur abgeschlossene Einträge (Status DONE) altern, HEY in jedem Status. Die Werte sind per Build-Flag änderbar, nicht zur Laufzeit; sie können nach der DK5EN-98-Nacht angepasst werden.</p></div>
+</tbody></table><p class="cite">Kosten 0 B RAM: <code>ringEnqueueTime[]</code> existiert, die Werte sind Konstanten (<code>configuration_global.h:522-533</code>, <code>RING_BG_MAX_AGE_MS</code> in Zeile 515). Nur abgeschlossene Einträge (Status DONE) altern, HEY in jedem Status. Die Werte sind per Build-Flag änderbar, nicht zur Laufzeit; sie können nach der DK5EN-98-Nacht angepasst werden.</p></div>
 <div><p style="font-size:.85rem;color:var(--fg2)">Im Ring las niemand mehr der Reihe nach, seit es die Prioritätsauswahl gibt. <code>iRead</code> und <code>iWrite</code> blieben nur als Kapazitätsbuchhaltung, die bei Cancel und Parken falsch wurde. Der Pool kostet <b>0 Byte</b> und lässt die N-24-Umlagerung entfallen.</p>
 <p style="font-size:.85rem;color:var(--fg2)"><strong>Wenn der Pool voll ist,</strong> verdrängt ein Frame mit strikt höherer Priorität den ältesten Eintrag der schlechtesten Priorität. Sonst wird der Neue verworfen (<code>RING_DROP_NEW</code>).</p></div>
 </div>
 <details class="dev"><summary>Stufenplan, Entscheidungsmatrix und Umsetzung (Teil A 1, 7, 8; Kampagne TXP)</summary><div class="body">
-<div class="table-wrap"><table><thead><tr><th>Stufe</th><th>Änderung</th><th class="r">RAM klassisch</th><th>Stand 25.10.2026</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Stufe</th><th>Änderung</th><th class="r">RAM klassisch</th><th>Stand 20.12.2026</th></tr></thead><tbody>
 <tr><td class="m">0</td><td>Instrumentierung (Alters- und Hop-Histogramme, <code>{CET}</code>-Alter, HG je Ring, DM/ACK-Anteil)</td><td class="r m">–</td><td><span class="tag warn">teilweise</span> Alters-Logzeilen für <code>{CET}</code>, <code>RING_DROP_STALE prio=</code>, Latenzzähler 32 Bit; Histogramme offen</td></tr>
 <tr><td class="m">1</td><td>TTL je Priorität im bestehenden Sweep</td><td class="r m">+0 B</td><td><span class="tag ok">ausgeliefert</span></td></tr>
 <tr><td class="m">1b</td><td>SNR-gewichtete Relay-Verzögerung, Vorgabe aus</td><td class="r m">+0 B</td><td><span class="tag">Konzept</span></td></tr>
@@ -548,7 +548,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 </tbody></table></div>
 <p>Knock-out: nur C, D, E lösen alle vier Strukturprobleme (Lücken, veraltete Einträge, Dedup-Fenster, Board-Parität). Gewichtet (max. 75): C 51, D 52, E 56. Die Empfehlung des Papiers war E mit Stufe 0 als harter Voraussetzung. Gebaut wurde in vier Wellen der Kampagne (W0, W1a, W1b, W1c).</p>
 <ul>
-  <li><strong>Platz und Auswahl:</strong> frei ist jeder Slot mit Länge 0; Auswahl nach Priorität, dann ältester Einreihzeit (<code>getNextTxSlot()</code>, <code>txring_functions.cpp:213</code>). Der Sender belegt den gewählten Slot sofort (<code>INFLIGHT</code>, 0x81), den ein Neuer nicht verdrängen kann.</li>
+  <li><strong>Platz und Auswahl:</strong> frei ist jeder Slot mit Länge 0; Auswahl nach Priorität, dann ältester Einreihzeit (<code>getNextTxSlot()</code>, <code>txring_functions.cpp:261</code>). Der Sender belegt den gewählten Slot sofort (<code>INFLIGHT</code>, 0x81), den ein Neuer nicht verdrängen kann.</li>
   <li><strong>Web-GUI:</strong> der Füllstand "TX queue" zählt jeden belegten Slot, auch Texte im Warten auf ACK (umrandet, Legende "n waiting for ACK"). RM1 <code>txq</code> zählt nicht mehr doppelt.</li>
   <li><strong>Bekannte Grenzen:</strong> ein neues HEY ersetzt auch ein eingereihtes weitergeleitetes HEY und kostet dessen Meldekette. <code>stat_supersede_count</code> steht noch nicht in STAT oder auf der Web-Seite.</li>
   <li><strong>Bench 24.10.2026</strong> (DK5EN-1 Heltec V3, DK5EN-90 RAK4631, DK5EN-92 T-Beam): Füllstand, ACK-Pfad, drei DM-Wiederholungen im selben Slot auf ESP32 und nRF52, {CET}-Grenze und Ersetzen am Gateway mit Mock-Server. Nicht gelaufen: Relay-Seite der {CET}-Grenze auf Luft (Bench-Knoten laufen <code>--mesh off</code>) und ein einstündiger gwflood-Replay.</li>
@@ -561,7 +561,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <div class="eyebrow">Teil A · 3.3, 5.3, 10.4 · Doppelfilter (Dedup) <span class="tag">Konzept, geparkt</span></div>
 <h2>Der Doppelfilter zählt Einträge statt Zeit: sein Fenster hängt an der Last</h2>
 <ul class="facts">
-  <li><strong>Heute:</strong> ein Zählring mit 70 (klassische ESP32), 100 (ESP32-S3, nRF52) oder 60 Einträgen (E22_XML-DevKitC), unverändert gegenüber dem Papier (<code>configuration_global.h:313-353</code>).</li>
+  <li><strong>Heute:</strong> ein Zählring mit 70 (klassische ESP32), 100 (ESP32-S3, nRF52) oder 60 Einträgen (E22_XML-DevKitC), unverändert gegenüber dem Papier (<code>configuration_global.h:340-390</code>).</li>
   <li><strong>Folge:</strong> bei der Spitzenlast von 3,8 neuen IDs je Minute deckt der klassische Ring nur 18,4 min. Gefordert sind 39,6 bis 48,5 min (DG0OPK). Zwei Überläufe sind belegt: Heartbeats wurden ein zweites Mal angenommen.</li>
   <li><strong>Vorschlag D3:</strong> eine zeitgealterte Tabelle für 45 min kostet +847 B RAM auf klassischen Boards. Die Kampagne TXP hat sie als W2 geparkt.</li>
 </ul>
@@ -594,7 +594,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <div class="eyebrow">Teil B · 5 · Prioritätsmatrizen je Nachrichtentyp <span class="tag">Heute = Code, V1 und V2 = Konzept</span></div>
 <h2>Persönliche Nachrichten verlieren beim ersten Relay ihre Priorität: heute, V1 und V2 im Vergleich</h2>
 <ul class="facts">
-  <li><strong>Heute:</strong> eine eigene DM und ein eigenes ACK senden mit Priorität 1, weitergeleitet fallen sie auf 3 und konkurrieren mit Gruppen-Relays (<code>classifyFrame()</code>, <code>txring_functions.cpp:119</code>). Kleiner ist früher.</li>
+  <li><strong>Heute:</strong> eine eigene DM und ein eigenes ACK senden mit Priorität 1, weitergeleitet fallen sie auf 3 und konkurrieren mit Gruppen-Relays (<code>classifyFrame()</code>, <code>txring_functions.cpp:156</code>). Kleiner ist früher. Eigene Position und eigenes HEY senden seit v4.40a.11.01 mit Priorität 2, weitergeleitete bleiben bei 4 und 5.</li>
   <li><strong>V1 "PN zuerst":</strong> weitergeleitete DM auf 2, ACK auf 1.</li>
   <li><strong>V2 "EMCOMM + PN":</strong> zusätzlich ein neues Band 0 für signierte EMCOMM-Frames und höchstens eine hochpriore DM je Quelle in 10 Ticks.</li>
 </ul>
@@ -609,7 +609,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 </div>
 </div>
 <details class="dev"><summary>CSMA-Zeiten, Relay-Fälle und Modellannahmen</summary><div class="body">
-<p class="cite">Kleiner ist früher. CSMA-Basis heute: 3000 ms (Prio 1, 2), 4500 ms (3), 5500 ms (4, 5) plus Slot-Jitter (<code>configuration_global.h:483-487</code>). Weitergeleitet mit <code>--nbrrelay on</code>: Fall A 3500 ms, nach 8 s 150 ms; Fall B für POS/HEY einmalig 20 s Halt (<code>configuration_global.h:579-585</code>); dazu der Age floor. <code>{CET}</code> und Server-Einspeisung sind heute 3 (<code>DONE</code>); 1/2 gilt nur für lokal getipptes <code>{SET}</code>/<code>{ping}</code>.</p>
+<p class="cite">Kleiner ist früher. CSMA-Basis heute: 3000 ms (Prio 1, 2), 4500 ms (3), 5500 ms (4, 5) plus Slot-Jitter (<code>configuration_global.h:536-547</code>). Weitergeleitet mit <code>--nbrrelay on</code>: Fall A 3500 ms, nach 8 s 150 ms; Fall B für POS/HEY einmalig 20 s Halt (<code>configuration_global.h:642-648</code>); dazu der Age floor. <code>{CET}</code> und Server-Einspeisung sind heute 3 (<code>DONE</code>); 1/2 gilt nur für lokal getipptes <code>{SET}</code>/<code>{ping}</code>.</p>
 <p class="cite">Modell: ein Frame je Tick, kleinste Priorität zuerst, bei Gleichstand der älteste. CSMA, TTL und Ratenlimits sind nicht modelliert (außer dem V2-Limit 1 DM je Quelle und 10 Ticks im hohen Band). Gleiche Zufallsfolge für alle drei Matrizen.</p>
 </div></details>
 </div></section>
@@ -688,8 +688,8 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 </div>
 </div>
 <details class="dev"><summary>HG im Code und Priorität von DONE-Text</summary><div class="body">
-<p><code>sendHey()</code> sendet <code>HG</code> auf Gateways, sonst <code>H</code> (<code>loop_functions.cpp:5675</code>); Hop <code>max_hop_text</code> (Vorgabe 4), Priorität 5, mindestens ein HG je Imax (15 min). Empfänger setzen <code>NBR_FLAG_GW</code> für 45 min (<code>nbr_matrix.h</code>, <code>NBR_GW_HOLD_MIN</code>) und nehmen Gateways aus der Relay-Abhängigenmenge. Die Signalbericht-Kette wächst je Hop (gedeckelt bei 106 B).</p>
-<p><code>classifyFrame()</code> gibt für <code>DONE</code>-Text 3 zurück, bevor das Ziel geparst wird (<code>txring_functions.cpp:119</code>). Jeder Relay-Ring wartet im 4500-ms-Band und konkurriert in voller Queue mit Gruppen-Relays. Jeder Retry trägt eine eigene ID; Dedup fasst sie nicht zusammen.</p>
+<p><code>sendHey()</code> sendet <code>HG</code> auf Gateways, solange der Server antwortet, sonst <code>H</code> (<code>loop_functions.cpp:6684</code>); Hop <code>max_hop_text</code> (Vorgabe 4), Priorität 5 (eigenes HEY 2), mindestens ein HG je Imax (30 min). Empfänger setzen <code>NBR_FLAG_GW</code> für 90 min (<code>nbr_matrix.h</code>, <code>NBR_GW_HOLD_MIN</code>) und nehmen Gateways aus der Relay-Abhängigenmenge, außer bei Text an Gruppe 9 (nur Funk, der Server verteilt ihn nicht). Die Signalbericht-Kette wächst je Hop (gedeckelt bei 106 B).</p>
+<p><code>classifyFrame()</code> gibt für <code>DONE</code>-Text 3 zurück, bevor das Ziel geparst wird (<code>txring_functions.cpp:156</code>). Jeder Relay-Ring wartet im 4500-ms-Band und konkurriert in voller Queue mit Gruppen-Relays. Jeder Retry trägt eine eigene ID; Dedup fasst sie nicht zusammen.</p>
 </div></details>
 </div></section>
 
@@ -825,7 +825,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <ul class="facts">
   <li><strong>Frequenzzellen sind auf 70 cm spekulativ:</strong> es gibt höchstens 2 bis 3 freie 250-kHz-Kanäle.</li>
   <li><strong>MPR-Wahl (OLSR-Idee):</strong> jeder Knoten wählt die kleinste Menge direkter Nachbarn, die alle Zwei-Hop-Nachbarn abdeckt; nur diese leiten seine Fluten weiter.</li>
-  <li><strong>Die Datenlage ist dünn:</strong> ein HN-Bericht trägt höchstens 8 Einträge, nur Links ≥ −16 dB, 60 min frisch. Eine MPR-Wahl daraus arbeitet mit Teildaten.</li>
+  <li><strong>Die Datenlage ist dünn:</strong> ein HN-Bericht trägt höchstens 8 Einträge, nur Links ≥ −16 dB, 60 min frisch. Seit v4.41a.12.17 senden alle Knoten ihn alle 15 min, auch Relays und Gateways. Eine MPR-Wahl daraus arbeitet mit Teildaten.</li>
 </ul>
 <div class="grid g2 mt">
 <div>
@@ -854,13 +854,13 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <h2>Von den Wellen W0 bis W9+ ist nur W1 ausgeliefert: W0 ist teilweise erledigt, W2 geparkt</h2>
 <ul class="facts">
   <li><strong>W1 TX-Puffer ist ausgeliefert</strong> (v4.40a.10.23, 24.10.2026): Verfall, Slot-Pool und Ersetzen; die Kampagne nennt das W1a bis W1c.</li>
-  <li><strong>W0 Messung ist teilweise erledigt:</strong> <code>{CET}</code>-Alters-Logzeilen und Verfallszähler sind drin, die DK5EN-98-Nacht (bis 25.10.2026 16:21) ist nicht ausgewertet. Alters- und Hop-Histogramme fehlen.</li>
+  <li><strong>W0 Messung ist teilweise erledigt:</strong> <code>{CET}</code>-Alters-Logzeilen und Verfallszähler sind drin, die 93-Stunden-Messung auf DK5EN-98 (25. bis 29.10.2026) ist ausgewertet. Alters- und Hop-Histogramme fehlen.</li>
   <li><strong>W2 Pufferparität (Dedup nach Zeit) ist geparkt;</strong> W3 bis W9+ sind nicht begonnen.</li>
-  <li><strong>Der Plan sah einen Upstream-PR je Welle vor.</strong> Tatsächlich landet neue Fork-Firmware zuerst auf <code>fork-dev</code>; der Pool ist noch nicht upstream.</li>
+  <li><strong>Der Plan sah einen Upstream-PR je Welle vor.</strong> Tatsächlich landet neue Fork-Firmware zuerst auf <code>fork-dev</code>; der Pool ging gesammelt als PR #1238 upstream (gemergt am 25.10.2026).</li>
 </ul>
 <div class="ctl mt"><button class="btn pri" id="rm-play">▶ Zeitachse abspielen</button><button class="btn" id="rm-dep" aria-pressed="true">Abhängigkeiten</button></div>
 <figure class="viz xwide mt"><svg id="rm-svg" viewBox="0 0 900 330" role="img" aria-label="Wellenplan als Zeitachse mit Stand je Welle"></svg>
-<figcaption><strong>Abb. 18:</strong> Der Plan vom 21.10.2026 mit dem Stand vom 25.10.2026: grün ausgeliefert, gelb teilweise, gestrichelt geparkt, blau offen. Balken zeigen die Schätzung, nicht die tatsächliche Dauer.</figcaption></figure>
+<figcaption><strong>Abb. 18:</strong> Der Plan vom 21.10.2026 mit dem Stand vom 20.12.2026: grün ausgeliefert, gelb teilweise, gestrichelt geparkt, blau offen. Balken zeigen die Schätzung, nicht die tatsächliche Dauer.</figcaption></figure>
 <p class="cite">Lage auf der Achse: Annahme streng nacheinander in Plan-Reihenfolge, Balken = obere Schätzung, heller Teil = Spanne <span class="calc">berechnet</span>. Schätzungen sind Kalenderzeit für einen Operator mit Agent, keine Zusagen.</p>
 <div class="grid g2 mt">
   <div class="panel" id="rm-p"></div>
@@ -894,14 +894,14 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
 <li><div>EMCOMM-Vertrauensanker: nur manuelles Pinning oder ein Verzeichnis, und wer betreibt es (DARC? ÖVSV? icssw?)?</div><span class="tag">B 4.9</span></li>
 <li><div>EOL-Schwelle und Datum.</div><span class="tag">B 4.10</span></li>
 <li><div>Regulatorische Prüfung von Signaturen auf 70 cm in DL und OE.</div><span class="tag">B 4.9</span></li>
-<li><div>Verfallszeiten für Priorität 3 und 4 (ausgeliefert: 300 s und 120 s) nach der Auswertung der DK5EN-98-Nacht bestätigen oder ändern?</div><span class="tag warn">neu gefasst</span></li>
+<li><div>Verfallszeiten für Priorität 3 und 4 (ausgeliefert: 300 s und 120 s) bestätigen oder ändern? Die Auswertung der DK5EN-98-Messung vom 30.10.2026 liegt vor.</div><span class="tag warn">neu gefasst</span></li>
 <li><div><code>DEDUP_ENTRIES</code> klassisch: 171 (+847 B, deckt die DK5EN-98-Spitze) oder 128 (+546 B, 33,7 min bei Spitze). Vorschlag des Papiers: 171. Die Kampagne hat die Zeittabelle geparkt.</div><span class="tag">A 9</span></li>
 <li><div>Behält <code>E22_XML-DevKitC</code> ein kürzeres Dedup-Fenster oder werden seine Puffer gekürzt?</div><span class="tag">A 9</span></li>
 <li><div>Soll die Relay-Seite der <code>{CET}</code>-Altersgrenze auf Luft geprüft werden? Die Bench-Knoten laufen mit <code>--mesh off</code>, bisher decken nur Host-Tests sie ab.</div><span class="tag warn">neu</span></li>
 <li><div>Diskussionspunkte, alle offen und erst nach Stufe-0-Daten: Hop-Cap-Variante (10.1), <code>{CET}</code>-Reichweite und Alterskorrektur samt Bedeutung von "zwei Hops" (10.8), HG-Budget (10.9), Priorität weitergeleiteter DMs und <code>:ackNNN</code> (10.10).</div><span class="tag">A 9, 10</span></li>
 <li class="done"><div>Darf W0 / Stufe 0 auf DK5EN-98 laufen? Beantwortet: ja, die Image-Freigabe für das Produktions-Gateway erfolgte am 24.10.2026 (Entscheidung D7 der Kampagne).</div><span class="tag ok">beantwortet</span></li>
 </ol>
-<div class="callout note mt">Alles auf diesen Folien ist Stand 25.10.2026. Ausgeliefert ist, was oben als ausgeliefert markiert ist; alles andere ist Diskussionsstand der Konzeptpapiere vom 21.10.2026. Gerechnete Werte tragen <span class="calc">berechnet</span>, Bewertungen <span class="prop">Vorschlag, nicht entschieden</span>.</div>
+<div class="callout note mt">Alles auf diesen Folien ist Stand 20.12.2026. Ausgeliefert ist, was oben als ausgeliefert markiert ist; alles andere ist Diskussionsstand der Konzeptpapiere vom 21.10.2026. Gerechnete Werte tragen <span class="calc">berechnet</span>, Bewertungen <span class="prop">Vorschlag, nicht entschieden</span>.</div>
 </div></section>
 
 <div class="deckfoot">
@@ -912,7 +912,7 @@ figure.viz figcaption,.figcap{font-size:.8rem;color:var(--fg2);margin:.35rem .5r
     · <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.40a.10.24/docs/campaign-tx-pool.md">Kampagne TX-Pool</a>
     · <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.40a.10.24/docs/production-locked-settings.md">feste Einstellungen</a>
     · Quellcode und Release-Notes: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a>
-    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.24">v4.40a.10.24</a> (24.10.2026)
+    · aktuelles Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">v4.41a.12.21</a> (19.12.2026)
     · <a href="index.html">Startseite</a></p>
   <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
   ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
@@ -1008,7 +1008,7 @@ function initToa(){
   var presets = {
     t30: { sf: 11, pl: 80, ring: 2, rel: 3, itv: 30, n: 'Rechenbeispiel: ein 80-B-Positionsframe (Größe INFERRED) alle 30 s auf der MeshCom-QRG, <code>max_hop_pos</code> 2, drei Relays je Ring: 26 %. Das ist <b>nicht</b> der Track-Modus: der sendet auf 433,775 MHz und nur alle 5 min eine Kopie auf die MeshCom-QRG (Folie 4, Track).' },
     t10: { sf: 11, pl: 80, ring: 2, rel: 3, itv: 10, n: 'Rechenbeispiel: derselbe Positionsframe alle 10 s auf der MeshCom-QRG: 77 %. Kein Track-Modus-Szenario (Folie 4, Track).' },
-    hey: { sf: 11, pl: 30, ring: 4, rel: 3, itv: 900, n: 'HEY: etwa 30 B auf der Luft, <code>max_hop_text</code> 4, ein HEY je Imax (15 min). Drei Relays je Ring sind eine Annahme für dieses Bild.' },
+    hey: { sf: 11, pl: 30, ring: 4, rel: 3, itv: 1800, n: 'HEY: etwa 30 B auf der Luft, <code>max_hop_text</code> 4, ein HEY je Imax (30 min). Drei Relays je Ring sind eine Annahme für dieses Bild.' },
     dm:  { sf: 11, pl: 77, ring: 4, rel: 3, itv: 40, n: 'DM: 77 B ist die mittlere Framelänge auf der Luft (Teil A 5.4), Hop 4, ein DM je 40-s-Leiterstufe. Relays je Ring und Länge sind Annahmen für dieses Bild.' }
   };
   $$('[data-preset]').forEach(function(b){ b.addEventListener('click', function(){
@@ -1214,13 +1214,13 @@ function initHopCap(){
 function initQrt(){
   var svg = $('#qrt-svg'); if (!svg) return;
   var M = [
-    { k: '--nbrrelay on', n: 'erzwungen in Produktion (prod_lock.h:177)', ok: '3,8 bis 6,4 Kopien je Nachricht gemessen; Cancel nach Abdeckung ist der größte Sendezeit-Hebel; Fall A gibt einer einzigen Brücke einen kurzen Weg', bad: 'Entscheidungen ruhen auf einer 12-h-Matrix und einer Symmetrie-Annahme (<code>nbrsym</code>); klassische Boards halten 64 Zeilen (Teil A 10.7); der Bench-Tag zeigte nur <code>CANCEL?</code>-Kandidaten; kein Nachweis nach dem Fix; gesperrt: ein schlechtes Feldergebnis lässt sich ohne neuen Build nicht abschalten', berg: 'gut: Fall A (allein deckt jemanden ab) bekommt nach 8 s den 150-ms-Ausweg', stadt: 'Risiko falsche Abdeckung: ein Cancel folgt nur auf eine gehörte fremde Wiederholung, Fall A wird nie gecancelt, und ein Relay mit leerer Need-Menge sendet trotzdem, wenn niemand wiederholt; mindestens einer sendet also immer. Behauptet aber eine veraltete oder asymmetrische Matrix (oder per <code>nbrsym</code> erschlossene Bits), das gehörte Relay decke einen Schattenknoten ab, canceln die anderen und der Schattenknoten bleibt leer', w0: 'Frames, die im Cluster starben (von niemandem jenseits gehört); Beobachter-Knoten außerhalb des Clusters nötig', sc: 'cancel' },
+    { k: '--nbrrelay on', n: 'erzwungen in Produktion (prod_lock.h:221)', ok: '3,8 bis 6,4 Kopien je Nachricht gemessen; Cancel nach Abdeckung ist der größte Sendezeit-Hebel; Fall A gibt einer einzigen Brücke einen kurzen Weg', bad: 'Entscheidungen ruhen auf einer 12-h-Matrix und einer Symmetrie-Annahme (<code>nbrsym</code>); klassische Boards halten 64 Zeilen (Teil A 10.7); der Bench-Tag zeigte nur <code>CANCEL?</code>-Kandidaten; kein Nachweis nach dem Fix; gesperrt: ein schlechtes Feldergebnis lässt sich ohne neuen Build nicht abschalten', berg: 'gut: Fall A (allein deckt jemanden ab) bekommt nach 8 s den 150-ms-Ausweg', stadt: 'Risiko falsche Abdeckung: ein Cancel folgt nur auf eine gehörte fremde Wiederholung, Fall A wird nie gecancelt, und ein Relay mit leerer Need-Menge sendet trotzdem, wenn niemand wiederholt; mindestens einer sendet also immer. Behauptet aber eine veraltete oder asymmetrische Matrix (oder per <code>nbrsym</code> erschlossene Bits), das gehörte Relay decke einen Schattenknoten ab, canceln die anderen und der Schattenknoten bleibt leer', w0: 'Frames, die im Cluster starben (von niemandem jenseits gehört); Beobachter-Knoten außerhalb des Clusters nötig', sc: 'cancel' },
     { k: 'CSMA Age floor', n: 'Brief G: 20 s Stufe 1, 60 s Stufe 2 mit 100 ms + Jitter, Prio 1–3', ok: 'Sende-Aushungern gemessen (4,0 Sendungen/min, 316 Unterbrechungen); Replay 11,2 Sendungen/min', bad: 'Compile-Zeit, standardmäßig an, nur Replay. Keine neue Synchronisation: Prio 3 hatte schon vorher Basis 4500 ms und 11 Slot-Wahlen; Stufe 2 verkürzt auf 6 Wahlen (100 bis 275 ms) und fasst Prio 1 bis 3 zusammen. Haupt-Contra: <b>Prioritätsinversion</b>, ein gealtertes Prio-3-Relay kommt vor ein frisches Prio-1-ACK oder -DM. Boards ohne Radio-Objekt rechnen Sendezeit 0 und nutzen den 1500-ms-Deckel. Pro: greift nie direkt nach eigenem TX', berg: 'hilft dem Berg aus einer vollen Queue. Beim Hidden Terminal ist der Berg Opfer, nicht Täter: als Empfänger hört er Talknoten links und rechts, die sich gegenseitig nicht hören, und deren Frames kollidieren bei ihm', stadt: 'in einem verstopften Cluster wählen gealterte Frames aus nur 6 statt 11 Slots; gealterte Relays überholen frische ACKs und DMs', w0: 'Kollisionen nach einer Stufe-2-Eskalation (<code>aged2</code>-Zähler plus CRC-Fehler in der folgenden Sekunde) und Wartezeit frischer Prio-1-Frames hinter gealterten Relays', sc: 'burst' },
     { k: 'Echo-Freigabe', n: 'Echo gibt eigenen Gruppentext frei; Retry stoppt, wenn schon gehört', ok: '20 ignorierte Echos und 5 Nachrichten mit 3 Retries gemessen', bad: 'der Echo-Stopp für <code>SENT</code>-Gruppentext gab es schon vor QRT; DMs sind ausgenommen. Ein Echo eines Nachbarn beweist nur, dass der Nachbar ihn hat, nicht die ferne Seite. Echtes Contra: auf einem Gateway ist das erste Echo oft die Serverkopie eines anderen Gateways, sodass die eigene Funkinsel den Gruppentext eventuell nie bekommt', berg: 'neutral bis gut: das Echo des Bergs kommt meist von einem fernen Relay', stadt: 'Risiko: ein Echo von einem Knoten 50 m weiter stoppt den Retry, obwohl die Nachricht den Cluster nie verlassen hat', w0: 'durch ein Echo gestoppte Retries mit RSSI über z. B. −80 dBm', sc: 'echo' },
     { k: 'Retry in QRT verschoben', n: 'Retry wartet bis zur QRT-Freigabe (unter 16/20)', ok: '7 Verdrängungen, 4 Servertexte durch eigene Retries verloren', bad: 'der Retry wird bis zur QRT-Freigabe verschoben; nur ein Slot, der schon am Retry-Limit steht, gibt auf. Unter Last kommt die Wiederholung später, genau wenn es zählt', berg: 'selten in QRT, außer bei Rückstau', stadt: 'oft in QRT unter Last: Retries kommen erst nach der Freigabe' },
     { k: 'Server-Spiegelung', n: 'vom Server gespiegelte eigene Nachricht nicht eingereiht', ok: 'eigene Nachricht 311 s später erneut gesendet', bad: 'Positionen und Texte an nicht abonnierte Gruppen verlieren die Kopie fürs Telefon (Abweichung C)', berg: 'gut für die Sendezeit; Telefonkopie fehlt', stadt: 'gut für die Sendezeit; Telefonkopie fehlt' },
     { k: 'Puffer voll −2', n: 'Voller Puffer gibt −2, QTA bei jeder Tiefe; QRT-Freigabe unter 16, 60-s-Wiederholung', ok: '11 von 19 Drops bei 11 oder weniger belegten Slots; 6 min 57 s abgewiesen bei 15 freien Slots', bad: 'behandelte das Symptom der Ringlücken (Teil A Problem A); die Lücken sind mit dem Slot-Pool seit v4.40a.10.23 weg. Die Schwellen sind an einem Replay getunt', berg: 'gut', stadt: 'gut' },
-    { k: 'shortpath aus', n: 'erzwungen aus (prod_lock.h:176)', ok: 'der volle Pfad speist Nachbarschaftsmatrix, Loop-Check und gwcap; die Vorgabe war schon vorher aus', bad: 'längere Frames, aber nur etwa +98 ms je zusätzlichem Hop im Pfad (SF11, berechnet); gwcap schlägt bei langen eingespeisten Pfaden an (Teil A 10.1)', berg: 'etwas mehr Sendezeit je Relay auf dem belebtesten Knoten', stadt: 'etwas mehr Sendezeit je Kopie, mal viele Kopien' },
+    { k: 'shortpath aus', n: 'erzwungen aus (prod_lock.h:220)', ok: 'der volle Pfad speist Nachbarschaftsmatrix, Loop-Check und gwcap; die Vorgabe war schon vorher aus', bad: 'längere Frames, aber nur etwa +98 ms je zusätzlichem Hop im Pfad (SF11, berechnet); gwcap schlägt bei langen eingespeisten Pfaden an (Teil A 10.1)', berg: 'etwas mehr Sendezeit je Relay auf dem belebtesten Knoten', stadt: 'etwas mehr Sendezeit je Kopie, mal viele Kopien' },
     { k: 'Sperren', n: 'HN-Bericht auto, nbrsym an, pingtime/pingmax gesperrt, postime-Klemme 300 s', ok: 'stoppt Fehlkonfiguration (pingtime ohne Ziel brachte HEY/HN zum Schweigen)', bad: 'Sperren nehmen das Tuning im Feld; postime 300 s begrenzt den Track-Modus nicht', berg: 'neutral', stadt: 'neutral' },
     { k: 'Nicht gemacht', n: 'Finding 6 (90 s Server-Höchstalter), Rest von Finding 9; Finding 3 kam später', ok: 'Finding 3 (Gateway cancelt schon gehörte Server-Frames) ist seit v4.40a.10.23 im Code (GWRX-01): Server-Textframes nehmen am Nachbar-Cancel teil', bad: 'Finding 3 greift die 3,8 Kopien direkt an, ist im Feld aber nicht ausgewertet (Zählnacht auf DK5EN-98 offen). Finding 4 (Ring-Verdichtung) betrifft einen Ring, den es seit dem Pool nicht mehr gibt. Finding 6 und der Rest von Finding 9 bleiben offen', berg: '–', stadt: '–' }
   ];
@@ -1545,8 +1545,8 @@ function initPrio(){
     { n: '<code>{CET}</code>, <code>{SET}</code>, Server-Einspeisung', heute: ['3 (DONE)', '3 (4500)'], v1: ['3'], v2: ['3, <code>{CET}</code> mit TTL (Teil A 10.8)'] },
     { n: 'lokal getipptes <code>{SET}</code>, <code>{ping}</code>', heute: ['1/2 (einmal)', '3 (4500)'], v1: ['nicht festgelegt'], v2: ['nicht festgelegt'] },
     { n: 'EMCOMM, unsigniert', heute: ['–', '–'], v1: ['–'], v2: ['als Text, mit Warnung angezeigt'] },
-    { n: 'Position', heute: ['4 (5500)', '4 (5500)'], v1: ['4'], v2: ['4, Track-Budget (4.4 K3)'] },
-    { n: 'HEY (<code>H</code>, <code>HG</code>)', heute: ['5 (5500)', '5 (5500)'], v1: ['5'], v2: ['5'] }
+    { n: 'Position', heute: ['2 (3000)', '4 (5500)'], v1: ['2', '4'], v2: ['2', '4, Track-Budget (4.4 K3)'] },
+    { n: 'HEY (<code>H</code>, <code>HG</code>)', heute: ['2 (3000)', '5 (5500)'], v1: ['2', '5'], v2: ['2', '5'] }
   ];
   var TYPES = {
     emc: { n: 'EMCOMM sig.', c: 'mag' }, a41: { n: 'ACK 0x41', c: 'bad' }, ack: { n: ':ackNNN', c: 'orange' }, dm: { n: 'DM', c: 'warn' },
@@ -1576,8 +1576,8 @@ function initPrio(){
         return 2;
       case 'grp': return own ? 2 : 3;
       case 'cet': return 3;
-      case 'pos': return 4;
-      default: return 5;
+      case 'pos': return own ? 2 : 4;
+      default: return own ? 2 : 5;
     }
   }
   var KEYS = ['hey', 'pos', 'grp', 'dm', 'ack', 'a41', 'cet', 'emc'], W = [0.18, 0.2, 0.25, 0.1, 0.08, 0.04, 0.05, 0.05];
@@ -2192,8 +2192,8 @@ function initCells(){
 function initRoadmap(){
   var svg = $('#rm-svg'); if (!svg) return;
   var W = [
-    { k: 'W0', n: 'Messung', lo: 1, hi: 2, est: '1 bis 2 Wochen', st: 'part', s: 'teilweise', sd: 'Seit v4.40a.10.23 drin: <code>{CET}</code>-Alters-Logzeilen (<code>[CET];gw_rx|rx|tx</code>), <code>RING_DROP_STALE prio=</code>, Latenzzähler mit 32 Bit. Die 24-Stunden-Nacht auf DK5EN-98 lief bis 25.10.2026 16:21 und ist nicht ausgewertet. Offen: Alters- und Hop-Histogramme, HG je Ring, DM/ACK-Anteil, PER je SNR-Klasse, Beobachter-Knoten außerhalb eines Clusters.', c: 'Teil A Stufe 0 plus Metriken aus Abschnitt 3 (falsche Abdeckung über <code>removed_inferred</code>, Prioritätsinversion durch Stufe 2, Echo-Freigabe am Gateway), Zähler für Hop, <code>{SET}</code>, <code>{CET}</code>, HG, DM-Band, Taubheit beim Track-QRG-Wechsel (K0), PER je SNR-Klasse', g: 'Host-Gate; neue Golden Sets: Hop-Nibble-Korpus, CET-Alters-Replay (<code>test_cet_age</code>)', f: 'Logger-Daten DK5EN-98 (Freigabe am 24.10.2026 erteilt), Beobachter-Knoten außerhalb eines Clusters, eine Bench-Nacht' },
-    { k: 'W1', n: 'TX-Puffer', lo: 2, hi: 2, est: '2 Wochen', st: 'done', s: 'ausgeliefert', sd: 'Ausgeliefert in v4.40a.10.23 (24.10.2026) als W1a (Verfall, {CET}-Grenze), W1b (Slot-Pool, Füllstand) und W1c (Ersetzen, DM-Wiederholung im Slot). Bench auf DK5EN-1, -90, -92. Offen: Auswertung der DK5EN-98-Nacht, Bestätigung der Verfallszeiten, Relay-Seite der {CET}-Grenze auf Luft, Upstream-PR.', c: 'TTL je Priorität, Slot-Pool, Supersede (Teil A Stufen 1, 2, 4)', g: '<code>test_txring</code>, <code>test_txring_flood</code>, <code>test_txprio_replay</code>, <code>test_nbr_replay</code>, <code>test_cet_age</code>', f: 'gwflood-Replay auf DK5EN-1/-92/-90, 1 Nacht (einstündiger Replay nicht gelaufen)' },
+    { k: 'W0', n: 'Messung', lo: 1, hi: 2, est: '1 bis 2 Wochen', st: 'part', s: 'teilweise', sd: 'Seit v4.40a.10.23 drin: <code>{CET}</code>-Alters-Logzeilen (<code>[CET];gw_rx|rx|tx</code>), <code>RING_DROP_STALE prio=</code>, Latenzzähler mit 32 Bit. Die 93-Stunden-Messung auf DK5EN-98 (25. bis 29.10.2026) ist ausgewertet. Offen: Alters- und Hop-Histogramme, HG je Ring, DM/ACK-Anteil, PER je SNR-Klasse, Beobachter-Knoten außerhalb eines Clusters.', c: 'Teil A Stufe 0 plus Metriken aus Abschnitt 3 (falsche Abdeckung über <code>removed_inferred</code>, Prioritätsinversion durch Stufe 2, Echo-Freigabe am Gateway), Zähler für Hop, <code>{SET}</code>, <code>{CET}</code>, HG, DM-Band, Taubheit beim Track-QRG-Wechsel (K0), PER je SNR-Klasse', g: 'Host-Gate; neue Golden Sets: Hop-Nibble-Korpus, CET-Alters-Replay (<code>test_cet_age</code>)', f: 'Logger-Daten DK5EN-98 (Freigabe am 24.10.2026 erteilt, Messung 25. bis 29.10.2026 ausgewertet), Beobachter-Knoten außerhalb eines Clusters, eine Bench-Nacht' },
+    { k: 'W1', n: 'TX-Puffer', lo: 2, hi: 2, est: '2 Wochen', st: 'done', s: 'ausgeliefert', sd: 'Ausgeliefert in v4.40a.10.23 (24.10.2026) als W1a (Verfall, {CET}-Grenze), W1b (Slot-Pool, Füllstand) und W1c (Ersetzen, DM-Wiederholung im Slot). Bench auf DK5EN-1, -90, -92. Offen: Bestätigung der Verfallszeiten, Relay-Seite der {CET}-Grenze auf Luft. Upstream gemergt (PR #1238).', c: 'TTL je Priorität, Slot-Pool, Supersede (Teil A Stufen 1, 2, 4)', g: '<code>test_txring</code>, <code>test_txring_flood</code>, <code>test_txprio_replay</code>, <code>test_nbr_replay</code>, <code>test_cet_age</code>', f: 'gwflood-Replay auf DK5EN-1/-92/-90, 1 Nacht (einstündiger Replay nicht gelaufen)' },
     { k: 'W2', n: 'Pufferparität', lo: 2, hi: 2, est: '2 Wochen', st: 'parked', s: 'geparkt', sd: 'Die Kampagne TXP hat die zeitgealterte Dedup-Tabelle und die Dedup-Zeile des Füllstands als späteres Vorhaben geparkt. Die Ringgrößen 70, 100 und 60 gelten unverändert.', c: 'zeitgealterte Dedup, Abdeckungsfenster der Nachbarn, Puffer-Inventur, Byte-Pool-Studie', g: '<code>test_dedup_replay</code> mit Uhr (8813 Urteile, zwei Überläufe werden DUP), <code>test_topo_shadow</code>, RAM-Baseline (<code>tools/resource_baseline.json</code>)', f: 'DK5EN-98-Soak: kein <code>RX_DEDUP_NEW</code> für IDs älter als 39 min' },
     { k: 'W3', n: 'Hop-Klemme', lo: 0.6, hi: 1, est: '3 bis 5 Tage', st: 'open', s: 'nicht begonnen', sd: 'Konzept, nichts entschieden.', c: 'Nibble-Cap beim Relay (H1), gwcap-Review', g: 'neuer Nibble-Korpus mit gewickelten Frames; <code>test_aprs_corpus</code>', f: 'Anzahl Nibble > L vorher/nachher' },
     { k: 'W4', n: 'PN-Priorität', lo: 2, hi: 2, est: '2 Wochen', st: 'open', s: 'nicht begonnen', sd: 'Konzept, nichts entschieden. Die Voraussetzung W1 (Pool) steht.', c: 'ACK zuerst, DM-Band 2 mit Limit je Quelle, DM-Retries in QRT nach dem Pool; Studie S1 Next-Hop', g: '<code>test_ack_replay</code>, neues DM-Latenz-Replay (Golden: DG0OPK-DM-Rundläufe, 1 min ruhig / 4 min belastet)', f: 'Median und p95 der DM-Rundlaufzeit auf der Bench-Flotte, nur Gruppe <code>TEST</code> und eigene Knoten' },

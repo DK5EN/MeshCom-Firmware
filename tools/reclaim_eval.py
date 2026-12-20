@@ -150,7 +150,8 @@ def main(argv: list[str] | None = None) -> int:
         by_buf[buf] = by_buf.get(buf, 0) + lost
     for buf, lost in sorted(by_buf.items()):
         print(f"   {buf}: {lost}")
-    print(f"Telefon-Ring lost>0: {len(r.phone_lost)}  (Summe {sum(l for _, l in r.phone_lost)})")
+    print(f"Telefon-Ring lost>0: {len(r.phone_lost)}  (Summe {sum(l for _, l in r.phone_lost)})"
+          "  [normale nRF52-Builds ab 2026-12-19 drucken diese Zeile nicht]")
     print()
     if r.ringmax:
         print(f"TX-Ring: ringmax Spitze {max(r.ringmax)}  Fenster {len(r.ringmax)}  "

@@ -21,8 +21,20 @@ env.Append(  # noqa: F821
 if os.environ.get("MC_AU_DEV_CHANNEL") == "1":
     env.Append(CPPDEFINES=["MC_AU_DEV_CHANNEL"])  # noqa: F821
 
+# The second frame after every send (src/mc5_radio.h) is part of every firmware image. Host tests choose it per env, and
+# -DMC5_ENABLED=0|1 in PLATFORMIO_BUILD_FLAGS wins.
+if env.PioPlatform().name != "native" and "MC5_ENABLED" not in os.environ.get("PLATFORMIO_BUILD_FLAGS", ""):  # noqa: F821
+    env.Append(CPPDEFINES=[("MC5_ENABLED", "1")])  # noqa: F821
+
 # Bench only (OTA-LOWHEAP-01 / AU-30): MC_AU_TEST=1 compiles `--update forget` and
 # `--update unstage` into a normal (non-INSTRUMENT) build, so repeated Auto Update
 # download runs need no reflash between runs. Never set in CI or release builds.
 if os.environ.get("MC_AU_TEST") == "1":
     env.Append(CPPDEFINES=["MC_AU_TEST"])  # noqa: F821
+
+# 4 MB ESP32 boards: sscanf() is linked as siscanf(), the same without float formats (9 kB; siscanf is in the image anyway, tzset uses
+# it). The sources read floats with scanNum() (src/scan_num.h); tools/tests/test_scan_num.py keeps float formats out. The same for
+# printf() to a stream (13 kB), used by ESP_LOG and three plain texts of ours; Serial.printf() and snprintf() are other functions and
+# keep floats. Not on the 16 MB T-Deck family and the T5, which have the room and more libraries.
+if env.PioPlatform().name == "espressif32" and not env["PIOENV"].startswith(("t_deck", "t5_")):  # noqa: F821
+    env.Append(LINKFLAGS=["-Wl,--defsym=sscanf=siscanf", "-Wl,--defsym=_vfprintf_r=_vfiprintf_r"])  # noqa: F821

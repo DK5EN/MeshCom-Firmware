@@ -51,7 +51,7 @@ jobs:
       run: pip install --upgrade platformio
 
     - name: Install esptool extension
-      run: pip install --upgrade intelhex
+      run: pip install --upgrade intelhex zopfli==0.4.3
 
     - name: Install RAK Deps
       run: pio platform install nordicnrf52
@@ -155,7 +155,7 @@ jobs:
         n=$(echo "$apps" | wc -l)
         echo "ESP32 app images: $n"
         [ "$n" -ge 1 ] || { echo "::error::no ESP32 app image found"; exit 1; }
-        python3 tools/make_autoupdate.py --check $apps
+        python3 tools/make_autoupdate.py --check --best $apps
         z=$(ls .pio/build/*/*.autoupdate | wc -l)
         [ "$z" -eq "$n" ] || { echo "::error::$n app images but $z .autoupdate files"; exit 1; }
 

@@ -11,13 +11,16 @@ Blocks (--block, `all` runs them in this order):
              texts from another node: `[EMC];cap` at the 6th, which is still sent (14 messages in all)
   rm         `status` and `txq` as remote management to own nodes (password from MC_PW_<CALL> in .env): the copy
              on air has type 24 and the reply reaches the sender
-  pos        every node sends one position (`--sendpos`); the further values (`[MC5];rx;more`) per sender
+  pos        every node gets a known set of sensor values over the console (`--inject sens`, INSTRUMENT builds) and sends
+             one position (`--sendpos`) per phase (classic frame, builder frame, zeros); every value is compared with what
+             the receivers got: the MeshCom 4 tag in the text, the MeshCom 5 field or further value (PASS/PARTIAL/FAIL per
+             value); the injection is switched off again and `--posvalues` restored at the end
 
 Receivers are judged from the message page (`/?getmessages`, pieces joined by the JOIN RULE of src/long_text.h)
 and from the console capture. Missing parts are counted (PARTIAL), a wrong byte, order or marker is a FAIL.
 
 Traffic: group 9999 or a direct message to an own bench node (DK5EN-1, -14, -90, -92), checked in check_dest().
-Needs MC5_ENABLED + INSTRUMENT builds. All settings are restored, also after an error; the gateway role stays off
+Needs MC5_ENABLED + INSTRUMENT builds (the `pos` block also `--inject sens`). All settings are restored, also after an error; the gateway role stays off
 during the run. TX power is checked by the identity guard (at most 2 dBm).
 
 Usage: mc5_format.py --label F1 --block long --esp DK5EN-1=HOST --esp DK5EN-14=HOST --esp DK5EN-92=HOST \\
@@ -386,6 +389,11 @@ def eval_rm(logs: dict[str, Lines], ev: dict[str, object]) -> dict[str, object]:
 SCALE = {1: 0.1, 2: 0.1, 3: 1, 4: 0.1, 5: 0.1, 6: 1, 7: 1, 8: 0.01, 9: 0.1, 10: 0.001}
 
 
+def shown_on_page(x: float, page_text: str) -> bool:
+    """The value, written with 0 to 3 decimals, stands on the node's own page."""
+    return any(f"{x:.{d}f}" in page_text for d in (0, 1, 2, 3))
+
+
 def eval_pos(
     logs: dict[str, Lines], sender: str, t0: float, t1: float, page_text: str = ""
 ) -> dict[str, object]:
@@ -405,11 +413,7 @@ def eval_pos(
     shown = {}
     for n, v in vals.items():
         x = v * SCALE.get(n, 1)
-        shown[n] = (
-            (any(f"{x:.{d}f}" in page_text for d in (0, 1, 2, 3)) if page_text else None)
-            if n in SCALE
-            else None
-        )
+        shown[n] = (shown_on_page(x, page_text) if page_text else None) if n in SCALE else None
     return verdict(
         "PASS" if per and same else ("FAIL" if per else "NODATA"),
         why="" if same else "receivers disagree",
@@ -417,6 +421,231 @@ def eval_pos(
         numbers=nums,
         values=vals,
         on_own_page=shown,
+    )
+
+
+# ---------------------------------------------------------------- injected sensor values (`--inject sens`)
+
+
+class Sens(NamedTuple):
+    name: str  # name of `--inject sens <name>=<value>`
+    mc4: str  # tag letter of the MeshCom 4 text ("" = no tag)
+    mc4_res: float  # resolution of the tag as the firmware prints it
+    mc5: str  # key of the fixed field of the MeshCom 5 frame ("" = none)
+    mc5_res: float  # unit of that field
+    extra: int  # number of the further value (0 = none)
+    extra_res: float  # unit of the further value
+
+
+# Units: docs/architecture/13-mc5-frame-format.md (fields table and "Further values"), tags: src/pos_values.h posValTag().
+SENSORS = (
+    Sens("temp", "T", 0.1, "T", 0.1, 0, 0),
+    Sens("temp2", "O", 0.1, "O", 0.1, 0, 0),
+    Sens("hum", "H", 0.1, "H", 0.1, 0, 0),
+    Sens("press", "P", 0.1, "P", 0.1, 0, 0),
+    Sens("qfe", "F", 1.0, "F", 1.0, 0, 0),
+    Sens("qnh", "Q", 0.1, "Q", 0.1, 0, 0),
+    Sens("gas", "G", 0.1, "G", 0.1, 0, 0),
+    Sens("co2", "C", 1.0, "C", 1.0, 0, 0),
+    Sens("uv", "S", 0.1, "S", 0.1, 0, 0),
+    Sens("vbus", "U", 0.01, "U", 0.01, 0, 0),
+    Sens("vcurrent", "I", 0.1, "I", 0.1, 0, 0),
+    Sens("wind", "", 0, "", 0, 1, 0.1),
+    Sens("gust", "", 0, "", 0, 2, 0.1),
+    Sens("power", "", 0, "", 0, 7, 1.0),
+    Sens("shunt", "", 0, "", 0, 8, 0.01),
+    Sens("ntc", "", 0, "", 0, 9, 0.1),
+    Sens("analog", "", 0, "", 0, 10, 0.001),
+)
+SENS_BY_NAME = {s.name: s for s in SENSORS}
+# --posvalues of each phase: the classic frame carries P H T O F Q G C, the builder frame the selected values only
+PHASE_POSVALUES = {"classic": "off", "zero": "off", "builder": "vbus,vcurrent,uvindex,temp,hum"}
+PHASES = ("classic", "zero", "builder")
+_TAG = re.compile(r"/([A-Z])=(-?\d+(?:\.\d+)?)")
+_POSTEXT = re.compile(r"^[!=@]?\d{4}\.\d{2}[NS].\d{5}\.\d{2}[EW]")
+_INJ = re.compile(r"\[INJ\];sens;([a-z0-9]+);(\S+)")
+_PV = re.compile(r"--posvalues (\S+)")
+
+
+def inject_sets(k: int) -> dict[str, dict[str, float]]:
+    """Known values per phase for the k-th sender; every sender gets other numbers so a mix-up shows."""
+
+    def r(x: float) -> float:
+        return round(x, 3)
+
+    return {
+        "classic": {
+            "temp": r(20.5 + k),
+            "temp2": r(-3.5 - k),
+            "hum": r(40.5 + k),
+            "press": r(1010.2 + k),
+            "qfe": r(120 + k),
+            "qnh": r(1020.1 + k),
+            "gas": r(100.4 + k),
+            "co2": r(450 + k),
+            "wind": r(12.3 + k),
+            "gust": r(25.6 + k),
+            "power": r(1200 + 10 * k),
+            "shunt": r(-12.34 - 0.5 * k),
+            "ntc": r(-5.2 - k),
+            "analog": r(3.301 + 0.1 * k),
+        },
+        "builder": {
+            "vbus": r(12.34 + 0.5 * k),
+            "vcurrent": r(-250.5 - k),
+            "uv": r(7.5 - 0.5 * k),
+            "temp": r(20.5 + k),
+            "hum": r(40.5 + k),
+        },
+        # a legitimate 0: temperatures are readings, and an injected 0 counts as delivered for every further value
+        "zero": {
+            "temp": 0.0,
+            "temp2": 0.0,
+            "wind": 0.0,
+            "gust": 0.0,
+            "power": 0.0,
+            "shunt": 0.0,
+            "ntc": 0.0,
+            "analog": 0.0,
+        },
+    }
+
+
+def inject_commands(vals: dict[str, float]) -> list[str]:
+    """`--inject sens a=1 b=2 ...`, four pairs per console line."""
+    items = [f"{n}={v:g}" for n, v in vals.items()]
+    return [f"--inject sens {' '.join(items[i : i + 4])}" for i in range(0, len(items), 4)]
+
+
+def injected_ok(reply: str, vals: dict[str, float]) -> list[str]:
+    """Names of `vals` the node did not confirm with `[INJ];sens;<name>;<value>` (an `err` line confirms nothing)."""
+    got = {m[1]: m[2] for m in _INJ.finditer(reply)}
+    bad = []
+    for n, v in vals.items():
+        try:
+            if abs(float(got[n]) - v) > 1e-4 * max(1.0, abs(v)):
+                bad.append(n)
+        except (KeyError, ValueError):
+            bad.append(n)
+    return bad
+
+
+def parse_posvalues(reply: str) -> str | None:
+    """`--posvalues off (classic frame)` or `--posvalues temp,hum (up to ...)`: the argument that restores it."""
+    m = _PV.search(reply)
+    return m[1] if m else None
+
+
+def mc4_tags(text: str) -> dict[str, float] | None:
+    """The `/X=value` tags of a position text, None when the text is not a position."""
+    if not _POSTEXT.match(text):
+        return None
+    return {m[1]: float(m[2]) for m in _TAG.finditer(text)}
+
+
+def same(got: float, want: float, res: float) -> bool:
+    """Equal within half the resolution of the field (the value is rounded to it)."""
+    return abs(got - want) <= res / 2 + 1e-9
+
+
+def pos_places(
+    logs: dict[str, Lines], sender: str, t0: float, t1: float, r5: str
+) -> dict[str, list[dict[str, float]]]:
+    """What was seen of the sender's position: tx (own MeshCom 4 text), rx4 (text at the listen 4 nodes), rx5 (frames at
+    the listen 5 node: fixed fields by key, further values as `x<number>`). Each entry is one frame."""
+    out: dict[str, list[dict[str, float]]] = {"tx": [], "rx4": [], "rx5": []}
+    for m in parse_tx([(t, ln) for t, ln in logs.get(sender, []) if t0 - 1 <= t <= t1 + 5]):
+        if m.src == sender and (tags := mc4_tags(m.text)) is not None:
+            out["tx"].append(tags)
+    for call, lines in logs.items():
+        if call == sender or call == r5:
+            continue
+        for m in parse_capture([(t, ln) for t, ln in lines if t0 - 1 <= t <= t1 + 5]):
+            if m.src == sender and (tags := mc4_tags(m.text)) is not None:
+                out["rx4"].append(tags)
+    for _, f in rx_frames(logs.get(r5, []), t0, t1 + 5):
+        if f.get("type") == 1 and f"{f['call']}-{f['ssid']}" == sender:
+            row: dict[str, float] = {
+                k: float(v) for k, v in f["fields"].items() if isinstance(v, int)
+            }
+            row.update({f"x{n}": float(v) for n, v in f["extra"]})
+            out["rx5"].append(row)
+    return out
+
+
+def eval_value(
+    places: dict[str, list[dict[str, float]]], s: Sens, want: float
+) -> dict[str, object]:
+    """One injected value: PASS (every place that carries it agrees, MeshCom 4 and 5), PARTIAL (nothing wrong, but a place
+    had no frame), FAIL (a frame carries another value or lacks it)."""
+    seen: dict[str, str] = {}
+    wrong: list[str] = []
+
+    def judge(
+        place: str, frames: list[dict[str, float]], key: str, unit: float, res: float
+    ) -> None:
+        if not frames:
+            seen[place] = "no frame"
+            return
+        for fr in frames:
+            if key not in fr:
+                wrong.append(f"{place}: no {key}")
+                seen[place] = "missing"
+            elif not same(fr[key] * unit, want, res):
+                wrong.append(f"{place}: {fr[key] * unit:g}")
+                seen[place] = f"{fr[key] * unit:g}"
+        seen.setdefault(place, "ok")
+
+    if s.mc4:
+        judge("tx", places["tx"], s.mc4, 1.0, s.mc4_res)
+        judge("rx4", places["rx4"], s.mc4, 1.0, s.mc4_res)
+        judge("rx5", places["rx5"], s.mc5, s.mc5_res, s.mc5_res)
+    else:
+        judge("rx5", places["rx5"], f"x{s.extra}", s.extra_res, s.extra_res)
+    ok = [p for p, v in seen.items() if v == "ok"]
+    gaps = [p for p, v in seen.items() if v == "no frame"]
+    if wrong:
+        v, why = "FAIL", "; ".join(wrong)
+    elif not ok:
+        v, why = "PARTIAL", "no frame heard"
+    elif gaps:
+        v, why = "PARTIAL", "no frame at " + ", ".join(gaps)
+    else:
+        v, why = "PASS", ""
+    return {"name": s.name, "want": want, "verdict": v, "why": why, "places": seen}
+
+
+def eval_pos_inject(
+    logs: dict[str, Lines],
+    sender: str,
+    t0: float,
+    t1: float,
+    r5: str,
+    inject: dict[str, float],
+    confirmed_ok: bool = True,
+    page_text: str = "",
+) -> dict[str, object]:
+    """Verdict of one sender and phase, per injected value and as a whole (the worst value counts)."""
+    if not confirmed_ok:
+        return verdict("FAIL", why="injection not confirmed by the node", detail=[])
+    places = pos_places(logs, sender, t0, t1, r5)
+    detail = [eval_value(places, SENS_BY_NAME[n], v) for n, v in inject.items()]
+    if page_text:
+        for d in detail:
+            s = SENS_BY_NAME[str(d["name"])]
+            d["on_own_page"] = shown_on_page(float(d["want"]), page_text) if s.extra else None  # type: ignore[arg-type]
+    if not any(places.values()):
+        return verdict(
+            "FAIL", why="no frame of the sender heard", frames={k: 0 for k in places}, detail=detail
+        )
+    vs = {str(d["verdict"]) for d in detail}
+    worst = "FAIL" if "FAIL" in vs else ("PARTIAL" if "PARTIAL" in vs else "PASS")
+    bad = [f"{d['name']} {d['verdict']}" for d in detail if d["verdict"] != "PASS"]
+    return verdict(
+        worst,
+        why=", ".join(bad),
+        frames={k: len(v) for k, v in places.items()},
+        detail=detail,
     )
 
 
@@ -521,6 +750,28 @@ def analyse_event(
         )
     elif kind == "rm":
         rows.append({**base, "to": ev["target"], "mode": str(ev["cmd"]), **eval_rm(logs, ev)})
+    elif kind == "pos" and "inject" in ev:
+        page = ""
+        pf = d / "pages" / f"{int(ev['idx']):02d}-{snd}.html"  # type: ignore[call-overload]
+        if pf.exists():
+            page = re.sub(r"<[^>]+>", " ", pf.read_text(encoding="utf-8", errors="replace"))
+        rows.append(
+            {
+                **base,
+                "to": "all",
+                "mode": str(ev["phase"]),
+                **eval_pos_inject(
+                    logs,
+                    snd,
+                    t0,
+                    t1,
+                    str(ev["r5"]),
+                    dict(ev["inject"]),  # type: ignore[call-overload]
+                    bool(ev.get("confirmed", True)),
+                    page,
+                ),
+            }
+        )
     elif kind == "pos":
         page = ""
         pf = d / "pages" / f"{int(ev['idx']):02d}-{snd}.html"  # type: ignore[call-overload]
@@ -563,7 +814,13 @@ def analyse(d: Path) -> int:
         )
         print(table(sub))
         for r in sub:
-            if r["block"] == "pos":
+            if r["block"] == "pos" and "detail" in r:
+                for d in r["detail"]:  # type: ignore[attr-defined]
+                    print(
+                        f"  {r['from']} {r['mode']}: {d['name']} want {d['want']:g} {d['verdict']} "
+                        f"{d['places']}" + (f" ({d['why']})" if d["why"] else "")
+                    )
+            elif r["block"] == "pos":
                 print(
                     f"  {r['from']}: numbers {r['numbers']} values {r['values']} on own page {r['on_own_page']}"
                 )
@@ -831,25 +1088,82 @@ def run_rm(cx: Ctx) -> None:
     print("rm: done", flush=True)
 
 
+def injection_off(c: Capture) -> bool:
+    """`--inject sens off` until the node answers `[INJ];sens;all;off` (three tries)."""
+    return any("[INJ];sens;all;off" in ask(c, "--inject sens off", 2) for _ in range(3))
+
+
+POS_FREQ = "434.4000"  # the pos block runs here, apart from the MeshCom channel
+
+
+def node_freq(info: str) -> str | None:
+    m = re.search(r"\.\.\.FREQ (\d+\.\d+) MHz", info)
+    return m[1] if m else None
+
+
+def set_freq(c: Capture, mhz: str, tries: int = 4) -> bool:
+    """`--txfreq`, read back over `--info`: the answer line alone can get lost."""
+    for _ in range(tries):
+        ask(c, f"--txfreq {mhz}", 3)
+        got = node_freq(ask(c, "--info", 5))
+        if got is not None and abs(float(got) - float(mhz)) < 0.001:
+            return True
+    return False
+
+
 def run_pos(cx: Ctx) -> None:
-    if not cx.configure(set(OWN)):
-        return
+    """Per sender and phase: `--posvalues`, a clean `--inject sens off`, the known values, `--sendpos`. The receivers are
+    the next nodes in OWN order (ring(): one listens for MeshCom 5, the others for MeshCom 4)."""
     for snd in OWN:
-        ev = cx.add(block="pos", kind="pos", case=f"{snd} position", sender=snd, t0=time.time())
-        ask(cx.caps[snd], "--sendpos", 1)
-        time.sleep(cx.a.spacing)
-        ev["t1"] = time.time()
-        if snd != RAK:
-            for p in ("wx", "position"):
-                try:
-                    (cx.out / "pages").mkdir(exist_ok=True)
-                    with open(
-                        cx.out / "pages" / f"{int(ev['idx']):02d}-{snd}.html", "a", encoding="utf-8"
-                    ) as f:  # type: ignore[call-overload]
-                        f.write(fetch(f"http://{cx.hosts[snd]}/?page={p}"))
-                except OSError as e:
-                    print(f"{snd}: page {p}: {e}", file=sys.stderr)
-        cx.save()
+        r5, _, _ = ring(snd)
+        if not cx.configure({r5}):
+            continue
+        cap = cx.caps[snd]
+        sets = inject_sets(OWN.index(snd))
+        for phase in PHASES:
+            vals = sets[phase]
+            ask(cap, f"--posvalues {PHASE_POSVALUES[phase]}", 1.5)
+            ask(cap, "--inject sens off", 1.5)
+            bad: list[str] = list(vals)
+            # a console line can get lost: ask again until every value is confirmed
+            for _ in range(3):
+                reply = "".join(ask(cap, line, 1.5) for line in inject_commands(vals))
+                bad = injected_ok(reply, vals)
+                if not bad:
+                    break
+            ev = cx.add(
+                block="pos",
+                kind="pos",
+                case=f"{snd} {phase}",
+                sender=snd,
+                phase=phase,
+                inject=vals,
+                r5=r5,
+                confirmed=not bad,
+                t0=time.time(),
+            )
+            if bad:
+                print(f"{snd}: {phase}: injection not confirmed for {bad}", file=sys.stderr)
+                ev["t1"] = time.time()
+                cx.save()
+                continue
+            ask(cap, "--sendpos", 1)
+            time.sleep(cx.a.spacing)
+            ev["t1"] = time.time()
+            if snd != RAK and phase == "classic":
+                for p in ("wx", "position"):
+                    try:
+                        (cx.out / "pages").mkdir(exist_ok=True)
+                        with open(
+                            cx.out / "pages" / f"{int(ev['idx']):02d}-{snd}.html",
+                            "a",
+                            encoding="utf-8",
+                        ) as f:  # type: ignore[call-overload]
+                            f.write(fetch(f"http://{cx.hosts[snd]}/?page={p}"))
+                    except OSError as e:
+                        print(f"{snd}: page {p}: {e}", file=sys.stderr)
+            cx.save()
+        ask(cap, "--inject sens off", 1.5)
     print("pos: done", flush=True)
 
 
@@ -864,7 +1178,7 @@ def estimate(block: str, spacing: float, tail: float) -> int:
         "gap": cfg + spacing * 3 + tail + 8,
         "emcom": cfg + (spacing * 8 + 30) + (spacing * 6 + 30),
         "rm": cfg + 6 * (spacing + 25),
-        "pos": cfg + 4 * (spacing + 8),
+        "pos": cfg + 4 * (len(PHASES) * (spacing + 12) + 8),
     }
     return int(sum(t.values()) if block == "all" else t[block]) + 90
 
@@ -892,6 +1206,7 @@ def run(a: argparse.Namespace) -> int:
     }
     caps[RAK_CALL] = SerialCapture(RAK_CALL, a.rak_port, out / f"{RAK_CALL}.log")
     restore: dict[str, list[str]] = {}
+    freqs: dict[str, str] = {}
     cx = Ctx(a, caps, hosts, out, [])
     rc = 0
     try:
@@ -912,7 +1227,7 @@ def run(a: argparse.Namespace) -> int:
             restore[call] = [
                 "--listen 4",
                 "--mc5tx on",
-                "--mc5sync 56",
+                "--mc5sync 67",
                 f"--mesh {mesh[1]}",
                 "--loradebug off",
             ]
@@ -924,6 +1239,25 @@ def run(a: argparse.Namespace) -> int:
             if GROUP not in groups:  # the message page shows only the groups the node has set
                 restore[call].append(f"--setgrc {';'.join(groups)}")
                 ask(c, f"--setgrc {';'.join([*groups, GROUP][-6:])}", 2)
+            if a.block in (
+                "pos",
+                "all",
+            ):  # injection and the position value list are RAM / flash state to give back
+                pv = parse_posvalues(ask(c, "--posvalues", 3))
+                if pv is None:
+                    print(f"{call}: no --posvalues state to restore", file=sys.stderr)
+                    return 1
+                restore[call].insert(0, "--inject sens off")
+                restore[call].append(f"--posvalues {pv}")
+                # positions go to everybody: invented values must not reach foreign nodes and gateways
+                mhz = node_freq(info)
+                if mhz is None:
+                    print(f"{call}: no frequency in --info", file=sys.stderr)
+                    return 1
+                freqs[call] = mhz
+                if not set_freq(c, POS_FREQ):
+                    print(f"{call}: --txfreq {POS_FREQ} not confirmed", file=sys.stderr)
+                    return 1
             if a.block in ("rm", "all") and re.search(r"\.\.\.RM: off", info):
                 restore[call].append("--remotemgmt off")
                 ask(c, "--remotemgmt on", 2)
@@ -954,12 +1288,22 @@ def run(a: argparse.Namespace) -> int:
         for call, cmds in restore.items():
             for cmd in cmds:
                 try:
-                    if not applied(caps[call], cmd):
+                    if cmd == "--inject sens off":
+                        if not injection_off(caps[call]):
+                            print(f"{call}: INJECTION NOT SWITCHED OFF", file=sys.stderr)
+                    elif not applied(caps[call], cmd):
                         print(f"{call}: restore '{cmd}' not confirmed", file=sys.stderr)
                 except Exception as e:  # noqa: BLE001 - report and restore the others
                     print(f"{call}: restore '{cmd}' failed: {e}", file=sys.stderr)
             if "--gateway on" in cmds and not gateway_restored(caps[call]):
                 print(f"{call}: GATEWAY ROLE NOT RESTORED", file=sys.stderr)
+        if freqs:
+            time.sleep(15)  # nothing with an invented value may still wait for its turn to be sent
+        for call, mhz in freqs.items():
+            if not set_freq(caps[call], mhz):
+                print(
+                    f"{call}: FREQUENCY NOT RESTORED, set --txfreq {mhz} by hand", file=sys.stderr
+                )
         for c in caps.values():
             c.close()
     return analyse(out) or rc
@@ -1033,7 +1377,7 @@ def main() -> int:
     ap.add_argument("--esp", action="append", default=[], metavar="CALL=HOST")
     ap.add_argument("--rak-port")
     ap.add_argument("--rak-host")
-    ap.add_argument("--sync", choices=["67", "73", "55", "56"], default="73")
+    ap.add_argument("--sync", choices=["67", "73", "55", "56"], default="67")
     ap.add_argument("--spacing", type=float, default=12.0)
     ap.add_argument("--tail", type=float, default=40.0)
     ap.add_argument("--rm-wait", type=float, default=45.0, help="seconds to wait for an RM reply")

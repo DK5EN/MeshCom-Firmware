@@ -73,6 +73,11 @@ run python3 test/golden/producer_match_lint.py
 # two pages in step when a switch is added, renamed or dropped.
 run python3 test/golden/info_switch_lint.py --self-test
 run python3 test/golden/info_switch_lint.py
+# IMAGE-SLIM-01 wave 2: on a normal nRF52 build the --debug/--bledebug/--wxdebug output is compiled
+# out through src/debug_gate.h (DBG_GEN/DBG_BLE/DBG_WX); a raw `if(bDEBUG)` read in shared or nRF52
+# code would bring its strings back. Fails on any read outside the allowlist.
+run python3 test/golden/debug_gate_lint.py --self-test
+run python3 test/golden/debug_gate_lint.py
 # settings_layout_lint.py (the struct-twin diff between src/esp32/esp32_flash.h
 # and src/nrf52/WisBlock-API.h) was retired in the D1-04 W3 struct merge: with
 # ONE struct (src/meshcom_settings.h) there is no twin left to diff. Its
