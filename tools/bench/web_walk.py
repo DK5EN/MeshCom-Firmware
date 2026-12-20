@@ -28,7 +28,7 @@ PROBE = """() => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const L = document.querySelector('#content_layer') || document.body, W = document.documentElement.clientWidth;
   const name = e => (e.id || e.className || e.tagName) + ': ' + (e.textContent || '').trim().slice(0, 40);
-  const clipped = e => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; };
+  const clipped = (e, top) => { for (let p = e.parentElement; p && p !== top; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; };
   return {
     selects: [...L.querySelectorAll('select')].map(s => ({id: s.id, shown: vis(s), value: s.value,
       label: (L.querySelector('label[for="' + s.id + '"]') || {textContent: s.getAttribute('aria-label') || ''}).textContent.trim(),
@@ -36,6 +36,8 @@ PROBE = """() => {
     cards: [...L.querySelectorAll('.cardlabel')].map(c => c.textContent.trim()),
     pageWider: document.documentElement.scrollWidth - W,
     outside: [...L.querySelectorAll('*')].filter(e => vis(e) && e.getBoundingClientRect().right > W + 1 && !clipped(e)).slice(0, 5).map(name),
+    overCard: [...L.querySelectorAll('.cardlayout *')].filter(e => vis(e) && !e.classList.contains('cardtoggle') && !e.closest('.cardtoggle')
+      && e.getBoundingClientRect().right > e.closest('.cardlayout').getBoundingClientRect().right + 1 && !clipped(e, e.closest('.cardlayout'))).slice(0, 5).map(name),
     noIcon: [...document.querySelectorAll('i.ic, img')].filter(e => vis(e) && (e.tagName === 'IMG' ? !e.naturalWidth
       : ![getComputedStyle(e).maskImage, getComputedStyle(e).webkitMaskImage, getComputedStyle(e).backgroundImage].some(v => v && v !== 'none'))).map(name),
     noName: [...L.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e => vis(e) && !(e.labels && e.labels.length) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.title && !e.placeholder).map(e => e.id || e.name || e.outerHTML.slice(0, 60)),
@@ -86,6 +88,7 @@ def walk(page: Page, host: str, out: Path, theme: str, view: str, shots: bool) -
             bad.append(f"{shut} cards did not open")
         if got["pageWider"] > 1:
             bad.append(f"page is {got['pageWider']} px wider than the window: {got['outside']}")
+        bad += [f"over the edge of its card: {n}" for n in got["overCard"]]
         bad += [f"no icon: {n}" for n in got["noIcon"]]
         bad += [f"field without a name: {n}" for n in got["noName"]]
         for s in got["selects"]:

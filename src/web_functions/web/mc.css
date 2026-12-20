@@ -18,7 +18,7 @@
 html[data-font=s] {--fscale:.85;}
 html[data-font=l] {--fscale:1.2;}
 /* WEB-UI-02 Chrome check at 380 px: long selects (auto update) and the file input pushed the grid past the card; grid cells may shrink, selects stop at 55vw */
-@media screen and (max-width:600px) {html {font-size:calc(12px*var(--fscale));} :root{--widthfactor:0.7;--navicon:20px;} .grid>* {min-width:0;} .grid2 {grid-template-columns:minmax(0,550px) minmax(min-content,50px);} #content_inner select {max-width:55vw;} #content_inner input[type=file] {max-width:100%;min-width:0;box-sizing:border-box;}}
+@media screen and (max-width:600px) {html {font-size:calc(12px*var(--fscale));} :root{--widthfactor:0.7;--navicon:20px;} .grid>* {min-width:0;} .grid.grid2 {grid-template-columns:minmax(0,550px) minmax(min-content,50px);} #content_inner select {max-width:55vw;} #content_inner .grid3 select {max-width:46vw;} #content_inner input[type=file] {max-width:100%;min-width:0;box-sizing:border-box;}}
 @media screen and (min-width:601px) {html {font-size:calc(14px*var(--fscale));} :root{--widthfactor:1.0;}}
 @media screen and (min-width:801px) {html {font-size:calc(14px*var(--fscale));} :root{--widthfactor:1.0;}}
 h1,h2,h3,h4,h5,h6,small,code,pre,kbd,samp,button,input,select,textarea {font-size:inherit;}
