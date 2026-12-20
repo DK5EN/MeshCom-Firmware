@@ -1074,8 +1074,7 @@
   "board": "esp32s3_flash_16MB",
   "board_build.app_partition_name": "app",
   "board_build.arduino.memory_type": "qio_opi",
-  "board_build.arduino.partitions": "partitions-16MB-safeboot.csv",
-  "board_build.partitions": "partitions-4MB-safeboot.csv",
+  "board_build.partitions": "partitions-16MB-safeboot.csv",
   "board_upload.flash_size": "16MB",
   "build_flags": [
    "-D MONITOR_SPEED=115200",
@@ -1234,7 +1233,7 @@
  "env:T-ETH-ELITE_1262": {
   "board": "esp32-s3-devkitc-1-n16r8",
   "board_build.app_partition_name": "app",
-  "board_build.partitions": "partitions-4MB-safeboot.csv",
+  "board_build.partitions": "partitions-16MB-safeboot.csv",
   "board_upload.flash_size": "16MB",
   "board_upload.maximum_size": "16777216",
   "build_flags": [
