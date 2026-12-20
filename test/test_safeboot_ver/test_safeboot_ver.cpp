@@ -7,6 +7,7 @@
 #include <unity.h>
 #include "../support/repo_file.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -188,6 +189,45 @@ static void test_main_cpp_marker_comes_only_from_macro(void) {
     TEST_ASSERT_EQUAL_size_t(1, countOccurrences(src, "= SAFEBOOT_MARKER;"));
 }
 
+// TDECK-LAG-01: the scan runs in the loop task when a web page first asks for the version. Reading the whole
+// partition held LoRa for about 500 ms; with the marker found it must stop.
+static size_t bytesUntilSettled(const std::string &s, int &ver) {
+    SafebootVerScan sc;
+    size_t off = 0;
+    while (off < s.size() && !sc.settled()) {
+        const size_t n = std::min<size_t>(256, s.size() - off);
+        sc.feed((const uint8_t *)s.data() + off, n);
+        off += n;
+    }
+    ver = sc.version();
+    return off;
+}
+
+static void test_scan_settles_at_the_marker(void) {
+    int v = -1;
+    for (const char *f : {"safeboot.bin", "safeboot-s3.bin"}) {
+        const std::string img = repo_slurp(f);
+        TEST_ASSERT_LESS_OR_EQUAL_UINT32_MESSAGE(32 * 1024, bytesUntilSettled(img, v), f);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(scanWhole(img), v, f);
+    }
+    // marker across two reads; no marker (old Safeboot): everything is read and the legacy rule decides
+    TEST_ASSERT_EQUAL_UINT32(512, bytesUntilSettled(std::string(250, 'x') + "MCSB;ver;007" + std::string(5000, 'y'), v));
+    TEST_ASSERT_EQUAL_INT(7, v);
+    const std::string old = "FWS2 fwstage " + std::string(5000, 'y') + " nocap";
+    TEST_ASSERT_EQUAL_UINT32(old.size(), bytesUntilSettled(old, v));
+    TEST_ASSERT_EQUAL_INT(1, v);
+    // an invalid marker does not settle
+    TEST_ASSERT_EQUAL_UINT32(3000 + 12, bytesUntilSettled("MCSB;ver;000" + std::string(3000, 'y'), v));
+    TEST_ASSERT_EQUAL_INT(0, v);
+}
+
+static void test_version_lookup_stops_when_settled(void) {
+    const std::string s = repo_slurp("src/esp32/fw_update_net.cpp");
+    const size_t a = s.find("SafebootVerScan sc;");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(s.substr(a, 400).find("off < p->size && !sc.settled()") != std::string::npos, "fwNetSafebootVersion() reads on");
+}
+
 int main(int argc, char **argv) {
     (void)argc;
     (void)argv;
@@ -207,6 +247,8 @@ int main(int argc, char **argv) {
     RUN_TEST(test_min_not_above_current);
     RUN_TEST(test_repo_safeboot_bin_is_au_capable);
     RUN_TEST(test_repo_safeboot_s3_bin_is_au_capable);
+    RUN_TEST(test_scan_settles_at_the_marker);
+    RUN_TEST(test_version_lookup_stops_when_settled);
     RUN_TEST(test_main_cpp_marker_comes_only_from_macro);
     return UNITY_END();
 }
