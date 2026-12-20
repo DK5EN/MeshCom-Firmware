@@ -235,7 +235,7 @@ input[role=switch]:disabled:checked {background-color:var(--mcsw1);}
 #posprev {font-family:monospace;margin:7px 0;padding:6px;border:solid 1px var(--mcline);border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere;}
 #posstat {min-height:1.4em;margin:4px 0;}
 #posstat.telerr {color:var(--mcred);font-weight:bold;}
-@media (max-width:700px) {#poscard #posrows .telrow {grid-template-columns:1.6em 1fr 3em;row-gap:2px;}#poscard .pfhd {display:none;}#poscard .pfair, #poscard .pfsrc {grid-column:2/-1;}#poscard .pfm, #poscard .pfbtn {grid-column:2/-1;justify-self:start;}}
+@media (max-width:700px) {#poscard #posrows .telrow {grid-template-columns:1.6em 1fr auto;row-gap:2px;}#poscard #posrows .pfhd {display:none;}#poscard .pfb {grid-column:3;grid-row:1;}#poscard .pfair, #poscard .pfsrc {grid-column:2/-1;}#poscard .pfm, #poscard .pfbtn {grid-column:2/-1;justify-self:start;}#poscard .pfm {padding:1px 6px;}}
 .symtile,.symt{display:inline-block;position:relative;width:24px;height:24px;background-size:192px 96px;background-repeat:no-repeat;background-color:#fff;border-radius:3px;vertical-align:middle;flex:none;}
 .symov{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font:bold 14px/1 sans-serif;color:#000;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff;pointer-events:none;}
 #symbtn{display:inline-flex;align-items:center;gap:8px;min-height:2.2em;}

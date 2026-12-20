@@ -583,6 +583,7 @@ void sub_page_setup()
     setupCardOpen("Mesh and gateway", "Open this for mesh forwarding and the gateway.", false, "grid2");
     _create_setup_switch_element("mesh", "Mesh", "enable mesh/forwarding of received LoRa messages", bMESH);
     _create_setup_switch_element("gateway", "Gateway", "HamNet/Internet gateway", bGATEWAY);
+    setupGrid("grid3");
     { // WEB-GWSRV-01: country server of the gateway, from the central table (gw_servers.cpp); setparam gwsrv -> --gateway srv
         #if defined(MC_AU_DEV_CHANNEL)
         const bool devBuild = true;

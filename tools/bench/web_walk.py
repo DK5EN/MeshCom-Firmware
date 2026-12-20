@@ -61,6 +61,7 @@ def walk(page: Page, host: str, out: Path, theme: str, view: str, shots: bool) -
     page.on("response", lambda r: errors.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
     page.add_init_script(f"localStorage.setItem('mcTheme','{theme}')")
     page.goto(f"http://{host}/", timeout=60000)
+    page.wait_for_selector(".nav_button", state="attached", timeout=60000)
     page.wait_for_timeout(2500)
     names: list[str] = page.evaluate(
         """() => [...document.querySelectorAll('.nav_button')].map(b => (b.getAttribute('onclick') || '').match(/^loadPage\\('([a-z]+)'/)).filter(Boolean).map(m => m[1])"""
@@ -92,6 +93,9 @@ def walk(page: Page, host: str, out: Path, theme: str, view: str, shots: bool) -
                 bad.append(f"dropdown {s['id']}: empty list or empty entry")
             if len(set(s["options"])) != len(s["options"]):
                 bad.append(f"dropdown {s['id']}: double entry")
+        raw = page.evaluate("() => { const t = document.querySelector('#content_layer').innerHTML; return [...t].filter(c => (c < ' ' && !'\\n\\r\\t'.includes(c)) || c === '\\ufffd').length; }")
+        if raw:
+            bad.append(f"{raw} damaged characters in the page")
         if got["chars"] < 20:
             bad.append("page is empty")
         pages[name] = {"findings": bad, "cards": got["cards"], "dropdowns": {s["id"]: s for s in got["selects"]}}
@@ -116,6 +120,9 @@ def main() -> int:
                 r = walk(ctx.new_page(), host, a.out, theme, view, True)
                 ctx.close()
                 res[f"{view}-{theme}"] = r
+                if not r["pages"]:
+                    found += 1
+                    print(f"{host} {view} {theme}: no page found", flush=True)
                 for name, pg in r["pages"].items():
                     for f in pg["findings"]:
                         found += 1
