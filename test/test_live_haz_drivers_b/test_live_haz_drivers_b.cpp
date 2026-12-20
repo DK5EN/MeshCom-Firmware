@@ -30,7 +30,10 @@ void test_live18_bme_altitude_checked_before_cast()
   std::string s = repo_slurp("src/bme680.cpp");
   TEST_ASSERT_FALSE(has(s, "int bme_alt = bme.readAltitude("));
   TEST_ASSERT_FALSE(has(s, "readAltitude("));
-  TEST_ASSERT_TRUE(has(s, "baroAltFromBase(meshcom_settings.node_press, fBasePress680, fBaseAltidude680)"));
+  // property: the altitude comes from the pressure of the SAME good read (press680), not from the shared setting, which a
+  // skipped write (APP-SENS-01 sensMayWrite) may hold from another sensor
+  TEST_ASSERT_TRUE(has(s, "baroAltFromBase(press680, fBasePress680, fBaseAltidude680)"));
+  TEST_ASSERT_FALSE(has(s, "baroAltFromBase(meshcom_settings.node_press"));
   TEST_ASSERT_TRUE(has(s, "isfinite(bme_altf) ? (int)lroundf(bme_altf) : 0"));   // unknown base -> 0, never a cast of NAN
 }
 
@@ -53,7 +56,8 @@ void test_altqnh_every_sensor_uses_shared_qnh()
   size_t lps = n.find("void getPRESSURE(void)\n{");
   TEST_ASSERT_TRUE(lps != std::string::npos);
   size_t q = n.find("qnhFromQfe(", lps);
-  TEST_ASSERT_TRUE(q != std::string::npos && q - lps < 1800);
+  // property: the LPS22 path reduces QNH itself (the call sits inside getPRESSURE; the body grew with the APP-SENS-01 write rule)
+  TEST_ASSERT_TRUE(q != std::string::npos && q - lps < 3500);
   for (const char *f : {"src/bmx280.cpp", "src/bmx280.h", "src/bmp390.cpp", "src/bmp390.h", "src/bme680.h"})
   {
     std::string s = repo_slurp(f);

@@ -223,7 +223,7 @@ VOLATILE_REGISTERS = ("MH",)
 VOLATILE_JSON_KEYS = (
     "BATV", "BATP",                                        # battery ADC
     "TEMP", "HUM", "PRES", "QNH", "GAS", "CO2",            # weather sensors
-    "TOFFI", "TOUT", "TOFFO", "VBUS", "VSHUNT", "VAMP", "VPOW",
+    "TOFFI", "TOUT", "TOFFO", "VBUS", "VSHUNT", "VAMP", "VPOW", "VOK", "VBAD",
     "LAT", "LON", "ALT", "SAT", "SFIX", "HDOP", "RATE",    # GPS fix
     "NEXT", "DIST", "DIRn", "DIRo",
     "DATE", "TIME",                                        # wall clock

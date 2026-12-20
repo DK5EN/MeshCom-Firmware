@@ -8,6 +8,7 @@
 
 #include <pos_temp_slots.h>
 #include <string>
+#include <algorithm>
 #include "../support/repo_file.h"
 
 void setUp(void) {}
@@ -155,7 +156,10 @@ static void test_pin_bmx280_failed_read_clears_flag(void)
     TEST_ASSERT_TRUE_MESSAGE(fb < no && no < yes, "fTempOk=false belongs to the NaN fallback, true to the reading");
     // both mains hand the flag over together with the value
     // SENS-07: both mains share sensorReadBmxGroup() (src/sensor_refresh.cpp)
-    TEST_ASSERT_TRUE(repo_slurp("src/sensor_refresh.cpp").find("node_temp_ok = getTempOk();") != std::string::npos);
+    // property: the flag follows the driver's own getTempOk() of the same read (a NaN read is the 0.0 fallback, not a reading)
+    const std::string sr = repo_slurp("src/sensor_refresh.cpp");
+    TEST_ASSERT_TRUE(sr.find("const bool bmx_good = getTempOk();") != std::string::npos);
+    TEST_ASSERT_TRUE(sr.find("node_temp_ok = bmx_good;") != std::string::npos);
 }
 
 static void test_pin_boot_init_clears_flags(void)
@@ -177,14 +181,24 @@ static void test_pin_ds18_dropout_clears_flag(void)
     size_t n = 0, pos = 0;
     while((pos = b.find("ds18_found = false;", pos)) != std::string::npos)
     {
-        // every ds18_found=false (dropout, CRC error, no device) is followed by the flag within a few lines
-        const size_t flag = b.find("node_temp2_ok = false;", pos);
+        // property: every ds18_found=false (dropout, CRC error, no device) clears the flag within a few lines, directly or
+        // through ds18Dropout(), which clears it unless another sensor's good outdoor temperature is current (below)
+        const size_t flag = std::min(b.find("node_temp2_ok = false;", pos), b.find("ds18Dropout();", pos));
         TEST_ASSERT_TRUE_MESSAGE(flag != std::string::npos && flag - pos < 80, "ds18_found=false without node_temp2_ok=false");
         ++n;
         pos += 5;
     }
     TEST_ASSERT_TRUE_MESSAGE(n >= 5, "DS18B20 dropout sites changed, re-check the pin");
     TEST_ASSERT_TRUE(b.find("node_temp2_ok = true;") != std::string::npos);
+    {
+        // property: a dropout clears the flag unless another sensor's reading of TOUT is still fresh
+        const std::string full = repo_slurp("src/onewire_functions.cpp");
+        const size_t d = full.find("static void ds18Dropout(void)");
+        TEST_ASSERT_TRUE(d != std::string::npos);
+        const std::string db = full.substr(d, 200);
+        TEST_ASSERT_TRUE(db.find("if(sensMayWrite(SENSQ_TOUT, false, (uint32_t)millis()))") != std::string::npos);
+        TEST_ASSERT_TRUE(db.find("node_temp2_ok = false;") != std::string::npos);
+    }
     // DHT: good read sets, NaN read and init clear
     const std::string s = repo_slurp("src/onewire_functions.cpp");
     TEST_ASSERT_TRUE(s.find("node_temp_ok = true;") != std::string::npos);
@@ -217,10 +231,11 @@ static void test_pin_other_writers_set_flag(void)
 {
     const char *files[] = {"src/bme680.cpp", "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
     for(const char *f : files)
-        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("node_temp_ok = true;") != std::string::npos, f);
+        // property: the writer sets the flag from the goodness of its own read (a NaN is no reading)
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("node_temp_ok = temp_good;") != std::string::npos, f);
     const std::string e = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: shared BMx/AHT/SHT body of both mains
-    TEST_ASSERT_TRUE(e.find("node_temp_ok = true;   // concept B.8: loopAHT20()") != std::string::npos);
-    TEST_ASSERT_TRUE(e.find("node_temp2_ok = true;   // concept B.8: loopSHT21()") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("node_temp_ok = t_good;   // concept B.8: loopAHT20()") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("node_temp2_ok = t_good;   // concept B.8: loopSHT21()") != std::string::npos);
 }
 
 // Concept B.8, advisor round 2: a failed SHT21 / AHT20 read returns false (no fresh value) and the caller clears the flag;
@@ -233,8 +248,9 @@ static void test_pin_failed_reads_never_flag_a_reading(void)
     TEST_ASSERT_TRUE_MESSAGE(sht.find("return false;", err) < sht.find("else", err), "sht21: readSample error must return false");
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/aht20.cpp").find("if(!aht.getEvent(&humidity, &temp))") != std::string::npos, "aht20: getEvent result checked");
     const std::string e = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: shared BMx/AHT/SHT body of both mains
-    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)\n        node_temp_ok = false;") != std::string::npos);
-    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)\n        node_temp2_ok = false;") != std::string::npos);
+    // property: a failed read clears the flag unless another sensor's good reading of the quantity is still fresh
+    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found && sensMayWrite(SENSQ_TEMP, false, now))\n        node_temp_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found && sensMayWrite(SENSQ_TOUT, false, now))\n        node_temp2_ok = false;") != std::string::npos);
     const std::string x = repo_slurp("src/extudp_functions.cpp");
     TEST_ASSERT_TRUE(x.find("node_temp_ok = inputJson[\"temp\"].is<float>();") != std::string::npos);
     TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);

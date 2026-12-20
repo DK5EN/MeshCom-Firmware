@@ -84,6 +84,7 @@ Adafruit_ST7789 tft1 = Adafruit_ST7789(&SPI_TFT, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT
 
 #include "gps_functions.h"   // nodeAltNow()/nodeAltLiveSet()/baroBase*: also on the boards with ENABLE_GPS_DISABLED (RAK4631)
 #include "alt_qnh.h"
+#include "sens_valid.h"   // APP-SENS-01
 
 #include <OneButton.h>
 #include <malloc.h>
@@ -1217,6 +1218,10 @@ void nrf52setup()
 
     #if defined(ENABLE_BMX280)
         setupBMX280(true);
+    #endif
+
+    #if defined(ENABLE_BMP390)
+        setupBMP390(true);
     #endif
 
     #if defined(ENABLE_AHT20)
@@ -3272,13 +3277,43 @@ void getPRESSURE(void)
     //meshcom_settings.node_press = pressure.pressure * pow((temperatureK / (temperatureK + home_alt * temperature_gradient)) , -5.255);
     if(bLPS33)
     {
-        meshcom_settings.node_press = pressure.pressure;
-        meshcom_settings.node_temp = temp.temperature + meshcom_settings.node_tempi_off;
-        node_temp_ok = lps22_read_ok && isfinite(temp.temperature);   // concept B.8
+        // APP-SENS-01: the library returns true and leaves the last register content when the bus fails, a chip that is not
+        // there reads 0: only a positive pressure that differs from the last read is a fresh reading. A read that is not
+        // fresh must not overwrite what a good read (this chip or another sensor) stamped within the limit (sensMayWrite).
+        static float s_lps_last_p = 0.0f, s_lps_last_t = 0.0f;
+        const uint32_t now = (uint32_t)millis();
+        const float lps_temp = temp.temperature + meshcom_settings.node_tempi_off;
+        const bool lps_fresh = lps22_read_ok && isfinite(pressure.pressure) && pressure.pressure > 0.0f &&
+                               (pressure.pressure != s_lps_last_p || lps_temp != s_lps_last_t);
+        if(lps22_read_ok)
+        {
+            s_lps_last_p = pressure.pressure;
+            s_lps_last_t = lps_temp;
+        }
+        const bool temp_good = lps_fresh && isfinite(lps_temp);
+        if(sensMayWrite(SENSQ_PRES, lps_fresh, now))
+        {
+            meshcom_settings.node_press = pressure.pressure;
+            if(lps_fresh)
+                sensStamp(SENSQ_PRES, now);
+        }
+        if(sensMayWrite(SENSQ_TEMP, temp_good, now))
+        {
+            meshcom_settings.node_temp = lps_temp;
+            node_temp_ok = lps22_read_ok && isfinite(lps_temp);   // concept B.8
+            if(temp_good)
+                sensStamp(SENSQ_TEMP, now);
+        }
         {
             // ALT-QNH wave 6b: the LPS22 feeds node_press, so QNH is reduced the same way (0.0 = unknown)
-            const float qnh_lps = qnhFromQfe(meshcom_settings.node_press, meshcom_settings.node_temp, nodeAltNow());
-            meshcom_settings.node_press_asl = isfinite(qnh_lps) ? qnh_lps : 0.0f;
+            const float qnh_lps = qnhFromQfe(pressure.pressure, lps_temp, nodeAltNow());
+            const bool qnh_good = lps_fresh && isfinite(qnh_lps);
+            if(sensMayWrite(SENSQ_QNH, qnh_good, now))
+            {
+                meshcom_settings.node_press_asl = isfinite(qnh_lps) ? qnh_lps : 0.0f;
+                if(qnh_good)
+                    sensStamp(SENSQ_QNH, now);
+            }
         }
     }
     else

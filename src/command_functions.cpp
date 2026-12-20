@@ -61,8 +61,10 @@
 #include "extudp_functions.h"
 #include "ntp_async.h"
 #include "cet_restamp.h"   // CET-RESTAMP-01: --cetsrc bench probe (gpsNowUtcMs, GPS_NMEA_LATENCY_MS)
+#include "serial_command.h"   // serialLoraTxBusy()
 #include "ble_json_frame.h"
 #include "ble_wx_json.h"   // fixed keys of the phone register W, jsonFinite()
+#include "sens_valid.h"     // APP-SENS-01: VOK / VBAD masks of the register W
 #include "ble_phone_drain.h"   // BLE-N1/N2: blePhoneStatsFormat(), g_blePhoneStats
 #include "applink.h"           // AppLink: bAPPLINK, applinkSetPassword/ApplySetting/Status, APPLINK_SSET_WORD / APPLINK_SSET_BIT
 #if defined(HAS_APPLINK)
@@ -242,6 +244,23 @@ bool bRxFromPhone = false;
 
 size_t json_len = 0;
 
+// After lora_setchip_meshcom() an ESP32 chip is in standby. Without a restart the node stays deaf until something else restarts the receiver:
+// 4 to 14 s after "--txpower", 30 s after "--listen 5" (RXCMD-01, bench 2026-12-19). Not through the RX timeout: when the command cuts off a
+// reception, the chip still reports a preamble, the timeout is put off several times and the node missed every frame for 10 s.
+#if defined(ESP32)
+static void rxRestartNow(void)
+{
+    if(!serialLoraTxBusy())     // a send: its end (or the TX watchdog) goes back to receive
+        loraRxRearmAfterScan();
+}
+#elif MC5_NRF
+static void rxRestartNow(void)
+{
+    const unsigned long t = millis() - csma_timeout;
+    iReceiveTimeOutTime = t ? t : 1;
+}
+#endif
+
 // Radio commands: write the chip now. MC5-PIGGY-01: not during a send, the end of every send applies the settings.
 static void applyRadioSettings(void)
 {
@@ -257,6 +276,9 @@ static void applyRadioSettings(void)
         return;
 #endif
     lora_setchip_meshcom();
+#ifdef ESP32
+    rxRestartNow();     // nRF52: lora_setchip_meshcom() ends in receive
+#endif
 }
 
 // JSN-01: shared sender for the BLE "register" builders below (TM/W/IO/I/SE/
@@ -7937,13 +7959,15 @@ void commandAction(char *umsg_text, bool ble)
         }
         const int before = g_mc5.listen;
         g_mc5.listen = a[0] - '0';
-        if(!lora_setchip_meshcom())     // applies the idle profile; the next RX restart listens in it
+        if(!lora_setchip_meshcom())     // applies the idle profile; the chip is in standby after it
         {
             g_mc5.listen = before;
             lora_setchip_meshcom();
+            rxRestartNow();
             Serial.printf("[MC5];listen;refused;radio error\n");
             return;
         }
+        rxRestartNow();
         Serial.printf("[MC5];listen;%d\n", g_mc5.listen);
         return;
     }
@@ -7977,7 +8001,10 @@ void commandAction(char *umsg_text, bool ble)
         }
         g_mc5.sync = (uint8_t)strtoul(a, NULL, 16);
         if(mc5Listen5())
+        {
             lora_setchip_meshcom();     // listen with the new word
+            rxRestartNow();
+        }
         Serial.printf("[MC5];mc5sync;%02X\n", (unsigned)g_mc5.sync);
         return;
     }
@@ -9340,6 +9367,12 @@ void commandAction(char *umsg_text, bool ble)
             JsonDocument wdoc;
 
             bleWxFixedKeys(wdoc, meshcom_settings);   // every key always, 0 = no value (APP-INFO-QNH-01)
+            {
+                // APP-SENS-01: which quantities are valid now (VOK) and which a switched-on sensor fails to deliver (VBAD)
+                uint16_t svok = 0, svbad = 0;
+                sensMasksNow((uint32_t)millis(), &svok, &svbad);
+                bleWxValidKeys(wdoc, svok, svbad);
+            }
              
             // BLE-FB-01: live values for the app, read only (the telemetry windows belong to wx_telemetry.h and are
             // never reset here). A key is absent when the sensor is off or has no sample yet:

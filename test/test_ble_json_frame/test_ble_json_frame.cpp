@@ -16,6 +16,7 @@
 
 #include <unity.h>
 #include <string.h>
+#include <string>
 #include <stdio.h>
 
 #include <Arduino.h>
@@ -252,10 +253,11 @@ static const char *const kWxAppKeys[] = {"TEMP", "TOUT", "HUM",  "PRES",   "QNH"
                                          "GAS",  "CO2",  "VBUS", "VSHUNT", "VAMP", "VPOW"};
 
 // sends the register through the real frame builder and reads it back as the app does
-static void wx_expect_all_numbers(const WxSet &s, bool optional_keys = false)
+static void wx_expect_all_numbers(const WxSet &s, bool optional_keys = false, bool need_valid_keys = true)
 {
     JsonDocument doc, back;
     bleWxFixedKeys(doc, s);
+    bleWxValidKeys(doc, 0x7FF, 0x7FF);   // APP-SENS-01: the widest masks (all 11 bits)
     if (optional_keys)
         doc["UVI"] = 11.5f, doc["WSPD"] = 123.4f, doc["WGST"] = 234.5f;
     uint8_t buf[300] = {0};
@@ -265,6 +267,14 @@ static void wx_expect_all_numbers(const WxSet &s, bool optional_keys = false)
     TEST_ASSERT_TRUE(deserializeJson(back, (const char *)buf + 1, len - 1) == DeserializationError::Ok);
     for (const char *k : kWxAppKeys)
         TEST_ASSERT_TRUE_MESSAGE(back[k].is<float>(), k); // false for a missing key and for null
+    // APP-SENS-01: VOK / VBAD are integers and survive the limit when the optional keys are dropped (need_valid_keys)
+    if (need_valid_keys)
+    {
+        TEST_ASSERT_TRUE_MESSAGE(back["VOK"].is<unsigned>(), "VOK");
+        TEST_ASSERT_TRUE_MESSAGE(back["VBAD"].is<unsigned>(), "VBAD");
+    }
+    else
+        TEST_ASSERT_TRUE_MESSAGE(back["VBAD"].isNull() || !back["VOK"].isNull(), "VBAD may only be dropped after the optional keys, before VOK");
 }
 
 void test_wx_register_no_sensor_has_every_key(void)
@@ -295,10 +305,45 @@ void test_wx_register_overlong_keeps_app_keys(void)
     s.node_tempo_off = -11.234567f, s.node_hum = 98.765432f, s.node_press = 1013.256789f;
     s.node_press_asl = 1023.456789f, s.node_press_alt = -1000, s.node_gas_res = 12345.67891f, s.node_co2 = 65535.0f;
     s.node_vbus = 14.123456f, s.node_vshunt = -81.234567f, s.node_vcurrent = -8123.456789f, s.node_vpower = 114567.891f;
-    wx_expect_all_numbers(s, true);
+    JsonDocument d0;
+    bleWxFixedKeys(d0, s);
+    printf("W fixed keys at nine significant digits: %u bytes\n", (unsigned)measureJson(d0));
+    // nine significant digits on every value: 234 bytes of fixed keys leave no room for VOK / VBAD (24 bytes at their
+    // widest). The limit then drops the optional keys, VBAD and VOK, in this order, and the app keys survive
+    wx_expect_all_numbers(s, true, false);
+}
+
+// APP-SENS-01: a heavy realistic frame (BME680 + SHT21 + INA226, six to eight significant digits, both offsets set, the
+// widest masks, all three optional keys): fixed keys + VOK + VBAD fit 244 bytes, only optional keys may go
+void test_wx_register_heavy_realistic_keeps_validity_keys(void)
+{
+    WxSet s;
+    s.node_temp = 23.456789f, s.node_tempi_off = -1.25f, s.node_temp2 = 24.123457f;
+    s.node_tempo_off = 0.5f, s.node_hum = 41.234567f, s.node_press = 1003.5199f;
+    s.node_press_asl = 1003.5199f, s.node_press_alt = -12, s.node_gas_res = 123.45679f, s.node_co2 = 450.0f;
+    s.node_vbus = 12.345678f, s.node_vshunt = 3.2512345f, s.node_vcurrent = 1625.1234f, s.node_vpower = 20312.512f;
     JsonDocument doc;
     bleWxFixedKeys(doc, s);
+    bleWxValidKeys(doc, 0x7FF, 0x7FF);
+    printf("W heavy realistic frame, fixed keys + VOK + VBAD: %u bytes (limit %u)\n", (unsigned)measureJson(doc), (unsigned)BLE_JSON_PAYLOAD_MAX);
     TEST_ASSERT_LESS_OR_EQUAL_size_t(BLE_JSON_PAYLOAD_MAX, measureJson(doc));
+    wx_expect_all_numbers(s, true);   // with the optional keys: VOK and VBAD must survive (the optional ones go first)
+}
+
+// APP-SENS-01: the two keys sit directly after the fixed keys, before the optional ones, so the limit drops UVI / WSPD /
+// WGST first; a typical frame (real values, masks) keeps all five
+void test_wx_validity_keys_order_and_size(void)
+{
+    WxSet s;
+    s.node_temp = 21.5f, s.node_hum = 41.5f, s.node_press = 1003.5f, s.node_press_asl = 1003.5f, s.node_vbus = 12.5f, s.node_vcurrent = 1625.0f;
+    JsonDocument doc;
+    bleWxFixedKeys(doc, s);
+    bleWxValidKeys(doc, 0x1FF, 0x600);
+    doc["UVI"] = 5.0f, doc["WSPD"] = 24.0f, doc["WGST"] = 30.0f;
+    std::string out;
+    serializeJson(doc, out);
+    TEST_ASSERT_TRUE(out.find("\"VPOW\":0,\"VOK\":511,\"VBAD\":1536,\"UVI\":5") != std::string::npos);
+    TEST_ASSERT_LESS_OR_EQUAL_size_t(BLE_JSON_PAYLOAD_MAX, out.size());
 }
 
 int main(int, char **)
@@ -314,6 +359,8 @@ int main(int, char **)
     RUN_TEST(test_fail_soft_behaelt_typ_wenn_es_allein_das_budget_sprengt);
     RUN_TEST(test_wx_register_no_sensor_has_every_key);
     RUN_TEST(test_wx_register_nan_and_inf_are_zero);
+    RUN_TEST(test_wx_validity_keys_order_and_size);
+    RUN_TEST(test_wx_register_heavy_realistic_keeps_validity_keys);
     RUN_TEST(test_wx_register_overlong_keeps_app_keys);
     return UNITY_END();
 }

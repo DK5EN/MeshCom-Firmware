@@ -49,6 +49,7 @@ def test_lps22_takes_the_main_offset() -> None:
     t = (SRC / "nrf52" / "nrf52_main.cpp").read_text(errors="replace")
     i = t.index("void getPRESSURE(void)\n{")
     body = t[i:t.index("\n}\n", i)]
-    assert "meshcom_settings.node_temp = temp.temperature + meshcom_settings.node_tempi_off;" in body
+    assert "const float lps_temp = temp.temperature + meshcom_settings.node_tempi_off;" in body
+    assert "meshcom_settings.node_temp = lps_temp;" in body
     # the QNH reduction has to use the corrected value: it comes after the assignment
     assert body.index("node_tempi_off") < body.index("qnhFromQfe(")

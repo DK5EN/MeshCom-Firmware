@@ -13,6 +13,7 @@
 #include "printfdeb_functions.h"
 #include "gps_functions.h"   // nodeAltNow(), baroBaseEnsure()
 #include "alt_qnh.h"
+#include "sens_valid.h"
 #include "bmx280.h"
 #include "aht20.h"
 #if defined(ENABLE_SHT21) && !defined(NRF52_SERIES)   // the nRF52 loop never read the SHT21: keep that
@@ -79,6 +80,8 @@ void sensorReadUv(bool keep_on_miss)
         wx_uv_last = uvi;
         posUvSampled(&wx_uv_state, (uint32_t)millis());   // POS-CFG-01 w3: /S= may go on air from this reading
         wxMeanAdd(&wx_uv_mean, uvi);
+        if(isfinite(uvi) && uvRaw < 0xFFFFFu)   // APP-SENS-01: a good read; the full-scale raw value (20 bit) is a saturated sensor
+            sensStamp(SENSQ_UVI, (uint32_t)millis());
     }
     else if(!keep_on_miss)
         posUvInvalidate(&wx_uv_state);   // a failed read keeps no old value alive for /S=
@@ -106,31 +109,57 @@ unsigned long sensorReadBmxGroup(void)
 {
     unsigned long lreduction = 0;
 
+    const uint32_t now = (uint32_t)millis();   // APP-SENS-01: sensMayWrite(): a bad read never overwrites a fresh good one
+    (void)now;
+
 #if defined(ENABLE_BMX280)
     if(loopBMX280())
     {
-        if(!aht20_found && !bmp3_found)
+        // the driver writes a 0.0 fallback for a NaN read: the temperature says so (getTempOk), and it stands for all three
+        const bool bmx_good = getTempOk();
+        const bool press_good = bmx_good && getPress() > 0.0f;   // a pressure of 0 is no reading
+
+        if(!aht20_found && !bmp3_found && sensMayWrite(SENSQ_TEMP, bmx_good, now))
         {
             meshcom_settings.node_temp = getTemp();
-            node_temp_ok = getTempOk();   // concept B.8: a NaN read is the 0.0 fallback, not a reading
+            node_temp_ok = bmx_good;   // concept B.8: a NaN read is the 0.0 fallback, not a reading
+            if(bmx_good)
+                sensStamp(SENSQ_TEMP, now);
         }
 
-        if(!aht20_found)
+        // a BMP280 has no humidity: its 0 is never a good read, so it cannot replace the DHT's (the former dht_ok special case)
+        if(!aht20_found && sensMayWrite(SENSQ_HUM, bmx_is_bme && bmx_good, now))
         {
             meshcom_settings.node_hum = getHum();
+            if(bmx_is_bme && bmx_good)
+                sensStamp(SENSQ_HUM, now);
         }
 
         if(!bmp3_found)
         {
-            meshcom_settings.node_press = getPress();
             // ALT-QNH wave 6b: one QNH formula; 0.0 = unknown (no altitude). node_press_alt is the
             // barometric altitude against the base (bmxBaseSet, baroBaseEnsure) and stays 0 until a base exists.
-            {
-                const float qnh_bmx = qnhFromQfe(meshcom_settings.node_press, getTemp(), nodeAltNow());
-                meshcom_settings.node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;
-            }
+            const float qnh_bmx = qnhFromQfe(getPress(), getTemp(), nodeAltNow());
             baroBaseEnsure();   // a stored altitude anchors the base before the altitude is read
-            meshcom_settings.node_press_alt = getPressALT();
+            const int alt_bmx = getPressALT();
+            if(sensMayWrite(SENSQ_PRES, press_good, now))
+            {
+                meshcom_settings.node_press = getPress();
+                if(press_good)
+                    sensStamp(SENSQ_PRES, now);
+            }
+            if(sensMayWrite(SENSQ_QNH, press_good && isfinite(qnh_bmx), now))
+            {
+                meshcom_settings.node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;
+                if(press_good && isfinite(qnh_bmx))
+                    sensStamp(SENSQ_QNH, now);
+            }
+            if(sensMayWrite(SENSQ_ALT, press_good && alt_bmx != 0, now))   // 0 = no base yet
+            {
+                meshcom_settings.node_press_alt = alt_bmx;
+                if(press_good && alt_bmx != 0)
+                    sensStamp(SENSQ_ALT, now);
+            }
         }
 
         bmx_start = 0;
@@ -145,23 +174,45 @@ unsigned long sensorReadBmxGroup(void)
 #if defined(ENABLE_AHT20)
     if(loopAHT20())
     {
-        meshcom_settings.node_temp = getAHT20Temp();
-        node_temp_ok = true;   // concept B.8: loopAHT20() delivered
-        meshcom_settings.node_hum = getAHT20Hum();
+        const bool t_good = isfinite(getAHT20Temp()), h_good = isfinite(getAHT20Hum());
+        if(sensMayWrite(SENSQ_TEMP, t_good, now))
+        {
+            meshcom_settings.node_temp = getAHT20Temp();
+            node_temp_ok = t_good;   // concept B.8: loopAHT20() delivered
+            if(t_good)
+                sensStamp(SENSQ_TEMP, now);
+        }
+        if(sensMayWrite(SENSQ_HUM, h_good, now))
+        {
+            meshcom_settings.node_hum = getAHT20Hum();
+            if(h_good)
+                sensStamp(SENSQ_HUM, now);
+        }
     }
-    else if(bAHT20ON && aht20_found)
-        node_temp_ok = false;   // concept B.8: failed read, the old value is no reading
+    else if(bAHT20ON && aht20_found && sensMayWrite(SENSQ_TEMP, false, now))
+        node_temp_ok = false;   // concept B.8: failed read and no other good temperature: the old value is no reading
 #endif
 
 #if defined(SENS_SHT21)
     if(loopSHT21())
     {
-        meshcom_settings.node_temp2 = getSHT21Temp();
-        node_temp2_ok = true;   // concept B.8: loopSHT21() delivered
-        meshcom_settings.node_hum = getSHT21Hum();
+        const bool t_good = isfinite(getSHT21Temp()), h_good = isfinite(getSHT21Hum());
+        if(sensMayWrite(SENSQ_TOUT, t_good, now))
+        {
+            meshcom_settings.node_temp2 = getSHT21Temp();
+            node_temp2_ok = t_good;   // concept B.8: loopSHT21() delivered
+            if(t_good)
+                sensStamp(SENSQ_TOUT, now);
+        }
+        if(sensMayWrite(SENSQ_HUM, h_good, now))
+        {
+            meshcom_settings.node_hum = getSHT21Hum();
+            if(h_good)
+                sensStamp(SENSQ_HUM, now);
+        }
     }
-    else if(bSHT21ON && sht21_found)
-        node_temp2_ok = false;   // concept B.8: failed read, the old value is no reading
+    else if(bSHT21ON && sht21_found && sensMayWrite(SENSQ_TOUT, false, now))
+        node_temp2_ok = false;   // concept B.8: failed read and no other good outdoor temperature: the old value is no reading
 #endif
 
     return lreduction;

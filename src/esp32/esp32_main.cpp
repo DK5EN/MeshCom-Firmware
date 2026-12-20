@@ -102,6 +102,7 @@ Timeout timerSerial;
 
 #include "gps_functions.h"
 #include "alt_qnh.h"
+#include "sens_valid.h"   // APP-SENS-01
 #if defined(ENABLE_GPS)
     extern GPSData gpsData;
 #endif
@@ -6140,6 +6141,8 @@ void esp32loop()
                 float kmh = windKmh(pulses, seconds, meshcom_settings.node_wind_cal);
                 wx_wind_last_kmh = kmh;
                 wxMeanAdd(&wx_wind_mean, kmh);
+                if(isfinite(kmh))
+                    sensStamp(SENSQ_WIND, (uint32_t)millis());   // APP-SENS-01
                 wxGustAdd(&wx_wind_gust, kmh);
                 wxAprsWindAdd(&wx_aprs_wind, kmh);   // POS-CFG-01: own APRS-IS window
                 if(bWXDEBUG)

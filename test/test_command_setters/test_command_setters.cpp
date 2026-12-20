@@ -2340,7 +2340,11 @@ static std::string cmd_with_w_keys()
     const size_t a = hdr.find("wdoc[\"TYP\"] = \"W\""), b = hdr.find("\n}", a), at = cmd.find(call);
     TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos, "no fixed W keys in ble_wx_json.h");
     TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "W is not built by bleWxFixedKeys()");
-    return cmd.replace(at, call.size(), hdr.substr(a, b - a));
+    cmd.replace(at, call.size(), hdr.substr(a, b - a));
+    const std::string vcall = "bleWxValidKeys(wdoc, svok, svbad);";
+    const size_t v = hdr.find('{', hdr.find("void bleWxValidKeys(")), ve = hdr.find("\n}", v), vat = cmd.find(vcall);
+    TEST_ASSERT_TRUE_MESSAGE(v != std::string::npos && ve != std::string::npos && vat != std::string::npos, "W has no bleWxValidKeys()");
+    return cmd.replace(vat, vcall.size(), hdr.substr(v + 1, ve - v - 1));
 }
 
 // Worst-case JSON size of one BLE register document, computed from the source block (no ArduinoJson in this
@@ -2622,10 +2626,15 @@ static void test_ble_feedback_registers_fit_the_budget()
     // had a hard worst case; the BLE phone harness measures 139 typical. The new keys are appended last (asserted
     // below), so bleJsonFrameFailSoft drops them first and displaces no existing key. Documentation, not a hard bound (fixed numbers, cannot fail on growth): typical 139 plus
     // the three new pairs with 6-char values (rounded to 0.1, "-999.9") must stay <= 244.
-    size_t w = 139;   // harness typical; the three pairs below are added to it
+    // APP-SENS-01: VOK and VBAD (integers, 0..2047 = 4 digits) sit directly after VPOW and before the optional keys:
+    // ,"VOK":2047 = 11 and ,"VBAD":2047 = 12 bytes. They are not the last keys: with the optional keys they make ~139+23+3*12
+    // = 198 typical; the 244 byte fail-soft drops WGST, WSPD, UVI first. The hard worst case (nine digits on every fixed
+    // value) is printed by test_ble_json_frame (234 + 23 bytes, over the limit: VBAD and VOK drop after the optional keys).
+    size_t w = 139 + 11 + 12;   // harness typical + VOK + VBAD at their widest; the three optional pairs below are added to it
     for(const auto &k : w_keys)
         if(k == "UVI" || k == "WSPD" || k == "WGST") w += 1 + k.size() + 3 + 6;
-    TEST_ASSERT_TRUE_MESSAGE(w_keys.size() >= 17 && w_keys[w_keys.size() - 1] == "WGST" && w_keys[w_keys.size() - 2] == "WSPD" && w_keys[w_keys.size() - 3] == "UVI", "UVI/WSPD/WGST are not the last W keys");
+    TEST_ASSERT_TRUE_MESSAGE(w_keys.size() >= 19 && w_keys[w_keys.size() - 1] == "WGST" && w_keys[w_keys.size() - 2] == "WSPD" && w_keys[w_keys.size() - 3] == "UVI", "UVI/WSPD/WGST are not the last W keys");
+    TEST_ASSERT_TRUE_MESSAGE(w_keys[w_keys.size() - 4] == "VBAD" && w_keys[w_keys.size() - 5] == "VOK" && w_keys[w_keys.size() - 6] == "VPOW", "VOK/VBAD are not directly after VPOW and before UVI");
     TEST_ASSERT_TRUE_MESSAGE(std::find(sn_keys.begin(), sn_keys.end(), "BLEDS") != sn_keys.end(), "BLEDS not in SN1");
     TEST_ASSERT_TRUE_MESSAGE(std::find(s1_keys.begin(), s1_keys.end(), "WINDC") != s1_keys.end(), "WINDC not in S1");
     for(const char *k : {"UVI", "WSPD", "WGST"})

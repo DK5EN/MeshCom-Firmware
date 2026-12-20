@@ -272,7 +272,7 @@ static void test_all_emitted_keys_audit(void)
     // reviewed 2026-11: public, goes out
     const char *pub[] = {
         "TYP", "PARM", "UNIT", "FORMAT", "EQNS", "VALES", "PTIME",
-        "TEMP", "TOFFI", "TOUT", "TOFFO", "HUM", "PRES", "QNH", "ALT", "GAS", "CO2", "VBUS", "VSHUNT", "VAMP", "VPOW",
+        "TEMP", "TOFFI", "TOUT", "TOFFO", "HUM", "PRES", "QNH", "ALT", "GAS", "CO2", "VBUS", "VSHUNT", "VAMP", "VPOW", "VOK", "VBAD",
         "MCP23017", "AxOUT", "AxVAL", "BxOUT", "BxVAL",
         "FWVER", "CALL", "ID", "HWID", "MAXV", "BLE", "BATP", "BATV", "GCB0", "GCB1", "GCB2", "GCB3", "GCB4", "GCB5", "CTRY", "BOOST",
         "BDATE", "CHG", "CHGMA",

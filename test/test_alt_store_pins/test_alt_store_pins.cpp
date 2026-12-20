@@ -289,7 +289,10 @@ static void test_every_sensor_anchors_f_on_the_base(void)
     for (const char *f : {"src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"})
     {
         const std::string c = repo_slurp(f);
-        TEST_ASSERT_TRUE_MESSAGE(c.find("node_press_alt = getPressALT3();") != std::string::npos, f);
+        // property: the BMP390 altitude is the base-anchored getPressALT3(), written under the sensMayWrite rule (APP-SENS-01:
+        // a bad read must not overwrite another sensor's fresh altitude), never a fixed 0
+        TEST_ASSERT_TRUE_MESSAGE(c.find("const int alt_bmp3 = getPressALT3();") != std::string::npos, f);
+        TEST_ASSERT_TRUE_MESSAGE(c.find("node_press_alt = alt_bmp3;") != std::string::npos, f);
         TEST_ASSERT_TRUE_MESSAGE(c.find("node_press_alt = 0;") == std::string::npos, f);
     }
     const std::string g = repo_slurp("src/gps_functions.cpp");

@@ -121,7 +121,7 @@ bool loopMCU811()
     if(bWXDEBUG)
         Serial.printf("ftCO2:%f retcod:%i\n", ftCO2, i);
     
-    if(i > 0)
+    if(i == 0)   // the library returns 0 on success, the chip's error byte otherwise (APP-SENS-01)
     {
         if(bWXDEBUG)
         {

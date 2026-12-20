@@ -7,6 +7,8 @@
 #include <stdint.h>
 
 #include <mc5_seq.h>
+#include <string>
+#include "../support/repo_file.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -463,6 +465,31 @@ void test_cad_det_peak(void)
     TEST_ASSERT_EQUAL_UINT8(20, mc5CadDetPeak(10, 20));     // a lower configured value wins
 }
 
+// source checks: command_functions.cpp does not link on the host
+static std::string between(const std::string &s, const char *from, const char *to)
+{
+    const size_t a = s.find(from);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, from);
+    const size_t b = s.find(to, a + 1);
+    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, to);
+    return s.substr(a, b - a);
+}
+
+static bool has(const std::string &s, const char *needle) { return s.find(needle) != std::string::npos; }
+
+void test_pin_listen_restarts_rx(void)
+{
+    const std::string c = repo_slurp("src/command_functions.cpp");
+    TEST_ASSERT_TRUE(has(between(c, "(char*)\"listen \")", "[MC5];listen;%d"), "rxRestartNow();"));
+    TEST_ASSERT_TRUE(has(between(c, "// listen with the new word", "return;"), "rxRestartNow();"));
+    TEST_ASSERT_TRUE(has(c, "const unsigned long t = millis() - csma_timeout;\n    iReceiveTimeOutTime = t ? t : 1;"));
+    // ESP32: restart at once, the RX timeout would be put off while the chip still reports the cut-off reception
+    TEST_ASSERT_TRUE(has(between(c, "#if defined(ESP32)\nstatic void rxRestartNow(void)", "#elif MC5_NRF"), "if(!serialLoraTxBusy())"));
+    TEST_ASSERT_TRUE(has(between(c, "#if defined(ESP32)\nstatic void rxRestartNow(void)", "#elif MC5_NRF"), "loraRxRearmAfterScan();"));
+    // RXCMD-01: --txfreq, --txbw, --txsf, --txcr and --txpower too, in every ESP32 build
+    TEST_ASSERT_TRUE(has(between(c, "static void applyRadioSettings(void)\n{", "\n}\n"), "lora_setchip_meshcom();\n#ifdef ESP32\n    rxRestartNow();"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -491,5 +518,6 @@ int main(int, char **)
     RUN_TEST(test_scan_false_positive_case);
     RUN_TEST(test_scan_covers_gap);
     RUN_TEST(test_cad_det_peak);
+    RUN_TEST(test_pin_listen_restarts_rx);
     return UNITY_END();
 }

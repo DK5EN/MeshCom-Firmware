@@ -256,7 +256,8 @@ def test_qnh_is_computed_from_the_current_altitude() -> None:
         t = (SRC / p).read_text(errors="replace")
         i = t.index("qnhFromQfe(")
         assert "nodeAltNow()" in t[i:i + 200], p
-        assert t.index("node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;") < t.index("node_press_alt = getPressALT()"), p
+        assert "node_press_asl = isfinite(qnh_bmx) ? qnh_bmx : 0.0f;" in t, p
+        assert i < t.index("baroBaseEnsure();") < t.index("const int alt_bmx = getPressALT();") < t.index("node_press_alt = alt_bmx;"), p
 
 
 def test_wx_page_has_no_sensor_role_row() -> None:
