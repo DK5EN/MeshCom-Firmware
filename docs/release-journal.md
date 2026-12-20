@@ -31,11 +31,16 @@ Inhalt, neu gegenüber `v4.41a.12.19`:
 - DK5EN-92 (T-Beam): Die Update-Prüfung brach mit einem Zwischenstand ab, weil kein freier Block von 33 KB mehr da war. 5,8 KB Tabellen liegen auf klassischen ESP32 jetzt im RTC-Speicher; danach 2 von 2 Prüfungen gut, größter Block 38.900 B.
 - DK5EN-92: Leerlauf-Heap 58.656 B über 15 Minuten, neuer Vergleichswert in `tools/heap_baseline.json` (vorher 64.016 B vom 06.11.2026). `tools/resource_baseline.json` für alle 35 Boards neu gesetzt.
 
+Nach der Veröffentlichung, 20.12.2026, mit den Dateien des Releases:
+
+- Auto Update von `v4.41a.12.19` auf DK5EN-92 (T-Beam): 1.353.316 B in 16 s geladen, installiert, nach 57 s wieder erreichbar, meldet `tag=v4.41a.12.21`. Für den Download reichte der freie Block (27.636 B) zuerst nicht; das Abschalten und Neubelegen der Firmware löste es.
+- DK5EN-1, DK5EN-14, DK5EN-90 und das Gateway DK5EN-98 laufen mit dem Release. DK5EN-98 ist wieder mit seinem Server verbunden.
+- Web-Flasher: 33 Boards gegen die Release-Dateien geprüft, keine Abweichung.
+
 ### Was ausdrücklich NICHT geprüft wurde
 
 - Die Wirkung auf ein volles Netz: Dafür ist das Release da.
 - T114, T-Echo und FakeTec mit der zweiten Aussendung.
-- Auto Update von `v4.41a.12.19` auf einem klassischen ESP32: aus den Image-Größen berechnet, vor der Veröffentlichung nicht ausgeführt.
 
 ## Release v4.41a.12.19 (Samstag, 2026-12-19)
 
