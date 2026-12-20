@@ -81,3 +81,13 @@ def test_main_exit_codes(tmp_path: Path, capsys) -> None:
     # explicit files; --slot-kb makes the tight env fit
     assert sc.main([str(tmp_path / "b" / "b.bin"), "--slot-kb", str(12288)]) == 0
     assert sc.main([str(tmp_path / "nope")]) == 2
+
+
+def test_boards_moved_to_16mb_table_keep_the_fielded_slot(tmp_path: Path, capsys) -> None:
+    # upstream #1442: the image is built with the 12 MB ota_0, nodes in the field still have the 4 MB table
+    entry = struct.pack("<HBBII", 0x50AA, 0, 0x10, 0xC0000, 12288 * KB) + b"\x00" * 20
+    for name, want in (("t_connect_pro", 1), ("T-ETH-ELITE_1262", 1), ("t_deck", 0)):
+        _env(tmp_path / name, name, 2400 * KB, 1400 * KB)
+        (tmp_path / name / "partitions.bin").write_bytes(entry)
+        assert sc.main([str(tmp_path / name)]) == want, name
+    capsys.readouterr()

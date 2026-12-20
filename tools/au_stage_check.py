@@ -10,7 +10,8 @@ growth is below --warn-kb.
     tools/au_stage_check.py a.bin a.autoupdate       # explicit files
 
 ota_0 size per env: <dir>/partitions.bin if present (the real table PlatformIO built), else
---partitions (CSV, default partitions-4MB-safeboot.csv), --slot-kb overrides both.
+--partitions (CSV, default partitions-4MB-safeboot.csv), --slot-kb overrides both. Boards in
+FIELD_4MB are held to the CSV slot, because nodes in the field still have the 4 MB table.
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ import sys
 from pathlib import Path
 
 ALIGN = 0x10000  # FW_STAGE_ALIGN
+# Built with the 16 MB table since upstream #1442 (2026-12-20). Auto Update never writes the table, so nodes
+# flashed before keep the 3,324 KB ota_0: hold these images to the smaller slot.
+FIELD_4MB = frozenset({"t_connect_pro", "T-ETH-ELITE_1262"})
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CSV = ROOT / "partitions-4MB-safeboot.csv"
 
@@ -150,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError) as e:
                 print(f"au_stage_check: {e}", file=sys.stderr)
                 return 2
+            if b.stem in FIELD_4MB:
+                slot = min(slot, csv_slot)
         size, z_len = b.stat().st_size, z.stat().st_size
         res, off = stage_layout(slot, size, z_len, size)
         grow = max_growth(slot, size, z_len)
