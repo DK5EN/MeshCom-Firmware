@@ -1076,6 +1076,7 @@
   "board_build.arduino.memory_type": "qio_opi",
   "board_build.partitions": "partitions-16MB-safeboot.csv",
   "board_upload.flash_size": "16MB",
+  "board_upload.maximum_size": "16777216",
   "build_flags": [
    "-D MONITOR_SPEED=115200",
    "-fno-exceptions",
@@ -1210,7 +1211,7 @@
    "TFT_eSPI",
    "TinyGSM"
   ],
-  "monitor_speed": "115200",
+  "monitor_speed": "921600",
   "platform": "espressif32@^6.13.0",
   "src_filter": [
    "+<*>",
