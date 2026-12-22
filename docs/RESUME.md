@@ -1,5 +1,7 @@
 # RESUME -- pick up here
 
+**Next (2026-12-22):** the bench checks in [BACKLOG](BACKLOG.md) section 3.3: WiFi switch on DK5EN-1, nRF52 sleep mode on DK5EN-90, Wireless Tracker display by a tester. DK5EN-98 runs the fork-dev build `df2421ca` since 2026-12-22 20:29, WiFi on. Then two upstream PRs and the reply to Christian Ammer on #1440 (draft in the same section).
+
 **WIFI-OFF-01 (2026-12-22):** every ESP32 board has a WiFi switch: `--wifi on/off` and "WiFi" on the setup page. Open: bench check, current measurement, upstream PR ([BACKLOG](BACKLOG.md) row).
 
 **Sync 2026-12-22: `upstream/dev` `2d81b305` is in fork-dev.** #1447 (Christian Ammer): the Heltec Wireless Tracker now puts its display controller to sleep, not only the backlight. No Wireless Tracker here, so not tested on hardware.
