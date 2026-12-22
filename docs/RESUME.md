@@ -1,5 +1,7 @@
 # RESUME -- pick up here
 
+**Sync 2026-12-22: `upstream/dev` `9d3736e3` is in fork-dev.** #1448 (Kurt): the E290 loads the stored `--rotate` value at boot, and its base orientation changes from 270° to 90°. For the next release notes: the E290 picture is turned by 180° compared with older firmware; whoever set `--rotate 180` to correct it sets it back to 0. Kurt's rebuilt `safeboot.bin` differs from ours only in 65 bytes, so the fork's image was kept. Gate PASS: 6,154 Unity cases passed, 1 skipped, in 216 envs, plus both E290 builds, Heltec V3 and RAK4631. Not run on our hardware.
+
 **Sync 2026-12-21: `upstream/dev` `6ab11729` is in fork-dev.** #1445 (Kurt) sets the T-Connect Pro app size limit and monitor speed in its `platformio.ini`; PlatformIO still uses the 12 MB app area of the partition table. His rebuilt `safeboot-s3.bin` differs from ours only in 65 bytes, so the fork's image was kept. #1443 (display sleep for the T-Connect Pro) was reverted by #1444, net zero. Gate PASS: 6,155 Unity cases in 216 envs, plus the T-Connect Pro build. Not run on hardware.
 
 **Sync 2026-12-20 (evening): upstream PR [#1442](https://github.com/icssw-org/MeshCom-Firmware/pull/1442) is in fork-dev** (upstream release `v4.41a.12.20.P`), after `v4.41a.12.21`. T-Connect Pro and T-ETH Elite now build with the 16 MB partition table, and the next release has 75 assets. Nodes flashed before keep the small update area, so `tools/au_stage_check.py` still holds both boards to 3,324 KB. Gate PASS: 6,153 Unity cases in 216 envs, seven board builds. Not run on hardware.
