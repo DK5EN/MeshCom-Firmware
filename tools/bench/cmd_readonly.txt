@@ -1,0 +1,37 @@
+# Console commands that only read (CMD-TABLE-01 bench smoke test): no setter, no restart, no transmission.
+#   python3 tools/bench/console_golden.py --port <port> --node <node> --script tools/bench/cmd_readonly.txt --out <dir>
+--help
+--info
+--id
+--pos
+--wx
+--tel
+--io
+--lora
+--seset
+--wifiset
+--nodeset
+--analogset
+--aprsset
+--mheard
+--path
+--neighbours
+--nbrcheck
+--store
+--storecall
+--mbox
+--remotemgmt
+--maxhop
+--setnet
+--kiss
+--applink
+--netconsole
+--beep
+--posvalues
+--lowpower
+--updchan
+--autoupdate
+--showi2c
+--regex DK5EN-90
+--nosuchcommand
+--infox

@@ -43,6 +43,16 @@ public:
         return String(b);
     }
 
+    bool fromString(const char *s)
+    {
+        unsigned a, b, c, d;
+        char rest;
+        if (sscanf(s, "%u.%u.%u.%u%c", &a, &b, &c, &d, &rest) != 4 || a > 255 || b > 255 || c > 255 || d > 255)
+            return false;
+        *this = IPAddress((uint8_t)a, (uint8_t)b, (uint8_t)c, (uint8_t)d);
+        return true;
+    }
+
 private:
     uint8_t _o[4];
 };

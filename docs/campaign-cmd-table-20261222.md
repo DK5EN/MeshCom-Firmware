@@ -1,6 +1,7 @@
 # CMD-TABLE-01: command table instead of one 8,800-line function
 
-Status 2026-12-22: approved by the operator, including commits on `fork-dev` and flashing DK5EN-90, -14 and -92. Wave 0a running.
+Status 2026-12-22: approved by the operator, including commits on `fork-dev` and flashing DK5EN-90, -14 and -92.
+Wave 0 done (rig, transcripts, sizes, bench "before"). Next: the move, see "Changed plan".
 
 After a compaction, re-read `~/.claude/skills/orchestrate-waves/SKILL.md` and the reference for the next step.
 
@@ -73,20 +74,43 @@ background output. Before wave 1 and after the last wave, each node answers a sh
 reboot, no transmission, so no settings restore is needed. The existing `script.txt` is not used: it holds `--dfu` and
 commands that reboot the node, which also ends `--airgap`.
 
-## Waves
+## Wave 0 result: the rig
 
-| Wave | Content                                                                                                      | Lines moved | Writers                        |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------ |
-| 0a   | Rig links and runs for Heltec V3. **Go or stop:** if it does not link with reasonable effort, back to you    | 0           | orchestrator                   |
-| 0b   | T-Beam and RAK4631, then T-Deck Plus; corpus; transcripts; planted changes; size and stack; bench "before"   | 0           | orchestrator, 3 for the corpus |
-| 1a   | Framework, shared helpers, empty registered family files, one small family as proof; lints read chain + rows | 200         | 2 (source; lints)              |
-| 1b   | End-of-function replies into their own file                                                                  | 890         | 1                              |
-| 2    | Radio, mesh and ping; sensors; IO and analog                                                                 | 2,100       | 3                              |
-| 3    | Network and WiFi; web, KISS and AppLink; store, remote management and update                                 | 1,800       | 3                              |
-| 4    | Position; call sign, APRS and telemetry; display and sound                                                   | 1,700       | 3                              |
-| 5    | Battery, power and system; bench and MeshCom 5; heard, path, neighbours and help. The chain is gone          | 1,700       | 3                              |
-| 6    | Last source-text tests, dead code, docs, all board builds, full gate, bench "after", final review            | 0           | 2                              |
-| 7    | Bugs found on the way: list to the operator first, then one commit and one regression test each              | by list     | by list                        |
+`python3 test/cmd_golden/rig.py check` compiles the real command code for ten board profiles, runs 4,519 command lines
+four times each (console and phone, all switches off and all on) and compares with `test/cmd_golden/golden/`. About
+40 s, no `pio`, part of `test/golden/selftest.sh`.
+
+| What                                     | Result                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Profiles                                 | Heltec V3, T-Beam, RAK4631, T-Deck Plus, T-Connect Pro, Wireless Paper, T114, plus INSTRUMENT for Heltec V3, RAK4631, T-Deck Plus |
+| Command code run in at least one profile | 97% of the compiled lines; 65 lines are compiled in no profile                                                                    |
+| Repeatability                            | identical over repeated runs; ASan and UBSan clean (Heltec V3, RAK4631, T-Deck Plus)                                              |
+| Planted changes                          | 31 of 36 caught; of the 5 escapes one has no effect, four were exact limits, now covered by `corpus/limits.txt`                   |
+
+Size before the campaign (`MC_AU_DEV_CHANNEL=1`, release build):
+
+| Board       | Flash (bytes)              | Static RAM (bytes) |
+| ----------- | -------------------------- | ------------------ |
+| Heltec V3   | 1,949,713                  | 146,360            |
+| T-Beam      | 2,007,805                  | 109,272            |
+| RAK4631     | 763,380 (93.7% of 815,104) | 114,164            |
+| T-Deck Plus | 2,606,289                  | 167,308            |
+
+Bench "before": 35 read-only commands (`tools/bench/cmd_readonly.txt`) on DK5EN-90, -14 and -92, two runs each for the
+noise level. The captures hold positions and the WiFi name, so they stay out of the repo.
+
+## Changed plan
+
+The chain turned out to be regular (369 blocks, plain local variables), so a script moves all command bodies word for
+word in one step instead of agents retyping them family by family. A trial on a copy gave identical transcripts.
+
+| Wave | Content                                                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------- |
+| 0    | Rig, transcripts, sizes, bench "before" (done)                                                        |
+| 1    | The move: table, dispatcher, 13 family files, replies, on/off table; lints and suites follow the code |
+| 2    | Tests: source-text searches that the transcripts cover are removed, the others keep a stated reason   |
+| 3    | Tidy: headers, long functions, leftovers; every board env, full gate, bench "after", final review     |
+| 4    | Bugs: list to the operator first, then one commit and one regression test each                        |
 
 **Ownership.** A family writer owns `src/commands/cmd_<family>.cpp` and `test/test_cmd_<family>/`, nothing else. The
 orchestrator owns `src/command_functions.cpp` (removing moved commands), `platformio.ini`, the rig, the transcripts and
@@ -130,5 +154,6 @@ exists. Lints read chain, rows and toggles through one shared Python reader, so 
 | ---- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | CT-1 | The splitter cuts at every `--`, so a value that contains `--` (a password) becomes two commands                             | read in code, not tested |
 | CT-2 | In a chained line a command of 100 characters or more is dropped (reply "wrong command"); as last command it is cut silently | read in code, not tested |
+| CT-3 | `--regex` without an argument reads behind the end of the line and prints uninitialised memory                               | seen in the rig          |
 
 The list C-01 to C-12 in `docs/rm-gui/unification/command-unification-concept.md` is re-checked in wave 7.
