@@ -88,6 +88,25 @@ static void test_andere_dienste_starten_wifi_unabhaengig_von_au(void)
     TEST_ASSERT_FALSE(wifiStartWanted(false, false, false, false, 0, false, "MyWLAN"));
 }
 
+// WIFI-OFF-01: --wifi on|off on every ESP32 board
+static void test_schalter_aus_blockiert_nur_im_wifi_modus(void)
+{
+    TEST_ASSERT_TRUE(wifiSwitchBlocksStart(false, 0));
+    TEST_ASSERT_FALSE(wifiSwitchBlocksStart(true, 0));
+    TEST_ASSERT_FALSE(wifiSwitchBlocksStart(false, 1));   // Ethernet keeps running
+    TEST_ASSERT_FALSE(wifiSwitchBlocksStart(true, 1));
+}
+
+static void test_abschalten_verzoegert_und_ueberlaufsicher(void)
+{
+    TEST_ASSERT_FALSE(wifiOffDue(false, 100000u, 0u));
+    TEST_ASSERT_FALSE(wifiOffDue(true, 1000u, 1000u));
+    TEST_ASSERT_FALSE(wifiOffDue(true, 1000u + WIFI_OFF_DELAY_MS - 1u, 1000u));
+    TEST_ASSERT_TRUE(wifiOffDue(true, 1000u + WIFI_OFF_DELAY_MS, 1000u));
+    TEST_ASSERT_FALSE(wifiOffDue(true, 10u, 0xFFFFFFF0u));                    // millis() wrapped, 26 ms later
+    TEST_ASSERT_TRUE(wifiOffDue(true, WIFI_OFF_DELAY_MS, 0xFFFFFFF0u));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -103,6 +122,8 @@ int main(int, char **)
     RUN_TEST(test_au_wahrheitstabelle);
     RUN_TEST(test_au_negative_autoupd_startet_nicht);
     RUN_TEST(test_andere_dienste_starten_wifi_unabhaengig_von_au);
+    RUN_TEST(test_schalter_aus_blockiert_nur_im_wifi_modus);
+    RUN_TEST(test_abschalten_verzoegert_und_ueberlaufsicher);
 
     return UNITY_END();
 }

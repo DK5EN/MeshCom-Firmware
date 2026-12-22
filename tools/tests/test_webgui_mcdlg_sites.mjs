@@ -116,6 +116,36 @@ test('setvalue refusal: the page reloads only after OK, so the dialog is not wip
   assert.ok(!/returncode'\]>0\)\{loadPage/.test(src), 'no reload right behind the dialog');
 });
 
+// WIFI-OFF-01: the setup page's WiFi switch
+test('WiFi switch: off asks first, Cancel flips it back and posts nothing; on posts without a question', () => {
+  const run = (value, answer) => {
+    const c = confirmer(answer);
+    const box = { checked: value === 'on' };
+    const urls = [];
+    const never = { then: () => never };
+    const f = new Function('mcConfirm', 'document', 'fetch', 'mcAlert', 'loadPage', 'cpage', 'csender', fnSrc('setvalue') + '\nreturn setvalue;')(
+      c.fn, { getElementById: () => box }, (u) => { urls.push(u); return never; }, () => {}, () => {}, 'setup', null);
+    f('wifi', value, false);
+    return { asked: c.log, urls, box };
+  };
+  let r = run('off', false);
+  assert.equal(r.asked.length, 1);
+  assert.equal(r.asked[0].warn, true);
+  assert.match(r.asked[0].text, /Bluetooth.*--wifi on/);
+  assert.deepEqual(r.urls, []);
+  assert.equal(r.box.checked, true);
+  r = run('off', true);
+  assert.deepEqual(r.urls, ['/setparam/?wifi=off']);
+  r = run('on', false);
+  assert.equal(r.asked.length, 0);
+  assert.deepEqual(r.urls, ['/setparam/?wifi=on']);
+});
+
+test('WiFi switch: the setup page has it, and the parameter table routes it to --wifi (ESP32 only)', () => {
+  assert.match(read('web_page_setup.cpp'), /#if defined\(ESP32\)\n[^\n]*\n\s*_create_setup_switch_element\("wifi", "WiFi",[^\n]*node_wifion\);\n\s*#endif/);
+  assert.match(read('web_setup.cpp'), /#if defined\(ESP32\)\n\s*WSP_ONOFF \("wifi", "wifi", meshcom_settings\.node_wifion\)[^\n]*\n\s*#endif/);
+});
+
 test('the mailbox auto refresh pauses while a page dialog is open', () => {
   const m = read('web_functions.cpp').match(/function autorefreshMbox\(\)\{([^}]*)\}/);
   assert.ok(m);

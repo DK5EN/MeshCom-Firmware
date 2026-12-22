@@ -278,6 +278,10 @@ je Feld, daher keine Änderung von `FLASH_STRUCT_VERSION`; kein Bit in `node_sse
 (`BAT_UVLO_DEFAULT_ON` in der Variante) 1; der Befehl antwortet auf Boards ohne `BAT_UVLO_SUPPORT` und auf nRF52 mit
 "not supported".
 
+Nachtrag 2026-12-22 (WIFI-OFF-01): `node_wifion` (bool, Default 1) gilt jetzt auf jedem ESP32-Board, vorher nur auf dem T-Deck.
+Schalter `--wifi on/off` und "WiFi" auf der Setup-Seite. Persistiert, nicht exportiert: ein importiertes "off" würde den
+Knoten von seiner Webseite trennen. Key und Typ sind unverändert, daher keine Änderung von `FLASH_STRUCT_VERSION`.
+
 Auf nRF52 existieren dieselben sechs Member (`node_disp_rot` etc.), liegen dort aber unterhalb der
 „nicht im Flash"-Grenze des Structs — kein NVS-Äquivalent (es gibt keinen), also auch nicht Teil
 des `config.json`-Exports (Quelle: Kommentar `config_json.cpp:192-199`).
@@ -299,7 +303,8 @@ Aus dem Kommentarblock `src/config_json.h:127-137` sowie der Gate-Entscheidung
   Layout sei inkompatibel, und den Flash löschen.
 - `node_cflash` — einmaliger „beim nächsten Boot löschen"-Trigger, kein Setting; eine importierte
   `1` würde die gerade wiederhergestellten Daten sofort wieder löschen.
-- Der T-Deck-Block (`node_map` … `node_wifion`) — Geräte-lokale Anzeige-/Tastatur-/Audio-Präferenz,
+- `node_wifion` — WLAN-Schalter (`--wifi`), siehe Nachtrag WIFI-OFF-01.
+- Der T-Deck-Block (`node_map` … `node_blfnight`) — Geräte-lokale Anzeige-/Tastatur-/Audio-Präferenz,
   keine portable Konfiguration.
 - `node_date_*` / `node_age` / `node_device_eui` / `valid_mark_*` — Uhr- und Flash-Marker, ohne
   NVS-Key auf ESP32.

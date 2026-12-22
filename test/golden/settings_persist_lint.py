@@ -218,7 +218,8 @@ for _names, _reason in [
     (("node_persist_to_sd", "node_persd"), _TDECK),
     (("node_immediate_save", "node_immsave"), _TDECK),
     (("node_kbl_sync", "node_kblsync"), _TDECK),
-    (("node_wifion",), _TDECK),
+    (("node_wifion",), "WiFi radio switch (config_json.h): importing an 'off' would cut "
+     "the node off from its web page, deliberately kept out of the X() table"),
     (("node_bleon",), _TDECK),
     (("node_bl_day", "node_blday"), _TDECK),
     (("node_bl_night", "node_blnight"), _TDECK),
