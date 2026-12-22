@@ -11,7 +11,8 @@ growth is below --warn-kb.
 
 ota_0 size per env: <dir>/partitions.bin if present (the real table PlatformIO built), else
 --partitions (CSV, default partitions-4MB-safeboot.csv), --slot-kb overrides both. Boards in
-FIELD_4MB are held to the CSV slot, because nodes in the field still have the 4 MB table.
+FIELD_4MB are held to the CSV slot, because nodes in the field still have the 4 MB table. Boards in
+FIELD_4MB_KNOWN no longer fit there: that is reported and does not change the exit code.
 """
 
 from __future__ import annotations
@@ -25,6 +26,9 @@ ALIGN = 0x10000  # FW_STAGE_ALIGN
 # Built with the 16 MB table since upstream #1442 (2026-12-20). Auto Update never writes the table, so nodes
 # flashed before keep the 3,324 KB ota_0: hold these images to the smaller slot.
 FIELD_4MB = frozenset({"t_connect_pro", "T-ETH-ELITE_1262"})
+# AU-SLOT-01: built with the 16 MB table, but the upstream web flasher wrote the 4 MB one until #1442.
+# Those nodes cannot stage the image; one web flash with the current files gives them the big ota_0.
+FIELD_4MB_KNOWN = frozenset({"t_deck", "t_deck_plus", "t_deck_pro"})
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CSV = ROOT / "partitions-4MB-safeboot.csv"
 
@@ -144,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     bad = warn = 0
+    field: list[tuple[str, int]] = []  # FIELD_4MB_KNOWN boards: result in the 4 MB table's slot
     print(f"{'env':<34}{'bin':>9}{'zlen':>9}{'ota_0':>9}{'reserve':>10}{'max growth':>12}")
     for b, z in pairs:
         slot = csv_slot
@@ -156,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             if b.stem in FIELD_4MB:
                 slot = min(slot, csv_slot)
+            elif b.stem in FIELD_4MB_KNOWN and csv_slot < slot:
+                size = b.stat().st_size
+                field.append((b.stem, stage_layout(csv_slot, size, z.stat().st_size, size)[0]))
         size, z_len = b.stat().st_size, z.stat().st_size
         res, off = stage_layout(slot, size, z_len, size)
         grow = max_growth(slot, size, z_len)
@@ -169,7 +177,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{b.stem:<34}{size // 1024:>7}KB{z_len // 1024:>7}KB{slot // 1024:>7}KB"
               f"{(slot - z_len - size) // 1024:>8}KB{_kb(grow):>12}{note}")
     print("reserve = ota_0 - zlen - bin; max growth scales zlen with the image (approximation)")
-    print(f"{len(pairs)} env(s), {bad} refused, {warn} below the warn threshold")
+    for name, res in field:
+        verdict = "fits" if res == OK else f"does not fit ({NAMES[res]}), web flash needed"
+        print(f"{name}: 4 MB table in the field: {verdict}")
+    known = sum(res != OK for _, res in field)
+    print(f"{len(pairs)} env(s), {bad} refused, {warn} below the warn threshold, {known} known field limit(s)")
     return 1 if bad else 0
 
 

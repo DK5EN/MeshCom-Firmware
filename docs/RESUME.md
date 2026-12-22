@@ -1,5 +1,7 @@
 # RESUME -- pick up here
 
+**AU-SLOT-01, script part done (2026-12-22):** the update size check now also reports T-Deck, T-Deck Plus and T-Deck Pro against the 4 MB partition table that the official web flasher gave them until 2026-12-20. Their update does not fit there; one web flash fixes it. The build stays green for this known case. Open before the next release: bench check on DK5EN-14 and the release note, both in the [BACKLOG](BACKLOG.md) row.
+
 **Sync 2026-12-22: `upstream/dev` `9d3736e3` is in fork-dev.** #1448 (Kurt): the E290 loads the stored `--rotate` value at boot, and its base orientation changes from 270° to 90°. For the next release notes: the E290 picture is turned by 180° compared with older firmware; whoever set `--rotate 180` to correct it sets it back to 0. Kurt's rebuilt `safeboot.bin` differs from ours only in 65 bytes, so the fork's image was kept. Gate PASS: 6,154 Unity cases passed, 1 skipped, in 216 envs, plus both E290 builds, Heltec V3 and RAK4631. Not run on our hardware.
 
 **Sync 2026-12-21: `upstream/dev` `6ab11729` is in fork-dev.** #1445 (Kurt) sets the T-Connect Pro app size limit and monitor speed in its `platformio.ini`; PlatformIO still uses the 12 MB app area of the partition table. His rebuilt `safeboot-s3.bin` differs from ours only in 65 bytes, so the fork's image was kept. #1443 (display sleep for the T-Connect Pro) was reverted by #1444, net zero. Gate PASS: 6,155 Unity cases in 216 envs, plus the T-Connect Pro build. Not run on hardware.

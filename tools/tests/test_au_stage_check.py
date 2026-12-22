@@ -91,3 +91,42 @@ def test_boards_moved_to_16mb_table_keep_the_fielded_slot(tmp_path: Path, capsys
         (tmp_path / name / "partitions.bin").write_bytes(entry)
         assert sc.main([str(tmp_path / name)]) == want, name
     capsys.readouterr()
+
+
+def _table(d: Path, slot: int) -> None:
+    entry = struct.pack("<HBBII", 0x50AA, 0, 0x10, 0xC0000, slot) + b"\x00" * 20
+    (d / "partitions.bin").write_bytes(entry)
+
+
+def test_t_decks_report_the_small_field_slot_without_failing(tmp_path: Path, capsys) -> None:
+    # AU-SLOT-01: web-flashed before upstream #1442 these boards kept the 4 MB table; the image cannot fit there
+    for name in ("t_deck", "t_deck_plus", "t_deck_pro"):
+        d = tmp_path / name
+        _env(d, name, 2400 * KB, 1400 * KB)
+        _table(d, 12288 * KB)
+        assert sc.main([str(d)]) == 0, name
+        out = capsys.readouterr().out
+        assert f"{name}: 4 MB table in the field: does not fit (overlap), web flash needed" in out
+        assert "0 refused" in out and "1 known field limit" in out
+    # an image that fits the small slot as well: said so, not counted as a limit
+    _env(tmp_path / "t_deck", "t_deck", 1900 * KB, 1100 * KB)
+    assert sc.main([str(tmp_path / "t_deck")]) == 0
+    out = capsys.readouterr().out
+    assert "t_deck: 4 MB table in the field: fits" in out and "0 known field limit" in out
+
+
+def test_t_deck_too_big_for_its_own_table_still_fails(tmp_path: Path, capsys) -> None:
+    for name in ("t_deck", "t_deck_plus", "t_deck_pro"):
+        d = tmp_path / name
+        _env(d, name, 7000 * KB, 6000 * KB)
+        _table(d, 12288 * KB)
+        assert sc.main([str(d)]) == 1, name
+        assert "REFUSED" in capsys.readouterr().out
+
+
+def test_other_boards_get_no_field_notice(tmp_path: Path, capsys) -> None:
+    # big table, image too big for the small slot: neither held to it nor reported
+    _env(tmp_path / "a", "a", 2400 * KB, 1400 * KB)
+    _table(tmp_path / "a", 12288 * KB)
+    assert sc.main([str(tmp_path / "a")]) == 0
+    assert "in the field" not in capsys.readouterr().out
