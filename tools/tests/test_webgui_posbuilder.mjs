@@ -257,3 +257,25 @@ test('the position row shows the symbol character apart, so a "#" symbol is not 
   assert.match(rows, /4824\.46N\/01144\.31E<br><span class="pfmax">then symbol # \(not a separator\)<\/span>/);
   assert.match(rows, />19 B</);
 });
+
+test('a value row shows its longest size as a number of bytes, not as the tag text', () => {
+  const rows = mount({ S: ['press'] }).els.posrows.innerHTML;
+  assert.match(rows, /class="pfb">9 B<\/span>/);           // '/P=1005.1' now, '/P=1100.0' at its longest
+  const none = mount({ S: ['hum'] }).els.posrows.innerHTML;
+  assert.match(none, /class="pfb">7&ndash;8 B<\/span>/);   // '/H=42.5' now, '/H=100.0' at its longest
+  assert.doesNotMatch(rows + none, /class="pfb">[^<]*\/[A-Z]=/);
+});
+
+test('the columns of the position table fit the 600px card at font size L', () => {
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'web_functions', 'web', 'mc.css'), 'utf8');
+  const m = /#poscard #posrows \.telrow \{display:grid;grid-template-columns:([^;]+);column-gap:(\d+)px/.exec(css);
+  assert.ok(m, 'grid rule of the position table not found');
+  const scale = +/html\[data-font=l\] \{--fscale:([\d.]+);\}/.exec(css)[1];
+  const cols = m[1].match(/minmax\([^)]*\)|\S+/g);
+  assert.equal(cols.length, 6);
+  // the least width of a column: the first value of minmax(), else the em value itself
+  const em = cols.reduce((sum, c) => sum + parseFloat(c.replace('minmax(', '')), 0);
+  const need = em * 14 * scale + 5 * +m[2];
+  // 584px = card 600px less 7px padding and 1px border per side; 120px stay for the two text columns
+  assert.ok(need + 120 <= 584, `fixed columns need ${need.toFixed(0)}px of 584px`);
+});
