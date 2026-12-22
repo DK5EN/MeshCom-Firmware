@@ -1,21 +1,26 @@
 """Structural pin for RAK-NETMODE-01 (#1289): the --info `NETWORK Mode:` line in
-src/command_functions.cpp goes through infoNetModeLabel(), no node_netmode == 0 -> "WiFi" branch.
+src/commands/ goes through infoNetModeLabel(), no node_netmode == 0 -> "WiFi" branch.
 
 INFO_NETMODE_SRC_ROOT points the test at a mutated copy of src/ (mutation proof).
 """
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(os.environ.get("INFO_NETMODE_SRC_ROOT", ROOT / "src"))
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
 
 
 def _text():
-    return (SRC / "command_functions.cpp").read_text(errors="replace")
+    files = [SRC / f.relative_to(command_source.ROOT / "src") for f in command_source.source_files()]
+    return "\n".join(f.read_text(errors="replace") for f in files)
 
 
 def _block():
     t = _text()
+    assert t.count('"...NETWORK Mode:') == 1
     i = t.index('"...NETWORK Mode:')
     j = t.index("hasIpAddress", i)
     return t[i:j]

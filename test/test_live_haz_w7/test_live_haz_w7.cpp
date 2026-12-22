@@ -7,6 +7,7 @@
 
 #include "../../src/byte_fifo.cpp"   // behaviour case F5; no lock hook, locks are no-ops
 #include "repo_file.h"
+#include "command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -25,11 +26,11 @@ static bool has(const std::string &w, const char *needle) { return w.find(needle
 
 static void test_f1_utcoff_range(void)
 {
-    const std::string c = repo_slurp("src/command_functions.cpp");
-    const std::string w = window(c, "commandCheck(msg_text+2, (char*)\"utcoff\")", "commandCheck(msg_text+2, (char*)\"settz\")");
+    const std::string c = command_source();
+    const std::string w = command_handler("utcoff");
     TEST_ASSERT_TRUE(has(w, "isfinite(fUtcoff)"));
     TEST_ASSERT_TRUE(has(w, "fUtcoff >= -12.0f && fUtcoff <= 14.0f"));
-    TEST_ASSERT_FALSE(has(w, "&meshcom_settings.node_utcoff) == 1"));   // no direct parse into the setting
+    TEST_ASSERT_FALSE(has(c, "&meshcom_settings.node_utcoff) == 1"));   // no direct parse into the setting
     TEST_ASSERT_FALSE(has(c, "+/-99.9"));
 
     const std::string t = repo_slurp("src/tinyxml_functions.cpp");
@@ -61,7 +62,7 @@ static void rtc_gated(const std::string &w, const char *exit_stmt)
 
 static void test_f2_settime_gate(void)
 {
-    rtc_gated(window(repo_slurp("src/command_functions.cpp"), "commandCheck(msg_text+2, (char*)\"settime\")", "commandCheck(msg_text+2, (char*)\"maxv\")"), "return");
+    rtc_gated(command_handler("settime"), "return CMD_DONE");
     rtc_gated(window(repo_slurp("src/phone_commands.cpp"), "case PFC_TIME:", "MyClock.CheckEvent();"), "break");
 }
 

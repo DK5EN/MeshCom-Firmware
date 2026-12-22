@@ -107,6 +107,20 @@ def test_a_suite_on_the_shared_reader_is_seen_as_reading_files(project: rs.Proje
     assert sel["mode"] == "full" or any("test_sset3_restore" in ss for ss in sel["unity"].values()), src
 
 
+@pytest.mark.parametrize("src", ["src/commands/cmd_radio.cpp", "src/commands/cmd_table.h", "src/command_functions.cpp"])
+def test_a_command_file_selects_the_suites_that_read_the_commands(project: rs.Project, src: str) -> None:
+    """CMD-TABLE-01: the suites read the command code through test/support/command_source.h, which names the
+    files; the suites themselves name none. Without following that header a changed command ran no suite."""
+    readers = {
+        s for s in project.suites for f in project.files
+        if f.startswith(f"test/{s}/") and "command_source.h" in project.text(f)
+    }
+    assert len(readers) >= 25
+    sel = rs.select([src], project)
+    assert sel["mode"] == "select"
+    assert readers <= {s for ss in sel["unity"].values() for s in ss}
+
+
 def test_every_native_env_has_a_suite(project: rs.Project) -> None:
     """An env whose test_filter matches no directory would silently run nothing."""
     assert [e for e in project.envs if not project.env_suites(e)] == []

@@ -13,7 +13,7 @@ that the call sites actually use it, and every defect in this family was a
   RF-03  lora_setcountry() case 7 compared stored values against literals
          written in ESP32 units, so nothing matched on nRF52
   RF-04  the frequency guard band halved a bandwidth in kHz and divided by
-         100.0 to reach MHz -- ten times too wide -- and command_functions.cpp
+         100.0 to reach MHz -- ten times too wide -- and the command code
          fed the raw LORA_BANDWIDTH macro into that arithmetic, which is kHz
          on ESP32 but a bandwidth INDEX on nRF52 (OPT-D14): a different
          quantity per platform, not just a wrong constant
@@ -34,6 +34,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import command_source  # noqa: E402  (see sys.path above)
+
+
+def command_files() -> list:
+    """The whole command code, repository relative."""
+    return [str(f.relative_to(command_source.ROOT)) for f in command_source.source_files()]
+
 # node_sf needs no conversion -- the spreading factor is the same number on
 # both platforms. The other three are the unit-split fields (OPT-D14).
 CONVERTED_FIELDS = {
@@ -48,7 +56,7 @@ INDEXED_BOARDS = ("BOARD_RAK4630", "USE_HELTEC_T114", "BOARD_T_ECHO")
 # Writes that must NOT convert, with the reason. A bare exemption is not
 # allowed: every entry says why, so the list stays reviewable.
 EXEMPT = {
-    ("src/command_functions.cpp", "flashpoke"):
+    ("src/commands/cmd_bench.cpp", "flashpoke"):
         "TM-32 bench hook: writes a deliberately raw, possibly out-of-range "
         "value so the next boot reports [FLASH]...sanitized. Converting here "
         "would defeat its only purpose.",
@@ -61,10 +69,12 @@ ASSIGN = re.compile(
 
 
 def _enclosing_command(text: str, pos: int) -> str:
-    """Name of the nearest preceding commandCheck() literal, for exemptions."""
-    head = text[:pos]
-    hits = re.findall(r'commandCheck\([^,]+,\s*\(char\*\)"([^"]*)"', head)
-    return hits[-1].strip() if hits else ""
+    """The command name of the handler `pos` is in, "" outside a handler. For exemptions."""
+    heads = list(re.finditer(r"^static CmdEnd (\w+)\(", text[:pos], re.M))
+    if not heads or "\n}\n" in text[heads[-1].start():pos]:
+        return ""
+    row = re.search(r'\{\s*"([^"]*)"\s*,\s*' + heads[-1].group(1) + r"\s*\}", text)
+    return row.group(1).strip() if row else ""
 
 
 def check_conversions(rel: str) -> list:
@@ -218,13 +228,13 @@ def check_case7_normalizes() -> list:
 
 def run() -> list:
     v = []
-    v += check_conversions("src/command_functions.cpp")
-    v += check_lone_rak_guard("src/command_functions.cpp")
+    for rel in command_files():
+        v += check_conversions(rel)
+        v += check_lone_rak_guard(rel)
     v += check_case7_normalizes()
-    v += check_guard_band_divisor("src/command_functions.cpp")
-    v += check_guard_band_divisor("src/lora_setchip.cpp")
-    v += check_guard_band_raw_macro("src/command_functions.cpp")
-    v += check_guard_band_raw_macro("src/lora_setchip.cpp")
+    for rel in command_files() + ["src/lora_setchip.cpp"]:
+        v += check_guard_band_divisor(rel)
+        v += check_guard_band_raw_macro(rel)
     return v
 
 
@@ -253,7 +263,7 @@ def self_test() -> int:
             check_guard_band_raw_macro),
     }
     with tempfile.TemporaryDirectory() as d:
-        rel = "src/command_functions.cpp"
+        rel = "src/commands/cmd_bench.cpp"
         fake = Path(d) / rel
         fake.parent.mkdir(parents=True)
         global REPO
@@ -267,6 +277,22 @@ def self_test() -> int:
                 ok = False
             else:
                 print(f"  ok  {name}: {len(hits)} violation(s) reported")
+        # the flashpoke exemption covers that handler only
+        hook = ('static CmdEnd cmdFlashpoke(CmdCtx &ctx)\n{\n    meshcom_settings.node_freq = fVar;\n}\n'
+                '{"flashpoke ", cmdFlashpoke},\n')
+        fake.write_text(hook)
+        if check_conversions(rel):
+            print("SELF-TEST FAIL: the flashpoke hook is not exempt")
+            ok = False
+        else:
+            print("  ok  the flashpoke handler is exempt")
+        fake.write_text(hook + "static void after(void)\n{\n    meshcom_settings.node_bw = fVar;\n}\n")
+        if len(check_conversions(rel)) != 1:
+            print("SELF-TEST FAIL: a write after the flashpoke handler is not caught")
+            ok = False
+        else:
+            print("  ok  a write after the flashpoke handler is caught")
+
         # and the fixed shape must be clean
         fake.write_text("        meshcom_settings.node_bw = "
                         "radioBwKhzToStored(fVar, radioUnitsIndexed());\n")

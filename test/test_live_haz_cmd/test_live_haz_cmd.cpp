@@ -1,7 +1,7 @@
 // LIVE-HAZ-01 W4 (cmd): console command text arrives from serial, the 2323
 // console, BLE/AppLink, the web GUI and remote management. Every sscanf in
-// src/command_functions.cpp must check its field count (or use cmdArg*), and
-// the setting is written only on success. Source pins: the file needs the
+// the command code (command_functions.cpp and src/commands/) must check its field count (or use cmdArg*), and
+// the setting is written only on success. Source pins: the files need the
 // whole firmware to compile, so the pins read the text.
 #include <unity.h>
 #include <regex>
@@ -9,10 +9,11 @@
 #include <vector>
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 static std::string src()
 {
-    return repo_slurp("src/command_functions.cpp");
+    return command_source();
 }
 
 void setUp(void) {}
@@ -45,22 +46,17 @@ static void test_no_discarded_sscanf(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, bare, first.c_str());
 }
 
-// The checked form sits in the command's own rung (anchor up to the next commandCheck( rung), so a neighbour's
+// The checked form sits in the command's own handler, so a neighbour's
 // check cannot satisfy it. allow_assign: the site keeps the count in a variable and pins it in its own test (touch).
 static void pin_site(const char *name, bool allow_assign = false)
 {
-    const std::string s = src();
-    const std::string anchor = std::string("commandCheck(msg_text+2, (char*)\"") + name + "\"";
-    const size_t at = s.find(anchor);
-    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, name);
-    const size_t next = s.find("commandCheck(msg_text+2,", at + anchor.size());
-    const std::string win = s.substr(at, (next == std::string::npos ? s.size() : next) - at);
-    // the result must be used: cmdArg* as the if condition, or a sscanf count compared against a field count >= 1
-    const std::regex checked("if\\s*\\(\\s*!?\\s*cmdArg(Int|Float)\\(|sscanf\\([^;]*\\)\\s*(==|!=|<|>=)\\s*[1-9]");
+    const std::string win = command_handler(name);
+    // the result must be used: cmdArg* or cmdNumber* as the if condition, or a sscanf count compared against a field count >= 1
+    const std::regex checked("if\\s*\\(\\s*!?\\s*(cmdArg(Int|Float)|cmdNumber(AutoBase)?)\\(|sscanf\\([^;]*\\)\\s*(==|!=|<|>=)\\s*[1-9]");
     const std::regex kept("const\\s+int\\s+nf\\s*=\\s*sscanf\\(");   // touch: nf is compared in its own pin
     TEST_ASSERT_TRUE_MESSAGE(std::regex_search(win, checked) || (allow_assign && std::regex_search(win, kept)), name);
     // discarded: a statement of its own (also behind (void)) or a stored-and-ignored count
-    const std::regex discarded("[;{}\\n]\\s*(\\(void\\)\\s*)?(sscanf|cmdArg(Int|Float))\\(");
+    const std::regex discarded("[;{}\\n]\\s*(\\(void\\)\\s*)?(sscanf|cmdArg(Int|Float)|cmdNumber(AutoBase)?)\\(");
     TEST_ASSERT_FALSE_MESSAGE(std::regex_search(win, discarded), name);
     if (!allow_assign)
     {
@@ -74,9 +70,7 @@ static void test_site_maxv(void)
 {
     pin_site("maxv");
     // nan / inf / out-of-range must not reach setMaxBatt(); same range as config_json.h node_maxv (0.0..20.0)
-    const std::string s = src();
-    const size_t at = s.find("commandCheck(msg_text+2, (char*)\"maxv\"");
-    TEST_ASSERT_TRUE(s.substr(at, 700).find("!isfinite(fMaxv) || fMaxv < 0.0f || fMaxv > 20.0f") != std::string::npos);
+    TEST_ASSERT_TRUE(command_handler("maxv").find("!isfinite(fMaxv) || fMaxv < 0.0f || fMaxv > 20.0f") != std::string::npos);
 }
 static void test_site_button(void)      { pin_site("button gpio "); }
 static void test_site_analog(void)      { pin_site("analog gpio "); }
@@ -88,8 +82,7 @@ static void test_site_btcode(void)
 {
     pin_site("btcode ");
     // 0 = BLE security off: only an argument of 1..6 zeros, not "0abc" or "0x1E240" (strtol reads those as 0)
-    const std::string s = src();
-    TEST_ASSERT_TRUE(s.substr(s.find("commandCheck(msg_text+2, (char*)\"btcode \""), 1200).find("strspn(z, \"0\")") != std::string::npos);
+    TEST_ASSERT_TRUE(command_handler("btcode ").find("strspn(z, \"0\")") != std::string::npos);
 }
 static void test_site_setout(void)      { pin_site("setout "); }
 static void test_site_setio(void)       { pin_site("setio "); }
@@ -101,13 +94,24 @@ static void test_site_touch(void)
 {
     pin_site("touch ", true);
     // only "up" may come without coordinates; "tap"/"down" alone injected a touch at (0,0)
-    const std::string s = src();
-    TEST_ASSERT_TRUE(s.substr(s.find("commandCheck(msg_text+2, (char*)\"touch \""), 700).find("(nf == 1 && strcmp(subcmd, \"up\") == 0)") != std::string::npos);
+    TEST_ASSERT_TRUE(command_handler("touch ").find("(nf == 1 && strcmp(subcmd, \"up\") == 0)") != std::string::npos);
 }
 static void test_site_tab(void)         { pin_site("tab "); }
 static void test_site_blink(void)       { pin_site("blink "); }
 static void test_site_disptest(void)    { pin_site("disptest"); }
 static void test_site_audiodbg(void)    { pin_site("audiodbg "); }
+
+// cmdNumber*() is a checked form only as long as it hands the parse result back to its caller
+static void test_number_helpers_return_the_parse_result(void)
+{
+    const std::string s = src();
+    for (const char *call : {"return cmdNumberChecked(cmdArgInt(arg, out), label, arg);",
+                             "return cmdNumberChecked(cmdArgFloat(arg, out), label, arg);",
+                             "return cmdNumberChecked(cmdArgDbl(arg, out), label, arg);",
+                             "return cmdNumberChecked(cmdArgIntBase(arg, 0, out), label, arg);",
+                             "cmdArgNotNumber(label, arg);\n    return ok;"})
+        TEST_ASSERT_TRUE_MESSAGE(s.find(call) != std::string::npos, call);
+}
 
 // ranges the new checks rely on
 static void test_ranges_present(void)
@@ -141,6 +145,7 @@ int main(int, char **)
     RUN_TEST(test_site_blink);
     RUN_TEST(test_site_disptest);
     RUN_TEST(test_site_audiodbg);
+    RUN_TEST(test_number_helpers_return_the_parse_result);
     RUN_TEST(test_ranges_present);
     return UNITY_END();
 }

@@ -1,8 +1,12 @@
 """Regression pins for the AppLink platform glue (LIVE-05)."""
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
+COMMANDS = "the command code"  # src/command_functions.cpp and src/commands/
 
 
 def test_esp32_glue_never_ignores_mc_random_fill_result():
@@ -20,9 +24,9 @@ def test_esp32_glue_never_ignores_mc_random_fill_result():
 # Contract 3.3 (v1.1): every deliberate drop of the AppLink session sends a bye first. A new reboot or
 # sleep site without it shows the app a bare 1006. (file, call text, minimum count)
 BYE_SITES = [
-    ("src/command_functions.cpp", 'applinkCloseEx(1001, "reboot", 15', 2),  # --cleanflash, --reboot
-    ("src/command_functions.cpp", 'applinkCloseEx(1001, "ota"', 1),  # auRebootToSafeboot
-    ("src/command_functions.cpp", 'applinkCloseEx(1001, "deepsleep"', 1),
+    (COMMANDS, 'applinkCloseEx(1001, "reboot", 15', 2),  # --cleanflash, --reboot
+    (COMMANDS, 'applinkCloseEx(1001, "ota"', 1),  # auRebootToSafeboot
+    (COMMANDS, 'applinkCloseEx(1001, "deepsleep"', 1),
     ("src/esp32/esp32_main.cpp", 'applinkCloseEx(1001, "reboot", 15', 1),  # rebootAuto
     ("src/nrf52/nrf52_main.cpp", 'applinkCloseEx(1001, bEnterDfu ? "ota" : "reboot"', 1),  # rebootAuto, --dfu
     ("src/phone_commands.cpp", 'applinkCloseEx(4409, "takeover", 0, "ble"', 1),
@@ -33,7 +37,8 @@ BYE_SITES = [
 def test_every_session_drop_sends_a_bye():
     missing = []
     for rel, call, n in BYE_SITES:
-        got = (ROOT / rel).read_text().count(call)
+        text = command_source.source() if rel == COMMANDS else (ROOT / rel).read_text()
+        got = text.count(call)
         if got < n:
             missing.append(f"{rel}: {call!r} x{got}, want >= {n}")
     assert not missing, "bye missing before a session drop:\n" + "\n".join(missing)
@@ -105,11 +110,10 @@ def test_trng_refusal_log_has_no_failure_counter():
 
 
 def test_applink_off_over_applink_queues_no_json_for_the_next_owner():
-    src = (ROOT / "src/command_functions.cpp").read_text()
-    body = src.split('"applink off") == 0)', 1)[1].split("return;", 1)[0]
+    body = command_source.handler("applink off").split("return CMD_DONE;", 1)[0]
     assert "phoneLinkOwnedBy(&g_phoneLink, PL_NET)" in body
-    assert re.search(r"if\(ble && !_viaNet\)\s*sendApplinkJson\(\);", body)
-    assert re.search(r"if\(ble && !_viaNet\)\s*sendNodeSetting\(\);", body), "node settings queued for the next owner"
+    assert re.search(r"if\(ctx\.ble && !_viaNet\)\s*sendApplinkJson\(\);", body)
+    assert re.search(r"if\(ctx\.ble && !_viaNet\)\s*sendNodeSetting\(\);", body), "node settings queued for the next owner"
     # the owner is read before applinkApplySetting() closes the session
     assert body.index("_viaNet =") < body.index("applinkApplySetting()")
 

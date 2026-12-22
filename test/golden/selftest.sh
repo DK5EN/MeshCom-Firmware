@@ -39,6 +39,7 @@ run python3 test/golden/twin_stub_lint.py
 run python3 test/golden/carve_extern_lint.py --self-test
 run python3 test/golden/carve_extern_lint.py
 # CMD-TABLE-01: every console command run on ten board profiles, compared with the recorded transcripts (about 40 s).
+run python3 test/golden/command_source.py --self-test
 run python3 test/cmd_golden/gen_corpus.py --check
 run python3 test/cmd_golden/rig.py check
 run python3 test/golden/command_ladder_lint.py --self-test

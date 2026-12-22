@@ -70,6 +70,7 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_cmd_refuse_reply.py",
     "tools/tests/test_applink_state_label.py",
     "tools/tests/test_scan_num.py",
+    "tools/tests/test_mc5_radio_sites.py",
 )
 
 FULL_GATE = (
@@ -140,8 +141,10 @@ STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 # text pins drop out of the closure and a change to the pinned file selects nothing.
 FILE_READ_RE = re.compile(
     r"\b(ifstream|fopen|freopen|slurp|read_repo_file|read_file|readFile|load_file"
-    r"|repo_slurp|repo_try_slurp|repo_fopen|repo_path|repo_root)\b"
+    r"|repo_slurp|repo_try_slurp|repo_fopen|repo_path|repo_root"
+    r"|command_source|command_handler|COMMAND_SOURCE_FILES)\b"  # test/support/command_source.h
 )
+COMMAND_READER = "test/support/command_source.h"
 NAME_RE = re.compile(r"[\w.+-]+\.(?:cpp|c|h|hpp|ini|html|js|css|json|txt|csv|py|bin|md)\b")
 SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".h", ".hpp", ".ino", ".inc")
 
@@ -324,6 +327,8 @@ class Project:
             body = self.text(f)
             if not FILE_READ_RE.search(body):
                 continue
+            if COMMAND_READER in deps:  # the file list of the command code sits in that header
+                body += self.text(COMMAND_READER)
             for literal in STRING_RE.findall(body):
                 for name in NAME_RE.findall(literal):
                     for hit in self.by_name.get(name, ()):
@@ -494,7 +499,7 @@ def self_test() -> int:
     checks.append(({"pages", "mjs"} <= set(s["steps"]), "a web asset runs the page tests"))
     # A pytest file that reads the firmware tree must be in PYTEST_FIRMWARE, or a src change skips it
     # (test_web_live_extract went stale unseen after 10850593; the full gate found it 2026-12-05).
-    src_reader = re.compile(r'ROOT\s*/\s*"src"|"test"\s*/\s*"test_web_diff"')
+    src_reader = re.compile(r'ROOT\s*/\s*"src"|"test"\s*/\s*"test_web_diff"|import command_source\b')
     unlisted = sorted(
         p.relative_to(ROOT).as_posix()
         for p in (ROOT / "tools" / "tests").glob("test_*.py")

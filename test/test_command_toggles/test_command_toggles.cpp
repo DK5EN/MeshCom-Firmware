@@ -1,22 +1,23 @@
 /**
  * toggleApply() -- the dispatcher behind the D2-06 toggle table.
  *
- * command_functions.cpp is compiled by no native env (Arduino, LVGL, the radio
- * stack), so the 70 rungs this table replaced never had an executable test.
+ * The command code is compiled by no env of this suite (Arduino, LVGL, the radio
+ * stack), so the 70 if/else branches this table replaced never had an executable test.
  * The logic that now stands in for all of them therefore gets one here, with
  * the cases chosen from the things that actually differ between rows -- the
  * ones a hand transcription would have flattened:
  *
  *   - the mask is an and/or PAIR, not a bit number. `node_sset*` are `int`,
  *     so `&= ~0x0020` has to leave bits 16-31 alone while the literal
- *     `& 0x7FEF` that four `off` rungs use has to clear them.
+ *     `& 0x7FEF` that four `off` commands used has to clear them.
  *   - a row may set its flag true while CLEARING its bit (`mesh on`).
  *   - post() runs before the mask for four rows and after it for the rest.
  *   - a row reports `breturn` (fall through to the ladder tail) or not
- *     (the rung used a bare `return;`) -- the caller depends on the difference.
+ *     (the old code used a bare `return;`) -- the caller depends on the difference.
  */
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -64,11 +65,11 @@ static const ToggleRow TBL[] =
     { "--early on",     &flagA, &ssetA, 0xFFFFFFFF,  0x0040,      post_probe,  TG_DIRTY_NONE,   TG_POST_FIRST },
     { "--bare on",      nullptr,nullptr,0xFFFFFFFF,  0x00000000,  nullptr,     TG_DIRTY_NONE,   TG_ECHO_LN },
     { "--echof on",     nullptr,nullptr,0xFFFFFFFF,  0x00000000,  nullptr,     TG_DIRTY_NONE,   TG_ECHO_F },
-    // Nachbildung der beiden echten "--nbrdebug on/off"-Zeilen (src/command_functions.cpp).
+    // Nachbildung der beiden echten "--nbrdebug on/off"-Zeilen (src/commands/cmd_toggles.cpp).
     // Bit seit 2026-09-25 0x0400 (vorher 0x0010, kollidierte mit upstream KISS/TCP).
     { "--nbrdebug on",  &flagNbr, &ssetNbr, 0xFFFFFFFF, 0x0400,     nbr_post_probe, TG_DIRTY_NONE, TG_SAVE | TG_FLAG_TRUE | TG_BLE_ECHO },
     { "--nbrdebug off", &flagNbr, &ssetNbr, 0xFFFFFBFF, 0x00000000, nbr_post_probe, TG_DIRTY_NONE, TG_SAVE | TG_BLE_ECHO },
-    // Nachbildung der beiden echten "--nbrsym on/off"-Zeilen (src/command_functions.cpp).
+    // Nachbildung der beiden echten "--nbrsym on/off"-Zeilen (src/commands/cmd_toggles.cpp).
     // Bit seit 2026-09-25 0x2000 (vorher 0x0080, kollidierte mit upstream KISS/TCP).
     { "--nbrsym on",    &flagSym, &ssetSym, 0xFFFFDFFF, 0x00000000, nullptr,        TG_DIRTY_NONE, TG_SAVE | TG_FLAG_TRUE | TG_BLE_ECHO },
     { "--nbrsym off",   &flagSym, &ssetSym, 0xFFFFFFFF, 0x2000,     nullptr,        TG_DIRTY_NONE, TG_SAVE | TG_BLE_ECHO },
@@ -145,7 +146,7 @@ static void test_tilde_mask_leaves_the_upper_bits_alone()
 }
 
 // ...and the point of storing the LITERAL mask: `& 0x7FEF` must clear them.
-static void test_literal_mask_clears_the_upper_bits_like_the_rung_did()
+static void test_literal_mask_clears_the_upper_bits_like_the_old_branch_did()
 {
     reset();
     ssetA = (int)0x7FFF7FFFu;
@@ -195,9 +196,9 @@ static void test_post_first_runs_before_the_mask()
 static void test_breturn_distinguishes_fallthrough_from_bare_return()
 {
     reset();
-    TEST_ASSERT_FALSE(run("alpha on").breturn);     // rung used `return;`
+    TEST_ASSERT_FALSE(run("alpha on").breturn);     // old branch used `return;`
     reset();
-    TEST_ASSERT_TRUE(run("alpha off").breturn);     // rung set bReturn = true
+    TEST_ASSERT_TRUE(run("alpha off").breturn);     // old branch set bReturn = true
 }
 
 static void test_rows_without_flag_or_sset_are_safe()
@@ -236,8 +237,8 @@ static void test_matching_is_exact_token_not_prefix()
     TEST_ASSERT_TRUE(run("ALPHA ON").matched);      // case-insensitive, as before
 }
 
-// A trailing argument still terminates the token: the ladder's `--setlog `
-// rung must keep getting `--setlog DK5EN-90` while `--setlog on` hits the row.
+// A trailing argument still terminates the token: the `--setlog `
+// command must keep getting `--setlog DK5EN-90` while `--setlog on` hits the row.
 static void test_a_trailing_argument_does_not_match_a_toggle_row()
 {
     reset();
@@ -376,13 +377,13 @@ static void test_nbr_boot_restore_reads_moved_bits()
 
 // ---------------------------------------------------------------------------
 // EXT-02, second half (docs/BACKLOG.md 3.8as): the "--extudp off" row in the
-// REAL COMMAND_TOGGLES table (src/command_functions.cpp) used to carry
+// REAL COMMAND_TOGGLES table (src/commands/cmd_toggles.cpp) used to carry
 // nullptr in its post column, so hasExternIPaddress and the UdpExtern socket
 // were never released -- "--extudp off" then "on" looked exactly like a
 // reset and did nothing.
 //
-// command_functions.cpp cannot be linked into this native test (it pulls in
-// Arduino/BLE/radio/display headers throughout its ~5700 lines -- see the
+// The command code cannot be linked into this native test (it pulls in
+// Arduino/BLE/radio/display headers -- see the
 // file header comment above for why the synthetic TBL[] exists at all), so
 // the production row is checked as text instead: the same kind of source
 // scan this project already relies on when a binary can't be built for the
@@ -431,14 +432,14 @@ static std::string nth_field(const std::string &line, int index)
 
 // ---------------------------------------------------------------------------
 // The synthetic TBL[] above cannot catch a wrong bit or a dropped post() hook
-// in the REAL table (src/command_functions.cpp cannot be linked into this
+// in the REAL table (src/commands/ cannot be linked into this
 // native test -- see the EXT-02 comment above for why). Scan the source, same
 // technique as the EXT-02 checks below.
 // ---------------------------------------------------------------------------
 
 static void test_real_nbrdebug_on_row_uses_bit_0x0400_and_nbrDebugApply()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::istringstream lines(src);
     std::string line;
@@ -452,7 +453,7 @@ static void test_real_nbrdebug_on_row_uses_bit_0x0400_and_nbrDebugApply()
         }
     }
     TEST_ASSERT_FALSE_MESSAGE(row_line.empty(),
-        "no '--nbrdebug on' row found in src/command_functions.cpp -- has COMMAND_TOGGLES moved?");
+        "no '--nbrdebug on' row found in src/commands/ -- has COMMAND_TOGGLES moved?");
 
     // Columns: name, flag, sset, and_mask, or_mask, post, dirty, opt.
     TEST_ASSERT_EQUAL_STRING_MESSAGE("&meshcom_settings.node_sset4", nth_field(row_line, 2).c_str(),
@@ -486,13 +487,13 @@ static std::string real_row(const std::string &src, const char *name)
 
 static void test_real_nbrrelay_rows_use_bits_0x0800_and_0x1000()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::string on = real_row(src, "\"--nbrrelay on\"");
     std::string count = real_row(src, "\"--nbrrelay count\"");
     std::string off = real_row(src, "\"--nbrrelay off\"");
     TEST_ASSERT_FALSE_MESSAGE(on.empty() || count.empty() || off.empty(),
-        "one of the three '--nbrrelay' rows is missing in src/command_functions.cpp");
+        "one of the three '--nbrrelay' rows is missing in src/commands/");
 
     TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_sset4", nth_field(on, 2).c_str());
     TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_sset4", nth_field(count, 2).c_str());
@@ -530,12 +531,12 @@ static void test_real_nbrrelay_rows_use_bits_0x0800_and_0x1000()
 // 2026-09-25 (collided with upstream KISS/TCP "auth" on the same field).
 static void test_real_nbrsym_rows_use_bit_0x2000_inverted()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::string on = real_row(src, "\"--nbrsym on\"");
     std::string off = real_row(src, "\"--nbrsym off\"");
     TEST_ASSERT_FALSE_MESSAGE(on.empty() || off.empty(),
-        "one of the two '--nbrsym' rows is missing in src/command_functions.cpp");
+        "one of the two '--nbrsym' rows is missing in src/commands/");
 
     TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_sset4", nth_field(on, 2).c_str());
     TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_sset4", nth_field(off, 2).c_str());
@@ -554,9 +555,10 @@ static void test_real_nbrsym_rows_use_bit_0x2000_inverted()
 // post hook, flag or boot-restore line may come back.
 static void test_nbrreport_switch_is_gone()
 {
-    std::string cmd = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nbrreport") == std::string::npos, "'--nbrreport' row/help is back");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("bNBRRPT") == std::string::npos, "bNBRRPT* flag is back in command_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("{\"nbrreport") == std::string::npos, "'--nbrreport' table row is back");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("bNBRRPT") == std::string::npos, "bNBRRPT* flag is back in the command code");
     for(const char *f : {"/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp"})
     {
         std::string src = read_whole_file(repo_root() + f);
@@ -566,7 +568,7 @@ static void test_nbrreport_switch_is_gone()
 
 static void test_real_nbrdebug_off_row_clears_only_bit_0x0400()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::istringstream lines(src);
     std::string line;
@@ -580,7 +582,7 @@ static void test_real_nbrdebug_off_row_clears_only_bit_0x0400()
         }
     }
     TEST_ASSERT_FALSE_MESSAGE(row_line.empty(),
-        "no '--nbrdebug off' row found in src/command_functions.cpp -- has COMMAND_TOGGLES moved?");
+        "no '--nbrdebug off' row found in src/commands/ -- has COMMAND_TOGGLES moved?");
 
     // Bit moved from 0x0010 to 0x0400 on 2026-09-25 (collided with upstream
     // KISS/TCP "enable" on the same field, see settings_sanitize.h).
@@ -597,7 +599,7 @@ static void test_real_nbrdebug_off_row_clears_only_bit_0x0400()
 
 static void test_real_extudp_off_row_has_a_non_null_post_action()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::istringstream lines(src);
     std::string line;
@@ -611,7 +613,7 @@ static void test_real_extudp_off_row_has_a_non_null_post_action()
         }
     }
     TEST_ASSERT_FALSE_MESSAGE(row_line.empty(),
-        "no '--extudp off' row found in src/command_functions.cpp -- has COMMAND_TOGGLES moved?");
+        "no '--extudp off' row found in src/commands/ -- has COMMAND_TOGGLES moved?");
 
     // Columns: name, flag, sset, and_mask, or_mask, post, dirty, opt (post = index 5).
     std::string post_field = nth_field(row_line, 5);
@@ -628,11 +630,11 @@ static void test_real_extudp_off_row_has_a_non_null_post_action()
 
 static void test_real_extudp_off_post_action_resets_the_extern_socket()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     size_t decl = src.find("tg_post_extudp_off()");
     TEST_ASSERT_TRUE_MESSAGE(decl != std::string::npos,
-        "tg_post_extudp_off() not found in src/command_functions.cpp");
+        "tg_post_extudp_off() not found in src/commands/");
 
     size_t open_brace = src.find('{', decl);
     TEST_ASSERT_TRUE_MESSAGE(open_brace != std::string::npos, "tg_post_extudp_off() has no body");
@@ -650,33 +652,29 @@ static void test_real_extudp_off_post_action_resets_the_extern_socket()
 }
 
 // ---------------------------------------------------------------------------
-// "--bmx off" / "--bme off" / "--bmp off" (shared rung, not a table row): the
+// "--bmx off" / "--bme off" / "--bmp off" (shared handler, not a toggle row): the
 // BMP390 line used `node_sset3 & 0x7FEF`. The comment said "BMP390 off" (bit
 // 0x0010), but 0x7FEF also clears 0x8000 (NOPMOTHER, `--nopmother`) and every
 // bit above 16, so turning a BME/BMP sensor off silently turned "No PM Other"
 // off. The value is saved to flash and only the SE register was re-sent, so a
 // client kept showing the old state.
 //
-// The rung lives in the ladder, which no native env links (see the EXT-02
+// The handler cannot be linked into this suite (see the EXT-02
 // comment above), so this is a source scan that EVALUATES the statement: it
-// finds the rung, takes the `node_sset3` mask statement, applies it to a word
+// takes the handler, takes the `node_sset3` mask statement, applies it to a word
 // with the neighbouring bits set and asserts that exactly 0x0010 went away.
 // Accepted shapes: `x = x & MASK;`, `x &= MASK;`, MASK = [~]hex literal.
 // ---------------------------------------------------------------------------
 static void test_real_bmx_off_rung_clears_only_the_bmp390_bit_of_sset3()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_handler("bmx off");
+    TEST_ASSERT_TRUE_MESSAGE(command_handler("bme off") == src && command_handler("bmp off") == src,
+        "'--bmx off / --bme off / --bmp off' no longer share one handler");
 
-    size_t head = src.find("commandCheck(msg_text+2, (char*)\"bmx off\") == 0 || ");
-    TEST_ASSERT_TRUE_MESSAGE(head != std::string::npos,
-        "shared '--bmx off / --bme off / --bmp off' rung not found in src/command_functions.cpp");
-
-    // The shared rung body is short; the first node_sset3 statement after the
-    // head belongs to it. Bound the search so a removed line cannot be satisfied
-    // by an unrelated statement further down the ladder.
-    size_t pos = src.find("node_sset3", head);
-    TEST_ASSERT_TRUE_MESSAGE(pos != std::string::npos && pos - head < 1200,
-        "'--bme off' rung no longer touches node_sset3 -- the BMP390 bit (0x0010) "
+    // the first node_sset3 statement of the handler is the BMP390 mask
+    size_t pos = src.find("node_sset3");
+    TEST_ASSERT_TRUE_MESSAGE(pos != std::string::npos,
+        "'--bme off' no longer touches node_sset3 -- the BMP390 bit (0x0010) "
         "would stay set; update this test only if the bit moved on purpose");
 
     size_t eol = src.find(';', pos);
@@ -686,7 +684,7 @@ static void test_real_bmx_off_rung_clears_only_the_bmp390_bit_of_sset3()
     // Operand of the AND: text after the last '&' (covers "& M" and "&= M").
     size_t amp = stmt.rfind('&');
     TEST_ASSERT_TRUE_MESSAGE(amp != std::string::npos,
-        ("node_sset3 statement in the '--bme off' rung is not a mask: " + stmt).c_str());
+        ("node_sset3 statement in the '--bme off' handler is not a mask: " + stmt).c_str());
     std::string operand = stmt.substr(amp + 1);
     if (!operand.empty() && operand[0] == '=')
         operand.erase(0, 1);
@@ -720,7 +718,7 @@ static void test_real_bmx_off_rung_clears_only_the_bmp390_bit_of_sset3()
 // LED-03: the charge-LED console rows must resend SN (TG_DIRTY_NODE), else the phone's CHGLED stays stale.
 static void test_real_charge_led_rows_mark_node_dirty()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
     std::string on = real_row(src, "\"--charge led on\"");
     std::string off = real_row(src, "\"--charge led off\"");
     TEST_ASSERT_FALSE_MESSAGE(on.empty() || off.empty(), "one of the two '--charge led' rows is missing");
@@ -728,13 +726,13 @@ static void test_real_charge_led_rows_mark_node_dirty()
     TEST_ASSERT_TRUE_MESSAGE(off.find("TG_DIRTY_NODE") != std::string::npos, "'--charge led off' must be TG_DIRTY_NODE (LED-03)");
 }
 
-// LED-04/09/10/12 source pins (command_functions.cpp is not host-compilable).
+// LED-04/09/10/12 source pins (the command code is not host-compilable).
 static void test_real_led_surfaces_are_wired()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
     auto has = [&](const char *n) { return src.find(n) != std::string::npos; };
-    TEST_ASSERT_TRUE_MESSAGE(has("commandMatches(msg_text+2, \"board led on\") && !boardLedPinUsable()"), "LED-04: --board led on refusal missing or not case-insensitive like toggleApply");
-    TEST_ASSERT_TRUE_MESSAGE(has("commandMatches(msg_text+2, \"board led steady\") && !boardLedPinUsable()"), "WEB-LED-01: --board led steady refusal on a busy pad missing");
+    TEST_ASSERT_TRUE_MESSAGE(has("commandMatches(ctx.msg+2, \"board led on\") && !boardLedPinUsable()"), "LED-04: --board led on refusal missing or not case-insensitive like toggleApply");
+    TEST_ASSERT_TRUE_MESSAGE(has("commandMatches(ctx.msg+2, \"board led steady\") && !boardLedPinUsable()"), "WEB-LED-01: --board led steady refusal on a busy pad missing");
     TEST_ASSERT_TRUE_MESSAGE(has("...BOARD LED: %s") && has("...CHARGE LED: "), "LED-09: --info LED lines missing");
     TEST_ASSERT_TRUE_MESSAGE(has("nsetdoc1[\"LEDNF\"]") && has("ledNotFittedList("), "LED-10: SN1 LEDNF missing");
     TEST_ASSERT_TRUE_MESSAGE(has("if(ledfit.board)") && has("if(ledfit.charge)"), "LED-10: SN keys must be conditional");
@@ -746,7 +744,7 @@ static void test_real_led_surfaces_are_wired()
 // esp_deep_sleep_start(), like esp32EnterDeepSleep() and the nRF52 sleep path.
 static void test_notify01_wp_disp_sleep_calls_beepsleep()
 {
-    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    const std::string src = command_source();
     const size_t h = src.find("remoteLedForceOff();   // RM `led on` must not outlive the node");
     TEST_ASSERT_TRUE_MESSAGE(h != std::string::npos, "WP_DISP sleep anchor missing");
     const size_t wp = src.rfind("#if defined(WP_DISP)", h);
@@ -770,7 +768,7 @@ static void test_notify01_wp_disp_sleep_calls_beepsleep()
 // A3c F9: the --beep help names the T-Deck Pro exception (no click ends an alarm), inside its own board guard.
 static void test_notify01_beep_help_tdeck_pro_line()
 {
-    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    const std::string src = command_source();
     const size_t l = src.find("T-Deck Pro: no button click ends an alarm, only clear or the timeout");
     TEST_ASSERT_TRUE_MESSAGE(l != std::string::npos, "F9: T-Deck Pro help line missing");
     const size_t g = src.rfind("#if defined(BOARD_T_DECK_PRO)", l);
@@ -793,15 +791,9 @@ static void test_relaynoise_hook_one_line()
 
 static void test_notify01_beep_pin_led_call_gpiofnwins()
 {
-    const std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
     for(const char *c : {"beep pin ", "beep led "})
     {
-        const std::string needle = std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0";
-        const size_t a = src.find(needle);
-        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, c);
-        size_t e = src.find("commandCheck(", a + needle.size());
-        if(e == std::string::npos) e = src.size();
-        const std::string r = src.substr(a, e - a);
+        const std::string r = command_handler(c);
         const bool pin = std::string(c) == "beep pin ";
         const char *fn = pin ? "gpioFnWins(PIN_FN_BUZZER)" : "gpioFnWins(PIN_FN_BEEPLED)";
         const size_t g = r.find(fn);
@@ -832,7 +824,7 @@ static bool led_order(const std::string &span, const char *first, const char *se
 // W2 review pins: the guards that keep LED surfaces off a pad OneWire owns, and the deep-sleep / boot paths
 static void test_real_led_guards_are_wired()
 {
-    const std::string cmd = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    const std::string cmd = command_source();
     const std::string loop = read_whole_file(repo_root() + "/src/loop_functions.cpp");
     const std::string rm = read_whole_file(repo_root() + "/src/rm_runtime.cpp");
     const std::string mainsrc = read_whole_file(repo_root() + "/src/esp32/esp32_main.cpp");
@@ -882,18 +874,36 @@ static void test_real_led_guards_are_wired()
 }
 
 // Production lock (docs/production-locked-settings.md): every toggle row the nbr*/shortpath
-// commands own must be caught by the gate, and the gate must sit in the inner commandAction()
+// commands own must be caught by the gate, and the inner commandAction() must run the gate
 // BEFORE toggleApply(), otherwise the table applies the row first. A new row variant such as
 // "--nbrrelay shadow" goes red here instead of slipping past the name list.
 static void test_prod_lock_gate_covers_toggle_rows_and_precedes_toggle_apply()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
-    size_t gate = src.find("prodLockRefuses(msg_text+2, INSTRUMENT_ENABLED != 0)");
-    size_t apply = src.find("toggleApply(COMMAND_TOGGLES, COMMAND_TOGGLES_N, msg_text+2)");
-    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos, "prod-lock gate call not found in commandAction()");
-    TEST_ASSERT_TRUE_MESSAGE(apply != std::string::npos, "toggleApply call not found in commandAction()");
-    TEST_ASSERT_TRUE_MESSAGE(gate < apply, "prod-lock gate must come before toggleApply()");
+    // the gate and the table each sit in their own function of the interpreter; commandAction() calls them in this order
+    const size_t gateFn = src.find("static bool cmdRefusedByGate(const CmdCtx &ctx)\n{");
+    const size_t tableFn = src.find("static bool cmdRunToggle(CmdCtx &ctx, CmdEnd &end)\n{");
+    const size_t entry = src.find("void commandAction(char *umsg_text, bool ble)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(gateFn != std::string::npos && tableFn != std::string::npos && entry != std::string::npos,
+                             "gate, toggle or entry function not found in the interpreter");
+    const size_t gate = src.find("prodLockRefuses(ctx.msg+2, INSTRUMENT_ENABLED != 0)", gateFn);
+    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos && gate < src.find("\n}\n", gateFn), "prod-lock gate call not found in cmdRefusedByGate()");
+    const size_t apply = src.find("toggleApply(COMMAND_TOGGLES, COMMAND_TOGGLES_N, ctx.msg+2)", tableFn);
+    TEST_ASSERT_TRUE_MESSAGE(apply != std::string::npos && apply < src.find("\n}\n", tableFn), "toggleApply call not found in cmdRunToggle()");
+    size_t applies = 0;
+    for (size_t at = src.find("toggleApply("); at != std::string::npos; at = src.find("toggleApply(", at + 1))
+    {
+        const size_t ls = src.rfind('\n', at) + 1;
+        if (src.substr(ls, at - ls).find("//") == std::string::npos)
+            applies++;
+    }
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(1, applies, "a second toggleApply() call bypasses the gate");
+    const std::string body = src.substr(entry, src.find("\n}\n", entry) - entry);
+    const size_t callGate = body.find("if(cmdRefusedByGate(ctx))\n        return;");
+    const size_t callTable = body.find("cmdRunToggle(ctx, end)");
+    TEST_ASSERT_TRUE_MESSAGE(callGate != std::string::npos && callTable != std::string::npos, "commandAction() does not return on a refused gate or does not run the table");
+    TEST_ASSERT_TRUE_MESSAGE(callGate < callTable, "prod-lock gate must come before toggleApply()");
 
     std::istringstream lines(src);
     std::string line;
@@ -990,17 +1000,17 @@ static void test_real_lora_set_block_uses_prod_lock()
 }
 
 // WX-01 (upstream #999): --uv / --wind rows. Bit 0 / bit 1 of node_wx_flags, only on boards with
-// ENABLE_LTR390 / ENABLE_WIND; the ladder answers "not supported on this board" everywhere else.
+// ENABLE_LTR390 / ENABLE_WIND; the command answers "not supported on this board" everywhere else.
 static void test_real_uv_wind_rows_use_node_wx_flags_bits()
 {
-    std::string src = read_whole_file(repo_root() + "/src/command_functions.cpp");
+    std::string src = command_source();
 
     std::string uvon = real_row(src, "\"--uv on\"");
     std::string uvoff = real_row(src, "\"--uv off\"");
     std::string wion = real_row(src, "\"--wind on\"");
     std::string wioff = real_row(src, "\"--wind off\"");
     TEST_ASSERT_FALSE_MESSAGE(uvon.empty() || uvoff.empty() || wion.empty() || wioff.empty(),
-        "one of the '--uv'/'--wind' on/off rows is missing in src/command_functions.cpp");
+        "one of the '--uv'/'--wind' on/off rows is missing in src/commands/");
 
     TEST_ASSERT_EQUAL_STRING("&bUVON", nth_field(uvon, 1).c_str());
     TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_wx_flags", nth_field(uvon, 2).c_str());
@@ -1014,7 +1024,8 @@ static void test_real_uv_wind_rows_use_node_wx_flags_bits()
     TEST_ASSERT_EQUAL_STRING("0x00000000", nth_field(wioff, 4).c_str());
 
     // rows sit inside the ENABLE_LTR390 / ENABLE_WIND guards
-    size_t g1 = src.find("#if defined(ENABLE_LTR390)", src.find("static const ToggleRow"));
+    TEST_ASSERT_TRUE_MESSAGE(src.find("ToggleRow COMMAND_TOGGLES[] =") != std::string::npos, "COMMAND_TOGGLES definition not found");
+    size_t g1 = src.find("#if defined(ENABLE_LTR390)", src.find("ToggleRow COMMAND_TOGGLES[] ="));
     TEST_ASSERT_TRUE_MESSAGE(g1 != std::string::npos && g1 < src.find("\"--uv on\""), "--uv rows not under ENABLE_LTR390");
     size_t g2 = src.rfind("#if defined(ENABLE_WIND)", src.find("\"--wind on\""));
     TEST_ASSERT_TRUE_MESSAGE(g2 != std::string::npos && g2 > g1, "--wind rows not under ENABLE_WIND");
@@ -1041,7 +1052,7 @@ int main(int, char **)
     RUN_TEST(test_on_row_sets_flag_and_ors_its_bit);
     RUN_TEST(test_off_row_clears_flag_and_its_bit);
     RUN_TEST(test_tilde_mask_leaves_the_upper_bits_alone);
-    RUN_TEST(test_literal_mask_clears_the_upper_bits_like_the_rung_did);
+    RUN_TEST(test_literal_mask_clears_the_upper_bits_like_the_old_branch_did);
     RUN_TEST(test_a_row_can_set_its_flag_while_clearing_its_bit);
     RUN_TEST(test_post_is_handed_back_to_run_after_the_save);
     RUN_TEST(test_post_first_runs_before_the_mask);

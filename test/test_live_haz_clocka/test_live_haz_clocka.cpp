@@ -3,6 +3,7 @@
 #include <string>
 #include <unity.h>
 
+#include "../support/command_source.h"
 #include "../support/repo_file.h"
 
 void setUp() {}
@@ -32,7 +33,7 @@ static std::string strip_comments(const std::string &s)
 
 // polarity of every mcClockYearValid( call in source order: 'p' plain, 'n' negated with a directly preceding '!'.
 // A swap of two gates keeps the counts but changes this string. A call on a line that also validates the date
-// fields (mcDtValid, the --settime / phone settime rungs) is 'd' when its polarity matches the connective
+// fields (mcDtValid, the --settime / phone settime handlers) is 'd' when its polarity matches the connective
 // (`!valid || ...` rejects, `valid && ...` accepts) and 'x' when it does not.
 static std::string polarity(const std::string &code)
 {
@@ -71,7 +72,15 @@ void test_clock() { check_file("src/clock.cpp", "pn"); }
 void test_gps_functions() { check_file("src/gps_functions.cpp", "ppp"); }
 void test_tdeck_pro() { check_file("src/t-deck-pro/tdeck_pro.cpp", "p"); }
 void test_phone_commands() { check_file("src/phone_commands.cpp", "dd"); }
-void test_command_functions() { check_file("src/command_functions.cpp", "ddp"); }
+// every command file: --settime (two gates with mcDtValid) is in cmd_system.cpp, one plain gate in cmd_mesh.cpp, none elsewhere
+void test_command_code()
+{
+    for (const char *rel : COMMAND_SOURCE_FILES)
+    {
+        const std::string f = rel;
+        check_file(rel, f == "src/commands/cmd_system.cpp" ? "dd" : f == "src/commands/cmd_mesh.cpp" ? "p" : "");
+    }
+}
 void test_loop_functions() { check_file("src/loop_functions.cpp", "p"); }
 
 int main(int, char **)
@@ -83,7 +92,7 @@ int main(int, char **)
     RUN_TEST(test_gps_functions);
     RUN_TEST(test_tdeck_pro);
     RUN_TEST(test_phone_commands);
-    RUN_TEST(test_command_functions);
+    RUN_TEST(test_command_code);
     RUN_TEST(test_loop_functions);
     return UNITY_END();
 }

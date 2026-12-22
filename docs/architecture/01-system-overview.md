@@ -44,7 +44,7 @@ flowchart TD
     TX --> RF
 
     PHONE["phone app / BLE"] --> PC["readPhoneCommand()<br/>phone_commands.cpp"]
-    SER["USB serial"] --> CMD["commandAction()<br/>command_functions.cpp:194"]
+    SER["USB serial"] --> CMD["commandAction()<br/>command table, src/commands/"]
     WEB["web UI"] --> WS["webSetup_setParam()<br/>web_setup.cpp"]
     PC --> FWD
     CMD --> SET["meshcom_settings<br/>flash-persisted config struct"]
@@ -66,7 +66,7 @@ reaches upward and sideways through globals.
 | Radio                | `src/lora_functions.cpp`, `src/lora_setchip.cpp`                                                 | RX/TX state machine, CAD, CSMA, retransmission, per-region chip setup.      |
 | Wire format          | `src/aprs_functions.cpp`, `src/aprs_structures.h`                                                | APRS encode/decode. The interop contract with the live network.             |
 | Application services | `src/loop_functions.cpp`, `nbr_matrix.cpp`, `nbr_views.cpp`, `via_functions.cpp`                 | Position, telemetry, messaging, neighbour matrix, display formatting.       |
-| Config surface       | `src/command_functions.cpp`, `phone_commands.cpp`, `web_functions/`                              | 218 `--command` arms, BLE command channel, web setup forms.                 |
+| Config surface       | `src/commands/` (`14-command-table.md`), `phone_commands.cpp`, `web_functions/`                  | 218 `--command` arms, BLE command channel, web setup forms.                 |
 | Transport (backhaul) | `src/udp_functions.cpp`, `extudp_functions.cpp`, `nrf52/nrf_eth.cpp`                             | WiFi/Ethernet uplink to the MeshCom server.                                 |
 | Sensors / IO         | `src/{aht20,bme680,bmp390,bmx280,sht21,mcu811,ina226,onewire,adc,io,rtc,gps,batt}_functions.cpp` | Mostly self-contained. The healthiest part of the tree.                     |
 | Display / UI         | `src/Displays/`, `src/t-deck/`, `src/t-deck-pro/`, `src/t5-epaper/`, `src/GFX_Root/`             | **Four independent UI stacks**, ~24k lines, heavy mutual duplication.       |

@@ -6,6 +6,7 @@
 #include <string.h>
 #include "beep_core.h"
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <string>
 
 void setUp() {}
@@ -795,10 +796,10 @@ void test_pin_no_t114_beep_symbol_outside_t114_beep_files()
 {
     const char *files[] = { "src/loop_functions.cpp", "src/beep.cpp", "src/beep.h", "src/nrf52/nrf52_main.cpp", "src/nrf52/nrf52_sleep.cpp",
                             "src/t-deck/lv_obj_functions.cpp", "src/esp32/esp32_main.cpp", "src/esp32/esp32_sleep.cpp",
-                            "src/esp32/beep_esp32.cpp", "src/esp32/beep_esp32.h", "src/onebutton_functions.cpp",
-                            "src/command_functions.cpp" };
+                            "src/esp32/beep_esp32.cpp", "src/esp32/beep_esp32.h", "src/onebutton_functions.cpp" };
     for(size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++)
         TEST_ASSERT_TRUE_MESSAGE(repo_slurp(files[i]).find("t114Beep") == std::string::npos, files[i]);
+    TEST_ASSERT_TRUE_MESSAGE(command_source().find("t114Beep") == std::string::npos, "t114Beep in the command code");
     // A3b: --beeptest calls beepTone(); the t114BeepTone() compatibility wrapper is gone
     std::string h = repo_slurp("src/nrf52/t114_beep.h");
     const char *gone[] = { "t114BeepTone", "t114BeepTick", "t114BeepWake", "t114BeepStart", "t114BeepSleep", "t114BeepMsg", "t114BeepGroup", "t114BeepPos", "t114BeepMorse" };

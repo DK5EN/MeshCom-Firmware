@@ -1,7 +1,7 @@
 # CMD-TABLE-01: command table instead of one 8,800-line function
 
-Status 2026-12-22: approved by the operator, including commits on `fork-dev` and flashing DK5EN-90, -14 and -92.
-Wave 0 done (rig, transcripts, sizes, bench "before"). Next: the move, see "Changed plan".
+Status 2026-12-22: approved by the operator, including commits on `fork-dev` and flashing DK5EN-90, -14 and -92. Waves 0 to
+2 done: rig, move, tests. Open: the longest functions (`replyInfo()`, help, update) and the bug list for the operator.
 
 After a compaction, re-read `~/.claude/skills/orchestrate-waves/SKILL.md` and the reference for the next step.
 
@@ -112,6 +112,35 @@ word in one step instead of agents retyping them family by family. A trial on a 
 | 3    | Tidy: headers, long functions, leftovers; every board env, full gate, bench "after", final review     |
 | 4    | Bugs: list to the operator first, then one commit and one regression test each                        |
 
+## Wave 1 result: the move
+
+`command_functions.cpp` went from 10,506 to 292 lines; 369 handlers in 13 family files, the longest 1,146 lines. All ten
+profiles give identical transcripts. Structure and rules: `docs/architecture/14-command-table.md`.
+
+| Board       | Flash before | Flash now | Difference | Static RAM |
+| ----------- | ------------ | --------- | ---------- | ---------- |
+| RAK4631     | 763,380      | 765,240   | +1,860     | unchanged  |
+| Heltec V3   | 1,949,713    | 1,950,669 | +956       | unchanged  |
+| T-Beam      | 2,007,805    | 2,008,317 | +512       | unchanged  |
+| T-Deck Plus | 2,606,289    | 2,630,549 | +24,260    | unchanged  |
+
+- RAK4631: 49,864 bytes stay free. More than the agreed 1 KB; accepted by the operator on 2026-12-22. It was 3,616 bytes
+  before the match kind left the row, the number block became `cmdNumber()` and the IP headers moved to `cmd_net.h`.
+- T-Deck Plus is built for speed, so the compiler copies more helpers into the small functions. The app partition is 21% full.
+- Stack for `--info`, the deepest reply: Heltec V3 and T-Beam 1,680 to about 1,200 bytes, T-Deck Plus 1,664 to 1,440,
+  RAK4631 1,432 to about 1,000. The review found the T-Deck above its old value first; the reply functions now keep their
+  own frames.
+- Independent review: approved. Its scripted comparison of all 369 old blocks covers every `#if` branch, also of boards
+  outside the ten profiles.
+
+- Gate: host gate green; its second stage was repeated after a fix to `tools/regression_select.py`, which ran no Unity
+  suite for a change in `src/commands/`. All 38 board environments build (`esp32-external-radio` with a dummy address), and
+  the INSTRUMENT builds of Heltec V3, RAK4631 and T-Deck Plus.
+- Tests: the suites, lints and Python checks that searched the old chain now read the command code through one helper
+  (`test/support/command_source.h`, `test/golden/command_source.py`). No case was dropped.
+- Bench "after" on DK5EN-90, -14 and -92: all 35 read-only commands answer as before; what differs is live state (stations
+  heard, clock, position) and log lines printed in between.
+
 **Ownership.** A family writer owns `src/commands/cmd_<family>.cpp` and `test/test_cmd_<family>/`, nothing else. The
 orchestrator owns `src/command_functions.cpp` (removing moved commands), `platformio.ini`, the rig, the transcripts and
 every test shared by several families. Wave 1a creates all family files empty and registered, and one native environment
@@ -150,10 +179,10 @@ exists. Lints read chain, rows and toggles through one shared Python reader, so 
 
 ## Bugs found (not fixed in this campaign's moving waves)
 
-| ID   | Finding                                                                                                                      | Status                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| CT-1 | The splitter cuts at every `--`, so a value that contains `--` (a password) becomes two commands                             | read in code, not tested |
-| CT-2 | In a chained line a command of 100 characters or more is dropped (reply "wrong command"); as last command it is cut silently | read in code, not tested |
-| CT-3 | `--regex` without an argument reads behind the end of the line and prints uninitialised memory                               | seen in the rig          |
+| ID   | Finding                                                                                                                                                                 | Status                   |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| CT-1 | The splitter cuts at every `--`, so a value that contains `--` (a password) becomes two commands                                                                        | read in code, not tested |
+| CT-2 | In a chained line a command of 100 characters or more is dropped (reply "wrong command"); as last command it is cut silently                                            | read in code, not tested |
+| CT-3 | `--regex`, `--utcoff`, `--settime`, `--maxv`, `--setgrc`, `--extudpip`, `--softser send` without an argument read behind the end of the line, into uninitialised memory | seen in the rig          |
 
 The list C-01 to C-12 in `docs/rm-gui/unification/command-unification-concept.md` is re-checked in wave 7.

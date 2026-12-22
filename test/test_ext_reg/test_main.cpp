@@ -2,6 +2,7 @@
 //   piolock.sh pio test -e native_ext_reg
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include "../support/src_pin.h"
 #include <string.h>
 #include <stdio.h>
@@ -230,12 +231,12 @@ static std::string read_repo_file(const char *rel)
     return repo_slurp(rel);
 }
 
-// Keys of the register frames: every  <var>["KEY"] = ...  assignment of src/command_functions.cpp (the
-// JsonDocument builders; no other code in that file assigns a string-literal index). Scanned by hand, no regex.
+// Keys of the register frames: every  <var>["KEY"] = ...  assignment of the command code (the
+// JsonDocument builders; no other code there assigns a string-literal index). Scanned by hand, no regex.
 static std::set<std::string> emitted_keys_from_source(void)
 {
     std::set<std::string> keys;
-    std::istringstream in(read_repo_file("src/command_functions.cpp"));
+    std::istringstream in(command_source());
     std::string line;
     while (std::getline(in, line))
     {
@@ -263,7 +264,7 @@ static std::set<std::string> emitted_keys_from_source(void)
     return keys;
 }
 
-// Every key the register builders emit (derived from command_functions.cpp, not hand-kept): it must either
+// Every key the register builders emit (derived from the command code, not hand-kept): it must either
 // be on the reviewed public list (and pass the filter) or on the secret list (and be removed). A key that is
 // new in the source is on neither list and FAILS here until someone has looked at it: the filter is a
 // denylist, so an unreviewed key would go to the EXTUDP peer.
@@ -379,7 +380,7 @@ static void test_paused_run_stalls_after_24_8_days_unless_reset(void)
     TEST_ASSERT_EQUAL_INT(EXT_REG_STEP_RUN, extRegAllStep(r, later, &idx));
 }
 
-// The calls that cannot run on the host (extudp_functions.cpp and command_functions.cpp are not compiled by any native
+// The calls that cannot run on the host (extudp_functions.cpp and most command files are not compiled by any native
 // env) are pinned in the source text: the order of statements is the fix.
 static std::string function_body(const std::string &src, const char *head)
 {
@@ -454,24 +455,22 @@ static void test_wiring_get_extern_udp_consumes_the_peer_refresh_flag(void)
     TEST_ASSERT_TRUE_MESSAGE(gate < dec, "the Ethernet gate must be evaluated before the decision");
 }
 
-// Both hooks sit inside the extudpip branch: one before the refusal return (the field is emptied there), one
+// Both hooks sit inside the extudpip handler: one before the refusal return (the field is emptied there), one
 // after save_settings() on the accepted path.
 static void test_wiring_extudpip_requests_a_peer_refresh_on_both_paths(void)
 {
-    const std::string src = read_repo_file("src/command_functions.cpp");
-    const size_t a = find_after(src, "commandCheck(msg_text+2, (char*)\"extudpip\") == 0", 0, "extudpip branch not found");
-    const size_t b = find_after(src, "\n    else\n    if(commandCheck(", a, "end of the extudpip branch not found");
-    const std::string br = src.substr(a, b - a);
+    const std::string src = command_source();
+    const std::string br = command_handler("extudpip");
     const char *hook = "extudpRequestPeerRefresh();";
     size_t n = 0, pos = 0;
     while ((pos = br.find(hook, pos)) != std::string::npos) { n++; pos += 5; }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)n, "expected exactly two refresh hooks in the extudpip branch");
-    // and none anywhere else in the file
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)n, "expected exactly two refresh hooks in the extudpip handler");
+    // and none anywhere else in the command code
     size_t all = 0; pos = 0;
     while ((pos = src.find(hook, pos)) != std::string::npos) { all++; pos += 5; }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)all, "a refresh hook outside the extudpip branch");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)all, "a refresh hook outside the extudpip handler");
     const size_t refuse = find_after(br, "extudp_target_reason(tv)", 0, "refusal path not found");
-    const size_t refuseRet = find_after(br, "return;", refuse, "refusal path has no return");
+    const size_t refuseRet = find_after(br, "return CMD_DONE;", refuse, "refusal path has no return");
     const size_t h1 = find_after(br, hook, refuse, "no hook on the refusal path");
     TEST_ASSERT_TRUE_MESSAGE(h1 < refuseRet, "the refusal hook must come before the refusal return");
     const size_t save = find_after(br, "save_settings();", refuseRet, "accepted path has no save_settings()");

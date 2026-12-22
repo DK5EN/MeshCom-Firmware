@@ -18,6 +18,7 @@
 #include <string.h>
 #include <string>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -161,11 +162,11 @@ static void test_freq_window_rejects_out_of_band_on_both_sides(void)
 // ---- RF-04: guard-band width and its per-platform quantity ---------------
 //
 // Two problems, both in the `dec_bandwith = (X/2.0)/100.0` guard-band
-// arithmetic at src/lora_setchip.cpp:246 and src/command_functions.cpp:4568:
+// arithmetic at src/lora_setchip.cpp and in the console --txfreq command:
 //
 //   1. /100.0 converts kHz to MHz ten times too wide. Half of 250 kHz is
 //      0.125 MHz, not 1.25 MHz -- the divisor must be /1000.0.
-//   2. command_functions.cpp fed the raw LORA_BANDWIDTH macro into that
+//   2. the console command fed the raw LORA_BANDWIDTH macro into that
 //      arithmetic. Per OPT-D14, LORA_BANDWIDTH is kHz on ESP32 variants
 //      (e.g. variants/heltec_wifi_lora_32_V3/configuration.h: `#define
 //      LORA_BANDWIDTH 250`) but a bandwidth INDEX on nRF52 variants (e.g.
@@ -213,7 +214,7 @@ static void test_guard_band_same_quantity_on_both_platforms_via_converter(void)
     TEST_ASSERT_EQUAL_FLOAT(0.125f, nrf52_dec);
 
     // Problem 2, pinned directly: feeding the raw nRF52 index (1) into the
-    // same arithmetic without the converter -- what command_functions.cpp
+    // same arithmetic without the converter -- what the console command
     // did before this fix -- computes a different, wrong guard band instead
     // of agreeing with the ESP32 side.
     const float unconverted_nrf52_dec = (1.0f / 2.0f) / 1000.0f;
@@ -302,15 +303,13 @@ static void test_band_without_guard_covers_the_edges(void)
 
 static void test_band_sites_call_the_helper(void)
 {
-    const std::string src = repo_slurp("src/command_functions.cpp");
-    for(const char *k : {"\"txfreq \"", "\"specstart \"", "\"specend \""})
+    const std::string src = command_source();
+    for(const char *k : {"txfreq ", "specstart ", "specend "})
     {
-        size_t a = src.find(std::string("commandCheck(msg_text+2, (char*)") + k);
-        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, k);
-        std::string body = src.substr(a, 1400);
+        const std::string body = command_handler(k);
         TEST_ASSERT_TRUE_MESSAGE(body.find("radioFreqInBand(") != std::string::npos, k);
         TEST_ASSERT_TRUE_MESSAGE(body.find("cmdRefuse(") != std::string::npos, k);
-        TEST_ASSERT_TRUE_MESSAGE(body.find("printfdeb(\"txfrequency") == std::string::npos && body.find("printfdeb(\"Start-Frequency") == std::string::npos && body.find("printfdeb(\"End-Frequency") == std::string::npos, k);
+        TEST_ASSERT_TRUE_MESSAGE(src.find("printfdeb(\"txfrequency") == std::string::npos && src.find("printfdeb(\"Start-Frequency") == std::string::npos && src.find("printfdeb(\"End-Frequency") == std::string::npos, k);
     }
 
     // boot path (lora_setcountry, country 7 MAN): the same helper, else a --txfreq

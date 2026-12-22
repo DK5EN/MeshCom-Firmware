@@ -48,7 +48,7 @@ GENERIC_OK = [
 # (path relative to src/, regex of the line): reads that show the switch state instead of guarding output.
 ALLOWED_LINES = [
     ("web_functions/web_page_info.cpp", re.compile(r'infoOnOff\("Debug(?: WX| BLE)?",\s*' + NAMES + r"\)")),
-    ("command_functions.cpp", re.compile(r'\(bDEBUG\?"on":"off"\)')),
+    ("commands/cmd_replies.cpp", re.compile(r'\(bDEBUG\?"on":"off"\)')),
     ("debug_gate.h", re.compile(r"#define\s+DBG_(?:GEN|BLE|WX)\s+\(" + NAMES + r"\)")),
 ]
 
@@ -152,6 +152,9 @@ def self_test() -> int:
         ("web_functions/web_page_info.cpp", 'infoOnOff("Debug WX", bWXDEBUG);', 0),
         ("web_functions/web_page_info.cpp", 'if(bWXDEBUG) x();', 1),
         ("a.cpp", 'infoOnOff("Debug WX", bWXDEBUG);', 1),
+        ("commands/cmd_replies.cpp", '(bDEBUG?"on":"off"), (bBLEDEBUG?"on":"off")', 0),
+        ("commands/cmd_replies.cpp", "if(bBLEDEBUG) x();", 1),
+        ("commands/cmd_bench.cpp", '(bDEBUG?"on":"off")', 1),
     ]
     bad = 0
     for rel, text, expected in cases:
@@ -160,7 +163,7 @@ def self_test() -> int:
             print(f"self-test FAIL: {rel}: {text!r} -> {got} hits, expected {expected}")
             bad += 1
     srcs = {p.relative_to(SRC).as_posix() for p in sources()}
-    for must in ("command_functions.cpp", "nrf52/nrf52_main.cpp", "web_functions/web_page_info.cpp"):
+    for must in ("command_functions.cpp", "commands/cmd_replies.cpp", "nrf52/nrf52_main.cpp", "web_functions/web_page_info.cpp"):
         if must not in srcs:
             print(f"self-test FAIL: {must} not in the scanned set")
             bad += 1

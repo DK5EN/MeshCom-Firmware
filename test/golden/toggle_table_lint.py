@@ -47,13 +47,11 @@ WHAT EACH CHECK IS FOR
    it is here so the day one is added, the lint -- not a bench run -- is
    what notices.
 
-4. **No table row also hand-written.** ``COMMAND_TOGGLES`` is consulted
-   BEFORE the remaining hand-written ladder (``commandAction()``). If a name
-   exists in both places, the table's exact-token match always wins and the
-   hand-written rung is dead code that nobody will ever see execute --
-   worse, if the two implementations were ever edited independently, the
-   hand-written one is a landmine that looks live in a diff but silently
-   never runs.
+4. **No switch that is also a command table row.** ``COMMAND_TOGGLES`` is
+   searched BEFORE the command table rows (``commandAction()``). If a name
+   exists in both places, the switch always wins and the row is dead code that
+   nobody will ever see execute. Exempt: a row whose ``#if`` guard excludes
+   the switch's (the "not supported on this board" answers).
 
 5. **Mask/register pairing.** ``toggleApply()`` applies the mask
    unconditionally whenever ``row.sset`` is non-null:
@@ -112,15 +110,12 @@ WHAT EACH CHECK IS FOR
    rows must also NOT carry ``TG_BRETURN`` (check 9 says why); the caller
    sends ``sendNodeSetting()`` itself for a ``TG_DIRTY_NODE`` row without it.
 
-9. **Fall-through into a later rung.** ``TG_BRETURN`` is documented as
-   "fall through to the tail", but ``commandAction()``'s ladder is not one
-   if/else chain: it breaks into several (a plain ``if(commandCheck(...))``
-   after a closing brace), so a ``TG_BRETURN`` row's input runs on through
-   every later chain. A ladder rung that also matches the row's text then
-   executes as well. That happened on the bench (DK5EN-1, 2026-09-25): with
-   ``TG_BRETURN`` on ``--via on`` the argument rung ``"via "`` stored "ON"
-   as the via call. Hard failure for any ``TG_BRETURN`` row whose text a
-   ``commandCheck(msg_text+2, ...)`` rung matches under ``commandMatches()``.
+9. **A switch must not run a table row too.** ``TG_BRETURN`` means "go on to
+   the reply tail". In the if/else chain before CMD-TABLE-01 such input also
+   ran later branches (bench 2026-09-25: ``--via on`` stored "ON" as the via
+   call). Now ``commandAction()`` searches the rows only when no switch
+   matched; while it does not, every ``TG_BRETURN`` row whose text a table row
+   matches under ``commandMatches()`` is a failure, as is the missing gate.
 
     python3 test/golden/toggle_table_lint.py
     python3 test/golden/toggle_table_lint.py --self-test
@@ -133,9 +128,13 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-COMMANDS = REPO / "src" / "command_functions.cpp"
+TOGGLES = REPO / "src" / "commands" / "cmd_toggles.cpp"
 
-TABLE_START = "static const ToggleRow COMMAND_TOGGLES[]"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import command_source  # noqa: E402  (see sys.path above)
+from extract_commands import dispatcher_ok, exclusive, sites, texts  # noqa: E402
+
+TABLE_START = "const ToggleRow COMMAND_TOGGLES[]"
 
 NAME_RE = re.compile(r"^[a-z0-9_]+(?: [a-z0-9_]+)* (on|off)$")
 # check 1's three-state exception: "<base> <word>" with <base> on / <base> off rows
@@ -157,10 +156,9 @@ TRIVIAL_OR = 0x00000000
 # rung, pinned to that dirty class (see the module docstring).
 TG_BLE_ECHO = re.compile(r"\bTG_BLE_ECHO\b")
 TG_BRETURN = re.compile(r"\bTG_BRETURN\b")
-RUNG_RE = re.compile(r'commandCheck\(\s*msg_text\s*\+\s*2\s*,\s*\(char\s*\*\)\s*"([^"]+)"\s*\)')
-# A rung written as commandMatchesBare(msg_text+2, "x"): the bare status form, it
+# A handler that starts with commandMatchesBare(ctx.msg+2, "x") is the bare status form: it
 # matches only the line "x" itself and so cannot prefix-catch "x on" (upstream #1288).
-RUNG_BARE_RE = re.compile(r'commandMatchesBare\(\s*msg_text\s*\+\s*2\s*,\s*"([^"]+)"\s*\)')
+ROW_BARE_RE = re.compile(r'commandMatchesBare\(\s*ctx\.msg\s*\+\s*2\s*,\s*"([^"]+)"\s*\)')
 SETTINGS_ANSWER = {
     "via on": "TG_DIRTY_NODE",
     "via off": "TG_DIRTY_NODE",
@@ -348,20 +346,18 @@ def check_shadowing(rows: list[Row]) -> list[str]:
     return out
 
 
-def check_hand_written_overlap(rows: list[Row], commands_text: str) -> list[str]:
+def check_table_overlap(rows: list[Row], commands_text: str) -> list[str]:
     out = []
+    found = sites(commands_text)
+    switches = {c.name: c.levels for c in sites("\n".join(
+        line for row in rows for line in ([row.guard, row.raw, "#endif"] if row.guard else [row.raw])))}
     for row in rows:
-        pattern = (
-            r'commandCheck\(\s*msg_text\s*\+\s*2\s*,\s*\(char\s*\*\)\s*"'
-            + re.escape(row.bare)
-            + r'"\s*\)'
-        )
-        if re.search(pattern, commands_text):
-            out.append(
-                '%s: %r also has a hand-written commandCheck(msg_text+2, '
-                '(char*)"%s") rung -- the table row always wins, the '
-                "hand-written rung is dead" % (row.where(), row.name, row.bare)
-            )
+        for c in found:
+            if c.kind == "table" and c.name == row.bare and not exclusive(switches.get(row.bare, ()), c.levels):
+                out.append(
+                    '%s: %r also has a command table row {"%s", %s} -- the switch always wins, the '
+                    "table row is dead" % (row.where(), row.name, row.bare, c.fn)
+                )
     return out
 
 
@@ -422,24 +418,23 @@ def check_phone_answer(rows: list[Row], require_pinned: bool) -> list[str]:
 
 
 def check_breturn_fallthrough(rows: list[Row], commands_text: str) -> list[str]:
+    """A TG_BRETURN switch must not go on to run a table row as well."""
+    if dispatcher_ok(commands_text):
+        return []   # commandAction() searches the rows only when no switch matched
     out = []
-    rungs = sorted(set(RUNG_RE.findall(commands_text)))
+    bare = {n.lower() for n in ROW_BARE_RE.findall(commands_text)}
+    names = sorted({c.name for c in sites(commands_text) if c.kind == "table"})
     for row in rows:
         if not TG_BRETURN.search(row.opt):
             continue
-        for rung in rungs:
-            if commands_matches(row.bare, rung):
+        for name in names:
+            # A bare-status row only answers its own line: it catches a switch only
+            # when the switch's whole text IS the row name.
+            hit = row.bare.lower() == name.lower() if name.lower() in bare else commands_matches(row.bare, name)
+            if hit:
                 out.append(
-                    "%s: TG_BRETURN lets %r run on into the ladder, where the rung "
-                    "%r matches it too" % (row.where(), row.name, rung)
-                )
-        # A bare-status rung only matches its own line: it catches a row only
-        # when the row's whole text IS the rung.
-        for rung in sorted(set(RUNG_BARE_RE.findall(commands_text))):
-            if row.bare.lower() == rung.lower():
-                out.append(
-                    "%s: TG_BRETURN lets %r run on into the ladder, where the bare "
-                    "rung %r matches it too" % (row.where(), row.name, rung)
+                    "%s: TG_BRETURN lets %r run on into the command table, where the row "
+                    "%r matches it too" % (row.where(), row.name, name)
                 )
     return out
 
@@ -481,7 +476,7 @@ def run_checks(table_text: str, commands_text: str, start_lineno: int = 1,
     hard += check_name_shape(rows)
     hard += check_duplicates(rows)
     hard += check_shadowing(rows)
-    hard += check_hand_written_overlap(rows, commands_text)
+    hard += check_table_overlap(rows, commands_text)
     hard += check_mask_register_pairing(rows)
     hard += check_flag_true_needs_flag(rows)
     hard += check_phone_answer(rows, require_pinned)
@@ -500,7 +495,7 @@ GOOD_ROW_TMPL = (
 
 
 def make_table(rows_text: str) -> str:
-    return "static const ToggleRow COMMAND_TOGGLES[] =\n{\n" + rows_text + "};\n"
+    return "const ToggleRow COMMAND_TOGGLES[] =\n{\n" + rows_text + "};\n"
 
 
 def self_test() -> int:
@@ -571,20 +566,28 @@ def self_test() -> int:
     # ("setlog " itself does not satisfy NAME_RE, so this table also trips
     # check 1 -- that is fine, both are real defects in this synthetic row.)
 
-    # -- check 4: hand-written overlap ------------------------------------
+    # -- check 4: switch and table row -------------------------------------
     overlap_table = make_table(GOOD_ROW_TMPL.format(
         name="gateway on", flag="&bGATEWAY", sset="nullptr",
         and_mask="0xFFFFFFFF", or_mask="0x00000000", opt="TG_FLAG_TRUE",
     ))
-    overlap_commands = 'if(commandCheck(msg_text+2, (char*)"gateway on") == 0)\n'
-    hard, _ = messages(overlap_table, overlap_commands)
-    expect("a name also hand-written as commandCheck(...) is reported",
-           any("hand-written" in h for h in hard))
+    hard, _ = messages(overlap_table, '    {"gateway on", cmdGatewayOn},\n')
+    expect("a name that also has a command table row is reported",
+           any("table row is dead" in h for h in hard))
 
-    no_overlap_commands = 'if(commandCheck(msg_text+2, (char*)"gateway off") == 0)\n'
-    hard, _ = messages(overlap_table, no_overlap_commands)
-    expect("a hand-written rung for a DIFFERENT name does not false-positive",
-           not any("hand-written" in h for h in hard))
+    hard, _ = messages(overlap_table, '    {"gateway off", cmdGatewayOff},\n')
+    expect("a table row for a DIFFERENT name does not false-positive",
+           not any("table row is dead" in h for h in hard))
+    guarded_row = '#if !defined(ESP32)\n    {"gateway on", cmdNo},\n#endif\n'
+    hard, _ = messages(overlap_table, guarded_row)
+    expect("an unguarded switch next to a guarded row of the same name is reported",
+           any("table row is dead" in h for h in hard))
+    guarded_switch = make_table("#if defined(ESP32)\n" + GOOD_ROW_TMPL.format(
+        name="gateway on", flag="&bGATEWAY", sset="nullptr",
+        and_mask="0xFFFFFFFF", or_mask="0x00000000", opt="TG_FLAG_TRUE") + "#endif\n")
+    hard, _ = messages(guarded_switch, guarded_row)
+    expect("a switch and a row that no build holds together are not reported",
+           not any("table row is dead" in h for h in hard))
 
     # -- check 5: mask/register pairing -----------------------------------
     mask_no_register = GOOD_ROW_TMPL.format(
@@ -706,40 +709,49 @@ def self_test() -> int:
     expect("'--via on/off' with TG_BRETURN is reported",
            sum("must answer the phone" in h for h in hard) == 2)
 
-    # -- check 9: TG_BRETURN fall-through into a later rung -----------------
-    ladder = 'if(commandCheck(msg_text+2, (char*)"via ") == 0)\n'
-    hard, _ = messages(make_table(breturn_via), ladder)
-    expect("a TG_BRETURN row caught by an argument rung is reported",
-           sum("run on into the ladder" in h for h in hard) == 2)
-    hard, _ = messages(make_table(good_via), ladder)
-    expect("the same rows without TG_BRETURN are not reported by check 9",
-           not any("run on into the ladder" in h for h in hard))
+    # -- check 9: TG_BRETURN a switch must not run a row --------------------
+    table = '    {"via ", cmdVia},\n'
+    hard, _ = messages(make_table(breturn_via), table)
+    expect("without the dispatch gate, a TG_BRETURN switch caught by an argument row is reported",
+           sum("run on into the command table" in h for h in hard) == 2)
+    hard, _ = messages(make_table(good_via), table)
+    expect("the same switches without TG_BRETURN are not reported by check 9",
+           not any("run on into the command table" in h for h in hard))
+    dispatcher = texts()[0]
+    hard, _ = messages(make_table(breturn_via), dispatcher + table)
+    expect("behind the real dispatcher no switch runs on into a row",
+           not any("run on into the command table" in h for h in hard))
+    ungated = dispatcher.replace("if(!cmdRunToggle(ctx, end))", "cmdRunToggle(ctx, end);")
+    hard, _ = messages(make_table(breturn_via), ungated + table)
+    expect("a dispatcher that searches the rows after a switch is reported",
+           ungated != dispatcher and sum("run on into the command table" in h for h in hard) == 2)
     gw = GOOD_ROW_TMPL.format(
         name="gateway on", flag="&bGATEWAY", sset="&meshcom_settings.node_sset",
         and_mask="0xFFFFFFFF", or_mask="0x1000", opt="TG_SAVE | TG_BRETURN | TG_FLAG_TRUE",
     )
-    hard, _ = messages(make_table(gw), ladder + 'if(commandCheck(msg_text+2, (char*)"gateway pos") == 0)\n')
-    expect("a rung that is a different command does not trip check 9",
-           not any("run on into the ladder" in h for h in hard))
-    # #1288: the status rung fix. commandCheck "aprswx" next to TG_BRETURN rows fails,
-    # commandMatchesBare "aprswx" does not (it only matches the bare line).
+    hard, _ = messages(make_table(gw), table + '    {"gateway pos", cmdGatewayPos},\n')
+    expect("a row that is a different command does not trip check 9",
+           not any("run on into the command table" in h for h in hard))
+    # #1288: the status row. A plain "aprswx" row next to TG_BRETURN switches fails,
+    # one whose handler checks commandMatchesBare does not (it only answers the bare line).
     aw = lambda opt, nm: GOOD_ROW_TMPL.format(
         name=nm, flag="&bAPRSWX", sset="&meshcom_settings.node_aprswx",
         and_mask="0xFFFFFFFF", or_mask="0x0001", opt=opt)
     aw_rows = aw("TG_SAVE | TG_BRETURN | TG_FLAG_TRUE", "aprswx on")
-    hard, _ = messages(make_table(aw_rows), 'if(commandCheck(msg_text+2, (char*)"aprswx") == 0)\n')
-    expect("#1288: a plain status rung 'aprswx' next to a TG_BRETURN toggle is reported",
-           any("run on into the ladder" in h for h in hard))
-    hard, _ = messages(make_table(aw_rows), 'if(commandMatchesBare(msg_text+2, "aprswx"))\n')
-    expect("#1288: a commandMatchesBare 'aprswx' status rung is not reported",
-           not any("run on into the ladder" in h for h in hard))
-    hard, _ = messages(make_table(aw_rows), 'if(commandMatchesBare(msg_text+2, "aprswx on"))\n')
-    expect("#1288: a bare rung equal to the row's own text is still reported",
-           any("run on into the ladder" in h for h in hard))
-    # A bare exact-token rung DOES catch "gateway on" (a space ends the token).
-    hard, _ = messages(make_table(gw), 'if(commandCheck(msg_text+2, (char*)"gateway") == 0)\n')
-    expect("a bare exact-token rung with the row's base name trips check 9",
-           any("run on into the ladder" in h for h in hard))
+    status = '    {"aprswx", cmdAprswx},\n'
+    hard, _ = messages(make_table(aw_rows), status)
+    expect("#1288: a plain status row 'aprswx' next to a TG_BRETURN switch is reported",
+           any("run on into the command table" in h for h in hard))
+    hard, _ = messages(make_table(aw_rows), status + 'if(!commandMatchesBare(ctx.msg+2, "aprswx"))\n')
+    expect("#1288: a bare 'aprswx' status row is not reported",
+           not any("run on into the command table" in h for h in hard))
+    hard, _ = messages(make_table(aw_rows), '    {"aprswx on", cmdX},\nif(commandMatchesBare(ctx.msg+2, "aprswx on"))\n')
+    expect("#1288: a bare row equal to the switch's own text is still reported",
+           any("run on into the command table" in h for h in hard))
+    # A bare exact-token row DOES catch "gateway on" (a space ends the token).
+    hard, _ = messages(make_table(gw), '    {"gateway", cmdGateway},\n')
+    expect("an exact-token row with the switch's base name trips check 9",
+           any("run on into the command table" in h for h in hard))
 
     both = GOOD_ROW_TMPL.replace("TG_DIRTY_NONE", "TG_DIRTY_NODE").format(
         name="foo on", flag="&bFOO", sset="nullptr",
@@ -771,14 +783,14 @@ def self_test() -> int:
            rows[0].guard == "#if defined(ENABLE_FOO)")
 
     # -- the real tree ------------------------------------------------------
-    real_text = COMMANDS.read_text()
-    real_table = extract_table_text(real_text)
+    real_text = command_source.source()
+    real_table = extract_table_text(TOGGLES.read_text())
     real_rows, real_hard, real_warn = run_checks(real_table, real_text,
                                                  require_pinned=True)
     expect(
         "the real tree has 92 rows and no hard failures (%d rows, %d hard, %d warn)"
         % (len(real_rows), len(real_hard), len(real_warn)),
-        len(real_rows) == 92 and real_hard == [],   # 92 since --applinkdebug on/off (APPLINK-LOG-01); 90 since --msgwake on/off (T114-DARK-01); 88 since --aprswx (#1269)
+        len(real_rows) == 92 and real_hard == [] and dispatcher_ok(texts()[0]),   # 92 since --applinkdebug on/off (APPLINK-LOG-01); 90 since --msgwake on/off (T114-DARK-01); 88 since --aprswx (#1269)
     )
     if real_hard:
         for h in real_hard:
@@ -791,11 +803,13 @@ def main(argv: list[str]) -> int:
     if "--self-test" in argv:
         return self_test()
 
-    text = COMMANDS.read_text()
+    text = TOGGLES.read_text()
     table_text = extract_table_text(text)
     start_lineno = text.count("\n", 0, text.index(TABLE_START)) + 1
-    rows, hard, warnings = run_checks(table_text, text, start_lineno=start_lineno,
+    rows, hard, warnings = run_checks(table_text, command_source.source(), start_lineno=start_lineno,
                                       require_pinned=True)
+    if not dispatcher_ok(texts()[0]):
+        hard.append("commandAction() no longer searches the switches first and the rows only when none matched")
 
     if warnings:
         print("toggle table lint: %d pair-complementarity warning(s) "

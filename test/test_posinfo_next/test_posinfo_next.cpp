@@ -2,6 +2,7 @@
 //   pio test -e native -f test_posinfo_next
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <stdint.h>
 #include <fstream>
 #include <sstream>
@@ -42,7 +43,7 @@ static std::string slurp(const char *rel)
 
 static void test_all_six_sites_use_the_helper(void)
 {
-    const char *files[] = {"src/command_functions.cpp", "src/web_functions/web_functions.cpp", "src/t-deck/lv_obj_functions.cpp",
+    const char *files[] = {"src/web_functions/web_functions.cpp", "src/t-deck/lv_obj_functions.cpp",
                            "src/loop_functions.cpp", "src/t-deck-pro/ui_deckpro.cpp"};
     for (const char *rel : files) {
         std::string s = slurp(rel);
@@ -51,11 +52,18 @@ static void test_all_six_sites_use_the_helper(void)
         TEST_ASSERT_TRUE_MESSAGE(s.find("posinfo_interval*1000)) - millis()") == std::string::npos, rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("- (int)posinfo_timer)") == std::string::npos, rel);
     }
-    // command_functions.cpp carries two sites (--pos and JSON NEXT)
-    std::string c = slurp("src/command_functions.cpp");
+    // no command file does the old arithmetic itself
+    for (const char *rel : COMMAND_SOURCE_FILES) {
+        std::string s = slurp(rel);
+        TEST_ASSERT_TRUE_MESSAGE(s.find("posinfo_interval * 1000)) - millis()") == std::string::npos, rel);
+        TEST_ASSERT_TRUE_MESSAGE(s.find("posinfo_interval*1000)) - millis()") == std::string::npos, rel);
+        TEST_ASSERT_TRUE_MESSAGE(s.find("- (int)posinfo_timer)") == std::string::npos, rel);
+    }
+    // the command code carries two sites (--pos and JSON NEXT)
+    std::string c = command_source();
     size_t n = 0, p = 0;
     while ((p = c.find("posinfoNextSeconds(", p)) != std::string::npos) { n++; p++; }
-    TEST_ASSERT_EQUAL_UINT_MESSAGE(2, n, "command_functions.cpp NEXT sites");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(2, n, "command code NEXT sites");
 }
 
 int main(int, char **)

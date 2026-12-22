@@ -56,6 +56,15 @@ BIG_FILES = [
 ]
 
 
+# The command code is one entry under its old name: the interpreter plus the command table (CMD-TABLE-01).
+GROUPS = {"src/command_functions.cpp": "src/commands/"}
+
+
+def members(big, paths):
+    """The paths that count towards the BIG_FILES entry `big`."""
+    return [p for p in paths if p == big or p.startswith(GROUPS.get(big, "\0"))]
+
+
 def in_core(p):
     if p.startswith(EXCL) or p == "src/safeboot/ota.h":
         return False
@@ -64,7 +73,7 @@ def in_core(p):
 
 def area(f):
     p = f.split("/")
-    if f.startswith("src/") and len(p) == 2:
+    if f.startswith("src/") and (len(p) == 2 or f.startswith("src/commands/")):
         return "src/ Kernlogik (Funk, Mesh, Kommandos, APRS)"
     return "src/" + p[1] if f.startswith("src/") else p[0]
 
@@ -202,8 +211,12 @@ def main():
         areas[area(f)][1] += b
     big = {}
     for f in BIG_FILES:
-        n, b = per_file.get(f, (0, 0, 0, 0))[:2]
-        big[f] = {"base": nlines(tb[f]) if f in tb else 0, "now": n, "kept": b}
+        now = [per_file[m] for m in members(f, per_file)]
+        big[f] = {
+            "base": sum(nlines(tb[m]) for m in members(f, tb)),
+            "now": sum(v[0] for v in now),
+            "kept": sum(v[1] for v in now),
+        }
     both = set(fb) & set(fh)
     summary = {
         "ref": a.ref,

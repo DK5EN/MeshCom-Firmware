@@ -1,5 +1,7 @@
 # RESUME -- pick up here
 
+**CMD-TABLE-01 (2026-12-22): the console commands are a table now, no longer one 8,800-line if/else chain.** Handlers in `src/commands/`, how it works and how to add a command: [14-command-table.md](architecture/14-command-table.md). Behaviour unchanged, checked by `python3 test/cmd_golden/rig.py check` (4,519 command lines, ten board profiles). State, sizes and the list of old bugs the operator decides on: [campaign](campaign-cmd-table-20261222.md). Fork-only.
+
 **Next (2026-12-22):** the bench checks in [BACKLOG](BACKLOG.md) section 3.3: WiFi switch on DK5EN-1, nRF52 sleep mode on DK5EN-90, Wireless Tracker display by a tester. DK5EN-98 runs the fork-dev build `df2421ca` since 2026-12-22 20:29, WiFi on. Then two upstream PRs and the reply to Christian Ammer on #1440 (draft in the same section).
 
 **WIFI-OFF-01 (2026-12-22):** every ESP32 board has a WiFi switch: `--wifi on/off` and "WiFi" on the setup page. Open: bench check, current measurement, upstream PR ([BACKLOG](BACKLOG.md) row).

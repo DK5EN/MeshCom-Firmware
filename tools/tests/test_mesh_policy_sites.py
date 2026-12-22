@@ -19,7 +19,8 @@ DOC = "docs/campaign-bl01-gwrx01-nrf52-20261024.md section 1"
 # meshTxAllowed(), and bump the count here only with the operator's table in mind.
 BMESH_ALLOWLIST = {
     "aprs_functions.cpp": 1,
-    "command_functions.cpp": 4,
+    "commands/cmd_replies.cpp": 2,  # --info and the node settings JSON
+    "commands/cmd_toggles.cpp": 2,  # --mesh on/off
     "esp32/esp32_main.cpp": 1,
     "loop_functions.cpp": 2,  # 3 -> 2: --nbrreport comment removed (BL-01, 2026-11-07)
     "loop_functions.h": 1,

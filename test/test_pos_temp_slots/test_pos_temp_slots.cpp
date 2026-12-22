@@ -10,6 +10,7 @@
 #include <string>
 #include <algorithm>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -288,7 +289,7 @@ static void test_pin_displays_use_reading_text(void)
     TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "web temp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "web temp2");
     TEST_ASSERT_TRUE_MESSAGE(web.find("&deg;C</td></tr>\\n\", meshcom_settings.node_temp") == std::string::npos, "web prints a temperature raw");
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp), meshcom_settings.node_tempi_off") != std::string::npos, "--wx temp");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2), meshcom_settings.node_tempo_off") != std::string::npos, "--wx temp2");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("...TEMP: %.1f") == std::string::npos, "--wx prints a temperature raw");

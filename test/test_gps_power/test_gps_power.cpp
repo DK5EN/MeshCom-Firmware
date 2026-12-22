@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -30,33 +31,23 @@ static std::string fnBody(const std::string &src, const char *sig)
     return src.substr(a, b - a);
 }
 
-// the text of the `--gps off` / `--gps reset` branch: from its commandCheck to the next 1500 chars
-static std::string branch(const std::string &src, const char *key)
-{
-    size_t a = src.find(key);
-    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, key);
-    return src.substr(a, 1500);
-}
-
 static bool hasPpExclusionBefore(const std::string &b, const char *call)
 {
     size_t c = b.find(call);
     TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, call);
-    // any preprocessor conditional between the branch start and the call
+    // any preprocessor conditional between the handler start and the call
     return b.substr(0, c).find("#if") != std::string::npos;
 }
 
 static void test_gps_off_calls_deactivate_unconditionally(void)
 {
-    std::string cmd = repo_slurp("src/command_functions.cpp");
-    std::string b = branch(cmd, "(char*)\"gps off\") == 0");
+    std::string b = command_handler("gps off");
     TEST_ASSERT_FALSE_MESSAGE(hasPpExclusionBefore(b, "WZ_GPS_Deactivate()"), "gps off: #if before WZ_GPS_Deactivate()");
 }
 
 static void test_gps_reset_calls_reset_unconditionally(void)
 {
-    std::string cmd = repo_slurp("src/command_functions.cpp");
-    std::string b = branch(cmd, "(char*)\"gps reset\") == 0");
+    std::string b = command_handler("gps reset");
     TEST_ASSERT_FALSE_MESSAGE(hasPpExclusionBefore(b, "WZ_GPS_Reset()"), "gps reset: #if before WZ_GPS_Reset()");
 }
 
@@ -170,7 +161,7 @@ static std::string noComments(const std::string &in)
 
 static void test_gps_on_repowers_non_enable_gps_boards(void)
 {
-    std::string cmd = repo_slurp("src/command_functions.cpp");
+    std::string cmd = command_source();
     std::string body = noComments(fnBody(cmd, "static void tg_post_gps_on()"));
     TEST_ASSERT_TRUE_MESSAGE(body.find("WZ_GPS_Reset()") != std::string::npos, "tg_post_gps_on must reach WZ_GPS_Reset()");
     // ENABLE_GPS builds re-power through WZ_GPS_Init() (gpsInitDone=false); the others need the direct call

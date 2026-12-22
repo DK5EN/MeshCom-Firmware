@@ -2,6 +2,7 @@
 //   pio test -e native -f test_sset3_restore
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -23,7 +24,7 @@ static void test_both_mains_restore_autosymbol_bit(void)
 
 static void test_writers_use_the_same_bit(void)
 {
-    std::string s = slurp("src/command_functions.cpp");
+    std::string s = command_source();
     size_t a = s.find("bGPSAutosymbol = true;");
     TEST_ASSERT_TRUE(a != std::string::npos);
     size_t b = s.find("node_sset3 |= 0x1000", a);

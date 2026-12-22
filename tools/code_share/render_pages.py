@@ -65,7 +65,7 @@ ORDER = [
 BIG = [
     ("loop_functions.cpp", "src/loop_functions.cpp"),
     ("web_functions.cpp", "src/web_functions/web_functions.cpp"),
-    ("command_functions.cpp", "src/command_functions.cpp"),
+    ("command_functions.cpp + commands/", "src/command_functions.cpp"),
     ("lora_functions.cpp", "src/lora_functions.cpp"),
     ("udp_functions.cpp", "src/udp_functions.cpp"),
 ]

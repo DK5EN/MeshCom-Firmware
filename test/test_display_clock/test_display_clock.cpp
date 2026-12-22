@@ -3,6 +3,7 @@
 // F1) / draw in progress skip.
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <string.h>
 #include <string>
 #include <fstream>
@@ -572,12 +573,7 @@ void test_wp_first_click_wiring(void)
 // pageHold > 0, so the handler has to clear the hold first.
 void test_display_off_handler_cancels_browse_hold(void)
 {
-    const std::string src = read_repo_file("src/command_functions.cpp");
-    const size_t start = src.find("commandCheck(msg_text+2, (char*)\"display off\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(start != std::string::npos, "display off handler not found");
-    const size_t end = src.find("commandCheck(", start + 20);
-    TEST_ASSERT_TRUE_MESSAGE(end != std::string::npos, "end of the display off handler not found");
-    const std::string code = code_only(src.substr(start, end - start));
+    const std::string code = code_only(command_handler("display off"));
     const size_t hold = code.find("pageHold = 0;");
     const size_t head = code.find("sendDisplayHead(false);");
     TEST_ASSERT_TRUE_MESSAGE(head != std::string::npos, "handler does not call sendDisplayHead(false)");

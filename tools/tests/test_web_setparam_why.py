@@ -4,9 +4,12 @@ console text and the setparam JSON "why", and mc.js shows it in the alert."""
 
 import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MC_TEST_ROOT", Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
 
 
 def _read(rel: str) -> str:
@@ -14,10 +17,8 @@ def _read(rel: str) -> str:
 
 
 def test_console_applink_on_uses_the_shared_refusal() -> None:
-    src = _read("src/command_functions.cpp")
-    assert "const char *applinkOnRefusal(void)" in src
-    block = src[src.index('(char*)"applink on") == 0)') :][:600]
-    assert "applinkOnRefusal()" in block
+    assert "const char *applinkOnRefusal(void)" in command_source.source()
+    assert "applinkOnRefusal()" in command_source.handler("applink on")
 
 
 def test_setparam_answers_why_for_a_refused_applink_on() -> None:

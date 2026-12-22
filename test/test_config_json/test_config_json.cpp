@@ -17,6 +17,7 @@
 #include <settings_sanitize.h> /* WIFI-TXP-02 */
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 #include <string>
 #include <cstring>
@@ -1084,7 +1085,7 @@ static void test_applink_stale_gpsdebug_bit_is_off(void)
  * mask such as 0xFFFFFFEF, or any 16-bit AND mask, would wipe it on an unrelated --xyz off). */
 static void test_applink_bit_not_cleared_by_toggle_rows(void)
 {
-    const std::string src = read_file("src/command_functions.cpp");
+    const std::string src = command_source();
     const std::string word = std::string("&meshcom_settings.") + APPLINK_STR(APPLINK_SSET_FIELD) + ",";
     int rows = 0;
     size_t pos = 0;

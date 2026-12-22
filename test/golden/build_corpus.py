@@ -8,14 +8,14 @@ that changes upstream propagates by re-running this script:
     corpus/udp1990/    server -> node datagrams: GATE-wrapped frames, a BEAT,
                        a CONF with all five TLVs, and the malformed cases
     corpus/extudp/     inbound EXTUDP JSON, one datagram per .json file
-    corpus/commands/   the ladder order, its shadowed/duplicate pairs, and a
+    corpus/commands/   the table's search order, its shadowed/duplicate pairs, and a
                        driveable command script
     corpus/ble/        the write corpus for tools/bench/ble_golden.py
 
 Sources: `test/test_aprs_corpus/corpus.txt` (on-air captures),
 `test/support/gwflood_frames.txt` (generated bench frames),
 `test/test_getextern/test_getextern.cpp` (the inbound EXTUDP set) and
-`src/command_functions.cpp` via `extract_commands.py`.
+the command table in `src/commands/` via `extract_commands.py`.
 
 **Callsign and destination rewriting is not cosmetic.** A `GATE` datagram makes
 a gateway radiate the frame verbatim, so every callsign in a source path would
@@ -266,6 +266,8 @@ _MANUAL_ONLY: Dict[str, str] = {
     "wifidrop": "drops the WiFi link the capture runs over",
     "ethdrop": "drops the Ethernet link the capture runs over",
     "setssid": "changes the WiFi network the node joins",
+    "netmode": "switches between WiFi and Ethernet; drops the link the capture runs over",
+    "relay": "switches an output pin, and persists",
     "setowndns": "changes DNS; also the duplicate-branch defect (OPT-D2)",
     "setowngw": "changes the default gateway",
     "setownip": "changes the static IP the 2323 capture connects to",
@@ -338,8 +340,11 @@ def command_scripts(commands: List[extract_commands.Command]) -> Dict[str, str]:
     destructive: List[str] = []
 
     for cmd in commands:
+        # "not supported here" rows would drive the switch of the same name on a board that has it
+        if cmd.fn in extract_commands.STUBS:
+            continue
         token = cmd.name.rstrip()
-        # Matched on the first word too: the ladder spells the AP switch
+        # Matched on the first word too: the table spells the AP switch
         # `wifiap on` / `wifiap off`, so an exact-token list alone would let
         # both through while `wifi on` -- which must stay in the script --
         # looks identical to a prefix rule.
@@ -601,10 +606,16 @@ def _self_test() -> int:
         # must stay out, by name, so the list cannot quietly regress.
         for stranded in ("--deepsleep", "--setpwd", "--webpwd", "--webserver",
                          "--wifi on", "--wifi off", "--wifitxpower",
-                         "--netconsole"):
+                         "--netconsole", "--netmode wifi", "--netmode eth", "--relay on"):
             if stranded in script_lines or stranded.split(" ")[0] in first_words:
                 failures += 1
                 print(f"FAIL: {stranded} is in the auto script; it stranded a node")
+        # A "not supported here" row must not bring the switch of another build into the script (exact lines:
+        # the bare "--aprswx" status query is harmless).
+        for switch in ("--aprswx on", "--wind on", "--uv on"):
+            if switch in script_lines:
+                failures += 1
+                print(f"FAIL: {switch} is in the auto script; it is a switch on the boards that have it")
         for harmless in ("rotate", "txsf", "format", "instreset"):
             if f"--{harmless}" not in script:
                 failures += 1

@@ -1,14 +1,15 @@
 /**
  * The numeric-argument helpers behind the D2-07 setters.
  *
- * The cases below are the ones the ladder actually gets wrong or relies on:
+ * The cases below are the ones the console commands actually get wrong or rely on:
  * a non-numeric argument (which used to read an uninitialised temporary),
  * an argument that starts at the separator rather than past it, a value that
  * fails the range check (the destination must not be touched), and the
- * "no range" form that rungs without bounds use.
+ * "no range" form that commands without bounds use.
  */
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <string.h>
 
 #include <unistd.h>
@@ -48,7 +49,7 @@ static void test_a_non_numeric_argument_is_zero_not_leftover()
     TEST_ASSERT_EQUAL_DOUBLE(0.0, cmdArgDouble(nullptr));
 }
 
-// Several rungs aim at the separating space rather than past it; %s and %d both
+// Several commands aim at the separating space rather than past it; %s and %d both
 // skip leading whitespace, so that has always worked and must keep working.
 static void test_leading_space_is_skipped()
 {
@@ -71,7 +72,7 @@ static void test_percent_i_keeps_its_auto_base()
     TEST_ASSERT_EQUAL_INT(10, (int)cmdArgLong("010"));          // as "%d" reads it
 }
 
-// The form the rungs use: parse into their own temporary, fold the false
+// The form the commands use: parse into their own temporary, fold the false
 // return into their own reject path. `*out` is still set so the existing error
 // wording ("txpower %i dBm not between ...") prints a deterministic number.
 static void test_cmd_arg_wrappers_report_failure_and_still_set_out()
@@ -174,10 +175,10 @@ static void test_null_destination_is_tolerated()
 }
 
 // ---- --ethmtu (issue icssw-org/MeshCom-Firmware#1183) ----------------------
-// command_functions.cpp is compiled by no native env, so the rung cannot run
+// No suite of this env compiles the command code, so the command cannot run
 // here. It is written as exactly this call (cmdStoreInt with 1280..1500 and
 // node_ethmtu as destination); the first group pins what that call does, the
-// last test pins that the rung, the schema row and the default really are the
+// last test pins that the handler, the schema row and the default really are the
 // ones assumed here, so the group cannot drift away from the firmware.
 static const double ETHMTU_LO = 1280;
 static const double ETHMTU_HI = 1500;
@@ -226,6 +227,70 @@ static std::string read_repo_file(const char *rel)
     return repo_slurp(rel);
 }
 
+// The "#if..." lines still open at position `at`, outermost first; an #else / #elif branch counts as an empty line.
+static std::vector<std::string> guard_lines(const std::string &src, size_t at)
+{
+    std::vector<std::string> stack;
+    size_t pos = 0;
+    while (pos < at)
+    {
+        size_t eol = src.find('\n', pos);
+        if (eol == std::string::npos)
+            eol = src.size();
+        size_t i = pos;
+        while (i < eol && (src[i] == ' ' || src[i] == '\t'))
+            i++;
+        if (i < eol && src[i] == '#')
+        {
+            const std::string line = src.substr(i, eol - i);
+            if (line.rfind("#if", 0) == 0)
+                stack.push_back(line);
+            else if (line.rfind("#else", 0) == 0 || line.rfind("#elif", 0) == 0)
+            {
+                if (!stack.empty())
+                    stack.back().clear();
+            }
+            else if (line.rfind("#endif", 0) == 0 && !stack.empty())
+                stack.pop_back();
+        }
+        pos = eol + 1;
+    }
+    return stack;
+}
+
+static bool under_esp32(const std::string &src, size_t at)
+{
+    for (const std::string &l : guard_lines(src, at))
+        if (l == "#if defined(ESP32)" || l == "#ifdef ESP32")
+            return true;
+    return false;
+}
+
+static bool atInInstrumentRegion(const std::string &src, size_t at);
+
+// Position of the table row {"<name>", ...}; fails the test when the command has no row.
+static size_t row_at(const std::string &cmd, const char *name)
+{
+    const size_t at = cmd.find(std::string("{\"") + name + "\", ");
+    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, (std::string("no table row for --") + name).c_str());
+    return at;
+}
+
+// Both rows in one family table, `first` above `second`: the first matching row wins.
+static bool row_above(const std::string &cmd, const char *first, const char *second)
+{
+    const size_t a = row_at(cmd, first), b = row_at(cmd, second);
+    return a < b && cmd.substr(a, b - a).find("CmdRow CMD_ROWS_") == std::string::npos;
+}
+
+// Position of the definition of a row handler.
+static size_t handler_def_at(const std::string &cmd, const char *fn)
+{
+    const size_t at = cmd.find(std::string("static CmdEnd ") + fn + "(CmdCtx &ctx)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, fn);
+    return at;
+}
+
 // Command names of the X(name, KIND, SHAPE) list of src/rm_commands.h (the RM allowlist source), as
 // ",name1,name2,...,". The list starts at "#define RM_COMMAND_LIST" and ends at the first line without a
 // trailing backslash (the format contract in the header comment).
@@ -251,40 +316,21 @@ static std::string rm_command_list_names()
     return out;
 }
 
-static void test_ethmtu_rung_schema_row_and_default_match_the_assumptions()
+static void test_ethmtu_handler_schema_row_and_default_match_the_assumptions()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t rung = cmd.find("commandCheck(msg_text+2, (char*)\"mtu \") == 0 || commandCheck(msg_text+2, (char*)\"ethmtu \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rung != std::string::npos, "no --mtu/--ethmtu alias rung in command_functions.cpp");
-    const std::string body = cmd.substr(rung, 1400);
-    // --mtu argument at msg_text+6 ("mtu " after "--"), the --ethmtu alias at msg_text+9
-    TEST_ASSERT_TRUE_MESSAGE(body.find("bMtuShort ? msg_text+6 : msg_text+9") != std::string::npos,
+    const std::string cmd = command_source();
+    const std::string body = command_handler("mtu ");
+    TEST_ASSERT_TRUE_MESSAGE(command_handler("ethmtu ") == body, "--ethmtu is not an alias of --mtu");
+    // --mtu argument at ctx.msg+6 ("mtu " after "--"), the --ethmtu alias at ctx.msg+9
+    TEST_ASSERT_TRUE_MESSAGE(body.find("bMtuShort ? ctx.msg+6 : ctx.msg+9") != std::string::npos,
                              "--mtu / --ethmtu argument offsets are not +6 / +9");
     TEST_ASSERT_TRUE_MESSAGE(body.find("cmdStoreInt(mtuArg, &meshcom_settings.node_ethmtu, 1280, 1500") != std::string::npos,
-                             "--mtu rung does not range-check 1280..1500 through cmdStoreInt");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--mtu rung does not save");
-    // not behind a board guard: the rung is on every board
-    // the nearest preprocessor line above the rung must not be an opening #if
-    // (comments and the "else" between rungs are allowed in between)
-    size_t lineEnd = cmd.rfind("\n", rung);
-    std::string ppline;
-    while (lineEnd != std::string::npos && lineEnd > 0)
-    {
-        const size_t lineStart = cmd.rfind("\n", lineEnd - 1);
-        const size_t from = (lineStart == std::string::npos) ? 0 : lineStart + 1;
-        const std::string line = cmd.substr(from, lineEnd - from);
-        const size_t first = line.find_first_not_of(" \t");
-        if (first != std::string::npos && line[first] == '#')
-        {
-            ppline = line.substr(first);
-            break;
-        }
-        if (lineStart == std::string::npos)
-            break;
-        lineEnd = lineStart;
-    }
-    TEST_ASSERT_TRUE_MESSAGE(ppline.find("#if") == std::string::npos,
-                             ("--mtu rung sits inside an #if guard: " + ppline).c_str());
+                             "--mtu does not range-check 1280..1500 through cmdStoreInt");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--mtu does not save");
+    // on every board: neither the rows nor the handler sit inside an #if
+    TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, "mtu ")).empty(), "the --mtu row sits inside an #if guard");
+    TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, "ethmtu ")).empty(), "the --ethmtu row sits inside an #if guard");
+    TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, handler_def_at(cmd, "cmdMtu")).empty(), "the --mtu handler sits inside an #if guard");
 
     const std::string cfg = read_repo_file("src/config_json.h");
     const size_t row = cfg.find("X(\"node_ethmtu\"");
@@ -298,22 +344,22 @@ static void test_ethmtu_rung_schema_row_and_default_match_the_assumptions()
 }
 
 // ---- --stor (SNF-D7, issue icssw-org/MeshCom-Firmware#1188) ---------------
-// Same constraint as --ethmtu: the rung lives in command_functions.cpp, which
-// no native env compiles. The first test runs the real matcher on the names
-// involved; the second pins rung, guard, schema row and default in the sources.
+// Same constraint as --ethmtu: this env does not compile the command code.
+// The first test runs the real matcher on the names
+// involved; the second pins handler, guard, schema row and default in the sources.
 
-// "stor" must never swallow a --store* line, and no --store* rung may swallow
+// "stor" must never swallow a --store* line, and no --store* row may swallow
 // "stor". commandMatches() is exact-token (trailing space = argument prefix),
-// so this holds whatever the rung order is.
+// so this holds whatever the row order is.
 static void test_stor_does_not_collide_with_the_store_family()
 {
     TEST_ASSERT_TRUE(commandMatches("stor on", "stor "));
     TEST_ASSERT_TRUE(commandMatches("stor off", "stor "));
     TEST_ASSERT_TRUE(commandMatches("stor", "stor"));
-    // A space terminates the exact token, so the bare rung DOES match "stor on":
-    // the argument rung must stay above it (pinned against the source below).
+    // A space terminates the exact token, so the bare row DOES match "stor on":
+    // the argument row must stay above it (pinned against the source below).
     TEST_ASSERT_TRUE(commandMatches("stor on", "stor"));
-    TEST_ASSERT_FALSE(commandMatches("stor", "stor "));          // bare form is a different rung
+    TEST_ASSERT_FALSE(commandMatches("stor", "stor "));          // bare form is a different row
 
     const char *store_lines[] = {"store", "store own", "store off", "store list", "store heard",
                                  "storecall DK5EN-1", "storecall", "storetime 24", "storetime",
@@ -327,39 +373,31 @@ static void test_stor_does_not_collide_with_the_store_family()
     const char *store_rungs[] = {"store", "store off", "store own", "store list", "store heard",
                                  "storecall ", "storecall", "storetime ", "storetime",
                                  "storeslots ", "storeslots", "storenotice ", "storenotice"};
-    for (const char *rung : store_rungs)
+    for (const char *row : store_rungs)
     {
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("stor on", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("stor", rung), rung);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("stor on", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("stor", row), row);
     }
 }
 
-static void test_stor_rung_schema_row_and_default_match_the_assumptions()
+static void test_stor_handler_schema_row_and_default_match_the_assumptions()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    // the rung sits inside the store-node block: after its "#if defined(ENABLE_MSGSTORE)"
-    // opener and before the matching "#endif // ENABLE_MSGSTORE"
-    const size_t guardOpen = cmd.find("#if defined(ENABLE_MSGSTORE)\n    if(commandCheck(msg_text+2, (char*)\"storecall \") == 0)");
-    TEST_ASSERT_TRUE_MESSAGE(guardOpen != std::string::npos, "store-node ladder block not found");
-    const size_t guardClose = cmd.find("#endif // ENABLE_MSGSTORE", guardOpen);
-    TEST_ASSERT_TRUE_MESSAGE(guardClose != std::string::npos, "store-node ladder block is not closed");
+    // both rows exist only in store-node builds
+    for (const char *name : {"stor ", "stor"})
+    {
+        const std::vector<std::string> g = guard_lines(cmd, row_at(cmd, name));
+        TEST_ASSERT_TRUE_MESSAGE(g.size() == 1 && g[0] == "#if defined(ENABLE_MSGSTORE)", "a --stor row is outside the ENABLE_MSGSTORE block");
+    }
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "stor ", "stor"), "bare --stor row is above the argument row and would shadow --stor on/off");
 
-    const size_t rung = cmd.find("commandCheck(msg_text+2, (char*)\"stor \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rung != std::string::npos, "no --stor rung in command_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(rung > guardOpen && rung < guardClose, "--stor rung is outside the ENABLE_MSGSTORE block");
-    const size_t bare = cmd.find("commandCheck(msg_text+2, (char*)\"stor\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bare != std::string::npos && bare > guardOpen && bare < guardClose,
-                             "bare --stor (show) rung missing or outside the ENABLE_MSGSTORE block");
-
-    TEST_ASSERT_TRUE_MESSAGE(rung < bare, "bare --stor rung is above the argument rung and would shadow --stor on/off");
-
-    const std::string body = cmd.substr(rung, 900);
-    TEST_ASSERT_TRUE_MESSAGE(body.find("msg_text+7") != std::string::npos, "--stor argument offset is not +7");
+    const std::string body = command_handler("stor ");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("ctx.msg+7") != std::string::npos, "--stor argument offset is not +7");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_stor = 1") != std::string::npos, "--stor on does not set node_stor");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_stor = 0") != std::string::npos, "--stor off does not clear node_stor");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--stor rung does not save");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("[STOR];%s") != std::string::npos, "--stor rung does not print [STOR];on|off");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--stor does not save");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[STOR];%s") != std::string::npos, "--stor does not print [STOR];on|off");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--stor on/off\\tannounce mailbox calls to the server (STOR, default off)") != std::string::npos,
                              "--stor help line missing");
 
@@ -376,21 +414,21 @@ static void test_stor_rung_schema_row_and_default_match_the_assumptions()
 }
 
 // ---- --remotemgmt (RM-06, issue icssw-org/MeshCom-Firmware#1189) -----------
-// Same constraint as --stor: the rung lives in command_functions.cpp, which no
-// native env compiles. The first test runs the real matcher on the names
-// involved; the second pins rung, order, schema row and default in the sources.
+// Same constraint as --stor: this env does not compile the command code.
+// The first test runs the real matcher on the names
+// involved; the second pins handler, order, schema row and default in the sources.
 
 // "remotemgmt" is an exact token: it must not swallow any other command, and no
-// other rung may swallow "remotemgmt" / "remotemgmt on". The old name "rm" is gone.
+// other row may swallow "remotemgmt" / "remotemgmt on". The old name "rm" is gone.
 static void test_rm_does_not_collide_with_other_commands()
 {
     TEST_ASSERT_TRUE(commandMatches("remotemgmt on", "remotemgmt "));
     TEST_ASSERT_TRUE(commandMatches("remotemgmt off", "remotemgmt "));
     TEST_ASSERT_TRUE(commandMatches("remotemgmt", "remotemgmt"));
-    // A space terminates the exact token, so the bare rung DOES match "remotemgmt on":
-    // the argument rung must stay above it (pinned against the source below).
+    // A space terminates the exact token, so the bare row DOES match "remotemgmt on":
+    // the argument row must stay above it (pinned against the source below).
     TEST_ASSERT_TRUE(commandMatches("remotemgmt on", "remotemgmt"));
-    TEST_ASSERT_FALSE(commandMatches("remotemgmt", "remotemgmt "));   // bare form is a different rung
+    TEST_ASSERT_FALSE(commandMatches("remotemgmt", "remotemgmt "));   // bare form is a different row
 
     const char *others[] = {"reboot", "rotate 1", "relay on", "reflush", "regex", "regex x", "rm", "rm on",
                             "remote on", "remotemgm on", "remotemgmts", "route", "mesh on", "store", "stor on"};
@@ -400,39 +438,34 @@ static void test_rm_does_not_collide_with_other_commands()
         TEST_ASSERT_FALSE_MESSAGE(commandMatches(line, "remotemgmt"), line);
     }
 
-    const char *rungs[] = {"reboot", "rotate ", "relay on", "relay off", "reflush", "regex",
+    const char *rows[] = {"reboot", "rotate ", "relay on", "relay off", "reflush", "regex",
                            "store", "stor ", "stor", "mesh on", "mesh off"};
-    for (const char *rung : rungs)
+    for (const char *row : rows)
     {
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("remotemgmt on", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("remotemgmt", rung), rung);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("remotemgmt on", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("remotemgmt", row), row);
     }
 }
 
-static void test_rm_rung_schema_row_and_default_match_the_assumptions()
+static void test_rm_handler_schema_row_and_default_match_the_assumptions()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    const size_t rung = cmd.find("commandCheck(msg_text+2, (char*)\"remotemgmt \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rung != std::string::npos, "no --remotemgmt rung in command_functions.cpp");
-    const size_t bare = cmd.find("commandCheck(msg_text+2, (char*)\"remotemgmt\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bare != std::string::npos, "bare --remotemgmt (show) rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("(char*)\"rm\") == 0") == std::string::npos && cmd.find("(char*)\"rm \") == 0") == std::string::npos,
-                             "old --rm rung is still present (renamed to --remotemgmt)");
-    TEST_ASSERT_TRUE_MESSAGE(rung < bare, "bare --remotemgmt rung is above the argument rung and would shadow --remotemgmt on/off");
+    // neither the old row nor an old match in a handler
+    for (const char *old : {"{\"rm\",", "{\"rm \",", "\"--rm on\"", "\"--rm off\"", "ctx.msg+2, \"rm\")", "ctx.msg+2, \"rm \")"})
+        TEST_ASSERT_TRUE_MESSAGE(cmd.find(old) == std::string::npos, "old --rm command is still present (renamed to --remotemgmt)");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "remotemgmt ", "remotemgmt"), "bare --remotemgmt row is above the argument row and would shadow on/off");
 
-    // all boards: the rung is NOT inside the ENABLE_MSGSTORE block
-    const size_t guardOpen = cmd.find("#if defined(ENABLE_MSGSTORE)\n    if(commandCheck(msg_text+2, (char*)\"storecall \") == 0)");
-    const size_t guardClose = cmd.find("#endif // ENABLE_MSGSTORE", guardOpen);
-    TEST_ASSERT_TRUE_MESSAGE(guardOpen != std::string::npos && guardClose != std::string::npos, "store-node ladder block not found");
-    TEST_ASSERT_TRUE_MESSAGE(rung > guardClose, "--remotemgmt rung sits inside the ENABLE_MSGSTORE block (must work on all boards)");
+    // all boards: no #if around the rows
+    for (const char *name : {"remotemgmt ", "remotemgmt"})
+        TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, name)).empty(), "a --remotemgmt row sits inside an #if (must work on all boards)");
 
-    const std::string body = cmd.substr(rung, 1400);
-    TEST_ASSERT_TRUE_MESSAGE(body.find("msg_text+13") != std::string::npos, "--remotemgmt argument offset is not +13");
+    const std::string body = command_handler("remotemgmt ");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("ctx.msg+13") != std::string::npos, "--remotemgmt argument offset is not +13");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_rm = 1") != std::string::npos, "--remotemgmt on does not set node_rm");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_rm = 0") != std::string::npos, "--remotemgmt off does not clear node_rm");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--remotemgmt rung does not save");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];%s") != std::string::npos, "--remotemgmt rung does not print [RM];on|off");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--remotemgmt does not save");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];%s") != std::string::npos, "--remotemgmt does not print [RM];on|off");
     TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];warn;no passwd, RM stays inactive") != std::string::npos,
                              "--remotemgmt on with an empty passwd does not warn");
     TEST_ASSERT_TRUE_MESSAGE(body.find("node_passwd[0] == 0x00") != std::string::npos, "--remotemgmt passwd-empty check missing");
@@ -454,8 +487,8 @@ static void test_rm_rung_schema_row_and_default_match_the_assumptions()
 }
 
 // ---- --rmstrictsecurity (BF-01, docs/review/code-review-v440a-delta-20261006.md section 4) ---------
-// Same constraint as --remotemgmt: the rung lives in command_functions.cpp, which no native env
-// compiles, so the first test runs the real matcher and the second pins rung, order, schema row,
+// Same constraint as --remotemgmt: this env does not compile the command code, so the first test
+// runs the real matcher and the second pins handler, order, schema row,
 // default and the "not over RM" rule in the sources.
 
 static void test_rmstrictsecurity_does_not_collide_with_other_commands()
@@ -463,8 +496,8 @@ static void test_rmstrictsecurity_does_not_collide_with_other_commands()
     TEST_ASSERT_TRUE(commandMatches("rmstrictsecurity on", "rmstrictsecurity "));
     TEST_ASSERT_TRUE(commandMatches("rmstrictsecurity off", "rmstrictsecurity "));
     TEST_ASSERT_TRUE(commandMatches("rmstrictsecurity", "rmstrictsecurity"));
-    // a space ends the exact token: the bare rung also matches "rmstrictsecurity on", so the
-    // argument rung must stay above it (pinned against the source below)
+    // a space ends the exact token: the bare row also matches "rmstrictsecurity on", so the
+    // argument row must stay above it (pinned against the source below)
     TEST_ASSERT_TRUE(commandMatches("rmstrictsecurity on", "rmstrictsecurity"));
     TEST_ASSERT_FALSE(commandMatches("rmstrictsecurity", "rmstrictsecurity "));
 
@@ -475,39 +508,29 @@ static void test_rmstrictsecurity_does_not_collide_with_other_commands()
         TEST_ASSERT_FALSE_MESSAGE(commandMatches(line, "rmstrictsecurity "), line);
         TEST_ASSERT_FALSE_MESSAGE(commandMatches(line, "rmstrictsecurity"), line);
     }
-    // and --remotemgmt is not swallowed by the new rungs
+    // and --remotemgmt is not swallowed by the new rows
     TEST_ASSERT_FALSE(commandMatches("remotemgmt on", "rmstrictsecurity "));
     TEST_ASSERT_FALSE(commandMatches("remotemgmt", "rmstrictsecurity"));
 }
 
-static void test_rmstrictsecurity_rung_schema_row_and_default_match_the_assumptions()
+static void test_rmstrictsecurity_handler_schema_row_and_default_match_the_assumptions()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    const size_t rung = cmd.find("commandCheck(msg_text+2, (char*)\"rmstrictsecurity \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rung != std::string::npos, "no --rmstrictsecurity rung in command_functions.cpp");
-    const size_t bare = cmd.find("commandCheck(msg_text+2, (char*)\"rmstrictsecurity\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bare != std::string::npos, "bare --rmstrictsecurity (show) rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(rung < bare, "bare --rmstrictsecurity rung is above the argument rung and would shadow on/off");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "rmstrictsecurity ", "rmstrictsecurity"), "bare --rmstrictsecurity row is above the argument row and would shadow on/off");
 
-    // next to --remotemgmt, on all boards (not in the ENABLE_MSGSTORE block), before the ESP32-only AU rungs
-    const size_t rmBare = cmd.find("commandCheck(msg_text+2, (char*)\"remotemgmt\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rmBare != std::string::npos && rmBare < rung, "--rmstrictsecurity rung is not behind the --remotemgmt rungs");
-    const size_t guardOpen = cmd.find("#if defined(ENABLE_MSGSTORE)\n    if(commandCheck(msg_text+2, (char*)\"storecall \") == 0)");
-    const size_t guardClose = cmd.find("#endif // ENABLE_MSGSTORE", guardOpen);
-    TEST_ASSERT_TRUE_MESSAGE(guardClose != std::string::npos && rung > guardClose,
-                             "--rmstrictsecurity rung sits inside the ENABLE_MSGSTORE block (must work on all boards)");
-    const size_t esp32Block = cmd.find("#if defined(ESP32)", bare);
-    const size_t rungAu = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(esp32Block != std::string::npos && esp32Block < rungAu && bare < esp32Block,
-                             "--rmstrictsecurity rungs are not in front of the ESP32-only AU block");
+    // next to --remotemgmt, on all boards (no #if), before the ESP32-only AU rows
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "remotemgmt", "rmstrictsecurity "), "--rmstrictsecurity row is not behind the --remotemgmt rows");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "rmstrictsecurity", "autoupdate "), "--rmstrictsecurity rows are not in front of the ESP32-only AU rows");
+    for (const char *name : {"rmstrictsecurity ", "rmstrictsecurity"})
+        TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, name)).empty(), "a --rmstrictsecurity row sits inside an #if (must work on all boards)");
 
-    const std::string body = cmd.substr(rung, 900);
-    TEST_ASSERT_TRUE_MESSAGE(body.find("msg_text+19") != std::string::npos, "--rmstrictsecurity argument offset is not +19");
+    const std::string body = command_handler("rmstrictsecurity ");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("ctx.msg+19") != std::string::npos, "--rmstrictsecurity argument offset is not +19");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_rmstrict = 1") != std::string::npos, "--rmstrictsecurity on does not set node_rmstrict");
     TEST_ASSERT_TRUE_MESSAGE(body.find("meshcom_settings.node_rmstrict = 0") != std::string::npos, "--rmstrictsecurity off does not clear node_rmstrict");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--rmstrictsecurity rung does not save");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];strict=%s") != std::string::npos, "--rmstrictsecurity rung does not print [RM];strict=on|off");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") != std::string::npos, "--rmstrictsecurity does not save");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[RM];strict=%s") != std::string::npos, "--rmstrictsecurity does not print [RM];strict=on|off");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--rmstrictsecurity on/off") != std::string::npos, "--rmstrictsecurity help line missing");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("an off sender can push an on target into its lockout") != std::string::npos,
                              "--rmstrictsecurity help does not state the D3 consequence");
@@ -527,7 +550,7 @@ static void test_rmstrictsecurity_rung_schema_row_and_default_match_the_assumpti
     TEST_ASSERT_TRUE(strlen("node_rmstrict") <= 15);
 
     // never a node_sset4 bit: the flag has its own member
-    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(rung, 900).find("node_sset4") == std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE((body + command_handler("rmstrictsecurity")).find("node_sset4") == std::string::npos,
                              "--rmstrictsecurity must not use a node_sset4 bit");
 
     // never over RM: the RM allowlist (a positive list) must not name it
@@ -559,15 +582,15 @@ static void test_rmstrictsecurity_rung_schema_row_and_default_match_the_assumpti
 }
 
 // ---- --autoupdate / --updchan (AU-03, issue icssw-org/MeshCom-Firmware#1187) --
-// ESP32 only: both rungs sit inside an `#if defined(ESP32)` block placed after
-// the --remotemgmt rung and OUTSIDE the INSTRUMENT_ENABLED block (a field command).
+// ESP32 only: the rows sit inside an `#if defined(ESP32)` block placed after
+// the --remotemgmt rows and OUTSIDE the INSTRUMENT_ENABLED block (a field command).
 
 static void test_autoupdate_updchan_do_not_collide_with_other_commands()
 {
     TEST_ASSERT_TRUE(commandMatches("autoupdate notify", "autoupdate "));
     TEST_ASSERT_TRUE(commandMatches("autoupdate", "autoupdate"));
-    // a space ends the exact token, so the bare rung also matches "autoupdate off":
-    // the argument rung must stay above it (pinned against the source below)
+    // a space ends the exact token, so the bare row also matches "autoupdate off":
+    // the argument row must stay above it (pinned against the source below)
     TEST_ASSERT_TRUE(commandMatches("autoupdate off", "autoupdate"));
     TEST_ASSERT_FALSE(commandMatches("autoupdate", "autoupdate "));
     TEST_ASSERT_TRUE(commandMatches("updchan dev", "updchan "));
@@ -585,90 +608,77 @@ static void test_autoupdate_updchan_do_not_collide_with_other_commands()
         TEST_ASSERT_FALSE_MESSAGE(commandMatches(line, "updchan"), line);
     }
 
-    // none of the existing rungs with a similar name may swallow the new commands
-    const char *rungs[] = {"audiodbg ", "ota-update", "utcoff", "remotemgmt ", "remotemgmt", "reboot", "update", "updrepo ", "upd"};
-    for (const char *rung : rungs)
+    // none of the existing rows with a similar name may swallow the new commands
+    const char *rows[] = {"audiodbg ", "ota-update", "utcoff", "remotemgmt ", "remotemgmt", "reboot", "update", "updrepo ", "upd"};
+    for (const char *row : rows)
     {
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("autoupdate notify", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("autoupdate", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("updchan dev", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("updchan", rung), rung);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("autoupdate notify", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("autoupdate", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("updchan dev", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("updchan", row), row);
     }
 }
 
-static void test_updchan_rung_routes_through_auSetChannel()
+static void test_updchan_handler_routes_through_auSetChannel()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t rungCh = cmd.find("commandCheck(msg_text+2, (char*)\"updchan \") == 0");
-    const size_t bareCh = cmd.find("commandCheck(msg_text+2, (char*)\"updchan\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rungCh != std::string::npos && bareCh != std::string::npos && rungCh < bareCh, "--updchan rungs missing or misordered");
-    const std::string rung = cmd.substr(rungCh, bareCh - rungCh);
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("auSetChannel(") != std::string::npos, "--updchan rung does not call auSetChannel");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("node_updchan =") == std::string::npos, "--updchan rung assigns node_updchan directly");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("save_settings()") == std::string::npos, "--updchan rung saves itself (auSetChannel saves)");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("RM_AU_CHAN_OK") != std::string::npos, "--updchan rung does not map RM_AU_CHAN_OK");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("[ERR];updchan;busy") != std::string::npos, "--updchan busy line missing");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("[ERR];updchan;unsupported") != std::string::npos, "--updchan unsupported line missing");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("[ERR];updchan;no dev channel in this build") != std::string::npos, "--updchan no-dev line missing");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("[ERR];updchan;must be prod or dev") != std::string::npos, "--updchan bad-arg line missing");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"rm_au.h\"") != std::string::npos, "command_functions.cpp does not include rm_au.h");
+    const std::string cmd = command_source();
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "updchan ", "updchan"), "--updchan rows missing or misordered");
+    const std::string body = command_handler("updchan ");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("switch(auSetChannel(") != std::string::npos, "--updchan body does not call auSetChannel");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("node_updchan =") == std::string::npos, "--updchan body assigns node_updchan directly");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("save_settings()") == std::string::npos, "--updchan body saves itself (auSetChannel saves)");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("RM_AU_CHAN_OK") != std::string::npos, "--updchan body does not map RM_AU_CHAN_OK");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[ERR];updchan;busy") != std::string::npos, "--updchan busy line missing");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[ERR];updchan;unsupported") != std::string::npos, "--updchan unsupported line missing");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[ERR];updchan;no dev channel in this build") != std::string::npos, "--updchan no-dev line missing");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("[ERR];updchan;must be prod or dev") != std::string::npos, "--updchan bad-arg line missing");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"rm_au.h\"") != std::string::npos, "the command code does not include rm_au.h");
 }
 
-static void test_autoupdate_updchan_rungs_schema_rows_and_defaults_match_the_assumptions()
+static void test_autoupdate_updchan_handlers_schema_rows_and_defaults_match_the_assumptions()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    const size_t rungAu = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rungAu != std::string::npos, "no --autoupdate rung in command_functions.cpp");
-    const size_t bareAu = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bareAu != std::string::npos, "bare --autoupdate (show) rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(rungAu < bareAu, "bare --autoupdate rung is above the argument rung and would shadow --autoupdate <mode>");
-    const size_t rungCh = cmd.find("commandCheck(msg_text+2, (char*)\"updchan \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rungCh != std::string::npos, "no --updchan rung in command_functions.cpp");
-    const size_t bareCh = cmd.find("commandCheck(msg_text+2, (char*)\"updchan\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bareCh != std::string::npos, "bare --updchan (show) rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(rungCh < bareCh, "bare --updchan rung is above the argument rung and would shadow --updchan prod/dev");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "autoupdate ", "autoupdate"), "bare --autoupdate row is above the argument row and would shadow --autoupdate <mode>");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "updchan ", "updchan"), "bare --updchan row is above the argument row and would shadow --updchan prod/dev");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "remotemgmt", "autoupdate "), "AU rows are not placed after the --remotemgmt rows");
 
-    // ESP32 only: the rungs sit between an `#if defined(ESP32)` (directly after the --remotemgmt rung)
-    // and its `#endif`, and NOT inside the INSTRUMENT_ENABLED surface that starts later
-    const size_t rmBare = cmd.find("commandCheck(msg_text+2, (char*)\"remotemgmt\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rmBare != std::string::npos && rmBare < rungAu, "AU rungs are not placed after the --remotemgmt rung");
-    const size_t guardOpen = cmd.rfind("#if defined(ESP32)", rungAu);
-    TEST_ASSERT_TRUE_MESSAGE(guardOpen != std::string::npos && guardOpen > rmBare,
-                             "--autoupdate rung is not inside its own #if defined(ESP32) after --remotemgmt");
-    // the block ends behind the bare --update rung; the --update body carries one nested
-    // "#if INSTRUMENT_ENABLED" pair (stagelan, AU-08) that is not the block's closer
-    const size_t bareUpdate = cmd.find("commandCheck(msg_text+2, (char*)\"update\") == 0", rungAu);
-    TEST_ASSERT_TRUE_MESSAGE(bareUpdate != std::string::npos, "bare --update rung missing (block closer anchor)");
-    const size_t guardClose = cmd.find("#endif", bareUpdate);
-    TEST_ASSERT_TRUE_MESSAGE(guardClose != std::string::npos && guardClose > bareCh,
-                             "the ESP32 block closes before the --updchan rungs");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#if defined(ESP32)", guardOpen + 1) > guardClose,
-                             "--autoupdate/--updchan rungs are not in one closed ESP32 block");
-    const size_t instr = cmd.find("\n#if INSTRUMENT_ENABLED", rungAu);
-    const size_t rungUpdate = cmd.find("commandCheck(msg_text+2, (char*)\"update \") == 0", rungAu);
-    TEST_ASSERT_TRUE_MESSAGE(instr == std::string::npos || instr > guardClose || (rungUpdate != std::string::npos && instr > rungUpdate),
-                             "--autoupdate rungs sit inside the INSTRUMENT_ENABLED block (must be a field command)");
-    // the chain continues after the block with the txpower rung's own else
-    const size_t after = cmd.find("else\n    if(commandCheck(msg_text+2, (char*)\"txpower \") == 0)", guardClose);
-    TEST_ASSERT_TRUE_MESSAGE(after != std::string::npos && after - guardClose < 40, "ladder chain after the ESP32 block is broken");
+    // ESP32 only: the AU rows sit in one closed `#if defined(ESP32)` block, and nothing about them is INSTRUMENT only
+    for (const char *name : {"autoupdate ", "autoupdate", "updchan ", "updchan", "update ", "update"})
+    {
+        const size_t at = row_at(cmd, name);
+        TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, at), "an AU row is not inside an #if defined(ESP32)");
+        TEST_ASSERT_FALSE_MESSAGE(atInInstrumentRegion(cmd, at), "an AU row is inside an INSTRUMENT_ENABLED block (must be a field command)");
+    }
+    const size_t first = row_at(cmd, "autoupdate "), last = row_at(cmd, "update");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(first, last - first).find('#') == std::string::npos, "--autoupdate/--updchan rows are not in one closed ESP32 block");
+    for (const char *fn : {"cmdAutoupdate", "cmdAutoupdateShow", "cmdUpdchan", "cmdUpdchanShow"})
+    {
+        const size_t at = handler_def_at(cmd, fn);
+        TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, at), "an AU handler is not inside an ESP32 guard");
+        TEST_ASSERT_FALSE_MESSAGE(atInInstrumentRegion(cmd, at), "an AU handler is inside an INSTRUMENT_ENABLED block");
+    }
+    for (const char *name : {"autoupdate ", "updchan "})
+        TEST_ASSERT_TRUE_MESSAGE(command_handler(name).find("INSTRUMENT_ENABLED") == std::string::npos, "an AU verb is INSTRUMENT only");
+    // the ESP32 guard ends with the AU rows: the other commands stay on every board
+    TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, "txpower ")).empty(), "--txpower is caught in an #if");
 
-    const std::string bodyAu = cmd.substr(rungAu, 2000); // AU-16 dio refuse line grew the auto branch
-    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("msg_text+13") != std::string::npos, "--autoupdate argument offset is not +13");
+    const std::string bodyAu = command_handler("autoupdate ");
+    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("ctx.msg+13") != std::string::npos, "--autoupdate argument offset is not +13");
     // D1: off is removed; it refuses with an error and never writes 0
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("meshcom_settings.node_autoupd = 0") == std::string::npos, "--autoupdate off must not set 0 (D1)");
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("[ERR];autoupdate;off removed, use notify") != std::string::npos, "--autoupdate off error text missing (D1)");
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("meshcom_settings.node_autoupd = 1") != std::string::npos, "--autoupdate notify does not set 1");
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("meshcom_settings.node_autoupd = 2") != std::string::npos, "--autoupdate auto does not set 2");
-    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("save_settings()") != std::string::npos, "--autoupdate rung does not save");
-    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("[AU];mode;%s") != std::string::npos, "--autoupdate rung does not print [AU];mode;<m>");
+    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("save_settings()") != std::string::npos, "--autoupdate does not save");
+    TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("[AU];mode;%s") != std::string::npos, "--autoupdate does not print [AU];mode;<m>");
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("\"notify\"") != std::string::npos && bodyAu.find("\"auto\"") != std::string::npos,
                              "--autoupdate mode names missing");
     TEST_ASSERT_TRUE_MESSAGE(bodyAu.find("[ERR];autoupdate;") != std::string::npos, "--autoupdate has no error line");
 
-    const std::string bodyCh = cmd.substr(rungCh, 900);
-    TEST_ASSERT_TRUE_MESSAGE(bodyCh.find("msg_text+10") != std::string::npos, "--updchan argument offset is not +10");
-    TEST_ASSERT_TRUE_MESSAGE(bodyCh.find("[AU];chan;%s") != std::string::npos, "--updchan rung does not print [AU];chan;prod|dev");
+    const std::string bodyCh = command_handler("updchan ");
+    TEST_ASSERT_TRUE_MESSAGE(bodyCh.find("ctx.msg+10") != std::string::npos, "--updchan argument offset is not +10");
+    TEST_ASSERT_TRUE_MESSAGE(bodyCh.find("[AU];chan;%s") != std::string::npos, "--updchan does not print [AU];chan;prod|dev");
     TEST_ASSERT_TRUE_MESSAGE(bodyCh.find("[ERR];updchan;") != std::string::npos, "--updchan has no error line");
 
     // help lines (ESP32 guard) and the --info line (ESP32 guard)
@@ -711,7 +721,7 @@ static void test_autoupdate_updchan_rungs_schema_rows_and_defaults_match_the_ass
 }
 
 // ---- --update check/install/status (AU-05, issue icssw-org/MeshCom-Firmware#1187) --
-// Same ESP32 block as --autoupdate / --updchan, after the --updchan rungs.
+// Same ESP32 block as --autoupdate / --updchan, after the --updchan rows.
 
 static void test_update_does_not_collide_with_other_commands()
 {
@@ -719,12 +729,12 @@ static void test_update_does_not_collide_with_other_commands()
     TEST_ASSERT_TRUE(commandMatches("update install", "update "));
     TEST_ASSERT_TRUE(commandMatches("update status", "update "));
     TEST_ASSERT_TRUE(commandMatches("update", "update"));
-    // a space ends the exact token, so the bare rung also matches "update status":
-    // the argument rung must stay above it (pinned against the source below)
+    // a space ends the exact token, so the bare row also matches "update status":
+    // the argument row must stay above it (pinned against the source below)
     TEST_ASSERT_TRUE(commandMatches("update status", "update"));
     TEST_ASSERT_FALSE(commandMatches("update", "update "));
 
-    // exact-token: neither the neighbouring AU commands nor look-alikes reach the update rungs
+    // exact-token: neither the neighbouring AU commands nor look-alikes reach the update rows
     const char *others[] = {"updchan", "updchan dev", "autoupdate", "autoupdate auto", "updates", "updatex",
                             "ota-update", "upd", "updchannel", "setname x", "remotemgmt on", "reboot"};
     for (const char *line : others)
@@ -733,53 +743,41 @@ static void test_update_does_not_collide_with_other_commands()
         TEST_ASSERT_FALSE_MESSAGE(commandMatches(line, "update"), line);
     }
 
-    // and the update rungs do not swallow the earlier AU rungs
-    const char *rungs[] = {"autoupdate ", "autoupdate", "updchan ", "updchan"};
-    for (const char *rung : rungs)
+    // and the update rows do not swallow the earlier AU rows
+    const char *rows[] = {"autoupdate ", "autoupdate", "updchan ", "updchan"};
+    for (const char *row : rows)
     {
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("update check", rung), rung);
-        TEST_ASSERT_FALSE_MESSAGE(commandMatches("update", rung), rung);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("update check", row), row);
+        TEST_ASSERT_FALSE_MESSAGE(commandMatches("update", row), row);
     }
 }
 
-static void test_update_rungs_sit_in_the_esp32_block_with_the_expected_output()
+static void test_update_rows_sit_in_the_esp32_block_with_the_expected_output()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    const size_t bareCh = cmd.find("commandCheck(msg_text+2, (char*)\"updchan\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bareCh != std::string::npos, "bare --updchan rung missing");
-    const size_t rungUp = cmd.find("commandCheck(msg_text+2, (char*)\"update \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rungUp != std::string::npos, "no --update rung in command_functions.cpp");
-    const size_t bareUp = cmd.find("commandCheck(msg_text+2, (char*)\"update\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(bareUp != std::string::npos, "bare --update (usage) rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(rungUp < bareUp, "bare --update rung is above the argument rung and would shadow --update <verb>");
-    TEST_ASSERT_TRUE_MESSAGE(rungUp > bareCh, "--update rung is not behind the --updchan rungs (same ESP32 block)");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "update ", "update"), "bare --update row is above the argument row and would shadow --update <verb>");
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "updchan", "update "), "--update rows are not behind the --updchan rows (same ESP32 block)");
 
-    // same closed ESP32 block as --autoupdate: opens after --remotemgmt, closes behind the bare --update rung,
-    // no nested preprocessor line in between, and the chain continues with the txpower rung
-    const size_t rungAu = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate \") == 0");
-    TEST_ASSERT_TRUE(rungAu != std::string::npos);
-    const size_t guardOpen = cmd.rfind("#if defined(ESP32)", rungAu);
-    // the closer is the first #endif behind the bare --update rung: the --update body itself carries one
-    // nested "#if INSTRUMENT_ENABLED" pair (the bench-only stagelan verb, AU-08), pinned further down
-    const size_t guardClose = cmd.find("#endif", bareUp);
-    TEST_ASSERT_TRUE_MESSAGE(guardOpen != std::string::npos && guardClose != std::string::npos && guardClose > bareUp,
-                             "the --update rungs are outside the --autoupdate ESP32 block");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#if defined(ESP32)", guardOpen + 1) > guardClose,
-                             "--update rungs are not in the one closed ESP32 block");
-    // the --update verbs are field commands: the only INSTRUMENT_ENABLED region inside the block is the
-    // stagelan verb nested in the --update body, nothing before it (--autoupdate / --updchan stay field)
-    const size_t instr = cmd.find("\n#if INSTRUMENT_ENABLED", rungAu);
-    TEST_ASSERT_TRUE_MESSAGE(instr == std::string::npos || instr > guardClose || (instr > rungUp && instr < bareUp),
-                             "--update rungs sit inside the INSTRUMENT_ENABLED block (must be a field command)");
-    if (instr != std::string::npos && instr < guardClose)
-        TEST_ASSERT_TRUE_MESSAGE(cmd.find("strncmp(_owner_c, \"stagelan \", 9) == 0", instr) - instr < 400,
+    // same closed ESP32 block as --autoupdate, no preprocessor line between the rows
+    const size_t first = row_at(cmd, "autoupdate "), last = row_at(cmd, "update");
+    TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, first) && under_esp32(cmd, last), "the --update rows are outside the ESP32 block");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(first, last - first).find('#') == std::string::npos, "--update rows are not in the one closed ESP32 block");
+    TEST_ASSERT_TRUE_MESSAGE(guard_lines(cmd, row_at(cmd, "txpower ")).empty(), "--txpower is caught in an #if");
+    // the --update verbs are field commands: the handler is not INSTRUMENT only, and its first INSTRUMENT_ENABLED
+    // region is the bench verb stagelan
+    for (const char *fn : {"cmdUpdate", "cmdUpdateShow"})
+    {
+        const size_t at = handler_def_at(cmd, fn);
+        TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, at), "an --update handler is not inside an ESP32 guard");
+        TEST_ASSERT_FALSE_MESSAGE(atInInstrumentRegion(cmd, at), "--update sits inside an INSTRUMENT_ENABLED block (must be a field command)");
+    }
+    const std::string body = command_handler("update ");
+    const size_t instr = body.find("\n#if INSTRUMENT_ENABLED");
+    if (instr != std::string::npos)
+        TEST_ASSERT_TRUE_MESSAGE(body.find("strncmp(_owner_c, \"stagelan \", 9) == 0", instr) - instr < 400,
                                  "the INSTRUMENT_ENABLED region inside --update is not the stagelan verb");
-    const size_t after = cmd.find("else\n    if(commandCheck(msg_text+2, (char*)\"txpower \") == 0)", guardClose);
-    TEST_ASSERT_TRUE_MESSAGE(after != std::string::npos && after - guardClose < 40, "ladder chain after the ESP32 block is broken");
-
-    const std::string body = cmd.substr(rungUp, bareUp - rungUp);
-    TEST_ASSERT_TRUE_MESSAGE(body.find("msg_text+9") != std::string::npos, "--update argument offset is not +9");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("ctx.msg+9") != std::string::npos, "--update argument offset is not +9");
     TEST_ASSERT_TRUE_MESSAGE(body.find("\"check\"") != std::string::npos && body.find("\"install\"") != std::string::npos &&
                                  body.find("\"status\"") != std::string::npos && body.find("\"apply\"") != std::string::npos,
                              "--update verbs check/install/status/apply missing");
@@ -841,7 +839,7 @@ static void test_update_rungs_sit_in_the_esp32_block_with_the_expected_output()
     TEST_ASSERT_TRUE_MESSAGE(inc != std::string::npos, "esp32/fw_update_net.h is not included");
     TEST_ASSERT_TRUE_MESSAGE(cmd.rfind("#ifdef ESP32", inc) > cmd.rfind("#endif", inc), "esp32/fw_update_net.h include is not inside an ESP32 guard");
 
-    // not on the RM allowlist (positive list): no rung may name "update" there
+    // not on the RM allowlist (positive list): no row may name "update" there
     const std::string rm = read_repo_file("src/remote_cmd.cpp");
     TEST_ASSERT_TRUE_MESSAGE(rm.find("\"update\"") == std::string::npos, "update is on the RM allowlist");
     TEST_ASSERT_TRUE_MESSAGE(rm.find("fwNet") == std::string::npos, "the RM path reaches the update worker");
@@ -941,31 +939,29 @@ static void test_au_tick_and_wifi_gate_are_wired_in_esp32_main()
 // OTA-SAFEBOOT-01 (#1300, D1 b): --ota-update on an old Safeboot warns (safeboot_too_old wording) and still reboots
 static void test_manual_ota_warns_on_old_safeboot_and_proceeds()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t ota = cmd.find("commandCheck(msg_text+2, (char*)\"ota-update\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(ota != std::string::npos, "--ota-update rung missing");
-    const std::string rung = cmd.substr(ota, cmd.find("#endif", ota) - ota);
-    const size_t dec = rung.find("fwManualOtaDecide(fwNetSafebootVersion(), AU_SAFEBOOT_MIN, fwNetSafebootOld())");
-    const size_t warn = rung.find("safeboot_too_old;ver;%d;need;%d");
-    const size_t reboot = rung.find("auRebootToSafeboot()");
+    const std::string cmd = command_source();
+    const std::string body = command_handler("ota-update");
+    const size_t dec = body.find("fwManualOtaDecide(fwNetSafebootVersion(), AU_SAFEBOOT_MIN, fwNetSafebootOld())");
+    const size_t warn = body.find("safeboot_too_old;ver;%d;need;%d");
+    const size_t reboot = body.find("auRebootToSafeboot()");
     TEST_ASSERT_TRUE_MESSAGE(dec != std::string::npos, "--ota-update does not ask fwManualOtaDecide()");
     TEST_ASSERT_TRUE_MESSAGE(warn != std::string::npos, "--ota-update lacks the safeboot_too_old warning");
     TEST_ASSERT_TRUE_MESSAGE(reboot != std::string::npos && dec < warn && warn < reboot, "order must be: decide, warning, reboot");
     // warn and proceed: no refusal return between the decision and the reboot, no force word
-    TEST_ASSERT_TRUE_MESSAGE(rung.substr(dec, reboot - dec).find("return") == std::string::npos, "--ota-update refuses instead of warning");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("force") == std::string::npos, "--ota-update grew a force word");
+    TEST_ASSERT_TRUE_MESSAGE(body.substr(dec, reboot - dec).find("return") == std::string::npos, "--ota-update refuses instead of warning");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("force") == std::string::npos, "--ota-update grew a force word");
 }
 
 // ---- AU-08 (#1187): shared Safeboot reboot, --update apply, bench-only stagelan --------------
 
 static void test_ota_update_and_the_handover_share_one_reboot_function()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
     // the sequence exists exactly once, in auRebootToSafeboot(), inside an ESP32 guard
     const size_t fn = cmd.find("bool auRebootToSafeboot(void)\n{");
-    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() is not defined in command_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.rfind("#ifdef ESP32", fn) > cmd.rfind("#endif", fn), "auRebootToSafeboot() is not inside an ESP32 guard");
+    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() is not defined in the command code");
+    TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, fn), "auRebootToSafeboot() is not inside an ESP32 guard");
     const size_t fnEnd = cmd.find("\n}\n", fn);
     const std::string body = cmd.substr(fn, fnEnd - fn);
     TEST_ASSERT_TRUE_MESSAGE(body.find("ESP_PARTITION_SUBTYPE_APP_FACTORY, \"safeboot\"") != std::string::npos, "the Safeboot partition lookup is gone");
@@ -982,17 +978,16 @@ static void test_ota_update_and_the_handover_share_one_reboot_function()
                              "loopCrumbClear() must run before esp_restart() (INS-05)");
     TEST_ASSERT_TRUE_MESSAGE(body.find("return false") != std::string::npos, "no failure return without a Safeboot partition");
 
-    // no second copy: the partition lookup / restart appear once in the file, the --ota-update rung calls the function
+    // no second copy: the partition lookup / restart appear once in the command code, --ota-update calls the function
     size_t n = 0;
     for (size_t at = 0; (at = cmd.find("\"safeboot\"", at)) != std::string::npos; at += 10) n++;
     TEST_ASSERT_EQUAL_UINT_MESSAGE(1, n, "the Safeboot partition lookup exists more than once");
-    const size_t ota = cmd.find("commandCheck(msg_text+2, (char*)\"ota-update\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(ota != std::string::npos, "--ota-update rung missing");
-    const std::string rung = cmd.substr(ota, cmd.find("#endif", ota) - ota);
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("auRebootToSafeboot()") != std::string::npos, "--ota-update does not call auRebootToSafeboot()");
-    TEST_ASSERT_TRUE_MESSAGE(rung.find("esp_restart") == std::string::npos && rung.find("esp_ota_set_boot_partition") == std::string::npos,
+    const std::string ota = command_handler("ota-update");
+    TEST_ASSERT_TRUE_MESSAGE(ota.find("auRebootToSafeboot()") != std::string::npos, "--ota-update does not call auRebootToSafeboot()");
+    TEST_ASSERT_TRUE_MESSAGE(ota.find("esp_restart") == std::string::npos && ota.find("esp_ota_set_boot_partition") == std::string::npos,
                              "--ota-update still carries its own reboot sequence");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.rfind("#ifdef ESP32", ota) > cmd.rfind("#endif", ota), "--ota-update is not inside an ESP32 guard");
+    TEST_ASSERT_TRUE_MESSAGE(under_esp32(cmd, row_at(cmd, "ota-update")) && under_esp32(cmd, handler_def_at(cmd, "cmdOtaUpdate")),
+                             "--ota-update is not inside an ESP32 guard");
 
     // the prototype is in the ESP32-guarded part of the net header, so esp32_main.cpp sees it
     const std::string hdr = read_repo_file("src/esp32/fw_update_net.h");
@@ -1006,9 +1001,9 @@ static void test_ota_update_and_the_handover_share_one_reboot_function()
 // The switch must come before the display, nothing may block, and the watchdog is fed after the slow display.
 static void test_safeboot_switch_precedes_the_slow_display()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t fn = cmd.find("bool auRebootToSafeboot(void)\n{");
-    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() is not defined in command_functions.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() is not defined in the command code");
     const std::string body = cmd.substr(fn, cmd.find("\n}\n", fn) - fn);
     const size_t setBoot = body.find("esp_ota_set_boot_partition(partition)");
     const size_t disp = body.find("startDisplay(");
@@ -1022,11 +1017,9 @@ static void test_safeboot_switch_precedes_the_slow_display()
 
 static void test_update_apply_hands_over_now_and_is_not_remote()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t rungUp = cmd.find("commandCheck(msg_text+2, (char*)\"update \") == 0");
-    const size_t bareUp = cmd.find("commandCheck(msg_text+2, (char*)\"update\") == 0");
-    TEST_ASSERT_TRUE(rungUp != std::string::npos && bareUp != std::string::npos && rungUp < bareUp);
-    const std::string body = cmd.substr(rungUp, bareUp - rungUp);
+    const std::string cmd = command_source();
+    TEST_ASSERT_TRUE(row_above(cmd, "update ", "update"));
+    const std::string body = command_handler("update ");
 
     const size_t apply = body.find("casecmp(_owner_c, (char*)\"apply\") == 0");
     TEST_ASSERT_TRUE_MESSAGE(apply != std::string::npos, "--update apply verb missing");
@@ -1463,19 +1456,16 @@ static void test_web_setvia_compares_canonical_form()
     TEST_ASSERT_TRUE_MESSAGE(body.find("strcmp(meshcom_settings.node_via, setupData->paramValue.c_str())") == std::string::npos,
                              "setvia still compares the raw field value");
 
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t via = cmd.find("commandCheck(msg_text+2, (char*)\"via \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(via != std::string::npos, "--via rung missing");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("viaCanonical(", via) - via < 400, "--via does not canonicalise with viaCanonical()");
+    TEST_ASSERT_TRUE_MESSAGE(command_handler("via ").find("viaCanonical(") != std::string::npos, "--via does not canonicalise with viaCanonical()");
 }
 
 static void test_stagelan_is_instrument_only_everywhere()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const std::string net = read_repo_file("src/esp32/fw_update_net.cpp");
     const std::string hdr = read_repo_file("src/esp32/fw_update_net.h");
 
-    // command_functions.cpp: the verb string occurs only between "#if INSTRUMENT_ENABLED" and its "#endif"
+    // command code: the verb string occurs only between "#if INSTRUMENT_ENABLED" and its "#endif"
     const size_t verb = cmd.find("strncmp(_owner_c, \"stagelan \", 9) == 0");
     TEST_ASSERT_TRUE_MESSAGE(verb != std::string::npos, "stagelan verb missing");
     const size_t open = cmd.rfind("#if INSTRUMENT_ENABLED", verb);
@@ -1690,7 +1680,7 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
     const std::string net = read_repo_file("src/esp32/fw_update_net.cpp");
     const std::string hdr = read_repo_file("src/esp32/fw_update_net.h");
     const std::string m = read_repo_file("src/esp32/esp32_main.cpp");
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
     // NVS keys (the Safeboot side uses the same names)
     TEST_ASSERT_TRUE_MESSAGE(net.find("#define FWNET_KEY_HAND \"hand\"") != std::string::npos, "the hand key name changed");
@@ -1740,9 +1730,7 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
     TEST_ASSERT_TRUE_MESSAGE(t.find("s_auBlockedPrinted") != std::string::npos, "the blocked marker is not once per boot");
 
     // --update apply: note when flagged, still tries, marker before the reboot, unmarked if the reboot returns
-    const size_t rungUp = cmd.find("commandCheck(msg_text+2, (char*)\"update \") == 0");
-    const size_t bareUp = cmd.find("commandCheck(msg_text+2, (char*)\"update\") == 0");
-    const std::string body = cmd.substr(rungUp, bareUp - rungUp);
+    const std::string body = command_handler("update ");
     const size_t ap = body.find("casecmp(_owner_c, (char*)\"apply\") == 0");
     const std::string a = body.substr(ap, body.find("casecmp(_owner_c, (char*)\"status\") == 0") - ap);
     const size_t note = a.find("[AU];apply;note;old_safeboot_flag_set_trying_anyway");
@@ -1752,13 +1740,13 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
     TEST_ASSERT_TRUE_MESSAGE(a.find("fwNetSafebootOld()") < note && note < amark && amark < areboot, "--update apply order must be: flag note, hand marker, reboot");
     TEST_ASSERT_TRUE_MESSAGE(a.find("fwNetUnmarkHandover()", areboot) != std::string::npos, "--update apply leaves the hand marker if the reboot returned");
     // apply is not gated on the flag (no return/else on fwNetSafebootOld)
-    TEST_ASSERT_TRUE_MESSAGE(a.find("if(fwNetSafebootOld())\n                    Serial.printf") != std::string::npos, "--update apply gates on the flag instead of only noting it");
+    TEST_ASSERT_TRUE_MESSAGE(std::regex_search(a, std::regex("if\\(fwNetSafebootOld\\(\\)\\)\\n\\s*Serial\\.printf")), "--update apply gates on the flag instead of only noting it");
 
     // status: ;safeboot;ok|old|dio (fwNetSafebootWhy), existing prefix unchanged, AU-12 version fields, then AU-16 boot/spi0 appended last
     TEST_ASSERT_TRUE_MESSAGE(body.find("[AU];status;mode;%s;chan;%s;avail;%s;newer;%d;staged;%s;busy;%d;err;%s;safeboot;%s;sbver;%d;sbneed;%d;boot;%s;spi0;0x%08x\\n") != std::string::npos,
                              "--update status lacks the safeboot / sbver / sbneed / boot / spi0 fields");
     TEST_ASSERT_TRUE_MESSAGE(body.find("fwNetSafebootWhy(),") != std::string::npos, "--update status does not derive ok|old|dio from fwNetSafebootWhy()");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("fwNetSafebootVersion(), AU_SAFEBOOT_MIN,\n                fwNetBootloaderQio() ? \"qio\" : \"dio\", (unsigned)fwNetSpi0Ctrl());") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(std::regex_search(body, std::regex("fwNetSafebootVersion\\(\\), AU_SAFEBOOT_MIN,\\n\\s*fwNetBootloaderQio\\(\\) \\? \"qio\" : \"dio\", \\(unsigned\\)fwNetSpi0Ctrl\\(\\)\\);")),
                              "--update status does not pass version, AU_SAFEBOOT_MIN, then boot and spi0 last");
 
     // clearing the record also clears the marker (a hopeless handover must not leave one behind)
@@ -1789,7 +1777,7 @@ static void test_safeboot_nocap_is_version_tagged_and_web_order()
     TEST_ASSERT_TRUE_MESSAGE(web.find("if(meshcom_settings.node_autoupd == 1) {", au) < ch, "--updchan must run only when notify took");
     TEST_ASSERT_TRUE_MESSAGE(web.substr(aumode, ch - aumode).find("--autoupdate auto") == std::string::npos, "aumode must not run --autoupdate auto (D14)");
 
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("[AU];apply;note;safeboot_too_old;ver;%d;trying_anyway") != std::string::npos, "--update apply is silent on a too-old Safeboot");
 }
 
@@ -1797,7 +1785,7 @@ static void test_safeboot_nocap_is_version_tagged_and_web_order()
 // the boot partition or NVS are touched, and --update install (also web "Install") does not download.
 static void test_dio_bootloader_blocks_safeboot()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t fn = cmd.find("bool auRebootToSafeboot(void)\n{");
     TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, "auRebootToSafeboot() not found");
     const size_t g = cmd.find("if(!fwNetBootloaderQio())", fn);
@@ -1843,7 +1831,7 @@ static void test_safeboot_capability_gates_auto_update()
 {
     const std::string hdr = read_repo_file("src/esp32/fw_update_net.h");
     const std::string m = read_repo_file("src/esp32/esp32_main.cpp");
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
     // the two declarations exist, inside the ESP32 guard of the header
     const size_t g = hdr.find("#if defined(ESP32)");
@@ -1855,10 +1843,8 @@ static void test_safeboot_capability_gates_auto_update()
     TEST_ASSERT_TRUE_MESSAGE(hdr.find("#endif // ESP32", g) > dc, "the capability declarations are not inside the ESP32 guard");
 
     // --autoupdate: refuse before anything is changed or saved; off / notify carry no capability check
-    const size_t rung = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate \") == 0");
-    const size_t bare = cmd.find("commandCheck(msg_text+2, (char*)\"autoupdate\") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(rung != std::string::npos && bare != std::string::npos && rung < bare, "--autoupdate rungs not found");
-    const std::string body = cmd.substr(rung, bare - rung);
+    TEST_ASSERT_TRUE_MESSAGE(row_above(cmd, "autoupdate ", "autoupdate"), "--autoupdate rows not found or misordered");
+    const std::string body = command_handler("autoupdate ");
     const size_t bOff = body.find("casecmp(_owner_c, (char*)\"off\") == 0");
     const size_t bNotify = body.find("casecmp(_owner_c, (char*)\"notify\") == 0");
     const size_t bAuto = body.find("casecmp(_owner_c, (char*)\"auto\") == 0");
@@ -1872,7 +1858,7 @@ static void test_safeboot_capability_gates_auto_update()
     const size_t chk = autoBr.find("if(!fwNetSafebootCapable())");
     const size_t err = autoBr.find("[ERR];autoupdate;safeboot_too_old;ver;%d;need;%d\\n");
     const size_t hint = autoBr.find("[AU];note;flash once with the web flasher to install the new Safeboot");
-    const size_t ret = autoBr.find("return;", chk);
+    const size_t ret = autoBr.find("return CMD_DONE;", chk);
     const size_t set2 = autoBr.find("meshcom_settings.node_autoupd = 2;");
     TEST_ASSERT_TRUE_MESSAGE(chk != std::string::npos && err != std::string::npos && hint != std::string::npos && ret != std::string::npos && set2 != std::string::npos,
                              "--autoupdate auto lacks the capability check, the refuse line, the hint or the return");
@@ -1907,7 +1893,7 @@ static void test_safeboot_capability_gates_auto_update()
 // console said "--charge led off" back to auto after the next reboot.
 static void test_charge_led_marker_is_set_before_save_and_never_masked_away(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     for (const char *row : {"\"--charge led on\"", "\"--charge led off\""})
     {
         const size_t at = cmd.find(row);
@@ -1930,43 +1916,17 @@ static void test_charge_led_marker_is_set_before_save_and_never_masked_away(void
     TEST_ASSERT_FALSE_MESSAGE(hit, hit ? m.str().c_str() : "");
 }
 
-// W4a: BLE guard and shedding strings. Walks the preprocessor lines up to `at` and reports whether the position sits
-// inside an "#if INSTRUMENT_ENABLED" region (an #else leaves it).
+// W4a: BLE guard and shedding strings. True when the position sits inside an "#if INSTRUMENT_ENABLED" region
+// (an #else leaves it).
 static bool atInInstrumentRegion(const std::string &src, size_t at)
 {
-    std::vector<bool> stack;
-    size_t pos = 0;
-    while (pos < at)
-    {
-        size_t eol = src.find('\n', pos);
-        if (eol == std::string::npos)
-            eol = src.size();
-        size_t i = pos;
-        while (i < eol && (src[i] == ' ' || src[i] == '\t'))
-            i++;
-        if (i < eol && src[i] == '#')
-        {
-            const std::string line = src.substr(i, eol - i);
-            if (line.rfind("#if", 0) == 0)
-                stack.push_back(line.find("INSTRUMENT_ENABLED") != std::string::npos && line.rfind("#ifndef", 0) != 0 &&
-                                line.find("!") == std::string::npos);
-            else if (line.rfind("#else", 0) == 0 || line.rfind("#elif", 0) == 0)
-            {
-                if (!stack.empty())
-                    stack.back() = false;
-            }
-            else if (line.rfind("#endif", 0) == 0 && !stack.empty())
-                stack.pop_back();
-        }
-        pos = eol + 1;
-    }
-    for (bool b : stack)
-        if (b)
+    for (const std::string &line : guard_lines(src, at))
+        if (line.find("INSTRUMENT_ENABLED") != std::string::npos && line.rfind("#ifndef", 0) != 0 &&
+            line.find("!") == std::string::npos)
             return true;
     return false;
 }
 
-// GPIO-01 W5: the RM1 executors "pins" / "gpio" are compiled by no native env, so pin the safety shape by text.
 static void test_rm_pins_gpio_executor_pins()
 {
     const std::string src = read_repo_file("src/rm_exec_write.cpp");
@@ -2006,7 +1966,7 @@ static void test_rm_pins_gpio_executor_pins()
 
 static void test_bleguard_cycle_and_shed_fail_are_instrument_only(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const std::string mainSrc = read_repo_file("src/esp32/esp32_main.cpp");
     const std::string net = read_repo_file("src/esp32/fw_update_net.cpp");
     const std::string rm = read_repo_file("src/remote_cmd.cpp");
@@ -2110,13 +2070,15 @@ static void test_rx_deaf02_nrf52_tx_unblock(void)
         std::regex_search(src, std::regex("\\n[ \\t]*else if\\s*\\(\\s*iReceiveTimeOutTime\\s*==\\s*0\\s*&&\\s*is_receiving"
                                           "\\s*&&\\s*tx_is_active\\s*==\\s*false\\s*\\)\\s*\\{\\s*(//[^\\n]*\\n\\s*)*iReceiveTimeOutTime\\s*=\\s*millis\\(\\)\\s*;")),
         "RX-DEAF-02: no arm-on-latch for is_receiving with iReceiveTimeOutTime == 0");
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t rl = cmd.find("\"rxlatch state\"");
-    TEST_ASSERT_TRUE_MESSAGE(rl != std::string::npos, "rxlatch command not found");
-    const size_t g = cmd.rfind("\n#if ", rl);
-    TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos &&
-                                 cmd.substr(g, cmd.find('\n', g + 1) - g).find("BOARD_RAK4630") != std::string::npos,
-                             "RX-DEAF-02: the rxlatch bench command is not compiled for BOARD_RAK4630");
+    const std::string cmd = command_source();
+    for (const size_t at : {row_at(cmd, "rxlatch state"), row_at(cmd, "rxlatch"), handler_def_at(cmd, "cmdRxlatchState"), handler_def_at(cmd, "cmdRxlatch")})
+    {
+        const std::vector<std::string> g = guard_lines(cmd, at);
+        TEST_ASSERT_TRUE_MESSAGE(!g.empty(), "RX-DEAF-02: the rxlatch bench command has no guard");
+        for (const std::string &l : g)
+            TEST_ASSERT_TRUE_MESSAGE(l.find("BOARD_RAK4630") != std::string::npos || l == "#if INSTRUMENT_ENABLED",
+                                     "RX-DEAF-02: the rxlatch bench command is not compiled for BOARD_RAK4630");
+    }
 }
 
 static void test_bleguard_is_classic_esp32_only(void)
@@ -2124,7 +2086,7 @@ static void test_bleguard_is_classic_esp32_only(void)
     const std::string mainSrc = read_repo_file("src/esp32/esp32_main.cpp");
     const std::string net = read_repo_file("src/esp32/fw_update_net.cpp");
     const std::string hdr = read_repo_file("src/esp32/fw_update_net.h");
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const std::string web = read_repo_file("src/web_functions/web_nodefunctioncalls.cpp");
 
     // esp32BleForcePause: declared only under AU_BLE_PAUSE; defined under AU_BLE_PAUSE or, for the bleguardcycle
@@ -2216,7 +2178,7 @@ static void test_lrf21_ping_target_wiring(void)
 {
     const std::string loop = read_repo_file("src/loop_functions.cpp");
     const std::string hdr = read_repo_file("src/loop_functions.h");
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
     // sendPing(): guard before the msg_id is built and before the pool write
     const size_t sp = pos_after(loop, "PingResult sendPing(char msg_call[10])", 0, "sendPing");
@@ -2239,9 +2201,7 @@ static void test_lrf21_ping_target_wiring(void)
     TEST_ASSERT_TRUE_MESSAGE(bp < mint, "refusal must precede message construction");
 
     // console / web setter uses the new rule, not checkRegexCall()
-    const size_t pc = pos_after(cmd, "\"pingcall \"", 0, "pingcall setter");
-    const size_t pcEnd = pos_after(cmd, "\"pingtime \"", pc, "next setter");
-    const std::string blk = cmd.substr(pc, pcEnd - pc);
+    const std::string blk = command_handler("pingcall ");
     TEST_ASSERT_TRUE(blk.find("pingTargetCheck(") != std::string::npos);
     TEST_ASSERT_TRUE(blk.find("checkRegexCall") == std::string::npos);
 }
@@ -2301,7 +2261,7 @@ static void test_lrf_w1_advisor_rework_pins(void)
 // BAT-04: --info prints "Charge: ..." only when the state is known; BLE I keys stay deferred
 void test_bat04_info_charge_line_pin(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t anchor = cmd.find("global_batt/1000.0, global_proz");
     TEST_ASSERT_TRUE_MESSAGE(anchor != std::string::npos, "no --info battery printf anchor");
     const size_t idocBegin = cmd.rfind("JsonDocument idoc;", anchor);
@@ -2341,11 +2301,11 @@ static std::string builder_body(const std::string &hdr, const char *sig)
     return hdr.substr(open + 2, close - open - 2);
 }
 
-// command_functions.cpp with the key builders of src/ble_wx_json.h (W) and src/ble_sens_json.h (SE, S1) written in at
+// The command code with the key builders of src/ble_wx_json.h (W) and src/ble_sens_json.h (SE, S1) written in at
 // their call, so the checks below see each whole register in the order it is built.
 static std::string cmd_with_w_keys()
 {
-    std::string cmd = read_repo_file("src/command_functions.cpp");
+    std::string cmd = command_source();
     const std::string wx = read_repo_file("src/ble_wx_json.h"), sens = read_repo_file("src/ble_sens_json.h");
     const struct { const char *call; const std::string *hdr; const char *sig; } subst[] = {
         {"bleWxFixedKeys(wdoc, meshcom_settings);", &wx, "void bleWxFixedKeys("},
@@ -2405,23 +2365,18 @@ static size_t ble_doc_worst_json(const std::string &cmd, const char *docname, co
     return n - 1;   // no comma after the last pair
 }
 
-// WX-01 (upstream #999): --windpin / --windcal. Source pins on the real rungs.
-static void test_windpin_windcal_rungs_validate_and_store()
+// WX-01 (upstream #999): --windpin / --windcal. Source pins on the real handlers.
+static void test_windpin_windcal_handlers_validate_and_store()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
 
-    const size_t pin = cmd.find("commandCheck(msg_text+2, (char*)\"windpin \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(pin != std::string::npos, "no --windpin rung");
-    const size_t cal = cmd.find("commandCheck(msg_text+2, (char*)\"windcal \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(cal != std::string::npos, "no --windcal rung");
-
-    const std::string pr = cmd.substr(pin, 1800);
+    const std::string pr = command_handler("windpin ");
     TEST_ASSERT_TRUE_MESSAGE(pr.find("cmdStoreInt(") != std::string::npos, "--windpin does not parse via cmdStoreInt");
     TEST_ASSERT_TRUE_MESSAGE(pr.find("pinSetterRefuses(PIN_FN_WIND") != std::string::npos, "--windpin does not ask the pin policy");
     TEST_ASSERT_TRUE_MESSAGE(pr.find("node_wind_pin") != std::string::npos, "--windpin does not store node_wind_pin");
     TEST_ASSERT_TRUE_MESSAGE(pr.find("save_settings()") != std::string::npos, "--windpin does not save");
 
-    const std::string cr = cmd.substr(cal, 1200);
+    const std::string cr = command_handler("windcal ");
     TEST_ASSERT_TRUE_MESSAGE(cr.find("cmdStoreFloat(") != std::string::npos, "--windcal does not parse via cmdStoreFloat");
     TEST_ASSERT_TRUE_MESSAGE(cr.find("node_wind_cal") != std::string::npos, "--windcal does not store node_wind_cal");
     TEST_ASSERT_TRUE_MESSAGE(cr.find("0.1, 100.0") != std::string::npos, "--windcal range is not 0.1..100");
@@ -2523,25 +2478,23 @@ static void test_windpin_windcal_rungs_validate_and_store()
 }
 
 // GPIO-01 W1b: every setter that assigns one of the four pins asks the policy and restores the old value
-// (the harness does not compile command_functions.cpp, so these are source pins on the real rungs; the decision
+// (the harness does not compile the command code, so these are source pins on the real handlers; the decision
 // itself is covered by test_pin_policy and test_wx_pins).
 static void test_pin_setters_ask_the_policy_and_restore()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("pinCanAssign(pinBoardContext(f), f, pin, pinBoardDefaultLegacy(f))") != std::string::npos, "helper does not ask the policy");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("%s gpio %i refused: %s") != std::string::npos, "no refusal line");
     struct Rung { const char *key; const char *call; const char *restore; };
     const std::vector<Rung> rungs = {
-        {"(char*)\"onewire gpio \") == 0", "pinSetterRefuses(PIN_FN_ONEWIRE, \"onewire\"", "node_owgpio = iowold"},
-        {"(char*)\"button gpio \") == 0", "pinSetterRefuses(PIN_FN_BUTTON, \"button\"", "node_button_pin = ibt"},
-        {"(char*)\"analog gpio \") == 0", "pinSetterRefuses(PIN_FN_ANALOG, \"analog\"", "node_analog_pin = iap"},
-        {"(char*)\"windpin \") == 0", "pinSetterRefuses(PIN_FN_WIND, \"windpin\"", nullptr},
+        {"onewire gpio ", "pinSetterRefuses(PIN_FN_ONEWIRE, \"onewire\"", "node_owgpio = iowold"},
+        {"button gpio ", "pinSetterRefuses(PIN_FN_BUTTON, \"button\"", "node_button_pin = ibt"},
+        {"analog gpio ", "pinSetterRefuses(PIN_FN_ANALOG, \"analog\"", "node_analog_pin = iap"},
+        {"windpin ", "pinSetterRefuses(PIN_FN_WIND, \"windpin\"", nullptr},
     };
     for(const Rung &r : rungs)
     {
-        const size_t a = cmd.find(r.key);
-        TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, r.key);
-        const std::string blk = cmd.substr(a, 2200);
+        const std::string blk = command_handler(r.key);
         const size_t c = blk.find(r.call);
         TEST_ASSERT_TRUE_MESSAGE(c != std::string::npos, r.call);
         const size_t save = blk.find("save_settings()");
@@ -2557,10 +2510,8 @@ static void test_pin_setters_ask_the_policy_and_restore()
 // SENS-04: --dht 11|22 stores the DHT type; anything else is refused and leaves the stored value alone.
 static void test_dht_setter_accepts_11_22_and_refuses_rest()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t a = cmd.find("(char*)\"dht \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, "no --dht setter");
-    const std::string blk = cmd.substr(a, 1500);
+    const std::string cmd = command_source();
+    const std::string blk = command_handler("dht ");
     const size_t refuse = blk.find("dht_type_valid(");
     const size_t store = blk.find("meshcom_settings.node_dht_type = ");
     const size_t save = blk.find("save_settings()");
@@ -2611,9 +2562,8 @@ static void test_ble_feedback_keys_present_and_read_only()
     TEST_ASSERT_TRUE_MESSAGE(bs != std::string::npos, "SN1 has no BLEDS from BOARD_LED_STEADY_BIT");
     TEST_ASSERT_TRUE_MESSAGE(snb.substr(bs - 40, 40).find("if(ledfit.board)") != std::string::npos, "BLEDS not guarded by ledfit.board");
     TEST_ASSERT_TRUE_MESSAGE(bs < snb.find("nsetdoc1[\"LEDNF\"]"), "BLEDS after LEDNF");
-    const size_t snBody = cmd.find("void sendNodeSetting()\n{");
-    TEST_ASSERT_TRUE_MESSAGE(snBody != std::string::npos, "no sendNodeSetting() body");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.substr(snBody, 6000).find("nsetdoc[\"BLEDS\"]") == std::string::npos, "BLEDS in SN");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("void sendNodeSetting()\n{") != std::string::npos, "no sendNodeSetting() body");
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("nsetdoc[\"BLEDS\"]") == std::string::npos, "BLEDS in SN");
 
     const size_t s1 = cmd.find("sensdoc1[\"TYP\"] = \"S1\"");
     TEST_ASSERT_TRUE_MESSAGE(s1 != std::string::npos, "no S1 block");
@@ -2698,15 +2648,13 @@ static void test_wx_settings_rows_and_defaults()
 // also releases the pin OneButton reads right now (pinBoardInUse), which differs from the stored one until a restart.
 static void test_gpio_exact_tokens_and_button_release()
 {
-    const std::string src = read_repo_file("src/command_functions.cpp");
-    const size_t gc = pin_find(src, "commandCheck(msg_text+2, (char*)\"gpiocontrol \") == 0", 0, "no --gpiocontrol branch");
-    const size_t gp = pin_find(src, "commandCheck(msg_text+2, (char*)\"gpio \") == 0", gc, "no --gpio branch");
-    const std::string ctl = src.substr(gc, gp - gc);
+    const std::string src = command_source();
+    const std::string ctl = command_handler("gpiocontrol ");
     TEST_ASSERT_TRUE_MESSAGE(ctl.find("sscanf(ga, \"%3s %3s\", ctok, cextra)") != std::string::npos, "--gpiocontrol does not tokenize");
     TEST_ASSERT_TRUE_MESSAGE(ctl.find("gn == 1 && strcasecmp(ctok, \"on\") == 0") != std::string::npos, "--gpiocontrol on is not exact");
     TEST_ASSERT_TRUE_MESSAGE(ctl.find("gn == 1 && strcasecmp(ctok, \"off\") == 0") != std::string::npos, "--gpiocontrol off is not exact");
     TEST_ASSERT_TRUE_MESSAGE(ctl.find("strncasecmp(ga, \"on\", 2)") == std::string::npos, "old prefix match for on still there");
-    const std::string fw = slice_body(src, "static void gpioFnWins(PinFunc f)", "no gpioFnWins");
+    const std::string fw = slice_body(src, "void gpioFnWins(PinFunc f)\n{", "no gpioFnWins");
     TEST_ASSERT_TRUE_MESSAGE(fw.find("pinBoardInUse(f)") != std::string::npos, "gpioFnWins does not release the in-use pin");
     TEST_ASSERT_TRUE_MESSAGE(fw.find("pinBoardEffective(f)") != std::string::npos, "gpioFnWins does not release the stored pin");
 }
@@ -2726,7 +2674,7 @@ static void test_pin_board_none_is_minus_one_gpio0_is_a_pin()
     TEST_ASSERT_TRUE_MESSAGE(e.find("v >= 99) return -1;") != std::string::npos, "pinBoardEffective: button 99 is not -1");
     const std::string cl = slice_body(src, "uint64_t pinBoardClaimed(PinFunc except)", "no pinBoardClaimed");
     TEST_ASSERT_TRUE_MESSAGE(cl.find("inUse >= 0") != std::string::npos && cl.find("inUse > 0") == std::string::npos, "pinBoardClaimed skips GPIO 0 of the button");
-    const std::string cf = read_repo_file("src/command_functions.cpp");
+    const std::string cf = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cf.find("pinCanAssign(pinBoardContext(f), f, pin, pinBoardDefault(f))") == std::string::npos, "pinCanAssign gets -1 as boardDefault");
 }
 
@@ -2734,10 +2682,7 @@ static void test_pin_board_none_is_minus_one_gpio0_is_a_pin()
 // touch iButtonPin (it used to take the OLD stored value, e.g. 0) nor re-init OneButton. A restart applies the pin.
 static void test_button_gpio_setter_does_not_reinit()
 {
-    const std::string src = read_repo_file("src/command_functions.cpp");
-    const size_t from = pin_find(src, "commandCheck(msg_text+2, (char*)\"button gpio \") == 0", 0, "no button gpio branch");
-    const size_t to = pin_find(src, "commandCheck(msg_text+2, (char*)\"analog gpio \") == 0", from, "no analog gpio branch after button gpio");
-    const std::string br = src.substr(from, to - from);
+    const std::string br = command_handler("button gpio ");
     TEST_ASSERT_TRUE_MESSAGE(br.find("iButtonPin = ibt") == std::string::npos, "button gpio setter assigns iButtonPin = ibt");
     TEST_ASSERT_TRUE_MESSAGE(br.find("init_onebutton()") == std::string::npos, "button gpio setter calls init_onebutton()");
     TEST_ASSERT_TRUE_MESSAGE(br.find("gpioFnWins(PIN_FN_BUTTON)") != std::string::npos, "button gpio setter lost gpioFnWins");
@@ -2795,7 +2740,7 @@ static void test_web_setup_gpio_rung_source_pins()
 // when the state is known, so boards without a PMU keep a byte-identical I/IS1 burst.
 void test_bat04_ble_is2_register(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t is1 = cmd.find("idoc1[\"TYP\"] = \"IS1\";");
     TEST_ASSERT_TRUE_MESSAGE(is1 != std::string::npos, "no IS1 register");
     const size_t is1send = cmd.find("sendBleJsonRegister(idoc1);", is1);
@@ -2844,20 +2789,10 @@ static void test_cmd_arg_copy_trim_empty_and_lf()
 
 // PING-STOP-01: --ping start and --ping stop clear bPingSend (else the first tick after the next start
 // shows a spurious PONG FAILED). Source scrape: commandAction needs the whole firmware.
-static std::string pingRung(const std::string &cmd, const char *rung, const char *next)
-{
-    const size_t a = cmd.find(rung);
-    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, rung);
-    const size_t b = cmd.find(next, a);
-    TEST_ASSERT_TRUE_MESSAGE(b != std::string::npos, next);
-    return cmd.substr(a, b - a);
-}
-
 static void test_ping_start_and_stop_clear_bPingSend()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const std::string st = pingRung(cmd, "commandCheck(msg_text+2, (char*)\"ping start\") == 0", "(char*)\"ping stop\"");
-    const std::string sp = pingRung(cmd, "commandCheck(msg_text+2, (char*)\"ping stop\") == 0", "(char*)\"pingmax max\"");
+    const std::string st = command_handler("ping start");
+    const std::string sp = command_handler("ping stop");
     TEST_ASSERT_TRUE_MESSAGE(st.find("bPingSend = false;") != std::string::npos, "--ping start does not clear bPingSend");
     TEST_ASSERT_TRUE_MESSAGE(sp.find("bPingSend = false;") != std::string::npos, "--ping stop does not clear bPingSend");
 }
@@ -2885,12 +2820,7 @@ static void test_tbeam_very_long_press_deepsleep()
 // APRS-TXT-02 (#1293, D3 A): the atxt setter clips UTF-8-safe, never with a bare substring, and tells the operator
 static void test_atxt_setter_clips_utf8_safe_and_notices()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t at = cmd.find("commandCheck(msg_text+2, (char*)\"atxt \") == 0");
-    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "atxt setter rung missing");
-    const size_t end = cmd.find("\n    else\n    if(commandCheck", at);
-    TEST_ASSERT_TRUE_MESSAGE(end != std::string::npos, "atxt setter block end not found");
-    const std::string blk = cmd.substr(at, end - at);
+    const std::string blk = command_handler("atxt ");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("charset_utf8_safe_truncate(") != std::string::npos, "atxt setter does not clip UTF-8-safe");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("substring(0, RM_ATXT_MAX)") == std::string::npos, "atxt setter still clips with a bare substring(0, RM_ATXT_MAX)");
     TEST_ASSERT_TRUE_MESSAGE(blk.find("charset_wire_field(") != std::string::npos && blk.find("[ATXT]") != std::string::npos,
@@ -2900,8 +2830,8 @@ static void test_atxt_setter_clips_utf8_safe_and_notices()
 // APRS-TXT-03 (D4 B0): --info shows the beacon text drop while one is active
 static void test_info_shows_the_position_text_drop()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"pos_text_budget.h\"") != std::string::npos, "command_functions.cpp does not include pos_text_budget.h");
+    const std::string cmd = command_source();
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"pos_text_budget.h\"") != std::string::npos, "the command code does not include pos_text_budget.h");
     const size_t atxt = cmd.find("...APRSMC: %s\\n...ATXT: %s");
     TEST_ASSERT_TRUE_MESSAGE(atxt != std::string::npos, "--info APRSMC/ATXT line missing");
     const size_t line = cmd.find("posTextInfoLine(", atxt);
@@ -2921,7 +2851,7 @@ static std::string func_block(const std::string &src, const char *sig)
 
 static void test_button_off_row_detaches()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t row = pin_find(cmd, "{ \"--button off\",", 0, "--button off row missing");
     const std::string line = cmd.substr(row, cmd.find('\n', row) - row);
     TEST_ASSERT_TRUE_MESSAGE(line.find("tg_post_button_off") != std::string::npos, "--button off row has no tg_post_button_off hook");
@@ -2951,7 +2881,7 @@ static void test_deinit_detaches_every_attached_handler()
 // T114-DARK-01 source pins: --msgwake rows (D3), boot readers, T114 --theme branch (D1)
 void test_msgwake_rows_and_readers(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     std::smatch m;
     TEST_ASSERT_TRUE_MESSAGE(std::regex_search(cmd, m, std::regex("\\{ \"--msgwake on\",[^\\n]*&bMsgWake,[^\\n]*node_sset,[^\\n]*0xFFFF7FFF,\\s*0x00000000")),
                              "--msgwake on row (clears 0x8000) missing");
@@ -2969,7 +2899,7 @@ void test_msgwake_rows_and_readers(void)
 // bit 0x8000 of node_sset must survive every literal AND-mask (the old 0x7xxx masks cleared it)
 void test_msgwake_bit_survives_sset_masks(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(!std::regex_search(cmd, std::regex("meshcom_settings\\.node_sset\\s*&\\s*\\(?0x[0-7][0-9A-Fa-f]{3}\\b")),
                              "a literal node_sset & 0x0xxx..0x7xxx mask still clears bit 0x8000");
     TEST_ASSERT_TRUE_MESSAGE(!std::regex_search(cmd, std::regex("&meshcom_settings\\.node_sset,\\s*0x0000[0-7][0-9A-Fa-f]{3},")),
@@ -2978,11 +2908,12 @@ void test_msgwake_bit_survives_sset_masks(void)
 
 void test_t114_theme_branch(void)
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
-    const size_t g = cmd.find("#if defined(HAS_TFT_114)\n    // T114-DARK-01");
+    const std::string cmd = command_source();
+    const size_t g = cmd.find("#if defined(HAS_TFT_114)\n// T114-DARK-01");
     TEST_ASSERT_TRUE_MESSAGE(g != std::string::npos, "HAS_TFT_114 --theme branch missing");
     const size_t e = cmd.find("#endif", g);
     const std::string br = cmd.substr(g, e - g);
+    TEST_ASSERT_TRUE_MESSAGE(br.find("static CmdEnd cmdTheme(CmdCtx &ctx)") != std::string::npos, "the T114 block has no --theme handler");
     TEST_ASSERT_TRUE_MESSAGE(br.find("tdeck_theme_parse(") != std::string::npos, "T114 --theme does not reuse tdeck_theme_parse");
     TEST_ASSERT_TRUE_MESSAGE(br.find("node_sset2") != std::string::npos && br.find("0x2000") != std::string::npos,
                              "T114 --theme does not store node_sset2 0x2000");
@@ -2992,8 +2923,8 @@ void test_t114_theme_branch(void)
                              "nrf52_main does not read bDisplayDark from node_sset2 0x2000");
 }
 
-// ---- BULK-PR-01 wave A3b (cmd): console rungs for N1 N3 N5 N6, BLE SN2 (N4). Pinned-source: no host seam reaches
-// the ladder, so each case slices the real rung out of src/command_functions.cpp. ----
+// ---- BULK-PR-01 wave A3b (cmd): console commands for N1 N3 N5 N6, BLE SN2 (N4). Pinned-source: this env does not
+// compile the command code, so each case reads the real handler. ----
 static std::string a3b_slice(const std::string &cmd, const char *needle, size_t len)
 {
     const size_t a = cmd.find(needle);
@@ -3001,28 +2932,10 @@ static std::string a3b_slice(const std::string &cmd, const char *needle, size_t 
     return cmd.substr(a, len);
 }
 
-// One rung of the ladder: from its commandCheck() to the next commandCheck(), comments stripped, so a window never
-// runs into the neighbouring rung and a word in a comment never satisfies a pin. Env MC_A3B_SRC points the slicer at
-// a mutated copy (used by the throwaway red proofs; unset in the gate).
-static std::string a3b_cmd_src()
+// The handler of one command, comments stripped, so a word in a comment never satisfies a pin.
+static std::string a3b_rung(const char *name)
 {
-    const char *o = getenv("MC_A3B_SRC");
-    if(o && *o)
-    {
-        std::ifstream f(o, std::ios::binary);
-        TEST_ASSERT_TRUE_MESSAGE(f.good(), "MC_A3B_SRC unreadable");
-        return std::string((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    }
-    return read_repo_file("src/command_functions.cpp");
-}
-static std::string a3b_rung(const std::string &cmd, const char *check)
-{
-    const std::string needle = std::string("commandCheck(msg_text+2, (char*)\"") + check + "\") == 0";
-    const size_t a = cmd.find(needle);
-    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, needle.c_str());
-    size_t e = cmd.find("commandCheck(", a + needle.size());
-    if(e == std::string::npos) e = cmd.size();
-    const std::string raw = cmd.substr(a, e - a);
+    const std::string raw = command_handler(name);
     std::string out;
     for(size_t i = 0; i < raw.size(); i++)
     {
@@ -3049,9 +2962,9 @@ static void a3b_order(const std::string &r, const char *what, std::initializer_l
 // N1 (decision 17 D2/D4): --ina226 tx on/off sets node_inatx and saves; --info shows it; S1 carries 226TX.
 static void test_a3b_ina226_tx_console_info_and_s1_key()
 {
-    const std::string cmd = a3b_cmd_src();
-    a3b_order(a3b_rung(cmd, "ina226 tx on"), "--ina226 tx on", {"node_inatx = true", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "ina226 tx off"), "--ina226 tx off", {"node_inatx = false", "save_settings()"});
+    const std::string cmd = command_source();
+    a3b_order(a3b_rung("ina226 tx on"), "--ina226 tx on", {"node_inatx = true", "save_settings()"});
+    a3b_order(a3b_rung("ina226 tx off"), "--ina226 tx off", {"node_inatx = false", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("...INA226 TX") != std::string::npos, "--info has no INA226 TX line");
     const std::string s1 = builder_body(read_repo_file("src/ble_sens_json.h"), "void bleSensS1(");
     TEST_ASSERT_TRUE_MESSAGE(s1.find("sensdoc1[\"226TX\"] = f.inatx;") != std::string::npos, "S1 has no 226TX");
@@ -3062,9 +2975,9 @@ static void test_a3b_ina226_tx_console_info_and_s1_key()
 // POS-PARM-01: --posparmkeep on/off sets node_posparmk and saves; --info shows it; help lists it.
 static void test_a3b_posparmkeep_console_and_info()
 {
-    const std::string cmd = a3b_cmd_src();
-    a3b_order(a3b_rung(cmd, "posparmkeep on"), "--posparmkeep on", {"node_posparmk = true", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "posparmkeep off"), "--posparmkeep off", {"node_posparmk = false", "save_settings()"});
+    const std::string cmd = command_source();
+    a3b_order(a3b_rung("posparmkeep on"), "--posparmkeep on", {"node_posparmk = true", "save_settings()"});
+    a3b_order(a3b_rung("posparmkeep off"), "--posparmkeep off", {"node_posparmk = false", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("POSPARMKEEP: %s") != std::string::npos, "--info has no POSPARMKEEP line");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--posparmkeep on/off") != std::string::npos, "no help line for --posparmkeep");
 }
@@ -3074,42 +2987,42 @@ static void test_a3b_posparmkeep_console_and_info()
 // (posValsInUse, the one rule) and go through posValsEdit().
 static void test_a3b_posvalues_console_and_aliases()
 {
-    const std::string cmd = a3b_cmd_src();
-    const std::string r = a3b_rung(cmd, "posvalues");
+    const std::string cmd = command_source();
+    const std::string r = a3b_rung("posvalues");
     a3b_order(r, "--posvalues", {"posBudgetInputs(", "posBudgetCheck(", "posValsParse(", "cmdRefuse(", "posBudgetReason(", "node_posvals", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(r.find("posvalues: off (classic frame)") != std::string::npos, "no 'off' reply");
     TEST_ASSERT_TRUE_MESSAGE(r.find("posValsLeftOutKw(") != std::string::npos, "no left-out report");
     TEST_ASSERT_TRUE_MESSAGE(r.find("posValsToKw(") != std::string::npos, "no keyword print");
     TEST_ASSERT_TRUE_MESSAGE(r.find("posValsInUse(meshcom_settings.node_posvals)") != std::string::npos, "bare --posvalues not on the shared rule");
 
-    // one rule: no rung tests node_posvals[0] directly except the store of "off" itself
+    // one rule: no command tests node_posvals[0] directly except the store of "off" itself
     size_t raw = 0, nraw = 0;
     while((raw = cmd.find("node_posvals[0] != 0", raw)) != std::string::npos)
     {
         nraw++;
         raw++;
     }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, nraw, "a rung still tests node_posvals[0] != 0 instead of posValsInUse()");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, nraw, "a command still tests node_posvals[0] != 0 instead of posValsInUse()");
 
     // the alias list edit is the pure posValsEdit() of pos_values.h, the budget refusal stays in the handler
     const std::string al = a3b_slice(cmd, "static bool posValsAlias(", 1200);
     a3b_order(al, "posValsAlias", {"posValsEdit(", "posBudgetInputs(", "posBudgetCheck(", "cmdRefuse(", "memcpy(meshcom_settings.node_posvals"});
 
     // the "left out" record: a fresh dry build first, then the keywords (never the raw letters)
-    const std::string lo = a3b_slice(cmd, "static void posValsLeftOutKw(", 500);
+    const std::string lo = a3b_slice(cmd, "void posValsLeftOutKw(char *out, size_t cap)\n{", 500);
     a3b_order(lo, "posValsLeftOutKw", {"buildOwnPositionPayload(true", "posValsDroppedLast()", "posValsToKw("});
 
-    const std::string i1 = a3b_rung(cmd, "ina226 tx on");
+    const std::string i1 = a3b_rung("ina226 tx on");
     a3b_order(i1, "--ina226 tx on alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_inatx = true", "save_settings()"});
-    const std::string i0 = a3b_rung(cmd, "ina226 tx off");
+    const std::string i0 = a3b_rung("ina226 tx off");
     a3b_order(i0, "--ina226 tx off alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_inatx = false", "save_settings()"});
-    const std::string u1 = a3b_rung(cmd, "uvtag on");
+    const std::string u1 = a3b_rung("uvtag on");
     a3b_order(u1, "--uvtag on alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_uvtag = true", "save_settings()"});
-    const std::string u0 = a3b_rung(cmd, "uvtag off");
+    const std::string u0 = a3b_rung("uvtag off");
     a3b_order(u0, "--uvtag off alias", {"posValsInUse(meshcom_settings.node_posvals)", "posValsAlias(", "node_uvtag = false", "save_settings()"});
-    const std::string k1 = a3b_rung(cmd, "posparmkeep on");
+    const std::string k1 = a3b_rung("posparmkeep on");
     TEST_ASSERT_TRUE_MESSAGE(k1.find("no effect on the builder frame") != std::string::npos, "posparmkeep on: no builder note");
-    const std::string k0 = a3b_rung(cmd, "posparmkeep off");
+    const std::string k0 = a3b_rung("posparmkeep off");
     TEST_ASSERT_TRUE_MESSAGE(k0.find("no effect on the builder frame") != std::string::npos, "posparmkeep off: no builder note");
 
     // help: the 24-column layout of the neighbouring lines, and what none / off mean
@@ -3135,7 +3048,7 @@ static void test_a3b_posvalues_refusal_counts_version_key()
 // POSFRAME-BUILDER: --info names the values left out over budget, as keywords, after a fresh dry build.
 static void test_a3b_info_posvalues_left_out()
 {
-    const std::string cmd = a3b_cmd_src();
+    const std::string cmd = command_source();
     const std::string blk = a3b_slice(cmd, "{   // --posvalues", 900);
     a3b_order(blk, "--info POSVALUES", {"posValsInUse(meshcom_settings.node_posvals)", "posValsToKw(", "posValsLeftOutKw(", "POSVALUES: %s%s%s%s", "(left out: "});
     TEST_ASSERT_TRUE_MESSAGE(blk.find("posValsDroppedLast()") == std::string::npos, "--info prints the raw record letters");
@@ -3144,18 +3057,18 @@ static void test_a3b_info_posvalues_left_out()
 // POS-CFG-01 wave 3: --uvtag on/off sets node_uvtag and saves; --info shows it; help lists it.
 static void test_a3b_uvtag_console_and_info()
 {
-    const std::string cmd = a3b_cmd_src();
-    a3b_order(a3b_rung(cmd, "uvtag on"), "--uvtag on", {"node_uvtag = true", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "uvtag off"), "--uvtag off", {"node_uvtag = false", "save_settings()"});
+    const std::string cmd = command_source();
+    a3b_order(a3b_rung("uvtag on"), "--uvtag on", {"node_uvtag = true", "save_settings()"});
+    a3b_order(a3b_rung("uvtag off"), "--uvtag off", {"node_uvtag = false", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("UVTAG: %s") != std::string::npos, "--info has no UVTAG line");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--uvtag on/off") != std::string::npos, "no help line for --uvtag");
 }
 
-// N3 (KISS-RATE P9): the --kiss status rung prints the admission counters.
+// N3 (KISS-RATE P9): the --kiss status command prints the admission counters.
 static void test_a3b_kiss_status_prints_rate_counters()
 {
-    const std::string cmd = a3b_cmd_src();
-    const std::string k = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"kiss\") == 0", 1500);
+    const std::string cmd = command_source();
+    const std::string k = a3b_rung("kiss");
     TEST_ASSERT_TRUE_MESSAGE(k.find("kissRateCounters(") != std::string::npos, "--kiss does not read the counters");
     TEST_ASSERT_TRUE_MESSAGE(k.find("airtime") != std::string::npos, "--kiss does not print the airtime");
 }
@@ -3163,9 +3076,9 @@ static void test_a3b_kiss_status_prints_rate_counters()
 // N5 (decision 20 P8): --relaynoise on/off, the --info line from relayNoiseInfo().
 static void test_a3b_relaynoise_console_and_info_line()
 {
-    const std::string cmd = a3b_cmd_src();
-    a3b_order(a3b_rung(cmd, "relaynoise on"), "--relaynoise on", {"node_relaynoise = true", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "relaynoise off"), "--relaynoise off", {"node_relaynoise = false", "save_settings()"});
+    const std::string cmd = command_source();
+    a3b_order(a3b_rung("relaynoise on"), "--relaynoise on", {"node_relaynoise = true", "save_settings()"});
+    a3b_order(a3b_rung("relaynoise off"), "--relaynoise off", {"node_relaynoise = false", "save_settings()"});
     const std::string info = a3b_slice(cmd, "...RELAYNOISE", 900);
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("relayNoiseInfo(") != std::string::npos, "--info does not call relayNoiseInfo()");
     TEST_ASSERT_TRUE_MESSAGE(info.find("none") != std::string::npos, "no 'none' for a missing estimate");
@@ -3173,25 +3086,25 @@ static void test_a3b_relaynoise_console_and_info_line()
 }
 
 // N6 (decision 12): the --beep family; every change of on/off, pin, pol, led calls beepOutputApply().
-static void test_a3b_beep_family_rungs()
+static void test_a3b_beep_family_handlers()
 {
-    const std::string cmd = a3b_cmd_src();
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"beep.h\"") != std::string::npos, "beep.h not included");
     for(const char *c : {"beep on", "beep off", "beep pin ", "beep pol ", "beep led ", "beep alarm on", "beep alarm off", "beep time ", "beep emgrp ", "beep test", "beep clear"})
-        TEST_ASSERT_TRUE_MESSAGE(cmd.find(std::string("commandCheck(msg_text+2, (char*)\"") + c + "\") == 0") != std::string::npos, c);
-    // refuse < assign < save < apply, per rung (comments stripped, the slice ends at the next rung)
-    a3b_order(a3b_rung(cmd, "beep on"), "--beep on", {"node_beep = true", "save_settings()", "beepOutputApply()"});
-    a3b_order(a3b_rung(cmd, "beep off"), "--beep off", {"node_beep = false", "save_settings()", "beepOutputApply()"});
-    a3b_order(a3b_rung(cmd, "beep pin "), "--beep pin", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BUZZER", "gpioFnWins(PIN_FN_BUZZER)", "node_beep_pin = newPin", "save_settings()", "beepOutputApply()"});
-    a3b_order(a3b_rung(cmd, "beep led "), "--beep led", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BEEPLED", "gpioFnWins(PIN_FN_BEEPLED)", "node_beep_led = newPin", "save_settings()", "beepOutputApply()"});
-    a3b_order(a3b_rung(cmd, "beep pol "), "--beep pol", {"node_beep_pol = 0", "node_beep_pol = 1", "save_settings()", "beepOutputApply()"});
-    a3b_order(a3b_rung(cmd, "beep alarm on"), "--beep alarm on", {"node_beep_alarm = 1", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "beep alarm off"), "--beep alarm off", {"node_beep_alarm = 0", "save_settings()", "beepAlarmClear()"});
-    a3b_order(a3b_rung(cmd, "beep time "), "--beep time", {"cmdStoreInt(", "10.0, 3600.0", "CMD_SET_RANGE", "node_beep_time = newTime", "save_settings()"});
-    a3b_order(a3b_rung(cmd, "beep emgrp "), "--beep emgrp", {"cmdStoreInt(", "0.0, 99999.0", "CMD_SET_RANGE", "node_beep_emgrp = newGrp", "save_settings()"});
-    TEST_ASSERT_TRUE_MESSAGE(a3b_rung(cmd, "beep test").find("beepAlarmTest()") != std::string::npos, "--beep test");
-    TEST_ASSERT_TRUE_MESSAGE(a3b_rung(cmd, "beep clear").find("beepAlarmClear()") != std::string::npos, "--beep clear");
-    const std::string bt = a3b_slice(cmd, "commandCheck(msg_text+2, (char*)\"beeptest \") == 0", 700);
+        row_at(cmd, c);
+    // refuse < assign < save < apply, per handler (comments stripped)
+    a3b_order(a3b_rung("beep on"), "--beep on", {"node_beep = true", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung("beep off"), "--beep off", {"node_beep = false", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung("beep pin "), "--beep pin", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BUZZER", "gpioFnWins(PIN_FN_BUZZER)", "node_beep_pin = newPin", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung("beep led "), "--beep led", {"cmdStoreInt(", "CMD_SET_RANGE", "pinSetterRefuses(PIN_FN_BEEPLED", "gpioFnWins(PIN_FN_BEEPLED)", "node_beep_led = newPin", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung("beep pol "), "--beep pol", {"node_beep_pol = 0", "node_beep_pol = 1", "save_settings()", "beepOutputApply()"});
+    a3b_order(a3b_rung("beep alarm on"), "--beep alarm on", {"node_beep_alarm = 1", "save_settings()"});
+    a3b_order(a3b_rung("beep alarm off"), "--beep alarm off", {"node_beep_alarm = 0", "save_settings()", "beepAlarmClear()"});
+    a3b_order(a3b_rung("beep time "), "--beep time", {"cmdStoreInt(", "10.0, 3600.0", "CMD_SET_RANGE", "node_beep_time = newTime", "save_settings()"});
+    a3b_order(a3b_rung("beep emgrp "), "--beep emgrp", {"cmdStoreInt(", "0.0, 99999.0", "CMD_SET_RANGE", "node_beep_emgrp = newGrp", "save_settings()"});
+    TEST_ASSERT_TRUE_MESSAGE(a3b_rung("beep test").find("beepAlarmTest()") != std::string::npos, "--beep test");
+    TEST_ASSERT_TRUE_MESSAGE(a3b_rung("beep clear").find("beepAlarmClear()") != std::string::npos, "--beep clear");
+    const std::string bt = a3b_rung("beeptest ");
     TEST_ASSERT_TRUE_MESSAGE(bt.find("beepTone(") != std::string::npos, "--beeptest does not call beepTone()");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("t114BeepTone") == std::string::npos, "t114BeepTone still called");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("nrf52/t114_beep.h") == std::string::npos, "t114_beep.h still included");
@@ -3202,7 +3115,7 @@ static void test_a3b_beep_family_rungs()
 // N4 (decision 19): SN2 register after SN/SN1, same call; worst case within the budget.
 static void test_a3b_sn2_register_keys_guards_and_budget()
 {
-    const std::string cmd = read_repo_file("src/command_functions.cpp");
+    const std::string cmd = command_source();
     std::vector<std::string> keys;
     size_t w = ble_doc_worst_json(cmd, "nsetdoc2", "SN2", &keys);
     for(const char *k : {"TYP", "GWS", "BLED", "CHGLED", "BLEDS", "LEDNF", "NCON", "KISS", "BEEP", "POSPRE"})
@@ -3226,16 +3139,16 @@ static void test_a3b_sn2_register_keys_guards_and_budget()
     const size_t sn1 = cmd.find("sendBleJsonRegister(nsetdoc1);");
     const size_t sn2 = cmd.find("nsetdoc2[\"TYP\"] = \"SN2\"");
     const size_t fin = cmd.find("sendBleJsonRegister(nsetdoc2);");
-    const size_t fn_end = cmd.find("void sendAnalogSetting()");
+    const size_t fn_end = cmd.find("void sendAnalogSetting()\n{");
     TEST_ASSERT_TRUE_MESSAGE(sn1 != std::string::npos && sn2 > sn1 && fin > sn2 && fin < fn_end, "SN2 not sent after SN1 in sendNodeSetting()");
 }
 
 // WEB-UI-02 D6: --kiss auth on is refused (cmdRefuse, nothing changes) while the node password is empty or ' '.
 static void test_w1b_kiss_auth_on_refused_without_password()
 {
-    const std::string cmd = a3b_cmd_src();
-    const std::string r = a3b_rung(cmd, "kiss auth on");
-    a3b_order(r, "--kiss auth on", {"node_passwd[0] == 0x00", "node_passwd[0] == ' '", "cmdRefuse(", "--passwd", "return;", "bKISSAUTH = true", "node_sset4 |= 0x0080", "save_settings()"});
+    const std::string cmd = command_source();
+    const std::string r = a3b_rung("kiss auth on");
+    a3b_order(r, "--kiss auth on", {"node_passwd[0] == 0x00", "node_passwd[0] == ' '", "cmdRefuse(", "--passwd", "return CMD_DONE;", "bKISSAUTH = true", "node_sset4 |= 0x0080", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(r.find("not enforced") == std::string::npos, "the 'not enforced' warning path is still there");
 }
 
@@ -3251,8 +3164,8 @@ static void test_w1b_kiss_auth_never_on_without_password()
     TEST_ASSERT_TRUE_MESSAGE(bl.find("node_passwd[0]") != std::string::npos, "boot ignores the node password");
     TEST_ASSERT_TRUE_MESSAGE(bl.find("node_sset4 &= ~0x0080") != std::string::npos, "boot leaves the auth bit set without a password");
 
-    const std::string cmd = a3b_cmd_src();
-    const size_t f = cmd.find("void nodePasswdApply(const char *pw)");
+    const std::string cmd = command_source();
+    const size_t f = cmd.find("void nodePasswdApply(const char *pw)\n{");
     TEST_ASSERT_TRUE_MESSAGE(f != std::string::npos, "no nodePasswdApply");
     const size_t e = cmd.find("    else\n    {", f);
     TEST_ASSERT_TRUE_MESSAGE(e != std::string::npos, "no else branch");
@@ -3264,9 +3177,9 @@ static void test_w1b_kiss_auth_never_on_without_password()
 // WEB-UI-02 D2: --posprec exact|0.01|0.1|1|10 and its persisted member, --info line, SN key, help line.
 static void test_w1b_posprec_setter_info_snkey_help()
 {
-    const std::string cmd = a3b_cmd_src();
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("#include \"pos_precision.h\"") != std::string::npos, "pos_precision.h not included");
-    const std::string r = a3b_rung(cmd, "posprec");
+    const std::string r = a3b_rung("posprec");
     a3b_order(r, "--posprec", {"posPrecisionParse(", "cmdRefuse(", "node_pospre = ", "save_settings()"});
     TEST_ASSERT_TRUE_MESSAGE(r.find("POSPRE_NAMES[") != std::string::npos, "--posprec alone does not print the current name");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("...POSPRE ") != std::string::npos, "no --info line");
@@ -3281,7 +3194,7 @@ static void test_w1b_posprec_setter_info_snkey_help()
 // WEB-UI-02 D3 text: --nopmother now means foreign DMs reach no output (ext UDP, KISS).
 static void test_w1b_nopmother_wording()
 {
-    const std::string cmd = a3b_cmd_src();
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off\\tno foreign DMs to EXTUDP peer") == std::string::npos, "old help wording");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nopmother on/off\\tforeign DMs reach no output (ext UDP, KISS)") != std::string::npos, "new help wording missing");
 }
@@ -3293,7 +3206,7 @@ int main(int, char **)
     RUN_TEST(test_msgwake_bit_survives_sset_masks);
     RUN_TEST(test_t114_theme_branch);
     RUN_TEST(test_a_plain_number_parses);
-    RUN_TEST(test_windpin_windcal_rungs_validate_and_store);
+    RUN_TEST(test_windpin_windcal_handlers_validate_and_store);
     RUN_TEST(test_pin_setters_ask_the_policy_and_restore);
     RUN_TEST(test_dht_setter_accepts_11_22_and_refuses_rest);
     RUN_TEST(test_wx_ble_keys_live_in_s1_and_fit_the_budget);
@@ -3319,18 +3232,18 @@ int main(int, char **)
     RUN_TEST(test_ethmtu_accepts_a_value_inside_the_range);
     RUN_TEST(test_ethmtu_bounds_are_inclusive);
     RUN_TEST(test_ethmtu_rejects_out_of_range_and_junk_and_keeps_the_value);
-    RUN_TEST(test_ethmtu_rung_schema_row_and_default_match_the_assumptions);
+    RUN_TEST(test_ethmtu_handler_schema_row_and_default_match_the_assumptions);
     RUN_TEST(test_stor_does_not_collide_with_the_store_family);
-    RUN_TEST(test_stor_rung_schema_row_and_default_match_the_assumptions);
+    RUN_TEST(test_stor_handler_schema_row_and_default_match_the_assumptions);
     RUN_TEST(test_rm_does_not_collide_with_other_commands);
-    RUN_TEST(test_rm_rung_schema_row_and_default_match_the_assumptions);
+    RUN_TEST(test_rm_handler_schema_row_and_default_match_the_assumptions);
     RUN_TEST(test_rmstrictsecurity_does_not_collide_with_other_commands);
-    RUN_TEST(test_rmstrictsecurity_rung_schema_row_and_default_match_the_assumptions);
+    RUN_TEST(test_rmstrictsecurity_handler_schema_row_and_default_match_the_assumptions);
     RUN_TEST(test_autoupdate_updchan_do_not_collide_with_other_commands);
-    RUN_TEST(test_autoupdate_updchan_rungs_schema_rows_and_defaults_match_the_assumptions);
-    RUN_TEST(test_updchan_rung_routes_through_auSetChannel);
+    RUN_TEST(test_autoupdate_updchan_handlers_schema_rows_and_defaults_match_the_assumptions);
+    RUN_TEST(test_updchan_handler_routes_through_auSetChannel);
     RUN_TEST(test_update_does_not_collide_with_other_commands);
-    RUN_TEST(test_update_rungs_sit_in_the_esp32_block_with_the_expected_output);
+    RUN_TEST(test_update_rows_sit_in_the_esp32_block_with_the_expected_output);
     RUN_TEST(test_au_tick_and_wifi_gate_are_wired_in_esp32_main);
     RUN_TEST(test_ota_update_and_the_handover_share_one_reboot_function);
     RUN_TEST(test_safeboot_switch_precedes_the_slow_display);
@@ -3381,7 +3294,7 @@ int main(int, char **)
     RUN_TEST(test_a3b_info_posvalues_left_out);
     RUN_TEST(test_a3b_kiss_status_prints_rate_counters);
     RUN_TEST(test_a3b_relaynoise_console_and_info_line);
-    RUN_TEST(test_a3b_beep_family_rungs);
+    RUN_TEST(test_a3b_beep_family_handlers);
     RUN_TEST(test_a3b_sn2_register_keys_guards_and_budget);
     RUN_TEST(test_w1b_kiss_auth_on_refused_without_password);
     RUN_TEST(test_w1b_kiss_auth_never_on_without_password);

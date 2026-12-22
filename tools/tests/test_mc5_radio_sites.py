@@ -1,11 +1,20 @@
 """Wiring of the MeshCom 5 send phase (MC5-PIGGY-01): what the host test of the pure sequence cannot see."""
 
 import os
+import re
+import sys
 from pathlib import Path
 
 # MC5_SRC_DIR: the red-run check points the tests at a copy of src/ with one wire cut (never needed otherwise).
 SRC = Path(os.environ.get("MC5_SRC_DIR") or Path(__file__).resolve().parents[2] / "src")
 MAIN = (SRC / "esp32/esp32_main.cpp").read_text(encoding="utf-8")
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
+
+# the command code of that tree: src/command_functions.cpp and src/commands/
+COMMANDS = "\n".join((SRC / f.relative_to(command_source.ROOT / "src")).read_text(encoding="utf-8")
+                     for f in command_source.source_files())
 
 
 def body(text: str, head: str) -> str:
@@ -14,9 +23,8 @@ def body(text: str, head: str) -> str:
 
 
 def test_radio_commands_do_not_touch_the_chip_during_a_send() -> None:
-    cmd = (SRC / "command_functions.cpp").read_text(encoding="utf-8")
-    assert cmd.count("            applyRadioSettings();") == 5
-    guard = body(cmd, "static void applyRadioSettings(void)")
+    assert len(re.findall(r"^\s+applyRadioSettings\(\);", COMMANDS, re.M)) == 5
+    guard = body(COMMANDS, "static void applyRadioSettings(void)")
     assert guard.index("serialLoraTxBusy() || mc5PhaseActive()") < guard.index(
         "lora_setchip_meshcom()"
     )
@@ -247,8 +255,7 @@ def test_nrf_mc4_send_arms_the_phase_and_the_loop_converts_after_it() -> None:
 
 
 def test_nrf_radio_commands_wait_for_the_send_and_apply_afterwards() -> None:
-    cmd = (SRC / "command_functions.cpp").read_text(encoding="utf-8")
-    guard = body(cmd, "static void applyRadioSettings(void)")
+    guard = body(COMMANDS, "static void applyRadioSettings(void)")
     assert guard.index("tx_is_active || mc5PhaseActive()") < guard.index("g_mc5NrfDirty = true;")
     assert guard.index("g_mc5NrfDirty = true;") < guard.index("lora_setchip_meshcom();")
     svc = body(NRF_RADIO, "bool mc5NrfService(void)")
@@ -269,7 +276,7 @@ def test_firmware_defaults_listen_4_copy_on() -> None:
 def test_page_and_help_do_not_offer_the_switches() -> None:
     for name in ("web_functions/web_page_setup.cpp", "web_functions/web_page_info.cpp"):
         assert "g_mc5" not in (SRC / name).read_text()
-    assert 'printhelp("--listen' not in (SRC / "command_functions.cpp").read_text()
+    assert 'printhelp("--listen' not in COMMANDS
 
 
 def test_nrf_boards_and_the_idle_profile_follows_listen() -> None:

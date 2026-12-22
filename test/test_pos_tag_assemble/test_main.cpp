@@ -9,6 +9,7 @@
 #include "pos_uv_tag.h"
 #include "pos_temp_slots.h"
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp() {}
 void tearDown() {}
@@ -389,7 +390,7 @@ void test_pin_uv_state_fed_everywhere()
     const size_t beg = mainc.find("posUvInvalidate(&wx_uv_state);   // POS-CFG-01 w3: no reading before the first sample");
     TEST_ASSERT_TRUE_MESSAGE(beg != std::string::npos && mainc.find("ltr390_found = ltr390Begin();", beg) - beg < 200, "boot begin does not invalidate");
     TEST_ASSERT_TRUE_MESSAGE(mainc.find("POS_UV_READ_MS") != std::string::npos, "read gate not tied to POS_UV_READ_MS");
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t on = cmd.find("static void tg_post_uv_on()");
     const size_t off = cmd.find("static void tg_post_uv_off()");
     TEST_ASSERT_TRUE(on != std::string::npos && off != std::string::npos);
@@ -403,7 +404,7 @@ void test_pin_uvtag_no_sensor_note()
     const std::string web = repo_slurp("src/web_functions/web_page_info.cpp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("no UV sensor in this build") != std::string::npos, "Info row has no no-sensor note");
     TEST_ASSERT_TRUE(web.find("infoOnOff(\"UV index tag (/S=)\", meshcom_settings.node_uvtag, uvNote)") != std::string::npos);
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const size_t u = cmd.find("printfdeb(\"UVTAG: ");
     TEST_ASSERT_TRUE_MESSAGE(u != std::string::npos, "--info has no UVTAG line");
     TEST_ASSERT_TRUE_MESSAGE(cmd.substr(u, 300).find("(no UV sensor in this build)") != std::string::npos, "--info has no no-sensor note");

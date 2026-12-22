@@ -16,7 +16,7 @@ side: 12 of the 17 persist-only keys had no read-back at all, so "they
 survived the upgrade" could only be inferred from the node booting normally,
 not measured (``docs/bench/w3-baseline/README.md`` section 7).
 
-``--persiststat`` (``src/command_functions.cpp``) is that read-back. This lint
+``--persiststat`` (``src/commands/``) is that read-back. This lint
 is what keeps it honest: **a row added to the schema without a matching field
 in the command silently reopens the gap**, and nothing else would notice,
 because the gap's whole nature is that it is invisible to the export diff.
@@ -39,7 +39,14 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCHEMA = REPO / "src" / "settings_schema.h"
-COMMANDS = REPO / "src" / "command_functions.cpp"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import command_source  # noqa: E402  (see sys.path above)
+
+
+def persiststat_source() -> str:
+    """The handler of --persiststat: the read-back itself, not other commands' [PERSIST] lines."""
+    return command_source.handler("persiststat")
 
 # Printed field name -> schema key, where the two deliberately differ.
 # The `stat` line keeps the HL-03/HL-04 wording that bench captures and
@@ -165,7 +172,7 @@ def self_test() -> int:
                  'Serial.printf("[PERSIST];ui;map\\n");') == ["node_map"])
 
     # The real tree must be clean.
-    real = check(SCHEMA.read_text(), COMMANDS.read_text())
+    real = check(SCHEMA.read_text(), persiststat_source())
     expect("the tree itself is covered (%s)" % ("clean" if not real else ", ".join(real)),
            real == [])
     return 0 if ok else 1
@@ -175,14 +182,14 @@ def main(argv: list[str]) -> int:
     if "--self-test" in argv:
         return self_test()
 
-    missing = check(SCHEMA.read_text(), COMMANDS.read_text())
+    missing = check(SCHEMA.read_text(), persiststat_source())
     if missing:
         print("persist read-back lint: %d persist-only schema row(s) with no "
               "--persiststat field:" % len(missing))
         for key in missing:
             print("  %s" % key)
         print("\nAdd the field to the [PERSIST];... output in "
-              "src/command_functions.cpp (or declare a printed-name alias in "
+              "--persiststat (src/commands/) (or declare a printed-name alias in "
               "this lint). A persist-only row with no read-back is invisible "
               "to GET /config.json AND to the console -- see this file's "
               "header for why that matters.")

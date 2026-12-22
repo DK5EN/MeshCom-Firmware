@@ -9,6 +9,7 @@
 
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 #include <string.h>
 #include <math.h>
@@ -450,14 +451,8 @@ static void test_nrf52_load_path_repairs_reserved_pins(void)
 
 static void test_console_refuses_reserved_pins(void)
 {
-    const std::string src = read_src("src/command_functions.cpp");
-    for (const char *rung : {"\"button gpio \"", "\"analog gpio \""})
-    {
-        const size_t at = src.find(rung);
-        TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, rung);
-        const std::string body = src.substr(at, 700);
-        TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840") != std::string::npos, rung);
-    }
+    for (const char *cmd : {"button gpio ", "analog gpio "})
+        TEST_ASSERT_TRUE_MESSAGE(command_handler(cmd).find("mcPinReservedNrf52840") != std::string::npos, cmd);
 }
 
 static void test_au_schedule_esp32_load_path_calls_the_repair(void)
@@ -584,8 +579,8 @@ static void test_dht_init_has_no_static_found(void)
     TEST_ASSERT_TRUE(ow.find("dht_probe_step(") != std::string::npos);
     TEST_ASSERT_TRUE(ow.find("dht_name_matches(") == std::string::npos);
     TEST_ASSERT_TRUE(ow.find("Unified Sensor found") == std::string::npos);
-    const std::string cmd = read_src("src/command_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(cmd.find("dht_status_word(") != std::string::npos, "command_functions.cpp");
+    const std::string cmd = command_source();
+    TEST_ASSERT_TRUE_MESSAGE(cmd.find("dht_status_word(") != std::string::npos, "command code");
     const std::string esp = read_src("src/esp32/esp32_main.cpp");
     TEST_ASSERT_TRUE_MESSAGE(esp.find("if(dht_found)") == std::string::npos, "esp32_main.cpp gate");
     const std::string nrf = read_src("src/nrf52/nrf52_main.cpp");

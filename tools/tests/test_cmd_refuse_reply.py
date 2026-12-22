@@ -1,14 +1,16 @@
 """A refused command argument reaches the phone. 2026-12-12: "--wifitxpower 25" from the app was refused with a
 printfdeb() line only (serial and net console); the phone saw nothing and could not tell refused from accepted.
-CMD-REFUSE-01: every range or not-a-number refusal in commandAction() goes through cmdRefuse(), which also sends
+CMD-REFUSE-01: every range or not-a-number refusal of a console command goes through cmdRefuse(), which also sends
 the text as a "response" frame when the command came over the phone link."""
 
 import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MC_TEST_ROOT", Path(__file__).resolve().parents[2]))
-SRC = "src/command_functions.cpp"
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
 
 # Refusals that already answer the phone with the command echo (cmdPosRange, --setalt): left as they are.
 ECHOING = ("%s out of range (%s), ignored", "alt out of range (-1000..40000 m, -1 = not set), ignored")
@@ -16,7 +18,7 @@ REFUSAL = re.compile(r'printfdeb\("[^"]*(?:not between|out of range|is not a num
 
 
 def _src() -> str:
-    return (ROOT / SRC).read_text(encoding="utf-8")
+    return command_source.source()
 
 
 def test_no_range_refusal_goes_to_serial_only() -> None:
@@ -29,24 +31,29 @@ def test_no_range_refusal_goes_to_serial_only() -> None:
 
 
 def test_wifitxpower_refusal_uses_the_helper() -> None:
-    src = _src()
-    block = src[src.index('(char*)"wifitxpower ") == 0)') :][:700]
+    block = command_source.handler("wifitxpower ")
     assert re.search(r'cmdRefuse\("wifitxpower %i not between', block)
-    assert 'cmdArgNotNumber("wifitxpower"' in block
+    assert 'if(!cmdNumber(ctx, "wifitxpower", &' in block
 
 
 def test_not_a_number_goes_through_the_helper() -> None:
     src = _src()
-    body = src[src.index("static void cmdArgNotNumber(") :][:200]
+    body = src[src.index("void cmdArgNotNumber(const char *label, const char *arg)\n{") :][:200]
     assert 'cmdRefuse("%s: <%s> is not a number' in body
+    # every number read refuses through it
+    checked = src[src.index("static bool cmdNumberChecked(") :]
+    assert "cmdArgNotNumber(label, arg);" in checked[: checked.index("\n}\n")]
+    reads = re.findall(r"^bool cmdNumber\w*\([^;{]*\)\n\{.*?^\}", src, re.S | re.M)
+    assert len(reads) == 4
+    assert all("return cmdNumberChecked(" in r for r in reads)
 
 
 def test_helper_answers_the_phone_only_for_phone_commands() -> None:
     src = _src()
-    phone = src[src.index("static void cmdRefusePhone(char *text)") :][:500]
+    phone = src[src.index("void cmdRefusePhone(char *text)\n{") :][:500]
     assert re.search(r"if\(!s_cmdFromPhone\)\s*return;", phone)
     assert "addBLECommandBack(text);" in phone
-    helper = src[src.index("static void cmdRefuse(const char *fmt, ...)\n{") :][:400]
+    helper = src[src.index("void cmdRefuse(const char *fmt, ...)\n{") :][:400]
     assert 'printfdeb("%s", buf);' in helper and "cmdRefusePhone(buf);" in helper
 
 

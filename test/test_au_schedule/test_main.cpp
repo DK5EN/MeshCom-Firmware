@@ -3,6 +3,7 @@
 // an install and that the AU_AUTO_INSTALL guard of fw_update.h (decision D14) is intact.
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -814,7 +815,7 @@ void test_no_libc_clock_anywhere_in_the_au_net_files(void)
 
 void test_console_verbs_have_their_own_errors_and_help(void)
 {
-    const std::string c = readRepoFile("src/command_functions.cpp");
+    const std::string c = command_source();
     // "--autoupdate delay" without a value must not fall through to "must be notify or auto"
     const size_t at = c.find("auSchedCommand(const char *arg)");
     TEST_ASSERT_TRUE(at != std::string::npos);
@@ -826,7 +827,7 @@ void test_console_verbs_have_their_own_errors_and_help(void)
     const char *help[] = {"--autoupdate status ", "--autoupdate delay 0-7 ", "--autoupdate day off|mon..sun", "--autoupdate time HH:MM", "--autest"};
     for (size_t i = 0; i < 4; i++)
         TEST_ASSERT_TRUE_MESSAGE(c.find(help[i]) != std::string::npos, help[i]);
-    // the two helpers stay out of the commandAction frame
+    // the two helpers stay out of the handler frame
     TEST_ASSERT_TRUE(c.find("static __attribute__((noinline)) void auSchedPrint(void)") != std::string::npos);
     TEST_ASSERT_TRUE(c.find("static __attribute__((noinline)) bool auSchedCommand(const char *arg)") != std::string::npos);
 }

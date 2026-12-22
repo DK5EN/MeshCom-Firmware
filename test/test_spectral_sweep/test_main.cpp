@@ -9,6 +9,7 @@
 #include <spectral_sweep.h>
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -429,14 +430,9 @@ static void test_pin_scan_waits_before_first_status_read(void)
 // never straight to sx126x_spectral_scan(). No host seam reaches the radio, so this pins the source.
 static void test_pin_console_spectrum_uses_guarded_sweep(void)
 {
-    const std::string cf = repo_slurp("src/command_functions.cpp");
-    const size_t a = cf.find("commandCheck(msg_text+2, (char*)\"spectrum\")");
-    TEST_ASSERT_TRUE(a != std::string::npos);
-    const size_t b = cf.find("return;", a);
-    TEST_ASSERT_TRUE(b != std::string::npos);
-    const std::string blk = cf.substr(a, b - a);
+    const std::string blk = command_handler("spectrum");
     TEST_ASSERT_TRUE(has(blk, "spectralSweepConsole("));
-    TEST_ASSERT_FALSE(has(blk, "sx126x_spectral_scan("));
+    TEST_ASSERT_FALSE(has(command_source(), "sx126x_spectral_scan("));
     const std::string sw = repo_slurp("src/spectral_sweep.cpp");
     const std::string con = fnBody(sw, "int8_t spectralSweepConsole(Print &out)");
     TEST_ASSERT_TRUE(has(con, "spectralSweepRun()"));

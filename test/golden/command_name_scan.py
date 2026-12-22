@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""String-scan the command-name ladder against every built firmware image.
+"""String-scan the command names against every built firmware image.
 
 Operator decision 2026-09-11 (`docs/BACKLOG.md` §3.8af): every bench node runs
 an `INSTRUMENT_ENABLED` image, so the hardware command goldens (`test/golden`)
 are captured on instrument builds. That means nothing has ever driven the
 command set a real, shipping user gets -- the only evidence left is a static
-scan of the string literals actually compiled into the `#if`-guarded ladder
-in `src/command_functions.cpp`, checked against the ladder itself.
+scan of the string literals actually compiled into the `#if`-guarded command table
+in `src/commands/`, checked against the table itself.
 
 This tool does that:
 
@@ -16,7 +16,7 @@ This tool does that:
    below) -- no shelling out, `strings` is not guaranteed present and its
    flags/output differ by platform (BSD vs GNU).
 3. Compares that set against `extract_commands.extract()` -- imported, not
-   reimplemented, per the brief -- and classifies every ladder command as
+   reimplemented, per the brief -- and classifies every table command as
    present or absent, and every absence as one of:
 
      - "as designed"   the enclosing `#if` guard evaluates false for this
@@ -283,7 +283,7 @@ def facts_for(platform: Platform, instrument: bool, mc_diag: Optional[bool] = Tr
 
 
 def expected_present(commands: List[Command], facts: Dict[str, Optional[bool]]) -> Optional[bool]:
-    """OR the guard verdicts of every ladder site sharing one literal name.
+    """OR the guard verdicts of every table row sharing one literal name.
 
     A name can have more than one site under different guards (the
     documented ESP32/nRF52 `udplog on` split) -- the string compiles into
@@ -326,19 +326,19 @@ def _literal_present(data: bytes, literal: bytes) -> bool:
 
 
 # A command-like *unknown* candidate is judged against the shape every real
-# ladder literal actually has (verified against all 305 current entries):
+# command name actually has:
 # lowercase letters, digits, spaces and hyphens only, 2-3 words, length 2-18.
 # Restricting candidates to that same shape (rather than reporting every
 # short printable run -- there are tens of thousands in a 30 MB ESP32 image)
 # keeps the "unknown" bucket a short, human-triageable list instead of noise
 # from libc/IDF/LVGL strings. Two sub-shapes are accepted, matching the two
-# shapes the ladder itself uses: a multi-word phrase ("board led on"), or a
+# shapes the command table itself uses: a multi-word phrase ("board led on"), or a
 # single word with a trailing space marking an argument ("srvip ").
 #
 # Each word is required to be at least 2 characters: a first pass that
 # allowed single-char words let through hundreds of two/three-letter
 # fragments ("h a", "0 4", "x v") out of what turned out to be an embedded
-# data table unrelated to any command -- not one real ladder name has a
+# data table unrelated to any command -- not one real command name has a
 # one-character word. This is a precision/recall trade-off tuned against the
 # two build trees this tool was verified against, not a proof that every
 # remaining match is a real command; see iter_candidate_strings below.
@@ -518,7 +518,7 @@ def render_markdown(reports: List[EnvReport]) -> str:
         if r.unknown_candidates:
             shown = r.unknown_candidates[:100]
             lines.append(
-                f"**Command-like strings not in the ladder ({len(r.unknown_candidates)}, "
+                f"**Command-like strings not in the command table ({len(r.unknown_candidates)}, "
                 "heuristic -- needs human triage, see module docstring)**:"
             )
             lines += [f"- `{n}`" for n in shown]
@@ -724,6 +724,11 @@ def _self_test() -> int:
         rep2 = analyze_env("wiscore_rak4631", image, by_name_missing, instrument=False)
         check(rep2.absent_unexplained == ["missing"], "unconditional + absent -> UNEXPLAINED")
 
+    # --- the real tree: a scan of no names passes everything -----------------
+    names = {c.name for c in extract()}
+    check(len(names) >= 230, f"only {len(names)} command names extracted from the tree")
+    check({"txpower ", "reboot", "softser app0"} <= names, "known commands are missing from the extraction")
+
     print(
         f"command_name_scan.py self-test: {'ok' if failures == 0 else f'{failures} failure(s)'}",
         file=sys.stderr,
@@ -760,6 +765,9 @@ def main(argv: Iterable[str] | None = None) -> int:
         instrument = args.instrument == "yes"
 
     commands = extract()
+    if not commands:
+        print("command_name_scan: no commands extracted -- the scan would pass on anything", file=sys.stderr)
+        return 1
     by_name: Dict[str, List[Command]] = {}
     for cmd in commands:
         by_name.setdefault(cmd.name, []).append(cmd)

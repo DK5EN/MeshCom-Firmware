@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Parity gate between src/command_functions.cpp's --help output and its
-real command set (the commandCheck() ladder plus the COMMAND_TOGGLES[]
-table).
+"""Parity gate between the --help output (src/commands/cmd_help.cpp) and the
+real command set (the command table rows plus the COMMAND_TOGGLES[] switches).
+Rows whose handler only answers "not supported on this board" are no definition
+of the command (extract_commands.STUBS).
 
   python3 test/golden/help_parity_lint.py
   python3 test/golden/help_parity_lint.py --self-test
@@ -84,19 +85,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SOURCE = "src/command_functions.cpp"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import command_source  # noqa: E402  (see sys.path above)
+from extract_commands import STUBS  # noqa: E402
 
 WORD_BOUNDARY_CHARS = "A-Za-z0-9-"
 INSTRUMENT_GUARD = "INSTRUMENT_ENABLED"
 
-# Item 6: the (char*) cast is not part of what makes this a rung -- some
-# call sites (and every synthetic self-test fixture) may omit it.
-CMDCHECK_RE = re.compile(
-    r'commandCheck\s*\(\s*msg_text\s*\+\s*2\s*,\s*(?:\(char\*\)\s*)?"([^"\\]*)"\s*\)'
-)
-HELP_CHECK_RE = re.compile(
-    r'commandCheck\s*\(\s*msg_text\s*\+\s*2\s*,\s*(?:\(char\*\)\s*)?"help"\s*\)'
-)
+# A table row {"name", cmdHandler}: the pattern of command_source.py, over a whole text.
+ROW_RE = re.compile(command_source._ROW.pattern.replace(r"cmd\w+", r"(cmd\w+)"), re.M)
+HELP_ROW_RE = re.compile(r'\{\s*"help"\s*,\s*(cmd\w+)\s*\}')
 TOGGLES_ARRAY_RE = re.compile(r"COMMAND_TOGGLES\s*\[\s*\]\s*=\s*")
 TOGGLE_ROW_RE = re.compile(r'\{\s*"(--[^"\\]*)"')
 PRINT_CALL_RE = re.compile(r"\b(printfdeb|printlndeb|printdeb|printhelp)\s*\(")
@@ -307,8 +305,33 @@ _DEFINED_PAREN_RE = re.compile(r"\bdefined\s*\(\s*([A-Za-z_]\w*)\s*\)")
 _DEFINED_BARE_RE = re.compile(r"\bdefined\s+([A-Za-z_]\w*)\b")
 
 
+def conjuncts(cond: str) -> list[str]:
+    """The top-level "&&" parts of a condition: `#if A && B` demands the same as `#if A` around `#if B`."""
+    parts, depth, last = [], 0, 0
+    for i, c in enumerate(cond):
+        depth += (c == "(") - (c == ")")
+        if depth == 0 and cond.startswith("||", i):
+            return [cond]
+        if depth == 0 and cond.startswith("&&", i):
+            parts.append(cond[last:i])
+            last = i + 2
+    parts.append(cond[last:])
+    parts = [p.strip() for p in parts]
+    if len(parts) > 1:
+        return [c for p in parts for c in conjuncts(p)]
+    one = parts[0]
+    if one.startswith("("):
+        d = 0
+        for i, c in enumerate(one):
+            d += (c == "(") - (c == ")")
+            if d == 0:
+                return conjuncts(one[1:i].strip()) if i == len(one) - 1 else [one]
+    return [one]
+
+
 def normalize_condition(cond: str) -> str:
     cond = re.sub(r"\s+", " ", cond.strip())
+    cond = re.sub(r"\bor\b", "||", re.sub(r"\band\b", "&&", cond))
     cond = _DEFINED_PAREN_RE.sub(r"defined(\1)", cond)
     cond = _DEFINED_BARE_RE.sub(r"defined(\1)", cond)
     cond = re.sub(r"\s+", " ", cond.strip())
@@ -331,7 +354,7 @@ def compute_guard_stack(masked: str) -> dict[int, frozenset[str]]:
     stack: list[_Frame] = []
 
     def current_set() -> frozenset[str]:
-        return frozenset(f.current for f in stack if f.current)
+        return frozenset(c for f in stack if f.current for c in conjuncts(f.current))
 
     i = 0
     while i < n:
@@ -447,12 +470,14 @@ class Definition:
 
 
 def find_definitions(masked: str, offsets: list[int]) -> list[tuple[str, str, int]]:
-    """Every real command definition (commandCheck() rung or
+    """Every real command definition (command table row or
     COMMAND_TOGGLES[] row) as (keyword, full_key, line)."""
     out: list[tuple[str, str, int]] = []
 
-    for m in CMDCHECK_RE.finditer(masked):
+    for m in ROW_RE.finditer(masked):
         raw = m.group(1)
+        if m.group(2) in STUBS:
+            continue
         kw = extract_keyword(raw)
         if kw is None:
             continue
@@ -512,12 +537,14 @@ class HelpCall:
 
 
 def find_help_block(masked: str) -> tuple[int, int] | None:
-    m = HELP_CHECK_RE.search(masked)
+    """The body of the handler behind the "help" row."""
+    row = HELP_ROW_RE.search(masked)
+    if not row:
+        return None
+    m = re.search(r"static CmdEnd " + row.group(1) + r"\(CmdCtx &ctx\)\s*(?=\{)", masked)
     if not m:
         return None
-    open_idx = masked.find("{", m.end())
-    if open_idx == -1:
-        return None
+    open_idx = m.end()
     close_idx = match_delim(masked, open_idx, "{", "}")
     if close_idx == -1:
         return None
@@ -680,8 +707,8 @@ def check_reverse_coverage(
         findings.append(
             Finding(
                 men.line,
-                f"--{men.keyword}: mentioned in --help output but has no commandCheck/toggle "
-                f"definition anywhere in this file",
+                f"--{men.keyword}: mentioned in --help output but has no table row or switch "
+                f"definition in any command file",
             )
         )
     return findings
@@ -787,7 +814,7 @@ def analyze(text: str) -> list[Finding]:
         return [
             Finding(
                 1,
-                "no commandCheck(...)/COMMAND_TOGGLES definitions found -- the extraction "
+                "no command table rows or COMMAND_TOGGLES definitions found -- the extraction "
                 "pattern stopped matching this source, this check is now void",
             )
         ]
@@ -810,7 +837,7 @@ def analyze(text: str) -> list[Finding]:
         return [
             Finding(
                 1,
-                'could not locate the --help block (commandCheck(...,"help") not found)',
+                'could not locate the --help block (the handler of the "help" row not found)',
             )
         ]
 
@@ -834,10 +861,22 @@ def lint_source(text: str) -> list[Finding]:
     return analyze(text)
 
 
-def check(path: Path | None = None) -> tuple[list[Finding], Path]:
-    p = path if path is not None else (REPO / SOURCE)
-    text = p.read_text(encoding="utf-8", errors="replace")
-    return analyze(text), p
+def check(files: list[Path] | None = None) -> list[str]:
+    """Findings over the whole command code, as "file:line: message"."""
+    files = command_source.source_files() if files is None else files
+    parts = [f.read_text(encoding="utf-8", errors="replace") for f in files]
+    # one text: a command, its guard and its --help mention sit in different files
+    findings = analyze("\n".join(parts))
+    starts: list[tuple[int, Path]] = []
+    line = 1
+    for f, text in zip(files, parts):
+        starts.append((line, f))
+        line += text.count("\n") + 1
+    out = []
+    for x in findings:
+        first, f = [s for s in starts if s[0] <= x.line][-1]
+        out.append(f"{f.relative_to(REPO)}:{x.line - first + 1}: {x.message}")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -860,12 +899,12 @@ def self_test() -> int:
     # -- A: coverage --------------------------------------------------------
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"foo") == 0) { doFoo(); }\n'
-        "    else\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"foo", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--bar  something\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -875,11 +914,12 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"foo") == 0) { doFoo(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"foo", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--foo  does the thing\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -889,12 +929,13 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"weather") == 0 || '
-        'commandCheck(msg_text+2, (char*)"wx") == 0) { doWeather(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"weather", cmdX},\n'
+        '    {"wx", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--weather  temp/hum/press (alias --wx)\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -907,10 +948,11 @@ def self_test() -> int:
         '    { "--relay on",  &bRelay, nullptr, 0xFFFFFFFF, 0x0000, nullptr, TG_DIRTY_NONE, TG_FLAG_TRUE },\n'
         '    { "--relay off", &bRelay, nullptr, 0xFFFFFFFF, 0x0000, nullptr, TG_DIRTY_NONE, 0 },\n'
         "};\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--other  something\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -921,12 +963,13 @@ def self_test() -> int:
 
     findings = analyze(
         "    #if INSTRUMENT_ENABLED\n"
-        '    if(commandCheck(msg_text+2, (char*)"bench") == 0) { doBench(); }\n'
+        '    {"bench", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--other  something\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -937,13 +980,14 @@ def self_test() -> int:
 
     findings = analyze(
         "    #if INSTRUMENT_ENABLED\n"
-        '    if(commandCheck(msg_text+2, (char*)"dual") == 0) { doDualBench(); }\n'
+        '    {"dual", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"dual") == 0) { doDualReal(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"dual", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--other  something\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -956,12 +1000,13 @@ def self_test() -> int:
 
     findings = analyze(
         "    #ifdef BOARD_X\n"
-        '    if(commandCheck(msg_text+2, (char*)"bar") == 0) { doBar(); }\n'
+        '    {"bar", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--bar  something\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -972,14 +1017,15 @@ def self_test() -> int:
 
     findings = analyze(
         "    #ifdef BOARD_X\n"
-        '    if(commandCheck(msg_text+2, (char*)"bar") == 0) { doBar(); }\n'
+        '    {"bar", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         "        #ifdef BOARD_X\n"
         '        printlndeb("--bar  something\\n");\n'
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case("B: matching guards pass", findings == [], str(findings))
@@ -989,14 +1035,15 @@ def self_test() -> int:
     # --button gpio 99 (specific, guarded) diluted by unguarded --button on/off.
     findings = analyze(
         "    #ifndef BOARD_X\n"
-        '    if(commandCheck(msg_text+2, (char*)"button gpio ") == 0) { doGpio(); }\n'
+        '    {"button gpio ", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"button on") == 0) { doOn(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"button off") == 0) { doOff(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"button on", cmdX},\n'
+        '    {"button off", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--button gpio 99  pin\\n--button on/off  check\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1008,14 +1055,15 @@ def self_test() -> int:
     # --gps reset (specific, guarded) diluted by unguarded --gps on/off.
     findings = analyze(
         "    #ifndef BOARD_X\n"
-        '    if(commandCheck(msg_text+2, (char*)"gps reset") == 0) { doReset(); }\n'
+        '    {"gps reset", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"gps on") == 0) { doOn(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"gps off") == 0) { doOff(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"gps on", cmdX},\n'
+        '    {"gps off", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--gps on/off  chip\\n--gps reset  factory reset\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1028,7 +1076,7 @@ def self_test() -> int:
     # shape named for --680/--811.
     findings = analyze(
         "    #if defined(ENABLE_BMP390)\n"
-        '    if(commandCheck(msg_text+2, (char*)"390 on") == 0) { doOn(); }\n'
+        '    {"390 on", cmdX},\n'
         "    #endif\n"
         "static const ToggleRow COMMAND_TOGGLES[] =\n"
         "{\n"
@@ -1037,14 +1085,14 @@ def self_test() -> int:
         '    { "--811 off", &bMCU811ON, nullptr, 0xFFFFFFFF, 0x0000, nullptr, TG_DIRTY_NONE, 0 },\n'
         "};\n"
         "    #if defined(ENABLE_BMX280)\n"
-        '    if(commandCheck(msg_text+2, (char*)"680 on") == 0) { doOn(); }\n'
-        "    else\n"
-        '    if(commandCheck(msg_text+2, (char*)"811 on") == 0) { doOn(); }\n'
+        '    {"680 on", cmdX},\n'
+        '    {"811 on", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--390 on/off  BMP390\\n--680 on/off  BME680\\n--811 on/off  CCS811\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1067,16 +1115,17 @@ def self_test() -> int:
     # passes" case: it still passes B, but now fails D.
     src_narrower_help = (
         "    #ifdef BOARD_X\n"
-        '    if(commandCheck(msg_text+2, (char*)"bar") == 0) { doBar(); }\n'
+        '    {"bar", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         "        #ifdef BOARD_X\n"
         "        #ifdef EXTRA_FLAG\n"
         '        printlndeb("--bar  something\\n");\n'
         "        #endif\n"
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     findings = analyze(src_narrower_help)
@@ -1092,11 +1141,12 @@ def self_test() -> int:
     # while the mention stays unguarded must give a finding somewhere (here,
     # from B: the mention is now under-guarded relative to the handler).
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"persiststat") == 0) { doStat(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"persiststat", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printdeb("--persiststat  NVS-only values\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1106,12 +1156,13 @@ def self_test() -> int:
     )
     findings = analyze(
         "    #if defined(BOARD_T_DECK)\n"
-        '    if(commandCheck(msg_text+2, (char*)"persiststat") == 0) { doStat(); }\n'
+        '    {"persiststat", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printdeb("--persiststat  NVS-only values\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1127,12 +1178,13 @@ def self_test() -> int:
     # nothing to say.
     findings = analyze(
         "    #ifdef BOARD_A\n"
-        '    if(commandCheck(msg_text+2, (char*)"widget on") == 0) { doA(); }\n'
+        '    {"widget on", cmdX},\n'
         "    #endif\n"
         "    #ifdef BOARD_B\n"
-        '    if(commandCheck(msg_text+2, (char*)"widget on") == 0) { doB(); }\n'
+        '    {"widget on", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         "        #ifdef BOARD_A\n"
         '        printlndeb("--widget on/off  A form\\n");\n'
@@ -1140,7 +1192,7 @@ def self_test() -> int:
         "        #ifdef WRONG_FLAG\n"
         '        printlndeb("--widget on/off  B form\\n");\n'
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1152,12 +1204,13 @@ def self_test() -> int:
 
     findings = analyze(
         "    #ifdef BOARD_A\n"
-        '    if(commandCheck(msg_text+2, (char*)"widget on") == 0) { doA(); }\n'
+        '    {"widget on", cmdX},\n'
         "    #endif\n"
         "    #ifdef BOARD_B\n"
-        '    if(commandCheck(msg_text+2, (char*)"widget on") == 0) { doB(); }\n'
+        '    {"widget on", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         "        #ifdef BOARD_A\n"
         '        printlndeb("--widget on/off  A form\\n");\n'
@@ -1165,7 +1218,7 @@ def self_test() -> int:
         "        #ifdef BOARD_B\n"
         '        printlndeb("--widget on/off  B form\\n");\n'
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1174,7 +1227,7 @@ def self_test() -> int:
         str(findings),
     )
 
-    # Real shape (src/command_functions.cpp:1041/4356/4380): one mention
+    # Real shape (src/commands/, --udplog): one mention
     # guarded by a single "A || B" #if, one definition per architecture
     # each guarded by just A or just B. A || B is implied for free once
     # either disjunct already holds, so this must stay clean -- a plain
@@ -1182,19 +1235,20 @@ def self_test() -> int:
     # flags this as a false positive (--udplog would "vanish" nowhere).
     findings = analyze(
         "    #ifdef BOARD_A\n"
-        '    if(commandCheck(msg_text+2, (char*)"udplog on") == 0 || '
-        'commandCheck(msg_text+2, (char*)"udplog off") == 0) { doA(); }\n'
+        '    {"udplog on", cmdX},\n'
+        '    {"udplog off", cmdX},\n'
         "    #endif\n"
         "    #ifdef BOARD_B\n"
-        '    if(commandCheck(msg_text+2, (char*)"udplog on") == 0 || '
-        'commandCheck(msg_text+2, (char*)"udplog off") == 0) { doB(); }\n'
+        '    {"udplog on", cmdX},\n'
+        '    {"udplog off", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         "        #if defined(BOARD_A) || defined(BOARD_B)\n"
         '        printlndeb("--udplog on/off  one line per datagram\\n");\n'
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1207,14 +1261,14 @@ def self_test() -> int:
 
     findings = analyze(
         "    #ifdef BOARD_Y\n"
-        '    if(commandCheck(msg_text+2, (char*)"kiss on") == 0) { doOn(); }\n'
-        "    else\n"
-        '    if(commandCheck(msg_text+2, (char*)"kiss off") == 0) { doOff(); }\n'
+        '    {"kiss on", cmdX},\n'
+        '    {"kiss off", cmdX},\n'
         "    #endif\n"
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--other  (see --kiss)\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1224,12 +1278,13 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"weather") == 0 || '
-        'commandCheck(msg_text+2, (char*)"wx") == 0) { doWeather(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"weather", cmdX},\n'
+        '    {"wx", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--weather  temp/hum/press (alias --wx)\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1241,11 +1296,12 @@ def self_test() -> int:
     # -- C: reverse coverage --------------------------------------------------
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"foo") == 0) { doFoo(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"foo", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--foo  thing\\n--bogus  not a real command\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1255,14 +1311,15 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"foo") == 0) { doFoo(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"foo", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--foo  thing\\n");\n'
         "        #if INSTRUMENT_ENABLED\n"
         '        printlndeb("--onlybench  not a real command outside instrument\\n");\n'
         "        #endif\n"
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1274,11 +1331,12 @@ def self_test() -> int:
     # -- E: output hazards ----------------------------------------------------
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"baz") == 0) { doBaz(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"baz", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printfdeb("--baz 9;..9;  groups\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1288,11 +1346,12 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"baz") == 0) { doBaz(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"baz", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--baz 9;..9;  groups\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1302,11 +1361,12 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"maxv") == 0) { doMaxv(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"maxv", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--maxv 100%% battery\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1316,11 +1376,12 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"maxv") == 0) { doMaxv(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"maxv", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printdeb("--maxv 100%% battery\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1330,11 +1391,12 @@ def self_test() -> int:
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"maxv") == 0) { doMaxv(); }\n'
-        '    if(commandCheck(msg_text+2, (char*)"help") == 0)\n'
+        '    {"maxv", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printfdeb("--maxv 100%% battery\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
@@ -1343,18 +1405,19 @@ def self_test() -> int:
         str(findings),
     )
 
-    # -- item 6: (char*) cast is optional -------------------------------------
+    # -- the smallest complete source ------------------------------------------
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, "foo") == 0) { doFoo(); }\n'
-        '    if(commandCheck(msg_text+2, "help") == 0)\n'
+        '    {"foo", cmdX},\n'
+        '    {"help", cmdHelp},\n'
+        'static CmdEnd cmdHelp(CmdCtx &ctx)\n'
         "    {\n"
         '        printlndeb("--foo  does the thing\\n");\n'
-        "        return;\n"
+        "        return CMD_DONE;\n"
         "    }\n"
     )
     case(
-        "item6: commandCheck() without the (char*) cast is still recognised",
+        "a row and a help handler are recognised",
         findings == [],
         str(findings),
     )
@@ -1365,13 +1428,13 @@ def self_test() -> int:
         "void commandAction(char *umsg_text, bool ble) { doNothing(); }\n"
     )
     case(
-        "no rungs at all is fatal",
+        "no rows at all is fatal",
         len(findings) == 1 and "extraction pattern" in findings[0].message,
         str(findings),
     )
 
     findings = analyze(
-        '    if(commandCheck(msg_text+2, (char*)"foo") == 0) { doFoo(); }\n'
+        '    {"foo", cmdX},\n'
     )
     case(
         "no --help block found is fatal",
@@ -1391,10 +1454,9 @@ def main() -> int:
     if args.self_test:
         return self_test()
 
-    findings, _path = check()
-    rel = SOURCE
+    findings = check()
     for f in findings:
-        print(f"{rel}:{f.line}: {f.message}")
+        print(f)
 
     if findings:
         print(f"\n{len(findings)} finding(s)")

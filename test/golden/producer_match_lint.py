@@ -19,8 +19,9 @@ does two independent checks:
 CHECK 1 -- PRODUCER VS RUNG, PER ENV
 -------------------------------------
 1. Find every internal *producer*: a place in `src/**/*.cpp` or
-   `src/**/*.h` (excluding `src/command_functions.cpp` itself -- that file
-   IS the parser, not a caller of it) that hands `commandAction()` a command
+   `src/**/*.h` (excluding the command code, `src/command_functions.cpp` and
+   `src/commands/` -- that code is
+   the parser, not a caller of it) that hands `commandAction()` a command
    string, either
      (a) a string literal directly (`commandAction((char*)"--gps on", ...)`),
          or
@@ -34,7 +35,7 @@ CHECK 1 -- PRODUCER VS RUNG, PER ENV
    scope."
 
 2. Find every *rung* the parser can match a producer's string against: the
-   hand-written ladder (`extract_commands.extract()`, imported) and the
+   command table rows (`extract_commands.extract()`, imported) and the
    D2-06 toggle table (`toggle_table_lint.parse_rows()`, imported), each with
    its enclosing `#if` guard text.
 
@@ -127,7 +128,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC = REPO_ROOT / "src"
-COMMANDS_SRC = SRC / "command_functions.cpp"
+TOGGLES_SRC = SRC / "commands" / "cmd_toggles.cpp"
 WEB_FUNCTIONS_SRC = SRC / "web_functions" / "web_functions.cpp"
 # WEB-UI-02 wave 0: the GUI elements of the setup page live in web_page_*.cpp now; scan every file, line numbers per file
 WEB_PAGE_SRCS = [WEB_FUNCTIONS_SRC] + sorted((SRC / "web_functions").glob("web_page_*.cpp"))
@@ -135,7 +136,8 @@ WEB_SETUP_SRC = SRC / "web_functions" / "web_setup.cpp"
 BASELINE = REPO_ROOT / "test" / "golden" / "native" / "variant-macros-effective.txt"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from extract_commands import blank_comments, extract, _guard_stack
+import command_source
+from extract_commands import STUBS, blank_comments, extract, _guard_stack
 from toggle_table_lint import commands_matches, extract_table_text, parse_rows
 from command_name_scan import _kleene_and, _kleene_or, _kleene_not
 
@@ -686,8 +688,9 @@ def scan_producers_text(text: str, relpath: str) -> List[Producer]:
 
 def scan_producers_tree(root: Path = SRC) -> List[Producer]:
     out: List[Producer] = []
+    parser = {f.resolve() for f in command_source.source_files()}
     for path in sorted(root.rglob("*.cpp")) + sorted(root.rglob("*.h")):
-        if path.resolve() == COMMANDS_SRC.resolve():
+        if path.resolve() in parser:   # the command code is the parser, not a caller of it
             continue
         rel = str(path.relative_to(REPO_ROOT))
         text = path.read_text(errors="replace")
@@ -698,7 +701,7 @@ def scan_producers_tree(root: Path = SRC) -> List[Producer]:
 
 
 # ---------------------------------------------------------------------------
-# Rungs: the ladder + the toggle table, unified
+# Rungs: the command table rows + the switches, unified
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -706,55 +709,22 @@ class Rung:
     bare: str
     guard: str
     line: int
-    source: str  # "ladder" | "toggle"
+    source: str  # "table" | "toggle"
 
 
-def load_rungs(src: Path = COMMANDS_SRC) -> List[Rung]:
-    """Ladder rungs plus toggle-table rows, guards in ONE consistent format.
+def load_rungs() -> List[Rung]:
+    """Command table rows plus switch rows, guards in ONE consistent format.
 
-    `toggle_table_lint.parse_rows()` records a row's guard as the RAW
-    preprocessor line text, "#if"/"#ifdef"/"#elif"/"#else" prefix and all
-    (e.g. `"#if defined (ENABLE_INA226)"`) -- correct for that lint's own
-    job (printing it back to a human), wrong for this one: this tool's
-    evaluator expects `extract_commands._guard_stack`'s NORMALISED text
-    (`ifdef` folded to `"defined X"`, `ifndef` to `"!defined X"`, `else` to
-    `"!(...)"`, no bare `#if`/`#ifdef` token ever appearing). Feeding the raw
-    form in made every `#if`/`#ifdef` keyword parse as an unresolvable bare
-    identifier and silently dropped the real condition after it -- caught by
-    the very first real-tree run, where `--ina226 on|off` fell into "guard
-    unknown" on all 32 envs instead of resolving true/false per env. Fixed by
-    recomputing every rung's guard -- ladder AND toggle table -- from the
-    SAME `_guard_stack` pass over the one file, keyed by line number.
+    `toggle_table_lint.parse_rows()` records a switch's guard as the RAW preprocessor line text ("#if ..."),
+    correct for that lint's job, wrong for this one: the evaluator expects `extract_commands._guard_stack`'s
+    normalised text (`ifdef` folded to `"defined X"`, `else` to `"!(...)"`). So every guard here, rows and
+    switches, comes from that one function.
     """
-    text = src.read_text(errors="replace")
-    blanked = blank_comments(text)
-    full_guards = _guard_stack(blanked.splitlines())
+    # a "not supported on this board" row does not make a producer work
+    rungs = [Rung(bare=c.name, guard=c.guard, line=c.line, source="table") for c in extract() if c.fn not in STUBS]
 
-    rungs = [Rung(bare=c.name, guard=c.guard, line=c.line, source="ladder")
-             for c in extract(src)]
-
-    # extract_commands._LADDER_IF_RE only recognises an `if(` indented
-    # EXACTLY 4 spaces as a top-level ladder test; one indented 8 spaces
-    # because it sits under an `#if` block (`netmode wifi|eth`, `relay
-    # on|off`, `udplog on`, `persistflash|persistsd|immediatesave on`,
-    # `wifi on` -- verified 2026-09-23, 10 of the 13 `extract(inner=True)`
-    # entries on this tree) is bucketed as an "inner disambiguation" instead
-    # of a ladder rung, even though it is dispatched exactly like every
-    # other top-level command. Excluding those 10 made this tool's first
-    # real-tree run report `netmode wifi`/`eth` as dead everywhere -- INCLUDING
-    # the two envs where both the producer and the rung actually compile in
-    # and agree. This is a real defect in extract_commands.py's indentation
-    # test, not a defect in the netmode code; extract_commands.py is outside
-    # this file's ownership for this campaign, so it is not touched here
-    # (escalated in the wave report instead). Folding `inner=True` in as
-    # SUPPLEMENTARY rungs fixes the false positive: the 3 genuine inner
-    # disambiguations it also carries (`bmx off`, `operatorname `,
-    # `aprscomment `) are harmless additions here -- `bmx off` already has an
-    # identical ladder-level entry, and the other two are argument-form names
-    # no producer in this tree targets.
-    rungs += [Rung(bare=c.name, guard=c.guard, line=c.line, source="ladder-inner")
-              for c in extract(src, inner=True)]
-
+    text = TOGGLES_SRC.read_text(errors="replace")
+    full_guards = _guard_stack(blank_comments(text).splitlines())
     table_text = extract_table_text(text)
     start_lineno = text.count("\n", 0, text.index(table_text)) + 1
     for row in parse_rows(table_text, start_lineno=start_lineno):
@@ -1058,8 +1028,8 @@ def self_test() -> int:
     expect("X == N false case", eval_guard("BOARD_REV == 2", facts_eq) is False)
 
     # -- end-to-end: bare "--volt" vs rung "volt on" -> violation -----------
-    rungs = [Rung(bare="volt on", guard="", line=1, source="ladder"),
-             Rung(bare="proz off", guard="", line=1, source="ladder")]
+    rungs = [Rung(bare="volt on", guard="", line=1, source="table"),
+             Rung(bare="proz off", guard="", line=1, source="table")]
     envs = ["envA"]
     ef = {"envA": _facts({}, set())}
     ep: Dict[str, Optional[bool]] = {"envA": True}
@@ -1067,15 +1037,15 @@ def self_test() -> int:
     expect('bare "--volt" vs rung "volt on" is a VIOLATION', len(viol) == 1 and not warn)
 
     # -- "--volt %s" against real on/off rungs -> no violation --------------
-    rungs_onoff = [Rung(bare="volt on", guard="", line=1, source="ladder"),
-                   Rung(bare="volt off", guard="", line=1, source="ladder")]
+    rungs_onoff = [Rung(bare="volt on", guard="", line=1, source="table"),
+                   Rung(bare="volt off", guard="", line=1, source="table")]
     viol2, warn2 = check_producers([p_s], rungs_onoff, envs, ef, ep)
     expect('"--volt %s" against "volt on"/"volt off" is clean', not viol2 and not warn2)
 
     # -- guarded rung, unguarded producer: violation on the ONE env missing
     #    the feature, clean on the one that has it ---------------------------
     p_feat = Producer(file="x", line=5, guard="", dir_tag=None, literal="--feat on")
-    rung_feat = [Rung(bare="feat on", guard="defined(FEAT)", line=1, source="ladder")]
+    rung_feat = [Rung(bare="feat on", guard="defined(FEAT)", line=1, source="table")]
     envs2 = ["has_feat", "no_feat"]
     ef2 = {
         "has_feat": _facts({"FEAT": ""}, {"FEAT"}),
@@ -1087,7 +1057,7 @@ def self_test() -> int:
            len(viol3) == 1 and viol3[0].envs == ["no_feat"] and not warn3)
 
     # -- guard-unknown rung is a WARNING, not a VIOLATION --------------------
-    rung_unknown = [Rung(bare="feat on", guard="defined(GHOST)", line=1, source="ladder")]
+    rung_unknown = [Rung(bare="feat on", guard="defined(GHOST)", line=1, source="table")]
     ef3 = {"only_env": _facts({}, set())}  # GHOST never tracked anywhere
     ep3: Dict[str, Optional[bool]] = {"only_env": True}
     viol4, warn4 = check_producers([p_feat], rung_unknown, ["only_env"], ef3, ep3)

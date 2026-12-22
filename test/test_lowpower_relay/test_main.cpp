@@ -8,6 +8,7 @@
 #include "esp32/lowpower_relay.h"
 #include "lowpower_profile.cpp"   // boot latch (platform-neutral, no Arduino includes)
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -482,7 +483,7 @@ static void test_pin_kept_hint_glue(void)
     TEST_ASSERT_TRUE(at(c, "lowpowerSetKeptReason(s_keptText)") != std::string::npos);    // "" when nothing qualifies
     TEST_ASSERT_TRUE(at(c, "[LPR];kept;sleep;") != std::string::npos);
     TEST_ASSERT_TRUE(at(c, "Light sleep is off in this build") != std::string::npos);
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(at(cmd, "\"Low power hint: the ") == std::string::npos, "hints are full sentences, no prefix");
 }
 

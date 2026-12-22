@@ -9,6 +9,7 @@
 
 #include <mc5_seq.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -932,13 +933,16 @@ void test_pin_guards_shared(void)
 // a profile change leaves the chip in standby: both commands restart the receiver at once (bench 2026-12-19: deaf for 30 s after --listen 5)
 void test_pin_listen_restarts_rx(void)
 {
-    const std::string c = repo_slurp("src/command_functions.cpp");
-    TEST_ASSERT_TRUE(has(between(c, "(char*)\"listen \")", "mc5AppListenChanged();"), "rxRestartNow();"));
-    TEST_ASSERT_TRUE(has(between(c, "// listen with the new word", "return;"), "rxRestartNow();"));
+    const std::string c = command_source();
+    TEST_ASSERT_TRUE(has(between(command_handler("listen "), "{", "mc5AppListenChanged();"), "rxRestartNow();"));
+    TEST_ASSERT_TRUE(has(between(command_handler("mc5sync "), "// listen with the new word", "return CMD_DONE;"), "rxRestartNow();"));
     TEST_ASSERT_TRUE(has(c, "const unsigned long t = millis() - csma_timeout;\n    iReceiveTimeOutTime = t ? t : 1;"));
     // ESP32: restart at once, the RX timeout would be put off while the chip still reports the cut-off reception
-    TEST_ASSERT_TRUE(has(between(c, "#if defined(ESP32)\nstatic void rxRestartNow(void)", "#elif MC5_NRF"), "if(!serialLoraTxBusy())"));
-    TEST_ASSERT_TRUE(has(between(c, "#if defined(ESP32)\nstatic void rxRestartNow(void)", "#elif MC5_NRF"), "loraRxRearmAfterScan();"));
+    const std::string esp = between(c, "\nvoid rxRestartNow(void)\n{", "\n}\n");     // the first definition is the ESP32 one
+    TEST_ASSERT_TRUE(has(esp, "if(!serialLoraTxBusy())"));
+    TEST_ASSERT_TRUE(has(esp, "loraRxRearmAfterScan();"));
+    const size_t def = c.find("\nvoid rxRestartNow(void)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(c.rfind("\n#if ", def) == c.rfind("\n#if defined(ESP32)\n", def), "the re-arm variant is the ESP32 one");
     // RXCMD-01: --txfreq, --txbw, --txsf, --txcr and --txpower too, in every ESP32 build
     TEST_ASSERT_TRUE(has(between(c, "static void applyRadioSettings(void)\n{", "\n}\n"), "lora_setchip_meshcom();\n#ifdef ESP32\n    rxRestartNow();"));
 }

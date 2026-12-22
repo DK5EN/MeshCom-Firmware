@@ -5,6 +5,7 @@
 #include <vector>
 #include "telemetry_parm.h"
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -132,35 +133,31 @@ void test_values_unknown_and_wx(void)
     TEST_ASSERT_FALSE(telValueKeywordKnown("temp", 0, true));
 }
 
-// The setters live in command_functions.cpp, which no native env compiles: pin the rung source.
+// This env does not compile the command code: pin the handler source.
 // Each of --parm / --unit / --values must validate the raw argument and refuse (cmdRefuse + return)
 // BEFORE the snprintf into the stored setting and before save_settings(). Before TELE-WEB-01 --unit
-// and --values stored anything (6 items, unknown keywords) and every rung cut silently at 49 bytes.
-static void check_rung(const std::string &cmd, const char *rung, const char *validator, const char *store)
+// and --values stored anything (6 items, unknown keywords) and every command cut silently at 49 bytes.
+static void check_handler(const char *name, const char *validator, const char *store)
 {
-    const size_t at = cmd.find(rung);
-    TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, rung);
-    const size_t next = cmd.find("commandCheck(msg_text+2", at + 10);
-    const std::string body = cmd.substr(at, next - at);
+    const std::string body = command_handler(name);
     const size_t v = body.find(validator);
     const size_t r = body.find("cmdRefuse(");
-    const size_t ret = body.find("return;");
+    const size_t ret = body.find("return CMD_DONE;");
     const size_t st = body.find(store);
     const size_t sv = body.find("save_settings()");
-    TEST_ASSERT_TRUE_MESSAGE(v != std::string::npos, (std::string(rung) + ": no validator").c_str());
-    TEST_ASSERT_TRUE_MESSAGE(r != std::string::npos && ret != std::string::npos, (std::string(rung) + ": no refusal").c_str());
-    TEST_ASSERT_TRUE_MESSAGE(st != std::string::npos && sv != std::string::npos, (std::string(rung) + ": no store/save").c_str());
-    TEST_ASSERT_TRUE_MESSAGE(v < r && r < ret && ret < st && st < sv, (std::string(rung) + ": refusal is not before the store").c_str());
-    TEST_ASSERT_TRUE_MESSAGE(body.find("msg_text[57]=0x00") == std::string::npos && body.find("msg_text[59]=0x00") == std::string::npos,
-                             (std::string(rung) + ": still cuts the argument silently").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(v != std::string::npos, (std::string(name) + ": no validator").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(r != std::string::npos && ret != std::string::npos, (std::string(name) + ": no refusal").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(st != std::string::npos && sv != std::string::npos, (std::string(name) + ": no store/save").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(v < r && r < ret && ret < st && st < sv, (std::string(name) + ": refusal is not before the store").c_str());
+    for (const char *cut : {"ctx.msg[57]=0x00", "ctx.msg[57] = 0x00", "ctx.msg[59]=0x00", "ctx.msg[59] = 0x00"})
+        TEST_ASSERT_TRUE_MESSAGE(body.find(cut) == std::string::npos, (std::string(name) + ": still cuts the argument silently").c_str());
 }
 
 void test_setters_refuse_before_store(void)
 {
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
-    check_rung(cmd, "commandCheck(msg_text+2, (char*)\"parm \")", "telLabelListOk(msg_text+7", "meshcom_settings.node_parm, sizeof");
-    check_rung(cmd, "commandCheck(msg_text+2, (char*)\"unit \")", "telLabelListOk(msg_text+7", "meshcom_settings.node_unit, sizeof");
-    check_rung(cmd, "commandCheck(msg_text+2, (char*)\"values \")", "telValuesListOk(msg_text+9", "meshcom_settings.node_values, sizeof");
+    check_handler("parm ", "telLabelListOk(ctx.msg+7", "meshcom_settings.node_parm, sizeof");
+    check_handler("unit ", "telLabelListOk(ctx.msg+7", "meshcom_settings.node_unit, sizeof");
+    check_handler("values ", "telValuesListOk(ctx.msg+9", "meshcom_settings.node_values, sizeof");
 }
 
 // The web selects offer exactly the keywords the setter accepts (one list, TEL_VALUE_KEYWORDS).

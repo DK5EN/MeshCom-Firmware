@@ -1,11 +1,12 @@
-// D2-10: the command ladder's matching rule (src/command_match.h).
+// D2-10: the console commands' matching rule (src/command_match.h).
 //
 // Until this suite existed the rule had NO executable test: it lives in
-// command_functions.cpp, which pulls in Arduino/LVGL/the radio stack and is
+// the command code, which pulls in Arduino/LVGL/the radio stack and is
 // compiled by no env:native*. The only thing standing between a wrong rule
 // and the fleet was the ordering lint plus a hardware capture.
 #include <unity.h>
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 #include "command_match.h"
 #include "command_dash.h"
@@ -27,7 +28,7 @@ static void test_bare_name_matches(void)
 }
 
 // The defect D2-10 exists for. Each of these really is a live pair in the
-// ladder: msg/msgid, pos/posshot, instr/instreset, mh/mheard.
+// dispatcher: msg/msgid, pos/posshot, instr/instreset, mh/mheard.
 static void test_a_longer_name_no_longer_matches_a_shorter_command(void)
 {
     TEST_ASSERT_FALSE(commandMatches("msgid", "msg"));
@@ -73,7 +74,7 @@ static void test_argument_form_still_needs_the_space(void)
     TEST_ASSERT_FALSE(commandMatches("setnameMartin", "setname "));
 }
 
-// --- the two-word forms the ladder uses ------------------------------------
+// --- the two-word forms the commands use ------------------------------------
 
 static void test_two_word_commands(void)
 {
@@ -174,9 +175,9 @@ static void test_dash_in_text_arguments_is_kept(void)
     TEST_ASSERT_EQUAL_STRING("--atxt x " EMDASH, fold("--atxt x " EMDASH).c_str());
 }
 
-static void test_dash_folded_line_reaches_the_ladder(void)
+static void test_dash_folded_line_reaches_the_dispatcher(void)
 {
-    // the ladder matches msg_text+2 against the command name; before the fold this was "wrong command"
+    // the dispatcher matches msg_text+2 against the command name; before the fold this was "wrong command"
     const std::string raw = MINUS MINUS "loradebug off";
     TEST_ASSERT_FALSE(raw.compare(0, 2, "--") == 0);
     const std::string folded = fold(raw.c_str());
@@ -184,15 +185,9 @@ static void test_dash_folded_line_reaches_the_ladder(void)
     TEST_ASSERT_TRUE(commandMatches(folded.c_str() + 2, "loradebug off"));
 }
 
-static std::string dash_read_repo_file(const char *rel)
-{
-    return repo_slurp(rel);
-}
-
-// Source pin: both commandAction() entry points fold before they look at "--".
 static void test_dash_both_entry_points_fold_first(void)
 {
-    const std::string src = dash_read_repo_file("src/command_functions.cpp");
+    const std::string src = command_source();
 
     const size_t multi = src.find("void commandAction(char *msg_text, int iphone, bool rxFromPhone)");
     TEST_ASSERT_TRUE_MESSAGE(multi != std::string::npos, "no multi-command commandAction()");
@@ -211,10 +206,10 @@ static void test_dash_both_entry_points_fold_first(void)
                              "the single-command entry does not fold before it copies the line");
 }
 
-// Upstream #1288: the "aprswx" status rung must not catch "aprswx on/off" (TG_BRETURN
+// Upstream #1288: the "aprswx" status row must not catch "aprswx on/off" (TG_BRETURN
 // toggle rows). commandMatches() lets them through (a space ends the token);
 // commandMatchesBare() only takes the bare status line.
-void test_bare_status_rung_does_not_catch_toggle_forms(void)
+void test_bare_status_row_does_not_catch_toggle_forms(void)
 {
     TEST_ASSERT_TRUE(commandMatches("aprswx on", "aprswx"));   // the defect
     TEST_ASSERT_FALSE(commandMatchesBare("aprswx on", "aprswx"));
@@ -240,7 +235,7 @@ int main(int, char **)
     RUN_TEST(test_trailing_space_is_a_prefix_match);
     RUN_TEST(test_argument_form_still_needs_the_space);
     RUN_TEST(test_two_word_commands);
-    RUN_TEST(test_bare_status_rung_does_not_catch_toggle_forms);
+    RUN_TEST(test_bare_status_row_does_not_catch_toggle_forms);
     RUN_TEST(test_short_input_never_matches_a_long_command);
     RUN_TEST(test_matching_is_case_insensitive);
     RUN_TEST(test_overlong_input_is_not_truncated_into_a_match);
@@ -250,7 +245,7 @@ int main(int, char **)
     RUN_TEST(test_dash_every_command_of_a_multi_command_line);
     RUN_TEST(test_dash_plain_ascii_is_untouched);
     RUN_TEST(test_dash_in_text_arguments_is_kept);
-    RUN_TEST(test_dash_folded_line_reaches_the_ladder);
+    RUN_TEST(test_dash_folded_line_reaches_the_dispatcher);
     RUN_TEST(test_dash_both_entry_points_fold_first);
     return UNITY_END();
 }

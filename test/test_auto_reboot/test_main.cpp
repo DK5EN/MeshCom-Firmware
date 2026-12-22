@@ -3,6 +3,7 @@
 #include <unity.h>
 #include "auto_reboot.h"
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -89,7 +90,7 @@ static size_t count_all(const std::string &s, const char *needle)
 
 static void test_source_pins(void)
 {
-    const std::string src = repo_slurp("src/command_functions.cpp");
+    const std::string src = command_source();
     // (a) exactly one raw write of rebootAuto besides its definition: the glue (spaces optional)
     size_t arms = 0;
     for (size_t pos = src.find("rebootAuto"); pos != std::string::npos; pos = src.find("rebootAuto", pos + 1))
@@ -108,11 +109,10 @@ static void test_source_pins(void)
     TEST_ASSERT_EQUAL_UINT32(5, count_all(src, "armAutoReboot(5000, true)"));
     TEST_ASSERT_EQUAL_UINT32(6, count_all(src, "armAutoReboot(5000, false)"));
     TEST_ASSERT_EQUAL_UINT32(1, count_all(src, "armAutoReboot(2000, false)"));
-    const size_t ap = src.find("\"wifiap on\"");
-    TEST_ASSERT_TRUE(ap != std::string::npos);
-    const size_t apArm = src.find("armAutoReboot(", ap);
+    const std::string ap = command_handler("wifiap on");
+    const size_t apArm = ap.find("armAutoReboot(");
     TEST_ASSERT_TRUE(apArm != std::string::npos);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, src.compare(apArm, 30, "armAutoReboot(5000, true); // "), "--wifiap on must arm 5 s and say so");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ap.compare(apArm, 30, "armAutoReboot(5000, true); // "), "--wifiap on must arm 5 s and say so");
     // (b) no hardcoded delay texts
     TEST_ASSERT_EQUAL_UINT32(0, count_all(src, "Reboot after 15 sec."));
     TEST_ASSERT_EQUAL_UINT32(0, count_all(src, "Reboot after 5 sec."));

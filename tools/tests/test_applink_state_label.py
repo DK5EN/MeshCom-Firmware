@@ -5,9 +5,12 @@ the "on" setting on purpose (contract state nopw, it resumes once a password is 
 
 import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MC_TEST_ROOT", Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
 
 
 def _read(rel: str) -> str:
@@ -21,7 +24,7 @@ def test_info_line_uses_the_state_label() -> None:
 
 
 def test_state_label_names_the_stopped_state() -> None:
-    src = _read("src/command_functions.cpp")
+    src = command_source.source()
     body = src[src.index("const char *applinkStateLabel(void)\n{") :][:600]
     off = body.index('if(!bAPPLINK)\n        return "off";')
     nopw = body.index('if(!applinkPasswordSet())\n        return "on, stopped: no password";')

@@ -10,11 +10,15 @@ SMARTBEACON_SRC_ROOT points the test at a copy of src/ (mutation proof).
 """
 import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(os.environ.get("SMARTBEACON_SRC_ROOT", ROOT / "src"))
 ISSUE = "upstream issue #1279"
+sys.path.insert(0, str(ROOT / "test" / "golden"))
+import command_source  # noqa: E402  (see sys.path above)
+COMMANDS = "the command code"  # src/command_functions.cpp and src/commands/
 
 CALL = re.compile(r"setSMartBeaconing\s*\(([^;]*)\)\s*;")
 
@@ -98,18 +102,21 @@ def _raw_own(stmt):
     return bool(RAW_OWN.search(SIGNED_CALL.sub("", stmt)))
 OWN_POS_READERS = {
     "loop_functions.cpp": ("d_dir_to = gps.courseTo(", "dist_to = gps.distanceBetween("),
-    "command_functions.cpp": ("gps.distanceBetween(v.lat, v.lon,",),
+    COMMANDS: ("gps.distanceBetween(v.lat, v.lon,",),
     "web_functions/web_functions.cpp": ("gps.distanceBetween(v.lat, v.lon,",),
     "mh_phone.cpp": ("mhJsonBuild(v, mhNodeEpoch(),",),
     "lora_functions.cpp": ("nbrNotePos(nbrMatrix, meshcom_settings.node_call,",),
 }
 # number of statements per file each anchor must find (a vanished site must fail, not pass)
-OWN_POS_COUNT = {"loop_functions.cpp": 2, "command_functions.cpp": 1,
+OWN_POS_COUNT = {"loop_functions.cpp": 2, COMMANDS: 1,
                  "web_functions/web_functions.cpp": 1, "mh_phone.cpp": 2, "lora_functions.cpp": 2}
 
 
 def _statements(rel, anchor):
-    code = _code((SRC / rel).read_text(errors="replace"))
+    files = [SRC / rel]
+    if rel == COMMANDS:
+        files = [SRC / f.relative_to(command_source.ROOT / "src") for f in command_source.source_files()]
+    code = _code("\n".join(f.read_text(errors="replace") for f in files))
     out, i = [], code.find(anchor)
     while i >= 0:
         out.append(" ".join(code[i:code.index(";", i)].split()))

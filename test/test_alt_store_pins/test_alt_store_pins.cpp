@@ -6,6 +6,7 @@
 #include <unity.h>
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 void setUp() {}
 void tearDown() {}
@@ -93,13 +94,13 @@ static void test_manual_writers_go_through_nodeSetAlt(void)
 {
     const std::string phone = repo_slurp("src/phone_commands.cpp");
     const std::string tdeck = repo_slurp("src/t-deck/event_functions.cpp");
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)count_of(phone, "meshcom_settings.node_alt ="));
     TEST_ASSERT_EQUAL_UINT32(0, (uint32_t)count_of(tdeck, "meshcom_settings.node_alt ="));
     TEST_ASSERT_TRUE(phone.find("nodeSetAlt(altitude)") != std::string::npos);
     TEST_ASSERT_TRUE(tdeck.find("nodeSetAlt((int)iNew)") != std::string::npos);
-    TEST_ASSERT_TRUE(cmd.find("        nodeSetAlt(iVar);") != std::string::npos);   // --setalt (web setalt too)
-    // command_functions.cpp: the one assignment lives in nodeSetAlt()
+    TEST_ASSERT_TRUE(command_handler("setalt ").find("nodeSetAlt(iVar);") != std::string::npos);   // --setalt (web setalt too)
+    // all command files: the one assignment lives in nodeSetAlt()
     TEST_ASSERT_EQUAL_UINT32(1, (uint32_t)count_of(cmd, "meshcom_settings.node_alt ="));
     const std::string b = body_of(cmd, "void nodeSetAlt(int alt)");
     TEST_ASSERT_TRUE(b.find("meshcom_settings.node_alt = alt;") != std::string::npos);
@@ -110,18 +111,15 @@ static void test_manual_writers_go_through_nodeSetAlt(void)
 
 static void test_setalt_accepts_negative_and_minus_one(void)
 {
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE(cmd.find("iVar < -1000 || iVar > 40000") != std::string::npos);
 }
 
 static void test_setpress_only_relatches(void)
 {
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
-    const size_t at = cmd.find("commandCheck(msg_text+2, (char*)\"setpress\")");
-    TEST_ASSERT_TRUE(at != std::string::npos);
-    const std::string blk = cmd.substr(at, 1400);
+    const std::string blk = command_handler("setpress");
     TEST_ASSERT_TRUE(blk.find("baroBaseRelatch((float)nodeAltNow())") != std::string::npos);
-    TEST_ASSERT_TRUE(blk.find("fBasePress =") == std::string::npos);
+    TEST_ASSERT_TRUE(command_source().find("fBasePress =") == std::string::npos);
 }
 
 static void test_relatch_resets_base_pressure_in_the_drivers_and_allows_stored_alt(void)
@@ -164,7 +162,7 @@ static void test_migration_hook_present_on_both_platforms(void)
 // register itself is tested in test_ble_json_frame; this pins that the firmware builds W only through that function.
 static void test_w_register_built_by_fixed_keys(void)
 {
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     TEST_ASSERT_TRUE(cmd.find("bleWxFixedKeys(wdoc, meshcom_settings);") != std::string::npos);
     TEST_ASSERT_TRUE(cmd.find("wdoc[\"QNH\"]") == std::string::npos);
     TEST_ASSERT_TRUE(cmd.find("pdoc[\"LAT\"] = jsonFinite(d_lat);") != std::string::npos);
@@ -304,7 +302,7 @@ static void test_every_sensor_anchors_f_on_the_base(void)
 
 static void test_set_alt_unset_clears_the_barometer_bases(void)
 {
-    const std::string cmd = repo_slurp("src/command_functions.cpp");
+    const std::string cmd = command_source();
     const std::string b = body_of(cmd, "void nodeSetAlt(int alt)");
     const size_t unset = b.find("if(!altKnown(alt))");
     TEST_ASSERT_TRUE(unset != std::string::npos);
@@ -335,7 +333,7 @@ static void test_typed_altitude_resets_the_gps_average(void)
     const std::string r = body_of(g, "void nodeAltLiveReset(void)");
     TEST_ASSERT_TRUE_MESSAGE(r.find("s_altEmaFixes = 0;") != std::string::npos, "average not reset");
     TEST_ASSERT_TRUE(r.find("s_altEma = ALT_UNSET;") != std::string::npos);
-    const std::string c = repo_slurp("src/command_functions.cpp");
+    const std::string c = command_source();
     TEST_ASSERT_TRUE_MESSAGE(body_of(c, "void nodeSetAlt(int alt)").find("nodeAltLiveReset();") != std::string::npos,
                              "nodeSetAlt() keeps the old GPS average");
     const std::string n = repo_slurp("src/nrf52/nrf52_main.cpp");

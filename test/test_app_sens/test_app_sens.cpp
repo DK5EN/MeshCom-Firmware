@@ -16,8 +16,8 @@
 //   - the LPS33 read of the RAK4631 (getPRESSURE in nrf52_main.cpp), the Adafruit LPS2X library is not stubbed
 //   - the wind tick of esp32_main.cpp (windBegin/windTakePulses need the ESP-IDF GPIO driver)
 //   - the order of the main loops and the boot-time setup calls (esp32_main.cpp, nrf52_main.cpp)
-//   - the call site that fills the register builders from the firmware globals (command_functions.cpp, --wx and
-//     --seset): unlinkable ladder, the keys and their order are in the real builders
+//   - the call site that fills the register builders from the firmware globals (src/commands/, --wx and
+//     --seset): unlinkable command code, the keys and their order are in the real builders
 //
 // One scenario = a board, one state per sensor. The firmware boots (the real setup calls), then two rounds of the
 // loop bodies run in the order of the main loop; for state "failed" round 1 delivers valid values and round 2 fails.
@@ -27,6 +27,7 @@
 #include <unity.h>
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 
 #include <configuration.h>
 #include <loop_functions_extern.h>
@@ -1615,9 +1616,9 @@ static void test_validity_pins(void)
                           "if(sensMayWrite(SENSQ_PRES, lps_fresh, now))", "if(sensMayWrite(SENSQ_TEMP, temp_good, now))", "const bool qnh_good = lps_fresh && isfinite(qnh_lps);",
                           "if(sensMayWrite(SENSQ_QNH, qnh_good, now))", "sensStamp(SENSQ_PRES, now);", "sensStamp(SENSQ_TEMP, now);", "sensStamp(SENSQ_QNH, now);"})
         pin(nm, "src/nrf52/nrf52_main.cpp", t);
-    const std::string cf = repo_slurp("src/command_functions.cpp");
+    const std::string cf = command_source();
     for (const char *t : {"sensMasksNow((uint32_t)millis(), &svok, &svbad);", "bleWxValidKeys(wdoc, svok, svbad);"})
-        pin(cf, "src/command_functions.cpp", t);
+        pin(cf, "the command code", t);
     // VOK / VBAD come after the fixed keys and before the optional ones (the 244 byte limit drops the optional ones first)
     TEST_ASSERT_TRUE(cf.find("bleWxFixedKeys(wdoc, meshcom_settings);") < cf.find("bleWxValidKeys(wdoc, svok, svbad);"));
     TEST_ASSERT_TRUE(cf.find("bleWxValidKeys(wdoc, svok, svbad);") < cf.find("bleWxOptionalKeys(wdoc, wxok_uv"));
@@ -1706,8 +1707,8 @@ static void test_model_pins(void)
     // nRF52 never reads the SHT21 in the shared body
     pin(repo_slurp("src/sensor_refresh.cpp"), "src/sensor_refresh.cpp", "#if defined(ENABLE_SHT21) && !defined(NRF52_SERIES)");
 
-    // the call site that fills the builders (command_functions.cpp, --wx and --seset)
-    const std::string cf = repo_slurp("src/command_functions.cpp");
+    // the call site that fills the builders (command code, --wx and --seset)
+    const std::string cf = command_source();
     for (const char *t : {"bleWxFixedKeys(wdoc, meshcom_settings);", "wxok_uv = bUVON && wxMeanGet(&wx_uv_mean, &wxv_uv);", "wxok_ws = bWINDON && wxMeanGet(&wx_wind_mean, &wxv_ws);",
                           "wxok_wg = bWINDON && wxGustGet(&wx_wind_gust, &wxv_wg);", "bleWxOptionalKeys(wdoc, wxok_uv, wxv_uv, wxok_ws, wxv_ws, wxok_wg, wxv_wg);",
                           "sef.bme = bBMEON;", "sef.bmp = bBMPON;", "sef.bmp3 = bBMP3ON;", "sef.bmp3f = bmp3_found;", "sef.aht = bAHT20ON;", "sef.ahtf = aht20_found;",
@@ -1717,8 +1718,8 @@ static void test_model_pins(void)
                           "s1f.imax = meshcom_settings.node_imax;", "s1f.samp = meshcom_settings.node_isamp;", "s1f.b226 = bINA226ON;", "s1f.inatx = meshcom_settings.node_inatx;",
                           "s1f.sht = bSHT21ON;", "s1f.shtf = sht21_found;", "s1f.has_uvwind = true;", "s1f.uv = bUVON;", "s1f.uvf = ltr390_found;", "s1f.wind = bWINDON;",
                           "s1f.wind_pin = meshcom_settings.node_wind_pin;", "s1f.wind_cal = meshcom_settings.node_wind_cal;", "bleSensS1(sensdoc1, s1f);"})
-        pin(cf, "src/command_functions.cpp", t);
-    pin(cf, "src/command_functions.cpp", "#if defined(ESP32)\n        s1f.has_uvwind = true;");
+        pin(cf, "the command code", t);
+    pin(cf, "the command code", "#if defined(ESP32)\n    s1f.has_uvwind = true;");
     // order the app asks for the registers (Info.tsx: --info, --pos, --wx, --seset): W first, then SE and S1
     TEST_ASSERT_TRUE_MESSAGE(cf.find("bleSensSE(sensdoc, sef);") < cf.find("bleSensS1(sensdoc1, s1f);"), "SE is built after S1");
 }

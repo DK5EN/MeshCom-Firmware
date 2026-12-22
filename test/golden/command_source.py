@@ -20,7 +20,7 @@ _CHAIN = re.compile(
     r'command(?:Check|Matches|MatchesBare)\(\s*msg_text\s*\+\s*\d+\s*,\s*(?:\(\s*char\s*\*\s*\)\s*)?"((?:[^"\\]|\\.)*)"'
 )
 _TOGGLE = re.compile(r'^\s*\{\s*"--((?:[^"\\]|\\.)*)"')
-_ROW = re.compile(r'^\s*\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*CMD_(WORD|ARG|BARE)\b')
+_ROW = re.compile(r'^\s*\{\s*"((?:[^"\\]|\\.)*)"\s*,\s*cmd\w+\s*\}')
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,10 @@ def commands() -> list[Command]:
         out += [Command(m.group(1), "chain", CHAIN_FILE, i) for m in _CHAIN.finditer(line)]
     for f in sorted(TABLE_DIR.glob("*.cpp")) if TABLE_DIR.is_dir() else []:
         for i, raw in enumerate(f.read_text().split("\n"), 1):
-            if m := _ROW.match(_strip_comment(raw)):
+            line = _strip_comment(raw)
+            if m := _TOGGLE.match(line):
+                out.append(Command(m.group(1), "toggle", f, i))
+            elif m := _ROW.match(line):
                 out.append(Command(m.group(1), "table", f, i))
     return out
 
@@ -54,6 +57,45 @@ def names() -> list[str]:
     return sorted({c.name for c in commands()})
 
 
+def source_files() -> list[Path]:
+    """The interpreter and every file in src/commands/."""
+    return [CHAIN_FILE, *sorted(TABLE_DIR.glob("*.cpp")), *sorted(TABLE_DIR.glob("*.h"))]
+
+
+def source() -> str:
+    """The whole command code as one text."""
+    return "\n".join(f.read_text() for f in source_files())
+
+
+def handler(name: str) -> str:
+    """The handler behind the table row `name`; all of them when #if picks one per board."""
+    src = source()
+    out: list[str] = []
+    for fn in dict.fromkeys(re.findall(r'\{"' + re.escape(name) + r'", (cmd\w+)\}', src)):
+        out += re.findall(r"^static CmdEnd " + fn + r"\(CmdCtx &ctx\)\n\{.*?^\}\n", src, re.S | re.M)
+    if not out:
+        raise KeyError(f"no handler for the command {name!r}")
+    return "".join(out)
+
+
+def self_test() -> None:
+    header = (ROOT / "test" / "support" / "command_source.h").read_text()
+    listed = set(re.findall(r'^    "(src/[^"]+)",', header, re.M))
+    assert listed == {str(f.relative_to(ROOT)) for f in source_files()}, "file list in command_source.h is stale"
+    assert "node_power" in handler("txpower ")
+    kinds = {c.kind for c in commands()}
+    assert kinds == {"toggle", "table"}, f"command kinds found: {kinds}"
+    for c in commands():
+        if c.kind == "table":
+            handler(c.name)
+    print("command_source self-test OK")
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--self-test" in sys.argv:
+        self_test()
+        sys.exit()
     for c in commands():
         print(f"{c.kind:6} {c.file.relative_to(ROOT)}:{c.line} {c.name}")

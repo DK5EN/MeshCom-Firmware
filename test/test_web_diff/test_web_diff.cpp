@@ -22,6 +22,7 @@
 #include "web_route.h" // reads no build macro: the feature mask is computed in web_functions.cpp
 
 #include "../support/repo_file.h"
+#include "../support/command_source.h"
 #include "rig/web_rig.h"
 
 #include <sanitizer/allocator_interface.h>
@@ -1561,7 +1562,7 @@ static void test_otaupdate_why_source_pins(void)
     TEST_ASSERT_TRUE(blk.find("--ota-update") != std::string::npos);
     TEST_ASSERT_TRUE(blk.find("returnCode = WF_RETURNCODE_FAIL") != std::string::npos);
     TEST_ASSERT_TRUE(blk.find("auSafebootRefuseWhy()") != std::string::npos);
-    const std::string cf = repo_slurp("src/command_functions.cpp");
+    const std::string cf = command_source();
     for (const char *s : {"s_auSafebootWhy = \"dio\"", "s_auSafebootWhy = \"nopart\"", "s_auSafebootWhy = \"bootset\"",
                           "[ERR];safeboot;nopart", "[ERR];safeboot;bootset", "[ERR];safeboot;bootloader_dio"})
         TEST_ASSERT_TRUE_MESSAGE(cf.find(s) != std::string::npos, s);
