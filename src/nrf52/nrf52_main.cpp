@@ -1430,8 +1430,6 @@ void nrf52setup()
     //pinMode(RIGHT_BUTTON, INPUT);
     //attachInterrupt(RIGHT_BUTTON, interruptHandle3, FALLING);
 
-    sd_power_mode_set(NRF_POWER_MODE_CONSTLAT);
-
     Serial.println("=====================================");
 
     delay(100);
