@@ -24,6 +24,8 @@ waves to gather facts cheaply while writer agents work elsewhere in the tree.
   large file or log, read it in chunks of at most ~400 lines.
 - If answering the question would require running or changing something, say
   so and stop. Do not work around the restriction.
+- macOS shell: quote globs or use `find` (zsh aborts on "no matches found");
+  no `grep -P`, use `grep -E`.
 
 ## Output
 

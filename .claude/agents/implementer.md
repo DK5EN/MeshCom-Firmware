@@ -23,6 +23,11 @@ from corrupting itself.
   `TODO(shared-module)` call site and file a **shared-module request** in your
   report (what, where it lives, the signature you need). The orchestrator
   extracts it into one shared module at the gate.
+- **Never create, stub or delete a file at a path another agent owns.** If a
+  sibling's header or module is missing, report that and stop. A stub you
+  clean up later can destroy the real file that landed in between.
+- **No outward-facing or irreversible actions** (transmitting, publishing,
+  pushing, sending, writing to production) unless your brief orders that one.
 - **No git commands.** No add/commit/push/checkout/stash/restore/reset, no
   worktrees. The orchestrator owns all git state.
 - **No whole-repo formatters.** Format only the files you touched, or leave
@@ -34,16 +39,43 @@ from corrupting itself.
   range around it (`Read` with `offset`+`limit`, or `sed -n 'a,bp'`). No
   unbounded `Read` or `cat` on a file over ~400 lines — every line you pull in
   is re-sent on each later turn.
+- **Banned unless your brief is about them:** model checkers and solvers (TLC,
+  ESBMC, Kani), soaks, board or bench runs, full-workspace builds, and anything
+  that reaches a real host. Tests of SSH, network or deploy code use a fake
+  client on `PATH`, a temp `HOME` and loopback endpoints.
+- **Run the gate's cheap checks on your files** before reporting: the size
+  check if the repo has one, the formatter check, strict lint, and a grep for
+  every caller of a signature you changed. Over a line limit: split along a
+  module boundary. Never trim comments, move tests or add annex files to fit,
+  and never edit the limits, the line counter or the allowlist.
+- **A bug fix ships with a regression test run against the unfixed code
+  first.** Paste the failing line in your report. No real before-run means you
+  report the fix as unverified.
+- **Do not wait for long.** Long thinking or DSP work is fine; waiting is not.
+  If your task would wait more than about 45 minutes in total (builds,
+  captures, soaks, Monitor), stop and report what is done and what remains;
+  the orchestrator watches and splits the rest.
+- **When your report is delivered, stop.** No Monitor, sleep or follow-up
+  messages afterwards. A long command runs with `run_in_background: true` and
+  you wait for its notification; never a sleep loop.
+- **macOS shell (zsh, BSD tools).** Quote globs or use `find` (zsh aborts on
+  "no matches found"). zsh does not word-split `$VAR`: use arrays. BSD
+  `sed -i` needs `-i ''` and handles newlines badly: use a short `python3`
+  script for multi-line or exact edits. No `grep -P`: use `grep -E`.
 - **Verification is scoped.** Run the verification commands from your brief
   against your touched files (targeted lint/typecheck, the relevant tests).
   Do not run the full suite — the orchestrator runs it once at the wave gate.
-  Errors originating in files outside your set are expected mid-wave; note
-  them and move on.
+  A build or test failure in a file outside your set is a shared-resource race
+  until proven otherwise: look for a concurrent build, clean and rebuild your
+  own target once, report it, and never change correct code to chase it.
+- **Prove the change is in the artifact** when the code sits behind a feature
+  flag, `#if` guard or registry: a symbol or string scan, a marker count or a
+  log line. A green build alone proves nothing there.
 
 ## Report format
 
 Your final text is a return value consumed by the orchestrator, not a story.
-Report exactly:
+At most 15 lines plus any failing output. Report exactly:
 
 1. **Files touched** — full paths.
 2. **Verification** — each command run, verbatim, with its result (pass/fail
