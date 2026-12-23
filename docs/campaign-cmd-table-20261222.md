@@ -184,5 +184,6 @@ exists. Lints read chain, rows and toggles through one shared Python reader, so 
 | CT-1 | The splitter cuts at every `--`, so a value that contains `--` (a password) becomes two commands                                                                        | read in code, not tested |
 | CT-2 | In a chained line a command of 100 characters or more is dropped (reply "wrong command"); as last command it is cut silently                                            | read in code, not tested |
 | CT-3 | `--regex`, `--utcoff`, `--settime`, `--maxv`, `--setgrc`, `--extudpip`, `--softser send` without an argument read behind the end of the line, into uninitialised memory | seen in the rig          |
+| CT-4 | T5 e-paper: the radio test screen sends a raw `Hello World!` frame, also when leaving the screen in receive mode (`src/t5-epaper/peri_lora.cpp`, `ui.cpp`)              | read in the source       |
 
 The list C-01 to C-12 in `docs/rm-gui/unification/command-unification-concept.md` is re-checked in wave 7.

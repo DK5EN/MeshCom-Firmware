@@ -1,7 +1,6 @@
 # LOG-FORMAT-01: one structured log format, less flash
 
-Status 2026-12-23: approved by the operator: short readable lines, and log noise that nobody needs is removed. Wave 0
-running. No log line changed yet.
+Status 2026-12-23: wave 0 done, waves 1 and 2 (reader, format document) next. No log line changed yet.
 
 ## Operator decisions (2026-12-22)
 
@@ -47,3 +46,44 @@ files, so the linked image will save somewhat less):
 | 3    | Firmware switches in one step, on a separate branch until all areas are done                              |
 | 4    | MCProxy and its web interface, in their own repos, before the first release with the new format           |
 | 5    | Size per board, bench run, soak with the logger on rpizero                                                |
+
+## Wave 0 result: every old line sorted
+
+2,272 log calls: 587 keep, 960 merge, 485 remove, 240 no log line. 199 events, 18 of them bench only. The operator approved
+the removals on 2026-12-23. Lists: `log-format-removals.md`, `log-format-sorting.tsv` (binding for wave 3).
+
+Trial compile for the RAK4631 with these verdicts: about 19 KB saved, 4.5 KB of it by removals. It covered about two
+thirds of the calls, with placeholder value names; the finished image decides.
+
+To carry into wave 3:
+
+- `relay.queue` states the reason when a packet is not relayed; the separate reason lines are removed.
+- No secret in any line: key presses without the character, no WiFi password, no remote-switch password.
+- One call that prints success or failure becomes two events (`L0272`: `au.state` and `au.fail`).
+- `sys.boot` carries `loopstack_words` (`gwguard.py`); `ring.stop` carries `msg` (`own_echo_bench.py`).
+- One line per packet and outcome: tighten `rx.state` and `radio.state`.
+- Check old recordings for secrets before one becomes test data or an example.
+
+## Wave 1: the reader (`tools/meshlog/`)
+
+One Python package reads both formats and returns the same events. Nothing else parses log lines afterwards.
+
+| File            | Content                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `events.tsv`    | the event list: event, level, gate, values, meaning. Source for reader, document and source lint |
+| `old_lines.tsv` | old line pattern, event, fixed values, names of the captured values                              |
+| `reader.py`     | `parse_line()`, `read_log()`; decides per line whether it is old, new or no log line             |
+| `writer.py`     | event to new line; `python3 -m tools.meshlog convert OLD NEW` rewrites an old recording          |
+
+Line grammar, version 1:
+
+- `~1 SP uptime SP number SP level SP area.event *(SP name=value)`; uptime `seconds.milliseconds`, number 0 to 65535, wraps.
+- A host timestamp in front of `~1` is allowed; it belongs to the recorder, not to the line.
+- A value has no space, or it is the last one and stands in double quotes; inside: `\"`, `\\` and `\xNN` for control bytes.
+- An unknown event or name is no error: the reader returns it as it is. An unknown version (`~2`) is reported, not guessed.
+- A cut line is returned as broken with its raw text, never dropped silently.
+
+Proof per tool: the report from an old recording equals the report from the same recording converted to the new format, and
+equals the report before the tool was changed.
+
+Order: 1a core and event list; 1b our tools, three at a time, disjoint files; 1c advisor, then the gate.
