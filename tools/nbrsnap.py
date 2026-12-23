@@ -25,6 +25,10 @@ import argparse
 import sys
 from collections import Counter, OrderedDict, defaultdict
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
 
 #: Firmware-Vorgaben (src/nbr_matrix.h), per CLI ueberschreibbar.
 WINDOW = 720
@@ -97,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for fn in args.files:
         with open(fn, encoding="utf-8", errors="replace") as f:
-            for line in f:
+            for line in classic_lines(f):
                 i = line.find("[NBR]|")
                 if i < 0:
                     continue

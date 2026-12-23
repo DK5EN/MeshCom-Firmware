@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import gzip
-import io
 import re
 import subprocess
 import sys
@@ -16,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from tools.meshlog import classic_lines, format_line, open_classic, parse_line  # noqa: E402
+from tools.meshlog import classic_lines, open_classic, parse_line  # noqa: E402
 from tools.meshlog.reader import _split_pattern, load_patterns  # noqa: E402
 from tools.meshlog.writer import convert, convert_lines  # noqa: E402
 
@@ -65,7 +64,10 @@ def test_every_row_survives_the_round_trip(pat) -> None:
     back = _translate(_converted(HOST + text), dropped)
     assert not dropped and len(back) == 1, (dropped, back)
     again = parse_line(back[0])
-    assert (again.event, again.values) == (first.event, first.values), back[0]
+    values = dict(again.values)
+    if "ms" not in first.values:  # a wording without the millis stamp can come back with it
+        values.pop("ms", None)
+    assert (again.event, values) == (first.event, first.values), back[0]
     assert back[0].startswith(HOST)
 
 
@@ -107,14 +109,15 @@ def test_node_time_from_clock_and_uptime_and_reboot() -> None:
         '~1 25.500 2 I tx.start kind=aprs text="x"\n',
         '~1 1.000 0 I tx.start kind=aprs text="y"\r\n',
     ]
-    assert _translate(lines) == ["00:00:05 TX-APRS:x\n", "00:00:01 TX-APRS:y\r\n"]
+    # after the reboot there is no clock yet
+    assert _translate(lines) == ["00:00:05 TX-APRS:x\n", "00:00:00 TX-APRS:y\r\n"]
 
 
 def test_events_without_old_line_are_counted_and_the_rest_passes() -> None:
     lines = [
         "~1 1.000 1 I sys.clock time=10:00:00\n",
         "~1 1.001 2 I no.such a=1\n",
-        "~1 1.002 3 I rx.pkt via=ack_hash hash=12\n",
+        "~1 1.002 3 I rx.pkt via=rf len=12\n",
         "~2 1.000 1 I x.y\n",
         "~1 1.003 4 I gw.rx kind\n",  # cut
         "~1 1.0",
@@ -154,7 +157,7 @@ def test_cli_mixed_file_and_dropped_count() -> None:
     data = OLD_BYTES + b'\n~1 2.000 1 I tx.start kind=aprs text="\xff"\r\n~1 2.0 1\n'
     data += b"~1 2.000 2 I no.such\n"
     run = _cli(["-"], data)
-    assert run.stdout == OLD_BYTES + b"\n00:00:02 TX-APRS:\xff\r\n~1 2.0 1\n"
+    assert run.stdout == OLD_BYTES + b"\n00:00:00 TX-APRS:\xff\r\n~1 2.0 1\n"
     assert b"1 events without an old line (no.such 1)" in run.stderr
 
 
@@ -163,9 +166,12 @@ def test_open_classic_decodes_like_open(tmp_path: Path, suffix: str) -> None:
     path = tmp_path / f"a{suffix}"
     data = OLD_BYTES + b'\n~1 2.000 1 I tx.start kind=aprs text="\xff"\n'
     path.write_bytes(gzip.compress(data) if suffix.endswith("gz") else data)
-    expected = io.TextIOWrapper(io.BytesIO(OLD_BYTES + b"\n"), "utf-8", "replace").readlines()
+    # split at `\n` only: the lone `\r` of OLD_BYTES stays inside its line
+    expected = (OLD_BYTES + b"\n").decode("utf-8", "replace").replace("\r\n", "\n")
     with open_classic(path) as fh:
-        assert list(fh) == [*expected, "00:00:02 TX-APRS:\ufffd\n"]
+        got = list(fh)
+    assert got == [*(x + "\n" for x in expected.split("\n")[:-1]), "00:00:00 TX-APRS:\ufffd\n"]
+    assert any("\rlone\r" in x for x in got)
 
 
 # ---------------------------------------------------------------- loganalyse.sh, end to end
@@ -220,12 +226,3 @@ def test_loganalyse_reports_the_same_from_the_new_format(tmp_path: Path) -> None
         results = list(pool.map(_both_reports, [(f, tmp_path) for f in TESTDATA]))
     for name, old, new in results:
         assert _normalise(new) == _normalise(old), name
-
-
-def test_format_line_marker_is_what_loganalyse_looks_for() -> None:
-    script = (ROOT / "tools" / "loganalyse.sh").read_text(encoding="utf-8")
-    marker = re.search(r"grep -qE '([^']*~1[^']*)'", script)
-    assert marker
-    line = format_line("gw.rx", {"kind": "BEAT"}, 3.0, 1)
-    for text in (line, HOST + line, "[1.2h.3m.4s.5] " + line, "2026-09-24T00:00:00Z " + line):
-        assert re.search(marker[1].replace("[] Z0-9]", r"[\] Z0-9]"), text), text

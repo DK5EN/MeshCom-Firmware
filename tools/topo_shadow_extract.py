@@ -60,6 +60,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 # A "[LOG]" frame line as printBuffer_aprs() formats it (src/loop_functions.cpp),
 # WITH the logger's leading wall-clock timestamp kept (see module docstring):
 #   "<logger ts>  <node HH:MM:SS> [LOG] %s %s %03i %c x%08X H%02X S%i T%i M%02X
@@ -93,7 +96,7 @@ def extract(input_path: Path, output_path: Path, append: bool) -> tuple[int, int
     mode = "a" if append else "w"
     with input_path.open("r", encoding="utf-8", errors="replace") as src, \
          output_path.open(mode, encoding="utf-8", newline="\n") as dst:
-        for line in src:
+        for line in classic_lines(src):
             lines_read += 1
             if should_keep(line):
                 dst.write(line.rstrip("\r\n") + "\n")

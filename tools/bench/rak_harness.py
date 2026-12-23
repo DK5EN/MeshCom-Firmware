@@ -31,6 +31,8 @@ except ImportError:  # pragma: no cover
     serial = None  # type: ignore[assignment]
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/
+from meshlog_input import ClassicTranslator  # noqa: E402
 import extudp_peer as ep  # noqa: E402  (host end of the EXTUDP link, TM-43)
 from identity_guard import IdentityError, require  # noqa: E402
 from tdeck_harness import default_log_path  # noqa: E402  (tools/bench/runs/harness/)
@@ -83,6 +85,7 @@ class RakSession:
         self.ser: Optional[Any] = None
         self.lines: List[Tuple[float, str]] = []      # (host monotonic, line)
         self._partial = ""
+        self.classic = ClassicTranslator()  # lines holds the old form, the raw log the node's
         self.log_path = log_path or default_log_path("rak")
         self._logf = open(self.log_path, "a", buffering=1, encoding="utf-8")
 
@@ -132,7 +135,9 @@ class RakSession:
                 now = time.monotonic()
                 for l in parts:
                     l = l.rstrip("\r")
-                    self.lines.append((now, l))
+                    seen = self.classic.feed(l)
+                    if seen is not None:
+                        self.lines.append((now, seen))
                     self._logf.write(f"{time.strftime('%H:%M:%S')} {l}\n")
         return True
 

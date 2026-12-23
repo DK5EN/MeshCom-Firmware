@@ -88,7 +88,8 @@ def test_patterns_use_only_listed_names() -> None:
     for pat in load_patterns():
         assert pat.event in EVENTS, pat.pattern
         names = set(pat.fixed) | set(pat.regex.groupindex if pat.regex else ())
-        assert names <= set(EVENTS[pat.event].values), pat.pattern
+        # the millis stamp of the old lines is the uptime in the new format
+        assert names <= set(EVENTS[pat.event].values) | {"ms"}, pat.pattern
 
 
 def test_packet_line_keeps_every_field() -> None:
@@ -340,20 +341,27 @@ def test_convert_and_stats(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         "2026-09-24 23:59:59.000  23:59:59 [MC-DBG] RX_DEDUP_NEW msg_id=0A0B0C0D",
         "2026-09-25 00:00:01.000  00:00:01 [LOG] " + PACKET + TAIL,
         "2026-09-25 00:00:02.000  Call: DK5EN-90",
-        "2026-09-25 01:30:00.000  01:30:00 [GW];keep;tx;ok;1;ms;5",
+        "2026-09-25 01:30:00.000  01:30:00 [GW];keep;tx;ok;1;ms;19719060",
         "[INFO]...unknown \udcff byte",
     ]
     old.write_bytes(("\n".join(rows) + "\n").encode("utf-8", "surrogateescape"))
     assert main(["convert", str(old), str(new)]) == 0
     before = [ln for ln in read_log(old) if ln.event]
     after = [ln for ln in read_log(new) if ln.event and ln.event != "sys.clock"]
-    assert [(ln.event, ln.values, ln.prefix) for ln in after] == [
+    # the millis stamps are the uptime now and are not written a second time
+    assert " ms=" not in new.read_text(errors="replace")
+    values = [
+        {**ln.values, "ms": round(ln.uptime * 1000)} if "ms" in was.values else ln.values
+        for ln, was in zip(after, before, strict=True)
+    ]
+    assert [(ln.event, v, ln.prefix) for ln, v in zip(after, values, strict=True)] == [
         (ln.event, ln.values, ln.prefix) for ln in before
     ]
     out = list(read_log(new))
     assert not any(ln.gap or ln.broken for ln in out)
     clocks = [ln.values["time"] for ln in out if ln.event == "sys.clock"]
-    assert clocks == ["2026-09-24T23:59:59", "2026-09-25T01:30:00"]
+    # the second one: at the first millis stamp the uptime jumps from the estimate to it
+    assert clocks == ["2026-09-24T23:59:59", "2026-09-25T00:00:01", "2026-09-25T01:30:00"]
     assert out[-2].wall.isoformat() == "2026-09-25T01:30:00"
     assert new.read_bytes().splitlines()[-1] == old.read_bytes().splitlines()[-1]
     assert "Call: DK5EN-90" in new.read_text(encoding="utf-8", errors="replace")
@@ -444,7 +452,7 @@ def test_every_pattern_reads_its_own_line() -> None:
             continue
         text, raw = _sample(pat)
         spec = EVENTS[pat.event].values
-        want = {name: convert_value(spec[name], value) for name, value in raw.items()}
+        want = {name: convert_value(spec.get(name, "int"), value) for name, value in raw.items()}
         line = parse_line("00:00:01 " + text)
         if (line.event, line.values, line.broken) != (pat.event, want, False):
             wrong.append((pat.event, pat.pattern, line.event, line.values))

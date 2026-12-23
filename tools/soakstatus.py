@@ -64,6 +64,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 # --------------------------------------------------------------------------
 # Constants -- fixed soak setup (docs/archive/soak-xor-20260927.md documents these).
 # --------------------------------------------------------------------------
@@ -297,7 +300,7 @@ def load_and_slice(directory: Path, since: datetime, until: datetime) -> SlicedL
     for path in collect_log_files(directory):
         contributed = 0
         with open_maybe_gz(path) as fh:
-            for line in fh:
+            for line in classic_lines(fh):
                 line = line.rstrip("\n").rstrip("\r")
                 if not line:
                     continue

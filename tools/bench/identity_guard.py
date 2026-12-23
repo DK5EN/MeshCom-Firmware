@@ -47,6 +47,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from meshlog_input import classic_view  # noqa: E402
 import mc_console  # noqa: E402
 FLEET_FILE = HERE / "fleet.json"
 TESTDATA = HERE / "testdata" / "identity"
@@ -271,16 +272,22 @@ def read_info_serial(port: str, timeout: float = 5.0, boot_wait: float = 45.0) -
     end = time.time() + 3.0
     while time.time() < end:
         out += s.read(4096)
-    if b"CLIENT" in out or b"[BOOT]" in out or b"rst:" in out:
+    # classic_view: boot lines may come in the new log format (LOG-FORMAT-01)
+    seen = classic_view(out)
+    if b"CLIENT" in seen or b"[BOOT]" in seen or b"rst:" in seen:
         end = time.time() + boot_wait
-        while time.time() < end and b"[BOOT];ready" not in out:
+        while time.time() < end and b"[BOOT];ready" not in classic_view(out):
             out += s.read(4096)
         # [BOOT];ready;ms;N;ip;0 means the main loop runs but WiFi has no
         # address yet; the ESP32 guard needs the IP, so give the join up to
         # 30 s more (the T-Beam needs ~20 s after a reboot).
-        if b"[BOOT];ready" in out and b";ip;0" in out.split(b"[BOOT];ready", 1)[1][:40]:
+        seen = classic_view(out)
+        if b"[BOOT];ready" in seen and b";ip;0" in seen.split(b"[BOOT];ready", 1)[1][:40]:
             end = time.time() + 30.0
-            while time.time() < end and b"got_ip" not in out and b"IP address" not in out:
+            while time.time() < end:
+                seen = classic_view(out)
+                if b"got_ip" in seen or b"IP address" in seen:
+                    break
                 out += s.read(4096)
         settle = time.time() + 2.0
         while time.time() < settle:

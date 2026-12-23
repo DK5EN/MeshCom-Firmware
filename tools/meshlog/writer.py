@@ -8,14 +8,22 @@ from collections.abc import Iterable, Iterator, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .reader import EVENTS, NUMBER_MOD, Line, Value, read_log
+from .reader import EVENTS, NUMBER_MOD, UPTIME_NAME, Line, Value, read_log
 
+#: control characters, and what else Python's splitlines() splits at (U+2028, U+2029)
+CONTROLS = r"\x00-\x1f\x7f-\x9f\u2028\u2029"
 #: a value that cannot stand unquoted
-_UNSAFE_RE = re.compile(r'[\x00-\x20\x7f]|\A"')
-_ESCAPE_RE = re.compile(r'[\x00-\x1f\x7f"\\]')
+_UNSAFE_RE = re.compile(rf'[{CONTROLS} ]|\A"')
+_ESCAPE_RE = re.compile(rf'[{CONTROLS}"\\]')
 CLOCK_INTERVAL_S = 3600.0
 CLOCK_STEP_S = 2.0
 DAY_S = 86400
+#: an estimate stays this much behind, so as not to pass the next millis stamp of the recording:
+#: the jitter of a recorder's stamp, or the whole second of a node time
+HOST_LAG_S = 0.1
+NODE_LAG_S = 1.0
+#: a millis stamp this much lower than the one before means the node restarted
+MILLIS_RESTART_MS = 60_000
 
 
 def _text(value: Value) -> str:
@@ -27,9 +35,14 @@ def _text(value: Value) -> str:
     return str(value)
 
 
+def escape_char(c: str) -> str:
+    """`\\xNN` for every UTF-8 byte of a character."""
+    return "".join(f"\\x{byte:02x}" for byte in c.encode("utf-8"))
+
+
 def _escape(m: re.Match[str]) -> str:
     c = m[0]
-    return "\\" + c if c in '"\\' else f"\\x{ord(c):02x}"
+    return "\\" + c if c in '"\\' else escape_char(c)
 
 
 def format_line(
@@ -91,12 +104,21 @@ class _Synth:
         self.node0: int | None = None
         self.node_prev: int | None = None
         self.clock: tuple[float, float] | None = None  # (offset, uptime) last written
+        self.millis: int | None = None  # the last millis stamp of the recording
+        self.anchor = (0.0, 0.0)  # (elapsed by the stamps, uptime) at that line
 
     def tick(self, line: Line, host: datetime | None) -> None:
-        now = self.uptime + 0.001
+        """Uptime of `line`: its millis stamp where it has one, else what the recorder's or the
+        node's clock says passed since the last one, a little less so as not to pass the next."""
+        millis = line.values.get(UPTIME_NAME)
+        if not isinstance(millis, int):
+            millis = None
+        elif self.millis is not None and millis + MILLIS_RESTART_MS < self.millis:
+            self.reboot()
+        elapsed = None
         if host is not None:
             self.host0 = self.host0 or host
-            now = (host - self.host0).total_seconds()
+            elapsed = (host - self.host0).total_seconds()
         elif line.node_time:
             secs = _seconds(line.node_time)
             if self.node0 is None:
@@ -104,8 +126,26 @@ class _Synth:
             elif secs < self.node_prev - DAY_S // 2:
                 self.node0 -= DAY_S
             self.node_prev = secs
-            now = float(secs - self.node0)
+            elapsed = float(secs - self.node0)
+        if millis is not None:
+            self.millis = millis
+            now = millis / 1000
+            self.anchor = (elapsed or 0.0, now)
+        elif elapsed is None:
+            now = self.uptime + 0.001
+        elif self.millis is None:
+            now = elapsed
+        else:
+            lag = NODE_LAG_S if host is None else HOST_LAG_S
+            now = self.anchor[1] + max(0.0, elapsed - self.anchor[0] - lag)
         self.uptime = max(self.uptime, now)
+
+    def values(self, line: Line) -> dict[str, Value]:
+        """The values to write: the millis stamp only where the uptime does not say the same."""
+        millis = line.values.get(UPTIME_NAME)
+        if millis != round(self.uptime * 1000) % 2**32:
+            return line.values
+        return {k: v for k, v in line.values.items() if k != UPTIME_NAME}
 
     def emit(self, event: str, values: Mapping[str, Value], level: str | None = None) -> str:
         out = format_line(event, values, self.uptime, self.number, level)
@@ -137,7 +177,7 @@ def convert_lines(source: str | Path | Iterable[str]) -> Iterator[str]:
         synth.tick(line, host)
         if clock := synth.clock_line(line, host):
             yield line.prefix + clock
-        yield line.prefix + synth.emit(line.event, line.values, line.level)
+        yield line.prefix + synth.emit(line.event, synth.values(line), line.level)
 
 
 def convert(old: str | Path, new: str | Path) -> int:

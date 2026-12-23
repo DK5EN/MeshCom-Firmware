@@ -71,6 +71,10 @@ changed (e.g. with --info) before believing it.
 import os
 import sys
 import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/
+from meshlog_input import classic_view  # noqa: E402
 
 try:
     import serial  # pyserial
@@ -173,6 +177,7 @@ def main(argv):
         """Read for `seconds`, streaming to stdout. Returns early on a marker."""
         nonlocal received, marker_seen
         tail = b""
+        unfinished = b""  # a new-format line is translated only once it is complete
         end = time.time() + seconds
         while time.time() < end:
             chunk = s.read(4096)
@@ -190,8 +195,12 @@ def main(argv):
             if until_marker:
                 # keep a small overlap so a marker split across reads is found
                 tail = (tail + chunk)[-256:]
+                unfinished += chunk
+                cut = unfinished.rfind(b"\n") + 1
+                old_form = classic_view(unfinished[:cut])
+                unfinished = unfinished[cut:][-8192:]
                 for m in boot_markers:
-                    if m in tail:
+                    if m in tail or m in old_form:
                         marker_seen = m.decode()
                         return True
         return False

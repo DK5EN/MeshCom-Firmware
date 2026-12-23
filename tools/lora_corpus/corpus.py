@@ -35,6 +35,9 @@ from .parse import (
     parse_line,
 )
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_bytes  # noqa: E402
+
 _CANDIDATE_RE = re.compile(rb"(?:[TM][XH]-Lo[Rr]a|\[LOG\] (?:\d|ERR))")
 _PUTTY_RE = re.compile(rb"PuTTY log (\d{4})\.(\d{2})\.(\d{2}) ")
 _NAME_DATE_RES = (
@@ -231,7 +234,7 @@ def iter_source_frames(
             return tracker.stamp(f.tod)
         return None
 
-    for raw in src.open_lines():
+    for raw in classic_bytes(src.open_lines()):
         if raw.startswith(b"=~=~") or b"PuTTY log" in raw[:60]:
             m = _PUTTY_RE.search(raw)
             if m and tracker.base_epoch is None:

@@ -47,6 +47,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 # A "[LOG]" frame line as printBuffer_aprs() formats it (src/loop_functions.cpp):
 #   "%s %s %03i %c x%08X H%02X S%i T%i M%02X %s>%s%c%s HW:%02i MOD:%01X/%01i
 #    FCS:%04X FW:%02i:%c LH:%02X%s"
@@ -92,7 +95,7 @@ def find_last_reset_line(input_path: Path) -> int | None:
     prev_t: int | None = None
     last_reset_line: int | None = None
     with input_path.open("r", encoding="utf-8", errors="replace") as f:
-        for lineno, line in enumerate(f, start=1):
+        for lineno, line in enumerate(classic_lines(f), start=1):
             m = RESET_PROBE_RE.search(line)
             if not m:
                 continue
@@ -117,7 +120,7 @@ def extract(input_path: Path, output_path: Path, start_line: int = 1, append: bo
     mode = "a" if append else "w"
     with input_path.open("r", encoding="utf-8", errors="replace") as src, \
          output_path.open(mode, encoding="utf-8", newline="\n") as dst:
-        for lineno, line in enumerate(src, start=1):
+        for lineno, line in enumerate(classic_lines(src), start=1):
             if lineno < start_line:
                 continue
             lines_read += 1

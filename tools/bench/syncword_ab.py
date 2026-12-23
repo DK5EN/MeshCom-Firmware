@@ -38,6 +38,7 @@ from typing import Dict, List, Optional, Tuple
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
+from meshlog_input import ClassicTranslator, log_lines  # noqa: E402
 
 GROUP = "9999"
 RAK_CALL = "DK5EN-90"
@@ -133,6 +134,7 @@ class Capture:
         self.logf = open(logf, "a", buffering=1, encoding="utf-8")
         self.stop = threading.Event()
         self._partial = ""
+        self.classic = ClassicTranslator(source=str(logf))  # lines holds the old form, the raw log the node's
         self.thread: Optional[threading.Thread] = None
 
     def _feed(self, data: bytes) -> None:
@@ -142,7 +144,9 @@ class Capture:
         now = time.time()
         for ln in parts:
             ln = ln.rstrip("\r")
-            self.lines.append((now, ln))
+            seen = self.classic.feed(ln)
+            if seen is not None:
+                self.lines.append((now, seen))
             self.logf.write(f"{now:.3f} {ln}\n")
 
     def since(self, idx: int) -> str:
@@ -312,10 +316,14 @@ def load_logs(d: Path) -> Dict[str, List[Tuple[float, str]]]:
     logs = {}
     for f in d.glob("DK5EN-*.log"):
         rows = []
-        for ln in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        classic = ClassicTranslator(source=str(f))
+        for ln in log_lines(f):
             ts, _, rest = ln.partition(" ")
+            seen = classic.feed(rest)
+            if seen is None:
+                continue
             try:
-                rows.append((float(ts), rest))
+                rows.append((float(ts), seen))
             except ValueError:
                 continue
         logs[f.stem] = rows

@@ -34,6 +34,10 @@ import argparse
 import re
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
 
 WINDOW_MIN = 720
 WINDOW = timedelta(minutes=WINDOW_MIN)
@@ -116,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for fn in args.files:
         with open(fn, errors="replace") as fh:
-            for line in fh:
+            for line in classic_lines(fh):
                 ts = parse_host(line)
                 if ts is None or (since and ts < since):
                     continue

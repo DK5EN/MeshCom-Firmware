@@ -26,14 +26,14 @@ files, so the linked image will save somewhat less):
 
 `~1 <uptime> <number> <level> <area>.<event> name=value name=value`
 
-    ~1 3812.407 5121 I gw.rx type=CET len=55
-    ~1 3812.655 5122 W radio.crc rssi=-118 snr=-9 len=61
+    ~1 3812.407 5121 I gw.rx kind=CET len=55
+    ~1 3812.655 5122 W rx.drop why=crc rssi=-118 snr=-9 len=61
 
 - `~1` at the start of the line is marker and format version. No old line starts like this.
 - Uptime in seconds; it never jumps. A `sys.clock` line gives the wall clock at boot, after each clock change and hourly.
-- The running number shows lost lines. Level: E error, W warning, I event, D debug.
+- The running number shows lost lines: a switched-off line takes no number, a line lost on its way out does. Level: E error, W warning, I event, D debug.
 - No semicolons (`printfdeb()` removes them). Text with spaces stands in quotes, always as the last value.
-- Each line leaves the node in one write and starts at the beginning of a line.
+- Each line leaves the node in one write and starts at the beginning of a line. Only `\n` ends a line.
 - All events stand in one list in the source; the document and the reader's table are generated from it.
 
 ## Waves
@@ -58,28 +58,44 @@ thirds of the calls, with placeholder value names; the finished image decides.
 To carry into wave 3:
 
 - `relay.queue` states the reason when a packet is not relayed; the separate reason lines are removed.
-- No secret in any line: key presses without the character, no WiFi password, no remote-switch password.
+- No secret in any line: no password, key or PIN in any event. Key presses without the character, no WiFi password, no
+  remote-switch password, no pairing code (`ble.passkey` carries no value; `--info` shows the PIN). The text of a remote
+  switch message (`{MCP}...`) is masked by the firmware.
 - One call that prints success or failure becomes two events (`L0272`: `au.state` and `au.fail`).
 - `sys.boot` carries `loopstack_words` (`gwguard.py`); `ring.stop` carries `msg` (`own_echo_bench.py`).
 - One line per packet and outcome: tighten `rx.state` and `radio.state`.
 - Check old recordings for secrets before one becomes test data or an example.
 
+Contracts the readers rely on ([log-format.md](log-format.md) has the reader's side):
+
+- The uptime comes from a 64 bit counter. Uptime, running number and output happen under one lock.
+- `ms=` is not written where it equals the uptime. `events.tsv` lists no `ms`; a duration or another point in time has its
+  own name (`took_ms`, `at_ms`, `dur_s`).
+- A line has at most 600 bytes including its end. The firmware shortens the last quoted text to fit and always closes the
+  quote; a shortened text ends with `...`. Lists and hex are never cut.
+- An unquoted value never holds blanks, control characters or a double quote at its start; the writer replaces each with
+  `_`. An empty value is written as `name=`.
+- In quotes, control characters and U+2028, U+2029 are written as `\xNN` for every UTF-8 byte.
+- The core events (column `core` in `events.tsv`) fall under the promise of stability; every other event may change with a
+  firmware release.
+
 ## Wave 1: the reader (`tools/meshlog/`)
 
 One Python package reads both formats and returns the same events. Nothing else parses log lines afterwards.
 
-| File            | Content                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `events.tsv`    | the event list: event, level, gate, values, meaning. Source for reader, document and source lint |
-| `old_lines.tsv` | old line pattern, event, fixed values, names of the captured values                              |
-| `reader.py`     | `parse_line()`, `read_log()`; decides per line whether it is old, new or no log line             |
-| `writer.py`     | event to new line; `python3 -m tools.meshlog convert OLD NEW` rewrites an old recording          |
+| File            | Content                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `events.tsv`    | the event list: event, level, gate, values, meaning, core. Source for reader, document and lint |
+| `old_lines.tsv` | old line pattern, event, fixed values, names of the captured values                             |
+| `reader.py`     | `parse_line()`, `read_log()`; decides per line whether it is old, new or no log line            |
+| `writer.py`     | event to new line; `python3 -m tools.meshlog convert OLD NEW` rewrites an old recording         |
 
 Line grammar, version 1:
 
 - `~1 SP uptime SP number SP level SP area.event *(SP name=value)`; uptime `seconds.milliseconds`, number 0 to 65535, wraps.
 - A host timestamp in front of `~1` is allowed; it belongs to the recorder, not to the line.
-- A value has no space, or it is the last one and stands in double quotes; inside: `\"`, `\\` and `\xNN` for control bytes.
+- A value has no space, or it is the last one and stands in double quotes; inside: `\"`, `\\` and `\xNN` for the UTF-8
+  bytes of control characters.
 - An unknown event or name is no error: the reader returns it as it is. An unknown version (`~2`) is reported, not guessed.
 - A cut line is returned as broken with its raw text, never dropped silently.
 
@@ -94,6 +110,9 @@ About 85 scripts in `tools/` search for log lines, not 15. They fall into three 
 | Live on the bench: harnesses and checks in `tools/bench/` that `bench_suite.py` or a bench test runs                                                                                                     | read through `tools/meshlog`, proof with their own tests and one bench run in wave 5 |
 | Finished one-off experiments (`tools/bench/experiments/` and similar)                                                                                                                                    | stay as they are, they read old recordings only; a note in their directory says so   |
 
+**What the firmware must send (wave 3).** The translation invents no measured value: an event that lacks one its old line
+had is left out and counted. Packets always carry `len`, `hop`, `srv`, `track` and `mesh`; `gw.keep` says that the keep-alive was queued, not that it was delivered; a failure is `gw.fail`.
+
 Order: 1a reader and event list (done); 1b translation back; 1c tools; 1d advisor, then the gate.
 
 **Translation back (1b).** `tools/meshlog/classic.py` turns a new line into the old line or lines with the same content.
@@ -103,12 +122,18 @@ that was converted to the new format and translated back.
 
 Consequence for wave 3: an event that a tool needs must carry every value its old line had.
 
+The translation never writes a character that ends a line. It takes the old `t=`, `ts=` and `;ms;` stamps from the uptime,
+takes the node time before the first `sys.clock` from a dated recorder stamp (else `00:00:00`), leaves out and counts an event
+that lacks a reading its old line had (only a missing `ferr` or `slot` becomes 0), and reports events without an old line in one line on stderr. The tools need
+Python 3.11.
+
 ## Wave 1a result
 
 - `tools/meshlog/`: 201 events (the sorting list plus `sys.clock` and `tx.pkt`), 304 tests.
 - Four long recordings of DK5EN-98 (579,135 events) converted to the new format: events and values identical.
 - The converted recordings are about 29 % larger (52 to 67 MB): named values cost space on the wire and on disk. Wave 3
-  gets it back: 485 calls go, one line per packet, and `ms` goes where the uptime at the start of the line says the same.
+  gets it back: 485 calls go, one line per packet, and `ms` goes where the uptime at the start of the line says the same
+  (the converter does that now, see below).
 
 ## Wave 1b result: translation back
 
@@ -116,5 +141,41 @@ Consequence for wave 3: an event that a tool needs must carry every value its ol
   node time can differ, because the conversion has to estimate the uptime. `nbrlog.py`, `traceharvest.py` and
   `logharvest.py` give identical results on one of them, `soakstatus.py` too (it found no test messages there).
 - `berglog.py` differs in one count: it did not know the current wording of the server heartbeat line, the translation does.
+- The heap figures of `reclaim_eval.py` and `berglog.py` change for some old recordings: both misread or skipped heap
+  lines before (the form with blanks instead of `;`).
 - Wave 3 has to look at: `sys.heap` comes back in the ESP32 form, `loganalyse.sh` tells nRF52 by the old form (use
   `sys.boot`); one new event that replaces two old lines comes back as one of them (`rx.drop why=crc`, `ring.stop why=ack`).
+
+Old recordings with a lone carriage return inside a line now give lower line totals in some tools, because only the line feed
+ends a line; the findings stay the same.
+
+## Wave 1c and wave 2 result: tools connected, public document written
+
+- `docs/log-format.md` explains old and new log, with two small readers (Python, JavaScript) that the tests run;
+  `docs/log-format-events.md` is generated (`python3 -m tools.meshlog doc --write`); examples: `docs/examples/log-format/`.
+- All recorded-log tools and most live bench tools read both formats through `tools/meshlog_input.py`.
+- Two independent reviews (15, then 6 findings). All are fixed; the last round was checked by tests that fail on the
+  version before, not by a third review.
+- The converted recordings are still about 24 % larger than the originals (67.4 instead of 54.1 MB).
+
+Still open:
+
+- These live tools read only old lines and change together with the firmware: `gwbench/gwrun.py` with `gwguard.py`,
+  `a4_net_checks`, `a4_kiss_checks`, `toggle_soak`, `dtr_replay`, `au_gate_burst`, `clock_drift` (live part),
+  `eth03_probe`, `rm_strict_bench`, `web_stall_client`.
+- The live readers were proven with fed-in bytes only, not on a node.
+- Boot text that lands in an unfinished line stays part of that line, which counts as broken. Cutting it out would let a
+  radio message forge a line.
+
+## Next: wave 3, the firmware
+
+On its own branch. In addition to the list under wave 0:
+
+- One function prints a line: number and output under one lock, one write, uptime from a 64 bit counter, at most 600 bytes
+  (the last text is shortened with `...` and its quote closed). Not through `printfdeb()`: it strips `;` and has a 300 byte
+  format buffer.
+- No secret in any line: remote switch text (`{MCP}`) masked, no T-Deck key, no WiFi password, no Bluetooth PIN.
+- Every event a tool needs carries all values of its old line; a source check compares the calls with `events.tsv`.
+- `ms` only where it differs from the uptime. `sys.boot` carries what tells nRF52 from ESP32.
+- Prints that say success or failure in one call become two events.
+- First step: the print function and three converted files, measured on the RAK4631, before the rest is converted.

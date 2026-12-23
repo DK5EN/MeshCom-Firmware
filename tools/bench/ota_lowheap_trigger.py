@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import mc_console  # noqa: E402
+from meshlog_input import ClassicTranslator, LineHold  # noqa: E402
 
 DEFAULT_OUT = Path(__file__).resolve().parent / "runs/harness/ota-lowheap-night-20261122"
 
@@ -44,6 +45,13 @@ class Session:
         self.log = open(logpath, "a", buffering=1)
         self.con = mc_console.Console(host, call=call)
         self.lines: list[str] = []
+        self.classic = ClassicTranslator()  # lines holds the old form, the raw log the node's
+        self._hold = LineHold()
+
+    def _give_up(self, piece: bytes) -> None:
+        """A line that never ended goes to the raw log, not to the pattern search."""
+        if piece:
+            self.w(piece.decode(errors="replace").rstrip("\r"))
 
     def w(self, line: str) -> None:
         self.log.write(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
@@ -53,6 +61,7 @@ class Session:
         for _ in range(tries):
             try:
                 rest = self.con.connect()
+                self._give_up(self._hold.flush())  # cut by the lost connection
                 self.w(f"[TRIG] connected {self.host}")
                 self._ingest(rest)
                 return
@@ -65,11 +74,16 @@ class Session:
 
     def _ingest(self, data: bytes) -> list[str]:
         out = []
+        data, given_up = self._hold.push(data)
+        for piece in given_up:
+            self._give_up(piece)
         for ln in data.decode(errors="replace").replace("\r", "").split("\n"):
             if ln.strip():
                 self.w(ln)
-                out.append(ln)
-                self.lines.append(ln)
+                seen = self.classic.feed(ln)
+                if seen is not None:
+                    out.append(seen)
+                    self.lines.append(seen)
         return out
 
     def drain(self, seconds: float) -> list[str]:
@@ -97,6 +111,7 @@ class Session:
 
     def close(self) -> None:
         self.con.close()
+        self._give_up(self._hold.flush())
         self.log.close()
 
 

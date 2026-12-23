@@ -68,6 +68,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines  # noqa: E402
+
 GPS_CADENCE_S = 3.0
 BUCKET_MINUTES = 30
 
@@ -442,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     with args.log.open("r", encoding="utf-8", errors="replace") as fh:
-        lines = fh.readlines()
+        lines = list(classic_lines(fh))
 
     res = parse_capture(lines, month=args.month)
 

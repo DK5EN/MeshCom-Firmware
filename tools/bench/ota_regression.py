@@ -74,6 +74,7 @@ except ImportError:  # pragma: no cover - parse-only works without it
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import webflash  # noqa: E402
 from identity_guard import IdentityError, require  # noqa: E402
+from meshlog_input import ClassicTranslator, classic_lines, log_lines  # noqa: E402
 
 BAUD = 115200
 WALL_FMT = "%Y-%m-%d %H:%M:%S"
@@ -150,6 +151,7 @@ class SerialSession:
         self.ser: Any = None
         self.error: Optional[str] = None
         self.log_fh = open(log_path, "a", buffering=1, encoding="utf-8")
+        self.classic = ClassicTranslator()  # lines: old form; log_fh: as the node sent it
 
     def start(self) -> None:
         try:
@@ -177,8 +179,10 @@ class SerialSession:
                 line = raw.decode("utf-8", errors="replace").rstrip("\r")
                 ts = time.time()
                 self.log_fh.write(f"{wall_now(ts)} {line}\n")
-                with self.lock:
-                    self.lines.append((ts, line))
+                seen = self.classic.feed(line)
+                if seen is not None:
+                    with self.lock:
+                        self.lines.append((ts, seen))
 
     def close(self) -> None:
         self.stop_evt.set()
@@ -527,7 +531,7 @@ def run(args: argparse.Namespace, opener: Callable[[str], Any] = real_opener,
 
 def cmd_parse_only(args: argparse.Namespace) -> int:
     path = Path(args.parse_only)
-    raw_lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    raw_lines = classic_lines(log_lines(path))
     lines = [strip_wall_prefix(l) for l in raw_lines]
 
     split_idx: Optional[int] = None

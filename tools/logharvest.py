@@ -42,6 +42,9 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 # ---------------------------------------------------------------- line prefixes
 
 # serial_monitor.py:  "2026-03-06 15:36:58.248  <text>"
@@ -246,7 +249,7 @@ def harvest(paths: list[Path]) -> Harvest:
         # Serial captures carry stray non-UTF8 bytes from RF/UART noise; the
         # same reason tools/loganalyse.sh normalises to ASCII (TOOL-04).
         with path.open("r", encoding="ascii", errors="replace") as fh:
-            for raw in fh:
+            for raw in classic_lines(fh):
                 out.stats["lines"] += 1
                 text = strip_prefix(raw)
 

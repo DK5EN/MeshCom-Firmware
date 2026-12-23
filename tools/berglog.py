@@ -144,6 +144,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_bytes, classic_lines  # noqa: E402
+
 # --------------------------------------------------------------------------
 # Constants
 # --------------------------------------------------------------------------
@@ -286,8 +289,10 @@ RE_INSTR = re.compile(
     r"^\[INSTR-LOOP\] gap ms (?P<gap>\d+) in (?P<section>\S+) "
     r"section_ms (?P<section_ms>\d+) sections_ms (?P<sections_ms>\d+)"
 )
+#: nRF52 `time;[HEAP];..`, ESP32 `[HEAP] time ..` (`;` with --debug csv and when translated)
 RE_HEAP = re.compile(
-    r"^(?P<nodetime>\d{2}:\d{2}:\d{2});\[HEAP\];(?P<a>\d+);(?P<b>\d+);(?P<c>\d+);"
+    r"^(?:\d{2}:\d{2}:\d{2};\[HEAP\];|\[HEAP\][; ]\d{2}:\d{2}:\d{2}[; ])"
+    r"(?P<a>\d+)[; ](?P<b>\d+)[; ](?P<c>\d+)[; ]"
 )
 RE_WRONGFW = re.compile(
     r"^APRS decode - Packet discarded, wrong FW-version <(?P<path>[^>]*)><(?P<ver>[^>]*)>"
@@ -521,7 +526,7 @@ def parse_log(path: Path, label: str | None = None) -> NodeLog:
         label = path.stem.split("_")[0]
     node = NodeLog(label=label, path=path)
     with path.open("r", encoding="utf-8", errors="replace") as fh:
-        for line in fh:
+        for line in classic_lines(fh):
             line = line.rstrip("\n")
             if not line.strip():
                 continue
@@ -5328,10 +5333,22 @@ def render_md(
 def verify(nodes: list[NodeLog], res: dict[str, Any]) -> list[dict[str, Any]]:
     """Re-derive headline numbers with independent one-line pipelines."""
     import subprocess
+    import tempfile
 
     checks: list[dict[str, Any]] = []
+    # the pipelines read the old log format: they run on a translated copy of each log
+    # (LOG-FORMAT-01), while the report keeps naming the original file
+    tmp = tempfile.TemporaryDirectory()
+    copies: dict[str, str] = {}
+    for i, node in enumerate(nodes):
+        copy = Path(tmp.name) / f"{i}.log"
+        with node.path.open("rb") as src, copy.open("wb") as dst:
+            dst.writelines(classic_bytes(src))
+        copies[repr(str(node.path))] = repr(str(copy))
 
     def run(cmd: str) -> str:
+        for name, copy in copies.items():
+            cmd = cmd.replace(name, copy)
         try:
             return subprocess.run(
                 ["sh", "-c", cmd],
@@ -5545,6 +5562,7 @@ def verify(nodes: list[NodeLog], res: dict[str, Any]) -> list[dict[str, Any]]:
             "match": shell.strip() == str(script),
         }
     )
+    tmp.cleanup()
     return checks
 
 

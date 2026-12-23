@@ -42,6 +42,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(REPO / "tools" / "mock"))
 sys.path.insert(0, str(HERE))
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 import gwrx_frame  # noqa: E402
 
@@ -248,6 +249,7 @@ class Node:
     def __init__(self, call: str, transport: Transport, log_path: Optional[Path] = None) -> None:
         self.call, self.transport = call, transport
         self.lines: list[str] = []
+        self.classic = ClassicTranslator()  # lines holds the old form, the raw log the node's
         self.log = open(log_path, "w") if log_path else None
         self._cv = threading.Condition()
         self._stop = threading.Event()
@@ -293,12 +295,14 @@ class Node:
                 break
             if line is None or gen != self._gen:
                 continue
+            seen = self.classic.feed(line)
             with self._cv:
-                self.lines.append(line)
+                if seen is not None:
+                    self.lines.append(seen)
                 self._write_log(line)
                 self._cv.notify_all()
-            if self.watch_boot and BOOT_RE.search(line):
-                self._fire_reboot(line)
+            if seen is not None and self.watch_boot and BOOT_RE.search(seen):
+                self._fire_reboot(seen)
 
     def _fire_reboot(self, line: str) -> None:
         with self._guard:

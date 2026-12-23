@@ -17,6 +17,10 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from typing import Optional
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines, log_lines  # noqa: E402
 
 DEFAULT_SKIP_FN = (
     r"malloc|calloc|realloc|heap_caps|\bnew\b|operator new|strdup|String::|std::"
@@ -323,8 +327,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--skip-fn", default=DEFAULT_SKIP_FN)
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    with open(a.log, errors="replace") as fh:
-        segs = parse_log(fh.read().splitlines())
+    segs = parse_log(list(classic_lines(log_lines(a.log))))
     seg = segs[-1]
     reports = analyse(seg, a.at, a.skip_fn, a.elf, a.toolchain_prefix)
     print(render(seg, reports, a.top))

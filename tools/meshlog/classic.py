@@ -3,8 +3,10 @@
 Everything that is not a complete version 1 line passes through unchanged. A new line becomes
 the old line with the same content, taken from `old_lines.tsv` (packet lines and `[NBR]|...`
 are written by code, in the layout of the current firmware). The recorder's host stamp stays
-in front; the node time is rebuilt from `sys.clock` plus the uptime. An event without an old
-counterpart is dropped and counted.
+in front; the node time is rebuilt from `sys.clock` plus the uptime, the old millis stamp from
+the uptime. A translated line never holds a character that ends a line. Where a line that the
+log tools read lacks a number, it gets a zero. An event without an old counterpart is dropped
+and counted.
 
 Contract: docs/campaign-log-format-20261222.md, section "Translation back (1b)".
 """
@@ -21,7 +23,18 @@ from functools import lru_cache
 from pathlib import Path
 
 from . import reader
-from .reader import EVENTS, NBR_FIELDS, Line, OldPattern, Value, convert_value, parse_line
+from .reader import (
+    EVENTS,
+    NBR_FIELDS,
+    UPTIME_NAME,
+    Line,
+    OldPattern,
+    Sequence,
+    Value,
+    convert_value,
+    parse_line,
+)
+from .writer import CONTROLS, escape_char
 
 _SORTING = Path(__file__).resolve().parents[2] / "docs" / "log-format-sorting.tsv"
 _DAY_S = 86400
@@ -54,6 +67,26 @@ _TIMED: tuple[tuple[str, str], ...] = (
 #: wildcards that are a constant in the firmware: text in front of the placeholder -> constant
 _CONSTANT: dict[str, str] = {"ms (>": "50", " (>": "50"}
 
+#: what a value may not put raw into a translated line (a tab ends no line)
+_RAW_RE = re.compile(rf"(?!\t)[{CONTROLS}]")
+
+#: the line families tools/loganalyse.sh, berglog.py, soakstatus.py and nbrlog.py read: one of
+#: them is written with a placeholder for a missing number rather than not at all
+_READ_BY_TOOLS = (
+    "[LOG] ",
+    "[MC-DBG] ",
+    "[MC-SM] ",
+    "[MC-WARN] ",
+    "[MC-WDT] ",
+    "[HEAP]",
+    "[GW];",
+    "[ETH];",
+    "[WIFI]",
+    "[INSTR-",
+)
+#: of those, the ones the tools count: with a placeholder they still beat a shorter wording
+_SAYS_MORE = ("[LOG] ", "[GW];")
+
 
 @dataclass(slots=True)
 class _Row:
@@ -62,6 +95,10 @@ class _Row:
     captured: frozenset[str]
     wild: int  # wildcards whose content is lost (the node time is not one)
     current: bool = False
+
+    def covers(self, names: frozenset[str]) -> int:
+        """How many of these values the line says."""
+        return len((self.captured | self.pattern.fixed.keys()) & names)
 
 
 def _value_text(value: Value) -> str:
@@ -147,8 +184,17 @@ def _rows() -> dict[str, list[_Row]]:
 
 
 #: the wording to write where the others name the same fact: tools count these lines, or the
-#: others add words that no value backs
-_PREFERRED = frozenset({"OnTXDone", "[DATA]...{text}", "[MC-DBG] CAD_SCAN result={rc:int}"})
+#: others add words that no value backs. The loop gap comes with blanks, as a node prints it by
+#: default (printfdeb removes the ';'); tools/berglog.py matches only that form.
+_PREFERRED = frozenset(
+    {
+        "OnTXDone",
+        "[DATA]...{text}",
+        "[MC-DBG] CAD_SCAN result={rc:int}",
+        "[AUDIO];err;missing;{file}",  # tools/bench/tdeck_harness.py asserts it
+        "[INSTR-LOOP] gap ms {gap_ms:int} in {in} section_ms {section_ms:int} sections_ms {sections_ms:int}",
+    }
+)
 
 
 def _searched_rank(pattern: str) -> int:
@@ -160,24 +206,60 @@ def _searched_rank(pattern: str) -> int:
     return 2 if pattern.startswith(("[MC-DBG] ", "[MC-SM] ")) else 3
 
 
+def _rank(row: _Row, given: frozenset[str]) -> tuple[int, int, int, bool, int, int]:
+    """Most values covered; where one fact has several wordings, the one the tools search for;
+    then the one that names a value in its words (`[RING] full`), the current firmware's wording,
+    the fewest wildcards and the most literal text."""
+    return (
+        -row.covers(given),
+        _searched_rank(row.pattern.pattern),
+        -len(row.pattern.fixed),
+        not row.current,
+        row.wild,
+        -row.pattern.weight,
+    )
+
+
 @lru_cache(maxsize=4096)
-def _candidates(event: str, names: frozenset[str]) -> tuple[_Row, ...]:
-    """Rows that can be filled from these names, the best one first."""
+def _candidates(event: str, names: frozenset[str], derived: bool) -> tuple[_Row, ...]:
+    """Rows that can be filled from these names, the best one first. A millis stamp that was
+    only `derived` from the uptime can fill a row, but does not count for it."""
+    given = names - {UPTIME_NAME} if derived else names
     fits = [
         r for r in _rows().get(event, ()) if r.captured <= names and r.pattern.fixed.keys() <= names
     ]
-    # most values covered; where one fact has several wordings, the one the tools search for;
-    # then the current firmware's wording, the fewest wildcards and the most literal text
-    fits.sort(
-        key=lambda r: (
-            -len(r.captured | r.pattern.fixed.keys()),
-            _searched_rank(r.pattern.pattern),
-            not r.current,
-            r.wild,
-            -r.pattern.weight,
-        )
-    )
-    return tuple(fits)
+    return tuple(sorted(fits, key=lambda r: _rank(r, given)))
+
+
+def _placeholder(name: str, kind: str | None) -> str | None:
+    """A neutral word for a missing value, None where there is none. Never for a measured value
+    or a counter: a tool would take the zero for a reading, so such a line is dropped and counted.
+    """
+    if name == "tag":
+        return "mon"
+    return "0" if name in ("ferr", "slot") and kind in ("int", "num") else None
+
+
+@lru_cache(maxsize=4096)
+def _partial(event: str, names: frozenset[str], derived: bool) -> tuple[_Row, ...]:
+    """The lines the tools read that lack only values with a placeholder, the best one first."""
+    given = names - {UPTIME_NAME} if derived else names
+    fits = []
+    for row in _rows().get(event, ()):
+        missing = row.captured - names
+        if (
+            not missing
+            or not row.pattern.pattern.startswith(_READ_BY_TOOLS)
+            or not row.pattern.fixed.keys() <= names
+            # a line that says neither what it is nor most of its values would be invented
+            or not (row.pattern.fixed or len(row.captured & given) >= len(missing))
+            or any(
+                _placeholder(name, kind) is None for _, name, kind in row.parts if name in missing
+            )
+        ):
+            continue
+        fits.append(row)
+    return tuple(sorted(fits, key=lambda r: _rank(r, given)))
 
 
 def _fill(row: _Row, values: dict[str, Value], clock: str) -> str | None:
@@ -208,7 +290,7 @@ def _fill(row: _Row, values: dict[str, Value], clock: str) -> str | None:
                 out.append(known)
             stars += 1
             continue
-        text = _as_old(values[name], kind)
+        text = _as_old(values[name], kind) if name in values else _placeholder(name, kind)
         if text is None:
             return None
         if kind == "dump" and text and row.parts[i + 1][1]:
@@ -237,27 +319,29 @@ def _via_label(via: str, kind: str) -> str:
     return via.upper().replace("_", "-")
 
 
-def _packet(event: str, v: dict[str, Value]) -> str | None:
-    if not {"via", "len", "type", "msg", "hop"} <= v.keys():
+_TAIL = (("rssi", "RSSI:"), ("snr", "SNR:"), ("dupflag", "DUP:"), ("own", "OWN:"))
+
+
+def _packet(event: str, v: dict[str, Value], derived: bool) -> str | None:
+    if not {"via", "type", "msg", "len", "hop"} <= v.keys():
         return None
     label = _via_label(str(v["via"]), event)
     ack = v["type"] == "A" and ("flags" in v or "ack" in v)
     if ack and label == "TX-LoRa ":
         label = "TX-Lora "
     head = f"{label} {_num(v['len'], 3)} {v['type']} x{v['msg']} H{v['hop']}"
-    tail = ""
-    if {"rssi", "snr", "dupflag", "own", "ms"} <= v.keys():
-        tail = (
-            f" RSSI:{_value_text(v['rssi'])} SNR:{_value_text(v['snr'])}"
-            f" DUP:{v['dupflag']} OWN:{v['own']} t={v['ms']}"
-        )
+    tail = "".join(f" {word}{_value_text(v[name])}" for name, word in _TAIL if name in v)
+    if UPTIME_NAME in v and (tail or not derived):
+        tail += f" t={v[UPTIME_NAME]}"
     if ack:
         if "ack" not in v:
             return f"{head} {v['flags']}{tail}"
         flags = " ".join(str(v[k]) for k in ("flags", "flags2") if k in v)
         return f"{head} x{v['ack']} {flags}{tail}"
-    if not {"srv", "track", "mesh"} <= v.keys():
+    if not v.keys() & {"srv", "track", "mesh", "src", "dst"}:
         return head + (f" {v['text']}" if "text" in v else "") + tail
+    if not {"srv", "track", "mesh"} <= v.keys():
+        return None
     head += f" S{v['srv']} T{v['track']} M{v['mesh']} "
     if "src" in v and "dst" in v:
         path = _value_text(v.get("path", []))
@@ -286,9 +370,13 @@ def _nbr(v: dict[str, Value]) -> str | None:
         names = spec[0].split()
         if kind == "DROP" and str(v.get("why")) in ("RPT", "SYMBUF"):
             names = ["up", "why", "src" if v["why"] == "RPT" else "n"]
-        for name in names:
-            if name not in v:
-                break
+        last = max((i for i, name in enumerate(names) if name in v), default=-1)
+        for name in names[: last + 1]:
+            if name not in v:  # keep the fields behind it in their places
+                if EVENTS["nbr.rec"].values.get(name) in ("int", "float"):
+                    return None
+                out.append("")
+                continue
             value = v[name]
             if name in ("lat", "lon") and isinstance(value, int | float):
                 out.append(f"{value:.5f}")
@@ -304,17 +392,39 @@ def old_text(line: Line, clock: str = "00:00:00") -> str | None:
 
     `clock` is the node time "HH:MM:SS" at that line; it is used where the old line had one.
     """
+    body = _body(line, clock)
+    return None if body is None else _RAW_RE.sub(lambda m: escape_char(m[0]), body)
+
+
+def _body(line: Line, clock: str) -> str | None:
     event, values = line.event, line.values
-    body: str | None = None
-    if event in ("rx.pkt", "tx.pkt"):
-        packet = _packet(event, values)
-        if packet is not None:
-            return f"{clock} {packet}"
     if event == "nbr.rec":
         return _nbr(values)
-    for row in _candidates(event, frozenset(values)):
+    if event == "gw.keep" and "text" not in values:
+        values = {"ok": 1, **values}  # the firmware writes no other value; berglog counts the line
+    derived = UPTIME_NAME not in values and line.uptime is not None
+    if derived:  # what millis() said, wrap included
+        values = {**values, UPTIME_NAME: round(line.uptime * 1000) % 2**32}
+    if event in ("rx.pkt", "tx.pkt"):
+        packet = _packet(event, values, derived)
+        if packet is not None:
+            return f"{clock} {packet}"
+    names = frozenset(values)
+    body, covered = None, 0
+    given = names - {UPTIME_NAME} if derived else names
+    for row in _candidates(event, names, derived):
         body = _fill(row, values, clock)
         if body is not None:
+            covered = row.covers(given)
+            break
+    # a placeholder line replaces an exact one only if that one says less of what is there
+    for row in _partial(event, names, derived):
+        if body is not None and not (
+            row.pattern.pattern.startswith(_SAYS_MORE) and row.covers(given) > covered
+        ):
+            continue
+        if (filled := _fill(row, values, clock)) is not None:
+            body = filled
             break
     if body is None:
         return None
@@ -325,52 +435,84 @@ def old_text(line: Line, clock: str = "00:00:00") -> str | None:
 
 
 class _Clock:
-    """Node time of day from `sys.clock` and the uptime."""
+    """Node time of day from `sys.clock` and the uptime. Before the first `sys.clock` of a boot
+    it is the recorder's dated stamp, without one `00:00:00`, as the node printed it then."""
 
     def __init__(self) -> None:
         self.offset: float | None = None
-        self.uptime = 0.0
+        self.sequence = Sequence()
 
     def at(self, line: Line) -> str:
-        if line.uptime < self.uptime:  # reboot: the old clock is gone
+        if self.sequence.step(line.number, line.uptime)[1]:  # reboot: the old clock is gone
             self.offset = None
-        self.uptime = line.uptime
         if line.event == "sys.clock":
             m = re.search(r"(\d\d):(\d\d):(\d\d)", str(line.values.get("time", "")))
             if m:
                 self.offset = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) - line.uptime
-        s = int((self.offset or 0.0) + line.uptime + 0.0005) % _DAY_S
+        if self.offset is None:
+            host = line.host_time
+            return f"{host:%H:%M:%S}" if host else "00:00:00"
+        s = int(self.offset + line.uptime + 0.0005) % _DAY_S
         return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}"
 
 
-def classic_lines(lines: Iterable[str], dropped: Counter[str] | None = None) -> Iterator[str]:
-    """Raw lines in, raw lines out, one at a time.
+def dropped_summary(dropped: Counter[str]) -> str:
+    """The one line that reports events without an old form."""
+    most = ", ".join(f"{k} {v}" for k, v in dropped.most_common(5))
+    return f"meshlog: {dropped.total()} events without an old line ({most})"
 
-    Lines keep their line end. `dropped`, if given, counts per event the new lines that have no
-    old counterpart and are left out; `sys.clock` is not counted, it only sets the clock.
+
+def one_cr(line: str) -> str:
+    """A line split at `\\n`, without the one carriage return in front of it."""
+    if line.endswith("\r\n"):
+        return line[:-2] + "\n"
+    return line.removesuffix("\r")
+
+
+class ClassicTranslator:
+    """One node's lines, one at a time; holds the node clock between them.
+
+    `dropped`, if given, counts per event the new lines that have no old counterpart;
+    `sys.clock` is not counted, it only sets the clock.
     """
-    clock = _Clock()
-    for text in lines:
-        if "~1 " not in text:
-            yield text
-            continue
-        line = parse_line(text)
-        if line.format != "new" or line.version != 1 or line.broken or line.uptime is None:
-            yield text
-            continue
-        now = clock.at(line)
-        if line.event == "sys.clock":
-            continue
-        body = old_text(line, now)
+
+    def __init__(self, dropped: Counter[str] | None = None) -> None:
+        self.dropped = dropped
+        self._clock = _Clock()
+
+    def feed(self, line: str) -> str | None:
+        """The old line for `line`, with its line end; None for an event without one.
+
+        Everything that is not a complete version 1 line comes back unchanged. Feed complete
+        lines: the start of a cut new line can look complete.
+        """
+        if "~1 " not in line:
+            return line
+        parsed = parse_line(line)
+        if parsed.format != "new" or parsed.version != 1 or parsed.broken or parsed.uptime is None:
+            return line
+        now = self._clock.at(parsed)
+        if parsed.event == "sys.clock":
+            return None
+        body = old_text(parsed, now)
         if body is None:
-            if dropped is not None:
-                dropped[line.event] += 1
-            continue
-        yield line.prefix + body + text[len(text.rstrip("\r\n")) :]
+            if self.dropped is not None:
+                self.dropped[parsed.event] += 1
+            return None
+        return parsed.prefix + body + line[len(line.rstrip("\r\n")) :]
+
+
+def classic_lines(lines: Iterable[str], dropped: Counter[str] | None = None) -> Iterator[str]:
+    """Raw lines in, raw lines out, one at a time; lines keep their line end."""
+    translator = ClassicTranslator(dropped)
+    for text in lines:
+        old = translator.feed(text)
+        if old is not None:
+            yield old
 
 
 def open_classic(path: str | Path, dropped: Counter[str] | None = None) -> ClassicLog:
-    """A log (plain or .gz) as old text lines, decoded like `open(path, errors="replace")`."""
+    """A log (plain or .gz) as old text lines, split at `\\n` only, undecodable bytes replaced."""
     return ClassicLog(path, dropped)
 
 
@@ -379,8 +521,8 @@ class ClassicLog:
 
     def __init__(self, path: str | Path, dropped: Counter[str] | None = None) -> None:
         opener = gzip.open if str(path).endswith(".gz") else open
-        self._fh = opener(path, "rt", encoding="utf-8", errors="replace")
-        self._lines = classic_lines(self._fh, dropped)
+        self._fh = opener(path, "rt", encoding="utf-8", errors="replace", newline="\n")
+        self._lines = map(one_cr, classic_lines(self._fh, dropped))
 
     def __iter__(self) -> ClassicLog:
         return self

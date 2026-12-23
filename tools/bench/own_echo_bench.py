@@ -40,6 +40,9 @@ from collections import Counter
 from pathlib import Path
 from typing import NamedTuple, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines, log_lines  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
@@ -497,7 +500,7 @@ class Bench:
             if not ok:
                 rc = rc or 3
         if self.sends:
-            lines = {c: self.log_path(c).read_text(errors="replace").splitlines() for c in self.nodes}
+            lines = {c: read_log_lines(self.log_path(c)) for c in self.nodes}
             res = analyse(self.sends, lines, tuple(self.a.field))
             res |= {"tag": self.a.tag, "stamp": self.stamp, "rc": rc, "reasons": self.reasons,
                     "sends": self.sends}
@@ -508,8 +511,12 @@ class Bench:
         return rc
 
 
+def read_log_lines(path: Path) -> list[str]:
+    return list(classic_lines(log_lines(path)))
+
+
 def reanalyse_group(files: dict[str, Path], field: tuple[str, ...]) -> dict:
-    lines = {c: p.read_text(errors="replace").splitlines() for c, p in files.items()}
+    lines = {c: read_log_lines(p) for c, p in files.items()}
     sends = [s for c, ls in lines.items() for s in extract_sends(c, ls)]
     return analyse(sends, lines, field) | {"sends": sends}
 

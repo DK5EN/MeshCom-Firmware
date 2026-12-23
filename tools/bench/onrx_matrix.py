@@ -59,6 +59,7 @@ from typing import Any, Callable, Iterable, Protocol
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mc_console  # noqa: E402
+from meshlog_input import classic_lines, log_lines  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = REPO / "tools" / "bench" / "runs" / "harness"
@@ -426,8 +427,13 @@ def run_arm(
     return capture_error, errors
 
 
+def read_log_lines(log: Path) -> list[str]:
+    """A raw console log, new-format lines translated into the lines the patterns know."""
+    return list(classic_lines(log_lines(log)))
+
+
 def write_report(log: Path, arm: str) -> dict[str, Any]:
-    res = analyse(log.read_text(errors="replace").splitlines(), arm)
+    res = analyse(read_log_lines(log), arm)
     log.with_suffix(".json").write_text(json.dumps(res, indent=2) + "\n")
     print(format_table(res))
     return res
@@ -530,7 +536,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--analyse", type=Path, help="analyse an existing log offline and exit")
     a = ap.parse_args(argv)
     if a.analyse:
-        res = analyse(a.analyse.read_text(errors="replace").splitlines(), a.arm)
+        res = analyse(read_log_lines(a.analyse), a.arm)
         print(format_table(res))
         print(json.dumps(res))
         return 0

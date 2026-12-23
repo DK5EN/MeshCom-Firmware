@@ -38,6 +38,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_bytes  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 
 #: topic package -> data sub-directory the generators read (question numbers of the standard
@@ -82,7 +85,7 @@ def normalize(logs: Path, work: Path, overrides: dict[str, str]) -> list[Path]:
             print(f"normalize {src.name} -> {dst.relative_to(work)} (up to date)")
             continue
         with src.open("rb") as fi, dst.open("wb") as fo:
-            for line in fi:
+            for line in classic_bytes(fi):
                 fo.write(_ONE_SPACE_PREFIX.sub(rb"\1  ", line.replace(b"\r", b"")))
         print(f"normalize {src.name} -> {dst.relative_to(work)}")
     if not out:

@@ -43,3 +43,6 @@ Regression tests: `python3 -m unittest tools/bench/experiments/test_apreboot.py`
 transcripts plus the phase machine end to end against a fake serial port, no hardware). Operator
 runbook, pass criteria and prerequisites: `docs/bench-ap-reboot.md`.
 - `ntpsync.py` — NTP-01: triggert --ntpsync in Schleife, misst ok/timeout + rtt-Verteilung (--parse-only fuer alte Logs)
+
+The scripts in this folder are finished one-off work and read the old log format only. Convert a new
+recording first with `python3 -m tools.meshlog classic NEW > OLD`.

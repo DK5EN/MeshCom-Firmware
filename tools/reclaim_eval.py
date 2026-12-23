@@ -25,11 +25,17 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 STAT_RE = re.compile(
     r"^(?P<ts>\S+ \S+)\s+\S+ \[LOG\] STAT .*?ringmax=(?P<ringmax>\d+)/(?P<ringcap>\d+) "
     r"drop=(?P<drop>[\d/]+) .*?heap=(?P<heap>\d+) .*?up=(?P<up>\d+)"
 )
-HEAP_RE = re.compile(r"^(?P<ts>\S+ \S+).*\[HEAP\]\S*;(?P<heap>\d+);")
+#: the free heap is the first number behind the tag (and the node time, if it stands there)
+HEAP_RE = re.compile(
+    r"^(?P<ts>\S+ \S+).*\[HEAP\](?:C(?:new|dis))?(?:[; ]\d\d:\d\d:\d\d)?[; ](?P<heap>\d+)[; ]"
+)
 INIT_RE = re.compile(r"^(?P<ts>\S+ \S+).*\[INIT\]\.\.\.build (?P<build>[^\n]+)")
 OVERFLOW_RE = re.compile(r"^(?P<ts>\S+ \S+).*RING_OVERFLOW buf=(?P<buf>\w+)(?: lost=(?P<lost>\d+))?")
 PHONE_LOST_RE = re.compile(r"^(?P<ts>\S+ \S+).*BLEtoPhone RingBuff added .* lost=(?P<lost>-?\d+)")
@@ -57,7 +63,7 @@ def scan(paths: list[Path], since: str | None) -> Result:
     last_up: int | None = None
     for p in paths:
         with p.open(errors="replace") as fh:
-            for line in fh:
+            for line in classic_lines(fh):
                 r.lines += 1
                 ts = line[:19]
                 if since and ts < since:

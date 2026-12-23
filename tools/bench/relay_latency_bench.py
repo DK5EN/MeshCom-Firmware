@@ -30,6 +30,7 @@ from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mc_console  # noqa: E402
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 OWN_CALLS = ("DK5EN-1", "DK5EN-14", "DK5EN-90", "DK5EN-92")
 RELAY_WR_RE = re.compile(r"RING_WRITE slot=\d+ type=\w+ status=\w+ len=\d+ msg_id=([0-9A-F]{8}) queued=\S+ src=rx_relay")
@@ -40,11 +41,16 @@ DMACK_RE = re.compile(r"\[RETX\] DM-ACK for retid:\d+ stop retransmit msg-id:([0
 
 
 class Reader(threading.Thread):
-    """Line-splits one console stream, stamps each line with host monotonic time."""
+    """Line-splits one console stream, stamps each line with host monotonic time.
 
-    def __init__(self, con: mc_console.Console, name: str, out: "queue.Queue[tuple[float, str, str]]") -> None:
+    Queued per line: time, stream, the line as sent, the line in the old form (None without one).
+    """
+
+    def __init__(self, con: mc_console.Console, name: str,
+                 out: "queue.Queue[tuple[float, str, str, str | None]]") -> None:
         super().__init__(daemon=True)
         self.con, self.name, self.out = con, name, out
+        self.classic = ClassicTranslator()
         self.stop = False
 
     def run(self) -> None:
@@ -60,7 +66,8 @@ class Reader(threading.Thread):
             buf += d
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)
-                self.out.put((time.monotonic(), self.name, line.decode(errors="replace").rstrip("\r")))
+                text = line.decode(errors="replace").rstrip("\r")
+                self.out.put((time.monotonic(), self.name, text, self.classic.feed(text)))
 
 
 def stats(vals: list[float]) -> dict:
@@ -88,7 +95,7 @@ def main() -> int:
     log_path = Path(a.log) if a.log else Path(a.out).with_suffix(".log")
     log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    q: "queue.Queue[tuple[float, str, str]]" = queue.Queue()
+    q: "queue.Queue[tuple[float, str, str, str | None]]" = queue.Queue()
     snd = mc_console.Console(a.sender_host, call=a.sender_call)
     rly = mc_console.Console(a.relay_host, call=a.relay_call)
     snd.connect()
@@ -107,10 +114,12 @@ def main() -> int:
         nonlocal pending
         while True:
             try:
-                t, who, line = q.get_nowait()
+                t, who, raw, line = q.get_nowait()
             except queue.Empty:
                 return
-            lf.write(f"{t:.3f} {who} {line}\n")
+            lf.write(f"{t:.3f} {who} {raw}\n")
+            if line is None:
+                continue
             if who == "R":
                 m = RELAY_WR_RE.search(line)
                 if m:

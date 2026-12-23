@@ -24,6 +24,10 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from meshlog_input import classic_lines  # noqa: E402
 
 NODE_FILES = {"DK5EN-1": "DK5EN-1.log", "DK5EN-90": "DK5EN-90.log"}
 OWN_CALLS = ("DK5EN-1", "DK5EN-90")
@@ -126,7 +130,7 @@ def parse_log(path: str, node: str, base: dt.date) -> List[Ev]:
     prev_sod = -1
     seq = 0
     with open(path, errors="replace") as f:
-        for line in f:
+        for line in classic_lines(f):
             line = line.rstrip("\n")
             m = PFX.match(line)
             if not m:
@@ -662,7 +666,7 @@ def table_anom(run: Run) -> None:
         # anomaly classes need the raw lines even for kinds that classify() ignored: re-read the file
         lines: List[str] = []
         with open(os.path.join(run.d, NODE_FILES[node]), errors="replace") as f:
-            for line in f:
+            for line in classic_lines(f):
                 m = PFX.match(line.rstrip("\n"))
                 if m:
                     r = m.group(4)

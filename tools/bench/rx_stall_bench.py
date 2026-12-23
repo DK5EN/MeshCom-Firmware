@@ -54,6 +54,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 import onrx_matrix  # noqa: E402  (ONRX parser and percentile, reused unchanged)
+from meshlog_input import ClassicTranslator, classic_lines, log_lines  # noqa: E402
 
 RUNS_DIR = HERE / "runs" / "harness"
 GROUP = "TEST"
@@ -276,6 +277,7 @@ class NodeCapture:
 
         self.name, self.host, self.call, self.path = name, host, call, path
         self.lines: list[str] = []
+        self.classic = ClassicTranslator()  # lines holds the old form, the raw log the node's
         self._con = mc_console.Console(host, call=call)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -297,8 +299,10 @@ class NodeCapture:
             ln = ln.rstrip("\r")
             stamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]
             self._fh.write(f"{stamp} {ln}\n")
-            with self._lock:
-                self.lines.append(ln)
+            seen = self.classic.feed(ln)
+            if seen is not None:
+                with self._lock:
+                    self.lines.append(seen)
         self._fh.flush()
 
     def _run(self) -> None:
@@ -466,10 +470,13 @@ def run_live(args: argparse.Namespace) -> int:
 
 def run_offline(args: argparse.Namespace) -> int:
     dut_log, ref_log = (Path(p) for p in args.analyse)
-    sender_lines = Path(args.sender_log).read_text(errors="replace").splitlines() if args.sender_log else None
+    def read(path: Path) -> list[str]:
+        return list(classic_lines(log_lines(path)))
+
+    sender_lines = read(Path(args.sender_log)) if args.sender_log else None
     summary = analyse(
-        dut_log.read_text(errors="replace").splitlines(),
-        ref_log.read_text(errors="replace").splitlines(),
+        read(dut_log),
+        read(ref_log),
         sent=args.sent, sender_lines=sender_lines, sender_call=args.sender_call, arm=args.arm,
     )
     if args.json:

@@ -41,6 +41,9 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines  # noqa: E402
+
 TS_RE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:\.(\d+))?\s+(.*)$")
 TAG_RE = re.compile(r"\[(INSTR-[A-Z]+|AU)\](.*)$")
 AU_KINDS = {"check", "install", "dl", "stage", "refuse"}
@@ -182,7 +185,7 @@ def iter_lines(paths: list[Path]):
     n = 0
     for p in paths:
         with open(p, encoding="utf-8", errors="replace") as fh:
-            for line in fh:
+            for line in classic_lines(fh):
                 m = TS_RE.match(line.rstrip("\r\n"))
                 if not m:
                     continue

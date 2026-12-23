@@ -19,6 +19,13 @@ HERE = Path(__file__).resolve().parent
 MAX_LINE = 8192
 #: Running numbers wrap here.
 NUMBER_MOD = 65536
+#: a line up to this many numbers back, its uptime at most so much lower, was only overtaken
+REORDER_NUMBERS = 16
+REORDER_S = 2.0
+#: the millis stamp of old lines (`t=`, `ts=`, `;ms;`). The new format carries it as the uptime,
+#: so events.tsv does not list it; a new line has it only where the two differ.
+UPTIME_NAME = "ms"
+_RAW_STAMP_RE = re.compile(r"(\d{1,6}+)\.(\d\d)h\.(\d\d)m\.(\d\d)s\.(\d{1,3}+)")
 
 Value = str | int | float | list[str]
 
@@ -30,6 +37,7 @@ class Event:
     gate: str
     values: dict[str, str]  # name -> type, in the order the writer uses
     meaning: str
+    core: bool = False  # covered by the promise of stability (docs/log-format.md, section 7)
 
 
 @dataclass(slots=True)
@@ -48,11 +56,17 @@ class Line:
     gap: int = 0  # lines lost just before this one (read_log)
     reboot: bool = False  # the node restarted just before this one (read_log)
     wall: datetime | None = None  # node wall clock of a new line, from sys.clock (read_log)
+    late: bool = False  # overtaken by a later line on its way here (read_log)
 
     @property
     def host_time(self) -> datetime | None:
         stamp = self.prefix.strip().strip("[]").rstrip("Z")
         try:
+            if m := _RAW_STAMP_RE.fullmatch(stamp):  # days since 1970, then the time of day
+                days, hours, minutes, seconds, ms = map(int, m.groups())
+                return datetime(1970, 1, 1) + timedelta(
+                    days=days, hours=hours, minutes=minutes, seconds=seconds, milliseconds=ms
+                )
             if stamp[4:5] == "-":
                 return datetime.fromisoformat(stamp)
             if len(stamp) > 10 and stamp[:10].isdigit() and stamp[10] == ".":  # epoch seconds
@@ -67,9 +81,9 @@ def _load_events() -> dict[str, Event]:
     with open(HERE / "events.tsv", encoding="utf-8") as fh:
         next(fh)
         for row in fh:
-            name, level, gate, values, meaning = row.rstrip("\n").split("\t")
+            name, level, gate, values, meaning, core = row.rstrip("\n").split("\t")
             pairs = dict(v.split(":") for v in values.split())
-            out[name] = Event(name, level, gate, pairs, meaning)
+            out[name] = Event(name, level, gate, pairs, meaning, core == "core")
     return out
 
 
@@ -96,7 +110,10 @@ def _typed(event: str, raw: dict[str, str]) -> dict[str, Value]:
     spec = EVENTS.get(event)
     if spec is None:
         return dict(raw)
-    return {k: convert_value(spec.values.get(k), v) for k, v in raw.items()}
+    return {
+        k: convert_value(spec.values.get(k, "int" if k == UPTIME_NAME else None), v)
+        for k, v in raw.items()
+    }
 
 
 # ---------------------------------------------------------------- old_lines.tsv
@@ -309,9 +326,11 @@ _ACK_REST_RE = re.compile(
     r"| (?P<b6>[0-9A-Fa-f]{2}))\s*+\Z"
 )
 _TAIL_RE = re.compile(
-    r" RSSI:(?P<rssi>-?\d++) SNR:(?P<snr>-?\d++) DUP:(?P<dupflag>[nd]) OWN:(?P<own>[-e]) "
-    r"t=(?P<ms>\d++)\s*+\Z"
+    r"(?: RSSI:(?P<rssi>-?\d++))?+(?: SNR:(?P<snr>-?\d++))?+(?: DUP:(?P<dupflag>[nd]))?+"
+    r"(?: OWN:(?P<own>[-e]))?+(?: t=(?P<ms>\d++))?+\s*+\Z"
 )
+#: a tail starts with the first of its values that is there
+_TAIL_STARTS = (" RSSI:", " SNR:", " DUP:", " OWN:", " t=")
 _FLAGS_RE = re.compile(r" S(?P<srv>\d) T(?P<track>\d) M(?P<mesh>[0-9A-Fa-f]{2}) ?+")
 _TRAILER_RE = re.compile(
     r" HW:(?P<hw>\d++) MOD:(?P<mod>[0-9A-Fa-f]/\d++)(?: FCS:(?P<fcs>[0-9A-Fa-f]{4}))?+"
@@ -335,10 +354,12 @@ def _packet(body: str) -> tuple[str, dict[str, str], bool] | None:
     event, got["via"] = _via(got["via"])
     got["len"] = str(int(got["len"]))
     rest = body[m.end() :]
-    at = rest.rfind(" RSSI:")
-    if at >= 0 and (tail := _TAIL_RE.match(rest, at)):
-        got.update(tail.groupdict())
-        rest = rest[:at]
+    for start in _TAIL_STARTS:
+        at = rest.rfind(start)
+        if at >= 0 and (tail := _TAIL_RE.match(rest, at)):
+            got.update({k: v for k, v in tail.groupdict().items() if v is not None})
+            rest = rest[:at]
+            break
     if got["type"] == "A":
         ack = _ACK_REST_RE.match(rest)
         if not ack:
@@ -425,16 +446,23 @@ def _nbr(body: str) -> tuple[dict[str, str], bool]:
 
 _NEW_RE = re.compile(
     r"~1 (?P<uptime>\d{1,12}+\.\d{3}) (?P<number>\d{1,5}+) (?P<level>[EWID]) "
-    r"(?P<event>[a-z0-9_]{1,32}+\.[a-z0-9_]{1,32}+)(?= |\Z)"
+    r"(?P<event>[a-z0-9_]{1,32}+\.[a-z0-9_]{1,32}+)(?= |\Z)",
+    re.ASCII,
 )
-_VERSION_RE = re.compile(r"~(\d{1,3}+)(?= |\Z)")
 _NAME_RE = re.compile(r"([A-Za-z0-9_]{1,40}+)=")
-_QUOTED_RE = re.compile(r'"((?:[^"\\]++|\\.)*+)"\s*+\Z')
-_ESCAPE_RE = re.compile(r"\\(?:x([0-9A-Fa-f]{2})|(.))")
+_QUOTED_RE = re.compile(r'"((?:[^"\\]++|\\.)*+)"[ \t]*+\Z')
+#: a run of `\xNN` is the UTF-8 bytes of the characters it stands for
+_ESCAPE_RE = re.compile(r"((?:\\x[0-9A-Fa-f]{2})++)|\\(.)")
+
+
+def _unescaped(m: re.Match[str]) -> str:
+    if m[1] is None:
+        return m[2]
+    return bytes.fromhex(m[1].replace("\\x", "")).decode("utf-8", "replace")
 
 
 def _unescape(text: str) -> str:
-    return _ESCAPE_RE.sub(lambda m: chr(int(m[1], 16)) if m[1] else m[2], text)
+    return _ESCAPE_RE.sub(_unescaped, text)
 
 
 def _new(line: Line, body: str, version: int) -> None:
@@ -474,6 +502,18 @@ def _new(line: Line, body: str, version: int) -> None:
 
 # ---------------------------------------------------------------- one line
 
+#: The marker of a new line, alone or behind a recorder stamp: up to 48 characters out of digits,
+#: blanks, tabs and `:.,+-/TZ[]`, the last one a blank or tab (docs/log-format.md, section 2), or
+#: the raw terminal stamp `[20689.05h.55m.30s.813] `, or `12.345 R ` of
+#: tools/bench/relay_latency_bench.py (R and S: which of its two nodes). Other letters of a log
+#: line end the stamp, so a `~1` inside an old line is never a marker.
+_NEW_START_RE = re.compile(
+    r"(?P<stamp>(?:(?:\d{1,12}+\.\d{1,9}+ [SR]|[0-9 \t:.,+\-/TZ\[\]]{0,47}"
+    r"|\[\d++\.\d++h\.\d++m\.\d++s\.\d++\])[ \t])?+)"
+    r"~(?P<version>\d{1,3}+)(?= |\Z)",
+    re.ASCII,
+)
+#: recorder stamps in front of old lines
 _PREFIX_RE = re.compile(
     r"(?:\[?\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,9}+)?+(?:Z|[+-]\d\d:?\d\d)?+\]?"
     r"|\[\d++\.\d++h\.\d++m\.\d++s\.\d++\]"
@@ -491,12 +531,13 @@ def parse_line(text: str) -> Line:
         text = bytes(text).decode("utf-8", "replace") if isinstance(text, bytes) else ""
     line = Line(text.rstrip("\r\n"))
     body = line.raw
+    if m := _NEW_START_RE.match(body):
+        line.prefix = m["stamp"]
+        _new(line, body[len(line.prefix) :], int(m["version"]))
+        return line
     if m := _PREFIX_RE.match(body):
         line.prefix = m[0]
         body = body[m.end() :]
-    if body.startswith("~") and (version := _VERSION_RE.match(body)):
-        _new(line, body, int(version[1]))
-        return line
     body = body.strip()
     if m := _NODE_TIME_RE.match(body):
         line.node_time = m[1]
@@ -539,25 +580,53 @@ def _clock(value: Value) -> datetime | None:
         return None
 
 
+class Sequence:
+    """Lost lines, reboots and late lines of one node, from running number and uptime."""
+
+    def __init__(self) -> None:
+        self.last: tuple[int, float] | None = None  # of the newest line
+        self.missing: set[int] = set()  # numbers counted as lost, the latest ones
+
+    def step(self, number: int, uptime: float) -> tuple[int, bool, bool]:
+        """(lines lost just before, the node restarted, the line is a late one)."""
+        if self.last is None:
+            self.last = (number, uptime)
+            return 0, False, False
+        newest, up = self.last
+        step = (number - newest) % NUMBER_MOD
+        back = -step % NUMBER_MOD
+        if (
+            0 < back <= REORDER_NUMBERS
+            and number in self.missing
+            and 0 <= round(up - uptime, 3) <= REORDER_S
+        ):
+            self.missing.discard(number)
+            return 0, False, True
+        self.last = (number, uptime)
+        if uptime < up or step > NUMBER_MOD // 2:
+            self.missing.clear()
+            return 0, True, False
+        self.missing = {n for n in self.missing if (number - n) % NUMBER_MOD <= REORDER_NUMBERS}
+        self.missing |= {
+            (number - k) % NUMBER_MOD for k in range(1, min(step, REORDER_NUMBERS + 1))
+        }
+        return max(step - 1, 0), False, False
+
+
 def read_log(source: str | Path | Iterable[str]) -> Iterator[Line]:
-    """Stream a log: parsed lines with `gap`, `reboot` and `wall` filled for new lines."""
+    """Stream a log: parsed lines with `gap`, `reboot`, `late` and `wall` for new lines."""
     if isinstance(source, str | Path):
         with open_log(source) as fh:
             yield from read_log(fh)
         return
-    last: tuple[int, float] | None = None
+    sequence = Sequence()
     boot: datetime | None = None
     for text in source:
         line = parse_line(text)
         if line.number is not None:
-            if last is not None:
-                step = (line.number - last[0]) % NUMBER_MOD
-                if line.uptime < last[1] or step > NUMBER_MOD // 2:
-                    line.reboot = True
-                    boot = None
-                elif step > 1:
-                    line.gap = step - 1
-            last = (line.number, line.uptime)
+            line.gap, line.reboot, line.late = sequence.step(line.number, line.uptime)
+            if line.reboot:
+                boot = None
             if line.event == "sys.clock" and (now := _clock(line.values.get("time", ""))):
                 try:
                     boot = now - timedelta(seconds=line.uptime)

@@ -1,0 +1,49 @@
+{"file": "old.log", "line": 1, "format": "old", "event": "rx.pkt", "values": {"via": "mh", "len": 64, "type": "!", "msg": "E9F11102", "hop": "02", "srv": 0, "track": 1, "mesh": "00", "hw": 43, "mod": "8/8", "fcs": "101D", "fw": 40, "fwsub": "a", "lh": "AB", "src": "DK5EN-91", "path": ["DK5EN-92"], "dst": "*", "text": "4800.00N/01100.00E-Test"}}
+{"file": "old.log", "line": 2, "format": "old", "event": "rx.pkt", "values": {"via": "log", "len": 64, "type": "!", "msg": "E9F11102", "hop": "02", "rssi": -112, "snr": -7, "dupflag": "n", "own": "-", "ms": 86395120, "srv": 0, "track": 1, "mesh": "00", "hw": 43, "mod": "8/8", "fcs": "101D", "fw": 40, "fwsub": "a", "lh": "AB", "src": "DK5EN-91", "path": ["DK5EN-92"], "dst": "*", "text": "4800.00N/01100.00E-Test"}}
+{"file": "old.log", "line": 3, "format": "old", "event": "relay.queue", "values": {"msg": "E9F11102", "type": "!", "hop": "02", "res": "tx", "prio": 3, "slot": 4}}
+{"file": "old.log", "line": 4, "format": "old", "event": "tx.start", "values": {"msg": "E9F11102", "type": "!", "hop": "02", "prio": 3, "src": "r", "wait": 3770, "q": 1, "cad": 0, "len": 64, "ms": 86398890}}
+{"file": "old.log", "line": 5, "format": "old", "event": "tx.pkt", "values": {"via": "rf", "len": 64, "type": "!", "msg": "E9F11102", "hop": "01", "srv": 0, "track": 1, "mesh": "01", "hw": 43, "mod": "8/8", "fcs": "101D", "fw": 40, "fwsub": "a", "lh": "AB", "src": "DK5EN-91", "path": ["DK5EN-92", "DK5EN-90"], "dst": "*", "text": "4800.00N/01100.00E-Test"}}
+{"file": "old.log", "line": 6, "format": "old", "event": "gw.pkt", "values": {"dir": "up", "msg": "E9F11102", "type": "!", "hop": "02", "ms": 86400100}}
+{"file": "old.log", "line": 7, "format": "old", "event": "gw.pkt", "values": {"dir": "down", "msg": "E9F11105", "type": ":", "hop": "02", "src": "DK5EN-93", "ms": 86408100}}
+{"file": "old.log", "line": 8, "format": "old", "event": "rx.pkt", "values": {"via": "udp", "len": 51, "type": ":", "msg": "E9F11105", "hop": "02", "srv": 1, "track": 0, "mesh": "00", "hw": 0, "mod": "0/3", "fcs": "0BF9", "fw": 0, "fwsub": "#", "lh": "00", "src": "DK5EN-93", "dst": "9999", "text": "Hello group 9999"}}
+{"file": "old.log", "line": 9, "format": "old", "event": "rx.drop", "values": {"why": "crc", "rssi": -118, "snr": -9, "len": 61, "ferr": -24, "ms": 86409000}}
+{"file": "old.log", "line": 10, "format": "old", "event": "rx.dedup", "values": {"what": "dup", "msg": "E9F11102", "slot": 12}}
+{"file": "old.log", "line": 11, "format": "old", "event": "radio.cad", "values": {"res": "free", "attempt": 1}}
+{"file": "old.log", "line": 12, "format": "old", "event": "tx.start", "values": {"from": "TX_PREPARE", "to": "TX_ACTIVE", "rc": 0}}
+{"file": "old.log", "line": 13, "format": "old", "event": "tx.done", "values": {"rc": 0, "ms": 86422000}}
+{"file": "old.log", "line": 14, "format": "old", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "mon"}}
+{"file": "old.log", "line": 15, "format": "old", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "mon"}}
+{"file": "old.log", "line": 16, "format": "old", "event": "nbr.rec", "values": {"kind": "EDGE", "up": 15, "src": "DK5EN-91", "dst": "DK5EN-92", "type": "!", "rssi": -101, "cnt": 3, "snr": 5}}
+{"file": "old.log", "line": 17, "format": "old", "event": "rx.pkt", "values": {"via": "mh", "len": 58, "type": ":", "msg": "E9F11106", "hop": "03", "srv": 0, "track": 0, "mesh": "01", "hw": 43, "mod": "8/8", "fcs": "1A2B", "fw": 40, "fwsub": "a", "lh": "AB", "src": "DK5EN-91", "dst": "DK5EN-90", "text": "Test{123"}}
+{"file": "old.log", "line": 18, "format": "none", "event": "", "values": {}}
+{"file": "new.log", "line": 1, "format": "new", "event": "rx.pkt", "values": {"via": "rf", "len": 64, "type": "!", "msg": "E9F11102", "hop": "02", "srv": 0, "track": 1, "mesh": "00", "src": "DK5EN-91", "path": ["DK5EN-92"], "dst": "*", "hw": 43, "rssi": -112, "snr": -7, "text": "4800.00N/01100.00E-Test"}}
+{"file": "new.log", "line": 2, "format": "new", "event": "relay.queue", "values": {"msg": "E9F11102", "type": "!", "hop": "02", "res": "tx", "prio": 3, "slot": 4}}
+{"file": "new.log", "line": 3, "format": "new", "event": "tx.start", "values": {"msg": "E9F11102", "type": "!", "hop": "02", "prio": 3, "src": "r", "wait": 3770, "q": 1, "cad": 0, "len": 64}}
+{"file": "new.log", "line": 4, "format": "new", "event": "tx.done", "values": {"rc": 0}}
+{"file": "new.log", "line": 5, "format": "new", "event": "sys.clock", "values": {"time": "2026-12-23T12:00:00", "src": "ntp"}}
+{"file": "new.log", "line": 6, "format": "new", "event": "rx.pkt", "values": {"via": "rf", "len": 30, "type": "@", "msg": "E9F11103", "hop": "04", "src": "DK5EN-92", "dst": "HG", "rssi": -101, "snr": 5, "text": "R6;"}}
+{"file": "new.log", "line": 7, "format": "new", "event": "rx.drop", "values": {"why": "crc", "rssi": -118, "snr": -9, "len": 61}}
+{"file": "new.log", "line": 8, "format": "new", "event": "msg.ack", "values": {"msg": "E9F11104", "by": "phone", "status": "01"}}
+{"file": "new.log", "line": 9, "format": "new", "event": "gw.pkt", "values": {"dir": "down", "msg": "E9F11105", "type": ":", "hop": "02", "src": "DK5EN-93"}}
+{"file": "new.log", "line": 10, "format": "new", "event": "rx.pkt", "values": {"via": "udp", "len": 51, "type": ":", "msg": "E9F11105", "hop": "02", "src": "DK5EN-93", "dst": "9999", "text": "Hello group 9999"}}
+{"file": "new.log", "line": 11, "format": "new", "event": "rx.pkt", "values": {"via": "rf", "len": 58, "type": ":", "msg": "E9F11106", "hop": "03", "src": "DK5EN-91", "dst": "DK5EN-90", "rssi": -97, "snr": 6, "text": "say \"hi\" \\ tab\tdone"}}
+{"file": "new.log", "line": 12, "format": "none", "event": "", "values": {}}
+{"file": "new.log", "line": 13, "format": "none", "event": "", "values": {}}
+{"file": "new.log", "line": 14, "format": "new", "event": "ring.drop", "values": {"why": "prio", "slot": 3, "prio": 5, "msg": "E9F11107"}}
+{"file": "new.log", "line": 15, "format": "new", "event": "sys.newthing", "values": {"answer": "42", "note": "an event this reader does not know"}}
+{"file": "new.log", "line": 16, "format": "new", "event": "tx.done", "values": {"rc": 0, "extra_name": "7"}}
+{"file": "new.log", "line": 17, "format": "new", "event": "ext.tx", "values": {"kind": "ack", "len": 30}, "broken": true}
+{"file": "new.log", "line": 18, "format": "new", "event": "", "values": {}, "broken": true}
+{"file": "new.log", "line": 19, "format": "new", "event": "rx.done", "values": {"rssi": -99, "snr": 4, "ferr": -24}}
+{"file": "new.log", "line": 20, "format": "new", "event": "", "values": {}, "version": 2}
+{"file": "new.log", "line": 21, "format": "new", "event": "sys.boot", "values": {"reset": 1, "cause": "POWERON"}}
+{"file": "new.log", "line": 22, "format": "new", "event": "sys.boot", "values": {"call": "DK5EN-90", "ver": "4.40a"}}
+{"file": "new.log", "line": 23, "format": "new", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "init"}}
+{"file": "new.log", "line": 24, "format": "new", "event": "sys.clock", "values": {"time": "2026-12-23T12:05:00", "src": "ntp"}}
+{"file": "new.log", "line": 25, "format": "new", "event": "radio.cad", "values": {"res": "free", "attempt": 1}}
+{"file": "new.log", "line": 26, "format": "new", "event": "tx.start", "values": {"kind": "aprs", "text": "4800.00N/01100.00E-Test"}}
+{"file": "new.log", "line": 27, "format": "new", "event": "tx.done", "values": {"rc": 0}}
+{"file": "new.log", "line": 28, "format": "new", "event": "nbr.rec", "values": {"kind": "EDGE", "up": 15, "src": "DK5EN-91", "dst": "DK5EN-92", "type": "!", "rssi": -101, "cnt": 3, "snr": 5}}
+{"file": "new.log", "line": 29, "format": "new", "event": "ring.retx", "values": {"state": "wait", "slot": 3, "msg": "E9F11108"}}
+{"file": "new.log", "line": 30, "format": "new", "event": "ring.stop", "values": {"why": "heard", "slot": 3, "msg": "E9F11108"}}
+{"file": "new.log", "line": 31, "format": "new", "event": "wifi.state", "values": {"to": "assoc", "ssid": "Example Net"}}

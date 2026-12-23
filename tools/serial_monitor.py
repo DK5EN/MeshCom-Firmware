@@ -25,6 +25,10 @@ import threading
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import ClassicTranslator, LineHold, classic_lines  # noqa: E402
 
 try:
     import serial
@@ -942,7 +946,7 @@ def replay_file(path: str, interval: int, speed: float) -> None:
     print()
 
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for raw in f:
+        for raw in classic_lines(f):
             parsed = parse_log_line(raw.rstrip())
             if parsed is None:
                 continue
@@ -982,11 +986,30 @@ def reader_thread(
     log_file,
     stop_event: threading.Event,
 ) -> None:
-    """Read serial lines, log to file, feed to monitor."""
+    """Read serial lines, log to file, feed to monitor (new-format lines in the old form)."""
+    classic = ClassicTranslator()
+    hold = LineHold()
+
+    def record(piece: bytes) -> str:
+        """Write one line of the node to the log file, return it."""
+        line = piece.decode("utf-8", errors="replace").rstrip()
+        # Replace binary artefacts: keep printable ASCII, tab;
+        # replace everything else with a dot placeholder.
+        line = "".join(
+            ch if (ch == "\t" or (ch.isprintable() and ord(ch) < 0xFFFD)) else "."
+            for ch in line
+        )
+        if line:
+            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+            log_file.write(f"{ts}  {line}\n")
+            log_file.flush()
+        return line
+
     while not stop_event.is_set():
         try:
             raw = ser.readline()
         except serial.SerialException:
+            record(hold.flush())  # a line cut by the lost connection never ends
             if not stop_event.is_set():
                 print("\033[91m[SERIAL] Connection lost, reconnecting...\033[0m", flush=True)
                 try:
@@ -1002,27 +1025,14 @@ def reader_thread(
                 except Exception:
                     pass
             continue
-        if not raw:
-            continue
-        try:
-            line = raw.decode("utf-8", errors="replace").rstrip()
-        except Exception:
-            continue
-        if not line:
-            continue
-        # Replace binary artefacts: keep printable ASCII, newline, tab;
-        # replace everything else with a dot placeholder.
-        line = "".join(
-            ch if (ch in "\t\n" or (ch.isprintable() and ord(ch) < 0xFFFD)) else "."
-            for ch in line
-        )
-
-        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
-        log_line = f"{ts}  {line}\n"
-        log_file.write(log_line)
-        log_file.flush()
-
-        monitor.process_line(line)
+        raw, given_up = hold.push(raw)  # readline() returns a cut line on its timeout
+        for piece in given_up:
+            record(piece)
+        for piece in raw.split(b"\n"):
+            line = record(piece)
+            if line and (seen := classic.feed(line)) is not None:
+                monitor.process_line(seen)
+    record(hold.flush())
 
 
 def main() -> None:

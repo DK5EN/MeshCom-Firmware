@@ -48,6 +48,8 @@ from typing import Iterable, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "test" / "golden"))
 from identity_guard import IdentityError, load_fleet, require  # noqa: E402
+from meshlog.reader import parse_line  # noqa: E402
+from meshlog_input import split_held  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mc_console  # noqa: E402
@@ -70,6 +72,8 @@ _LEADING_TS = re.compile(r"^\s*\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?\s*")
 
 
 def is_async(line: str) -> bool:
+    if parse_line(line).format == "new":  # LOG-FORMAT-01: command answers never use `~1`
+        return True
     stripped = _LEADING_TS.sub("", line.lstrip())
     return any(stripped.startswith(p) for p in ASYNC_PREFIXES)
 
@@ -256,7 +260,7 @@ def drive(transport: Transport, commands: List[str], *,
         elif (time.time() - quiet_since >= settle_quiet
               and time.time() - settle_start >= settle_min):
             break
-    buf = b""
+    _, buf = split_held(buf)  # a cut new-format line completes during the first command
 
     for command in commands:
         transport.send(command)
@@ -270,8 +274,8 @@ def drive(transport: Transport, commands: List[str], *,
                 quiet_since = time.time()
             elif time.time() - quiet_since >= quiet:
                 break
-        text = buf.decode("utf-8", errors="replace")
-        buf = b""
+        data, buf = split_held(buf)  # a cut new-format line stays for the next round
+        text = data.decode("utf-8", errors="replace")
         lines = [ln.rstrip("\r") for ln in text.split("\n") if ln.strip()]
         own = [ln for ln in lines if not is_async(ln)]
         async_lines += [ln for ln in lines if is_async(ln)]
@@ -279,6 +283,8 @@ def drive(transport: Transport, commands: List[str], *,
         if progress and len(answers) % progress == 0:
             print(f"  {len(answers)}/{len(commands)} commands", file=sys.stderr)
 
+    if buf.strip():  # a line that never ended
+        async_lines.append(buf.decode("utf-8", errors="replace").rstrip("\r"))
     return answers, async_lines
 
 

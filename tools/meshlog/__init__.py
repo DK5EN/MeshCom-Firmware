@@ -3,11 +3,12 @@
 Contract: docs/campaign-log-format-20261222.md, sections "Format" and "Wave 1: the reader".
 """
 
-from .classic import classic_lines, open_classic
+from .classic import ClassicTranslator, classic_lines, open_classic
 from .reader import Line, parse_line, read_log
 from .writer import convert, format_line
 
 __all__ = [
+    "ClassicTranslator",
     "Line",
     "classic_lines",
     "convert",

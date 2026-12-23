@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
 
 import gwrx_bench as gb  # noqa: E402
+from meshlog_input import classic_lines, log_lines  # noqa: E402
 
 ALLOWED_GROUPS = ("9", "9999")
 OWN_TX_RE = re.compile(r"\[LOG\] TX x([0-9A-F]{8}) A H([0-9A-F]{2}) .*?wait=(\d+).*?t=(\d+)")
@@ -384,8 +385,8 @@ def reanalyse(a: argparse.Namespace) -> dict:
     """Offline pairing of saved node logs: per gateway pairs, listener tallies, relay per pair."""
     gws = [s.split("=")[0] for s in a.gw]
     calls = list(dict.fromkeys(gws + ([a.sender.split("=")[0]] if a.sender else [])))
-    lines = {c: (a.log_dir / f"gwack-{a.tag}-{c.lower()}-{a.reanalyse}.log").read_text(
-        errors="replace").splitlines() for c in calls}
+    lines = {c: list(classic_lines(log_lines(a.log_dir / f"gwack-{a.tag}-{c.lower()}-{a.reanalyse}.log")))
+             for c in calls}
     pairs = {c: pair_acks(own_ack_tx(lines[c])) for c in gws}
     own_ids = {x for rows in pairs.values() for r in rows for x in r["ids"]}
     heard = {c: heard_acks(lines[c], own_ids) for c in calls}

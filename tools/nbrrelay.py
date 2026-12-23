@@ -26,6 +26,10 @@ import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
 
 NAMES = {":": "TEXT", "!": "POS", "@": "HEY"}
 RE_RX = re.compile(r"\[LOG\] (\d{3}) ([:!@]) x([0-9A-F]{8}) H(\d\d) S\d T\d M\d\d (\S+?)>(\S*?)(?:[:!@])?.*?DUP:(\w) OWN:(\S+) t=(\d+)")
@@ -65,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for fn in args.files:
         with open(fn, encoding="utf-8", errors="replace") as f:
-            for line in f:
+            for line in classic_lines(f):
                 try:
                     host = datetime.strptime(line[:23], "%Y-%m-%d %H:%M:%S.%f")
                 except ValueError:

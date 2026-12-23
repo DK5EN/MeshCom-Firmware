@@ -1,4 +1,5 @@
-"""`python3 -m tools.meshlog convert OLD NEW`, `... stats FILE` and `... classic [FILE...]`."""
+"""`python3 -m tools.meshlog convert OLD NEW`, `... stats FILE`, `... classic [FILE...]` and
+`... doc --write|--check` (the generated event list, docs/log-format-events.md)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,8 @@ import re
 import sys
 from collections import Counter
 
-from .classic import classic_lines
+from . import doc
+from .classic import classic_lines, dropped_summary
 from .reader import Line, open_log, read_log
 from .writer import convert
 
@@ -35,14 +37,14 @@ def stats(path: str, top: int) -> None:
     for line in read_log(path):
         formats[line.format] += 1
         broken += line.broken
-        lost += line.gap
+        lost += line.gap - line.late  # a late line was counted as lost when it was overtaken
         reboots += line.reboot
         if line.event:
             events[line.event] += 1
         elif line.format == "old":
             unknown[shape(line)] += 1
     print(f"lines {sum(formats.values())}: " + ", ".join(f"{k} {v}" for k, v in formats.items()))
-    print(f"broken {broken}, lost by number {lost}, reboots {reboots}")
+    print(f"broken {broken}, lost by number {max(lost, 0)}, reboots {reboots}")
     print(f"\nevents ({sum(events.values())} lines):")
     for name, n in events.most_common():
         print(f"  {n:9d}  {name}")
@@ -70,8 +72,7 @@ def classic(paths: list[str]) -> None:
                 source.close()
     out.flush()
     if dropped:
-        most = ", ".join(f"{k} {v}" for k, v in dropped.most_common(5))
-        print(f"meshlog: {dropped.total()} events without an old line ({most})", file=sys.stderr)
+        print(dropped_summary(dropped), file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -85,10 +86,20 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--top", type=int, default=20)
     cl = sub.add_parser("classic", help="translate new lines back into old lines, to stdout")
     cl.add_argument("files", nargs="*", help="plain or .gz; stdin without one")
+    dc = sub.add_parser("doc", help="write or check docs/log-format-events.md")
+    mode = dc.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--write", action="store_true")
+    mode.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
     try:
         if args.cmd == "classic":
             classic(args.files)
+        elif args.cmd == "doc":
+            if args.write:
+                doc.write()
+            elif not doc.check():
+                print(f"meshlog: {doc.DOC} is out of date, run doc --write", file=sys.stderr)
+                return 1
         elif args.cmd == "convert":
             print(f"{convert(args.old, args.new)} lines written")
         else:

@@ -52,6 +52,9 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import classic_lines  # noqa: E402
+
 # --------------------------------------------------------------------------
 # Konstanten
 # --------------------------------------------------------------------------
@@ -746,7 +749,7 @@ def parse_files(paths: list[Path], since: date | None = None) -> NbrState:
     for path in sorted(paths, key=lambda p: p.name):
         state.files.append(str(path))
         with open_maybe_gz(path) as fh:
-            for line in fh:
+            for line in classic_lines(fh):
                 process_line(state, line, since)
     return state
 

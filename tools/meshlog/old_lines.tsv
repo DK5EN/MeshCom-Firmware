@@ -148,7 +148,7 @@ ble.fail	what=queue why=no_memory	[BLE] phone queue not created: phone frames wi
 ble.link	to=up	[BLE ];connect;ms;{ms:int};addr;{addr};itvl;{itvl:int};lat;{latency:int};tmo;{tmo:int};wifi;{wifi:int};msys;{msys:int}
 ble.link		[BLE ];connparams;ms;{ms:int};itvl;{itvl:int};lat;{latency:int};tmo;{tmo:int}
 ble.link		[BLE ];mtu;ms;{ms:int};mtu;{mtu:int}
-ble.passkey		Server PassKeyRequest <{code:int}>
+ble.passkey		Server PassKeyRequest <{*:int}>
 ble.stat		[BLE ];hoststack;free;{hoststack_free:int}
 ble.stat	what=header	[BLE ];stat;
 ble.state	to=connected	BLE Connected with: {addr}
@@ -449,24 +449,27 @@ instr.frame	dir=rx	[MC-TEST] RX_FRAME len={len:int} rssi={rssi:int} snr={snr:int
 instr.frame	dir=tx	[MC-TEST] TX_FRAME len={len:int} hex={hex}
 instr.heap		[INSTR-HEAP];up_s;{up_s:int};ifree;{ifree:int};imin;{imin:int};iblk;{iblk:int};dfree;{dfree:int};dblk;{dblk:int};pfree;{pfree:int};pblk;{pblk:int};afail;{afail:int};afsz;{afsz:int};afcaps;{afcaps:hex};affn;{affn};pmsgs;{pmsgs:int};tabs;{tabs:int};tabmsgs;{tabmsgs:int};wifi;{wifi:int};rssi;{rssi:int};ps;{ps:int}
 instr.heap		[INSTR-HEAP];up_s;{up_s:int};ifree;{ifree:int};imin;{imin:int};iblk;{iblk:int};dfree;{dfree:int};dblk;{dblk:int};pfree;{pfree:int};pblk;{pblk:int};afail;{afail:int};afsz;{afsz:int};afcaps;{afcaps:hex};affn;{affn};wifi;{wifi:int};rssi;{rssi:int};ps;{ps:int}
-instr.heap_step		[INSTR-STEP];t_ms;{ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};task;{task};site;{site};size;{size:int};op;{op};own;{own}
-instr.heap_step		[INSTR-STEP];t_ms;{ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};{*}
+instr.heap_step		[INSTR-STEP];t_ms;{at_ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};task;{task};site;{site};size;{size:int};op;{op};own;{own}
+instr.heap_step		[INSTR-STEP];t_ms;{at_ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};{*}
 instr.loop_gap		[INSTR-LOOP] gap ms {gap_ms:int} in {in} section_ms {section_ms:int} sections_ms {sections_ms:int}
 instr.loop_gap		[INSTR-LOOP];gap;ms;{gap_ms:int};in;{in};section_ms;{section_ms:int};sections_ms;{sections_ms:int}
 instr.loratx		[INJ];loratx;done;{done:int}/{total:int}
 instr.loratx		[INJ];loratx;q;{q:int};id;{msg:hex}
-instr.onrx		[INS] ONRX seq={seq:int} total_us={total_us:int} print_us={print_us:int} bytes={bytes:int} len={len:int} irq_to_read_us={irq_us:int} ph={text} uart_us={*} tcp_us={*} lost={*} txbuf={*}/{*}
+instr.onrx		[INS] ONRX seq={seq:int} total_us={total_us:int} print_us={print_us:int} bytes={bytes:int} len={len:int} irq_to_read_us={irq_us:int} ph={text} uart_us={uart_us:int} tcp_us={tcp_us:int} lost={lost:int} txbuf={txbuf:int}/{ok:int}
 instr.onrx_ready		[INS] ONRX_READY
 instr.onrx_ready		[INS] UARTTXBUF bytes={txbuf:int} ok={ok:int}
 instr.prev_boot	valid=0	[INSTR-PREV];valid;0
 instr.prev_boot	valid=1	[INSTR-PREV];valid;1;gaps;{gaps:int};loop_max_us;{loop_max_us:int};loop_n;{loop_n:int};up_ms;{up_ms:int};threshold_ms;{threshold_ms:int};worst_ms;{worst_ms:int};in;{in}
 instr.raw_tx		[INJ];raw;len;{len:int};res;{rc:int}
 instr.redraw	what=dropped	[REDRAW];dropped;{n:int}
-instr.redraw		[REDRAW];ms;{ms:int};obj;0x{*};cls;{name};area;{*};{*};{*};{*};ra;0x{*}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};bt;{bt};name;{name}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};bt;{bt}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};name;{name}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex}
 instr.refr	what=start	[REFRSTART];ms;{ms:int};areas;{n:int}
 instr.refr	what=done	[REFR];ms;{ms:int};px;{px:int};t_ms;{took_ms:int}
 instr.relay_noise		[INS] RELAYNOISE pen_ms 0:{n0:int} 1-1500:{n1:int} 1501-3000:{n2:int} 3001-4499:{n3:int} 4500+:{n4:int} per 5min
-instr.sensor		[SENS];read_ms;{name};{ms:int}
+instr.sensor		[SENS];read_ms;{name};{took_ms:int}
 instr.spi	what=clobber	[SPITRACE];clobber;user;{*};ctrl;{*};clock;{*};chg;{text}
 instr.spi	what=flush	[SPITRACE];flush;{*};users;T{*},S{*},L{*};user;{*};ctrl;{*};clock;{*};chg;{text}
 instr.wdt_fail		[INSTR-HW];wdt_reset;err;{rc:int}
@@ -704,7 +707,7 @@ ring.stat	kind=window	[MC-STAT] t={up_s:int}s qmax={qmax:int}/{qsize:int}
 ring.stat	kind=drop	drop: p1={d1:int} p2={d2:int} p3={d3:int} p4={d4:int} p5={d5:int}
 ring.stat	kind=tx	tx: p1={p1:int} p2={p2:int} p3={p3:int} p4={p4:int} p5={p5:int} preempt={preempt:int}
 ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int}
-ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} dedup={dedup:int}/{*}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} dedup={dedup:int}/{size:int}
 ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dedup={dedup:int}/{size:int}
 ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dedup={dedup:int}/{size:int} dist={depth:int}
 ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dist={depth:int}
@@ -788,8 +791,8 @@ rx.drop	why=blocked	[RX];drop;blocked;path;{path};ms;{ms:int};dropped;{dropped:i
 rx.drop	why=unconfigured	[RX];drop;unconfigured;src;{src};ms;{ms:int};dropped;{dropped:int}
 rx.pkt	via=ack_hash	[MC-DBG] ACK_APPENDIX hash={hash:hex} len={len:int}
 rx.silence	why=timeout	[LoRa]...Receive Timeout > 6.5 min. just for info
-rx.silence		[MC-DBG] RX_SILENCE t={ms:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts:int} boosted={boost}
-rx.silence		[MC-DBG] RX_SILENCE t={ms:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts}
+rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts:int} boosted={boost}
+rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts}
 rx.silence	ended=1	[MC-DBG] RX_SILENCE_END dur={dur_s:int} by={why} since_cad={since_cad} since_tx={since_tx} since_restart={since_restart} rssi=na snr=na
 rx.silence	ended=1	[MC-DBG] RX_SILENCE_END dur={dur_s:int} by={why} since_cad={since_cad} since_tx={since_tx} since_restart={since_restart} rssi={rssi:int} snr={snr:int}
 rx.state	what=missed_edge why=check	[MC-DBG] CHECKRX missed_edge recovery
@@ -907,7 +910,7 @@ sys.sleep	board=tbeam why=long_press	[BOARD_TBEAM]... very long press, GO to dee
 sys.sleep	board=tlora_olv216 why=button	[BOARD_TLORA_OLV216]... GO to deepsleep
 sys.sleep	board=tracker why=button	[BOARD_TRACKER]... GO to deepsleep
 sys.sleep	board=t_echo why=pwr_off	[BOARD_T_ECHO]... PWR OFF
-sys.stall		[ETH];stall;{site};ms;{took_ms:int};task;{task}
+sys.stall	what=eth	[ETH];stall;{site};ms;{took_ms:int};task;{task}
 sys.stall		[WIFI];stall;{site};ms;{took_ms:int};task;{task}
 sys.temp		NTC-Temp: {temp:num}_°C {raw:int}_raw {mv:num}_mV {ohm:num}_Ohm
 sys.temp		[TEMP];{temp:num};{fan}
@@ -952,7 +955,7 @@ udp.fail	why=check	[UDP ERROR] checkUDP
 udp.fail	why=resolve	[UDP-DEST] gwResolveNode failed - destination unchanged
 udp.fail	why=server_silent link=up	[UDP] Heartbeat timeout {age_s:int}s — WiFi CONNECTED, server unresponsive, waiting
 udp.fail	why=no_wifi what=heartbeat	[UDP] Heartbeat timeout {age_s:int}s — WiFi NOT_CONNECTED, resetting
-udp.fail	why=server_silent	[UDP] Server not responding for {age_s:int}s - ETH {link}
+udp.fail	what=eth why=server_silent	[UDP] Server not responding for {age_s:int}s - ETH {link}
 udp.fail	why=server_silent	[UDP] Server not responding for {age_s:int}s — WiFi {link}
 udp.fail	why=no_wifi	[UDP] WiFi down — resetting
 udp.fail	why=too_long	[UDP] oversized datagram drained: {got:int} of {len:int} bytes read

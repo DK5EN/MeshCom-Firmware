@@ -55,8 +55,9 @@ SELF="${BASH_SOURCE:-$0}"
 normalize_log() {
     _src="$1"
     # LOG-FORMAT-01: a log with `~1` lines is translated back into the old lines
-    # first; without such a line the file is used as it is.
-    if LC_ALL=C grep -qE '(^|[] Z0-9])~1 [0-9]+\.[0-9]{3} [0-9]{1,5} [EWID] [a-z0-9_]+\.' "$_src"; then
+    # first; without such a line the file is used as it is. In front of `~1` only a
+    # recorder stamp may stand (docs/log-format.md, section 2).
+    if LC_ALL=C grep -qE '^(([0-9]+\.[0-9]+ [SR]|[][:blank:]0-9:.,+/TZ[-]{0,47}|\[[0-9]+\.[0-9]+h\.[0-9]+m\.[0-9]+s\.[0-9]+\])[[:blank:]])?~1 [0-9]+\.[0-9]{3} [0-9]{1,5} [EWID] [a-z0-9_]+\.' "$_src"; then
         new_tmp
         (cd "$(dirname "$SELF")/.." && python3 -m tools.meshlog classic) < "$_src" > "$NEW_TMP" || {
             echo "loganalyse: cannot translate the new log format in $1 (needs python3 3.11+)" >&2

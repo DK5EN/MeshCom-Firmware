@@ -1145,7 +1145,7 @@ L1143	src/nrf52/at_cmd.h	18	notlog					AT_PRINTF macro: command reply to serial 
 L1144	src/nrf52/at_cmd.h	26	notlog					AT_PRINTF macro: command reply to serial and BLE, user asked	<__VA_ARGS__>
 L1145	src/nrf52/at_cmd.h	38	notlog					AT_PRINTF macro: command reply to serial and BLE, user asked	<__VA_ARGS__>
 L1146	src/nrf52/gateway_service_nrf52.cpp	96	drop					loop step chatter, developer trace	LOOP GATEWAY actions UDP received
-L1147	src/nrf52/gateway_service_nrf52.cpp	152	keep	udp.fail	W	always	why=server_silent age_s link	server not answering	[UDP] Server not responding for %lus - ETH %s\n
+L1147	src/nrf52/gateway_service_nrf52.cpp	152	keep	udp.fail	W	always	what=eth why=server_silent age_s link	server not answering	[UDP] Server not responding for %lus - ETH %s\n
 L1148	src/nrf52/gateway_service_nrf52.cpp	168	drop					loop step chatter, developer trace	LOOP GATEWAY last_upd_timer actions
 L1149	src/nrf52/gateway_service_nrf52.cpp	183	merge	eth.reset			mode	timestamp and fix-IP branch of same recovery	<getTimeString()>
 L1150	src/nrf52/gateway_service_nrf52.cpp	184	merge	eth.reset			mode	timestamp and fix-IP branch of same recovery	 [MAIN] initethETH fix-IP
@@ -1331,7 +1331,7 @@ L1329	src/nrf52/nrf52_main.cpp	3671	drop					GPS check separator	-----------chec
 L1330	src/nrf52/nrf52_main.cpp	3700	merge	gps.fix			sats upd val hdop	parser state at debug level 2	newData:%i SAT:%d Fix:%d UPD:%d VAL:%d HDOP:%i\n
 L1331	src/nrf52/nrf52_main.cpp	3753	drop					position and time repeated from gps.fix	INT: LAT:%lf%c LON:%lf%c ALT:%i (%i-%02i-%02i %02i:%02i:%02i)\n
 L1332	src/nrf52/nrf52_radio.cpp	227	keep	mc5.tx_end	I	always	result len	app transmission outcome	[MC5];app;end;%s;len;%u\n
-L1333	src/nrf52/nrf_eth.cpp	92	keep	sys.stall	W	always	site ms task	loop blocked; berglog.py reads stall	[ETH];stall;%s;ms;%lu;task;%s\n
+L1333	src/nrf52/nrf_eth.cpp	92	keep	sys.stall	W	always	what=eth site ms task	loop blocked; berglog.py reads stall	[ETH];stall;%s;ms;%lu;task;%s\n
 L1334	src/nrf52/nrf_eth.cpp	148	keep	eth.state	I	always	link=up|down ip	link change; apreboot.py, berglog.py read it	[ETH];event;link;%s;ip;%d;ms;%lu\n
 L1335	src/nrf52/nrf_eth.cpp	156	keep	eth.stat	I	always	tag link ip dest hb_age_s counters	periodic counters; apreboot.py, berglog.py read it	[ETH];%s;%s;link;%d;link_age_s;%lu;ip;%d.%d.%d.%d;dest;%s;hb_age_s;%lu;got_ip_n;%lu;downs;%lu;renews;%lu;renew_fail;%lu;resets;%lu;rx_n;%lu;rx_max_ms;%lu;tx_fail;%lu;tx_m
 L1336	src/nrf52/nrf_eth.cpp	181	merge	eth.stat			hw hasip busy stall_ms	hardware flags of same snapshot	[ETH];stat;hw;%d;hasip;%d;busy;%d;last_got_ip_ms;%lu;stall_ms;%d\n

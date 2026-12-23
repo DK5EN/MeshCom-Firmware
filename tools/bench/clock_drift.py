@@ -68,6 +68,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -627,7 +630,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 2
         sink = NodeSink(node, prefix(node))
         with open(path, encoding="utf-8", errors="replace") as fh:
-            replay(sink, fh)
+            replay(sink, classic_lines(fh))
         sinks[node] = sink
     if args.node:
         if len(args.node) > 3:

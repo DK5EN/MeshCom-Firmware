@@ -24,6 +24,9 @@ import time
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines, log_lines  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -146,8 +149,8 @@ def cmd_capture(a: argparse.Namespace) -> int:
 
 
 def cmd_compare(a: argparse.Namespace) -> int:
-    rak_lines = Path(a.rak).read_text(encoding="utf-8", errors="replace").splitlines()
-    ref_lines = Path(a.ref).read_text(encoding="utf-8", errors="replace").splitlines()
+    rak_lines = list(classic_lines(log_lines(a.rak)))
+    ref_lines = list(classic_lines(log_lines(a.ref)))
     w = Path(a.rak).with_name("window.json")
     t0 = a.start if a.start is not None else json.loads(w.read_text())["start"]
     t1 = a.end if a.end is not None else json.loads(w.read_text())["end"]

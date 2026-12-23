@@ -50,6 +50,7 @@ from tdeck_parse import (
     refr_summary,
 )
 from identity_guard import IdentityError, load_fleet, require
+from meshlog_input import ClassicTranslator, LineHold
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import mc_console  # noqa: E402
@@ -160,6 +161,7 @@ class TDeckSession:
         self.wake_cmd: Optional[str] = "--tft on"
         self.log_path = log_path or default_log_path("tdeck")
         self.lines: List[Tuple[float, float, str]] = []
+        self.classic = ClassicTranslator()  # lines holds the old form, the raw log the node's
         self._lock = threading.Lock()
         self._log_lock = threading.Lock()
         self._stop = threading.Event()
@@ -267,6 +269,7 @@ class TDeckSession:
 
     def _reader_loop(self) -> None:
         assert self.ser is not None
+        hold = LineHold()
         while not self._stop.is_set():
             if self._paused.is_set():
                 time.sleep(0.05)
@@ -275,16 +278,27 @@ class TDeckSession:
                 raw = self.ser.readline()
             except Exception:
                 break
-            if not raw:
-                continue
-            line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
-            if not line:
-                continue
-            t_wall = time.time()
-            t_mono = time.monotonic()
-            with self._lock:
-                self.lines.append((t_wall, t_mono, line))
-            self._write_raw_log(line, t_wall=t_wall)
+            # readline() returns a cut line on its timeout
+            raw, given_up = hold.push(raw)
+            for piece in given_up:
+                self._keep_unfinished(piece)
+            for piece in raw.split(b"\n"):
+                line = piece.decode("utf-8", errors="replace").rstrip("\r")
+                if not line:
+                    continue
+                t_wall = time.time()
+                t_mono = time.monotonic()
+                seen = self.classic.feed(line)
+                if seen is not None:
+                    with self._lock:
+                        self.lines.append((t_wall, t_mono, seen))
+                self._write_raw_log(line, t_wall=t_wall)
+        self._keep_unfinished(hold.flush())
+
+    def _keep_unfinished(self, piece: bytes) -> None:
+        """A line that never ended goes to the raw log, not to the pattern search."""
+        if piece:
+            self._write_raw_log(piece.decode("utf-8", errors="replace").rstrip("\r"))
 
     @staticmethod
     def _timestamp(t_wall: Optional[float] = None) -> str:
@@ -1238,8 +1252,8 @@ def scenario_input(session: TDeckSession, args: argparse.Namespace) -> Dict[str,
     idx = session.send(f"--key {text}")
     session.wait_for(r"\[KEY\];inject;", 2.0, since=idx)
     time.sleep(0.5 + 0.05 * len(text))
-    key_lines = [l for _, _, l in session.records_since(idx) if re.search(r"\[KEY\];[0-9a-f]{2};", l)]
-    key_lat = _latency_ms(session, idx, r"\[KEY\];[0-9a-f]{2};", r"\[REFR\]")
+    key_lines = [l for _, _, l in session.records_since(idx) if re.search(r"\[KEY\];(?:[0-9a-f]{2}|\?);", l)]
+    key_lat = _latency_ms(session, idx, r"\[KEY\];(?:[0-9a-f]{2}|\?);", r"\[REFR\]")
     _set_redrawlog(session, "off")
     # clear what we typed
     session.send("--key " + "\\b" * len(text))

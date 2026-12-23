@@ -1,7 +1,8 @@
 # RESUME -- pick up here
 
 **LOG-FORMAT-01 (2026-12-23, running): one structured log format.** Every old log line is sorted, 485 are approved for
-removal; the reader for old and new comes next, then the firmware. State: [campaign](campaign-log-format-20261222.md).
+removal; the reader for old and new and the public description ([log-format.md](log-format.md)) are done, our log tools use
+it. Next: the firmware, on its own branch. State: [campaign](campaign-log-format-20261222.md).
 
 **CMD-TABLE-01 (2026-12-22): the console commands are a table now, no longer one 8,800-line if/else chain.** Handlers in `src/commands/`, how it works and how to add a command: [14-command-table.md](architecture/14-command-table.md). Behaviour unchanged, checked by `python3 test/cmd_golden/rig.py check` (4,519 command lines, ten board profiles). State, sizes and the list of old bugs the operator decides on: [campaign](campaign-cmd-table-20261222.md). Fork-only.
 

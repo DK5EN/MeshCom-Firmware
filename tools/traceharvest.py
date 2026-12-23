@@ -52,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from logharvest import (  # noqa: E402
     collect_files, hexs, parse_ack, parse_aprs, strip_prefix,
 )
+from meshlog_input import classic_lines  # noqa: E402
 
 # ---------------------------------------------------------------- trace events
 
@@ -86,7 +87,7 @@ def harvest(paths: list[Path]) -> tuple[list, list, list, Counter]:
         pending_write: dict[str, tuple] = {}
 
         with path.open("r", encoding="ascii", errors="replace") as fh:
-            for raw in fh:
+            for raw in classic_lines(fh):
                 text = strip_prefix(raw)
 
                 if (m := _DEDUP_NEW.search(text)) is not None:

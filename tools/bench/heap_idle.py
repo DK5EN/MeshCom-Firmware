@@ -42,12 +42,14 @@ import re
 import socket
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import ClassicTranslator  # noqa: E402
 import mc_console  # noqa: E402
 
 HARNESS_DIR = Path(__file__).resolve().parent / "runs" / "harness"
@@ -246,6 +248,7 @@ def _read_lines(
     start = time.monotonic()
     first: float | None = None
     buf = b""
+    classic = ClassicTranslator(Counter())  # only to spot a sample; the lines go out as sent
     while True:
         now = time.monotonic()
         if now - start > deadline_s:
@@ -261,7 +264,7 @@ def _read_lines(
         while b"\n" in buf:
             raw, _, buf = buf.partition(b"\n")
             line = raw.decode(errors="replace").rstrip("\r")
-            if first is None and is_sample_line(line):
+            if first is None and is_sample_line(classic.feed(line) or ""):
                 first = time.monotonic()
             yield line
 
@@ -269,11 +272,14 @@ def _read_lines(
 def run_capture(lines: Iterator[str], log_path: Path | None) -> HeapReport:
     report = HeapReport()
     log = log_path.open("w", encoding="utf-8") if log_path else None
+    classic = ClassicTranslator()
     try:
         for line in lines:
             if log:
                 log.write(line + "\n")
-            report.feed(line)
+            seen = classic.feed(line)
+            if seen is not None:
+                report.feed(seen)
     finally:
         if log:
             log.close()
