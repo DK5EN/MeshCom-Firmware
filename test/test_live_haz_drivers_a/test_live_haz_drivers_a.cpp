@@ -44,6 +44,26 @@ void test_live19_memcmp_and_memcpy_operands(void)
     TEST_ASSERT_FALSE(has(c, "*(uint32_t*)&(buffer[2])"));
 }
 
+// T5-TEST-TX-01: the LoRa test screens send only what the operator sends, and leave the radio on receive.
+static std::string t5Body(const std::string &src, const char *sig)
+{
+    const size_t a = src.find(sig);
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, sig);
+    return src.substr(a, src.find("\n}", a) - a);
+}
+
+static void test_t5_test_screen_does_not_send_by_itself(void)
+{
+    const std::string mode = t5Body(repo_slurp("src/t5-epaper/peri_lora.cpp"), "void lora_set_mode(int mode)");
+    TEST_ASSERT_TRUE(mode.find("startTransmit(") == std::string::npos);
+    TEST_ASSERT_TRUE(mode.find("transmittedFlag = true;") != std::string::npos); // else lora_transmit() never sends
+
+    const std::string ui = repo_slurp("src/t5-epaper/ui.cpp");
+    TEST_ASSERT_TRUE(t5Body(ui, "static void lora_test_leave(void)").find("ui_lora_set_mode(LORA_MODE_RECV);") != std::string::npos);
+    TEST_ASSERT_TRUE(t5Body(ui, "static void exit2_1(void)").find("lora_test_leave();") != std::string::npos);
+    TEST_ASSERT_TRUE(t5Body(ui, "static void exit2_2(void)").find("lora_test_leave();") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -51,5 +71,6 @@ int main(int, char **)
     RUN_TEST(test_live14_loop_uses_bq_only_on_read_success);
     RUN_TEST(test_live15_touch_init_false_on_begin_failure);
     RUN_TEST(test_live19_memcmp_and_memcpy_operands);
+    RUN_TEST(test_t5_test_screen_does_not_send_by_itself);
     return UNITY_END();
 }
