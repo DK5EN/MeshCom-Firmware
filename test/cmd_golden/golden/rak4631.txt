@@ -317,6 +317,37 @@ phone B:
   phone| --wrong command --cd
   out| 
   out| ...wrong command --cd
+### --bme off --680 on
+console A: as heltec
+console B: as heltec
+phone A:
+  save_settings()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  save_settings()
+  setupBME680()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  = bBME680ON: false -> true
+  = node_sset2: 0 -> 4
+phone B:
+  out| START CHECK:MORE:<--bme off >
+  save_settings()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
+  out| MORE:<--680 on>
+  save_settings()
+  setupBME680()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
+  = bBMEON: true -> false
+  = bBMP3ON: true -> false
+  = bBMPON: true -> false
+  = bme680_found: true -> false
+  = bmp3_found: true -> false
+  = bmx_found: true -> false
+  = node_sset: -1 -> 65151
+  = node_sset3: -1 -> -17
 ### --setpwd ab -- cd --volt on
 console A:
   out| 

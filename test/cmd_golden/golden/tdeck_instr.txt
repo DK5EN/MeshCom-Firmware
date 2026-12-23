@@ -14,6 +14,8 @@ as tdeck
 as tdeck
 ### --setpwd ab --cd
 as tdeck
+### --bme off --680 on
+as tdeck
 ### --setpwd ab -- cd --volt on
 as tdeck
 ### --setname a -- b --VOLT on

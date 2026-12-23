@@ -10,6 +10,7 @@
 --volt on --setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 --setpwd ab--cd
 --setpwd ab --cd
+--bme off --680 on
 --setpwd ab -- cd --volt on
 --setname a -- b --VOLT on
 --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on

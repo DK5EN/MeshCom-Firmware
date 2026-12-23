@@ -14,6 +14,8 @@ as heltec
 as heltec
 ### --setpwd ab --cd
 as heltec
+### --bme off --680 on
+as heltec
 ### --setpwd ab -- cd --volt on
 as heltec
 ### --setname a -- b --VOLT on

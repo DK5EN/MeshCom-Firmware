@@ -229,6 +229,11 @@ static void test_split_only_where_a_command_starts(void)
     TEST_ASSERT_FALSE(commandStartsAt(line, 0));
     TEST_ASSERT_TRUE(commandStartsAt(line, 12));
     TEST_ASSERT_TRUE(commandStartsAt("a\t--Volt", 2));
+    TEST_ASSERT_TRUE(commandStartsAt("--bme off --680 on", 10));   // the three commands that start with a digit
+    TEST_ASSERT_TRUE(commandStartsAt("a --811 off", 2));
+    TEST_ASSERT_TRUE(commandStartsAt("a --390 ON", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a --680", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a --6800 o", 2));
     TEST_ASSERT_FALSE(commandStartsAt("my--secret", 2));
     TEST_ASSERT_FALSE(commandStartsAt("a -- b", 2));
     TEST_ASSERT_FALSE(commandStartsAt("a --", 2));
@@ -242,7 +247,7 @@ static void test_value_that_would_run_a_command(void)
     const char *const fine[] = {"", "-", "--", "my--secret", "a -- b", "secret--", "--1234"};
     for (const char *v : fine)
         TEST_ASSERT_FALSE_MESSAGE(commandValueStartsCommand(v), v);
-    const char *const bad[] = {"--reboot", "x --reboot", "x --Reboot", "x\t--reboot", "my--secret --reboot"};
+    const char *const bad[] = {"--reboot", "x --reboot", "x --Reboot", "x\t--reboot", "my--secret --reboot", "x --680 on", "--680 on"};
     for (const char *v : bad)
         TEST_ASSERT_TRUE_MESSAGE(commandValueStartsCommand(v), v);
 

@@ -203,6 +203,8 @@ phone B:
 as heltec
 ### --setpwd ab --cd
 as heltec
+### --bme off --680 on
+as heltec
 ### --setpwd ab -- cd --volt on
 console A: as heltec
 console B: as heltec

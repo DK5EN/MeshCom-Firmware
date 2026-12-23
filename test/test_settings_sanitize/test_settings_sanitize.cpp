@@ -108,17 +108,26 @@ static void test_leise_leistung_wird_eins_nicht_vorgabe(void)
 // OW-PIN-01: --onewire gpio accepted pins above 7 on nRF52, the boot code reset them to 0 every time.
 static void test_onewire_pin_ueberlebt_den_neustart(void)
 {
-    const int keep[] = {3, 7, 8, 16, 17, 34, 47};
-    for (int pin : keep)
-        TEST_ASSERT_EQUAL_INT(pin, owGpioNrf52840(pin));
-    const int reset[] = {-1, 0, 1, 18, 48, 77, 99};
-    for (int pin : reset)
-        TEST_ASSERT_EQUAL_INT(0, owGpioNrf52840(pin));
-
     TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_owgpio >") == std::string::npos);
-    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_flash.cpp").find("owGpioNrf52840(meshcom_settings.node_owgpio)") != std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_flash.cpp").find("pinRepairLoaded(pinBoardContext(PIN_FN_ONEWIRE), meshcom_settings.node_owgpio") != std::string::npos);
     // a fresh node uses the pin of the board; the old default 16 was only hidden by that reset
     TEST_ASSERT_TRUE(repo_slurp("src/meshcom_settings.h").find("node_owgpio, MC_PLATFORM_DEFAULT(36, 0)") != std::string::npos);
+}
+
+// TXP-SX127-01: a stored value above the limit goes to the limit, not to the default (RA-01: 10 dBm)
+static void test_zu_hohe_leistung_wird_die_grenze(void)
+{
+    const RadioLimits sx127x = { 1, 17, 400.0f, 960.0f, 0, 0, 17 };
+    const int high[] = { 18, 19, 20, 22 };
+    for (int v : high)
+    {
+        RadioParams p = { v, 433.175f, 250.0f, 11, 6, 8 };
+        TEST_ASSERT_EQUAL_INT(1, sanitize_radio_params(p, sx127x, capture_log));
+        TEST_ASSERT_EQUAL_INT(17, p.power);
+    }
+    RadioParams g = { 23, 433.175f, 250.0f, 11, 6, 8 };
+    sanitize_radio_params(g, sx127x, capture_log);
+    TEST_ASSERT_EQUAL_INT(-20, g.power);
 }
 
 static void test_frequenz_muell_und_nan(void)
@@ -492,7 +501,7 @@ static void test_nrf52_load_path_repairs_reserved_pins(void)
     const std::string body = src.substr(at, 4000);
     TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_button_pin)") != std::string::npos, "button pin");
     TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_analog_pin)") != std::string::npos, "analog pin");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("owGpioNrf52840(meshcom_settings.node_owgpio)") != std::string::npos, "onewire pin");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_owgpio)") != std::string::npos, "onewire pin");
 }
 
 static void test_console_refuses_reserved_pins(void)
@@ -706,6 +715,7 @@ int main(int, char **)
     RUN_TEST(test_power_ausserhalb_wird_zum_sentinel);
     RUN_TEST(test_leise_leistung_wird_eins_nicht_vorgabe);
     RUN_TEST(test_onewire_pin_ueberlebt_den_neustart);
+    RUN_TEST(test_zu_hohe_leistung_wird_die_grenze);
     RUN_TEST(test_frequenz_muell_und_nan);
     RUN_TEST(test_bandbreite_je_plattform);
     RUN_TEST(test_sf_und_cr_bereiche);

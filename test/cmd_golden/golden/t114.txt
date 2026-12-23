@@ -240,6 +240,47 @@ phone B:
 as rak4631
 ### --setpwd ab --cd
 as rak4631
+### --bme off --680 on
+console A:
+  save_settings()
+  out| 
+  out| ...wrong command --680 on
+console B:
+  out| START CHECK:MORE:<--bme off >
+  save_settings()
+  out| MORE:<--680 on>
+  out| 
+  out| ...wrong command --680 on
+  = bBMEON: true -> false
+  = bBMP3ON: true -> false
+  = bBMPON: true -> false
+  = bmp3_found: true -> false
+  = bmx_found: true -> false
+  = node_sset: -1 -> 65151
+  = node_sset3: -1 -> -17
+phone A:
+  save_settings()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+  phone| --wrong command --680 on
+  out| 
+  out| ...wrong command --680 on
+phone B:
+  out| START CHECK:MORE:<--bme off >
+  save_settings()
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
+  out| MORE:<--680 on>
+  phone| --wrong command --680 on
+  out| 
+  out| ...wrong command --680 on
+  = bBMEON: true -> false
+  = bBMP3ON: true -> false
+  = bBMPON: true -> false
+  = bmp3_found: true -> false
+  = bmx_found: true -> false
+  = node_sset: -1 -> 65151
+  = node_sset3: -1 -> -17
 ### --setpwd ab -- cd --volt on
 console A: as rak4631
 console B: as rak4631

@@ -287,6 +287,18 @@ void test_beeper_loader_refuses_strapping_pins(void)
     TEST_ASSERT_TRUE(body.find("PIN_FN_WIND") > body.find("return k != PIN_FORBIDDEN"));
 }
 
+// OW-PIN-01: nRF52840 at load: free pins above 7 stay, radio pins and pins the chip does not have become 0
+static void test_nrf52_load_keeps_free_pins(void)
+{
+    PinContext c = {};
+    c.chip = PIN_CHIP_NRF52840;
+    c.reserved = pinBit(43) | pinBit(47);
+    for (int pin : {8, 16, 17, 33, 34})
+        TEST_ASSERT_EQUAL_INT(pin, pinRepairLoaded(c, pin, 17));
+    for (int pin : {-1, 1, 18, 43, 47, 48, 77})
+        TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(c, pin, 17));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -308,5 +320,6 @@ int main(int, char **)
     RUN_TEST(test_beeper_functions);
     RUN_TEST(test_beeper_pin_refused_by_gpio_when_claimed);
     RUN_TEST(test_beeper_board_plumbing_in_source);
+    RUN_TEST(test_nrf52_load_keeps_free_pins);
     return UNITY_END();
 }

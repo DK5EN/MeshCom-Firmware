@@ -1254,6 +1254,24 @@ static void test_import_legacy_wifi_power_is_sanitized_before_save(void)
                              "sub_config_upload must run sanitize_wifi_power between the import and save_settings");
 }
 
+/* TXP-MIN-01: a backup with a TX power of -9..0 dBm, which could be set until 12/2026, still restores, as 1 dBm; 18..20 on a board
+ * with an SX127x restores as 17. This env has the limits of the T-Beam. */
+static void test_import_older_tx_power_is_mapped(void)
+{
+    const int vals[][2] = {{-9, 1}, {0, 1}, {5, 5}, {18, 17}, {20, 17}, {23, 99}, {-10, 99}, {2000000000, 99}};
+    for (const auto &v : vals)
+    {
+        fill_settings();
+        meshcom_settings.node_power = v[0];
+        const std::string doc = do_export();
+        wipe_settings();
+        meshcom_settings.node_power = 99;
+        const int rc = do_import(doc);
+        TEST_ASSERT_EQUAL_INT(v[1] == 99 ? CFG_IMP_EVALUE : CFG_IMP_OK, rc);
+        TEST_ASSERT_EQUAL_INT(v[1], meshcom_settings.node_power);
+    }
+}
+
 /* POSFRAME-BUILDER: node_posvals must be "", "-" or known letters without duplicates; an unknown letter is refused
  * (error names the key) and nothing is written. The CRC is valid (exported from the bad value). */
 static void test_node_posvals_import_validation(void)
@@ -1385,6 +1403,7 @@ int main(int, char **)
     RUN_TEST(test_oversized_string_is_refused);
     RUN_TEST(test_node_posvals_import_validation);
     RUN_TEST(test_power_sentinel_is_accepted);
+    RUN_TEST(test_import_older_tx_power_is_mapped);
     RUN_TEST(test_empty_and_oversized_input_is_refused);
     RUN_TEST(test_export_into_small_buffer_fails_cleanly);
 

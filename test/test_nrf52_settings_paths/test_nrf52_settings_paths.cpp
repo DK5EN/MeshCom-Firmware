@@ -848,7 +848,7 @@ static void test_legacy_blob_reads_through_frozen_v1_layout(void)
 {
     s_meshcom_settings stored;
     strncpy(stored.node_call, "V1LAYOUT1", sizeof(stored.node_call) - 1);
-    stored.node_owgpio = 33;
+    stored.node_owgpio = 77;
     stored.node_mcp17out = 111;
     stored.node_mcp17in = 222;
     stored.node_msgid = 555;
@@ -863,7 +863,7 @@ static void test_legacy_blob_reads_through_frozen_v1_layout(void)
     init_flash();
 
     TEST_ASSERT_EQUAL_STRING("V1LAYOUT1", meshcom_settings.node_call);
-    TEST_ASSERT_EQUAL_INT32(33, meshcom_settings.node_owgpio);
+    TEST_ASSERT_EQUAL_INT32(77, meshcom_settings.node_owgpio);
     TEST_ASSERT_EQUAL_INT32(111, meshcom_settings.node_mcp17out);
     TEST_ASSERT_EQUAL_INT32(222, meshcom_settings.node_mcp17in);
     TEST_ASSERT_EQUAL_INT32(555, meshcom_settings.node_msgid - kMsgIdPersistStep); // countersLoad() advances it

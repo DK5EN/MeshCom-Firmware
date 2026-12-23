@@ -51,8 +51,21 @@ static void test_of_and_off_before_the_password(void)
     TEST_ASSERT_FALSE(mcpPasswordOk("{mcp}0A01OF2XSecre", NODE));
 }
 
+// A personal message can end with its number "{NNN"; a "{" in the password must not be taken for it.
+static void test_brace_in_the_password(void)
+{
+    TEST_ASSERT_EQUAL_INT(0, mcpMessageNumberAt("{mcp}0A01ON2ab{cd", 14));
+    TEST_ASSERT_EQUAL_INT(16, mcpMessageNumberAt("{mcp}0A01ON2ab{c{123", 14));
+    TEST_ASSERT_EQUAL_INT(0, mcpMessageNumberAt("{MCP}", -1));
+    TEST_ASSERT_EQUAL_INT(5, mcpMessageNumberAt("Hello{123", 5)); // any other text as before
+    TEST_ASSERT_EQUAL_INT(-1, mcpMessageNumberAt("Hello", -1));
+}
+
 static void test_the_firmware_uses_both_rules(void)
 {
+    for (const char *f : {"src/lora_functions.cpp", "src/udp_frame.cpp"})
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("iEnqPos=mcpMessageNumberAt(") != std::string::npos, f);
+
     const std::string handler = repo_slurp("src/loop_functions.cpp");
     TEST_ASSERT_TRUE(handler.find("bool bpass = mcpPasswordOk(cset, meshcom_settings.node_passwd);") != std::string::npos);
 
@@ -71,6 +84,7 @@ int main(int, char **)
     RUN_TEST(test_empty_password_never_switches);
     RUN_TEST(test_short_password_has_to_match_in_full);
     RUN_TEST(test_of_and_off_before_the_password);
+    RUN_TEST(test_brace_in_the_password);
     RUN_TEST(test_the_firmware_uses_both_rules);
     return UNITY_END();
 }
