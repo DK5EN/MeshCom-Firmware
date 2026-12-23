@@ -112,7 +112,7 @@ static void test_ble_gate_pin(void)
     TEST_ASSERT_TRUE(sw != std::string::npos);
     TEST_ASSERT_TRUE_MESSAGE(g < sw, "gate precedes the switch");
     TEST_ASSERT_TRUE(has(p.substr(g, 500), "return;"));
-    TEST_ASSERT_TRUE(has(p.substr(g, 500), "[BLE] Frame dropped: no authenticated hello yet"));
+    TEST_ASSERT_TRUE(has(p.substr(g, 500), "ble.drop why=no_hello"));
 }
 
 int main(int, char **)

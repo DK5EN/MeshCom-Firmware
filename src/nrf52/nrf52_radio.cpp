@@ -5,6 +5,7 @@
 #include <LoRaWan-Arduino.h> // includes radio/radio.h which defines Radio
 
 #include "mc5_radio.h"   // MC5-PIGGY-01 wave 3: MC5_NRF builds only, otherwise this file is unchanged
+#include <mesh_log.h>
 #if MC5_NRF
 #include <loop_functions_extern.h>   // tx_is_active, iReceiveTimeOutTime, bSPI_ETH_Active, bPendingRadioRx, ch_util_tx_start
 #include <lora_functions.h>          // csma_reset
@@ -224,7 +225,7 @@ static void mc5NrfAppEnd(Mc5AppAct a)
         if(a == MC5A_END_DEADLINE)
             g_mc5.appDeadline++;
     }
-    Serial.printf("[MC5];app;end;%s;len;%u\n", how, (unsigned)g_mc5.appLen);
+    mlog('I', "mc5.tx_end res=%s len=%u", how, (unsigned)g_mc5.appLen);
     mc5AppTxEnded(sent, (uint32_t)millis());
     g_mc5.app.active = false;
     mc5NrfFinish(s_appChipTouched || !sent);    // after a failure the chip is brought back to the idle settings in any case

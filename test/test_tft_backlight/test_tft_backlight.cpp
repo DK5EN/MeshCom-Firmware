@@ -33,21 +33,21 @@ static struct
     uint32_t getMaxAllocHeap() const { return maxAlloc; }
 } ESP;
 
-// AU-21: printfdeb recorder. test/support/printfdeb_functions.h is a no-op
-// shim; pull it in first (pragma once), then redirect the calls.
-#include <printfdeb_functions.h>
+// AU-21: mlog recorder. Pull in the native mesh_log.h shim first (pragma once),
+// then redirect the calls.
+#include <mesh_log.h>
 static char g_logLine[256];
 static int g_logCount = 0;
-static int tft_test_printfdeb(const char *fmt, ...)
+static void tft_test_mlog(char level, const char *fmt, ...)
 {
+    (void)level;
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(g_logLine, sizeof(g_logLine), fmt, ap);
     va_end(ap);
     g_logCount++;
-    return 0;
 }
-#define printfdeb tft_test_printfdeb
+#define mlog tft_test_mlog
 
 #include "../../src/tft_display_functions.cpp"
 
@@ -137,7 +137,7 @@ static void test_init_display_on_creates_sprite_once(void)
     TEST_ASSERT_EQUAL_UINT32(25600, tftSpriteBytes());
     TEST_ASSERT_EQUAL_INT(1, g_tftStats.createSprite);
     TEST_ASSERT_EQUAL_INT(1, g_logCount);
-    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "[TFT];sprite;alloc;25600;ok"));
+    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "disp.init what=sprite res=ok"));
 }
 
 static void test_acquire_is_idempotent(void)
@@ -161,9 +161,9 @@ static void test_acquire_fail_logs_and_returns_false(void)
     TEST_ASSERT_FALSE(tftSpriteActive());
     TEST_ASSERT_EQUAL_UINT32(0, tftSpriteBytes());
     TEST_ASSERT_EQUAL_INT(1, g_logCount);
-    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "[TFT];sprite;alloc;25600;fail"));
+    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "disp.init what=sprite res=fail"));
     // free heap / largest block are part of the line
-    TEST_ASSERT_NOT_NULL(strstr(g_logLine, ";free;111000;blk;55000"));
+    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "free=111000 blk=55000 bytes=25600"));
 }
 
 static void test_release_frees_and_second_release_is_silent(void)
@@ -174,8 +174,7 @@ static void test_release_frees_and_second_release_is_silent(void)
     TEST_ASSERT_FALSE(tftSpriteActive());
     TEST_ASSERT_EQUAL_UINT32(0, tftSpriteBytes());
     TEST_ASSERT_EQUAL_INT(1, g_tftStats.deleteSprite);
-    TEST_ASSERT_EQUAL_INT(1, g_logCount);
-    TEST_ASSERT_NOT_NULL(strstr(g_logLine, "[TFT];sprite;free;25600"));
+    TEST_ASSERT_EQUAL_INT(0, g_logCount);
 
     log_reset();
     int deletes = g_tftStats.deleteSprite;

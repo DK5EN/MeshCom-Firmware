@@ -392,7 +392,7 @@ static void test_dst_grenze_10_zeichen_wird_verworfen_und_geloggt(void)
     // TM-43: jeder Ablehnungsfall MUSS eine Spur auf der Konsole hinterlassen
     // -- am Bench ist genau diese Zeile der Beweis, dass die Node das
     // Datagramm gesehen und bewusst verworfen hat (statt zu sterben).
-    TEST_ASSERT_TRUE(serialContains("[EXT] invalid lengths"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=bad_len "));
 }
 
 static void test_msg_grenze_150_zeichen_wird_akzeptiert(void)
@@ -414,7 +414,7 @@ static void test_msg_grenze_151_zeichen_wird_verworfen_und_geloggt(void)
     callGetExtern(std::string(R"({"type":"msg","dst":"A","msg":")") + msg + R"("})");
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);
-    TEST_ASSERT_TRUE(serialContains("[EXT] invalid lengths"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=bad_len "));
 }
 
 static void test_volles_255_byte_datagramm_wird_wie_die_node_auf_254_gekuerzt(void)
@@ -434,7 +434,7 @@ static void test_volles_255_byte_datagramm_wird_wie_die_node_auf_254_gekuerzt(vo
     callGetExtern(full, 254);      // genau so viel, wie die Node lesen wuerde
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);
-    TEST_ASSERT_TRUE(serialContains("deserializeJson() failed"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=json text=\""));
 }
 
 static void test_volles_254_byte_datagramm_wird_vollstaendig_verarbeitet(void)
@@ -471,7 +471,7 @@ static void test_mitten_im_json_abgeschnittenes_datagramm_wird_verworfen_und_gel
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);
     TEST_ASSERT_EQUAL_INT(0, g_sendPosition_calls);
-    TEST_ASSERT_TRUE(serialContains("deserializeJson() failed"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=json text=\""));
 }
 
 static void test_fehlendes_dst_und_fehlendes_msg_werden_geloggt(void)
@@ -480,11 +480,11 @@ static void test_fehlendes_dst_und_fehlendes_msg_werden_geloggt(void)
     // schon gepinnt, hier zusaetzlich die Logspur, auf die die Bench-Probe
     // pro Vektor wartet.
     callGetExtern(R"({"type":"msg","msg":"kein dst"})");
-    TEST_ASSERT_TRUE(serialContains("[EXT] missing dst/msg"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=no_field\n"));
 
     Serial.clear();
     callGetExtern(R"({"type":"msg","dst":"TEST"})");
-    TEST_ASSERT_TRUE(serialContains("[EXT] missing dst/msg"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=no_field\n"));
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);
 }
@@ -599,7 +599,7 @@ static void test_eingebettetes_nul_im_msg_wird_verworfen_und_geloggt(void)
     callGetExtern(R"({"type":"msg","dst":"OE5BYE-1","msg":"ab\u0000cd"})");
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);   // abgelehnt, NICHT still gekuerzt
-    TEST_ASSERT_TRUE(serialContains("[EXT] NUL in payload"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=nul\n"));
 }
 
 // Dieselbe Pruefung auf dem anderen Feld: ein NUL in dst wuerde das
@@ -610,7 +610,7 @@ static void test_eingebettetes_nul_im_dst_wird_verworfen_und_geloggt(void)
     callGetExtern(R"({"type":"msg","dst":"OE\u0000BYE-1","msg":"text"})");
 
     TEST_ASSERT_EQUAL_INT(0, g_sendMessage_calls);
-    TEST_ASSERT_TRUE(serialContains("[EXT] NUL in payload"));
+    TEST_ASSERT_TRUE(serialContains(" ext.fail why=nul\n"));
 }
 
 // ------------------------------------------- N2: msgid reply (D5, plan W2)

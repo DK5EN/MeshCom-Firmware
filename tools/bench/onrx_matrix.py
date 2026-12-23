@@ -80,7 +80,8 @@ ARM_COMMANDS: dict[str, list[str]] = {
 # ---------------------------------------------------------------- parsing
 
 _ONRX = re.compile(r"\[INS\] ONRX\s+(\S.*)$")
-_READY = re.compile(r"\[INS\] ONRX_READY")
+# the boot marker; since LOG-FORMAT-01 it is one line with the UART buffer size
+_READY = re.compile(r"\[INS\] (?:ONRX_READY|UARTTXBUF)")
 _UARTBUF = re.compile(r"\[INS\] UARTTXBUF\s+(\S.*)$")
 _TIME = re.compile(r"ONRXDONE_TIME\s+ms=(\d+)")
 _TXBUF = re.compile(r"^(\d+)/(\d+)$")

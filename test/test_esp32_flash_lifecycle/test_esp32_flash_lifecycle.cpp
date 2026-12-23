@@ -501,7 +501,7 @@ void test_guard_refuses_save_during_load_and_logs(void)
 
     TEST_ASSERT_FALSE_MESSAGE(FakeNvs::instance().hasKey("node_call"), "guard let a write through while load was in progress");
     TEST_ASSERT_EQUAL_INT(0, FakeNvs::instance().openCount()); // never even called preferences.begin()
-    TEST_ASSERT_TRUE_MESSAGE(Serial.captured().find("REFUSED") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(Serial.captured().find("flash.fail what=settings why=busy") != std::string::npos,
                               "guard did not log a refusal to Serial");
 
     // Flag clear -- save_settings() must work completely normally.
@@ -526,7 +526,7 @@ void test_guard_refuses_position_save_during_load(void)
 
     TEST_ASSERT_FALSE_MESSAGE(FakeNvs::instance().hasKey("node_lat"), "save_position() wrote while load was in progress");
     TEST_ASSERT_EQUAL_INT(0, FakeNvs::instance().openCount());
-    TEST_ASSERT_TRUE(Serial.captured().find("save_position() REFUSED") != std::string::npos);
+    TEST_ASSERT_TRUE(Serial.captured().find("flash.fail what=position why=busy") != std::string::npos);
 
     mc_test_set_flash_load_in_progress(false);
     save_position();
@@ -615,7 +615,7 @@ void test_save_settings_logs_nvs_open_failure(void)
 {
     FakeNvs::instance().failBegin = true;
     save_settings();
-    TEST_ASSERT_TRUE(Serial.captured().find("[SETST];save;fail;nvs_open") != std::string::npos);
+    TEST_ASSERT_TRUE(Serial.captured().find("flash.fail what=settings why=nvs_open") != std::string::npos);
     TEST_ASSERT_FALSE(FakeNvs::instance().hasKey("node_call"));
 }
 
@@ -625,14 +625,14 @@ void test_save_settings_logs_one_line_for_put_failures(void)
     FakeNvs::instance().failPutKeys = 3;
     save_settings();
     const std::string &log = Serial.captured();
-    TEST_ASSERT_TRUE(log.find("[SETST];save;fail;nvs_write;3\n") != std::string::npos);
-    TEST_ASSERT_EQUAL_size_t(log.find("[SETST];save;fail;"), log.rfind("[SETST];save;fail;")); // exactly one line
+    TEST_ASSERT_TRUE(log.find("flash.fail what=settings why=nvs_write n=3\n") != std::string::npos);
+    TEST_ASSERT_EQUAL_size_t(log.find("flash.fail "), log.rfind("flash.fail ")); // exactly one line
 }
 
 void test_save_settings_success_prints_no_fail_line(void)
 {
     save_settings();
-    TEST_ASSERT_TRUE(Serial.captured().find("[SETST];save;fail") == std::string::npos);
+    TEST_ASSERT_TRUE(Serial.captured().find("flash.fail ") == std::string::npos);
     TEST_ASSERT_TRUE(FakeNvs::instance().hasKey("node_call"));
 }
 

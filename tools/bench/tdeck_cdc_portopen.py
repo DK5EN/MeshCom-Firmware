@@ -42,6 +42,9 @@ from typing import List, Optional
 
 import serial  # pyserial
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_view  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_LOG_DIR = REPO_ROOT / "tools" / "bench" / "runs"
 
@@ -56,6 +59,8 @@ CRASH_MARKERS = [
 SECONDARY_MARKERS = [
     "SDCard: ERROR",
     "Keyboard: ERROR",
+    "[BOOT];init;sd;0;",   # the boot summary line (sys.boot sd=0 ... / kb=0), images with it
+    ";kb;0;",
     "i2cRead returned Error",
 ]
 
@@ -135,8 +140,9 @@ def main() -> int:
             elapsed = time.monotonic() - t0
             text = data.decode("utf-8", errors="replace")
 
-            crash_hits = hits(text, CRASH_MARKERS)
-            secondary_hits = hits(text, SECONDARY_MARKERS)
+            seen = classic_view(data).decode("utf-8", errors="replace")  # new lines in the old form
+            crash_hits = hits(seen, CRASH_MARKERS)
+            secondary_hits = hits(seen, SECONDARY_MARKERS)
             if crash_hits:
                 crash_iterations.append(i)
             if secondary_hits:

@@ -24,6 +24,7 @@
 #include <math.h>
 #include <stdio.h>
 
+#include <nbr_log_capture.h>   // before the matrix source
 #include "../../src/nbr_matrix.cpp"
 #include "../support/teleport_clock.h"
 
@@ -856,6 +857,18 @@ static void test_log_reset(void)
     g_log_buf[0] = '\0';
 }
 
+static void test_log_on(void)
+{
+    g_nbr_capture = test_log_capture;
+    nbrLogOn = true;
+}
+
+static void test_log_off(void)
+{
+    nbrLogOn = false;
+    g_nbr_capture = NULL;
+}
+
 // Stufe 2 (Konzept 4.6): der ME-Schritt haengt nicht mehr an der
 // Pfadpruefung. Ein wegen TOK oder LOOP verworfener Frame traegt seinen
 // letzten Hop weiter ein, wenn dieses Token fuer sich gueltig und nicht ich
@@ -865,7 +878,7 @@ void test_dropped_frame_still_gets_me_step(void)
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 50);
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     // TOK: "AB" ist ungueltig, der letzte Hop OE1BBB-2 nicht.
     TEST_ASSERT_EQUAL_INT(-1, nbrNoteFrame(m, "AB,OE1BBB-2", '@', NULL, true, -80, 5, 60));
@@ -896,21 +909,24 @@ void test_dropped_frame_still_gets_me_step(void)
     TEST_ASSERT_EQUAL_INT(0, nbrNoteFrame(m, "AB,OE1BBB-2", 'X', NULL, false, -80, 5, 62));
     TEST_ASSERT_EQUAL_INT(0, memcmp(&before, &m, sizeof(m)));
     TEST_ASSERT_TRUE(masks_match_pool(m));
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_log_emitter_field_sequence_matches_format_doc(void)
 {
-    // nbrLog == NULL (Ausgangszustand): keine Ausgabe, kein Absturz.
-    TEST_ASSERT_NULL(nbrLog);
+    // Switch off (initial state): nothing is written, even with the capture installed.
+    TEST_ASSERT_FALSE(nbrLogOn);
+    test_log_reset();
+    g_nbr_capture = test_log_capture;
     NbrMatrix m0;
     nbrInit(m0, "DK5EN-93", 0);
     nbrNoteFrame(m0, "OE1ZZZ-9,OE1YYY-8", ':', NULL, false, -80, 5, 10);
     nbrNotePos(m0, "OE1ZZZ-9", 1.0f, 2.0f, false, 0, 10);
     nbrLogSnapshot(m0, 10);
+    nbrLogCheck(m0, 10);
+    TEST_ASSERT_EQUAL_STRING("", g_log_buf);
 
-    test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 100);
@@ -950,13 +966,13 @@ void test_log_emitter_field_sequence_matches_format_doc(void)
     snprintf(expect, sizeof(expect), "[NBR]|EVICT|50|%d|OE1AAA-1|OE1EEE-5\n", iaaa);
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, expect));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_log_snapshot_emits_snap_row_per_used_row_and_endsnap(void)
 {
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 0);
@@ -1002,7 +1018,7 @@ void test_log_snapshot_emits_snap_row_per_used_row_and_endsnap(void)
     TEST_ASSERT_NOT_NULL(eol0);
     TEST_ASSERT_EQUAL_INT(0, strncmp(eol0 - 7, "|UNK|NA", 7));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 // --- 12: Stufe 2 (docs/nbr-wichtigkeit-konzept.md, Abschnitt 4, 5, 5.8) ------
@@ -1242,7 +1258,7 @@ void test_sym_alt_fallback_makes_lone_dependent_not_alone(void)
     eset(m, illl, iprov, 1, now, 6);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     // sym=false: unveraendertes Verhalten, X bleibt allein, keine Annahme.
     NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1AAA-1", now, false, 0x99);
@@ -1257,7 +1273,7 @@ void test_sym_alt_fallback_makes_lone_dependent_not_alone(void)
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bL)));
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|SYM|10|00000099|ALT|OE1LLL-7|OE1PROV-1|6\n"));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_sym_threshold_is_inclusive_at_minus_16(void)
@@ -1303,12 +1319,12 @@ void test_sym_observed_edge_present_skips_inference_and_log(void)
     eset(m, iaaa, illl, 1, now);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
     NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1AAA-1", now, true, 0);
     TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.alone, bL)));
     TEST_ASSERT_TRUE(nbrMaskEmpty(r.inferred));   // keine Annahme, es war Beobachtung
     TEST_ASSERT_NULL(strstr(g_log_buf, "|SYM|"));
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_sym_unknown_snr_on_reverse_cell_gives_no_inference(void)
@@ -1351,7 +1367,7 @@ void test_sym_hasf_fallback_removes_dependent_from_need(void)
     eset(m, ixxx, ippp, 1, now, -5);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", now, false, 0x77);
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));         // sym=false: X bleibt im Bedarf
@@ -1363,7 +1379,7 @@ void test_sym_hasf_fallback_removes_dependent_from_need(void)
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|SYM|10|00000077|HASF|OE1XXX-9|OE1PPP-1|-5\n"));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_sym_hasf_inferred_node_is_no_provider(void)
@@ -1422,7 +1438,7 @@ void test_cover_mask_symmetry_fallback_respects_relevant_for_logging(void)
     // Aufrufer braucht sie fuer die eigentliche Abzugsrechnung), aber es
     // erscheint KEINE SYM-COVER-Zeile -- relevant filtert nur das Log.
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
     inferred = nbrMaskNone();
     cover = nbrCoverMask(m, "OE1MMM-1", now, true, nbrMaskNone(), 0xAB, &inferred);
     TEST_ASSERT_TRUE(nbrMaskTest(cover, ix));
@@ -1436,7 +1452,7 @@ void test_cover_mask_symmetry_fallback_respects_relevant_for_logging(void)
     TEST_ASSERT_TRUE(nbrMaskTest(cover, ix));
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|SYM|10|000000AB|COVER|OE1XXX-9|OE1MMM-1|-12\n"));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 // --- HN-Nachbarschaftsbericht (Report), Abschnitt E, src/nbr_matrix.h ------
@@ -1591,7 +1607,7 @@ void test_note_report_applies_full_spec_example(void)
     TEST_ASSERT_TRUE(isend > 0 && idja > 0);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     int applied = nbrNoteReport(m, "OE1SEND-1",
         "R12;N5;DL2JA-2,7;DB0ISM-1,5;DK5EN-98,-8;DB0ED-99,-11;DL2UD-1,-12;", 50);
@@ -1609,7 +1625,7 @@ void test_note_report_applies_full_spec_example(void)
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|RPT|50|OE1SEND-1|DL2UD-1|-12|norow\n"));
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|RPTSUM|50|OE1SEND-1|12|5|1|2\n"));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_note_report_malformed_variants_are_rejected_wholesale(void)
@@ -1620,7 +1636,7 @@ void test_note_report_malformed_variants_are_rejected_wholesale(void)
     memcpy(&before, &m, sizeof(m));
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     // k-Diskrepanz: Header behauptet N2, nur ein Eintrag folgt.
     TEST_ASSERT_EQUAL_INT(-1, nbrNoteReport(m, "OE1SEND-1", "R1;N2;OE1AAA-1,5;", 10));
@@ -1652,7 +1668,7 @@ void test_note_report_malformed_variants_are_rejected_wholesale(void)
     TEST_ASSERT_EQUAL_INT(-1, nbrNoteReport(m, "OE1SEND-1", "R1;N1;TOOLONGCALL1,5;", 10));
     TEST_ASSERT_EQUAL_INT(0, memcmp(&before, &m, sizeof(m)));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_note_report_sender_without_row_returns_zero(void)
@@ -1693,7 +1709,7 @@ void test_sym_veto_blocks_inference_when_report_is_complete_and_fresh(void)
     m.row[ixxx].rpt_min = (uint16_t)(now - 10);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", now, true, 0x42);
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));          // X bleibt im Bedarf: keine Annahme
@@ -1701,7 +1717,7 @@ void test_sym_veto_blocks_inference_when_report_is_complete_and_fresh(void)
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|SYM|100|00000042|VETO|OE1XXX-9|OE1PPP-1|-5\n"));
     TEST_ASSERT_NULL(strstr(g_log_buf, "|HASF|"));
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 void test_sym_veto_does_not_apply_to_a_truncated_report(void)
@@ -1863,14 +1879,14 @@ void test_sym_veto_report_listing_m_is_observed_not_inferred(void)
     TEST_ASSERT_TRUE(rflags(m, ixxx) & NBR_FLAG_RPT);
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     NbrNeed r = nbrRelayNeed(m, "OE9ORG-1,OE1PPP-1", now, true, 0);
     TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.need, bX)));      // X gilt als versorgt: HatF via echter Beobachtung
     TEST_ASSERT_TRUE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));  // keine Annahme -- es war Beobachtung
     TEST_ASSERT_NULL(strstr(g_log_buf, "|SYM|"));  // weder HASF/ALT noch VETO
 
-    nbrLog = NULL;
+    test_log_off();
 }
 
 // --- Rundlauf: Baustein und Empfaenger auf zwei getrennten Matrizen --------
@@ -1964,9 +1980,9 @@ void test_text_frame_with_three_tokens_touches_only_the_last_hop(void)
     TEST_ASSERT_TRUE(ia > 0 && igw > 0);
 
     g_log_buf[0] = '\0';
-    nbrLog = test_log_capture;
+    test_log_on();
     int hits = nbrNoteFrame(m, "OE1AAA-1,OE1GWY-1,OE1BBB-2", ':', NULL, false, -80, 5, 200);
-    nbrLog = NULL;
+    test_log_off();
     TEST_ASSERT_EQUAL_INT(1, hits);   // nur ME(B)
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|ME|200|OE1BBB-2|T|-80|1|5\n"));
     TEST_ASSERT_NULL(strstr(g_log_buf, "|CUT|"));    // Text kennt kein 2-Hop-Fenster
@@ -2102,7 +2118,7 @@ void test_never_initialised_matrix_reads_as_empty(void)
     memcpy(&before, &z, sizeof(z));
 
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
 
     nbrSweep(z, 100);
     nbrSweep(z, 900);
@@ -2139,7 +2155,7 @@ void test_never_initialised_matrix_reads_as_empty(void)
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, expect));
     TEST_ASSERT_NULL(strstr(g_log_buf, "EVICT"));
     TEST_ASSERT_NULL(strstr(g_log_buf, "|EDGE|"));
-    nbrLog = NULL;
+    test_log_off();
 
     TEST_ASSERT_EQUAL_INT(0, memcmp(&before, &z, sizeof(z)));   // nichts geschrieben
 }
@@ -2737,7 +2753,7 @@ void test_gw_changes_of_foreign_rows_are_logged(void)
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 100);
     test_log_reset();
-    nbrLog = test_log_capture;
+    test_log_on();
     nbrNoteFrameGw(m, "OE1GGG-1", '@', "R0;", NBR_GW_YES, -80, 5, 100);
     TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|GW|100|OE1GGG-1|1|HG\n"));
     // Wiederholtes HG stempelt nur: keine zweite Zeile.
@@ -2764,7 +2780,7 @@ void test_gw_changes_of_foreign_rows_are_logged(void)
     nbrNoteFrameGw(m, "DK5EN-93,OE1AAA-1", '@', "R0;", NBR_GW_YES, -80, 5, 170);
     TEST_ASSERT_TRUE(gw_of(m, 0));
     TEST_ASSERT_NULL(strstr(g_log_buf, "|GW|"));
-    nbrLog = NULL;
+    test_log_off();
 }
 
 // Horizont-Bit G: spaetester gewinnt, UNBEKANNT laesst es (vorher loeschte jedes

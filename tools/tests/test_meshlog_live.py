@@ -600,3 +600,261 @@ def test_serial_monitor_live_path() -> None:
         new, raw = run(_cut_lines(_bytes(NEW_LINES)))
     assert old == OLD and new == OLD
     assert [x.split("  ", 1)[1] for x in raw.splitlines()] == NEW_LINES
+
+
+def _usb_port(monkeypatch, module, pieces: list[bytes]) -> None:
+    """`serial.Serial()` of `module` hands out `pieces`; nothing is opened."""
+
+    class Port(Feed):
+        def __init__(self) -> None:
+            super().__init__(pieces)
+
+        def open(self) -> None:
+            pass
+
+    fake = types.SimpleNamespace(Serial=Port, SerialException=OSError)
+    monkeypatch.setattr(module, "serial", fake)
+
+
+def _with_serial_stub(monkeypatch) -> None:
+    try:
+        import serial  # noqa: F401
+    except ImportError:  # pyserial is not needed here
+        stub = types.SimpleNamespace(Serial=None, SerialException=OSError)
+        monkeypatch.setitem(sys.modules, "serial", stub)
+
+
+def test_a4_usb_console(monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import a4_net_checks
+
+    log = io.StringIO()
+    monkeypatch.setattr(a4_net_checks, "LOG", log)
+
+    def run(lines: list[str]) -> list[str]:
+        _usb_port(monkeypatch, a4_net_checks, _chunks(_bytes(lines)))
+        console = a4_net_checks.Console("A", "x", dtr=False)
+        console.t.join(5.0)
+        return console.since(0)
+
+    assert run(OLD) == OLD
+    log.seek(0)
+    log.truncate()
+    assert run(NEW_LINES) == OLD
+    assert [x.split(" ", 2)[2] for x in log.getvalue().splitlines()] == NEW_LINES
+
+
+def test_a4_kiss_console(monkeypatch) -> None:
+    import a4_kiss_checks
+    import mc_console
+
+    raw: list[str] = []
+    monkeypatch.setattr(a4_kiss_checks, "log", raw.append)
+
+    def run(lines: list[str]) -> list[str]:
+        class Console(FakeConsole):
+            def connect(self) -> bytes:
+                self.sock = Feed(_chunks(_bytes(lines)))
+                return b""
+
+        monkeypatch.setattr(mc_console, "Console", Console)
+        node = a4_kiss_checks.Node("192.0.2.1", "DK5EN-90")
+        node.th.join(5.0)
+        return [line for _, line in node.lines]
+
+    assert run(OLD) == OLD
+    raw.clear()
+    assert run(NEW_LINES) == OLD
+    assert raw == [f"[DK5EN-90] {x}" for x in NEW_LINES]
+
+
+def test_toggle_soak_session(tmp_path: Path, monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import toggle_soak
+
+    def run(lines: list[str], name: str) -> list[str]:
+        pieces = _chunks(_bytes(lines))
+        session = None
+
+        class Port(Feed):
+            def __init__(self) -> None:
+                super().__init__(pieces)
+
+            def open(self) -> None:
+                pass
+
+            def read(self, n: int) -> bytes:
+                if not self.pieces:
+                    time.sleep(0.01)
+                    return b""
+                return self.pieces.pop(0)
+
+        fake = types.SimpleNamespace(Serial=Port, SerialException=OSError)
+        monkeypatch.setattr(toggle_soak, "serial", fake)
+        session = toggle_soak.Session("x", False, str(tmp_path / name))
+        end = time.monotonic() + 5.0
+        while pieces and time.monotonic() < end:
+            time.sleep(0.01)
+        time.sleep(0.05)
+        session.stop.set()
+        session.t.join(5.0)
+        session.log.close()
+        return session.lines
+
+    assert run(OLD, "old.log") == OLD
+    assert run(NEW_LINES, "new.log") == OLD
+    assert _raw_of(tmp_path / "new.log", 2) == NEW_LINES
+
+
+def test_dtr_replay_session(monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import dtr_replay
+
+    for lines in (OLD, NEW_LINES):
+        session = dtr_replay.Session(lambda mode: None, lambda: 1.0)
+        for chunk in _chunks(_bytes(lines)):
+            session._feed(chunk)
+        assert [line for _, line in session.lines] == OLD
+        assert [line for _, line in session.raw] == lines
+        session.reset_clock()
+        assert session.lines == [] and session.raw == []
+
+
+def test_au_gate_burst_log_is_raw_and_the_boot_marker_old(tmp_path: Path, monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import au_gate_burst
+
+    boot = ["[BOOT] RESET_REASON=3 (SW)"]
+    new = [x.rstrip("\n") for x in convert_lines([x + "\n" for x in boot])]
+    assert new[0].startswith("~1 ")
+    translator = ClassicTranslator()
+    old = [x.rstrip("\n") for line in new for x in translator.lines(line)]
+    assert any(au_gate_burst.RE_BOOT.search(x) for x in old)
+    assert not any(au_gate_burst.RE_BOOT.search(x) for x in new)
+
+
+def test_clock_drift_live_read_and_boot_wait() -> None:
+    import clock_drift as cd
+
+    def run(lines: list[str]) -> tuple[list[str], list[str]]:
+        now = [0.0]
+        got: list[str] = []
+        sent: list[str] = []
+        pieces = _chunks(_bytes(lines), 16)
+
+        class Port:
+            in_waiting = 0
+
+            def read(self, n: int) -> bytes:
+                now[0] += 0.05
+                return pieces.pop(0) if pieces else b""
+
+            def write(self, data: bytes) -> int:
+                sent.append(data.decode().strip())
+                return len(data)
+
+            def flush(self) -> None:
+                pass
+
+        sink = types.SimpleNamespace(line=lambda t, text: got.append(text))
+        cd.run_live(
+            sink,
+            Port(),
+            30.0,
+            ["--clockstat"],
+            [],
+            threading.Event(),
+            clock=lambda: now[0],
+            boot_wait_s=20.0,
+        )
+        return got, sent
+
+    boot = ["rst:0x1 (POWERON)", "CLIENT SETUP", "[BOOT];ready;ms;9000;ip;0;eth;0"]
+    new = [x.rstrip("\n") for x in convert_lines([x + "\n" for x in boot])]
+    assert "~1 " in new[-1]
+    for lines in (boot, new):
+        got, sent = run(lines)
+        assert got == boot
+        assert "".join(sent) == "--clockstat"  # sent only after the ready line was seen
+
+
+def test_eth03_capture_joins_cut_lines_and_keeps_raw(monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import eth03_probe
+
+    for lines in (OLD, NEW_LINES):
+        cap = eth03_probe.Capture("x")
+        for piece in _cut_lines(_bytes(lines)):
+            cap.feed(piece)
+        assert [x for x, _ in cap.lines] == OLD
+        assert [x for x, _ in cap.raw] == lines
+
+
+def test_rm_strict_bench_drain(monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import rm_strict_bench
+
+    monkeypatch.setattr(rm_strict_bench, "time", _clock())
+
+    class Port(Feed):
+        in_waiting = 0
+
+        def read(self, n: int) -> bytes:
+            return self.pieces.pop(0) if self.pieces else b""
+
+    for lines in (OLD, NEW_LINES):
+        rm_strict_bench.RAW.clear()
+        port = Port(_chunks(_bytes(lines), 100))
+        sink: list[str] = []
+        assert rm_strict_bench.drain(port, 200.0, sink, "[BOOT];ready")
+        assert sink[0] == OLD[0] and rm_strict_bench.RAW[0] == lines[0]
+
+
+def test_web_stall_console(monkeypatch) -> None:
+    import web_stall_client
+
+    for lines in (OLD, NEW_LINES):
+        console = web_stall_client.Console("192.0.2.1")
+        console._sock = Feed(_chunks(_bytes(lines)))
+        console._rx(b"")
+        assert console.snapshot() == OLD
+
+
+def test_tdeck_cdc_portopen_markers_see_new_boot_lines(monkeypatch) -> None:
+    _with_serial_stub(monkeypatch)
+    import tdeck_cdc_portopen as portopen
+
+    boot = [
+        "[BOOT] RESET_REASON=4 (PANIC)",
+        "[BOOT];init;sd;0;touch;1;touch_tries;1;kb;0;psram_buf;1;t_ms;100",
+    ]
+    new = [x.rstrip("\n") for x in convert_lines([x + "\n" for x in boot])]
+    assert all(x.startswith("~1 ") for x in new)
+    for lines in (boot, new):
+        seen = classic_view(_bytes(lines)).decode()
+        assert "RESET_REASON=4" in portopen.hits(seen, portopen.CRASH_MARKERS)
+        assert {"[BOOT];init;sd;0;", ";kb;0;"} <= set(
+            portopen.hits(seen, portopen.SECONDARY_MARKERS)
+        )
+
+
+def test_tdeck_injected_key_markers_do_not_need_the_key_code() -> None:
+    import tdeck_harness as th
+
+    [new] = ClassicTranslator().lines("~1 12.000 1 D ui.key src=inject")
+    for pattern, old in (
+        (th.KEY_SYMK_PATTERN, "[KEY];27;ms;12000;src;inject"),
+        (th.KEY_X_PATTERN, "[KEY];78;ms;12000;src;inject"),
+    ):
+        assert re.search(pattern, old) and re.search(pattern, new.rstrip("\n"))
+    assert not re.search(th.KEY_SYMK_PATTERN, "[KEY];78;ms;12000;src;inject")
+
+
+def test_gwrun_reads_new_lines_in_the_old_form(tmp_path: Path) -> None:
+    sys.path.insert(0, str(TOOLS / "bench" / "gwbench"))
+    import gwrun
+
+    node = gwrun.Node("DK5EN-90", "192.0.2.1", "fleet")
+    node.log = str(tmp_path / "node.log")
+    Path(node.log).write_bytes(_bytes(NEW_LINES))
+    assert node.text().replace("\r", "").splitlines() == OLD

@@ -26,7 +26,7 @@ void test_softser_stamp_uses_checked_parser(void)
     // the call sits inside the success branch: "if(mcParse...)" directly precedes it
     TEST_ASSERT_TRUE_MESSAGE(s.compare(parse - 3, 3, "if(") == 0, "parse result is not an if condition");
     TEST_ASSERT_TRUE_MESSAGE(!has(s.substr(parse, set - parse), "else"), "setCurrentTime not in the success branch");
-    TEST_ASSERT_TRUE_MESSAGE(has(s, "reject"), "no reject log");
+    TEST_ASSERT_TRUE_MESSAGE(has(s, "clock.skip src=softser"), "no reject log");
 }
 
 // a rejected stamp must not claim the soft serial as time source: the one cTimeSource write sits inside the

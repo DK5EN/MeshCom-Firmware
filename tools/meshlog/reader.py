@@ -410,7 +410,7 @@ NBR_FIELDS: dict[str, tuple[str, int]] = {
     "EVICT-X": ("up old new", 3),
     "POS": ("up call lat lon mesh hw", 6),
     "SNAP": ("up call rows maxrows cells", 5),
-    "ROW": ("up idx call flags age hearers verdict meshneed", 7),
+    "ROW": ("up idx call rowflags age hearers verdict meshneed", 7),
     "ENDSNAP": ("up", 1),
     "NEED": ("up msg type class need alone slot inferred", 7),
     "CANCEL?": ("up msg type relayer before after inferred", 6),

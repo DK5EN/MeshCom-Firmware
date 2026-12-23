@@ -80,7 +80,7 @@ static void test_f4_held_dropped_log(void)
     for (int i = 0; i < 2; i++)
     {
         const std::string s = repo_slurp(files[i]);
-        TEST_ASSERT_TRUE_MESSAGE(has(s, "Serial.printf(\"[APPLINK];rx_held_dropped;bytes=%u\\n\", (unsigned)s_rxLeft);"), files[i]);
+        TEST_ASSERT_TRUE_MESSAGE(has(s, "mlog('W', \"app.drop why=rx_held len=%u\", (unsigned)s_rxLeft);"), files[i]);
     }
 }
 

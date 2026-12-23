@@ -668,7 +668,7 @@ static const char *b10PinsHold(const B10Src &s)
     // sub_config_upload: WB_SHORT -> 408, the other reader codes stay 400, same text and serial line
     if (!has(s.wc, "send_http_header(n == WB_SHORT ? 408 : 400, RESPONSE_TYPE_TEXT);"))
         return "sub_config_upload: WB_SHORT must answer 408";
-    if (!has(s.wc, "\"incomplete upload\");") || !has(s.wc, "Serial.printf(\"[CONFIG];upload;rc;%d;len;%ld\\n\", n, content_length);"))
+    if (!has(s.wc, "\"incomplete upload\");") || !has(s.wc, "mlog('W', \"store.config op=upload rc=%d len=%ld\", n, content_length);"))
         return "sub_config_upload: text and serial line of the upload failure";
     // sub_rm_send / rmAnswer: the token "short" -> 408, every other refusal 422
     if (!has(s.wf, "send_http_header(ok ? 200 : (strcmp(err, \"short\") == 0 ? 408 : 422), RESPONSE_TYPE_JSON);"))

@@ -61,6 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from identity_guard import read_info_net  # noqa: E402
 import mc_console  # noqa: E402
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 EXIT_SURVIVED, EXIT_REBOOTED, EXIT_ERROR = 0, 1, 2
 UPTIME_TOLERANCE_MS = 5000
@@ -162,7 +163,8 @@ class Console:
     def __init__(self, host: str, call: str | None = None, port: int = 2323,
                  password: str | None = None) -> None:
         self.host, self.call, self.port, self.password = host, call, port, password
-        self.lines: list[str] = []
+        self.lines: list[str] = []  # old form
+        self._classic = ClassicTranslator()
         self.dropped = False
         self._stop = threading.Event()
         self._sock: socket.socket | None = None
@@ -187,8 +189,9 @@ class Console:
         while not self._stop.is_set():
             while b"\n" in pending:
                 line, pending = pending.split(b"\n", 1)
+                text = line.decode("utf-8", "replace").rstrip("\r")
                 with self._lock:
-                    self.lines.append(line.decode("utf-8", "replace").rstrip("\r"))
+                    self.lines.extend(x.rstrip("\n") for x in self._classic.lines(text))
             try:
                 d = self._sock.recv(4096)
             except socket.timeout:

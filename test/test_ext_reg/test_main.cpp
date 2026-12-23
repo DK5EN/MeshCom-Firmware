@@ -410,7 +410,7 @@ static void test_wiring_reg_out_log_is_debug_only(void)
     const std::string src = read_repo_file("src/extudp_functions.cpp");
     size_t pos = 0;
     int n = 0;
-    while ((pos = src.find("[EXT] Reg-Out:", pos)) != std::string::npos)
+    while ((pos = src.find("ext.tx kind=reg ", pos)) != std::string::npos)
     {
         const std::string before = src.substr(pos > 60 ? pos - 60 : 0, pos > 60 ? 60 : pos);
         TEST_ASSERT_TRUE_MESSAGE(before.find("if(bLORADEBUG)") != std::string::npos, "Reg-Out printed without bLORADEBUG");
@@ -514,7 +514,7 @@ static void test_wiring_no_wifi_log_is_rate_limited(void)
 {
     const std::string src = read_repo_file("src/extudp_functions.cpp");
     const std::string body = function_body(src, "void startExternUDP()\n{");
-    const size_t msg = find_after(body, "[EXT] no WiFI connection open", 0, "no-WiFi message is gone");
+    const size_t msg = find_after(body, "ext.fail why=no_wifi", 0, "no-WiFi message is gone");
     TEST_ASSERT_TRUE_MESSAGE(body.rfind("30000", msg) != std::string::npos && msg - body.rfind("30000", msg) < 300,
                              "the no-WiFi message is not under a 30 s limiter");
 }
@@ -561,8 +561,8 @@ static void test_wiring_ble_drop_and_pause_never_deinits_with_a_link(void)
     const size_t pause = find_after(fn, "bleStopStack(", wait, "the stack is not stopped after the link-gone wait");
     TEST_ASSERT_TRUE(adv < stop && stop < term && term < gone && gone < wait && wait < pause);
     TEST_ASSERT_TRUE_MESSAGE(fn.find("NimBLEDevice::deinit") == std::string::npos, "the drop path must reach deinit only through the shared stop helper");
-    TEST_ASSERT_TRUE_MESSAGE(fn.find("[AU];ble;drop;phone;timeout") != std::string::npos, "no timeout log");
-    TEST_ASSERT_TRUE_MESSAGE(fn.find("[AU];ble;drop;phone;ok;ms;%u") != std::string::npos, "no ok log");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("au.fail what=ble_drop why=timeout") != std::string::npos, "no timeout log");
+    TEST_ASSERT_TRUE_MESSAGE(fn.find("au.state step=phone_drop took_ms=%u") != std::string::npos, "no ok log");
     // the shared helper is the only deinit site next to the guard force pause; it rechecks the link under s_bleLife
     const std::string st = function_body(src, "static bool bleStopStack(void)\n{");
     const size_t chk = find_after(st, "bleLinkUp()", 0, "the stop helper does not recheck the link");
@@ -605,7 +605,7 @@ static void test_wiring_ble_resume_honours_user_off(void)
 {
     const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
     const std::string fn = function_body(src, "bool esp32BleResume(void)\n{");
-    const size_t skip = find_after(fn, "[BLE ];resume;skip;user_off", 0, "no user_off skip");
+    const size_t skip = find_after(fn, "ble.state what=resume to=off why=user", 0, "no user_off skip");
     const size_t start = find_after(fn, "bleStackStart(true)", 0, "no stack start");
     TEST_ASSERT_TRUE_MESSAGE(skip < start, "the user-off check must come before the stack start");
     TEST_ASSERT_TRUE_MESSAGE(fn.find("!bleAdvWanted()") != std::string::npos, "the skip does not ask the user intent");
@@ -618,7 +618,7 @@ static void test_wiring_boot_skips_the_ble_stack_when_user_off(void)
     const size_t start = find_after(src, "bleStackStart(bleAdvNow);", c, "boot stack start not found");
     const std::string seg = src.substr(c, start - c);   // everything between the mutex and the stack start
     TEST_ASSERT_TRUE_MESSAGE(seg.find("if(!bleAdvWanted())") != std::string::npos && seg.find("s_bleDown = true;") != std::string::npos &&
-                             seg.find("boot;skip;user_off") != std::string::npos,
+                             seg.find("ble.state what=boot to=off why=user") != std::string::npos,
                              "boot does not skip the stack (down, logged) when the user switched BLE off");
     TEST_ASSERT_TRUE_MESSAGE(seg.find("else") != std::string::npos, "the stack start is not the else branch of the user-off check");
 }
@@ -668,14 +668,14 @@ static void test_wiring_ble_on_during_a_job_is_not_lost_and_off_is_finished_by_t
                              "a deferred 'on' does not leave a pending resume for the loop retry");
     TEST_ASSERT_TRUE_MESSAGE(src.find("if(s_bleDown && s_bleResumeFailed && !s_bleGuard") != std::string::npos, "loop retry path moved");
     const std::string res = function_body(src, "bool esp32BleResume(void)\n{");
-    const size_t skip = find_after(res, "[BLE ];resume;skip;user_off", 0, "no user_off skip");
+    const size_t skip = find_after(res, "ble.state what=resume to=off why=user", 0, "no user_off skip");
     TEST_ASSERT_TRUE_MESSAGE(res.substr(skip > 300 ? skip - 300 : 0, 300).find("s_bleResumeFailed = false") != std::string::npos,
                              "the user_off skip leaves the pending-resume flag set");
     const size_t bs = find_after(src, "TD-30 backstop: user off, stack still up", 0, "no loop backstop that finishes a timed-out off");
     const size_t st = find_after(src, "&& bleStopStack())", bs, "the backstop does not stop the stack");
     TEST_ASSERT_TRUE_MESSAGE(st - bs < 900, "the stop is not inside the backstop");
     TEST_ASSERT_TRUE_MESSAGE(src.substr(bs, st - bs).find("FWS_BUSY") != std::string::npos, "the backstop stops under a running AU job");
-    TEST_ASSERT_TRUE_MESSAGE(set.find("s_bleDown ? \"[BLE ];enabled;0;stack;down\\n\"") != std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(set.rfind("if(s_bleDown)\n        mlog('I', \"ble.state enabled=0 stack=down\");") != std::string::npos,
                              "the timeout log claims stack;up although a job may have paused BLE meanwhile");
 }
 
@@ -745,7 +745,7 @@ static void test_wiring_reg_reply_alloc_free_paths(void)
     // one allocation site; its failure is printed in every build (regLog() is silent on a release node)
     TEST_ASSERT_EQUAL_INT(1, (int)src_count(src, "regReply = (char *)malloc(EXT_REG_REPLY_MAX)"));
     const std::string al = src_fn_body(src, "static bool regBufAlloc()");
-    TEST_ASSERT_TRUE_MESSAGE(al.find("Serial.println(") != std::string::npos && al.find("bLORADEBUG") == std::string::npos,
+    TEST_ASSERT_TRUE_MESSAGE(al.find("ext.reg why=no_memory") != std::string::npos && al.find("bLORADEBUG") == std::string::npos,
                              "allocation failure not printed in every build");
     const std::string fr = src_fn_body(src, "static void regBufFree(");
     TEST_ASSERT_TRUE(fr.find("free(regReply)") != std::string::npos && fr.find("regReply = nullptr") != std::string::npos);

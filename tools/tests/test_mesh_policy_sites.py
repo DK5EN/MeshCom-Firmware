@@ -32,7 +32,7 @@ BMESH_ALLOWLIST = {
     "rm_runtime.cpp": 1,
     "t-deck-pro/ui_deckpro.cpp": 3,
     "t-deck/lv_obj_functions.cpp": 1,
-    "via_functions.cpp": 14,
+    "via_functions.cpp": 11,  # 14 -> 11: the debug prints that showed bMESH are gone (LOG-FORMAT-01)
     "web_functions/web_page_info.cpp": 1,  # BL-01-FU: dead "HN report: auto" block removed 2026-11-08 (2 -> 1 + 1: pages split out of web_functions.cpp, WEB-UI-02)
     "web_functions/web_page_setup.cpp": 1,
     "web_functions/web_setup.cpp": 3,

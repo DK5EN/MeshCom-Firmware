@@ -1,6 +1,7 @@
 # LOG-FORMAT-01: one structured log format, less flash
 
-Status 2026-12-23: wave 0 done, waves 1 and 2 (reader, format document) next. No log line changed yet.
+Status 2026-12-23: waves 0 to 3 done on branch `log-format` (every log line converted). Next: wave 4 (MCProxy) and wave 5
+(bench run). Not run on a node yet.
 
 ## Operator decisions (2026-12-22)
 
@@ -189,9 +190,8 @@ On its own branch. In addition to the list under wave 0:
   so 4 to 5 KB net instead of 19.
 - Level D lines in these three files cost 1,917 B of the 7,023 B that all new log lines take there.
 - Operator decision 2026-12-23: every debug line stays in every build. Next: advisor pass, commit, then the other files.
-- `nbr.rec` is not converted (src/nbr_matrix.cpp).
 
-## Wave 3, step 1: review fixes (uncommitted)
+## Wave 3, step 1: review fixes
 
 Rules for every file converted from here on:
 
@@ -203,15 +203,6 @@ Rules for every file converted from here on:
 - Call check, one file: `MLOG_CHECK_FILE=src/<file>.cpp uv run --quiet --with pytest pytest -q
 tools/tests/test_meshlog_calls.py`. New words for `why=`, `res=`, `what=`, `state=` go to
   `tools/meshlog/words.tsv`; a call that differs on purpose to `tools/meshlog/call_exceptions.tsv`, with a reason.
-
-Still to do in later files (the old rows in `old_lines.tsv` already read them as detail events):
-
-- ESP32 `esp32_main.cpp`: the `[LOG] ERR` line is the core `rx.drop`; `OnRxError`, `CRC_ERROR` and the two
-  payload dumps are `rx.debug`; `TX_DONE state=` and `transmission finished!` are `tx.debug`; the `[MC-SM]` lines
-  are `radio.state`; `TX_START qlen=` is `tx.debug`. `RX_OTHER_ERROR` has no `[LOG]` line and stays `rx.drop`.
-  A TX that ends with an error prints `tx.fail` there and `tx.done` from `OnTxDone()`: settle that one then.
-- `nrf52_main.cpp` TX start lines: as on ESP32. `loop_functions.cpp` LO-APRS: `tx.debug what=loaprs`.
-- `aprs_functions.cpp` decode rejects: check for a second `rx.drop` from the caller (`why=bad_type`).
 
 `sys.clock` is hooked: at boot once the clock holds a valid year, after a change of more than 1 s, hourly
 (`src/clock_log.h`, `clockLogPoll()` in both main loops).
@@ -227,3 +218,40 @@ Still to do in later files (the old rows in `old_lines.tsv` already read them as
 
 How to convert a file: rows of the file in `docs/log-format-sorting.tsv`, old call at commit `ebe1434d`; then
 `MLOG_CHECK_FILE=src/<file>.cpp uv run --quiet --with pytest pytest -q tools/tests/test_meshlog_calls.py`.
+
+### Step 2 result: all remaining files
+
+Sizes against `ebe1434d` (bytes):
+
+| Board       | Flash before | Flash now | Difference | RAM    |
+| ----------- | ------------ | --------- | ---------- | ------ |
+| RAK4631     | 765,240      | 761,280   | -3,960     | +520   |
+| T-Echo      | 528,324      | 526,716   | -1,608     | +512   |
+| T114        | 516,120      | 516,936   | +816       | +1,168 |
+| Heltec V3   | 1,950,689    | 1,939,329 | -11,360    | +512   |
+| T-Beam      | 2,008,325    | 1,995,717 | -12,608    | +520   |
+| T-Deck Plus | 2,630,549    | 2,613,709 | -16,840    | +520   |
+
+- 37 board variants build, `esp32-external-radio` with a dummy address, INSTRUMENT builds of RAK4631, V3 and T-Deck Plus too.
+- The wave 0 list had a gap: 70 lines behind the wrapper `auLog()` and in `src/udp_hold.h`. Rows L2273 to L2342; all kept,
+  none removed, because the approval covers only the 485 listed lines.
+- Three reviews of the diff, no behaviour change found. Fixed on the way: one rejected frame wrote up to three `rx.drop`;
+  successes logged as failures (split send, settings saved after a retry); joined lines came back as only one of their old lines
+  (GPS, TX gate, radio use, Ethernet address).
+- Not converted, on purpose: `[HMARK]` and heap trace output of bench builds, `log_w`/`log_e` lines of the ESP32 libraries.
+
+What a tool or test can no longer show:
+
+- `tdeck_harness.py`: which key arrived (the character is not logged). `map_persist_check` reports "inconclusive", because
+  the callsigns of restored map markers are not logged.
+- The list `GONE` in `tools/tests/test_meshlog_tool_patterns.py` names every search text without a line, with the reason.
+- `test_setlog_lines`: the length limits of the removed text builders (now `MLOG_LINE_MAX`). `test_dm_stats`: a maximum
+  value instead of the clamp. `test_tft_backlight`: 0 lines instead of 1 for the released sprite. `test_udp_send_twin`: `--via`
+  no longer changes the line. `test_live_haz_drivers_a`: the check for a variable that no longer exists.
+  `test_udp_frame_diff`: lines the frozen copy never captured are left out of the comparison.
+
+Open:
+
+- Core events still to look at: several `sys.boot`/`sys.ready` lines per boot, two `wifi.state` lines on `--wifi on`,
+  `bq27220` setup steps under `batt.state`, `tx.fail what=leak`.
+- Wave 5: cut lines, stalled USB, `sys.clock`, log volume, soak with the logger on rpizero.

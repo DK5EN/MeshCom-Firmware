@@ -9,9 +9,9 @@ L0007	src/aprs_functions.cpp	126	drop			bDisplayInfo		group filter chatter; a sh
 L0008	src/aprs_functions.cpp	135	drop			bDisplayInfo		group filter chatter; a shown or ignored message tells the outcome	[INFO]...GRC not used for own-node %s\n
 L0009	src/aprs_functions.cpp	199	merge	rx.drop	D	bLORADEBUG	why=short len	APRS decode reject	APRS decode - Packet discarded, wrong APRS-protocol - size <%i> to short!\n
 L0010	src/aprs_functions.cpp	253	merge	rx.drop	D	bLORADEBUG	why=proto field len	APRS decode reject	APRS decode - Packet discarded, wrong APRS-protocol - bSourceEndOk (>) missing!\n
-L0011	src/aprs_functions.cpp	266	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject	APRS decode - Source-Last-CallSign Error [%s]\n
-L0012	src/aprs_functions.cpp	276	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject	APRS decode - Source-CallSign Error [%s]\n
-L0013	src/aprs_functions.cpp	288	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject	APRS decode - Source-CallSign is a routing mark [%s]\n
+L0011	src/aprs_functions.cpp	266	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject; one rx.drop per frame, further findings are rx.debug	APRS decode - Source-Last-CallSign Error [%s]\n
+L0012	src/aprs_functions.cpp	276	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject; one rx.drop per frame, further findings are rx.debug	APRS decode - Source-CallSign Error [%s]\n
+L0013	src/aprs_functions.cpp	288	merge	rx.drop	D	bLORADEBUG	why=src_call src	APRS decode reject; one rx.drop per frame, further findings are rx.debug	APRS decode - Source-CallSign is a routing mark [%s]\n
 L0014	src/aprs_functions.cpp	312	merge	rx.drop	D	bLORADEBUG	why=proto field len	APRS decode reject	APRS decode - Packet discarded, wrong APRS-protocol - bDestinationEndOk (payload_type) missing!\n
 L0015	src/aprs_functions.cpp	338	merge	rx.drop	D	bLORADEBUG	why=dst_call dst	APRS decode reject; build_report.py counts it	APRS decode - Destination-CallSign Error [%s]\n
 L0016	src/aprs_functions.cpp	394	merge	rx.drop	D	bLORADEBUG	why=proto field len	APRS decode reject	APRS decode - Packet discarded, wrong APRS-protocol - PayloadEnd (0x00) missing!\n
@@ -64,7 +64,7 @@ L0062	src/batt_functions.cpp	491	merge	batt.state		always		Boot continues after 
 L0063	src/batt_functions.cpp	498	merge	batt.state		always		Low voltage sleep	[BATT]...low battery %.2f V < %.2f V, sleeping again\n
 L0064	src/batt_functions.cpp	503	merge	batt.state		always		Boot continues after low battery, wake=	[BATT]...battery low, recovered: %.2f V >= %.2f V, booting\n
 L0065	src/batt_functions.cpp	506	merge	batt.state		always		Boot continues after low battery, wake=	[BATT]...low battery flag cleared (no pack measured, USB)
-L0066	src/batt_functions.cpp	521	merge	batt.state		always		Low voltage sleep	[ERR]...low battery %.2f V < %.2f V for 60 s > deepsleep (timer wake every %lu min)\n
+L0066	src/batt_functions.cpp	521	merge	batt.state	W	always		Low voltage sleep; W like the other low battery sleep	[ERR]...low battery %.2f V < %.2f V for 60 s > deepsleep (timer wake every %lu min)\n
 L0067	src/batt_functions.cpp	569	keep	batt.state	I	bDisplayCont	raw_v= max_v= factor= filt_v= pct= spread_mv= gauge= why=	Periodic battery line	[BATT];%s;raw:;%.3f;V;max:;%.2f;V;fact:;%.4f;filt:;%.3f;V;%.0f;%%;spread:;%.0f;mV\n
 L0068	src/batt_functions.cpp	572	merge	batt.state		bDisplayCont		Same line without spread	[BATT];%s;raw:;%.3f;V;max:;%.2f;V;fact:;%.4f;filt:;%.3f;V;%.0f;%%\n
 L0069	src/batt_functions.cpp	601	drop			always		Init step banner or says nothing is done	[INIT]...init_batt
@@ -543,7 +543,7 @@ L0541	src/esp32/esp32_main.cpp	6307	keep	sys.temp	D	bWXDEBUG	temp fan	fan contro
 L0542	src/esp32/esp32_main.cpp	6527	keep	wifi.state	W	always	to=down why=join_timeout	no join, retrying	[WIFI]...no join within 20 s, driver keeps retrying\n
 L0543	src/esp32/esp32_main.cpp	6598	keep	msg.ping	W	always	result=no_pong call	ping got no answer	[PONG]...fail from %s\n
 L0544	src/esp32/esp32_main.cpp	6610	keep	msg.ping	W	always	result=no_pong call	ping got no answer	[PONG]...fail from %s\n
-L0545	src/esp32/esp32_main.cpp	6627	keep	msg.ping	I	always	result=send|fail call n	ping outcome; node_baseline.py reads [PING]	[PING]...%s Ping to %s <%i>\n
+L0545	src/esp32/esp32_main.cpp	6627	keep	msg.ping	I	always	result=send|fail call n	ping outcome; node_baseline.py reads [PING]; send at I, fail at W	[PING]...%s Ping to %s <%i>\n
 L0546	src/esp32/esp32_main.cpp	6794	keep	rx.state	D	bLORADEBUG	what=missed_edge src	recovered lost interrupt; loganalyse.sh reads it	[MC-DBG] CHECKRX missed_edge recovery
 L0547	src/esp32/esp32_main.cpp	6800	keep	radio.state	D	bLORADEBUG	to=rx why=after_read|after_crc|after_error rc	RX re-armed after receive	[MC-DBG] RX_RESTARTED src=after_readData state=%d\n
 L0548	src/esp32/esp32_main.cpp	6824	keep	radio.state	D	bLORADEBUG	to=rx why=after_read|after_crc|after_error rc	RX re-armed after receive	[MC-DBG] RX_RESTARTED src=after_crc_error state=%d\n
@@ -571,9 +571,9 @@ L0569	src/esp32/esp32_main.cpp	6975	merge	rx.drop			hex	payload hex of error fra
 L0570	src/esp32/esp32_main.cpp	6977	merge	rx.drop			hex	payload hex of error frame	%02X 
 L0571	src/esp32/esp32_main.cpp	6978	merge	rx.drop			hex	payload hex of error frame	\n
 L0572	src/esp32/esp32_pmu.cpp	67	drop					start announcement	[INIT]...Start check AXP\n
-L0573	src/esp32/esp32_pmu.cpp	75	merge	batt.fail			chip	probe miss is normal; final failure line reports	[INIT]...Failed to find AXP2101 power management\n
+L0573	src/esp32/esp32_pmu.cpp	75	merge	batt.pmu	I		chip	probe miss is normal; final failure line reports; probe miss is level I	[INIT]...Failed to find AXP2101 power management\n
 L0574	src/esp32/esp32_pmu.cpp	81	drop					success messages, chip shown by batt.pmu	[INIT]...AXP2101 PMU init succeeded, using AXP2101 PMU\n
-L0575	src/esp32/esp32_pmu.cpp	90	merge	batt.fail			chip	probe miss is normal; final failure line reports	[INIT]...Failed to find AXP192 power management\n
+L0575	src/esp32/esp32_pmu.cpp	90	merge	batt.pmu	I		chip	probe miss is normal; final failure line reports; probe miss is level I	[INIT]...Failed to find AXP192 power management\n
 L0576	src/esp32/esp32_pmu.cpp	96	drop					success messages, chip shown by batt.pmu	[INIT]...AXP192 PMU init succeeded, using AXP192 PMU\n
 L0577	src/esp32/esp32_pmu.cpp	110	keep	batt.pmu	I	always	model id	which power chip the board has	[INIT]...AXP-Chip-Model:%i AXP-Chip-ID:%i\n
 L0578	src/esp32/esp32_pmu.cpp	114	merge	batt.pmu			chip	chip variant name	[INIT]...AXP192 chip\n
@@ -596,7 +596,7 @@ L0594	src/esp32/esp32_pmu.cpp	319	drop					rail voltage table, developer dump of
 L0595	src/esp32/esp32_pmu.cpp	323	drop					rail voltage table, developer dump of fixed configuration	VBACK: %s   Voltage:%u mV \n
 L0596	src/esp32/esp32_pmu.cpp	326	drop					rail voltage table, developer dump of fixed configuration	=======================================================================\n
 L0597	src/esp32/esp32_pmu.cpp	332	drop					success messages, chip shown by batt.pmu	[INIT]...All AXP2101 started
-L0598	src/esp32/esp32_pmu.cpp	336	keep	batt.fail	E	always		power management unusable	[INIT]...Failed to find AXP power management chip
+L0598	src/esp32/esp32_pmu.cpp	336	keep	batt.fail	E	always		power management unusable; also written when no probe finds a chip	[INIT]...Failed to find AXP power management chip
 L0599	src/esp32/esp32_pmu.cpp	400	keep	gps.power	I	always	rail on	read-back of GPS supply switch	[GPS];rail;LDO3;%d\n
 L0600	src/esp32/esp32_pmu.cpp	407	keep	gps.power	I	always	rail on	read-back of GPS supply switch	[GPS];rail;ALDO3;%d\n
 L0601	src/esp32/esp32_sleep.cpp	257	drop					power and reset pin steps, long stable	<F("[INIT]...Disbling Vext for OLED power")>
@@ -604,7 +604,7 @@ L0602	src/esp32/external_radio_glue.cpp	208	keep	radio.config_fail	E	always	what
 L0603	src/esp32/external_radio_glue.cpp	238	keep	radio.config_fail	E	always	what=extradio why=no_host|unmappable	external radio disabled	[EXTRADIO] disabled: active radio config could not be mapped
 L0604	src/esp32/external_radio_glue.cpp	248	keep	radio.state	I	always	extradio=on|config_error host port auth	external radio status	[EXTRADIO] %s, bridge %s:%u, auth=%s\n
 L0605	src/esp32/external_radio_glue.cpp	266	keep	radio.config_fail	E	always	what=extradio why=unmappable	transport stopped	[EXTRADIO] runtime radio config unmappable; transport stopped
-L0606	src/esp32/fw_update_net.cpp	225	notlog					pass-through printf of prepared auto-update [AU] line	%s
+L0606	src/esp32/fw_update_net.cpp	225	notlog					wrapper of auLog(): since wave 3.2 only the --autest command answers use it; the log lines behind it have rows of their own	%s
 L0607	src/esp32/gateway_service_esp32.cpp	68	keep	udp.fail	W	always	why=server_silent age_s link	server not answering	[UDP] Server not responding for %lus — WiFi %s\n
 L0608	src/esp32/gateway_service_esp32.cpp	75	keep	udp.fail	W	always	why=link_down age_s action=reset	connection reset	[UDP] WiFi down — resetting\n
 L0609	src/esp32/gateway_service_esp32.cpp	89	keep	udp.fail	W	always	why=link_down age_s action=reset	connection reset	[UDP] Heartbeat timeout %lus — WiFi NOT_CONNECTED, resetting\n
@@ -719,9 +719,9 @@ L0717	src/gps_functions.cpp	1156	merge	gps.fail		always		Probe error path, why=	
 L0718	src/gps_functions.cpp	1231	notlog			iGPSDEBUG		Raw NMEA pass-through the user enables for GPS debug	[GPS ]...NMEA: %s\n
 L0719	src/gps_functions.cpp	1254	drop			iGPSDEBUG		Interval value on every GPS loop	[GPS ]...igps: %i\n
 L0720	src/gps_functions.cpp	1332	keep	gps.reject	W	iGPSDEBUG	lat= lon= date= n=	gpsdebug_scan.py parses rejected fixes	[GPS ]...reject: lat:%.6lf lon:%.6lf date:%04d.%02d.%02d n:%u\n
-L0721	src/gps_functions.cpp	1384	keep	gps.fix	D	iGPSDEBUG	raw= kf= held= hdop= sig= rej= spd= crs= st= nm=	pos_kf_eval.py parses raw and filtered position	[GPS ]pos raw:%.6f,%.6f kf:%.6f,%.6f held:%.6f,%.6f hdop:%.1f sig:%.1f rej:%u spd:%.2f crs:%.1f st:%s nm:%u\n
-L0722	src/gps_functions.cpp	1443	merge	gps.fix		iGPSDEBUG		Fused altitude values	[GPS ]...alt fused: %.1f m (kf %.1f baro %.1f)\n
-L0723	src/gps_functions.cpp	1470	keep	gps.fix	D	iGPSDEBUG	alt_m= p= kf_m= baro_m=	gpsdebug_scan.py parses converged altitude	[GPS ]...alt converged: %d m (P=%.1f)\n
+L0721	src/gps_functions.cpp	1384	keep	gps.debug	D	iGPSDEBUG	raw= kf= held= hdop= sig= rej= spd= crs= st= nm=	pos_kf_eval.py parses raw and filtered position; filter detail, so gps.debug	[GPS ]pos raw:%.6f,%.6f kf:%.6f,%.6f held:%.6f,%.6f hdop:%.1f sig:%.1f rej:%u spd:%.2f crs:%.1f st:%s nm:%u\n
+L0722	src/gps_functions.cpp	1443	merge	gps.debug	D	iGPSDEBUG		Fused altitude values; altitude detail, so gps.debug	[GPS ]...alt fused: %.1f m (kf %.1f baro %.1f)\n
+L0723	src/gps_functions.cpp	1470	keep	gps.debug	D	iGPSDEBUG	alt_m= p= kf_m= baro_m=	gpsdebug_scan.py parses converged altitude; altitude detail, so gps.debug	[GPS ]...alt converged: %d m (P=%.1f)\n
 L0724	src/gw_reg_runtime.cpp	47	keep	gw.state	W	always	res=failed|cleared why	gateway registration state	[GW];reg;failed\n
 L0725	src/gw_reg_runtime.cpp	78	merge	gw.state	I	always	res=cleared why=call	registration reset	[GW];reg;cleared;call\n
 L0726	src/i2c_scanner.cpp	24	drop			always		scanner started banner	[I2C ]...Scanner started\n
@@ -805,7 +805,7 @@ L0803	src/kiss_functions.cpp	383	merge	kiss.tx	D	bLORADEBUG	kind src dst num tex
 L0804	src/kiss_functions.cpp	394	merge	kiss.tx	D	bLORADEBUG	kind src dst num text	same injection event	[KISS] inject msg as %s: %s\n
 L0805	src/kiss_functions.cpp	437	merge	kiss.tx	D	bLORADEBUG	kind src dst num text	same injection event	[KISS] inject pos as %s: %s\n
 L0806	src/kiss_functions.cpp	454	merge	kiss.reject	D	bLORADEBUG	why wait_s src type	one reject event with reason	[KISS] inbound payload type '%c' not supported\n
-L0807	src/kiss_functions.cpp	516	merge	rx.drop	W	always	why=nopmother path=kiss src dst	deliberate drop	[KISS] pm dropped (NoPMOther): src;%s;dst;%s\n
+L0807	src/kiss_functions.cpp	516	merge	kiss.skip	W	always	why=nopmother path=kiss src dst	deliberate drop; the frame was received, only not passed to KISS	[KISS] pm dropped (NoPMOther): src;%s;dst;%s\n
 L0808	src/kiss_functions.cpp	606	merge	kiss.state	I	always	to port ip why auth	KISS server and client state	[KISS]...%s\n
 L0809	src/kiss_functions.cpp	626	drop			always		handshake step; authenticated or closed follows	[KISS]...auth challenge sent
 L0810	src/kiss_functions.cpp	658	merge	kiss.state	I	always	to port ip why auth	KISS server and client state	[KISS]...client authenticated
@@ -814,7 +814,7 @@ L0812	src/kiss_functions.cpp	717	merge	kiss.fail	E	always	why=bind	KISS server u
 L0813	src/kiss_functions.cpp	728	keep	kiss.state	I	always	to port ip why auth	KISS server and client state	[KISS]...server started on port %d%s\n
 L0814	src/kiss_functions.cpp	801	merge	kiss.state	I	always	to port ip why auth	KISS server and client state	[KISS]...client connected (%lu.%lu.%lu.%lu)\n
 L0815	src/kiss_functions.cpp	829	merge	kiss.state	I	always	to port ip why auth	KISS server and client state	[KISS]...server stopped
-L0816	src/long_text_send.cpp	67	keep	msg.send_fail	I	always	res first parts sent rc	mc5_format.py reads first and parts	[LT];tx;first;%u;parts;%u\n
+L0816	src/long_text_send.cpp	67	keep	msg.send_ok	I	always	res first parts sent rc	mc5_format.py reads first and parts; a sent message is no failure	[LT];tx;first;%u;parts;%u\n
 L0817	src/long_text_send.cpp	69	merge	msg.send_fail	W	always	res=err rc sent parts	mc5_format.py reads err	[LT];tx;err;%d;sent;%u;of;%u\n
 L0818	src/loop_functions.cpp	839	merge	sys.fail	E	always	what=rxlog_alloc bytes	feature lost	[RXLOG];alloc;failed;bytes;%u\n
 L0819	src/loop_functions.cpp	1084	keep	ble.stat	D	--bledebug	ring type len unread lost	phone queue trace	<%02X>BLEtoPhone RingBuff added len=%i unread=%u lost=%i\n
@@ -847,10 +847,10 @@ L0845	src/loop_functions.cpp	3744	keep	io.analog	W	always	gpio why=default	unset
 L0846	src/loop_functions.cpp	3751	drop			--debug bDisplayInfo		confirms a pin was set; nothing to act on	%s [ANALOG]...GPIO%i SET\n
 L0847	src/loop_functions.cpp	4137	notlog					hex dump helper: raw frame or BLE bytes	%02X 
 L0848	src/loop_functions.cpp	4139	notlog					hex dump helper: raw frame or BLE bytes	<"">
-L0849	src/loop_functions.cpp	4149	merge	rx.drop	D	caller	why=no_decode type head	undecodable frame	LoRa starting with 0x%02X and %02X%02X%02X ... no decode\n
-L0850	src/loop_functions.cpp	4160	notlog					ASCII dump helper of the rejected frame	#
-L0851	src/loop_functions.cpp	4162	notlog					ASCII dump helper of the rejected frame	%c
-L0852	src/loop_functions.cpp	4165	notlog					ASCII dump helper of the rejected frame	<"">
+L0849	src/loop_functions.cpp	4149	merge	rx.debug	D	caller	why=no_decode type head	undecodable frame; second line of a rejected frame, so rx.debug	LoRa starting with 0x%02X and %02X%02X%02X ... no decode\n
+L0850	src/loop_functions.cpp	4160	merge	rx.debug	D	caller	what=ascii len head text	the dump as one line, escaped and masked	#
+L0851	src/loop_functions.cpp	4162	merge	rx.debug	D	caller	what=ascii len head text	the dump as one line, escaped and masked	%c
+L0852	src/loop_functions.cpp	4165	merge	rx.debug	D	caller	what=ascii len head text	the dump as one line, escaped and masked	<"">
 L0853	src/loop_functions.cpp	4186	notlog					function definition, not a print	<const char *body>
 L0854	src/loop_functions.cpp	4192	notlog					prints prepared [LOG] bodies; events counted at callers	%s [LOG] %s\n
 L0855	src/loop_functions.cpp	4257	keep	msg.dm_stat	I	bDisplayLog	all dm counters and rtt	periodic statistics line	<dmbuf>
@@ -938,9 +938,9 @@ L0936	src/lora_functions.cpp	1332	keep	ring.stop	I	bDisplayRetx	why slot msg sta
 L0937	src/lora_functions.cpp	1335	merge	ring.stop	D	bLORADEBUG	why=echo slot msg	own_echo_bench.py	[MC-DBG] ACK_SKIP_READY slot=%d msg_id=%08X\n
 L0938	src/lora_functions.cpp	1383	merge	ring.retx	I	bDisplayRetx	state=wait slot msg type status len	PN echo; soakstatus.py gwrun.py	\n[RETX] PN echo, wait restarted retid:%i status:%02X lng;%i msg-id:%c-%08X\n
 L0939	src/lora_functions.cpp	1394	merge	ring.stop	I	bDisplayRetx	why=heard slot msg status	retransmit ended	\n[RETX] got lora rx for retid:%i no need status:%02X lng;%i msg-id:%c-%08X\n
-L0940	src/lora_functions.cpp	1397	merge	ring.stop	D	bLORADEBUG	why=ack slot msg	traceharvest.py serial_monitor.py	[MC-DBG] ACK_RECEIVED retid=%d msg_id=%08X\n
+L0940	src/lora_functions.cpp	1397	merge	ring.debug	D	bLORADEBUG	why=ack slot msg	traceharvest.py serial_monitor.py; second line of one release, so detail	[MC-DBG] ACK_RECEIVED retid=%d msg_id=%08X\n
 L0941	src/lora_functions.cpp	1428	merge	rx.drop	I	bDisplayInfo	why=pn_repeat msg	soakstatus.py loganalyse.sh	[RX] PNREPEAT msg-id:%08X\n
-L0942	src/lora_functions.cpp	1709	merge	rx.drop	W	bDisplayCont	why=type len text	unknown message type	[LORA-ERROR]...%03i RCV:%s\n
+L0942	src/lora_functions.cpp	1709	merge	rx.drop	W	bDisplayCont	why=type len text	unknown message type; rx.debug if the decoder has written the rx.drop	[LORA-ERROR]...%03i RCV:%s\n
 L0943	src/lora_functions.cpp	1725	merge	relay.queue	I	bDisplayLog	msg type hop res	RLY line, frame not relayed	<setlog_buf>
 L0944	src/lora_functions.cpp	1737	merge	relay.queue	I	bDisplayLog	msg type hop res	RLY line, frame not relayed	<setlog_buf>
 L0945	src/lora_functions.cpp	1891	drop			bDisplayInfo		newline only	\n
@@ -974,11 +974,11 @@ L0972	src/lora_functions.cpp	2560	drop			bDisplayInfo		newline and time pieces	%
 L0973	src/lora_functions.cpp	2561	merge	msg.ack	I	bDisplayInfo	by=lora_gw flags msg	ack from LoRa gateway	 ACK from LoRa GW %02X %02X%02X%02X%02X %02X %02X\n
 L0974	src/lora_functions.cpp	2677	merge	gw.pkt	I	bDisplayLog	dir=up msg type hop t	upload record	<setlog_buf>
 L0975	src/lora_functions.cpp	2751	merge	relay.queue	D	bLORADEBUG	res=loop	loganalyse.sh	[MC-DBG] RELAY_LOOP_BLOCKED own_call_in_path\n
-L0976	src/lora_functions.cpp	2760	merge	relay.queue	D	bDisplayVia	via=in dst path	path before rewrite	[MESH<]...DEST-CALL:%s ... DEST-PATH:%s\n
-L0977	src/lora_functions.cpp	2767	merge	relay.queue	D	bDisplayVia	via=out src path	path after rewrite	[MESH>]...SRC-PATH:%s ... DEST-PATH:%s\n
+L0976	src/lora_functions.cpp	2760	merge	relay.debug	D	bDisplayVia	via=in dst path	path before rewrite; detail of the relay line, so relay.debug	[MESH<]...DEST-CALL:%s ... DEST-PATH:%s\n
+L0977	src/lora_functions.cpp	2767	merge	relay.debug	D	bDisplayVia	via=out src path	path after rewrite; detail of the relay line, so relay.debug	[MESH>]...SRC-PATH:%s ... DEST-PATH:%s\n
 L0978	src/lora_functions.cpp	2814	merge	relay.queue	D	bLORADEBUG	res=pathfull|toolong	reason for no relay	[MC-DBG] RELAY_PATH_FULL\n
 L0979	src/lora_functions.cpp	2827	merge	relay.queue	D	bLORADEBUG	res=pathfull|toolong	reason for no relay	[MC-DBG] RELAY_TOO_LONG\n
-L0980	src/lora_functions.cpp	2846	merge	relay.queue	D	bLORADEBUG	res=queued msg type len	loganalyse.sh parse.py	[MC-DBG] RELAY_QUEUED msg_id=%08X type=%02X len=%d\n
+L0980	src/lora_functions.cpp	2846	merge	relay.debug	D	bLORADEBUG	res=queued msg type len	loganalyse.sh parse.py; detail of the relay line, so relay.debug	[MC-DBG] RELAY_QUEUED msg_id=%08X type=%02X len=%d\n
 L0981	src/lora_functions.cpp	2937	drop			bDisplayInfo		newline only	\n
 L0982	src/lora_functions.cpp	2946	keep	relay.queue	I	bDisplayLog	msg type hop res prio slot	one relay decision per packet	<setlog_buf>
 L0983	src/lora_functions.cpp	2996	merge	msg.dup	I	bDisplayInfo	from nnn reack limited	re-ack of a duplicate	\n[REACK] dup from %s nnn:%03u\n
@@ -1328,7 +1328,7 @@ L1326	src/nrf52/nrf52_main.cpp	3659	drop					GPS command chatter	[GPS ]>>> $PCAS
 L1327	src/nrf52/nrf52_main.cpp	3663	drop					GPS command chatter	[GPS ]>>> $PCAS03,1,0,0,0,1,0,0,0,0,0,,,0,0*02\n
 L1328	src/nrf52/nrf52_main.cpp	3665	drop					GPS command chatter	[GPS ]...L76K config finished\n
 L1329	src/nrf52/nrf52_main.cpp	3671	drop					GPS check separator	-----------check GPS-----------
-L1330	src/nrf52/nrf52_main.cpp	3700	merge	gps.fix			sats upd val hdop	parser state at debug level 2	newData:%i SAT:%d Fix:%d UPD:%d VAL:%d HDOP:%i\n
+L1330	src/nrf52/nrf52_main.cpp	3700	merge	gps.debug	D		sats upd val hdop	parser state at debug level 2; receiver counters, so gps.debug	newData:%i SAT:%d Fix:%d UPD:%d VAL:%d HDOP:%i\n
 L1331	src/nrf52/nrf52_main.cpp	3753	drop					position and time repeated from gps.fix	INT: LAT:%lf%c LON:%lf%c ALT:%i (%i-%02i-%02i %02i:%02i:%02i)\n
 L1332	src/nrf52/nrf52_radio.cpp	227	keep	mc5.tx_end	I	always	result len	app transmission outcome	[MC5];app;end;%s;len;%u\n
 L1333	src/nrf52/nrf_eth.cpp	92	keep	sys.stall	W	always	what=eth site ms task	loop blocked; berglog.py reads stall	[ETH];stall;%s;ms;%lu;task;%s\n
@@ -1379,8 +1379,8 @@ L1377	src/nrf52/nrf_eth.cpp	932	merge	eth.state			ip gw dns mask	pieces of the a
 L1378	src/nrf52/nrf_eth.cpp	933	merge	eth.state			ip gw dns mask	pieces of the address block	<Ethernet.dnsServerIP()>
 L1379	src/nrf52/nrf_eth.cpp	934	merge	eth.state			ip gw dns mask	pieces of the address block	SNM: 
 L1380	src/nrf52/nrf_eth.cpp	935	merge	eth.state			ip gw dns mask	pieces of the address block	<Ethernet.subnetMask()>
-L1381	src/nrf52/nrf_eth.cpp	948	keep	eth.state	I	always	got_ip ip	apreboot.py reads got_ip	[ETH];event;got_ip;%s;ms;%lu\n
-L1382	src/nrf52/nrf_eth.cpp	976	keep	eth.state	W	always	dhcp_rc	lease maintenance result	[ETH];event;dhcp;rc;%d;ms;%lu\n
+L1381	src/nrf52/nrf_eth.cpp	948	keep	eth.debug	I	always	got_ip ip	apreboot.py reads got_ip; second line of one lease, the eth.state line carries the address	[ETH];event;got_ip;%s;ms;%lu\n
+L1382	src/nrf52/nrf_eth.cpp	976	keep	eth.state	W	always	dhcp_rc	lease maintenance result; renew and rebind success at I	[ETH];event;dhcp;rc;%d;ms;%lu\n
 L1383	src/nrf52/nrf_eth.cpp	1006	keep	udp.fail	W	always	why=resolve	server destination unchanged	[UDP-DEST] gwResolveNode failed - destination unchanged
 L1384	src/nrf52/nrf_eth.cpp	1012	merge	gw.server			fallback	load balancer fallback reason	[UDP-DEST] LB not usable, using OE:
 L1385	src/nrf52/nrf_eth.cpp	1013	merge	gw.server			fallback	load balancer fallback reason	<t.lab_fallback>
@@ -1401,9 +1401,9 @@ L1399	src/nrf52/settings_store_nrf52.cpp	139	keep	flash.fail	E	always	what=setti
 L1400	src/nrf52/settings_store_nrf52.cpp	143	drop					normal save success; test reads none of these	[SETST];save;encoded;bytes=%ld\n
 L1401	src/nrf52/settings_store_nrf52.cpp	168	drop					normal save success; test reads none of these	[SETST];save;skipped_unchanged;bytes=%ld\n
 L1402	src/nrf52/settings_store_nrf52.cpp	226	keep	flash.fail	E	always	what=settings why=malloc|overflow|write|rename len	settings not saved	[SETST];save;fail;write_failed;bytes=%u\n
-L1403	src/nrf52/settings_store_nrf52.cpp	234	keep	flash.fail	W	always	why=rename len	rename failed, retry follows	[SETST];save;rename_failed;bytes=%u\n
-L1404	src/nrf52/settings_store_nrf52.cpp	270	merge	flash.fail			result	retry outcome; test_nrf52_settings_paths asserts false_negative	[SETST];save;rename_false_negative;bytes=%u\n
-L1405	src/nrf52/settings_store_nrf52.cpp	288	merge	flash.fail			result	retry outcome; test_nrf52_settings_paths asserts false_negative	[SETST];save;rename_retry_ok;bytes=%u\n
+L1403	src/nrf52/settings_store_nrf52.cpp	234	keep	flash.save	W	always	why=rename len	rename failed, retry follows; no failed save yet, rename_twice is the fail line	[SETST];save;rename_failed;bytes=%u\n
+L1404	src/nrf52/settings_store_nrf52.cpp	270	merge	flash.save	W		result	retry outcome; test_nrf52_settings_paths asserts false_negative; saved, so no failure	[SETST];save;rename_false_negative;bytes=%u\n
+L1405	src/nrf52/settings_store_nrf52.cpp	288	merge	flash.save	W		result	retry outcome; test_nrf52_settings_paths asserts false_negative; saved after the retry, so no failure	[SETST];save;rename_retry_ok;bytes=%u\n
 L1406	src/nrf52/settings_store_nrf52.cpp	292	keep	flash.fail	E	always	what=settings why=malloc|overflow|write|rename len	settings not saved	[SETST];save;fail;rename_failed_twice;bytes=%u\n
 L1407	src/nrf52/settings_store_nrf52.cpp	297	drop					normal save success; test reads none of these	[SETST];save;ok;bytes=%u\n
 L1408	src/nrf52/settings_store_nrf52.cpp	327	keep	flash.fail	E	always	why=malloc|read cap	settings not loaded	[SETST];load;malloc_failed;cap=%u\n
@@ -1546,7 +1546,7 @@ L1544	src/rm_runtime.cpp	935	merge	rm.send	E	always	res=fail rc	command not sent
 L1545	src/rm_runtime.cpp	968	keep	rm.send	I	always	res dst ctr rc	gwanalyze.py gwrun.py	[RM];send;%s;ctr;%lu\n
 L1546	src/rm_runtime.cpp	1059	keep	rm.peer	I	always	call state=stale|forgot|unlocked	peer key state	[RM];peer;%s;stale\n
 L1547	src/rm_runtime.cpp	1085	keep	rm.chain	I	always	dst res=sync_first|sent|lost|nosync|err	chained command progress and failure	[RM];chain;%s;sync_first\n
-L1548	src/rm_runtime.cpp	1161	merge	rm.chain	W	always	dst res	chained command outcome	[RM];chain;%s;%s\n
+L1548	src/rm_runtime.cpp	1161	merge	rm.chain	W	always	dst res	chained command outcome; success at I, failure at W	[RM];chain;%s;%s\n
 L1549	src/rm_runtime.cpp	1167	merge	rm.chain	W	always	dst res	chained command outcome	[RM];chain;%s;%s\n
 L1550	src/rm_runtime.cpp	1333	merge	rm.peer	I	always	call state	operator action result	[RM];forget;%s\n
 L1551	src/rm_runtime.cpp	1347	merge	rm.peer	I	always	call state	operator action result	[RM];unlock\n
@@ -1705,8 +1705,8 @@ L1703	src/t-deck-pro/tdeck_pro.cpp	489	merge	sys.boot		always		Only evidence whi
 L1704	src/t-deck-pro/tdeck_pro.cpp	494	drop			always		Banner	------------- SPIFFS ------------- \n
 L1705	src/t-deck-pro/tdeck_pro.cpp	497	keep	store.fail	E	always	what= why=	Flash storage failure; here init aborts	SPIFFS Mount Failed
 L1706	src/t-deck-pro/tdeck_pro.cpp	503	drop			always		Banner	------------- PERI ------------- 
-L1707	src/t-deck-pro/tdeck_pro.cpp	655	merge	gps.fix		iGPSDEBUG		Fix valid flag	<F("INVALID")>
-L1708	src/t-deck-pro/tdeck_pro.cpp	705	merge	gps.fix		iGPSDEBUG		Fix valid flag	<F("VALID")>
+L1707	src/t-deck-pro/tdeck_pro.cpp	655	merge	gps.state	D	iGPSDEBUG		Fix valid flag; no position, so not gps.fix	<F("INVALID")>
+L1708	src/t-deck-pro/tdeck_pro.cpp	705	merge	gps.state	D	iGPSDEBUG		Fix valid flag; no position, so not gps.fix	<F("VALID")>
 L1709	src/t-deck-pro/ui_deckpro.cpp	1802	drop			bDisplayCont		Echo of typed message text; TX path logs the send	NOW SEND:%s/%s\n
 L1710	src/t-deck-pro/ui_deckpro.cpp	1829	drop			always		Echo of typed message text; TX path logs the send	%s %i
 L1711	src/t-deck-pro/ui_deckpro.cpp	2081	merge	ui.button		bDisplayCont		Screen button click	sendpos Clicked
@@ -2101,8 +2101,8 @@ L2099	src/udp_frame.cpp	110	merge	gw.rx	D	--debug	type=GATE	berglog.py counts in
 L2100	src/udp_frame.cpp	262	keep	gw.rx	I	always (DATA with --udplog)	type len ms	berglog.py srvprobe.py gw_net_matrix.py	[GW];rx;type;%s;len;%d;ms;%lu\n
 L2101	src/udp_frame.cpp	272	keep	clock.cet	I	always	src age_s trusted hop	cet_beacons.py build_report.py	[CET];gw_rx;src;%s;age_s;%s;trusted;%d;hop;%d;ms;%lu\n
 L2102	src/udp_frame.cpp	315	drop			bDisplayInfo		empty line	<"">
-L2103	src/udp_frame.cpp	358	merge	gw.pkt	D	--debug	path len type	berglog.py reads both	RX-UDP Source-Path:%s\n
-L2104	src/udp_frame.cpp	378	merge	gw.pkt	D	--debug	path len type	berglog.py reads both	RX-UDP Check-payload (%i):%02X \n
+L2103	src/udp_frame.cpp	358	merge	gw.debug	D	--debug	path len type	berglog.py reads both; detail of the gw.pkt line, so gw.debug	RX-UDP Source-Path:%s\n
+L2104	src/udp_frame.cpp	378	merge	gw.debug	D	--debug	path len type	berglog.py reads both; detail of the gw.pkt line, so gw.debug	RX-UDP Check-payload (%i):%02X \n
 L2105	src/udp_frame.cpp	441	merge	ring.stop	I	bDisplayRetx	why=server_ack slot msg	soakstatus.py	\n[RETX] server ACK for retid:%i stop retransmit msg-id:%08X\n
 L2106	src/udp_frame.cpp	459	merge	msg.ack	I	bDisplayInfo	msg by=udp status	soakstatus.py gwanalyze.py	[UDP-MSGID] ack_msg_id:%02X%02X%02X%02X ACK...%02X\n
 L2107	src/udp_frame.cpp	505	merge	msg.held	I	bDisplayInfo	from nnn via=udp	held notice from server	[HELD] by %s nnn:%03u\n
@@ -2199,7 +2199,7 @@ L2197	src/udp_functions.cpp	1533	merge	ring.drop	W	bLORADEBUG	buf=udp lost	logan
 L2198	src/udp_functions.cpp	1599	merge	msg.store	I	always	op=tx calls chunks	mailbox announce sent	[STOR];tx;calls;%d;chunks;%d\n
 L2199	src/udp_functions.cpp	1633	merge	gw.keep	D	bLORADEBUG	data	node_baseline.py build_report.py read call	[KEEP]...%s\n
 L2200	src/udp_functions.cpp	1641	keep	gw.keep	I	always	ok ms data	berglog.py soakstatus.py	[GW];keep;tx;ok;1;ms;%lu\n
-L2201	src/udp_functions.cpp	1704	merge	gw.pkt	D	bLORADEBUG	dir=up data	upload payload	[DATA]...%s\n
+L2201	src/udp_functions.cpp	1704	merge	gw.debug	D	bLORADEBUG	dir=up data	upload payload; the public line of the same upload is gw.pkt	[DATA]...%s\n
 L2202	src/udp_hold_bench.cpp	35	notlog					answers to the --udphold bench command	[GW];hold;bench;n/a;note;hold not compiled in or gateway RAM off\n
 L2203	src/udp_hold_bench.cpp	39	notlog					answers to the --udphold bench command	[GW];hold;bench;outage;%s\n
 L2204	src/udp_hold_bench.cpp	45	notlog					answers to the --udphold bench command	%s;bench_outage;%d\n
@@ -2264,10 +2264,80 @@ L2262	src/web_functions/web_rm_handlers.cpp	62	keep	rm.fail	E	always	what=nodes 
 L2263	src/web_functions/web_rm_handlers.cpp	65	merge	rm.fail	E	always	what=nodes	same failure	[RMNODES];save_failed;nvs_stats_unavailable\n
 L2264	src/web_functions/web_rm_handlers.cpp	67	merge	rm.fail	E	always	what=nodes	same failure	[RMNODES];save_failed\n
 L2265	src/web_functions/web_setup.cpp	345	keep	web.param	D	--debug	name value	settings change from web	Processing Param: 
-L2266	src/web_functions/web_setup.cpp	957	merge	web.param	D	always->--debug	cmd	command built from the form	<message_text>
+L2266	src/web_functions/web_setup.cpp	957	merge	web.param	D	always->--debug	cmd	command built from the form; behind bDEBUG, not DBG_GEN: stays in every build	<message_text>
 L2267	src/web_functions/web_txbuf.cpp	99	keep	web.tx	W	always	how max_gap_ms at_bytes eagain sent total_ms	web_stall_client.py	[WEB];tx;gap;%s;max_ms;%lu;at_bytes;%lu;eagain;%lu;sent;%lu;total_ms;%lu\n
 L2268	src/web_functions/web_txbuf.cpp	105	merge	web.tx	W	always	svc radio_tx radio_gap_ms	radio service during transfer	[WEB];radio;svc;n;%lu;tx;%lu;max_gap_ms;%lu\n
 L2269	src/web_functions/web_txbuf.cpp	115	keep	web.fail	W	always	why sent ms errno	web_stall_client.py	[WEB];tx;abort;%s;sent;%lu;ms;%lu;errno;%d\n
 L2270	src/web_functions/web_txbuf.cpp	130	merge	web.fail	W	always	why=nobuf	web_stall_client.py	[WEB];tx;nobuf
 L2271	src/web_functions/web_txbuf.cpp	169	merge	web.tx	D	--debug	sent ms flushes	web_stall_client.py	[WEB];tx;done;sent;%lu;ms;%lu;flushes;%u\n
 L2272	src/wind_counter.cpp	84	merge	wx.read		DBG_WX		Wind pulses and speed	[WIND] pulses=%u/%.1f s hz=%.2f kmh=%.2f\n
+L2273	src/esp32/au_heapmap.cpp	30	keep	au.heap	D	always	step pool free blk min	behind auLog(), missed in wave 0	[AU];hm;%.8s;%s;f;%u;b;%u;m;%u\n
+L2274	src/esp32/au_heapmap.cpp	32	keep	au.heap	D	always	step pool ablk fblk	behind auLog(), missed in wave 0	[AU];hm;%.8s;%s;ub;%u;fb;%u\n
+L2275	src/esp32/au_heapmap.cpp	46	keep	au.heap	D	always	step buf32 tasks	behind auLog(), missed in wave 0	[AU];hm;%.8s;buf32;%u;tasks;%u\n
+L2276	src/esp32/au_heapmap.cpp	50	keep	au.heap	D	always	took_us	behind auLog(), missed in wave 0	[AU];hm;us;%u\n
+L2277	src/esp32/fw_update_net.cpp	274	keep	au.heap	D	INSTRUMENT	step heap min blk stack_hwm ifree imin iblk	behind auLog(), missed in wave 0	[AU];heap;%s;free;%u;min;%u;blk;%u;stk;%u;ifree;%u;imin;%u;iblk;%u\n
+L2278	src/esp32/fw_update_net.cpp	295	keep	au.heap	D	INSTRUMENT	step ifree iblk min lowest	behind auLog(), missed in wave 0	[AU];heap;%s;free;%u;iblk;%u;min;%u;lowest;%u\n
+L2279	src/esp32/fw_update_net.cpp	298	keep	au.heap	D	INSTRUMENT	step ifree iblk min res	behind auLog(), missed in wave 0	[AU];heap;%s;free;%u;iblk;%u;min;%u%s\n
+L2280	src/esp32/fw_update_net.cpp	333	keep	au.heap	D	always	step=ble ifree_before ifree iblk_before iblk	behind auLog(), missed in wave 0	[AU];hm;ble;f;%u;%u;b;%u;%u\n
+L2281	src/esp32/fw_update_net.cpp	471	keep	au.state	I	always	step=tls_alloc what=psram	behind auLog(), missed in wave 0	[AU];tlsalloc;psram\n
+L2282	src/esp32/fw_update_net.cpp	492	keep	au.fail	W	always	what=tls_cap n	behind auLog(), missed in wave 0	[AU];tlscap;refused;%lu\n
+L2283	src/esp32/fw_update_net.cpp	514	keep	au.state	I	always	step=buf32 what=adopt len	behind auLog(), missed in wave 0	[AU];buf32;ok;%u;adopt\n
+L2284	src/esp32/fw_update_net.cpp	525	keep	au.fail	W	always	what=buf32 why=noblk iblk	behind auLog(), missed in wave 0	[AU];buf32;none;iblk;%u\n
+L2285	src/esp32/fw_update_net.cpp	532	keep	au.state	I	always	step=buf32 what=ok len	behind auLog(), missed in wave 0	[AU];buf32;ok;%u\n
+L2286	src/esp32/fw_update_net.cpp	558	keep	au.fail	W	always	what=buf32 why=busy live	behind auLog(), missed in wave 0	[AU];buf32;busy;%u\n
+L2287	src/esp32/fw_update_net.cpp	562	keep	au.state	I	always	step=buf32_rec hit miss	behind auLog(), missed in wave 0	[AU];buf32;rec;hit;%lu;miss;%lu\n
+L2288	src/esp32/fw_update_net.cpp	565	keep	au.fail	E	always	what=buf32 why=badfree n	behind auLog(), missed in wave 0	[AU];buf32;badfree;%lu\n
+L2289	src/esp32/fw_update_net.cpp	623	keep	au.heap	D	always	step afail afsz afcaps afmax affn	behind auLog(), missed in wave 0	[AU];alloc;%s;fails;%u;first;%u;caps;%x;max;%u;fn;%s\n
+L2290	src/esp32/fw_update_net.cpp	843	keep	au.fail	E	always	what=tls err text	behind auLog(), missed in wave 0	[AU];tls;%d;%s\n
+L2291	src/esp32/fw_update_net.cpp	1026	keep	au.state	I	always	step=shed console kiss tft	behind auLog(), missed in wave 0	[AU];shed;services;console;%u;kiss;%u;tft;%u\n
+L2292	src/esp32/fw_update_net.cpp	1044	keep	au.state	I	always	step=shed_restore	behind auLog(), missed in wave 0	[AU];shed;restore\n
+L2293	src/esp32/fw_update_net.cpp	1059	keep	au.state	I	always	step=tw0 n	behind auLog(), missed in wave 0	[AU];shed;tw0;%u\n
+L2294	src/esp32/fw_update_net.cpp	1072	keep	au.state	I	always	step=tw n ifree_before ifree	behind auLog(), missed in wave 0	[AU];shed;tw;%u;free;%u;%u\n
+L2295	src/esp32/fw_update_net.cpp	1104	keep	au.fail	W	always	what=refuse why=lowheap ifree iblk pblk psram twobuf	behind auLog(), missed in wave 0	[AU];refuse;lowheap;ifree;%u;iblk;%u;pblk;%u;psram;%u;twobuf;%u\n
+L2296	src/esp32/fw_update_net.cpp	1111	keep	au.heap	D	INSTRUMENT	step=shed res=fail ifree iblk	behind auLog(), missed in wave 0	[AU];shed;fail;free;%u;iblk;%u\n
+L2297	src/esp32/fw_update_net.cpp	1191	keep	au.fail	W	always	what=refuse why	behind auLog(), missed in wave 0	[AU];refuse;noasset\n
+L2298	src/esp32/fw_update_net.cpp	1193	keep	au.fail	W	always	what=refuse why	behind auLog(), missed in wave 0	[AU];refuse;nodigest\n
+L2299	src/esp32/fw_update_net.cpp	1210	keep	au.state	I	always	step=check ver newer	behind auLog(), missed in wave 0	[AU];check;tag;%s;newer;%u\n
+L2300	src/esp32/fw_update_net.cpp	1349	keep	au.fail	W	always	what=refuse why	behind auLog(), missed in wave 0	[AU];refuse;%s\n
+L2301	src/esp32/fw_update_net.cpp	1436	keep	au.state	I	always	step=dry_dict what=buf32	behind auLog(), missed in wave 0	[AU];dry;dict;buf32\n
+L2302	src/esp32/fw_update_net.cpp	1445	keep	au.state	I	always	step=dry_dict what=heap buf32 live lent	behind auLog(), missed in wave 0	[AU];dry;dict;heap;buf32;%u;live;%u;lent;%u\n
+L2303	src/esp32/fw_update_net.cpp	1460	keep	au.fail	W	always	what=dry why=nomem dict mem	behind auLog(), missed in wave 0	[AU];dry;nomem;dict;%u;mem;%u\n
+L2304	src/esp32/fw_update_net.cpp	1475	keep	au.fail	W	always	what=refuse why=inflate_chk cause total ilen	behind auLog(), missed in wave 0	[AU];refuse;inflate_chk;%s;total;%u;ilen;%u\n
+L2305	src/esp32/fw_update_net.cpp	1484	keep	au.fail	W	always	what=refuse why=env own text	behind auLog(), missed in wave 0	[AU];refuse;env;%s;own;%s\n
+L2306	src/esp32/fw_update_net.cpp	1584	keep	au.state	I	always	step=erase_start len n	behind auLog(), missed in wave 0	[AU];erase;start;len;%u;blk;%u\n
+L2307	src/esp32/fw_update_net.cpp	1591	keep	au.fail	W	always	what=erase why=nohook	behind auLog(), missed in wave 0	[AU];erase;nohook\n
+L2308	src/esp32/fw_update_net.cpp	1617	keep	au.state	I	always	step=erase ok took_ms max_blk_ms max_gap_ms idle0max_ms	behind auLog(), missed in wave 0	[AU];erase;ok;ms;%u;maxblk;%u;maxgap;%u;idle0max;%u\n
+L2309	src/esp32/fw_update_net.cpp	1621	keep	au.fail	E	always	what=erase at_bytes	behind auLog(), missed in wave 0	[AU];erase;fail;at;%u\n
+L2310	src/esp32/fw_update_net.cpp	1677	keep	au.state	I	INSTRUMENT	step=inject what=drynomem	behind auLog(), missed in wave 0	[AU];inject;drynomem\n
+L2311	src/esp32/fw_update_net.cpp	1689	keep	au.state	I	always	step=dry_defer why=nomem	behind auLog(), missed in wave 0	[AU];dry;defer;nomem\n
+L2312	src/esp32/fw_update_net.cpp	1766	keep	au.state	I	always	step=stage ok ver zlen vfy	behind auLog(), missed in wave 0	[AU];stage;ok;tag;%s;zlen;%u%s\n
+L2313	src/esp32/fw_update_net.cpp	1822	keep	au.state	I	always	step=dl bytes took_ms	behind auLog(), missed in wave 0	[AU];dl;bytes;%u;ms;%u\n
+L2314	src/esp32/fw_update_net.cpp	1888	keep	au.state	I	always	step=dl bytes took_ms	behind auLog(), missed in wave 0	[AU];dl;bytes;%u;ms;%u\n
+L2315	src/esp32/fw_update_net.cpp	1930	keep	au.state	I	always	step=shed what=guard	behind auLog(), missed in wave 0	[AU];shed;guard\n
+L2316	src/esp32/fw_update_net.cpp	1945	keep	au.state	I	always	step=shed what=ble	behind auLog(), missed in wave 0	[AU];shed;ble\n
+L2317	src/esp32/fw_update_net.cpp	1961	keep	au.state	I	always	step=shed what=ble	behind auLog(), missed in wave 0	[AU];shed;ble\n
+L2318	src/esp32/fw_update_net.cpp	1968	keep	au.state	I	always	step=shed what=tft	behind auLog(), missed in wave 0	[AU];shed;tft\n
+L2319	src/esp32/fw_update_net.cpp	1990	keep	au.state	I	always	step=restart why=buf32 iblk	behind auLog(), missed in wave 0	[AU];shed;restart;buf32;iblk;%u\n
+L2320	src/esp32/fw_update_net.cpp	2022	keep	au.fail	W	always	what=restart why=noheld	behind auLog(), missed in wave 0	[AU];shed;restart;noheld\n
+L2321	src/esp32/fw_update_net.cpp	2027	keep	au.state	I	always	step=restart what=placed	behind auLog(), missed in wave 0	[AU];shed;restart;placed\n
+L2322	src/esp32/fw_update_net.cpp	2032	keep	au.fail	W	always	what=restart why=noblk	behind auLog(), missed in wave 0	[AU];shed;restart;noblk\n
+L2323	src/esp32/fw_update_net.cpp	2056	keep	au.state	I	always	step=restart	behind auLog(), missed in wave 0	[AU];shed;restart\n
+L2324	src/esp32/fw_update_net.cpp	2070	keep	au.state	I	always	step=buf32 what=keep why=chain	behind auLog(), missed in wave 0	[AU];buf32;keep;chain\n
+L2325	src/esp32/fw_update_net.cpp	2089	keep	au.fail	E	always	what=job text	behind auLog(), missed in wave 0	[AU];fail;%s\n
+L2326	src/esp32/fw_update_net.cpp	2169	keep	au.fail	W	always	what=refuse why	behind auLog(), missed in wave 0	[AU];refuse;old_safeboot\n
+L2327	src/esp32/fw_update_net.cpp	2184	keep	au.state	I	always	step=nocap_clear have	behind auLog(), missed in wave 0	[AU];safeboot;nocap;cleared;ver;%d\n
+L2328	src/esp32/fw_update_net.cpp	2279	keep	au.fail	E	always	what=task why=nostack iblk	behind auLog(), missed in wave 0	[AU];task;nostack;iblk;%u\n
+L2329	src/esp32/fw_update_net.cpp	2380	keep	au.state	I	always	step=buf32 what=drop	behind auLog(), missed in wave 0	[AU];buf32;drop\n
+L2330	src/esp32/fw_update_net.cpp	2573	keep	au.state	I	always	step=sched_due why=auto_off	behind auLog(), missed in wave 0	[AU];sched;due;blocked;auto_install_off\n
+L2331	src/esp32/fw_update_net.cpp	2712	keep	au.fail	W	always	what=refuse why	behind auLog(), missed in wave 0	[AU];refuse;stalerec\n
+L2332	src/esp32/fw_update_net.cpp	2820	keep	au.state	I	always	step=verify_boot ok why=already ver	behind auLog(), missed in wave 0	[AU];verify_boot;ok;%s;already\n
+L2333	src/esp32/fw_update_net.cpp	2854	keep	au.state	I	always	step=verify_boot ok ver ifree iblk	behind auLog(), missed in wave 0	[AU];verify_boot;ok;%s;free;%u;blk;%u\n
+L2334	src/esp32/fw_update_net.cpp	2857	keep	au.fail	E	always	what=verify_boot why ifree iblk	behind auLog(), missed in wave 0	[AU];verify_boot;fail;%s;free;%u;blk;%u\n
+L2335	src/esp32/fw_update_net.cpp	2944	keep	au.state	I	always	step=safeboot have min_ver	behind auLog(), missed in wave 0	[AU];safeboot;ver;%d;need;%d\n
+L2336	src/udp_hold.h	445	keep	gw.hold	I	always	what=alloc res=failed cap	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;alloc;failed;%u\n
+L2337	src/udp_hold.h	461	keep	gw.hold	I	always	what=alloc res=ok cap	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;alloc;ok;%u\n
+L2338	src/udp_hold.h	580	keep	gw.hold	I	always	what=outage res=start held	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;outage;start;held;%u;ms;%lu\n
+L2339	src/udp_hold.h	585	keep	gw.hold	I	always	what=outage res=end dur_s held drop_full drop_age	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;outage;end;dur_s;%lu;held;%u;drop_full;%lu;drop_age;%lu\n
+L2340	src/udp_hold.h	591	keep	gw.hold	I	always	what=replay res=start n	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;replay;start;n;%u\n
+L2341	src/udp_hold.h	596	keep	gw.hold	I	always	what=replay res=done replayed held drop_full drop_age	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;replay;done;replayed;%lu;held;%u;drop_full;%lu;drop_age;%lu\n
+L2342	src/udp_hold.h	602	keep	gw.hold	I	always	what=drop why=age total	built into a buffer in udp_hold.h, missed in wave 0	[GW];hold;drop;age;total;%lu\n

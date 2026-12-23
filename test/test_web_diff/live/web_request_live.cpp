@@ -12,6 +12,7 @@
 #include <ArduinoJson.h>
 
 #include <web_functions.h>
+#include <mesh_log.h>      // LOG-FORMAT-01: the test/support shadow of mlog()
 #include <fw_expiry_runtime.h> // IDEE-08: fwExpiryActive() (rig stub)
 #include <web_request.h>
 #include <web_query.h>
@@ -56,12 +57,12 @@ void getparam_live(const WebReq &wr);
 size_t urlDecode_live(char *buf, size_t len, uint8_t policy); // own plumbing: the live decoder (url_decode_live.cpp)
 void *malloc(size_t n); // own plumbing: test_web_diff.cpp defines it, one allocation of the head accumulator can be refused
 
-// ==== web_cors_ok (web_functions.cpp) lines 31-33 (working tree) ====
+// ==== web_cors_ok (web_functions.cpp) lines 32-34 (working tree) ====
 // RM GUI W1c: set per request in work_webpage_live() (webGuardCorsAllowed). No CORS headers are emitted any more
 // (the GUI is same-origin and there is no documented cross-origin consumer); kept for the request plumbing.
 bool web_cors_ok = true;
 
-// ==== web_header + clock globals (web_functions.cpp) lines 55-59 (working tree) ====
+// ==== web_header + clock globals (web_functions.cpp) lines 56-60 (working tree) ====
 String web_header;
 
 unsigned long web_currentTime = millis(); // Current time
@@ -138,7 +139,7 @@ void webSendFixedHead_live(uint16_t status, const char *type, size_t len, const 
     web_client.print("Connection: close\r\n\r\n");
 }
 
-// ==== config buffer + web_read_body (web_config.cpp) lines 18-71 (working tree) ====
+// ==== config buffer + web_read_body (web_config.cpp) lines 19-72 (working tree) ====
 /**
  * ###########################################################################################################################
  * CS-03: config download / upload
@@ -194,7 +195,7 @@ static int web_read_body_live(long content_length)
     return webReadBody_live(web_cfg_buf, CONFIG_JSON_MAX + 1, content_length, WEB_TIMEOUT_TIME, 4000);
 }
 
-// ==== webMsgstoreCall (web_nodefunctioncalls.cpp) lines 31-64 (working tree) ====
+// ==== webMsgstoreCall (web_nodefunctioncalls.cpp) lines 32-65 (working tree) ====
 // Stage 3 store node operator actions (docs/dm-stage3-wave-plan-20260914.md), moved here from call_function_live() (FORMAL-02 9f):
 // the same WF_RETURNCODE_OKAY/FAIL convention, so the mailbox page's callfunction() calls need no special handling.
 // true = handled (returnCode set). Static: test/test_web_diff/live/extract_live.py cuts this function out by name.
@@ -237,11 +238,11 @@ static void webFunctionCall_live(funCallStruct *d)
     ::webFunctionCall(d);
 }
 
-// ==== rm body deadlines (web_rm_handlers.cpp) lines 40-41 (working tree) ====
+// ==== rm body deadlines (web_rm_handlers.cpp) lines 41-42 (working tree) ====
 #define RM_BODY_TIMEOUT_MS 2000UL    // no byte for this long
 #define RM_BODY_TOTAL_MS 3000UL      // absolute deadline for the whole body
 
-// ==== rmReadBody (web_rm_handlers.cpp) lines 45-51 (working tree) ====
+// ==== rmReadBody (web_rm_handlers.cpp) lines 46-52 (working tree) ====
 const char *rmReadBody_live(char *buf, size_t cap, long content_length)
 {
     const int n = webReadBody_live(buf, cap, content_length, RM_BODY_TIMEOUT_MS, RM_BODY_TOTAL_MS);
@@ -259,7 +260,7 @@ const char *rmReadBody_live(char *buf, size_t cap, long content_length)
 #define WEB_RIG_CFG_BUF web_cfg_buf
 #include "../stubs/web_handler_stubs.h"
 
-// ==== deliver_web_asset (web_functions.cpp) lines 456-505 (working tree) ====
+// ==== deliver_web_asset (web_functions.cpp) lines 444-493 (working tree) ====
 /**
  * ###########################################################################################################################
  * Serves one of the static GUI assets (web_assets.h): gzip blob, own header (send_http_header_live() says no-cache and
@@ -311,7 +312,7 @@ static bool deliver_web_asset_live(const String &req)
     return true;
 }
 
-// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 561-648 (working tree) ====
+// ==== web_send_refusal .. webRouteDecide (web_functions.cpp) lines 549-636 (working tree) ====
 static void web_send_refusal(uint8_t route, uint8_t allow)
 {
     if (route == WRD_NOT_ALLOWED)
@@ -401,7 +402,7 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
     return v.route;
 }
 
-// ==== work_webpage (web_functions.cpp) lines 650-1117 (working tree) ====
+// ==== work_webpage (web_functions.cpp) lines 638-1099 (working tree) ====
 void work_webpage_live(void)
 {
     // RAM-Rueckgewinn (2026-09-20): der 1-kB-Sammelpuffer web_header_collect
@@ -433,7 +434,7 @@ void work_webpage_live(void)
         if (!s_noAccLogged)
         {
             s_noAccLogged = true;
-            Serial.println("[WEB]...no heap for the request head accumulator, requests answer 503");
+            mlog('E', "web.fail what=head why=no_memory");   // requests answer 503
         }
         // no heap for the accumulator: refuse cleanly, the server stays up
         static const char kNoMem[] = "{\"ok\":false,\"err\":\"out of memory\"}";
@@ -453,10 +454,11 @@ void work_webpage_live(void)
 
     if (DBG_GEN)
     {
-        #ifdef ESP
-        Serial.printf("%s;[HEAP]Cnew;%d;(free)\n", getTimeString().c_str(), ESP.getFreeHeap());
-        #endif
-        Serial.println("New Client."); // print a message out in the serial port
+#ifdef ESP
+        mlog('D', "web.client what=new heap=%u", (unsigned)ESP.getFreeHeap());
+#else
+        mlog('D', "web.client what=new");
+#endif
     }
        
     bool web_head_bytes = false; // B10: at least one byte of the head arrived
@@ -601,15 +603,13 @@ void work_webpage_live(void)
                             web_client.println("{\"ok\":true}");
                             memset(hdr, 0, sizeof(hdr));
                             memset(token, 0, sizeof(token));
-                            Serial.print(getTimeString());
-                            Serial.printf(" WEBServer Password OK IP:<%s>\n", web_remote_ip(wa_ip, sizeof(wa_ip)));
+                            mlog('I', "web.auth res=ok ip=%s", web_remote_ip(wa_ip, sizeof(wa_ip)));
                         }
                         else
                         {
                             send_http_header_live(403, RESPONSE_TYPE_JSON);
                             web_client.printf("{\"ok\":false,\"err\":\"%s\"}\n", webAuthErrCode(war));
-                            Serial.print(getTimeString());
-                            Serial.printf(" WEBServer Password rejected (%s) IP:<%s>\n", webAuthErrCode(war),
+                            mlog('W', "web.auth res=fail why=%s ip=%s", webAuthErrCode(war),
                                           web_remote_ip(wa_ip, sizeof(wa_ip)));
                         }
                         rm_wipe_string(wa_arg);
@@ -622,7 +622,7 @@ void work_webpage_live(void)
                         webAuthLogout(web_cookie, web_cookie_len);
                         send_http_header_live(200, RESPONSE_TYPE_TEXT, "Set-Cookie: mcs=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
                         if (DBG_GEN)
-                            Serial.println("WebUI requested logout");
+                            mlog('I', "web.auth res=logout");
                         web_wipe_request(web_header, wg_path);
                         web_client.stop();
                         continue;
@@ -660,11 +660,6 @@ void work_webpage_live(void)
                             web_send_refusal(gate, web_verdict.allow);
                             break;
                         default: // WR_SCAFFOLD: just "/", the login scaffold
-                            Serial.print(getTimeString());
-                            {
-                                char wa_ip[20];
-                                Serial.printf(" WEBServer no session IP:<%s> show LOGIN\n", web_remote_ip(wa_ip, sizeof(wa_ip)));
-                            }
                             deliver_scaffold(true);
                             break;
                         }
@@ -857,11 +852,11 @@ void work_webpage_live(void)
     }
     if (DBG_GEN)
     {
-        Serial.println("Client disconnected.");
-        #ifdef ESP
-        Serial.printf("%s;[HEAP]Cdis;%d;(free)\n", getTimeString().c_str(), ESP.getFreeHeap());
-        Serial.println("");
-        #endif
+#ifdef ESP
+        mlog('D', "web.client what=gone heap=%u", (unsigned)ESP.getFreeHeap());
+#else
+        mlog('D', "web.client what=gone");
+#endif
     }
 
     // the session cookie, and any request line still in the accumulator (a /rmsend or login line). rm_wipe, not
@@ -871,7 +866,7 @@ void work_webpage_live(void)
     web_acc = NULL;
 }
 
-// ==== decodeURLPercentCoding (web_functions.cpp) lines 1119-1129 (working tree) ====
+// ==== decodeURLPercentCoding (web_functions.cpp) lines 1101-1111 (working tree) ====
 /**
  * ###########################################################################################################################
  * decodes Percent-Coded Strings (e.g. URLs and its parameters)
@@ -884,7 +879,7 @@ String decodeURLPercentCoding_live(const String &input)
     return String(buf.data());
 }
 
-// ==== webDecodeSpan (web_functions.cpp) lines 1131-1145 (working tree) ====
+// ==== webDecodeSpan (web_functions.cpp) lines 1113-1127 (working tree) ====
 /**
  * The same decode as decodeURLPercentCoding_live() for a span of the parsed request (FORMAL-02 web step 5a): URLD_LEGACY, the
  * result is a String (the handlers keep their setupStruct Strings until B7). The temporary decode buffer is wiped before it
@@ -901,7 +896,7 @@ static String webDecodeSpan(WebSpan s)
     return out;
 }
 
-// ==== webCutAtNul (web_functions.cpp) lines 1147-1160 (working tree) ====
+// ==== webCutAtNul (web_functions.cpp) lines 1129-1142 (working tree) ====
 /**
  * The span ends at the first raw NUL: today's String searches (indexOf = strstr) and c_str() decodes stop there, so the
  * text of a handler does too.
@@ -917,7 +912,7 @@ static WebSpan webCutAtNul(WebSpan w)
     return w;
 }
 
-// ==== webFindLit (web_functions.cpp) lines 1162-1172 (working tree) ====
+// ==== webFindLit (web_functions.cpp) lines 1144-1154 (working tree) ====
 /**
  * Offset of the first occurrence of the literal `lit` in the span, or -1 (indexOf on the cut text).
  */
@@ -930,7 +925,7 @@ static int webFindLit(WebSpan w, const char *lit)
     return -1;
 }
 
-// ==== webParamText (web_functions.cpp) lines 1174-1194 (working tree) ====
+// ==== webParamText (web_functions.cpp) lines 1156-1176 (working tree) ====
 /**
  * The text setparam / getparam / call_function take their name and value from: the query. A request without '?'
  * ("GET /setparam/") has no query; today's header scan then cuts the header from byte 10 ("GET /setparam/" minus 10 =
@@ -953,7 +948,7 @@ static WebSpan webParamText(const WebReq &wr, bool legacyWindow, uint16_t skip =
     return webCutAtNul(w);
 }
 
-// ==== send_http_header (web_functions.cpp) lines 2782-2805 (working tree) ====
+// ==== send_http_header (web_functions.cpp) lines 2758-2781 (working tree) ====
 /**
  * ###########################################################################################################################
  * Sends a valid HTTP header. Takes care of the status code.
@@ -979,7 +974,7 @@ void send_http_header_live(uint16_t http_status_code, uint8_t content_type, cons
     webTxBeginChunked(web_client);                                            // WEB-TX-01: every flush from here on is one chunk
 }
 
-// ==== send_message (web_functions.cpp) lines 2906-3030 (working tree) ====
+// ==== send_message (web_functions.cpp) lines 2882-3006 (working tree) ====
 /**
  * ###########################################################################################################################
  * handles incoming sendmessage request
@@ -1106,7 +1101,7 @@ void send_message_live(const WebReq &wr)
     web_client.println(); // The HTTP response ends with another blank line
 }
 
-// ==== call_function (web_functions.cpp) lines 3116-3165 (working tree) ====
+// ==== call_function (web_functions.cpp) lines 3092-3141 (working tree) ====
 /**
  * ###########################################################################################################################
  * Tries to execute a Web-API function call.
@@ -1158,7 +1153,7 @@ void call_function_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(functionData.functionName);
 }
 
-// ==== webSetparamValueVerdict (web_functions.cpp) lines 3167-3202 (working tree) ====
+// ==== webSetparamValueVerdict (web_functions.cpp) lines 3143-3178 (working tree) ====
 /**
  * B7 (step 5b): may this decoded setparam value reach the setter? 0 = yes, else a refusal (1 too long, 2 "--", 3 leading
  * "&&"). A value over 200 bytes is refused for every name (the setters' own buffers may still cut a value near that
@@ -1196,7 +1191,7 @@ static uint8_t webSetparamValueVerdict(const char *name, const char *value, size
     return dashes ? 2 : 0;
 }
 
-// ==== setparam (web_functions.cpp) lines 3204-3354 (working tree) ====
+// ==== setparam (web_functions.cpp) lines 3180-3330 (working tree) ====
 /**
  * ###########################################################################################################################
  * Set the Value of a parameter (if known)
@@ -1224,7 +1219,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     if (!webGuardSetparamAllowed(param_name.c_str(), param_value.c_str(), full_header.c_str(), full_header.length()))
     {
         if (DBG_GEN)
-            Serial.println("[WEB];guard;setparam_gpioctl_chain");
+            mlog('W', "web.fail what=setparam why=chain");
         web_cors_ok = false;
         send_http_header_live(403, RESPONSE_TYPE_JSON);
         web_client.println("{\"ok\":false,\"err\":\"forbidden\"}");
@@ -1349,7 +1344,7 @@ void setparam_live(const WebReq &wr, const String &full_header)
     rm_wipe_string(setupData.returnValue);
 }
 
-// ==== getparam (web_functions.cpp) lines 3356-3421 (working tree) ====
+// ==== getparam (web_functions.cpp) lines 3332-3397 (working tree) ====
 /**
  * ###########################################################################################################################
  * Get the Value of a parameter (if known)
@@ -1770,7 +1765,7 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
         if (!s_noAccLogged)
         {
             s_noAccLogged = true;
-            Serial.println("[WEB]...no heap for the request head accumulator, requests answer 503");
+            mlog('E', "web.fail what=head why=no_memory");   // requests answer 503
         }
         // no heap for the accumulator: refuse cleanly, the server stays up
         static const char kNoMem[] = "{\"ok\":false,\"err\":\"out of memory\"}";
@@ -1790,10 +1785,11 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
 
     if (DBG_GEN)
     {
-        #ifdef ESP
-        Serial.printf("%s;[HEAP]Cnew;%d;(free)\n", getTimeString().c_str(), ESP.getFreeHeap());
-        #endif
-        Serial.println("New Client."); // print a message out in the serial port
+#ifdef ESP
+        mlog('D', "web.client what=new heap=%u", (unsigned)ESP.getFreeHeap());
+#else
+        mlog('D', "web.client what=new");
+#endif
     }
        
     bool web_head_bytes = false; // B10: at least one byte of the head arrived
@@ -1938,15 +1934,13 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
                             web_client.println("{\"ok\":true}");
                             memset(hdr, 0, sizeof(hdr));
                             memset(token, 0, sizeof(token));
-                            Serial.print(getTimeString());
-                            Serial.printf(" WEBServer Password OK IP:<%s>\n", web_remote_ip(wa_ip, sizeof(wa_ip)));
+                            mlog('I', "web.auth res=ok ip=%s", web_remote_ip(wa_ip, sizeof(wa_ip)));
                         }
                         else
                         {
                             send_http_header(403, RESPONSE_TYPE_JSON);
                             web_client.printf("{\"ok\":false,\"err\":\"%s\"}\n", webAuthErrCode(war));
-                            Serial.print(getTimeString());
-                            Serial.printf(" WEBServer Password rejected (%s) IP:<%s>\n", webAuthErrCode(war),
+                            mlog('W', "web.auth res=fail why=%s ip=%s", webAuthErrCode(war),
                                           web_remote_ip(wa_ip, sizeof(wa_ip)));
                         }
                         rm_wipe_string(wa_arg);
@@ -1959,7 +1953,7 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
                         webAuthLogout(web_cookie, web_cookie_len);
                         send_http_header(200, RESPONSE_TYPE_TEXT, "Set-Cookie: mcs=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
                         if (DBG_GEN)
-                            Serial.println("WebUI requested logout");
+                            mlog('I', "web.auth res=logout");
                         web_wipe_request(web_header, wg_path);
                         web_client.stop();
                         continue;
@@ -1997,11 +1991,6 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
                             web_send_refusal(gate, web_verdict.allow);
                             break;
                         default: // WR_SCAFFOLD: just "/", the login scaffold
-                            Serial.print(getTimeString());
-                            {
-                                char wa_ip[20];
-                                Serial.printf(" WEBServer no session IP:<%s> show LOGIN\n", web_remote_ip(wa_ip, sizeof(wa_ip)));
-                            }
                             deliver_scaffold(true);
                             break;
                         }
@@ -2194,11 +2183,11 @@ static uint8_t __attribute__((noinline)) webRouteDecide(const WebHeadAcc *acc, W
     }
     if (DBG_GEN)
     {
-        Serial.println("Client disconnected.");
-        #ifdef ESP
-        Serial.printf("%s;[HEAP]Cdis;%d;(free)\n", getTimeString().c_str(), ESP.getFreeHeap());
-        Serial.println("");
-        #endif
+#ifdef ESP
+        mlog('D', "web.client what=gone heap=%u", (unsigned)ESP.getFreeHeap());
+#else
+        mlog('D', "web.client what=gone");
+#endif
     }
 
     // the session cookie, and any request line still in the accumulator (a /rmsend or login line). rm_wipe, not
@@ -2541,7 +2530,7 @@ void setparam(const WebReq &wr, const String &full_header)
     if (!webGuardSetparamAllowed(param_name.c_str(), param_value.c_str(), full_header.c_str(), full_header.length()))
     {
         if (DBG_GEN)
-            Serial.println("[WEB];guard;setparam_gpioctl_chain");
+            mlog('W', "web.fail what=setparam why=chain");
         web_cors_ok = false;
         send_http_header(403, RESPONSE_TYPE_JSON);
         web_client.println("{\"ok\":false,\"err\":\"forbidden\"}");

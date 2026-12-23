@@ -20,7 +20,7 @@ void test_live17_reglog_guard_is_a_real_macro()
 {
   std::string s = repo_slurp("src/extudp_functions.cpp");
   TEST_ASSERT_FALSE(has(s, "#if defined(INSTRUMENT)"));
-  TEST_ASSERT_TRUE(has(s, "static void regLog(const char *what)\n{\n  #if INSTRUMENT_ENABLED"));
+  TEST_ASSERT_TRUE(has(s, "static void regLog(const char *why)\n{\n  #if INSTRUMENT_ENABLED"));
 }
 
 // LIVE-18 was the bounds check on bme.readAltitude(); ALT-QNH wave 6b replaced that value by a barometric altitude

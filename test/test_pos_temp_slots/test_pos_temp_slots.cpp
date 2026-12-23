@@ -244,7 +244,7 @@ static void test_pin_other_writers_set_flag(void)
 static void test_pin_failed_reads_never_flag_a_reading(void)
 {
     const std::string sht = repo_slurp("src/sht21.cpp");
-    const size_t err = sht.find("SHT21 readSample error");
+    const size_t err = sht.find("wx.fail chip=sht21 why=read");
     TEST_ASSERT_TRUE(err != std::string::npos);
     TEST_ASSERT_TRUE_MESSAGE(sht.find("return false;", err) < sht.find("else", err), "sht21: readSample error must return false");
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/aht20.cpp").find("if(!aht.getEvent(&humidity, &temp))") != std::string::npos, "aht20: getEvent result checked");

@@ -63,7 +63,7 @@ static void test_manufacturer_string_fits_scan_response(void)
     TEST_ASSERT_TRUE_MESSAGE(conf.find("node_call[10]") != std::string::npos, "node_call size changed");
     const std::string blk = advBlock();
     TEST_ASSERT_TRUE_MESSAGE(blk.find("strBLEManufData.size() <= 29") != std::string::npos, "no size guard");
-    TEST_ASSERT_TRUE_MESSAGE(blk.find("scan response without callsign") != std::string::npos, "guard failure not logged");
+    TEST_ASSERT_TRUE_MESSAGE(blk.find("ble.fail what=scan_rsp why=too_long len=%u") != std::string::npos, "guard failure not logged");
 }
 
 int main(int, char **)

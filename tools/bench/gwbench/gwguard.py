@@ -2,14 +2,19 @@
 """Reboot guard + parsers for gwrun.py. Offline-testable: `python3 gwguard.py`.
 
 Why: `--gateway on` is persisted, `--srvip` is RAM only. A reboot with the gateway on connects the node to the REAL server.
-Boot markers (verified in source): ESP32 `[BOOT] RESET_REASON=%d` (src/esp32/esp32_main.cpp:1094; the net console may show it as
-`...BOOT RESET_REASON=`), nRF52 `[BOOT];loopstack;words;N` / `;FAILED;` (src/main.cpp:69/74). On the RAK the boot text can be lost
+Boot markers: old firmware `[BOOT] RESET_REASON=%d` (ESP32; the net console may show it as `...BOOT RESET_REASON=`) and
+`[BOOT];loopstack;words;N` / `;FAILED;` (nRF52). New log format: `sys.boot reset=` (ESP32), `sys.boot loopstack_words=` and
+`sys.boot resetreas=` (nRF52). Both forms are matched on the raw line, without the translation. On the RAK the boot text can be lost
 while USB re-enumerates, so a `## dropped` line of its serial logger also counts.
 """
 import re, threading, time, urllib.parse
 from typing import Callable, Dict, List, Optional
 
-BOOT_RX = re.compile(r"(?:\[BOOT\]|\.\.\.BOOT)\s+RESET_REASON=|\[BOOT\];loopstack;")
+BOOT_RX = re.compile(
+    r"(?:\[BOOT\]|\.\.\.BOOT)\s+RESET_REASON=|\[BOOT\];loopstack;"
+    # a new-format line at its start, behind the logger's time stamp: never inside a radio text
+    r"|(?m:^[0-9 :.\-]*~1 \d+\.\d{3} \d+ [EWID] sys\.boot (?:reset|resetreas|loopstack_words)=)"
+)
 DROP_RX = re.compile(r"## dropped")
 RAK_CALL = "DK5EN-90"
 GW_RX = re.compile(r"Gateway\s+(on|off)\b")
@@ -106,6 +111,9 @@ def _selftest() -> None:
     assert "DK5EN-1" in g.tripped
     g.stop_ev.set(); g.join_senders(2)
     assert BOOT_RX.search("12:00:00 [BOOT];loopstack;words;1024")
+    assert BOOT_RX.search("x\n12:00:00 ~1 0.412 3 I sys.boot reset=3 cause=SW\n")
+    assert BOOT_RX.search("12:00:00 ~1 0.012 1 I sys.boot loopstack_words=2048")
+    assert not BOOT_RX.search('12:00:00 ~1 9.000 7 I rx.pkt via=rf text="~1 0.1 1 I sys.boot reset=1"')
     assert parse_info("...Call: <DK5EN-1> ...ID 4\n...Webserver  on / Webpwd <> / Gateway off \n") == {"gateway": "off", "call": "DK5EN-1"}
     k = "2026-10-06 10:00:00,1 mock event=keep addr=192.168.68.71:1990 gw=433A8968 callsign=DK5EN-1 ver=4.40 groups=TEST"
     assert keep_seen(k, "DK5EN-1", "192.168.68.71") and not keep_seen(k, "DK5EN-90", "192.168.68.73") and not keep_seen(k, "DK5EN-1", "192.168.68.73")

@@ -1,6 +1,7 @@
 // MC5-APP-01 wave 3: the Mc5AppIo of src/mc5_app.h in the firmware, and the --mc5 status block. MC5_RADIO builds only.
 #include "mc5_app_glue.h"
 #include "mc5_radio.h"   // MC5_RADIO
+#include <mesh_log.h>
 
 #if MC5_RADIO
 
@@ -115,7 +116,7 @@ static int ioSendText(uint8_t prio, const char *dest, const char *text, size_t l
 
     if (rc != BP_SEND_OK)
     {
-        Serial.printf("[MC5];sendtext;err;%d;sent;%u\n", rc, (unsigned)sent);   // BpSendResult; the notice went to the app already
+        mlog('W', "mc5.fail why=send rc=%d sent=%u", rc, (unsigned)sent);   // BpSendResult; the notice went to the app already
         // Mc5Err and BpSendResult share the values -1 to -3, so map: an invalid text is a bad frame (MC5_E_RANGE), a refusal or
         // drop by the back-pressure ring (QRT, QTA) is "busy, ask again": +1, which the core reads as MC5_R_BUSY.
         return rc == BP_SEND_INVALID ? MC5_E_RANGE : 1;

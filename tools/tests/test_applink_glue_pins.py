@@ -106,7 +106,7 @@ def test_lockout_tick_called_by_both_glues():
 def test_trng_refusal_log_has_no_failure_counter():
     src = (ROOT / "src/esp32/applink_esp32.cpp").read_text()
     assert "s_nonceFail" not in src
-    assert "TRNG failed, connection refused" in src  # the refusal itself stays
+    assert "app.fail why=trng" in src  # the refusal itself stays
 
 
 def test_applink_off_over_applink_queues_no_json_for_the_next_owner():

@@ -52,6 +52,7 @@ new_tmp() {
 # normalize_log <file>: result path in NORM_RESULT (no command substitution,
 # see new_tmp).
 SELF="${BASH_SOURCE:-$0}"
+TRANSLATED=0
 normalize_log() {
     _src="$1"
     # LOG-FORMAT-01: a log with `~1` lines is translated back into the old lines
@@ -64,6 +65,7 @@ normalize_log() {
             exit 1
         }
         _src="$NEW_TMP"
+        TRANSLATED=1
     fi
     new_tmp
     _tmp="$NEW_TMP"
@@ -577,13 +579,29 @@ if [ "$CRC_SRC" = "setlog" ]; then
 elif [ "$CRC_SRC" = "onrxerror" ] && [ "$CRC_NRF_OLD_COUNT" -gt 0 ]; then
     # Bare OnRxError has no cause. "Received packet:" only exists on ESP32,
     # where bare OnRxError may be a non-CRC error -- never label that nRF52.
-    # ESP32 [HEAP] forms start the tag after whitespace/line start; nRF52 prints
-    # `HH:MM:SS;[HEAP];...` (tag after ";"), so that form is no ESP32 evidence.
-    if [ "${SL_HAVE_RCV:-0}" -gt 0 ] || grep -qE '(^|[[:space:]])\[HEAP\]' "$LOGFILE"; then
-        echo "RXERROR_BARE (ESP32 OnRxError, cause not logged, not necessarily CRC): $CRC_NRF_OLD_COUNT"
+    # The boot line names the platform (sys.boot): ESP32 writes RESET_REASON=,
+    # nRF52 RESETREAS= and the loop stack size. Without one: an old ESP32 [HEAP]
+    # line starts the tag after whitespace/line start, nRF52 prints
+    # `HH:MM:SS;[HEAP];...` (tag after ";"). A translated new log writes one form
+    # for both, so there the [HEAP] form says nothing.
+    if grep -qE '\[BOOT\] RESET_REASON=' "$LOGFILE"; then
+        ERR_PLATFORM=esp32
+    elif grep -qE '\[BOOT\] RESETREAS=|\[BOOT\];loopstack;' "$LOGFILE"; then
+        ERR_PLATFORM=nrf52
+    elif [ "${SL_HAVE_RCV:-0}" -gt 0 ]; then
+        ERR_PLATFORM=esp32
+    elif [ "$TRANSLATED" = 1 ]; then
+        ERR_PLATFORM=unknown
+    elif grep -qE '(^|[[:space:]])\[HEAP\]' "$LOGFILE"; then
+        ERR_PLATFORM=esp32
     else
-        echo "CRC_NRF52 (OnRxError, no details): $CRC_NRF_OLD_COUNT"
+        ERR_PLATFORM=nrf52
     fi
+    case "$ERR_PLATFORM" in
+        esp32) echo "RXERROR_BARE (ESP32 OnRxError, cause not logged, not necessarily CRC): $CRC_NRF_OLD_COUNT" ;;
+        nrf52) echo "CRC_NRF52 (OnRxError, no details): $CRC_NRF_OLD_COUNT" ;;
+        *) echo "RXERROR_BARE (OnRxError, platform unknown: no sys.boot line; cause not logged): $CRC_NRF_OLD_COUNT" ;;
+    esac
 fi
 
 # Detail lines: structured [MC-DBG] lines, else SETLOG ERR, else bare OnRxError

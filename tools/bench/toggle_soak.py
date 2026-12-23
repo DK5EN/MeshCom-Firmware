@@ -30,10 +30,14 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import serial  # pyserial
 
 from identity_guard import IdentityError, require
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 RESET_RE = re.compile(r"RESET_REASON=|RESETREAS=|rst:0x|CLIENT SETUP|\[BOOT\] RESET")
 CRASH_RE = re.compile(
@@ -59,7 +63,8 @@ class Session:
         self.s.rts = False
         self.s.open()
         self.log = open(log_path, "a", buffering=1)
-        self.lines: list[str] = []
+        self.lines: list[str] = []  # old form, the log file the node's
+        self.classic = ClassicTranslator()
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.t = threading.Thread(target=self._rx, daemon=True)
@@ -87,7 +92,7 @@ class Session:
                 line, pending = pending.split(b"\n", 1)
                 text = line.decode("utf-8", "replace").rstrip("\r")
                 with self.lock:
-                    self.lines.append(text)
+                    self.lines.extend(x.rstrip("\n") for x in self.classic.lines(text))
                 self.log.write(f"{stamp()}  {text}\n")
 
     def mark(self, text: str) -> None:

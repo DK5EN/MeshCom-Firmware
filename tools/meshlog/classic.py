@@ -389,14 +389,72 @@ def _nbr(v: dict[str, Value]) -> str | None:
 
 
 def _side(
-    event: str, captured: set[str], values: dict[str, Value], fixed: str | None = None
+    event: str,
+    captured: set[str],
+    values: dict[str, Value],
+    fixed: str | None = None,
+    clock: str = "00:00:00",
+    start: str = "",
 ) -> str | None:
     """One more line for this event: the row that says exactly these values."""
     for row in _rows().get(event, ()):
-        if row.captured == captured and (fixed is None or row.pattern.fixed == {"res": fixed}):
-            if (body := _fill(row, values, "00:00:00")) is not None:
+        if (
+            row.captured == captured
+            and row.pattern.pattern.startswith(start)
+            and (fixed is None or row.pattern.fixed == {"res": fixed})
+        ):
+            if (body := _fill(row, values, clock)) is not None:
                 return body
     return None
+
+
+#: Events that replaced several old lines at once: what an event must carry to be one of them, and
+#: the lines it stands for, each as (the values it says, how it starts). A line whose values the
+#: event lacks is left out. Converted old recordings carry the values of one line each.
+_JOINED: dict[str, tuple[frozenset[str], tuple[tuple[frozenset[str], str], ...]]] = {
+    "gps.fix": (
+        frozenset({"fix", "utc"}),
+        (
+            (frozenset({"fix", "sats", "hdop"}), "[GPS ]...fix"),
+            (frozenset({"utc", "date"}), "[GPS ]...Time"),
+            (frozenset({"lat", "lon", "alt"}), "[GPS ]...position"),
+        ),
+    ),
+    "tx.gate": (
+        frozenset({"from", "qlen"}),
+        (
+            (frozenset({"rc"}), "[MC-SM]"),
+            (frozenset({"qlen", "cad_attempt"}), "[MC-DBG]"),
+        ),
+    ),
+    "radio.util": (
+        frozenset({"util", "onrx_max_ms"}),
+        (
+            (frozenset({"rx_ms", "tx_ms", "util"}), "[MC-DBG]"),
+            (frozenset({"onrx_max_ms", "warn", "limit_ms"}), "[MC-DBG]"),
+        ),
+    ),
+    "eth.state": (
+        frozenset({"ip", "gw"}),
+        (
+            (frozenset({"ip"}), "Ethernet.localIP"),
+            (frozenset({"ip"}), "My IP"),
+            (frozenset({"gw"}), "Default GW"),
+            (frozenset({"dns"}), "DNS address"),
+        ),
+    ),
+}
+
+
+def _joined(line: Line, clock: str) -> list[str | None] | None:
+    needs, parts = _JOINED.get(line.event, (frozenset(), ()))
+    if not needs or not needs <= line.values.keys():
+        return None
+    return [
+        _side(line.event, set(names), line.values, clock=clock, start=start)
+        for names, start in parts
+        if names <= line.values.keys()
+    ]
 
 
 def _old_lines(line: Line, clock: str) -> list[str]:
@@ -404,9 +462,12 @@ def _old_lines(line: Line, clock: str) -> list[str]:
     body = _body(line, clock)
     if body is None:
         return []
-    out = [body]
+    out = _joined(line, clock) or [body]
     values = line.values
-    if line.event == "ring.add" and {"queued", "msg"} <= values.keys():
+    if line.event == "sys.heap" and {"free", "psram", "tag"} <= values.keys():
+        # one event, two old lines: the PSRAM figure had its own (bench/heap_idle.py reads it)
+        out.append(_side("sys.heap", {"psram", "tag"}, values, clock=clock, start="[PSRM]"))
+    elif line.event == "ring.add" and {"queued", "msg"} <= values.keys():
         if "prio" in values:
             out.append(_side("ring.add", {"slot", "prio"}, values))
         if values.get("rank") not in (None, 0):

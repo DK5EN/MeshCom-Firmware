@@ -2,6 +2,7 @@
 
 #include "loop_functions.h"          // sendMessage()
 #include "backpressure.h"            // BP_SEND_OK
+#include <mesh_log.h>
 #if MC5_ENABLED
 #include <Arduino.h>
 #include "long_text.h"
@@ -64,9 +65,9 @@ int sendLongText(const char *text, size_t len, unsigned int *out_first_msg_id, u
     if(out.parts > 1)
     {
         if(rc == BP_SEND_OK)
-            Serial.printf("[LT];tx;first;%u;parts;%u\n", out.first, (unsigned)out.parts);
+            mlog('I', "msg.send_ok num=%u parts=%u", out.first, (unsigned)out.parts);
         else
-            Serial.printf("[LT];tx;err;%d;sent;%u;of;%u\n", rc, (unsigned)out.sent, (unsigned)out.parts);
+            mlog('W', "msg.send_fail why=tx res=err rc=%d sent=%u parts=%u", rc, (unsigned)out.sent, (unsigned)out.parts);
     }
     if(out_first_msg_id && out.sent)
         *out_first_msg_id = out.first;

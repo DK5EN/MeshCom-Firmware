@@ -481,7 +481,7 @@ static void test_pin_kept_hint_glue(void)
     const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
     TEST_ASSERT_TRUE(at(c, "lpComposeHint(phone, wifi, s_prev,") != std::string::npos);   // full sentence, printed as is
     TEST_ASSERT_TRUE(at(c, "lowpowerSetKeptReason(s_keptText)") != std::string::npos);    // "" when nothing qualifies
-    TEST_ASSERT_TRUE(at(c, "[LPR];kept;sleep;") != std::string::npos);
+    TEST_ASSERT_TRUE(at(c, "sys.low_power what=kept text=") != std::string::npos);
     TEST_ASSERT_TRUE(at(c, "Light sleep is off in this build") != std::string::npos);
     const std::string cmd = command_source();
     TEST_ASSERT_TRUE_MESSAGE(at(cmd, "\"Low power hint: the ") == std::string::npos, "hints are full sentences, no prefix");

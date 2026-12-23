@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <math.h>
 
+#include <nbr_log_capture.h>   // before the matrix source
 #include "../../src/nbr_matrix.cpp"
 #include "../../src/nbr_views.cpp"
 
@@ -24,7 +25,8 @@ static const char *OWN = "DK5EN-98";
 void setUp(void) {}
 void tearDown(void)
 {
-    nbrLog = NULL;
+    nbrLogOn = false;
+    g_nbr_capture = NULL;
 }
 
 // --- Helfer -----------------------------------------------------------------------
@@ -43,7 +45,8 @@ static void logcap(const char *line)
 static void logstart(void)
 {
     g_log[0] = '\0';
-    nbrLog = logcap;
+    g_nbr_capture = logcap;
+    nbrLogOn = true;
 }
 
 static int count_substr(const char *hay, const char *needle)

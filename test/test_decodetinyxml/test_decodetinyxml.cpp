@@ -405,7 +405,7 @@ static void test_vt_without_text_gets_zero_placeholder(void)
     TEST_ASSERT_EQUAL_STRING("T:0.0,1.5", softserTeleValues);
 
     // one raw diagnostic line, not filtered by printfdeb/--debug
-    TEST_ASSERT_TRUE(Serial.captured().find("[TXML];vt;novalue") != std::string::npos);
+    TEST_ASSERT_TRUE(Serial.captured().find("ext.fail why=no_value") != std::string::npos);
 }
 
 // ---------------------------------------------------------------------

@@ -17,6 +17,8 @@
 
 #include <Arduino.h>
 #include <aprs_functions.h>
+#include <string>
+#include "../support/repo_file.h"
 #include <nrf52/WisBlock-API.h>   // Shim aus test/support: s_meshcom_settings
 
 // ---- Stubs fuer die Link-Abhaengigkeiten von aprs_functions.cpp ------------
@@ -27,7 +29,14 @@ bool bLORADEBUG = false;
 bool bMESH = true;
 int BOARD_HARDWARE = 9;   // RAK4631 (wie auf der Bench) -- int statt uint8_t: ODR-Begruendung siehe test_txring.cpp (Verdict Finding 4)
 int getMOD(void) { return 3; }
-void printAsciiBuffer(unsigned char *buf, int len) { (void)buf; (void)len; }
+// LOG-FORMAT-01: counts the calls for which the real printAsciiBuffer() (loop_functions.cpp, not built
+// here) writes its "no decode" line: a type byte the decoder does not know.
+static int s_dumps_unknown_type = 0;
+void printAsciiBuffer(unsigned char *buf, int len)
+{
+    if(len >= 4 && buf[0] != 0x21 && buf[0] != 0x3A && buf[0] != 0x40 && buf[0] != 0x41)
+        s_dumps_unknown_type++;
+}
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -510,6 +519,129 @@ static void test_live_haz_lat_lon_nicht_numerisch_wird_abgelehnt(void)
     TEST_ASSERT_TRUE(pos.lat == 0.0 && pos.lon == 0.0);
 }
 
+// ------------------------------------------- LOG-FORMAT-01: one rx.drop per rejected frame
+
+// type, msg id, flags, "SRC>DST", type, payload, NUL, hw, mod, FCS, fw, last hw, sub version, '~'
+static uint16_t build_frame(uint8_t *b, const char *src, const char *dst, uint8_t fw, int fcs_off)
+{
+    uint16_t n = 0;
+    b[n++] = 0x3A; b[n++] = 1; b[n++] = 2; b[n++] = 3; b[n++] = 4; b[n++] = 0x93;
+    for (const char *p = src; *p; p++) b[n++] = (uint8_t)*p;
+    b[n++] = '>';
+    for (const char *p = dst; *p; p++) b[n++] = (uint8_t)*p;
+    b[n++] = 0x3A;
+    for (const char *p = "hello"; *p; p++) b[n++] = (uint8_t)*p;
+    b[n++] = 0x00; b[n++] = 9; b[n++] = 3;
+    unsigned int sum = 0;
+    for (uint16_t i = 0; i < n; i++) sum += b[i];
+    sum += (unsigned)fcs_off;
+    b[n++] = (uint8_t)(sum >> 8); b[n++] = (uint8_t)sum;
+    b[n++] = fw; b[n++] = 9; b[n++] = 'p'; b[n++] = 0x7e;
+    return n;
+}
+
+static int count_of(const std::string &hay, const char *needle)
+{
+    int n = 0;
+    for (size_t at = hay.find(needle); at != std::string::npos; at = hay.find(needle, at + 1))
+        n++;
+    return n;
+}
+
+// Body of the real printAsciiBuffer(): does it write an rx.drop of its own?
+static bool ascii_dump_writes_rx_drop(void)
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    const size_t a = src.find("void printAsciiBuffer(uint8_t *buffer, int len)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, "printAsciiBuffer() not found");
+    const size_t e = src.find("\n}\n", a);
+    TEST_ASSERT_TRUE(e != std::string::npos);
+    return src.substr(a, e - a).find("\"rx.drop ") != std::string::npos;
+}
+
+struct Rejected
+{
+    const char *name;
+    uint8_t buf[UDP_TX_BUF_SIZE];
+    uint16_t len;
+};
+
+static int rejected_frames(Rejected *r)
+{
+    int n = 0;
+    auto add = [&](const char *name) -> Rejected & {
+        r[n].name = name;
+        memset(r[n].buf, 0, sizeof(r[n].buf));
+        return r[n++];
+    };
+    { Rejected &f = add("short, known type"); f.len = 10; memset(f.buf, 'A', 10); f.buf[0] = 0x3A; }
+    { Rejected &f = add("short, unknown type"); f.len = 10; memset(f.buf, 'A', 10); f.buf[0] = 0x55; }
+    { Rejected &f = add("unknown header"); f.len = 30; memset(f.buf, 'A', 30); f.buf[0] = 0x55; }
+    { Rejected &f = add("no source end"); f.len = 30; memset(f.buf, 'A', 30); f.buf[0] = 0x3A; }
+    { Rejected &f = add("bad last hop"); f.len = build_frame(f.buf, "DK5EN-1,abc", "*", 40, 0); }
+    { Rejected &f = add("bad source call"); f.len = build_frame(f.buf, "abc", "*", 40, 0); }
+    { Rejected &f = add("bad source and last hop"); f.len = build_frame(f.buf, "abc,def", "*", 40, 0); }
+    { Rejected &f = add("routing mark as source"); f.len = build_frame(f.buf, "TEST", "*", 40, 0); }
+    { Rejected &f = add("no destination end"); f.len = build_frame(f.buf, "DK5EN-1", "*", 40, 0);
+      for (uint16_t i = 14; i < f.len; i++) f.buf[i] = 'A'; }
+    { Rejected &f = add("bad destination call"); f.len = build_frame(f.buf, "DK5EN-1", "abc", 40, 0); }
+    { Rejected &f = add("no payload end"); f.len = build_frame(f.buf, "DK5EN-1", "DK5EN-2", 40, 0); f.len = 25; }
+    { Rejected &f = add("trailer cut"); f.len = build_frame(f.buf, "DK5EN-1", "DK5EN-2", 40, 0); f.len = (uint16_t)(f.len - 6); }
+    { Rejected &f = add("wrong FCS"); f.len = build_frame(f.buf, "DK5EN-1", "DK5EN-2", 40, 1); }
+    { Rejected &f = add("old firmware"); f.len = build_frame(f.buf, "DK5EN-1", "DK5EN-2", 34, 0); }
+    return n;
+}
+
+static void test_log_format_one_rx_drop_per_rejected_frame(void)
+{
+    static Rejected frames[20];
+    const int n = rejected_frames(frames);
+    const bool dump_drops = ascii_dump_writes_rx_drop();
+    bLORADEBUG = true;
+    bDisplayCont = true;
+    std::string bad;
+    for (int i = 0; i < n; i++)
+    {
+        struct aprsMessage m;
+        Serial.clear();
+        s_dumps_unknown_type = 0;
+        const uint16_t t = decodeAPRS(frames[i].buf, frames[i].len, m);
+        const int drops = count_of(Serial.captured(), " rx.drop ") + (dump_drops ? s_dumps_unknown_type : 0);
+        if (t != 0x00 || drops != 1 || !m.msg_drop_logged)
+            bad += std::string(frames[i].name) + ": rc " + std::to_string(t) + ", rx.drop " + std::to_string(drops) + "; ";
+    }
+    // A second decode of the same frame (EXTUDP tap) writes nothing.
+    for (int i = 0; i < n; i++)
+    {
+        struct aprsMessage m;
+        Serial.clear();
+        s_dumps_unknown_type = 0;
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(0x00, decodeAPRS(frames[i].buf, frames[i].len, m, false), frames[i].name);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("", Serial.captured().c_str(), frames[i].name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_dumps_unknown_type, frames[i].name);
+    }
+    bLORADEBUG = false;
+    bDisplayCont = false;
+    TEST_ASSERT_EQUAL_STRING("", bad.c_str());
+
+    // With --debug lora off only fw_version writes: the flag says whether OnRxDone's bad_type is the one rx.drop.
+    for (int i = 0; i < n; i++)
+    {
+        struct aprsMessage m;
+        Serial.clear();
+        decodeAPRS(frames[i].buf, frames[i].len, m);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(count_of(Serial.captured(), " rx.drop "), m.msg_drop_logged ? 1 : 0, frames[i].name);
+    }
+
+    // lora_functions.cpp is not built here: source pin of the bad_type rule.
+    const std::string lora = repo_slurp("src/lora_functions.cpp");
+    const size_t flag = lora.find("if(aprsmsg.msg_drop_logged)");
+    TEST_ASSERT_TRUE(flag != std::string::npos);
+    const size_t dbg = lora.find("\"rx.debug what=bad_type ", flag);
+    const size_t drop = lora.find("\"rx.drop why=bad_type ", flag);
+    TEST_ASSERT_TRUE(dbg != std::string::npos && drop != std::string::npos && dbg < drop);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -533,5 +665,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_live_haz_tagwerte_defekt_lassen_ziel_unveraendert);
     RUN_TEST(test_live_haz_gueltige_tagwerte_wie_vorher);
     RUN_TEST(test_live_haz_lat_lon_nicht_numerisch_wird_abgelehnt);
+    RUN_TEST(test_log_format_one_rx_drop_per_rejected_frame);
     return UNITY_END();
 }

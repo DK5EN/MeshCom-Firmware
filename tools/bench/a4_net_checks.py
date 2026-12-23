@@ -23,7 +23,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import serial  # pyserial
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import extudp_peer as ep  # noqa: E402
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 RAK_PORT = "/dev/cu.usbmodem101"
 HEL_PORT = "/dev/cu.usbserial-0001"
@@ -55,7 +57,8 @@ class Console:
 
     def __init__(self, name: str, port: str, dtr: bool) -> None:
         self.name = name
-        self.lines: List[str] = []
+        self.lines: List[str] = []  # old form, the log file the node's
+        self.classic = ClassicTranslator()
         self.lock = threading.Lock()
         self.stop = False
         self.ser = serial.Serial()
@@ -83,7 +86,7 @@ class Console:
                 raw, buf = buf.split(b"\n", 1)
                 ln = raw.decode("utf-8", errors="replace").rstrip("\r")
                 with self.lock:
-                    self.lines.append(ln)
+                    self.lines.extend(x.rstrip("\n") for x in self.classic.lines(ln))
                 if LOG and ln.strip():
                     LOG.write("%s [%s] %s\n" % (time.strftime("%H:%M:%S"), self.name, ln))
                     LOG.flush()

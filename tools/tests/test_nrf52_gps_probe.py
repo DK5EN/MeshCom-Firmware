@@ -38,7 +38,7 @@ def test_fallback_runs_setupublox_when_no_probe_succeeded():
     region = _baud_loop()
     after = region[region.index("Serial1.begin(GPS_BAUDS[") :]
     assert "SetupUBLOX();" in after
-    assert "UBLOX default setup" in after
+    assert 'mlog(\'W\', "gps.fail why=no_answer");' in after  # says so before the default setup
     assert "Serial1.begin(9600)" in after
 
 

@@ -876,7 +876,7 @@ static void test_au_tick_and_wifi_gate_are_wired_in_esp32_main()
     TEST_ASSERT_TRUE_MESSAGE(m.find("!in.onBattery || in.battMv >= FW_BATT_FLOOR_MV") != std::string::npos,
                              "AU-D17: the download is not gated on the battery floor");
     TEST_ASSERT_TRUE_MESSAGE(m.find("deferred_w3") == std::string::npos, "the deferred_w3 handover marker is still there");
-    TEST_ASSERT_TRUE_MESSAGE(m.find("[AU];notify;%s") != std::string::npos, "notify marker missing");
+    TEST_ASSERT_TRUE_MESSAGE(m.find("au.state step=notify ver=%s") != std::string::npos, "notify marker missing");
     // AU-08: FW_HANDOVER prints the marker, then reboots through the ONE shared function (no restart
     // call of its own in the tick)
     const size_t tick = m.find("static void auTick(void)");
@@ -893,20 +893,20 @@ static void test_au_tick_and_wifi_gate_are_wired_in_esp32_main()
                                  both.find("esp32_reboot") == std::string::npos,
                              "auTick or auHandoverRecord restarts on its own (it must go through auRebootToSafeboot)");
     {
-        // helper: one attempt per tag and boot, hand marker, [AU];handover;<tag>, then the shared reboot
+        // helper: one attempt per tag and boot, hand marker, au.state step=handover, then the shared reboot
         const size_t once = hr.find("auTagSame(s_auHandoverTag, rec.tag)");
         const size_t set = hr.find("snprintf(s_auHandoverTag");
         const size_t mark = hr.find("fwNetMarkHandover(rec.tag)");
-        const size_t print = hr.find("[AU];handover;%s");
+        const size_t print = hr.find("au.state step=handover ver=%s");
         const size_t reboot = hr.find("auRebootToSafeboot()");
         TEST_ASSERT_TRUE_MESSAGE(once != std::string::npos && set != std::string::npos && mark != std::string::npos &&
                                      print != std::string::npos && reboot != std::string::npos,
-                                 "handover must validate the record, print [AU];handover;<tag> and call auRebootToSafeboot()");
+                                 "handover must validate the record, print au.state step=handover and call auRebootToSafeboot()");
         TEST_ASSERT_TRUE_MESSAGE(once < set && set < mark && mark < print && print < reboot,
-                                 "handover order must be: once per tag, hand marker, [AU];handover;<tag>, reboot");
+                                 "handover order must be: once per tag, hand marker, au.state step=handover, reboot");
         // R1/R5, AU-30: a handover that returns (no Safeboot / boot partition not settable) keeps the record and withdraws
         // the hand marker (same as the verify boot and the web install path); it never deletes the record
-        const size_t fail = hr.find("[AU];fail;nosafeboot");
+        const size_t fail = hr.find("au.fail why=no_safeboot");
         const size_t unmark = hr.find("fwNetUnmarkHandover()");
         TEST_ASSERT_TRUE_MESSAGE(fail != std::string::npos && unmark != std::string::npos && reboot < fail && fail < unmark,
                                  "a failed handover must print nosafeboot and then fwNetUnmarkHandover()");
@@ -1665,7 +1665,7 @@ static void test_stage_flash_goes_through_one_guarded_helper()
     const std::string cb = net.substr(clr, net.find("\n}\n", clr) - clr);
     TEST_ASSERT_TRUE_MESSAGE(cb.find("p.remove(FWNET_KEY_TRIES)") != std::string::npos, "nvsClearRecord() does not remove \"tries\"");
     TEST_ASSERT_TRUE_MESSAGE(net.find("#define FWNET_KEY_TRIES \"tries\"") != std::string::npos, "the tries key name changed (Safeboot uses \"tries\")");
-    const size_t stale = net.find("[AU];refuse;stalerec");
+    const size_t stale = net.find("au.fail what=refuse why=stalerec");
     TEST_ASSERT_TRUE_MESSAGE(stale != std::string::npos && net.rfind("p.remove(FWNET_KEY_TRIES)", stale) > net.rfind("bool fwNetLoadRecord(", stale),
                              "a stale record does not take Safeboot's tries counter with it");
     // stagePrepare clears through nvsClearRecord() before the erase
@@ -1691,7 +1691,7 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
                              "the old-Safeboot API is not declared in fw_update_net.h");
     TEST_ASSERT_TRUE_MESSAGE(hdr.find("bool fwNetSafebootOld(void);") > hdr.find("#if defined(ESP32)"), "fwNetSafebootOld is outside the ESP32 guard");
 
-    // boot check: hand + still-valid record => nocap + [AU];refuse;old_safeboot; hand always consumed; once
+    // boot check: hand + still-valid record => nocap + au.fail what=refuse why=old_safeboot; hand always consumed; once
     const size_t bc = net.find("void bootCheckOnce()\n{");
     TEST_ASSERT_TRUE_MESSAGE(bc != std::string::npos, "bootCheckOnce() missing");
     const std::string b = net.substr(bc, net.find("\nvoid ensureStagedLoaded()", bc) - bc);
@@ -1702,7 +1702,7 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
     TEST_ASSERT_TRUE_MESSAGE(ld != std::string::npos && nc != std::string::npos && rm != std::string::npos && ld < nc && nc < rm,
                              "boot check order must be: load record, set nocap, remove hand");
     TEST_ASSERT_TRUE_MESSAGE(b.find("if (markOld)\n                p.putUChar") != std::string::npos, "nocap is not conditional on a surviving record");
-    TEST_ASSERT_TRUE_MESSAGE(b.find("[AU];refuse;old_safeboot") != std::string::npos, "the old_safeboot refuse line is missing");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("au.fail what=refuse why=old_safeboot") != std::string::npos, "the old_safeboot refuse line is missing");
     TEST_ASSERT_TRUE_MESSAGE(net.find("bootCheckOnce();", net.find("void ensureStagedLoaded()")) != std::string::npos, "the status load does not run the boot check");
     const size_t so = net.find("bool fwNetSafebootOld(void)\n{");
     TEST_ASSERT_TRUE_MESSAGE(so != std::string::npos && net.find("bootCheckOnce();", so) - so < 60, "fwNetSafebootOld() does not run the boot check first");
@@ -1712,7 +1712,7 @@ static void test_old_safeboot_guard_marks_gates_and_reports()
     const size_t loop = m.find("void esp32loop()");
     const std::string t = m.substr(tick, loop - tick);
     const size_t ho = t.find("if(act == FW_HANDOVER)");
-    const size_t blocked = t.find("[AU];handover;blocked;old_safeboot", ho);
+    const size_t blocked = t.find("au.fail what=handover why=old_safeboot", ho);
     const size_t gate = t.find("if(!fwNetSafebootCapable())", ho);   // AU-12: capability, not only the nocap flag
     // the FW_HANDOVER block hands the record to auHandoverRecord(), which holds the hand marker and the reboot
     const size_t call = t.find("auHandoverRecord(rec)", ho);
@@ -1765,7 +1765,7 @@ static void test_safeboot_nocap_is_version_tagged_and_web_order()
     TEST_ASSERT_TRUE_MESSAGE(net.find("p.putUChar(FWNET_KEY_NOCAP, nocapTag());") != std::string::npos, "nocap is not written with the version tag");
     TEST_ASSERT_TRUE_MESSAGE(net.find("old = nc != 0 && nc == nocapTag();") != std::string::npos, "a nocap of another Safeboot version still counts");
     const size_t clr = net.find("p.remove(FWNET_KEY_NOCAP);");
-    TEST_ASSERT_TRUE_MESSAGE(clr != std::string::npos && net.find("[AU];safeboot;nocap;cleared", clr) != std::string::npos, "a stale nocap is not cleared and logged");
+    TEST_ASSERT_TRUE_MESSAGE(clr != std::string::npos && net.find("au.state step=nocap_clear", clr) != std::string::npos, "a stale nocap is not cleared and logged");
 
     const std::string web = read_repo_file("src/web_functions/web_setup.cpp");
     // D3: aumode prod|dev sets notify first (auto is console-only), then the channel, and only when notify took
@@ -1877,7 +1877,7 @@ static void test_safeboot_capability_gates_auto_update()
     const size_t cond = t.find("meshcom_settings.node_autoupd == 2 && !fwNetSafebootCapable()");
     const size_t dem = t.find("meshcom_settings.node_autoupd = 1;", cond);
     const size_t sv = t.find("save_settings();", dem);
-    const size_t msg = t.find("[AU];refuse;safeboot_too_old;mode;notify;ver;%d;need;%d\\n", sv);
+    const size_t msg = t.find("au.fail why=old_safeboot mode=notify have=%d min_ver=%d", sv);
     const size_t timerInit = t.find("fwTimerInit(");
     TEST_ASSERT_TRUE_MESSAGE(once != std::string::npos && cond != std::string::npos && dem != std::string::npos && sv != std::string::npos && msg != std::string::npos,
                              "auTick lacks the boot demotion (once-flag, condition, node_autoupd = 1, save_settings, refuse line)");
@@ -1985,7 +1985,7 @@ static void test_bleguard_cycle_and_shed_fail_are_instrument_only(void)
     TEST_ASSERT_TRUE_MESSAGE(rm.find("bleguardcycle") == std::string::npos, "bleguardcycle is on the RM allowlist");
 
     // the cycle line and the shed failure line: only in INSTRUMENT regions; the guard / shed lines of the spec are field strings
-    const char *instrOnly[] = {"[AU];bleguard;cycle;"};
+    const char *instrOnly[] = {"au.heap cycle="};
     for (const char *lit : instrOnly)
     {
         const size_t at = mainSrc.find(lit);
@@ -1994,18 +1994,18 @@ static void test_bleguard_cycle_and_shed_fail_are_instrument_only(void)
         TEST_ASSERT_TRUE_MESSAGE(mainSrc.find(lit, at + 1) == std::string::npos ||
                                      atInInstrumentRegion(mainSrc, mainSrc.find(lit, at + 1)), lit);
     }
-    const size_t sf = net.find("[AU];shed;fail;");
+    const size_t sf = net.find("au.heap step=shed res=fail");
     TEST_ASSERT_TRUE_MESSAGE(sf != std::string::npos, "shed;fail line missing");
     TEST_ASSERT_TRUE_MESSAGE(atInInstrumentRegion(net, sf), "[AU];shed;fail outside an INSTRUMENT_ENABLED region");
-    const char *field[] = {"[AU];bleguard;on;phone;", "[AU];bleguard;off;done", "[AU];bleguard;off;fail", "[AU];bleguard;off;refused",
-                           "[AU];bleguard;off;watchdog"};
+    const char *field[] = {"au.guard to=on phone=%u", "au.guard to=off why=done", "au.guard to=off why=fail", "au.guard to=off why=refused",
+                           "au.guard to=off why=watchdog"};
     for (const char *lit : field)
     {
         const size_t at = mainSrc.find(lit);
         TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, lit);
         TEST_ASSERT_FALSE_MESSAGE(atInInstrumentRegion(mainSrc, at), lit);
     }
-    const size_t sv = net.find("[AU];shed;services;");
+    const size_t sv = net.find("au.state step=shed console=");
     TEST_ASSERT_TRUE_MESSAGE(sv != std::string::npos, "shed;services line missing");
     TEST_ASSERT_FALSE_MESSAGE(atInInstrumentRegion(net, sv), "shed;services must be a field string");
 }
@@ -2023,7 +2023,8 @@ static void test_bleguard_wiring_pins(void)
     // D16: the guarded check starts the guard with the due reason, the TODO is gone, no unguarded path remains
     TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("TODO(W4)") == std::string::npos, "TODO(W4) left in esp32_main.cpp");
     TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("auBleGuardStart(false, true)") != std::string::npos, "D16 does not set the guard with reason due");
-    TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("[AU];bleguard;pending") == std::string::npos, "the pending placeholder is still there");
+    TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("au.guard to=pending") == std::string::npos, "the pending placeholder is still there");
+    TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("bleguard;pending") == std::string::npos, "the old pending placeholder is back");
     // the guard makes the phone count as connected
     TEST_ASSERT_TRUE_MESSAGE(mainSrc.find("fwGuardPhoneConnected(in.phoneConnected, s_bleGuard)") != std::string::npos, "guard does not count as a phone");
     // token rule and the force pause in the job task
@@ -2038,8 +2039,8 @@ static void test_bleguard_wiring_pins(void)
 static void test_rx_deaf01_is_receiving_latch(void)
 {
     const std::string mainSrc = read_repo_file("src/esp32/esp32_main.cpp");
-    const size_t gate = mainSrc.find("[MC-DBG] TX_GATE_ENTER");
-    const size_t abort = mainSrc.find("-> TX_ABORT", gate);
+    const size_t gate = mainSrc.find("tx.gate from=IDLE to=TX_PREPARE");
+    const size_t abort = mainSrc.find("tx.gate why=rx_irq", gate);
     TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos && abort != std::string::npos, "TX gate poll not found");
     const std::string poll = mainSrc.substr(gate, abort - gate);
     TEST_ASSERT_TRUE_MESSAGE(poll.find("irq_rx_active = true;") != std::string::npos, "TX gate abort flag missing");
@@ -2060,8 +2061,8 @@ static void test_rx_deaf01_is_receiving_latch(void)
 static void test_rx_deaf02_nrf52_tx_unblock(void)
 {
     const std::string src = read_repo_file("src/nrf52/nrf52_main.cpp");
-    const size_t from = src.find("RX_IRQ_STALE forced restart");
-    const size_t to = src.find("RX_RESTART src=timeout", from);
+    const size_t from = src.find("rx.state what=forced_restart");
+    const size_t to = src.find("radio.state from=IDLE to=RX_LISTEN why=timeout", from);
     TEST_ASSERT_TRUE_MESSAGE(from != std::string::npos && to != std::string::npos, "nRF52 RX-timeout restart not found");
     TEST_ASSERT_TRUE_MESSAGE(std::regex_search(src.substr(from, to - from),
                                                std::regex("\\n[ \\t]*is_receiving\\s*=\\s*false\\s*;")),
@@ -2143,7 +2144,7 @@ static void test_shed_is_gated_staged_and_polled(void)
     TEST_ASSERT_TRUE_MESSAGE(gate.find("if (s_shedAllowed && !fwShedSkipForRestart(s_restartAvail, fr, need))") != std::string::npos && gate.find("shedHold(") != std::string::npos, "heapGateOk does not shed behind the permission");
     TEST_ASSERT_TRUE_MESSAGE(gate.find("fwShedFirst(") < gate.find("fwShedSecond("), "console stage before the KISS stage");
     // [AU];shed;fail only when something was shed (s_shedDone), else the plain refuse line stands alone
-    const size_t sf = net.find("[AU];shed;fail;");
+    const size_t sf = net.find("au.heap step=shed res=fail");
     TEST_ASSERT_TRUE_MESSAGE(sf != std::string::npos, "shed;fail missing");
     const std::string before = net.substr(sf > 160 ? sf - 160 : 0, sf > 160 ? 160 : sf);
     TEST_ASSERT_TRUE_MESSAGE(before.find("s_shedDone") != std::string::npos, "shed;fail is printed although nothing was shed");
@@ -2186,14 +2187,14 @@ static void test_lrf21_ping_target_wiring(void)
     pos_after(loop, "return PING_INVALID_TARGET;", guard, "sendPing returns PING_INVALID_TARGET");
     const size_t msgid = pos_after(loop, "aprsmsg.msg_id = ((_GW_ID", sp, "sendPing msg_id");
     TEST_ASSERT_TRUE_MESSAGE(guard < msgid, "ping guard must precede the msg_id");
-    pos_after(loop, "[PING]...invalid target %s, ping not sent", sp, "sendPing log text");
+    pos_after(loop, "msg.ping kind=ping why=bad_target target=%s", sp, "sendPing log text");
     pos_after(hdr, "PING_INVALID_TARGET", 0, "PingResult enum");
 
     // sendMessage(): {ping} refusal after the {ZIEL} parse and the own-call refusal, before the msg_id
-    const size_t sm = pos_after(loop, "DM to own-all not allowed", 0, "own-call refusal");
+    const size_t sm = pos_after(loop, "msg.send_fail why=own_all", 0, "own-call refusal");
     const size_t pg = pos_after(loop, "{ping}\")", sm, "sendMessage {ping} check");
     const size_t pv = pos_after(loop, "pingTargetValid(strDestinationCall.c_str()", sm, "sendMessage guard");
-    const size_t pe = pos_after(loop, "{ping} needs a callsign target", sm, "sendMessage error text");
+    const size_t pe = pos_after(loop, "msg.send_fail why=no_target", sm, "sendMessage error text");
     const size_t bp = pos_after(loop, "return BP_SEND_INVALID;", pe, "sendMessage refusal code");
     TEST_ASSERT_TRUE(pg <= pv && pv < pe && pe < bp);
     // the msg_id of an outgoing text is minted after the guard
@@ -2239,9 +2240,9 @@ static void test_lrf_w1_advisor_rework_pins(void)
     TEST_ASSERT_TRUE_MESSAGE(ble.find("applyPendingBleSettings") == std::string::npos, "applyPendingBleSettings is back");
 
     // W1a-2: neither ping caller prints a per-interval FAILED line for an invalid target.
-    const size_t ep = pos_after(emain, "[PING]...%s Ping to %s", 0, "esp32 ping print");
+    const size_t ep = pos_after(emain, "msg.ping res=send call=%s n=%i", 0, "esp32 ping print");
     const size_t eg = emain.rfind("if(pingResult != PING_INVALID_TARGET)", ep);
-    TEST_ASSERT_TRUE_MESSAGE(eg != std::string::npos && ep - eg < 120, "esp32 ping print skips PING_INVALID_TARGET");
+    TEST_ASSERT_TRUE_MESSAGE(eg != std::string::npos && ep - eg < 160, "esp32 ping print skips PING_INVALID_TARGET");
     pos_after(nmain, "pingResult != PING_QUEUED && pingResult != PING_INVALID_TARGET", 0, "nrf52 ping print skips PING_INVALID_TARGET");
 
     // W1a-3: the manual {ping} refusal is case-sensitive like every other {ping} check.

@@ -59,6 +59,8 @@
 #include <conf_frame.h>
 #include <txring_functions.h>
 #include <nbr_matrix.h>        // GWRX-01: NbrNeed/NbrMatrix for the nbrServerNeed() fake
+#define NBR_LOG_CONVERT_ONLY
+#include <nbr_log_capture.h>   // nbrOldLine()
 
 #include <udp_functions.h>   // stub: bUDPLOG, resetMeshComUDP, handleUdpFrame_esp32
 #include <nrf_eth.h>         // stub: NrfETH + handleUdpFrame_nrf52
@@ -192,12 +194,22 @@ void printAsciiBuffer(unsigned char *buf, int len) { (void)buf; (void)len; }
 // records the path it was asked about and answers with g_nbr_need.
 NbrMatrix nbrMatrix;
 bool bNBRSYM = true;
-NbrLogFn nbrLog = NULL;
+bool bNBRDEBUG = false;
 static int g_nbr_need_calls = 0;
 static std::string g_nbr_need_path;
 static NbrNeed g_nbr_need;
 static std::vector<std::string> g_nbr_lines;
-static void nbr_log_capture(const char *line) { g_nbr_lines.push_back(line); }
+// The nbr.rec lines gw_udp_ring.h wrote to Serial, as "[NBR]|KIND|...".
+static void collect_nbr_lines(void)
+{
+    const std::string &out = Serial.captured();
+    for (size_t from = 0, to; (to = out.find('\n', from)) != std::string::npos; from = to + 1)
+    {
+        const std::string line = out.substr(from, to - from);
+        if (line.find(" nbr.rec ") != std::string::npos)
+            g_nbr_lines.push_back(nbrOldLine(line));
+    }
+}
 NbrNeed nbrServerNeed(const NbrMatrix &, const char *path, uint16_t, bool, uint32_t)
 {
     g_nbr_need_calls++;
@@ -235,7 +247,7 @@ String getTimeString() { return String("00:00:00"); }
 struct PrintedAprs
 {
     std::string source;
-    std::string tail;
+    std::string via;   // "rx:udp": direction and via word of the line
     std::string src_path;
     std::string dst_path;
     std::string dst_call;
@@ -432,8 +444,8 @@ bool pnRxIsRepeat(const struct aprsMessage &aprsmsg, uint8_t msg_type)
 // by the corpus dump further down; not used by the named cases above.
 //
 // Deliberately NOT recorded here (see the corpus-dump section's comment for
-// why): raw Serial output (setlogPrint()/Serial.printf() lines in the real
-// handlers carry millis() and this test has no interception point for
+// why): raw Serial output (the mlog() lines of the real
+// handlers carry the uptime and this test has no interception point for
 // Serial's mock without touching test/support, which is out of this file
 // set) and checkOwnTx() (a pure read, not a sink).
 // ---------------------------------------------------------------------------
@@ -496,12 +508,11 @@ void logRxDropBlocked(const char *path)
     g_blocked_drops.push_back(path ? path : "(null)");
 }
 
-void printBuffer_aprs(char *msg_source, struct aprsMessage &aprsMessage, const char *tail)
+void printBuffer_aprs(PktDir dir, const char *via, struct aprsMessage &aprsMessage, const PktRx *rx)
 {
     PrintedAprs p;
     p.source = aprsMessage.msg_source_call;
-    p.tail = tail ? tail : "";
-    (void)msg_source;
+    p.via = std::string(dir == PKT_RX ? "rx:" : "tx:") + via + (rx ? "+rx" : "");
     // C7: the RX-UDP debug line prints the source/destination path as they are at this point;
     // the destination path is reset to the destination call before it (MeshCom 5, Stufe 3).
     p.src_path = aprsMessage.msg_source_path;
@@ -509,7 +520,7 @@ void printBuffer_aprs(char *msg_source, struct aprsMessage &aprsMessage, const c
     p.dst_call = aprsMessage.msg_destination_call;
     g_printed.push_back(p);
     record_sink("PRINT", "source=" + p.source + " src_path=" + p.src_path + " dst=" + p.dst_call +
-                         " dst_path=" + p.dst_path + " tail=" + p.tail);
+                         " dst_path=" + p.dst_path + " via=" + p.via);
 }
 
 void addBLEOutBuffer(uint8_t *buffer, uint16_t len)
@@ -631,11 +642,6 @@ void queueExternAck(uint32_t msg_id, uint8_t status, const char *from, const cha
     snprintf(buf, sizeof(buf), "msg_id=%08X status=%u from=%s via=%s",
              msg_id, (unsigned)status, c.from.c_str(), c.via.c_str());
     record_sink("EXTERNACK", buf);
-}
-
-void setlogPrint(const char *body)
-{
-    (void)body; // real setlogFormatGwi() output is compared directly below
 }
 
 // ---------------------------------------------------------------------------
@@ -844,6 +850,7 @@ static void test_agreement_gate_text_message_decodes_and_relays_on_both(void)
         TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_printed.size(), msg);
         snprintf(msg, sizeof(msg), "%s: wrong source call decoded", name);
         TEST_ASSERT_EQUAL_STRING_MESSAGE("DK5EN-2", g_printed[0].source.c_str(), msg);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("rx:udp", g_printed[0].via.c_str(), msg);
 
         snprintf(msg, sizeof(msg), "%s: sendDisplayText not called", name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(1, g_sendDisplayText_calls, msg);
@@ -861,8 +868,9 @@ static void test_agreement_gate_text_message_decodes_and_relays_on_both(void)
         snprintf(msg, sizeof(msg), "%s: insertOwnTx got the wrong msg_id", name);
         TEST_ASSERT_EQUAL_UINT32_MESSAGE(0x1001, g_insert_calls[0], msg);
 
-        // setlogFormatGwi() is REAL and shared -- byte-identical formatted
-        // text on both sides is itself an agreement worth pinning.
+        // the gateway line of the injected frame, the same on both sides
+        snprintf(msg, sizeof(msg), "%s: no gw.pkt line for the frame queued to radio", name);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(Serial.captured().c_str(), " I gw.pkt dir=down msg=00001001 type=: hop="), msg);
     }
 }
 
@@ -901,7 +909,7 @@ static void test_gwrx01_server_text_queues_as_nbr_relay_on_both(void)
             nbrMaskSet(g_nbr_need.need, 3);
             g_nbr_need.known = true;
             g_nbr_lines.clear();
-            nbrLog = (pass == 1) ? nbr_log_capture : NULL;
+            bNBRDEBUG = (pass == 1);
 
             uint8_t buf[BUF_CAP];
             copy_into(buf, tmpl, len);
@@ -909,6 +917,7 @@ static void test_gwrx01_server_text_queues_as_nbr_relay_on_both(void)
                 handleUdpFrame_nrf52(buf, len, IPAddress(1, 2, 3, 4));
             else
                 handleUdpFrame_esp32(buf, len, IPAddress(1, 2, 3, 4));
+            collect_nbr_lines();
 
             int slot = find_udp_rx_slot();
             snprintf(msg, sizeof(msg), "%s pass %d: no udp_rx slot queued", name, pass);
@@ -947,7 +956,7 @@ static void test_gwrx01_server_text_queues_as_nbr_relay_on_both(void)
             }
         }
         bNBRRELAY = false;
-        nbrLog = NULL;
+        bNBRDEBUG = false;
     }
 }
 
@@ -1402,7 +1411,7 @@ static void test_agreement_indicator_dispatch_prints_matching_gw_rx_type_lines(v
         copy_into(buf, tmpl, beat_len);
         if (side) handleUdpFrame_nrf52(buf, beat_len, IPAddress(1, 2, 3, 4));
         else      handleUdpFrame_esp32(buf, beat_len, IPAddress(1, 2, 3, 4));
-        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "type;BEAT"));
+        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "gw.rx kind=BEAT "));
     }
 
     memset(tmpl, 0, sizeof(tmpl));
@@ -1414,7 +1423,7 @@ static void test_agreement_indicator_dispatch_prints_matching_gw_rx_type_lines(v
         copy_into(buf, tmpl, conf_len);
         if (side) handleUdpFrame_nrf52(buf, conf_len, IPAddress(1, 2, 3, 4));
         else      handleUdpFrame_esp32(buf, conf_len, IPAddress(1, 2, 3, 4));
-        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "type;CONF"));
+        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "gw.rx kind=CONF "));
     }
 
     memset(tmpl, 0, sizeof(tmpl));
@@ -1428,7 +1437,7 @@ static void test_agreement_indicator_dispatch_prints_matching_gw_rx_type_lines(v
         copy_into(buf, tmpl, other_len);
         if (side) handleUdpFrame_nrf52(buf, other_len, IPAddress(1, 2, 3, 4));
         else      handleUdpFrame_esp32(buf, other_len, IPAddress(1, 2, 3, 4));
-        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "type;OTHER"));
+        TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "gw.rx kind=OTHER "));
     }
 }
 
@@ -2405,8 +2414,7 @@ static void test_regression_server_ack_own_dm_counts_ack_and_rtt_once_on_both(vo
         g_own_tx_known.push_back(expected_msg_id);
 
         // Drain whatever earlier tests left in the DM counters.
-        char drain[256];
-        dmStatFormat(drain, sizeof(drain));
+        dmStatLog();
 
         const uint32_t t0 = 100000;
         dmStatNoteSent(7, t0);
@@ -2439,7 +2447,7 @@ static void test_regression_server_ack_own_dm_counts_ack_and_rtt_once_on_both(vo
 
         // An own-tx id that was never noted in the send table (sent before
         // boot): the status handling runs, but no ack count and no sample.
-        dmStatFormat(drain, sizeof(drain));
+        dmStatLog();
         recorder_reset();
         g_own_tx_known.push_back(expected_msg_id);
         copy_into(buf, tmpl, len);
@@ -2459,7 +2467,7 @@ static void test_regression_server_ack_own_dm_counts_ack_and_rtt_once_on_both(vo
 
         // Leave no noted NNN 7 behind for the next side / test.
         dmStatNoteAck(7, t0);
-        dmStatFormat(drain, sizeof(drain));
+        dmStatLog();
     }
 }
 
@@ -2525,8 +2533,7 @@ static void test_regression_server_rej_own_dm_counts_nothing_on_both(void)
         recorder_reset();
         g_own_tx_known.push_back(expected_msg_id);
 
-        char drain[256];
-        dmStatFormat(drain, sizeof(drain));
+        dmStatLog();
 
         const uint32_t t0 = 100000;
         dmStatNoteSent(7, t0);
@@ -2558,7 +2565,7 @@ static void test_regression_server_rej_own_dm_counts_nothing_on_both(void)
         TEST_ASSERT_EQUAL_UINT32_MESSAGE(1, dmstat_rtt[0].load(), msg);
 
         // Leave the counters clean for the next side / test.
-        dmStatFormat(drain, sizeof(drain));
+        dmStatLog();
     }
 }
 
@@ -3956,7 +3963,7 @@ static void test_regression_d5_short_datagram_is_other_and_4_byte_gate_has_no_ty
         int rc = side ? handleUdpFrame_nrf52(buf, 3, IPAddress(1, 2, 3, 4)) : handleUdpFrame_esp32(buf, 3, IPAddress(1, 2, 3, 4));
         snprintf(msg, sizeof(msg), "D5: 3-byte datagram on %s", name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, rc, msg);
-        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(Serial.captured().c_str(), "type;OTHER"), msg);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(Serial.captured().c_str(), "gw.rx kind=OTHER "), msg);
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_sink_log.size(), msg);
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_extern.size(), msg);
         TEST_ASSERT_EQUAL_UINT32_MESSAGE(stale, side ? neth.last_upd_timer : last_upd_timer, msg);

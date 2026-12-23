@@ -447,9 +447,13 @@ def _sample(pat: OldPattern) -> tuple[str, dict[str, str]]:
 
 def test_every_pattern_reads_its_own_line() -> None:
     wrong = []
+    seen: set[str] = set()
     for pat in load_patterns():
-        if pat.regex is None:
+        # two places of the firmware printed the same line: the first row reads it, a later
+        # one only says how its event is written as that line
+        if pat.regex is None or pat.pattern in seen:
             continue
+        seen.add(pat.pattern)
         text, raw = _sample(pat)
         spec = EVENTS[pat.event].values
         want = {name: convert_value(spec.get(name, "int"), value) for name, value in raw.items()}

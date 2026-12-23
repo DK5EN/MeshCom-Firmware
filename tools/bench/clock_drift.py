@@ -69,7 +69,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from meshlog_input import classic_lines  # noqa: E402
+from meshlog_input import ClassicTranslator, classic_lines, classic_view  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -509,6 +509,7 @@ def run_live(sink: NodeSink, ser: Any, duration_s: float, startup: List[str], pe
     timesrc_changed = False
     tail = b""
     buf = b""
+    classic = ClassicTranslator()
 
     def send(cmd: str) -> None:
         nonlocal timesrc_changed
@@ -520,7 +521,8 @@ def run_live(sink: NodeSink, ser: Any, duration_s: float, startup: List[str], pe
     try:
         while clock() < end and not stop.is_set():
             if not released and (pending or periodic):
-                ready = BOOT_READY in tail or (offline_ok and BOOT_READY_OFFLINE in tail)
+                seen = classic_view(tail)  # the boot lines may come in the new log format
+                ready = BOOT_READY in seen or (offline_ok and BOOT_READY_OFFLINE in seen)
                 if ready or (not boot_seen and clock() - t_start >= 3.0):
                     released = True
                     next_due = {c: clock() + e for c, e in every_of.items()}
@@ -539,11 +541,13 @@ def run_live(sink: NodeSink, ser: Any, duration_s: float, startup: List[str], pe
             if not chunk:
                 continue
             tail = (tail + chunk)[-512:]
-            boot_seen = boot_seen or any(m in tail for m in BOOT_MARKERS)
+            boot_seen = boot_seen or any(m in classic_view(tail) for m in BOOT_MARKERS)
             buf += chunk
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)
-                sink.line(clock(), line.decode("utf-8", errors="replace").rstrip("\r"))
+                now = clock()
+                for text in classic.lines(line.decode("utf-8", errors="replace").rstrip("\r")):
+                    sink.line(now, text.rstrip("\n"))
     finally:
         if timesrc_changed:
             restore_timesrc(ser)

@@ -354,7 +354,7 @@ static void test_pin_finish_scan_restores_setup_state(void)
     TEST_ASSERT_TRUE(has(fin, "loraApplyChipExtras()"));
     TEST_ASSERT_TRUE(has(fin, "lora_setchip_meshcom()"));
     TEST_ASSERT_FALSE(has(fin, "radio.begin("));
-    TEST_ASSERT_TRUE(has(fin, "[LoRa] spectrum re-init failed rc=%d step=%s"));
+    TEST_ASSERT_TRUE(has(fin, "radio.config_fail what=spectrum rc=%d step=%s"));
     TEST_ASSERT_TRUE(has(fin, "return rc;"));
     // advisor rework 2: setup only logs an extras error and still applies the node's channel and LoRa parameters;
     // after a scan the same must happen, so setchip runs right after the extras, not gated on their result
@@ -370,7 +370,7 @@ static void test_pin_rearm_checks_start_receive(void)
     const std::string rearm = fnBody(src, "bool loraRxRearmAfterScan(void)");
     TEST_ASSERT_TRUE(has(rearm, "const int state = radio.startReceive("));
     TEST_ASSERT_TRUE(has(rearm, "state != RADIOLIB_ERR_NONE"));
-    TEST_ASSERT_TRUE(has(rearm, "[LoRa] spectrum re-init failed rc=%d step=rx"));
+    TEST_ASSERT_TRUE(has(rearm, "radio.config_fail what=spectrum rc=%d step=rx"));
     TEST_ASSERT_TRUE(has(rearm, "return false;"));
 }
 

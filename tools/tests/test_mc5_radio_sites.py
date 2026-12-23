@@ -340,7 +340,7 @@ def test_rx_converter_uses_the_matrix_the_own_call_and_the_own_profile() -> None
     # types 16 to 31 are decided before anything is rebuilt, and never handed on
     assert rx.index("mc5RouteDecide(f)") < rx.index("mc4FromMc5(f, env")
     # the outcome line and the hand-over come last
-    assert rx.index("res;handed") < rx.index("*mc4 = rebuilt;")
+    assert rx.index("res=handed") < rx.index("*mc4 = rebuilt;")
     # the large objects: the frame and the rebuilt buffer are static on the RAK, whose radio task runs OnRxDone
     assert "static Mc5Frame f;" in rx and "static uint8_t rebuilt[MC5_COPY_MAX];" in rx
 

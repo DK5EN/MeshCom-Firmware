@@ -75,6 +75,7 @@ extern TFT_eSPI tft;
 #endif
 #include <esp32/esp32_main.h>   // TD-30: esp32SetBleEnabled / esp32SetWifiEnabled
 #include "instrument_heapmark.h"   // AU-33 heap marks, INSTRUMENT only (no-op otherwise)
+#include "mesh_log.h"
 
 int         iKeyBoardType=1;
 
@@ -524,8 +525,6 @@ static void tab_standby_button_event_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) == LV_EVENT_CLICKED)
     {
-        if (bDEBUG)
-            Serial.println("[TDECK]...standby_button_event - pressed");
 
         meshcom_settings.node_backlightlock = !meshcom_settings.node_backlightlock;
 
@@ -548,8 +547,6 @@ static void tab_kbl_button_event_cb(lv_event_t * e)
 {
     if(lv_event_get_code(e) == LV_EVENT_CLICKED)
     {
-        if (bDEBUG)
-            Serial.println("[TDECK]...kbl_button_event - pressed");
 
         meshcom_settings.node_kbllightlock = !meshcom_settings.node_kbllightlock;
 
@@ -557,16 +554,12 @@ static void tab_kbl_button_event_cb(lv_event_t * e)
         {
             meshcom_settings.node_modus = meshcom_settings.node_modus | 0x01;
 
-            if (bDEBUG)
-                Serial.println("[TDECK]...tab_kbl: turn on keyboard backlight");
             setKeyboardBacklight(150);
         }
         else
         {
             meshcom_settings.node_modus = meshcom_settings.node_modus & 0xFE;
 
-            if (bDEBUG)
-                Serial.println("[TDECK]...tab_kbl: turn off keyboard backlight");
                 
             setKeyboardBacklight(0);
         }
@@ -2231,8 +2224,6 @@ int getMapDropboxID(String strMap)
  */
 void add_map_point(String callsign, double dlat, double dlon, bool bHome)
 {
-    if(bDEBUG)
-        Serial.printf("[ MAP ]...check add call: %s\n", callsign.c_str());
  
     int ipoint = 0;
  
@@ -2312,8 +2303,6 @@ void add_map_point(String callsign, double dlat, double dlon, bool bHome)
         map_point_lon[map_point_count] = 0.0;
     }
 
-    if (bDEBUG)
-         Serial.printf("\n[ MAP ]...%-10.10s point:%2i node_lat:%.4lf node_lon:%.4lf <%3i/%3i)\n", callsign.c_str(), ipoint, dlat, dlon, x, y);
 
    
     map_point[ipoint] = lv_obj_create(map_ta);
@@ -2339,10 +2328,10 @@ void add_map_point(String callsign, double dlat, double dlon, bool bHome)
     {
         int vw = sdmap_view_w(), vh = sdmap_view_h();
         // TD-38: zoom = the user's zoom; view_zoom (appended, parsers match up to center_err) = the composed one.
-        Serial.printf("[MAP];zoom;%d;home_px;%d;%d;view;%d;%d;map_pos;%d;%d;center_err;%d;%d;view_zoom;%d\n",
-                      sdmap_get_zoom(), (int)x, (int)y, vw, vh,
-                      (int)lv_obj_get_x(map_ta), (int)lv_obj_get_y(map_ta),
-                      (int)(x - vw / 2), (int)(y - vh / 2), sdmap_get_view_zoom());
+        mlog('I', "ui.map what=view zoom=%d home_x=%d home_y=%d view_x=%d view_y=%d pos_x=%d pos_y=%d err_x=%d err_y=%d vzoom=%d",
+             sdmap_get_zoom(), (int)x, (int)y, vw, vh,
+             (int)lv_obj_get_x(map_ta), (int)lv_obj_get_y(map_ta),
+             (int)(x - vw / 2), (int)(y - vh / 2), sdmap_get_view_zoom());
     }
 
     // MAP screen
@@ -2511,7 +2500,7 @@ void refresh_map(int iMap)
 {
     instrument_heapmark("ui:map-open-pre");
     if(bDEBUG)
-        Serial.printf("[ MAP ]...set to %i - %s\n", iMap, getMap(iMap).c_str());
+        mlog('I', "ui.map what=set n=%i name=%s", iMap, getMap(iMap).c_str());
 
     for(int im = 0; im < MAX_POINTS; im++)
     {
@@ -2542,7 +2531,7 @@ void set_map(int iMap)
     // strMaps[max_map] = {"Europe", "Germany", "Austria", "OE3"};
 
     if(bDEBUG)
-        Serial.printf("[ MAP ]...set to %i - %s\n", iMap, getMap(iMap).c_str());
+        mlog('I', "ui.map what=set n=%i name=%s", iMap, getMap(iMap).c_str());
 
     switch (iMap)
     {
@@ -2613,12 +2602,10 @@ void set_map(int iMap)
  */
 void tft_on()
 {
-    if (bDEBUG)
-        Serial.println("[TDECK]...tft_on: called");
     // Bench-Harness: Zustandswechsel des Panels protokollieren (nur wenn es
     // tatsaechlich dunkel war -- tft_on() kommt bei jedem Tastendruck).
     if (tft_is_sleeping || current_brightness_level == 0)
-        Serial.printf("[TFT];on;ms;%lu;was_sleeping;%d\n", (unsigned long)millis(), tft_is_sleeping ? 1 : 0);
+        mlog('I', "disp.state to=on was_sleeping=%d", tft_is_sleeping ? 1 : 0);
     // Ensure we have a valid brightness to restore
     if(pre_sleep_brightness_level == 0) pre_sleep_brightness_level = BRIGHTNESS_STEPS;
 
@@ -2631,8 +2618,6 @@ void tft_on()
     resetBrightness();
 
     tdeck_tft_timer = millis();
-    if (bDEBUG)
-        Serial.printf("[TDECK]...tft_on: Timer updated to %lu\n", tdeck_tft_timer);
 }
 
 /**
@@ -2655,19 +2640,15 @@ void tft_off()
             return;
         }
 
-        if (bDEBUG)
-            Serial.println("[TDECK]...tft_off: sending sleep commands");
 
         tft.writecommand(TFT_DISPOFF);
         tft.writecommand(TFT_SLPIN);
         tft_is_sleeping = true;
-        Serial.printf("[TFT];off;ms;%lu;idle_ms;%lu\n", (unsigned long)millis(),
-                      (unsigned long)(millis() - tdeck_tft_timer));
+        mlog('I', "disp.state to=off why=idle idle_ms=%lu",
+             (unsigned long)(millis() - tdeck_tft_timer));
     }
 
     // always turn off keyboard backlight
-    if (bDEBUG)
-        Serial.println("[TDECK]...tft_off: turn off keyboard backlight");
 
     setKeyboardBacklight(0);
 
@@ -3255,8 +3236,8 @@ static void msg_tabs_heap_trim(void)
     }
     if(trimmed > 0)
     {
-        Serial.printf("[TDECK];tab;trim;n;%d;ifree;%u\n", trimmed,
-                      (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+        mlog('I', "ui.tab_trim what=trim n=%d ifree=%u", trimmed,
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
         if(active_trimmed && msg_active_tab_index >= 0 && msg_active_tab_index < (int)msg_tab_entries.size())
             msg_list_trim_view(msg_tab_entries[msg_active_tab_index].bubbles.size());
     }
@@ -3298,8 +3279,8 @@ static MsgTabEntry *msg_tabs_get_or_create_entry(const String &group, int *index
         size_t victim = msg_tab_pick_victim(stamps.data(), stamps.size(), msg_active_tab_index, MSG_TAB_MAX_TABS);
         if(victim != MSG_TAB_NPOS)
         {
-            Serial.printf("[TDECK];tab;evict;%s;bubbles;%u\n", msg_tab_entries[victim].group.c_str(),
-                          (unsigned)msg_tab_entries[victim].bubbles.size());
+            mlog('I', "ui.tab_trim what=evict name=%s bubbles=%u", msg_tab_entries[victim].group.c_str(),
+                 (unsigned)msg_tab_entries[victim].bubbles.size());
             msg_tabs_remove_index(victim);
         }
     }
@@ -3345,8 +3326,6 @@ static void log_message_to_sd(const String &group, const MsgBubble &bubble, cons
 
     if (!meshcom_settings.node_persist_to_sd)
     {
-        if (bDEBUG)
-            Serial.println("[TDECK]...Not persisting to SD");
         return;
     }
 
@@ -4179,8 +4158,6 @@ static void save_persisted_messages(void)
 
     if (! meshcom_settings.node_persist_to_flash)
     {
-        if (bDEBUG)
-            Serial.println("[TDECK]...not persisting to flash");
         return;
     }
 
@@ -4201,7 +4178,7 @@ static void save_persisted_messages(void)
         else
         {
             spiffs_available = false;
-            Serial.println("[ MSG ]...SPIFFS begin failed (save) — partition not found");
+            mlog('E', "store.fail what=spiffs_save why=not_found");
         }
     }
     
@@ -4215,7 +4192,7 @@ static void save_persisted_messages(void)
         f = SPIFFS.open(tmp, FILE_WRITE);
         if (!f)
         {
-            Serial.println("[ MSG ]...Failed to open temp messages file for writing");
+            mlog('E', "store.fail what=messages why=open_write");
         }
         else
         {
@@ -4292,7 +4269,7 @@ static void load_persisted_messages(void)
         else
         {
             spiffs_available = false;
-            Serial.println("[ MSG ]...SPIFFS begin failed (load) — partition not found");
+            mlog('E', "store.fail what=spiffs_load why=not_found");
         }
     }
     if(!spiffs_available)
@@ -4311,7 +4288,7 @@ static void load_persisted_messages(void)
     File f = SPIFFS.open(PERSISTED_MSG_FILE, FILE_READ);
     if (!f)
     {
-        Serial.println("[ MSG ]...Failed to open messages file for reading");
+        mlog('E', "store.fail what=messages why=open_read");
         // SPIFFS.end(); // Do not unmount
         loading_messages_from_file = false;
         return;
@@ -4542,8 +4519,6 @@ void tdeck_add_pos_point(String callsign, double u_dlat, char lat_c, double u_dl
 {
     #ifndef T_DECK_POS
 
-    if (bDEBUG)
-        Serial.printf("[ MAP ]...add position point call:%s\n", callsign.c_str());
 
     // TD-15: hemisphere letters were swapped (lat tested 'W', lon tested 'S'),
     // so southern/western stations were drawn mirrored into N/E.
@@ -4620,8 +4595,6 @@ void savePosPersistence()
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
         if (!meshcom_settings.node_persist_to_sd)
         {
-            if (bDEBUG)
-                Serial.println("[TDECK]...POS not persisting to SD");
             return;
         }
 
@@ -4631,8 +4604,6 @@ void savePosPersistence()
 
         lastsavePOSPersistence = millis();
 
-        if(bDisplayCont)
-            Serial.println("[TDECK]...POS persisting to SD");
 
         // LIVE-FU-03: the whole write holds the SPI2 bus mutex (rows come from the LVGL table, no TFT access)
         if(!tdeck_sd_bus_take("pos.dat write"))
@@ -4735,8 +4706,6 @@ void loadPosPersistence()
     #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
         if (!meshcom_settings.node_persist_to_sd)
         {
-            if (bDEBUG)
-                Serial.println("[TDECK]...POS not persisting from SD");
             return;
         }
 
@@ -4818,7 +4787,7 @@ void tdeck_add_to_pos_view(String callsign, double u_dlat, char lat_c, double u_
 
 
     if (bDEBUG)
-        Serial.printf("[POSVIEW]...add %s act posrow:%i\n", callsign.c_str(), posrow);
+        mlog('D', "ui.pos_view what=add call=%s row=%i", callsign.c_str(), posrow);
 
     // The row prints the unsigned value plus its hemisphere letter, so no sign flip here
     // (the old flip tested the swapped letters and never fired).
@@ -4841,15 +4810,11 @@ void tdeck_add_to_pos_view(String callsign, double u_dlat, char lat_c, double u_
     if(bnotfound)
         pos_next_push = posrow;
 
-    if(bDEBUG)
-        Serial.printf("[POSVIEW]...pos_next_push:%i\n", pos_next_push);
     
     for(int pos_push = posrow-1; pos_push > 0; pos_push--)
     {
         if(strcmp(lv_table_get_cell_value(position_ta, pos_push, 0), buf) != 0)
         {
-            if (bDEBUG)
-                Serial.printf("[POSVIEW]...moving row %i to %i (%s)\n", pos_push, pos_next_push, lv_table_get_cell_value(position_ta, pos_push, 0));
 
             if(pos_push != pos_next_push)
             {
@@ -5022,8 +4987,6 @@ char ctrack[300];
 
 static void msg_focus_and_alert(bool bWithAudio)
 {
-    if (bDEBUG)
-        Serial.println("[TDECK]...msg_focus_and_alert: Called");
     // Wake the display on a message, even if the keyboard is locked -- unless --msgwake off keeps a dark
     // panel dark (T114-DARK-01, #1314); the message is still stored and shown on the next wake.
     if (dispMsgWakes(bMsgWake, tft_is_sleeping || current_brightness_level == 0))
@@ -5288,7 +5251,7 @@ void tdeck_add_MSG(aprsMessage aprsmsg, bool bWithAudio)
     if(is_outgoing && !bWithAudio && aprsmsg.msg_id != 0)
     {
         bubble.msg_id = aprsmsg.msg_id;
-        Serial.printf("[MSGSTAT];%08X;new\n", (unsigned)bubble.msg_id);
+        mlog('I', "msg.status msg=%08X what=new", (unsigned)bubble.msg_id);
     }
 #if MC5_ENABLED
     if(aprsmsg.msg_id != 0)   // same counter the web GUI groups by (id & 1023)
@@ -5433,7 +5396,7 @@ void tdeck_set_msg_status(uint32_t msg_id, uint8_t status)
         }
     }
 
-    Serial.printf("[MSGSTAT];%08X;%u;%d\n", (unsigned)msg_id, (unsigned)status, found ? 1 : 0);
+    mlog('I', "msg.status msg=%08X code=%u found=%d", (unsigned)msg_id, (unsigned)status, found ? 1 : 0);
 }
 
 void tdeck_reset_msg_tabs(void)

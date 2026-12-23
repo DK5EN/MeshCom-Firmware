@@ -143,7 +143,6 @@ CASES: dict[str, tuple[Callable[[Path], str], tuple[str, ...]]] = {
         _script("nbr_replay_extract.py", "--input", "node.log", "--output", "out/x.txt"),
         ("hand", "nbr"),
     ),
-    # not nbr_sample_24h: nbrsnap stops with an IndexError on its old ROW layout
     "nbrsnap": (_script("nbrsnap.py", "node.log", "--own", "DK5EN-90"), ("hand", "nbr_w5")),
     "nbrhopcheck": (_script("nbrhopcheck.py", "node.log"), ("hand", "nbr")),
     "nbrrelay": (_script("nbrrelay.py", "node.log", "--own", "DK5EN-90"), ("hand", "nbr")),

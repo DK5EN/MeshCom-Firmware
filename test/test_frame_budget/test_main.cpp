@@ -290,7 +290,7 @@ static void test_send_budget_source_pins(void)
     size_t gret = src.find("return BP_SEND_INVALID;", gate);
     TEST_ASSERT_TRUE_MESSAGE(gret != std::string::npos, "160 gate: no return");
     std::string gb = src.substr(gate, gret - gate);
-    TEST_ASSERT_TRUE_MESSAGE(gb.find("Serial.printf") != std::string::npos, "160 gate: no Serial.printf");
+    TEST_ASSERT_TRUE_MESSAGE(gb.find("msg.send_fail why=too_long") != std::string::npos, "160 gate: no log line");
     TEST_ASSERT_TRUE_MESSAGE(gb.find("textTooLongNotice(") != std::string::npos, "160 gate: no phone notice");
 
     size_t fits = src.find("aprsFrameFits(aprsmsg, ", sm);
@@ -307,7 +307,7 @@ static void test_send_budget_source_pins(void)
     size_t ret = src.find("return BP_SEND_INVALID;", fits);
     TEST_ASSERT_TRUE_MESSAGE(ret != std::string::npos && ret < fin, "failure branch: no return BP_SEND_INVALID before finalize");
     std::string fb = src.substr(fits, ret - fits);
-    TEST_ASSERT_TRUE_MESSAGE(fb.find("Serial.printf") != std::string::npos, "failure branch: no Serial.printf");
+    TEST_ASSERT_TRUE_MESSAGE(fb.find("msg.send_fail why=too_long") != std::string::npos, "failure branch: no log line");
     TEST_ASSERT_TRUE_MESSAGE(fb.find("textTooLongNotice(") != std::string::npos, "failure branch: no phone notice");
     size_t via = src.rfind("checkVia(aprsmsg)", fits);
     TEST_ASSERT_TRUE_MESSAGE(via != std::string::npos && via > sm, "checkVia must run before the fit check");

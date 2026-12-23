@@ -346,11 +346,17 @@ static void test_zero_and_oversize_refused(void)
 static int s_sent;
 static uint8_t s_last[300];
 static uint16_t s_lastLen;
-static int s_logs;
-static char s_logbuf[600];
 static int s_lock, s_unlock;
 static void sink(uint8_t *b, uint16_t n) { s_sent++; s_lastLen = n; memcpy(s_last, b, n); }
-static void logf_(const char *l) { s_logs++; strncat(s_logbuf, l, sizeof(s_logbuf) - strlen(s_logbuf) - 1); }
+// the gw.hold lines udp_hold.h writes (test/support/mesh_log.h prints into the Serial stub)
+static const char *logText(void) { return Serial.captured().c_str(); }
+static int logCount(void)
+{
+    int n = 0;
+    for (const char *p = logText(); (p = strstr(p, " gw.hold ")) != NULL; p++)
+        n++;
+    return n;
+}
 static void lk(void) { s_lock++; }
 static void ulk(void) { s_unlock++; }
 
@@ -358,9 +364,9 @@ static void glue_reset(void)
 {
     UdpHoldRt &r = udpHoldRt();
     memset(&r, 0, sizeof(r));
-    s_sent = s_logs = s_lock = s_unlock = 0;
-    s_logbuf[0] = 0;
-    udpHoldAttach(store, sizeof(store), sink, logf_, lk, ulk);
+    s_sent = s_lock = s_unlock = 0;
+    Serial.clear();
+    udpHoldAttach(store, sizeof(store), sink, lk, ulk);
 }
 
 static void test_glue_tick_detects_timer_changes_and_replays(void)
@@ -376,7 +382,7 @@ static void test_glue_tick_detects_timer_changes_and_replays(void)
     TEST_ASSERT_EQUAL_UINT16(2, udpHoldRt().hold.held());
     udpHoldTick(1000, 80000);                   // no change: outage
     TEST_ASSERT_TRUE(udpHoldRt().hold.outage());
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;outage;start;"));
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=outage res=start held=2\n"));
     udpHoldTick(90000, 90000);                  // sign
     udpHoldTick(90000, 94000);
     TEST_ASSERT_EQUAL_INT(0, s_sent);
@@ -388,9 +394,9 @@ static void test_glue_tick_detects_timer_changes_and_replays(void)
     udpHoldTick(95000, 97000);
     TEST_ASSERT_EQUAL_INT(2, s_sent);
     TEST_ASSERT_EQUAL_UINT8(2, s_last[37]);
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;outage;end;"));
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;replay;start;n;2"));
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;replay;done;replayed;2"));
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=outage res=end dur_s="));
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=replay res=start n=2\n"));
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=replay res=done replayed=2 held=0 drop_full=0 drop_age=0\n"));
     TEST_ASSERT_EQUAL_INT(s_lock, s_unlock);
     TEST_ASSERT_TRUE(s_lock > 0);
     char st[200];
@@ -535,7 +541,7 @@ static void test_capture_reports_the_class(void)
     n = mkText(f, "DK5EN-99", "*", "text");
     TEST_ASSERT_FALSE(udpHoldCapture(f, n, 0));                 // not attached
     TEST_ASSERT_FALSE(udpHoldLoraHoldable(f + 36, n - 36));
-    udpHoldAttach(store, sizeof(store), NULL, NULL, NULL, NULL);
+    udpHoldAttach(store, sizeof(store), NULL, NULL, NULL);
     TEST_ASSERT_TRUE(udpHoldCapture(f, n, 0));
     TEST_ASSERT_TRUE(udpHoldLoraHoldable(f + 36, n - 36));
     n = mkText(f, "DK5EN-99", "DK5EN-12", "RM1 123 reboot 0123456789abcdef{123");
@@ -724,14 +730,14 @@ static void *fakeAlloc(size_t n)
 static void heap_reset(void)
 {
     memset(&udpHoldRt(), 0, sizeof(UdpHoldRt));
-    s_sent = s_logs = s_lock = s_unlock = 0;
-    s_logbuf[0] = 0;
+    s_sent = s_lock = s_unlock = 0;
+    Serial.clear();
     s_allocs = 0;
     s_allocFail = false;
 }
 static void ensure(uint16_t cap, uint32_t now)
 {
-    udpHoldAttachHeap(cap, now, fakeAlloc, sink, logf_, lk, ulk);
+    udpHoldAttachHeap(cap, now, fakeAlloc, sink, lk, ulk);
 }
 
 static void test_heap_attach_allocates_once_and_enables(void)
@@ -743,7 +749,7 @@ static void test_heap_attach_allocates_once_and_enables(void)
     TEST_ASSERT_TRUE(udpHoldRt().enabled);
     ensure(512, 500000);
     TEST_ASSERT_EQUAL_INT(1, s_allocs);
-    TEST_ASSERT_EQUAL_INT(0, s_logs);
+    TEST_ASSERT_EQUAL_INT(0, logCount());
 }
 
 static void test_heap_attach_cap_zero_never_allocates(void)
@@ -763,8 +769,8 @@ static void test_heap_attach_failure_stays_off_and_logs_once(void)
     ensure(512, 1000);
     TEST_ASSERT_EQUAL_INT(1, s_allocs);
     TEST_ASSERT_FALSE(udpHoldRt().enabled);
-    TEST_ASSERT_EQUAL_INT(1, s_logs);
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;alloc;failed;512"));
+    TEST_ASSERT_EQUAL_INT(1, logCount());
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=alloc res=failed cap=512\n"));
     uint16_t n = mk(f, 1);
     TEST_ASSERT_FALSE(udpHoldCapture(f, n, 2000));
     char st[200];
@@ -772,7 +778,7 @@ static void test_heap_attach_failure_stays_off_and_logs_once(void)
     TEST_ASSERT_NOT_NULL(strstr(st, "[GW];hold;state;off"));
     ensure(512, 61000);                         // second failure: no second log line
     TEST_ASSERT_EQUAL_INT(2, s_allocs);
-    TEST_ASSERT_EQUAL_INT(1, s_logs);
+    TEST_ASSERT_EQUAL_INT(1, logCount());
 }
 
 static void test_heap_attach_retry_spacing_and_success_log(void)
@@ -789,11 +795,11 @@ static void test_heap_attach_retry_spacing_and_success_log(void)
     ensure(512, 61000);                         // exactly 60 s: retry
     TEST_ASSERT_EQUAL_INT(2, s_allocs);
     TEST_ASSERT_TRUE(udpHoldRt().enabled);
-    TEST_ASSERT_NOT_NULL(strstr(s_logbuf, "[GW];hold;alloc;ok;512"));
-    TEST_ASSERT_EQUAL_INT(2, s_logs);           // failed + ok, once each
+    TEST_ASSERT_NOT_NULL(strstr(logText(), " I gw.hold what=alloc res=ok cap=512\n"));
+    TEST_ASSERT_EQUAL_INT(2, logCount());           // failed + ok, once each
     ensure(512, 200000);
     TEST_ASSERT_EQUAL_INT(2, s_allocs);
-    TEST_ASSERT_EQUAL_INT(2, s_logs);
+    TEST_ASSERT_EQUAL_INT(2, logCount());
 }
 
 static void test_heap_attach_capture_is_held_after_lazy_attach(void)

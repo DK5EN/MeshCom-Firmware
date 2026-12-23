@@ -154,8 +154,9 @@ def main(argv: list[str] | None = None) -> int:
                 elif kind == "SNAP":
                     own = f_[2]
                     cur = {"up": up, "host": host, "rows": OrderedDict(), "nrows": int(f_[3]), "max": int(f_[4])}
-                elif kind == "ROW" and cur is not None:
-                    call, meshneed = f_[3], f_[8]
+                elif kind == "ROW" and cur is not None and len(f_) > 7:
+                    # <meshneed> fehlt im Format vor 2026-09-21; kuerzere Zeilen sind abgeschnitten
+                    call, meshneed = f_[3], f_[8] if len(f_) > 8 else "NA"
                     cur["rows"][call] = meshneed
                     if meshneed != "NA":
                         meshneed_seq[call].append(meshneed)

@@ -1514,45 +1514,56 @@ static void test_event_null_callback_is_safe(void)
     TEST_ASSERT_TRUE(alConnAuthed(&C));
     TEST_ASSERT_EQUAL(0, EV.n);
 }
+// The lines written since the last call, without "~1 <uptime> <number> ".
+static std::string logged(void)
+{
+    std::string out, all = Serial.captured();
+    Serial.clear();
+    for (size_t at = 0, end; (end = all.find('\n', at)) != std::string::npos; at = end + 1)
+    {
+        size_t k = at;
+        for (int i = 0; i < 3; i++)
+            k = all.find(' ', k) + 1;
+        out += (out.empty() ? "" : "|") + all.substr(k, end - k);
+    }
+    return out;
+}
 static void test_log_formats(void)
 {
-    char o[160];
-    size_t n = alLogLoginOk(o, sizeof(o), "192.168.1.20");
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login ok from 192.168.1.20", o);
-    TEST_ASSERT_EQUAL(strlen(o), n);
-    alLogLoginFail(o, sizeof(o), "192.168.1.20");
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login failed from 192.168.1.20 (wrong password)", o);
-    alLogLockout(o, sizeof(o), "192.168.1.20", false);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] lockout 192.168.1.20 for 60 s (5 failures)", o);
-    alLogLockout(o, sizeof(o), "192.168.1.20", true);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] lockout all addresses for 60 s (20 failures)", o);
-    alLogRefusedDisabled(o, sizeof(o), "192.168.1.20");
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: no password set", o);
-    alLogTakeover(o, sizeof(o), "192.168.1.20", "192.168.1.21");
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] session 192.168.1.20 taken over by LAN 192.168.1.21", o);
-    alLogTakeover(o, sizeof(o), "192.168.1.20", NULL);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] session 192.168.1.20 taken over by BLE", o);
-    alLogClosed(o, sizeof(o), "192.168.1.20", 4409);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] session closed 192.168.1.20 (4409 takeover)", o);
-    alLogClosed(o, sizeof(o), "192.168.1.20", 1000);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] session closed 192.168.1.20 (1000)", o);
-    n = alLogLoginOk(o, 8, "192.168.1.20");  // truncation stays terminated and reports the written length
-    TEST_ASSERT_EQUAL(7, n);
-    TEST_ASSERT_EQUAL(0, o[7]);
+    logged();
+    alLogLoginOk("192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("I app.state to=auth if=lan ip=192.168.1.20", logged().c_str());
+    alLogLoginFail("192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=bad_pw ip=192.168.1.20", logged().c_str());
+    alLogLockout("192.168.1.20", false);
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=lockout ip=192.168.1.20 wait_s=60 n=5", logged().c_str());
+    alLogLockout("192.168.1.20", true);
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=lockout wait_s=60 n=20", logged().c_str());
+    alLogRefusedDisabled("192.168.1.20");
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=no_pw ip=192.168.1.20", logged().c_str());
+    alLogTakeover("192.168.1.20", "192.168.1.21");
+    TEST_ASSERT_EQUAL_STRING("I app.state to=taken if=lan ip=192.168.1.20 by=192.168.1.21", logged().c_str());
+    alLogTakeover("192.168.1.20", NULL);
+    TEST_ASSERT_EQUAL_STRING("I app.state to=taken if=lan by=ble ip=192.168.1.20", logged().c_str());
+    alLogClosed("192.168.1.20", 4409);
+    TEST_ASSERT_EQUAL_STRING("I app.state to=down if=lan ip=192.168.1.20 code=4409 why=takeover", logged().c_str());
+    alLogClosed("192.168.1.20", 1000);
+    TEST_ASSERT_EQUAL_STRING("I app.state to=down if=lan ip=192.168.1.20 code=1000", logged().c_str());
 }
 static void test_log_refusal_coalescing(void)
 {
     AlRefuseLog r;
     alRefuseLogInit(&r);
-    char o[160];
-    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 42000, 1000) > 0);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 42 s left", o);
-    TEST_ASSERT_EQUAL(0, alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 41000, 2000));
-    TEST_ASSERT_EQUAL(0, alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 40000, 3000));
-    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 30000, 11000) > 0);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 30 s left (+2 refused since last line)", o);
-    TEST_ASSERT_TRUE(alLogRefusedLocked(o, sizeof(o), &r, "192.168.1.20", 10000, 30000) > 0);
-    TEST_ASSERT_EQUAL_STRING("[APPLINK] login refused from 192.168.1.20: locked, 10 s left", o);
+    logged();
+    alLogRefusedLocked(&r, "192.168.1.20", 42000, 1000);
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=locked ip=192.168.1.20 wait_s=42", logged().c_str());
+    alLogRefusedLocked(&r, "192.168.1.20", 41000, 2000);
+    alLogRefusedLocked(&r, "192.168.1.20", 40000, 3000);
+    TEST_ASSERT_EQUAL_STRING("", logged().c_str());
+    alLogRefusedLocked(&r, "192.168.1.20", 30000, 11000);
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=locked ip=192.168.1.20 wait_s=30 n=2", logged().c_str());
+    alLogRefusedLocked(&r, "192.168.1.20", 10000, 30000);
+    TEST_ASSERT_EQUAL_STRING("W app.auth_fail why=locked ip=192.168.1.20 wait_s=10", logged().c_str());
 }
 
 static void test_sizeof(void)

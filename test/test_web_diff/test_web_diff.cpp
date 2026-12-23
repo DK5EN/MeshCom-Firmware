@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <map>
+#include <regex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -475,6 +476,15 @@ static bool closedVariant(const std::string &name)
 // files keep the old form, so every live-vs-frozen/golden comparison runs the frozen/golden side through d14Norm (live is compared raw): it rewrites the FIRST out line of a
 // record (the line after "out:") when it is an old-form status line, nothing else. Both forms are 2 bytes, so sizes, close offsets and the
 // clock do not change. `changed` counts the rewritten records. The frozen-vs-golden comparison (k == 0) stays raw.
+// LOG-FORMAT-01: the frozen code prints the login lines as old text. "no session" was removed (L2250), "Password rejected"
+// became web.auth; every other serial line stays as recorded, so an unlisted change still fails.
+static std::string logNorm(const std::string &line)
+{
+    static const std::regex kNoSession("[0-9:]{8} WEBServer no session IP:<[0-9.]*> show LOGIN\\\\n");
+    static const std::regex kRejected("[0-9:]{8} WEBServer Password rejected \\(([a-z_]+)\\) IP:<([0-9.]*)>\\\\n");
+    return std::regex_replace(std::regex_replace(line, kNoSession, ""), kRejected, "~1 0.000 0 W web.auth res=fail why=$1 ip=$2\\n");
+}
+
 static std::string d14Norm(const std::string &rec, size_t *changed = NULL)
 {
     std::string s;
@@ -486,6 +496,8 @@ static std::string d14Norm(const std::string &rec, size_t *changed = NULL)
         const size_t end = (nl == std::string::npos) ? rec.size() : nl + 1;
         std::string line = rec.substr(i, end - i);
         i = end;
+        if (line.compare(0, 8, "serial: ") == 0)
+            line = logNorm(line);
         if (afterOut)
         {
             afterOut = false;

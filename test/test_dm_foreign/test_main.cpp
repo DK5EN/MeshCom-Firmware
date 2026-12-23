@@ -62,7 +62,7 @@ static void test_extudp_calls_predicate()
     std::string s = repo_slurp("src/extudp_functions.cpp");
     TEST_ASSERT_TRUE(has(s, "gwTextIsForeignDm("));
     TEST_ASSERT_TRUE(has(s, "node_sset3 & 0x8000"));
-    TEST_ASSERT_TRUE(has(s, "[EXT] pm dropped (NoPMOther)"));
+    TEST_ASSERT_TRUE(has(s, "ext.drop why=pm_filter"));
 }
 
 static void test_kiss_calls_predicate()
@@ -70,7 +70,7 @@ static void test_kiss_calls_predicate()
     std::string s = repo_slurp("src/kiss_functions.cpp");
     TEST_ASSERT_TRUE(has(s, "gwTextIsForeignDmOwn("));
     TEST_ASSERT_TRUE(has(s, "node_sset3 & 0x8000"));
-    TEST_ASSERT_TRUE(has(s, "[KISS] pm dropped (NoPMOther)"));
+    TEST_ASSERT_TRUE(has(s, "kiss.skip why=pm_filter"));
     size_t a = s.find("gwTextIsForeignDmOwn(");
     TEST_ASSERT_TRUE(a != std::string::npos);
     std::string body = s.substr(a, 400);

@@ -313,11 +313,12 @@ int NrfETH::resetDHCP()
 }
 
 // --- shared ---------------------------------------------------------------
-void printBuffer_aprs(char *msg_source, struct aprsMessage &aprsMessage,
-                      const char *tail)
+void printBuffer_aprs(PktDir dir, const char *via, struct aprsMessage &aprsMessage,
+                      const PktRx *rx)
 {
-    (void)tail;
-    std::string s(msg_source ? msg_source : "");
+    (void)rx;
+    std::string s(dir == PKT_TX ? "tx:" : "rx:");
+    s += via;
     s += "|";
     s += aprsMessage.msg_source_call;
     g_printed.push_back(s);
@@ -812,21 +813,19 @@ static void test_agreement_outbound_leak_counted_separately_on_both_sides(void)
     bDisplayInfo = false;
 }
 
-static void test_agreement_via_prefixes_the_print_on_both_sides(void)
+static void test_agreement_via_adds_no_print_on_either_side(void)
 {
     // DR-26, RE-DECIDED 2026-09-12 (fable Finding 8; operator: info gates,
-    // via decorates), IMPLEMENTED: both drains now print only when
-    // bDisplayInfo is set, and bDisplayVia only decorates the prefix when it
-    // does -- "[MESHu]...TX-UDP  " with via on, "TX-UDP  " without (ESP32
-    // adopted nRF52's two-trailing-space form). --via never adds a line that
-    // --info off would have suppressed.
+    // via decorates): both drains print only when bDisplayInfo is set. Since
+    // LOG-FORMAT-01 the line is tx.pkt via=udp with --via on or off. --via
+    // never adds a line that --info off would have suppressed.
     recorder_reset();
     bDisplayInfo = true;
     bDisplayVia = true;
     fill_ring(1);
     sendMeshComUDP();
     TEST_ASSERT_EQUAL_INT(1, (int)g_printed.size());
-    TEST_ASSERT_EQUAL_STRING("[MESHu]...TX-UDP  |DK5EN-1", g_printed[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("tx:udp|DK5EN-1", g_printed[0].c_str());
 
     recorder_reset();
     bDisplayInfo = true;
@@ -834,7 +833,7 @@ static void test_agreement_via_prefixes_the_print_on_both_sides(void)
     fill_ring(1);
     sendUDP();
     TEST_ASSERT_EQUAL_INT(1, (int)g_printed.size());
-    TEST_ASSERT_EQUAL_STRING("[MESHu]...TX-UDP  |DK5EN-1", g_printed[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("tx:udp|DK5EN-1", g_printed[0].c_str());
 
     recorder_reset();
     bDisplayInfo = true;
@@ -842,7 +841,7 @@ static void test_agreement_via_prefixes_the_print_on_both_sides(void)
     fill_ring(1);
     sendMeshComUDP();
     TEST_ASSERT_EQUAL_INT(1, (int)g_printed.size());
-    TEST_ASSERT_EQUAL_STRING("TX-UDP  |DK5EN-1", g_printed[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("tx:udp|DK5EN-1", g_printed[0].c_str());
 
     recorder_reset();
     bDisplayInfo = true;
@@ -850,7 +849,7 @@ static void test_agreement_via_prefixes_the_print_on_both_sides(void)
     fill_ring(1);
     sendUDP();
     TEST_ASSERT_EQUAL_INT(1, (int)g_printed.size());
-    TEST_ASSERT_EQUAL_STRING("TX-UDP  |DK5EN-1", g_printed[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("tx:udp|DK5EN-1", g_printed[0].c_str());
 
     // DR-26's other half: --via must never add a line that --info off would
     // have suppressed.
@@ -1201,7 +1200,7 @@ int main(int, char **)
     RUN_TEST(test_drift_esp32_calls_endpacket_after_a_failed_write);
     RUN_TEST(test_agreement_error_limit_drops_the_slot_on_both_sides);
     RUN_TEST(test_agreement_outbound_leak_counted_separately_on_both_sides);
-    RUN_TEST(test_agreement_via_prefixes_the_print_on_both_sides);
+    RUN_TEST(test_agreement_via_adds_no_print_on_either_side);
 
     RUN_TEST(test_frame_survives_the_drain_intact_on_both_sides);
     RUN_TEST(test_short_slot_is_not_decoded_on_either_side);

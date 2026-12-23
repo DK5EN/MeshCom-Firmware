@@ -1265,6 +1265,35 @@ class TestLoganalyseSetlog(unittest.TestCase):
         sec = self._sec_of(self._analyse(log), "CRC_ERRORS")
         self.assertIn("RXERROR_BARE (ESP32 OnRxError", sec)
 
+    # LOG-FORMAT-01: a new log writes one heap line for both platforms; sys.boot names it.
+    def _new_rxerror(self, *boot: str) -> str:
+        events = [
+            *boot,
+            "I sys.heap free=150000 min=140000 max_alloc=100000 tag=init",
+            "D rx.debug what=rx_error",
+            "D rx.debug what=rx_error",
+        ]
+        log = "".join(
+            f"2026-10-12 13:00:{i:02d}.100  ~1 {i}.000 {i} {event}\n" for i, event in enumerate(events, 1)
+        )
+        return self._sec_of(self._analyse(log), "CRC_ERRORS")
+
+    def test_new_nrf52_log_is_not_labelled_esp32(self) -> None:
+        sec = self._new_rxerror("I sys.boot resetreas=00000001")
+        self.assertIn("CRC_NRF52 (OnRxError, no details): 2", sec)
+        self.assertNotIn("RXERROR_BARE", sec)
+        sec = self._new_rxerror("I sys.boot loopstack_words=2048")
+        self.assertIn("CRC_NRF52 (OnRxError, no details): 2", sec)
+
+    def test_new_esp32_log_is_labelled_by_its_boot_line(self) -> None:
+        sec = self._new_rxerror("I sys.boot reset=1 cause=POWERON")
+        self.assertIn("RXERROR_BARE (ESP32 OnRxError", sec)
+
+    def test_new_log_without_boot_line_names_no_platform(self) -> None:
+        sec = self._new_rxerror()
+        self.assertIn("RXERROR_BARE (OnRxError, platform unknown", sec)
+        self.assertNotIn("CRC_NRF52", sec)
+
     # --- 10. setlog-only capture (--info off) ---
     def test_setlog_only_capture_has_nodes_and_packets(self) -> None:
         stripped = "".join(

@@ -68,7 +68,7 @@ def test_nrf52_overflow_callback_registered_and_counts_only():
 
 def test_drains_log_nocopy_and_overflow():
     assert "bleQueueTakeNoCopy(g_bleQ)" in _read("esp32/esp32_main.cpp")
-    assert "no data from the stack" in _read("esp32/esp32_main.cpp")
+    assert '"ble.drop why=no_data n=' in _read("esp32/esp32_main.cpp")
     assert "bleQueueTakeOverflow(g_bleQ)" in _read("nrf52/nrf52_main.cpp")
 
 
@@ -99,7 +99,7 @@ def test_nrf52_drain_checks_generation_before_apply():
 def test_drains_log_the_counters():
     for rel in ("esp32/esp32_main.cpp", "nrf52/nrf52_main.cpp"):
         t = _read(rel)
-        assert "bleQueueTakeDropped(g_bleQ)" in t and "phone frame(s) dropped: queue full" in t, rel
+        assert "bleQueueTakeDropped(g_bleQ)" in t and '"ble.drop what=queue why=full n=' in t, rel
         assert "bleQueueTakeStale(g_bleQ)" in t, rel
 
 

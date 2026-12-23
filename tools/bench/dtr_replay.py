@@ -39,7 +39,9 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from identity_guard import IdentityError, load_fleet, require_node
+from meshlog_input import ClassicTranslator
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RUNS_DIR = REPO_ROOT / "tools" / "bench" / "runs" / "harness"
@@ -257,7 +259,9 @@ class Session:
         self.ser: Any = opener("safe")
         self.t0 = clock()
         self.last_dtr = 0
-        self.lines: list[tuple[int, str]] = []
+        self.lines: list[tuple[int, str]] = []  # old form, searched
+        self.raw: list[tuple[int, str]] = []  # as the node sent them, the record of a run
+        self.classic = ClassicTranslator()
         self.steps: list[dict[str, Any]] = []
         self._buf = b""
 
@@ -267,6 +271,7 @@ class Session:
     def reset_clock(self) -> None:
         self.t0 = self.clock()
         self.lines = []
+        self.raw = []
         self.steps = []
 
     def close(self) -> None:
@@ -280,7 +285,9 @@ class Session:
         self._buf += data
         while b"\n" in self._buf:
             raw, self._buf = self._buf.split(b"\n", 1)
-            self.lines.append((self.t_ms(), raw.decode(errors="replace").rstrip("\r")))
+            text, now = raw.decode(errors="replace").rstrip("\r"), self.t_ms()
+            self.raw.append((now, text))
+            self.lines.extend((now, x.rstrip("\n")) for x in self.classic.lines(text))
 
     def pump(self, seconds: float) -> None:
         end = self.clock() + seconds
@@ -378,7 +385,7 @@ def run_once(
         s.wait_for(READY_RE, APP_READY_TIMEOUT, start)
         s.pump(2.0)
         counts = count_events([t for _, t in s.lines[start:]])
-    captured = list(s.lines)
+    captured = list(s.raw)
     track_after = read_track(s)
     changed = track_before is not None and track_after is not None and track_before != track_after
     restored: bool | None = None

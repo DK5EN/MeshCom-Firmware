@@ -23,8 +23,12 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
+
+#include <Arduino.h>
 
 #include <dm_stats.h>
+#include <mesh_log.h>
 
 #include "../support/teleport_clock.h"
 
@@ -47,6 +51,21 @@ void tearDown(void) {}
 
 // ---------------------------------------------------------------------------
 // dmStatRttBucket() -- reine Funktion, Grenzwerte aus dem Wellenauftrag
+// The msg.dm_stat line dmStatLog() writes, without "~1 <uptime> <number> ".
+static std::string statLine(void)
+{
+    Serial.clear();
+    dmStatLog();
+    const std::string s = Serial.captured();
+    TEST_ASSERT_TRUE_MESSAGE(s.size() > 3 && s.size() <= MLOG_LINE_MAX && s.back() == '\n', "no line");
+    size_t at = 0;
+    for (int i = 0; i < 3; i++)
+        at = s.find(' ', at) + 1;
+    return s.substr(at, s.size() - at - 1);
+}
+
+static bool has(const std::string &line, const char *part) { return line.find(part) != std::string::npos; }
+
 // ---------------------------------------------------------------------------
 
 static void test_bucket_grenzwerte(void)
@@ -80,18 +99,13 @@ static void test_note_sent_und_ack_buckets_und_loescht_den_eintrag(void)
     dmStatNoteSent(nnn, 1000u);
     dmStatNoteAck(nnn, 1000u + 10000u); // RTT 10000 ms -> Bucket 0
 
-    char buf[256];
-    int len = dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_TRUE(len > 0);
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=1/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=1/0/0/0/0/0 "));
 
-    // dmStatFormat() leert jeden Zaehler (exchange(0)) -- UND den Tabelleneintrag
+    // dmStatLog() leert jeden Zaehler (exchange(0)) -- UND den Tabelleneintrag
     // ist bereits durch dmStatNoteAck() geloescht: ein zweiter Ack fuer dieselbe
     // NNN findet nichts mehr und darf keinen weiteren Bucket erhoehen.
     dmStatNoteAck(nnn, 1000u + 20000u);
-    len = dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=0/0/0/0/0/0"));
-    (void)len;
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=0/0/0/0/0/0 "));
 }
 
 static void test_unbekannte_nnn_wird_ignoriert(void)
@@ -102,9 +116,7 @@ static void test_unbekannte_nnn_wird_ignoriert(void)
     // von vor dem Boot, oder eine fremde NNN).
     dmStatNoteAck((uint16_t)base, 12345u);
 
-    char buf[256];
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=0/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=0/0/0/0/0/0 "));
 }
 
 // F1: dmStatNoteAck() meldet, ob DIESER Ack der erste fuer eine notierte NNN
@@ -122,9 +134,7 @@ static void test_note_ack_meldet_nur_den_ersten_ack_je_nnn(void)
     TEST_ASSERT_FALSE(dmStatNoteAck(nnn, 1000u + 20000u)); // und jeder weitere
 
     // RTT wurde nur beim ersten Ack gebucht (5 s -> Bucket 0), nicht erneut.
-    char buf[256];
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=1/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=1/0/0/0/0/0 "));
 }
 
 static void test_note_ack_unbekannte_nnn_liefert_false(void)
@@ -133,9 +143,7 @@ static void test_note_ack_unbekannte_nnn_liefert_false(void)
     g_next_base += 8;
     TEST_ASSERT_FALSE(dmStatNoteAck((uint16_t)base, 12345u));
 
-    char buf[256];
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=0/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=0/0/0/0/0/0 "));
 }
 
 static void test_wiederholtes_note_sent_ersetzt_den_alten_eintrag(void)
@@ -153,9 +161,7 @@ static void test_wiederholtes_note_sent_ersetzt_den_alten_eintrag(void)
     // laege der Ack 509 s danach in Bucket 3.
     dmStatNoteAck(nnn, 500000u + 10000u);
 
-    char buf[256];
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=1/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=1/0/0/0/0/0 "));
 }
 
 // ---------------------------------------------------------------------------
@@ -177,22 +183,18 @@ static void test_tabelle_ueberschreibt_nach_acht_eintraegen(void)
     // Der neunte frische Eintrag verdraengt den physisch aeltesten (ids[0]).
     dmStatNoteSent(ids[8], 9000u);
 
-    char buf[256];
-
     // ids[0] ist verdraengt: sein Ack findet keinen Eintrag mehr.
     dmStatNoteAck(ids[0], 50000u);
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=0/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=0/0/0/0/0/0 "));
 
     // ids[1] (noch im Tisch) und ids[8] (der Ersatz) werden beide gefunden.
     dmStatNoteAck(ids[1], 1001u + 5000u); // RTT 5000 -> Bucket 0
     dmStatNoteAck(ids[8], 9000u + 5000u); // RTT 5000 -> Bucket 0
-    dmStatFormat(buf, sizeof(buf));
-    TEST_ASSERT_NOT_NULL(strstr(buf, "rtt=2/0/0/0/0/0"));
+    TEST_ASSERT_TRUE(has(statLine(), " rtt=2/0/0/0/0/0 "));
 }
 
 // ---------------------------------------------------------------------------
-// dmStatFormat() -- Ausgabestring und dass er saemtliche Zaehler zuruecksetzt
+// dmStatLog() -- die Zeile und dass sie saemtliche Zaehler zuruecksetzt
 // ---------------------------------------------------------------------------
 
 static void test_format_exakter_string_und_reset(void)
@@ -214,51 +216,33 @@ static void test_format_exakter_string_und_reset(void)
     dmStatNoteSent((uint16_t)base, 0u);
     dmStatNoteAck((uint16_t)base, 39999u); // RTT 39999 -> Bucket 1
 
-    char buf[256];
-    int len = dmStatFormat(buf, sizeof(buf));
-
     TEST_ASSERT_EQUAL_STRING(
-        "DM sent=3 echo=1 gwack=2 ack=4 giveup=1 giveuph=6 att=9 reack=2/1 "
-        "rtt=0/1/0/0/0/0 ring=enq:50 ovw:5",
-        buf);
-    TEST_ASSERT_EQUAL_INT((int)strlen(buf), len);
+        "I msg.dm_stat sent=3 echo=1 gwack=2 acks=4 giveup=1 giveuph=6 att=9 reack=2 reack_lim=1 "
+        "rtt=0/1/0/0/0/0 enq=50 ovw=5",
+        statLine().c_str());
 
     // Zweiter Aufruf ohne neue Ereignisse: jeder Zaehler wieder auf 0 --
-    // dmStatFormat() hat sie per exchange(0) geleert.
-    len = dmStatFormat(buf, sizeof(buf));
+    // dmStatLog() hat sie per exchange(0) geleert.
     TEST_ASSERT_EQUAL_STRING(
-        "DM sent=0 echo=0 gwack=0 ack=0 giveup=0 giveuph=0 att=0 reack=0/0 "
-        "rtt=0/0/0/0/0/0 ring=enq:0 ovw:0",
-        buf);
-    TEST_ASSERT_EQUAL_INT((int)strlen(buf), len);
+        "I msg.dm_stat sent=0 echo=0 gwack=0 acks=0 giveup=0 giveuph=0 att=0 reack=0 reack_lim=0 "
+        "rtt=0/0/0/0/0/0 enq=0 ovw=0",
+        statLine().c_str());
 }
 
-// ---------------------------------------------------------------------------
-// Klemmung bei zu kleinem Puffer / ungueltigen Argumenten
-// ---------------------------------------------------------------------------
-
-static void test_klemmung_bei_zu_kleinem_puffer(void)
+// Alle Zaehler am uint32-Anschlag: die Zeile bleibt ganz.
+static void test_zeile_im_extremfall_bleibt_ganz(void)
 {
-    // n == 0: Puffer bleibt unangetastet, Rueckgabe 0.
-    char guard = 0x7F;
-    TEST_ASSERT_EQUAL_INT(0, dmStatFormat(&guard, 0));
-    TEST_ASSERT_EQUAL_INT(0x7F, (int)guard);
+    std::atomic<uint32_t> *all[] = {&dmstat_sent, &dmstat_echo, &dmstat_gw_ack, &dmstat_peer_ack, &dmstat_giveup,
+                                    &dmstat_giveup_held, &dmstat_attempts, &dmstat_reack, &dmstat_reack_limited,
+                                    &ringstat_enqueue, &ringstat_parked_overwrite};
+    for (auto *c : all)
+        c->store(4294967295u);
+    for (int i = 0; i < DMSTAT_RTT_BUCKETS; i++)
+        dmstat_rtt[i].store(4294967295u);
 
-    // buf == NULL ist ebenso abgesichert.
-    TEST_ASSERT_EQUAL_INT(0, dmStatFormat(NULL, 100));
-
-    // n == 1: nur Platz fuer die NUL -- leerer String, Rueckgabe 0.
-    char eng[2] = {0x7F, 0x7F};
-    TEST_ASSERT_EQUAL_INT(0, dmStatFormat(eng, 1));
-    TEST_ASSERT_EQUAL_STRING("", eng);
-
-    // n kleiner als die volle Zeile: Rueckgabe ist n-1 (nicht die
-    // Wunschlaenge von snprintf), der Puffer bei n-1 sauber terminiert.
-    char klein[6];
-    memset(klein, 0x7F, sizeof(klein));
-    int len = dmStatFormat(klein, sizeof(klein));
-    TEST_ASSERT_EQUAL_INT((int)sizeof(klein) - 1, len);
-    TEST_ASSERT_EQUAL_INT((int)strlen(klein), len);
+    const std::string line = statLine();
+    TEST_ASSERT_TRUE(has(line, " rtt=4294967295/4294967295/4294967295/4294967295/4294967295/4294967295 "));
+    TEST_ASSERT_TRUE(has(line, " ovw=4294967295"));
 }
 
 // ---------------------------------------------------------------------------
@@ -394,7 +378,7 @@ int main(int, char **)
     RUN_TEST(test_wiederholtes_note_sent_ersetzt_den_alten_eintrag);
     RUN_TEST(test_tabelle_ueberschreibt_nach_acht_eintraegen);
     RUN_TEST(test_format_exakter_string_und_reset);
-    RUN_TEST(test_klemmung_bei_zu_kleinem_puffer);
+    RUN_TEST(test_zeile_im_extremfall_bleibt_ganz);
     RUN_TEST(test_teleport_rtt_across_wrap_is_true_delta);
     RUN_TEST(test_teleport_stale_entry_is_booked_in_top_bucket_once);
     RUN_TEST(test_teleport_renote_after_wrap_replaces_send_time);

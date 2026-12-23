@@ -9,7 +9,11 @@ with [RM];reject;tag, and with strict on the third strike arms the per-sender lo
 Usage: rm_strict_bench.py --target PORT --sender PORT --dst DK5EN-1 [--frames 4] [--gap 4]
 """
 import argparse, random, sys, time
+from pathlib import Path
 import serial
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 BOOT = "[BOOT];ready"
 
@@ -25,7 +29,13 @@ def open_port(path):
     return s
 
 
+_translators = {}   # one per port: it keeps the node clock between drains
+RAW = []            # every line as its node sent it, the --log file
+
+
 def drain(s, seconds, sink, want=None):
+    """The lines of `seconds` into `sink` in the old form, as sent into RAW."""
+    classic = _translators.setdefault(s, ClassicTranslator())
     end = time.monotonic() + seconds
     buf = b""
     while time.monotonic() < end:
@@ -35,8 +45,10 @@ def drain(s, seconds, sink, want=None):
             while b"\n" in buf:
                 line, buf = buf.split(b"\n", 1)
                 t = line.decode("utf-8", "replace").rstrip("\r")
-                sink.append(t)
-                if want and want in t:
+                RAW.append(t)
+                old = [x.rstrip("\n") for x in classic.lines(t)]
+                sink.extend(old)
+                if want and any(want in x for x in old):
                     return True
     return False
 
@@ -131,7 +143,7 @@ def main():
     t.close(); s.close()
     if a.log:
         with open(a.log, "w") as f:
-            f.write("\n".join(log) + "\n")
+            f.write("\n".join(RAW) + "\n")
     print("\n".join(verdict))
     return 0 if all(v.startswith("PASS") for v in verdict) else 1
 

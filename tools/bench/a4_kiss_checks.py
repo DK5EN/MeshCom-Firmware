@@ -25,6 +25,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import mc_console  # noqa: E402
+from meshlog_input import ClassicTranslator  # noqa: E402
 
 HOST92, CALL92 = "192.168.68.61", "DK5EN-92"
 HOST14, CALL14 = "192.168.68.77", "DK5EN-14"
@@ -66,7 +67,8 @@ class Node:
         assert host not in FORBIDDEN
         self.call = call
         self.con = mc_console.Console(host, call=call)
-        self.lines: List[Tuple[float, str]] = []
+        self.lines: List[Tuple[float, str]] = []  # old form, the log file the node's
+        self.classic = ClassicTranslator()
         self._stop = False
         self.con.connect()
         self.th = threading.Thread(target=self._rd, daemon=True)
@@ -90,7 +92,8 @@ class Node:
                 raw, buf = buf.split(b"\n", 1)
                 t = raw.decode(errors="replace").rstrip("\r")
                 if t:
-                    self.lines.append((time.time(), t))
+                    now = time.time()
+                    self.lines.extend((now, x.rstrip("\n")) for x in self.classic.lines(t))
                     log(f"[{self.call}] {t}")
 
     def cmd(self, text: str, wait: float = 1.5) -> List[str]:

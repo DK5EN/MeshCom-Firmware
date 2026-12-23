@@ -13,16 +13,21 @@ for env in "$@"; do
         if has "$elf" "$2"; then got=1; else got=0; fi
         if [ "$got" != "$1" ]; then echo "FAIL $env: '$2' present=$got want=$1"; fail=1; fi
     }
+    either() { # new-format needle, needle of images before LOG-FORMAT-01
+        if ! has "$elf" "$1" && ! has "$elf" "$2"; then echo "FAIL $env: neither '$1' nor '$2' present"; fail=1; fi
+    }
     if [ "$env" = "wiscore_rak4631" ]; then
-        check 0 "[AU]"; check 0 "austatus"
+        check 0 "[AU]"; check 0 "austatus"; check 0 "au.state step=auto_"
     else
-        check 1 "austatus"; check 1 "[AU];auto;skip;"; check 1 "[AU];auto;blocked;notify only"
+        check 1 "austatus"
+        either "au.state step=auto_skip" "[AU];auto;skip;"
+        either "au.state step=auto_block why=notify_only" "[AU];auto;blocked;notify only"
         check 1 "off removed, use notify"
         check 0 ">off</option>"
         if [ "$INSTR" = 1 ]; then
-            check 1 "[AU];heap;"; check 1 "[AU];heapgate;set"; check 1 "[AU];checknow;armed"; check 1 "[AU];forget;"
+            either "au.heap step=%s ifree=" "[AU];heap;"; check 1 "[AU];heapgate;set"; check 1 "[AU];checknow;armed"; check 1 "[AU];forget;"
         else
-            check 0 "[AU];heap;"; check 0 "[AU];stagelan;started"; check 0 "[AU];heapgate;"; check 0 "[AU];checknow;"; check 0 "[AU];forget;"
+            check 0 "au.heap step=%s ifree="; check 0 "[AU];heap;"; check 0 "[AU];stagelan;started"; check 0 "[AU];heapgate;"; check 0 "[AU];checknow;"; check 0 "[AU];forget;"
         fi
     fi
     [ "$fail" = 0 ] && echo "ok   $env"

@@ -952,8 +952,8 @@ void test_pin_rx_hands_raw(void)
 {
     const std::string rc = repo_slurp("src/mc5_radio.cpp");
     const std::string ext = between(rc, "if(mc5RouteDecide(f) == MC5_ROUTE_EXTENSION)", "if(mc5RouteDecide(f) == MC5_ROUTE_TARGETED)");
-    TEST_ASSERT_TRUE(has(ext, "res;ext;type;"));
-    TEST_ASSERT_TRUE(ext.find("mc5AppRadioIn(payload, size);") > ext.find("res;ext;type;"));
+    TEST_ASSERT_TRUE(has(ext, "res=ext"));
+    TEST_ASSERT_TRUE(ext.find("mc5AppRadioIn(payload, size);") > ext.find("res=ext"));
     TEST_ASSERT_TRUE(has(ext, "return false;"));                            // no MeshCom 4 processing
     size_t n = 0;
     for(size_t p = rc.find("mc5AppRadioIn("); p != std::string::npos; p = rc.find("mc5AppRadioIn(", p + 1))

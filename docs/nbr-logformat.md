@@ -1,101 +1,105 @@
 # NBR-Logformat (Nachbarschaftsmatrix, 24-h-Dauertest)
 
-Verbindlicher Vertrag zwischen Firmware (`src/nbr_matrix.*`, `src/lora_functions.cpp`) und
-Parser (`tools/nbrlog.py`). Wer eine Zeile aendert, aendert beide Seiten und diese Datei.
+Verbindlicher Vertrag zwischen Firmware (`src/nbr_matrix.*`, `src/lora_functions.cpp`,
+`src/gw_udp_ring.h`, `sendNbrReport()` in `src/loop_functions.cpp`) und Parser (`tools/nbrlog.py`).
+Wer eine Zeile aendert, aendert beide Seiten, `NBR_FIELDS` in `tools/meshlog/reader.py` und diese
+Datei.
 
-## Trennzeichen ist `|`, nicht `;`
+## Zeilenform (seit LOG-FORMAT-01)
 
-`printfdeb()` entfernt Semikolons aus dem Format-String, solange `--debug csv` nicht aktiv ist
-(`src/printfdeb_format.h`, Kommentar oben in der Datei). Ein `;`-getrenntes Format kaeme auf der
-Netz-Konsole als zusammengeklebter Text an. Darum `|`.
+Jeder Satz ist eine Logzeile des Ereignisses `nbr.rec` (Rahmen und Regeln: `docs/log-format.md`),
+nur mit `--nbrdebug on`:
 
-Zahlenfelder sind vorzeichenbehaftete Dezimalzahlen ohne Auffuellung. Kein `%lld`/`%llu`
-(auf nRF52 gibt die nano-printf den Formatbuchstaben woertlich aus).
+```text
+~1 <uptime> <nummer> D nbr.rec kind=<KIND> name=wert name=wert ...
+```
 
-`<up>` ist immer die Minute seit Boot (`millis()/60000`, 16 Bit, laeuft nach 45,5 Tagen um) --
+Die Namen stehen je `kind` in fester Reihenfolge (Tabellen unten). Ein Wert ohne Anfuehrungszeichen
+enthaelt nie ein Leerzeichen (der Formatierer schreibt `_`). Freitext steht als `text="..."` am Ende
+(nur `RPTTX`). Zahlenfelder sind Dezimalzahlen ohne Auffuellung; `msg` und die Masken sind Hex.
+
+`tools/nbrlog.py` liest beide Formen, diese und das fruehere Textformat `[NBR]|KIND|...` (siehe
+"Verlauf" am Ende), auch gemischt in einem Mitschnitt.
+
+`up` ist immer die Minute seit Boot (`millis()/60000`, 16 Bit, laeuft nach 45,5 Tagen um) --
 dieselbe Zeitbasis wie `NbrRow.last_min`. Nicht die Wanduhr.
 
-`<type>` ist `T` (Text `:`), `P` (Position `!`) oder `H` (HEY `@`).
+`type` ist `T` (Text `:`), `P` (Position `!`) oder `H` (HEY `@`).
 
 **Text erzeugt seit 2026-09-23 abends nur noch `ME`-Zeilen** (Welle 6, `docs/nbr-stage2-campaign.md`):
-kein `EDGE` mit `<type>` `T`, kein `CUT` fuer Text, keine Zeile fuer ein Pfad-Token ausser dem
+kein `EDGE` mit `type=T`, kein `CUT` fuer Text, keine Zeile fuer ein Pfad-Token ausser dem
 letzten Hop. Grund: Gateways mit Mesh an senden vom Server eingespeiste Texte mit
 `<Server-Pfad>,<Gateway>` auf LoRa, das Paar davor war nie ein Funkempfang. Mitschnitte aelterer
-Firmware enthalten solche `EDGE|...|T`-Zeilen noch; wer alte und neue Laeufe vergleicht, filtert
-Text-`EDGE` aus dem alten Lauf vorher heraus -- die Skripte haben dafuer keinen Schalter:
-`grep -vE '\[NBR\]\|EDGE\|[^|]*\|[^|]*\|[^|]*\|T\|' alt.log > alt-ohne-text.log`.
+Firmware enthalten solche `EDGE`-Zeilen noch; wer alte und neue Laeufe vergleicht, filtert
+Text-`EDGE` aus dem alten Lauf vorher heraus (die Skripte haben dafuer keinen Schalter, das Kommando
+steht unter "Verlauf").
 
-`<rssi>` ist dBm als negative Ganzzahl, `0` heisst "kein Bericht". `<snr>` (wo vorhanden) ist die
+`rssi` ist dBm als negative Ganzzahl, `0` heisst "kein Bericht". `snr` (wo vorhanden) ist die
 in der Matrix gespeicherte SNR in dB, vorzeichenbehaftet, oder das Literal `NA`, wenn keine
-bekannt ist -- dieselbe "kein Bericht"-Semantik wie `<rssi>` == `0`, nur eben als Text statt als
+bekannt ist -- dieselbe "kein Bericht"-Semantik wie `rssi=0`, nur eben als Text statt als
 Zahl, weil `0` dB eine gueltige SNR ist.
 
 ## Zeilen
 
-`<snr>` bei `EDGE` und `ME` ist ein NEUES, trailendes Feld -- Mitschnitte aelterer Firmware haben
-es nicht. `tools/nbrlog.py`, `tools/nbrsnap.py` und `tools/nbrrelay.py` muessen beide Feldzahlen
-(mit und ohne `<snr>`) klaglos parsen; wer eine dieser Zeilen aendert, aendert alle drei Skripte
-und diese Datei.
-
-| Zeile                                                                               | Wann                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[NBR]\|EDGE\|<up>\|<from>\|<to>\|<type>\|<rssi>\|<cnt>\|<snr>`                     | Jede eingetragene Hoerbeziehung "`<to>` hat `<from>` gehoert". `<rssi>` ist in neuen Mitschnitten IMMER `0` -- die Zelle speichert keine RSSI mehr, nur noch SNR (siehe unten). `<snr>` ist die fuer "`<to>` hat `<from>` gehoert" gespeicherte SNR (aus HEY-Berichten) und kann aelter sein als diese Zeile. |
-| `[NBR]\|ME\|<up>\|<from>\|<type>\|<rssi>\|<cnt>\|<snr>`                             | Letzter Hop von mir direkt gehoert (Zelle `[last][0]`). `<rssi>` unveraendert die empfangene RSSI dieses Frames. `<snr>` die fuer "ich habe `<from>` gehoert" gespeicherte SNR.                                                                                                                               |
-| `[NBR]\|CUT\|<up>\|<ntok>\|<kept>\|<path>`                                          | Pfad war laenger als das 2-Hop-Fenster; `<ntok>-<kept>` Token verworfen.                                                                                                                                                                                                                                      |
-| `[NBR]\|DROP\|<up>\|<reason>\|<path>`                                               | Frame komplett verworfen. `<reason>`: `TOK`, `LOOP`, `FULL`, `TYPE`, `RPT` (fehlerhafter HN-Bericht, siehe Stufe 3 unten -- `<path>` ist dort nur `<x>`, der Absender).                                                                                                                                       |
-| `[NBR]\|EVICT\|<up>\|<idx>\|<old>\|<new>`                                           | Zeile `<idx>` verdraengt, `<old>` war das Opfer.                                                                                                                                                                                                                                                              |
-| `[NBR]\|POS\|<up>\|<call>\|<lat>\|<lon>\|<mesh>\|<hw>`                              | Positionscache gefuellt (`<mesh>` 0/1, `<lat>`/`<lon>` mit 5 Nachkommastellen).                                                                                                                                                                                                                               |
-| `[NBR]\|SNAP\|<up>\|<own>\|<rows>\|<maxrows>\|<cells>`                              | Alle 15 min, eroeffnet einen Snapshot-Block.                                                                                                                                                                                                                                                                  |
-| `[NBR]\|ROW\|<up>\|<idx>\|<call>\|<flags>\|<age>\|<hearers>\|<verdict>\|<meshneed>` | Eine Zeile je belegter Matrixzeile, direkt nach `SNAP`.                                                                                                                                                                                                                                                       |
-| `[NBR]\|ENDSNAP\|<up>`                                                              | Schliesst den Snapshot-Block.                                                                                                                                                                                                                                                                                 |
+| Zeile                                                     | Wann                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind=EDGE up src dst type rssi cnt snr`                  | Jede eingetragene Hoerbeziehung "`dst` hat `src` gehoert". `rssi` ist in neuen Mitschnitten IMMER `0` -- die Zelle speichert keine RSSI mehr, nur noch SNR (siehe unten). `snr` ist die fuer "`dst` hat `src` gehoert" gespeicherte SNR (aus HEY-Berichten) und kann aelter sein als diese Zeile. |
+| `kind=ME up src type rssi cnt snr`                        | Letzter Hop von mir direkt gehoert (Zelle `[last][0]`). `rssi` unveraendert die empfangene RSSI dieses Frames. `snr` die fuer "ich habe `src` gehoert" gespeicherte SNR.                                                                                                                          |
+| `kind=CUT up ntok kept path`                              | Pfad war laenger als das 2-Hop-Fenster; `ntok` minus `kept` Token verworfen.                                                                                                                                                                                                                      |
+| `kind=DROP up why path`                                   | Frame komplett verworfen. `why`: `TOK`, `LOOP`, `FULL`, `TYPE`, `RPT` (fehlerhafter HN-Bericht, siehe Stufe 3 unten -- dort steht statt `path` nur `src`, der Absender).                                                                                                                          |
+| `kind=EVICT up idx old new`                               | Zeile `idx` verdraengt, `old` war das Opfer.                                                                                                                                                                                                                                                      |
+| `kind=POS up call lat lon mesh hw`                        | Positionscache gefuellt (`mesh` 0/1, `lat`/`lon` mit 5 Nachkommastellen).                                                                                                                                                                                                                         |
+| `kind=SNAP up call rows maxrows cells`                    | Alle 15 min, eroeffnet einen Snapshot-Block.                                                                                                                                                                                                                                                      |
+| `kind=ROW up idx call flags age hearers verdict meshneed` | Eine Zeile je belegter Matrixzeile, direkt nach `SNAP`.                                                                                                                                                                                                                                           |
+| `kind=ENDSNAP up`                                         | Schliesst den Snapshot-Block.                                                                                                                                                                                                                                                                     |
 
 Damit speichert eine `EDGE`-Zelle seit dieser Aenderung keine RSSI mehr, nur noch eine SNR (fuer
-den `--nbrsym`-Symmetrie-Fallback, siehe unten) -- `<rssi>` bleibt im Format stehen, ist in neuen
+den `--nbrsym`-Symmetrie-Fallback, siehe unten) -- `rssi` bleibt im Format stehen, ist in neuen
 Mitschnitten aber wertlos (immer `0`) und darf von keiner Auswertung mehr als Messwert verwendet
-werden. `tools/nbrlog.py` ignoriert `EDGE`-`<rssi>` in seinen RSSI-Statistiken entsprechend (dort
+werden. `tools/nbrlog.py` ignoriert `EDGE`-`rssi` in seinen RSSI-Statistiken entsprechend (dort
 zaehlte `0` ohnehin schon immer als "kein Bericht").
 
-`<flags>` ist die rohe `NbrRow.flags`-Zahl (dezimal), `<age>` das Zeilenalter in Minuten,
-`<hearers>` die Anzahl Knoten, die diese Zeile hoeren.
+`flags` ist die rohe `NbrRow.flags`-Zahl (dezimal), `age` das Zeilenalter in Minuten,
+`hearers` die Anzahl Knoten, die diese Zeile hoeren.
 
 Es gibt ZWEI Urteile, und sie beantworten entgegengesetzte Fragen an denselben Kanten. Sie
 duerfen nicht miteinander verglichen werden -- genau das war der Fehler, den der Advisor-Pass
 am 2026-09-21 gefunden hat.
 
-- `<verdict>` -- Konzept 4.3, die Sicht auf den Knoten als GEHOERTEN: `EXCL` heisst "ausser mir
+- `verdict` -- Konzept 4.3, die Sicht auf den Knoten als GEHOERTEN: `EXCL` heisst "ausser mir
   hoert diese Zeile niemand", also ist MEIN Meshen fuer sie noetig. Sonst `RED`. Zeile 0 und
   Zeilen ohne Hoerbeziehung: `LEAF` bzw. `UNK`.
-- `<meshneed>` -- die Betreiberfrage, die Sicht auf den Knoten als HOERER: `MESH` heisst "dieser
+- `meshneed` -- die Betreiberfrage, die Sicht auf den Knoten als HOERER: `MESH` heisst "dieser
   direkt gehoerte Nachbar hoert mindestens einen Knoten, den kein anderer meiner direkten
   Nachbarn und ich selbst nicht hoere", er muss also selbst meshen. `RED` heisst, seine gehoerte
   Menge ist bereits abgedeckt. `NA` steht fuer jede Zeile, die kein direkt gehoerter Nachbar ist
   (inklusive Zeile 0) -- fuer sie ist die Frage nicht gestellt.
 
-`tools/nbrlog.py` rechnet `<meshneed>` aus den `EDGE`/`ME`-Zeilen selbst nach und stellt es dem
-Firmware-Wert gegenueber. `<verdict>` wird nur berichtet, nicht verglichen.
+`tools/nbrlog.py` rechnet `meshneed` aus den `EDGE`/`ME`-Zeilen selbst nach und stellt es dem
+Firmware-Wert gegenueber. `verdict` wird nur berichtet, nicht verglichen.
 
 ## MeshCom 5, Kantenpool (seit Welle 2, `docs/meshcom5-campaign.md`)
 
 Die dichte N x N-Matrix ist durch einen Kantenpool ersetzt (64 Zeilen klassisch, 128 auf S3 und
 nRF52). Was sich an den Zeilen aendert:
 
-| Zeile / Feld                                                            | Aenderung                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EDGE`/`ME` `<cnt>`                                                     | EIN Zaehler je Kante ueber alle Typen statt eines Zaehlers je Typ; mit `NBR_CNT_HALVE_MIN` alle 90 min als `(cnt+1)/2` halbiert.                                                                                      |
-| `ME` `<snr>`                                                            | gleitendes Mittel ueber `NBR_SNR_AVG_N` (8) Rahmen fuer die Kante (x, ich), nicht mehr der letzte Wert.                                                                                                               |
-| `SNAP` `<cells>`                                                        | Zahl lebender Kanten im Pool (nach dem Minuten-Sweep fallen verfallene Kanten heraus).                                                                                                                                |
-| Masken in `NEED`/`CANCEL?`/`CANCEL`/`REFUSE`                            | 16 (klassisch) oder 32 (S3, nRF52) Hex-Stellen statt 8, hoechstwertige zuerst, als `%08lX`-Haelften (nRF52 kennt kein `%llX`). Bit i = Zeile i.                                                                       |
-| `[NBR]\|EVICT-E\|<up>\|<from>\|<to>`                                    | neu: der Kantenpool war voll, die aelteste Kante ohne Bezug zu Zeile 0 wich (erst danach die aelteste ueberhaupt). `<to>` hatte `<from>` gehoert.                                                                     |
-| `[NBR]\|DROP\|<up>\|SYMBUF\|<n>`                                        | neu, nur nRF52: `<n>` SYM-Zeilen gingen verloren, weil der Puffer fuer Zeilen aus der Scheduler-Klammer voll war.                                                                                                     |
-| `[NBR]\|EVICT-H\|<up>\|<alt>\|<neu>`                                    | neu (Welle 3): die Horizont-Tabelle war voll, der am laengsten nicht gesehene Eintrag `<alt>` wich fuer `<neu>`.                                                                                                      |
-| `[NBR]\|EVICT-X\|<up>\|<alt>\|<neu>`                                    | neu (Welle 3): alle Direkt-Slots belegt, der Slot des am laengsten nicht direkt gehoerten Nachbarn `<alt>` ging an `<neu>`; die Zeile bleibt.                                                                         |
-| `[NBR]\|ECHO\|<up>\|<msg_id>\|<first>\|<second>`                        | neu (Welle 3): ein eigener POS/HEY-Rahmen verlaesst die Echo-Tabelle (letzte 4 eigene Rahmen, Konzept 4.11). `<msg_id>` 8 Hexstellen, `<first>`/`<second>` die Masken erster (X) und zweiter Hand (Y) wie bei `NEED`. |
-| `[NBR]\|GW\|<up>\|<call>\|<0\|1>\|<HG\|H\|EXP>`                         | neu: das Gateway-Flag der FREMDEN Zeile `<call>` hat sich geaendert, neuer Stand `0`/`1`, Ursache `HG` (HEY an "HG" setzte es), `H` (HEY an "H" loeschte es) oder `EXP` (im Minuten-Sweep verfallen), siehe unten.    |
-| `[NBR]\|CHECK\|<up>\|<rows>\|<edges>\|<extra>\|<missing>\|<bad>\|<dup>` | neu: Konsistenzpruefung Masken gegen Kantenpool (`nbrCheck()`), einmal je Minute nach dem Sweep aus dem Loop-Task, nur mit `--nbrdebug on`. Alles ausser `<rows>`/`<edges>` muss `0` sein, siehe unten.               |
+| Zeile / Feld                                           | Aenderung                                                                                                                                                                                                                |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `EDGE`/`ME` `cnt`                                      | EIN Zaehler je Kante ueber alle Typen statt eines Zaehlers je Typ; mit `NBR_CNT_HALVE_MIN` alle 90 min als `(cnt+1)/2` halbiert.                                                                                         |
+| `ME` `snr`                                             | gleitendes Mittel ueber `NBR_SNR_AVG_N` (8) Rahmen fuer die Kante (x, ich), nicht mehr der letzte Wert.                                                                                                                  |
+| `SNAP` `cells`                                         | Zahl lebender Kanten im Pool (nach dem Minuten-Sweep fallen verfallene Kanten heraus).                                                                                                                                   |
+| Masken in `NEED`/`CANCEL?`/`CANCEL`/`REFUSE`           | 16 (klassisch) oder 32 (S3, nRF52) Hex-Stellen statt 8, hoechstwertige zuerst, als `%08lX`-Haelften (nRF52 kennt kein `%llX`). Bit i = Zeile i.                                                                          |
+| `kind=EVICT-E up src dst`                              | neu: der Kantenpool war voll, die aelteste Kante ohne Bezug zu Zeile 0 wich (erst danach die aelteste ueberhaupt). `dst` hatte `src` gehoert.                                                                            |
+| `kind=DROP up why=SYMBUF n`                            | neu, nur nRF52: `n` SYM-Zeilen gingen verloren, weil der Puffer fuer Zeilen aus der Scheduler-Klammer voll war.                                                                                                          |
+| `kind=EVICT-H up old new`                              | neu (Welle 3): die Horizont-Tabelle war voll, der am laengsten nicht gesehene Eintrag `old` wich fuer `new`.                                                                                                             |
+| `kind=EVICT-X up old new`                              | neu (Welle 3): alle Direkt-Slots belegt, der Slot des am laengsten nicht direkt gehoerten Nachbarn `old` ging an `new`; die Zeile bleibt.                                                                                |
+| `kind=ECHO up msg first second`                        | neu (Welle 3): ein eigener POS/HEY-Rahmen verlaesst die Echo-Tabelle (letzte 4 eigene Rahmen, Konzept 4.11). `msg` 8 Hexstellen, `first`/`second` die Masken erster (X) und zweiter Hand (Y) wie bei `NEED`.             |
+| `kind=GW up call set why`                              | neu: das Gateway-Flag der FREMDEN Zeile `call` hat sich geaendert, neuer Stand `set` = `0`/`1`, Ursache `HG` (HEY an "HG" setzte es), `H` (HEY an "H" loeschte es) oder `EXP` (im Minuten-Sweep verfallen), siehe unten. |
+| `kind=CHECK up rows edges extra missing bad dup_edges` | neu: Konsistenzpruefung Masken gegen Kantenpool (`nbrCheck()`), einmal je Minute nach dem Sweep aus dem Loop-Task, nur mit `--nbrdebug on`. Alles ausser `rows`/`edges` muss `0` sein, siehe unten.                      |
 
 ### `GW` -- Gateway-Flag einer fremden Zeile
 
-Das Flag (`NBR_FLAG_GW`, `<flags>` Bit 0) folgt dem LETZTEN HEY des Absenders ("spaetester
+Das Flag (`NBR_FLAG_GW`, `flags` Bit 0) folgt dem LETZTEN HEY des Absenders ("spaetester
 gewinnt"): ein HEY an `HG` setzt es, ein HEY an `H` loescht es, jeder andere Rahmen (HN-Bericht,
 Text, Position, unbekanntes Ziel) laesst es unveraendert. Ohne neues `HG` verfaellt es
 `NBR_GW_HOLD_MIN` = 45 min nach dem letzten `HG` dieses Absenders (3 x `TRICKLE_IMAX_S`, im
@@ -106,8 +110,8 @@ verfaellt nie. Nach `nbrLoad()` (gesichertes Abbild) ist das Flag jeder fremden 
 Abbild traegt keinen Zeitgeber, der Gateway wird am naechsten `HG` neu gelernt (sichere Richtung),
 und das Loeschen erzeugt keine `GW`-Zeile.
 
-`[NBR]|GW|<up>|<call>|<0|1>|<HG|H|EXP>` erscheint genau bei einer AENDERUNG des Flags einer
-fremden Zeile: `1|HG` (Flag war aus, `HG` setzt es), `0|H` (Flag war an, `H` loescht es), `0|EXP`
+`kind=GW` erscheint genau bei einer AENDERUNG des Flags einer
+fremden Zeile: `set=1 why=HG` (Flag war aus, `HG` setzt es), `set=0 why=H` (Flag war an, `H` loescht es), `set=0 why=EXP`
 (Verfall im Sweep). Ein `HG` bei schon gesetztem Flag stempelt nur den Zeitgeber und erzeugt
 keine Zeile; ebenso `H` auf einem Nicht-Gateway. Zeile 0 wird nicht geloggt. Vor dieser Zeile
 gab es keine Aussage im Log, wann ein Knoten zum Gateway wurde oder es nicht mehr war; Parser,
@@ -116,9 +120,9 @@ die die Zeile nicht kennen, muessen sie ueberspringen (die Kompat-Wiedergabe
 
 ### `CHECK` und `--nbrcheck`
 
-`<rows>` belegte Zeilen, `<edges>` lebende Kanten im Pool. Die vier Fehlerzaehler:
-`<extra>` Maskenbit ohne Kante, `<missing>` Kante ohne Maskenbit, `<bad>` Kante auf der Diagonale
-oder zu einer unbelegten Zeile, `<dup>` dieselbe Kante zweimal im Pool. Geprueft wird Zeile fuer
+`rows` belegte Zeilen, `edges` lebende Kanten im Pool. Die vier Fehlerzaehler:
+`extra` Maskenbit ohne Kante, `missing` Kante ohne Maskenbit, `bad` Kante auf der Diagonale
+oder zu einer unbelegten Zeile, `dup_edges` dieselbe Kante zweimal im Pool. Geprueft wird Zeile fuer
 Zeile unter `NBR_LOCK` (auf nRF52 die Scheduler-Klammer), nicht der ganze Lauf am Stueck; jede
 Zeile ist also fuer sich konsistent gelesen. Jeder Wert ungleich `0` ist ein Fehler, keine
 Momentaufnahme eines laufenden Schreibvorgangs.
@@ -133,57 +137,57 @@ eine Klartextzeile statt der `CHECK`-Zeile aus:
 Bei einem Fehler endet sie auf `-> INCONSISTENT`.
 
 Deckung nach Anteil (`NBR_SHARE_PCT`, 10 %): eine Kante deckt nur, wenn ihr Zaehler mindestens 10 %
-des Zaehlers der staerksten Kante derselben Art erreicht. Fuer #X (`<meshneed>`, Web-Rollen) ist das
+des Zaehlers der staerksten Kante derselben Art erreicht. Fuer #X (`meshneed`, Web-Rollen) ist das
 "M hat x gehoert"; fuer die Allein-Maske und die Deckung beim Abbruch "X hat die Kopie von M gehoert",
 dieselbe Richtung wie vor dem Umbau. Seit dem Soak-Befund F5 gilt die Regel auch fuer HatF ("hat den
 Frame schon", `NEED`-Maske): ein Hoerer y eines Pfadtokens p zaehlt nur, wenn die Kante (p, y) den
 Anteil erreicht -- ein einzelner Streutreffer macht y nicht mehr zu einem, der den Frame schon hat,
-y bleibt im `<need>` (und meist auch im `<alone>`); im Zweifel wird relayt.
+y bleibt in `need` (und meist auch in `alone`); im Zweifel wird relayt.
 
 ## Stufe 2: Relay-Entscheidung (`--nbrrelay count|on`, docs/nbr-wichtigkeit-konzept.md 5)
 
-Diese Zeilen kommen nur mit `--nbrdebug on` UND `--nbrrelay count` oder `on`. `<need>`, `<alone>`
-und das neue `<inferred>` sind Bitmasken ueber Zeilenindizes (Bit i = Zeile i der Matrix),
-hexadezimal mit acht Stellen; `<msg_id>` ebenso. `<typ>` wie oben, `<relayer>` ist der letzte Hop
+Diese Zeilen kommen nur mit `--nbrdebug on` UND `--nbrrelay count` oder `on`. `need`, `alone`
+und `inferred` sind Bitmasken ueber Zeilenindizes (Bit i = Zeile i der Matrix),
+hexadezimal (Stellenzahl siehe Kantenpool oben), `msg` mit acht Stellen. `type` wie oben, `relayer` ist der letzte Hop
 der gehoerten fremden Wiederholung.
 
-`<inferred>` ist NEU und traegt bei `NEED`, `CANCEL?` und `CANCEL` (nicht bei `REFUSE`) nach: die
+`inferred` traegt bei `NEED`, `CANCEL?` und `CANCEL` (nicht bei `REFUSE`) nach: die
 Teilmenge der jeweils betroffenen Zeilenindizes, deren Ergebnis auf einer `--nbrsym`-Annahme
 beruht statt auf einer beobachteten Kante. Mitschnitte aelterer Firmware haben dieses Feld nicht
--- Parser muessen `NEED`/`CANCEL?`/`CANCEL` sowohl mit als auch ohne `<inferred>` akzeptieren.
+-- Parser muessen `NEED`/`CANCEL?`/`CANCEL` sowohl mit als auch ohne `inferred` akzeptieren.
 
-| Zeile                                                                                | Wann                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[NBR]\|NEED\|<up>\|<msg_id>\|<typ>\|<A\|B\|U>\|<need>\|<alone>\|<slot>\|<inferred>` | Relay eingereiht; `A` heisst `alone != 0` (nie Abbruch), `B` heisst Nachrang und Abbruch moeglich, `U` heisst kein Wissen (leere Matrix, ungueltiger Pfad): Relay laeuft wie heute, zaehlt in keinem Fall.                                                                                     |
-| `[NBR]\|CANCEL?\|<up>\|<msg_id>\|<typ>\|<relayer>\|<vorher>\|<nachher>\|<inferred>`  | `count`: die gehoerte Wiederholung von `<relayer>` deckte den Restbedarf; nichts passiert. Einmal je Slot.                                                                                                                                                                                     |
-| `[NBR]\|CANCEL\|<up>\|<msg_id>\|<typ>\|<relayer>\|<vorher>\|<nachher>\|<inferred>`   | `on`: dasselbe, und der Ring-Slot wurde freigegeben.                                                                                                                                                                                                                                           |
-| `[NBR]\|REFUSE\|<up>\|<msg_id>\|<typ>\|<relayer>\|<alone>`                           | Fremde Wiederholung gehoert, aber `alone != 0`: Abbruch verweigert. Einmal je Slot. Kein `<inferred>`. Mit `--nbrsym on` kann der Relayer auch nur per Annahme als Deckender gelten; die zugehoerige `COVER`-Annahme wird dann nicht als `SYM`-Zeile geloggt (Advisor 2026-09-22, akzeptiert). |
+| Zeile                                                    | Wann                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind=NEED up msg type class need alone slot inferred`   | Relay eingereiht; `class=A` heisst `alone != 0` (nie Abbruch), `B` heisst Nachrang und Abbruch moeglich, `U` heisst kein Wissen (leere Matrix, ungueltiger Pfad): Relay laeuft wie heute, zaehlt in keinem Fall.                                                                             |
+| `kind=CANCEL? up msg type relayer before after inferred` | `count`: die gehoerte Wiederholung von `relayer` deckte den Restbedarf; nichts passiert. Einmal je Slot.                                                                                                                                                                                     |
+| `kind=CANCEL up msg type relayer before after inferred`  | `on`: dasselbe, und der Ring-Slot wurde freigegeben.                                                                                                                                                                                                                                         |
+| `kind=REFUSE up msg type relayer alone`                  | Fremde Wiederholung gehoert, aber `alone != 0`: Abbruch verweigert. Einmal je Slot. Kein `inferred`. Mit `--nbrsym on` kann der Relayer auch nur per Annahme als Deckender gelten; die zugehoerige `COVER`-Annahme wird dann nicht als `SYM`-Zeile geloggt (Advisor 2026-09-22, akzeptiert). |
 
-`<vorher>`/`<nachher>` sind die Bedarfsmaske vor und nach Abzug der Hoerer des Relayers. Die
+`before`/`after` sind die Bedarfsmaske vor und nach Abzug der Hoerer des Relayers. Die
 Zaehler dazu stehen in `--info` (`...NBRRELAY <off|count|on> ...relays A <n> B <n> ...cancelled
 <n> ...possible <n> ...refused <n>`).
 
 GWRX-01 (2026-10-23): ein Gateway reiht einen vom Server eingespeisten TEXT-Frame (`udp_rx`, ringSource
 `g`) bei `--nbrrelay count|on` ebenfalls mit Bedarf ein und schreibt dafuer dieselbe `NEED`-Zeile (Typ
 immer `T`). Sie zaehlt nicht in `relays A/B` und ist von einer Relay-`NEED`-Zeile nur ueber die
-`msg_id` (gleiche ID in der `GWI`-Zeile davor) zu unterscheiden; `CANCEL?`/`CANCEL`/`REFUSE` und ihre
+`msg` (gleiche ID in der `GWI`-Zeile davor) zu unterscheiden; `CANCEL?`/`CANCEL`/`REFUSE` und ihre
 Zaehler gelten fuer beide Slot-Arten.
 
-### `[NBR]|SYM` -- protokollierte Symmetrie-Annahme
+### `SYM` -- protokollierte Symmetrie-Annahme
 
-```
-[NBR]|SYM|<up>|<msg_id 8 hex>|<role>|<x>|<m>|<snr>
+```text
+nbr.rec kind=SYM up msg role stn ref snr
 ```
 
 Wird nur geschrieben, wenn eine `--nbrsym`-Annahme das Ergebnis der Relay-Entscheidung tatsaechlich
-veraendert hat (nicht bei jeder blossen Pruefung). Lesart: "angenommen, `<x>` hoert `<m>`, weil
-`<m>` `<x>` mit `<snr>` dB gehoert hat". `<role>` ist eine von:
+veraendert hat (nicht bei jeder blossen Pruefung). Lesart: "angenommen, `stn` hoert `ref`, weil
+`ref` `stn` mit `snr` dB gehoert hat". `role` ist eine von:
 
-| `<role>` | Bedeutung                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| `HASF`   | `<x>` zaehlt als "hat den Frame bereits", weil angenommen wird, dass es Pfadteilnehmer `<m>` hoert.                |
-| `ALT`    | `<x>` zaehlt nicht als alleiniger Traeger, weil angenommen wird, dass es Versorger `<m>` hoert, der den Frame hat. |
-| `COVER`  | `<x>` zaehlt als durch die gehoerte Wiederholung des Relayers `<m>` abgedeckt.                                     |
+| `role`  | Bedeutung                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `HASF`  | `stn` zaehlt als "hat den Frame bereits", weil angenommen wird, dass es Pfadteilnehmer `ref` hoert.                |
+| `ALT`   | `stn` zaehlt nicht als alleiniger Traeger, weil angenommen wird, dass es Versorger `ref` hoert, der den Frame hat. |
+| `COVER` | `stn` zaehlt als durch die gehoerte Wiederholung des Relayers `ref` abgedeckt.                                     |
 
 ## `--nbrsym on|off` -- Symmetrie-Fallback fuer die Relay-Entscheidung
 
@@ -194,9 +198,9 @@ Mit `--nbrsym on` faellt die Stufe-2-Relay-Entscheidung ("hat X den Frame schon"
 alternativen Versorger", "deckt eine gehoerte Wiederholung ab") auf Symmetrie zurueck, wenn die
 Matrix "X hat M gehoert" nie beobachtet hat, aber "M hat X gehoert" mit einer SNR >= -16 dB
 (einschliesslich) kennt. Eine beobachtete Kante gewinnt IMMER gegen eine Annahme. Die
-Stufe-1-Anzeigeurteile (`<verdict>`, `<meshneed>`, `#N`/`#X` auf der Web-Seite) bleiben ausschliesslich
+Stufe-1-Anzeigeurteile (`verdict`, `meshneed`, `#N`/`#X` auf der Web-Seite) bleiben ausschliesslich
 beobachtungsbasiert -- der Fallback gilt nur fuer die Relay-Entscheidung. Jede Annahme, die das
-Ergebnis tatsaechlich veraendert, wird als `[NBR]|SYM`-Zeile protokolliert, damit sie sich
+Ergebnis tatsaechlich veraendert, wird als `kind=SYM`-Zeile protokolliert, damit sie sich
 nachtraeglich pruefen laesst. Die `--info`-Zeile mit `NBRRELAY` bekommt ` ...NBRSYM on|off`
 angehaengt.
 
@@ -210,7 +214,7 @@ unter 26 in beiden Richtungen beobachteten Verbindungen liegt die SNR-Differenz 
 Boards).
 
 `tools/nbrlog.py` traegt die geloggten `SYM`-Zeilen im Bericht unter "Symmetrie-Annahmen"
-zusammen (Anzahl je `<role>`, je Paar `(<x>, <m>)` mit Median-SNR) -- eine unerwartet hohe Zahl
+zusammen (Anzahl je `role`, je Paar `(stn, ref)` mit Median-SNR) -- eine unerwartet hohe Zahl
 zeigt, wie sehr sich die Stufe-2-Relay-Entscheidung auf den Fallback statt auf Beobachtung
 stuetzt. Die Rolle `VETO` (siehe unten) zaehlt dort NICHT mit -- sie ist das Gegenteil einer
 angewendeten Annahme und gehoert zum HN-Bericht.
@@ -307,31 +311,61 @@ per Relay beobachtete Kante == per HN-Bericht gemeldete Kante > `--nbrsym`-Annah
 
 ### Neue Log-Zeilen
 
-| Zeile                                                       | Wann                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `[NBR]\|RPT\|<up>\|<x>\|<m>\|<snr>\|<status>`               | Ein gelisteter Eintrag aus einem empfangenen `HN`-Bericht von `<x>` verarbeitet. `<status>`: `ok` (Kante "`<x>` hat `<m>` gehoert" eingetragen), `self` (`<m>` bin ich selbst: "`<x>` hat mich gehoert"), `norow` (`<m>` hat keine Matrixzeile, ignoriert).                                                                                                              |
-| `[NBR]\|RPTSUM\|<up>\|<x>\|<heard>\|<k>\|<full>\|<applied>` | Zusammenfassung EINES empfangenen Berichts, direkt bei Erhalt. `<heard>`/`<k>` wie im Frame oben. `<full>` ist `1`, wenn der Bericht vollstaendig war (kein `+`), sonst `0`. `<applied>` ist die Anzahl der tatsaechlich geschriebenen Kanten: Eintraege mit `<status>` `ok` ODER `self` (auch `self` schreibt eine Kante, "Absender hoert mich"); `norow` zaehlt nicht. |
-| `[NBR]\|RPTTX\|<up>\|<len>\|<payload>`                      | Eigener Bericht gesendet. `<len>` ist die tatsaechliche On-Air-Laenge des Payloads, `<payload>` der Frame-Inhalt wie oben (die `;` darin sind Nutzdaten, kein `printfdeb`-Formatstring -- siehe "Trennzeichen" oben, sie ueberleben unangetastet).                                                                                                                       |
-| `[NBR]\|DROP\|<up>\|RPT\|<x>`                               | Neuer `<reason>`-Wert fuer die bestehende `DROP`-Zeile (siehe oben): ein `HN`-Bericht von `<x>` war fehlerhaft (Parsing, Grammatik), nichts daraus wurde angewendet.                                                                                                                                                                                                     |
+| Zeile                                     | Wann                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind=RPT up src stn snr res`             | Ein gelisteter Eintrag aus einem empfangenen `HN`-Bericht von `src` verarbeitet. `res`: `ok` (Kante "`src` hat `stn` gehoert" eingetragen), `self` (`stn` bin ich selbst: "`src` hat mich gehoert"), `norow` (`stn` hat keine Matrixzeile, ignoriert).                                                                                                      |
+| `kind=RPTSUM up src heard k full applied` | Zusammenfassung EINES empfangenen Berichts, direkt bei Erhalt. `heard`/`k` wie im Frame oben. `full` ist `1`, wenn der Bericht vollstaendig war (kein `+`), sonst `0`. `applied` ist die Anzahl der tatsaechlich geschriebenen Kanten: Eintraege mit `res` `ok` ODER `self` (auch `self` schreibt eine Kante, "Absender hoert mich"); `norow` zaehlt nicht. |
+| `kind=RPTTX up len text`                  | Eigener Bericht gesendet. `len` ist die tatsaechliche On-Air-Laenge des Payloads, `text` der Frame-Inhalt wie oben, in Anfuehrungszeichen. Kein Bericht baubar: `len=-1 text=""`.                                                                                                                                                                           |
+| `kind=DROP up why=RPT src`                | Neuer `why`-Wert fuer die bestehende `DROP`-Zeile (siehe oben): ein `HN`-Bericht von `src` war fehlerhaft (Parsing, Grammatik), nichts daraus wurde angewendet.                                                                                                                                                                                             |
 
-### `[NBR]|SYM|...|VETO` -- blockierte Annahme
+### `SYM` mit `role=VETO` -- blockierte Annahme
 
-Zusaetzlich zu `HASF`/`ALT`/`COVER` (oben) gibt es die Rolle `VETO`, mit derselben Zeilenform
-`[NBR]|SYM|<up>|<msg_id>|VETO|<x>|<m>|<snr>`: eine `--nbrsym`-Annahme, die das Ergebnis der
+Zusaetzlich zu `HASF`/`ALT`/`COVER` (oben) gibt es die Rolle `VETO`, mit denselben Feldern
+(`kind=SYM up msg role=VETO stn ref snr`): eine `--nbrsym`-Annahme, die das Ergebnis der
 Stufe-2-Relay-Entscheidung veraendert HAETTE, wurde durch einen vollstaendigen, frischen
-`HN`-Bericht von `<x>` blockiert. Lesart: "`<x>` haette (angenommen) `<m>` gehoert, aber `<x>`s
-eigener Bericht sagt, dass es das NICHT tut". `VETO` ist das Gegenteil einer angewendeten
+`HN`-Bericht von `stn` blockiert. Lesart: "`stn` haette (angenommen) `ref` gehoert, aber der eigene
+Bericht von `stn` sagt, dass es das NICHT tut". `VETO` ist das Gegenteil einer angewendeten
 Annahme -- `tools/nbrlog.py` zaehlt es deshalb nicht unter "Symmetrie-Annahmen" (Abschnitt 10),
 sondern unter "HN-Nachbarschaftsmeldungen" (Abschnitt 11).
 
 `tools/nbrlog.py` fasst die Stufe-3-Zeilen im Bericht unter "HN-Nachbarschaftsmeldungen"
 zusammen: empfangene Berichte je Sender (Anzahl, vollstaendig/gekuerzt, Median-`<k>`), angewendete
-Kanten je `(<x>, <m>)` mit Median-SNR, `self`-/`norow`-Zaehler, selbst gesendete Berichte (Anzahl,
-Median-Laenge), und `VETO`-Zaehler je `(<x>, <m>)`.
+Kanten je `(src, stn)` mit Median-SNR, `self`-/`norow`-Zaehler, selbst gesendete Berichte (Anzahl,
+Median-Laenge), und `VETO`-Zaehler je `(stn, ref)`.
 
 ## Beispiel
 
+```text
+~1 7920.100 200 D nbr.rec kind=CUT up=132 ntok=4 kept=2 path=OE1AAA-1,OE1BBB-2,OE3CCC-3,DK5EN-93
+~1 7920.101 201 D nbr.rec kind=EDGE up=132 src=OE3CCC-3 dst=DK5EN-93 type=T rssi=0 cnt=7 snr=-9
+~1 7920.102 202 D nbr.rec kind=ME up=132 src=DK5EN-93 type=T rssi=-91 cnt=41 snr=-11
+~1 8100.103 203 D nbr.rec kind=SNAP up=135 call=DK5EN-98 rows=9 maxrows=21 cells=24
+~1 8100.104 204 D nbr.rec kind=ROW up=135 idx=0 call=DK5EN-98 flags=1 age=0 hearers=3 verdict=UNK meshneed=NA
+~1 8100.105 205 D nbr.rec kind=ROW up=135 idx=1 call=DK5EN-93 flags=5 age=2 hearers=1 verdict=EXCL meshneed=MESH
+~1 8100.106 206 D nbr.rec kind=ENDSNAP up=135
+~1 8160.107 207 D nbr.rec kind=SYM up=136 msg=1A2B3C4D role=HASF stn=DK5EN-95 ref=DK5EN-93 snr=-10
+~1 8160.108 208 D nbr.rec kind=NEED up=136 msg=1A2B3C4D type=T class=B need=00000002 alone=00000000 slot=1 inferred=00000020
+~1 8220.109 209 D nbr.rec kind=CANCEL? up=137 msg=1A2B3C4D type=T relayer=DK5EN-93 before=00000006 after=00000000 inferred=00000020
+~1 18000.110 210 D nbr.rec kind=RPTTX up=300 len=58 text="R5;N5;DL2JA-2,7;DB0ISM-1,5;DK5EN-98,-8;DB0ED-99,-11;DL2UD-1,-12;"
+~1 18900.111 211 D nbr.rec kind=RPT up=315 src=DL2JA-2 stn=DB0ISM-1 snr=6 res=ok
+~1 18900.112 212 D nbr.rec kind=RPT up=315 src=DL2JA-2 stn=DK5EN-98 snr=-9 res=self
+~1 18900.113 213 D nbr.rec kind=RPT up=315 src=DL2JA-2 stn=OE9ZZZ-9 snr=-14 res=norow
+~1 18900.114 214 D nbr.rec kind=RPTSUM up=315 src=DL2JA-2 heard=3 k=3 full=1 applied=1
+~1 18960.115 215 D nbr.rec kind=CHECK up=316 rows=9 edges=31 extra=0 missing=0 bad=0 dup_edges=0
+~1 18960.116 216 D nbr.rec kind=SYM up=316 msg=2B3C4D5E role=VETO stn=DK5EN-95 ref=DK5EN-93 snr=-11
+~1 19020.117 217 D nbr.rec kind=DROP up=317 why=RPT src=OE1XXX-1
 ```
+
+## Verlauf: Textformat `[NBR]|KIND|...` (Firmware vor LOG-FORMAT-01)
+
+Aeltere Firmware schreibt dieselben Saetze als `[NBR]|KIND|wert|wert|...`: dieselben `kind`, dieselben
+Werte in derselben Reihenfolge wie die Namen oben. Unterschiede in der Schreibweise: Freitext von
+`RPTTX` ohne Anfuehrungszeichen, die Werte ohne Namen.
+
+Trennzeichen ist dort `|`, nicht `;`: `printfdeb()` entfernte Semikolons aus dem Format-String,
+solange `--debug csv` nicht aktiv war (`src/printfdeb_format.h`).
+
+```text
 [NBR]|CUT|132|4|2|OE1AAA-1,OE1BBB-2,OE3CCC-3,DK5EN-93
 [NBR]|EDGE|132|OE3CCC-3|DK5EN-93|T|0|7|-9
 [NBR]|ME|132|DK5EN-93|T|-91|41|-11
@@ -352,7 +386,15 @@ Median-Laenge), und `VETO`-Zaehler je `(<x>, <m>)`.
 [NBR]|DROP|317|RPT|OE1XXX-1
 ```
 
-Aeltere Mitschnitte ohne `<snr>` (bei `EDGE`/`ME`) und ohne `<inferred>` (bei `NEED`/`CANCEL?`/
+Aeltere Mitschnitte ohne `snr` (bei `EDGE`/`ME`) und ohne `inferred` (bei `NEED`/`CANCEL?`/
 `CANCEL`) bleiben gueltig -- siehe die Ruckwaertskompatibilitaets-Hinweise oben je Feld. `RPT`,
-`RPTSUM`, `RPTTX`, `DROP|RPT` und `SYM|...|VETO` (Stufe 3) fehlen in jedem Mitschnitt vor dieser
+`RPTSUM`, `RPTTX`, `DROP` mit `why=RPT` und `SYM` mit `role=VETO` (Stufe 3) fehlen in jedem Mitschnitt vor dieser
 Aenderung vollstaendig -- kein Feld, keine Zeile, kein Ersatz.
+
+`<snr>` bei `EDGE` und `ME` war dort ein nachtraeglich angehaengtes Feld; `tools/nbrlog.py`,
+`tools/nbrsnap.py` und `tools/nbrrelay.py` lesen beide Feldzahlen (mit und ohne). Text-`EDGE` aus
+einem alten Lauf filtern:
+
+```sh
+grep -vE '\[NBR\]\|EDGE\|[^|]*\|[^|]*\|[^|]*\|T\|' alt.log > alt-ohne-text.log
+```

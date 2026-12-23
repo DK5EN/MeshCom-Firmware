@@ -18,7 +18,11 @@ with the 8 kB loop task (src/main.cpp, ETH-03).
 usage: eth03_probe.py --port /dev/cu.usbmodem2101 --ip 192.168.68.66 [--n 4] [--gap 0.5]
 """
 import argparse, socket, sys, time, urllib.request, re
+from pathlib import Path
 import serial
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import ClassicTranslator, LineHold  # noqa: E402
 
 
 def http_code(ip, timeout=3.0):
@@ -34,13 +38,32 @@ class Capture:
     is itself evidence and must not end the capture."""
 
     def __init__(self, port):
-        self.port, self.s, self.lines = port, None, []
+        self.port, self.s, self.lines = port, None, []   # lines: old form, searched
+        self.raw = []                                    # as the node sent them, the --log file
+        self.hold, self.classic = LineHold(), ClassicTranslator()
+
+    def note(self, text):
+        entry = (text, time.time())
+        self.lines.append(entry)
+        self.raw.append(entry)
+
+    def feed(self, data):
+        take, given_up = self.hold.push(data)
+        for piece in given_up:   # unfinished for too long: record it, never search it
+            self.raw.append((piece.decode(errors="replace").rstrip("\r\n"), time.time()))
+        for one in take.split(b"\n"):
+            text = one.decode(errors="replace").rstrip("\r")
+            if not text:
+                continue
+            now = time.time()
+            self.raw.append((text, now))
+            self.lines.extend((x.rstrip("\n"), now) for x in self.classic.lines(text))
 
     def _open(self):
         try:
             self.s = serial.Serial(self.port, 115200, timeout=0.05)
             self.s.dtr = True   # native USB: mute without DTR
-            self.lines.append(("--- port open", time.time()))
+            self.note("--- port open")
         except (OSError, serial.SerialException):
             self.s = None
 
@@ -55,11 +78,10 @@ class Capture:
             try:
                 line = self.s.readline()
             except (OSError, serial.SerialException) as e:
-                self.lines.append((f"--- port lost: {e}", time.time()))
+                self.note(f"--- port lost: {e}")
                 self.s = None
                 continue
-            if line:
-                self.lines.append((line.decode(errors="replace").rstrip("\r\n"), time.time()))
+            self.feed(line)
 
     def send(self, cmd):
         if self.s:
@@ -95,7 +117,7 @@ def main():
     text = [l for l, _ in cap.lines]
     if a.log:
         with open(a.log, "w") as f:
-            for l, t in cap.lines:
+            for l, t in cap.raw:
                 f.write(time.strftime("%H:%M:%S", time.localtime(t)) + " " + l + "\n")
 
     reboots = [l for l in text if "RESETREAS=" in l]

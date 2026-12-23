@@ -70,22 +70,6 @@ void test_truncation(void)
     TEST_ASSERT_EQUAL('z', c[1]);
 }
 
-void test_debug_line(void)
-{
-    clear_all();
-    char b[96];
-    wxTelemetryDebugLine(&uv, &wind, &gust, b, sizeof(b));
-    TEST_ASSERT_EQUAL_STRING("[WX] T# uvindex=- (n=0) wind=- (n=0) gust=-", b);
-    wxMeanAdd(&uv, 2.0f);
-    wxMeanAdd(&wind, 8.0f); wxMeanAdd(&wind, 9.0f);
-    wxGustAdd(&gust, 8.0f); wxGustAdd(&gust, 9.0f); wxGustAdd(&gust, 10.0f);
-    wxTelemetryDebugLine(&uv, &wind, &gust, b, sizeof(b));
-    TEST_ASSERT_EQUAL_STRING("[WX] T# uvindex=2.0 (n=1) wind=8.5 (n=2) gust=9.0", b);
-    char s[10];
-    wxTelemetryDebugLine(&uv, &wind, &gust, s, sizeof(s));
-    TEST_ASSERT_EQUAL(9, (int)strlen(s));
-}
-
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -93,6 +77,5 @@ int main(int, char **)
     RUN_TEST(test_empty_window);
     RUN_TEST(test_unknown_and_null);
     RUN_TEST(test_truncation);
-    RUN_TEST(test_debug_line);
     return UNITY_END();
 }

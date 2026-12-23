@@ -30,7 +30,7 @@
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "0aaf8407644d0bdb",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "3af82b0d24888855",
-        "src/lora_functions.cpp::doTX": "a20519302679e755"
+        "src/lora_functions.cpp::doTX": "39583be704e7c151"
       },
       "reviewed": "2026-12-23",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
@@ -57,10 +57,10 @@
       ],
       "hashes": {
         "src/ext_queue_core.h::extQueueWrite": "bf9db3f0e4af12e4",
-        "src/extudp_functions.cpp::queueExtern": "ead6c975f6416d9b",
+        "src/extudp_functions.cpp::queueExtern": "b9251c4bf848253f",
         "src/extudp_functions.cpp::flushExternQueue": "aaeae38e09010491"
       },
-      "reviewed": "2026-12-05",
+      "reviewed": "2026-12-23",
       "review_depth": "writer and the single-producer claim read; reader anchored only"
     },
     {
@@ -125,10 +125,10 @@
         "src/byte_fifo.cpp::bf_pop": "3a0f86ca77a8f290",
         "src/byte_fifo.cpp::bf_iter_begin": "4ce18cc757b29ebf",
         "src/byte_fifo.cpp::bf_iter_next": "74d07f70f7940895",
-        "src/esp32/udp_drain_esp32.cpp::*": "1da7005e61278243",
-        "src/nrf52/udp_drain_nrf52.cpp::*": "7781ee034b54a8c1"
+        "src/esp32/udp_drain_esp32.cpp::*": "4ccf68e05eeec407",
+        "src/nrf52/udp_drain_nrf52.cpp::*": "1a6d718739c73d62"
       },
-      "reviewed": "2026-12-05",
+      "reviewed": "2026-12-23",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {
@@ -160,12 +160,12 @@
         }
       ],
       "hashes": {
-        "src/net_console.cpp::authTask": "27e0dccd02e066e8",
-        "src/net_console.cpp::teardownClient": "849a42f558508b15",
+        "src/net_console.cpp::authTask": "dd94272fabebfa8e",
+        "src/net_console.cpp::teardownClient": "304330412234fdec",
         "src/net_console.cpp::teardownIfCurrent": "ed40165d85667378",
-        "src/net_console.cpp::loopNetConsole": "40705d4f745a22ad",
-        "src/net_console.cpp::stopNetConsole": "5cb78c2703a07a98",
-        "src/net_console.cpp::startNetConsole": "01dc8277936fd5c0",
+        "src/net_console.cpp::loopNetConsole": "a6c66d8cbe60e202",
+        "src/net_console.cpp::stopNetConsole": "6fa4a1d028736193",
+        "src/net_console.cpp::startNetConsole": "9f5dc7453a7a2284",
         "src/net_console.cpp::netConsoleRead": "a0b477b5eb3772d0",
         "src/net_console_slot.h::netConsoleSlotMayPreempt": "5ed444047d5c1088",
         "src/net_console_slot.h::netConsoleSlotRxSeen": "27fcc38d9a87231d",
@@ -263,14 +263,14 @@
         }
       ],
       "hashes": {
-        "src/dedup_functions.cpp::is_new_packet": "20727684034c1aa6",
+        "src/dedup_functions.cpp::is_new_packet": "4237a5d6a1caed81",
         "src/txring_functions.cpp::getNextTxSlot": "99c817c45fe1dca4",
         "src/csma_timing.h::csmaSlotsForPrio": "de0794b7ddcdf268",
         "src/csma_timing.h::csmaTimeoutPrio": "7de5c02ac85b304a",
         "src/csma_timing.h::csmaRearm": "49de83fbb82bcd2b",
         "src/csma_timing.h::csmaShouldRearm": "1e660d2f4e4f6f3e"
       },
-      "reviewed": "2026-12-19",
+      "reviewed": "2026-12-23",
       "review_depth": "model written from the code 2026-11-27 (FORMAL-02 wave 5): today's rules fail DeafNotFirst and RedundantRelayBound for a loud-but-deaf node; candidate rule (noise-scaled hold plus cancel on a heard copy) holds both; operator decision open (RELAY-ORDER-01)"
     }
   ]

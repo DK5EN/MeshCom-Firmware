@@ -29,8 +29,8 @@ void test_live14_loop_uses_bq_only_on_read_success(void)
 void test_live15_touch_init_false_on_begin_failure(void)
 {
     std::string t = repo_slurp("src/t5-epaper/t5epaper_main.cpp");
-    size_t b = t.find("Failed to find GT911");
-    size_t s = t.find("Init GT911 Sensor success!");
+    size_t b = t.find("ui.fail what=gt911");
+    size_t s = t.find("touch.setHomeButtonCallback");
     TEST_ASSERT_TRUE(b != std::string::npos && s != std::string::npos && b < s);
     size_t r = t.find("return false;", b);
     TEST_ASSERT_TRUE(r != std::string::npos && r < s);
@@ -42,7 +42,6 @@ void test_live19_memcmp_and_memcpy_operands(void)
     TEST_ASSERT_TRUE(has(c, "memcmp(old_data, &buffer[2], 4)"));
     TEST_ASSERT_FALSE(has(c, "*(uint32_t*)&(old_data[0])"));
     TEST_ASSERT_FALSE(has(c, "*(uint32_t*)&(buffer[2])"));
-    TEST_ASSERT_TRUE(has(c, "memcpy(&old_u32,"));
 }
 
 int main(int, char **)

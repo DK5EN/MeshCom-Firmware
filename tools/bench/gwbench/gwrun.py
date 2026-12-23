@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import mc_console  # noqa: E402
+from meshlog_input import classic_view  # noqa: E402
 MOCK_SSH = "rpizero.local"
 MOCK_DIR = "gwmock"          # ~/gwmock on the pi
 ALLOWED_HOSTS: set = set()   # filled from the resolved node addresses
@@ -61,9 +62,10 @@ class Node:
         open(self.cmd, "a").write(c + "\n")
 
     def text(self, since: int = 0) -> str:
+        """The log since byte `since` as the patterns read it: new-format lines in the old form."""
         try:
-            with open(self.log, errors="replace") as f:
-                f.seek(since); return f.read()
+            with open(self.log, "rb") as f:
+                f.seek(since); return classic_view(f.read()).decode("utf-8", "replace")
         except OSError:
             return ""
 

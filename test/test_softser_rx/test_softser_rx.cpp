@@ -267,7 +267,7 @@ static void test_src_trigger_during_receive_is_deferred(void)
     TEST_ASSERT_TRUE_MESSAGE(act != std::string::npos, "no active-receive guard");
     std::string guard = loopFn.substr(act, 300);
     TEST_ASSERT_TRUE_MESSAGE(has(guard, "softserPending = true"), "trigger during receive is not remembered");
-    TEST_ASSERT_TRUE_MESSAGE(has(guard, "Serial.print"), "trigger during receive is not logged");
+    TEST_ASSERT_TRUE_MESSAGE(has(guard, "io.softser what=query why=rx_busy"), "trigger during receive is not logged");
     std::string appFn = fnBody(src, "bool appSOFTSER(int ID)");
     TEST_ASSERT_TRUE_MESSAGE(has(appFn, "softserPending"), "pending query is never run");
 }

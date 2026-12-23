@@ -263,6 +263,7 @@
 
 #include "configuration_default.h"
 #include "nbr_matrix.h"   // global types: NbrMatrix, NbrMask, ... (env rows)
+#include <nbr_log_capture.h>   // global: the matrix source is included inside namespaces below
 
 // Dense reference, always 21 rows (it cannot be anything else: its masks are
 // uint32 and nbrBit() drops every index >= 32).
@@ -798,7 +799,7 @@ struct DenseA
     {                                                                                                     \
         typedef ::NbrMatrix Mat;                                                                          \
         static const char *name() { return #NS; }                                                         \
-        static void set_log(void (*fn)(const char *)) { NS::nbrLog = fn; }                                \
+        static void set_log(void (*fn)(const char *)) { g_nbr_capture = fn; NS::nbrLogOn = fn != NULL; }  \
         static bool own_is(const Mat &m, const char *c) { return NS::nbrOwnCallIs(m, c); }                \
         static void init(Mat &m, const char *c, uint16_t t) { NS::nbrInit(m, c, t); }                     \
         static void set_gw0(Mat &m) { NS::nbrRowSetFlag(m, 0, NBR_FLAG_GW); }                             \
@@ -1570,9 +1571,10 @@ void setUp(void) {}
 void tearDown(void)
 {
     dense::nbrLog = NULL;
-    edge::nbrLog = NULL;
+    g_nbr_capture = NULL;
+    edge::nbrLogOn = false;
 #ifndef NBR_REPLAY_PRODUCTION
-    edge_deferred::nbrLog = NULL;
+    edge_deferred::nbrLogOn = false;
 #endif
     g_capture = NULL;
 }

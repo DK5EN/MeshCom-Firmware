@@ -157,13 +157,19 @@ def test_clock_request_keeps_the_time() -> None:
     assert back("clock.ntp res=ok") == ["TimeClient now (UTC):"]
 
 
-def test_gateway_hold_line_comes_back_with_its_prefix_once() -> None:
-    assert back('gw.hold text="drop;age;total;3"') == ["[GW];hold;drop;age;total;3"]
-    assert read_old("[GW];hold;outage;end;held;2").values["text"] == "outage;end;held;2"
-    src = (ROOT / "src" / "udp_functions.cpp").read_text(encoding="utf-8")
-    assert re.search(r'udpHoldLog\(const char \*l\)\s*\{[^}]*"\[GW\];hold;"', src), (
-        "udpHoldLog keeps the old prefix"
-    )
+def test_gateway_hold_lines_keep_their_values() -> None:
+    for old in (
+        "[GW];hold;drop;age;total;3",
+        "[GW];hold;outage;end;dur_s;61;held;2;drop_full;0;drop_age;1",
+        "[GW];hold;replay;done;replayed;4;held;0;drop_full;0;drop_age;1",
+    ):
+        new = read_old(old)
+        assert new.event == "gw.hold" and "text" not in new.values, old
+        again = [
+            re.sub(r"^\d\d:\d\d:\d\d ", "", x.rstrip("\n"))
+            for x in classic_lines(convert_lines([old + "\n"]))
+        ]
+        assert old in again
 
 
 # -- one occurrence, one core event
@@ -203,3 +209,53 @@ def test_the_firmware_prints_one_core_line_per_occurrence() -> None:
     assert len([c for c in calls if c.startswith("tx.start")]) == 1
     assert [c for c in calls if c.startswith("tx.fail why=done")] == []
     assert len([c for c in calls if c.startswith(("rx.drop why=crc", "rx.drop why=rx_error"))]) == 1
+
+
+# -- one new line that stands for several old ones
+
+
+@pytest.mark.parametrize(
+    ("body", "old"),
+    [
+        (
+            "gps.fix fix=yes sats=7 hdop=1.2 utc=09:00:00 date=2026.12.23 lat=48.1 lon=11.2 alt=400.0",
+            [
+                "[GPS ]...fix:yes sat:7 hdop:1.2",
+                "[GPS ]...Time <UTC>: 09:00:00 / Date: 2026.12.23",
+                "[GPS ]...position  : lat:48.1 lon:11.2 alt:400.0",
+            ],
+        ),
+        (
+            "gps.fix fix=no sats=3 hdop=9.9 utc=09:00:03 date=2026.12.23",
+            [
+                "[GPS ]...fix:no sat:3 hdop:9.9",
+                "[GPS ]...Time <UTC>: 09:00:03 / Date: 2026.12.23",
+            ],
+        ),
+        (
+            "tx.gate from=IDLE to=TX_PREPARE rc=0 qlen=3 cad_attempt=2",
+            [
+                "[MC-SM] IDLE -> TX_PREPARE rc=0",
+                "[MC-DBG] TX_GATE_ENTER qlen=3 cad_attempt=2",
+            ],
+        ),
+        (
+            "radio.util rx_ms=100 tx_ms=50 util=3 onrx_max_ms=20 warn=1 limit_ms=50",
+            [
+                "[MC-DBG] CHANNEL_UTIL rx=100ms tx=50ms util=3%",
+                "[MC-DBG] ONRXDONE_STATS max=20ms warn=1 (>50ms)",
+            ],
+        ),
+        (
+            "eth.state ip=1.2.3.4 gw=1.2.3.1 dns=1.1.1.1 mask=255.255.255.0",
+            [
+                "Ethernet.localIP(): 1.2.3.4",
+                "My IP address: 1.2.3.4",
+                "Default GW address: 1.2.3.1",
+                "DNS address: 1.1.1.1",
+            ],
+        ),
+    ],
+)
+def test_a_joined_line_comes_back_as_all_its_old_lines(body: str, old: list[str]) -> None:
+    assert back(body) == old

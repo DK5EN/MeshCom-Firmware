@@ -739,7 +739,7 @@ void test_schedule_module_cannot_start_an_install(void)
     TEST_ASSERT_TRUE(s.find("#define AU_AUTO_INSTALL") == std::string::npos);
     // the due branch of the caller: logs and nothing else, and sits outside #if AU_AUTO_INSTALL
     const std::string n = readRepoFile("src/esp32/fw_update_net.cpp");
-    const size_t at = n.find("[AU];sched;due;blocked;auto_install_off");
+    const size_t at = n.find("au.state step=sched_due why=auto_off");
     TEST_ASSERT_TRUE_MESSAGE(at != std::string::npos, "due log line missing");
     const size_t end = n.find("\n}\n", at);
     TEST_ASSERT_TRUE(end != std::string::npos);

@@ -152,6 +152,7 @@ static void world_for(const Scenario &sc, int side)
     bEXTUDP = c.ext;
     hasExternIPaddress = c.ext;
     bDisplayInfo = c.info;
+    bDisplayLog = c.info;
     bUDPLOG = c.info;
     bDEBUG = c.info;
     g_ms_mode_own = c.store;
@@ -180,7 +181,72 @@ static IPAddress src_ip_for(const Scenario &sc)
 
 static void put(std::map<std::string, std::string> &st, const char *k, const std::string &v) { st[k] += v; }
 
-static Obs observe(int ret)
+// The live handler writes structured log lines (mesh_log.h), the frozen copies the old text. The
+// live lines are turned back into the old ones, with every value, and the two are then compared
+// line by line. Lines of shared modules are "~1" lines on both sides and are compared whole but
+// for the running number.
+static long g_gw_rx_lines = 0, g_own_echo_lines = 0, g_gwi_lines = 0;
+
+static std::string value_of(const std::string &rest, const char *name)
+{
+    const std::string key = std::string(" ") + name + "=";
+    size_t a = rest.find(key);
+    if (a == std::string::npos) return "";
+    a += key.size();
+    return rest.substr(a, rest.find(' ', a) - a);
+}
+static bool begins(const std::string &s, const char *start) { return s.rfind(start, 0) == 0; }
+
+// What the frozen handlers printed with printfdeb(), which this build discards: no old line to
+// compare with.
+static bool printfdeb_line(const std::string &rest)
+{
+    static const char *const start[] = {"gw.rx kind=GATE", "gw.debug dir=down path=", "gw.debug dir=down len=",
+                                        "gw.pkt why=too_long", "gw.fail ", "gw.conf ", "udp.fail why=zeros ",
+                                        "ring.stop why=server_ack ", "msg.ack by=udp ", "msg.held ", "msg.dup "};
+    for (const char *s : start)
+        if (begins(rest, s)) return true;
+    return false;
+}
+
+static std::string console_of(const std::string &out, bool live)
+{
+    std::string r;
+    std::istringstream in(out);
+    for (std::string l; std::getline(in, l);)
+    {
+        if (!begins(l, "~1 ")) { r += l + "\n"; continue; }
+        std::istringstream head(l);
+        std::string mark, up, number, level, rest;
+        head >> mark >> up >> number >> level;
+        std::getline(head, rest);
+        if (!rest.empty()) rest.erase(0, 1);
+        std::string digits = up;
+        digits.erase(std::remove(digits.begin(), digits.end(), '.'), digits.end());
+        const std::string ms = std::to_string(std::stoull(digits));
+        if (live && begins(rest, "gw.rx kind=") && !begins(rest, "gw.rx kind=GATE"))
+        {
+            g_gw_rx_lines++;
+            r += "[GW];rx;type;" + value_of(rest, "kind") + ";len;" + value_of(rest, "len") + ";ms;" + ms + "\n";
+        }
+        else if (live && begins(rest, "gw.pkt why=own_echo"))
+        {
+            g_own_echo_lines++;
+            r += "[GW] own msg reflected, not queued\n";
+        }
+        else if (live && begins(rest, "gw.pkt dir=down msg="))
+        {
+            g_gwi_lines++;
+            r += "[LOG] GWI x" + value_of(rest, "msg") + " " + value_of(rest, "type") + " H" + value_of(rest, "hop") +
+                 " from=" + value_of(rest, "src") + " t=" + ms + "\n";
+        }
+        else if (!(live && printfdeb_line(rest)))
+            r += up + " " + level + " " + rest + "\n";
+    }
+    return r;
+}
+
+static Obs observe(int ret, bool live)
 {
     Obs o;
     o.ret = ret;
@@ -190,7 +256,7 @@ static Obs observe(int ret)
     auto &st = o.state;
     std::string t;
 
-    for (const auto &p : g_printed) t += p.source + "|" + p.tail + ";";
+    for (const auto &p : g_printed) t += p.source + "|" + p.via + ";";
     put(st, "printed", t); t.clear();
     for (const auto &s : g_dropped) t += s + ";";
     put(st, "dropped_unconfigured", t); t.clear();
@@ -230,7 +296,7 @@ static Obs observe(int ret)
     for (const auto &l : g_nbr_lines) t += l + ";";
     put(st, "nbr_log", t); t.clear();
 
-    put(st, "serial", Serial.captured());
+    put(st, "serial", console_of(Serial.captured(), live));
 
     // handler-visible globals (nRF52 members and ESP32 globals both: a handler
     // writing to the wrong platform's state is a difference too)
@@ -278,7 +344,7 @@ static Obs run_handler(const Scenario &sc, int side, bool frozen, bool with_tail
         ret = side ? handleUdpFrame_nrf52_frozen(buf, (int)n, ip) : handleUdpFrame_esp32_frozen(buf, (int)n, ip);
     else
         ret = side ? handleUdpFrame_nrf52(buf, (int)n, ip) : handleUdpFrame_esp32(buf, (int)n, ip);
-    Obs o = observe(ret);
+    Obs o = observe(ret, !frozen);
     o.newid = stat_newid.load();
     o.ring_hit = sc.known_id ? dedup_ring_entries(sc.msg_id) : -1;
     return o;
@@ -381,7 +447,7 @@ static std::vector<size_t> sink_positions(const std::vector<std::string> &v, con
     for (size_t i = 0; i < v.size(); i++) if (sink_name(v[i]) == name) out.push_back(i);
     return out;
 }
-// text between two markers of a PRINT sink line ("... dst=X dst_path=Y tail=Z")
+// text between two markers of a PRINT sink line ("... dst=X dst_path=Y via=Z")
 static std::string between(const std::string &l, const char *from, const char *to)
 {
     size_t a = l.find(from);
@@ -392,7 +458,7 @@ static std::string between(const std::string &l, const char *from, const char *t
 }
 static std::string print_masked(const std::string &l)   // the PRINT line without its dst_path field
 {
-    size_t a = l.find(" dst_path="), b = l.find(" tail=");
+    size_t a = l.find(" dst_path="), b = l.find(" via=");
     if (a == std::string::npos || b == std::string::npos || b < a) return l;
     return l.substr(0, a) + l.substr(b);
 }
@@ -486,7 +552,7 @@ static std::string compare_obs(const Obs &fa, const Obs &fb, int side, const Sce
             {
                 // the live line prints the destination path reset to the destination call
                 for (const auto &l : pb)
-                    if (between(l, " dst_path=", " tail=") != between(l, " dst=", " dst_path="))
+                    if (between(l, " dst_path=", " via=") != between(l, " dst=", " dst_path="))
                         goto fail;
                 tg.c7 = true;
             }
@@ -883,6 +949,10 @@ static void test_diff_totals_and_coverage(void)
     TEST_ASSERT_TRUE(T.with_rm >= 20);
     TEST_ASSERT_TRUE(T.with_settings >= 20);
     TEST_ASSERT_TRUE(T.with_server_stamp >= 5000);
+    // the console comparison must have had lines of every translated kind
+    TEST_ASSERT_TRUE_MESSAGE(g_gw_rx_lines >= 100, "no gateway receive lines compared");
+    TEST_ASSERT_TRUE_MESSAGE(g_own_echo_lines >= 1, "no own-echo line compared");
+    TEST_ASSERT_TRUE_MESSAGE(g_gwi_lines >= 100, "no gateway injection lines compared");
     // the whitelist must stay exercised, or it could hide nothing and prove nothing
     TEST_ASSERT_TRUE_MESSAGE(T.d1 >= 100, "D1 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.d2 >= 100, "D2 whitelist not exercised");

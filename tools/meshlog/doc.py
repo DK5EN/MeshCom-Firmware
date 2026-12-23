@@ -69,6 +69,7 @@ SWITCHES = {
     "bUDPLOG": "`--udplog on`",
     "bOledLog": "`--oledlog on`",
     "bTDECKDEBUG": "the keyboard debug switch of T-Deck devices",
+    "--debug or bTDECKDEBUG": "`--debug on`; key repeat: the keyboard debug switch of T-Deck devices",
     "bDisplayCont": "`--setcont on`",
     "bDisplayCont->always": "none, always written (the old line needed `--setcont on`)",
     "bDisplayInfo": "`--setinfo on` (`--loradebug on` sets it too)",

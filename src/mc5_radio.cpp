@@ -6,6 +6,7 @@
 #if MC5_RADIO
 
 #include "debugconf.h"      // Serial -> MSerial (also on the network console)
+#include "mesh_log.h"
 #include "mc5_codec.h"
 #include "mc5_extra.h"          // further position values of the own copy
 #include "test_inject.h"        // bench: --inject sens
@@ -134,22 +135,14 @@ void mc5LogSkip(const char *why)
     if(g_mc5.copyRouted)
         routeDropped(g_mc5.copyId);
     g_mc5.copyRouted = false;
-    Serial.printf("[MC5];skip;id;%08X;why;%s\n", (unsigned)g_mc5.copyId, why);
+    mlog('I', "mc5.drop what=skip msg=%08X why=%s", (unsigned)g_mc5.copyId, why);
 }
 
 void mc5LogTx(uint32_t wait)
 {
     g_mc5.copyRouted = false;   // it is on air
-#if MC5_NRF
-    // Print::printf() of the Adafruit core formats into 256 bytes and writes the length it WANTED: a long hex tail goes out apart.
-    Serial.printf("[MC5];tx;id;%08X;len4;%u;len5;%u;wait;%lu;hex;", (unsigned)g_mc5.copyId, (unsigned)g_mc5.len4, (unsigned)g_mc5.len5,
-                  (unsigned long)wait);
-    Serial.print(hexLine(g_mc5.copy, g_mc5.len5));
-    Serial.print("\n");
-#else
-    Serial.printf("[MC5];tx;id;%08X;len4;%u;len5;%u;wait;%lu;hex;%s\n", (unsigned)g_mc5.copyId, (unsigned)g_mc5.len4,
-                  (unsigned)g_mc5.len5, (unsigned long)wait, hexLine(g_mc5.copy, g_mc5.len5));
-#endif
+    mlog('I', "mc5.tx msg=%08X len4=%u len5=%u wait=%lu hex=%s", (unsigned)g_mc5.copyId, (unsigned)g_mc5.len4,
+         (unsigned)g_mc5.len5, (unsigned long)wait, hexLine(g_mc5.copy, g_mc5.len5));
 }
 
 // Work space of the copy functions below. One frame, static on the RAK4631 (loop task, 4 kB stack).
@@ -240,13 +233,13 @@ static int mc5RouteCopy(uint8_t *copy, int n, size_t cap)
     int m = mc5Encode(f, s_tmp, sizeof(s_tmp));
     if(m <= 0 || (size_t)m > cap)
     {
-        Serial.printf("[MC5];route;id;%08X;tx;err;%d\n", (unsigned)f.id, m);
+        mlog('W', "mc5.route msg=%08X dir=tx err=%d", (unsigned)f.id, m);
         routeDropped(f.id);
         return n;
     }
     memcpy(copy, s_tmp, (size_t)m);
-    Serial.printf("[MC5];route;id;%08X;tx;type;%u;targeted;%d;hop;%u;relays;%u\n", (unsigned)f.id, (unsigned)f.type, f.targeted ? 1 : 0,
-                  (unsigned)f.hop, (unsigned)f.relayCount);
+    mlog('I', "mc5.route msg=%08X dir=tx mtype=%u targeted=%d hops=%u relays=%u", (unsigned)f.id, (unsigned)f.type, f.targeted ? 1 : 0,
+         (unsigned)f.hop, (unsigned)f.relayCount);
     return m;
 }
 
@@ -305,9 +298,9 @@ static bool mc5RouteRx(Mc5Frame &f)
                          f.relay[f.relayCount - f.hop] == mc5CallHash(me.call, me.ssid, 0);
         g_mc5.rxCarry = foreign && (v == MC5_RR_FORWARD || (v == MC5_RR_NORMAL && !known));
         if(f.targeted || f.type >= MC5_EXT_FIRST)
-            Serial.printf("[MC5];route;id;%08X;rx;type;%u;targeted;%d;hop;%u;relays;%u;res;%s\n", (unsigned)f.id, (unsigned)f.type,
-                          f.targeted ? 1 : 0, (unsigned)f.hop, (unsigned)f.relayCount,
-                          v == MC5_RR_FORWARD ? "forward" : v == MC5_RR_SILENT ? "silent" : "flood");
+            mlog('I', "mc5.route msg=%08X dir=rx mtype=%u targeted=%d hops=%u relays=%u res=%s", (unsigned)f.id, (unsigned)f.type,
+                 f.targeted ? 1 : 0, (unsigned)f.hop, (unsigned)f.relayCount,
+                 v == MC5_RR_FORWARD ? "forward" : v == MC5_RR_SILENT ? "silent" : "flood");
     }
     else if(f.targeted)
         g_mc5.rxRoute = MC5_RR_SILENT;
@@ -338,13 +331,7 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
     if(err != 0)
     {
         g_mc5.rxBad++;
-#if MC5_NRF
-        Serial.printf("[MC5];rxbad;len;%u;err;%d;hex;", (unsigned)size, err);
-        Serial.print(hexLine(payload, size, 1));
-        Serial.print("\n");
-#else
-        Serial.printf("[MC5];rxbad;len;%u;err;%d;hex;%s\n", (unsigned)size, err, hexLine(payload, size));
-#endif
+        mlog('W', "mc5.drop why=bad_rx len=%u err=%d hex=%s", (unsigned)size, err, hexLine(payload, size, 1));
         return false;
     }
     g_mc5.rxOk++;
@@ -361,32 +348,24 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
     g_mc5.rxHead = (uint8_t)((g_mc5.rxHead + 1) % MC5_RX_KEEP);
     if(g_mc5.rxCount < MC5_RX_KEEP)
         g_mc5.rxCount++;
-#if MC5_NRF
-    Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;", (unsigned)f.id, (unsigned)size, rssi, snr);
-    Serial.print(hexLine(payload, size, 1));
-    Serial.print("\n");
-#else
-    Serial.printf("[MC5];rx;id;%08X;len;%u;rssi;%d;snr;%d;hex;%s\n", (unsigned)f.id, (unsigned)size, rssi, snr, hexLine(payload, size));
-#endif
+    mlog('I', "mc5.rx msg=%08X len=%u rssi=%d snr=%d hex=%s", (unsigned)f.id, (unsigned)size, rssi, snr, hexLine(payload, size, 1));
 
-    // MC5-FORMAT-01: the further values of a received position, one line (format in mc5_radio.h); unknown numbers the same way.
-    // Built in one buffer: the Adafruit Print::printf() formats into 256 bytes only.
+    // MC5-FORMAT-01: the further values of a received position, one line ("no=val;..."); unknown numbers the same way.
     if(f.extraCount > 0)
     {
         char line[160], who[14];
         if(!mc5CallFormat(f.call, f.ssid, who, sizeof(who)))
             snprintf(who, sizeof(who), "%s", f.call);
-        int l = snprintf(line, sizeof(line), "[MC5];rx;more;%s", who);
-        for(uint8_t i = 0; i < f.extraCount && l > 0 && (size_t)l + 16 < sizeof(line); i++)
-            l += snprintf(line + l, sizeof(line) - (size_t)l, ";%u=%ld", (unsigned)f.extra[i].no, (long)f.extra[i].val);
-        Serial.print(line);
-        Serial.print("\n");
+        int l = 0;
+        for(uint8_t i = 0; i < f.extraCount && l >= 0 && (size_t)l + 16 < sizeof(line); i++)
+            l += snprintf(line + l, sizeof(line) - (size_t)l, i ? ";%u=%ld" : "%u=%ld", (unsigned)f.extra[i].no, (long)f.extra[i].val);
+        mlog('I', "mc5.rx res=more sender=%s text=\"%s\"", who, line);
     }
 
     // MC5-ROUTE-01: personal messages and their ACKs: learn, decide about the own turn, then the plain form (types 16 and 17 become 4 and 0)
     if(mc5RouteHandles(f) && !mc5RouteRx(f))
     {
-        Serial.printf("[MC5];rx4;id;%08X;res;drop;why;route\n", (unsigned)f.id);
+        mlog('I', "mc5.rx msg=%08X res=drop why=route", (unsigned)f.id);
         return false;
     }
 
@@ -394,7 +373,7 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
     if(mc5RouteDecide(f) == MC5_ROUTE_EXTENSION)
     {
         g_mc5.rxExt++;
-        Serial.printf("[MC5];rx4;id;%08X;res;ext;type;%u\n", (unsigned)f.id, (unsigned)f.type);
+        mlog('I', "mc5.rx msg=%08X res=ext mtype=%u", (unsigned)f.id, (unsigned)f.type);
         if(!test_inject_mc5_rxdrop(payload, size))   // bench: --inject rxdrop (INSTRUMENT only)
             mc5AppRadioIn(payload, size);   // MC5-APP-01: types 16 to 31 but 24, raw as received; copies only (radio task on the RAK4631)
         return false;
@@ -403,7 +382,7 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
     {
         // not a message mc5RouteHandles() knows (position, HEY, long text part, RM1): nobody sends that; flooding it would be wrong
         g_mc5.rxTargeted++;
-        Serial.printf("[MC5];rx4;id;%08X;res;targeted;relays;%u\n", (unsigned)f.id, (unsigned)f.relayCount);
+        mlog('I', "mc5.rx msg=%08X res=targeted relays=%u", (unsigned)f.id, (unsigned)f.relayCount);
         return false;
     }
     Mc4Env env;
@@ -420,7 +399,7 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
         int r = -n;
         if(r > 0 && r < MC4_DROP_COUNT)
             g_mc5.drop4[r]++;
-        Serial.printf("[MC5];rx4;id;%08X;res;drop;why;%s\n", (unsigned)f.id, mc4DropName(n));
+        mlog('I', "mc5.rx msg=%08X res=drop why=%s", (unsigned)f.id, mc4DropName(n));
         mc5RouteRxEnd(false);
         return false;
     }
@@ -428,9 +407,9 @@ bool mc5OnRx(const uint8_t *payload, size_t size, int rssi, int snr, uint8_t **m
     g_mc5.relayUnknown += info.unknownRelays;
     g_mc5.hnDropped += info.hnDropped;
     g_mc5.rxGap = mc4PathGap(info);
-    Serial.printf("[MC5];rx4;id;%08X;res;handed;len4;%d;relays;%u;unknown;%u;gap;%u;hn_dropped;%u;sender;%s\n", (unsigned)f.id, n,
-                  (unsigned)info.relays, (unsigned)info.unknownRelays, (unsigned)g_mc5.rxGap, (unsigned)info.hnDropped,
-                  info.senderKnown ? "known" : "unknown");
+    mlog('I', "mc5.rx msg=%08X res=handed len4=%d relays=%u unknown=%u gap=%u hn_dropped=%u sender=%s", (unsigned)f.id, n,
+         (unsigned)info.relays, (unsigned)info.unknownRelays, (unsigned)g_mc5.rxGap, (unsigned)info.hnDropped,
+         info.senderKnown ? "known" : "unknown");
     *mc4 = rebuilt;
     *mc4Len = (uint16_t)n;
     return true;
@@ -500,7 +479,7 @@ void mc5AppReturn(const char *why)
     if(mc5AppTxTake(g_mc5.copy, sizeof(g_mc5.copy)) == 0)
         return;
     mc5AppTxEnded(false, (uint32_t)millis());
-    Serial.printf("[MC5];app;return;%s\n", why);
+    mlog('W', "mc5.app_tx res=return why=%s", why);
 }
 
 void mc5AppTxOff(void)
@@ -536,13 +515,7 @@ void mc5AppRadioTick(void)
 
 void mc5LogAppTx(size_t len, uint32_t airMs)
 {
-#if MC5_NRF
-    Serial.printf("[MC5];app;tx;len;%u;air;%lu;hex;", (unsigned)len, (unsigned long)airMs);
-    Serial.print(hexLine(g_mc5.copy, len));
-    Serial.print("\n");
-#else
-    Serial.printf("[MC5];app;tx;len;%u;air;%lu;hex;%s\n", (unsigned)len, (unsigned long)airMs, hexLine(g_mc5.copy, len));
-#endif
+    mlog('I', "mc5.app_tx len=%u air=%lu hex=%s", (unsigned)len, (unsigned long)airMs, hexLine(g_mc5.copy, len));
 }
 
 static void mc5RoutePrint(void)

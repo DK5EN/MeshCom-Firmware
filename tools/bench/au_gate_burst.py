@@ -22,6 +22,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import ClassicTranslator  # noqa: E402
+
 PAGES = "messages wx position mheard path neighbours rxlog setup remote info messages mheard path setup info".split()
 RE_OK = re.compile(r"\[AU\];check;tag;")
 RE_FAIL = re.compile(r"\[AU\];fail;(\S+)")
@@ -89,7 +92,8 @@ def main() -> int:
     ser = serial.Serial()
     ser.port, ser.baudrate, ser.timeout, ser.dtr, ser.rts = args.port, 115200, 0.2, False, False
     ser.open()
-    lines: list[str] = []
+    lines: list[str] = []  # old form, the log file the node's
+    classic = ClassicTranslator()
     buf = b""
 
     def pump(seconds: float) -> None:
@@ -101,7 +105,7 @@ def main() -> int:
                 while b"\n" in buf:
                     raw, _, buf = buf.partition(b"\n")
                     text = raw.decode(errors="replace").rstrip()
-                    lines.append(text)
+                    lines.extend(x.rstrip("\n") for x in classic.lines(text))
                     f.write(text + "\n")
 
     pump(args.boot_s)

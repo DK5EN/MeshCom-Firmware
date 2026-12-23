@@ -7,6 +7,7 @@
 // gehoert" lesen -- deshalb hier Ende-zu-Ende.
 #include <unity.h>
 #include <string.h>
+#include <nbr_log_capture.h>   // before the matrix source
 #include "../../src/nbr_matrix.cpp"
 #include "../../src/nbr_report_policy.h"
 
@@ -166,9 +167,11 @@ void test_full_edge_pool_evicts_oldest_edge_not_touching_row_zero(void)
     snprintf(path, sizeof(path), "%s,%s", cx, cy);
 
     g_log[0] = '\0';
-    nbrLog = log_capture;
+    g_nbr_capture = log_capture;
+    nbrLogOn = true;
     nbrNoteFrame(p, path, '!', NULL, false, -80, 5, 200);
-    nbrLog = NULL;
+    nbrLogOn = false;
+    g_nbr_capture = NULL;
 
     // Die aelteste Kante ueberhaupt ist eine Kante an mir (Minute 1); weichen
     // muss aber die aelteste Fremdkante (Minute 10).

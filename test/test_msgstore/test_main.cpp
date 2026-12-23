@@ -10,6 +10,9 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
+
+#include <Arduino.h>
 
 #include <msgstore_api.h>
 
@@ -1166,6 +1169,20 @@ static void test_format_line_content(void)
     TEST_ASSERT_NOT_NULL(strstr(buf, "stored=1"));
 }
 
+// The 5 minute log line carries the same counters as the --mbox answer.
+static void test_log_stats_line(void)
+{
+    msgstoreConfigure(MSGSTORE_OWN, MSGSTORE_SLOTS_DEFAULT, MSGSTORE_HOLD_DEFAULT_H);
+    msgstoreStore("OE1ABC", "DK5EN-9", 1, "a", 1);
+
+    Serial.clear();
+    msgstoreLogStats();
+    const std::string s = Serial.captured();
+    TEST_ASSERT_TRUE(s.compare(0, 3, "~1 ") == 0 && s.back() == '\n');
+    TEST_ASSERT_TRUE(s.find(" I msg.mbox mode=own used=1 size=50 active=0 stored=1 refr=0 deliv=0 acks=0 "
+                            "dropt=0 dropc=0 drops=0 peers=0 blk=0 sto=0 sto_size=0 tomb=0\n") != std::string::npos);
+}
+
 // ------------------------------------------------------------ stage 4: notice
 
 static void test_new_slot_sets_notice_pending_when_enabled(void)
@@ -1850,6 +1867,7 @@ int main(int, char **)
     RUN_TEST(test_shrink_slots_frees_stranded_entries);
 
     RUN_TEST(test_format_line_content);
+    RUN_TEST(test_log_stats_line);
 
     RUN_TEST(test_new_slot_sets_notice_pending_when_enabled);
     RUN_TEST(test_new_slot_no_notice_when_disabled);

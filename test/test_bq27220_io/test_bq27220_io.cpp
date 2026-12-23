@@ -166,7 +166,7 @@ static void test_src_seal_unseal_check_status_read(void)
 static void test_src_cfg_update_timeout_exits(void)
 {
     std::string body = fnBody(repo_slurp("src/t-deck-pro/bq27220.cpp"), "bool BQ27220::dateMemoryCheck(");
-    size_t t = body.find("Enter CFGUPDATE mode failed");
+    size_t t = body.find("batt.fail what=cfg_enter why=mode");
     TEST_ASSERT_TRUE(t != std::string::npos);
     size_t ret = body.find("return false;", t);
     size_t ex = body.find("Control_EXIT_CFG_UPDATE_REINIT", t);

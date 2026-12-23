@@ -361,8 +361,8 @@ void test_rank_hook_anchor(void)
     TEST_ASSERT_TRUE(fileContains(f, "#define CLK_SRC(s) (clockInstrSrc(s), timeRankNoteSrc(s))", &pos));   // INSTRUMENT
     TEST_ASSERT_TRUE(fileContains(f, "#define CLK_SRC(s) timeRankNoteSrc(s)", &pos));                      // normal
     TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "cetBeaconGate(", &pos));
-    TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "[CET];skip;why;bad_payload;src;", &pos));
-    TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "[CET];hold;why;rank;by;", &pos));
+    TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "clock.cet res=skip why=bad_payload src=", &pos));
+    TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "clock.cet res=hold why=rank by=", &pos));
     // under --timesrc (INSTRUMENT) the set is discarded: it must not be noted either
     TEST_ASSERT_TRUE(fileContains("src/loop_functions.cpp", "if(clockInstrGated()) return;", &pos));
     // live GPS module time without a fix counts as a live GPS rank

@@ -47,7 +47,6 @@ PHASES = [
     ("start_client", r"\[INIT\] START CLIENT"),
     ("flash", r"\[INIT\]\.\.\.FLASH"),
     ("client_started", r"\[INIT\]\.\.\.CLIENT STARTED"),
-    ("eth_init", r"Initialize Ethernet"),
     ("eth_ip", r"Ethernet\.localIP\(\)"),
     ("gateway", r"GATEWAY 4\.0 RUNNING"),
     ("ready", r"\[BOOT\]" + SEP + "ready"),

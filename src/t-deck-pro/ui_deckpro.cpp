@@ -20,6 +20,7 @@
 #include <esp32/esp32_main.h>   // TD-32: esp32SetBleEnabled
 #include "tdeck_pro_gps_sky.h"   // GPS-SKY W4
 #include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
+#include "mesh_log.h"
 
 #define SETTING_PAGE_MAX_ITEM 7
 #define GET_BUFF_LEN(a) sizeof(a)/sizeof(a[0])
@@ -1798,8 +1799,6 @@ static void scr7_btn_event_cb(lv_event_t * e)
 
 static void lora_mode_send()
 {
-    if(bDisplayCont)
-        Serial.printf("NOW SEND:%s/%s\n", lv_textarea_get_text(dm_keypad), lv_textarea_get_text(input_keypad));
 
     if(strlen(lv_textarea_get_text(input_keypad)) < 2)
     {
@@ -1826,7 +1825,6 @@ static void lora_mode_send()
 
     int len = strlen(sendtxt);
 
-    Serial.printf("%s %i", sendtxt, len);
 
     // BP-01: origin GUI -- a QRS/QRT/QTA/QRV is written into the on-screen
     // message view (TDeck_pro_lora_disp()), where received texts appear.
@@ -2078,7 +2076,7 @@ static bool btrack = false;
 void btn_handler_sendpos()
 {
     if(bDisplayCont)
-        Serial.println("sendpos Clicked");
+        mlog('D', "ui.button action=sendpos");
 
     if(bDisplayTrack)
         commandAction((char*)"--sendtrack", false);
@@ -2099,7 +2097,7 @@ void btn_event_handler_sendpos(lv_event_t * e)
 void btn_handler_track()
 {
     if(bDisplayCont)
-        Serial.println("track Clicked");
+        mlog('D', "ui.button action=track");
 
     if(bDisplayTrack)
     {
@@ -2359,14 +2357,14 @@ void btn_event_handler_save(lv_event_t * e)
 
         if(!checkRegexCall(sCall))
         {
-            Serial.printf("\n[ERR]..Callsign <%s> not valid\n", sCall.c_str());
+            mlog('W', "ui.reject what=call why=invalid call=%s", sCall.c_str());
             return;
         }
 
         // SSID auf die kanonische Form ziehen, wie bei --setcall.
         if(!normalizeOwnCall(sCall))
         {
-            Serial.printf("\n[ERR]..Callsign <%s> too long with SSID\n", sCall.c_str());
+            mlog('W', "ui.reject what=call why=too_long call=%s", sCall.c_str());
             return;
         }
 
@@ -2544,7 +2542,6 @@ void btn_event_handler_switch(lv_event_t * e)
 
 void setup_save()
 {
-    Serial.println("SAVE SETUP");
 }
 
 

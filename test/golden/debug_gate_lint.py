@@ -49,6 +49,8 @@ GENERIC_OK = [
 ALLOWED_LINES = [
     ("web_functions/web_page_info.cpp", re.compile(r'infoOnOff\("Debug(?: WX| BLE)?",\s*' + NAMES + r"\)")),
     ("commands/cmd_replies.cpp", re.compile(r'\(bDEBUG\?"on":"off"\)')),
+    # LOG-FORMAT-01: the --setio echo was unconditional; it stays in every build
+    ("web_functions/web_setup.cpp", re.compile(r"^\s*if\(bDEBUG\)\s+// not DBG_GEN")),
     ("debug_gate.h", re.compile(r"#define\s+DBG_(?:GEN|BLE|WX)\s+\(" + NAMES + r"\)")),
 ]
 

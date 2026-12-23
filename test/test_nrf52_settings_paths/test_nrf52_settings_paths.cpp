@@ -425,7 +425,7 @@ static void test_write_failure_logs_save_fail_line(void)
     g_fake_fs.force_short_write = 3;
 
     TEST_ASSERT_FALSE(settingsStoreSave());
-    TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "[SETST];save;fail;write_failed"));
+    TEST_ASSERT_NOT_NULL(strstr(Serial.captured().c_str(), "flash.fail what=settings why=write "));
     TEST_ASSERT_NULL(strstr(Serial.captured().c_str(), "[SETST];save;write_failed"));
 }
 
@@ -452,21 +452,21 @@ static void test_rename_failure_keeps_old_file_and_reports_the_filesystem(void)
     TEST_ASSERT_FALSE(g_fake_fs.exists(kKeyedTmpPath));
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.save why=rename "));
     // The inventory reached the root file AND the one three levels down
     // under /adafruit/bond_prph/, which is the depth the real filesystem
     // uses for BLE bonds -- a two-level walk would have missed it.
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), ";file;/MeshCom-Settings-Store;"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), ";file;/adafruit/bond_prph/1;4"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "op=rename_failed file=/MeshCom-Settings-Store size="));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "file=/adafruit/bond_prph/1 size=4"));
     // Three files, because the inventory is taken BEFORE the temp file is
     // cleaned up: on the space hypothesis the temp file is precisely what
     // pushed the filesystem over, so a report that had already removed it
     // would describe a state that never existed.
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), ";file;/MeshCom-Settings-Store.tmp;"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];fs;rename_failed;total;files;3;dirs;2;"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "file=/MeshCom-Settings-Store.tmp size="));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.fs op=rename_failed files=3 dirs=2 "));
     // 224 is the real geometry: 7 x 4096 B in 128 B blocks (InternalFileSystem.cpp).
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), ";of;224;"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed_twice"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), " max=224 "));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.fail what=settings why=rename_twice "));
 }
 
 // The other half of the same branch: a rename that fails once and works on
@@ -495,10 +495,10 @@ static void test_rename_failure_recovers_on_the_retry(void)
     TEST_ASSERT_FALSE(g_fake_fs.exists(kKeyedTmpPath));
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_retry_ok"));
-    TEST_ASSERT_NULL(strstr(log.c_str(), "rename_failed_twice"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.save why=rename_retry "));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "why=rename_twice "));
     // a first rename failure that the retry repairs is no failed save (D3: the fail line marks a lost write)
-    TEST_ASSERT_NULL(strstr(log.c_str(), "[SETST];save;fail;"));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "flash.fail what=settings"));
 }
 
 // The third case, and the one hardware actually produced: rename() performs
@@ -534,11 +534,12 @@ static void test_rename_false_negative_is_accepted_when_the_file_landed(void)
     TEST_ASSERT_FALSE(g_fake_fs.exists(kKeyedTmpPath));
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;rename_false_negative"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.save why=rename_false "));
     // The retry must NOT have run: it would fail on a source that no longer
     // exists and turn a correct save into a reported failure.
-    TEST_ASSERT_NULL(strstr(log.c_str(), "rename_retry_ok"));
-    TEST_ASSERT_NULL(strstr(log.c_str(), "rename_failed_twice"));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "why=rename_retry "));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "why=rename_twice "));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "flash.fail what=settings"));
 }
 
 // A false negative on a destination that did NOT receive the bytes is still a
@@ -565,8 +566,8 @@ static void test_rename_failure_that_lost_the_content_still_fails(void)
     TEST_ASSERT_NOT_NULL(strstr(live_text.c_str(), "node_call=OLD-CALL1"));
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NULL(strstr(log.c_str(), "rename_false_negative"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];save;fail;rename_failed_twice"));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "why=rename_false "));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.fail what=settings why=rename_twice "));
 }
 
 // ---------------------------------------------------------------------------
@@ -871,7 +872,7 @@ static void test_legacy_blob_reads_through_frozen_v1_layout(void)
     TEST_ASSERT_EQUAL_FLOAT(432.0f, meshcom_settings.node_specstart);
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];path;legacy_migrated"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.load store=migrated"));
 
     // Mutation check (recorded in the wave report, not executed here): reading the very same bytes
     // directly into meshcom_settings instead of through s_ble_settings_v1 -- i.e. reverting Task 1 --
@@ -957,8 +958,8 @@ static void test_rewritten_legacy_blob_beats_stale_keyed_store(void)
     TEST_ASSERT_EQUAL_STRING("NEW", meshcom_settings.node_call);
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];path;legacy_rewritten"));
-    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "[SETST];path;legacy_migrated"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.load store=rewritten"));
+    TEST_ASSERT_NOT_NULL(strstr(log.c_str(), "flash.load store=migrated"));
 
     // The keyed store was rewritten with the blob's content, and a fresh CRC record now exists.
     const auto *keyed_after = g_fake_fs.peek(kKeyedPath);
@@ -1020,7 +1021,7 @@ static void test_unchanged_legacy_blob_does_not_override_keyed_store(void)
     TEST_ASSERT_EQUAL_STRING("KEYED-C2", meshcom_settings.node_call);
 
     const std::string &log = Serial.captured();
-    TEST_ASSERT_NULL(strstr(log.c_str(), "[SETST];path;legacy_rewritten"));
+    TEST_ASSERT_NULL(strstr(log.c_str(), "flash.load store=rewritten"));
 
     // The blob itself is byte-for-byte untouched.
     const auto *legacy_after = g_fake_fs.peek(kLegacyPath);

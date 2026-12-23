@@ -49,7 +49,7 @@ _ANY_CONVERSION = re.compile(r"%[-+ #0]*(?:\*|\d+)?(?:\.(?:\*|\d*))?(?:hh|h|ll|l
 #: the conversions a value of a type may be written with
 _ALLOWED = {
     "int": "diu",
-    "hex": "xX",
+    "hex": "xXs",
     "float": "fdiu",
     "word": "scdiuxX",
     "text": "s",
@@ -57,6 +57,9 @@ _ALLOWED = {
 }
 #: written as text on purpose: the firmware also says "na" there
 _TEXT_NUMBERS = {("clock.cet", "age_s")}
+#: the arguments a %s may take for a hex value: a buffer hexLower() filled (or its tail), or
+#: hexLine() of mc5_radio.cpp; both write hex digits only
+_HEX_TEXT = re.compile(r"hex(?: \+ \d+)?|hexLine\(.*\)")
 #: values that are words from a fixed set
 _FIXED_WORDS = ("why", "res", "what", "state")
 
@@ -321,6 +324,12 @@ def _problems(
             c[1] not in _ALLOWED[kinds[name]] for c in used
         ):
             bad.append(f"{event}: {name}:{kinds[name]} written with {[c[1] for c in used]}")
+        if kinds[name] == "hex" and args and len(used) == 1 and used[0][1] == "s":
+            expression = args[taken[0]] if taken[0] < len(args) else ""
+            if not _HEX_TEXT.fullmatch(expression):
+                bad.append(
+                    f"{event}: {name}:hex written with %s of {expression!r}, not of hex text"
+                )
         if name in _FIXED_WORDS:
             allowed = _words().get((event, name), [])
             words = [value] if not used else []
@@ -378,16 +387,30 @@ _TEXTS = {
 _CHARS = {"type": "':'", "src": "'r'"}
 
 
-def _arguments(fmt: str) -> list[str]:
-    """Plausible C expressions for the conversions of a format."""
+def _arguments(fmt: str, given: dict[str, str | int] | None = None) -> list[str]:
+    """Plausible C expressions for the conversions of a format; `given` sets values by name."""
     event, out = fmt.partition(" ")[0], []
     for name, _, value in _values(fmt):
         for m in _conversions(value):
             out += ["5"] * m[0].count("*")
             kind = m[1]
+            typed = EVENTS[event].values.get(name) if event in EVENTS else None
             size = re.search(r"(hh|h|ll|l|z)?.$", m[0])[1]
             cast = {"l": "(long)", "ll": "(long long)", "z": "(size_t)"}.get(size or "", "(int)")
-            if kind == "s":
+            # a text value fits only %s and %c; elsewhere the plain sample stands
+            if given and name in given and (kind in "sc" or isinstance(given[name], int)):
+                value_ = given[name]
+                if kind == "s":
+                    out.append(_c_string(str(value_)))
+                elif kind == "c":
+                    out.append(f"'{value_}'")
+                else:
+                    out.append(
+                        f"{cast.replace('(int)', '(unsigned)' if kind in 'xX' else '(int)')}{value_}"
+                    )
+            elif kind == "s" and typed == "hex":
+                out.append('"1a2b"')
+            elif kind == "s":
                 word = (_words().get((event, name)) or [_TEXTS.get(name, name)])[0]
                 out.append(f'"{word}"')
             elif kind == "c":
@@ -809,6 +832,10 @@ def test_the_reader_reads_every_call(formatted: list[tuple[Call, str]]) -> None:
             or line.broken
             or line.event != call.event
             or set(line.values) != names
+            or any(
+                EVENTS[call.event].values[n] == "hex" and not re.fullmatch("[0-9A-Fa-f]*", v)
+                for n, v in line.values.items()
+            )
         ):
             bad.append(
                 f"{call.where}: {call.event}: read as {line.event} {line.values} from {text!r}"
@@ -978,6 +1005,7 @@ def test_the_words_of_the_old_line_table_are_listed() -> None:
         "mlog('D', \"rx.done rssi=%g\", r);",
         "mlog('D', \"ring.add src=%5s\", s);",
         "mlog('D', \"rx.drop why=no_such_word\");",
+        "mlog('D', \"rx.debug what=crc_payload len=%d hex=%s\", n, payload);",
         'mlog(\'D\', "rx.drop why=%s", bad ? "crc" : "no_such_word");',
     ],
 )

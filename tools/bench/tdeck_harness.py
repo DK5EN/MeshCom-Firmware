@@ -850,6 +850,12 @@ def scenario_audio_stall(session: TDeckSession, args: argparse.Namespace) -> Dic
 
 CRASH_PATTERN = r"Guru Meditation|rst:0x|Backtrace:|abort\(\)|assert failed"
 
+# One consumed injected key. New firmware does not log which key it was (`ui.key src=inject`,
+# translated with `?`), so the line proves that a key arrived, not which one; older images
+# name the code.
+KEY_SYMK_PATTERN = r"\[KEY\];(?:27|\?);ms;\d+;src;inject"
+KEY_X_PATTERN = r"\[KEY\];(?:78|\?);ms;\d+;src;inject"
+
 # Distances in km and bearings in degrees for the injected stations; at the
 # default zoom the near ones share the viewport with the own position, the far
 # ones are outside it and only come into view when zooming out.
@@ -2073,17 +2079,18 @@ def scenario_map_persist_check(session: TDeckSession, args: argparse.Namespace) 
     stations seeded by `map_persist_seed` must be back on the map without any
     new frame: loadPosPersistence() restores the marker arrays from /pos.dat,
     not only the POS table. Opening the MAP tab runs refresh_map(), which
-    draws every marker slot and, with --debug on, logs
+    draws every marker slot. Images before LOG-FORMAT-01 log, with --debug on,
     `[ MAP ]...check add call: <call>` per marker: the seeded callsigns must
-    all be in those lines. Afterwards persistence is turned off again
+    all be in those lines. Newer images have no such line, so the callsigns
+    cannot be proven: the marker count of --instr alone never passes, because
+    restored field stations can also fill it (reason "inconclusive"). Afterwards persistence is turned off again
     (`--persistsd off`, `[PERSIST];sd;0`) so later bench runs do not write
     the SD card.
 
     PASS iff: the boot log shows no "POS not persisting" line, every seeded
-    callsign (PERSIST_CALLS) was drawn after `--tab 3`, and the off command
-    was acknowledged. On the unfixed build none of them is drawn (the markers
-    were RAM-only); the /pos.dat rows from the field (real stations) are
-    restored too and reported as a count.
+    callsign (PERSIST_CALLS) was drawn after `--tab 3`, and the off command was acknowledged. On the unfixed build none
+    of them is drawn (the markers were RAM-only); the /pos.dat rows from the
+    field (real stations) are restored too and reported as a count.
     """
     boot_lines = [l for _, _, l in session.records_since(0)]
     not_persisting = [l for l in boot_lines if "POS not persisting" in l]
@@ -2107,18 +2114,23 @@ def scenario_map_persist_check(session: TDeckSession, args: argparse.Namespace) 
     reason = None
     if not_persisting:
         reason = "persistence was off at boot (run map_persist_seed first)"
-    elif not drawn:
-        reason = "no '[ MAP ]...check add call' line after --tab 3 (debug off, or nothing restored)"
-    elif seeded_missing:
+    elif not drawn and (points is None or points < len(PERSIST_CALLS)):
+        reason = (f"{points} map markers after --tab 3, {len(PERSIST_CALLS)} stations were seeded "
+                  "(nothing restored)")
+    elif drawn and seeded_missing:
         reason = f"seeded stations not drawn after the reboot: {', '.join(seeded_missing)}"
     elif not restored_off:
         reason = "--persistsd off not acknowledged"
+    elif not drawn:
+        reason = (f"inconclusive: {points} map markers, but this image does not log their callsigns; "
+                  "compare the seeded stations on the display")
     return {
         "ok": reason is None,
         "reason": reason,
         "seeded_found": seeded_found,
         "seeded_missing": seeded_missing,
         "drawn_total": len(set(drawn)),
+        "proof": "callsigns" if drawn else "marker count only",
         "map_points_after_boot": points,
         "persist_boot_lines": persist_lines[:5],
         "persistsd_off_acked": restored_off,
@@ -2576,7 +2588,7 @@ def scenario_keylock_kbl(session: TDeckSession, args: argparse.Namespace) -> Dic
 
     # a. engage the keylock via SYM+K and confirm through --info.
     lock_idx = session.send("--key '")
-    key_acked = session.wait_for(r"\[KEY\];27;", 2.0, since=lock_idx) is not None
+    key_acked = session.wait_for(KEY_SYMK_PATTERN, 2.0, since=lock_idx) is not None
     kbl_off_on_lock = session.wait_for(r"\[KBL\];set;0\b", 2.0, since=lock_idx) is not None
     info_idx = session.send("--info")
     locked = session.wait_for(r"KEYLOCK on", 4.0, since=info_idx) is not None
@@ -2592,7 +2604,7 @@ def scenario_keylock_kbl(session: TDeckSession, args: argparse.Namespace) -> Dic
 
     # c. release the keylock again (SYM+K toggles) and confirm.
     unlock_idx = session.send("--key '")
-    session.wait_for(r"\[KEY\];27;", 2.0, since=unlock_idx)
+    session.wait_for(KEY_SYMK_PATTERN, 2.0, since=unlock_idx)
     info2_idx = session.send("--info")
     unlocked = session.wait_for(r"KEYLOCK off", 4.0, since=info2_idx) is not None
 
@@ -3060,7 +3072,7 @@ def scenario_keylock(session: TDeckSession, args: argparse.Namespace) -> Dict[st
     # "wrong command" on a pre-fix image; the lock must blank the panel
     step("--keylock on", (r"KEYLOCK on", True), (r"\[TFT\];off", True))
     # key is read (logged) but must not wake the panel while locked
-    step("--key x", (r"\[KEY\];78;ms;\d+;src;inject", True), (r"\[TFT\];on", False))
+    step("--key x", (KEY_X_PATTERN, True), (r"\[TFT\];on", False))
     # unlock wakes it and --info reports it
     step("--keylock off", (r"KEYLOCK off", True), (r"\[TFT\];on", True))
     step("--info", (r"KEYLOCK off", True))
