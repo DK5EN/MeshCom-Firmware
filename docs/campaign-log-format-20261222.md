@@ -1,7 +1,7 @@
 # LOG-FORMAT-01: one structured log format, less flash
 
-Status 2026-12-23: waves 0 to 3 done on branch `log-format` (every log line converted). Next: wave 4 (MCProxy) and wave 5
-(bench run). Not run on a node yet.
+Status 2026-12-23: waves 0 to 3 done on branch `log-format` (every log line converted). Wave 5
+(bench run) done on DK5EN-90, -14 and -92. Next: wave 4 (MCProxy).
 
 ## Operator decisions (2026-12-22)
 
@@ -254,4 +254,25 @@ Open:
 
 - Core events still to look at: several `sys.boot`/`sys.ready` lines per boot, two `wifi.state` lines on `--wifi on`,
   `bq27220` setup steps under `batt.state`, `tx.fail what=leak`.
-- Wave 5: cut lines, stalled USB, `sys.clock`, log volume, soak with the logger on rpizero.
+- The update program in the safeboot partition is a separate program and still writes its old plain lines (`OTA Progress ...`).
+
+## Wave 5: bench run (2026-12-23)
+
+Nodes: DK5EN-90 (RAK4631), DK5EN-14 (T-Deck Plus), DK5EN-92 (T-Beam).
+
+- Bug found and fixed (`ba2fa526`): on the nRF52 a log line could start behind typed text or an unfinished answer
+  (`--onewire gp~1 30.005 ...`). The ESP32 boards already handled this.
+- 10 minutes over USB on all three nodes: no line lost while a program was reading. Lines written while nobody reads are
+  lost on the T-Deck beyond the size of its output buffer; the gap in the line number shows it.
+- USB and network console of the T-Deck, 100 s side by side: the same 44 lines.
+- Logger on rpizero, DK5EN-92 over the network for 15 minutes: 2,837 lines, no reconnect, no broken line. 10 lines in a row
+  missing, visible in the line numbers: the node was checking for an update and had only 3.5 KB of memory left at the lowest
+  point. The network console drops output instead of waiting, as it did before the new format.
+- Log volume: the same events need 41 % (RAK4631), 66 % (T-Deck) and 71 % (T-Beam) more text than in the old wording. The
+  removed noise lines are not counted, so this is not the change of the whole log.
+- Update over WiFi on DK5EN-14 and DK5EN-92 (`tools/bench/ota_regression.py --settings-check`): PASS, settings unchanged.
+- Full bench test (`tools/bench/bench_suite.py --flash --no-ota`): 17 of 20 steps passed at once. Four checks failed. Three
+  passed when repeated alone: LoRa of the RAK (its partner had no test firmware yet), page order of the OLED (needs an empty
+  message memory), stalled USB of the T-Deck (one gap of 333 ms in the display code, not seen again). The fourth, `trim` on
+  the T-Deck, shows 19 instead of 50 messages in the list; 41.6 KB of memory were free, right at the 40 KB limit below
+  which old messages are dropped, so probably the known TD-37. Not compared with a build before this branch.

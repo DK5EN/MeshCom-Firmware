@@ -1,0 +1,358 @@
+{
+  "summary": "17 ok, 3 failed, 0 skipped of 20 steps; nodes: rak-90@/dev/cu.usbmodem101, t-beam-92@/dev/cu.usbserial-573C0005841, t-deck-14@/dev/cu.usbmodem1101; not attached: heltec-1",
+  "steps": [
+    {
+      "name": "build wiscore_rak4631",
+      "node": "rak-90",
+      "argv": [
+        "pio",
+        "run",
+        "-e",
+        "wiscore_rak4631"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 22.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-01-build-wiscore_rak4631.log",
+      "detail": ""
+    },
+    {
+      "name": "verify instrument wiscore_rak4631",
+      "node": "rak-90",
+      "argv": [
+        "sh",
+        "-c",
+        "strings .pio/build/wiscore_rak4631/firmware.elf | grep -q 'SRVIP\\];err'"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 0.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-02-verify-instrument-wiscore_rak4631.log",
+      "detail": ""
+    },
+    {
+      "name": "flash wiscore_rak4631",
+      "node": "rak-90",
+      "argv": [
+        "pio",
+        "run",
+        "-e",
+        "wiscore_rak4631",
+        "--target",
+        "upload",
+        "--upload-port",
+        "/dev/cu.usbmodem101"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 58.6,
+      "log": "tools/bench/runs/bench-logformat/stage3-03-flash-wiscore_rak4631.log",
+      "detail": ""
+    },
+    {
+      "name": "prepare rak-90",
+      "node": "rak-90",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/prepare_node.py",
+        "--port",
+        "/dev/cu.usbmodem101",
+        "--node",
+        "rak-90"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 21.6,
+      "log": "tools/bench/runs/bench-logformat/stage3-04-prepare-rak-90.log",
+      "detail": ""
+    },
+    {
+      "name": "rak harness rak-90",
+      "node": "rak-90",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/rak_harness.py",
+        "--scenario",
+        "all",
+        "--port",
+        "/dev/cu.usbmodem101",
+        "--out",
+        "tools/bench/runs/bench-logformat/rak-90-harness.json",
+        "--node",
+        "rak-90",
+        "--peer-port",
+        "/dev/cu.usbserial-573C0005841"
+      ],
+      "status": "FAIL",
+      "rc": 1,
+      "seconds": 212.5,
+      "log": "tools/bench/runs/bench-logformat/stage3-05-rak-harness-rak-90.log",
+      "detail": ""
+    },
+    {
+      "name": "build ttgo_tbeam",
+      "node": "t-beam-92",
+      "argv": [
+        "pio",
+        "run",
+        "-e",
+        "ttgo_tbeam"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 37.5,
+      "log": "tools/bench/runs/bench-logformat/stage3-06-build-ttgo_tbeam.log",
+      "detail": ""
+    },
+    {
+      "name": "verify instrument ttgo_tbeam",
+      "node": "t-beam-92",
+      "argv": [
+        "sh",
+        "-c",
+        "strings .pio/build/ttgo_tbeam/firmware.elf | grep -q 'SRVIP\\];err'"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 0.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-07-verify-instrument-ttgo_tbeam.log",
+      "detail": ""
+    },
+    {
+      "name": "flash ttgo_tbeam",
+      "node": "t-beam-92",
+      "argv": [
+        "pio",
+        "pkg",
+        "exec",
+        "-p",
+        "tool-esptoolpy",
+        "--",
+        "esptool",
+        "--port",
+        "/dev/cu.usbserial-573C0005841",
+        "-b",
+        "460800",
+        "write_flash",
+        "0xC0000",
+        ".pio/build/ttgo_tbeam/firmware.bin"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 37.1,
+      "log": "tools/bench/runs/bench-logformat/stage3-08-flash-ttgo_tbeam.log",
+      "detail": ""
+    },
+    {
+      "name": "prepare t-beam-92",
+      "node": "t-beam-92",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/prepare_node.py",
+        "--port",
+        "/dev/cu.usbserial-573C0005841",
+        "--node",
+        "t-beam-92"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 17.2,
+      "log": "tools/bench/runs/bench-logformat/stage3-09-prepare-t-beam-92.log",
+      "detail": ""
+    },
+    {
+      "name": "oled harness t-beam-92",
+      "node": "t-beam-92",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/oled_harness.py",
+        "--scenario",
+        "all",
+        "--port",
+        "/dev/cu.usbserial-573C0005841",
+        "--out",
+        "tools/bench/runs/bench-logformat/t-beam-92-harness.json"
+      ],
+      "status": "FAIL",
+      "rc": 1,
+      "seconds": 194.6,
+      "log": "tools/bench/runs/bench-logformat/stage3-10-oled-harness-t-beam-92.log",
+      "detail": ""
+    },
+    {
+      "name": "wait web t-beam-92",
+      "node": "t-beam-92",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/wait_http.py",
+        "http://192.168.68.61/",
+        "--timeout",
+        "180"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 0.5,
+      "log": "tools/bench/runs/bench-logformat/stage3-11-wait-web-t-beam-92.log",
+      "detail": ""
+    },
+    {
+      "name": "webgui badge t-beam-92",
+      "node": "t-beam-92",
+      "argv": [
+        "node",
+        "--insecure-http-parser",
+        "tools/webgui_badge_test.js",
+        "http://192.168.68.61/"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 5.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-12-webgui-badge-t-beam-92.log",
+      "detail": ""
+    },
+    {
+      "name": "build t_deck_plus",
+      "node": "t-deck-14",
+      "argv": [
+        "pio",
+        "run",
+        "-e",
+        "t_deck_plus"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 69.3,
+      "log": "tools/bench/runs/bench-logformat/stage3-13-build-t_deck_plus.log",
+      "detail": ""
+    },
+    {
+      "name": "verify instrument t_deck_plus",
+      "node": "t-deck-14",
+      "argv": [
+        "sh",
+        "-c",
+        "strings .pio/build/t_deck_plus/firmware.elf | grep -q 'SRVIP\\];err'"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 0.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-14-verify-instrument-t_deck_plus.log",
+      "detail": ""
+    },
+    {
+      "name": "flash t_deck_plus",
+      "node": "t-deck-14",
+      "argv": [
+        "pio",
+        "pkg",
+        "exec",
+        "-p",
+        "tool-esptoolpy",
+        "--",
+        "esptool",
+        "--port",
+        "/dev/cu.usbmodem1101",
+        "-b",
+        "460800",
+        "write_flash",
+        "0xC0000",
+        ".pio/build/t_deck_plus/firmware.bin"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 20.0,
+      "log": "tools/bench/runs/bench-logformat/stage3-15-flash-t_deck_plus.log",
+      "detail": ""
+    },
+    {
+      "name": "prepare t-deck-14",
+      "node": "t-deck-14",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/prepare_node.py",
+        "--port",
+        "/dev/cu.usbmodem1101",
+        "--node",
+        "t-deck-14"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 21.2,
+      "log": "tools/bench/runs/bench-logformat/stage3-16-prepare-t-deck-14.log",
+      "detail": ""
+    },
+    {
+      "name": "tdeck harness t-deck-14",
+      "node": "t-deck-14",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/tdeck_harness.py",
+        "--scenario",
+        "all",
+        "--port",
+        "/dev/cu.usbmodem1101",
+        "--out",
+        "tools/bench/runs/bench-logformat/t-deck-14-harness.json",
+        "--node",
+        "t-deck-14"
+      ],
+      "status": "FAIL",
+      "rc": 1,
+      "seconds": 507.1,
+      "log": "tools/bench/runs/bench-logformat/stage3-17-tdeck-harness-t-deck-14.log",
+      "detail": ""
+    },
+    {
+      "name": "wait web t-deck-14",
+      "node": "t-deck-14",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/wait_http.py",
+        "http://192.168.68.77/",
+        "--timeout",
+        "180"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 0.4,
+      "log": "tools/bench/runs/bench-logformat/stage3-18-wait-web-t-deck-14.log",
+      "detail": ""
+    },
+    {
+      "name": "webgui badge t-deck-14",
+      "node": "t-deck-14",
+      "argv": [
+        "node",
+        "--insecure-http-parser",
+        "tools/webgui_badge_test.js",
+        "http://192.168.68.77/"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 4.1,
+      "log": "tools/bench/runs/bench-logformat/stage3-19-webgui-badge-t-deck-14.log",
+      "detail": ""
+    },
+    {
+      "name": "mesh exchange",
+      "node": "fleet",
+      "argv": [
+        "/Users/martinwerner/.cache/uv/builds-v0/.tmptfGZU7/bin/python3",
+        "tools/bench/mesh_exchange.py",
+        "--out",
+        "tools/bench/runs/bench-logformat/mesh-exchange.json",
+        "--port",
+        "/dev/cu.usbmodem101",
+        "--port",
+        "/dev/cu.usbserial-573C0005841",
+        "--port",
+        "/dev/cu.usbmodem1101"
+      ],
+      "status": "OK",
+      "rc": 0,
+      "seconds": 143.6,
+      "log": "tools/bench/runs/bench-logformat/stage3-20-mesh-exchange.log",
+      "detail": ""
+    }
+  ]
+}

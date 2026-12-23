@@ -31,7 +31,7 @@
       "board": "wiscore_rak4631",
       "family": "nrf52",
       "usb_serial": "230D6EBB3266D20E",
-      "host": "192.168.68.78",
+      "host": "192.168.68.70",
       "last_ip": "192.168.68.78",
       "last_ip_verified": "2026-12-05 (identity_guard --port, LAN sweep)"
     }

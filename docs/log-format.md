@@ -19,7 +19,8 @@ text log: one line for each thing that happens. This document explains how those
 - A new line carries the marker `~1`. No old line starts like that.
 - **The firmware change is done, but not released.** Since 2026-12-23 the firmware on the branch
   `log-format` of this fork (the DK5EN repository) writes the new format only. There is no switch
-  back. No release holds it yet, so nodes in the field still write old lines.
+  back. One exception: while a node updates itself over WiFi, a small separate program runs, and it still writes
+  plain old lines. No release holds it yet, so nodes in the field still write old lines.
 - **Command answers stay as they are.** A command answer is the text a node prints when you type a
   command. Only log and debug lines change.
 - To find out what a log file holds, run this in the repository:

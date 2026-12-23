@@ -1,0 +1,3170 @@
+{
+  "boot": {
+    "ok": true,
+    "boot_msgs": [
+      "MeshCom 4.41a",
+      "(build: Dec 23 2026 / 22:49:00)",
+      "GPS enabled",
+      "Touch: OK",
+      "SDCard: OK",
+      "Keyboard: OK",
+      "Radio: OK",
+      "WiFi connected"
+    ],
+    "audio_outcome": null,
+    "init_summary": {
+      "kind": "BOOT",
+      "variant": "init",
+      "sd": 1,
+      "touch": 1,
+      "touch_tries": 1,
+      "kb": 1,
+      "psram_buf": 1,
+      "t_ms": 4238
+    },
+    "init_log_lines": [
+      "[INIT]...build Dec 23 2026 / 22:48:51",
+      "[INIT]...FLASH layout 20260724 ok, build 20261221",
+      "[INIT]...LVGL draw buffer: PSRAM",
+      "[INIT]...MeshCom",
+      "[INIT]...SD_MMC Card Type: SDHC",
+      "[INIT]...SD Card Size: 30436 MB",
+      "[INIT]...Total space: 30417 MB",
+      "[INIT].._GW_ID: A1AD65E0",
+      "[INIT]...Initialize clock: ok",
+      "[INIT]...CLIENT STARTED"
+    ],
+    "fail_lines": []
+  },
+  "idle": {
+    "ok": true,
+    "pre_uistat": {
+      "kind": "UISTAT",
+      "tab": 0,
+      "drawer": 0,
+      "objs": 232,
+      "msg_list": 1,
+      "inv_total": 882,
+      "refr_total": 13,
+      "last_refr_px": 4366,
+      "last_refr_ms": 9,
+      "redrawlog": 0,
+      "heap_free": 51444,
+      "heap_min": 49544,
+      "psram_free": 4865195,
+      "tft_sleeping": 0,
+      "bl": 6,
+      "scroll_y": 0,
+      "scroll_bottom": -127,
+      "ml_y1": 45,
+      "ml_y2": 188,
+      "last_y1": 45,
+      "last_y2": 61,
+      "scr_h": 240
+    },
+    "post_uistat": {
+      "kind": "UISTAT",
+      "tab": 0,
+      "drawer": 0,
+      "objs": 232,
+      "msg_list": 1,
+      "inv_total": 1035,
+      "refr_total": 76,
+      "last_refr_px": 2109,
+      "last_refr_ms": 4,
+      "redrawlog": 0,
+      "heap_free": 51696,
+      "heap_min": 49544,
+      "psram_free": 4865195,
+      "tft_sleeping": 1,
+      "bl": 0,
+      "scroll_y": 0,
+      "scroll_bottom": -127,
+      "ml_y1": 45,
+      "ml_y2": 188,
+      "last_y1": 45,
+      "last_y2": 61,
+      "scr_h": 240
+    },
+    "window_seconds": 60.0,
+    "redraw_total": 151,
+    "redraw_dropped": 0,
+    "invalidations_per_second": 2.5166666666666666,
+    "refr": {
+      "count": 62,
+      "sum_px": 132127,
+      "mean_t_ms": 4.758064516129032,
+      "max_t_ms": 12,
+      "refreshes_per_second": 1.0333333333333334,
+      "px_per_second": 2202.116666666667
+    },
+    "flush": {
+      "kind": "INSTR-FLUSH",
+      "n": 63,
+      "total_us": 68817,
+      "avg_us": 1092,
+      "max_us": 1163
+    },
+    "loop": {
+      "kind": "INSTR-LOOP",
+      "n": 9348,
+      "total_us": 60481002,
+      "avg_us": 6469,
+      "max_us": 24005
+    },
+    "top10_invalidators_by_class": [
+      {
+        "cls": "label",
+        "name": null,
+        "count": 151
+      }
+    ],
+    "top10_invalidators_by_ra": [
+      {
+        "ra": "0x420ed70c",
+        "symbol": "lv_obj_invalidate at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:871",
+        "count": 151
+      }
+    ],
+    "top10_invalidators_by_backtrace": [
+      {
+        "count": 60,
+        "objects": 1,
+        "frames": [
+          "lv_obj_clear_flag at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj.c:281",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2706",
+          "tdeck_update_time_label() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4512 (discriminator 4)",
+          "mainStartTimeLoop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_functions.cpp:2994",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:6107",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 60,
+        "objects": 1,
+        "frames": [
+          "lv_obj_clear_flag at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj.c:281",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2707",
+          "tdeck_update_time_label() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4512 (discriminator 4)",
+          "mainStartTimeLoop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_functions.cpp:2994",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:6107",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 5,
+        "objects": 2,
+        "frames": [
+          "lv_obj_refr_size at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:169",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1147",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1142 (discriminator 3)",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1142 (discriminator 3)",
+          "lv_obj_update_layout at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:316",
+          "_lv_disp_refr_timer at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_refr.c:309",
+          "lv_timer_exec at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/misc/lv_timer.c:313",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/lv_api_map.h:37"
+        ]
+      },
+      {
+        "count": 5,
+        "objects": 2,
+        "frames": [
+          "lv_label_refr_text at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:1168",
+          "lv_label_event at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:763",
+          "lv_obj_event_base at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_event.c:98",
+          "event_send_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_event.c:458",
+          "lv_event_send at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_event.c:75",
+          "lv_obj_refr_size at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:195",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1147",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1142 (discriminator 3)"
+        ]
+      },
+      {
+        "count": 5,
+        "objects": 2,
+        "frames": [
+          "lv_obj_refr_size at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:201",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1147",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1142 (discriminator 3)",
+          "layout_update_core at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:1142 (discriminator 3)",
+          "lv_obj_update_layout at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj_pos.c:316",
+          "_lv_disp_refr_timer at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_refr.c:309",
+          "lv_timer_exec at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/misc/lv_timer.c:313",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/lv_api_map.h:37"
+        ]
+      },
+      {
+        "count": 4,
+        "objects": 1,
+        "frames": [
+          "lv_label_set_text at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:90",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2669",
+          "tdeck_update_time_label() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4512 (discriminator 4)",
+          "mainStartTimeLoop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_functions.cpp:2994",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:6107",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 4,
+        "objects": 1,
+        "frames": [
+          "lv_label_refr_text at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:1168",
+          "lv_label_set_text at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:144",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2669",
+          "tdeck_update_time_label() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4512 (discriminator 4)",
+          "mainStartTimeLoop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_functions.cpp:2994",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:6107",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 2,
+        "objects": 1,
+        "frames": [
+          "lv_obj_clear_flag at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj.c:281",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2706",
+          "tdeck_update_batt_label(float, int) at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4471",
+          "loopAction_battCheck() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/loop_actions_esp32.cpp:515",
+          "loopSchedulerRun(unsigned int) at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_scheduler.cpp:76",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:5005",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 2,
+        "objects": 1,
+        "frames": [
+          "lv_obj_clear_flag at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/core/lv_obj.c:281",
+          "update_header_sat_indicator() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2707",
+          "tdeck_update_batt_label(float, int) at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:4471",
+          "loopAction_battCheck() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/loop_actions_esp32.cpp:515",
+          "loopSchedulerRun(unsigned int) at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_scheduler.cpp:76",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:5005",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      },
+      {
+        "count": 1,
+        "objects": 1,
+        "frames": [
+          "lv_label_set_text at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/lib/lvgl/src/widgets/lv_label.c:90",
+          "tdeck_update_time_label() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/t-deck/lv_obj_functions.cpp:2669",
+          "mainStartTimeLoop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/loop_functions.cpp:2994",
+          "esp32loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/esp32/esp32_main.cpp:6107",
+          "loop() at /Users/martinwerner/WebDev/MeshCom-Firmware-DEV-Main/src/main.cpp:102",
+          "loopTask(void*) at /Users/martinwerner/.platformio/packages/framework-arduinoespressif32@3.20014.231204/cores/esp32/main.cpp:50"
+        ]
+      }
+    ]
+  },
+  "tabs": {
+    "ok": true,
+    "tab_listing": [
+      "--tab list\r[TAB];0;msg",
+      "[TAB];1;keyboard",
+      "[TAB];2;heart",
+      "[TAB];3;map",
+      "[TAB];4;gps",
+      "[TAB];5;list",
+      "[TAB];6;menu",
+      "[TAB];7;settings",
+      "[TAB];active;0"
+    ],
+    "per_tab": [
+      {
+        "idx": 1,
+        "tab_set_seen": true,
+        "inv_count": 32,
+        "refr_count": 5,
+        "px": 75837,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 1,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1069,
+          "refr_total": 84,
+          "last_refr_px": 561,
+          "last_refr_ms": 3,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 49544,
+          "psram_free": 4865095,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 2,
+        "tab_set_seen": true,
+        "inv_count": 13,
+        "refr_count": 3,
+        "px": 74470,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 2,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1082,
+          "refr_total": 88,
+          "last_refr_px": 2109,
+          "last_refr_ms": 4,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 49544,
+          "psram_free": 4865095,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 3,
+        "tab_set_seen": true,
+        "inv_count": 22,
+        "refr_count": 3,
+        "px": 76018,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 3,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1104,
+          "refr_total": 91,
+          "last_refr_px": 2109,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4865095,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 4,
+        "tab_set_seen": true,
+        "inv_count": 99,
+        "refr_count": 3,
+        "px": 75907,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 4,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1203,
+          "refr_total": 94,
+          "last_refr_px": 1998,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4864475,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 5,
+        "tab_set_seen": true,
+        "inv_count": 30,
+        "refr_count": 3,
+        "px": 75796,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 5,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1233,
+          "refr_total": 97,
+          "last_refr_px": 1998,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863575,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 6,
+        "tab_set_seen": true,
+        "inv_count": 34,
+        "refr_count": 4,
+        "px": 111524,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 6,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1267,
+          "refr_total": 101,
+          "last_refr_px": 35728,
+          "last_refr_ms": 45,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863163,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 7,
+        "tab_set_seen": true,
+        "inv_count": 295,
+        "refr_count": 7,
+        "px": 90442,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 7,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1562,
+          "refr_total": 108,
+          "last_refr_px": 2146,
+          "last_refr_ms": 4,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863171,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "idx": 0,
+        "tab_set_seen": true,
+        "inv_count": 16,
+        "refr_count": 3,
+        "px": 76092,
+        "repainted_within_500ms": true,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1578,
+          "refr_total": 111,
+          "last_refr_px": 2146,
+          "last_refr_ms": 6,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863171,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      }
+    ]
+  },
+  "drawer": {
+    "ok": true,
+    "per_toggle": [
+      {
+        "rep": 0,
+        "state": 1,
+        "drawer_ack": true,
+        "inv_count": 38,
+        "refr_count": 3,
+        "px": 78014,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 1,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1616,
+          "refr_total": 114,
+          "last_refr_px": 1998,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863171,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 87,
+          "ml_y2": 230,
+          "last_y1": 87,
+          "last_y2": 103,
+          "scr_h": 240
+        }
+      },
+      {
+        "rep": 0,
+        "state": 0,
+        "drawer_ack": true,
+        "inv_count": 20,
+        "refr_count": 3,
+        "px": 75831,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1636,
+          "refr_total": 117,
+          "last_refr_px": 1998,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863171,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "rep": 1,
+        "state": 1,
+        "drawer_ack": true,
+        "inv_count": 29,
+        "refr_count": 2,
+        "px": 73833,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 1,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1672,
+          "refr_total": 120,
+          "last_refr_px": 2109,
+          "last_refr_ms": 8,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863171,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 87,
+          "ml_y2": 230,
+          "last_y1": 87,
+          "last_y2": 103,
+          "scr_h": 240
+        }
+      },
+      {
+        "rep": 1,
+        "state": 0,
+        "drawer_ack": true,
+        "inv_count": 18,
+        "refr_count": 2,
+        "px": 73944,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 0,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1690,
+          "refr_total": 122,
+          "last_refr_px": 2109,
+          "last_refr_ms": 4,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863219,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 45,
+          "ml_y2": 188,
+          "last_y1": 45,
+          "last_y2": 61,
+          "scr_h": 240
+        }
+      },
+      {
+        "rep": 2,
+        "state": 1,
+        "drawer_ack": true,
+        "inv_count": 29,
+        "refr_count": 2,
+        "px": 73944,
+        "post_uistat": {
+          "kind": "UISTAT",
+          "tab": 0,
+          "drawer": 1,
+          "objs": 232,
+          "msg_list": 1,
+          "inv_total": 1721,
+          "refr_total": 125,
+          "last_refr_px": 2109,
+          "last_refr_ms": 5,
+          "redrawlog": 0,
+          "heap_free": 51696,
+          "heap_min": 47396,
+          "psram_free": 4863267,
+          "tft_sleeping": 1,
+          "bl": 0,
+          "scroll_y": 0,
+          "scroll_bottom": -127,
+          "ml_y1": 87,
+          "ml_y2": 230,
+          "last_y1": 87,
+          "last_y2": 103,
+          "scr_h": 240
+        }
+      },
+      {
+        "rep": 2,
+        "state": 0,
+        "drawer_ack": true,
+        "inv_count": 18,
+        "refr_count": 2,
+        "px": 73944,
+        "post_uistat": null
+      }
+    ]
+  },
+  "inject": {
+    "ok": true,
+    "results": [
+      {
+        "i": 0,
+        "inject_ok": true,
+        "refr_seen": true,
+        "refr_delta": 2,
+        "displayed": true,
+        "msg_list": 1,
+        "msg_list_growth": 0,
+        "inv_count": 126,
+        "panel_updated": null,
+        "crc_after": null,
+        "crc_forced": null,
+        "top_backtraces": [
+          {
+            "count": 10,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 6,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:772",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 6,
+            "frames": [
+              "children_repos lv_flex.c:530",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 5,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 5,
+            "frames": [
+              "lv_label_refr_text lv_label.c:1168",
+              "lv_label_event lv_label.c:763",
+              "lv_obj_event_base lv_event.c:98",
+              "event_send_core lv_event.c:458",
+              "lv_event_send lv_event.c:75",
+              "lv_obj_refr_size lv_obj_pos.c:195",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 4,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:743",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 3,
+            "frames": [
+              "lv_label_refr_text lv_label.c:1168",
+              "lv_label_event lv_label.c:763",
+              "lv_obj_event_base lv_event.c:98",
+              "event_send_core lv_event.c:458",
+              "lv_event_send lv_event.c:75",
+              "lv_obj_refresh_style lv_obj_style.c:187",
+              "lv_obj_set_local_style_prop lv_obj_style.c:275",
+              "lv_obj_set_style_width lv_obj_style_gen.c:8"
+            ]
+          },
+          {
+            "count": 3,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          }
+        ],
+        "audio_lines": []
+      },
+      {
+        "i": 1,
+        "inject_ok": true,
+        "refr_seen": true,
+        "refr_delta": 4,
+        "displayed": true,
+        "msg_list": 2,
+        "msg_list_growth": 1,
+        "inv_count": 94,
+        "panel_updated": null,
+        "crc_after": null,
+        "crc_forced": null,
+        "top_backtraces": [
+          {
+            "count": 9,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 6,
+            "frames": [
+              "children_repos lv_flex.c:530",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 4,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 4,
+            "frames": [
+              "lv_label_refr_text lv_label.c:1168",
+              "lv_label_event lv_label.c:763",
+              "lv_obj_event_base lv_event.c:98",
+              "event_send_core lv_event.c:458",
+              "lv_event_send lv_event.c:75",
+              "lv_obj_refr_size lv_obj_pos.c:195",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 4,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:772",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 3,
+            "frames": [
+              "lv_label_refr_text lv_label.c:1168",
+              "lv_label_event lv_label.c:763",
+              "lv_obj_event_base lv_event.c:98",
+              "event_send_core lv_event.c:458",
+              "lv_event_send lv_event.c:75",
+              "lv_obj_refresh_style lv_obj_style.c:187",
+              "lv_obj_set_local_style_prop lv_obj_style.c:275",
+              "lv_obj_set_style_width lv_obj_style_gen.c:8"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "children_repos lv_flex.c:535",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          }
+        ],
+        "audio_lines": []
+      },
+      {
+        "i": 2,
+        "inject_ok": true,
+        "refr_seen": true,
+        "refr_delta": 4,
+        "displayed": true,
+        "msg_list": 3,
+        "msg_list_growth": 1,
+        "inv_count": 17,
+        "panel_updated": null,
+        "crc_after": null,
+        "crc_forced": null,
+        "top_backtraces": [
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:182",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:743",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:772",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:530",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:535",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          }
+        ],
+        "audio_lines": []
+      },
+      {
+        "i": 3,
+        "inject_ok": true,
+        "refr_seen": true,
+        "refr_delta": 5,
+        "displayed": true,
+        "msg_list": 4,
+        "msg_list_growth": 1,
+        "inv_count": 19,
+        "panel_updated": null,
+        "crc_after": null,
+        "crc_forced": null,
+        "top_backtraces": [
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:182",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:743",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:772",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:530",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:535",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          }
+        ],
+        "audio_lines": []
+      },
+      {
+        "i": 4,
+        "inject_ok": true,
+        "refr_seen": true,
+        "refr_delta": 4,
+        "displayed": true,
+        "msg_list": 5,
+        "msg_list_growth": 1,
+        "inv_count": 17,
+        "panel_updated": null,
+        "crc_after": null,
+        "crc_forced": null,
+        "top_backtraces": [
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:182",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "layout_update_core lv_obj_pos.c:1147",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:743",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 2,
+            "frames": [
+              "lv_obj_move_to lv_obj_pos.c:772",
+              "lv_obj_refr_pos lv_obj_pos.c:705",
+              "layout_update_core lv_obj_pos.c:1148",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:530",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "children_repos lv_flex.c:535",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "lv_obj_update_layout lv_obj_pos.c:316",
+              "lv_obj_scroll_to_view lv_obj_scroll.c:391"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:169",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          },
+          {
+            "count": 1,
+            "frames": [
+              "lv_obj_refr_size lv_obj_pos.c:201",
+              "flex_update lv_flex.c:307",
+              "layout_update_core lv_obj_pos.c:1154",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142",
+              "layout_update_core lv_obj_pos.c:1142"
+            ]
+          }
+        ],
+        "audio_lines": []
+      }
+    ]
+  },
+  "audio": {
+    "ok": true,
+    "results": [
+      {
+        "what": "start",
+        "expected_pattern": "\\[AUDIO\\];play",
+        "matched_line": "[AUDIO];play;start",
+        "passed": true
+      },
+      {
+        "what": "msg",
+        "expected_pattern": "\\[AUDIO\\];play",
+        "matched_line": "[AUDIO];play;msg",
+        "passed": true
+      },
+      {
+        "what": "/nonexistent.wav",
+        "expected_pattern": "\\[AUDIO\\];err;missing",
+        "matched_line": "[AUDIO];err;missing;/nonexistent.wav",
+        "passed": true
+      }
+    ]
+  },
+  "audio_stall": {
+    "ok": true,
+    "play_seen": true,
+    "loop_with_audio": {
+      "kind": "INSTR-LOOP",
+      "n": 408,
+      "total_us": 2659002,
+      "avg_us": 6517,
+      "max_us": 18003
+    },
+    "flush_with_audio": {
+      "kind": "INSTR-FLUSH",
+      "n": 3,
+      "total_us": 3413,
+      "avg_us": 1137,
+      "max_us": 1186
+    },
+    "loop_idle": {
+      "kind": "INSTR-LOOP",
+      "n": 399,
+      "total_us": 2555007,
+      "avg_us": 6403,
+      "max_us": 16992
+    },
+    "flush_idle": {
+      "kind": "INSTR-FLUSH",
+      "n": 2,
+      "total_us": 2229,
+      "avg_us": 1114,
+      "max_us": 1117
+    },
+    "loop_max_us_with_audio": 18003,
+    "loop_max_us_idle": 16992,
+    "ratio": 1.0594985875706215
+  },
+  "sleep": {
+    "ok": true,
+    "s0": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 132027,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 541,
+      "sleeping": null
+    },
+    "s1": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 136348,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 549,
+      "sleeping": null
+    },
+    "s2": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 138286,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 549,
+      "sleeping": null
+    },
+    "tft_off_acked": true,
+    "tft_on_acked": true,
+    "inject_ok": true,
+    "refr_px_while_asleep": [
+      76800,
+      2109
+    ],
+    "screen_changed_by_wake": false,
+    "wake_matches_forced_repaint": true,
+    "full_refresh_after_wake": false,
+    "max_px_after_wake": 2109,
+    "redraw_count_after_wake": 4,
+    "top_backtraces_after_wake": [
+      {
+        "count": 2,
+        "frames": [
+          "lv_obj_clear_flag lv_obj.c:281",
+          "update_header_sat_indicator lv_obj_functions.cpp:2706",
+          "tdeck_update_time_label lv_obj_functions.cpp:4512",
+          "mainStartTimeLoop loop_functions.cpp:2994",
+          "esp32loop esp32_main.cpp:6107",
+          "loop main.cpp:102",
+          "loopTask main.cpp:50"
+        ]
+      },
+      {
+        "count": 2,
+        "frames": [
+          "lv_obj_clear_flag lv_obj.c:281",
+          "update_header_sat_indicator lv_obj_functions.cpp:2707",
+          "tdeck_update_time_label lv_obj_functions.cpp:4512",
+          "mainStartTimeLoop loop_functions.cpp:2994",
+          "esp32loop esp32_main.cpp:6107",
+          "loop main.cpp:102",
+          "loopTask main.cpp:50"
+        ]
+      }
+    ]
+  },
+  "screen": {
+    "ok": true,
+    "crc_a": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 138944,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 541,
+      "sleeping": null
+    },
+    "crc_b": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 140579,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 549,
+      "sleeping": null
+    },
+    "readback_stable": true,
+    "map_crc": {
+      "kind": "SCREEN",
+      "variant": "crc",
+      "ms": 141726,
+      "crc": [
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd",
+        "b68b55dd"
+      ],
+      "nonblack": 76800,
+      "total": 76800,
+      "t_ms": 543,
+      "sleeping": null
+    },
+    "map_has_content": true
+  },
+  "disptest": {
+    "ok": true,
+    "phase": "full",
+    "stride": 1,
+    "steps_expected": 516,
+    "steps_seen": 516,
+    "steps_ok": 516,
+    "mismatches": [],
+    "mismatch_count": 0,
+    "first_mismatch": null,
+    "begin": {
+      "kind": "DISPTEST",
+      "variant": "begin",
+      "phase": "full",
+      "stride": 1,
+      "w": 320,
+      "h": 240,
+      "steps": 516,
+      "ms": 142488
+    },
+    "end": {
+      "kind": "DISPTEST",
+      "variant": "end",
+      "steps": 516,
+      "ms": 42457
+    },
+    "device_ms": 42457,
+    "wall_s": 42.8,
+    "fps": 12.2,
+    "step_ms_min": 63,
+    "step_ms_p50": 68,
+    "step_ms_max": 119,
+    "wrong_px": []
+  },
+  "map": {
+    "ok": true,
+    "home": {
+      "lat": 48.4076,
+      "lon": 11.7382
+    },
+    "stations": [
+      {
+        "call": "DK5EM-01",
+        "km": 0.3,
+        "bearing": 45,
+        "lat": 48.40951,
+        "lon": 11.74108,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-01;48.40951;11.74108"
+      },
+      {
+        "call": "DK5EM-02",
+        "km": 0.8,
+        "bearing": 135,
+        "lat": 48.4025,
+        "lon": 11.74588,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-02;48.40250;11.74588"
+      },
+      {
+        "call": "DK5EM-03",
+        "km": 1.5,
+        "bearing": 225,
+        "lat": 48.39804,
+        "lon": 11.72381,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-03;48.39804;11.72381"
+      },
+      {
+        "call": "DK5EM-04",
+        "km": 3.0,
+        "bearing": 315,
+        "lat": 48.42671,
+        "lon": 11.70941,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-04;48.42671;11.70941"
+      },
+      {
+        "call": "DK5EM-05",
+        "km": 6.0,
+        "bearing": 20,
+        "lat": 48.45839,
+        "lon": 11.76605,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-05;48.45839;11.76605"
+      },
+      {
+        "call": "DK5EM-06",
+        "km": 12.0,
+        "bearing": 110,
+        "lat": 48.37062,
+        "lon": 11.89123,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-06;48.37062;11.89123"
+      },
+      {
+        "call": "DK5EM-07",
+        "km": 25.0,
+        "bearing": 200,
+        "lat": 48.19596,
+        "lon": 11.62216,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-07;48.19596;11.62216"
+      },
+      {
+        "call": "DK5EM-08",
+        "km": 60.0,
+        "bearing": 290,
+        "lat": 48.59248,
+        "lon": 10.97303,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-08;48.59248;10.97303"
+      },
+      {
+        "call": "DK5EM-09",
+        "km": 150.0,
+        "bearing": 60,
+        "lat": 49.08328,
+        "lon": 13.50117,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-09;49.08328;13.50117"
+      },
+      {
+        "call": "DK5EM-10",
+        "km": 400.0,
+        "bearing": 240,
+        "lat": 46.6058,
+        "lon": 7.03696,
+        "ok": true,
+        "line": "[INJECTPOS];ok;DK5EM-10;46.60580;7.03696"
+      }
+    ],
+    "inject_loop_max_us": 48005,
+    "map_points_after": 9,
+    "zoom_min": 0,
+    "zoom_max": 9,
+    "steps": [
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 8,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 359,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 173,
+        "cache": [
+          8,
+          6
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 9,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 852,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 382,
+        "cache": [
+          8,
+          10
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 9,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 54,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          12,
+          10
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 8,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 41,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          14,
+          10
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 7,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 44,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          18,
+          10
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 6,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 807,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 437,
+        "cache": [
+          18,
+          14
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 5,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 776,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 435,
+        "cache": [
+          18,
+          18
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 4,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 511,
+        "tiles": 3,
+        "tiles_missing": 0,
+        "decode_ms": 283,
+        "cache": [
+          18,
+          21
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 3,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 670,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 384,
+        "cache": [
+          18,
+          25
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 2,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 342,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 185,
+        "cache": [
+          18,
+          27
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 1,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 425,
+        "tiles": 4,
+        "tiles_missing": 1,
+        "decode_ms": 230,
+        "cache": [
+          18,
+          31
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 0,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 234,
+        "tiles": 6,
+        "tiles_missing": 5,
+        "decode_ms": 108,
+        "cache": [
+          18,
+          37
+        ]
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 0,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 56,
+        "tiles": 6,
+        "tiles_missing": 5,
+        "decode_ms": 0,
+        "cache": [
+          19,
+          42
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 1,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 43,
+        "tiles": 4,
+        "tiles_missing": 1,
+        "decode_ms": 0,
+        "cache": [
+          22,
+          43
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 2,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 36,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          24,
+          43
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 3,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 38,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          28,
+          43
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 4,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 516,
+        "tiles": 3,
+        "tiles_missing": 0,
+        "decode_ms": 287,
+        "cache": [
+          28,
+          46
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 5,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 778,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 439,
+        "cache": [
+          28,
+          50
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 6,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 807,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 438,
+        "cache": [
+          28,
+          54
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 7,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 698,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 361,
+        "cache": [
+          28,
+          58
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 8,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 357,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 174,
+        "cache": [
+          28,
+          60
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 9,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 843,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 381,
+        "cache": [
+          28,
+          64
+        ]
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 9,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 54,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          32,
+          64
+        ]
+      }
+    ],
+    "steps_total": 23,
+    "steps_acked": 23,
+    "centring_lines": 23,
+    "off_centre_steps": [],
+    "compose_ms_max": 852,
+    "crashed": null,
+    "uistat_before": {
+      "kind": "UISTAT",
+      "tab": 3,
+      "drawer": 0,
+      "objs": 299,
+      "msg_list": 6,
+      "inv_total": 2212,
+      "refr_total": 182,
+      "last_refr_px": 1961,
+      "last_refr_ms": 4,
+      "redrawlog": 0,
+      "heap_free": 48492,
+      "heap_min": 13440,
+      "psram_free": 4825203,
+      "tft_sleeping": 0,
+      "bl": 6,
+      "scroll_y": 372,
+      "scroll_bottom": 0,
+      "ml_y1": 45,
+      "ml_y2": 188,
+      "last_y1": 103,
+      "last_y2": 188,
+      "scr_h": 240
+    },
+    "uistat_after": {
+      "kind": "UISTAT",
+      "tab": 0,
+      "drawer": 0,
+      "objs": 258,
+      "msg_list": 1,
+      "inv_total": 3346,
+      "refr_total": 244,
+      "last_refr_px": 2109,
+      "last_refr_ms": 5,
+      "redrawlog": 0,
+      "heap_free": 49908,
+      "heap_min": 13440,
+      "psram_free": 4835951,
+      "tft_sleeping": 0,
+      "bl": 6,
+      "scroll_y": 0,
+      "scroll_bottom": -58,
+      "ml_y1": 45,
+      "ml_y2": 188,
+      "last_y1": 45,
+      "last_y2": 130,
+      "scr_h": 240
+    }
+  },
+  "map_tab_pick": {
+    "ok": true,
+    "reason": null,
+    "cursor": {
+      "x": 140,
+      "y": 50
+    },
+    "tab_active": 3,
+    "sdmap_rebuilds": [
+      {
+        "w": 294,
+        "h": 182,
+        "ms": 49,
+        "from": "tab"
+      }
+    ],
+    "sdmap_skipped": 0,
+    "ref_h": 182,
+    "loop_gaps_lvgl": []
+  },
+  "map_rebuild": {
+    "ok": true,
+    "reason": null,
+    "pre": {
+      "dir": "out",
+      "acked": true,
+      "zoom": 7,
+      "crash": null,
+      "center_err": [
+        0,
+        0
+      ],
+      "compose_ms": 44,
+      "tiles": 4,
+      "tiles_missing": 0,
+      "decode_ms": 0,
+      "cache": [
+        46,
+        64
+      ]
+    },
+    "steps": [
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 8,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 41,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          48,
+          64
+        ],
+        "cycle": 1
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 7,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 44,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          52,
+          64
+        ],
+        "cycle": 1
+      },
+      {
+        "dir": "in",
+        "acked": true,
+        "zoom": 8,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 41,
+        "tiles": 2,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          54,
+          64
+        ],
+        "cycle": 2
+      },
+      {
+        "dir": "out",
+        "acked": true,
+        "zoom": 7,
+        "crash": null,
+        "center_err": [
+          0,
+          0
+        ],
+        "compose_ms": 44,
+        "tiles": 4,
+        "tiles_missing": 0,
+        "decode_ms": 0,
+        "cache": [
+          58,
+          64
+        ],
+        "cycle": 2
+      }
+    ],
+    "cycle1_compose_ms_max": 44,
+    "cycle2_compose_ms_max": 44,
+    "hits_end_cycle1": 52,
+    "hits_end_cycle2": 58,
+    "cycle2_tiles_drawn": 6,
+    "cache_last": [
+      58,
+      64
+    ]
+  },
+  "nav": {
+    "ok": true,
+    "steps_total": 36,
+    "steps_acked": 36,
+    "not_acked": [],
+    "not_repainted": [],
+    "settings_scroll_max": 575,
+    "settings_scroll_final": 0,
+    "crashed": null,
+    "steps": [
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 71835,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 0",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;0;inv_delta;18;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 1",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;1;inv_delta;31;",
+        "repainted": true,
+        "refr_count": 3,
+        "px": 74505,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 3,
+        "px": 3231,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 3,
+        "px": 72957,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 2",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;2;inv_delta;19;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 72396,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 1998,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73833,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 3",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;3;inv_delta;183;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 76201,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 4",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;4;inv_delta;235;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 5",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;5;inv_delta;46;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 6",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;6;inv_delta;39;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer on",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[DRAWER];1",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--tab 7",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[TAB];set;7;inv_delta;236;",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 73944,
+        "crashed": false
+      },
+      {
+        "cmd": "--drawer off",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--drawer off\r[DRAWER];0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;120;y;0;120;bottom;455",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70269,
+        "crashed": false,
+        "scroll_y": 120
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;120;y;120;240;bottom;335",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70269,
+        "crashed": false,
+        "scroll_y": 240
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;120;y;240;360;bottom;215",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70269,
+        "crashed": false,
+        "scroll_y": 360
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;120;y;360;480;bottom;95",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 68160,
+        "crashed": false,
+        "scroll_y": 480
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;120;y;480;575;bottom;0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 68160,
+        "crashed": false,
+        "scroll_y": 575
+      },
+      {
+        "cmd": "--scroll 7 120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--scroll 7 120\r[SCROLL];tab;7;dy;120;y;575;575;bottom;0",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 2109,
+        "crashed": false,
+        "scroll_y": 575
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;-120;y;575;455;bottom;120",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70269,
+        "crashed": false,
+        "scroll_y": 455
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;-120;y;455;335;bottom;240",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70269,
+        "crashed": false,
+        "scroll_y": 335
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;-120;y;335;215;bottom;360",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70158,
+        "crashed": false,
+        "scroll_y": 215
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;-120;y;215;95;bottom;480",
+        "repainted": true,
+        "refr_count": 2,
+        "px": 70158,
+        "crashed": false,
+        "scroll_y": 95
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "[SCROLL];tab;7;dy;-120;y;95;0;bottom;575",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 68160,
+        "crashed": false,
+        "scroll_y": 0
+      },
+      {
+        "cmd": "--scroll 7 -120",
+        "acked": true,
+        "acked_via": "line",
+        "ack_line": "--scroll 7 -120\r[SCROLL];tab;7;dy;-120;y;0;0;bottom;575",
+        "repainted": true,
+        "refr_count": 1,
+        "px": 1998,
+        "crashed": false,
+        "scroll_y": 0
+      }
+    ],
+    "uistat_after": {
+      "kind": "UISTAT",
+      "tab": 7,
+      "drawer": 0,
+      "objs": 262,
+      "msg_list": 1,
+      "inv_total": 7313,
+      "refr_total": 355,
+      "last_refr_px": 1998,
+      "last_refr_ms": 4,
+      "redrawlog": 0,
+      "heap_free": 49912,
+      "heap_min": 13440,
+      "psram_free": 4834203,
+      "tft_sleeping": 0,
+      "bl": 6,
+      "scroll_y": 0,
+      "scroll_bottom": -58,
+      "ml_y1": 45,
+      "ml_y2": 188,
+      "last_y1": 45,
+      "last_y2": 130,
+      "scr_h": 240
+    }
+  },
+  "input": {
+    "ok": true,
+    "keys_sent": 7,
+    "keys_consumed": 7,
+    "key_repaints": 2,
+    "key_latency_p50_ms": 47.6,
+    "key_latency_p95_ms": 210.8,
+    "ball_start": [
+      150,
+      70
+    ],
+    "ball": [
+      {
+        "dir": "right",
+        "requested": 10,
+        "steps": 10,
+        "events": 4,
+        "moved_px": 70,
+        "moved_expected_px": 70,
+        "first": [
+          180,
+          70
+        ],
+        "last": [
+          250,
+          70
+        ],
+        "latency_p50_ms": 9.5,
+        "latency_p95_ms": 9.6,
+        "refr_ms_p50": 9.0,
+        "refr_ms_max": 9.0,
+        "repaints": 4,
+        "repaints_via": "lines",
+        "refr_lines": 4,
+        "refr_total_delta": 5
+      },
+      {
+        "dir": "down",
+        "requested": 10,
+        "steps": 10,
+        "events": 4,
+        "moved_px": 70,
+        "moved_expected_px": 70,
+        "first": [
+          250,
+          100
+        ],
+        "last": [
+          250,
+          170
+        ],
+        "latency_p50_ms": 6.5,
+        "latency_p95_ms": 7.6,
+        "refr_ms_p50": 5.0,
+        "refr_ms_max": 7.0,
+        "repaints": 4,
+        "repaints_via": "lines",
+        "refr_lines": 4,
+        "refr_total_delta": 5
+      },
+      {
+        "dir": "left",
+        "requested": 10,
+        "steps": 10,
+        "events": 4,
+        "moved_px": 70,
+        "moved_expected_px": 70,
+        "first": [
+          220,
+          170
+        ],
+        "last": [
+          150,
+          170
+        ],
+        "latency_p50_ms": 4.4,
+        "latency_p95_ms": 4.5,
+        "refr_ms_p50": 4.0,
+        "refr_ms_max": 4.0,
+        "repaints": 4,
+        "repaints_via": "lines",
+        "refr_lines": 5,
+        "refr_total_delta": 5
+      },
+      {
+        "dir": "up",
+        "requested": 10,
+        "steps": 10,
+        "events": 4,
+        "moved_px": 70,
+        "moved_expected_px": 70,
+        "first": [
+          150,
+          140
+        ],
+        "last": [
+          150,
+          70
+        ],
+        "latency_p50_ms": 5.2,
+        "latency_p95_ms": 6.4,
+        "refr_ms_p50": 5.0,
+        "refr_ms_max": 6.0,
+        "repaints": 4,
+        "repaints_via": "lines",
+        "refr_lines": 5,
+        "refr_total_delta": 5
+      }
+    ]
+  },
+  "msg_roll": {
+    "ok": true,
+    "parked": true,
+    "control_clean": true,
+    "stalled_after": false,
+    "loop_slowdown_x": 1.0,
+    "loop_slowed": false,
+    "injected": 3,
+    "drawer_on": true,
+    "drawer_off": true,
+    "control": {
+      "park_start": [
+        90,
+        20
+      ],
+      "park_fits": true,
+      "park_clamped_leg": null,
+      "sent_cmds": 58,
+      "ball_reads": 58,
+      "ball_gap_max_ms": 266,
+      "ball_stalls": [],
+      "ball_stalls_explained_by_lora": [],
+      "lora_lines": 2,
+      "loop_gaps_lvgl": [],
+      "loop_gaps_other": [],
+      "refr_max_ms": 7,
+      "big_flushes": 0,
+      "sdmap_rebuilds_ms": [],
+      "serial_garbled_cmds": 0,
+      "loop_avg_us": 6772,
+      "loop_n": 1898,
+      "sect_avg_us": {
+        "display_rx": 4,
+        "gps_feed": 185,
+        "gps": 1605,
+        "display_tick": 20,
+        "lvgl": 420,
+        "udp": 126,
+        "lora_rx": 11493
+      },
+      "sect_share_pct": {
+        "display_rx": 0.1,
+        "gps_feed": 2.7,
+        "gps": 0.0,
+        "display_tick": 0.3,
+        "lvgl": 6.2,
+        "udp": 1.9,
+        "lora_rx": 0.1
+      }
+    },
+    "after": {
+      "park_start": [
+        90,
+        20
+      ],
+      "park_fits": true,
+      "park_clamped_leg": null,
+      "sent_cmds": 58,
+      "ball_reads": 58,
+      "ball_gap_max_ms": 245,
+      "ball_stalls": [],
+      "ball_stalls_explained_by_lora": [],
+      "lora_lines": 1,
+      "loop_gaps_lvgl": [],
+      "loop_gaps_other": [],
+      "refr_max_ms": 7,
+      "big_flushes": 0,
+      "sdmap_rebuilds_ms": [],
+      "serial_garbled_cmds": 0,
+      "loop_avg_us": 6781,
+      "loop_n": 1894,
+      "sect_avg_us": {
+        "display_rx": 4,
+        "gps_feed": 185,
+        "gps": 1554,
+        "display_tick": 20,
+        "lvgl": 424,
+        "udp": 126,
+        "lora_rx": 11134,
+        "wifi_ping": 169
+      },
+      "sect_share_pct": {
+        "display_rx": 0.1,
+        "gps_feed": 2.7,
+        "gps": 0.0,
+        "display_tick": 0.3,
+        "lvgl": 6.3,
+        "udp": 1.9,
+        "lora_rx": 0.1,
+        "wifi_ping": 0.0
+      }
+    },
+    "diag": null,
+    "sdmap_rebuilds_total_ms": [],
+    "msg_list_before": 1,
+    "msg_list_after": 9
+  },
+  "cdc_backpressure": {
+    "ok": false,
+    "control_gap_count": 0,
+    "control_gap_lines": [],
+    "control_loop_avg_us": 6800,
+    "pause_seconds": 25.0,
+    "pause_cmds_sent": 121,
+    "pause_gap_count": 1,
+    "pause_gap_lines": [
+      "[INSTR-LOOP] gap ms 333 in display_rx section_ms 214 sections_ms 324"
+    ],
+    "pause_loop_avg_us": 6897,
+    "pause_loop_n": 4207,
+    "loop_slowdown_x": 1.01
+  },
+  "heap": {
+    "ok": true,
+    "h0": {
+      "kind": "INSTR-HEAP",
+      "tag": "h0",
+      "int_free": 48548,
+      "int_min": 13440,
+      "int_largest": 36852,
+      "psram_free": 4831139,
+      "psram_largest": 4587508
+    },
+    "h1": {
+      "kind": "INSTR-HEAP",
+      "tag": "h1",
+      "int_free": 41628,
+      "int_min": 13440,
+      "int_largest": 31732,
+      "psram_free": 4775803,
+      "psram_largest": 4587508
+    },
+    "delta": {
+      "psram_free": -55336,
+      "int_free": -6920,
+      "int_min": 0,
+      "int_largest": -5120,
+      "psram_largest": 0
+    }
+  },
+  "trim": {
+    "ok": false,
+    "count": 60,
+    "inject_fail": 0,
+    "probe_missed": 0,
+    "max_children": 21,
+    "final_children": 19,
+    "expected_final": 50,
+    "limit": 50,
+    "samples": [
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      18,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19,
+      20,
+      21,
+      19
+    ],
+    "h0": {
+      "kind": "INSTR-HEAP",
+      "tag": "h0",
+      "int_free": 41628,
+      "int_min": 13440,
+      "int_largest": 31732,
+      "psram_free": 4775803,
+      "psram_largest": 4587508
+    },
+    "h1": {
+      "kind": "INSTR-HEAP",
+      "tag": "h1",
+      "int_free": 42012,
+      "int_min": 13440,
+      "int_largest": 31732,
+      "psram_free": 4778707,
+      "psram_largest": 4587508
+    },
+    "delta": {
+      "psram_free": 2904,
+      "int_free": 384,
+      "int_min": 0,
+      "int_largest": 0,
+      "psram_largest": 0
+    }
+  },
+  "displaycmd": {
+    "ok": true,
+    "steps": [
+      {
+        "cmd": "--display off",
+        "marker_seen": true,
+        "sleeping": 1,
+        "want": 1,
+        "ok": true
+      },
+      {
+        "cmd": "--display on",
+        "marker_seen": true,
+        "sleeping": 0,
+        "want": 0,
+        "ok": true
+      },
+      {
+        "cmd": "--display off",
+        "marker_seen": true,
+        "sleeping": 1,
+        "want": 1,
+        "ok": true
+      },
+      {
+        "cmd": "--display on",
+        "marker_seen": true,
+        "sleeping": 0,
+        "want": 0,
+        "ok": true
+      }
+    ]
+  },
+  "touch_inject": {
+    "ok": true,
+    "results": [
+      {
+        "label": "tap(160,120)",
+        "cmd": "--touch tap 160 120",
+        "ack_seen": true,
+        "ack_line": "[TOUCH];inj;tap;x;160;y;120",
+        "flush_seen": true,
+        "passed": true
+      },
+      {
+        "label": "tap(160,60)",
+        "cmd": "--touch tap 160 60",
+        "ack_seen": true,
+        "ack_line": "[TOUCH];inj;tap;x;160;y;60",
+        "flush_seen": true,
+        "passed": true
+      },
+      {
+        "label": "tap(80,180)",
+        "cmd": "--touch tap 80 180",
+        "ack_seen": true,
+        "ack_line": "[TOUCH];inj;tap;x;80;y;180",
+        "flush_seen": true,
+        "passed": true
+      },
+      {
+        "label": "down(160,120)",
+        "cmd": "--touch down 160 120",
+        "ack_seen": true,
+        "ack_line": "down 160 120\r[TOUCH];inj;down;x;160;y;120",
+        "flush_seen": true,
+        "passed": true
+      },
+      {
+        "label": "up",
+        "cmd": "--touch up",
+        "ack_seen": true,
+        "ack_line": "[TOUCH];inj;up;x;160;y;120",
+        "flush_seen": true,
+        "passed": true
+      }
+    ]
+  },
+  "keylock": {
+    "ok": true,
+    "steps": [
+      {
+        "cmd": "--keylock on",
+        "marker": "KEYLOCK on",
+        "seen": true,
+        "want": true,
+        "ok": true
+      },
+      {
+        "cmd": "--keylock on",
+        "marker": "\\[TFT\\];off",
+        "seen": true,
+        "want": true,
+        "ok": true
+      },
+      {
+        "cmd": "--key x",
+        "marker": "\\[KEY\\];(?:78|\\?);ms;\\d+;src;inject",
+        "seen": true,
+        "want": true,
+        "ok": true
+      },
+      {
+        "cmd": "--key x",
+        "marker": "\\[TFT\\];on",
+        "seen": false,
+        "want": false,
+        "ok": true
+      },
+      {
+        "cmd": "--keylock off",
+        "marker": "KEYLOCK off",
+        "seen": true,
+        "want": true,
+        "ok": true
+      },
+      {
+        "cmd": "--keylock off",
+        "marker": "\\[TFT\\];on",
+        "seen": true,
+        "want": true,
+        "ok": true
+      },
+      {
+        "cmd": "--info",
+        "marker": "KEYLOCK off",
+        "seen": true,
+        "want": true,
+        "ok": true
+      }
+    ]
+  },
+  "keylock_kbl": {
+    "ok": true,
+    "key_acked": true,
+    "kbl_off_on_lock": false,
+    "locked": true,
+    "inject_ok": true,
+    "tft_on_seen": true,
+    "kbl_writes_after_msg": [],
+    "forced_150": false,
+    "unlocked": true
+  }
+}

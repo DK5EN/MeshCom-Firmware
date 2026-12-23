@@ -1,0 +1,152 @@
+{
+  "boot": {
+    "ok": true,
+    "port_gone_after_s": null,
+    "boots": [
+      {
+        "start_client": 11.14,
+        "flash": 11.77,
+        "client_started": 20.0,
+        "resetreas": "0x00000004",
+        "eth_ip": 26.21,
+        "gateway": 26.21,
+        "ready": 26.21,
+        "ready_fw_ms": 15743,
+        "ip": 1,
+        "eth": 1
+      }
+    ],
+    "boot_count": 1,
+    "crash_lines": [],
+    "double_boot": false
+  },
+  "info": {
+    "ok": true,
+    "answered_lines": 56,
+    "call_line": "...Call: <DK5EN-90> ...ID 48A4690D ...NODE 9 <RAK4631> ...UTC-OFF 1.000000 [NTP]",
+    "hw_line": "...Call: <DK5EN-90> ...ID 48A4690D ...NODE 9 <RAK4631> ...UTC-OFF 1.000000 [NTP]",
+    "gateway_line": "...Webserver  on / Webpwd <> / Gateway on "
+  },
+  "instr": {
+    "ok": true,
+    "seconds": 60.0,
+    "loop_n": 1120,
+    "loop_avg_us": 54358,
+    "loop_max_us": 132813,
+    "gaps": 0,
+    "gap_events": [],
+    "sections": {
+      "clock": {
+        "n": 1121,
+        "avg_us": 0,
+        "max_us": 0
+      },
+      "display_rx": {
+        "n": 1121,
+        "avg_us": 0,
+        "max_us": 0
+      },
+      "lora_sm": {
+        "n": 62,
+        "avg_us": 472,
+        "max_us": 7813
+      },
+      "hey_tx": {
+        "n": 1,
+        "avg_us": 977,
+        "max_us": 977
+      },
+      "telemetry": {
+        "n": 5,
+        "avg_us": 0,
+        "max_us": 0
+      },
+      "eth_udp_tx": {
+        "n": 1119,
+        "avg_us": 75,
+        "max_us": 31250
+      },
+      "eth_udp": {
+        "n": 1121,
+        "avg_us": 89,
+        "max_us": 31250
+      },
+      "gateway": {
+        "n": 1121,
+        "avg_us": 90,
+        "max_us": 31250
+      },
+      "display_tick": {
+        "n": 1121,
+        "avg_us": 17,
+        "max_us": 977
+      },
+      "serial_cmd": {
+        "n": 1121,
+        "avg_us": 5,
+        "max_us": 977
+      },
+      "webserver_loop": {
+        "n": 1121,
+        "avg_us": 859,
+        "max_us": 977
+      },
+      "applink_loop": {
+        "n": 1121,
+        "avg_us": 0,
+        "max_us": 0
+      },
+      "eth_state": {
+        "n": 1121,
+        "avg_us": 1,
+        "max_us": 977
+      },
+      "lora_rx_timeout": {
+        "n": 573,
+        "avg_us": 18,
+        "max_us": 977
+      },
+      "lora_tx": {
+        "n": 3,
+        "avg_us": 5859,
+        "max_us": 6836
+      },
+      "eth_heartbeat": {
+        "n": 3,
+        "avg_us": 325,
+        "max_us": 977
+      },
+      "eth_dhcp": {
+        "n": 1,
+        "avg_us": 0,
+        "max_us": 0
+      },
+      "pos_tx": {
+        "n": 1,
+        "avg_us": 977,
+        "max_us": 977
+      }
+    },
+    "heap_free": 64340,
+    "heap_largest": 42060,
+    "worst_section": "eth_udp_tx"
+  },
+  "lora": {
+    "ok": false,
+    "first_line": "22:43:36 TX-LoRa  087 ! x91A43595 H02 S0 T1 M01 DK5EN-90>*!4824.48N/01144.28E#martin#-/B=100/A=001588/N2/R=9;20;232;262;",
+    "tx_lines": [
+      "22:43:36 TX-LoRa  087 ! x91A43595 H02 S0 T1 M01 DK5EN-90>*!4824.48N/01144.28E#martin#-/B=100/A=001588/N2/R=9;20;232;262; HW:09 MOD:8/8 FCS:137E FW:41:a LH:89",
+      "OnTXDone"
+    ],
+    "peer_port": "/dev/cu.usbserial-573C0005841",
+    "peer_heard_us": "error: device never answered --oledstat within 60s after boot"
+  },
+  "mheard": {
+    "ok": true,
+    "calls_heard": [
+      "DK5EN-92",
+      "DK5EN-98"
+    ],
+    "lines": 12
+  }
+}
