@@ -105,6 +105,22 @@ static void test_leise_leistung_wird_eins_nicht_vorgabe(void)
     TEST_ASSERT_EQUAL_INT(1, q.power);
 }
 
+// OW-PIN-01: --onewire gpio accepted pins above 7 on nRF52, the boot code reset them to 0 every time.
+static void test_onewire_pin_ueberlebt_den_neustart(void)
+{
+    const int keep[] = {3, 7, 8, 16, 17, 34, 47};
+    for (int pin : keep)
+        TEST_ASSERT_EQUAL_INT(pin, owGpioNrf52840(pin));
+    const int reset[] = {-1, 0, 1, 18, 48, 77, 99};
+    for (int pin : reset)
+        TEST_ASSERT_EQUAL_INT(0, owGpioNrf52840(pin));
+
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_main.cpp").find("node_owgpio >") == std::string::npos);
+    TEST_ASSERT_TRUE(repo_slurp("src/nrf52/nrf52_flash.cpp").find("owGpioNrf52840(meshcom_settings.node_owgpio)") != std::string::npos);
+    // a fresh node uses the pin of the board; the old default 16 was only hidden by that reset
+    TEST_ASSERT_TRUE(repo_slurp("src/meshcom_settings.h").find("node_owgpio, MC_PLATFORM_DEFAULT(36, 0)") != std::string::npos);
+}
+
 static void test_frequenz_muell_und_nan(void)
 {
     RadioParams p = { 20, 1.0e9f, 250.0f, 11, 6, 0 };
@@ -476,7 +492,7 @@ static void test_nrf52_load_path_repairs_reserved_pins(void)
     const std::string body = src.substr(at, 4000);
     TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_button_pin)") != std::string::npos, "button pin");
     TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_analog_pin)") != std::string::npos, "analog pin");
-    TEST_ASSERT_TRUE_MESSAGE(body.find("mcPinReservedNrf52840(meshcom_settings.node_owgpio)") != std::string::npos, "onewire pin");
+    TEST_ASSERT_TRUE_MESSAGE(body.find("owGpioNrf52840(meshcom_settings.node_owgpio)") != std::string::npos, "onewire pin");
 }
 
 static void test_console_refuses_reserved_pins(void)
@@ -689,6 +705,7 @@ int main(int, char **)
     RUN_TEST(test_sentinels_bleiben_erhalten);
     RUN_TEST(test_power_ausserhalb_wird_zum_sentinel);
     RUN_TEST(test_leise_leistung_wird_eins_nicht_vorgabe);
+    RUN_TEST(test_onewire_pin_ueberlebt_den_neustart);
     RUN_TEST(test_frequenz_muell_und_nan);
     RUN_TEST(test_bandbreite_je_plattform);
     RUN_TEST(test_sf_und_cr_bereiche);
