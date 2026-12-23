@@ -12,6 +12,20 @@ as tdeck
 as tdeck
 ### --setpwd ab--cd
 as tdeck
+### --setpwd ab --cd
+as tdeck
+### --setpwd ab -- cd --volt on
+as tdeck
+### --setname a -- b --VOLT on
+as tdeck
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+as tdeck
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+as tdeck
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as tdeck
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as tdeck
 ### [bDisplayCont=1 bDisplayInfo=1] --volt on --proz on
 as tdeck
 ### volt on

@@ -64,9 +64,9 @@ console A: as rak4631
 console B: as rak4631
 phone A: as rak4631
 phone B:
-  out| START CHECK:MORE:<--volt on >
-  out| commandAction [--volt on] ble:1
-  phone| --volt on\
+  out| START CHECK:ONE:<--volt on -->
+  out| commandAction [--volt on --] ble:1
+  phone| --volt on --\
   save_settings()
   getCR()
   getBW()
@@ -74,11 +74,6 @@ phone B:
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
   json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
-  out| MORE:<-->
-  out| commandAction [--] ble:1
-  phone| --wrong command --
-  out| 
-  out| ...wrong command --
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
@@ -112,12 +107,8 @@ console A: as rak4631
 console B: as rak4631
 phone A: as rak4631
 phone B:
-  out| START CHECK:MORE:<>
-  out| commandAction [] ble:1
-  phone| --wrong command 
-  out| 
-  out| MeshCom <VER> Client
-  out| ...wrong command 
+  out| START CHECK:--setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   out| MORE:<--volt on>
   out| commandAction [--volt on] ble:1
   phone| --volt on\
@@ -147,13 +138,10 @@ phone B:
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
   json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
-  out| MORE:<--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  out| commandAction [--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"xxxxxxxxxxxxxxxxxxx"}\
-  save_settings()
+  out| --setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
-  = node_name: "" -> "xxxxxxxxxxxxxxxxxxx"
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
 ### --setpwd ab--cd
@@ -161,7 +149,17 @@ console A: as rak4631
 console B: as rak4631
 phone A: as rak4631
 phone B:
-  out| START CHECK:MORE:<--setpwd ab>
+  out| START CHECK:ONE:<--setpwd ab--cd>
+  out| commandAction [--setpwd ab--cd] ble:1
+  phone| --wrong command --setpwd ab--cd
+  out| 
+  out| ...wrong command --setpwd ab--cd
+### --setpwd ab --cd
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--setpwd ab >
   out| commandAction [--setpwd ab] ble:1
   phone| --wrong command --setpwd ab
   out| 
@@ -171,6 +169,170 @@ phone B:
   phone| --wrong command --cd
   out| 
   out| ...wrong command --cd
+### --setpwd ab -- cd --volt on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--setpwd ab -- cd >
+  out| commandAction [--setpwd ab -- cd] ble:1
+  phone| --wrong command --setpwd ab -- cd
+  out| 
+  out| ...wrong command --setpwd ab -- cd
+  out| MORE:<--volt on>
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+### --setname a -- b --VOLT on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--setname a -- b >
+  out| commandAction [--setname a -- b] ble:1
+  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"a -- b"}\
+  save_settings()
+  out| MORE:<--VOLT on>
+  out| commandAction [--VOLT on] ble:1
+  phone| --VOLT on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_name: "" -> "a -- b"
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  out| MORE:<--atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| 
+  out| [ATXT] 39 bytes stored, only the first 25 bytes go on air
+  json| D{"TYP":"SA","ATXT":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","SYMID":"/","SYMCD":"#","NAME":""}\
+  save_settings()
+  out| MORE:<--proz on>
+  out| commandAction [--proz on] ble:1
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = bDisplayVolt: true -> false
+  = node_atxt: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: -1 -> 65534
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  out| --atxt refused: longer than 99 characters, send it on its own
+  phone| --atxt refused: longer than 99 characters, send it on its own\
+  out| MORE:<--proz on>
+  out| commandAction [--proz on] ble:1
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = bDisplayVolt: true -> false
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: -1 -> 65534
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  out| --setpwd refused: longer than 99 characters, send it on its own
+  phone| --setpwd refused: longer than 99 characters, send it on its own\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  out| MORE:<--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  phone| --wrong command --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  out| 
+  out| ...wrong command --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### [bDisplayCont=1 bDisplayInfo=1] --volt on --proz on
 console A: as rak4631
 console B: as rak4631

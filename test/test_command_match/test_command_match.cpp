@@ -191,7 +191,7 @@ static void test_dash_both_entry_points_fold_first(void)
 
     const size_t multi = src.find("void commandAction(char *msg_text, int iphone, bool rxFromPhone)");
     TEST_ASSERT_TRUE_MESSAGE(multi != std::string::npos, "no multi-command commandAction()");
-    const size_t splitter = src.find("memcmp(msg_text+ipos, \"--\", 2)", multi);
+    const size_t splitter = src.find("commandStartsAt(msg_text, pos)", multi);
     const size_t foldMulti = src.find("commandFoldDashes(msg_text);", multi);
     TEST_ASSERT_TRUE_MESSAGE(splitter != std::string::npos, "no splitter in the multi-command entry");
     TEST_ASSERT_TRUE_MESSAGE(foldMulti != std::string::npos && foldMulti < splitter,
@@ -221,6 +221,35 @@ void test_bare_status_row_does_not_catch_toggle_forms(void)
     TEST_ASSERT_FALSE(commandMatchesBare("aprsw", "aprswx"));
 }
 
+// --- CMD-SPLIT-01: where a line is cut into several commands -------------------
+
+static void test_split_only_where_a_command_starts(void)
+{
+    const char *line = "--setcall X --volt on";
+    TEST_ASSERT_FALSE(commandStartsAt(line, 0));
+    TEST_ASSERT_TRUE(commandStartsAt(line, 12));
+    TEST_ASSERT_TRUE(commandStartsAt("a\t--Volt", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("my--secret", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a -- b", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a --", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a --1", 2));
+    TEST_ASSERT_FALSE(commandStartsAt("a ---x", 2));
+}
+
+// The web interface refuses only a value that would run a second command.
+static void test_value_that_would_run_a_command(void)
+{
+    const char *const fine[] = {"", "-", "--", "my--secret", "a -- b", "secret--", "--1234"};
+    for (const char *v : fine)
+        TEST_ASSERT_FALSE_MESSAGE(commandValueStartsCommand(v), v);
+    const char *const bad[] = {"--reboot", "x --reboot", "x --Reboot", "x\t--reboot", "my--secret --reboot"};
+    for (const char *v : bad)
+        TEST_ASSERT_TRUE_MESSAGE(commandValueStartsCommand(v), v);
+
+    const std::string web = repo_slurp("src/web_functions/web_functions.cpp");
+    TEST_ASSERT_TRUE(web.find("const bool dashes = commandValueStartsCommand(buf);") != std::string::npos);
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -247,5 +276,7 @@ int main(int, char **)
     RUN_TEST(test_dash_in_text_arguments_is_kept);
     RUN_TEST(test_dash_folded_line_reaches_the_dispatcher);
     RUN_TEST(test_dash_both_entry_points_fold_first);
+    RUN_TEST(test_split_only_where_a_command_starts);
+    RUN_TEST(test_value_that_would_run_a_command);
     return UNITY_END();
 }

@@ -12,6 +12,20 @@ as heltec
 as heltec
 ### --setpwd ab--cd
 as heltec
+### --setpwd ab --cd
+as heltec
+### --setpwd ab -- cd --volt on
+as heltec
+### --setname a -- b --VOLT on
+as heltec
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+as heltec
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+as heltec
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as heltec
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as heltec
 ### [bDisplayCont=1 bDisplayInfo=1] --volt on --proz on
 as heltec
 ### volt on

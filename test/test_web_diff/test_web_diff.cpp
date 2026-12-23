@@ -1594,10 +1594,14 @@ static void test_b7_value_verdicts(void)
     };
     const std::string v200(200, 'x'), v201(201, 'x');
     const std::vector<Case> cases = {
-        {"atxt=a--b", "atxt", true},
-        {"atxt=a%20--%20b", "atxt", true},
-        {"atxt=--", "atxt", true},
-        {"atxt=a--", "atxt", true},
+        {"atxt=a--b", "atxt", false},
+        {"atxt=a%20--%20b", "atxt", false},
+        {"atxt=--", "atxt", false},
+        {"atxt=a--", "atxt", false},
+        {"setpwd=my--secret", "setpwd", false},
+        {"atxt=a%20--b", "atxt", true}, // CMD-SPLIT-01: a blank, "--" and a letter start a second command
+        {"atxt=a%09--b", "atxt", false}, // the decoder drops the tab: a--b
+        {"atxt=--b", "atxt", true},
         {"atxt=%26%26x", "atxt", true},
         {"atxt=&&x", "atxt", true},
         {"atxt=a&&b", "atxt", false},

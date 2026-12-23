@@ -107,6 +107,15 @@ static std::string finish()
     return safe;
 }
 
+// What an earlier command left on the stack, here always "7": a command that reads behind the end of its text gets
+// these digits as a value and shows them in the transcript (CT-3).
+__attribute__((noinline)) static void dirtyStack()
+{
+    volatile char left[8192];
+    for (size_t i = 0; i < sizeof(left); i++)
+        left[i] = '7';
+}
+
 static std::string runChild(const Case &c, bool phone, bool baseB)
 {
     rigStateRegisterAll();
@@ -124,6 +133,7 @@ static std::string runChild(const Case &c, bool phone, bool baseB)
     static char line[1200];
     snprintf(line, sizeof(line), "%s", c.cmd.c_str());
     rigLogClear();
+    dirtyStack();
     commandAction(line, phone ? 1 : 0, phone);
     return finish();
 }

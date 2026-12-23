@@ -98,8 +98,6 @@ class Rig:
             "-funsigned-char", "-DNATIVE_BUILD=1", "-DUNIT_TEST=1", "-DMC5_ENABLED=1",  # as tools/mc_build_defines.py
             f'-DRIG_SRC_DEBUGCONF="{root}/src/debugconf.h"', f'-DRIG_SRC_PRINTFDEB="{root}/src/printfdeb_functions.h"', *defs, f"-I{HERE}/stubs",
             f"-I{REPO}/test/support/sensor_stubs", f"-I{root}/variants/{self.p.variant}", f"-I{REPO}/test/support",
-            # a command that prints uninitialised stack (CT-3) must at least print the same every time
-            "-ftrivial-auto-var-init=zero",
             f"-I{root}/src", f"-I{libdep('ArduinoJson')}", f"-I{libdep('TinyGPSPlus')}",
         ]
         self.extra = extra

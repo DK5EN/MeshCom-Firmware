@@ -134,18 +134,13 @@ phone B:
 ### --volt on --
 console A:
   save_settings()
-  out| 
-  out| ...wrong command --
   = bDisplayVolt: false -> true
   = node_sset: 4 -> 5
 console B:
-  out| START CHECK:MORE:<--volt on >
+  out| START CHECK:ONE:<--volt on -->
   save_settings()
-  out| MORE:<-->
-  out| 
-  out| ...wrong command --
 phone A:
-  phone| --volt on\
+  phone| --volt on --\
   save_settings()
   getCR()
   getBW()
@@ -153,9 +148,6 @@ phone A:
   json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
   json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  phone| --wrong command --
-  out| 
-  out| ...wrong command --
   = bDisplayVolt: false -> true
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
@@ -163,9 +155,9 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 5
 phone B:
-  out| START CHECK:MORE:<--volt on >
-  out| commandAction [--volt on] ble:1
-  phone| --volt on\
+  out| START CHECK:ONE:<--volt on -->
+  out| commandAction [--volt on --] ble:1
+  phone| --volt on --\
   save_settings()
   getCR()
   getBW()
@@ -173,11 +165,6 @@ phone B:
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
   json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  out| MORE:<-->
-  out| commandAction [--] ble:1
-  phone| --wrong command --
-  out| 
-  out| ...wrong command --
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
@@ -235,24 +222,17 @@ phone B:
   = node_sf: 0 -> 11
 ### --setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --volt on
 console A:
-  out| 
-  out| MeshCom <VER> Client
-  out| ...wrong command 
+  out| --setname refused: longer than 99 characters, send it on its own
   save_settings()
   = bDisplayVolt: false -> true
   = node_sset: 4 -> 5
 console B:
-  out| START CHECK:MORE:<>
-  out| 
-  out| MeshCom <VER> Client
-  out| ...wrong command 
+  out| START CHECK:--setname refused: longer than 99 characters, send it on its own
   out| MORE:<--volt on>
   save_settings()
 phone A:
-  phone| --wrong command 
-  out| 
-  out| MeshCom <VER> Client
-  out| ...wrong command 
+  out| --setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   phone| --volt on\
   save_settings()
   getCR()
@@ -268,12 +248,8 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 5
 phone B:
-  out| START CHECK:MORE:<>
-  out| commandAction [] ble:1
-  phone| --wrong command 
-  out| 
-  out| MeshCom <VER> Client
-  out| ...wrong command 
+  out| START CHECK:--setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   out| MORE:<--volt on>
   out| commandAction [--volt on] ble:1
   phone| --volt on\
@@ -291,16 +267,13 @@ phone B:
 ### --volt on --setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   save_settings()
-  save_settings()
+  out| --setname refused: longer than 99 characters, send it on its own
   = bDisplayVolt: false -> true
-  = node_name: "" -> "xxxxxxxxxxxxxxxxxxx"
   = node_sset: 4 -> 5
 console B:
   out| START CHECK:MORE:<--volt on >
   save_settings()
-  out| MORE:<--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  save_settings()
-  = node_name: "" -> "xxxxxxxxxxxxxxxxxxx"
+  out| --setname refused: longer than 99 characters, send it on its own
 phone A:
   phone| --volt on\
   save_settings()
@@ -310,12 +283,11 @@ phone A:
   json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
   json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"xxxxxxxxxxxxxxxxxxx"}\
-  save_settings()
+  out| --setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   = bDisplayVolt: false -> true
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
-  = node_name: "" -> "xxxxxxxxxxxxxxxxxxx"
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = node_sset: 4 -> 5
@@ -330,23 +302,34 @@ phone B:
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
   json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  out| MORE:<--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  out| commandAction [--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"xxxxxxxxxxxxxxxxxxx"}\
-  save_settings()
+  out| --setname refused: longer than 99 characters, send it on its own
+  phone| --setname refused: longer than 99 characters, send it on its own\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
-  = node_name: "" -> "xxxxxxxxxxxxxxxxxxx"
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
 ### --setpwd ab--cd
+console A:
+  save_settings()
+  = node_pwd: "" -> "ab--cd"
+console B:
+  out| START CHECK:ONE:<--setpwd ab--cd>
+  save_settings()
+  = node_pwd: "" -> "ab--cd"
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--setpwd ab--cd>
+  out| commandAction [--setpwd ab--cd] ble:1
+  save_settings()
+  = node_pwd: "" -> "ab--cd"
+### --setpwd ab --cd
 console A:
   save_settings()
   out| 
   out| ...wrong command --cd
   = node_pwd: "" -> "ab"
 console B:
-  out| START CHECK:MORE:<--setpwd ab>
+  out| START CHECK:MORE:<--setpwd ab >
   save_settings()
   out| MORE:<--cd>
   out| 
@@ -359,7 +342,7 @@ phone A:
   out| ...wrong command --cd
   = node_pwd: "" -> "ab"
 phone B:
-  out| START CHECK:MORE:<--setpwd ab>
+  out| START CHECK:MORE:<--setpwd ab >
   out| commandAction [--setpwd ab] ble:1
   save_settings()
   out| MORE:<--cd>
@@ -368,6 +351,344 @@ phone B:
   out| 
   out| ...wrong command --cd
   = node_pwd: "" -> "ab"
+### --setpwd ab -- cd --volt on
+console A:
+  save_settings()
+  save_settings()
+  = bDisplayVolt: false -> true
+  = node_pwd: "" -> "ab -- cd"
+  = node_sset: 4 -> 5
+console B:
+  out| START CHECK:MORE:<--setpwd ab -- cd >
+  save_settings()
+  out| MORE:<--volt on>
+  save_settings()
+  = node_pwd: "" -> "ab -- cd"
+phone A:
+  save_settings()
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = bDisplayVolt: false -> true
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_pwd: "" -> "ab -- cd"
+  = node_sf: 0 -> 11
+  = node_sset: 4 -> 5
+phone B:
+  out| START CHECK:MORE:<--setpwd ab -- cd >
+  out| commandAction [--setpwd ab -- cd] ble:1
+  save_settings()
+  out| MORE:<--volt on>
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_pwd: "" -> "ab -- cd"
+  = node_sf: 0 -> 11
+### --setname a -- b --VOLT on
+console A:
+  save_settings()
+  save_settings()
+  = bDisplayVolt: false -> true
+  = node_name: "" -> "a -- b"
+  = node_sset: 4 -> 5
+console B:
+  out| START CHECK:MORE:<--setname a -- b >
+  save_settings()
+  out| MORE:<--VOLT on>
+  save_settings()
+  = node_name: "" -> "a -- b"
+phone A:
+  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"a -- b"}\
+  save_settings()
+  phone| --VOLT on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = bDisplayVolt: false -> true
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_name: "" -> "a -- b"
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: 4 -> 5
+phone B:
+  out| START CHECK:MORE:<--setname a -- b >
+  out| commandAction [--setname a -- b] ble:1
+  json| D{"TYP":"SA","ATXT":"","SYMID":"/","SYMCD":"#","NAME":"a -- b"}\
+  save_settings()
+  out| MORE:<--VOLT on>
+  out| commandAction [--VOLT on] ble:1
+  phone| --VOLT on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_name: "" -> "a -- b"
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+console A:
+  save_settings()
+  out| 
+  out| [ATXT] 39 bytes stored, only the first 25 bytes go on air
+  save_settings()
+  save_settings()
+  = node_atxt: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+console B:
+  out| START CHECK:MORE:<--volt on >
+  save_settings()
+  out| MORE:<--atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| 
+  out| [ATXT] 39 bytes stored, only the first 25 bytes go on air
+  save_settings()
+  out| MORE:<--proz on>
+  save_settings()
+  = bDisplayVolt: true -> false
+  = node_atxt: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_sset: -1 -> 65534
+phone A:
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  out| 
+  out| [ATXT] 39 bytes stored, only the first 25 bytes go on air
+  json| D{"TYP":"SA","ATXT":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","SYMID":"/","SYMCD":"#","NAME":""}\
+  save_settings()
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_atxt: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  out| MORE:<--atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| 
+  out| [ATXT] 39 bytes stored, only the first 25 bytes go on air
+  json| D{"TYP":"SA","ATXT":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","SYMID":"/","SYMCD":"#","NAME":""}\
+  save_settings()
+  out| MORE:<--proz on>
+  out| commandAction [--proz on] ble:1
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = bDisplayVolt: true -> false
+  = node_atxt: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: -1 -> 65534
+### --volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+console A:
+  save_settings()
+  out| --atxt refused: longer than 99 characters, send it on its own
+  save_settings()
+console B:
+  out| START CHECK:MORE:<--volt on >
+  save_settings()
+  out| --atxt refused: longer than 99 characters, send it on its own
+  out| MORE:<--proz on>
+  save_settings()
+  = bDisplayVolt: true -> false
+  = node_sset: -1 -> 65534
+phone A:
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  out| --atxt refused: longer than 99 characters, send it on its own
+  phone| --atxt refused: longer than 99 characters, send it on its own\
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  out| --atxt refused: longer than 99 characters, send it on its own
+  phone| --atxt refused: longer than 99 characters, send it on its own\
+  out| MORE:<--proz on>
+  out| commandAction [--proz on] ble:1
+  phone| --proz on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = bDisplayVolt: true -> false
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: -1 -> 65534
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  save_settings()
+  out| --setpwd refused: longer than 99 characters, send it on its own
+  = bDisplayVolt: false -> true
+  = node_sset: 4 -> 5
+console B:
+  out| START CHECK:MORE:<--volt on >
+  save_settings()
+  out| --setpwd refused: longer than 99 characters, send it on its own
+phone A:
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  out| --setpwd refused: longer than 99 characters, send it on its own
+  phone| --setpwd refused: longer than 99 characters, send it on its own\
+  = bDisplayVolt: false -> true
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_sset: 4 -> 5
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  out| --setpwd refused: longer than 99 characters, send it on its own
+  phone| --setpwd refused: longer than 99 characters, send it on its own\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+### --volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  save_settings()
+  save_settings()
+  = bDisplayVolt: false -> true
+  = node_pwd: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_sset: 4 -> 5
+console B:
+  out| START CHECK:MORE:<--volt on >
+  save_settings()
+  out| MORE:<--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  save_settings()
+  = node_pwd: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+phone A:
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  = bDisplayVolt: false -> true
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_pwd: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_sf: 0 -> 11
+  = node_sset: 4 -> 5
+phone B:
+  out| START CHECK:MORE:<--volt on >
+  out| commandAction [--volt on] ble:1
+  phone| --volt on\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  out| MORE:<--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  save_settings()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_pwd: "" -> "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  = node_sf: 0 -> 11
 ### [bDisplayCont=1 bDisplayInfo=1] --volt on --proz on
 console A:
   out| START CHECK:MORE:<--volt on >
