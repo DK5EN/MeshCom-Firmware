@@ -352,7 +352,7 @@ static void test_refuse_marker_rate_limited(void)
     addTxRingEntry(f.bytes, f.len, RING_STATUS_READY, "r1");
     std::string afterFirst = Serial.captured();
     TEST_ASSERT_TRUE(afterFirst.size() > 0);
-    TEST_ASSERT_NOT_NULL(strstr(afterFirst.c_str(), "[TX];refuse;unconfigured;"));
+    TEST_ASSERT_NOT_NULL(strstr(afterFirst.c_str(), "tx.fail what=refuse why=unconfigured "));
 
     // 500ms spaeter, noch im selben Fenster: KEINE weitere Zeile.
     mc_test_set_millis(20500);
@@ -360,12 +360,12 @@ static void test_refuse_marker_rate_limited(void)
     TEST_ASSERT_EQUAL_INT((int)afterFirst.size(), (int)Serial.captured().size());
 
     // >=10s spaeter: Fenster abgelaufen -- neue Zeile, die die unterdrueckte
-    // Ablehnung von r2 in "refused;2" mitzaehlt.
+    // Ablehnung von r2 in "refused=2" mitzaehlt.
     mc_test_set_millis(30501);
     addTxRingEntry(f.bytes, f.len, RING_STATUS_READY, "r3");
     std::string afterThird = Serial.captured();
     TEST_ASSERT_TRUE(afterThird.size() > afterFirst.size());
-    TEST_ASSERT_NOT_NULL(strstr(afterThird.c_str(), "refused;2"));
+    TEST_ASSERT_NOT_NULL(strstr(afterThird.c_str(), "refused=2"));
 }
 
 int main(int argc, char **argv)

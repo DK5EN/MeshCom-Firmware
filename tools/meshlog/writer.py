@@ -15,6 +15,8 @@ CONTROLS = r"\x00-\x1f\x7f-\x9f\u2028\u2029"
 #: a value that cannot stand unquoted
 _UNSAFE_RE = re.compile(rf'[{CONTROLS} ]|\A"')
 _ESCAPE_RE = re.compile(rf'[{CONTROLS}"\\]')
+#: relay results the old firmware named in a marker line of their own, besides the RLY line
+MARKED_RELAY = ("loop", "pathfull", "toolong")
 CLOCK_INTERVAL_S = 3600.0
 CLOCK_STEP_S = 2.0
 DAY_S = 86400
@@ -142,10 +144,17 @@ class _Synth:
 
     def values(self, line: Line) -> dict[str, Value]:
         """The values to write: the millis stamp only where the uptime does not say the same."""
-        millis = line.values.get(UPTIME_NAME)
+        values = line.values
+        if (
+            line.event == "relay.queue"
+            and "msg" in values
+            and str(values.get("res")) in MARKED_RELAY
+        ):
+            values = {**values, "nomark": 1}  # the translation back must not add a marker line
+        millis = values.get(UPTIME_NAME)
         if millis != round(self.uptime * 1000) % 2**32:
-            return line.values
-        return {k: v for k, v in line.values.items() if k != UPTIME_NAME}
+            return values
+        return {k: v for k, v in values.items() if k != UPTIME_NAME}
 
     def emit(self, event: str, values: Mapping[str, Value], level: str | None = None) -> str:
         out = format_line(event, values, self.uptime, self.number, level)

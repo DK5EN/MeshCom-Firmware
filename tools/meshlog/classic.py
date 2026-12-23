@@ -6,7 +6,8 @@ are written by code, in the layout of the current firmware). The recorder's host
 in front; the node time is rebuilt from `sys.clock` plus the uptime, the old millis stamp from
 the uptime. A translated line never holds a character that ends a line. Where a line that the
 log tools read lacks a number, it gets a zero. An event without an old counterpart is dropped
-and counted.
+and counted. A few events stand for several old lines (the send queue entry, a refused relay):
+`old_text` then returns them joined with `\n`.
 
 Contract: docs/campaign-log-format-20261222.md, section "Translation back (1b)".
 """
@@ -34,7 +35,7 @@ from .reader import (
     convert_value,
     parse_line,
 )
-from .writer import CONTROLS, escape_char
+from .writer import CONTROLS, MARKED_RELAY, escape_char
 
 _SORTING = Path(__file__).resolve().parents[2] / "docs" / "log-format-sorting.tsv"
 _DAY_S = 86400
@@ -387,13 +388,42 @@ def _nbr(v: dict[str, Value]) -> str | None:
     return "|".join(out)
 
 
+def _side(
+    event: str, captured: set[str], values: dict[str, Value], fixed: str | None = None
+) -> str | None:
+    """One more line for this event: the row that says exactly these values."""
+    for row in _rows().get(event, ()):
+        if row.captured == captured and (fixed is None or row.pattern.fixed == {"res": fixed}):
+            if (body := _fill(row, values, "00:00:00")) is not None:
+                return body
+    return None
+
+
+def _old_lines(line: Line, clock: str) -> list[str]:
+    """The old lines of one event."""
+    body = _body(line, clock)
+    if body is None:
+        return []
+    out = [body]
+    values = line.values
+    if line.event == "ring.add" and {"queued", "msg"} <= values.keys():
+        if "prio" in values:
+            out.append(_side("ring.add", {"slot", "prio"}, values))
+        if values.get("rank") not in (None, 0):
+            out.append(_side("ring.add", {"slot", "rank", "timing_prio"}, values))
+    elif line.event == "relay.queue" and (res := str(values.get("res"))) in MARKED_RELAY:
+        # a converted old recording says nomark=1: its marker line, if it had one, is an event
+        if "msg" in values and values.get("nomark") != 1:
+            out.insert(0, _side("relay.queue", set(), values, res))
+    return [_RAW_RE.sub(lambda m: escape_char(m[0]), text) for text in out if text is not None]
+
+
 def old_text(line: Line, clock: str = "00:00:00") -> str | None:
     """The old line for a parsed new line (no host stamp, no line end), None if there is none.
 
     `clock` is the node time "HH:MM:SS" at that line; it is used where the old line had one.
     """
-    body = _body(line, clock)
-    return None if body is None else _RAW_RE.sub(lambda m: escape_char(m[0]), body)
+    return "\n".join(_old_lines(line, clock)) or None
 
 
 def _body(line: Line, clock: str) -> str | None:
@@ -480,35 +510,41 @@ class ClassicTranslator:
         self.dropped = dropped
         self._clock = _Clock()
 
-    def feed(self, line: str) -> str | None:
-        """The old line for `line`, with its line end; None for an event without one.
+    def lines(self, line: str) -> list[str]:
+        """The old lines for `line`, each with stamp and line end; [] for an event without one.
 
         Everything that is not a complete version 1 line comes back unchanged. Feed complete
         lines: the start of a cut new line can look complete.
         """
         if "~1 " not in line:
-            return line
+            return [line]
         parsed = parse_line(line)
         if parsed.format != "new" or parsed.version != 1 or parsed.broken or parsed.uptime is None:
-            return line
+            return [line]
         now = self._clock.at(parsed)
         if parsed.event == "sys.clock":
-            return None
-        body = old_text(parsed, now)
-        if body is None:
-            if self.dropped is not None:
-                self.dropped[parsed.event] += 1
-            return None
-        return parsed.prefix + body + line[len(line.rstrip("\r\n")) :]
+            return []
+        bodies = _old_lines(parsed, now)
+        if not bodies and self.dropped is not None:
+            self.dropped[parsed.event] += 1
+        stripped = line.rstrip("\r\n")
+        end = line[len(stripped) :]
+        between = end or "\n"
+        out = [parsed.prefix + body + between for body in bodies]
+        if out:
+            out[-1] = out[-1][: len(out[-1]) - len(between)] + end
+        return out
+
+    def feed(self, line: str) -> str | None:
+        """`lines()` as one string, for a reader that searches it; None for no line."""
+        return "".join(self.lines(line)) or None
 
 
 def classic_lines(lines: Iterable[str], dropped: Counter[str] | None = None) -> Iterator[str]:
     """Raw lines in, raw lines out, one at a time; lines keep their line end."""
     translator = ClassicTranslator(dropped)
     for text in lines:
-        old = translator.feed(text)
-        if old is not None:
-            yield old
+        yield from translator.lines(text)
 
 
 def open_classic(path: str | Path, dropped: Counter[str] | None = None) -> ClassicLog:

@@ -11,7 +11,8 @@ a PN between the own bench nodes and reads, from the console logs of every node,
 
 Msg-id correlation: the sender logs `NEW-TXT`/`TX-UDP`/`TX-LoRa` lines of the form
 `x<ID> H04 S0 T0 M00 <SRC>><DST>:<text>`; the line carrying the unique marker text gives the id.
-`[RETX] echo on READY slot, released retid:N` has no id: the next `checkOwnTx:<ID>` line does.
+`[RETX] echo on READY slot, released retid:N msg-id:<ID>` carries the id (translated new log). Without
+it (older firmware) the next `checkOwnTx:<ID>` line does.
 
 Cases are `NAME:SENDER:DEST` (DEST = 9999 | TEST | @DK5EN-n for a PN) and are sent round-robin:
 every --interval seconds each case sends once, case k offset by k * interval / len(cases).
@@ -70,7 +71,7 @@ TXREAD_RE = re.compile(r"RING_TX_READ slot=\d+ prio=\d+ type=\w+ status=\w+ len=
 TXLORA_RE = re.compile(r"TX-LoRa\s+\d+ : x([0-9A-F]{8}) ")
 TXUDP_RE = re.compile(r"TX-UDP\s+\d+ : x([0-9A-F]{8}) ")
 OWNLINE_RE = re.compile(r"(?:NEW-TXT|TX-UDP|TX-LoRa)\s+\d+ : x([0-9A-F]{8}) ")
-ECHO_RE = re.compile(r"\[RETX\] echo on READY slot, released retid:(\d+)")
+ECHO_RE = re.compile(r"\[RETX\] echo on READY slot, released retid:(\d+)(?: msg-id:([0-9A-F]{8}))?")
 CHKOWN_RE = re.compile(r"checkOwnTx:([0-9A-F]{8}) own_msg_id")
 ACKSKIP_RE = re.compile(r"ACK_SKIP_READY slot=\d+ msg_id=([0-9A-F]{8})")
 RETRANS_RE = re.compile(r"RETRANSMIT retry=(\d+) \S+ msg_id=([0-9A-F]{8})")
@@ -215,8 +216,12 @@ class NodeEvents:
                     pending = None
                 elif idx - pending[0] > CHK_LOOKAHEAD:
                     pending = None
-            if ECHO_RE.search(body):
-                pending = (idx, t)
+            if (m := ECHO_RE.search(body)):
+                if m[2]:
+                    self.released.setdefault(m[2], []).append((idx, t))
+                    pending = None
+                else:
+                    pending = (idx, t)
                 continue
             if (m := RW_RE.search(body)):
                 self.rw.setdefault(m[1], []).append((idx, t, m[2]))

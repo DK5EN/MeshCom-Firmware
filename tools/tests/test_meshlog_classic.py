@@ -106,8 +106,8 @@ def test_coded_lines_come_back_byte_for_byte(text: str) -> None:
 def test_node_time_from_clock_and_uptime_and_reboot() -> None:
     lines = [
         "~1 10.000 1 I sys.clock time=2026-09-24T23:59:50\n",
-        '~1 25.500 2 I tx.start kind=aprs text="x"\n',
-        '~1 1.000 0 I tx.start kind=aprs text="y"\r\n',
+        '~1 25.500 2 I tx.debug what=aprs_text text="x"\n',
+        '~1 1.000 0 I tx.debug what=aprs_text text="y"\r\n',
     ]
     # after the reboot there is no clock yet
     assert _translate(lines) == ["00:00:05 TX-APRS:x\n", "00:00:00 TX-APRS:y\r\n"]
@@ -154,7 +154,7 @@ def test_cli_without_new_lines_is_byte_identical(tmp_path: Path) -> None:
 
 
 def test_cli_mixed_file_and_dropped_count() -> None:
-    data = OLD_BYTES + b'\n~1 2.000 1 I tx.start kind=aprs text="\xff"\r\n~1 2.0 1\n'
+    data = OLD_BYTES + b'\n~1 2.000 1 I tx.debug what=aprs_text text="\xff"\r\n~1 2.0 1\n'
     data += b"~1 2.000 2 I no.such\n"
     run = _cli(["-"], data)
     assert run.stdout == OLD_BYTES + b"\n00:00:00 TX-APRS:\xff\r\n~1 2.0 1\n"
@@ -164,7 +164,7 @@ def test_cli_mixed_file_and_dropped_count() -> None:
 @pytest.mark.parametrize("suffix", [".log", ".log.gz"])
 def test_open_classic_decodes_like_open(tmp_path: Path, suffix: str) -> None:
     path = tmp_path / f"a{suffix}"
-    data = OLD_BYTES + b'\n~1 2.000 1 I tx.start kind=aprs text="\xff"\n'
+    data = OLD_BYTES + b'\n~1 2.000 1 I tx.debug what=aprs_text text="\xff"\n'
     path.write_bytes(gzip.compress(data) if suffix.endswith("gz") else data)
     # split at `\n` only: the lone `\r` of OLD_BYTES stays inside its line
     expected = (OLD_BYTES + b"\n").decode("utf-8", "replace").replace("\r\n", "\n")

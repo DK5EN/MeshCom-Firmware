@@ -179,3 +179,51 @@ On its own branch. In addition to the list under wave 0:
 - `ms` only where it differs from the uptime. `sys.boot` carries what tells nRF52 from ESP32.
 - Prints that say success or failure in one call become two events.
 - First step: the print function and three converted files, measured on the RAK4631, before the rest is converted.
+
+## Wave 3, step 1: print function and three files (measured on the RAK4631, uncommitted)
+
+- `src/mesh_log.{h,cpp}`, `src/mesh_log_format.h`: 2,461 B flash, 606 B RAM. Not reducible by inlining or 32 bit numbers.
+- `lora_functions.cpp`, `udp_functions.cpp`, `txring_functions.cpp`: 1,197 B saved, the trial compile had promised 3,190 B
+  (38 %). Reason: the real lines name every value, the trial used placeholders.
+- Image so far: 765,240 to 766,232 B (+992). New estimate for the whole switch: about 19 KB x 38 % minus the function,
+  so 4 to 5 KB net instead of 19.
+- Level D lines in these three files cost 1,917 B of the 7,023 B that all new log lines take there.
+- Operator decision 2026-12-23: every debug line stays in every build. Next: advisor pass, commit, then the other files.
+- `nbr.rec` is not converted (src/nbr_matrix.cpp).
+
+## Wave 3, step 1: review fixes (uncommitted)
+
+Rules for every file converted from here on:
+
+- One occurrence, one core event: `rx.drop`, `tx.start`, `tx.done`, `tx.fail`, `rx.pkt`, `tx.pkt` once per
+  occurrence and outcome. A second debug line about the same thing is `rx.debug`, `tx.debug`, `radio.state` or
+  `rx.state`, level D, and still translates to the wording the tools know.
+- A message text goes into one single `"%s"` (the `{MCP}` mask works per argument).
+- No blank padding and no printf flags in a format: only `%0Nd` widths.
+- Call check, one file: `MLOG_CHECK_FILE=src/<file>.cpp uv run --quiet --with pytest pytest -q
+tools/tests/test_meshlog_calls.py`. New words for `why=`, `res=`, `what=`, `state=` go to
+  `tools/meshlog/words.tsv`; a call that differs on purpose to `tools/meshlog/call_exceptions.tsv`, with a reason.
+
+Still to do in later files (the old rows in `old_lines.tsv` already read them as detail events):
+
+- ESP32 `esp32_main.cpp`: the `[LOG] ERR` line is the core `rx.drop`; `OnRxError`, `CRC_ERROR` and the two
+  payload dumps are `rx.debug`; `TX_DONE state=` and `transmission finished!` are `tx.debug`; the `[MC-SM]` lines
+  are `radio.state`; `TX_START qlen=` is `tx.debug`. `RX_OTHER_ERROR` has no `[LOG]` line and stays `rx.drop`.
+  A TX that ends with an error prints `tx.fail` there and `tx.done` from `OnTxDone()`: settle that one then.
+- `nrf52_main.cpp` TX start lines: as on ESP32. `loop_functions.cpp` LO-APRS: `tx.debug what=loaprs`.
+- `aprs_functions.cpp` decode rejects: check for a second `rx.drop` from the caller (`why=bad_type`).
+
+`sys.clock` is hooked: at boot once the clock holds a valid year, after a change of more than 1 s, hourly
+(`src/clock_log.h`, `clockLogPoll()` in both main loops).
+
+### Step 1 result (committed)
+
+- Function, `sys.clock` hooks, the three files and the call check. RAK4631 766,744 B flash (+1,504 against the start of the
+  campaign branch), Heltec V3 1,951,881 B. Not run on a node yet: cut lines, stalled USB, `sys.clock`.
+- Two independent reviews (12, then 7 findings); the firmware part was approved, the last round on the call check was done
+  by the orchestrator: 20 of 22 planted mistakes are caught.
+- What the call check cannot see, so the reviewer looks at it: a value missing in one of two variants of the same line, and
+  the words a variable can hold (`word` exceptions).
+
+How to convert a file: rows of the file in `docs/log-format-sorting.tsv`, old call at commit `ebe1434d`; then
+`MLOG_CHECK_FILE=src/<file>.cpp uv run --quiet --with pytest pytest -q tools/tests/test_meshlog_calls.py`.

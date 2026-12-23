@@ -172,8 +172,10 @@ def test_translator_keeps_the_clock_and_counts_what_has_no_old_line() -> None:
     assert translator.feed(old) is old
     assert translator.feed("~1 10.000 1 I sys.clock time=2026-09-24T23:59:50\n") is None
     assert translator.feed("~1 11.000 2 I no.such a=1\n") is None
-    assert translator.feed('~1 25.500 3 I tx.start kind=aprs text="x"') == "00:00:05 TX-APRS:x"
-    assert translator.feed("~1 1.000 0 I tx.start kind=aprs text=y\n") == "00:00:00 TX-APRS:y\n"
+    assert translator.feed('~1 25.500 3 I tx.debug what=aprs_text text="x"') == "00:00:05 TX-APRS:x"
+    assert (
+        translator.feed("~1 1.000 0 I tx.debug what=aprs_text text=y\n") == "00:00:00 TX-APRS:y\n"
+    )
     assert dropped == {"no.such": 1}
 
 

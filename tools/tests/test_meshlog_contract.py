@@ -77,11 +77,11 @@ def test_a_translated_line_never_holds_a_line_end(break_: str) -> None:
     lines = [
         format_line("rx.pkt", {**PACKET, **TAIL, "text": forged}, 12.5, 7),
         format_line("nbr.rec", {"kind": "RPTTX", "up": 3, "len": 5, "text": forged}, 12.5, 8),
-        format_line("tx.start", {"kind": "aprs", "text": forged}, 12.5, 9),
+        format_line("tx.debug", {"what": "aprs_text", "text": forged}, 12.5, 9),
     ]
     # what a node that does not escape would send: the raw character inside the quotes
     if break_ not in "\r\n":
-        lines.append(f'~1 12.500 10 I tx.start kind=aprs text="hi{break_}there"')
+        lines.append(f'~1 12.500 10 I tx.debug what=aprs_text text="hi{break_}there"')
     for line in lines:
         assert len(line.splitlines()) == 1 or break_ in line, line
         [old] = _old(line + "\n")
@@ -236,7 +236,7 @@ def test_nothing_is_reported_where_nothing_is_left_out(tmp_path: Path) -> None:
             "why=crc rssi=-118 snr=-9 len=61",
             "[LOG] ERR rssi=-118 snr=-9 len=61 ferr=0 t=2500",
         ),
-        ("rx.drop", "why=crc rssi=-118 snr=-9", "[MC-DBG] RX_ERROR rssi=-118 snr=-9 ts=2500"),
+        ("rx.debug", "what=crc rssi=-118 snr=-9", "[MC-DBG] RX_ERROR rssi=-118 snr=-9 ts=2500"),
         (
             "tx.start",
             "msg=E9F11102 type=! hop=02 prio=3 src=r wait=1 q=4 cad=0 len=64",

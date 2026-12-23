@@ -2942,7 +2942,8 @@
    "test_tft_backlight",
    "test_own_msg_status",
    "test_gw_link_status",
-   "test_gw_port_rotate"
+   "test_gw_port_rotate",
+   "test_mesh_log_format"
   ],
   "test_framework": "unity"
  },

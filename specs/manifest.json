@@ -25,14 +25,14 @@
         }
       ],
       "hashes": {
-        "src/txring_functions.cpp::addTxRingEntryCore": "48aada1521724a50",
+        "src/txring_functions.cpp::addTxRingEntryCore": "b29a9e9795ed870c",
         "src/txring_functions.cpp::txRingBeginTx": "5763d221825a9032",
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
-        "src/txring_functions.cpp::txRingSweep": "56059e77700d2980",
-        "src/lora_functions.cpp::findAndStopRingSlotImpl": "828027d68d0e2647",
-        "src/lora_functions.cpp::doTX": "88d3697536b511c8"
+        "src/txring_functions.cpp::txRingSweep": "0aaf8407644d0bdb",
+        "src/lora_functions.cpp::findAndStopRingSlotImpl": "3af82b0d24888855",
+        "src/lora_functions.cpp::doTX": "a20519302679e755"
       },
-      "reviewed": "2026-12-20",
+      "reviewed": "2026-12-23",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {
@@ -160,7 +160,7 @@
         }
       ],
       "hashes": {
-        "src/net_console.cpp::authTask": "41a05b81bcab74fc",
+        "src/net_console.cpp::authTask": "27e0dccd02e066e8",
         "src/net_console.cpp::teardownClient": "849a42f558508b15",
         "src/net_console.cpp::teardownIfCurrent": "ed40165d85667378",
         "src/net_console.cpp::loopNetConsole": "40705d4f745a22ad",
@@ -172,7 +172,7 @@
         "src/net_console_slot.h::netConsoleSlotMark": "db53b36c848cece1",
         "src/net_console_slot.h::netConsoleSlotMayFree": "1a4658d5d692e704"
       },
-      "reviewed": "2026-12-05",
+      "reviewed": "2026-12-23",
       "review_depth": "model rewritten from a full read of the listed functions; MarkGuard fix (FORMAL-NETCON-MARK, #1339) reviewed 2026-11-26"
     },
     {

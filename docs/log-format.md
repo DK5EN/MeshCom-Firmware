@@ -186,7 +186,8 @@ by a time server, by GPS or by hand. So lines carry the uptime, and one event te
 ```
 
 `time` is the node's local time, without a time zone. `src` says where the node got it. The node
-writes this line at boot, after each clock change and every hour.
+writes this line at boot once it knows the time, after each clock change of more than a second and
+every hour.
 
 ```text
 boot time         = time of the sys.clock line - its uptime
@@ -225,8 +226,10 @@ state per node.
 
 ### 3.6 Cut lines
 
-A node writes each line in one piece and starts it at the beginning of a line. A recorder can still
-cut one.
+A node starts each line at the beginning of a line. A line can still be cut: by the node, when its
+output is stalled (a USB or network connection that nobody reads takes only a part), or by the
+recorder. On nRF52 nodes a line can also stand behind an unfinished piece of a command answer; a reader
+that wants the marker at the line start does not see it, and the next running number shows the gap.
 
 - The head is incomplete (`~1 86424.0`): the line is broken. It has no number, so it counts as lost.
 - A quoted value has no closing quote: the line is broken. Do not trust the values as complete.
@@ -237,8 +240,8 @@ Keep broken lines and their raw text. Never drop them without a trace.
 
 ### 3.7 What never stands in a line
 
-No event holds a password, a key or a PIN. The text of a remote switch message (`{MCP}...`) is
-masked by the firmware wherever a line shows the text of a message.
+No event holds a password, a key or a PIN. The text of a remote switch message (`{MCP}...`, in
+upper or lower case) is masked by the firmware wherever a line shows the text of a message.
 
 ### 3.8 What you do not know
 
@@ -473,7 +476,7 @@ such as `MH-LoRa`. A packet is one radio message. The main line families, shorte
 | log: gateway       | `12:00:05 [LOG] GWU xE9F11102 ! H02 t=86400100`                | `gw.pkt`              |
 | log: bad frame     | `12:00:09 [LOG] ERR rssi=-118 snr=-9 len=61 ...`               | `rx.drop` (`why=crc`) |
 | debug              | `[MC-DBG] RX_DEDUP_DUP msg_id=E9F11102 slot=12`                | `rx.dedup`            |
-| debug: radio state | `[MC-SM] TX_PREPARE -> TX_ACTIVE rc=0`                         | `tx.start`            |
+| debug: radio state | `[MC-SM] TX_PREPARE -> TX_ACTIVE rc=0`                         | `radio.state`         |
 | free memory        | `[HEAP] 12:00:10 101234 88100 65524 (mon)`                     | `sys.heap`            |
 | neighbour table    | `[NBR]\|EDGE\|15\|DK5EN-91\|DK5EN-92\|...`                     | `nbr.rec`             |
 
@@ -549,6 +552,12 @@ The core events are the ones other projects need: `rx.pkt`, `tx.pkt`, `relay.que
 `tx.done`, `tx.fail`, `rx.drop`, `msg.ack`, `ring.stop`, `gw.pkt`, `gw.state`, `wifi.state`,
 `eth.state`, `sys.boot`, `sys.ready`, `sys.reset`, `sys.heap`, `sys.clock`, `nbr.rec`, `batt.state`
 and `gps.fix`. [log-format-events.md](log-format-events.md) marks them with `Core: yes`.
+
+One occurrence gives one core line per outcome. The core events `rx.pkt`, `tx.pkt`, `rx.drop`,
+`tx.start`, `tx.done` and `tx.fail` are written once for a frame that was heard, sent or lost. A
+second, more detailed debug line about the same occurrence is another event: `rx.debug`,
+`tx.debug`, `radio.state` or `rx.state` (level `D`). So counting core lines counts occurrences. A
+core line can depend on a switch that is off; then there is none.
 
 **All other events may change with any firmware release**: renamed, removed, other values. Expect
 this first of all from the bench events (`instr.*`) and from level `D`.

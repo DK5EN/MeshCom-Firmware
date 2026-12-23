@@ -23,7 +23,7 @@
 ~1 3.004 2 I sys.heap free=101234 min=88100 max_alloc=65524 tag=init
 ~1 9.500 3 I sys.clock time=2026-12-23T12:05:00 src=ntp
 ~1 12.250 4 D radio.cad res=free attempt=1
-~1 12.300 5 D tx.start kind=aprs text="4800.00N/01100.00E-Test"
+~1 12.300 5 D tx.debug what=aprs_text text="4800.00N/01100.00E-Test"
 ~1 13.020 6 D tx.done rc=0
 ~1 15.400 7 D nbr.rec kind=EDGE up=15 src=DK5EN-91 dst=DK5EN-92 type=! rssi=-101 cnt=3 snr=5
 ~1 18.000 8 I ring.retx state=wait slot=3 msg=E9F11108

@@ -189,7 +189,7 @@ static void test_hook_between_copy_and_send(void)
     TEST_ASSERT_TRUE_MESSAGE(s1 != std::string::npos && s2 != std::string::npos, "send paths not found");
     TEST_ASSERT_TRUE_MESSAGE(hook < s1 && hook < s2, "restamp is not before the first send");
     TEST_ASSERT_TRUE_MESSAGE(src.find("cetRestampAllowed(", cp) < hook, "rank gate must precede the restamp");
-    TEST_ASSERT_TRUE_MESSAGE(src.find("[CET];restamp;old_age_s;", cp) != std::string::npos, "restamp log line missing");
+    TEST_ASSERT_TRUE_MESSAGE(src.find("clock.cet res=restamp old_age_s=", cp) != std::string::npos, "restamp log line missing");
 }
 
 // ---- NTP fraction and accessor arithmetic (src/ntp_frac.h) ----
@@ -455,7 +455,7 @@ static void test_rak_gps_feed_and_skip_pin(void)
                              "RAK getGPS() does not feed the stamp in its read loop");
     TEST_ASSERT_TRUE_MESSAGE(rak.find("bool gpsNowUtcMs(uint64_t *out)") != std::string::npos, "RAK accessor missing");
     const std::string lf = repo_slurp("src/lora_functions.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(lf.find("[CET];restamp;skip;nosrc") != std::string::npos, "no skip line");
+    TEST_ASSERT_TRUE_MESSAGE(lf.find("clock.cet what=restamp res=skip why=no_src") != std::string::npos, "no skip line");
     TEST_ASSERT_TRUE_MESSAGE(lf.find("defined(ENABLE_RAK_GPS)") != std::string::npos, "hook ignores RAK GPS");
 }
 

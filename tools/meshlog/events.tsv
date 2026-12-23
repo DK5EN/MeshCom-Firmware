@@ -124,14 +124,14 @@ radio.config_fail	E	always	what:word value:word rc:int action:word why:word step
 radio.csma	D	bLORADEBUG	slot:int age:int stage:int hold:int est:int pen:int what:word is_ack:int	Waiting times before a transmission.	-
 radio.state	D	bLORADEBUG	from:word to:word why:word rc:int mode_before:word what:word listen:word text:text	The radio changed between receiving and sending.	-
 radio.util	D	bLORADEBUG	rx_ms:int tx_ms:int util:int onrx_max_ms:int warn:int limit_ms:int	How busy the radio channel is.	-
-relay.queue	D	bDisplayLog	msg:hex type:word hop:hex res:word prio:int slot:int src:word dst:word path:list len:int dir:word	What happens with a heard packet that may be repeated.	core
+relay.queue	D	bDisplayLog	msg:hex type:word hop:hex res:word prio:int slot:int src:word dst:word path:list len:int dir:word nomark:int	What happens with a heard packet that may be repeated; res: tx, or why not (loop, pathfull, toolong, gwcap, hop, ...); nomark=1 is written by the converter only.	core
 ring.add	D	bLORADEBUG	slot:int type:word status:hex len:int msg:hex queued:int size:int src:word prio:int rank:int timing_prio:int retry:int	A frame was put into the send queue.	-
 ring.bp	W	always	state:word why:word depth:int max:int dst:word text:text	The send queue is filling up and the user is told.	-
 ring.drop	W	bLORADEBUG	why:word slot:int prio:int type:word msg:hex age_s:int len:int src:word old_msg:hex new_msg:hex by_prio:int lost:int buf:word max:int	A frame was removed from the send queue without being sent.	-
 ring.retx	I	bDisplayRetx	state:word why:word kind:word k:int slot:int msg:hex type:word status:hex len:int retry:int after_sec:int	A frame is sent again because no answer came.	-
 ring.stat	D	bLORADEBUG	kind:word qmax:int qsize:int preempt:int lat_avg:int lat_max:int cnt:int queue_hwm:int csma_hwm:int trickle_ms:int aged1:int aged2:int wait_hwm:int util:int txn:int newid:int dup:int err:int txfail:int ringmax:int ringsize:int mh:int heap:int fw:int rx_ms:int tx_ms:int d1:int d2:int d3:int d4:int d5:int trickle_s:int consistent:int fwsub:word layout:int up_s:int prio:int p1:int p2:int p3:int p4:int p5:int	Periodic counters of the send queue and the channel.	-
 ring.state	D	bLORADEBUG	queued:int pending:int retrying:int done:int dedup:int size:int parked:int overflow:int clamped:int in_idx:int out_idx:int depth:int what:word	The fill level of the send queue.	-
-ring.stop	I	bDisplayRetx	why:word slot:int msg:hex status:hex len:int type:word dst:word retries:int what:word	Sending a frame again was stopped.	core
+ring.stop	I	bDisplayRetx	why:word slot:int msg:hex status:hex len:int type:word dst:word retries:int what:word	Sending a frame again was stopped. With what=skip nothing was stopped: the answer was for a slot that was not waiting.	core
 rm.chain	W	always	dst:word what:word res:word	Remote management runs a chain of commands.	-
 rm.exec	I	always	cmd:word res:word ctr:int why:word	A remote management command was executed or refused.	-
 rm.fail	E	always	what:word why:word	Remote management could not save its data.	-
@@ -141,10 +141,11 @@ rm.reply	E	always	res:word ctr:int verified:int rc:int why:word dst:word	The ans
 rm.send	E	always	ctr:int rc:int dst:word res:word	A remote management command was sent.	-
 rm.stop	I	always	client:word ctr:int slot:int	Repeating a remote management frame was stopped.	-
 rm.sync	I	always	ctr:int res:word why:word	The remote management counter was synchronised.	-
+rx.debug	D	bLORADEBUG	what:word len:int hash:hex rssi:float snr:float ferr:float hex:hex text:text	More detail about a received frame that rx.pkt or rx.drop reports.	-
 rx.dedup	D	bLORADEBUG	msg:hex slot:int size:int srv:int what:word	Check whether a received message was already known.	-
 rx.done	D	bLORADEBUG	rssi:float snr:float ferr:float slow:word threshold:int took_ms:int	A radio reception has finished.	-
 rx.drop	D	bLORADEBUG	why:word len:int msg:hex src:word dst:word path:list rssi:float snr:float ferr:float fw:int head:hex blocked:word dropped:int n:int hex:hex what:word start:hex if:word flags:hex slot:int rc:int text:text	A received frame was thrown away.	core
-rx.pkt	I	caller (bDisplayInfo)	via:word len:int type:word msg:hex hop:hex srv:int track:int mesh:hex src:word path:list dst:word hw:int mod:word fcs:hex fw:int fwsub:word lh:hex ack:hex flags:hex flags2:hex rssi:float snr:float dupflag:word own:word hash:hex text:text	A frame the node heard, with all its fields; via: log, mh (heard list), rf, rf2, udp (from the server), ack_hash.	core
+rx.pkt	I	caller (bDisplayInfo)	via:word len:int type:word msg:hex hop:hex srv:int track:int mesh:hex src:word path:list dst:word hw:int mod:word fcs:hex fw:int fwsub:word lh:hex ack:hex flags:hex flags2:hex rssi:float snr:float dupflag:word own:word hash:hex text:text	A frame the node heard, with all its fields; via: log, mh (heard list), rf, rf2, udp (from the server).	core
 tx.pkt	I	caller (bDisplayInfo)	via:word len:int type:word msg:hex hop:hex srv:int track:int mesh:hex src:word path:list dst:word hw:int mod:word fcs:hex fw:int fwsub:word lh:hex ack:hex flags:hex flags2:hex rssi:float snr:float dupflag:word own:word hash:hex text:text	A frame the node sends or has just made; via: rf, udp, new_txt, new_pos, new_hey, new_ping, new_pong, new_ack, new_tmy, kiss_pos.	core
 rx.silence	D	bLORADEBUG	dur_s:int why:word since_cad:word since_tx:word since_restart:word rssi:float snr:float mode:word drv:word st:word irq:word cad_busy:int cad_scans:int restarts:int boost:int dev_err:word ended:word	Nothing was received for a long time.	-
 rx.state	D	bLORADEBUG	what:word why:word from:word to:word rc:int wait_ms:int delta_ms:int rssi:float cnt:int early:word src:word cad:int seen:word	Internal state of the receiver.	-
@@ -165,11 +166,12 @@ sys.reset	I	always	why:word gpregret:word	The node restarts on purpose.	core
 sys.sleep	I	always	why:word board:word	The node goes to deep sleep or powers off.	-
 sys.stall	W	always	site:word what:word task:word took_ms:int	A part of the firmware blocked for too long.	-
 sys.temp	D	bWXDEBUG	temp:float raw:int mv:float ohm:float fan:word	Temperature of the board and the fan.	-
+tx.debug	D	bLORADEBUG	what:word kind:word slot:int prio:int type:word status:hex len:int msg:hex retry:int queued:int size:int lat_ms:int qlen:int rc:int text:text	More detail about a transmission that tx.start, tx.done or tx.fail reports (the TX-APRS and LO-APRS texts need --setinfo on only).	-
 tx.done	D	bLORADEBUG	rc:int from:word to:word	A radio transmission has finished.	core
 tx.ext	I	bDisplayRetx	state:word slot:int msg:hex token:int tries:int max:int	A transmission handled by an external radio bridge.	-
 tx.fail	E	always	why:word rc:int kind:word slot:int tries:int after_ms:int src:word leaked:int refused:int what:word	A radio transmission failed or was refused.	core
 tx.gate	D	bLORADEBUG	qlen:int cad_attempt:int flags:hex rc:int from:word to:word why:word	A frame waits to be sent.	-
-tx.start	D	bLORADEBUG	rc:int kind:word msg:hex type:word hop:hex prio:int src:word wait:int q:int cad:int len:int free_ms:int tx_ms:int qlen:int slot:int status:hex retry:int queued:int size:int lat_ms:int from:word to:word text:text	A radio transmission starts.	core
+tx.start	D	bLORADEBUG	rc:int kind:word msg:hex type:word hop:hex prio:int src:word wait:int q:int cad:int len:int free_ms:int tx_ms:int qlen:int slot:int status:hex retry:int queued:int size:int lat_ms:int from:word to:word cad_at_us:int free_us:int tx_us:int text:text	A radio transmission starts.	core
 udp.fail	W	always	why:word len:int max:int link:word port:int rc:int lost:int what:word age_s:int got:int n:int	Network traffic over UDP failed.	-
 udp.heartbeat	D	bDisplayCont		The heartbeat to the server was sent.	-
 udp.rx	D	bUDPLOG	ip:word port:int len:int head:hex	A UDP packet was received.	-

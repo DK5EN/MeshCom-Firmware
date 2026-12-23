@@ -1,0 +1,25 @@
+# LOG-FORMAT-01: what tools/tests/test_meshlog_calls.py reports and is right as it is.
+# check: wording (comes back differently or not at all), gate (switch around the call), level, swap
+# (argument named like another value), moved (value in the place of another one), word (fixed word from
+# a variable): call is the whole format string. row (no call for this old line), left (old text still
+# there): call is the id in docs/log-format-sorting.tsv. reason: required.
+file	check	call	reason
+src/udp_functions.cpp	swap	udp.fail why=too_long got=%d len=%d	got= is the bytes read (variable len), len= the datagram size (packetSize), as the old line said
+src/lora_functions.cpp	gate	relay.queue msg=%08lX type=%c hop=%02X res=%s prio=%d slot=%d	logRelay() helper: every caller tests bDisplayLog (the relay decision also rly_debug)
+src/lora_functions.cpp	gate	gw.pkt dir=up msg=%08lX type=%c hop=%02X	logGwUpload() helper: both callers test bDisplayLog
+src/lora_functions.cpp	gate	ring.stop why=dm_ack slot=%d msg=%08lX	the old line was behind bDisplayRetx in the same condition; the sorting list missed that and says always
+src/lora_functions.cpp	word	relay.queue msg=%08lX type=%c hop=%02X res=%s prio=%d slot=%d	logRelay() helper: the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.state to=assoc what=%s bssid=%02X:%02X:%02X:%02X:%02X:%02X chan=%d rssi=%d authmode=%d phy=%s pmf=%d wpa3=%d live=%d reason=%d ssid="%s"	the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.fail what=tx_power power=%d why=%s	error name of the ESP-IDF, an open set
+src/udp_functions.cpp	word	wifi.state to=up what=%s rssi=%d bssid=%02X:%02X:%02X:%02X:%02X:%02X chan=%d age_s=%lu got_ip_n=%lu ip=%d	wifiLinkLog(): the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.state to=down what=%s sta=%d code=%d down_s=%lu reason=%d got_ip_n=%lu ip=%d	wifiLinkLog(): the callers pass literals of words.tsv
+src/lora_functions.cpp	row	L0930	sink of all [NBR] lines, converted together with src/nbr_matrix.cpp
+src/lora_functions.cpp	row	L0975	part of the relay.queue line res=loop
+src/lora_functions.cpp	row	L0978	part of the relay.queue line res=pathfull
+src/lora_functions.cpp	row	L0979	part of the relay.queue line res=toolong
+src/lora_functions.cpp	row	L1025	part of the line for TX_ACTIVE -> TX_DONE
+src/lora_functions.cpp	row	L1028	part of the line for TX_ACTIVE -> TX_DONE
+src/lora_functions.cpp	row	L1031	cad= in the rx.state line of the same event
+src/udp_functions.cpp	row	L2185	second half of the clock.ntp line
+src/udp_functions.cpp	row	L2191	ntp= in the gw.server line of the same event
+src/udp_functions.cpp	row	L2194	second half of the wifi.state line

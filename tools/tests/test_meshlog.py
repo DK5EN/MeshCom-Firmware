@@ -77,7 +77,7 @@ def test_events_cover_exactly_the_sorting_list() -> None:
         rows = list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
     wanted = {r["new_event"] for r in rows if r["verdict"] in ("keep", "merge")}
     # the two events the sorting list does not have: the wall clock and frames the node sends
-    assert set(EVENTS) == wanted | {"sys.clock", "tx.pkt"}
+    assert set(EVENTS) == wanted | {"sys.clock", "tx.pkt", "rx.debug", "tx.debug"}
     for event in EVENTS.values():
         assert event.level in ("E", "W", "I", "D")
         assert event.meaning.endswith(".")

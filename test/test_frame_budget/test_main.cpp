@@ -240,8 +240,13 @@ static void test_source_pins(void)
     size_t enc = lora.find("size = encodeAPRS(RcvBuffer, aprsmsg);", skip);
     TEST_ASSERT_TRUE_MESSAGE(enc != std::string::npos, "relay encodeAPRS must follow the skip_relay jump");
     TEST_ASSERT_TRUE_MESSAGE(lora.find("size = encodeAPRS(RcvBuffer, aprsmsg);", path) == enc, "another encodeAPRS sits between the path append and the fits check");
-    TEST_ASSERT_TRUE(lora.find("RELAY_TOO_LONG") != std::string::npos);
-    TEST_ASSERT_TRUE(lora.find("\"toolong\"") != std::string::npos);
+    // toolong is printed under --loradebug too: its reason raises rly_debug, and rly_debug prints the line
+    size_t flag = lora.rfind("rly_debug = bLORADEBUG;", reason);
+    TEST_ASSERT_TRUE_MESSAGE(flag != std::string::npos && flag > fits && reason - flag < 80, "toolong does not raise rly_debug from bLORADEBUG");
+    size_t gate = lora.find("if((bDisplayLog || rly_debug) && rly_reason != NULL)", enc);
+    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos, "a debug reason no longer prints the relay line");
+    size_t print = lora.find("logRelay(", gate);
+    TEST_ASSERT_TRUE_MESSAGE(print != std::string::npos && print - gate < 200, "the gate no longer prints the relay line");
 
     std::string udp = repo_slurp("src/udp_frame.cpp");
     TEST_ASSERT_TRUE_MESSAGE(udp.find("aprsFrameFits(aprsmsg)") != std::string::npos, "udp_frame.cpp does not call aprsFrameFits");

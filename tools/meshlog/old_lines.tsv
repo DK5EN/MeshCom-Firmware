@@ -192,7 +192,7 @@ clock.fail	what=ntp why=timeout	[NTP];timeout;ip;{ip};fails;{fails:int}
 clock.fail	what=ntp why=tx	[NTP];txfail;ip;{ip};fails;{fails:int}
 clock.ntp	res=fail	TimeClient no update possible --> CPU-Mode
 clock.ntp	res=ok	TimeClient now (UTC):
-clock.ntp		TimeClient now (UTC): {utc}
+clock.ntp	res=ok	TimeClient now (UTC): {utc}
 clock.ntp	res=ok	[NTP];ok;epoch;{epoch:int};rtt;{rtt_ms:int}
 clock.set	src=phone	[BLE] Date <LT>: {local}
 clock.set	src=phone	[BLE] Timestamp from phone (sec) <UTC>: {utc} -> {local}
@@ -404,6 +404,7 @@ gw.fail	why=malformed	[CONF] ignored: malformed frame
 gw.fail	why=bad_size	[CONF] ignored: size {size:int} out of bounds
 gw.fail	why=source	[CONF] ignored: source {ip} does not match gateway server {host}
 gw.fail	why=server_table	[WIFI]...gw_servers table error, no server lookup
+gw.hold		[GW];hold;{text}
 gw.keep		[GW];keep;tx;ok;{ok:int};ms;{ms:int}
 gw.keep		[KEEP]...{text}
 gw.pkt	dir=down	RX-UDP Check-payload ({len:int}):{type:byte}
@@ -427,7 +428,7 @@ gw.server		[GW];srv;{server};host;{host};path;{net};ms;{ms:int}
 gw.server	what=srvip	[SRVIP];{ip};applied
 gw.server	why=lb_bad	[UDP-DEST] LB not usable, using OE:
 gw.server	why=lb_bad	[WIFI]...GW LB not usable ({text}), using OE
-gw.server		[WIFI]...GW {server} {net} UDP-DEST {host} NTP-DEST {ntp}
+gw.server	what=dest	[WIFI]...GW {server} {net} UDP-DEST {host} NTP-DEST {ntp}
 gw.state		[GW];announce;{role}
 gw.state		[GW];port;{port:int};ms;{ms:int}
 gw.state	res=cleared	[GW];reg;cleared;call
@@ -669,15 +670,15 @@ radio.util		[MC-DBG] ONRXDONE_STATS max={onrx_max_ms:int}ms warn={warn:int} (>{*
 relay.queue	res=tx	This packet to mesh
 relay.queue		[LOG] RLY x{msg:hex} {type} H{hop:hex} q={res} prio={prio:int} slot={slot:int}
 relay.queue	res=loop	[MC-DBG] RELAY_LOOP_BLOCKED own_call_in_path
-relay.queue	res=path_full	[MC-DBG] RELAY_PATH_FULL
+relay.queue	res=pathfull	[MC-DBG] RELAY_PATH_FULL
 relay.queue	res=queued	[MC-DBG] RELAY_QUEUED msg_id={msg:hex} type={type:byte} len={len:int}
-relay.queue	res=too_long	[MC-DBG] RELAY_TOO_LONG
+relay.queue	res=toolong	[MC-DBG] RELAY_TOO_LONG
 relay.queue	dir=in	[MESH<]...DEST-CALL:{dst} ... DEST-PATH:{path}
 relay.queue	dir=out	[MESH>]...SRC-PATH:{path} ... DEST-PATH:{dst}
 ring.add		[MC-DBG] RING_PRIO slot={slot:int} prio={prio:int}
 ring.add		[MC-DBG] RING_RANK slot={slot:int} rank={rank:int} timing_prio={timing_prio:int}
 ring.add		[MC-DBG] RING_REARM slot={slot:int} msg_id={msg:hex} retry={retry:int}
-ring.add		[MC-DBG] RING_WRITE slot={slot:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} queued={queued:int}/{prio:int} src={src}
+ring.add		[MC-DBG] RING_WRITE slot={slot:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} queued={queued:int}/{size:int} src={src}
 ring.bp	state=echo	[BP];echo;ms;{ms:int}
 ring.bp	state=invalid	[BP];invalid;depth;{depth:int};max;{max:int};ms;{ms:int}
 ring.bp	state=nack	[BP];nack;{why};dst;{dst};ms;{ms:int}
@@ -713,7 +714,7 @@ ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retry
 ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dist={depth:int}
 ring.state	what=rx_park	[RXPARK];parked;{parked:int};overflow;{overflow:int};clamped;{clamped:int}
 ring.stop	why=ack	[MC-DBG] ACK_RECEIVED retid={slot:int} msg_id={msg:hex}
-ring.stop	why=echo	[MC-DBG] ACK_SKIP_READY slot={slot:int} msg_id={msg:hex}
+ring.stop	why=echo what=skip	[MC-DBG] ACK_SKIP_READY slot={slot:int} msg_id={msg:hex}
 ring.stop	why=giveup	[MC-DBG] RETRANSMIT_GIVEUP retries={retries:int} msg_id={msg:hex}
 ring.stop	what=dm why=giveup	[MC-DBG] RETRANSMIT_GIVEUP_DM msg_id={msg:hex} dest={dst}
 ring.stop	why=dm_ack	[RETX] DM-ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
@@ -722,6 +723,7 @@ ring.stop	why=rm	[RETX] RM1 stopped, release retid:{slot:int} msg-id:{msg:hex}
 ring.stop	why=heard	[RETX] already heard, stop retid:{slot:int} msg-id:{msg:hex}
 ring.stop	why=ack what=binary	[RETX] binary ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
 ring.stop	why=echo	[RETX] echo on READY slot, released retid:{slot:int}
+ring.stop	why=echo	[RETX] echo on READY slot, released retid:{slot:int} msg-id:{msg:hex}
 ring.stop	why=ack	[RETX] ext-pending slot retid:{slot:int} ACK-resolved before bridge result
 ring.stop	why=heard	[RETX] got lora rx for retid:{slot:int} no need status:{status:hex} lng;{len} msg-id:{type}-{msg:hex}
 ring.stop	why=server_ack	[RETX] server ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
@@ -774,22 +776,22 @@ rx.drop	why=src_call	APRS decode - Source-CallSign Error [{src}]
 rx.drop	what=route_mark why=src_call	APRS decode - Source-CallSign is a routing mark [{src}]
 rx.drop	what=last_hop why=src_call	APRS decode - Source-Last-CallSign Error [{src}]
 rx.drop	why=no_decode	LoRa starting with 0x{start:hex} and {head} ... no decode
-rx.drop	why=rx_error	OnRxError
+rx.debug	what=rx_error	OnRxError
 rx.drop	if=kiss why=pm_filter	[KISS] pm dropped (NoPMOther): src;{src};dst;{dst}
 rx.drop	why=crc	[LOG] ERR rssi={rssi:int} snr={snr:int} len={len:int} ferr={ferr:int} t={ms:int}
 rx.drop	why=bad_type	[LORA-ERROR]...{len:int} RCV:{text}
 rx.drop	why=bad_ack	[MC-DBG] ACK_REJECT b5={flags:hex} len={len:int}
 rx.drop	why=zero_len	[MC-DBG] CHECKRX zero_length
-rx.drop	why=crc what=dbg	[MC-DBG] CRC_ERROR rssi={rssi:int} snr={snr:int} freq_err={ferr:num} size={len:int} ts={ms:int}
-rx.drop	what=payload why=crc	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}
-rx.drop	what=payload why=error	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}
+rx.debug	what=crc	[MC-DBG] CRC_ERROR rssi={rssi:int} snr={snr:int} freq_err={ferr:num} size={len:int} ts={ms:int}
+rx.debug	what=crc_payload	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}
+rx.debug	what=err_payload	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}
 rx.drop	why=busy	[MC-DBG] RX_BUF_OVERWRITE buf={slot:int} (still in use)
-rx.drop	why=crc	[MC-DBG] RX_ERROR rssi={rssi:int} snr={snr:int} ts={ms:int}
+rx.debug	what=crc	[MC-DBG] RX_ERROR rssi={rssi:int} snr={snr:int} ts={ms:int}
 rx.drop	why=error	[MC-DBG] RX_OTHER_ERROR code={rc:int} rssi={rssi:int} snr={snr:int} size={len:int} ts={ms:int}
 rx.drop	why=pn_repeat	[RX] PNREPEAT msg-id:{msg:hex}
 rx.drop	why=blocked	[RX];drop;blocked;path;{path};ms;{ms:int};dropped;{dropped:int}
 rx.drop	why=unconfigured	[RX];drop;unconfigured;src;{src};ms;{ms:int};dropped;{dropped:int}
-rx.pkt	via=ack_hash	[MC-DBG] ACK_APPENDIX hash={hash:hex} len={len:int}
+rx.debug	what=ack_hash	[MC-DBG] ACK_APPENDIX hash={hash:hex} len={len:int}
 rx.silence	why=timeout	[LoRa]...Receive Timeout > 6.5 min. just for info
 rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts:int} boosted={boost}
 rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts}
@@ -915,9 +917,9 @@ sys.stall		[WIFI];stall;{site};ms;{took_ms:int};task;{task}
 sys.temp		NTC-Temp: {temp:num}_°C {raw:int}_raw {mv:num}_mV {ohm:num}_Ohm
 sys.temp		[TEMP];{temp:num};{fan}
 tx.done		OnTXDone
-tx.done		[MC-DBG] TX_DONE state={rc:int} ts={ms:int}
-tx.done	from=TX_ACTIVE to=TX_DONE	[MC-SM] TX_ACTIVE -> TX_DONE rc={rc:int}
-tx.done		transmission finished!
+tx.debug	what=done	[MC-DBG] TX_DONE state={rc:int} ts={ms:int}
+radio.state	from=TX_ACTIVE to=TX_DONE	[MC-SM] TX_ACTIVE -> TX_DONE rc={rc:int}
+tx.debug	what=finished	transmission finished!
 tx.ext	state=done	[RETX] ext-TX RF-sent retid:{slot:int} token:{token:int} (one-shot, complete)
 tx.ext	state=sent	[RETX] ext-TX RF-sent retid:{slot:int} token:{token:int} -> awaiting ACK/retransmit
 tx.ext	state=busy	[RETX] ext-TX busy retid:{slot:int} channel-access attempt:{tries:int}/{max:int} (retryCount kept)
@@ -938,15 +940,15 @@ tx.fail	rc=3 why=start	failed, code <3>
 tx.gate	why=rx_irq	[MC-DBG] IRQ_POLL hdr/pre=0x{flags:hex} -> TX_ABORT
 tx.gate		[MC-DBG] TX_GATE_ENTER qlen={qlen:int} cad_attempt={cad_attempt:int}
 tx.gate	from=IDLE to=TX_PREPARE	[MC-SM] IDLE -> TX_PREPARE rc={rc:int}
-tx.start	kind=aprs	TX-APRS:{text}
-tx.start	kind=loaprs	[LO-APRS]...{text}
+tx.debug	what=aprs_text	TX-APRS:{text}
+tx.debug	what=loaprs	[LO-APRS]...{text}
 tx.start		[LOG] TX x{msg:hex} {type} H{hop:hex} prio={prio:int} src={src} wait={wait:int} q={q:int} cad={cad:int} len={len:int} t={ms:int}
-tx.start		[MC-DBG] RADIO_TX len={len:int}
-tx.start		[MC-DBG] RADIO_TX len={len:int} kind={kind}
-tx.start		[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int} lat={lat_ms:int}ms
-tx.start		[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int}{*}
-tx.start		[MC-DBG] TX_START qlen={qlen:int}
-tx.start	from=TX_PREPARE to=TX_ACTIVE	[MC-SM] TX_PREPARE -> TX_ACTIVE rc={rc:int}
+tx.debug	what=radio_tx	[MC-DBG] RADIO_TX len={len:int}
+tx.debug	what=radio_tx	[MC-DBG] RADIO_TX len={len:int} kind={kind}
+tx.debug	what=ring_read	[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int} lat={lat_ms:int}ms
+tx.debug	what=ring_read	[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int}{*}
+tx.debug	what=queue	[MC-DBG] TX_START qlen={qlen:int}
+radio.state	from=TX_PREPARE to=TX_ACTIVE	[MC-SM] TX_PREPARE -> TX_ACTIVE rc={rc:int}
 udp.fail	why=send	Sending UDP Packet failed <{len:int}>!
 udp.fail	why=zeros	[ERROR] UDP Message has too much Zeros
 udp.fail	why=send	[ERROR]...Sending UDP Packet failed
@@ -1190,8 +1192,8 @@ app.state	to=taken if=lan	[APPLINK] session {ip} taken over by LAN {by}
 app.state	to=taken if=lan by=ble	[APPLINK] session {ip} taken over by BLE
 app.state	to=down if=lan	[APPLINK] session closed {ip} ({code:int} {why})
 app.state	to=down if=lan	[APPLINK] session closed {ip} ({code:int})
-rx.drop	what=payload why=crc	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}{text}
-rx.drop	what=payload why=error	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}{text}
+rx.debug	what=crc_payload	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}{text}
+rx.debug	what=err_payload	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}{text}
 eth.stat		[ETH];{what};{state};link;{phy_up:int};link_age_s;{link_age_s:int};ip;{ip};dest;{dest};hb_age_s;{hb_age_s:int};got_ip_n;{got_ip_n:int};downs;{downs:int};renews;{renews:int};renew_fail;{renew_fail:int};resets;{resets:int};rx_n;{rx_n:int};rx_max_ms;{rx_max_ms:int};tx_fail;{txfail:int};tx_max_ms;{tx_max_ms:int};ms;{ms:int}
 eth.stat		[ETH];{what};{state};link;{phy_up:int};link_age_s;{link_age_s:int};ip;{ip};dest;;;hb_age_s;{hb_age_s:int};got_ip_n;{got_ip_n:int};downs;{downs:int};renews;{renews:int};renew_fail;{renew_fail:int};resets;{resets:int};rx_n;{rx_n:int};rx_max_ms;{rx_max_ms:int};tx_fail;{txfail:int};tx_max_ms;{tx_max_ms:int};ms;{ms:int}
 wx.sensor	chip=dht	[INIT]...DHT{*} found

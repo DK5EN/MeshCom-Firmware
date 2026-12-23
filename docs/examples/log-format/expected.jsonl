@@ -9,8 +9,8 @@
 {"file": "old.log", "line": 9, "format": "old", "event": "rx.drop", "values": {"why": "crc", "rssi": -118, "snr": -9, "len": 61, "ferr": -24, "ms": 86409000}}
 {"file": "old.log", "line": 10, "format": "old", "event": "rx.dedup", "values": {"what": "dup", "msg": "E9F11102", "slot": 12}}
 {"file": "old.log", "line": 11, "format": "old", "event": "radio.cad", "values": {"res": "free", "attempt": 1}}
-{"file": "old.log", "line": 12, "format": "old", "event": "tx.start", "values": {"from": "TX_PREPARE", "to": "TX_ACTIVE", "rc": 0}}
-{"file": "old.log", "line": 13, "format": "old", "event": "tx.done", "values": {"rc": 0, "ms": 86422000}}
+{"file": "old.log", "line": 12, "format": "old", "event": "radio.state", "values": {"from": "TX_PREPARE", "to": "TX_ACTIVE", "rc": 0}}
+{"file": "old.log", "line": 13, "format": "old", "event": "tx.debug", "values": {"what": "done", "rc": 0, "ms": 86422000}}
 {"file": "old.log", "line": 14, "format": "old", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "mon"}}
 {"file": "old.log", "line": 15, "format": "old", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "mon"}}
 {"file": "old.log", "line": 16, "format": "old", "event": "nbr.rec", "values": {"kind": "EDGE", "up": 15, "src": "DK5EN-91", "dst": "DK5EN-92", "type": "!", "rssi": -101, "cnt": 3, "snr": 5}}
@@ -41,7 +41,7 @@
 {"file": "new.log", "line": 23, "format": "new", "event": "sys.heap", "values": {"free": 101234, "min": 88100, "max_alloc": 65524, "tag": "init"}}
 {"file": "new.log", "line": 24, "format": "new", "event": "sys.clock", "values": {"time": "2026-12-23T12:05:00", "src": "ntp"}}
 {"file": "new.log", "line": 25, "format": "new", "event": "radio.cad", "values": {"res": "free", "attempt": 1}}
-{"file": "new.log", "line": 26, "format": "new", "event": "tx.start", "values": {"kind": "aprs", "text": "4800.00N/01100.00E-Test"}}
+{"file": "new.log", "line": 26, "format": "new", "event": "tx.debug", "values": {"what": "aprs_text", "text": "4800.00N/01100.00E-Test"}}
 {"file": "new.log", "line": 27, "format": "new", "event": "tx.done", "values": {"rc": 0}}
 {"file": "new.log", "line": 28, "format": "new", "event": "nbr.rec", "values": {"kind": "EDGE", "up": 15, "src": "DK5EN-91", "dst": "DK5EN-92", "type": "!", "rssi": -101, "cnt": 3, "snr": 5}}
 {"file": "new.log", "line": 29, "format": "new", "event": "ring.retx", "values": {"state": "wait", "slot": 3, "msg": "E9F11108"}}
