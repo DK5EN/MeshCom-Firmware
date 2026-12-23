@@ -5,6 +5,8 @@
 old and new, public description: [log-format.md](log-format.md). Next: bench run, then MCProxy and its web interface **before the
 first release with the new format**. State: [campaign](campaign-log-format-20261222.md).
 
+**Command fixes (2026-12-23), on branch `log-format`, not run on a node yet.** All bugs found during CMD-TABLE-01 are decided; list and state in the [campaign](campaign-cmd-table-20261222.md). For the next release notes: T-Beam, T-LoRa V2.1 and RA-01 send with at most 17 dBm, so a node on the old default of 20 dBm is 3 dB weaker (18 and 19 restarted the node forever); no board accepts less than 1 dBm any more; remote switching needs the first 5 characters of the password in the right order and works only for the addressed node; a password may contain `--`; a RAK keeps a OneWire pin above 7.
+
 **CMD-TABLE-01 (2026-12-22): the console commands are a table now, no longer one 8,800-line if/else chain.** Handlers in `src/commands/`, how it works and how to add a command: [14-command-table.md](architecture/14-command-table.md). Behaviour unchanged, checked by `python3 test/cmd_golden/rig.py check` (4,519 command lines, ten board profiles). State, sizes and the list of old bugs the operator decides on: [campaign](campaign-cmd-table-20261222.md). Fork-only.
 
 **Next (2026-12-22):** the bench checks in [BACKLOG](BACKLOG.md) section 3.3: WiFi switch on DK5EN-1, nRF52 sleep mode on DK5EN-90, Wireless Tracker display by a tester. DK5EN-98 runs the fork-dev build `df2421ca` since 2026-12-22 20:29, WiFi on. Then two upstream PRs and the reply to Christian Ammer on #1440 (draft in the same section).

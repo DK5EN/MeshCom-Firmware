@@ -215,6 +215,11 @@ unauthenticated, unattributable.
 
 ### N-01 — `{MCP}` remote command: password check is a character-set membership test — **VERIFIED** — Critical, RF
 
+> **STATUS 2026-12-23: FIXED in the fork (operator decision, replaces the WONTFIX below).** The first 5 characters of the
+> password have to match in order (the whole password if it is shorter), an empty password is refused on both sides
+> (`src/mcp_password.h`, `test/test_mcp_password`). A `{MCP}` message for another station no longer switches this node
+> (MCP-ADDR-01). Still true: the password travels in clear text and a frame can be replayed.
+
 > **STATUS 2026-08-18 — AKZEPTIERT / WONTFIX (Maintainer-Entscheidung).**
 > Als Sicherheitsrisiko angenommen und bewusst nicht gefixt.
 > Der Befund bleibt technisch gueltig und ist hier unveraendert dokumentiert;
@@ -2137,7 +2142,7 @@ Each row is one commit and one upstream PR. Upstream has merged 24 PRs from this
 | ------- | --------------------------------------- | --------------- | ----------- | -------------------------------------------------------- |
 | 1.1     | `printfdeb` non-literal format string   | `SEC-02`        | 1 line      | **DONE** 2026-08-18                                      |
 | 1.2     | CONF zero-fill overflow                 | `N-03`          | delete loop | **DONE** 2026-08-18                                      |
-| ~~1.3~~ | `{MCP}` password bypass                 | `N-01`/`SEC-01` | small       | ACCEPTED / WONTFIX 2026-08-18 — maintainer decision      |
+| ~~1.3~~ | `{MCP}` password bypass                 | `N-01`/`SEC-01` | small       | FIXED 2026-12-23 in the fork (was WONTFIX)               |
 | ~~1.4~~ | `{SET}` unauthenticated routing change  | `N-02`          | small       | ACCEPTED / WONTFIX 2026-08-18 — maintainer decision      |
 | 1.5     | `memcpy` length underflow chain         | `N-04`/`BUG-08` | small       | **DONE** 2026-08-18                                      |
 | 1.6     | mheard heap over-read                   | `N-05`          | 1 line      | **DONE** 2026-08-18                                      |
@@ -2343,6 +2348,13 @@ Zusammenlegung von `nrf_eth.cpp` und `udp_functions.cpp` bleibt als Upstream-Epi
 > (Telnet/Netzkonsole) bleibt bewusst aussen vor — alle drei nRF52-Boards definieren
 > `DISABLE_NET_CONSOLE`, keine Drift dort. `wiscore_rak4631` gebaut, RAM unveraendert,
 > Flash +32 B.
+
+### Accepted risk: passwords in clear text on the node's own interfaces (CMD-SECRET-01)
+
+**ACCEPTED 2026-12-23, operator decision, no code change.** The WiFi password is readable on the setup page and through
+its read function, and both are open as long as no web password is set. `--setcont on` and `--bledebug on` print typed
+commands with their values, `--info` shows the Bluetooth PIN. A log recorded with `--setcont` or `--bledebug` on can
+therefore contain passwords: read it before passing it on. To close the setup page, set a web password (`--webpwd`).
 
 ### Deferred, with triggers
 

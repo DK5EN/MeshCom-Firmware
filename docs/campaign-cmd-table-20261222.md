@@ -186,4 +186,25 @@ exists. Lints read chain, rows and toggles through one shared Python reader, so 
 | CT-3 | `--regex`, `--utcoff`, `--settime`, `--maxv`, `--setgrc`, `--extudpip`, `--softser send` without an argument read behind the end of the line, into uninitialised memory | seen in the rig          |
 | CT-4 | T5 e-paper: the radio test screen sends a raw `Hello World!` frame, also when leaving the screen in receive mode (`src/t5-epaper/peri_lora.cpp`, `ui.cpp`)              | read in the source       |
 
-The list C-01 to C-12 in `docs/rm-gui/unification/command-unification-concept.md` is re-checked in wave 7.
+The list C-01 to C-12 in `docs/rm-gui/unification/command-unification-concept.md` was checked against the code on
+2026-12-23. The operator decided every open point the same day. Fixes on branch `log-format`:
+
+| Item                   | Decision                                                                                                                                | State             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| TXP-SX127-01           | T-Beam, T-LoRa V2.1, RA-01: at most 17 dBm. A stored 18 or 19 restarted the node forever; 18 to 22 become 17, also from a config backup | fixed             |
+| TXP-MIN-01             | No board accepts less than 1 dBm; a stored or imported -9..0 becomes 1                                                                  | fixed             |
+| N-01, MCP-ADDR-01      | `{MCP}`: first 5 password characters in order, only on addressed nodes. "ON" switches off: stays                                        | fixed             |
+| CT-1, CMD-SPLIT-01     | A line is cut only at a blank, `--` and a letter (or `680`, `811`, `390` on/off); the web interface accepts values with `--`            | fixed             |
+| CT-2, CMD-SPLIT-02     | The limit of 99 characters per command in a chained line stays; longer ones are refused with a message                                  | fixed             |
+| CT-3                   | The command buffer is cleared before every command                                                                                      | fixed             |
+| CT-4                   | T5 e-paper: opening the test screen sends nothing, leaving it switches back to receive                                                  | fixed             |
+| C-03                   | `--bme off` and `--bmp off` also switch the BMP390 off, as the help text says                                                           | comment corrected |
+| C-04, CMD-SECRET-01    | Clear-text passwords on the node's own interfaces ([catalogue](architecture/08-defect-catalogue.md))                                    | risk accepted     |
+| C-05                   | `--button gpio N --button on` in one line uses the old pin until the restart                                                            | stays             |
+| C-06                   | `--softser fixtemp/fixpegel/fixpegel2`: used by a custom firmware, not to be touched                                                    | stays             |
+| C-08                   | `--setgrc` without a number clears all groups, and the web page reports the wrong result for it                                         | stays             |
+| C-09                   | `--setublox`, `--setl76k`: only on/off, everything else is refused                                                                      | fixed             |
+| C-10, EXT-04           | `--extudpip`: checked before it is stored, a refused target keeps the working one                                                       | fixed             |
+| OW-PIN-01              | RAK: OneWire pins above 7 survive a restart, except pins of the radio; a new node starts with the pin of the board                      | fixed             |
+| C-01, C-02, C-07, C-11 | Already fixed earlier (`3b5107c1`, `e4edffc8`, `4809fb6e`)                                                                              | closed            |
+| C-12                   | The third TX power range is only a fallback for host tests                                                                              | no defect         |

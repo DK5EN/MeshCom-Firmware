@@ -10,7 +10,7 @@
 
 No command that arrives over LoRa is authenticated today. Any node in range can send a text frame,
 and the firmware acts on a small set of control payloads by shape alone (`{SET}`, `{CET}`, `{ping}`).
-The one remote-switching precedent, `{MCP}` (finding N-01, WONTFIX), carries a password in the clear
+The one remote-switching precedent, `{MCP}` (finding N-01, password check fixed 2026-12-23), carries a password in the clear
 inside the frame and a 3-digit check derived from the frame's own message id. Anyone who hears a
 single frame can replay it. It is a weak precedent and is not extended.
 
@@ -246,7 +246,7 @@ a settings restore, a config import or a BLE settings write can never rewind it.
   (QR, web field, NVS keys). No sender state means no replay protection inside the window. Also
   never implemented. A counter plus HMAC needs no clock and binds the code to the exact command.
 - **Extending `{MCP}`.** Password in the clear in the frame, check derived from the frame's own id,
-  replayable. WONTFIX (N-01).
+  replayable. The check itself is fixed since 2026-12-23 (N-01), these limits remain.
 - **Encrypted commands.** Not permitted in amateur radio.
 - **Not counting unauthenticated rejects.** Removes the DoS surface and the brute-force limit
   together. Rejected.
