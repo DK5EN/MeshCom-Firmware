@@ -125,7 +125,7 @@ L0123	src/bmx280.cpp	302	merge	wx.read	D	--wxdebug	press temp hum	pieces of the 
 L0124	src/bmx280.cpp	302	merge	wx.read	D	--wxdebug	press temp hum	pieces of the same reading	<fTemp>
 L0125	src/bmx280.cpp	314	merge	wx.read	D	--wxdebug	press temp hum	pieces of the same reading	Humidity (BMX280): 
 L0126	src/bmx280.cpp	315	merge	wx.read	D	--wxdebug	press temp hum	pieces of the same reading	<fHum>
-L0127	src/capture_functions.cpp	225	keep	instr.frame	I	INSTRUMENT capture	dir len rssi snr hex dropped	MCProxy reads RX_FRAME/TX_FRAME; CAPTURE_DROPPED read by loganalyse.sh	%s\n
+L0127	src/capture_functions.cpp	225	keep	instr.frame	I	MC_DIAG capture	dir len rssi snr hex dropped	MCProxy reads RX_FRAME/TX_FRAME; CAPTURE_DROPPED read by loganalyse.sh	%s\n
 L0128	src/cet_age.h	226	keep	clock.cet	I	always	src= age_s= trusted= hop= path= ms=	clock_drift.py parses all values	[CET];rx;src;%s;age_s;%s;trusted;%d;hop;%d;path;%d;ms;%lu\n
 L0129	src/cet_age.h	237	keep	clock.cet	I	always	where= age_s= trusted= ms=	clock_drift.py parses dropped beacons	[CET];drop;where;%s;age_s;%s;trusted;%d;ms;%lu\n
 L0130	src/clock.cpp	124	drop			always		Not compiled, TEST and SETTEST commented out	[clock] clock %02u:%02u:%02u\n

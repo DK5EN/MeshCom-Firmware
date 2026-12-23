@@ -32,6 +32,7 @@ AREAS = {
     "gw": "Gateway",
     "hey": "HEY beacon",
     "io": "Inputs, outputs and consoles",
+    "instr": "Frame capture",
     "kiss": "KISS server (a protocol for radio modem programs)",
     "mc5": "MeshCom 5 frames",
     "msg": "Messages",
@@ -78,7 +79,7 @@ SWITCHES = {
     "!bDisplayLog": "written while `--setlog` is off",
     "bDisplayRetx": "`--setretx on` (`--loradebug on` sets it too)",
     "INSTRUMENT": "bench firmware only",
-    "INSTRUMENT capture": "bench firmware only, with frame capture on",
+    "MC_DIAG capture": "`--loradebug on` (received), `--txcapture on` (sent); not in the E22_XML-DevKitC build",
 }
 
 #: value name -> invented sample

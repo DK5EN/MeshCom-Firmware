@@ -75,7 +75,7 @@ hey.trickle	D	bLORADEBUG	neighbors:int old_neighbors:int consistent:int k:int in
 instr.clock_set	I	INSTRUMENT	src:word delta_ms:int old_s:int new_s:int	Bench build only: the clock was set.	-
 instr.clock_stat	I	INSTRUMENT	epoch:int ticks:int late_sum_ms:int late_max_ms:int lost_ms:int src:word	Bench build only: accuracy of the software clock.	-
 instr.disp_clock	I	INSTRUMENT	hms:word why:word action:word model:int	Bench build only: the clock on the display was drawn or skipped.	-
-instr.frame	I	INSTRUMENT capture	dir:word len:int rssi:float snr:float dropped:int hex:hex why:word serial_bytes:int	Bench build only: raw bytes of a radio frame.	-
+instr.frame	I	MC_DIAG capture	dir:word len:int rssi:float snr:float dropped:int hex:hex why:word serial_bytes:int	Raw bytes of a radio frame, or how much of the capture was lost (why=dropped).	-
 instr.heap	I	INSTRUMENT	up_s:int ifree:int imin:int iblk:int dfree:int dblk:int pfree:int pblk:int afail:int afsz:int afcaps:hex affn:word pmsgs:int tabs:int tabmsgs:int wifi:int rssi:float ps:int	Bench build only: memory report.	-
 instr.heap_step	I	INSTRUMENT	step:word at_ms:int ifree:int iblk:int dfree:int dblk:int task:word site:word size:int op:word own:word	Bench build only: memory after one start step.	-
 instr.loop_gap	I	INSTRUMENT	gap_ms:int in:word section_ms:int sections_ms:int	Bench build only: the main loop was blocked for some time.	-

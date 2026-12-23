@@ -5,7 +5,7 @@ Generated from `tools/meshlog/events.tsv`. Do not edit. Write it again with
 
 How a line is built and how to read it: [log-format.md](log-format.md).
 
-212 events, 19 of them only in bench firmware (a measurement build).
+212 events, 18 of them only in bench firmware (a measurement build).
 
 - Level: `E` error, `W` warning, `I` event, `D` debug.
 - Core: `yes` if the promise of stability covers the event
@@ -983,6 +983,21 @@ Decision of the scheduler for HEY beacons.
 ~1 3812.407 72 D hey.trickle neighbors=3 consistent=3 k=3 interval_ms=3 action=suppress
 ```
 
+## Frame capture (`instr`)
+
+### `instr.frame`
+
+Raw bytes of a radio frame, or how much of the capture was lost (why=dropped).
+
+- Level: I
+- Core: no
+- Switch: `--loradebug on` (received), `--txcapture on` (sent); not in the E22_XML-DevKitC build
+- Values: `dir` word, `len` int, `rssi` float, `snr` float, `dropped` int, `hex` hex, `why` word, `serial_bytes` int
+
+```text
+~1 3812.407 73 I instr.frame dir=rx len=64 rssi=-112 snr=-7 hex=1A2B
+```
+
 ## Inputs, outputs and consoles (`io`)
 
 ### `io.analog`
@@ -995,7 +1010,7 @@ Setup of the analog input.
 - Values: `gpio` int, `why` word
 
 ```text
-~1 3812.407 73 W io.analog gpio=12 why=default
+~1 3812.407 74 W io.analog gpio=12 why=default
 ```
 
 ### `io.console`
@@ -1008,7 +1023,7 @@ The network console started, stopped or refused a client.
 - Values: `what` word, `port` int, `free` int, `rc` int, `err` int, `why` word
 
 ```text
-~1 3812.407 74 I io.console what=auth_ok port=1234 free=101234
+~1 3812.407 75 I io.console what=auth_ok port=1234 free=101234
 ```
 
 ### `io.fail`
@@ -1021,7 +1036,7 @@ An input or output device failed.
 - Values: `what` word, `rc` int, `why` word
 
 ```text
-~1 3812.407 75 W io.fail what=mcp23017 why=not_found
+~1 3812.407 76 W io.fail what=mcp23017 why=not_found
 ```
 
 ### `io.softser`
@@ -1034,7 +1049,7 @@ The software serial port for external sensors.
 - Values: `what` word, `baud` int, `n` int, `lost` int, `why` word, `rx_pin` int, `tx_pin` int, `text` text
 
 ```text
-~1 3812.407 76 I io.softser what=rx lost=3 why=full
+~1 3812.407 77 I io.softser what=rx lost=3 why=full
 ```
 
 ### `io.state`
@@ -1047,7 +1062,7 @@ An input or output pin changed.
 - Values: `what` word, `to` word, `why` word, `value` word, `io_dir` hex, `out` hex
 
 ```text
-~1 3812.407 77 I io.state what=mcp_set io_dir=1A2B out=1A2B
+~1 3812.407 78 I io.state what=mcp_set io_dir=1A2B out=1A2B
 ```
 
 ## KISS server (a protocol for radio modem programs) (`kiss`)
@@ -1062,7 +1077,7 @@ The KISS network server could not start.
 - Values: `why` word
 
 ```text
-~1 3812.407 78 E kiss.fail why=bind
+~1 3812.407 79 E kiss.fail why=bind
 ```
 
 ### `kiss.reject`
@@ -1075,7 +1090,7 @@ A frame from a KISS program was refused.
 - Values: `why` word, `wait_s` int, `src` word, `type` word
 
 ```text
-~1 3812.407 79 D kiss.reject why=bad_type type=!
+~1 3812.407 80 D kiss.reject why=bad_type type=!
 ```
 
 ### `kiss.skip`
@@ -1088,7 +1103,7 @@ A received frame was not passed to the KISS program.
 - Values: `why` word, `src` word, `dst` word
 
 ```text
-~1 3812.407 80 W kiss.skip why=pm_filter src=DK5EN-91 dst=9999
+~1 3812.407 81 W kiss.skip why=pm_filter src=DK5EN-91 dst=9999
 ```
 
 ### `kiss.state`
@@ -1101,7 +1116,7 @@ State of the KISS network server and its client.
 - Values: `to` word, `port` int, `ip` word, `why` word, `auth` word, `text` text
 
 ```text
-~1 3812.407 81 I kiss.state to=up port=1234 text="example text"
+~1 3812.407 82 I kiss.state to=up port=1234 text="example text"
 ```
 
 ### `kiss.tx`
@@ -1114,7 +1129,7 @@ A KISS program sent a message through the node.
 - Values: `kind` word, `src` word, `dst` word, `num` int, `text` text
 
 ```text
-~1 3812.407 82 D kiss.tx kind=ack dst=9999 num=3 text="example text"
+~1 3812.407 83 D kiss.tx kind=ack dst=9999 num=3 text="example text"
 ```
 
 ## MeshCom 5 frames (`mc5`)
@@ -1129,7 +1144,7 @@ Application data was sent with the MeshCom 5 format.
 - Values: `len` int, `air` int, `res` word, `hex` hex, `why` word
 
 ```text
-~1 3812.407 83 I mc5.app_tx res=return
+~1 3812.407 84 I mc5.app_tx res=return
 ```
 
 ### `mc5.drop`
@@ -1142,7 +1157,7 @@ A MeshCom 5 frame was thrown away.
 - Values: `msg` hex, `why` word, `len` int, `err` int, `hex` hex, `what` word
 
 ```text
-~1 3812.407 84 W mc5.drop why=bad_rx len=64 err=3 hex=1A2B
+~1 3812.407 85 W mc5.drop why=bad_rx len=64 err=3 hex=1A2B
 ```
 
 ### `mc5.fail`
@@ -1155,7 +1170,7 @@ MeshCom 5 handling failed.
 - Values: `why` word, `rc` int, `sent` int
 
 ```text
-~1 3812.407 85 W mc5.fail why=send rc=3 sent=3
+~1 3812.407 86 W mc5.fail why=send rc=3 sent=3
 ```
 
 ### `mc5.route`
@@ -1168,7 +1183,7 @@ Routing decision for a MeshCom 5 frame.
 - Values: `msg` hex, `dir` word, `targeted` int, `relays` int, `res` word, `err` int, `mtype` int, `hops` int
 
 ```text
-~1 3812.407 86 I mc5.route msg=E9F11102 dir=rx targeted=3 relays=3 mtype=3 hops=3
+~1 3812.407 87 I mc5.route msg=E9F11102 dir=rx targeted=3 relays=3 mtype=3 hops=3
 ```
 
 ### `mc5.rx`
@@ -1181,7 +1196,7 @@ A MeshCom 5 frame was received.
 - Values: `msg` hex, `len` int, `rssi` float, `snr` float, `res` word, `relays` int, `unknown` int, `gap` int, `hn_dropped` int, `why` word, `len4` int, `sender` word, `hex` hex, `mtype` int, `text` text
 
 ```text
-~1 3812.407 87 I mc5.rx msg=E9F11102 res=handed relays=3 unknown=3 gap=3 len4=3
+~1 3812.407 88 I mc5.rx msg=E9F11102 res=handed relays=3 unknown=3 gap=3 len4=3
 ```
 
 ### `mc5.tx`
@@ -1194,7 +1209,7 @@ A MeshCom 5 frame was sent.
 - Values: `msg` hex, `len4` int, `len5` int, `wait` int, `hex` hex
 
 ```text
-~1 3812.407 88 I mc5.tx msg=E9F11102 len4=3 len5=3 wait=3 hex=1A2B
+~1 3812.407 89 I mc5.tx msg=E9F11102 len4=3 len5=3 wait=3 hex=1A2B
 ```
 
 ### `mc5.tx_end`
@@ -1207,7 +1222,7 @@ The end of a MeshCom 5 application transmission.
 - Values: `res` word, `len` int
 
 ```text
-~1 3812.407 89 I mc5.tx_end res=error len=64
+~1 3812.407 90 I mc5.tx_end res=error len=64
 ```
 
 ## Messages (`msg`)
@@ -1222,7 +1237,7 @@ A message was acknowledged.
 - Values: `msg` hex, `by` word, `status` hex, `src` word, `flags` hex
 
 ```text
-~1 3812.407 90 I msg.ack msg=E9F11102 by=udp status=1A2B
+~1 3812.407 91 I msg.ack msg=E9F11102 by=udp status=1A2B
 ```
 
 ### `msg.dm_stat`
@@ -1235,7 +1250,7 @@ Counters of direct messages since the last line.
 - Values: `sent` int, `echo` int, `gwack` int, `giveup` int, `giveuph` int, `att` int, `reack` int, `reack_lim` int, `rtt` word, `enq` int, `ovw` int, `acks` int
 
 ```text
-~1 3812.407 91 I msg.dm_stat sent=3 echo=3 gwack=3 giveup=3 giveuph=3 acks=3
+~1 3812.407 92 I msg.dm_stat sent=3 echo=3 gwack=3 giveup=3 giveuph=3 acks=3
 ```
 
 ### `msg.dup`
@@ -1248,7 +1263,7 @@ A direct message was received a second time.
 - Values: `num` int, `reack` int, `limited` word, `src` word
 
 ```text
-~1 3812.407 92 I msg.dup num=3 limited=1 src=DK5EN-91
+~1 3812.407 93 I msg.dup num=3 limited=1 src=DK5EN-91
 ```
 
 ### `msg.emc_cap`
@@ -1261,7 +1276,7 @@ The limit for emergency messages was applied.
 - Values: `why` word, `src` word
 
 ```text
-~1 3812.407 93 W msg.emc_cap why=cap src=DK5EN-91
+~1 3812.407 94 W msg.emc_cap why=cap src=DK5EN-91
 ```
 
 ### `msg.held`
@@ -1274,7 +1289,7 @@ Another station holds a message for later delivery.
 - Values: `num` int, `by` word
 
 ```text
-~1 3812.407 94 I msg.held num=3
+~1 3812.407 95 I msg.held num=3
 ```
 
 ### `msg.mbox`
@@ -1287,7 +1302,7 @@ Counters of the mailbox that holds messages.
 - Values: `mode` word, `used` int, `size` int, `stored` int, `refr` int, `deliv` int, `dropt` int, `dropc` int, `drops` int, `peers` int, `blk` int, `sto` int, `sto_size` int, `tomb` int, `active` int, `acks` int
 
 ```text
-~1 3812.407 95 I msg.mbox used=3 size=3 stored=3 refr=3 deliv=3 active=3
+~1 3812.407 96 I msg.mbox used=3 size=3 stored=3 refr=3 deliv=3 active=3
 ```
 
 ### `msg.mcp`
@@ -1300,7 +1315,7 @@ A remote switch command received by message.
 - Values: `res` word, `why` word, `cmd` word, `port` int, `to` word
 
 ```text
-~1 3812.407 96 W msg.mcp res=ok cmd=a port=1234
+~1 3812.407 97 W msg.mcp res=ok cmd=a port=1234
 ```
 
 ### `msg.ping`
@@ -1313,7 +1328,7 @@ A ping to another station or its answer.
 - Values: `kind` word, `why` word, `call` word, `msg` hex, `n` int, `rssi` float, `snr` float, `target` word, `res` word
 
 ```text
-~1 3812.407 97 W msg.ping kind=pong call=DK5EN-90 msg=E9F11102 rssi=-112 snr=-7
+~1 3812.407 98 W msg.ping kind=pong call=DK5EN-90 msg=E9F11102 rssi=-112 snr=-7
 ```
 
 ### `msg.send_fail`
@@ -1326,7 +1341,7 @@ A message from the user could not be sent.
 - Values: `why` word, `res` word, `len` int, `max` int, `hops` int, `parts` int, `sent` int, `total` int, `rc` int, `frame` int, `reserve` int, `num` int
 
 ```text
-~1 3812.407 98 W msg.send_fail why=too_long max=3 hops=3 frame=3 reserve=3
+~1 3812.407 99 W msg.send_fail why=too_long max=3 hops=3 frame=3 reserve=3
 ```
 
 ### `msg.send_ok`
@@ -1339,7 +1354,7 @@ A long message was sent in several parts.
 - Values: `num` int, `parts` int
 
 ```text
-~1 3812.407 99 I msg.send_ok num=3 parts=3
+~1 3812.407 100 I msg.send_ok num=3 parts=3
 ```
 
 ### `msg.status`
@@ -1352,7 +1367,7 @@ The delivery status of a message changed.
 - Values: `msg` hex, `what` word, `code` int, `found` int
 
 ```text
-~1 3812.407 100 I msg.status msg=E9F11102 what=new
+~1 3812.407 101 I msg.status msg=E9F11102 what=new
 ```
 
 ### `msg.store`
@@ -1365,7 +1380,7 @@ The message store on the device.
 - Values: `calls` int, `chunks` int, `text` text
 
 ```text
-~1 3812.407 101 D msg.store calls=3 chunks=3
+~1 3812.407 102 D msg.store calls=3 chunks=3
 ```
 
 ## Neighbour table (`nbr`)
@@ -1380,7 +1395,7 @@ One record of the neighbour table and its relay decisions.
 - Values: `kind` word, `up` int, `src` word, `dst` word, `type` word, `rssi` float, `cnt` int, `snr` float, `ntok` int, `kept` int, `why` word, `idx` int, `old` word, `new` word, `call` word, `lat` float, `lon` float, `mesh` hex, `hw` int, `rows` int, `maxrows` int, `cells` int, `rowflags` int, `age` int, `hearers` int, `verdict` word, `meshneed` word, `msg` hex, `class` word, `need` word, `alone` word, `slot` int, `inferred` word, `relayer` word, `before` word, `after` word, `role` word, `stn` word, `ref` word, `res` word, `heard` int, `k` int, `full` int, `applied` int, `set` word, `len` int, `first` word, `second` word, `n` int, `edges` int, `extra` int, `missing` int, `bad` int, `dup_edges` int, `path` list, `text` text
 
 ```text
-~1 3812.407 102 D nbr.rec kind=EDGE up=3812 src=DK5EN-91 dst=DK5EN-92 rssi=-101 cnt=3
+~1 3812.407 103 D nbr.rec kind=EDGE up=3812 src=DK5EN-91 dst=DK5EN-92 rssi=-101 cnt=3
 ```
 
 ## Position beacon (`pos`)
@@ -1395,7 +1410,7 @@ A position could not be encoded or was corrected.
 - Values: `why` word, `lat` float, `lon` float, `symbol` word, `marker` word, `fields` int, `what` word, `text` text
 
 ```text
-~1 3812.407 103 W pos.invalid why=switch symbol=a what=symbol
+~1 3812.407 104 W pos.invalid why=switch symbol=a what=symbol
 ```
 
 ### `pos.rate`
@@ -1408,7 +1423,7 @@ How often the node sends its position.
 - Values: `why` word, `rate` float, `speed` float, `dist` float, `what` word, `heading` float
 
 ```text
-~1 3812.407 104 D pos.rate rate=4.5 speed=4.5 dist=4.5 what=calc heading=4.5
+~1 3812.407 105 D pos.rate rate=4.5 speed=4.5 dist=4.5 what=calc heading=4.5
 ```
 
 ### `pos.send`
@@ -1421,7 +1436,7 @@ A position beacon was started.
 - Values: `shot` int, `initial` int
 
 ```text
-~1 3812.407 105 D pos.send shot=3 initial=3
+~1 3812.407 106 D pos.send shot=3 initial=3
 ```
 
 ### `pos.shot`
@@ -1434,7 +1449,7 @@ A position beacon outside the normal schedule.
 - Values: `state` word, `why` word, `since_ms` int, `min_ms` int, `suppressed` int, `dist` float, `thresh` float, `diff` float, `last_lat` float, `last_lon` float
 
 ```text
-~1 3812.407 106 I pos.shot why=turn thresh=3 diff=3 last_lat=4.5 last_lon=4.5
+~1 3812.407 107 I pos.shot why=turn thresh=3 diff=3 last_lat=4.5 last_lon=4.5
 ```
 
 ### `pos.track_on`
@@ -1447,7 +1462,7 @@ Tracking mode is active.
 - Values: `why` word
 
 ```text
-~1 3812.407 107 W pos.track_on
+~1 3812.407 108 W pos.track_on
 ```
 
 ## Radio chip and channel (`radio`)
@@ -1462,7 +1477,7 @@ Listening before talking: is the channel free.
 - Values: `rc` int, `prof` int, `app` word, `attempt` int, `next_ms` int, `age_us` int, `from` word, `to` word, `res` word
 
 ```text
-~1 3812.407 108 D radio.cad attempt=3 next_ms=3 res=busy
+~1 3812.407 109 D radio.cad attempt=3 next_ms=3 res=busy
 ```
 
 ### `radio.config`
@@ -1475,7 +1490,7 @@ The settings of the radio chip.
 - Values: `chip` word, `freq` float, `bw` float, `sf` int, `cr` int, `power` float, `preamble` int, `boost` int, `sync` word, `set_dbm` float, `out_dbm` float, `v` float, `mode` word
 
 ```text
-~1 3812.407 109 D radio.config chip=sx1262_v4
+~1 3812.407 110 D radio.config chip=sx1262_v4
 ```
 
 ### `radio.config_fail`
@@ -1488,7 +1503,7 @@ The radio chip refused a setting.
 - Values: `what` word, `value` word, `rc` int, `action` word, `why` word, `step` word
 
 ```text
-~1 3812.407 110 E radio.config_fail what=spectrum rc=3
+~1 3812.407 111 E radio.config_fail what=spectrum rc=3
 ```
 
 ### `radio.csma`
@@ -1501,7 +1516,7 @@ Waiting times before a transmission.
 - Values: `slot` int, `age` int, `stage` int, `hold` int, `est` int, `pen` int, `what` word, `is_ack` int
 
 ```text
-~1 3812.407 111 D radio.csma slot=3 age=3 stage=3 hold=3 what=aged is_ack=3
+~1 3812.407 112 D radio.csma slot=3 age=3 stage=3 hold=3 what=aged is_ack=3
 ```
 
 ### `radio.state`
@@ -1514,7 +1529,7 @@ The radio changed between receiving and sending.
 - Values: `from` word, `to` word, `why` word, `rc` int, `mode_before` word, `what` word, `listen` word, `text` text
 
 ```text
-~1 3812.407 112 D radio.state to=RX_LISTEN why=timeout rc=3
+~1 3812.407 113 D radio.state to=RX_LISTEN why=timeout rc=3
 ```
 
 ### `radio.util`
@@ -1527,7 +1542,7 @@ How busy the radio channel is.
 - Values: `rx_ms` int, `tx_ms` int, `util` int, `onrx_max_ms` int, `warn` int, `limit_ms` int
 
 ```text
-~1 3812.407 113 D radio.util onrx_max_ms=3 warn=3 limit_ms=3
+~1 3812.407 114 D radio.util onrx_max_ms=3 warn=3 limit_ms=3
 ```
 
 ## Relaying (`relay`)
@@ -1542,7 +1557,7 @@ More detail about a repeated packet that relay.queue reports.
 - Values: `msg` hex, `type` word, `len` int, `res` word, `dir` word, `dst` word, `path` list
 
 ```text
-~1 3812.407 114 D relay.debug msg=E9F11102 type=! len=64 res=queued
+~1 3812.407 115 D relay.debug msg=E9F11102 type=! len=64 res=queued
 ```
 
 ### `relay.queue`
@@ -1555,7 +1570,7 @@ What happens with a heard packet that may be repeated; res: tx, or why not (loop
 - Values: `msg` hex, `type` word, `hop` hex, `res` word, `prio` int, `slot` int, `src` word, `nomark` int
 
 ```text
-~1 3812.407 115 D relay.queue msg=E9F11102 type=! hop=02 res=tx prio=3 slot=3
+~1 3812.407 116 D relay.queue msg=E9F11102 type=! hop=02 res=tx prio=3 slot=3
 ```
 
 ## Send queue (`ring`)
@@ -1570,7 +1585,7 @@ A frame was put into the send queue.
 - Values: `slot` int, `type` word, `status` hex, `len` int, `msg` hex, `queued` int, `size` int, `src` word, `prio` int, `rank` int, `timing_prio` int, `retry` int
 
 ```text
-~1 3812.407 116 D ring.add slot=3 type=! status=1A2B len=64 msg=E9F11102 queued=3
+~1 3812.407 117 D ring.add slot=3 type=! status=1A2B len=64 msg=E9F11102 queued=3
 ```
 
 ### `ring.bp`
@@ -1583,7 +1598,7 @@ The send queue is filling up and the user is told.
 - Values: `state` word, `why` word, `depth` int, `max` int, `dst` word, `text` text
 
 ```text
-~1 3812.407 117 W ring.bp state=nack dst=9999 text="example text"
+~1 3812.407 118 W ring.bp state=nack dst=9999 text="example text"
 ```
 
 ### `ring.debug`
@@ -1596,7 +1611,7 @@ More detail about a repeat that ring.stop reports.
 - Values: `why` word, `slot` int, `msg` hex
 
 ```text
-~1 3812.407 118 D ring.debug why=ack slot=3 msg=E9F11102
+~1 3812.407 119 D ring.debug why=ack slot=3 msg=E9F11102
 ```
 
 ### `ring.drop`
@@ -1609,7 +1624,7 @@ A frame was removed from the send queue without being sent.
 - Values: `why` word, `slot` int, `prio` int, `type` word, `msg` hex, `age_s` int, `len` int, `src` word, `old_msg` hex, `new_msg` hex, `by_prio` int, `lost` int, `buf` word, `max` int
 
 ```text
-~1 3812.407 119 W ring.drop why=prio slot=3 prio=3 type=! msg=E9F11102 by_prio=3
+~1 3812.407 120 W ring.drop why=prio slot=3 prio=3 type=! msg=E9F11102 by_prio=3
 ```
 
 ### `ring.retx`
@@ -1622,7 +1637,7 @@ A frame is sent again because no answer came.
 - Values: `state` word, `why` word, `kind` word, `k` int, `slot` int, `msg` hex, `type` word, `status` hex, `len` int, `retry` int, `after_sec` int
 
 ```text
-~1 3812.407 120 I ring.retx state=wait slot=3 msg=E9F11102 type=! status=1A2B len=64
+~1 3812.407 121 I ring.retx state=wait slot=3 msg=E9F11102 type=! status=1A2B len=64
 ```
 
 ### `ring.stat`
@@ -1635,7 +1650,7 @@ Periodic counters of the send queue and the channel.
 - Values: `kind` word, `qmax` int, `qsize` int, `preempt` int, `lat_avg` int, `lat_max` int, `cnt` int, `queue_hwm` int, `csma_hwm` int, `trickle_ms` int, `aged1` int, `aged2` int, `wait_hwm` int, `util` int, `txn` int, `newid` int, `dup` int, `err` int, `txfail` int, `ringmax` int, `ringsize` int, `mh` int, `heap` int, `fw` int, `rx_ms` int, `tx_ms` int, `d1` int, `d2` int, `d3` int, `d4` int, `d5` int, `trickle_s` int, `consistent` int, `fwsub` word, `layout` int, `up_s` int, `onrx_n` int, `onrx_avg_ms` int, `onrx_p95_ms` int, `onrx_p99_ms` int, `onrx_max_ms` int, `onrx_warn` int, `prio` int, `p1` int, `p2` int, `p3` int, `p4` int, `p5` int
 
 ```text
-~1 3812.407 121 D ring.stat kind=stat util=3 newid=3 dup=3 rx_ms=3 tx_ms=3
+~1 3812.407 122 D ring.stat kind=stat util=3 newid=3 dup=3 rx_ms=3 tx_ms=3
 ```
 
 ### `ring.state`
@@ -1648,7 +1663,7 @@ The fill level of the send queue.
 - Values: `queued` int, `pending` int, `retrying` int, `done` int, `dedup` int, `size` int, `parked` int, `overflow` int, `clamped` int, `in_idx` int, `out_idx` int, `depth` int, `what` word
 
 ```text
-~1 3812.407 122 D ring.state parked=3 overflow=3 clamped=3 what=rx_park
+~1 3812.407 123 D ring.state parked=3 overflow=3 clamped=3 what=rx_park
 ```
 
 ### `ring.stop`
@@ -1661,7 +1676,7 @@ Sending a frame again was stopped. With what=skip nothing was stopped: the answe
 - Values: `why` word, `slot` int, `msg` hex, `status` hex, `len` int, `type` word, `dst` word, `retries` int, `what` word
 
 ```text
-~1 3812.407 123 I ring.stop why=heard slot=3 msg=E9F11102 status=1A2B len=64 type=!
+~1 3812.407 124 I ring.stop why=heard slot=3 msg=E9F11102 status=1A2B len=64 type=!
 ```
 
 ## Remote management (`rm`)
@@ -1676,7 +1691,7 @@ Remote management runs a chain of commands.
 - Values: `dst` word, `what` word, `res` word
 
 ```text
-~1 3812.407 124 W rm.chain dst=9999 what=sync_first
+~1 3812.407 125 W rm.chain dst=9999 what=sync_first
 ```
 
 ### `rm.exec`
@@ -1689,7 +1704,7 @@ A remote management command was executed or refused.
 - Values: `cmd` word, `res` word, `ctr` int, `why` word
 
 ```text
-~1 3812.407 125 I rm.exec res=cached ctr=3 why=suppressed
+~1 3812.407 126 I rm.exec res=cached ctr=3 why=suppressed
 ```
 
 ### `rm.fail`
@@ -1702,7 +1717,7 @@ Remote management could not save its data.
 - Values: `what` word, `why` word
 
 ```text
-~1 3812.407 126 E rm.fail what=nodes
+~1 3812.407 127 E rm.fail what=nodes
 ```
 
 ### `rm.peer`
@@ -1715,7 +1730,7 @@ Remote management knows a new state of another node.
 - Values: `dst` word, `what` word
 
 ```text
-~1 3812.407 127 I rm.peer dst=9999 what=stale
+~1 3812.407 128 I rm.peer dst=9999 what=stale
 ```
 
 ### `rm.reject`
@@ -1728,7 +1743,7 @@ A remote management request was rejected.
 - Values: `why` word
 
 ```text
-~1 3812.407 128 W rm.reject why=format
+~1 3812.407 129 W rm.reject why=format
 ```
 
 ### `rm.reply`
@@ -1741,7 +1756,7 @@ The answer to a remote management request.
 - Values: `res` word, `ctr` int, `verified` int, `rc` int, `why` word, `dst` word
 
 ```text
-~1 3812.407 129 E rm.reply res=got ctr=3 verified=3 dst=9999
+~1 3812.407 130 E rm.reply res=got ctr=3 verified=3 dst=9999
 ```
 
 ### `rm.send`
@@ -1754,7 +1769,7 @@ A remote management command was sent.
 - Values: `ctr` int, `rc` int, `dst` word, `res` word
 
 ```text
-~1 3812.407 130 E rm.send rc=3 res=send_fail
+~1 3812.407 131 E rm.send rc=3 res=send_fail
 ```
 
 ### `rm.stop`
@@ -1767,7 +1782,7 @@ Repeating a remote management frame was stopped.
 - Values: `client` word, `ctr` int, `slot` int
 
 ```text
-~1 3812.407 131 I rm.stop client=DK5EN-91 ctr=3 slot=3
+~1 3812.407 132 I rm.stop client=DK5EN-91 ctr=3 slot=3
 ```
 
 ### `rm.sync`
@@ -1780,7 +1795,7 @@ The remote management counter was synchronised.
 - Values: `ctr` int, `res` word, `why` word
 
 ```text
-~1 3812.407 132 I rm.sync ctr=3 why=suppressed
+~1 3812.407 133 I rm.sync ctr=3 why=suppressed
 ```
 
 ## Reception (`rx`)
@@ -1795,7 +1810,7 @@ More detail about a received frame that rx.pkt or rx.drop reports.
 - Values: `what` word, `len` int, `hash` hex, `rssi` float, `snr` float, `ferr` float, `src` word, `start` hex, `head` hex, `hex` hex, `text` text
 
 ```text
-~1 3812.407 133 D rx.debug what=crc len=64 rssi=-112 snr=-7 ferr=4.5
+~1 3812.407 134 D rx.debug what=crc len=64 rssi=-112 snr=-7 ferr=4.5
 ```
 
 ### `rx.dedup`
@@ -1808,7 +1823,7 @@ Check whether a received message was already known.
 - Values: `msg` hex, `slot` int, `size` int, `srv` int, `what` word
 
 ```text
-~1 3812.407 134 D rx.dedup msg=E9F11102 slot=3 size=3 srv=3 what=add
+~1 3812.407 135 D rx.dedup msg=E9F11102 slot=3 size=3 srv=3 what=add
 ```
 
 ### `rx.done`
@@ -1821,7 +1836,7 @@ A radio reception has finished.
 - Values: `rssi` float, `snr` float, `ferr` float, `slow` word, `threshold` int, `took_ms` int
 
 ```text
-~1 3812.407 135 D rx.done slow=1 threshold=3 took_ms=120
+~1 3812.407 136 D rx.done slow=1 threshold=3 took_ms=120
 ```
 
 ### `rx.drop`
@@ -1834,7 +1849,7 @@ A received frame was thrown away.
 - Values: `why` word, `len` int, `msg` hex, `src` word, `dst` word, `path` list, `rssi` float, `snr` float, `ferr` float, `fw` int, `head` hex, `blocked` word, `dropped` int, `n` int, `hex` hex, `what` word, `start` hex, `flags` hex, `slot` int, `rc` int, `want` hex, `text` text
 
 ```text
-~1 3812.407 136 D rx.drop why=error len=64 rssi=-112 snr=-7 rc=3
+~1 3812.407 137 D rx.drop why=error len=64 rssi=-112 snr=-7 rc=3
 ```
 
 ### `rx.pkt`
@@ -1847,7 +1862,7 @@ A frame the node heard, with all its fields; via: log, mh (heard list), rf, rf2,
 - Values: `via` word, `len` int, `type` word, `msg` hex, `hop` hex, `srv` int, `track` int, `mesh` hex, `src` word, `path` list, `dst` word, `hw` int, `mod` word, `fcs` hex, `fw` int, `fwsub` word, `lh` hex, `ack` hex, `flags` hex, `flags2` hex, `rssi` float, `snr` float, `dupflag` word, `own` word, `hash` hex, `text` text
 
 ```text
-~1 3812.407 137 I rx.pkt via=rf len=64 type=! msg=E9F11102 hop=02 src=DK5EN-91 path=DK5EN-92 dst=* rssi=-112 snr=-7 text="4800.00N/01100.00E-Test"
+~1 3812.407 138 I rx.pkt via=rf len=64 type=! msg=E9F11102 hop=02 src=DK5EN-91 path=DK5EN-92 dst=* rssi=-112 snr=-7 text="4800.00N/01100.00E-Test"
 ```
 
 ### `rx.silence`
@@ -1860,7 +1875,7 @@ Nothing was received for a long time.
 - Values: `dur_s` int, `why` word, `since_cad` word, `since_tx` word, `since_restart` word, `rssi` float, `snr` float, `mode` word, `drv` word, `st` word, `irq` word, `cad_busy` int, `cad_scans` int, `restarts` int, `boost` int, `dev_err` word, `ended` word
 
 ```text
-~1 3812.407 138 D rx.silence dur_s=3 rssi=-112 snr=-7 ended=1
+~1 3812.407 139 D rx.silence dur_s=3 rssi=-112 snr=-7 ended=1
 ```
 
 ### `rx.state`
@@ -1873,7 +1888,7 @@ Internal state of the receiver.
 - Values: `what` word, `why` word, `from` word, `to` word, `rc` int, `wait_ms` int, `delta_ms` int, `rssi` float, `cnt` int, `early` word, `src` word, `cad` int, `seen` word
 
 ```text
-~1 3812.407 139 D rx.state what=irq_early rssi=-112 cnt=3
+~1 3812.407 140 D rx.state what=irq_early rssi=-112 cnt=3
 ```
 
 ## SD card (`sd`)
@@ -1888,7 +1903,7 @@ The SD card failed.
 - Values: `why` word, `what` word, `text` text
 
 ```text
-~1 3812.407 140 W sd.fail why=busy
+~1 3812.407 141 W sd.fail why=busy
 ```
 
 ### `sd.state`
@@ -1901,7 +1916,7 @@ The SD card was found.
 - Values: `size` int, `what` word, `card` word
 
 ```text
-~1 3812.407 141 I sd.state size=3 what=total
+~1 3812.407 142 I sd.state size=3 what=total
 ```
 
 ## Stored data (`store`)
@@ -1916,7 +1931,7 @@ The configuration was exported or imported.
 - Values: `op` word, `len` int, `crc` hex, `rc` int, `fields` int, `unknown` int, `value` word, `what` word, `n` int
 
 ```text
-~1 3812.407 142 I store.config op=import rc=3 fields=3 unknown=3
+~1 3812.407 143 I store.config op=import rc=3 fields=3 unknown=3
 ```
 
 ### `store.drop`
@@ -1929,7 +1944,7 @@ Stored data was unusable and was dropped.
 - Values: `what` word, `entry` word, `why` word
 
 ```text
-~1 3812.407 143 W store.drop what=blocked
+~1 3812.407 144 W store.drop what=blocked
 ```
 
 ### `store.fail`
@@ -1942,7 +1957,7 @@ A stored value was out of range.
 - Values: `what` word, `why` word
 
 ```text
-~1 3812.407 144 E store.fail what=spiffs_load why=not_found
+~1 3812.407 145 E store.fail what=spiffs_load why=not_found
 ```
 
 ## System (`sys`)
@@ -1957,7 +1972,7 @@ Facts about the node printed at start.
 - Values: `reset` int, `wake` int, `chip` word, `rev` int, `pkg` int, `flash` int, `psram` int, `size` int, `build` int, `layout` int, `call` word, `gw_id` hex, `rtc` word, `rng` word, `txbuf` int, `ok` int, `loopstack_words` int, `sd` int, `touch` int, `touch_tries` int, `kb` int, `psram_buf` int, `what` word, `i2c` hex, `resetreas` hex, `cause` word, `why` word, `ver` word, `date` word, `hms` word, `text` text
 
 ```text
-~1 3812.407 145 I sys.boot reset=1 call=DK5EN-90 cause=POWERON ver=4.40a
+~1 3812.407 146 I sys.boot reset=1 call=DK5EN-90 cause=POWERON ver=4.40a
 ```
 
 ### `sys.clock`
@@ -1970,7 +1985,7 @@ Wall clock of the node (ISO local time without zone) at boot, after each clock c
 - Values: `time` word, `src` word
 
 ```text
-~1 3812.407 146 I sys.clock time=2026-12-23T12:00:00 src=ntp
+~1 3812.407 147 I sys.clock time=2026-12-23T12:00:00 src=ntp
 ```
 
 ### `sys.fail`
@@ -1983,7 +1998,7 @@ A serious internal failure.
 - Values: `what` word, `bytes` int, `site` word, `why` word
 
 ```text
-~1 3812.407 147 E sys.fail what=rxlog bytes=3 why=no_memory
+~1 3812.407 148 E sys.fail what=rxlog bytes=3 why=no_memory
 ```
 
 ### `sys.heap`
@@ -1996,7 +2011,7 @@ Free memory of the node.
 - Values: `free` int, `min` int, `max_alloc` int, `tag` word, `psram` int
 
 ```text
-~1 3812.407 148 I sys.heap free=101234 min=88100 max_alloc=65524 tag=mon
+~1 3812.407 149 I sys.heap free=101234 min=88100 max_alloc=65524 tag=mon
 ```
 
 ### `sys.last_loop`
@@ -2009,7 +2024,7 @@ Where the main loop was before the last restart.
 - Values: `text` text
 
 ```text
-~1 3812.407 149 W sys.last_loop text="example text"
+~1 3812.407 150 W sys.last_loop text="example text"
 ```
 
 ### `sys.low_power`
@@ -2022,7 +2037,7 @@ The low power mode of the node.
 - Values: `what` word, `on` int, `board` word, `cpu` word, `gps` word, `eth` int, `ble` word, `postime` int, `heymax` int, `rail` word, `uart` int, `sleeps` int, `slept_ms` int, `dio1` int, `timer` int, `reject` int, `gateway` int, `web` int, `extudp` int, `applink` int, `devs` word, `why` word, `light_sleep` int, `sleep_cap_ms` int, `awake_ms` int, `boot_hold_ms` int, `text` text
 
 ```text
-~1 3812.407 150 I sys.low_power what=profile on=1 board=rak4631 postime=3 heymax=3 light_sleep=3
+~1 3812.407 151 I sys.low_power what=profile on=1 board=rak4631 postime=3 heymax=3 light_sleep=3
 ```
 
 ### `sys.mtu`
@@ -2035,7 +2050,7 @@ The packet size of a network interface.
 - Values: `if` word, `mtu` int
 
 ```text
-~1 3812.407 151 D sys.mtu mtu=3
+~1 3812.407 152 D sys.mtu mtu=3
 ```
 
 ### `sys.ready`
@@ -2048,7 +2063,7 @@ The start of the node is finished.
 - Values: `eth` int, `what` word, `why` word, `has_ip` int, `text` text
 
 ```text
-~1 3812.407 152 I sys.ready what=gateway text="example text"
+~1 3812.407 153 I sys.ready what=gateway text="example text"
 ```
 
 ### `sys.reset`
@@ -2061,7 +2076,7 @@ The node restarts on purpose.
 - Values: `why` word, `gpregret` word
 
 ```text
-~1 3812.407 153 I sys.reset why=uf2 gpregret=1A2B
+~1 3812.407 154 I sys.reset why=uf2 gpregret=1A2B
 ```
 
 ### `sys.sleep`
@@ -2074,7 +2089,7 @@ The node goes to deep sleep or powers off.
 - Values: `why` word, `board` word
 
 ```text
-~1 3812.407 154 I sys.sleep why=long_press board=tbeam
+~1 3812.407 155 I sys.sleep why=long_press board=tbeam
 ```
 
 ### `sys.stall`
@@ -2087,7 +2102,7 @@ A part of the firmware blocked for too long.
 - Values: `site` word, `what` word, `task` word, `took_ms` int
 
 ```text
-~1 3812.407 155 W sys.stall what=eth took_ms=120
+~1 3812.407 156 W sys.stall what=eth took_ms=120
 ```
 
 ### `sys.temp`
@@ -2100,7 +2115,7 @@ Temperature of the board and the fan.
 - Values: `temp` float, `raw` int, `mv` float, `ohm` float, `fan` word
 
 ```text
-~1 3812.407 156 D sys.temp temp=4.5 raw=3 mv=4.5 ohm=4.5
+~1 3812.407 157 D sys.temp temp=4.5 raw=3 mv=4.5 ohm=4.5
 ```
 
 ## Transmission (`tx`)
@@ -2115,7 +2130,7 @@ More detail about a transmission that tx.start, tx.done or tx.fail reports (the 
 - Values: `what` word, `kind` word, `slot` int, `prio` int, `type` word, `status` hex, `len` int, `msg` hex, `retry` int, `queued` int, `size` int, `lat_ms` int, `qlen` int, `rc` int, `text` text
 
 ```text
-~1 3812.407 157 D tx.debug what=ring_read slot=3 prio=3 type=! status=1A2B len=64
+~1 3812.407 158 D tx.debug what=ring_read slot=3 prio=3 type=! status=1A2B len=64
 ```
 
 ### `tx.done`
@@ -2128,7 +2143,7 @@ A radio transmission has finished.
 - Values: `rc` int, `from` word, `to` word
 
 ```text
-~1 3812.407 158 D tx.done
+~1 3812.407 159 D tx.done
 ```
 
 ### `tx.ext`
@@ -2141,7 +2156,7 @@ A transmission handled by an external radio bridge.
 - Values: `state` word, `slot` int, `msg` hex, `token` int, `tries` int, `max` int
 
 ```text
-~1 3812.407 159 I tx.ext state=busy slot=3 tries=3 max=3
+~1 3812.407 160 I tx.ext state=busy slot=3 tries=3 max=3
 ```
 
 ### `tx.fail`
@@ -2154,7 +2169,7 @@ A radio transmission failed or was refused.
 - Values: `why` word, `rc` int, `kind` word, `slot` int, `tries` int, `after_ms` int, `src` word, `leaked` int, `refused` int, `what` word
 
 ```text
-~1 3812.407 160 E tx.fail why=busy slot=3 tries=3 what=ext
+~1 3812.407 161 E tx.fail why=busy slot=3 tries=3 what=ext
 ```
 
 ### `tx.gate`
@@ -2167,7 +2182,7 @@ A frame waits to be sent.
 - Values: `qlen` int, `cad_attempt` int, `flags` hex, `rc` int, `from` word, `to` word, `why` word
 
 ```text
-~1 3812.407 161 D tx.gate flags=1A2B why=rx_irq
+~1 3812.407 162 D tx.gate flags=1A2B why=rx_irq
 ```
 
 ### `tx.pkt`
@@ -2180,7 +2195,7 @@ A frame the node sends or has just made; via: rf, udp, new_txt, new_pos, new_hey
 - Values: `via` word, `len` int, `type` word, `msg` hex, `hop` hex, `srv` int, `track` int, `mesh` hex, `src` word, `path` list, `dst` word, `hw` int, `mod` word, `fcs` hex, `fw` int, `fwsub` word, `lh` hex, `ack` hex, `flags` hex, `flags2` hex, `rssi` float, `snr` float, `dupflag` word, `own` word, `hash` hex, `text` text
 
 ```text
-~1 3812.407 162 I tx.pkt via=rf len=30 type=@ msg=E9F11103 hop=04 src=DK5EN-90 dst=HG text="R6;"
+~1 3812.407 163 I tx.pkt via=rf len=30 type=@ msg=E9F11103 hop=04 src=DK5EN-90 dst=HG text="R6;"
 ```
 
 ### `tx.start`
@@ -2193,7 +2208,7 @@ A radio transmission starts.
 - Values: `rc` int, `kind` word, `msg` hex, `type` word, `hop` hex, `prio` int, `src` word, `wait` int, `q` int, `cad` int, `len` int, `free_ms` int, `tx_ms` int, `qlen` int, `slot` int, `status` hex, `retry` int, `queued` int, `size` int, `lat_ms` int, `from` word, `to` word, `cad_at_us` int, `free_us` int, `tx_us` int, `text` text
 
 ```text
-~1 3812.407 163 D tx.start msg=E9F11102 type=! hop=1A2B prio=3 src=DK5EN-91 wait=3
+~1 3812.407 164 D tx.start msg=E9F11102 type=! hop=1A2B prio=3 src=DK5EN-91 wait=3
 ```
 
 ## UDP network traffic (`udp`)
@@ -2208,7 +2223,7 @@ Network traffic over UDP failed.
 - Values: `why` word, `len` int, `max` int, `link` word, `port` int, `rc` int, `lost` int, `what` word, `age_s` int, `got` int, `n` int
 
 ```text
-~1 3812.407 164 W udp.fail why=too_long len=64 got=3
+~1 3812.407 165 W udp.fail why=too_long len=64 got=3
 ```
 
 ### `udp.heartbeat`
@@ -2221,7 +2236,7 @@ The heartbeat to the server was sent.
 - Values: none
 
 ```text
-~1 3812.407 165 D udp.heartbeat
+~1 3812.407 166 D udp.heartbeat
 ```
 
 ### `udp.rx`
@@ -2234,7 +2249,7 @@ A UDP packet was received.
 - Values: `ip` word, `port` int, `len` int, `head` hex
 
 ```text
-~1 3812.407 166 D udp.rx ip=192.0.2.10 port=1234 len=64 head=1A2B
+~1 3812.407 167 D udp.rx ip=192.0.2.10 port=1234 len=64 head=1A2B
 ```
 
 ### `udp.state`
@@ -2247,7 +2262,7 @@ The state of the UDP connection.
 - Values: `port` int, `ip` word, `unread` int, `busy` int, `why` word, `what` word, `to` word
 
 ```text
-~1 3812.407 167 I udp.state port=1234 ip=192.0.2.10 to=up
+~1 3812.407 168 I udp.state port=1234 ip=192.0.2.10 to=up
 ```
 
 ### `udp.tx`
@@ -2260,7 +2275,7 @@ A UDP packet was sent.
 - Values: `ip` word, `port` int, `len` int, `ok` int, `what` word, `text` text
 
 ```text
-~1 3812.407 168 D udp.tx what=buf text="example text"
+~1 3812.407 169 D udp.tx what=buf text="example text"
 ```
 
 ## Buttons, keys, touch screen and map (`ui`)
@@ -2275,7 +2290,7 @@ The trackball of the device was moved.
 - Values: `x` int, `y` int, `btn` int, `steps` int
 
 ```text
-~1 3812.407 169 D ui.ball x=3 y=3 btn=3 steps=3
+~1 3812.407 170 D ui.ball x=3 y=3 btn=3 steps=3
 ```
 
 ### `ui.button`
@@ -2288,7 +2303,7 @@ A button was pressed or set up.
 - Values: `gpio` int, `action` word
 
 ```text
-~1 3812.407 170 D ui.button gpio=12 action=inactive
+~1 3812.407 171 D ui.button gpio=12 action=inactive
 ```
 
 ### `ui.fail`
@@ -2301,7 +2316,7 @@ The user interface or its input device failed.
 - Values: `what` word, `why` word, `rc` int, `text` text
 
 ```text
-~1 3812.407 171 W ui.fail what=backlight why=write rc=3
+~1 3812.407 172 W ui.fail what=backlight why=write rc=3
 ```
 
 ### `ui.key`
@@ -2314,7 +2329,7 @@ A key was pressed.
 - Values: `what` word, `held_ms` int, `why` word, `src` word, `keystate` int, `layer` int
 
 ```text
-~1 3812.407 172 D ui.key what=repeat held_ms=3
+~1 3812.407 173 D ui.key what=repeat held_ms=3
 ```
 
 ### `ui.map`
@@ -2327,7 +2342,7 @@ The map view on the display.
 - Values: `what` word, `n` int, `name` word, `by` word, `zoom` int, `tiles` int, `missing` int, `width` int, `height` int, `took_ms` int, `read_ms` int, `kb` int, `decode_ms` int, `hits` int, `misses` int, `zmin` int, `zmax` int, `why` word, `home_x` int, `home_y` int, `view_x` int, `view_y` int, `pos_x` int, `pos_y` int, `err_x` int, `err_y` int, `vzoom` int
 
 ```text
-~1 3812.407 173 I ui.map what=built zoom=3 tiles=3 missing=3 width=3 height=3
+~1 3812.407 174 I ui.map what=built zoom=3 tiles=3 missing=3 width=3 height=3
 ```
 
 ### `ui.map_fail`
@@ -2340,7 +2355,7 @@ The map view failed.
 - Values: `why` word, `file` word, `what` word, `n` int, `zmin` int, `zmax` int, `err` int, `text` text
 
 ```text
-~1 3812.407 174 W ui.map_fail why=not_found file=beep.wav what=tile zmin=3 zmax=3
+~1 3812.407 175 W ui.map_fail why=not_found file=beep.wav what=tile zmin=3 zmax=3
 ```
 
 ### `ui.pos_view`
@@ -2353,7 +2368,7 @@ The position view on the display.
 - Values: `what` word, `call` word, `row` int
 
 ```text
-~1 3812.407 175 D ui.pos_view what=add call=DK5EN-90 row=3
+~1 3812.407 176 D ui.pos_view what=add call=DK5EN-90 row=3
 ```
 
 ### `ui.reject`
@@ -2366,7 +2381,7 @@ An action on the device was refused.
 - Values: `why` word, `what` word, `call` word, `text` text
 
 ```text
-~1 3812.407 176 W ui.reject why=too_long what=call call=DK5EN-90
+~1 3812.407 177 W ui.reject why=too_long what=call call=DK5EN-90
 ```
 
 ### `ui.tab_trim`
@@ -2379,7 +2394,7 @@ Old content of a display tab was removed.
 - Values: `what` word, `name` word, `bubbles` int, `n` int, `ifree` int
 
 ```text
-~1 3812.407 177 I ui.tab_trim what=evict bubbles=3
+~1 3812.407 178 I ui.tab_trim what=evict bubbles=3
 ```
 
 ### `ui.touch`
@@ -2392,7 +2407,7 @@ A touch on the screen.
 - Values: `x` int, `y` int, `what` word
 
 ```text
-~1 3812.407 178 D ui.touch x=3 y=3
+~1 3812.407 179 D ui.touch x=3 y=3
 ```
 
 ## Web interface (`web`)
@@ -2407,7 +2422,7 @@ Login or logout at the web interface.
 - Values: `res` word, `ip` word, `why` word
 
 ```text
-~1 3812.407 179 I web.auth res=fail ip=192.0.2.10
+~1 3812.407 180 I web.auth res=fail ip=192.0.2.10
 ```
 
 ### `web.client`
@@ -2420,7 +2435,7 @@ A web browser connected or left.
 - Values: `what` word, `ip` word, `heap` int
 
 ```text
-~1 3812.407 180 D web.client what=ip ip=192.0.2.10
+~1 3812.407 181 D web.client what=ip ip=192.0.2.10
 ```
 
 ### `web.fail`
@@ -2433,7 +2448,7 @@ The web interface failed.
 - Values: `why` word, `sent` int, `errno` int, `ip` word, `what` word, `took_ms` int
 
 ```text
-~1 3812.407 181 D web.fail why=no_memory what=head
+~1 3812.407 182 D web.fail why=no_memory what=head
 ```
 
 ### `web.param`
@@ -2446,7 +2461,7 @@ A setting was sent through the web interface.
 - Values: `what` word, `name` word, `text` text
 
 ```text
-~1 3812.407 182 D web.param what=param text="example text"
+~1 3812.407 183 D web.param what=param text="example text"
 ```
 
 ### `web.state`
@@ -2459,7 +2474,7 @@ The web server started or stopped.
 - Values: `to` word
 
 ```text
-~1 3812.407 183 D web.state to=up
+~1 3812.407 184 D web.state to=up
 ```
 
 ### `web.tx`
@@ -2472,7 +2487,7 @@ Timing of data sent by the web server.
 - Values: `what` word, `max_ms` int, `at_bytes` int, `eagain` int, `sent` int, `flushes` int, `n` int, `tx` int, `max_gap_ms` int, `took_ms` int, `res` word
 
 ```text
-~1 3812.407 184 W web.tx what=gap max_ms=3 at_bytes=3 eagain=3 sent=3 took_ms=120
+~1 3812.407 185 W web.tx what=gap max_ms=3 at_bytes=3 eagain=3 sent=3 took_ms=120
 ```
 
 ## Wi-Fi (`wifi`)
@@ -2487,7 +2502,7 @@ A name lookup.
 - Values: `host` word, `ip` word, `err` int, `what` word, `took_ms` int
 
 ```text
-~1 3812.407 185 I wifi.dns ip=192.0.2.10 what=override
+~1 3812.407 186 I wifi.dns ip=192.0.2.10 what=override
 ```
 
 ### `wifi.fail`
@@ -2500,7 +2515,7 @@ A Wi-Fi function failed.
 - Values: `why` word, `rc` int, `what` word, `power` float
 
 ```text
-~1 3812.407 186 W wifi.fail what=tx_power power=3
+~1 3812.407 187 W wifi.fail what=tx_power power=3
 ```
 
 ### `wifi.scan`
@@ -2513,7 +2528,7 @@ A Wi-Fi network was found or the scan was skipped.
 - Values: `ssid` word, `chan` int, `rssi` float, `bssid` word, `why` word, `what` word
 
 ```text
-~1 3812.407 187 W wifi.scan what=skip
+~1 3812.407 188 W wifi.scan what=skip
 ```
 
 ### `wifi.smartconfig`
@@ -2526,7 +2541,7 @@ Wi-Fi setup by the smartphone method.
 - Values: `what` word, `ssid` word
 
 ```text
-~1 3812.407 188 I wifi.smartconfig what=ssid ssid=ExampleNet
+~1 3812.407 189 I wifi.smartconfig what=ssid ssid=ExampleNet
 ```
 
 ### `wifi.state`
@@ -2539,7 +2554,7 @@ The Wi-Fi connection changed its state.
 - Values: `step` word, `to` word, `why` word, `enabled` int, `what` word, `ssid` word, `bssid` word, `chan` int, `rssi` float, `phy` word, `pmf` int, `reason` int, `ip` word, `sta` int, `down_s` int, `age_s` int, `got_ip_n` int, `rc` int, `wpa3` int, `live` int, `authmode` int, `code` int
 
 ```text
-~1 3812.407 189 I wifi.state to=assoc ssid=ExampleNet bssid=02:00:00:00:00:02 chan=6 rssi=-112 authmode=3
+~1 3812.407 190 I wifi.state to=assoc ssid=ExampleNet bssid=02:00:00:00:00:02 chan=6 rssi=-112 authmode=3
 ```
 
 ### `wifi.watchdog`
@@ -2552,7 +2567,7 @@ The node repairs a stuck Wi-Fi connection.
 - Values: `what` word, `rounds` int, `down_s` int, `stage` int, `why` word
 
 ```text
-~1 3812.407 190 W wifi.watchdog what=wait down_s=3 stage=3
+~1 3812.407 191 W wifi.watchdog what=wait down_s=3 stage=3
 ```
 
 ## Weather sensors (`wx`)
@@ -2567,7 +2582,7 @@ A weather sensor is missing or could not be read.
 - Values: `why` word, `rc` int, `chip` word, `err` int, `what` word, `i2c` hex, `model` int, `imax` float, `shunt` float, `max_a` float, `cal_err` hex
 
 ```text
-~1 3812.407 191 W wx.fail why=chip_id chip=bme680 i2c=1A2B
+~1 3812.407 192 W wx.fail why=chip_id chip=bme680 i2c=1A2B
 ```
 
 ### `wx.read`
@@ -2580,7 +2595,7 @@ One reading of a weather sensor.
 - Values: `chip` word, `t_c` float, `hum` float, `press_hpa` float, `alt_m` float, `gas_kohm` float, `co2` float, `tvoc` float, `uvi` float, `raw` int, `uvindex` float, `wind` float, `gust` float, `n` int, `pulses` int, `hz` float, `kmh` float, `secs` int, `what` word, `span_s` float, `rc` int
 
 ```text
-~1 3812.407 192 D wx.read chip=bme680 t_c=4.5 hum=4.5 press_hpa=4.5 alt_m=4.5 gas_kohm=4.5
+~1 3812.407 193 D wx.read chip=bme680 t_c=4.5 hum=4.5 press_hpa=4.5 alt_m=4.5 gas_kohm=4.5
 ```
 
 ### `wx.sensor`
@@ -2593,7 +2608,7 @@ A weather sensor was found and is active.
 - Values: `chip` word, `gpio` int, `i2c` hex, `model` int, `shunt` float, `max_a` float, `samples` int
 
 ```text
-~1 3812.407 193 I wx.sensor chip=ina226 shunt=4.5 max_a=4.5 samples=3
+~1 3812.407 194 I wx.sensor chip=ina226 shunt=4.5 max_a=4.5 samples=3
 ```
 
 ## Bench firmware only
@@ -2608,7 +2623,7 @@ A program registered at the external UDP interface.
 - Values: `res` word, `why` word
 
 ```text
-~1 3812.407 194 I ext.reg res=drop why=busy
+~1 3812.407 195 I ext.reg res=drop why=busy
 ```
 
 ### `instr.clock_set`
@@ -2621,7 +2636,7 @@ Bench build only: the clock was set.
 - Values: `src` word, `delta_ms` int, `old_s` int, `new_s` int
 
 ```text
-~1 3812.407 195 I instr.clock_set src=DK5EN-91 delta_ms=3 old_s=3 new_s=3
+~1 3812.407 196 I instr.clock_set src=DK5EN-91 delta_ms=3 old_s=3 new_s=3
 ```
 
 ### `instr.clock_stat`
@@ -2634,7 +2649,7 @@ Bench build only: accuracy of the software clock.
 - Values: `epoch` int, `ticks` int, `late_sum_ms` int, `late_max_ms` int, `lost_ms` int, `src` word
 
 ```text
-~1 3812.407 196 I instr.clock_stat epoch=3 ticks=3 late_sum_ms=3 late_max_ms=3 lost_ms=3 src=DK5EN-91
+~1 3812.407 197 I instr.clock_stat epoch=3 ticks=3 late_sum_ms=3 late_max_ms=3 lost_ms=3 src=DK5EN-91
 ```
 
 ### `instr.disp_clock`
@@ -2647,20 +2662,7 @@ Bench build only: the clock on the display was drawn or skipped.
 - Values: `hms` word, `why` word, `action` word, `model` int
 
 ```text
-~1 3812.407 197 I instr.disp_clock action=draw model=3
-```
-
-### `instr.frame`
-
-Bench build only: raw bytes of a radio frame.
-
-- Level: I
-- Core: no
-- Switch: bench firmware only, with frame capture on
-- Values: `dir` word, `len` int, `rssi` float, `snr` float, `dropped` int, `hex` hex, `why` word, `serial_bytes` int
-
-```text
-~1 3812.407 198 I instr.frame dir=rx len=64 rssi=-112 snr=-7 hex=1A2B
+~1 3812.407 198 I instr.disp_clock action=draw model=3
 ```
 
 ### `instr.heap`
