@@ -1,0 +1,202 @@
+event	level	gate	values	meaning
+app.auth_fail	W	always	why:word ip:word wait_s:int n:int	The phone app was refused because the PIN check failed.
+app.drop	W	always	len:int why:word	Data held for the phone app was thrown away.
+app.fail	W	always	why:word err:int text:text	The network or memory part of the app connection failed.
+app.set	D	--bledebug	key:word value:word alt:float	A setting was received from the phone app.
+app.state	I	bAPPLINKDEBUG	event:word ip:word code:int port:int to:word why:word lan:word if:word by:word	The app connection over LAN or Bluetooth changed its state.
+au.apply	I	always	res:word why:word ver:word	The automatic update decided whether to apply a new firmware.
+au.fail	E	always	why:word src:word mode:word what:word have:int min_ver:int	A step of the automatic firmware update failed or was refused.
+au.guard	I	always	to:word why:word step:word n:int phone:int	The guard that keeps Bluetooth off during an update switched.
+au.heap	D	INSTRUMENT	cycle:int heap:int blk:int resume:int ablk:int abytes:int tasks:int tmr:int ifree:int imin:int	Memory probe used to find leaks around the update guard.
+au.state	I	always	step:word heap:int blk:int phone:int why:word ok:int ver:word took_ms:int	Progress of the automatic firmware update.
+au.web	I	always	ble:word chain:int	The web interface asked for an update step.
+audio.done	D	bDEBUG	file:word	Playing a sound file has finished.
+audio.fail	W	always	why:word err:int file:word what:word req:int	Sound output failed.
+audio.play	I	always	kind:word file:word vol:int char:word	The node starts to play a sound or a Morse character.
+batt.fail	E	always	why:word what:word line:int	The battery gauge chip reported an error.
+batt.pmu	I	always	chip:word board:word text:text	Status of the power management chip.
+batt.probe	I	always	high:int low:int res:word	The node tested how the battery voltage divider is switched.
+batt.state	D	bDisplayCont	raw_v:float v:float max_v:float min_v:float factor:float filt_v:float pct:float spread_mv:float gauge:word why:word action:word wake_min:int sec:int line:int	Battery voltage and charge, or a low battery decision.
+ble.adv	D	bBLEDEBUG	ok:int ms:int	Bluetooth advertising was started again.
+ble.drop	W	always	why:word n:int len:int msg_len:int lost:int what:word text:text	Data between phone and node over Bluetooth was lost.
+ble.fail	E	always	why:word what:word len:int mtu:int try:int ms:int	Bluetooth failed to start or to send.
+ble.link	D	bBLEDEBUG	to:word addr:word itvl:int latency:int tmo:int mtu:int ms:int wifi:int msys:int	Parameters of the Bluetooth connection to the phone.
+ble.passkey	I	always	code:int	The phone asked for the Bluetooth pairing code.
+ble.state	I	always	to:word why:word addr:word name:word enc:word dur_ms:int enabled:int stack:word adv:word wifi:int msys:int ms:int hci:hex what:word text:text	The Bluetooth state of the node changed.
+ble.stat	D	bBLEDEBUG	ring:word type:word len:int unread:int lost:int hoststack_free:int what:word	Counters of the Bluetooth buffers.
+ble.tx	D	bBLEDEBUG	len:int rc:int msys:int unread:int ms:int what:word text:text	Data was sent to the phone over Bluetooth.
+clock.cet	I	always	res:word why:word src:word age_s:int trusted:int hops:int path_n:int ms:int where:word by:word held_s:int delta_s:int back_s:int quorum:int wait_ms:int prio:int old_age_s:int airtime_ms:int rank:int since_s:int what:word	Handling of a time beacon heard on the air or sent by the node.
+clock.fail	W	always	why:word ip:word fails:int what:word	The node could not get or keep the time.
+clock.ntp	I	bDisplayInfo	res:word utc:word epoch:int ms:int rtt_ms:int	Time request to a network time server.
+clock.set	D	always	src:word res:word utc:word local:word saved:int mh_time:int msg_time:int	The node clock was set.
+clock.skip	W	always	src:word why:word text:text	A time value was ignored.
+disp.backlight	I	always	to:word why:word level:int auto:int mode:word elev:word day:int night:int	The display backlight was switched.
+disp.fail	E	always	why:word what:word	The display failed to start.
+disp.frame	D	bOledLog	us:int n:int page:int last:int lines:int crc:hex skipped:int skip:word	Timing of one display redraw.
+disp.init	I	always	panel:word sda:int scl:int clock:int busy:int idle:word id:hex what:word buf:word acked:int	The display was detected and started.
+disp.state	I	always	to:word why:word	The display state changed.
+eth.fail	E	always	why:word what:word mode:word	The Ethernet connection failed.
+eth.reset	W	always	why:word ms:int rc:int took_ms:int ip:word mode:word stalled:int gap:int n:int link:word has_ip:int	The Ethernet chip was restarted or reconfigured.
+eth.stat	I	always	what:word link_age_s:int ip:word dest:word hb_age_s:int got_ip_n:int downs:int renews:int hw:int busy:int last_got_ip_ms:int stall_ms:int ms:int has_ip:int state:word phy_up:int renew_fail:int resets:int rx_n:int rx_max_ms:int txfail:int tx_max_ms:int	Periodic Ethernet counters.
+eth.state	I	always	link:word mode:word ip:word gw:word dns:word mask:word ms:int what:word rc:int linkst:int line:int has_ip:int	The Ethernet link or address changed.
+ext.aprsis	W	always	res:word why:word	Result of an upload to the APRS internet system.
+ext.drop	W	always	why:word msg:hex status:hex total:int len:int src:word dst:word max:int what:word	A frame for the external UDP interface was thrown away.
+ext.fail	W	always	why:word host:word err:int port:int target:word len:int dst_len:int got:int what:word text:text	The external UDP interface failed or rejected input.
+ext.reg	I	INSTRUMENT	res:word why:word	A program registered at the external UDP interface.
+ext.rx	I	always	len:int stack_hwm:int ms:int text:text	A request arrived on the external UDP interface.
+ext.state	I	always	to:word why:word host:word ip:word peer:word port:int ms:int what:word	The state of the external UDP interface changed.
+ext.tele	D	always	temp:float hum:float press:float temp2:float qnh:float gasres:float co2:float beacon:word text:text	Telemetry values were received from an external program.
+ext.tx	I	always	kind:word len:int stack_hwm:int ms:int text:text	A frame was sent on the external UDP interface.
+flash.clear	W	always	why:word size:int want:int ok:int legacy:int rmnodes:int defaults:int n:int old_layout:int layout:int step:word keyed:int	Stored settings were cleared or reset.
+flash.fail	E	always	what:word why:word wanted:int written:int cap:int bytes:int read_ok:int fields:int unknown:int bad:int call_empty:int n:int	Reading or writing the settings memory failed.
+flash.fix	W	always	field:word name:word old:word new:word why:word strings:int gpio:int n:int	A stored setting was invalid and was corrected.
+flash.fs	W	always	op:word file:word size:int files:int dirs:int bytes:int why:word blocks:int max:int skipped:int	Listing of the file system.
+flash.load	I	always	fields:int unknown:int bad:int lines:int store:word	Which settings store was loaded at start.
+gps.detect	I	always	what:word why:word baud:int text:text	A GPS receiver was detected or configured.
+gps.fail	E	always	why:word what:word n:int	The GPS receiver does not answer or is unknown.
+gps.fix	D	iGPSDEBUG	fix:word sats:int hdop:float lat:float lon:float alt:float speed:float utc:word date:word what:word text:text	Position and time from the GPS receiver.
+gps.power	I	always	rail:word on:int to:word how:word	The power supply of the GPS receiver was switched.
+gps.reject	W	iGPSDEBUG	why:word	A GPS position was rejected.
+gw.conf	I	always	call:word short:word	The gateway server set the callsign of the node.
+gw.fail	W	always	why:word ip:word size:int call:word host:word	Traffic with the gateway server failed or was rejected.
+gw.hold	I	always	why:word text:text	The gateway holds a message back.
+gw.keep	D	bLORADEBUG	ms:int ok:int text:text	The keep alive message to the gateway server was sent.
+gw.pkt	I	bDisplayInfo	dir:word msg:hex type:word hop:hex len:int why:word ms:int path:list src:word text:text	The gateway's own note about a frame passing between radio and server; the frame itself is rx.pkt or tx.pkt with via=udp.
+gw.rx	I	--debug	kind:word len:int ms:int	A packet arrived from the gateway server.
+gw.server	I	always	server:word ip:word host:word ms:int net:word what:word why:word ntp:word text:text	Which gateway server the node uses.
+gw.state	I	always	role:word port:int ms:int res:word to:word	The gateway state of the node changed.
+hey.shot	I	always	state:word since_ms:int min_ms:int suppressed:int	A HEY beacon outside the normal schedule was held back or sent.
+hey.trickle	D	bLORADEBUG	neighbors:int old_neighbors:int consistent:int k:int interval_ms:int action:word	Decision of the scheduler for HEY beacons.
+instr.clock_set	I	INSTRUMENT	src:word delta_ms:int old_s:int new_s:int	Bench build only: the clock was set.
+instr.clock_stat	I	INSTRUMENT	epoch:int ms:int ticks:int late_sum_ms:int late_max_ms:int lost_ms:int src:word	Bench build only: accuracy of the software clock.
+instr.disp_clock	I	INSTRUMENT	hms:word why:word action:word model:int	Bench build only: the clock on the display was drawn or skipped.
+instr.frame	I	INSTRUMENT capture	dir:word len:int rssi:float snr:float dropped:int hex:hex why:word	Bench build only: raw bytes of a radio frame.
+instr.heap	I	INSTRUMENT	up_s:int ifree:int imin:int iblk:int dfree:int dblk:int pfree:int pblk:int afail:int afsz:int afcaps:hex affn:word pmsgs:int tabs:int tabmsgs:int wifi:int rssi:float ps:int	Bench build only: memory report.
+instr.heap_step	I	INSTRUMENT	step:word ms:int ifree:int iblk:int dfree:int dblk:int task:word site:word size:int op:word own:word	Bench build only: memory after one start step.
+instr.loop_gap	I	INSTRUMENT	gap_ms:int in:word section_ms:int sections_ms:int	Bench build only: the main loop was blocked for some time.
+instr.loratx	I	INSTRUMENT	q:int msg:hex res:word done:int total:int	Bench build only: an injected radio transmission.
+instr.onrx	I	INSTRUMENT	kind:word ms:int seq:int total_us:int print_us:int bytes:int len:int irq_us:int text:text	Bench build only: time spent in the receive handler.
+instr.onrx_ready	I	INSTRUMENT	ms:int txbuf:int ok:int	Bench build only: the receive handler measurement is ready.
+instr.prev_boot	I	INSTRUMENT	valid:int gaps:int loop_max_us:int loop_n:int up_ms:int threshold_ms:int worst_ms:int in:word	Bench build only: loop timing saved from the previous run.
+instr.raw_tx	I	INSTRUMENT	len:int rc:int	Bench build only: a raw frame was transmitted.
+instr.redraw	I	INSTRUMENT	what:word ms:int n:int name:word	Bench build only: display redraw time.
+instr.refr	I	INSTRUMENT	what:word ms:int n:int px:int took_ms:int text:text	Bench build only: display refresh time.
+instr.relay_noise	I	INSTRUMENT	n0:int n1:int n2:int n3:int n4:int	Bench build only: artificial relay delay.
+instr.sensor	D	INSTRUMENT	ms:int name:word	Bench build only: time needed to read the sensors.
+instr.spi	I	INSTRUMENT	what:word text:text	Bench build only: SPI bus measurement.
+instr.wdt_fail	W	INSTRUMENT	what:word rc:int	Bench build only: the watchdog test failed.
+io.analog	W	always	gpio:int why:word	Setup of the analog input.
+io.console	I	always	what:word port:int free:int rc:int err:int why:word	The network console started, stopped or refused a client.
+io.fail	W	always	what:word rc:int why:word	An input or output device failed.
+io.softser	I	always	what:word baud:int n:int lost:int why:word rx_pin:int tx_pin:int text:text	The software serial port for external sensors.
+io.state	I	always	what:word to:word why:word value:word io_dir:hex out:hex	An input or output pin changed.
+kiss.fail	E	always	why:word	The KISS network server could not start.
+kiss.reject	D	bLORADEBUG	why:word wait_s:int src:word type:word	A frame from a KISS program was refused.
+kiss.state	I	always	to:word port:int ip:word why:word auth:word text:text	State of the KISS network server and its client.
+kiss.tx	D	bLORADEBUG	kind:word src:word dst:word num:int text:text	A KISS program sent a message through the node.
+mc5.app_tx	I	always	len:int air:int res:word hex:hex why:word	Application data was sent with the MeshCom 5 format.
+mc5.drop	W	always	msg:hex why:word len:int err:int hex:hex what:word	A MeshCom 5 frame was thrown away.
+mc5.fail	W	always	why:word rc:int sent:int	MeshCom 5 handling failed.
+mc5.route	I	always	msg:hex dir:word targeted:int relays:int res:word err:int mtype:int hops:int	Routing decision for a MeshCom 5 frame.
+mc5.rx	I	always	msg:hex len:int rssi:float snr:float res:word relays:int unknown:int gap:int hn_dropped:int why:word len4:int sender:word hex:hex mtype:int	A MeshCom 5 frame was received.
+mc5.tx	I	always	msg:hex len4:int len5:int wait:int hex:hex	A MeshCom 5 frame was sent.
+mc5.tx_end	I	always	res:word len:int	The end of a MeshCom 5 application transmission.
+msg.ack	I	bDisplayInfo	msg:hex by:word status:hex src:word flags:hex	A message was acknowledged.
+msg.dm_stat	I	bDisplayLog	sent:int echo:int gwack:int giveup:int giveuph:int att:int reack:int reack_lim:int rtt:word enq:int ovw:int acks:int	Counters of direct messages since the last line.
+msg.dup	I	bDisplayInfo	num:int reack:int limited:word src:word	A direct message was received a second time.
+msg.emc_cap	W	always	why:word src:word	The limit for emergency messages was applied.
+msg.held	I	bDisplayInfo	num:int by:word	Another station holds a message for later delivery.
+msg.mbox	I	bDisplayLog	mode:word used:int size:int stored:int refr:int deliv:int dropt:int dropc:int drops:int peers:int blk:int sto:int sto_size:int tomb:int active:int acks:int	Counters of the mailbox that holds messages.
+msg.mcp	W	always	res:word why:word cmd:word port:int to:word	A remote switch command received by message.
+msg.ping	W	always	kind:word why:word call:word msg:hex n:int rssi:float snr:float target:word res:word	A ping to another station or its answer.
+msg.send_fail	W	always	why:word res:word len:int max:int hops:int parts:int sent:int total:int rc:int frame:int reserve:int num:int	A message from the user could not be sent.
+msg.status	I	always	msg:hex what:word code:int found:int	The delivery status of a message changed.
+msg.store	D	bLORADEBUG	calls:int chunks:int text:text	The message store on the device.
+nbr.rec	D	bNBRDEBUG	kind:word up:int src:word dst:word type:word rssi:float cnt:int snr:float ntok:int kept:int why:word idx:int old:word new:word call:word lat:float lon:float mesh:hex hw:int rows:int maxrows:int cells:int flags:hex age:int hearers:int verdict:word meshneed:word msg:hex class:word need:hex alone:hex slot:int inferred:hex relayer:word before:hex after:hex role:word stn:word ref:word res:word heard:int k:int full:int applied:int set:word len:int first:word second:word n:int edges:int extra:int missing:int bad:int dup_edges:int path:list text:text	One record of the neighbour table and its relay decisions.
+pos.invalid	W	bDisplayCont->always	why:word lat:float lon:float symbol:word marker:word fields:int what:word text:text	A position could not be encoded or was corrected.
+pos.rate	D	--gpsdebug	why:word rate:float speed:float dist:float what:word heading:float	How often the node sends its position.
+pos.send	D	bDisplayInfo	shot:int initial:int	A position beacon was started.
+pos.shot	I	always	state:word why:word since_ms:int min_ms:int suppressed:int dist:float thresh:float diff:float last_lat:float last_lon:float	A position beacon outside the normal schedule.
+pos.track_on	W	always	why:word	Tracking mode is active.
+radio.cad	D	bLORADEBUG	rc:int prof:int app:word attempt:int next_ms:int age_us:int from:word to:word res:word	Listening before talking: is the channel free.
+radio.config	D	always	chip:word freq:float bw:float sf:int cr:int power:float preamble:int boost:int sync:word set_dbm:float out_dbm:float v:float mode:word	The settings of the radio chip.
+radio.config_fail	E	always	what:word value:word rc:int action:word why:word step:word	The radio chip refused a setting.
+radio.csma	D	bLORADEBUG	slot:int age:int stage:int hold:int est:int pen:int what:word is_ack:int	Waiting times before a transmission.
+radio.state	D	bLORADEBUG	from:word to:word why:word rc:int mode_before:word what:word listen:word text:text	The radio changed between receiving and sending.
+radio.util	D	bLORADEBUG	rx_ms:int tx_ms:int util:int onrx_max_ms:int warn:int limit_ms:int	How busy the radio channel is.
+relay.queue	D	bDisplayLog	msg:hex type:word hop:hex res:word prio:int slot:int src:word dst:word path:list len:int dir:word	What happens with a heard packet that may be repeated.
+ring.add	D	bLORADEBUG	slot:int type:word status:hex len:int msg:hex queued:int size:int src:word prio:int rank:int timing_prio:int retry:int	A frame was put into the send queue.
+ring.bp	W	always	state:word why:word depth:int max:int dst:word ms:int text:text	The send queue is filling up and the user is told.
+ring.drop	W	bLORADEBUG	why:word slot:int prio:int type:word msg:hex age_s:int len:int src:word old_msg:hex new_msg:hex by_prio:int lost:int buf:word max:int	A frame was removed from the send queue without being sent.
+ring.retx	I	bDisplayRetx	state:word why:word kind:word k:int slot:int msg:hex type:word status:hex len:int retry:int after_sec:int	A frame is sent again because no answer came.
+ring.stat	D	bLORADEBUG	kind:word qmax:int qsize:int preempt:int lat_avg:int lat_max:int cnt:int queue_hwm:int csma_hwm:int trickle_ms:int aged1:int aged2:int wait_hwm:int util:int txn:int newid:int dup:int err:int txfail:int ringmax:int ringsize:int mh:int heap:int fw:int ms:int rx_ms:int tx_ms:int d1:int d2:int d3:int d4:int d5:int trickle_s:int consistent:int fwsub:word layout:int up_s:int prio:int p1:int p2:int p3:int p4:int p5:int	Periodic counters of the send queue and the channel.
+ring.state	D	bLORADEBUG	queued:int pending:int retrying:int done:int dedup:int size:int parked:int overflow:int clamped:int in_idx:int out_idx:int depth:int what:word	The fill level of the send queue.
+ring.stop	I	bDisplayRetx	why:word slot:int msg:hex status:hex len:int type:word dst:word retries:int what:word	Sending a frame again was stopped.
+rm.chain	W	always	dst:word what:word res:word	Remote management runs a chain of commands.
+rm.exec	I	always	cmd:word res:word ctr:int why:word	A remote management command was executed or refused.
+rm.fail	E	always	what:word why:word	Remote management could not save its data.
+rm.peer	I	always	dst:word what:word	Remote management knows a new state of another node.
+rm.reject	W	always	why:word	A remote management request was rejected.
+rm.reply	E	always	res:word ctr:int verified:int rc:int why:word dst:word	The answer to a remote management request.
+rm.send	E	always	ctr:int rc:int dst:word res:word	A remote management command was sent.
+rm.stop	I	always	client:word ctr:int slot:int	Repeating a remote management frame was stopped.
+rm.sync	I	always	ctr:int res:word why:word	The remote management counter was synchronised.
+rx.dedup	D	bLORADEBUG	msg:hex slot:int size:int srv:int what:word	Check whether a received message was already known.
+rx.done	D	bLORADEBUG	rssi:float snr:float ferr:float slow:word threshold:int took_ms:int	A radio reception has finished.
+rx.drop	D	bLORADEBUG	why:word len:int msg:hex src:word dst:word path:list rssi:float snr:float ferr:float fw:int head:hex blocked:word dropped:int ms:int n:int hex:hex what:word start:hex if:word flags:hex slot:int rc:int text:text	A received frame was thrown away.
+rx.pkt	I	caller (bDisplayInfo)	via:word len:int type:word msg:hex hop:hex srv:int track:int mesh:hex src:word path:list dst:word hw:int mod:word fcs:hex fw:int fwsub:word lh:hex ack:hex flags:hex flags2:hex rssi:float snr:float dupflag:word own:word ms:int hash:hex text:text	A frame the node heard, with all its fields; via: log, mh (heard list), rf, rf2, udp (from the server), ack_hash.
+tx.pkt	I	caller (bDisplayInfo)	via:word len:int type:word msg:hex hop:hex srv:int track:int mesh:hex src:word path:list dst:word hw:int mod:word fcs:hex fw:int fwsub:word lh:hex ack:hex flags:hex flags2:hex rssi:float snr:float dupflag:word own:word ms:int hash:hex text:text	A frame the node sends or has just made; via: rf, udp, new_txt, new_pos, new_hey, new_ping, new_pong, new_ack, new_tmy, kiss_pos.
+rx.silence	D	bLORADEBUG	dur_s:int why:word since_cad:word since_tx:word since_restart:word rssi:float snr:float ms:int mode:word drv:word st:word irq:word cad_busy:int cad_scans:int restarts:int boost:int dev_err:word ended:word	Nothing was received for a long time.
+rx.state	D	bLORADEBUG	what:word why:word from:word to:word rc:int ms:int wait_ms:int delta_ms:int rssi:float cnt:int early:word src:word cad:int seen:word	Internal state of the receiver.
+sd.fail	W	always	why:word what:word	The SD card failed.
+sd.state	I	always	size:int what:word card:word	The SD card was found.
+store.config	I	always	op:word len:int crc:hex rc:int fields:int unknown:int value:word what:word n:int	The configuration was exported or imported.
+store.drop	W	always	what:word entry:word why:word	Stored data was unusable and was dropped.
+store.fail	E	always	what:word why:word	A stored value was out of range.
+sys.boot	I	always	reset:int wake:int chip:word rev:int pkg:int flash:int psram:int size:int build:int layout:int call:word gw_id:hex rtc:word rng:word txbuf:int ok:int loopstack_words:int sd:int touch:int touch_tries:int kb:int psram_buf:int ms:int what:word i2c:hex resetreas:hex cause:word why:word ver:word date:word hms:word text:text	Facts about the node printed at start.
+sys.clock	I	always	time:word src:word	Wall clock of the node (ISO local time without zone) at boot, after each clock change and hourly; src tells where the time came from.
+sys.fail	E	always	what:word bytes:int site:word why:word	A serious internal failure.
+sys.heap	I	!bDisplayLog	free:int min:int max_alloc:int tag:word psram:int	Free memory of the node.
+sys.last_loop	W	always	text:text	Where the main loop was before the last restart.
+sys.low_power	I	always	what:word on:int board:word cpu:word gps:word eth:int ble:word postime:int heymax:int rail:word uart:int sleeps:int slept_ms:int dio1:int timer:int reject:int gateway:int web:int extudp:int applink:int devs:word why:word text:text	The low power mode of the node.
+sys.mtu	D	bDEBUG	if:word mtu:int	The packet size of a network interface.
+sys.ready	I	always	ms:int eth:int what:word why:word has_ip:int text:text	The start of the node is finished.
+sys.reset	I	always	why:word gpregret:word	The node restarts on purpose.
+sys.sleep	I	always	why:word board:word	The node goes to deep sleep or powers off.
+sys.stall	W	always	site:word what:word task:word took_ms:int	A part of the firmware blocked for too long.
+sys.temp	D	bWXDEBUG	temp:float raw:int mv:float ohm:float fan:word	Temperature of the board and the fan.
+tx.done	D	bLORADEBUG	rc:int ms:int from:word to:word	A radio transmission has finished.
+tx.ext	I	bDisplayRetx	state:word slot:int msg:hex token:int tries:int max:int	A transmission handled by an external radio bridge.
+tx.fail	E	always	why:word rc:int kind:word slot:int tries:int after_ms:int src:word leaked:int ms:int refused:int what:word	A radio transmission failed or was refused.
+tx.gate	D	bLORADEBUG	qlen:int cad_attempt:int flags:hex rc:int from:word to:word why:word	A frame waits to be sent.
+tx.start	D	bLORADEBUG	rc:int kind:word msg:hex type:word hop:hex prio:int src:word wait:int q:int cad:int len:int ms:int free_ms:int tx_ms:int qlen:int slot:int status:hex retry:int queued:int size:int lat_ms:int from:word to:word text:text	A radio transmission starts.
+udp.fail	W	always	why:word len:int max:int link:word port:int rc:int lost:int what:word age_s:int got:int n:int	Network traffic over UDP failed.
+udp.heartbeat	D	bDisplayCont	ms:int	The heartbeat to the server was sent.
+udp.rx	D	bUDPLOG	ip:word port:int len:int head:hex ms:int	A UDP packet was received.
+udp.state	I	always	port:int ip:word unread:int busy:int ms:int why:word what:word to:word	The state of the UDP connection.
+udp.tx	D	bUDPLOG	ip:word port:int len:int ok:int ms:int what:word text:text	A UDP packet was sent.
+ui.ball	D	bDEBUG	x:int y:int btn:int steps:int ms:int	The trackball of the device was moved.
+ui.button	D	bDisplayCont	gpio:int action:word	A button was pressed or set up.
+ui.fail	W	always	what:word why:word rc:int	The user interface or its input device failed.
+ui.key	D	bTDECKDEBUG	what:word held_ms:int why:word src:word ms:int	A key was pressed.
+ui.map	I	always	what:word n:int name:word by:word zoom:int tiles:int missing:int width:int height:int took_ms:int read_ms:int kb:int decode_ms:int hits:int misses:int zmin:int zmax:int why:word home_x:int home_y:int view_x:int view_y:int pos_x:int pos_y:int err_x:int err_y:int vzoom:int	The map view on the display.
+ui.map_fail	W	always	why:word file:word what:word n:int zmin:int zmax:int err:int text:text	The map view failed.
+ui.pos_view	D	bDEBUG	what:word call:word row:int	The position view on the display.
+ui.reject	W	always	why:word what:word call:word	An action on the device was refused.
+ui.tab_trim	I	always	what:word name:word bubbles:int n:int ifree:int	Old content of a display tab was removed.
+ui.touch	D	bTDECKDEBUG	x:int y:int what:word	A touch on the screen.
+web.auth	I	--debug	res:word ip:word why:word	Login or logout at the web interface.
+web.client	D	--debug	what:word ip:word heap:int	A web browser connected or left.
+web.fail	D	--debug	why:word sent:int errno:int ip:word what:word took_ms:int	The web interface failed.
+web.param	D	--debug	what:word	A setting was sent through the web interface.
+web.state	D	--debug	to:word	The web server started or stopped.
+web.tx	W	always	what:word max_ms:int at_bytes:int eagain:int sent:int flushes:int n:int tx:int max_gap_ms:int took_ms:int res:word	Timing of data sent by the web server.
+wifi.dns	I	always	host:word ip:word err:int what:word took_ms:int	A name lookup.
+wifi.fail	W	always	why:word rc:int what:word power:float	A Wi-Fi function failed.
+wifi.scan	W	always	ssid:word chan:int rssi:float bssid:word why:word ms:int what:word	A Wi-Fi network was found or the scan was skipped.
+wifi.smartconfig	I	always	what:word ssid:word	Wi-Fi setup by the smartphone method.
+wifi.state	I	always	step:word to:word why:word enabled:int what:word ssid:word bssid:word chan:int rssi:float phy:word pmf:int reason:int ip:word sta:int down_s:int age_s:int got_ip_n:int ms:int rc:int wpa3:int live:int authmode:int code:int	The Wi-Fi connection changed its state.
+wifi.watchdog	W	always	what:word rounds:int down_s:int stage:int ms:int why:word	The node repairs a stuck Wi-Fi connection.
+wx.fail	W	always	why:word rc:int chip:word err:int what:word i2c:hex model:int	A weather sensor is missing or could not be read.
+wx.read	D	bDEBUG	chip:word t_c:float hum:float press_hpa:float alt_m:float gas_kohm:float co2:float tvoc:float uvi:float raw:int uvindex:float wind:float gust:float n:int pulses:int hz:float kmh:float secs:int what:word span_s:float rc:int	One reading of a weather sensor.
+wx.sensor	I	always	chip:word gpio:int i2c:hex model:int shunt:float max_a:float samples:int	A weather sensor was found and is active.

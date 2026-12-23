@@ -86,4 +86,26 @@ Line grammar, version 1:
 Proof per tool: the report from an old recording equals the report from the same recording converted to the new format, and
 equals the report before the tool was changed.
 
-Order: 1a core and event list; 1b our tools, three at a time, disjoint files; 1c advisor, then the gate.
+About 85 scripts in `tools/` search for log lines, not 15. They fall into three groups:
+
+| Group                                                                                                                                                                                                    | What happens                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| In use on recordings: `loganalyse.sh`, `berglog.py`, `soakstatus.py`, `nbrlog.py`, `serial_monitor.py`, `logharvest.py`, `traceharvest.py`, `lora_corpus/parse.py`, `gwbench/gwanalyze.py`, `logreport/` | read through `tools/meshlog`, proof as above                                         |
+| Live on the bench: harnesses and checks in `tools/bench/` that `bench_suite.py` or a bench test runs                                                                                                     | read through `tools/meshlog`, proof with their own tests and one bench run in wave 5 |
+| Finished one-off experiments (`tools/bench/experiments/` and similar)                                                                                                                                    | stay as they are, they read old recordings only; a note in their directory says so   |
+
+Order: 1a reader and event list (done); 1b translation back; 1c tools; 1d advisor, then the gate.
+
+**Translation back (1b).** `tools/meshlog/classic.py` turns a new line into the old line or lines with the same content.
+Existing tools keep their old patterns and get one change at their input, so 85 scripts need no rewrite. New tools use the
+events. Old lines pass through unchanged. Proof: a tool's report from an old recording equals its report from the recording
+that was converted to the new format and translated back.
+
+Consequence for wave 3: an event that a tool needs must carry every value its old line had.
+
+## Wave 1a result
+
+- `tools/meshlog/`: 201 events (the sorting list plus `sys.clock` and `tx.pkt`), 304 tests.
+- Four long recordings of DK5EN-98 (579,135 events) converted to the new format: events and values identical.
+- The converted recordings are about 29 % larger (52 to 67 MB): named values cost space on the wire and on disk. Wave 3
+  gets it back: 485 calls go, one line per packet, and `ms` goes where the uptime at the start of the line says the same.
