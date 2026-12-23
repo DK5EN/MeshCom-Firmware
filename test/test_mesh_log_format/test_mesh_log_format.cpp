@@ -192,6 +192,13 @@ void test_the_platform_writers_use_these(void)
 {
     const std::string log = repo_slurp("src/mesh_log.cpp");
     TEST_ASSERT_TRUE(log.find("mlogWriteCdc(state, port,") != std::string::npos);
+    // seen on a RAK4631: "--onewire gp~1 30.005 ..." -- typed text and answers leave a line open as well
+    const size_t open = log.find("if(g_consoleLineOpen)");
+    TEST_ASSERT_TRUE(open != std::string::npos && log.find("state.torn = true;", open) < log.find("mlogWriteCdc(state, port,"));
+    const std::string answers = repo_slurp("src/printfdeb_functions.cpp");
+    for (size_t at = answers.find("Serial.print("); at != std::string::npos; at = answers.find("Serial.print(", at + 1))
+        if (answers.compare(answers.rfind('\n', at) + 1, 4, "    ") == 0)
+            TEST_ASSERT_TRUE(answers.find("noteText(", at) < answers.find("return len;", at));
     TEST_ASSERT_TRUE(log.find("netConsoleWriteLine(") != std::string::npos);
     // the drop counter is declared where it lives, not a second time here
     TEST_ASSERT_TRUE(log.find("extern volatile unsigned long g_cdcTxDropped") == std::string::npos);
