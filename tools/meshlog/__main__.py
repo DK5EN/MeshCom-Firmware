@@ -1,13 +1,15 @@
-"""`python3 -m tools.meshlog convert OLD NEW` and `... stats FILE`."""
+"""`python3 -m tools.meshlog convert OLD NEW`, `... stats FILE` and `... classic [FILE...]`."""
 
 from __future__ import annotations
 
 import argparse
+import io
 import re
 import sys
 from collections import Counter
 
-from .reader import Line, read_log
+from .classic import classic_lines
+from .reader import Line, open_log, read_log
 from .writer import convert
 
 _SHAPE_SUBS = (
@@ -49,6 +51,29 @@ def stats(path: str, top: int) -> None:
         print(f"  {n:9d}  {text!r}")
 
 
+def classic(paths: list[str]) -> None:
+    """Old lines to stdout, byte for byte where the input was already old."""
+    dropped: Counter[str] = Counter()
+    out = sys.stdout.buffer
+    for path in paths or ["-"]:
+        if path == "-":
+            source = io.TextIOWrapper(
+                sys.stdin.buffer, encoding="utf-8", errors="surrogateescape", newline="\n"
+            )
+        else:
+            source = open_log(path)
+        try:
+            for text in classic_lines(source, dropped):
+                out.write(text.encode("utf-8", "surrogateescape"))
+        finally:
+            if path != "-":
+                source.close()
+    out.flush()
+    if dropped:
+        most = ", ".join(f"{k} {v}" for k, v in dropped.most_common(5))
+        print(f"meshlog: {dropped.total()} events without an old line ({most})", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m tools.meshlog", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -58,12 +83,18 @@ def main(argv: list[str] | None = None) -> int:
     st = sub.add_parser("stats", help="count formats, events and unrecognised shapes")
     st.add_argument("file")
     st.add_argument("--top", type=int, default=20)
+    cl = sub.add_parser("classic", help="translate new lines back into old lines, to stdout")
+    cl.add_argument("files", nargs="*", help="plain or .gz; stdin without one")
     args = ap.parse_args(argv)
     try:
-        if args.cmd == "convert":
+        if args.cmd == "classic":
+            classic(args.files)
+        elif args.cmd == "convert":
             print(f"{convert(args.old, args.new)} lines written")
         else:
             stats(args.file, args.top)
+    except BrokenPipeError:
+        return 1
     except (OSError, ValueError, EOFError) as exc:
         print(f"meshlog: {exc}", file=sys.stderr)
         return 1

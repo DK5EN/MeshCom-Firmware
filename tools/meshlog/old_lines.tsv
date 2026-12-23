@@ -717,7 +717,7 @@ ring.stop	why=dm_ack	[RETX] DM-ACK for retid:{slot:int} stop retransmit msg-id:{
 ring.stop	why=pn_ack	[RETX] PN already acked, stop retid:{slot:int} msg-id:{msg:hex}
 ring.stop	why=rm	[RETX] RM1 stopped, release retid:{slot:int} msg-id:{msg:hex}
 ring.stop	why=heard	[RETX] already heard, stop retid:{slot:int} msg-id:{msg:hex}
-ring.stop	why=ack	[RETX] binary ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
+ring.stop	why=ack what=binary	[RETX] binary ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
 ring.stop	why=echo	[RETX] echo on READY slot, released retid:{slot:int}
 ring.stop	why=ack	[RETX] ext-pending slot retid:{slot:int} ACK-resolved before bridge result
 ring.stop	why=heard	[RETX] got lora rx for retid:{slot:int} no need status:{status:hex} lng;{len} msg-id:{type}-{msg:hex}
@@ -777,7 +777,7 @@ rx.drop	why=crc	[LOG] ERR rssi={rssi:int} snr={snr:int} len={len:int} ferr={ferr
 rx.drop	why=bad_type	[LORA-ERROR]...{len:int} RCV:{text}
 rx.drop	why=bad_ack	[MC-DBG] ACK_REJECT b5={flags:hex} len={len:int}
 rx.drop	why=zero_len	[MC-DBG] CHECKRX zero_length
-rx.drop	why=crc	[MC-DBG] CRC_ERROR rssi={rssi:int} snr={snr:int} freq_err={ferr:num} size={len:int} ts={ms:int}
+rx.drop	why=crc what=dbg	[MC-DBG] CRC_ERROR rssi={rssi:int} snr={snr:int} freq_err={ferr:num} size={len:int} ts={ms:int}
 rx.drop	what=payload why=crc	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}
 rx.drop	what=payload why=error	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}
 rx.drop	why=busy	[MC-DBG] RX_BUF_OVERWRITE buf={slot:int} (still in use)
@@ -940,6 +940,7 @@ tx.start	kind=loaprs	[LO-APRS]...{text}
 tx.start		[LOG] TX x{msg:hex} {type} H{hop:hex} prio={prio:int} src={src} wait={wait:int} q={q:int} cad={cad:int} len={len:int} t={ms:int}
 tx.start		[MC-DBG] RADIO_TX len={len:int}
 tx.start		[MC-DBG] RADIO_TX len={len:int} kind={kind}
+tx.start		[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int} lat={lat_ms:int}ms
 tx.start		[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int}{*}
 tx.start		[MC-DBG] TX_START qlen={qlen:int}
 tx.start	from=TX_PREPARE to=TX_ACTIVE	[MC-SM] TX_PREPARE -> TX_ACTIVE rc={rc:int}

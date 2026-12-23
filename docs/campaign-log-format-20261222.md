@@ -109,3 +109,12 @@ Consequence for wave 3: an event that a tool needs must carry every value its ol
 - Four long recordings of DK5EN-98 (579,135 events) converted to the new format: events and values identical.
 - The converted recordings are about 29 % larger (52 to 67 MB): named values cost space on the wire and on disk. Wave 3
   gets it back: 485 calls go, one line per packet, and `ms` goes where the uptime at the start of the line says the same.
+
+## Wave 1b result: translation back
+
+- `loganalyse.sh` gives the same report for the four long recordings and for their converted versions; only the second in the
+  node time can differ, because the conversion has to estimate the uptime. `nbrlog.py`, `traceharvest.py` and
+  `logharvest.py` give identical results on one of them, `soakstatus.py` too (it found no test messages there).
+- `berglog.py` differs in one count: it did not know the current wording of the server heartbeat line, the translation does.
+- Wave 3 has to look at: `sys.heap` comes back in the ESP32 form, `loganalyse.sh` tells nRF52 by the old form (use
+  `sys.boot`); one new event that replaces two old lines comes back as one of them (`rx.drop why=crc`, `ring.stop why=ack`).
