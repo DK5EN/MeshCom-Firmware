@@ -61,7 +61,11 @@ def test_command_action_scopes_the_phone_flag() -> None:
     src = _src()
     entry = src[src.index("void commandAction(char *umsg_text, bool ble)\n{") :][:700]
     assert "cmdPhoneScope(ble);" in entry
-    assert "~CmdPhoneScope() { s_cmdFromPhone = prev; }" in entry
+    scope = src[src.index("struct CmdPhoneScope\n{") :][:300]
+    assert "~CmdPhoneScope() { s_cmdFromPhone = prev; }" in scope
+    # a refused command of a line with several answers the phone too
+    chained = src[src.index("static void runChained(") :][:400]
+    assert chained.index("CmdPhoneScope phone(ble);") < chained.index("cmdRefuse(")
 
 
 def test_store_refusals_keep_the_log_line_and_answer_the_phone() -> None:
