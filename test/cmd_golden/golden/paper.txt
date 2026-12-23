@@ -1214,6 +1214,18 @@ as heltec
 as heltec
 ### --extudpip foo
 as heltec
+### [node_extern=192.168.68.20 node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
+as heltec
+### [node_extern=192.168.68.20] --extudpip none
+as heltec
+### --setublox ON
+as heltec
+### --setublox Off
+as heltec
+### --setublox onx
+as heltec
+### --setl76k ON
+as heltec
 ### [node_extern=192.168.68.20] --extudp on
 as heltec
 ### [node_extern=192.168.68.20] --extudp off
@@ -11334,8 +11346,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -11588,8 +11600,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -11844,8 +11856,8 @@ phone B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -12098,8 +12110,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -12352,8 +12364,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -12608,8 +12620,8 @@ phone B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -12862,8 +12874,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -13116,8 +13128,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -13372,8 +13384,8 @@ phone B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==

@@ -455,27 +455,22 @@ static void test_wiring_get_extern_udp_consumes_the_peer_refresh_flag(void)
     TEST_ASSERT_TRUE_MESSAGE(gate < dec, "the Ethernet gate must be evaluated before the decision");
 }
 
-// Both hooks sit inside the extudpip handler: one before the refusal return (the field is emptied there), one
-// after save_settings() on the accepted path.
-static void test_wiring_extudpip_requests_a_peer_refresh_on_both_paths(void)
+// EXT-04: a refused target keeps the stored one and its peer, so the only refresh follows save_settings() on the
+// accepted path.
+static void test_wiring_extudpip_refreshes_the_peer_only_after_storing(void)
 {
     const std::string src = command_source();
     const std::string br = command_handler("extudpip");
     const char *hook = "extudpRequestPeerRefresh();";
-    size_t n = 0, pos = 0;
-    while ((pos = br.find(hook, pos)) != std::string::npos) { n++; pos += 5; }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)n, "expected exactly two refresh hooks in the extudpip handler");
-    // and none anywhere else in the command code
-    size_t all = 0; pos = 0;
+    size_t all = 0, pos = 0;
     while ((pos = src.find(hook, pos)) != std::string::npos) { all++; pos += 5; }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)all, "a refresh hook outside the extudpip handler");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)all, "expected exactly one refresh hook in the command code");
     const size_t refuse = find_after(br, "extudp_target_reason(tv)", 0, "refusal path not found");
     const size_t refuseRet = find_after(br, "return CMD_DONE;", refuse, "refusal path has no return");
-    const size_t h1 = find_after(br, hook, refuse, "no hook on the refusal path");
-    TEST_ASSERT_TRUE_MESSAGE(h1 < refuseRet, "the refusal hook must come before the refusal return");
-    const size_t save = find_after(br, "save_settings();", refuseRet, "accepted path has no save_settings()");
-    const size_t h2 = find_after(br, hook, save, "no hook after save_settings()");
-    TEST_ASSERT_TRUE_MESSAGE(h2 > save && h2 > h1, "the second hook must follow save_settings()");
+    const size_t store = find_after(br, "memcpy(meshcom_settings.node_extern, target", 0, "the target is not stored");
+    TEST_ASSERT_TRUE_MESSAGE(store > refuseRet, "the target must be stored after the check");
+    const size_t save = find_after(br, "save_settings();", store, "accepted path has no save_settings()");
+    find_after(br, hook, save, "no hook after save_settings()");
 }
 
 // startExternUDP(): an empty node_extern (after "--extudpip none" or a refusal) must not reach DNS, begin() or the
@@ -812,7 +807,7 @@ int main(int, char **)
     RUN_TEST(test_wiring_reset_extudp_clears_the_register_state);
     RUN_TEST(test_wiring_reg_out_log_is_debug_only);
     RUN_TEST(test_wiring_get_extern_udp_consumes_the_peer_refresh_flag);
-    RUN_TEST(test_wiring_extudpip_requests_a_peer_refresh_on_both_paths);
+    RUN_TEST(test_wiring_extudpip_refreshes_the_peer_only_after_storing);
     RUN_TEST(test_wiring_start_extern_udp_has_the_empty_field_gate);
     RUN_TEST(test_wiring_start_extern_udp_checks_the_literal_ip_parse);
     RUN_TEST(test_wiring_no_wifi_log_is_rate_limited);

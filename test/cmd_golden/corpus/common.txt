@@ -187,6 +187,12 @@ volt on
 --extudpip 8.8.8.8
 --extudpip none
 --extudpip foo
+[node_extern=192.168.68.20 node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
+[node_extern=192.168.68.20] --extudpip none
+--setublox ON
+--setublox Off
+--setublox onx
+--setl76k ON
 [node_extern=192.168.68.20] --extudp on
 [node_extern=192.168.68.20] --extudp off
 --mtu 1280

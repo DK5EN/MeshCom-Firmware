@@ -3614,6 +3614,48 @@ phone B:
   json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"foo","TXPOW":15}\
   = node_extern: "" -> "foo"
+### [node_extern=192.168.68.20 node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudpip 255.255.255.255>
+  out| EXTERNAL-IP:255.255.255.255 refused - 255.255.255.255 is the limited broadcast
+  phone| EXTERNAL-IP:255.255.255.255 refused - 255.255.255.255 is the limited broadcast\
+### [node_extern=192.168.68.20] --extudpip none
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudpip none>
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"","TXPOW":15}\
+  = node_extern: "192.168.68.20" -> ""
+### --setublox ON
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B: as console B
+### --setublox Off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B: as console B
+### --setublox onx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--setublox onx>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
+### --setl76k ON
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B: as console B
 ### [node_extern=192.168.68.20] --extudp on
 console A:
   save_settings()
@@ -4545,14 +4587,14 @@ console B:
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":12}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":12}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 12
 phone B:
   out| START CHECK:ONE:<--button gpio 12>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":12}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":12}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 12
 ### --button gpio 99
@@ -4561,14 +4603,14 @@ console B: as heltec
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":99}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":99}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 99
 phone B:
   out| START CHECK:ONE:<--button gpio 99>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":99}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":99}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 99
 ### --button gpio 8
@@ -4584,14 +4626,14 @@ console B:
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":8}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":8}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 8
 phone B:
   out| START CHECK:ONE:<--button gpio 8>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":8}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":8}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 8
 ### --analog gpio 7
@@ -4807,7 +4849,7 @@ console A:
   out| 
   out| onewire gpio:7
   save_settings()
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 console B:
   out| START CHECK:ONE:<--onewire gpio 7>
   out| 
@@ -4815,14 +4857,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 phone A:
   out| 
   out| onewire gpio:7
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":7,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 phone B:
   out| START CHECK:ONE:<--onewire gpio 7>
   out| 
@@ -4832,7 +4874,7 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":7,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 ### --onewire gpio 47
 console A: as heltec
 console B: as heltec
@@ -4845,7 +4887,7 @@ phone A:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bONEWIRE: false -> true
   = node_sset2: 0 -> 1
@@ -4854,7 +4896,7 @@ phone B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = dht_found: true -> false
   = one_found: true -> false
@@ -4905,7 +4947,7 @@ phone A:
   out| 
   out| dht type:11
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--dht 11>
@@ -4913,7 +4955,7 @@ phone B:
   out| dht type:11
   save_settings()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --dht 22
 console A: as heltec
@@ -4922,7 +4964,7 @@ phone A:
   out| 
   out| dht type:22
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_dht_type: 11 -> 22
 phone B:
@@ -4931,7 +4973,7 @@ phone B:
   out| dht type:22
   save_settings()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_dht_type: 11 -> 22
 ### --dht 33
@@ -5079,7 +5121,7 @@ console B: as heltec
 phone A:
   out| INA226 imax lowered to 0.81 A to fit R(shunt) 0.100 \xce\xa9
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.1,"IMAX":0.81,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 0.81
   = node_shunt: 0.002 -> 0.1
@@ -5088,7 +5130,7 @@ phone B:
   out| INA226 imax lowered to 0.81 A to fit R(shunt) 0.100 \xce\xa9
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.1,"IMAX":0.81,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 0.81
   = node_shunt: 0.002 -> 0.1
@@ -5097,14 +5139,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":10,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 10
 phone B:
   out| START CHECK:ONE:<--imax 10>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":10,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 10
 ### --isamp 4
@@ -5112,13 +5154,13 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":4,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 4
 phone B:
   out| START CHECK:ONE:<--isamp 4>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":4,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 4
 ### --batt factor 4.2
@@ -5613,7 +5655,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -5637,7 +5679,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 21.5 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -7643,12 +7685,18 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--extudpip 255.255.255.255>
+  out| EXTERNAL-IP:255.255.255.255 refused - 255.255.255.255 is the limited broadcast
+  phone| EXTERNAL-IP:255.255.255.255 refused - 255.255.255.255 is the limited broadcast\
 ### [node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 192.168.68.255
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--extudpip 192.168.68.255>
+  out| EXTERNAL-IP:192.168.68.255 refused - the broadcast address of the own subnet
+  phone| EXTERNAL-IP:192.168.68.255 refused - the broadcast address of the own subnet\
 ### --setcall DK5ENXX-012
 console A: as heltec
 console B: as heltec
@@ -8017,7 +8065,7 @@ console A:
   out| 
   out| onewire gpio:13
   save_settings()
-  = node_owgpio: 16 -> 13
+  = node_owgpio: 0 -> 13
 console B:
   out| START CHECK:ONE:<--onewire gpio 13>
   out| 
@@ -8025,14 +8073,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 13
+  = node_owgpio: 0 -> 13
 phone A:
   out| 
   out| onewire gpio:13
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":13,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 13
+  = node_owgpio: 0 -> 13
 phone B:
   out| START CHECK:ONE:<--onewire gpio 13>
   out| 
@@ -8042,13 +8090,13 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":13,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 13
+  = node_owgpio: 0 -> 13
 ### --onewire gpio 32
 console A:
   out| 
   out| onewire gpio:32
   save_settings()
-  = node_owgpio: 16 -> 32
+  = node_owgpio: 0 -> 32
 console B:
   out| START CHECK:ONE:<--onewire gpio 32>
   out| 
@@ -8056,14 +8104,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 32
+  = node_owgpio: 0 -> 32
 phone A:
   out| 
   out| onewire gpio:32
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":32,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 32
+  = node_owgpio: 0 -> 32
 phone B:
   out| START CHECK:ONE:<--onewire gpio 32>
   out| 
@@ -8073,7 +8121,7 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":32,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 32
+  = node_owgpio: 0 -> 32
 ### --button gpio 13
 console A:
   save_settings()
@@ -8087,14 +8135,14 @@ console B:
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":13}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":13}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 13
 phone B:
   out| START CHECK:ONE:<--button gpio 13>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":13}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":13}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 13
 ### --beep pin 13
@@ -9926,13 +9974,13 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":6,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 6
 phone B:
   out| START CHECK:ONE:<--isamp 6>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":6,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 6
 ### --isamp 7
@@ -9940,12 +9988,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--isamp 7>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --isamp 8
 console A: as heltec
@@ -11112,12 +11160,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--390 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMP3ON: true -> false
   = node_sset3: -1 -> -17
@@ -11126,12 +11174,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--390 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMP3ON: true -> false
   = node_sset3: -1 -> -17
@@ -11140,12 +11188,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--390 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":false,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMP3ON: true -> false
   = node_sset3: -1 -> -17
@@ -11164,7 +11212,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMP3ON: false -> true
   = node_sset3: 0 -> 16
@@ -11172,7 +11220,7 @@ phone B:
   out| START CHECK:ONE:<--390 on>
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bmp3_found: true -> false
 ### --390 on 1
@@ -11181,7 +11229,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMP3ON: false -> true
   = node_sset3: 0 -> 16
@@ -11189,7 +11237,7 @@ phone B:
   out| START CHECK:ONE:<--390 on 1>
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bmp3_found: true -> false
 ### --390 on abc
@@ -11198,7 +11246,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":true,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMP3ON: false -> true
   = node_sset3: 0 -> 16
@@ -11206,7 +11254,7 @@ phone B:
   out| START CHECK:ONE:<--390 on abc>
   save_settings()
   setupBMP390(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bmp3_found: true -> false
 ### --390 onx
@@ -11223,12 +11271,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--680 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bme680_found: true -> false
@@ -11238,12 +11286,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--680 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bme680_found: true -> false
@@ -11253,12 +11301,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--680 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bme680_found: true -> false
@@ -11278,14 +11326,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBME680()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBME680ON: false -> true
   = node_sset2: 0 -> 4
 phone B:
   out| START CHECK:ONE:<--680 on>
   out| BME680 and BMP or BME can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --680 on 1
 console A: as heltec
@@ -11293,14 +11341,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBME680()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBME680ON: false -> true
   = node_sset2: 0 -> 4
 phone B:
   out| START CHECK:ONE:<--680 on 1>
   out| BME680 and BMP or BME can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --680 on abc
 console A: as heltec
@@ -11308,14 +11356,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBME680()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":true,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBME680ON: false -> true
   = node_sset2: 0 -> 4
 phone B:
   out| START CHECK:ONE:<--680 on abc>
   out| BME680 and BMP or BME can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --680 onx
 console A: as heltec
@@ -11331,12 +11379,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--811 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bMCU811ON: true -> false
   = mcu811_found: true -> false
@@ -11346,12 +11394,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--811 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bMCU811ON: true -> false
   = mcu811_found: true -> false
@@ -11361,12 +11409,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--811 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":false,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bMCU811ON: true -> false
   = mcu811_found: true -> false
@@ -11386,7 +11434,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bMCU811ON: false -> true
   = node_sset2: 0 -> 8
@@ -11394,7 +11442,7 @@ phone B:
   out| START CHECK:ONE:<--811 on>
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = mcu811_found: true -> false
 ### --811 on 1
@@ -11403,7 +11451,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bMCU811ON: false -> true
   = node_sset2: 0 -> 8
@@ -11411,7 +11459,7 @@ phone B:
   out| START CHECK:ONE:<--811 on 1>
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = mcu811_found: true -> false
 ### --811 on abc
@@ -11420,7 +11468,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":true,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bMCU811ON: false -> true
   = node_sset2: 0 -> 8
@@ -11428,7 +11476,7 @@ phone B:
   out| START CHECK:ONE:<--811 on abc>
   save_settings()
   setupMCU811()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":false,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = mcu811_found: true -> false
 ### --811 onx
@@ -11508,12 +11556,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--aht20 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
   = bAHT20ON: true -> false
@@ -11523,12 +11571,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--aht20 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
   = bAHT20ON: true -> false
@@ -11538,12 +11586,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--aht20 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":false,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
   = bAHT20ON: true -> false
@@ -11563,7 +11611,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bAHT20ON: false -> true
   = node_sset3: 0 -> 32
@@ -11571,7 +11619,7 @@ phone B:
   out| START CHECK:ONE:<--aht20 on>
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
 ### --aht20 on 1
@@ -11580,7 +11628,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bAHT20ON: false -> true
   = node_sset3: 0 -> 32
@@ -11588,7 +11636,7 @@ phone B:
   out| START CHECK:ONE:<--aht20 on 1>
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
 ### --aht20 on abc
@@ -11597,7 +11645,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bAHT20ON: false -> true
   = node_sset3: 0 -> 32
@@ -11605,7 +11653,7 @@ phone B:
   out| START CHECK:ONE:<--aht20 on abc>
   save_settings()
   setupAHT20(false)
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":false,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = aht20_found: true -> false
 ### --aht20 onx
@@ -19523,12 +19571,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bme off>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19542,12 +19590,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bme off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19561,12 +19609,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bme off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19594,14 +19642,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMEON: false -> true
   = node_sset: 0 -> 256
 phone B:
   out| START CHECK:ONE:<--bme on>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bme on 1
 console A:
@@ -19613,14 +19661,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMEON: false -> true
   = node_sset: 0 -> 256
 phone B:
   out| START CHECK:ONE:<--bme on 1>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bme on abc
 console A:
@@ -19632,14 +19680,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMEON: false -> true
   = node_sset: 0 -> 256
 phone B:
   out| START CHECK:ONE:<--bme on abc>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bme onx
 console A: as heltec
@@ -19655,12 +19703,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmp off>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19674,12 +19722,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmp off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19693,12 +19741,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmp off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBMEON: true -> false
   = bBMP3ON: true -> false
@@ -19726,14 +19774,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMPON: false -> true
   = node_sset: 0 -> 128
 phone B:
   out| START CHECK:ONE:<--bmp on>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bmp on 1
 console A:
@@ -19745,14 +19793,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMPON: false -> true
   = node_sset: 0 -> 128
 phone B:
   out| START CHECK:ONE:<--bmp on 1>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bmp on abc
 console A:
@@ -19764,14 +19812,14 @@ console B: as heltec
 phone A:
   save_settings()
   setupBMX280(false)
-  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":true,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bBMPON: false -> true
   = node_sset: 0 -> 128
 phone B:
   out| START CHECK:ONE:<--bmp on abc>
   out| BME680 and BMx280 can't be used together!\
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --bmp onx
 console A: as heltec
@@ -19787,12 +19835,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmx off>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bBMEON: true -> false
@@ -19809,12 +19857,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmx off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bBMEON: true -> false
@@ -19831,12 +19879,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--bmx off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":true,"AHTF":true,"BMXF":false,"680":false,"680F":false,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bBME680ON: true -> false
   = bBMEON: true -> false
@@ -20266,13 +20314,13 @@ console B: as heltec
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--button gpio 0>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --button gpio 1
 console A:
@@ -20288,14 +20336,14 @@ console B: as heltec
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":5}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":5}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 5
 phone B:
   out| START CHECK:ONE:<--button gpio 5>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":5}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":5}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 5
 ### --button gpio 300
@@ -20324,14 +20372,14 @@ console B: as heltec
 phone A:
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":7}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":7}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_button_pin: 0 -> 7
 phone B:
   out| START CHECK:ONE:<--button gpio 7x>
   save_settings()
   out| BUTTON GPIO stored, restart needed to apply
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":7}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":7}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_button_pin: 0 -> 7
 ### --button gpio 1.5
@@ -26063,8 +26111,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -26290,8 +26338,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -26519,8 +26567,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -26746,8 +26794,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -26975,8 +27023,8 @@ console A:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -27202,8 +27250,8 @@ console B:
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
   out| --setalt 999            altitude m (with GPS: seeds the filter)
-  out| --setublox <cmd>        u-blox GPS passthrough
-  out| --setl76k <cmd>         L76K GPS passthrough
+  out| --setublox on/off       GPS is a u-blox, no detection
+  out| --setl76k on/off        GPS is an L76K, no detection
   delay(100)
   out| 
   out| == Network ==
@@ -27403,14 +27451,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":1,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 1
 phone B:
   out| START CHECK:ONE:<--imax 1>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":1,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 1
 ### --imax 5
@@ -27418,14 +27466,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":5,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 5
 phone B:
   out| START CHECK:ONE:<--imax 5>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":5,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 5
 ### --imax 12
@@ -27433,14 +27481,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":12,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 12
 phone B:
   out| START CHECK:ONE:<--imax 12>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":12,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 12
 ### --imax 300
@@ -27471,14 +27519,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":7,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 7
 phone B:
   out| START CHECK:ONE:<--imax 7x>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":7,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 7
 ### --imax 1.5
@@ -27486,14 +27534,14 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":1.5,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_imax: 20 -> 1.5
 phone B:
   out| START CHECK:ONE:<--imax 1.5>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":1.5,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_imax: 20 -> 1.5
 ### --imax 433.175
@@ -27631,12 +27679,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--ina226 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
@@ -27646,12 +27694,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--ina226 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
@@ -27661,12 +27709,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--ina226 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
@@ -27686,7 +27734,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
   = node_sset3: 0 -> 2048
@@ -27694,7 +27742,7 @@ phone B:
   out| START CHECK:ONE:<--ina226 on>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --ina226 on 1
 console A: as heltec
@@ -27702,7 +27750,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
   = node_sset3: 0 -> 2048
@@ -27710,7 +27758,7 @@ phone B:
   out| START CHECK:ONE:<--ina226 on 1>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --ina226 on abc
 console A: as heltec
@@ -27718,7 +27766,7 @@ console B: as heltec
 phone A:
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
   = node_sset3: 0 -> 2048
@@ -27726,7 +27774,7 @@ phone B:
   out| START CHECK:ONE:<--ina226 on abc>
   save_settings()
   setupINA226()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --ina226 onx
 console A: as heltec
@@ -29128,13 +29176,13 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":0,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 0
 phone B:
   out| START CHECK:ONE:<--isamp 0>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":0,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 0
 ### --isamp 1
@@ -29142,13 +29190,13 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":1,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 1
 phone B:
   out| START CHECK:ONE:<--isamp 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":1,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 1
 ### --isamp 5
@@ -29156,13 +29204,13 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":5,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 5
 phone B:
   out| START CHECK:ONE:<--isamp 5>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":5,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 5
 ### --isamp 12
@@ -29198,25 +29246,25 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--isamp 7x>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --isamp 1.5
 console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":1,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_isamp: 7 -> 1
 phone B:
   out| START CHECK:ONE:<--isamp 1.5>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":1,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_isamp: 7 -> 1
 ### --isamp 433.175
@@ -30728,12 +30776,12 @@ console B:
   = node_sset2: -1 -> -3
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--lps33 off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bLPS33: true -> false
   = node_sset2: -1 -> -3
@@ -30747,12 +30795,12 @@ console B:
   = node_sset2: -1 -> -3
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--lps33 off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bLPS33: true -> false
   = node_sset2: -1 -> -3
@@ -30766,12 +30814,12 @@ console B:
   = node_sset2: -1 -> -3
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--lps33 off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":false,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bLPS33: true -> false
   = node_sset2: -1 -> -3
@@ -30794,14 +30842,14 @@ console B:
   save_settings()
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bLPS33: false -> true
   = node_sset2: 0 -> 2
 phone B:
   out| START CHECK:ONE:<--lps33 on>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --lps33 on 1
 console A:
@@ -30813,14 +30861,14 @@ console B:
   save_settings()
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bLPS33: false -> true
   = node_sset2: 0 -> 2
 phone B:
   out| START CHECK:ONE:<--lps33 on 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --lps33 on abc
 console A:
@@ -30832,14 +30880,14 @@ console B:
   save_settings()
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bLPS33: false -> true
   = node_sset2: 0 -> 2
 phone B:
   out| START CHECK:ONE:<--lps33 on abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --lps33 onx
 console A: as heltec
@@ -33917,7 +33965,7 @@ console A:
   out| 
   out| onewire gpio:5
   save_settings()
-  = node_owgpio: 16 -> 5
+  = node_owgpio: 0 -> 5
 console B:
   out| START CHECK:ONE:<--onewire gpio 5>
   out| 
@@ -33925,14 +33973,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 5
+  = node_owgpio: 0 -> 5
 phone A:
   out| 
   out| onewire gpio:5
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":5,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 5
+  = node_owgpio: 0 -> 5
 phone B:
   out| START CHECK:ONE:<--onewire gpio 5>
   out| 
@@ -33942,13 +33990,13 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":5,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 5
+  = node_owgpio: 0 -> 5
 ### --onewire gpio 12
 console A:
   out| 
   out| onewire gpio:12
   save_settings()
-  = node_owgpio: 16 -> 12
+  = node_owgpio: 0 -> 12
 console B:
   out| START CHECK:ONE:<--onewire gpio 12>
   out| 
@@ -33956,14 +34004,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 12
+  = node_owgpio: 0 -> 12
 phone A:
   out| 
   out| onewire gpio:12
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":12,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 12
+  = node_owgpio: 0 -> 12
 phone B:
   out| START CHECK:ONE:<--onewire gpio 12>
   out| 
@@ -33973,7 +34021,7 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":12,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 12
+  = node_owgpio: 0 -> 12
 ### --onewire gpio 300
 console A: as heltec
 console B: as heltec
@@ -34011,7 +34059,7 @@ console A:
   out| 
   out| onewire gpio:7
   save_settings()
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 console B:
   out| START CHECK:ONE:<--onewire gpio 7x>
   out| 
@@ -34019,14 +34067,14 @@ console B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 phone A:
   out| 
   out| onewire gpio:7
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":7,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 phone B:
   out| START CHECK:ONE:<--onewire gpio 7x>
   out| 
@@ -34036,7 +34084,7 @@ phone B:
   init_onewire_dht()
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":7,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
-  = node_owgpio: 16 -> 7
+  = node_owgpio: 0 -> 7
 ### --onewire gpio 1.5
 console A:
   out| GPIO 0-2 not supported on RAK4630 (reserved)\
@@ -34114,12 +34162,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--onewire off>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bONEWIRE: true -> false
   = dht_found: true -> false
@@ -34130,12 +34178,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--onewire off 1>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bONEWIRE: true -> false
   = dht_found: true -> false
@@ -34146,12 +34194,12 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--onewire off abc>
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = bONEWIRE: true -> false
   = dht_found: true -> false
@@ -34173,7 +34221,7 @@ phone A:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bONEWIRE: false -> true
   = node_sset2: 0 -> 1
@@ -34182,7 +34230,7 @@ phone B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = dht_found: true -> false
   = one_found: true -> false
@@ -34193,7 +34241,7 @@ phone A:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = bONEWIRE: false -> true
   = node_sset2: 0 -> 1
@@ -34202,7 +34250,7 @@ phone B:
   save_settings()
   init_onewire_ds18()
   init_onewire_dht()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = dht_found: true -> false
   = one_found: true -> false
@@ -37598,31 +37646,31 @@ phone B:
   out| ...wrong command --sendtrackx
 ### --seset
 console A:
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 console B:
   out| START CHECK:ONE:<--seset>
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 phone A: as heltec
 phone B: as console B
 ### --seset 1
 console A:
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 console B:
   out| START CHECK:ONE:<--seset 1>
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 phone A: as heltec
 phone B: as console B
 ### --seset abc
 console A:
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 console B:
   out| START CHECK:ONE:<--seset abc>
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 phone A: as heltec
 phone B: as console B
@@ -38922,57 +38970,90 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 0>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 1>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 5>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 12>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 300>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k -1>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 99999999>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k abc>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 7x>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 1.5>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 433.175>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k on
 console A: as heltec
 console B: as heltec
@@ -38987,27 +39068,42 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k none>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k auto>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k DK5EN-90>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k 192.168.68.1>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setl76k xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setl76k xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --setl76k takes on or off, setting unchanged
+  phone| --setl76k takes on or off, setting unchanged\
 ### --setlat 
 console A: as heltec
 console B: as heltec
@@ -41530,57 +41626,90 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 0>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 1>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 5>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 12>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 300>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox -1>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 99999999>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox abc>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 7x>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 1.5>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 433.175>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox on
 console A: as heltec
 console B: as heltec
@@ -41595,27 +41724,42 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox none>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox auto>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox DK5EN-90>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox 192.168.68.1>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setublox xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setublox xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --setublox takes on or off, setting unchanged
+  phone| --setublox takes on or off, setting unchanged\
 ### --setudpcall 
 console A: as heltec
 console B: as heltec
@@ -46250,14 +46394,14 @@ phone A:
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--tempswap off>
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --tempswap off 1
 console A: as heltec
@@ -46266,14 +46410,14 @@ phone A:
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--tempswap off 1>
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --tempswap off abc
 console A: as heltec
@@ -46282,14 +46426,14 @@ phone A:
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
 phone B:
   out| START CHECK:ONE:<--tempswap off abc>
   out| 
   out| tempswap: off
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
 ### --tempswap offx
 console A: as heltec
@@ -46307,7 +46451,7 @@ phone A:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_temp_swap: 0 -> 1
 phone B:
@@ -46315,7 +46459,7 @@ phone B:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_temp_swap: 0 -> 1
 ### --tempswap on 1
@@ -46325,7 +46469,7 @@ phone A:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_temp_swap: 0 -> 1
 phone B:
@@ -46333,7 +46477,7 @@ phone B:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_temp_swap: 0 -> 1
 ### --tempswap on abc
@@ -46343,7 +46487,7 @@ phone A:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":16,"OWF":false,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
   = node_temp_swap: 0 -> 1
 phone B:
@@ -46351,7 +46495,7 @@ phone B:
   out| 
   out| tempswap: on
   save_settings()
-  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":16,"OWF":true,"USERPIN":10}\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
   = node_temp_swap: 0 -> 1
 ### --tempswap onx
@@ -49961,7 +50105,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -49985,7 +50129,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -50015,7 +50159,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -50039,7 +50183,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -50069,7 +50213,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -50093,7 +50237,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -51994,7 +52138,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -52018,7 +52162,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -52048,7 +52192,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -52072,7 +52216,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
@@ -52102,7 +52246,7 @@ console A:
   out| ...SHT21: off
   out| ...INA226: off
   out| ...LPS33: off (RAK)
-  out| ...ONEWIRE: off (16) DS18 DHT11
+  out| ...ONEWIRE: off (0) DS18 DHT11
   out| ...TSWAP: off
   out| ...TEMP: -- \xc2\xb0C off 0.000
   out| ...TOUT: -- \xc2\xb0C off 0.000
@@ -52126,7 +52270,7 @@ console B:
   out| ...SHT21: on (found)
   out| ...INA226: on
   out| ...LPS33: on (RAK)
-  out| ...ONEWIRE: on (16) DS18 (found) DHT11 (found)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
   out| ...TSWAP: off
   out| ...TEMP: 0.0 \xc2\xb0C off 0.000
   out| ...TOUT: 0.0 \xc2\xb0C off 0.000
