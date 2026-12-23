@@ -11,7 +11,7 @@ how many of those ids the receiver decoded DIRECTLY (path ``SENDER>`` without a 
     syncword_ab.py --label B --rak-port /dev/cu.usbmodem2101 --rak-host 192.168.68.70 \\
         --esp DK5EN-1=192.168.68.69 --esp DK5EN-14=192.168.68.77 --esp DK5EN-92=192.168.68.61 \\
         --count 20 --spacing 12 --out tools/bench/runs/harness/rc-bench-20261125/syncword
-    syncword_ab.py --label B-low ... --txpower -9     # every sender at -9 dBm for this run, restored after
+    syncword_ab.py --label B-low ... --txpower 1      # every sender at 1 dBm for this run, restored after
     syncword_ab.py --analyse DIR                      # recompute the tables from the captured logs
     syncword_ab.py --self-test
 
@@ -385,8 +385,8 @@ def main() -> int:
         return analyse(Path(a.analyse))
     if not (a.label and a.rak_port and a.rak_host and a.esp):
         ap.error("--label, --rak-port, --rak-host and at least one --esp are required")
-    if a.txpower is not None and a.txpower > 2:
-        ap.error("bench TX power is at most 2 dBm")
+    if a.txpower is not None and not 1 <= a.txpower <= 2:
+        ap.error("bench TX power is 1 or 2 dBm")
     return run(a)
 
 

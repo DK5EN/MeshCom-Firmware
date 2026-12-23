@@ -1444,6 +1444,22 @@ as heltec
 as heltec
 ### --txpower -10
 as heltec
+### --txpower 17
+as heltec
+### --txpower 18
+as heltec
+### --txpower 19
+as heltec
+### --txpower 20
+as heltec
+### --txpower 2
+as heltec
+### --txpower 1
+as heltec
+### --txpower 0
+as heltec
+### --txpower -4
+as heltec
 ### --txfreq 433.175
 as heltec
 ### --txfreq 869.525
@@ -23091,44 +23107,6 @@ as heltec
 ### --txfreq xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
 ### --txpower 
-as heltec
-### --txpower 0
-console A: as heltec
-console B: as heltec
-phone A:
-  out| 0set txpower to 0 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 8
-  = node_sf: 0 -> 11
-phone B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| commandAction [--txpower 0] ble:1
-  out| 0set txpower to 0 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 8
-  = node_sf: 0 -> 11
-### --txpower 1
 as heltec
 ### --txpower 5
 as heltec

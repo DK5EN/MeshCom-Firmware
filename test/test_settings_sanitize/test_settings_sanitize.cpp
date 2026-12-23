@@ -75,6 +75,36 @@ static void test_power_ausserhalb_wird_zum_sentinel(void)
     TEST_ASSERT_EQUAL_INT(1, e.power);
 }
 
+// TXP-MIN-01: -9..0 dBm can no longer be set. A node that stored such a value was meant to be quiet: it goes to
+// 1 dBm, not to the board default (22 dBm).
+static void test_leise_leistung_wird_eins_nicht_vorgabe(void)
+{
+    const RadioLimits esp = { 1, 22, 400.0f, 960.0f, 0, 0, 17 };
+    const int quiet[] = { 0, -1, -4, -9 };
+    for (int v : quiet)
+    {
+        RadioParams p = { v, 433.175f, 250.0f, 11, 6, 8 };
+        TEST_ASSERT_EQUAL_INT(1, sanitize_radio_params(p, esp, capture_log));
+        TEST_ASSERT_EQUAL_INT(1, p.power);
+    }
+    // never settable: no power stored yet, or garbage
+    RadioParams g = { -10, 433.175f, 250.0f, 11, 6, 8 };
+    sanitize_radio_params(g, esp, capture_log);
+    TEST_ASSERT_EQUAL_INT(-20, g.power);
+    RadioParams n = { -20, 433.175f, 250.0f, 11, 6, 8 };
+    TEST_ASSERT_EQUAL_INT(0, sanitize_radio_params(n, esp, capture_log));
+    TEST_ASSERT_EQUAL_INT(-20, n.power);
+
+    // nRF52 (index units): 0 means "not set" there (#1132), as before
+    const RadioLimits nrf = { 1, 22, 400.0e6f, 960.0e6f, 1, 1, 17 };
+    RadioParams z = { 0, 433175000.0f, 1.0f, 11, 2, 8 };
+    sanitize_radio_params(z, nrf, capture_log);
+    TEST_ASSERT_EQUAL_INT(-20, z.power);
+    RadioParams q = { -4, 433175000.0f, 1.0f, 11, 2, 8 };
+    sanitize_radio_params(q, nrf, capture_log);
+    TEST_ASSERT_EQUAL_INT(1, q.power);
+}
+
 static void test_frequenz_muell_und_nan(void)
 {
     RadioParams p = { 20, 1.0e9f, 250.0f, 11, 6, 0 };
@@ -658,6 +688,7 @@ int main(int, char **)
     RUN_TEST(test_gueltige_werte_bleiben_unveraendert);
     RUN_TEST(test_sentinels_bleiben_erhalten);
     RUN_TEST(test_power_ausserhalb_wird_zum_sentinel);
+    RUN_TEST(test_leise_leistung_wird_eins_nicht_vorgabe);
     RUN_TEST(test_frequenz_muell_und_nan);
     RUN_TEST(test_bandbreite_je_plattform);
     RUN_TEST(test_sf_und_cr_bereiche);

@@ -724,6 +724,58 @@ phone B:
   out| commandAction [--txpower -10] ble:1
   out| -10txpower -10 dBm not between 2 and max 22 dBm
   phone| txpower -10 dBm not between 2 and max 22 dBm\
+### --txpower 17
+as heltec
+### --txpower 18
+as heltec
+### --txpower 19
+as heltec
+### --txpower 20
+as heltec
+### --txpower 2
+as heltec
+### --txpower 1
+console A:
+  out| 1txpower 1 dBm not between 2 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower 1>
+  out| 1txpower 1 dBm not between 2 and max 22 dBm
+phone A:
+  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  phone| txpower 1 dBm not between 2 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower 1>
+  out| commandAction [--txpower 1] ble:1
+  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  phone| txpower 1 dBm not between 2 and max 22 dBm\
+### --txpower 0
+console A:
+  out| 0txpower 0 dBm not between 2 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower 0>
+  out| 0txpower 0 dBm not between 2 and max 22 dBm
+phone A:
+  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  phone| txpower 0 dBm not between 2 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower 0>
+  out| commandAction [--txpower 0] ble:1
+  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  phone| txpower 0 dBm not between 2 and max 22 dBm\
+### --txpower -4
+console A:
+  out| -4txpower -4 dBm not between 2 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower -4>
+  out| -4txpower -4 dBm not between 2 and max 22 dBm
+phone A:
+  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  phone| txpower -4 dBm not between 2 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower -4>
+  out| commandAction [--txpower -4] ble:1
+  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  phone| txpower -4 dBm not between 2 and max 22 dBm\
 ### --txfreq 433.175
 as heltec
 ### --txfreq 869.525
@@ -20756,34 +20808,6 @@ as heltec
 as heltec
 ### --txpower 
 as heltec
-### --txpower 0
-console A:
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
-console B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
-phone A:
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
-  phone| txpower 0 dBm not between 2 and max 22 dBm\
-phone B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| commandAction [--txpower 0] ble:1
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
-  phone| txpower 0 dBm not between 2 and max 22 dBm\
-### --txpower 1
-console A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
-console B:
-  out| START CHECK:ONE:<--txpower 1>
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
-phone A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
-  phone| txpower 1 dBm not between 2 and max 22 dBm\
-phone B:
-  out| START CHECK:ONE:<--txpower 1>
-  out| commandAction [--txpower 1] ble:1
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
-  phone| txpower 1 dBm not between 2 and max 22 dBm\
 ### --txpower 5
 as heltec
 ### --txpower 12

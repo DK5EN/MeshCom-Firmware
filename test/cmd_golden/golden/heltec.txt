@@ -3170,39 +3170,67 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 23
 console A:
-  out| 23txpower 23 dBm not between -9 and max 22 dBm
+  out| 23txpower 23 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 23>
-  out| 23txpower 23 dBm not between -9 and max 22 dBm
+  out| 23txpower 23 dBm not between 1 and max 22 dBm
 phone A:
-  out| 23txpower 23 dBm not between -9 and max 22 dBm
-  phone| txpower 23 dBm not between -9 and max 22 dBm\
+  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  phone| txpower 23 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 23>
   out| commandAction [--txpower 23] ble:1
-  out| 23txpower 23 dBm not between -9 and max 22 dBm
-  phone| txpower 23 dBm not between -9 and max 22 dBm\
+  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  phone| txpower 23 dBm not between 1 and max 22 dBm\
 ### --txpower -9
 console A:
-  out| -9set txpower to -9 dBm
+  out| -9txpower -9 dBm not between 1 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower -9>
+  out| -9txpower -9 dBm not between 1 and max 22 dBm
+phone A:
+  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  phone| txpower -9 dBm not between 1 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower -9>
+  out| commandAction [--txpower -9] ble:1
+  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  phone| txpower -9 dBm not between 1 and max 22 dBm\
+### --txpower -10
+console A:
+  out| -10txpower -10 dBm not between 1 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower -10>
+  out| -10txpower -10 dBm not between 1 and max 22 dBm
+phone A:
+  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  phone| txpower -10 dBm not between 1 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower -10>
+  out| commandAction [--txpower -10] ble:1
+  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  phone| txpower -10 dBm not between 1 and max 22 dBm\
+### --txpower 17
+console A:
+  out| 17set txpower to 17 dBm
   save_settings()
   serialLoraTxBusy()
   lora_setchip_meshcom()
   serialLoraTxBusy()
   loraRxRearmAfterScan()
-  = node_power: 0 -> -9
+  = node_power: 0 -> 17
 console B:
-  out| START CHECK:ONE:<--txpower -9>
-  out| -9set txpower to -9 dBm
+  out| START CHECK:ONE:<--txpower 17>
+  out| 17set txpower to 17 dBm
   save_settings()
   serialLoraTxBusy()
-  = node_power: 0 -> -9
+  = node_power: 0 -> 17
 phone A:
-  out| -9set txpower to -9 dBm
+  out| 17set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
-  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":-9,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":17,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
   json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
   save_settings()
@@ -3212,38 +3240,292 @@ phone A:
   loraRxRearmAfterScan()
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
-  = node_power: 0 -> -9
+  = node_power: 0 -> 17
   = node_sf: 0 -> 11
 phone B:
-  out| START CHECK:ONE:<--txpower -9>
-  out| commandAction [--txpower -9] ble:1
-  out| -9set txpower to -9 dBm
+  out| START CHECK:ONE:<--txpower 17>
+  out| commandAction [--txpower 17] ble:1
+  out| 17set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
-  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":-9,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":17,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
   json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
   save_settings()
   serialLoraTxBusy()
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
-  = node_power: 0 -> -9
+  = node_power: 0 -> 17
   = node_sf: 0 -> 11
-### --txpower -10
+### --txpower 18
 console A:
-  out| -10txpower -10 dBm not between -9 and max 22 dBm
+  out| 18set txpower to 18 dBm
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_power: 0 -> 18
 console B:
-  out| START CHECK:ONE:<--txpower -10>
-  out| -10txpower -10 dBm not between -9 and max 22 dBm
+  out| START CHECK:ONE:<--txpower 18>
+  out| 18set txpower to 18 dBm
+  save_settings()
+  serialLoraTxBusy()
+  = node_power: 0 -> 18
 phone A:
-  out| -10txpower -10 dBm not between -9 and max 22 dBm
-  phone| txpower -10 dBm not between -9 and max 22 dBm\
+  out| 18set txpower to 18 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":18,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 18
+  = node_sf: 0 -> 11
 phone B:
-  out| START CHECK:ONE:<--txpower -10>
-  out| commandAction [--txpower -10] ble:1
-  out| -10txpower -10 dBm not between -9 and max 22 dBm
-  phone| txpower -10 dBm not between -9 and max 22 dBm\
+  out| START CHECK:ONE:<--txpower 18>
+  out| commandAction [--txpower 18] ble:1
+  out| 18set txpower to 18 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":18,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 18
+  = node_sf: 0 -> 11
+### --txpower 19
+console A:
+  out| 19set txpower to 19 dBm
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_power: 0 -> 19
+console B:
+  out| START CHECK:ONE:<--txpower 19>
+  out| 19set txpower to 19 dBm
+  save_settings()
+  serialLoraTxBusy()
+  = node_power: 0 -> 19
+phone A:
+  out| 19set txpower to 19 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":19,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 19
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--txpower 19>
+  out| commandAction [--txpower 19] ble:1
+  out| 19set txpower to 19 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":19,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 19
+  = node_sf: 0 -> 11
+### --txpower 20
+console A:
+  out| 20set txpower to 20 dBm
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_power: 0 -> 20
+console B:
+  out| START CHECK:ONE:<--txpower 20>
+  out| 20set txpower to 20 dBm
+  save_settings()
+  serialLoraTxBusy()
+  = node_power: 0 -> 20
+phone A:
+  out| 20set txpower to 20 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":20,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 20
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--txpower 20>
+  out| commandAction [--txpower 20] ble:1
+  out| 20set txpower to 20 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":20,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 20
+  = node_sf: 0 -> 11
+### --txpower 2
+console A:
+  out| 2set txpower to 2 dBm
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_power: 0 -> 2
+console B:
+  out| START CHECK:ONE:<--txpower 2>
+  out| 2set txpower to 2 dBm
+  save_settings()
+  serialLoraTxBusy()
+  = node_power: 0 -> 2
+phone A:
+  out| 2set txpower to 2 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":2,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 2
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--txpower 2>
+  out| commandAction [--txpower 2] ble:1
+  out| 2set txpower to 2 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":2,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 2
+  = node_sf: 0 -> 11
+### --txpower 1
+console A:
+  out| 1set txpower to 1 dBm
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_power: 0 -> 1
+console B:
+  out| START CHECK:ONE:<--txpower 1>
+  out| 1set txpower to 1 dBm
+  save_settings()
+  serialLoraTxBusy()
+  = node_power: 0 -> 1
+phone A:
+  out| 1set txpower to 1 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  lora_setchip_meshcom()
+  serialLoraTxBusy()
+  loraRxRearmAfterScan()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 1
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--txpower 1>
+  out| commandAction [--txpower 1] ble:1
+  out| 1set txpower to 1 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  save_settings()
+  serialLoraTxBusy()
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 1
+  = node_sf: 0 -> 11
+### --txpower 0
+console A:
+  out| 0txpower 0 dBm not between 1 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower 0>
+  out| 0txpower 0 dBm not between 1 and max 22 dBm
+phone A:
+  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  phone| txpower 0 dBm not between 1 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower 0>
+  out| commandAction [--txpower 0] ble:1
+  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  phone| txpower 0 dBm not between 1 and max 22 dBm\
+### --txpower -4
+console A:
+  out| -4txpower -4 dBm not between 1 and max 22 dBm
+console B:
+  out| START CHECK:ONE:<--txpower -4>
+  out| -4txpower -4 dBm not between 1 and max 22 dBm
+phone A:
+  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  phone| txpower -4 dBm not between 1 and max 22 dBm\
+phone B:
+  out| START CHECK:ONE:<--txpower -4>
+  out| commandAction [--txpower -4] ble:1
+  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  phone| txpower -4 dBm not between 1 and max 22 dBm\
 ### --txfreq 433.175
 console A:
   out| set txfrequency to 433.1750 MHz
@@ -80901,100 +81183,6 @@ phone B:
   phone| --wrong command --txpower
   out| 
   out| ...wrong command --txpower
-### --txpower 0
-console A:
-  out| 0set txpower to 0 dBm
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-console B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| 0set txpower to 0 dBm
-  save_settings()
-  serialLoraTxBusy()
-phone A:
-  out| 0set txpower to 0 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 22
-  = node_sf: 0 -> 11
-phone B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| commandAction [--txpower 0] ble:1
-  out| 0set txpower to 0 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 22
-  = node_sf: 0 -> 11
-### --txpower 1
-console A:
-  out| 1set txpower to 1 dBm
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_power: 0 -> 1
-console B:
-  out| START CHECK:ONE:<--txpower 1>
-  out| 1set txpower to 1 dBm
-  save_settings()
-  serialLoraTxBusy()
-  = node_power: 0 -> 1
-phone A:
-  out| 1set txpower to 1 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 1
-  = node_sf: 0 -> 11
-phone B:
-  out| START CHECK:ONE:<--txpower 1>
-  out| commandAction [--txpower 1] ble:1
-  out| 1set txpower to 1 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> 1
-  = node_sf: 0 -> 11
 ### --txpower 5
 console A:
   out| 5set txpower to 5 dBm
@@ -81093,80 +81281,46 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 300
 console A:
-  out| 300txpower 300 dBm not between -9 and max 22 dBm
+  out| 300txpower 300 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 300>
-  out| 300txpower 300 dBm not between -9 and max 22 dBm
+  out| 300txpower 300 dBm not between 1 and max 22 dBm
 phone A:
-  out| 300txpower 300 dBm not between -9 and max 22 dBm
-  phone| txpower 300 dBm not between -9 and max 22 dBm\
+  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  phone| txpower 300 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 300>
   out| commandAction [--txpower 300] ble:1
-  out| 300txpower 300 dBm not between -9 and max 22 dBm
-  phone| txpower 300 dBm not between -9 and max 22 dBm\
+  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  phone| txpower 300 dBm not between 1 and max 22 dBm\
 ### --txpower -1
 console A:
-  out| -1set txpower to -1 dBm
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_power: 0 -> -1
+  out| -1txpower -1 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -1>
-  out| -1set txpower to -1 dBm
-  save_settings()
-  serialLoraTxBusy()
-  = node_power: 0 -> -1
+  out| -1txpower -1 dBm not between 1 and max 22 dBm
 phone A:
-  out| -1set txpower to -1 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":-1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  lora_setchip_meshcom()
-  serialLoraTxBusy()
-  loraRxRearmAfterScan()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> -1
-  = node_sf: 0 -> 11
+  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  phone| txpower -1 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -1>
   out| commandAction [--txpower -1] ble:1
-  out| -1set txpower to -1 dBm
-  getCR()
-  getBW()
-  ledFittedNow()
-  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":-1,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
-  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
-  save_settings()
-  serialLoraTxBusy()
-  = node_bw: 0 -> 250
-  = node_cr: 0 -> 6
-  = node_power: 0 -> -1
-  = node_sf: 0 -> 11
+  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  phone| txpower -1 dBm not between 1 and max 22 dBm\
 ### --txpower 99999999
 console A:
-  out| 99999999txpower 99999999 dBm not between -9 and max 22 dBm
+  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 99999999>
-  out| 99999999txpower 99999999 dBm not between -9 and max 22 dBm
+  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
 phone A:
-  out| 99999999txpower 99999999 dBm not between -9 and max 22 dBm
-  phone| txpower 99999999 dBm not between -9 and max 22 dBm\
+  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  phone| txpower 99999999 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 99999999>
   out| commandAction [--txpower 99999999] ble:1
-  out| 99999999txpower 99999999 dBm not between -9 and max 22 dBm
-  phone| txpower 99999999 dBm not between -9 and max 22 dBm\
+  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  phone| txpower 99999999 dBm not between 1 and max 22 dBm\
 ### --txpower abc
 console A:
   out| txpower: <abc> is not a number
@@ -81279,18 +81433,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 433.175
 console A:
-  out| 433txpower 433 dBm not between -9 and max 22 dBm
+  out| 433txpower 433 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 433.175>
-  out| 433txpower 433 dBm not between -9 and max 22 dBm
+  out| 433txpower 433 dBm not between 1 and max 22 dBm
 phone A:
-  out| 433txpower 433 dBm not between -9 and max 22 dBm
-  phone| txpower 433 dBm not between -9 and max 22 dBm\
+  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  phone| txpower 433 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 433.175>
   out| commandAction [--txpower 433.175] ble:1
-  out| 433txpower 433 dBm not between -9 and max 22 dBm
-  phone| txpower 433 dBm not between -9 and max 22 dBm\
+  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  phone| txpower 433 dBm not between 1 and max 22 dBm\
 ### --txpower on
 console A:
   out| txpower: <on> is not a number
@@ -81363,18 +81517,18 @@ phone B:
   phone| txpower: <DK5EN-90> is not a number\
 ### --txpower 192.168.68.1
 console A:
-  out| 192txpower 192 dBm not between -9 and max 22 dBm
+  out| 192txpower 192 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
-  out| 192txpower 192 dBm not between -9 and max 22 dBm
+  out| 192txpower 192 dBm not between 1 and max 22 dBm
 phone A:
-  out| 192txpower 192 dBm not between -9 and max 22 dBm
-  phone| txpower 192 dBm not between -9 and max 22 dBm\
+  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  phone| txpower 192 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
   out| commandAction [--txpower 192.168.68.1] ble:1
-  out| 192txpower 192 dBm not between -9 and max 22 dBm
-  phone| txpower 192 dBm not between -9 and max 22 dBm\
+  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  phone| txpower 192 dBm not between 1 and max 22 dBm\
 ### --txpower xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| txpower: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number

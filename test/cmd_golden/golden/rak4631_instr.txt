@@ -1537,6 +1537,133 @@ phone B:
   out| commandAction [--txpower -10] ble:1
   out| -10txpower -10 dBm not between 2 and max 22 dBm
   phone| txpower -10 dBm not between 2 and max 22 dBm\
+### --txpower 17
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 17>
+  out| commandAction [--txpower 17] ble:1
+  out| 17set txpower to 17 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":17,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  save_settings()
+  lora_setchip_meshcom()
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 17
+  = node_sf: 0 -> 11
+### --txpower 18
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 18>
+  out| commandAction [--txpower 18] ble:1
+  out| 18set txpower to 18 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":18,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  save_settings()
+  lora_setchip_meshcom()
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 18
+  = node_sf: 0 -> 11
+### --txpower 19
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 19>
+  out| commandAction [--txpower 19] ble:1
+  out| 19set txpower to 19 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":19,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  save_settings()
+  lora_setchip_meshcom()
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 19
+  = node_sf: 0 -> 11
+### --txpower 20
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 20>
+  out| commandAction [--txpower 20] ble:1
+  out| 20set txpower to 20 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":20,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  save_settings()
+  lora_setchip_meshcom()
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 20
+  = node_sf: 0 -> 11
+### --txpower 2
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 2>
+  out| commandAction [--txpower 2] ble:1
+  out| 2set txpower to 2 dBm
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":2,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  save_settings()
+  lora_setchip_meshcom()
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 2
+  = node_sf: 0 -> 11
+### --txpower 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 1>
+  out| commandAction [--txpower 1] ble:1
+  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  phone| txpower 1 dBm not between 2 and max 22 dBm\
+### --txpower 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower 0>
+  out| commandAction [--txpower 0] ble:1
+  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  phone| txpower 0 dBm not between 2 and max 22 dBm\
+### --txpower -4
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--txpower -4>
+  out| commandAction [--txpower -4] ble:1
+  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  phone| txpower -4 dBm not between 2 and max 22 dBm\
 ### --txfreq 433.175
 console A: as rak4631
 console B: as rak4631
@@ -46617,24 +46744,6 @@ phone B:
   phone| --wrong command --txpower
   out| 
   out| ...wrong command --txpower
-### --txpower 0
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--txpower 0>
-  out| commandAction [--txpower 0] ble:1
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
-  phone| txpower 0 dBm not between 2 and max 22 dBm\
-### --txpower 1
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--txpower 1>
-  out| commandAction [--txpower 1] ble:1
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
-  phone| txpower 1 dBm not between 2 and max 22 dBm\
 ### --txpower 5
 console A: as rak4631
 console B: as rak4631

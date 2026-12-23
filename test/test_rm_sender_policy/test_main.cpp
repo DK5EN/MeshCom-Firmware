@@ -865,7 +865,8 @@ static void test_tx_power_send_clamp(void)
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(true, 0, 14, 15));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 0, 30, 30));
     // unknown range: 0..22 allowed, 23 refused
-    TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(false, 0, 0, 0));
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(false, 0, 0, 0)); // TXP-MIN-01
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(false, 0, 0, 1));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(false, 0, 0, 22));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(false, 0, 0, 23));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(false, 0, 0, -1));

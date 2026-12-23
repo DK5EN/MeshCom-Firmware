@@ -283,6 +283,22 @@ as heltec
 as heltec
 ### --txpower -10
 as heltec
+### --txpower 17
+as heltec
+### --txpower 18
+as heltec
+### --txpower 19
+as heltec
+### --txpower 20
+as heltec
+### --txpower 2
+as heltec
+### --txpower 1
+as heltec
+### --txpower 0
+as heltec
+### --txpower -4
+as heltec
 ### --txfreq 433.175
 as heltec
 ### --txfreq 869.525
@@ -16954,10 +16970,6 @@ as heltec
 ### --txfreq xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
 ### --txpower 
-as heltec
-### --txpower 0
-as heltec
-### --txpower 1
 as heltec
 ### --txpower 5
 as heltec

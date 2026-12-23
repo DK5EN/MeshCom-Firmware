@@ -298,6 +298,22 @@ as tdeck
 as tdeck
 ### --txpower -10
 as tdeck
+### --txpower 17
+as tdeck
+### --txpower 18
+as tdeck
+### --txpower 19
+as tdeck
+### --txpower 20
+as tdeck
+### --txpower 2
+as tdeck
+### --txpower 1
+as tdeck
+### --txpower 0
+as tdeck
+### --txpower -4
+as tdeck
 ### --txfreq 433.175
 as tdeck
 ### --txfreq 869.525
@@ -19038,10 +19054,6 @@ as tdeck
 ### --txfreq xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as tdeck
 ### --txpower 
-as tdeck
-### --txpower 0
-as tdeck
-### --txpower 1
 as tdeck
 ### --txpower 5
 as tdeck

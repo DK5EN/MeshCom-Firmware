@@ -120,6 +120,14 @@ volt on
 --txpower 23
 --txpower -9
 --txpower -10
+--txpower 17
+--txpower 18
+--txpower 19
+--txpower 20
+--txpower 2
+--txpower 1
+--txpower 0
+--txpower -4
 --txfreq 433.175
 --txfreq 869.525
 --txfreq 430.0
