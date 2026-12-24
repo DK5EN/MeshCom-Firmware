@@ -155,9 +155,9 @@ uint8_t iButtonPin{};
 unsigned int _GW_ID{};
 unsigned long csma_timeout{};
 unsigned long iReceiveTimeOutTime{};
+unsigned long posfixinterall{};
 unsigned long posinfo_interval{};
 unsigned long posinfo_timer{};
-unsigned long track_to_meshcom_timer{};
 unsigned long web_timer{};
 volatile bool g_mc5NrfDirty{};
 volatile uint8_t g_mc5NrfState{};
@@ -176,6 +176,7 @@ bool loopMCP23017() { rigCall("loopMCP23017"); return rigReturn<bool>("loopMCP23
 bool lora_setchip_meshcom() { rigCall("lora_setchip_meshcom"); return rigReturn<bool>("lora_setchip_meshcom"); }
 bool mc5AppTimeOn() { rigCall("mc5AppTimeOn"); return rigReturn<bool>("mc5AppTimeOn"); }
 bool mc5IgnoreSet(const char * a0) { rigCall("mc5IgnoreSet", a0); return rigReturn<bool>("mc5IgnoreSet"); }
+bool posSendDone() { rigCall("posSendDone"); return rigReturn<bool>("posSendDone"); }
 bool relayNoiseInfo(int16_t * a0, uint8_t * a1, uint32_t * a2) { rigCall("relayNoiseInfo", a0, a1, a2); rigZero(a0); rigZero(a1); rigZero(a2); return rigReturn<bool>("relayNoiseInfo"); }
 bool sendHeyShot() { rigCall("sendHeyShot"); return rigReturn<bool>("sendHeyShot"); }
 bool sensorRefreshNow(uint32_t a0) { rigCall("sensorRefreshNow", a0); return rigReturn<bool>("sensorRefreshNow"); }
@@ -358,6 +359,7 @@ static void rigStateGenerated()
     RIG_STATE(nrf52_heapMinFree);
     RIG_STATE(one_found);
     RIG_STATE(pageHold);
+    RIG_STATE(posfixinterall);
     RIG_STATE(posinfo_direction);
     RIG_STATE(posinfo_distance);
     RIG_STATE(posinfo_fix);
@@ -372,7 +374,6 @@ static void rigStateGenerated()
     RIG_STATE(stat_nbr_refuse_alone);
     RIG_STATE(stat_nbr_relay_a);
     RIG_STATE(stat_nbr_relay_b);
-    RIG_STATE(track_to_meshcom_timer);
     RIG_STATE(tx_is_active);
     RIG_STATE(web_timer);
 }

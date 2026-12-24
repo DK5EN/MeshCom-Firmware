@@ -1003,17 +1003,17 @@ L1001	src/lora_functions.cpp	3519	drop			bDisplayInfo		time prefix piece	<getTim
 L1002	src/lora_functions.cpp	3520	merge	tx.start	I	bDisplayInfo	kind=aprs text	tracker frame text	 TX-APRS:%s\n
 L1003	src/lora_functions.cpp	3578	merge	tx.fail	E	always	why=start rc kind	transmit did not start	[LoRa] startTransmit failed: %d\n
 L1004	src/lora_functions.cpp	3626	merge	tx.fail	D	bLORADEBUG	why=airgap	bench TX guard	[AIRGAP];tx-dropped\n
-L1005	src/lora_functions.cpp	3728	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] PN already acked, stop retid:%i msg-id:%08X\n
-L1006	src/lora_functions.cpp	3760	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] RM1 stopped, release retid:%i msg-id:%08X\n
-L1007	src/lora_functions.cpp	3780	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] already heard, stop retid:%i msg-id:%08X\n
-L1008	src/lora_functions.cpp	3869	keep	ring.stop	W	bLORADEBUG	msg dst retries	delivery lost	[MC-DBG] RETRANSMIT_GIVEUP_DM msg_id=%08X dest=%s\n
-L1009	src/lora_functions.cpp	3879	merge	ring.stop	W	bLORADEBUG	msg retries	soakstatus.py console_parse.py	[MC-DBG] RETRANSMIT_GIVEUP retries=%d msg_id=%08X\n
-L1010	src/lora_functions.cpp	3895	merge	ring.retx	I	always	state=deferred why=qrt slot	retry held back	\n[RETX] QRT, retry deferred retid:%i\n
-L1011	src/lora_functions.cpp	3905	keep	ring.retx	I	bLORADEBUG	state kind slot msg retry after_sec status len	one retransmit event; own_echo_bench.py	[MC-DBG] RETRANSMIT retry=%d after_sec=%d msg_id=%08X\n
-L1012	src/lora_functions.cpp	3914	merge	ring.retx	I	bDisplayRetx	slot status len type msg retry	same retransmit	\n[RETX] Retransmit retid:%i status:%02X lng;%02X msg-id: %c-%08X retry:%d\n
+L1005	src/retx_status.cpp	3728	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] PN already acked, stop retid:%i msg-id:%08X\n
+L1006	src/retx_status.cpp	3760	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] RM1 stopped, release retid:%i msg-id:%08X\n
+L1007	src/retx_status.cpp	3780	merge	ring.stop	I	bDisplayRetx	why=pn_ack|rm1|heard slot msg	gwanalyze.py soakstatus.py	\n[RETX] already heard, stop retid:%i msg-id:%08X\n
+L1008	src/retx_status.cpp	3869	keep	ring.stop	W	bLORADEBUG	msg dst retries	delivery lost	[MC-DBG] RETRANSMIT_GIVEUP_DM msg_id=%08X dest=%s\n
+L1009	src/retx_status.cpp	3879	merge	ring.stop	W	bLORADEBUG	msg retries	soakstatus.py console_parse.py	[MC-DBG] RETRANSMIT_GIVEUP retries=%d msg_id=%08X\n
+L1010	src/retx_status.cpp	3895	merge	ring.retx	I	always	state=deferred why=qrt slot	retry held back	\n[RETX] QRT, retry deferred retid:%i\n
+L1011	src/retx_status.cpp	3905	keep	ring.retx	I	bLORADEBUG	state kind slot msg retry after_sec status len	one retransmit event; own_echo_bench.py	[MC-DBG] RETRANSMIT retry=%d after_sec=%d msg_id=%08X\n
+L1012	src/retx_status.cpp	3914	merge	ring.retx	I	bDisplayRetx	slot status len type msg retry	same retransmit	\n[RETX] Retransmit retid:%i status:%02X lng;%02X msg-id: %c-%08X retry:%d\n
 L1013	src/lora_functions.cpp	3920	drop			bDisplayRetx		raw frame characters; id already logged, tx.pkt shows text	%c
 L1014	src/lora_functions.cpp	3922	drop			bDisplayRetx		raw frame characters; id already logged, tx.pkt shows text	\n
-L1015	src/lora_functions.cpp	3996	merge	ring.retx	I	bDisplayRetx	kind=pn|rm1 k msg	gwanalyze.py mc5_mesh.py	\n[RETX] %s k=%u msg-id:%08X\n
+L1015	src/retx_status.cpp	3996	merge	ring.retx	I	bDisplayRetx	kind=pn|rm1 k msg	gwanalyze.py mc5_mesh.py	\n[RETX] %s k=%u msg-id:%08X\n
 L1016	src/lora_functions.cpp	4043	keep	tx.ext	I	bDisplayRetx	state=pending|sent|stale|busy|dropped|uncertain slot msg token tries	external radio bridge outcome	\n[RETX] ext-TX pending retid:%i msg-id:%08X token:%lu\n
 L1017	src/lora_functions.cpp	4068	merge	tx.ext	I	bDisplayRetx	state slot token tries	same bridge lifecycle	\n[RETX] ext-TX success retid:%i token:%lu: slot reused, dropped\n
 L1018	src/lora_functions.cpp	4083	merge	tx.ext	I	bDisplayRetx	state slot token tries	same bridge lifecycle	\n[RETX] ext-TX RF-sent retid:%i token:%lu -> awaiting ACK/retransmit\n

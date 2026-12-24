@@ -1052,19 +1052,20 @@ def test_the_check_sees_the_switches_around_a_call(source: str, want: set[str]) 
 
 
 LORA = "src/lora_functions.cpp"
+RETX = "src/retx_status.cpp"
 
 
 @pytest.mark.skipif(bool(ONLY), reason="one file is checked")
 def test_the_check_sees_a_line_without_a_call(
     formatted: list[tuple[Call, str]],
 ) -> None:
-    def open_rows(skip: str) -> set[str]:
+    def open_rows(skip: str, file: str = LORA) -> set[str]:
         rest = [(c, x) for c, x in formatted if not c.fmt.startswith(skip)]
-        return {r["id"] for r in _unmatched_rows(rest, LORA) if not _row_excepted(r, "row")}
+        return {r["id"] for r in _unmatched_rows(rest, file) if not _row_excepted(r, "row")}
 
     assert open_rows("no such call") == set()
     assert open_rows("msg.held") == {"L0961"}
-    assert "L1005" in open_rows("ring.stop why=pn_ack")  # another call says the same event
+    assert "L1005" in open_rows("ring.stop why=pn_ack", RETX)  # another call says the same event
 
 
 def test_the_check_sees_a_wrong_level_and_a_word_in_a_variable() -> None:

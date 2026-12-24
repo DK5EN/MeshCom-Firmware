@@ -135,6 +135,38 @@ static void test_cmd_shot_spacing_per_command(void)
     TEST_ASSERT_TRUE(cmdShotAllowed(&tele, 1001 + BEACON_SHOT_MIN_MS));
 }
 
+// sendPosition(): which way a position goes. Track positions leave on another frequency; the mesh gets its own every
+// 5 minutes, also in a country without a LoRa-APRS frequency (868), where nothing else would go out.
+static void test_track_also_sends_a_mesh_position_every_five_minutes(void)
+{
+    const bool cases[] = {true, false};
+    for(bool hasFreq : cases)
+    {
+        int mesh = 0;
+        uint32_t last = 0xFFFF0000u;   // the timer wraps during the run
+        const uint32_t start = last;
+        for(uint32_t s = 30; s <= 3600; s += 30)   // one hour, a position every 30 s
+        {
+            const uint32_t now = start + s * 1000u;
+            const PosRoute r = posRoute(true, true, hasFreq, now, last);
+            TEST_ASSERT_EQUAL_INT(hasFreq, r.aprs);
+            if(r.mesh)
+            {
+                mesh++;
+                last = now;
+            }
+        }
+        TEST_ASSERT_EQUAL_INT(12, mesh);
+    }
+}
+
+static void test_without_track_or_fix_every_position_goes_to_the_mesh(void)
+{
+    const PosRoute off = posRoute(false, true, true, 1000, 1000), noFix = posRoute(true, false, true, 1000, 1000);
+    TEST_ASSERT_TRUE(off.mesh && !off.aprs);
+    TEST_ASSERT_TRUE(noFix.mesh && !noFix.aprs);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -148,5 +180,7 @@ int main(int, char **)
     RUN_TEST(test_hey_shot_after_window_allowed);
     RUN_TEST(test_hey_and_pos_timestamps_are_independent);
     RUN_TEST(test_cmd_shot_spacing_per_command);
+    RUN_TEST(test_track_also_sends_a_mesh_position_every_five_minutes);
+    RUN_TEST(test_without_track_or_fix_every_position_goes_to_the_mesh);
     return UNITY_END();
 }

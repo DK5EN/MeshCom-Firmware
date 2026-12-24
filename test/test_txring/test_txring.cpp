@@ -377,7 +377,7 @@ static void test_rm1_dm_mit_status_done_vorab_ist_relay_klasse(void)
 // also EINMAL zur Sendung ausgewaehlt (wie READY), aber nie durch die
 // Retransmit-Statusfolge erneut vorgemerkt -- das ist der gesamte
 // Mechanismus, der eine Wiederholung verhindert (doTX()/
-// updateRetransmissionStatus() selbst sitzen in lora_functions.cpp, nativ
+// updateRetransmissionStatus() selbst sitzen in retx_status.cpp, nativ
 // hier nicht mitgebaut, siehe env:native_aprs build_src_filter). RING_KIND_OTHER
 // (Default) heisst auch: kein Fall-B-Hold, der Slot waere sonst nicht sofort
 // waehlbar.
@@ -2579,6 +2579,19 @@ static void test_w1c_nutzertext_mit_cet_praefix_bleibt_text(void)
     TEST_ASSERT_EQUAL_UINT32(1, stat_supersede_count);
 }
 
+// A ':' inside a path member does not start the payload: the {CET} supersede reads the
+// payload where decodeAPRS() reads it.
+static void test_w3a_cet_supersede_mit_doppelpunkt_im_pfad(void)
+{
+    BuiltFrame old_ = buildTextFrame("*", "{CET}2026-10-24 12:00:10", 0xA2000011UL, "DK5EN-90,DK5:N-98");
+    BuiltFrame new_ = buildTextFrame("*", "{CET}2026-10-24 12:05:10", 0xA2000012UL, "DK5EN-14,DK5:N-98");
+    TEST_ASSERT_EQUAL_INT(0, addTxRingEntry(old_.bytes, old_.len, RING_STATUS_DONE, "rx_relay"));
+    TEST_ASSERT_EQUAL_INT(0, addTxRingEntry(new_.bytes, new_.len, RING_STATUS_DONE, "rx_relay"));
+    TEST_ASSERT_EQUAL_INT(1, txRingDepth());
+    TEST_ASSERT_EQUAL_HEX32(0xA2000012UL, slotMsgId(0));
+    TEST_ASSERT_EQUAL_UINT32(1, stat_supersede_count);
+}
+
 // ---- CSMA-05 (d): csmaRearmOnEnqueue() driven through addTxRingEntry() --------------------
 // A CSMA wait armed for a NORMAL frame is shortened when a CRITICAL own DM is enqueued, on the
 // same anchor, shorten-only; an equal/lower priority or an unarmed wait is left alone.
@@ -3011,6 +3024,79 @@ void test_emcom_ohne_flag_ordnet_wie_zuvor(void)
     }
 }
 
+// FNK-01: the ring records an own user text it evicts.
+static void drainEvicted(void)
+{
+    TxEvictedOwn ev;
+    while(txRingTakeEvictedOwn(&ev)) {}
+}
+
+static void fillAcks(void)
+{
+    for(int i = 0; txRingDepth() < MAX_RING; i++)
+    {
+        BuiltFrame a = buildAckFrame(0x1000 + i);
+        addTxRingEntry(a.bytes, a.len, RING_STATUS_READY, "fill");
+    }
+}
+
+static void addAck(uint32_t id)
+{
+    BuiltFrame a = buildAckFrame(id);
+    TEST_ASSERT_TRUE(addTxRingEntry(a.bytes, a.len, RING_STATUS_READY, "evict") >= 0);
+}
+
+static void test_fnk01_evicted_own_parked_text_gives_one_event(void)
+{
+    drainEvicted();
+    BuiltFrame t = buildTextFrame("9999", "hello", 0x0A0B0C0D);
+    int slot = addTxRingEntry(t.bytes, t.len, RING_STATUS_READY, "own");
+    uint8_t prev = 0;
+    TEST_ASSERT_TRUE(txRingBeginTx(slot, &prev));
+    txRingFinishTx(slot, prev, TXRING_FIN_SENT);
+    fillAcks();
+    addAck(1);
+
+    TxEvictedOwn ev;
+    TEST_ASSERT_TRUE(txRingTakeEvictedOwn(&ev));
+    TEST_ASSERT_EQUAL_HEX32(0x0A0B0C0D, ev.msgId);
+    TEST_ASSERT_EQUAL_STRING("9999", ev.dst);
+    TEST_ASSERT_FALSE(txRingTakeEvictedOwn(&ev));
+}
+
+static void test_fnk01_evicted_foreign_text_gives_no_event(void)
+{
+    drainEvicted();
+    BuiltFrame t = buildTextFrame("9999", "hello", 0x0A0B0C0D, "OE5ABC-1,DK5EN-90");
+    addTxRingEntry(t.bytes, t.len, RING_STATUS_DONE, "rx_relay");
+    fillAcks();
+    addAck(1);
+
+    TxEvictedOwn ev;
+    TEST_ASSERT_FALSE(txRingTakeEvictedOwn(&ev));
+}
+
+// Bound: MAX_RING records wait for the loop task, the oldest are kept.
+static void test_fnk01_events_wait_in_order_up_to_max_ring(void)
+{
+    drainEvicted();
+    for(int i = 0; i < MAX_RING + 3; i++)
+    {
+        BuiltFrame t = buildTextFrame("262", "x", 0x100 + i);
+        TEST_ASSERT_TRUE(addTxRingEntry(t.bytes, t.len, RING_STATUS_READY, "own") >= 0);
+        fillAcks();
+        addAck(0x2000 + i);
+        memset(ringBuffer, 0, sizeof(ringBuffer));
+    }
+    TxEvictedOwn ev;
+    for(int i = 0; i < MAX_RING; i++)
+    {
+        TEST_ASSERT_TRUE(txRingTakeEvictedOwn(&ev));
+        TEST_ASSERT_EQUAL_HEX32(0x100 + i, ev.msgId);
+    }
+    TEST_ASSERT_FALSE(txRingTakeEvictedOwn(&ev));
+}
+
 int main(int argc, char **argv)
 {
     (void)argc; (void)argv;
@@ -3113,6 +3199,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_w1c_cet_neuer_ersetzt_aelteren_anderer_quelle);
     RUN_TEST(test_w1c_cet_aelterer_neuer_frame_wird_verworfen);
     RUN_TEST(test_w1c_cet_ersetzt_keinen_anderen_text);
+    RUN_TEST(test_w3a_cet_supersede_mit_doppelpunkt_im_pfad);
     RUN_TEST(test_w1c_voller_pool_hey_wird_ersetzt_statt_verworfen);
     RUN_TEST(test_w1c_rearm_im_vollen_pool);
     RUN_TEST(test_w1c_rearm_verliert_gegen_ack_oder_laenge);
@@ -3136,5 +3223,8 @@ int main(int argc, char **argv)
     RUN_TEST(test_rearm_retry_relay_bekommt_extra_nichtrelay_nicht);
     RUN_TEST(test_getNextTxSlot_reihenfolge_unveraendert);
     RUN_TEST(test_emcom_ohne_flag_ordnet_wie_zuvor);
+    RUN_TEST(test_fnk01_evicted_own_parked_text_gives_one_event);
+    RUN_TEST(test_fnk01_evicted_foreign_text_gives_no_event);
+    RUN_TEST(test_fnk01_events_wait_in_order_up_to_max_ring);
     return UNITY_END();
 }

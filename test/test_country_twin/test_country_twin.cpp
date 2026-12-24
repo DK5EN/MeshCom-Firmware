@@ -167,6 +167,17 @@ static void test_eu_is_retired_and_runs_as_eu8(void)
     TEST_ASSERT_EQUAL_INT(8, unknown.preamble);
 }
 
+static void test_only_868_has_no_track_frequency(void)
+{
+    for(int code = 0; code <= 16; code++)
+    {
+        CountryProfile p;
+        memset(&p, 0, sizeof(p));
+        if(countryProfile(code, p))
+            TEST_ASSERT_EQUAL_INT_MESSAGE(code != 5, countryHasTrackFreq(p.track_freq), "country");
+    }
+}
+
 static void test_track_freq_is_per_platform_unit(void)
 {
     // RF-09 (OPT-D14): Poland (15) used to carry a bare 434.855f in the shared
@@ -246,6 +257,7 @@ int main(int, char **)
     RUN_TEST(test_ea_uses_the_short_preamble);
     RUN_TEST(test_eu_is_retired_and_runs_as_eu8);
     RUN_TEST(test_track_freq_is_per_platform_unit);
+    RUN_TEST(test_only_868_has_no_track_frequency);
     RUN_TEST(test_table_matches_the_committed_baseline);
     return UNITY_END();
 }

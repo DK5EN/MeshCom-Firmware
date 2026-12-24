@@ -51,7 +51,7 @@ phone B:
 console A:
   save_settings()
   save_settings()
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_atxt: "" -> "hello world"
@@ -63,7 +63,7 @@ console B:
   out| MORE:<--atxt hello world >
   save_settings()
   out| MORE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_atxt: "" -> "hello world"
@@ -74,7 +74,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SA","ATXT":"hello world","SYMID":"/","SYMCD":"#","NAME":"Martin"}\
   save_settings()
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -97,7 +97,7 @@ phone B:
   json| D{"TYP":"SA","ATXT":"hello world","SYMID":"/","SYMCD":"#","NAME":"Martin"}\
   save_settings()
   out| MORE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1435,6 +1435,7 @@ console B:
   save_settings()
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1454,6 +1455,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff 14.1>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1478,6 +1480,7 @@ console B:
   save_settings()
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1497,6 +1500,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff nan>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1599,12 +1603,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--maxv 20.1>
+  out| Wrong MAXV value
+  phone| Wrong MAXV value\
 ### --maxv nan
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--maxv nan>
+  out| Wrong MAXV value
+  phone| Wrong MAXV value\
 ### --setlat 48.2
 console A: as heltec
 console B: as heltec
@@ -1808,6 +1818,7 @@ phone B:
   out| START CHECK:ONE:<--sendpos>
   nodeAltNow()
   sendPosition(39321, 48.1, 32, 11.5, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --postime 299
 console A: as heltec
@@ -2024,7 +2035,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setcall OE1ABCDEF-12>
+  out| Callsign too long, not set (max 9)
+  phone| Callsign too long, not set (max 9)\
 ### --setudpcall DK5EN-12
 console A: as heltec
 console B: as heltec
@@ -2197,6 +2211,7 @@ console A:
   save_settings()
   = bDisplayTrack: false -> true
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 console B: as heltec
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -2213,6 +2228,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -2227,12 +2243,14 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### [bPingSend=1] --track on
 console A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = bDisplayTrack: false -> true
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 console B: as heltec
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -2249,6 +2267,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -2263,6 +2282,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --pingtime 60
 console A: as heltec
 console B: as heltec
@@ -2451,18 +2471,18 @@ phone B:
   json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
 ### --txpower 22
 console A:
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 22
 console B:
   out| START CHECK:ONE:<--txpower 22>
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 22
 phone A:
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2477,7 +2497,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 22>
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2492,57 +2512,57 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 23
 console A:
-  out| 23txpower 23 dBm not between 2 and max 22 dBm
+  out| txpower 23 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 23>
-  out| 23txpower 23 dBm not between 2 and max 22 dBm
+  out| txpower 23 dBm not between 2 and max 22 dBm
 phone A:
-  out| 23txpower 23 dBm not between 2 and max 22 dBm
+  out| txpower 23 dBm not between 2 and max 22 dBm
   phone| txpower 23 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 23>
-  out| 23txpower 23 dBm not between 2 and max 22 dBm
+  out| txpower 23 dBm not between 2 and max 22 dBm
   phone| txpower 23 dBm not between 2 and max 22 dBm\
 ### --txpower -9
 console A:
-  out| -9txpower -9 dBm not between 2 and max 22 dBm
+  out| txpower -9 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -9>
-  out| -9txpower -9 dBm not between 2 and max 22 dBm
+  out| txpower -9 dBm not between 2 and max 22 dBm
 phone A:
-  out| -9txpower -9 dBm not between 2 and max 22 dBm
+  out| txpower -9 dBm not between 2 and max 22 dBm
   phone| txpower -9 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -9>
-  out| -9txpower -9 dBm not between 2 and max 22 dBm
+  out| txpower -9 dBm not between 2 and max 22 dBm
   phone| txpower -9 dBm not between 2 and max 22 dBm\
 ### --txpower -10
 console A:
-  out| -10txpower -10 dBm not between 2 and max 22 dBm
+  out| txpower -10 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -10>
-  out| -10txpower -10 dBm not between 2 and max 22 dBm
+  out| txpower -10 dBm not between 2 and max 22 dBm
 phone A:
-  out| -10txpower -10 dBm not between 2 and max 22 dBm
+  out| txpower -10 dBm not between 2 and max 22 dBm
   phone| txpower -10 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -10>
-  out| -10txpower -10 dBm not between 2 and max 22 dBm
+  out| txpower -10 dBm not between 2 and max 22 dBm
   phone| txpower -10 dBm not between 2 and max 22 dBm\
 ### --txpower 17
 console A:
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 17
 console B:
   out| START CHECK:ONE:<--txpower 17>
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 17
 phone A:
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2557,7 +2577,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 17>
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2572,18 +2592,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 18
 console A:
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 18
 console B:
   out| START CHECK:ONE:<--txpower 18>
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 18
 phone A:
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2598,7 +2618,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 18>
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2613,18 +2633,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 19
 console A:
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 19
 console B:
   out| START CHECK:ONE:<--txpower 19>
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 19
 phone A:
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2639,7 +2659,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 19>
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2654,18 +2674,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 20
 console A:
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 20
 console B:
   out| START CHECK:ONE:<--txpower 20>
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 20
 phone A:
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2680,7 +2700,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 20>
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2695,18 +2715,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 2
 console A:
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 2
 console B:
   out| START CHECK:ONE:<--txpower 2>
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 2
 phone A:
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2721,7 +2741,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 2>
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2736,42 +2756,42 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 1
 console A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 1>
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
 phone A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
   phone| txpower 1 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 1>
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
   phone| txpower 1 dBm not between 2 and max 22 dBm\
 ### --txpower 0
 console A:
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  out| txpower 0 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 0>
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  out| txpower 0 dBm not between 2 and max 22 dBm
 phone A:
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  out| txpower 0 dBm not between 2 and max 22 dBm
   phone| txpower 0 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 0>
-  out| 0txpower 0 dBm not between 2 and max 22 dBm
+  out| txpower 0 dBm not between 2 and max 22 dBm
   phone| txpower 0 dBm not between 2 and max 22 dBm\
 ### --txpower -4
 console A:
-  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  out| txpower -4 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -4>
-  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  out| txpower -4 dBm not between 2 and max 22 dBm
 phone A:
-  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  out| txpower -4 dBm not between 2 and max 22 dBm
   phone| txpower -4 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -4>
-  out| -4txpower -4 dBm not between 2 and max 22 dBm
+  out| txpower -4 dBm not between 2 and max 22 dBm
   phone| txpower -4 dBm not between 2 and max 22 dBm\
 ### --txfreq 433.175
 console A:
@@ -2889,7 +2909,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 62.5>
+  out| txbw 62 kHz not 125 or 250 kHz
+  phone| txbw 62 kHz not 125 or 250 kHz\
 ### --txsf 6
 console A:
   out| set txsf to 6
@@ -2969,12 +2992,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 13>
+  out| txsf 13 only 6 to 12
+  phone| txsf 13 only 6 to 12\
 ### --txcr 4
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 4>
+  out| txcr 4 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 4 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 6
 console A:
   out| set txcr to 6
@@ -3029,12 +3058,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 9>
+  out| txcr 9 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 9 only 5 to 8 (4/5 to 4/8)\
 ### --setctry EU8
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry EU8>
+  out| Country not allowed <8>
+  phone| Country not allowed <8>\
 ### --setctry US
 console A: as heltec
 console B: as heltec
@@ -3049,7 +3084,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 77>
+  out| Country not allowed <77>
+  phone| Country not allowed <77>\
 ### --specstart 432.0
 console A: as heltec
 console B: as heltec
@@ -3576,7 +3614,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 999.1.1.1>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 192.168.68.1
 console A: as heltec
 console B: as heltec
@@ -4189,7 +4230,7 @@ phone B: as console B
 ### --passwd none
 console A:
   applinkSetPassword("")
-  out| ...net console password cleared (open access)
+  out| ...node password cleared: net console open access, remote management, AppLink and KISS auth off
   ser| [RM];off;passwd_cleared
   rmRuntimeReceiverUnlock()
   save_settings()
@@ -4197,7 +4238,7 @@ console B:
   out| START CHECK:ONE:<--passwd none>
   applinkSetPassword("")
   out| ...AppLink stopped: no password
-  out| ...net console password cleared (open access)
+  out| ...node password cleared: net console open access, remote management, AppLink and KISS auth off
   out| ...KISS auth off: no password
   ser| [RM];off;passwd_cleared
   rmRuntimeReceiverUnlock()
@@ -4558,12 +4599,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 99999>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 0abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 0abc>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --webtimer 0
 console A: as heltec
 console B: as heltec
@@ -5484,7 +5531,12 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setio clear>
+  save_settings()
+  setupMCP23017()
+  out| setio cleared: all pins input, outputs off
+  phone| setio cleared: all pins input, outputs off\
 ### [node_mcp17io=1] --setout A0 on
 console A: as heltec
 console B: as heltec
@@ -6215,6 +6267,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele>
   nodeAltNow()
   sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendhey
 console A: as heltec
@@ -6232,6 +6285,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack>
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --storecall DK5EN-14
 console A: as heltec
@@ -7732,12 +7786,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setcall DK5ENXX-012>
+  out| Callsign too long, not set (max 9)
+  phone| Callsign too long, not set (max 9)\
 ### --setcall DK5ENXXX-99
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setcall DK5ENXXX-99>
+  out| Callsign too long, not set (max 9)
+  phone| Callsign too long, not set (max 9)\
 ### [blockListSave()=0] --blockcall DK5EN-14,DK5EN-90
 console A: as heltec
 console B: as heltec
@@ -8248,18 +8308,18 @@ phone B:
   out| ...wrong command --ntpsync
 ### [mc5PhaseActive()=1] --txpower 5
 console A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 console B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -8274,7 +8334,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -8289,18 +8349,18 @@ phone B:
   = node_sf: 0 -> 11
 ### [serialLoraTxBusy()=1] --txpower 5
 console A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 console B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -8315,7 +8375,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -8795,7 +8855,10 @@ phone B: as console A
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 1234567>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### [bGPSON=1] --setpress
 console A: as heltec
 console B: as heltec
@@ -9408,6 +9471,467 @@ phone B:
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
   json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
+### --cleanflash off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--cleanflash off>
+  out| cleanflash off is not a command, nothing done
+  phone| cleanflash off is not a command, nothing done\
+### --reboot off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--reboot off>
+  out| reboot off is not a command, nothing done
+  phone| reboot off is not a command, nothing done\
+### --reboot now
+console A:
+  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+console B:
+  out| START CHECK:ONE:<--reboot now>
+  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+phone A:
+  phone| --reboot now\
+  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+  = bRxFromPhone: false -> true
+phone B:
+  out| START CHECK:ONE:<--reboot now>
+  phone| --reboot now\
+  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+  = bRxFromPhone: false -> true
+### --deepsleep off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep off>
+  out| deepsleep off is not a command, nothing done
+  phone| deepsleep off is not a command, nothing done\
+### --ota-update off
+console A:
+  out| 
+  out| ...wrong command --ota-update off
+console B:
+  out| START CHECK:ONE:<--ota-update off>
+  out| 
+  out| ...wrong command --ota-update off
+phone A:
+  phone| --wrong command --ota-update off
+  out| 
+  out| ...wrong command --ota-update off
+phone B:
+  out| START CHECK:ONE:<--ota-update off>
+  phone| --wrong command --ota-update off
+  out| 
+  out| ...wrong command --ota-update off
+### --all off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--all off>
+  out| all off is not a command, nothing done
+  phone| all off is not a command, nothing done\
+### --all on
+console A:
+  out| all on
+  save_settings()
+  = bPosDisplay: false -> true
+  = node_sset: 0 -> 4
+console B: as heltec
+phone A:
+  out| all on
+  phone| --all on\
+  save_settings()
+  = bPosDisplay: false -> true
+  = node_sset: 0 -> 4
+phone B:
+  out| START CHECK:ONE:<--all on>
+  out| all on
+  phone| --all on\
+  save_settings()
+### --msg off
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--msg off>
+  out| msg off is not a command, nothing done
+  phone| msg off is not a command, nothing done\
+### --webpwd 1234567890123456789
+console A: as heltec
+console B: as heltec
+phone A:
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+phone B:
+  out| START CHECK:ONE:<--webpwd 1234567890123456789>
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+### --webpwd 12345678901234567890
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd 12345678901234567890>
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+### --webpwd ääääääääää
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4>
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+### --passwd NONE
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--passwd NONE>
+  out| passwd: write none in lower case to clear, not changed
+  phone| passwd: write none in lower case to clear, not changed\
+### --webpwd None
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--webpwd None>
+  out| webpwd: write none in lower case to clear, not changed
+  phone| webpwd: write none in lower case to clear, not changed\
+### --setssid None
+console A:
+  out| 
+  out| ...wrong command --setssid None
+console B:
+  out| START CHECK:ONE:<--setssid None>
+  out| 
+  out| ...wrong command --setssid None
+phone A:
+  phone| --wrong command --setssid None
+  out| 
+  out| ...wrong command --setssid None
+phone B:
+  out| START CHECK:ONE:<--setssid None>
+  phone| --wrong command --setssid None
+  out| 
+  out| ...wrong command --setssid None
+### --setpwd NONE
+console A:
+  out| 
+  out| ...wrong command --setpwd NONE
+console B:
+  out| START CHECK:ONE:<--setpwd NONE>
+  out| 
+  out| ...wrong command --setpwd NONE
+phone A:
+  phone| --wrong command --setpwd NONE
+  out| 
+  out| ...wrong command --setpwd NONE
+phone B:
+  out| START CHECK:ONE:<--setpwd NONE>
+  phone| --wrong command --setpwd NONE
+  out| 
+  out| ...wrong command --setpwd NONE
+### --setownms 255.0.255.0
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--setownms 255.0.255.0>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
+### --setowndns 0.0.0.0
+console A:
+  save_settings()
+  out| Auto. Reboot after 15 sec.\
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:ONE:<--setowndns 0.0.0.0>
+  save_settings()
+  out| Auto. Reboot after 15 sec.\
+  = rebootAuto: 0 -> 1015000
+phone A: as heltec
+phone B: as console B
+### --setowndns  9.9.9.9 
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B: as console B
+### --setownip none --setowngw none --setownms none --setowndns none --setownntp none
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B: as console B
+### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:MORE:<--setownip 192.0.2.10 >
+  save_settings()
+  out| MORE:<--setowngw 192.0.2.999 >
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
+  out| MORE:<--setownms 255.255.255.0>
+  save_settings()
+  = node_ownip: "" -> "192.0.2.10"
+  = node_ownms: "" -> "255.255.255.0"
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:MORE:<--setcall DK5EN-7 >
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  out| MORE:<--setownip 192.0.2.6 >
+  save_settings()
+  out| Auto. Reboot after 15 sec.MORE:<--setowngw 192.0.2.999>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved, restart cancelled. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved, restart cancelled. Correct it before the next restart\
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_ownip: "192.0.2.5" -> "192.0.2.6"
+  = node_short: "XXX40" -> "5EN40"
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:MORE:<--setowngw 192.0.2.999 >
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
+  out| MORE:<--setownms 255.255.0.0>
+  save_settings()
+  = node_ownms: "255.255.255.0" -> "255.255.0.0"
+### --button gpio 38
+console A:
+  out| button gpio 38 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--button gpio 38>
+  out| button gpio 38 refused: forbidden
+phone A: as console A
+phone B: as console B
+### --button gpio 4
+console A: as heltec
+console B: as heltec
+phone A:
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":4}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  = node_button_pin: 0 -> 4
+phone B:
+  out| START CHECK:ONE:<--button gpio 4>
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":4}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true}\
+  = node_button_pin: 0 -> 4
+### [posSendDone()=1] --sendpos
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendpos>
+  nodeAltNow()
+  sendPosition(39321, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  phone| --posted\
+### [posSendDone()=0] --sendpos
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendpos>
+  nodeAltNow()
+  sendPosition(39321, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  out| sendpos: nothing sent (no position, 30 s spacing or TX queue full)
+  phone| sendpos: nothing sent (no position, 30 s spacing or TX queue full)\
+### [posSendDone()=1] --sendtele
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtele>
+  nodeAltNow()
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  phone| --posted\
+### [posSendDone()=0] --sendtele
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtele>
+  nodeAltNow()
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  out| sendtele: nothing sent (no position, 30 s spacing or TX queue full)
+  phone| sendtele: nothing sent (no position, 30 s spacing or TX queue full)\
+### [posSendDone()=1 bDisplayTrack=1] --sendtrack
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtrack>
+  nodeAltNow()
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  phone| --posted\
+### [posSendDone()=0 bDisplayTrack=1] --sendtrack
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtrack>
+  nodeAltNow()
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  out| sendtrack: nothing sent (no position, 30 s spacing or TX queue full)
+  phone| sendtrack: nothing sent (no position, 30 s spacing or TX queue full)\
+### [posSendDone()=0 bDisplayTrack=0] --sendtrack
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtrack>
+  nodeAltNow()
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  out| sendtrack: nothing sent, TRACK is off
+  phone| sendtrack: nothing sent, TRACK is off\
+### [posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendtrack>
+  nodeAltNow()
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
+  out| sendtrack: nothing sent, no LoRa-APRS frequency for this country
+  phone| sendtrack: nothing sent, no LoRa-APRS frequency for this country\
+### [sendHeyShot()=1] --sendhey
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendhey>
+  sendHeyShot()
+  phone| --posted\
+### [sendHeyShot()=0] --sendhey
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendhey>
+  sendHeyShot()
+  out| sendhey: nothing sent, less than 30 s since the last one
+  phone| sendhey: nothing sent, less than 30 s since the last one\
+### [node_call=DK5EN-1 node_pingtime=60] --sendhey
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--sendhey>
+  out| sendhey: nothing sent, HEY is off in ping mode
+  phone| sendhey: nothing sent, HEY is off in ping mode\
+### [bMCP23017=1] --setio clear
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--setio clear>
+  save_settings()
+  setupMCP23017()
+  out| setio cleared: all pins input, outputs off
+  phone| setio cleared: all pins input, outputs off\
 ### --utcoff -12.1
 console A: as heltec
 console B:
@@ -9416,6 +9940,7 @@ console B:
   save_settings()
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -9435,6 +9960,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff -12.1>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -9713,7 +10239,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--maxv -0.1>
+  out| Wrong MAXV value
+  phone| Wrong MAXV value\
 ### --maxv 0
 console A:
   setMaxBatt(0)
@@ -9900,7 +10429,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio 100>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --analog gpio 98
 console A: as heltec
 console B: as heltec
@@ -10030,7 +10562,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 8>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --lowbattsleep 2
 console A: as heltec
 console B: as heltec
@@ -10216,12 +10751,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 6>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 7
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 7>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 100000
 console A: as heltec
 console B: as heltec
@@ -10286,7 +10827,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 1000000>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --posprec -1
 console A: as heltec
 console B: as heltec
@@ -10914,22 +11458,34 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 124>
+  out| txbw 124 kHz not 125 or 250 kHz
+  phone| txbw 124 kHz not 125 or 250 kHz\
 ### --txbw 126
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 126>
+  out| txbw 126 kHz not 125 or 250 kHz
+  phone| txbw 126 kHz not 125 or 250 kHz\
 ### --txbw 249
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 249>
+  out| txbw 249 kHz not 125 or 250 kHz
+  phone| txbw 249 kHz not 125 or 250 kHz\
 ### --txbw 251
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 251>
+  out| txbw 251 kHz not 125 or 250 kHz
+  phone| txbw 251 kHz not 125 or 250 kHz\
 ### --txsf 11
 console A:
   out| set txsf to 11
@@ -20078,87 +20634,138 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 1>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 5>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 12>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 300>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode -1>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 99999999>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode abc>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 7x>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 1.5>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 433.175>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode on>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode off>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode none
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode none>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode auto>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode DK5EN-90>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode 192.168.68.1>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--btcode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Wrong BT Code only >= 100000 and <= 999999
+  phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btn 
 console A: as heltec
 console B: as heltec
@@ -20381,22 +20988,34 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio 300>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio -1>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio 99999999>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio abc>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio 7x
 console A: as heltec
 console B: as heltec
@@ -20425,42 +21044,66 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio 433.175>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio on>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio off>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio none
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio none>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio auto>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio DK5EN-90>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio 192.168.68.1>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
 ### --button off
 console A: as heltec
 console B: as heltec
@@ -20982,6 +21625,7 @@ phone B:
   out| ...wrong command --chatfont xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### --cleanflash
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -20990,6 +21634,7 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -20997,6 +21642,8 @@ console B:
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -21007,6 +21654,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -21017,6 +21666,7 @@ phone B:
   = node_cleanflash: 0 -> 1
 ### --cleanflash 1
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -21025,6 +21675,7 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash 1>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -21032,6 +21683,8 @@ console B:
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -21042,6 +21695,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash 1>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -21052,6 +21707,7 @@ phone B:
   = node_cleanflash: 0 -> 1
 ### --cleanflash abc
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -21060,6 +21716,7 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash abc>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
@@ -21067,6 +21724,8 @@ console B:
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -21077,6 +21736,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash abc>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
@@ -24886,7 +25547,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug abc>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug 7x
 console A: as heltec
 console B: as heltec
@@ -24939,17 +25603,26 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug none>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug auto>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug DK5EN-90>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug 192.168.68.1
 console A: as heltec
 console B: as heltec
@@ -24964,7 +25637,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug 0 1
 console A: as heltec
 console B: as heltec
@@ -25049,7 +25725,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug offx>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsdebug on 1
 console A: as heltec
 console B: as heltec
@@ -25074,7 +25753,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--gpsdebug onx>
+  out| Wrong GPSDEBUG value
+  phone| Wrong GPSDEBUG value\
 ### --gpsfilter off
 console A:
   gpsPosFilterSetEnabled(false)
@@ -26180,7 +26862,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -26407,7 +27089,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -26636,7 +27318,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -26863,7 +27545,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -27092,7 +27774,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -27319,7 +28001,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -27488,7 +28170,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax 0>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax 1
 console A: as heltec
 console B: as heltec
@@ -27538,17 +28223,26 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax 300>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax -1>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax 99999999>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax abc
 console A: as heltec
 console B: as heltec
@@ -27591,7 +28285,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax 433.175>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax on
 console A: as heltec
 console B: as heltec
@@ -27636,7 +28333,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--imax 192.168.68.1>
+  out| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9
+  phone| INA226 maxCurrent 0.01 .. 20.00 A for R(shunt) 0.002 \xce\xa9\
 ### --imax xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -29260,22 +29960,34 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 12>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 300>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp -1>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 99999999>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp abc
 console A: as heltec
 console B: as heltec
@@ -29314,7 +30026,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 433.175>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp on
 console A: as heltec
 console B: as heltec
@@ -29359,7 +30074,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--isamp 192.168.68.1>
+  out| INA226 Samples 0...7
+  phone| INA226 Samples 0...7\
 ### --isamp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -31273,7 +31991,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--maxv>
+  out| Wrong MAXV value
+  phone| Wrong MAXV value\
 ### --maxv 1
 console A:
   setMaxBatt(1000)
@@ -31302,7 +32023,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--maxv abc>
+  out| Wrong MAXV value
+  phone| Wrong MAXV value\
 ### --maxvx
 console A: as heltec
 console B: as heltec
@@ -37617,6 +38341,7 @@ phone B:
   out| START CHECK:ONE:<--sendpos>
   nodeAltNow()
   sendPosition(39321, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendpos 1
 console A: as heltec
@@ -37626,6 +38351,7 @@ phone B:
   out| START CHECK:ONE:<--sendpos 1>
   nodeAltNow()
   sendPosition(39321, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendpos abc
 console A: as heltec
@@ -37635,6 +38361,7 @@ phone B:
   out| START CHECK:ONE:<--sendpos abc>
   nodeAltNow()
   sendPosition(39321, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendposx
 console A: as heltec
@@ -37653,6 +38380,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele 1>
   nodeAltNow()
   sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendtele abc
 console A: as heltec
@@ -37662,6 +38390,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele abc>
   nodeAltNow()
   sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendtelex
 console A: as heltec
@@ -37680,6 +38409,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack 1>
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendtrack abc
 console A: as heltec
@@ -37689,6 +38419,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack abc>
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  posSendDone()
   phone| --posted\
 ### --sendtrackx
 console A: as heltec
@@ -38379,12 +39110,18 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setcall 192.168.68.1>
+  out| Callsign too long, not set (max 9)
+  phone| Callsign too long, not set (max 9)\
 ### --setcall xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setcall xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Callsign too long, not set (max 9)
+  phone| Callsign too long, not set (max 9)\
 ### --setcont off
 console A: as heltec
 console B: as heltec
@@ -38461,42 +39198,66 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 0>
+  out| Country not allowed <8>
+  phone| Country not allowed <8>\
 ### --setctry 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 5>
+  out| Country not allowed <5>
+  phone| Country not allowed <5>\
 ### --setctry 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 12>
+  out| Country not allowed <12>
+  phone| Country not allowed <12>\
 ### --setctry 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 300>
+  out| Country not allowed <300>
+  phone| Country not allowed <300>\
 ### --setctry -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry -1>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 99999999>
+  out| Country not allowed <99999999>
+  phone| Country not allowed <99999999>\
 ### --setctry abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry abc>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 7x>
+  out| Country not allowed <7>
+  phone| Country not allowed <7>\
 ### --setctry 1.5
 console A: as heltec
 console B: as heltec
@@ -38506,42 +39267,66 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 433.175>
+  out| Country not allowed <433>
+  phone| Country not allowed <433>\
 ### --setctry on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry on>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry off>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry none
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry none>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry auto>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry DK5EN-90>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setctry 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry 192.168.68.1>
+  out| Country not allowed <192>
+  phone| Country not allowed <192>\
 ### --setctry xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setctry xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Country not allowed <-1>
+  phone| Country not allowed <-1>\
 ### --setgrc 1
 console A: as heltec
 console B: as heltec
@@ -38997,12 +39782,22 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setio clear 1>
+  save_settings()
+  setupMCP23017()
+  out| setio cleared: all pins input, outputs off
+  phone| setio cleared: all pins input, outputs off\
 ### --setio clear abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setio clear abc>
+  save_settings()
+  setupMCP23017()
+  out| setio cleared: all pins input, outputs off
+  phone| setio cleared: all pins input, outputs off\
 ### --setio clearx
 console A: as heltec
 console B: as heltec
@@ -40143,67 +40938,106 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 0>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 1>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 5>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 12>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 300>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns -1>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 99999999>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns abc>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 7x>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 1.5>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns 433.175>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns on>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns off>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns none
 console A: as heltec
 console B: as heltec
@@ -40213,12 +41047,18 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns auto>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns DK5EN-90>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowndns 192.168.68.1
 console A: as heltec
 console B: as heltec
@@ -40228,7 +41068,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowndns: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 
 console A: as heltec
 console B: as heltec
@@ -40242,67 +41085,106 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 0>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 1>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 5>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 12>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 300>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw -1>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 99999999>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw abc>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 7x>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 1.5>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 433.175>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw on>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw off>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw none
 console A: as heltec
 console B: as heltec
@@ -40312,17 +41194,26 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw auto>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw DK5EN-90>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setowngw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 
 console A: as heltec
 console B: as heltec
@@ -40336,77 +41227,122 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 0>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 1>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 5>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 12>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 300>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip -1>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 99999999>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip abc>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 7x>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 1.5>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 433.175>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip on>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip off>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip auto
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip auto>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip DK5EN-90>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownip 192.168.68.1
 console A: as heltec
 console B: as heltec
@@ -40416,7 +41352,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownip: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 
 console A: as heltec
 console B: as heltec
@@ -40430,67 +41369,106 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 0>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 1>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 5>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 12>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 300>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms -1>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 99999999>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms abc>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 7x
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 7x>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 1.5>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 433.175>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms on
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms on>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms off
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms off>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms none
 console A: as heltec
 console B: as heltec
@@ -40500,22 +41478,34 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms auto>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms DK5EN-90
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms DK5EN-90>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms 192.168.68.1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 192.168.68.1>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownms xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setownms: not a valid IPv4 netmask (a.b.c.d or none), not saved. Correct it before the next restart\
 ### --setownntp 
 console A: as heltec
 console B: as heltec
@@ -41982,17 +42972,23 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--showi2c>
+  scanI2C()
 ### --showi2c 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--showi2c 1>
+  scanI2C()
 ### --showi2c abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--showi2c abc>
+  scanI2C()
 ### --showi2cx
 console A: as heltec
 console B: as heltec
@@ -42135,37 +43131,58 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 0>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 1>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 5>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 12>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 300>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt -1>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 99999999>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt abc
 console A: as heltec
 console B: as heltec
@@ -42178,17 +43195,26 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 7x>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 1.5>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 433.175>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt on
 console A: as heltec
 console B: as heltec
@@ -42233,7 +43259,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--shunt 192.168.68.1>
+  out| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9
+  phone| INA226 Rs (shunt) 0.001 .. 0.500 \xce\xa9\
 ### --shunt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -47183,6 +48212,7 @@ console A:
   save_settings()
   = bDisplayTrack: false -> true
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 console B: as heltec
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -47199,6 +48229,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -47213,12 +48244,14 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track on abc
 console A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = bDisplayTrack: false -> true
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 console B: as heltec
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -47235,6 +48268,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -47249,6 +48283,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track onx
 console A: as heltec
 console B: as heltec
@@ -47271,37 +48306,58 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 0>
+  out| txbw 0 kHz not 125 or 250 kHz
+  phone| txbw 0 kHz not 125 or 250 kHz\
 ### --txbw 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 1>
+  out| txbw 1 kHz not 125 or 250 kHz
+  phone| txbw 1 kHz not 125 or 250 kHz\
 ### --txbw 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 5>
+  out| txbw 5 kHz not 125 or 250 kHz
+  phone| txbw 5 kHz not 125 or 250 kHz\
 ### --txbw 12
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 12>
+  out| txbw 12 kHz not 125 or 250 kHz
+  phone| txbw 12 kHz not 125 or 250 kHz\
 ### --txbw 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 300>
+  out| txbw 300 kHz not 125 or 250 kHz
+  phone| txbw 300 kHz not 125 or 250 kHz\
 ### --txbw -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw -1>
+  out| txbw -1 kHz not 125 or 250 kHz
+  phone| txbw -1 kHz not 125 or 250 kHz\
 ### --txbw 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 99999999>
+  out| txbw 100000000 kHz not 125 or 250 kHz
+  phone| txbw 100000000 kHz not 125 or 250 kHz\
 ### --txbw abc
 console A: as heltec
 console B: as heltec
@@ -47314,17 +48370,26 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 7x>
+  out| txbw 7 kHz not 125 or 250 kHz
+  phone| txbw 7 kHz not 125 or 250 kHz\
 ### --txbw 1.5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 1.5>
+  out| txbw 2 kHz not 125 or 250 kHz
+  phone| txbw 2 kHz not 125 or 250 kHz\
 ### --txbw 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 433.175>
+  out| txbw 433 kHz not 125 or 250 kHz
+  phone| txbw 433 kHz not 125 or 250 kHz\
 ### --txbw on
 console A: as heltec
 console B: as heltec
@@ -47369,7 +48434,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txbw 192.168.68.1>
+  out| txbw 192 kHz not 125 or 250 kHz
+  phone| txbw 192 kHz not 125 or 250 kHz\
 ### --txbw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -47463,12 +48531,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 0>
+  out| txcr 0 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 0 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 1>
+  out| txcr 1 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 1 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 5
 console A:
   out| set txcr to 5
@@ -47498,22 +48572,34 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 12>
+  out| txcr 12 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 12 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 300>
+  out| txcr 300 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 300 only 5 to 8 (4/5 to 4/8)\
 ### --txcr -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr -1>
+  out| txcr -1 only 5 to 8 (4/5 to 4/8)
+  phone| txcr -1 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 99999999>
+  out| txcr 99999999 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 99999999 only 5 to 8 (4/5 to 4/8)\
 ### --txcr abc
 console A: as heltec
 console B: as heltec
@@ -47551,12 +48637,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 1.5>
+  out| txcr 1 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 1 only 5 to 8 (4/5 to 4/8)\
 ### --txcr 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 433.175>
+  out| txcr 433 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 433 only 5 to 8 (4/5 to 4/8)\
 ### --txcr on
 console A: as heltec
 console B: as heltec
@@ -47601,7 +48693,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txcr 192.168.68.1>
+  out| txcr 192 only 5 to 8 (4/5 to 4/8)
+  phone| txcr 192 only 5 to 8 (4/5 to 4/8)\
 ### --txcr xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -47766,18 +48861,18 @@ phone B:
   out| ...wrong command --txpower
 ### --txpower 5
 console A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 console B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 5
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47792,7 +48887,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47807,18 +48902,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 12
 console A:
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 12
 console B:
   out| START CHECK:ONE:<--txpower 12>
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 12
 phone A:
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47833,7 +48928,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 12>
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47848,42 +48943,42 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 300
 console A:
-  out| 300txpower 300 dBm not between 2 and max 22 dBm
+  out| txpower 300 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 300>
-  out| 300txpower 300 dBm not between 2 and max 22 dBm
+  out| txpower 300 dBm not between 2 and max 22 dBm
 phone A:
-  out| 300txpower 300 dBm not between 2 and max 22 dBm
+  out| txpower 300 dBm not between 2 and max 22 dBm
   phone| txpower 300 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 300>
-  out| 300txpower 300 dBm not between 2 and max 22 dBm
+  out| txpower 300 dBm not between 2 and max 22 dBm
   phone| txpower 300 dBm not between 2 and max 22 dBm\
 ### --txpower -1
 console A:
-  out| -1txpower -1 dBm not between 2 and max 22 dBm
+  out| txpower -1 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -1>
-  out| -1txpower -1 dBm not between 2 and max 22 dBm
+  out| txpower -1 dBm not between 2 and max 22 dBm
 phone A:
-  out| -1txpower -1 dBm not between 2 and max 22 dBm
+  out| txpower -1 dBm not between 2 and max 22 dBm
   phone| txpower -1 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -1>
-  out| -1txpower -1 dBm not between 2 and max 22 dBm
+  out| txpower -1 dBm not between 2 and max 22 dBm
   phone| txpower -1 dBm not between 2 and max 22 dBm\
 ### --txpower 99999999
 console A:
-  out| 99999999txpower 99999999 dBm not between 2 and max 22 dBm
+  out| txpower 99999999 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 99999999>
-  out| 99999999txpower 99999999 dBm not between 2 and max 22 dBm
+  out| txpower 99999999 dBm not between 2 and max 22 dBm
 phone A:
-  out| 99999999txpower 99999999 dBm not between 2 and max 22 dBm
+  out| txpower 99999999 dBm not between 2 and max 22 dBm
   phone| txpower 99999999 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 99999999>
-  out| 99999999txpower 99999999 dBm not between 2 and max 22 dBm
+  out| txpower 99999999 dBm not between 2 and max 22 dBm
   phone| txpower 99999999 dBm not between 2 and max 22 dBm\
 ### --txpower abc
 console A: as heltec
@@ -47895,18 +48990,18 @@ phone B:
   phone| txpower: <abc> is not a number\
 ### --txpower 7x
 console A:
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 7
 console B:
   out| START CHECK:ONE:<--txpower 7x>
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 7
 phone A:
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47921,7 +49016,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 7x>
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -47936,29 +49031,29 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 1.5
 console A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 1.5>
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
 phone A:
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
   phone| txpower 1 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 1.5>
-  out| 1txpower 1 dBm not between 2 and max 22 dBm
+  out| txpower 1 dBm not between 2 and max 22 dBm
   phone| txpower 1 dBm not between 2 and max 22 dBm\
 ### --txpower 433.175
 console A:
-  out| 433txpower 433 dBm not between 2 and max 22 dBm
+  out| txpower 433 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 433.175>
-  out| 433txpower 433 dBm not between 2 and max 22 dBm
+  out| txpower 433 dBm not between 2 and max 22 dBm
 phone A:
-  out| 433txpower 433 dBm not between 2 and max 22 dBm
+  out| txpower 433 dBm not between 2 and max 22 dBm
   phone| txpower 433 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 433.175>
-  out| 433txpower 433 dBm not between 2 and max 22 dBm
+  out| txpower 433 dBm not between 2 and max 22 dBm
   phone| txpower 433 dBm not between 2 and max 22 dBm\
 ### --txpower on
 console A: as heltec
@@ -48002,16 +49097,16 @@ phone B:
   phone| txpower: <DK5EN-90> is not a number\
 ### --txpower 192.168.68.1
 console A:
-  out| 192txpower 192 dBm not between 2 and max 22 dBm
+  out| txpower 192 dBm not between 2 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
-  out| 192txpower 192 dBm not between 2 and max 22 dBm
+  out| txpower 192 dBm not between 2 and max 22 dBm
 phone A:
-  out| 192txpower 192 dBm not between 2 and max 22 dBm
+  out| txpower 192 dBm not between 2 and max 22 dBm
   phone| txpower 192 dBm not between 2 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
-  out| 192txpower 192 dBm not between 2 and max 22 dBm
+  out| txpower 192 dBm not between 2 and max 22 dBm
   phone| txpower 192 dBm not between 2 and max 22 dBm\
 ### --txpower xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
@@ -48034,32 +49129,50 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 0>
+  out| txsf 0 only 6 to 12
+  phone| txsf 0 only 6 to 12\
 ### --txsf 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 1>
+  out| txsf 1 only 6 to 12
+  phone| txsf 1 only 6 to 12\
 ### --txsf 5
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 5>
+  out| txsf 5 only 6 to 12
+  phone| txsf 5 only 6 to 12\
 ### --txsf 300
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 300>
+  out| txsf 300 only 6 to 12
+  phone| txsf 300 only 6 to 12\
 ### --txsf -1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf -1>
+  out| txsf -1 only 6 to 12
+  phone| txsf -1 only 6 to 12\
 ### --txsf 99999999
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 99999999>
+  out| txsf 99999999 only 6 to 12
+  phone| txsf 99999999 only 6 to 12\
 ### --txsf abc
 console A: as heltec
 console B: as heltec
@@ -48097,12 +49210,18 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 1.5>
+  out| txsf 1 only 6 to 12
+  phone| txsf 1 only 6 to 12\
 ### --txsf 433.175
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 433.175>
+  out| txsf 433 only 6 to 12
+  phone| txsf 433 only 6 to 12\
 ### --txsf on
 console A: as heltec
 console B: as heltec
@@ -48147,7 +49266,10 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--txsf 192.168.68.1>
+  out| txsf 192 only 6 to 12
+  phone| txsf 192 only 6 to 12\
 ### --txsf xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -49144,6 +50266,7 @@ console B:
   save_settings()
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -49163,6 +50286,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -49232,6 +50356,7 @@ console B:
   save_settings()
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -49251,6 +50376,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff abc>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -50874,36 +52000,32 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 phone B:
   out| START CHECK:ONE:<--webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","POSPRE":0}\
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 ### --webserver off
 console A: as heltec
 console B: as heltec

@@ -55,7 +55,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SA","ATXT":"hello world","SYMID":"/","SYMCD":"#","NAME":"Martin"}\
   save_settings()
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -78,7 +78,7 @@ phone B:
   json| D{"TYP":"SA","ATXT":"hello world","SYMID":"/","SYMCD":"#","NAME":"Martin"}\
   save_settings()
   out| MORE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1216,6 +1216,7 @@ console A: as rak4631
 console B: as rak4631
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1235,6 +1236,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff 14.1>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1256,6 +1258,7 @@ console A: as rak4631
 console B: as rak4631
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1275,6 +1278,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff nan>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1691,6 +1695,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -1705,6 +1710,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### [bPingSend=1] --track on
 console A: as rak4631
 console B: as rak4631
@@ -1723,6 +1729,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -1737,6 +1744,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --pingtime 60
 as rak4631
 ### --pingtime 1
@@ -1829,7 +1837,7 @@ as rak4631
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1844,7 +1852,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 22>
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1859,48 +1867,48 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 23
 console A:
-  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  out| txpower 23 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 23>
-  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  out| txpower 23 dBm not between 1 and max 22 dBm
 phone A:
-  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  out| txpower 23 dBm not between 1 and max 22 dBm
   phone| txpower 23 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 23>
-  out| 23txpower 23 dBm not between 1 and max 22 dBm
+  out| txpower 23 dBm not between 1 and max 22 dBm
   phone| txpower 23 dBm not between 1 and max 22 dBm\
 ### --txpower -9
 console A:
-  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  out| txpower -9 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -9>
-  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  out| txpower -9 dBm not between 1 and max 22 dBm
 phone A:
-  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  out| txpower -9 dBm not between 1 and max 22 dBm
   phone| txpower -9 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -9>
-  out| -9txpower -9 dBm not between 1 and max 22 dBm
+  out| txpower -9 dBm not between 1 and max 22 dBm
   phone| txpower -9 dBm not between 1 and max 22 dBm\
 ### --txpower -10
 console A:
-  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  out| txpower -10 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -10>
-  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  out| txpower -10 dBm not between 1 and max 22 dBm
 phone A:
-  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  out| txpower -10 dBm not between 1 and max 22 dBm
   phone| txpower -10 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -10>
-  out| -10txpower -10 dBm not between 1 and max 22 dBm
+  out| txpower -10 dBm not between 1 and max 22 dBm
   phone| txpower -10 dBm not between 1 and max 22 dBm\
 ### --txpower 17
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1915,7 +1923,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 17>
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1932,7 +1940,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1947,7 +1955,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 18>
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1964,7 +1972,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1979,7 +1987,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 19>
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1996,7 +2004,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2011,7 +2019,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 20>
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2028,7 +2036,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2043,7 +2051,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 2>
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2058,18 +2066,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 1
 console A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 1
 console B:
   out| START CHECK:ONE:<--txpower 1>
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 1
 phone A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2084,7 +2092,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 1>
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2099,29 +2107,29 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 0
 console A:
-  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  out| txpower 0 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 0>
-  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  out| txpower 0 dBm not between 1 and max 22 dBm
 phone A:
-  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  out| txpower 0 dBm not between 1 and max 22 dBm
   phone| txpower 0 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 0>
-  out| 0txpower 0 dBm not between 1 and max 22 dBm
+  out| txpower 0 dBm not between 1 and max 22 dBm
   phone| txpower 0 dBm not between 1 and max 22 dBm\
 ### --txpower -4
 console A:
-  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  out| txpower -4 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -4>
-  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  out| txpower -4 dBm not between 1 and max 22 dBm
 phone A:
-  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  out| txpower -4 dBm not between 1 and max 22 dBm
   phone| txpower -4 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -4>
-  out| -4txpower -4 dBm not between 1 and max 22 dBm
+  out| txpower -4 dBm not between 1 and max 22 dBm
   phone| txpower -4 dBm not between 1 and max 22 dBm\
 ### --txfreq 433.175
 as rak4631
@@ -2541,8 +2549,8 @@ console A:
 console B:
   out| START CHECK:ONE:<--setownip 999.1.1.1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 192.168.68.1
 console A:
   out| no ethernet in this build
@@ -3034,14 +3042,14 @@ phone A: as rak4631
 phone B: as rak4631
 ### --passwd none
 console A:
-  out| ...net console password cleared (open access)
+  out| ...node password cleared: net console open access, remote management, AppLink and KISS auth off
   ser| [RM];off;passwd_cleared
   rmRuntimeReceiverUnlock()
   save_settings()
 console B:
   out| START CHECK:ONE:<--passwd none>
   out| ...AppLink stopped: no password
-  out| ...net console password cleared (open access)
+  out| ...node password cleared: net console open access, remote management, AppLink and KISS auth off
   out| ...KISS auth off: no password
   ser| [RM];off;passwd_cleared
   rmRuntimeReceiverUnlock()
@@ -5153,7 +5161,7 @@ as rak4631
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -5168,7 +5176,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -5185,7 +5193,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -5200,7 +5208,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -5970,11 +5978,241 @@ console B:
   sendDisplayHead(true)
 phone A: as rak4631
 phone B: as rak4631
+### --cleanflash off
+as rak4631
+### --reboot off
+as rak4631
+### --reboot now
+console A:
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+console B:
+  out| START CHECK:ONE:<--reboot now>
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+phone A:
+  phone| --reboot now\
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+  = bRxFromPhone: false -> true
+phone B:
+  out| START CHECK:ONE:<--reboot now>
+  phone| --reboot now\
+  delay(3000)
+  flushDeferredCounters()
+  NVIC_SystemReset()
+  = bRxFromPhone: false -> true
+### --deepsleep off
+as rak4631
+### --ota-update off
+as rak4631
+### --all off
+as rak4631
+### --all on
+as rak4631
+### --msg off
+as rak4631
+### --webpwd 1234567890123456789
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--webpwd 1234567890123456789>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --webpwd 12345678901234567890
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--webpwd 12345678901234567890>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --webpwd ääääääääää
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --passwd NONE
+as rak4631
+### --webpwd None
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--webpwd None>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --setssid None
+as rak4631
+### --setpwd NONE
+as rak4631
+### --setownms 255.0.255.0
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--setownms 255.0.255.0>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --setowndns 0.0.0.0
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--setowndns 0.0.0.0>
+  out| no ethernet in this build
+phone A: as rak4631
+phone B: as rak4631
+### --setowndns  9.9.9.9 
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--setowndns  9.9.9.9 >
+  out| no ethernet in this build
+phone A: as rak4631
+phone B: as rak4631
+### --setownip none --setowngw none --setownms none --setowndns none --setownntp none
+console A:
+  out| no ethernet in this build
+  out| no ethernet in this build
+  out| no ethernet in this build
+  out| no ethernet in this build
+  out| no ethernet in this build
+console B:
+  out| START CHECK:MORE:<--setownip none >
+  out| no ethernet in this build
+  out| MORE:<--setowngw none >
+  out| no ethernet in this build
+  out| MORE:<--setownms none >
+  out| no ethernet in this build
+  out| MORE:<--setowndns none >
+  out| no ethernet in this build
+  out| MORE:<--setownntp none>
+  out| no ethernet in this build
+phone A: as rak4631
+phone B: as rak4631
+### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+console A:
+  out| no ethernet in this build
+  out| no ethernet in this build
+  out| no ethernet in this build
+console B:
+  out| START CHECK:MORE:<--setownip 192.0.2.10 >
+  out| no ethernet in this build
+  out| MORE:<--setowngw 192.0.2.999 >
+  out| no ethernet in this build
+  out| MORE:<--setownms 255.255.255.0>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+console A:
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  out| no ethernet in this build
+  out| no ethernet in this build
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_short: "XXX40" -> "5EN40"
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:MORE:<--setcall DK5EN-7 >
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  out| MORE:<--setownip 192.0.2.6 >
+  out| no ethernet in this build
+  out| MORE:<--setowngw 192.0.2.999>
+  out| no ethernet in this build
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_short: "XXX40" -> "5EN40"
+  = rebootAuto: 0 -> 1015000
+phone A: as console A
+phone B: as console B
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+console A:
+  out| no ethernet in this build
+  out| no ethernet in this build
+console B:
+  out| START CHECK:MORE:<--setowngw 192.0.2.999 >
+  out| no ethernet in this build
+  out| MORE:<--setownms 255.255.0.0>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --button gpio 38
+console A:
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  = node_button_pin: 0 -> 38
+console B:
+  out| START CHECK:ONE:<--button gpio 38>
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  = node_button_pin: 0 -> 38
+phone A:
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":38}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+  = node_button_pin: 0 -> 38
+phone B:
+  out| START CHECK:ONE:<--button gpio 38>
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":38}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
+  = node_button_pin: 0 -> 38
+### --button gpio 4
+console A: as rak4631
+console B: as rak4631
+phone A:
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":4}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+  = node_button_pin: 0 -> 4
+phone B:
+  out| START CHECK:ONE:<--button gpio 4>
+  save_settings()
+  out| BUTTON GPIO stored, restart needed to apply
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":4}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
+  = node_button_pin: 0 -> 4
+### [posSendDone()=1] --sendpos
+as rak4631
+### [posSendDone()=0] --sendpos
+as rak4631
+### [posSendDone()=1] --sendtele
+as rak4631
+### [posSendDone()=0] --sendtele
+as rak4631
+### [posSendDone()=1 bDisplayTrack=1] --sendtrack
+as rak4631
+### [posSendDone()=0 bDisplayTrack=1] --sendtrack
+as rak4631
+### [posSendDone()=0 bDisplayTrack=0] --sendtrack
+as rak4631
+### [posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+as rak4631
+### [sendHeyShot()=1] --sendhey
+as rak4631
+### [sendHeyShot()=0] --sendhey
+as rak4631
+### [node_call=DK5EN-1 node_pingtime=60] --sendhey
+as rak4631
+### [bMCP23017=1] --setio clear
+as rak4631
 ### --utcoff -12.1
 console A: as rak4631
 console B: as rak4631
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -5994,6 +6232,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff -12.1>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -10957,6 +11196,7 @@ as rak4631
 as rak4631
 ### --cleanflash
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
@@ -10964,12 +11204,15 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -10979,6 +11222,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -10988,6 +11233,7 @@ phone B:
   = node_cleanflash: 0 -> 1
 ### --cleanflash 1
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
@@ -10995,12 +11241,15 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash 1>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -11010,6 +11259,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash 1>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -11019,6 +11270,7 @@ phone B:
   = node_cleanflash: 0 -> 1
 ### --cleanflash abc
 console A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
@@ -11026,12 +11278,15 @@ console A:
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash abc>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
   delay(2000)
   flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -11041,6 +11296,8 @@ phone A:
   = node_cleanflash: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--cleanflash abc>
+  out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
+  phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
   delay(2000)
@@ -13522,7 +13779,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -13739,7 +13996,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -13958,7 +14215,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -14175,7 +14432,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -14394,7 +14651,7 @@ console A:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -14611,7 +14868,7 @@ console B:
   out| --webserver on/off      web server
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --applink on/off       AppLink (app over LAN, port 8002)
   out| --applink              AppLink status
   out| --udplog on/off         one [UDP] line per datagram
@@ -20556,104 +20813,104 @@ console A:
 console B:
   out| START CHECK:ONE:<--setowndns 0>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 12
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 12>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 300
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 300>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns -1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns -1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 99999999
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 99999999>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns abc
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns abc>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 7x
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 7x>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 1.5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 1.5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 433.175
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns 433.175>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns on
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns on>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns off
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns off>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns none
 console A:
   out| no ethernet in this build
@@ -20668,16 +20925,16 @@ console A:
 console B:
   out| START CHECK:ONE:<--setowndns auto>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns DK5EN-90
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowndns DK5EN-90>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowndns 192.168.68.1
 console A:
   out| no ethernet in this build
@@ -20692,8 +20949,8 @@ console A:
 console B:
   out| START CHECK:ONE:<--setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 
 as rak4631
 ### --setowngw 0
@@ -20702,104 +20959,104 @@ console A:
 console B:
   out| START CHECK:ONE:<--setowngw 0>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 12
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 12>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 300
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 300>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw -1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw -1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 99999999
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 99999999>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw abc
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw abc>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 7x
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 7x>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 1.5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 1.5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw 433.175
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw 433.175>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw on
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw on>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw off
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw off>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw none
 console A:
   out| no ethernet in this build
@@ -20814,24 +21071,24 @@ console A:
 console B:
   out| START CHECK:ONE:<--setowngw auto>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw DK5EN-90
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw DK5EN-90>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setowngw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setowngw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 
 as rak4631
 ### --setownip 0
@@ -20840,120 +21097,120 @@ console A:
 console B:
   out| START CHECK:ONE:<--setownip 0>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 12
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 12>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 300
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 300>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip -1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip -1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 99999999
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 99999999>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip abc
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip abc>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 7x
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 7x>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 1.5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 1.5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 433.175
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip 433.175>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip on
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip on>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip off
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip off>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip auto
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip auto>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip DK5EN-90
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownip DK5EN-90>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownip 192.168.68.1
 console A:
   out| no ethernet in this build
@@ -20968,8 +21225,8 @@ console A:
 console B:
   out| START CHECK:ONE:<--setownip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 
 as rak4631
 ### --setownms 0
@@ -20978,104 +21235,104 @@ console A:
 console B:
   out| START CHECK:ONE:<--setownms 0>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 12
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 12>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 300
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 300>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms -1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms -1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 99999999
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 99999999>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms abc
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms abc>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 7x
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 7x>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 1.5
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 1.5>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 433.175
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 433.175>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms on
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms on>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms off
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms off>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms none
 console A:
   out| no ethernet in this build
@@ -21090,32 +21347,32 @@ console A:
 console B:
   out| START CHECK:ONE:<--setownms auto>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms DK5EN-90
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms DK5EN-90>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms 192.168.68.1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms 192.168.68.1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownms xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--setownms xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --setownntp 
 as rak4631
 ### --setownntp 0
@@ -23665,6 +23922,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -23679,6 +23937,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track on abc
 console A: as rak4631
 console B: as rak4631
@@ -23697,6 +23956,7 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -23711,6 +23971,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track onx
 as rak4631
 ### --txbw 
@@ -23847,7 +24108,7 @@ as rak4631
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23862,7 +24123,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 5>
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23879,7 +24140,7 @@ phone B:
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23894,7 +24155,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 12>
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23909,42 +24170,42 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 300
 console A:
-  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  out| txpower 300 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 300>
-  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  out| txpower 300 dBm not between 1 and max 22 dBm
 phone A:
-  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  out| txpower 300 dBm not between 1 and max 22 dBm
   phone| txpower 300 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 300>
-  out| 300txpower 300 dBm not between 1 and max 22 dBm
+  out| txpower 300 dBm not between 1 and max 22 dBm
   phone| txpower 300 dBm not between 1 and max 22 dBm\
 ### --txpower -1
 console A:
-  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  out| txpower -1 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower -1>
-  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  out| txpower -1 dBm not between 1 and max 22 dBm
 phone A:
-  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  out| txpower -1 dBm not between 1 and max 22 dBm
   phone| txpower -1 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower -1>
-  out| -1txpower -1 dBm not between 1 and max 22 dBm
+  out| txpower -1 dBm not between 1 and max 22 dBm
   phone| txpower -1 dBm not between 1 and max 22 dBm\
 ### --txpower 99999999
 console A:
-  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  out| txpower 99999999 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 99999999>
-  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  out| txpower 99999999 dBm not between 1 and max 22 dBm
 phone A:
-  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  out| txpower 99999999 dBm not between 1 and max 22 dBm
   phone| txpower 99999999 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 99999999>
-  out| 99999999txpower 99999999 dBm not between 1 and max 22 dBm
+  out| txpower 99999999 dBm not between 1 and max 22 dBm
   phone| txpower 99999999 dBm not between 1 and max 22 dBm\
 ### --txpower abc
 as rak4631
@@ -23952,7 +24213,7 @@ as rak4631
 console A: as rak4631
 console B: as rak4631
 phone A:
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23967,7 +24228,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 7x>
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -23982,18 +24243,18 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 1.5
 console A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 1
 console B:
   out| START CHECK:ONE:<--txpower 1.5>
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   save_settings()
   lora_setchip_meshcom()
   = node_power: -20 -> 1
 phone A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -24008,7 +24269,7 @@ phone A:
   = node_sf: 0 -> 11
 phone B:
   out| START CHECK:ONE:<--txpower 1.5>
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -24023,16 +24284,16 @@ phone B:
   = node_sf: 0 -> 11
 ### --txpower 433.175
 console A:
-  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  out| txpower 433 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 433.175>
-  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  out| txpower 433 dBm not between 1 and max 22 dBm
 phone A:
-  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  out| txpower 433 dBm not between 1 and max 22 dBm
   phone| txpower 433 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 433.175>
-  out| 433txpower 433 dBm not between 1 and max 22 dBm
+  out| txpower 433 dBm not between 1 and max 22 dBm
   phone| txpower 433 dBm not between 1 and max 22 dBm\
 ### --txpower on
 as rak4631
@@ -24046,16 +24307,16 @@ as rak4631
 as rak4631
 ### --txpower 192.168.68.1
 console A:
-  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  out| txpower 192 dBm not between 1 and max 22 dBm
 console B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
-  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  out| txpower 192 dBm not between 1 and max 22 dBm
 phone A:
-  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  out| txpower 192 dBm not between 1 and max 22 dBm
   phone| txpower 192 dBm not between 1 and max 22 dBm\
 phone B:
   out| START CHECK:ONE:<--txpower 192.168.68.1>
-  out| 192txpower 192 dBm not between 1 and max 22 dBm
+  out| txpower 192 dBm not between 1 and max 22 dBm
   phone| txpower 192 dBm not between 1 and max 22 dBm\
 ### --txpower xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as rak4631
@@ -24298,6 +24559,7 @@ console A: as rak4631
 console B: as rak4631
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -24317,6 +24579,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -24378,6 +24641,7 @@ console A: as rak4631
 console B: as rak4631
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -24397,6 +24661,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--utcoff abc>
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()

@@ -1193,6 +1193,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1213,6 +1214,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff 14.1>
   out| commandAction [--utcoff 14.1] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -1235,6 +1237,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1255,6 +1258,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff nan>
   out| commandAction [--utcoff nan] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -1558,6 +1562,7 @@ phone A:
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1573,6 +1578,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### [bPingSend=1] --track on
 console A: as heltec
 console B: as heltec
@@ -1591,6 +1597,7 @@ phone A:
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1606,6 +1613,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --pingtime 60
 as heltec
 ### --pingtime 1
@@ -5954,11 +5962,193 @@ console B:
   sendDisplayHead(true)
 phone A: as heltec
 phone B: as heltec
+### --cleanflash off
+as heltec
+### --reboot off
+as heltec
+### --reboot now
+as heltec
+### --deepsleep off
+as heltec
+### --ota-update off
+as heltec
+### --all off
+as heltec
+### --all on
+as heltec
+### --msg off
+as heltec
+### --webpwd 1234567890123456789
+console A: as heltec
+console B: as heltec
+phone A:
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+phone B:
+  out| START CHECK:ONE:<--webpwd 1234567890123456789>
+  out| commandAction [--webpwd 1234567890123456789] ble:1
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+### --webpwd 12345678901234567890
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd 12345678901234567890>
+  out| commandAction [--webpwd 12345678901234567890] ble:1
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+### --webpwd ääääääääää
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4>
+  out| commandAction [--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4] ble:1
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+### --passwd NONE
+as heltec
+### --webpwd None
+as heltec
+### --setssid None
+as heltec
+### --setpwd NONE
+as heltec
+### --setownms 255.0.255.0
+as heltec
+### --setowndns 0.0.0.0
+as heltec
+### --setowndns  9.9.9.9 
+as heltec
+### --setownip none --setowngw none --setownms none --setowndns none --setownntp none
+as heltec
+### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+as heltec
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+as heltec
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+as heltec
+### --button gpio 38
+console A:
+  out| button gpio 38 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--button gpio 38>
+  out| button gpio 38 refused: forbidden
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--button gpio 38>
+  out| commandAction [--button gpio 38] ble:1
+  out| button gpio 38 refused: forbidden
+### --button gpio 4
+console A:
+  out| button gpio 4 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--button gpio 4>
+  out| button gpio 4 refused: forbidden
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--button gpio 4>
+  out| commandAction [--button gpio 4] ble:1
+  out| button gpio 4 refused: forbidden
+### [posSendDone()=1] --sendpos
+as heltec
+### [posSendDone()=0] --sendpos
+as heltec
+### [posSendDone()=1] --sendtele
+as heltec
+### [posSendDone()=0] --sendtele
+as heltec
+### [posSendDone()=1 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=0] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+as heltec
+### [sendHeyShot()=1] --sendhey
+as heltec
+### [sendHeyShot()=0] --sendhey
+as heltec
+### [node_call=DK5EN-1 node_pingtime=60] --sendhey
+as heltec
+### [bMCP23017=1] --setio clear
+as heltec
 ### --utcoff -12.1
 console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -5979,6 +6169,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff -12.1>
   out| commandAction [--utcoff -12.1] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -6256,22 +6447,28 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 99>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99>
   out| commandAction [--analog gpio 99] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio 100
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio 100>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 100>
   out| commandAction [--analog gpio 100] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog slope 9
 console A:
   save_settings()
@@ -6296,22 +6493,28 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog slope 10>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 10>
   out| commandAction [--analog slope 10] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope 11
 console A:
   out| ADCSlope only between 0 and 9.999\
 console B:
   out| START CHECK:ONE:<--analog slope 11>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 11>
   out| commandAction [--analog slope 11] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog offset 999.9
 console A:
   save_settings()
@@ -6336,22 +6539,28 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog offset 1000>
   out| ADCOffset only between 0 and 999 [mV]\
-phone A: as console A
+phone A:
+  out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 phone B:
   out| START CHECK:ONE:<--analog offset 1000>
   out| commandAction [--analog offset 1000] ble:1
   out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 ### --analog offset 1000.1
 console A:
   out| ADCOffset only between 0 and 999 [mV]\
 console B:
   out| START CHECK:ONE:<--analog offset 1000.1>
   out| ADCOffset only between 0 and 999 [mV]\
-phone A: as console A
+phone A:
+  out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 phone B:
   out| START CHECK:ONE:<--analog offset 1000.1>
   out| commandAction [--analog offset 1000.1] ble:1
   out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 ### --analog atten 2
 console A:
   analogSetAttenuation(2)
@@ -6380,11 +6589,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog atten 4>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 4>
   out| commandAction [--analog atten 4] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --isamp 6
 as heltec
 ### --isamp 7
@@ -7073,55 +7285,70 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog atten 5>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 5>
   out| commandAction [--analog atten 5] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten 12
 console A:
   out| ADCAttenuator only between 0 and 3\
 console B:
   out| START CHECK:ONE:<--analog atten 12>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 12>
   out| commandAction [--analog atten 12] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten 300
 console A:
   out| ADCAttenuator only between 0 and 3\
 console B:
   out| START CHECK:ONE:<--analog atten 300>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 300>
   out| commandAction [--analog atten 300] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten -1
 console A:
   out| ADCAttenuator only between 0 and 3\
 console B:
   out| START CHECK:ONE:<--analog atten -1>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten -1>
   out| commandAction [--analog atten -1] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten 99999999
 console A:
   out| ADCAttenuator only between 0 and 3\
 console B:
   out| START CHECK:ONE:<--analog atten 99999999>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 99999999>
   out| commandAction [--analog atten 99999999] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten abc
 console A:
   out| analog atten: <abc> is not a number
@@ -7142,11 +7369,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog atten 7x>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 7x>
   out| commandAction [--analog atten 7x] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten 1.5
 console A:
   analogSetAttenuation(1)
@@ -7175,11 +7405,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog atten 433.175>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 433.175>
   out| commandAction [--analog atten 433.175] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten on
 console A:
   out| analog atten: <on> is not a number
@@ -7256,11 +7489,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog atten 192.168.68.1>
   out| ADCAttenuator only between 0 and 3\
-phone A: as console A
+phone A:
+  out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 phone B:
   out| START CHECK:ONE:<--analog atten 192.168.68.1>
   out| commandAction [--analog atten 192.168.68.1] ble:1
   out| ADCAttenuator only between 0 and 3\
+  phone| ADCAttenuator only between 0 and 3\
 ### --analog atten xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| analog atten: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
@@ -7795,11 +8031,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 0>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 0>
   out| commandAction [--analog gpio 0] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio 5
 console A:
   out| analog gpio 5 refused: forbidden
@@ -7828,44 +8067,56 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 300>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 300>
   out| commandAction [--analog gpio 300] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio -1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio -1>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio -1>
   out| commandAction [--analog gpio -1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio 99999999
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio 99999999>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99999999>
   out| commandAction [--analog gpio 99999999] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio abc
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio abc>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio abc>
   out| commandAction [--analog gpio abc] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio 7x
 console A:
   save_settings()
@@ -7916,88 +8167,112 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 433.175>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 433.175>
   out| commandAction [--analog gpio 433.175] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio on
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio on>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio on>
   out| commandAction [--analog gpio on] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio off
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio off>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio off>
   out| commandAction [--analog gpio off] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio none
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio none>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio none>
   out| commandAction [--analog gpio none] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio auto
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio auto>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio auto>
   out| commandAction [--analog gpio auto] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio DK5EN-90
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio DK5EN-90>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio DK5EN-90>
   out| commandAction [--analog gpio DK5EN-90] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio 192.168.68.1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio 192.168.68.1>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio 192.168.68.1>
   out| commandAction [--analog gpio 192.168.68.1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
 console B:
   out| START CHECK:ONE:<--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
-phone A: as console A
+phone A:
+  out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 phone B:
   out| START CHECK:ONE:<--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
 ### --analog offset 
 as heltec
 ### --analog offset 0
@@ -8092,22 +8367,28 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog offset -1>
   out| ADCOffset only between 0 and 999 [mV]\
-phone A: as console A
+phone A:
+  out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 phone B:
   out| START CHECK:ONE:<--analog offset -1>
   out| commandAction [--analog offset -1] ble:1
   out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 ### --analog offset 99999999
 console A:
   out| ADCOffset only between 0 and 999 [mV]\
 console B:
   out| START CHECK:ONE:<--analog offset 99999999>
   out| ADCOffset only between 0 and 999 [mV]\
-phone A: as console A
+phone A:
+  out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 phone B:
   out| START CHECK:ONE:<--analog offset 99999999>
   out| commandAction [--analog offset 99999999] ble:1
   out| ADCOffset only between 0 and 999 [mV]\
+  phone| ADCOffset only between 0 and 999 [mV]\
 ### --analog offset abc
 console A:
   out| analog offset: <abc> is not a number
@@ -8336,44 +8617,56 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog slope 12>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 12>
   out| commandAction [--analog slope 12] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope 300
 console A:
   out| ADCSlope only between 0 and 9.999\
 console B:
   out| START CHECK:ONE:<--analog slope 300>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 300>
   out| commandAction [--analog slope 300] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope -1
 console A:
   out| ADCSlope only between 0 and 9.999\
 console B:
   out| START CHECK:ONE:<--analog slope -1>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope -1>
   out| commandAction [--analog slope -1] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope 99999999
 console A:
   out| ADCSlope only between 0 and 9.999\
 console B:
   out| START CHECK:ONE:<--analog slope 99999999>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 99999999>
   out| commandAction [--analog slope 99999999] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope abc
 console A:
   out| analog slope: <abc> is not a number
@@ -8430,11 +8723,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog slope 433.175>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 433.175>
   out| commandAction [--analog slope 433.175] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope on
 console A:
   out| analog slope: <on> is not a number
@@ -8511,11 +8807,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog slope 192.168.68.1>
   out| ADCSlope only between 0 and 9.999\
-phone A: as console A
+phone A:
+  out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 phone B:
   out| START CHECK:ONE:<--analog slope 192.168.68.1>
   out| commandAction [--analog slope 192.168.68.1] ble:1
   out| ADCSlope only between 0 and 9.999\
+  phone| ADCSlope only between 0 and 9.999\
 ### --analog slope xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| analog slope: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
@@ -13497,7 +13796,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -13765,7 +14064,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14035,7 +14334,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14303,7 +14602,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14571,7 +14870,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14841,7 +15140,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15109,7 +15408,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15377,7 +15676,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15647,7 +15946,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -23200,6 +23499,7 @@ phone A:
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| commandAction [--track on 1] ble:1
@@ -23215,6 +23515,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track on abc
 console A: as heltec
 console B: as heltec
@@ -23233,6 +23534,7 @@ phone A:
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| commandAction [--track on abc] ble:1
@@ -23248,6 +23550,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track onx
 as heltec
 ### --txbw 
@@ -23615,6 +23918,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -23635,6 +23939,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff>
   out| commandAction [--utcoff] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -23699,6 +24004,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -23719,6 +24025,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff abc>
   out| commandAction [--utcoff abc] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -24880,37 +25187,33 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 phone B:
   out| START CHECK:ONE:<--webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 8
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 ### --webserver off
 console A: as heltec
 console B: as heltec

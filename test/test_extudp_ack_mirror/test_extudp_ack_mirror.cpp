@@ -98,7 +98,9 @@ static const SiteExpect LORA_SITES[] = {
     {"A3", "externAckMirror(", "true",  "0x02",              0x02, "\"lora\""},
     {"A4", "externAckMirror(", "true",  "ACK_STATUS_HELD",   0x04, "\"lora\""},
     {"A5", "externAckMirror(", "true",  "0x01",              0x01, "\"lora\""},
-    {"A6", "externAckMirror(", "false", "ACK_STATUS_FAILED", 0x03, "\"lora\""},
+};
+static const SiteExpect RETX_SITES[] = {
+    {"A6", "externAckMirror(", "false", "ACK_STATUS_FAILED", 0x03, "\"lora\""},   // reportDmFailed(), loop task
 };
 static const SiteExpect LOOP_SITES[] = {
     {"A9", "externAckMirror(", "false", "0x01",              0x01, "\"udp\""},   // sendMessage(), loop task
@@ -208,7 +210,8 @@ static void pinFile(const char *rel, const SiteExpect *ex, size_t nEx)
 
 static void test_every_lora_status_site_has_an_extudp_mirror(void)
 {
-    pinFile("src/lora_functions.cpp", LORA_SITES, sizeof(LORA_SITES) / sizeof(LORA_SITES[0]));   // A1..A6
+    pinFile("src/lora_functions.cpp", LORA_SITES, sizeof(LORA_SITES) / sizeof(LORA_SITES[0]));   // A1..A5
+    pinFile("src/retx_status.cpp", RETX_SITES, sizeof(RETX_SITES) / sizeof(RETX_SITES[0]));   // A6
 }
 
 static void test_every_udp_frame_status_site_has_an_extudp_mirror(void)
@@ -346,7 +349,9 @@ static void test_pin_rejects_a_wrong_status_via_or_ring(void)
     TEST_ASSERT_TRUE_MESSAGE(pinText(src, LORA_SITES, n, hdr, why, "lora"), why.c_str());   // control: the real file passes
     TEST_ASSERT_FALSE(pinText(mutateSite(src, 3, "ACK_STATUS_HELD", "0x01"), LORA_SITES, n, hdr, why, "lora"));   // A4 status swapped
     TEST_ASSERT_FALSE(pinText(mutateSite(src, 3, "\"lora\"", "\"udp\""), LORA_SITES, n, hdr, why, "lora"));       // A4 via swapped
-    TEST_ASSERT_FALSE(pinText(mutateSite(src, 5, "false", "true"), LORA_SITES, n, hdr, why, "lora"));             // A6 on the radio ring
+    const std::string retx = repo_slurp("src/retx_status.cpp");
+    TEST_ASSERT_TRUE_MESSAGE(pinText(retx, RETX_SITES, 1, hdr, why, "retx"), why.c_str());
+    TEST_ASSERT_FALSE(pinText(mutateSite(retx, 0, "false", "true"), RETX_SITES, 1, hdr, why, "retx"));            // A6 on the radio ring
     TEST_ASSERT_FALSE(pinText(mutateSite(src, 0, "externAckMirror(", "externAckMirroR("), LORA_SITES, n, hdr, why, "lora"));   // A1 mirror gone
 }
 

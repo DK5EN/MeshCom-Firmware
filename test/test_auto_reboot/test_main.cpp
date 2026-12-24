@@ -91,7 +91,7 @@ static size_t count_all(const std::string &s, const char *needle)
 static void test_source_pins(void)
 {
     const std::string src = command_source();
-    // (a) exactly one raw write of rebootAuto besides its definition: the glue (spaces optional)
+    // (a) raw writes of rebootAuto: its definition, the arming glue and one cancel (spaces optional)
     size_t arms = 0;
     for (size_t pos = src.find("rebootAuto"); pos != std::string::npos; pos = src.find("rebootAuto", pos + 1))
     {
@@ -100,7 +100,9 @@ static void test_source_pins(void)
         if (q + 1 < src.size() && src[q] == '=' && src[q + 1] != '=')
             arms++;
     }
-    TEST_ASSERT_EQUAL_UINT32_MESSAGE(2, arms, "rebootAuto written outside the definition and the armAutoReboot glue");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(3, arms, "rebootAuto written outside the definition, the armAutoReboot glue and the cancel");
+    // the cancel: a refused network address must not be booted with (cmd_network.cpp)
+    TEST_ASSERT_EQUAL_UINT32(1, count_all(src, " rebootAuto = 0;") - count_all(src, "unsigned long rebootAuto = 0;"));
     TEST_ASSERT_TRUE(src.find("unsigned long rebootAuto = 0;") != std::string::npos);
     TEST_ASSERT_TRUE(src.find("rebootAuto = deadline;") != std::string::npos);
     // per-site delays and announce flags (P-0423 operator decision: --wifiap on stays 5 s, now says 5)

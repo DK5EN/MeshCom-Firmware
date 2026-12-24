@@ -22,6 +22,7 @@
 #include <string>
 #include <cstring>
 #include <cctype>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -1357,6 +1358,73 @@ static void test_export_into_small_buffer_fails_cleanly(void)
     TEST_ASSERT_EQUAL_STRING("", small);
 }
 
+/* CMD-06 (H-2): an old backup may hold a bad address. The file is still taken; only a
+ * bad IP field is cleared, and named. "none" and host names elsewhere stay. */
+static void test_import_bad_ipv4_is_cleared_rest_applied(void)
+{
+    fill_settings();
+    snprintf(meshcom_settings.node_ownip, sizeof(meshcom_settings.node_ownip), "192.168.1.500");
+    snprintf(meshcom_settings.node_owngw, sizeof(meshcom_settings.node_owngw), "none");
+    snprintf(meshcom_settings.node_ownms, sizeof(meshcom_settings.node_ownms), " 255.255.255.0 ");
+    snprintf(meshcom_settings.node_owndns, sizeof(meshcom_settings.node_owndns), "dns.local");
+    snprintf(meshcom_settings.node_ownntp, sizeof(meshcom_settings.node_ownntp), "pool.ntp.org");
+    std::string doc = do_export();
+
+    wipe_settings();
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_ownip);
+    TEST_ASSERT_EQUAL_STRING("none", meshcom_settings.node_owngw);
+    TEST_ASSERT_EQUAL_STRING("255.255.255.0", meshcom_settings.node_ownms);
+    TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_owndns);
+    TEST_ASSERT_EQUAL_STRING("pool.ntp.org", meshcom_settings.node_ownntp);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-93", meshcom_settings.node_call);
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "node_ownip"));
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "node_owndns"));
+    TEST_ASSERT_NULL(strstr(g_err, "node_owngw"));
+}
+
+/* CMD-10 (H-2): a stored nan/inf must not refuse the whole backup; that field keeps
+ * the node's value and is named. */
+static void test_import_non_finite_is_skipped_rest_applied(void)
+{
+    fill_settings();
+    meshcom_settings.node_analog_faktor = NAN;
+    meshcom_settings.node_analog_alpha = INFINITY;
+    meshcom_settings.node_lat = NAN;
+    std::string doc = do_export();
+
+    wipe_settings();
+    meshcom_settings.node_analog_faktor = 4.25f;
+    meshcom_settings.node_analog_alpha = NAN;
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_OK, do_import(doc));
+    TEST_ASSERT_EQUAL_FLOAT(4.25f, meshcom_settings.node_analog_faktor);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, meshcom_settings.node_analog_alpha);
+    TEST_ASSERT_TRUE(meshcom_settings.node_lat == 0.0);
+    TEST_ASSERT_EQUAL_STRING("DK5EN-93", meshcom_settings.node_call);
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "node_afakt"));
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "node_lat"));
+}
+
+/* WEB-01: the file's checksum text reaches the error page only when it is a checksum. */
+static void test_crc_error_does_not_echo_foreign_text(void)
+{
+    fill_settings();
+    std::string doc = do_export();
+    const size_t a = doc.find("\"crc32\":\"") + 9;
+    TEST_ASSERT_TRUE(a != std::string::npos + 9);
+
+    std::string bad = doc;
+    bad.replace(a, 8, "<img src=x onerror=alert(1)>");
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_ECRC, do_import(bad));
+    TEST_ASSERT_NULL(strchr(g_err, '<'));
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "not a checksum"));
+
+    bad = doc;
+    bad.replace(a, 8, "0123abCD");
+    TEST_ASSERT_EQUAL_INT(CFG_IMP_ECRC, do_import(bad));
+    TEST_ASSERT_NOT_NULL(strstr(g_err, "0123abCD"));
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -1365,6 +1433,9 @@ int main(int, char **)
     UNITY_BEGIN();
 
     RUN_TEST(test_crc32_check_value);
+    RUN_TEST(test_import_bad_ipv4_is_cleared_rest_applied);
+    RUN_TEST(test_import_non_finite_is_skipped_rest_applied);
+    RUN_TEST(test_crc_error_does_not_echo_foreign_text);
     RUN_TEST(test_roundtrip_restores_every_field);
     RUN_TEST(test_reexport_is_identical);
     RUN_TEST(test_crc_survives_reformatting);

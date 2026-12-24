@@ -1664,6 +1664,78 @@ as heltec
 as heltec
 ### [node_ownip=1.1.1.1 node_owngw=1.1.1.2 node_ownms=0.0.0.0 bWEBSERVER=1] --info
 as heltec
+### --cleanflash off
+as heltec
+### --reboot off
+as heltec
+### --reboot now
+as heltec
+### --deepsleep off
+as heltec
+### --ota-update off
+as heltec
+### --all off
+as heltec
+### --all on
+as heltec
+### --msg off
+as heltec
+### --webpwd 1234567890123456789
+as heltec
+### --webpwd 12345678901234567890
+as heltec
+### --webpwd ääääääääää
+as heltec
+### --passwd NONE
+as heltec
+### --webpwd None
+as heltec
+### --setssid None
+as heltec
+### --setpwd NONE
+as heltec
+### --setownms 255.0.255.0
+as heltec
+### --setowndns 0.0.0.0
+as heltec
+### --setowndns  9.9.9.9 
+as heltec
+### --setownip none --setowngw none --setownms none --setowndns none --setownntp none
+as heltec
+### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+as heltec
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+as heltec
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+as heltec
+### --button gpio 38
+as heltec
+### --button gpio 4
+as heltec
+### [posSendDone()=1] --sendpos
+as heltec
+### [posSendDone()=0] --sendpos
+as heltec
+### [posSendDone()=1] --sendtele
+as heltec
+### [posSendDone()=0] --sendtele
+as heltec
+### [posSendDone()=1 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=0] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+as heltec
+### [sendHeyShot()=1] --sendhey
+as heltec
+### [sendHeyShot()=0] --sendhey
+as heltec
+### [node_call=DK5EN-1 node_pingtime=60] --sendhey
+as heltec
+### [bMCP23017=1] --setio clear
+as heltec
 ### --utcoff -12.1
 as heltec
 ### --utcoff -11.9
@@ -6916,7 +6988,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -7195,7 +7267,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -7476,7 +7548,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -7755,7 +7827,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8034,7 +8106,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8315,7 +8387,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8594,7 +8666,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8873,7 +8945,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -9154,7 +9226,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames

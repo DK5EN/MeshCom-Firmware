@@ -527,3 +527,44 @@ volt on
 [bAnalogCheck=1 node_analog_pin=99] --info
 [node_ownip=1.1.1.1 node_owngw=1.1.1.2 node_ownms=255.0.0.0 bGATEWAY=1 node_hasIPaddress=1] --info
 [node_ownip=1.1.1.1 node_owngw=1.1.1.2 node_ownms=0.0.0.0 bWEBSERVER=1] --info
+
+# --- refusals: a command without "off", another spelling of none, addresses, lengths
+--cleanflash off
+--reboot off
+--reboot now
+--deepsleep off
+--ota-update off
+--all off
+--all on
+--msg off
+--webpwd 1234567890123456789
+--webpwd 12345678901234567890
+--webpwd ääääääääää
+--passwd NONE
+--webpwd None
+--setssid None
+--setpwd NONE
+--setownms 255.0.255.0
+--setowndns 0.0.0.0
+--setowndns  9.9.9.9 
+--setownip none --setowngw none --setownms none --setowndns none --setownntp none
+--setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+[node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+[node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+--setcall OE1ABCDEF-12
+--button gpio 38
+--button gpio 4
+
+# --- a send command whose frame went out, or not
+[posSendDone()=1] --sendpos
+[posSendDone()=0] --sendpos
+[posSendDone()=1] --sendtele
+[posSendDone()=0] --sendtele
+[posSendDone()=1 bDisplayTrack=1] --sendtrack
+[posSendDone()=0 bDisplayTrack=1] --sendtrack
+[posSendDone()=0 bDisplayTrack=0] --sendtrack
+[posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+[sendHeyShot()=1] --sendhey
+[sendHeyShot()=0] --sendhey
+[node_call=DK5EN-1 node_pingtime=60] --sendhey
+[bMCP23017=1] --setio clear

@@ -187,9 +187,9 @@ uint32_t stat_nbr_relay_b{};
 uint8_t dht_probe_left{};
 uint8_t iButtonPin{};
 unsigned int _GW_ID{};
+unsigned long posfixinterall{};
 unsigned long posinfo_interval{};
 unsigned long posinfo_timer{};
-unsigned long track_to_meshcom_timer{};
 unsigned long web_timer{};
 volatile LoopCrumb g_loopCrumb{};
 wx_aprs_wind_t wx_aprs_wind{};
@@ -226,6 +226,7 @@ bool ltr390Begin() { rigCall("ltr390Begin"); return rigReturn<bool>("ltr390Begin
 bool mc5AppTimeOn() { rigCall("mc5AppTimeOn"); return rigReturn<bool>("mc5AppTimeOn"); }
 bool mc5IgnoreSet(const char * a0) { rigCall("mc5IgnoreSet", a0); return rigReturn<bool>("mc5IgnoreSet"); }
 bool nvsDiagRead(NvsDiagStats & a0) { rigCall("nvsDiagRead", a0); rigZero(&a0); return rigReturn<bool>("nvsDiagRead"); }
+bool posSendDone() { rigCall("posSendDone"); return rigReturn<bool>("posSendDone"); }
 bool relayNoiseInfo(int16_t * a0, uint8_t * a1, uint32_t * a2) { rigCall("relayNoiseInfo", a0, a1, a2); rigZero(a0); rigZero(a1); rigZero(a2); return rigReturn<bool>("relayNoiseInfo"); }
 bool sendHeyShot() { rigCall("sendHeyShot"); return rigReturn<bool>("sendHeyShot"); }
 bool sendSOFTSER(char *a0) { rigCall("sendSOFTSER", a0); return rigReturn<bool>("sendSOFTSER"); }
@@ -447,6 +448,7 @@ static void rigStateGenerated()
     RIG_STATE(node_temp_ok);
     RIG_STATE(one_found);
     RIG_STATE(pageHold);
+    RIG_STATE(posfixinterall);
     RIG_STATE(posinfo_direction);
     RIG_STATE(posinfo_distance);
     RIG_STATE(posinfo_fix);
@@ -465,7 +467,6 @@ static void rigStateGenerated()
     RIG_STATE(strSOFTSERAPP_FIXPEGEL2);
     RIG_STATE(strSOFTSERAPP_FIXTEMP);
     RIG_STATE(strSOFTSER_BUF);
-    RIG_STATE(track_to_meshcom_timer);
     RIG_STATE(tx_is_active);
     RIG_STATE(web_timer);
     RIG_STATE(wx_aprs_wind);

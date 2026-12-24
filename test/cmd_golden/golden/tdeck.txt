@@ -57,7 +57,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SA","ATXT":"hello world","SYMID":"/","SYMCD":"#","NAME":"Martin"}\
   save_settings()
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -86,7 +86,7 @@ phone B:
   save_settings()
   out| MORE:<--txpower 5>
   out| commandAction [--txpower 5] ble:1
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1276,6 +1276,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1296,6 +1297,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff 14.1>
   out| commandAction [--utcoff 14.1] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -1318,6 +1320,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -1338,6 +1341,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff nan>
   out| commandAction [--utcoff nan] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -1747,6 +1751,7 @@ phone A:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1762,6 +1767,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### [bPingSend=1] --track on
 console A: as heltec
 console B: as heltec
@@ -1780,6 +1786,7 @@ phone A:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1795,6 +1802,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --pingtime 60
 as heltec
 ### --pingtime 1
@@ -1889,7 +1897,7 @@ as heltec
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1908,7 +1916,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 22>
   out| commandAction [--txpower 22] ble:1
-  out| 22set txpower to 22 dBm
+  out| set txpower to 22 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1931,7 +1939,7 @@ as heltec
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1950,7 +1958,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 17>
   out| commandAction [--txpower 17] ble:1
-  out| 17set txpower to 17 dBm
+  out| set txpower to 17 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1967,7 +1975,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -1986,7 +1994,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 18>
   out| commandAction [--txpower 18] ble:1
-  out| 18set txpower to 18 dBm
+  out| set txpower to 18 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2003,7 +2011,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2022,7 +2030,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 19>
   out| commandAction [--txpower 19] ble:1
-  out| 19set txpower to 19 dBm
+  out| set txpower to 19 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2039,7 +2047,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2058,7 +2066,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 20>
   out| commandAction [--txpower 20] ble:1
-  out| 20set txpower to 20 dBm
+  out| set txpower to 20 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2075,7 +2083,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2094,7 +2102,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 2>
   out| commandAction [--txpower 2] ble:1
-  out| 2set txpower to 2 dBm
+  out| set txpower to 2 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2111,7 +2119,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -2130,7 +2138,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 1>
   out| commandAction [--txpower 1] ble:1
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -5990,7 +5998,7 @@ as heltec
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -6009,7 +6017,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 5>
   out| commandAction [--txpower 5] ble:1
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -6026,7 +6034,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -6042,7 +6050,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 5>
   out| commandAction [--txpower 5] ble:1
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -6928,11 +6936,307 @@ console B:
   sendDisplayHead(true)
 phone A: as heltec
 phone B: as heltec
+### --cleanflash off
+as heltec
+### --reboot off
+as heltec
+### --reboot now
+as heltec
+### --deepsleep off
+as heltec
+### --ota-update off
+as heltec
+### --all off
+as heltec
+### --all on
+as heltec
+### --msg off
+as heltec
+### --webpwd 1234567890123456789
+console A: as heltec
+console B: as heltec
+phone A:
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+phone B:
+  out| START CHECK:ONE:<--webpwd 1234567890123456789>
+  out| commandAction [--webpwd 1234567890123456789] ble:1
+  webAuthReset()
+  phone| --webpwd 1234567890123456789\
+  save_settings()
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"1234567890123456789","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+  = node_webpwd: "" -> "1234567890123456789"
+### --webpwd 12345678901234567890
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd 12345678901234567890>
+  out| commandAction [--webpwd 12345678901234567890] ble:1
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+### --webpwd ääääääääää
+console A: as heltec
+console B: as heltec
+phone A:
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4>
+  out| commandAction [--webpwd \xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4\xc3\xa4] ble:1
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 22
+  = node_sf: 0 -> 11
+### --passwd NONE
+as heltec
+### --webpwd None
+as heltec
+### --setssid None
+as heltec
+### --setpwd NONE
+as heltec
+### --setownms 255.0.255.0
+as heltec
+### --setowndns 0.0.0.0
+console A:
+  save_settings()
+  = node_owndns: "" -> "0.0.0.0"
+console B:
+  out| START CHECK:ONE:<--setowndns 0.0.0.0>
+  save_settings()
+  = node_owndns: "" -> "0.0.0.0"
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--setowndns 0.0.0.0>
+  out| commandAction [--setowndns 0.0.0.0] ble:1
+  save_settings()
+  = node_owndns: "" -> "0.0.0.0"
+### --setowndns  9.9.9.9 
+console A:
+  save_settings()
+  = node_owndns: "" -> "9.9.9.9"
+console B:
+  out| START CHECK:ONE:<--setowndns  9.9.9.9 >
+  save_settings()
+  = node_owndns: "" -> "9.9.9.9"
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--setowndns  9.9.9.9 >
+  out| commandAction [--setowndns  9.9.9.9] ble:1
+  save_settings()
+  = node_owndns: "" -> "9.9.9.9"
+### --setownip none --setowngw none --setownms none --setowndns none --setownntp none
+console A:
+  save_settings()
+  save_settings()
+  save_settings()
+  save_settings()
+  save_settings()
+  = node_owndns: "" -> "none"
+  = node_owngw: "" -> "none"
+  = node_ownip: "" -> "none"
+  = node_ownms: "" -> "none"
+  = node_ownntp: "" -> "none"
+console B:
+  out| START CHECK:MORE:<--setownip none >
+  save_settings()
+  out| MORE:<--setowngw none >
+  save_settings()
+  out| MORE:<--setownms none >
+  save_settings()
+  out| MORE:<--setowndns none >
+  save_settings()
+  out| MORE:<--setownntp none>
+  save_settings()
+  = node_owndns: "" -> "none"
+  = node_owngw: "" -> "none"
+  = node_ownip: "" -> "none"
+  = node_ownms: "" -> "none"
+  = node_ownntp: "" -> "none"
+phone A: as heltec
+phone B:
+  out| START CHECK:MORE:<--setownip none >
+  out| commandAction [--setownip none] ble:1
+  save_settings()
+  out| MORE:<--setowngw none >
+  out| commandAction [--setowngw none] ble:1
+  save_settings()
+  out| MORE:<--setownms none >
+  out| commandAction [--setownms none] ble:1
+  save_settings()
+  out| MORE:<--setowndns none >
+  out| commandAction [--setowndns none] ble:1
+  save_settings()
+  out| MORE:<--setownntp none>
+  out| commandAction [--setownntp none] ble:1
+  save_settings()
+  = node_owndns: "" -> "none"
+  = node_owngw: "" -> "none"
+  = node_ownip: "" -> "none"
+  = node_ownms: "" -> "none"
+  = node_ownntp: "" -> "none"
+### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+as heltec
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+console A:
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  save_settings()
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_ownip: "192.0.2.5" -> "192.0.2.6"
+  = node_short: "XXX40" -> "5EN40"
+console B:
+  out| START CHECK:MORE:<--setcall DK5EN-7 >
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  out| MORE:<--setownip 192.0.2.6 >
+  save_settings()
+  out| MORE:<--setowngw 192.0.2.999>
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_ownip: "192.0.2.5" -> "192.0.2.6"
+  = node_short: "XXX40" -> "5EN40"
+phone A:
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  save_settings()
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_ownip: "192.0.2.5" -> "192.0.2.6"
+  = node_short: "XXX40" -> "5EN40"
+phone B:
+  out| START CHECK:MORE:<--setcall DK5EN-7 >
+  out| commandAction [--setcall DK5EN-7] ble:1
+  out| Call:DK5EN-7 Short:5EN40 set
+  save_settings()
+  out| MORE:<--setownip 192.0.2.6 >
+  out| commandAction [--setownip 192.0.2.6] ble:1
+  save_settings()
+  out| MORE:<--setowngw 192.0.2.999>
+  out| commandAction [--setowngw 192.0.2.999] ble:1
+  out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
+  phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
+  = node_call: "XX0XXX-00" -> "DK5EN-7"
+  = node_ownip: "192.0.2.5" -> "192.0.2.6"
+  = node_short: "XXX40" -> "5EN40"
+### [node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+as heltec
+### --button gpio 38
+console A:
+  out| button gpio 38 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--button gpio 38>
+  out| button gpio 38 refused: forbidden
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--button gpio 38>
+  out| commandAction [--button gpio 38] ble:1
+  out| button gpio 38 refused: forbidden
+### --button gpio 4
+console A:
+  out| button gpio 4 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--button gpio 4>
+  out| button gpio 4 refused: forbidden
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--button gpio 4>
+  out| commandAction [--button gpio 4] ble:1
+  out| button gpio 4 refused: forbidden
+### [posSendDone()=1] --sendpos
+as heltec
+### [posSendDone()=0] --sendpos
+as heltec
+### [posSendDone()=1] --sendtele
+as heltec
+### [posSendDone()=0] --sendtele
+as heltec
+### [posSendDone()=1 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=0] --sendtrack
+as heltec
+### [posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+as heltec
+### [sendHeyShot()=1] --sendhey
+as heltec
+### [sendHeyShot()=0] --sendhey
+as heltec
+### [node_call=DK5EN-1 node_pingtime=60] --sendhey
+as heltec
+### [bMCP23017=1] --setio clear
+as heltec
 ### --utcoff -12.1
 console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -6953,6 +7257,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff -12.1>
   out| commandAction [--utcoff -12.1] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -7358,11 +7663,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser baud 1000001>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud 1000001>
   out| commandAction [--softser baud 1000001] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser rxpin 98
 console A:
   save_settings()
@@ -7397,11 +7705,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser rxpin 100>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin 100>
   out| commandAction [--softser rxpin 100] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser txpin 98
 console A:
   save_settings()
@@ -7436,11 +7747,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser txpin 100>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin 100>
   out| commandAction [--softser txpin 100] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --btcode 6
 as heltec
 ### --btcode 7
@@ -15802,7 +16116,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16068,7 +16382,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16336,7 +16650,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16602,7 +16916,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16868,7 +17182,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17136,7 +17450,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17402,7 +17716,7 @@ console A:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17668,7 +17982,7 @@ console B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17936,7 +18250,7 @@ phone B:
   out| --webpwd <pwd>/none     web password
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
-  out| --passwd <pwd>/none     net console password
+  out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -25293,187 +25607,31 @@ as heltec
 ### --setowndns 
 as heltec
 ### --setowndns 0
-console A:
-  save_settings()
-  = node_owndns: "" -> "0"
-console B:
-  out| START CHECK:ONE:<--setowndns 0>
-  save_settings()
-  = node_owndns: "" -> "0"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 0>
-  out| commandAction [--setowndns 0] ble:1
-  save_settings()
-  = node_owndns: "" -> "0"
+as heltec
 ### --setowndns 1
-console A:
-  save_settings()
-  = node_owndns: "" -> "1"
-console B:
-  out| START CHECK:ONE:<--setowndns 1>
-  save_settings()
-  = node_owndns: "" -> "1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 1>
-  out| commandAction [--setowndns 1] ble:1
-  save_settings()
-  = node_owndns: "" -> "1"
+as heltec
 ### --setowndns 5
-console A:
-  save_settings()
-  = node_owndns: "" -> "5"
-console B:
-  out| START CHECK:ONE:<--setowndns 5>
-  save_settings()
-  = node_owndns: "" -> "5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 5>
-  out| commandAction [--setowndns 5] ble:1
-  save_settings()
-  = node_owndns: "" -> "5"
+as heltec
 ### --setowndns 12
-console A:
-  save_settings()
-  = node_owndns: "" -> "12"
-console B:
-  out| START CHECK:ONE:<--setowndns 12>
-  save_settings()
-  = node_owndns: "" -> "12"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 12>
-  out| commandAction [--setowndns 12] ble:1
-  save_settings()
-  = node_owndns: "" -> "12"
+as heltec
 ### --setowndns 300
-console A:
-  save_settings()
-  = node_owndns: "" -> "300"
-console B:
-  out| START CHECK:ONE:<--setowndns 300>
-  save_settings()
-  = node_owndns: "" -> "300"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 300>
-  out| commandAction [--setowndns 300] ble:1
-  save_settings()
-  = node_owndns: "" -> "300"
+as heltec
 ### --setowndns -1
-console A:
-  save_settings()
-  = node_owndns: "" -> "-1"
-console B:
-  out| START CHECK:ONE:<--setowndns -1>
-  save_settings()
-  = node_owndns: "" -> "-1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns -1>
-  out| commandAction [--setowndns -1] ble:1
-  save_settings()
-  = node_owndns: "" -> "-1"
+as heltec
 ### --setowndns 99999999
-console A:
-  save_settings()
-  = node_owndns: "" -> "99999999"
-console B:
-  out| START CHECK:ONE:<--setowndns 99999999>
-  save_settings()
-  = node_owndns: "" -> "99999999"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 99999999>
-  out| commandAction [--setowndns 99999999] ble:1
-  save_settings()
-  = node_owndns: "" -> "99999999"
+as heltec
 ### --setowndns abc
-console A:
-  save_settings()
-  = node_owndns: "" -> "abc"
-console B:
-  out| START CHECK:ONE:<--setowndns abc>
-  save_settings()
-  = node_owndns: "" -> "abc"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns abc>
-  out| commandAction [--setowndns abc] ble:1
-  save_settings()
-  = node_owndns: "" -> "abc"
+as heltec
 ### --setowndns 7x
-console A:
-  save_settings()
-  = node_owndns: "" -> "7x"
-console B:
-  out| START CHECK:ONE:<--setowndns 7x>
-  save_settings()
-  = node_owndns: "" -> "7x"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 7x>
-  out| commandAction [--setowndns 7x] ble:1
-  save_settings()
-  = node_owndns: "" -> "7x"
+as heltec
 ### --setowndns 1.5
-console A:
-  save_settings()
-  = node_owndns: "" -> "1.5"
-console B:
-  out| START CHECK:ONE:<--setowndns 1.5>
-  save_settings()
-  = node_owndns: "" -> "1.5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 1.5>
-  out| commandAction [--setowndns 1.5] ble:1
-  save_settings()
-  = node_owndns: "" -> "1.5"
+as heltec
 ### --setowndns 433.175
-console A:
-  save_settings()
-  = node_owndns: "" -> "433.175"
-console B:
-  out| START CHECK:ONE:<--setowndns 433.175>
-  save_settings()
-  = node_owndns: "" -> "433.175"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns 433.175>
-  out| commandAction [--setowndns 433.175] ble:1
-  save_settings()
-  = node_owndns: "" -> "433.175"
+as heltec
 ### --setowndns on
-console A:
-  save_settings()
-  = node_owndns: "" -> "on"
-console B:
-  out| START CHECK:ONE:<--setowndns on>
-  save_settings()
-  = node_owndns: "" -> "on"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns on>
-  out| commandAction [--setowndns on] ble:1
-  save_settings()
-  = node_owndns: "" -> "on"
+as heltec
 ### --setowndns off
-console A:
-  save_settings()
-  = node_owndns: "" -> "off"
-console B:
-  out| START CHECK:ONE:<--setowndns off>
-  save_settings()
-  = node_owndns: "" -> "off"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns off>
-  out| commandAction [--setowndns off] ble:1
-  save_settings()
-  = node_owndns: "" -> "off"
+as heltec
 ### --setowndns none
 console A:
   save_settings()
@@ -25489,33 +25647,9 @@ phone B:
   save_settings()
   = node_owndns: "" -> "none"
 ### --setowndns auto
-console A:
-  save_settings()
-  = node_owndns: "" -> "auto"
-console B:
-  out| START CHECK:ONE:<--setowndns auto>
-  save_settings()
-  = node_owndns: "" -> "auto"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns auto>
-  out| commandAction [--setowndns auto] ble:1
-  save_settings()
-  = node_owndns: "" -> "auto"
+as heltec
 ### --setowndns DK5EN-90
-console A:
-  save_settings()
-  = node_owndns: "" -> "DK5EN-90"
-console B:
-  out| START CHECK:ONE:<--setowndns DK5EN-90>
-  save_settings()
-  = node_owndns: "" -> "DK5EN-90"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns DK5EN-90>
-  out| commandAction [--setowndns DK5EN-90] ble:1
-  save_settings()
-  = node_owndns: "" -> "DK5EN-90"
+as heltec
 ### --setowndns 192.168.68.1
 console A:
   save_settings()
@@ -25531,179 +25665,35 @@ phone B:
   save_settings()
   = node_owndns: "" -> "192.168.68.1"
 ### --setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-console A:
-  save_settings()
-  = node_owndns: "" -> "xxxxxxxxxxxxxxxxxxx"
-console B:
-  out| START CHECK:ONE:<--setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  save_settings()
-  = node_owndns: "" -> "xxxxxxxxxxxxxxxxxxx"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  out| commandAction [--setowndns xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  save_settings()
-  = node_owndns: "" -> "xxxxxxxxxxxxxxxxxxx"
+as heltec
 ### --setowngw 
 as heltec
 ### --setowngw 0
-console A:
-  save_settings()
-  = node_owngw: "" -> "0"
-console B:
-  out| START CHECK:ONE:<--setowngw 0>
-  save_settings()
-  = node_owngw: "" -> "0"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 0>
-  out| commandAction [--setowngw 0] ble:1
-  save_settings()
-  = node_owngw: "" -> "0"
+as heltec
 ### --setowngw 1
-console A:
-  save_settings()
-  = node_owngw: "" -> "1"
-console B:
-  out| START CHECK:ONE:<--setowngw 1>
-  save_settings()
-  = node_owngw: "" -> "1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 1>
-  out| commandAction [--setowngw 1] ble:1
-  save_settings()
-  = node_owngw: "" -> "1"
+as heltec
 ### --setowngw 5
-console A:
-  save_settings()
-  = node_owngw: "" -> "5"
-console B:
-  out| START CHECK:ONE:<--setowngw 5>
-  save_settings()
-  = node_owngw: "" -> "5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 5>
-  out| commandAction [--setowngw 5] ble:1
-  save_settings()
-  = node_owngw: "" -> "5"
+as heltec
 ### --setowngw 12
-console A:
-  save_settings()
-  = node_owngw: "" -> "12"
-console B:
-  out| START CHECK:ONE:<--setowngw 12>
-  save_settings()
-  = node_owngw: "" -> "12"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 12>
-  out| commandAction [--setowngw 12] ble:1
-  save_settings()
-  = node_owngw: "" -> "12"
+as heltec
 ### --setowngw 300
-console A:
-  save_settings()
-  = node_owngw: "" -> "300"
-console B:
-  out| START CHECK:ONE:<--setowngw 300>
-  save_settings()
-  = node_owngw: "" -> "300"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 300>
-  out| commandAction [--setowngw 300] ble:1
-  save_settings()
-  = node_owngw: "" -> "300"
+as heltec
 ### --setowngw -1
-console A:
-  save_settings()
-  = node_owngw: "" -> "-1"
-console B:
-  out| START CHECK:ONE:<--setowngw -1>
-  save_settings()
-  = node_owngw: "" -> "-1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw -1>
-  out| commandAction [--setowngw -1] ble:1
-  save_settings()
-  = node_owngw: "" -> "-1"
+as heltec
 ### --setowngw 99999999
 as heltec
 ### --setowngw abc
-console A:
-  save_settings()
-  = node_owngw: "" -> "abc"
-console B:
-  out| START CHECK:ONE:<--setowngw abc>
-  save_settings()
-  = node_owngw: "" -> "abc"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw abc>
-  out| commandAction [--setowngw abc] ble:1
-  save_settings()
-  = node_owngw: "" -> "abc"
+as heltec
 ### --setowngw 7x
-console A:
-  save_settings()
-  = node_owngw: "" -> "7x"
-console B:
-  out| START CHECK:ONE:<--setowngw 7x>
-  save_settings()
-  = node_owngw: "" -> "7x"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 7x>
-  out| commandAction [--setowngw 7x] ble:1
-  save_settings()
-  = node_owngw: "" -> "7x"
+as heltec
 ### --setowngw 1.5
-console A:
-  save_settings()
-  = node_owngw: "" -> "1.5"
-console B:
-  out| START CHECK:ONE:<--setowngw 1.5>
-  save_settings()
-  = node_owngw: "" -> "1.5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw 1.5>
-  out| commandAction [--setowngw 1.5] ble:1
-  save_settings()
-  = node_owngw: "" -> "1.5"
+as heltec
 ### --setowngw 433.175
 as heltec
 ### --setowngw on
-console A:
-  save_settings()
-  = node_owngw: "" -> "on"
-console B:
-  out| START CHECK:ONE:<--setowngw on>
-  save_settings()
-  = node_owngw: "" -> "on"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw on>
-  out| commandAction [--setowngw on] ble:1
-  save_settings()
-  = node_owngw: "" -> "on"
+as heltec
 ### --setowngw off
-console A:
-  save_settings()
-  = node_owngw: "" -> "off"
-console B:
-  out| START CHECK:ONE:<--setowngw off>
-  save_settings()
-  = node_owngw: "" -> "off"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw off>
-  out| commandAction [--setowngw off] ble:1
-  save_settings()
-  = node_owngw: "" -> "off"
+as heltec
 ### --setowngw none
 console A:
   save_settings()
@@ -25719,19 +25709,7 @@ phone B:
   save_settings()
   = node_owngw: "" -> "none"
 ### --setowngw auto
-console A:
-  save_settings()
-  = node_owngw: "" -> "auto"
-console B:
-  out| START CHECK:ONE:<--setowngw auto>
-  save_settings()
-  = node_owngw: "" -> "auto"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setowngw auto>
-  out| commandAction [--setowngw auto] ble:1
-  save_settings()
-  = node_owngw: "" -> "auto"
+as heltec
 ### --setowngw DK5EN-90
 as heltec
 ### --setowngw xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
@@ -25739,177 +25717,33 @@ as heltec
 ### --setownip 
 as heltec
 ### --setownip 0
-console A:
-  save_settings()
-  = node_ownip: "" -> "0"
-console B:
-  out| START CHECK:ONE:<--setownip 0>
-  save_settings()
-  = node_ownip: "" -> "0"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 0>
-  out| commandAction [--setownip 0] ble:1
-  save_settings()
-  = node_ownip: "" -> "0"
+as heltec
 ### --setownip 1
-console A:
-  save_settings()
-  = node_ownip: "" -> "1"
-console B:
-  out| START CHECK:ONE:<--setownip 1>
-  save_settings()
-  = node_ownip: "" -> "1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 1>
-  out| commandAction [--setownip 1] ble:1
-  save_settings()
-  = node_ownip: "" -> "1"
+as heltec
 ### --setownip 5
-console A:
-  save_settings()
-  = node_ownip: "" -> "5"
-console B:
-  out| START CHECK:ONE:<--setownip 5>
-  save_settings()
-  = node_ownip: "" -> "5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 5>
-  out| commandAction [--setownip 5] ble:1
-  save_settings()
-  = node_ownip: "" -> "5"
+as heltec
 ### --setownip 12
-console A:
-  save_settings()
-  = node_ownip: "" -> "12"
-console B:
-  out| START CHECK:ONE:<--setownip 12>
-  save_settings()
-  = node_ownip: "" -> "12"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 12>
-  out| commandAction [--setownip 12] ble:1
-  save_settings()
-  = node_ownip: "" -> "12"
+as heltec
 ### --setownip 300
-console A:
-  save_settings()
-  = node_ownip: "" -> "300"
-console B:
-  out| START CHECK:ONE:<--setownip 300>
-  save_settings()
-  = node_ownip: "" -> "300"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 300>
-  out| commandAction [--setownip 300] ble:1
-  save_settings()
-  = node_ownip: "" -> "300"
+as heltec
 ### --setownip -1
-console A:
-  save_settings()
-  = node_ownip: "" -> "-1"
-console B:
-  out| START CHECK:ONE:<--setownip -1>
-  save_settings()
-  = node_ownip: "" -> "-1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip -1>
-  out| commandAction [--setownip -1] ble:1
-  save_settings()
-  = node_ownip: "" -> "-1"
+as heltec
 ### --setownip 99999999
 as heltec
 ### --setownip abc
-console A:
-  save_settings()
-  = node_ownip: "" -> "abc"
-console B:
-  out| START CHECK:ONE:<--setownip abc>
-  save_settings()
-  = node_ownip: "" -> "abc"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip abc>
-  out| commandAction [--setownip abc] ble:1
-  save_settings()
-  = node_ownip: "" -> "abc"
+as heltec
 ### --setownip 7x
-console A:
-  save_settings()
-  = node_ownip: "" -> "7x"
-console B:
-  out| START CHECK:ONE:<--setownip 7x>
-  save_settings()
-  = node_ownip: "" -> "7x"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 7x>
-  out| commandAction [--setownip 7x] ble:1
-  save_settings()
-  = node_ownip: "" -> "7x"
+as heltec
 ### --setownip 1.5
-console A:
-  save_settings()
-  = node_ownip: "" -> "1.5"
-console B:
-  out| START CHECK:ONE:<--setownip 1.5>
-  save_settings()
-  = node_ownip: "" -> "1.5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip 1.5>
-  out| commandAction [--setownip 1.5] ble:1
-  save_settings()
-  = node_ownip: "" -> "1.5"
+as heltec
 ### --setownip 433.175
 as heltec
 ### --setownip on
-console A:
-  save_settings()
-  = node_ownip: "" -> "on"
-console B:
-  out| START CHECK:ONE:<--setownip on>
-  save_settings()
-  = node_ownip: "" -> "on"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip on>
-  out| commandAction [--setownip on] ble:1
-  save_settings()
-  = node_ownip: "" -> "on"
+as heltec
 ### --setownip off
-console A:
-  save_settings()
-  = node_ownip: "" -> "off"
-console B:
-  out| START CHECK:ONE:<--setownip off>
-  save_settings()
-  = node_ownip: "" -> "off"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip off>
-  out| commandAction [--setownip off] ble:1
-  save_settings()
-  = node_ownip: "" -> "off"
+as heltec
 ### --setownip auto
-console A:
-  save_settings()
-  = node_ownip: "" -> "auto"
-console B:
-  out| START CHECK:ONE:<--setownip auto>
-  save_settings()
-  = node_ownip: "" -> "auto"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownip auto>
-  out| commandAction [--setownip auto] ble:1
-  save_settings()
-  = node_ownip: "" -> "auto"
+as heltec
 ### --setownip DK5EN-90
 as heltec
 ### --setownip 192.168.68.1
@@ -25919,163 +25753,31 @@ as heltec
 ### --setownms 
 as heltec
 ### --setownms 0
-console A:
-  save_settings()
-  = node_ownms: "" -> "0"
-console B:
-  out| START CHECK:ONE:<--setownms 0>
-  save_settings()
-  = node_ownms: "" -> "0"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 0>
-  out| commandAction [--setownms 0] ble:1
-  save_settings()
-  = node_ownms: "" -> "0"
+as heltec
 ### --setownms 1
-console A:
-  save_settings()
-  = node_ownms: "" -> "1"
-console B:
-  out| START CHECK:ONE:<--setownms 1>
-  save_settings()
-  = node_ownms: "" -> "1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 1>
-  out| commandAction [--setownms 1] ble:1
-  save_settings()
-  = node_ownms: "" -> "1"
+as heltec
 ### --setownms 5
-console A:
-  save_settings()
-  = node_ownms: "" -> "5"
-console B:
-  out| START CHECK:ONE:<--setownms 5>
-  save_settings()
-  = node_ownms: "" -> "5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 5>
-  out| commandAction [--setownms 5] ble:1
-  save_settings()
-  = node_ownms: "" -> "5"
+as heltec
 ### --setownms 12
-console A:
-  save_settings()
-  = node_ownms: "" -> "12"
-console B:
-  out| START CHECK:ONE:<--setownms 12>
-  save_settings()
-  = node_ownms: "" -> "12"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 12>
-  out| commandAction [--setownms 12] ble:1
-  save_settings()
-  = node_ownms: "" -> "12"
+as heltec
 ### --setownms 300
-console A:
-  save_settings()
-  = node_ownms: "" -> "300"
-console B:
-  out| START CHECK:ONE:<--setownms 300>
-  save_settings()
-  = node_ownms: "" -> "300"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 300>
-  out| commandAction [--setownms 300] ble:1
-  save_settings()
-  = node_ownms: "" -> "300"
+as heltec
 ### --setownms -1
-console A:
-  save_settings()
-  = node_ownms: "" -> "-1"
-console B:
-  out| START CHECK:ONE:<--setownms -1>
-  save_settings()
-  = node_ownms: "" -> "-1"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms -1>
-  out| commandAction [--setownms -1] ble:1
-  save_settings()
-  = node_ownms: "" -> "-1"
+as heltec
 ### --setownms 99999999
 as heltec
 ### --setownms abc
-console A:
-  save_settings()
-  = node_ownms: "" -> "abc"
-console B:
-  out| START CHECK:ONE:<--setownms abc>
-  save_settings()
-  = node_ownms: "" -> "abc"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms abc>
-  out| commandAction [--setownms abc] ble:1
-  save_settings()
-  = node_ownms: "" -> "abc"
+as heltec
 ### --setownms 7x
-console A:
-  save_settings()
-  = node_ownms: "" -> "7x"
-console B:
-  out| START CHECK:ONE:<--setownms 7x>
-  save_settings()
-  = node_ownms: "" -> "7x"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 7x>
-  out| commandAction [--setownms 7x] ble:1
-  save_settings()
-  = node_ownms: "" -> "7x"
+as heltec
 ### --setownms 1.5
-console A:
-  save_settings()
-  = node_ownms: "" -> "1.5"
-console B:
-  out| START CHECK:ONE:<--setownms 1.5>
-  save_settings()
-  = node_ownms: "" -> "1.5"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms 1.5>
-  out| commandAction [--setownms 1.5] ble:1
-  save_settings()
-  = node_ownms: "" -> "1.5"
+as heltec
 ### --setownms 433.175
 as heltec
 ### --setownms on
-console A:
-  save_settings()
-  = node_ownms: "" -> "on"
-console B:
-  out| START CHECK:ONE:<--setownms on>
-  save_settings()
-  = node_ownms: "" -> "on"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms on>
-  out| commandAction [--setownms on] ble:1
-  save_settings()
-  = node_ownms: "" -> "on"
+as heltec
 ### --setownms off
-console A:
-  save_settings()
-  = node_ownms: "" -> "off"
-console B:
-  out| START CHECK:ONE:<--setownms off>
-  save_settings()
-  = node_ownms: "" -> "off"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms off>
-  out| commandAction [--setownms off] ble:1
-  save_settings()
-  = node_ownms: "" -> "off"
+as heltec
 ### --setownms none
 console A:
   save_settings()
@@ -26091,19 +25793,7 @@ phone B:
   save_settings()
   = node_ownms: "" -> "none"
 ### --setownms auto
-console A:
-  save_settings()
-  = node_ownms: "" -> "auto"
-console B:
-  out| START CHECK:ONE:<--setownms auto>
-  save_settings()
-  = node_ownms: "" -> "auto"
-phone A: as heltec
-phone B:
-  out| START CHECK:ONE:<--setownms auto>
-  out| commandAction [--setownms auto] ble:1
-  save_settings()
-  = node_ownms: "" -> "auto"
+as heltec
 ### --setownms DK5EN-90
 as heltec
 ### --setownms 192.168.68.1
@@ -27530,33 +27220,42 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser baud -1>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud -1>
   out| commandAction [--softser baud -1] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud 99999999
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud 99999999>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud 99999999>
   out| commandAction [--softser baud 99999999] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud abc
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud abc>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud abc>
   out| commandAction [--softser baud abc] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud 7x
 console A:
   save_settings()
@@ -27605,55 +27304,70 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser baud on>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud on>
   out| commandAction [--softser baud on] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud off
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud off>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud off>
   out| commandAction [--softser baud off] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud none
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud none>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud none>
   out| commandAction [--softser baud none] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud auto
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud auto>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud auto>
   out| commandAction [--softser baud auto] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud DK5EN-90
 console A:
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
 console B:
   out| START CHECK:ONE:<--softser baud DK5EN-90>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud DK5EN-90>
   out| commandAction [--softser baud DK5EN-90] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser baud 192.168.68.1
 console A:
   save_settings()
@@ -27674,11 +27388,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser baud xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 phone B:
   out| START CHECK:ONE:<--softser baud xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--softser baud xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong SOFTSER baud only >= 0 and <= 1000000
+  phone| Wrong SOFTSER baud only >= 0 and <= 1000000\
 ### --softser fixpegel 
 as heltec
 ### --softser fixpegel 0
@@ -28476,44 +28193,56 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser rxpin 300>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin 300>
   out| commandAction [--softser rxpin 300] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin -1
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin -1>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin -1>
   out| commandAction [--softser rxpin -1] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin 99999999
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin 99999999>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin 99999999>
   out| commandAction [--softser rxpin 99999999] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin abc
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin abc>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin abc>
   out| commandAction [--softser rxpin abc] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin 7x
 console A:
   save_settings()
@@ -28548,88 +28277,112 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser rxpin 433.175>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin 433.175>
   out| commandAction [--softser rxpin 433.175] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin on
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin on>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin on>
   out| commandAction [--softser rxpin on] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin off
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin off>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin off>
   out| commandAction [--softser rxpin off] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin none
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin none>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin none>
   out| commandAction [--softser rxpin none] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin auto
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin auto>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin auto>
   out| commandAction [--softser rxpin auto] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin DK5EN-90
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin DK5EN-90>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin DK5EN-90>
   out| commandAction [--softser rxpin DK5EN-90] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin 192.168.68.1
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin 192.168.68.1>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin 192.168.68.1>
   out| commandAction [--softser rxpin 192.168.68.1] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser rxpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser rxpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser rxpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--softser rxpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong SOFTSER rxpin only >= 0 and <= 99
+  phone| Wrong SOFTSER rxpin only >= 0 and <= 99\
 ### --softser send
 console A:
   sendSOFTSER(<ptr>)
@@ -28726,44 +28479,56 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser txpin 300>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin 300>
   out| commandAction [--softser txpin 300] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin -1
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin -1>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin -1>
   out| commandAction [--softser txpin -1] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin 99999999
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin 99999999>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin 99999999>
   out| commandAction [--softser txpin 99999999] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin abc
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin abc>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin abc>
   out| commandAction [--softser txpin abc] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin 7x
 console A:
   save_settings()
@@ -28798,88 +28563,112 @@ console A:
 console B:
   out| START CHECK:ONE:<--softser txpin 433.175>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin 433.175>
   out| commandAction [--softser txpin 433.175] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin on
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin on>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin on>
   out| commandAction [--softser txpin on] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin off
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin off>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin off>
   out| commandAction [--softser txpin off] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin none
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin none>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin none>
   out| commandAction [--softser txpin none] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin auto
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin auto>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin auto>
   out| commandAction [--softser txpin auto] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin DK5EN-90
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin DK5EN-90>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin DK5EN-90>
   out| commandAction [--softser txpin DK5EN-90] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin 192.168.68.1
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin 192.168.68.1>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin 192.168.68.1>
   out| commandAction [--softser txpin 192.168.68.1] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softser txpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| Wrong SOFTSER txpin only >= 0 and <= 99
 console B:
   out| START CHECK:ONE:<--softser txpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| Wrong SOFTSER txpin only >= 0 and <= 99
-phone A: as console A
+phone A:
+  out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 phone B:
   out| START CHECK:ONE:<--softser txpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--softser txpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong SOFTSER txpin only >= 0 and <= 99
+  phone| Wrong SOFTSER txpin only >= 0 and <= 99\
 ### --softserdebug off
 console A:
   save_settings()
@@ -30349,6 +30138,7 @@ phone A:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| commandAction [--track on 1] ble:1
@@ -30364,6 +30154,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track on abc
 console A: as heltec
 console B: as heltec
@@ -30382,6 +30173,7 @@ phone A:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
+  = posfixinterall: 0 -> 700000
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| commandAction [--track on abc] ble:1
@@ -30397,6 +30189,7 @@ phone B:
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
+  = posfixinterall: 0 -> 700000
 ### --track onx
 as heltec
 ### --txbw 
@@ -30533,7 +30326,7 @@ as heltec
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30552,7 +30345,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 5>
   out| commandAction [--txpower 5] ble:1
-  out| 5set txpower to 5 dBm
+  out| set txpower to 5 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30569,7 +30362,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30588,7 +30381,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 12>
   out| commandAction [--txpower 12] ble:1
-  out| 12set txpower to 12 dBm
+  out| set txpower to 12 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30613,7 +30406,7 @@ as heltec
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30632,7 +30425,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 7x>
   out| commandAction [--txpower 7x] ble:1
-  out| 7set txpower to 7 dBm
+  out| set txpower to 7 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30649,7 +30442,7 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30668,7 +30461,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--txpower 1.5>
   out| commandAction [--txpower 1.5] ble:1
-  out| 1set txpower to 1 dBm
+  out| set txpower to 1 dBm
   getCR()
   getBW()
   ledFittedNow()
@@ -30900,6 +30693,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -30920,6 +30714,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff>
   out| commandAction [--utcoff] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -30984,6 +30779,7 @@ console A: as heltec
 console B: as heltec
 phone A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   getCR()
   getBW()
   ledFittedNow()
@@ -31004,6 +30800,7 @@ phone B:
   out| START CHECK:ONE:<--utcoff abc>
   out| commandAction [--utcoff abc] ble:1
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
+  phone| utcoff: value must be -12.0 .. 14.0, setting unchanged\
   out| [COMMAND]utcoff:2.000000
   getCR()
   getBW()
@@ -32258,37 +32055,33 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A:
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"POSPRE":0}\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 phone B:
   out| START CHECK:ONE:<--webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  webAuthReset()
-  phone| --webpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\
-  save_settings()
+  out| webpwd: longer than 19 bytes, not changed
+  phone| webpwd: longer than 19 bytes, not changed\
   getCR()
   getBW()
   ledFittedNow()
   json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
-  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"xxxxxxxxxxxxxxxxxxx","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"POSPRE":0}\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
-  = node_webpwd: "" -> "xxxxxxxxxxxxxxxxxxx"
 ### --webserver off
 console A: as heltec
 console B: as heltec
