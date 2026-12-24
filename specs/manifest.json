@@ -30,7 +30,7 @@
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "0aaf8407644d0bdb",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "3af82b0d24888855",
-        "src/lora_functions.cpp::doTX": "85739034ff14b29b"
+        "src/lora_functions.cpp::doTX": "f9e854d6be21294f"
       },
       "reviewed": "2026-12-24",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"

@@ -232,6 +232,10 @@ Left open by P-0516:
 - A gateway's own telemetry goes to its server only (`sendTelemetry()`), so with a silent server it goes nowhere.
 - A `WLNK-1` or `APRS2SOTA` text can now reach the server twice: through a neighbour gateway and later from the hold of the first one, with the same message id. Not checked whether the server drops the second copy after up to 20 minutes.
 
+Static IP address, small gap (found 2026-12-24, by reading): a refused `--setownip`, `--setowngw` or `--setownms` cancels the automatic restart only
+until the next command line. Three separate commands from the phone with a bad gateway in the middle restart the node with the new address and the old
+gateway. The refusal is reported, USB and Bluetooth still work. Fix: keep the mark per field until that field is set or cleared.
+
 ### 3.3 Bench checks open since 2026-12-22
 
 Covers `WIFI-OFF-01`, `NRF-IDLE-01` and the upstream merge #1447. Firmware: fork-dev `df2421ca` or later.

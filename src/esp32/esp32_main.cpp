@@ -4327,8 +4327,12 @@ static void loraTxStep(bool fromWait)
                 disablePATransmit();
                 #endif
                 #if MC5_RADIO
-                mc5SeqDrop(g_mc5.seq);      // MC5-PIGGY-01: no copy, idle profile, TX no longer active
+                mc5SeqDrop(g_mc5.seq);      // MC5-PIGGY-01: no copy
+                #endif
+                #if !defined(BOARD_T5_EPAPER) && !defined(EXTERNAL_RADIO)
+                // a LoRa-APRS send can hang too: back to the mesh profile, or every relay stays refused ("aprs")
                 lora_setchip_meshcom();
+                bSetLoRaAPRS = false;
                 tx_is_active = false;
                 #endif
                 #ifdef RADIO_CTRL

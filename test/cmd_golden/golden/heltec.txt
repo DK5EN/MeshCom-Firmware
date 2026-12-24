@@ -14340,27 +14340,27 @@ console A:
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   posSendDone()
-  out| sendtrack: nothing sent, no LoRa-APRS frequency for this country
+  out| sendtrack: nothing sent, no LoRa-APRS on this board or in this country
 console B:
   out| START CHECK:ONE:<--sendtrack>
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   posSendDone()
-  out| sendtrack: nothing sent, no LoRa-APRS frequency for this country
+  out| sendtrack: nothing sent, no LoRa-APRS on this board or in this country
 phone A:
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   posSendDone()
-  out| sendtrack: nothing sent, no LoRa-APRS frequency for this country
-  phone| sendtrack: nothing sent, no LoRa-APRS frequency for this country\
+  out| sendtrack: nothing sent, no LoRa-APRS on this board or in this country
+  phone| sendtrack: nothing sent, no LoRa-APRS on this board or in this country\
 phone B:
   out| START CHECK:ONE:<--sendtrack>
   out| commandAction [--sendtrack] ble:1
   nodeAltNow()
   sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   posSendDone()
-  out| sendtrack: nothing sent, no LoRa-APRS frequency for this country
-  phone| sendtrack: nothing sent, no LoRa-APRS frequency for this country\
+  out| sendtrack: nothing sent, no LoRa-APRS on this board or in this country
+  phone| sendtrack: nothing sent, no LoRa-APRS on this board or in this country\
 ### [sendHeyShot()=1] --sendhey
 console A:
   sendHeyShot()

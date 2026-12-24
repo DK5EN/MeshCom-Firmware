@@ -33,6 +33,8 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **SX127x-Boards bei 868 und 915 MHz:** Frequenzeinstellungen wirken sofort, nicht erst nach einem Neustart. Ein Track-Paket bei 915 MHz macht den Knoten nicht mehr taub.
 - **Fernschalter nur für die Empfänger:** Eine `{MCP}`-Nachricht an eine andere Station schaltet nicht mehr die Ausgänge jedes Knotens, der sie hört (MCP-ADDR-01).
 - **Gateway ohne Server:** Antwortet der Server länger als 65 s nicht, verhält sich das Gateway wie ein normaler Knoten. Es quittiert nichts mehr, meldet dem eigenen Telefon nicht "im Gateway" und leitet auch Nachrichten an `WLNK-1` und `APRS2SOTA` weiter. Texte hält es weiterhin für den Server bereit (P-0516).
+- **T-LoRa V2.1 im TRACK-Modus:** Das Board kann kein LoRa-APRS senden. Position und Telemetrie gehen deshalb über das Mesh, statt verloren zu gehen. `--sendtrack` nennt jetzt den richtigen Grund.
+- **Hängende LoRa-APRS-Sendung (ESP32):** Nach dem Abbruch arbeitet der Knoten wieder als Relais. Vorher lehnte er jedes Weiterleiten ab, bis er selbst wieder etwas sendete.
 - **Ping bei Track:** Ein Knoten im TRACK-Modus antwortet auf Pings. Eigene Pings sendet er dort weiterhin nicht (P-0546).
 
 ### Befehle, App und Web-Oberfläche

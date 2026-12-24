@@ -3306,6 +3306,9 @@ bool doTX()
                     if(transmissionState != RADIOLIB_ERR_NONE)
                     {
                         mlog('E', "tx.fail why=start kind=aprs rc=%d", (int)transmissionState);
+                        #if !MC5_RADIO
+                        lora_setchip_meshcom();     // with MC5_RADIO the caller sets the idle profile
+                        #endif
                         tx_is_active = false;
                         txRingFinishTx(save_read, prev_status, TXRING_FIN_ROLLBACK);
                         return false;

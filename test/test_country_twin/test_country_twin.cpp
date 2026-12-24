@@ -178,6 +178,17 @@ static void test_only_868_has_no_track_frequency(void)
     }
 }
 
+bool tloraHasTrackFreq(float track_freq);    // tlora.cpp
+
+static void test_tlora_v21_never_queues_lora_aprs(void)
+{
+    CountryProfile p;
+    memset(&p, 0, sizeof(p));
+    TEST_ASSERT_TRUE(countryProfile(0, p));
+    TEST_ASSERT_TRUE(countryHasTrackFreq(p.track_freq));
+    TEST_ASSERT_FALSE(tloraHasTrackFreq(p.track_freq));
+}
+
 static void test_track_freq_is_per_platform_unit(void)
 {
     // RF-09 (OPT-D14): Poland (15) used to carry a bare 434.855f in the shared
@@ -258,6 +269,7 @@ int main(int, char **)
     RUN_TEST(test_eu_is_retired_and_runs_as_eu8);
     RUN_TEST(test_track_freq_is_per_platform_unit);
     RUN_TEST(test_only_868_has_no_track_frequency);
+    RUN_TEST(test_tlora_v21_never_queues_lora_aprs);
     RUN_TEST(test_table_matches_the_committed_baseline);
     return UNITY_END();
 }
