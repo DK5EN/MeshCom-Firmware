@@ -712,3 +712,5 @@ src/retx_status.cpp	row	L1010	the deferral of retries was removed, the old line 
 src/lora_functions.cpp	row	L0999	the mesh copy of a track frame was removed, the old line stays readable
 src/esp32/esp32_main.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
 src/nrf52/nrf52_ble.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
+src/bmp390.cpp	wording	wx.fail chip=bmp390 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
+src/bme680.cpp	wording	wx.fail chip=bme680 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none

@@ -147,7 +147,7 @@ static void test_pin_flags_defined_and_declared(void)
 static void test_pin_bmx280_failed_read_clears_flag(void)
 {
     const std::string s = repo_slurp("src/bmx280.cpp");
-    const size_t nan = s.find("if(isnan(bmx280.getTemperature()))");
+    const size_t nan = s.find("if(!tempOk)");
     TEST_ASSERT_TRUE(nan != std::string::npos);
     const std::string seg = s.substr(nan, 260);
     const size_t fb = seg.find("fTemp = 0.0;");

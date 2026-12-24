@@ -2890,6 +2890,7 @@ phone B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--passwd xxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --webpwd secret
 console A: as rak4631
 console B: as rak4631
@@ -2992,6 +2993,7 @@ phone B:
   save_settings()
   ser| [RM];on
   ser| [RM];warn;no passwd, RM stays inactive
+  phone| remote management needs the node password: --passwd (not the web password)\
   = node_rm: 0 -> 1
 ### [bAPPLINK=1] --applink
 console A: as rak4631
@@ -32246,6 +32248,7 @@ phone B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --path
 console A: as rak4631
 console B: as rak4631

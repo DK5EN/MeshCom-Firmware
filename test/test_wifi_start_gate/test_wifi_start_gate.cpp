@@ -8,6 +8,8 @@
 //
 //   pio test -e native -f test_wifi_start_gate
 
+#include <string>
+#include "repo_file.h"
 #include <unity.h>
 
 #include <stddef.h>
@@ -88,6 +90,31 @@ static void test_andere_dienste_starten_wifi_unabhaengig_von_au(void)
     TEST_ASSERT_FALSE(wifiStartWanted(false, false, false, false, 0, false, "MyWLAN"));
 }
 
+// P-0489: AppLink alone needs WiFi, with the same limits as the auto update
+static void test_applink_allein_startet_wifi(void)
+{
+    TEST_ASSERT_TRUE(wifiStartWanted(false, false, false, false, 0, false, "MyWLAN", false, true));
+    TEST_ASSERT_FALSE(wifiStartWanted(false, false, false, false, 0, true, "MyWLAN", false, true));
+    TEST_ASSERT_FALSE(wifiStartWanted(false, false, false, false, 0, false, "none", false, true));
+    TEST_ASSERT_FALSE(wifiStartWanted(false, false, false, false, 0, false, NULL, false, true));
+}
+
+// P-0489: boot, "--wifi on" and the loop ask the same function. With a rule of its own the loop never collected the IP
+// address of a node that has WiFi only for the auto update. The low-power profile must keep WiFi off in the loop too.
+static void test_eine_regel_fuer_boot_und_schleife(void)
+{
+    const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
+    size_t n = 0;
+    for(size_t p = m.find("wifiServiceWanted()"); p != std::string::npos; p = m.find("wifiServiceWanted()", p + 1))
+        n++;
+    TEST_ASSERT_EQUAL(3, n);
+    TEST_ASSERT_EQUAL(m.find("wifiStartWanted("), m.rfind("wifiStartWanted("));   // one caller of the rule
+    const size_t loop = m.find("if(!wifiOffNow && (bKISS || wifiServiceWanted()))"), harvest = m.find("wifiHarvestGotIp()");
+    TEST_ASSERT_TRUE(loop != std::string::npos && harvest != std::string::npos && loop < harvest);
+    TEST_ASSERT_TRUE(m.find("lp ? 0 : meshcom_settings.node_autoupd") != std::string::npos);
+    TEST_ASSERT_TRUE(m.find("bAPPLINK && !lp") != std::string::npos);
+}
+
 // WIFI-OFF-01: --wifi on|off on every ESP32 board
 static void test_schalter_aus_blockiert_nur_im_wifi_modus(void)
 {
@@ -122,6 +149,8 @@ int main(int, char **)
     RUN_TEST(test_au_wahrheitstabelle);
     RUN_TEST(test_au_negative_autoupd_startet_nicht);
     RUN_TEST(test_andere_dienste_starten_wifi_unabhaengig_von_au);
+    RUN_TEST(test_applink_allein_startet_wifi);
+    RUN_TEST(test_eine_regel_fuer_boot_und_schleife);
     RUN_TEST(test_schalter_aus_blockiert_nur_im_wifi_modus);
     RUN_TEST(test_abschalten_verzoegert_und_ueberlaufsicher);
 

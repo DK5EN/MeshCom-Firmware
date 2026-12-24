@@ -4260,7 +4260,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxx>
+  out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --webpwd secret
 console A: as heltec
 console B: as heltec
@@ -4533,7 +4536,13 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--remotemgmt on>
+  save_settings()
+  ser| [RM];on
+  ser| [RM];warn;no passwd, RM stays inactive
+  phone| remote management needs the node password: --passwd (not the web password)\
+  = node_rm: 0 -> 1
 ### [bAPPLINK=1] --applink
 console A: as heltec
 console B: as heltec
@@ -35644,7 +35653,10 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --path
 console A: as heltec
 console B: as heltec

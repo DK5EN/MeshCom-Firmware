@@ -15,12 +15,15 @@ READ = re.compile(r"^[^\n=/]*[^=!<>\n]=(?!=)[^;\n=]*(?:\.temperature\b|\.getTemp
 OFFSET = re.compile(r"\+\s*meshcom_settings\.node_temp[io]_off\b")
 # the read-ok flags (node_temp_ok = ... isfinite(x.temperature)) are not temperature stores
 OK_FLAG = re.compile(r"\s*node_temp2?_ok\s*=")
+# P-0547: the range check looks at the raw reading on purpose; it yields a flag, not a temperature
+RANGE_FLAG = re.compile(r"\s*const bool \w+ = sens(?:Temp|Press)Plausible\([^;]*\);\Z")
 
 
 def _sites() -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for p in sorted(SRC.rglob("*.cpp")):
-        hits = [m.group(0).strip() for m in READ.finditer(p.read_text(errors="replace")) if not OK_FLAG.match(m.group(0))]
+        hits = [m.group(0).strip() for m in READ.finditer(p.read_text(errors="replace"))
+                if not OK_FLAG.match(m.group(0)) and not RANGE_FLAG.match(m.group(0))]
         if hits:
             out[str(p.relative_to(SRC))] = hits
     return out

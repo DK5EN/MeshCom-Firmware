@@ -317,7 +317,7 @@ static void test_pin_runtime_switch(void)
     TEST_ASSERT_TRUE(at(m, "MC_LP_RELAY_ON") == std::string::npos);
     const size_t latch = at(m, "lowpowerLatch(meshcom_settings.node_lowpower);");
     // the original gate text stays (test_command_setters pins it); the profile branch sits in front of it
-    const size_t gate = at(m, "if(wifiStartWanted(bGATEWAY, bEXTUDP, bWEBSERVER, bNETCONSOLE, meshcom_settings.node_autoupd");
+    const size_t gate = at(m, "    if(wifiServiceWanted())\n");
     TEST_ASSERT_TRUE(latch != std::string::npos && gate != std::string::npos && latch < gate);   // latch before the WiFi boot gate
     const size_t lpGate = m.rfind("if(lowpowerActive())", gate);
     TEST_ASSERT_TRUE(lpGate != std::string::npos && lpGate > latch && gate - lpGate < 400);

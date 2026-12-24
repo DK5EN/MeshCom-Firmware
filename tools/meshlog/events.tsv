@@ -208,6 +208,6 @@ wifi.scan	W	always	ssid:word chan:int rssi:float bssid:word why:word what:word	A
 wifi.smartconfig	I	always	what:word ssid:word	Wi-Fi setup by the smartphone method.	-
 wifi.state	I	always	step:word to:word why:word enabled:int what:word ssid:word bssid:word chan:int rssi:float phy:word pmf:int reason:int ip:word sta:int down_s:int age_s:int got_ip_n:int rc:int wpa3:int live:int authmode:int code:int	The Wi-Fi connection changed its state.	core
 wifi.watchdog	W	always	what:word rounds:int down_s:int stage:int why:word	The node repairs a stuck Wi-Fi connection.	-
-wx.fail	W	always	why:word rc:int chip:word err:int what:word i2c:hex model:int imax:float shunt:float max_a:float cal_err:hex	A weather sensor is missing or could not be read.	-
+wx.fail	W	always	why:word rc:int chip:word err:int what:word i2c:hex model:int imax:float shunt:float max_a:float cal_err:hex t_c:float press_hpa:float	A weather sensor is missing or could not be read.	-
 wx.read	D	bDEBUG	chip:word t_c:float hum:float press_hpa:float alt_m:float gas_kohm:float co2:float tvoc:float uvi:float raw:int uvindex:float wind:float gust:float n:int pulses:int hz:float kmh:float secs:int what:word span_s:float rc:int	One reading of a weather sensor.	-
 wx.sensor	I	always	chip:word gpio:int i2c:hex model:int shunt:float max_a:float samples:int	A weather sensor was found and is active.	-

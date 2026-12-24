@@ -34,6 +34,14 @@
       "host": "192.168.68.70",
       "last_ip": "192.168.68.78",
       "last_ip_verified": "2026-12-05 (identity_guard --port, LAN sweep)"
+    },
+    "t-lora-91": {
+      "call": "DK5EN-91",
+      "board": "ttgo-lora32-v21",
+      "family": "esp32",
+      "usb_serial": "5675003253",
+      "host": "192.168.68.75",
+      "last_ip_verified": "2026-12-24 (--info over USB)"
     }
   },
   "taken_ssids": {
@@ -47,7 +55,7 @@
     "26": "smokeping oe_www",
     "63": "smokeping dl_keep (oe-link)",
     "90": "bench RAK4631",
-    "91": "temporary: T-Beam as 'absent destination' in store-node tests, always reverted to -92",
+    "91": "bench T-LoRa V2.1 since 2026-12-24; store-node tests need another call for the absent destination",
     "92": "bench T-Beam v1.2",
     "93": "bench Heltec V3 (now runs as DK5EN-1)",
     "98": "DK5EN-98, production Heltec V3"

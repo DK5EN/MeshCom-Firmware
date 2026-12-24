@@ -1748,6 +1748,42 @@ static void test_vendor_behaviour_pins(void)
 void setUp(void) {}
 void tearDown(void) {}
 
+// P-0547: the bus read succeeds, the values are nonsense. They must not reach node_temp / node_press; the last good
+// values stay, and with no good value ever the temperature is marked as no reading.
+static void test_out_of_range_is_no_reading(void)
+{
+    struct { float t, p; bool tOk, pOk; } v[] = {
+        {-138.8f, 1540.0f, false, false},   // the report
+        {-40.0f, 300.0f, true, true}, {85.0f, 1100.0f, true, true},
+        {-40.1f, 1000.0f, false, false}, {85.1f, 1000.0f, false, false},
+        {20.0f, 299.9f, true, false}, {20.0f, 1250.1f, true, false},
+        {NAN, 1000.0f, false, false}, {20.0f, NAN, true, false},
+    };
+    for (Sn chip : {SN_BMP280, SN_BME280, SN_BME680, SN_BMP390})
+        for (const auto &x : v)
+            for (int seen : {0, 1})   // without and with a good reading before
+            {
+                Scn s;
+                s.st[chip] = ST_VALID;
+                fw_reset(s.b);
+                stubs_apply(s, 1);
+                meshcom_settings.node_tempi_off = 100.0f;   // the check comes before the correction
+                fw_boot(s);
+                const Ph good = phys_valid(chip);
+                if (seen) { fw_round(s.b); }
+                mc_test_bmx_temp = mc_test_bme680_temp = x.t; mc_test_bmp3_temp = x.t;
+                mc_test_bmx_press_pa = mc_test_bme680_press_pa = x.p * 100.0f; mc_test_bmp3_press_pa = x.p * 100.0;
+                fw_round(s.b);
+                char at[80];
+                snprintf(at, sizeof(at), "%s t=%.1f p=%.1f seen=%d", SN_NAME[chip], x.t, x.p, seen);
+                TEST_ASSERT_EQUAL_MESSAGE(x.tOk || seen, node_temp_ok, at);
+                if (x.tOk || seen)
+                    TEST_ASSERT_FLOAT_WITHIN_MESSAGE(0.05f, (x.tOk ? x.t : (float)good.t) + 100.0f, meshcom_settings.node_temp, at);
+                const float press = x.pOk ? x.p : seen ? (float)good.p : 0.0f;
+                TEST_ASSERT_FLOAT_WITHIN_MESSAGE(0.1f, press, meshcom_settings.node_press, at);
+            }
+}
+
 int main(int, char **)
 {
     const char *ns = getenv("MC_APP_SENS_NOSTAMP");   // failing-before evidence: the rule against firmware without stamps
@@ -1770,5 +1806,6 @@ int main(int, char **)
     RUN_TEST(test_validity_millis_wrap);
     RUN_TEST(test_validity_two_sensors_one_fails);
     RUN_TEST(test_validity_pins);
+    RUN_TEST(test_out_of_range_is_no_reading);
     return UNITY_END();
 }

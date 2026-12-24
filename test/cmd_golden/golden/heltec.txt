@@ -6114,11 +6114,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxx>
   out| ...passwd refused: The password can be at most 14 characters.
-phone A: as console A
+phone A:
+  out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 phone B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--passwd xxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --webpwd secret
 console A:
   webAuthReset()
@@ -6505,13 +6508,19 @@ console B:
   ser| [RM];on
   ser| [RM];warn;no passwd, RM stays inactive
   = node_rm: 0 -> 1
-phone A: as console A
+phone A:
+  save_settings()
+  ser| [RM];on
+  ser| [RM];warn;no passwd, RM stays inactive
+  phone| remote management needs the node password: --passwd (not the web password)\
+  = node_rm: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--remotemgmt on>
   out| commandAction [--remotemgmt on] ble:1
   save_settings()
   ser| [RM];on
   ser| [RM];warn;no passwd, RM stays inactive
+  phone| remote management needs the node password: --passwd (not the web password)\
   = node_rm: 0 -> 1
 ### [bAPPLINK=1] --applink
 console A:
@@ -57661,11 +57670,14 @@ console A:
 console B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| ...passwd refused: The password can be at most 14 characters.
-phone A: as console A
+phone A:
+  out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 phone B:
   out| START CHECK:ONE:<--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--passwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| ...passwd refused: The password can be at most 14 characters.
+  phone| ...passwd refused: The password can be at most 14 characters.\
 ### --path
 console A:
   out| [PATH] rows=0

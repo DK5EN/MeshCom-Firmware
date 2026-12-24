@@ -2579,7 +2579,7 @@ A weather sensor is missing or could not be read.
 - Level: W
 - Core: no
 - Switch: none, always written
-- Values: `why` word, `rc` int, `chip` word, `err` int, `what` word, `i2c` hex, `model` int, `imax` float, `shunt` float, `max_a` float, `cal_err` hex
+- Values: `why` word, `rc` int, `chip` word, `err` int, `what` word, `i2c` hex, `model` int, `imax` float, `shunt` float, `max_a` float, `cal_err` hex, `t_c` float, `press_hpa` float
 
 ```text
 ~1 3812.407 192 W wx.fail why=chip_id chip=bme680 i2c=1A2B
