@@ -15,6 +15,7 @@
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
 #include "configuration_global.h"
+#include "display_sleep.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
 #include "esp32/esp32_main.h"
@@ -274,6 +275,8 @@ void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }

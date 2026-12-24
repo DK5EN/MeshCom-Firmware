@@ -15,6 +15,9 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ### Vor dem Update beachten
 
+- **Knoten mit `--lowpower on`:** WLAN, Display, GPS und die normalen Positionsabstände kommen nach dem Update zurück, denn `--lowpower` schaltet sie nicht mehr ab (POWER-SAVE-01). Wer sie aus haben will, setzt es einzeln:
+  - `--wifi off` (nur ESP32), `--display off` und `--gps off`. Beim RAK4631 mit Ethernet zusätzlich `--gateway off`, `--webserver off` und `--extudp off`, je nach Nutzung.
+  - Der Heltec V3 schläft zwischen den Paketen nur, wenn WLAN und GPS aus sind.
 - **Sendeleistung auf T-Beam und T-LoRa V2.1:** Das Maximum ist jetzt 17 dBm statt 20 dBm. Knoten, die auf dem Standardwert 20 dBm liefen, senden 3 dB schwächer (TXP-SX127-01).
 - **`--cleanflash` löscht alles:** auch WLAN, Passwörter, gesperrte Rufzeichen, Einstellungen des Nachrichtenspeichers und Bluetooth-Kopplungen. Der Knoten muss danach vor Ort neu eingerichtet werden. Nur die Nachrichtenzähler bleiben.
 - **Log-Zeilen haben ein neues Format:** `~1 <Laufzeit> <Nummer> <Stufe> <Bereich>.<Ereignis> name=wert`. Wer Logs mit eigenen Werkzeugen liest, muss sie anpassen (LOG-FORMAT-01).
@@ -36,6 +39,29 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **T-LoRa V2.1 im TRACK-Modus:** Das Board kann kein LoRa-APRS senden. Position und Telemetrie gehen deshalb über das Mesh, statt verloren zu gehen. `--sendtrack` nennt jetzt den richtigen Grund.
 - **Hängende LoRa-APRS-Sendung (ESP32):** Nach dem Abbruch arbeitet der Knoten wieder als Relais. Vorher lehnte er jedes Weiterleiten ab, bis er selbst wieder etwas sendete.
 - **Ping bei Track:** Ein Knoten im TRACK-Modus antwortet auf Pings. Eigene Pings sendet er dort weiterhin nicht (P-0546).
+
+### Gateway
+
+- **Lange Nachrichten kommen vollständig beim Server an (WIRE-07).**
+  - Ursache: Das Gateway kürzte jeden Upload auf 255 Byte. Ab 224 Byte auf Funk fehlte die Prüfsumme, und der Server verwarf
+    die Nachricht. Betroffen waren lange Texte, die schon über mehrere Knoten gelaufen waren.
+  - Jetzt: Uploads bis 291 Byte gehen ungekürzt hinaus, auch nach einem Serverausfall. Geprüft am Heltec V3 mit 230 und
+    249 Byte (2026-12-24).
+
+### Strom sparen
+
+- **`--lowpower on|off` wirkt nur noch auf den Prozessor (POWER-SAVE-01):**
+  - Boards mit ESP32-S3 laufen sofort mit 80 MHz, während eines Updates mit vollem Takt. T-Deck und T-Deck Plus behalten ihren Takt.
+  - Ältere ESP32-Boards wie T-Beam und T-LoRa V2.1 brauchen dafür einen Neustart. Während eines Updates laufen sie dann mit 160 MHz.
+  - Der Heltec V3 schläft zusätzlich zwischen den Paketen. Taste, Konsole und Funk wecken ihn. Eingeschaltetes WLAN oder GPS, ein verbundenes Telefon, Windsensor oder serielle Sensoren verhindern den Schlaf.
+  - RAK4631, T114 und T-Echo schlafen ohnehin zwischen den Aufgaben. Dort antwortet der Befehl, dass es nichts zu schalten gibt.
+- **Heltec V3 mit `--lowpower on`:** Ab etwa 25 Tagen Laufzeit schlief der Knoten für weitere 25 Tage nicht mehr. Das ist behoben.
+- **Ausgeschaltetes Display schläft wirklich:** Vorher zeigten OLED-Displays nur ein schwarzes Bild und liefen weiter. Nachricht, Ping, Taste und `--display on` wecken es.
+- **Taste bei `--display off`:** Der erste Druck weckt das Display für 30 s, danach geht es wieder aus. Vorher blieb es auf den meisten Boards an.
+- **T5 e-Paper und T-Deck Pro:** `--display off` schaltet auch die Beleuchtung aus. Der T-Deck Pro erneuert sein Bild dann nicht mehr.
+- **T-Deck mit Hintergrundlicht-Sperre:** `--display off` schaltet das Display trotz Sperre aus.
+- **RAK4631, T114 und T-Echo:** Der Prozessor nutzt seinen sparsameren Spannungswandler. Wie viel das spart, ist nicht gemessen.
+- **Heltec V4.3 (868/915 MHz):** Der Pin, der zwischen Sende- und Empfangsverstärker umschaltet, wurde nie gesetzt. Jetzt erkennt die Firmware V4.2 und V4.3 beim Start und steuert beide richtig an. Nicht auf einem Gerät geprüft.
 
 ### Befehle, App und Web-Oberfläche
 

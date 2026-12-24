@@ -1,12 +1,12 @@
 #!/bin/bash
 # T-Deck Pro screens on the host: the real ui_deckpro.cpp, scr_mgr.c,
-# peri_keypad.cpp, ui_form.cpp, ui_view.cpp and lib/lvgl under AddressSanitizer, board functions stubbed.
+# peri_keypad.cpp, display_sleep.cpp, ui_form.cpp, ui_view.cpp and lib/lvgl under AddressSanitizer, board functions stubbed.
 # Needs clang/clang++ only. Exit code 0 = all cases passed.
 #
 #   test/deckpro_ui/run.sh [case ...]
 #
-# DECKPRO_SRC=<dir>  take ui_deckpro.cpp, scr_mgr.c, peri_keypad.cpp from
-#                    <dir>/t-deck-pro and <dir>/ui_common where present
+# DECKPRO_SRC=<dir>  take ui_deckpro.cpp, scr_mgr.c, peri_keypad.cpp, tdeck_pro_refresh.cpp, display_sleep.cpp
+#                    from <dir>, <dir>/t-deck-pro and <dir>/ui_common where present
 #                    (to run the cases against another state of the sources).
 set -eu
 T=$(cd "$(dirname "$0")" && pwd)
@@ -23,6 +23,8 @@ MGR=$(src ui_common/scr_mgr.c)
 KEYPAD=$(src t-deck-pro/peri_keypad.cpp)
 FORM=$(src ui_common/ui_form.cpp)   # fields shared by all T-Decks
 VIEW=$(src ui_common/ui_view.cpp)   # texts shared by all T-Decks
+REFRESH=$(src t-deck-pro/tdeck_pro_refresh.cpp)   # e-paper refresh and display off
+SLEEP=$(src display_sleep.cpp)      # wake and off timer
 
 # the board's LVGL config, with the PSRAM allocator replaced by malloc
 sed -e 's/"esp32-hal-psram.h"/<stdlib.h>/' -e 's/ps_malloc/malloc/g' -e 's/ps_realloc/realloc/g' \
@@ -56,8 +58,10 @@ clang++ -c "${CXXFLAGS[@]}" "$T/board.cpp" -o "$OUT/obj/board.o" & p2=$!
 clang++ -c "${CXXFLAGS[@]}" "$KEYPAD" -o "$OUT/obj/peri_keypad.o" & p3=$!
 clang++ -c "${CXXFLAGS[@]}" "$FORM" -o "$OUT/obj/ui_form.o" & p4=$!
 clang++ -c "${CXXFLAGS[@]}" -include Arduino.h -include "$T/board.h" "$VIEW" -o "$OUT/obj/ui_view.o" & p5=$!
+clang++ -c "${CXXFLAGS[@]}" -include Arduino.h -include Adafruit_TCA8418.h "$REFRESH" -o "$OUT/obj/tdeck_pro_refresh.o" & p6=$!
 built=0
-for p in "$p1" "$p2" "$p3" "$p4" "$p5"; do wait "$p" || built=1; done
+clang++ -c "${CXXFLAGS[@]}" "$SLEEP" -o "$OUT/obj/display_sleep.o" & p7=$!
+for p in "$p1" "$p2" "$p3" "$p4" "$p5" "$p6" "$p7"; do wait "$p" || built=1; done
 [ $built = 0 ]
 clang++ -fsanitize=address "$OUT"/obj/*.o -o "$OUT/rig"
 

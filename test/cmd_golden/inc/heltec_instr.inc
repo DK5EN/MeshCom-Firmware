@@ -16,6 +16,7 @@
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
 #include "configuration_global.h"
+#include "display_sleep.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
 #include "esp32/esp32_main.h"
@@ -305,6 +306,8 @@ void clockInstrCmdTimesrc(const char * a0) { rigCall("clockInstrCmdTimesrc", a0)
 void clockInstrSrc(const char * a0) { rigCall("clockInstrSrc", a0); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void doubleClick() { rigCall("doubleClick"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }

@@ -285,23 +285,19 @@ void test_esp32_clock_tick_not_gated_on_ping(void)
     TEST_ASSERT_TRUE_MESSAGE(code.find("if") == std::string::npos, "mainStartTimeLoop() is inside a condition");
 }
 
-// CLK-PING-01 (3): on hold expiry with display-off the clear "#C" is sent regardless of a configured
-// ping (as nrf52_main.cpp), else the pong frame stays lit on a display that is nominally off.
+// CLK-PING-01 (3): on hold expiry with display-off the clear is sent regardless of a configured
+// ping, else the pong frame stays lit on a display that is nominally off. Both loops call displayOffTick().
 void test_esp32_hold_expiry_clear_not_gated_on_ping(void)
 {
-    const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
-    const size_t tick = src.find("mainStartTimeLoop();");
-    TEST_ASSERT_TRUE_MESSAGE(tick != std::string::npos, "mainStartTimeLoop() call not found");
-    const size_t clr = src.find("(char*)\"#C\"", tick);
-    TEST_ASSERT_TRUE_MESSAGE(clr != std::string::npos, "hold-expiry #C clear not found");
-    const size_t exp = src.find("bDisplayIsOff=true;", tick);
-    TEST_ASSERT_TRUE_MESSAGE(exp != std::string::npos && exp < clr && clr - exp < 600, "hold-expiry block not found");
-    const std::string code = code_only(src.substr(exp, clr - exp));
-    TEST_ASSERT_TRUE_MESSAGE(code.find("node_ping") == std::string::npos, "#C clear gated on the ping configuration");
+    TEST_ASSERT_TRUE_MESSAGE(read_repo_file("src/esp32/esp32_main.cpp").find("displayOffTick();") != std::string::npos,
+                             "esp32loop() does not call displayOffTick()");
+    const std::string tick = code_only(func_body(read_repo_file("src/display_sleep.cpp"), "void displayOffTick()\n{"));
+    TEST_ASSERT_TRUE_MESSAGE(tick.find("displayBlankAndSleep();") != std::string::npos, "hold-expiry clear not found");
+    TEST_ASSERT_TRUE_MESSAGE(tick.find("node_ping") == std::string::npos, "clear gated on the ping configuration");
 }
 
 // CLK-PING-01: DisplayOffWait is also set on boards whose DisplayPong draws nothing (T114, T-Echo, Stick V3,
-// Tracker, T-Deck family, T-Connect-Pro, e-paper) and on the T-Deck Pro it never resets. The clock may only be
+// Tracker, T-Deck family, T-Connect-Pro, e-paper). The clock may only be
 // skipped while a held frame was really drawn: hold running AND frame drawn; an expired hold clears the flag.
 void test_held_frame_needs_a_drawn_frame(void)
 {
@@ -323,10 +319,10 @@ void test_held_frame_flag_set_where_frames_are_drawn(void)
     const size_t first = pong.find("u8g2->firstPage();");
     const size_t set = pong.find("bHeldFrameDrawn = true;");
     TEST_ASSERT_TRUE_MESSAGE(first != std::string::npos && set != std::string::npos && set > first, "DisplayPong does not mark its drawn frame");
-    const size_t hold = src.find("DisplayOffWait = millis() + (unsigned long)hold_s * 1000UL;");
+    const size_t hold = src.find("displayWakeFor((uint32_t)hold_s * 1000UL);");
     TEST_ASSERT_TRUE_MESSAGE(hold != std::string::npos, "hold-text frame not found");
     const size_t hset = src.find("bHeldFrameDrawn = true;", hold);
-    TEST_ASSERT_TRUE_MESSAGE(hset != std::string::npos && hset - hold < 200, "hold-text frame does not mark its drawn frame");
+    TEST_ASSERT_TRUE_MESSAGE(hset != std::string::npos && hset - hold < 700, "hold-text frame does not mark its drawn frame");
 }
 
 // PING-HOLD-01: ping/pong/fail frames are held 10 s, then the clock returns while DisplayOffWait runs on.
@@ -374,11 +370,11 @@ void test_holdtext_keeps_its_duration(void)
     TEST_ASSERT_TRUE_MESSAGE(drawn, "hold text flag cleared");
     TEST_ASSERT_FALSE(clockSkips(0UL, drawn, 100000UL, until));
     const std::string src = read_repo_file("src/loop_functions.cpp");
-    const size_t hold = src.find("DisplayOffWait = millis() + (unsigned long)hold_s * 1000UL;");
+    const size_t hold = src.find("displayWakeFor((uint32_t)hold_s * 1000UL);");
     TEST_ASSERT_TRUE(hold != std::string::npos);
     const size_t h = src.find("bHeldFrameDrawn = true;", hold);
     const size_t u = src.find("heldFrameUntilMs = 0;", hold);
-    TEST_ASSERT_TRUE_MESSAGE(u != std::string::npos && h != std::string::npos && u - hold < 300, "hold text does not clear the deadline");
+    TEST_ASSERT_TRUE_MESSAGE(u != std::string::npos && h != std::string::npos && u - hold < 800, "hold text does not clear the deadline");
 }
 
 // the ping/pong frame sets the deadline in DisplayPong; the three callers keep DisplayOffWait = pingtime
@@ -613,7 +609,7 @@ void test_msgwake_wake_site_calls_helper(void)
                                                  "void sendDisplayText(struct aprsMessage &aprsmsg, int16_t rssi, int8_t snr)\n{"));
     const size_t h = body.find("dispMsgWakes(bMsgWake, bDisplayIsOff)");
     TEST_ASSERT_TRUE_MESSAGE(h != std::string::npos, "sendDisplayText() does not call dispMsgWakes(bMsgWake, bDisplayIsOff)");
-    const size_t w = body.find("DisplayOffWait = millis() + (30 * 1000)");
+    const size_t w = body.find("displayWakeFor(30 * 1000);");
     TEST_ASSERT_TRUE_MESSAGE(w != std::string::npos, "wake timer line not found");
     TEST_ASSERT_TRUE_MESSAGE(h < w, "the helper is asked after the wake timer was armed");
     TEST_ASSERT_TRUE_MESSAGE(read_repo_file("src/loop_functions.cpp").find("bool bMsgWake = true;") != std::string::npos,

@@ -165,10 +165,10 @@ store.drop	W	always	what:word entry:word why:word	Stored data was unusable and w
 store.fail	E	always	what:word why:word	A stored value was out of range.	-
 sys.boot	I	always	reset:int wake:int chip:word rev:int pkg:int flash:int psram:int size:int build:int layout:int call:word gw_id:hex rtc:word rng:word txbuf:int ok:int loopstack_words:int sd:int touch:int touch_tries:int kb:int psram_buf:int what:word i2c:hex resetreas:hex cause:word why:word ver:word date:word hms:word text:text	Facts about the node printed at start.	core
 sys.clock	I	always	time:word src:word	Wall clock of the node (ISO local time without zone) at boot, after each clock change and hourly; src tells where the time came from.	core
-sys.fail	E	always	what:word bytes:int site:word why:word	A serious internal failure.	-
+sys.fail	E	always	what:word bytes:int site:word why:word code:int	A serious internal failure.	-
 sys.heap	I	!bDisplayLog	free:int min:int max_alloc:int tag:word psram:int	Free memory of the node.	core
 sys.last_loop	W	always	text:text	Where the main loop was before the last restart.	-
-sys.low_power	I	always	what:word on:int board:word cpu:word gps:word eth:int ble:word postime:int heymax:int rail:word uart:int sleeps:int slept_ms:int dio1:int timer:int reject:int gateway:int web:int extudp:int applink:int devs:word why:word light_sleep:int sleep_cap_ms:int awake_ms:int boot_hold_ms:int text:text	The low power mode of the node.	-
+sys.low_power	I	always	what:word on:int board:word cpu:word gps:word eth:int ble:word postime:int heymax:int rail:word uart:int mhz:int sleeps:int slept_ms:int dio1:int button:int timer:int reject:int gateway:int web:int extudp:int applink:int devs:word why:word light_sleep:int sleep_cap_ms:int awake_ms:int boot_hold_ms:int text:text	The low power mode of the node.	-
 sys.mtu	D	bDEBUG	if:word mtu:int	The packet size of a network interface.	-
 sys.ready	I	always	eth:int what:word why:word has_ip:int text:text	The start of the node is finished.	core
 sys.reset	I	always	why:word gpregret:word	The node restarts on purpose.	core

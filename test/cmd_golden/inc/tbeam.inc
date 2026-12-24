@@ -15,6 +15,7 @@
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
 #include "configuration_global.h"
+#include "display_sleep.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
 #include "esp32/esp32_main.h"
@@ -263,6 +264,7 @@ int8_t spectralSweepConsole(Print & a0) { rigCall("spectralSweepConsole", a0); r
 s_meshcom_settings meshcom_settings{};
 size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); rigZero(a0); return rigReturn<size_t>("applinkStatus"); }
 uint32_t fwNetSpi0Ctrl() { rigCall("fwNetSpi0Ctrl"); return rigReturn<uint32_t>("fwNetSpi0Ctrl"); }
+uint32_t getCpuFrequencyMhz() { rigCall("getCpuFrequencyMhz"); return rigReturn<uint32_t>("getCpuFrequencyMhz"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
 void Clock::setCurrentTime(float a0, uint16_t a1, uint16_t a2, uint16_t a3, uint16_t a4, uint16_t a5, uint16_t a6) { rigCall("Clock::setCurrentTime", a0, a1, a2, a3, a4, a5, a6); }
 void WZ_GPS_AltSeed(float a0) { rigCall("WZ_GPS_AltSeed", a0); }
@@ -281,6 +283,8 @@ void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }

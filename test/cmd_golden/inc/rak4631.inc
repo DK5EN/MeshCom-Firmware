@@ -12,6 +12,7 @@
 #include "clock.h"
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
+#include "display_sleep.h"
 #include "extudp_functions.h"
 #include "fw_expiry_runtime.h"
 #include "gps_functions.h"
@@ -215,6 +216,8 @@ void applinkSetPassword(const char * a0) { rigCall("applinkSetPassword", a0); }
 void baroBaseClear() { rigCall("baroBaseClear"); }
 void baroBaseRelatch(float a0) { rigCall("baroBaseRelatch", a0); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void ethStat() { rigCall("ethStat"); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
 void flushDeferredCounters() { rigCall("flushDeferredCounters"); }

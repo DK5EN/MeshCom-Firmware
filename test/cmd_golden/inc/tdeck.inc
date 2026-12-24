@@ -12,6 +12,7 @@
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
 #include "configuration_global.h"
+#include "display_sleep.h"
 #include "esp32/esp32_audio.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
@@ -278,6 +279,8 @@ void brightnessLogState(const char * a0) { rigCall("brightnessLogState", a0); }
 void brightnessTick(bool a0) { rigCall("brightnessTick", a0); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetBleEnabled(bool a0) { rigCall("esp32SetBleEnabled", a0); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }

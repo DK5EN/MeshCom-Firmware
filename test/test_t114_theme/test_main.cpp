@@ -94,9 +94,9 @@ void test_pin_t114_ping_pong_wakes_the_panel()
 {
     std::string s = slurp("src/loop_functions.cpp");
     size_t n = 0, at = 0;
-    const std::string w = "displayWake();   // DisplayPong draws nothing on the T114";
+    const std::string w = "displayWakeFor(meshcom_settings.node_pingtime * 1000);";
     while((at = s.find(w, at)) != std::string::npos) { n++; at += w.size(); }
-    TEST_ASSERT_EQUAL_MESSAGE(3, (int)n, "three T114 displayWake() calls after bDisplayIsOff=false (pong, ping, pong fail)");
+    TEST_ASSERT_EQUAL_MESSAGE(3, (int)n, "three wakes before DisplayPong (pong, ping, pong fail)");
 }
 
 int main(int, char **)

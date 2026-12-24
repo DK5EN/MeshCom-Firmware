@@ -1,14 +1,16 @@
-// PWR-02: src/esp32/lowpower_relay.h -- sleep decision (every blocking condition blocks, the idle
-// state sleeps), awake window, one-shot boot hold, sleep budget (nearest job, cap, millis wrap), the timed-job list;
-// src/lowpower_profile.h/.cpp -- boot latch and the effective POS interval; source pins on the loops and the glue.
-#define BOARD_HELTEC_V3 1   // MC_LP_SUPPORTED for the latch test below (the ESP32 glue .cpp is not compiled here)
+// --lowpower: src/esp32/lowpower_relay.h -- sleep decision (every blocking condition blocks, the idle state sleeps),
+// button wake, awake window, one-shot boot hold, sleep budget (nearest job, cap, millis wrap), the timed-job list;
+// src/lowpower_profile.h/.cpp -- the runtime switch and the CPU clock cap; source pins on the loops and the glue.
+#define BOARD_HELTEC_V3 1   // MC_LP_SUPPORTED and MC_LP_LIGHT_SLEEP (the ESP32 glue .cpp is not compiled here)
 #include <string>
 #include <cstring>
 #include <unity.h>
 #include "esp32/lowpower_relay.h"
-#include "lowpower_profile.cpp"   // boot latch (platform-neutral, no Arduino includes)
+#include "lowpower_profile.cpp"   // platform-neutral, no Arduino includes
 #include "../support/repo_file.h"
 #include "../support/command_source.h"
+
+s_meshcom_settings meshcom_settings;
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -159,40 +161,203 @@ static void test_budget_millis_wrap(void)
     TEST_ASSERT_EQUAL_UINT32(LP_SLEEP_CAP_MS, lpSleepBudgetMs(0x00000100u, e, 1, LP_SLEEP_CAP_MS));
 }
 
-static void test_pos_interval(void)
+// Each of the other ways to lose data or a way in blocks the sleep, with its own name and, except for the button,
+// a plain reason for the hint.
+static void test_peripheral_blockers(void)
 {
-    TEST_ASSERT_EQUAL_UINT32(3600u, lpPosIntervalS(0u));      // 0 = default
-    TEST_ASSERT_EQUAL_UINT32(3600u, lpPosIntervalS(1800u));   // 30-min default raised
-    TEST_ASSERT_EQUAL_UINT32(7200u, lpPosIntervalS(7200u));   // longer user value kept
+    struct { bool LpState::*field; LpBlocker why; const char *plain; } cases[] = {
+        { &LpState::ethernetOn,   LP_B_ETHERNET, "Ethernet in use" },
+        { &LpState::gpsOn,        LP_B_GPS,      "GPS on" },
+        { &LpState::windOn,       LP_B_WIND,     "wind sensor" },
+        { &LpState::softSerialOn, LP_B_SOFTSER,  "soft serial" },
+        { &LpState::beeping,      LP_B_BEEPER,   "beeper" },
+        { &LpState::buttonDown,   LP_B_BUTTON,   "" },
+    };
+    for (auto &c : cases)
+    {
+        LpState s = idle();
+        s.*c.field = true;
+        TEST_ASSERT_FALSE_MESSAGE(lpCanSleep(s), lpBlockerName(c.why));
+        TEST_ASSERT_EQUAL(c.why, lpFirstBlocker(s));
+        TEST_ASSERT_TRUE(lpBlockerName(c.why)[0] != 0);
+        TEST_ASSERT_TRUE(lpBlockerMachine(c.why)[0] != 0);
+        TEST_ASSERT_EQUAL_STRING(c.plain, lpPlainName(lpPlainGroup(c.why)));
+    }
 }
 
-// Item 1: the POS interval the loops use. Every writer of posinfo_interval (GPS block every 3 s with GPS off,
-// --postime, GPS commands, web setup) may set a short value; the loops pass it through this before the due test.
-static void test_effective_pos_interval(void)
+// After the button was seen low the node stays awake until the click is decoded.
+static void test_button_hold(void)
 {
-    TEST_ASSERT_EQUAL_UINT32(3600u, lpEffectivePosIntervalS(true, 1800u));    // GPS block wrote node_postime / POSINFO_INTERVAL
-    TEST_ASSERT_EQUAL_UINT32(3600u, lpEffectivePosIntervalS(true, 0u));
-    TEST_ASSERT_EQUAL_UINT32(3600u, lpEffectivePosIntervalS(true, 20u));      // --postime 20
-    TEST_ASSERT_EQUAL_UINT32(7200u, lpEffectivePosIntervalS(true, 7200u));
-    TEST_ASSERT_EQUAL_UINT32(1800u, lpEffectivePosIntervalS(false, 1800u));   // profile off: untouched
-    TEST_ASSERT_EQUAL_UINT32(0u,    lpEffectivePosIntervalS(false, 0u));
+    LpState s = idle();
+    s.buttonSeen = true;
+    s.lastButtonMs = s.nowMs - (LP_BUTTON_HOLD_MS - 1u);
+    TEST_ASSERT_FALSE(lpCanSleep(s));
+    s.lastButtonMs = s.nowMs - LP_BUTTON_HOLD_MS;
+    TEST_ASSERT_TRUE(lpCanSleep(s));
+    s.buttonSeen = false;
+    s.lastButtonMs = s.nowMs;
+    TEST_ASSERT_TRUE(lpCanSleep(s));
+    TEST_ASSERT_TRUE(LP_BUTTON_HOLD_MS >= 800u);   // OneButton: 400 ms click time, 800 ms long press
 }
 
-// The boot latch: supported board only, one-shot. (BOARD_HELTEC_V3 is defined above: MC_LP_SUPPORTED is 1.)
-static void test_latch(void)
+static void test_button_wake_decision(void)
 {
-    TEST_ASSERT_EQUAL_INT(1, MC_LP_SUPPORTED);
-    TEST_ASSERT_TRUE(lpProfileDecide(true, true));
-    TEST_ASSERT_FALSE(lpProfileDecide(true, false));
-    TEST_ASSERT_FALSE(lpProfileDecide(false, true));   // unsupported board: setting ignored
-    TEST_ASSERT_FALSE(lowpowerActive());               // before the latch
-    lowpowerLatch(true);
+    TEST_ASSERT_TRUE(lpButtonWakeArm(true, true, 0, 14));
+    TEST_ASSERT_FALSE(lpButtonWakeArm(false, true, 0, 14));   // --button off
+    TEST_ASSERT_FALSE(lpButtonWakeArm(true, false, 99, 14));  // no usable pin
+    TEST_ASSERT_FALSE(lpButtonWakeArm(true, true, 14, 14));   // never on the radio pin
+    TEST_ASSERT_TRUE(lpButtonWoke(true, true, true, false));
+    TEST_ASSERT_TRUE(lpButtonWoke(true, true, false, false));   // released again, the radio did not wake
+    TEST_ASSERT_TRUE(lpButtonWoke(true, false, true, false));   // pressed as the timer ran out
+    TEST_ASSERT_FALSE(lpButtonWoke(true, true, false, true));   // radio wake
+    TEST_ASSERT_TRUE(lpButtonWoke(true, true, true, true));     // both at once
+    TEST_ASSERT_FALSE(lpButtonWoke(true, false, false, false)); // timer
+    TEST_ASSERT_FALSE(lpButtonWoke(false, true, true, false));  // not armed
+}
+
+static void test_no_awake_window_without_bluetooth(void)
+{
+    LpState s = idle();
+    s.haveSlept = true;
+    s.lastWakeMs = s.nowMs;
+    TEST_ASSERT_FALSE(lpCanSleep(s));
+    s.bleOff = true;
+    TEST_ASSERT_TRUE(lpCanSleep(s));
+}
+
+// The stored setting decides, at once: no latch, no reboot.
+static void test_switch_at_runtime(void)
+{
+    meshcom_settings.node_lowpower = false;
+    TEST_ASSERT_FALSE(lowpowerActive());
+    meshcom_settings.node_lowpower = true;
     TEST_ASSERT_TRUE(lowpowerActive());
-    lowpowerLatch(false);                              // later calls (setting changed at runtime) do not unlatch
-    TEST_ASSERT_TRUE(lowpowerActive());
+    lowpowerSetKeptReason("why");
+    TEST_ASSERT_EQUAL_STRING("why", lowpowerKeptReason());
+    meshcom_settings.node_lowpower = false;
+    TEST_ASSERT_FALSE(lowpowerActive());
+    TEST_ASSERT_EQUAL_STRING("", lowpowerKeptReason());   // no stale hint while off
+}
+
+static void test_cpu_cap_and_restore(void)
+{
+    LpCpu c = {};
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, false, false, false, false));    // off: clock untouched
+    TEST_ASSERT_EQUAL_UINT32(LP_CPU_MHZ, lpCpuStep(c, 240u, true, false, false, false));
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 80u, true, false, false, false));      // once
+    TEST_ASSERT_EQUAL_UINT32(240u, lpCpuStep(c, 80u, false, false, false, false));   // off: the clock found at boot
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, false, false, false, false));
+    TEST_ASSERT_EQUAL_UINT32(LP_CPU_MHZ, lpCpuStep(c, 240u, true, false, false, false));
+    LpCpu boot = {};                                                          // already on at boot
+    TEST_ASSERT_EQUAL_UINT32(LP_CPU_MHZ, lpCpuStep(boot, 160u, true, false, false, false));
+    TEST_ASSERT_EQUAL_UINT32(160u, lpCpuStep(boot, 80u, false, false, false, false));
+}
+
+static void test_cpu_cap_lifted_for_update(void)
+{
+    LpCpu c = {};
+    TEST_ASSERT_EQUAL_UINT32(LP_CPU_MHZ, lpCpuStep(c, 240u, true, false, false, false));
+    TEST_ASSERT_EQUAL_UINT32(240u, lpCpuStep(c, 80u, true, true, false, false));
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, true, true, false, false));
+    TEST_ASSERT_EQUAL_UINT32(LP_CPU_MHZ, lpCpuStep(c, 240u, true, false, false, false));
+}
+
+static void test_cpu_clock_fixed_board(void)
+{
+    LpCpu c = {};
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 160u, true, false, true, false));
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 160u, false, false, true, false));
 }
 
 // Item 4: the timed-job list that bounds the sleep (formerly an inline array in the glue).
+// Classic ESP32: 240 MHz and 80/160 MHz come from different PLLs, a change between them must not happen under a radio.
+static void test_two_plls_booted_capped(void)
+{
+    LpCpu c = {};
+    TEST_ASSERT_EQUAL_UINT32(80u, lpCpuStep(c, 240u, true, false, false, true));     // boot call, no radio yet
+    TEST_ASSERT_EQUAL_UINT32(160u, lpCpuStep(c, 80u, true, true, false, true));      // update runs
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 160u, true, true, false, true));
+    TEST_ASSERT_EQUAL_UINT32(80u, lpCpuStep(c, 160u, true, false, false, true));
+    TEST_ASSERT_EQUAL_UINT32(160u, lpCpuStep(c, 80u, false, false, false, true));    // --lowpower off
+    TEST_ASSERT_EQUAL_UINT32(80u, lpCpuStep(c, 160u, true, false, false, true));     // and on again
+}
+
+static void test_two_plls_booted_full_clock(void)
+{
+    LpCpu c = {};
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, false, false, false, true));     // boot, off
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, true, false, false, true));      // on: keeps 240 until the restart
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, true, true, false, true));
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(c, 240u, false, false, false, true));
+    LpCpu slow = {};                                                                 // a board that boots at 160
+    TEST_ASSERT_EQUAL_UINT32(0u, lpCpuStep(slow, 160u, false, false, false, true));
+    TEST_ASSERT_EQUAL_UINT32(80u, lpCpuStep(slow, 160u, true, false, false, true));
+    TEST_ASSERT_EQUAL_UINT32(160u, lpCpuStep(slow, 80u, false, false, false, true));
+}
+
+// Every sequence of on/off and update states after either boot: no value crosses the PLLs.
+static void test_two_plls_never_cross_after_boot(void)
+{
+    for (unsigned bootOn = 0; bootOn < 2; bootOn++)
+        for (unsigned seq = 0; seq < 4096u; seq++)     // six passes, two bits each
+        {
+            LpCpu c = {};
+            uint32_t cur = 240u;
+            const uint32_t first = lpCpuStep(c, cur, bootOn != 0, false, false, true);
+            if (first) cur = first;
+            const bool fast = cur > 160u;
+            for (unsigned i = 0; i < 6; i++)
+            {
+                const unsigned in = (seq >> (2 * i)) & 3u;
+                const uint32_t mhz = lpCpuStep(c, cur, (in & 1u) != 0, (in & 2u) != 0, false, true);
+                if (mhz) cur = mhz;
+                TEST_ASSERT_TRUE_MESSAGE((cur > 160u) == fast, "crossed the PLLs at runtime");
+            }
+        }
+}
+
+static void test_cpu_answer(void)
+{
+    TEST_ASSERT_EQUAL_STRING("CPU capped at 80 MHz after a restart", lpCpuAnswer(true, false, true, 240u));
+    TEST_ASSERT_EQUAL_STRING("CPU capped at 80 MHz", lpCpuAnswer(true, false, true, 160u));
+    TEST_ASSERT_EQUAL_STRING("CPU capped at 80 MHz", lpCpuAnswer(true, false, true, 80u));
+    TEST_ASSERT_EQUAL_STRING("CPU at 160 MHz, full clock after a restart", lpCpuAnswer(false, false, true, 80u));
+    TEST_ASSERT_EQUAL_STRING("CPU clock restored", lpCpuAnswer(false, false, true, 240u));
+    TEST_ASSERT_EQUAL_STRING("CPU capped at 80 MHz", lpCpuAnswer(true, false, false, 0u));
+    TEST_ASSERT_EQUAL_STRING("CPU clock restored", lpCpuAnswer(false, false, false, 0u));
+    TEST_ASSERT_EQUAL_STRING("CPU stays at 160 MHz on the T-Deck", lpCpuAnswer(true, true, false, 0u));
+    TEST_ASSERT_EQUAL_STRING("on after a restart", lpStatus(true, false, true, 240u));
+    TEST_ASSERT_EQUAL_STRING("on", lpStatus(true, false, true, 80u));
+    TEST_ASSERT_EQUAL_STRING("on", lpStatus(true, false, false, 0u));
+    TEST_ASSERT_EQUAL_STRING("off", lpStatus(false, false, true, 240u));
+    const std::string c = repo_slurp("src/commands/cmd_system.cpp");
+    TEST_ASSERT_TRUE(c.find("lpCpuAnswer(on, MC_LP_CPU_FIXED, MC_LP_TWO_PLLS, lowpowerCpuMhz())") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("[LPR];lowpower;%d;note;%s, %s") != std::string::npos);
+}
+
+#ifndef OLD_CODE
+// The wait after a rejected sleep must not read as running when none was rejected, at any uptime.
+static void test_reject_hold(void)
+{
+    const uint32_t day = 86400000u;
+    bool armed = false;
+    TEST_ASSERT_FALSE(lpRejectHold(armed, 0, 1u));
+    TEST_ASSERT_FALSE(lpRejectHold(armed, 0, 25u * day));
+    armed = true;
+    TEST_ASSERT_TRUE(lpRejectHold(armed, 5000u, 5000u));
+    TEST_ASSERT_TRUE(lpRejectHold(armed, 5000u, 5999u));
+    TEST_ASSERT_FALSE(lpRejectHold(armed, 5000u, 6000u));
+    TEST_ASSERT_FALSE(armed);                                  // cleared on expiry
+    TEST_ASSERT_FALSE(lpRejectHold(armed, 5000u, 5000u + 25u * day));
+    armed = true;                                              // across the millis() wrap
+    TEST_ASSERT_TRUE(lpRejectHold(armed, 0xFFFFFF00u, 0x00000100u));
+    TEST_ASSERT_FALSE(lpRejectHold(armed, 0xFFFFFF00u, 0x000002E8u));
+    const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
+    TEST_ASSERT_TRUE(c.find("if (lpRejectHold(s_rejectHold, s_rejectedAt, now))") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("s_rejectHold = true;\n        s_rejectedAt = t1;") != std::string::npos);
+}
+#endif
+
 static void test_build_due_jobs(void)
 {
     LpJobs j = {};
@@ -235,22 +400,27 @@ static size_t at(const std::string &hay, const char *needle, size_t from = 0)
     return hay.find(needle, from);
 }
 
-// Item 1 pin: the beacon of both loops (loop_beacons.cpp) clamps posinfo_interval through lpEffectivePosIntervalS() right before posinfoDue(), so no
-// writer of posinfo_interval can undo the hourly POS.
-static void test_pin_pos_clamp_before_due(void)
+// --lowpower is the CPU clock and light sleep only: the glue and the loops leave the other switches and the position
+// interval alone.
+static void test_pin_nothing_else_is_switched(void)
 {
-    const char *mains[] = { "src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp" };
-    for (const char *f : mains)
-        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("loopPositionBeacon();") != std::string::npos, f);
+    const char *glue[] = { "src/esp32/lowpower_relay.cpp", "src/lowpower_profile.cpp", "src/lowpower_profile.h" };
+    const char *writes[] = { "WiFi.mode(", "WiFi.disconnect(", "bWEBSERVER =", "bGATEWAY =", "bEXTUDP =", "bAPPLINK =",
+                             "bDisplayOff =", "bDisplayIsOff =", "displaySleep(", "OledPowerSave(", "bGPSON =",
+                             "gpsDetected =", "GPS_Deactivate(", "posinfo_interval =", "save_settings(" };
+    for (const char *f : glue)
     {
-        const char *f = "src/loop_beacons.cpp";
         const std::string c = repo_slurp(f);
-        const size_t due = at(c, "if (posinfoDue(millis(), posinfo_timer, posinfo_interval,");
-        TEST_ASSERT_TRUE_MESSAGE(due != std::string::npos, f);
-        const size_t clamp = c.rfind("posinfo_interval = lpEffectivePosIntervalS(lowpowerActive(), posinfo_interval);", due);
-        TEST_ASSERT_TRUE_MESSAGE(clamp != std::string::npos, f);
-        TEST_ASSERT_TRUE_MESSAGE(due - clamp < 600, f);   // directly in front of the test, not somewhere earlier
+        for (const char *w : writes)
+            TEST_ASSERT_TRUE_MESSAGE(at(c, w) == std::string::npos, (std::string(f) + ": " + w).c_str());
     }
+    const std::string b = repo_slurp("src/loop_beacons.cpp");
+    TEST_ASSERT_TRUE(at(b, "lowpower") == std::string::npos);
+    const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE(at(m, "lowpowerActive() ? 0 :") == std::string::npos);
+    TEST_ASSERT_TRUE(at(m, "why=low_power") == std::string::npos);
+    const std::string n = repo_slurp("src/nrf52/nrf52_main.cpp");
+    TEST_ASSERT_TRUE(at(n, "lowpower") == std::string::npos);
 }
 
 // Final advisor (must-fix): a hand-kept list of rail users missed the MCP23017. The rail decision now rests on an I2C
@@ -285,53 +455,45 @@ static void test_found_list_format(void)
     TEST_ASSERT_TRUE(strlen(small) < sizeof(small));
 }
 
-static void test_pin_rail_cut_after_scan(void)
+// The clock is set from the loop task, before any radio starts and on every pass, lifted for an update job; the
+// sleep hook runs behind it.
+static void test_pin_loop_hooks(void)
 {
-    const std::string c = repo_slurp("src/nrf52/lowpower_nrf52.cpp");
-    const size_t scan = at(c, "Wire.endTransmission()");
-    const size_t ask = at(c, "lpRailCutAllowed(");
-    const size_t cut = at(c, "digitalWrite(WB_IO2, LOW);");
-    TEST_ASSERT_TRUE_MESSAGE(scan != std::string::npos && ask != std::string::npos && cut != std::string::npos, "scan/gate/cut");
-    TEST_ASSERT_TRUE_MESSAGE(scan < ask && ask < cut, "scan, then gate, then cut");
-    TEST_ASSERT_TRUE_MESSAGE(at(c, "LpRailUsers") == std::string::npos, "hand-kept device list is gone");
-    TEST_ASSERT_TRUE_MESSAGE(at(c, "lowpowerSetKeptReason(") != std::string::npos, "the reason reaches --lowpower/--info");
-}
-
-// RAK: the profile flags are set before setup() brings up Ethernet (the W5100S init is skipped by bGATEWAY/bWEBSERVER).
-static void test_pin_rak_apply_before_eth_init(void)
-{
-    const std::string n = repo_slurp("src/nrf52/nrf52_main.cpp");
-    const size_t apply = at(n, "lowpowerNrf52Apply();");
-    const size_t eth = at(n, "neth.initethDHCP();");
-    TEST_ASSERT_TRUE(apply != std::string::npos && eth != std::string::npos);
-    TEST_ASSERT_TRUE_MESSAGE(apply < eth, "Apply must run before the Ethernet init");
-}
-
-// Build switch pins: no compile-time flag any more, the latch decides; the hooks and the WiFi boot gate use it.
-static void test_pin_runtime_switch(void)
-{
-    const std::string h = repo_slurp("src/esp32/lowpower_relay.h");
-    TEST_ASSERT_TRUE(at(h, "MC_LOWPOWER_RELAY") == std::string::npos);
-    TEST_ASSERT_TRUE(at(h, "MC_LP_RELAY_ON") == std::string::npos);
-    TEST_ASSERT_TRUE(at(h, "#error") == std::string::npos);
     const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
-    TEST_ASSERT_TRUE(at(m, "MC_LOWPOWER_RELAY") == std::string::npos);
-    TEST_ASSERT_TRUE(at(m, "MC_LP_RELAY_ON") == std::string::npos);
-    const size_t latch = at(m, "lowpowerLatch(meshcom_settings.node_lowpower);");
-    // the original gate text stays (test_command_setters pins it); the profile branch sits in front of it
-    const size_t gate = at(m, "    if(wifiServiceWanted())\n");
-    TEST_ASSERT_TRUE(latch != std::string::npos && gate != std::string::npos && latch < gate);   // latch before the WiFi boot gate
-    const size_t lpGate = m.rfind("if(lowpowerActive())", gate);
-    TEST_ASSERT_TRUE(lpGate != std::string::npos && lpGate > latch && gate - lpGate < 400);
-    TEST_ASSERT_TRUE(at(m, "lowpowerRelaySetup();") != std::string::npos);
-    TEST_ASSERT_TRUE(at(m, "lowpowerRelayLoopTail();") != std::string::npos);
-    const std::string v = repo_slurp("variants/heltec_wifi_lora_32_V3/platformio.ini");
-    TEST_ASSERT_TRUE(at(v, "MC_LOWPOWER_RELAY") == std::string::npos);
-    TEST_ASSERT_TRUE(at(v, "_lowpower") == std::string::npos);
-    const std::string n = repo_slurp("src/nrf52/nrf52_main.cpp");
-    TEST_ASSERT_TRUE(at(n, "lowpowerLatch(meshcom_settings.node_lowpower);") != std::string::npos);
-    TEST_ASSERT_TRUE(at(n, "lowpowerNrf52Apply();") != std::string::npos);
-    TEST_ASSERT_TRUE(at(n, "lowpowerNrf52LoopTail();") != std::string::npos);
+    const size_t fn = at(m, "static void lowpowerCpuReconcile(void)\n{");
+    TEST_ASSERT_TRUE(fn != std::string::npos);
+    const std::string body = m.substr(fn, at(m, "\n}\n", fn) - fn);
+    TEST_ASSERT_TRUE(at(body, "s_auShedMask != 0 || st.state == FWS_BUSY") != std::string::npos);
+    TEST_ASSERT_TRUE(at(body, "lpCpuStep(") != std::string::npos);
+    TEST_ASSERT_TRUE(at(body, "setCpuFrequencyMhz(mhz);") != std::string::npos);
+    const size_t boot = at(m, "lowpowerCpuReconcile();   //");
+    const size_t settings = at(m, "    settingsToFlags();");
+    const size_t ble = at(m, "bleStackStart(bleAdvNow);");
+    const size_t net = at(m, "    if(wifiServiceWanted())\n");
+    TEST_ASSERT_TRUE(boot != std::string::npos && net != std::string::npos && boot < net);
+    TEST_ASSERT_TRUE(settings != std::string::npos && ble != std::string::npos);
+    TEST_ASSERT_TRUE_MESSAGE(settings < boot && boot < ble, "boot clock cap after the Bluetooth start");
+    TEST_ASSERT_TRUE(at(body, "MC_LP_CPU_FIXED, MC_LP_TWO_PLLS);") != std::string::npos);
+    const size_t tick = at(m, "    lowpowerCpuReconcile();\n#if MC_LP_LIGHT_SLEEP\n    lowpowerRelayLoopTail();");
+    TEST_ASSERT_TRUE(tick != std::string::npos);
+}
+
+// The glue reads the real state for every blocker and arms the button only through the decision above.
+static void test_pin_glue_state_and_button(void)
+{
+    const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
+    const char *reads[] = { "s.wifiOn = WiFi.getMode() != WIFI_OFF;", "s.gpsOn = bGPSON && gpsDetected;",
+                            "s.windOn = bWINDON && windActive();", "s.softSerialOn = bSOFTSERON;",
+                            "s.ethernetOn = meshcom_settings.node_netmode == 1;", "s.buttonDown = btnDown;",
+                            "if (!lowpowerActive())", "lpButtonWakeArm(bButtonCheck," };
+    for (const char *r : reads)
+        TEST_ASSERT_TRUE_MESSAGE(at(c, r) != std::string::npos, r);
+    const size_t sl = at(c, "= esp_light_sleep_start();");
+    const size_t arm = at(c, "gpio_wakeup_enable(btnPin, GPIO_INTR_LOW_LEVEL)");
+    const size_t off = at(c, "gpio_wakeup_disable(btnPin)", sl);
+    const size_t isr = at(c, "gpio_intr_enable(dio1)", sl);
+    TEST_ASSERT_TRUE(arm != std::string::npos && arm < sl);
+    TEST_ASSERT_TRUE(off != std::string::npos && off < isr);
 }
 
 // Item 4 pin: the DIO1 re-arm order of the sleep. Wake source on with the ISR off, then after the sleep: every
@@ -339,8 +501,8 @@ static void test_pin_runtime_switch(void)
 static void test_pin_dio1_rearm_order(void)
 {
     const std::string c = repo_slurp("src/esp32/lowpower_relay.cpp");
-    TEST_ASSERT_TRUE(at(c, "#if defined(BOARD_HELTEC_V3)") != std::string::npos);
-    TEST_ASSERT_TRUE(at(c, "#if defined(BOARD_HELTEC_V3)") < at(c, "#include <Arduino.h>"));   // whole file inside the guard
+    TEST_ASSERT_TRUE(at(c, "#if MC_LP_LIGHT_SLEEP") != std::string::npos);
+    TEST_ASSERT_TRUE(at(c, "#if MC_LP_LIGHT_SLEEP") < at(c, "#include <Arduino.h>"));   // whole file inside the guard
     const size_t off  = at(c, "gpio_intr_disable(dio1)");
     const size_t wake = at(c, "gpio_wakeup_enable(dio1, GPIO_INTR_HIGH_LEVEL)");
     const size_t sl   = at(c, "= esp_light_sleep_start();");
@@ -718,6 +880,24 @@ static void test_putstr_clamps_position(void)
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_peripheral_blockers);
+    RUN_TEST(test_button_hold);
+    RUN_TEST(test_button_wake_decision);
+    RUN_TEST(test_no_awake_window_without_bluetooth);
+    RUN_TEST(test_switch_at_runtime);
+    RUN_TEST(test_cpu_cap_and_restore);
+    RUN_TEST(test_cpu_cap_lifted_for_update);
+    RUN_TEST(test_cpu_clock_fixed_board);
+    RUN_TEST(test_two_plls_booted_capped);
+    RUN_TEST(test_two_plls_booted_full_clock);
+    RUN_TEST(test_two_plls_never_cross_after_boot);
+    RUN_TEST(test_cpu_answer);
+#ifndef OLD_CODE
+    RUN_TEST(test_reject_hold);
+#endif
+    RUN_TEST(test_pin_nothing_else_is_switched);
+    RUN_TEST(test_pin_loop_hooks);
+    RUN_TEST(test_pin_glue_state_and_button);
     RUN_TEST(test_putstr_clamps_position);
     RUN_TEST(test_idle_sleeps);
     RUN_TEST(test_no_radio_blocks);
@@ -747,20 +927,13 @@ int main(int, char **)
     RUN_TEST(test_budget_overdue_job_skipped);
     RUN_TEST(test_budget_too_short_is_zero);
     RUN_TEST(test_budget_millis_wrap);
-    RUN_TEST(test_pos_interval);
-    RUN_TEST(test_effective_pos_interval);
-    RUN_TEST(test_latch);
     RUN_TEST(test_build_due_jobs);
     RUN_TEST(test_build_due_wrap_and_budget);
-    RUN_TEST(test_pin_pos_clamp_before_due);
-    RUN_TEST(test_pin_runtime_switch);
     RUN_TEST(test_pin_dio1_rearm_order);
     RUN_TEST(test_pin_sleep_gate_sees_the_mc5_queue);
     RUN_TEST(test_rail_cut_only_when_bus_empty);
     RUN_TEST(test_i2c_names);
     RUN_TEST(test_found_list_format);
-    RUN_TEST(test_pin_rail_cut_after_scan);
-    RUN_TEST(test_pin_rak_apply_before_eth_init);
     RUN_TEST(test_first_blocker_priority);
     RUN_TEST(test_first_blocker_matches_can_sleep);
     RUN_TEST(test_acct_attribution_and_wrap);

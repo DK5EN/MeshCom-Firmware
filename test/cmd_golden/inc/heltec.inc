@@ -15,6 +15,7 @@
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
 #include "configuration_global.h"
+#include "display_sleep.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
 #include "esp32/esp32_main.h"
@@ -68,6 +69,7 @@ NbrMatrix nbrMatrix{};
 PhoneLinkState g_phoneLink{};
 PosUvState wx_uv_state{};
 RmStats g_rmStats{};
+WiFiClass WiFi{};
 bool aht20_found{};
 bool bAHT20ON{};
 bool bAPPLINKDEBUG{};
@@ -247,6 +249,7 @@ esp_err_t esp_ota_set_boot_partition(const esp_partition_t * a0) { rigCall("esp_
 esp_err_t esp_task_wdt_reset() { rigCall("esp_task_wdt_reset"); return rigReturn<esp_err_t>("esp_task_wdt_reset"); }
 float getBW() { rigCall("getBW"); return rigReturn<float>("getBW"); }
 float getFreq() { rigCall("getFreq"); return rigReturn<float>("getFreq"); }
+int WiFiClass::getMode() { rigCall("WiFiClass::getMode"); return rigReturn<int>("WiFiClass::getMode"); }
 int boardLedModeGet() { rigCall("boardLedModeGet"); return rigReturn<int>("boardLedModeGet"); }
 int digitalRead(int a0) { rigCall("digitalRead", a0); return rigReturn<int>("digitalRead"); }
 int fwNetSafebootVersion() { rigCall("fwNetSafebootVersion"); return rigReturn<int>("fwNetSafebootVersion"); }
@@ -275,6 +278,8 @@ void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
@@ -337,6 +342,7 @@ static void rigStateGenerated()
     RIG_STATE(BOARD_HARDWARE);
     RIG_STATE(LogCallsign);
     RIG_STATE(MyClock);
+    RIG_STATE(WiFi);
     RIG_STATE(_GW_ID);
     RIG_STATE(aht20_found);
     RIG_STATE(bAHT20ON);

@@ -18,7 +18,7 @@ brace-matching its body, so it does not care about ``#if``/``#else`` guards
 or argument count) and checks that ``sub_page_info()``'s body contains the
 literal ``"<Label>: `` for each one -- the label immediately inside a quoted
 printf format, followed by a colon and a space -- or the helper call
-``infoOnOff("<Label>",`` (the static on/off row helper of the info page). A switch is exempt only when
+``infoOnOff("<Label>",`` or ``infoText("<Label>",`` (the static row helpers of the info page). A switch is exempt only when
 its id is listed in ``ALLOWED_MISSING`` below, with a reason.
 
     python3 test/golden/info_switch_lint.py
@@ -119,7 +119,9 @@ def label_present(info_body: str, label: str) -> bool:
     if label.startswith("Enable ") and len(label) > 7:   # WEB-UI-02: switch "Enable external UDP" -> info "External UDP"
         rest = label[7:]
         labels.append(rest[0].upper() + rest[1:])
-    return any(f'"{lb}: ' in info_body or f'infoOnOff("{lb}",' in info_body for lb in labels)
+    return any(
+        f'"{lb}: ' in info_body or f'infoOnOff("{lb}",' in info_body or f'infoText("{lb}",' in info_body for lb in labels
+    )
 
 
 def run(text: str) -> int:
@@ -236,6 +238,10 @@ def self_test() -> int:
         bad += 1
 
     # An "Enable X" switch is shown by an info row "X"; only that exact capitalised rest counts.
+    if not label_present('infoText("Low power", lpStatus(a));', "Low power") or \
+            label_present('infoText("Low power hint", t);', "Low power"):
+        print("self-test FAIL: infoText rows should satisfy the lint, by the exact label")
+        bad += 1
     if not label_present('infoOnOff("External UDP", b);', "Enable external UDP") or \
             label_present('infoOnOff("external", b);', "Enable external UDP"):
         print("self-test FAIL: an 'Enable X' switch must match exactly the info row 'X'")

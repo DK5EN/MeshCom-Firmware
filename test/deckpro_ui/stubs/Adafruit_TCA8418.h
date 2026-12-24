@@ -26,4 +26,6 @@ struct Adafruit_TCA8418 {
 };
 #define log_w(...)
 #define log_e(...)
-inline void digitalWrite(int, int) {}
+inline int g_pin_level[64];
+inline void digitalWrite(int pin, int level) { g_pin_level[pin & 63] = level; }
+inline int digitalRead(int pin) { return g_pin_level[pin & 63]; }

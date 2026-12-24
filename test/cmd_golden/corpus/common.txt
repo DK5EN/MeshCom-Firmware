@@ -436,6 +436,11 @@ volt on
 --chatfont 14
 [lowpowerActive()=1] --lowpower
 [node_lowpower=1] --info
+[wifiMode()=0] --lowpower on
+[getCpuFrequencyMhz()=240] --lowpower on
+[getCpuFrequencyMhz()=80] --lowpower off
+[node_lowpower=1 getCpuFrequencyMhz()=240] --lowpower
+[node_lowpower=1 getCpuFrequencyMhz()=240] --info
 [global_batt=3900 global_proz=80] --info
 [msgstoreMode()=1] --store
 [bAPRSWX=1] --aprswxfields wind,gust,t:main,hum,b:qnh

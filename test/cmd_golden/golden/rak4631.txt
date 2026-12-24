@@ -991,7 +991,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -1051,7 +1050,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -2098,7 +2096,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -2160,7 +2157,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -3342,7 +3338,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -3405,7 +3400,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -3487,7 +3481,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -3552,7 +3545,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4080,7 +4072,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4147,7 +4138,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4424,7 +4414,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: on strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4484,7 +4473,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: on strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4829,7 +4817,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -4892,7 +4879,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -5928,7 +5914,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -5988,7 +5973,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7125,7 +7109,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7185,7 +7168,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7310,6 +7292,7 @@ phone B: as console B
 ### [bDisplayOff=1] --display on
 console A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   = bDisplayOff: true -> false
   = bPosDisplay: false -> true
@@ -7317,6 +7300,7 @@ console A:
 console B: as heltec
 phone A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -7334,6 +7318,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--display on>
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -7448,8 +7433,11 @@ phone B:
   out| 
   out| ...wrong command --chatfont 14
 ### [lowpowerActive()=1] --lowpower
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### [node_lowpower=1] --info
@@ -7491,7 +7479,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7551,7 +7538,178 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| 
+  out| ...VIA on <>
+  out| 
+  out| ...INA226
+  out| ...vBUS     0.00 V
+  out| ...vSHUNT   0.00 mV
+  out| ...vCURRENT 0.0 mA
+  out| ...vPOWER   0.0 mW
+  out| ...INA226 TX on
+  out| 
+  out| ...ANALOG PIN 99 factor 1.0000 slope 0.0000 offset 0 (GPIO not set, measurement paused)
+  out| ...Value 0.00 V
+  out| 
+  out| ...Webserver  on / Webpwd <> / Gateway on nopos
+  out| ...NETWORK Mode:ETH
+  out| ...hasIpAddress: yes
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...IP address   : 
+  out| ...SUBNET-MASK  : 
+  out| ...Server       : not selected
+  gwRegBlocked()
+  out| ...REGISTRATION: failed
+  out| ...BLOCKED: none (dropped 0)
+  nrf52_getFreeHeap()
+  nrf52_getMaxFreeBlock()
+  out| ...HEAP         : free 0 min 0 blk 0
+  sendDisplayHead(true)
+phone A:
+  json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":0}\
+  json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
+phone B:
+  out| START CHECK:ONE:<--info>
+  json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
+  json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
+  json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
+### [wifiMode()=0] --lowpower on
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower on>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+phone A: as heltec
+phone B: as console B
+### [getCpuFrequencyMhz()=240] --lowpower on
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower on>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+phone A: as heltec
+phone B: as console B
+### [getCpuFrequencyMhz()=80] --lowpower off
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower off>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+phone A: as heltec
+phone B: as console B
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --lowpower
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+phone A: as heltec
+phone B: as console B
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --info
+console A:
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 0.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.200 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +0.0 h [<text>]
+  out| ...NOMSGALL off ...MESH off ...BUTTON (10) off ...SOFTSER off ... SOFTSERREAD off
+  out| ...PASSWD <>
+  out| ...DEBUG man ...DEBUG de
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
+  out| ...WXDEBUG off ...BLEDEBUG off
+  out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
+  out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY on
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
+  out| ...MSGWAKE off
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / none / n 0 / age 0 s
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| 
+  out| ...Webserver  off / Webpwd <> / Gateway off 
+  out| ...NETWORK Mode:ETH
+  out| ...hasIpAddress: no
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...Server       : off
+  gwRegBlocked()
+  out| ...BLOCKED: none (dropped 0)
+  nrf52_getFreeHeap()
+  nrf52_getMaxFreeBlock()
+  out| ...HEAP         : free 0 min 0 blk 0
+  sendDisplayHead(true)
+console B:
+  out| START CHECK:ONE:<--info>
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 0.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.200 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Charge: charging +250 mA
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +0.0 h [<text>]
+  out| ...NOMSGALL on ...MESH on ...BUTTON (10) on ...SOFTSER on ... SOFTSERREAD on
+  out| ...PASSWD <>
+  out| ...DEBUG csv ...DEBUG en
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
+  out| ...WXDEBUG on ...BLEDEBUG on
+  out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
+  out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY off
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
+  out| ...MSGWAKE on
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7633,7 +7791,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7693,7 +7850,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7864,7 +8020,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -7928,7 +8083,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -8014,7 +8168,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -8076,7 +8229,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -8932,7 +9084,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -8995,7 +9146,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9077,7 +9227,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9140,7 +9289,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9222,7 +9370,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9294,7 +9441,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9376,7 +9522,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -9441,7 +9586,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -22551,6 +22695,7 @@ phone B:
 console A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   = bDisplayIsOff: false -> true
   = bDisplayOff: false -> true
   = node_sset: 0 -> 2
@@ -22558,6 +22703,7 @@ console B: as heltec
 phone A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22575,6 +22721,7 @@ phone B:
   out| START CHECK:ONE:<--display off>
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22589,6 +22736,7 @@ phone B:
 console A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   = bDisplayIsOff: false -> true
   = bDisplayOff: false -> true
   = node_sset: 0 -> 2
@@ -22596,6 +22744,7 @@ console B: as heltec
 phone A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22613,6 +22762,7 @@ phone B:
   out| START CHECK:ONE:<--display off 1>
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22627,6 +22777,7 @@ phone B:
 console A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   = bDisplayIsOff: false -> true
   = bDisplayOff: false -> true
   = node_sset: 0 -> 2
@@ -22634,6 +22785,7 @@ console B: as heltec
 phone A:
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22651,6 +22803,7 @@ phone B:
   out| START CHECK:ONE:<--display off abc>
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -22673,12 +22826,14 @@ phone B:
 ### --display on
 console A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   = bPosDisplay: false -> true
   = node_sset: 0 -> 4
 console B: as heltec
 phone A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22695,6 +22850,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--display on>
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22712,12 +22868,14 @@ phone B:
 ### --display on 1
 console A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   = bPosDisplay: false -> true
   = node_sset: 0 -> 4
 console B: as heltec
 phone A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22734,6 +22892,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--display on 1>
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22751,12 +22910,14 @@ phone B:
 ### --display on abc
 console A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   = bPosDisplay: false -> true
   = node_sset: 0 -> 4
 console B: as heltec
 phone A:
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22773,6 +22934,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--display on abc>
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -26805,7 +26967,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27032,7 +27194,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27261,7 +27423,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27488,7 +27650,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27717,7 +27879,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27944,7 +28106,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -28664,7 +28826,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -28724,7 +28885,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -28806,7 +28966,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -28866,7 +29025,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -28948,7 +29106,6 @@ console A:
   out| ...MSGWAKE off
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / none / n 0 / age 0 s
-  out| Low power: off
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -29008,7 +29165,6 @@ console B:
   out| ...MSGWAKE on
   relayNoiseInfo(<ptr>, <ptr>, <ptr>)
   out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
-  out| Low power: on (after reboot)
   out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
   out| ...RM: off strict=off ok=0 rej=0
   rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
@@ -31513,18 +31669,27 @@ console B: as heltec
 phone A: as heltec
 phone B: as console B
 ### --lowpower
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower 1
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower 1>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower abc
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower abc>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpowerx
@@ -31537,43 +31702,67 @@ phone B:
   out| 
   out| ...wrong command --lowpowerx
 ### --lowpower off
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower off>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower off 1
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower off 1>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower off abc
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower off abc>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower offx
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower offx>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower on
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower on>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower on 1
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower on 1>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower on abc
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower on abc>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lowpower onx
-console A: as heltec
-console B: as heltec
+console A:
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+console B:
+  out| START CHECK:ONE:<--lowpower onx>
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 phone A: as heltec
 phone B: as console B
 ### --lps33 off

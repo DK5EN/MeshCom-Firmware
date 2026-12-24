@@ -84,3 +84,6 @@ void NVIC_SystemReset(void);
 // pins as in variants/wiscore_rak4631/variant.h
 static const uint8_t WB_IO1 = 17, WB_IO2 = 34, WB_IO5 = 9, WB_IO6 = 10, SS = 26, SCK = 3, MISO = 29, MOSI = 30;
 #endif
+#if defined(ESP32)
+uint32_t getCpuFrequencyMhz();
+#endif

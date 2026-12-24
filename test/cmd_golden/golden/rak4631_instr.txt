@@ -4913,6 +4913,7 @@ phone B:
   out| START CHECK:ONE:<--display on>
   out| commandAction [--display on] ble:1
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -5044,8 +5045,50 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower>
   out| commandAction [--lowpower] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### [node_lowpower=1] --info
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--info>
+  out| commandAction [--info] ble:1
+  json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
+  json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
+  json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
+### [wifiMode()=0] --lowpower on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--lowpower on>
+  out| commandAction [--lowpower on] ble:1
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+### [getCpuFrequencyMhz()=240] --lowpower on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--lowpower on>
+  out| commandAction [--lowpower on] ble:1
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+### [getCpuFrequencyMhz()=80] --lowpower off
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--lowpower off>
+  out| commandAction [--lowpower off] ble:1
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --lowpower
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--lowpower>
+  out| commandAction [--lowpower] ble:1
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --info
 console A: as rak4631
 console B: as rak4631
 phone A: as rak4631
@@ -17902,6 +17945,7 @@ phone B:
   out| commandAction [--display off] ble:1
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -17921,6 +17965,7 @@ phone B:
   out| commandAction [--display off 1] ble:1
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -17940,6 +17985,7 @@ phone B:
   out| commandAction [--display off abc] ble:1
   save_settings()
   sendDisplayHead(false)
+  displayBlankAndSleep()
   getCR()
   getBW()
   ledFittedNow()
@@ -17968,6 +18014,7 @@ phone B:
   out| START CHECK:ONE:<--display on>
   out| commandAction [--display on] ble:1
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -17990,6 +18037,7 @@ phone B:
   out| START CHECK:ONE:<--display on 1>
   out| commandAction [--display on 1] ble:1
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -18012,6 +18060,7 @@ phone B:
   out| START CHECK:ONE:<--display on abc>
   out| commandAction [--display on abc] ble:1
   save_settings()
+  displayWake()
   sendDisplayHead(false)
   getCR()
   getBW()
@@ -22354,7 +22403,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -22596,7 +22645,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -22840,7 +22889,7 @@ phone B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -23082,7 +23131,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -23324,7 +23373,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -23568,7 +23617,7 @@ phone B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -23810,7 +23859,7 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -24052,7 +24101,7 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -24296,7 +24345,7 @@ phone B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -27683,7 +27732,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower>
   out| commandAction [--lowpower] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower 1
 console A: as rak4631
 console B: as rak4631
@@ -27691,7 +27740,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower 1>
   out| commandAction [--lowpower 1] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower abc
 console A: as rak4631
 console B: as rak4631
@@ -27699,7 +27748,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower abc>
   out| commandAction [--lowpower abc] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpowerx
 console A: as rak4631
 console B: as rak4631
@@ -27717,9 +27766,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower off>
   out| commandAction [--lowpower off] ble:1
-  save_settings()
-  out| [LPR];lowpower;0;note;takes effect after reboot
-  = node_lowpower: true -> false
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower off 1
 console A: as rak4631
 console B: as rak4631
@@ -27727,9 +27774,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower off 1>
   out| commandAction [--lowpower off 1] ble:1
-  save_settings()
-  out| [LPR];lowpower;0;note;takes effect after reboot
-  = node_lowpower: true -> false
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower off abc
 console A: as rak4631
 console B: as rak4631
@@ -27737,9 +27782,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower off abc>
   out| commandAction [--lowpower off abc] ble:1
-  save_settings()
-  out| [LPR];lowpower;0;note;takes effect after reboot
-  = node_lowpower: true -> false
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower offx
 console A: as rak4631
 console B: as rak4631
@@ -27747,7 +27790,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower offx>
   out| commandAction [--lowpower offx] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower on
 console A: as rak4631
 console B: as rak4631
@@ -27755,8 +27798,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower on>
   out| commandAction [--lowpower on] ble:1
-  save_settings()
-  out| [LPR];lowpower;1;note;takes effect after reboot
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower on 1
 console A: as rak4631
 console B: as rak4631
@@ -27764,8 +27806,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower on 1>
   out| commandAction [--lowpower on 1] ble:1
-  save_settings()
-  out| [LPR];lowpower;1;note;takes effect after reboot
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower on abc
 console A: as rak4631
 console B: as rak4631
@@ -27773,8 +27814,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower on abc>
   out| commandAction [--lowpower on abc] ble:1
-  save_settings()
-  out| [LPR];lowpower;1;note;takes effect after reboot
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lowpower onx
 console A: as rak4631
 console B: as rak4631
@@ -27782,7 +27822,7 @@ phone A: as rak4631
 phone B:
   out| START CHECK:ONE:<--lowpower onx>
   out| commandAction [--lowpower onx] ble:1
-  out| [LPR];lowpower;stored;1;active;0
+  out| [LPR];lowpower;n/a;note;this board already sleeps between tasks, there is nothing to switch
 ### --lps33 off
 console A: as rak4631
 console B: as rak4631

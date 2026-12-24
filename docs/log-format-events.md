@@ -1995,7 +1995,7 @@ A serious internal failure.
 - Level: E
 - Core: no
 - Switch: none, always written
-- Values: `what` word, `bytes` int, `site` word, `why` word
+- Values: `what` word, `bytes` int, `site` word, `why` word, `code` int
 
 ```text
 ~1 3812.407 148 E sys.fail what=rxlog bytes=3 why=no_memory
@@ -2034,7 +2034,7 @@ The low power mode of the node.
 - Level: I
 - Core: no
 - Switch: none, always written
-- Values: `what` word, `on` int, `board` word, `cpu` word, `gps` word, `eth` int, `ble` word, `postime` int, `heymax` int, `rail` word, `uart` int, `sleeps` int, `slept_ms` int, `dio1` int, `timer` int, `reject` int, `gateway` int, `web` int, `extudp` int, `applink` int, `devs` word, `why` word, `light_sleep` int, `sleep_cap_ms` int, `awake_ms` int, `boot_hold_ms` int, `text` text
+- Values: `what` word, `on` int, `board` word, `cpu` word, `gps` word, `eth` int, `ble` word, `postime` int, `heymax` int, `rail` word, `uart` int, `mhz` int, `sleeps` int, `slept_ms` int, `dio1` int, `button` int, `timer` int, `reject` int, `gateway` int, `web` int, `extudp` int, `applink` int, `devs` word, `why` word, `light_sleep` int, `sleep_cap_ms` int, `awake_ms` int, `boot_hold_ms` int, `text` text
 
 ```text
 ~1 3812.407 151 I sys.low_power what=profile on=1 board=rak4631 postime=3 heymax=3 light_sleep=3

@@ -36,7 +36,7 @@ clock.skip	why	format
 disp.fail	what	buffer1 buffer2 decodebuf drawbuf
 disp.fail	why	no_memory no_psram not_found
 disp.init	what	drawbuf sprite
-disp.state	why	idle
+disp.state	why	idle off
 eth.fail	what	dhcp drop
 eth.fail	why	config fail link_off no_cable no_hw no_ip timeout
 eth.reset	why	dhcp_fail dhcp_retry drop init recovery server_silent
@@ -141,11 +141,11 @@ store.drop	what	blocked topo
 store.drop	why	corrupt other_call
 store.fail	what	directory map_nvs messages spiffs spiffs_load spiffs_save
 store.fail	why	mount not_dir not_found open open_read open_write write
-sys.boot	what	boot_button bq25896 bq27220 gyro keyboard ltr553 meshcom setup start touch
+sys.boot	what	boot_button bq25896 bq27220 dcdc gc1109 gyro kct8103l keyboard ltr553 meshcom setup start touch
 sys.boot	why	not_found
-sys.fail	what	json loopstack psram rxlog
+sys.fail	what	dcdc json loopstack psram rxlog
 sys.fail	why	full no_memory
-sys.low_power	what	hint hw kept profile refused stat
+sys.low_power	what	cpu hint hw kept profile refused stat
 sys.low_power	why	eth
 sys.ready	what	client gateway
 sys.ready	why	no_hw

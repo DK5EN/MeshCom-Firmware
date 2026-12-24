@@ -82,6 +82,30 @@ void test_switches_show_shared_state(void)
     TEST_ASSERT_TRUE(has(lv, "uiSwitchState(UI_SW_WIFIAP)"));
 }
 
+// Backlight lock: holds off the idle timer only; the loop must not write the key light on every pass.
+void test_display_off_beats_backlight_lock(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "if (!meshcom_settings.node_backlightlock || bDisplayOff)"));
+    TEST_ASSERT_TRUE(has(lv, "if (keyboard_backlight_sent != 0)"));
+}
+
+// The wake repaints the whole screen.
+void test_wake_repaints(void)
+{
+    TEST_ASSERT_TRUE(has(repo_slurp("src/t-deck/tdeck_helpers.cpp"), "lv_obj_invalidate(lv_scr_act());"));
+}
+
+// T5 e-paper: the front light goes off with the display, and --deepsleep can run the board's own steps.
+void test_t5_front_light_and_deep_sleep(void)
+{
+    const std::string main_cpp = repo_slurp("src/t5-epaper/t5epaper_main.cpp");
+    const std::string port = repo_slurp("src/t5-epaper/ui_port.cpp");
+    TEST_ASSERT_TRUE(has(main_cpp, "void t5DisplayLight(bool on)"));
+    TEST_ASSERT_TRUE(has(main_cpp, "analogWrite(BOARD_BL_EN, 0);"));
+    TEST_ASSERT_TRUE(has(port, "void t5PrepareDeepSleep(void)"));
+    TEST_ASSERT_TRUE(has(port, "t5PrepareDeepSleep();"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -93,5 +117,8 @@ int main(int, char **)
     RUN_TEST(test_live12_clock_valid);
     RUN_TEST(test_alt_field_shared_rules);
     RUN_TEST(test_switches_show_shared_state);
+    RUN_TEST(test_display_off_beats_backlight_lock);
+    RUN_TEST(test_wake_repaints);
+    RUN_TEST(test_t5_front_light_and_deep_sleep);
     return UNITY_END();
 }

@@ -737,3 +737,9 @@ src/ui_common/peri_gps.cpp	wording	gps.fail why=connect	one driver for T-Deck Pr
 src/ui_common/peri_gps.cpp	wording	gps.fail why=no_answer what=wiring	one driver for T-Deck Pro and T5 (DRY-TWINS-01); the old lines are listed under the two former files
 src/ui_common/peri_gps.cpp	wording	gps.fix pos=%s date=%s utc=%s vsat=%s spd=%s	one driver for T-Deck Pro and T5 (DRY-TWINS-01); the old lines are listed under the two former files
 src/ui_common/ui_form.cpp	wording	ui.reject what=web why=no_wifi	new line, no old line
+src/esp32/esp32_main.cpp	wording	sys.low_power what=cpu mhz=%u	new line: the CPU clock set by --lowpower, no old line
+src/esp32/pa_control.cpp	wording	sys.boot what=%s	new line: which radio front end the Heltec V4 has, no old line
+src/nrf52/nrf52_ble.cpp	wording	sys.boot what=dcdc	new line: DC-DC converter of the processor on, no old line
+src/nrf52/nrf52_ble.cpp	wording	sys.fail what=dcdc code=%lu	new line: DC-DC converter refused, no old line
+src/esp32/esp32_main.cpp	row	L0279	--lowpower no longer keeps WiFi off
+src/esp32/lowpower_relay.cpp	row	L0617	the boot profile is gone, --lowpower acts at once; the clock is in what=cpu

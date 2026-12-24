@@ -6,6 +6,9 @@
 #include <cstdlib>
 #include <cstring>
 #include "Adafruit_TCA8418.h"
+#include "display_sleep.h"
+
+bool deckproTouchSwallowed(bool touched);   // tdeck_pro_refresh.cpp
 
 #define CHECK(cond)                                                          \
     do {                                                                     \
@@ -28,6 +31,7 @@ static void run_loop()
         mc_test_clock_ms += 50;
         lv_task_handler();
         keypad_loop();
+        displayOffTick();               // as esp32loop()
     }
 }
 
@@ -130,7 +134,8 @@ static void rig_init()
     indev.type = LV_INDEV_TYPE_POINTER;
     indev.read_cb = [](lv_indev_drv_t *, lv_indev_data_t *d) {
         d->point = s_touch;
-        d->state = s_touch_down ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
+        const bool swallowed = deckproTouchSwallowed(s_touch_down);   // as touchpad_read()
+        d->state = s_touch_down && !swallowed ? LV_INDEV_STATE_PR : LV_INDEV_STATE_REL;
     };
     lv_indev_drv_register(&indev);
 

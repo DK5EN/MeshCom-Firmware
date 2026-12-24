@@ -8,6 +8,7 @@
 #include "clock.h"
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
+#include "display_sleep.h"
 #include "extudp_functions.h"
 #include "fw_expiry_runtime.h"
 #include "gps_functions.h"
@@ -207,6 +208,8 @@ void beepAlarmTest() { rigCall("beepAlarmTest"); }
 void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void flushDeferredCounters() { rigCall("flushDeferredCounters"); }
 void gpsPosFilterManualSet(double a0, char a1, double a2, char a3) { rigCall("gpsPosFilterManualSet", a0, a1, a2, a3); }
 void gpsPosFilterSetEnabled(bool a0) { rigCall("gpsPosFilterSetEnabled", a0); }

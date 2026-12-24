@@ -100,7 +100,7 @@ static void test_applink_allein_startet_wifi(void)
 }
 
 // P-0489: boot, "--wifi on" and the loop ask the same function. With a rule of its own the loop never collected the IP
-// address of a node that has WiFi only for the auto update. The low-power profile must keep WiFi off in the loop too.
+// address of a node that has WiFi only for the auto update.
 static void test_eine_regel_fuer_boot_und_schleife(void)
 {
     const std::string m = repo_slurp("src/esp32/esp32_main.cpp");
@@ -111,8 +111,6 @@ static void test_eine_regel_fuer_boot_und_schleife(void)
     TEST_ASSERT_EQUAL(m.find("wifiStartWanted("), m.rfind("wifiStartWanted("));   // one caller of the rule
     const size_t loop = m.find("if(!wifiOffNow && (bKISS || wifiServiceWanted()))"), harvest = m.find("wifiHarvestGotIp()");
     TEST_ASSERT_TRUE(loop != std::string::npos && harvest != std::string::npos && loop < harvest);
-    TEST_ASSERT_TRUE(m.find("lp ? 0 : meshcom_settings.node_autoupd") != std::string::npos);
-    TEST_ASSERT_TRUE(m.find("bAPPLINK && !lp") != std::string::npos);
 }
 
 // WIFI-OFF-01: --wifi on|off on every ESP32 board

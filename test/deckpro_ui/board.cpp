@@ -2,6 +2,7 @@
 // cases observe: sent texts, commands, saves.
 #include "Arduino.h"
 #include "board.h"
+#include <GxEPD2_BW.h>
 #include "node_position.h"
 
 extern "C" uint32_t lvhost_millis() { return mc_test_clock_ms; }
@@ -14,6 +15,12 @@ uint32_t posinfo_age, posinfo_satcount;
 double posinfo_direction, posinfo_distance, posinfo_last_direction;
 unsigned long posinfo_interval, posinfo_timer;
 String strOldLine;
+uint8_t *decodebuffer;                                                  // tdeck_pro.cpp
+GxEPD2_BW<GxEPD2_310_GDEQ031T10, GxEPD2_310_GDEQ031T10::HEIGHT> display;
+
+bool bDisplayOff, bDisplayIsOff;                                         // loop_functions.cpp
+unsigned long DisplayOffWait;
+void displayBlankFrame() {}                                              // "#C" draws nothing on this board
 
 int g_send_result = 0;
 std::string g_sent, g_cmds;

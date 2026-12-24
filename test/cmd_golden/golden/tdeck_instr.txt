@@ -1169,6 +1169,16 @@ as tdeck
 as tdeck
 ### [node_lowpower=1] --info
 as tdeck
+### [wifiMode()=0] --lowpower on
+as tdeck
+### [getCpuFrequencyMhz()=240] --lowpower on
+as tdeck
+### [getCpuFrequencyMhz()=80] --lowpower off
+as tdeck
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --lowpower
+as tdeck
+### [node_lowpower=1 getCpuFrequencyMhz()=240] --info
+as tdeck
 ### [global_batt=3900 global_proz=80] --info
 as tdeck
 ### [msgstoreMode()=1] --store
@@ -7674,7 +7684,7 @@ console A:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -7959,7 +7969,7 @@ console B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -8246,7 +8256,7 @@ phone B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -8531,7 +8541,7 @@ console A:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -8816,7 +8826,7 @@ console B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -9103,7 +9113,7 @@ phone B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -9388,7 +9398,7 @@ console A:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -9673,7 +9683,7 @@ console B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters
@@ -9960,7 +9970,7 @@ phone B:
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
   out| --netconsole            net console status
-  out| --lowpower on/off       low-power relay: no WiFi/Ethernet/display/GPS, POS hourly; light sleep on Heltec V3 (Heltec V3, RAK4631; saved, after reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
   out| --wifi on/off           WiFi radio (saved; off: no web page, back on over Bluetooth or serial)
   out| --ble on/off            BLE advertising (T-Deck, saved)
   out| --wifistat              WiFi link/counters

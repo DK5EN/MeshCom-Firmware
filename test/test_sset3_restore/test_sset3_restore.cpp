@@ -63,9 +63,8 @@ static void test_call_precedes_readers(void)
 {
     const std::vector<const char *> needles[] = {
         {"bDisplayOff = false;", "if(bDisplayTrack)\n        mlog", "if (boardLedPinUsable())",
-         "lowpowerLatch(meshcom_settings", "bDisplayInfo = bLORADEBUG;"},
-        {"if(bDisplayTrack)\n        mlog", "lowpowerLatch(meshcom_settings", "lowpowerNrf52Apply();",
-         "bDisplayInfo = bLORADEBUG;"}};
+         "bDisplayInfo = bLORADEBUG;"},
+        {"if(bDisplayTrack)\n        mlog", "bDisplayInfo = bLORADEBUG;"}};
     for (int i = 0; i < 2; i++)
     {
         const std::string src = slurp(MAINS[i]);

@@ -395,7 +395,7 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "node_aprsispass": PERSIST,
     "node_aprswxfld": PERSIST,  # added 2026-12-13, WEBUI-EXT-APRSWX B.5 --aprswxfields (exported, ESP32)
     "node_posvals": PERSIST,  # added 2026-12-13, POSFRAME-BUILDER selected position-frame values
-    "node_lowpower": PERSIST,  # added 2026-12-17, PWR-02 --lowpower on|off (low-power relay profile, latched at boot)
+    "node_lowpower": PERSIST,  # added 2026-12-17, PWR-02 --lowpower on|off (CPU cap and light sleep)
     "node_rtctrust": PERSIST,  # added 2026-12-17, IDEE-08 RTC last written from GPS/NTP (persist-only, never exported/imported)
     "node_fwtday": PERSIST,  # added 2026-12-17, IDEE-08 last trusted day (persist-only, never exported/imported)
     "node_gpioctl": PERSIST,

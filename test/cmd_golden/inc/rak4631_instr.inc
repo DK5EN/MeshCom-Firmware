@@ -13,6 +13,7 @@
 #include "clock.h"
 #include "clock_instrument.h"
 #include "commands/cmd_common.h"
+#include "display_sleep.h"
 #include "extudp_functions.h"
 #include "fw_expiry_runtime.h"
 #include "gps_functions.h"
@@ -238,6 +239,8 @@ void clockInstrCmdTdshot() { rigCall("clockInstrCmdTdshot"); }
 void clockInstrCmdTimesrc(const char * a0) { rigCall("clockInstrCmdTimesrc", a0); }
 void clockInstrSrc(const char * a0) { rigCall("clockInstrSrc", a0); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
+void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
+void displayWake() { rigCall("displayWake"); }
 void doubleClick() { rigCall("doubleClick"); }
 void ethDrop(bool a0) { rigCall("ethDrop", a0); }
 void ethStat() { rigCall("ethStat"); }

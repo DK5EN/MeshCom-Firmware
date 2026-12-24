@@ -302,6 +302,7 @@ NtpAsync timeClient(s_ntpUdp);
 #if defined(ESP32)
 WiFiClass WiFi;
 int WiFiClass::status() { return (int)ret("wifiStatus", 0); }
+int WiFiClass::getMode() { return (int)ret("wifiMode", WIFI_STA); }
 extern WiFiUDP Udp;
 WiFiUDP Udp;
 #endif
