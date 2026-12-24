@@ -9282,6 +9282,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
+   "+<ui_common/ui_form.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9355,6 +9356,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
+   "+<ui_common/ui_form.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9431,6 +9433,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
+   "+<ui_common/ui_form.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9504,6 +9507,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
+   "+<ui_common/ui_form.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],

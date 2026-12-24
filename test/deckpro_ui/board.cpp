@@ -2,6 +2,7 @@
 // cases observe: sent texts, commands, saves.
 #include "Arduino.h"
 #include "board.h"
+#include "node_position.h"
 
 extern "C" uint32_t lvhost_millis() { return mc_test_clock_ms; }
 
@@ -75,14 +76,18 @@ void ui_wifi_scan_delete() {}
 unsigned long getUnixClock() { return 0; }
 String convertUNIXtoString(uint32_t) { return String("2026-12-24 00:00:00"); }
 void setMsgOrigin(MsgOrigin) {}
-void commandAction(char *c, bool) { g_cmds += c; g_cmds += "|"; }
+void commandAction(char *c, bool)
+{
+    g_cmds += c; g_cmds += "|";
+    if (!strncmp(c, "--webserver ", 12))    // as cmdWebserverOn(): needs a WiFi name
+        bWEBSERVER = !strcmp(c + 12, "on") && strlen(meshcom_settings.node_ssid) >= 3;
+}
 void save_settings() { g_saves++; }
-bool checkRegexCall(String) { return true; }
-bool normalizeOwnCall(String &) { return true; }
+bool nodeSetLat(double v) { return nodeLatSplit(v, meshcom_settings.node_lat, meshcom_settings.node_lat_c); }
+bool nodeSetLon(double v) { return nodeLonSplit(v, meshcom_settings.node_lon, meshcom_settings.node_lon_c); }
 void esp32SetBleEnabled(bool) {}
 void tdeckProGpsSkyCreate(lv_obj_t *, lv_obj_t *) {}
 void tdeckProGpsSkyRefresh() {}
-void gpsPosFilterManualSet(double, char, double, char) {}
 size_t charset_utf8_safe_truncate(const char *, size_t len, size_t max) { return len < max ? len : max; }
 bool nbrMhGet(const NbrMatrix &, int, uint16_t, NbrMhView *) { return false; }
 int nbrMhRows(const NbrMatrix &, uint16_t, uint16_t, uint8_t *, int) { return 0; }

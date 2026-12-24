@@ -16203,9 +16203,9 @@ console A:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -16470,9 +16470,9 @@ console B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -16739,9 +16739,9 @@ phone B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -17006,9 +17006,9 @@ console A:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -17273,9 +17273,9 @@ console B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -17542,9 +17542,9 @@ phone B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -17809,9 +17809,9 @@ console A:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -18076,9 +18076,9 @@ console B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once
@@ -18345,9 +18345,9 @@ phone B:
   out| --nomsgall on/off       hide '*' messages
   out| --contrast 1-255        OLED contrast
   out| --msgwake on/off        message wakes an off display
-  out| --beep                 T-Deck: the message sound is switched with --mute
+  out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --mute on/off           sound off
+  out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
   out| --persistflash on/off   positions to flash
   out| --persistsd on/off      positions to SD
   out| --immediatesave on/off  save at once

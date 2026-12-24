@@ -3,12 +3,13 @@
 #include <string>
 #include "repo_file.h"
 
-static std::string ev, lv;
+static std::string ev, lv, form;
 
 void setUp(void)
 {
     ev = repo_slurp("src/t-deck/event_functions.cpp");
     lv = repo_slurp("src/t-deck/lv_obj_functions.cpp");
+    form = repo_slurp("src/ui_common/ui_form.h");
 }
 void tearDown(void) {}
 
@@ -41,9 +42,9 @@ void test_d6_no_sscanf_into_settings(void)
 
 void test_live03_txpower_range_checked(void)
 {
-    TEST_ASSERT_TRUE(has(ev, "tdeckFieldInt(cNew, TX_POWER_MIN, TX_POWER_MAX, &iNewPower)"));
-    TEST_ASSERT_TRUE(has(ev, "mcParseInt("));
-    TEST_ASSERT_TRUE(has(ev, "mcParseDec3("));
+    TEST_ASSERT_TRUE(has(ev, "uiFieldInt(cNew, TX_POWER_MIN, TX_POWER_MAX, &iNewPower)"));
+    TEST_ASSERT_TRUE(has(form, "mcParseInt("));
+    TEST_ASSERT_TRUE(has(form, "mcParseDec3("));
 }
 
 void test_live09_tm_zero_init(void)

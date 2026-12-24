@@ -12,12 +12,12 @@ static void send_then_send()
     menu("TX");
     key(K_H); key(K_E);
     alt_key(K_T);                       // send, the RX screen opens
-    CHECK(g_sent == "he" && screen_id() == SCREEN1_1_ID);
+    CHECK(g_sent == ":he" && screen_id() == SCREEN1_1_ID);
     alt_key(K_T);                       // SEND key on the RX screen
     CHECK(screen_id() == SCREEN7_ID);
     key(K_E); key(K_H);
     alt_key(K_T);
-    CHECK(g_sent == "eh" && screen_id() == SCREEN1_1_ID);
+    CHECK(g_sent == ":eh" && screen_id() == SCREEN1_1_ID);
     CHECK(strstr(lv_label_get_text(lora_lab_buf), "eh") != nullptr);
 }
 
@@ -36,7 +36,7 @@ static void send_button()
     menu("TX");
     key(K_H); key(K_E);
     tap(button_of("SEND"));             // click event of the screen being left
-    CHECK(g_sent == "he" && screen_id() == SCREEN1_1_ID);
+    CHECK(g_sent == ":he" && screen_id() == SCREEN1_1_ID);
     back();
     board_receive("a message from the air");
     menu("RX");
@@ -141,7 +141,7 @@ static void type_and_send(int result)  // destination "1", text "he"
     key(K_H); key(K_E);
     g_send_result = result;
     alt_key(K_T);
-    CHECK(g_sent == "{1}he" && screen_id() == SCREEN1_1_ID);
+    CHECK(g_sent == ":{1}he" && screen_id() == SCREEN1_1_ID);
     alt_key(K_T);                       // back to the TX screen
     CHECK(screen_id() == SCREEN7_ID);
 }
@@ -152,7 +152,7 @@ static void tx_refused_kept()
     CHECK(tx_fields("1", "he"));
     g_send_result = 0;
     alt_key(K_T);                       // the retry goes out unchanged
-    CHECK(g_sent == "{1}he" && screen_id() == SCREEN1_1_ID);
+    CHECK(g_sent == ":{1}he" && screen_id() == SCREEN1_1_ID);
     alt_key(K_T);
     CHECK(tx_fields("", ""));
 }
@@ -177,6 +177,7 @@ static void tx_sent_cleared()
 static void setup_boxes_off()
 {
     bMESH = true; bWEBSERVER = false; bWIFIAP = false;
+    meshcom_settings.node_wifion = true;
     menu("Setup");
     CHECK(!lv_obj_has_state(web_sw, LV_STATE_CHECKED));
     CHECK(!lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
@@ -238,6 +239,75 @@ static void setup_empty_hemisphere()
     CHECK(meshcom_settings.node_lon_c == 'W');
 }
 
+// --- fields shared by all T-Decks (src/ui_common/ui_form.cpp) ------------------
+
+static void setup_call_as_command()     // the short name must follow the call sign
+{
+    menu("Setup");
+    key(K_I);
+    lv_textarea_set_text(group_1, "232");
+    tap(button_of("SAVE DATA"));
+    CHECK(g_cmds == "--setcall DK5ENI|");
+    // the stub refuses the call sign: the old one is shown, the other fields are saved
+    CHECK(!strcmp(lv_textarea_get_text(call_ta), "DK5EN") && meshcom_settings.node_gcb[0] == 232);
+}
+
+static void setup_position()
+{
+    menu("Setup");
+    lv_textarea_set_text(lat_ta, "90.05");      // out of range: the old value stays
+    lv_textarea_set_text(lon_ta, "0");          // on the zero meridian is a position
+    tap(button_of("SAVE DATA"));
+    CHECK(g_cmds == "" && meshcom_settings.node_lat > 48.0 && meshcom_settings.node_lat < 48.2);
+    CHECK(meshcom_settings.node_lon == 0.0 && meshcom_settings.node_lat_c == 'N' && meshcom_settings.node_lon_c == 'E');
+}
+
+static void setup_group_cleared()
+{
+    meshcom_settings.node_gcb[0] = 262;
+    menu("Setup");
+    lv_textarea_set_text(group_1, "");
+    tap(button_of("SAVE DATA"));
+    CHECK(meshcom_settings.node_gcb[0] == 0);
+}
+
+static void setup_switches()
+{
+    meshcom_settings.node_wifion = false;
+    bWIFIAP = false;
+    menu("Setup");                      // WiFi is off: no access point, and the box says so
+    tap(wifiap_sw);
+    CHECK(g_cmds == "" && !lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
+    tap(track_sw);
+    CHECK(g_cmds == "--gps on|--track on|");
+    g_cmds = "";
+    tap(track_sw);
+    tap(mute_sw);
+    CHECK(g_cmds == "--track off|--mute on|");
+    meshcom_settings.node_ssid[0] = 0;  // no WiFi name: the web server is refused, and the box says so
+    tap(web_sw);
+    CHECK(!lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+    strcpy(meshcom_settings.node_ssid, "wlan");
+    tap(web_sw);
+    CHECK(bWEBSERVER && lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+}
+
+static void tx_dash_is_text()           // not a command
+{
+    menu("TX");
+    lv_textarea_set_text(input_keypad, "- 73");
+    alt_key(K_T);
+    CHECK(g_sent == ":- 73" && g_cmds == "");
+    uiFormSend("", ":-) 73");           // sendMessage() cuts every leading ":"
+    CHECK(g_sent == ":{*}:-) 73");
+}
+
+static void tx_bad_dest_not_sent()      // and above all not to everybody
+{
+    CHECK(uiFormSend("ab c", "he") == UI_SEND_BAD_DEST && g_sent == "");
+    CHECK(uiFormSend("", "") == BP_SEND_INVALID && g_sent == "");
+}
+
 static const struct {
     const char *name;
     void (*run)();
@@ -261,6 +331,12 @@ static const struct {
     {"setup_i", setup_i},
     {"alt_i_and_alt_l", alt_i_and_alt_l},
     {"setup_empty_hemisphere", setup_empty_hemisphere},
+    {"setup_call_as_command", setup_call_as_command},
+    {"setup_position", setup_position},
+    {"setup_group_cleared", setup_group_cleared},
+    {"setup_switches", setup_switches},
+    {"tx_dash_is_text", tx_dash_is_text},
+    {"tx_bad_dest_not_sent", tx_bad_dest_not_sent},
 };
 
 int main(int argc, char **argv)

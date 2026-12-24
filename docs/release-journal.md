@@ -83,6 +83,11 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **Setup-Seite:** Der erste Aufruf nach dem Start hält LoRa nicht mehr 0,4 bis 0,7 s auf (TDECK-LAG-01).
 - **Positionstabelle im Web** passt auch bei großer Schrift, die Byte-Angabe zusätzlicher Werte stimmt.
 - **T-Deck Pro, Setup:** Abstürze durch die Tastatur und ein Speicherleck beim Wechsel der Menüs sind behoben.
+- **Alle T-Decks:** Setup-Felder, Schalter und das Senden laufen auf T-Deck, T-Deck Plus und T-Deck Pro durch denselben Code (`src/ui_common/ui_form.cpp`).
+  - T-Deck und T-Deck Plus: Ein leeres Feld für N/S oder E/W behält den Buchstaben. Ein geleertes Gruppenfeld löscht die Gruppe.
+  - T-Deck Pro: Ein geändertes Rufzeichen setzt auch das Kurzzeichen, danach startet das Gerät neu wie jedes andere Board. Ein falsches Rufzeichen verhindert nicht mehr, dass die übrigen Felder gespeichert werden. Eine Breite über 90 Grad wird abgelehnt. Ein Text, der mit `-` beginnt, wird gesendet und nicht mehr als Befehl ausgeführt.
+  - T-Deck Pro: Ohne WLAN lässt sich der Access-Point nicht einschalten.
+  - T-Deck Pro: Neuer Befehl `--mute on|off` wie auf den anderen T-Decks, er schaltet die Vibration ab.
 - **T-Deck Pro, Bedienung:** Eine abgelehnte Nachricht behält ihren Text. Die WLAN-Liste blockiert die Tasten nicht mehr. Die Taste I liefert wieder ein I. Die Schalter für Web-Server und Access-Point zeigen den richtigen Zustand.
 - **T5 E-Paper:** Der Funk-Testschirm sendet nur noch den eigenen Testtext und schaltet beim Verlassen auf Empfang zurück (T5-TEST-TX-01).
 - **Logs:** Passwörter stehen nicht mehr in Log-Zeilen. Ein verworfener Frame schreibt eine Zeile.

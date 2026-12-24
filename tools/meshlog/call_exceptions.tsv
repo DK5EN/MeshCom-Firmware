@@ -337,7 +337,6 @@ src/esp32/esp32_main.cpp	row	L0565	part of the one rx.debug payload line
 src/esp32/esp32_main.cpp	row	L0570	part of the one rx.debug payload line
 src/esp32/esp32_main.cpp	row	L0566	part of the one rx.debug payload line
 src/esp32/esp32_main.cpp	row	L0571	part of the one rx.debug payload line
-src/t-deck/event_functions.cpp	gate	ui.reject what=ap why=no_wifi	was always on in the source; switches stay as they were
 src/nrf52/nrf_eth.cpp	swap	eth.stat what=%s state=%s phy_up=%d link_age_s=%lu ip=%d.%d.%d.%d dest=%s hb_age_s=%lu got_ip_n=%lu downs=%lu renews=%lu renew_fail=%lu resets=%lu rx_n=%lu rx_max_ms=%lu txfail=%lu tx_max_ms=%lu	phy_up= is the link state variable s_ethLinkState, as the old line said
 src/nrf52/nrf_eth.cpp	word	eth.stat what=%s state=%s phy_up=%d link_age_s=%lu ip=%d.%d.%d.%d dest=%s hb_age_s=%lu got_ip_n=%lu downs=%lu renews=%lu renew_fail=%lu resets=%lu rx_n=%lu rx_max_ms=%lu txfail=%lu tx_max_ms=%lu	ethLinkLog(): the callers pass the literals link and stat
 src/nrf52/nrf_eth.cpp	row	L1344	piece of the one eth.state ip= gw= dns= mask= line
@@ -716,3 +715,7 @@ src/bmp390.cpp	wording	wx.fail chip=bmp390 why=bad_value t_c=%.1f press_hpa=%.1f
 src/bme680.cpp	wording	wx.fail chip=bme680 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
 src/loop_functions.cpp	row	L0864	a pong is sent in TRACK mode too since P-0546, the old line stays readable
 src/rm_runtime.cpp	wording	rm.reply why=old dst=%s	new line, the old format had none
+src/t-deck-pro/ui_deckpro.cpp	row	L1713	the call sign goes through --setcall now, which prints its own refusal; the old line stays readable
+src/t-deck-pro/ui_deckpro.cpp	row	L1714	the call sign goes through --setcall now, which prints its own refusal; the old line stays readable
+src/ui_common/ui_form.cpp	wording	ui.reject what=ap why=no_wifi	shared by all T-Decks now, moved from src/t-deck/event_functions.cpp
+src/t-deck/event_functions.cpp	row	L1736	the line is in src/ui_common/ui_form.cpp now, for all T-Decks
