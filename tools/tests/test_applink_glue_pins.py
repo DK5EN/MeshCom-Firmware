@@ -24,7 +24,7 @@ def test_esp32_glue_never_ignores_mc_random_fill_result():
 # Contract 3.3 (v1.1): every deliberate drop of the AppLink session sends a bye first. A new reboot or
 # sleep site without it shows the app a bare 1006. (file, call text, minimum count)
 BYE_SITES = [
-    (COMMANDS, 'applinkCloseEx(1001, "reboot", 15', 2),  # --cleanflash, --reboot
+    (COMMANDS, 'applinkCloseEx(1001, "reboot", 15', 1),  # --reboot; --cleanflash goes through rebootAuto
     (COMMANDS, 'applinkCloseEx(1001, "ota"', 1),  # auRebootToSafeboot
     (COMMANDS, 'applinkCloseEx(1001, "deepsleep"', 1),
     ("src/esp32/esp32_main.cpp", 'applinkCloseEx(1001, "reboot", 15', 1),  # rebootAuto

@@ -108,7 +108,11 @@ static void test_source_pins(void)
     // per-site delays and announce flags (P-0423 operator decision: --wifiap on stays 5 s, now says 5)
     TEST_ASSERT_EQUAL_UINT32(4, count_all(src, "armAutoReboot(15000, true)"));
     TEST_ASSERT_EQUAL_UINT32(1, count_all(src, "armAutoReboot(15000, false)"));
-    TEST_ASSERT_EQUAL_UINT32(5, count_all(src, "armAutoReboot(5000, true)"));
+    TEST_ASSERT_EQUAL_UINT32(6, count_all(src, "armAutoReboot(5000, true)"));
+    // --cleanflash: the loop must run on until the restart, it sends the warning to the phone
+    const std::string wipe = command_handler("cleanflash");
+    TEST_ASSERT_TRUE(wipe.find("armAutoReboot(5000, true)") != std::string::npos);
+    TEST_ASSERT_TRUE(wipe.find("delay(") == std::string::npos);
     TEST_ASSERT_EQUAL_UINT32(6, count_all(src, "armAutoReboot(5000, false)"));
     TEST_ASSERT_EQUAL_UINT32(1, count_all(src, "armAutoReboot(2000, false)"));
     const std::string ap = command_handler("wifiap on");

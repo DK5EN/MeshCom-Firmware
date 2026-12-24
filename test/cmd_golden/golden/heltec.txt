@@ -32875,31 +32875,24 @@ phone B:
 console A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 console B:
   out| START CHECK:ONE:<--cleanflash>
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone B:
   out| START CHECK:ONE:<--cleanflash>
   out| commandAction [--cleanflash] ble:1
@@ -32907,41 +32900,31 @@ phone B:
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 ### --cleanflash 1
 console A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 console B:
   out| START CHECK:ONE:<--cleanflash 1>
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone B:
   out| START CHECK:ONE:<--cleanflash 1>
   out| commandAction [--cleanflash 1] ble:1
@@ -32949,41 +32932,31 @@ phone B:
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 ### --cleanflash abc
 console A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 console B:
   out| START CHECK:ONE:<--cleanflash abc>
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   save_settings()
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone A:
   out| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 phone B:
   out| START CHECK:ONE:<--cleanflash abc>
   out| commandAction [--cleanflash abc] ble:1
@@ -32991,12 +32964,9 @@ phone B:
   phone| cleanflash: everything is deleted incl. network, passwords, block list, pairings; the node needs setup on site\
   save_settings()
   phone| --reboot now\
-  applinkCloseEx(1001, "reboot", 15, NULL, NULL)
-  delay(2000)
-  flushDeferredCounters()
-  ESP.restart()
-  = bRxFromPhone: false -> true
+  out| Auto. Reboot after 5 sec.\
   = node_cleanflash: 0 -> 1
+  = rebootAuto: 0 -> 1005000
 ### --cleanflashx
 console A:
   out| 
