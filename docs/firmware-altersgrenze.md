@@ -98,7 +98,7 @@ Zu Unterspannung gibt es mehrere Fehlermeldungen aus dem Feld, etwa Knoten, die 
 - **Heutige Altgeräte trifft die Grenze nicht.** Sie steckt erst in Firmware ab Mitte Dezember 2026. Mindestens 1.152 der 1.981 meldenden Knoten (58 %) haben sie noch nicht. Sie verhindert, dass die nächste Generation von Altgeräten entsteht.
 - **Nicht jeder Knoten altert.** Ohne GPS, NTP und Uhrenchip läuft die Frist nicht weiter.
 - **Zählung nach Absender:** Die Bergmessung ordnet die Firmware dem Ursprung eines Frames zu, nicht dem letzten Relay.
-- **CRC-Fehler zeigen noch kein klares Bild:** ESP32-Geräte wie der Heltec V3 geben den Inhalt defekter Pakete aus. In drei großen Mitschnitten war das Rufzeichen in 55 bis 72 % dieser Pakete noch lesbar.
+- **CRC-Fehler zeigen noch kein klares Bild:** ESP32-Geräte wie der Heltec V3 geben den Inhalt defekter Pakete aus. In drei großen Mitschnitten war das Rufzeichen in 55 bis 71 % dieser Pakete noch lesbar.
   - An einem Standort waren 51 % der Pakete defekt, die zuletzt ein Knoten ohne CAD gesendet hatte, gegenüber 44 % bei 4.40 und neuer. An einem zweiten war es umgekehrt, 4 % gegenüber 12 %.
   - Das lesbare Rufzeichen nennt das beschädigte Paket. Wer hineingesendet hat, steht dort nicht. Entfernung und Signalstärke wirken ebenfalls mit.
   - Die RAK-Bergknoten geben den Inhalt nicht aus. Dort lagen die Empfangsfehler zwischen 7 und 32 %, ohne Zuordnung zu einem Absender.
