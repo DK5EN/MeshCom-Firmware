@@ -106,6 +106,12 @@
           ]
         },
         {
+          "file": "src/udp_drain.cpp",
+          "functions": [
+            "*"
+          ]
+        },
+        {
           "file": "src/esp32/udp_drain_esp32.cpp",
           "functions": [
             "*"
@@ -125,10 +131,11 @@
         "src/byte_fifo.cpp::bf_pop": "3a0f86ca77a8f290",
         "src/byte_fifo.cpp::bf_iter_begin": "4ce18cc757b29ebf",
         "src/byte_fifo.cpp::bf_iter_next": "74d07f70f7940895",
-        "src/esp32/udp_drain_esp32.cpp::*": "4ccf68e05eeec407",
-        "src/nrf52/udp_drain_nrf52.cpp::*": "1a6d718739c73d62"
+        "src/udp_drain.cpp::*": "a88adedab8672dba",
+        "src/esp32/udp_drain_esp32.cpp::*": "208e2926797b9b5b",
+        "src/nrf52/udp_drain_nrf52.cpp::*": "385b034438007e4a"
       },
-      "reviewed": "2026-12-23",
+      "reviewed": "2026-12-24",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {

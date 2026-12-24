@@ -288,6 +288,8 @@ one wave).
 
 ## 6. Other esp32 / nrf52 twins in `src/` (input for a later DRY campaign)
 
+State of 2026-11-27. Merged since: serial command, loop actions, send drain; see `campaign-dry-twins.md`.
+
 Similarity = share of ESP32 code lines (comments and blanks stripped) that also occur, in order,
 in the nRF52 file (line LCS, rough).
 

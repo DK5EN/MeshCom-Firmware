@@ -230,7 +230,7 @@ static void test_pin_extudp_injection_sets_flags(void)
 
 static void test_pin_other_writers_set_flag(void)
 {
-    const char *files[] = {"src/bme680.cpp", "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
+    const char *files[] = {"src/bme680.cpp", "src/loop_actions_common.cpp"};
     for(const char *f : files)
         // property: the writer sets the flag from the goodness of its own read (a NaN is no reading)
         TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("node_temp_ok = temp_good;") != std::string::npos, f);

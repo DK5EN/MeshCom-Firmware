@@ -44,6 +44,9 @@ run python3 test/cmd_golden/gen_corpus.py --check
 run python3 test/cmd_golden/rig.py check
 run python3 test/golden/command_ladder_lint.py --self-test
 run python3 test/golden/command_ladder_lint.py
+# DRY-TWINS-01: no new copy of code under src/; the accepted ones (tools/dup_allow.tsv) may only shrink.
+run python3 tools/dup_check.py --self-test
+run python3 tools/dup_check.py
 run python3 test/golden/help_parity_lint.py --self-test
 run python3 test/golden/help_parity_lint.py
 # W3 bench 2026-09-16: the persist-only schema rows are never exported, so the

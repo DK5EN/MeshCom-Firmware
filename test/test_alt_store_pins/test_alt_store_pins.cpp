@@ -213,8 +213,7 @@ static void test_base_ensure_latches_stored_altitude_and_sites_call_it(void)
     TEST_ASSERT_TRUE(h.find("bool baroBaseKnown(void);") != std::string::npos);
     TEST_ASSERT_TRUE(h.find("void baroBaseClear(void);") != std::string::npos);
     // SENS-07: the BMx280 body of both main loops moved into sensorReadBmxGroup() (src/sensor_refresh.cpp)
-    for (const char *f : {"src/sensor_refresh.cpp", "src/esp32/loop_actions_esp32.cpp",
-                          "src/nrf52/loop_actions_nrf52.cpp", "src/bme680.cpp"})
+    for (const char *f : {"src/sensor_refresh.cpp", "src/loop_actions_common.cpp", "src/bme680.cpp"})
     {
         const std::string c = repo_slurp(f);
         TEST_ASSERT_TRUE_MESSAGE(c.find("baroBaseEnsure();") != std::string::npos, f);
@@ -284,7 +283,7 @@ static void test_every_sensor_anchors_f_on_the_base(void)
     TEST_ASSERT_TRUE(h.find("void bmp390BaseSet(float alt_m);") != std::string::npos);
     TEST_ASSERT_TRUE(h.find("void bmp390BaseClear(void);") != std::string::npos);
     TEST_ASSERT_TRUE(h.find("getAltitude3") == std::string::npos);
-    for (const char *f : {"src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"})
+    for (const char *f : {"src/loop_actions_common.cpp"})
     {
         const std::string c = repo_slurp(f);
         // property: the BMP390 altitude is the base-anchored getPressALT3(), written under the sensMayWrite rule (APP-SENS-01:

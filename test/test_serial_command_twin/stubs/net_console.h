@@ -4,13 +4,8 @@
 //
 // The real header declares netConsoleRead()/netConsoleAvailable() only
 // inside `#if defined(ESP32) && !defined(DISABLE_NET_CONSOLE)`. Neither macro
-// is defined in this native build (ESP32 is never defined natively -- see
-// serial_command.h and the platformio.ini comment above the two envs), so on
-// real hardware the guard is what makes the net-console block ESP32-only;
-// here it would just make the two functions vanish on BOTH sides, which
-// breaks the ESP32 copy at compile time (it calls them unconditionally,
-// guarded only by `#ifndef DISABLE_NET_CONSOLE`) rather than reproducing the
-// platform drift the test exists to pin.
+// is defined in this native build, so the real header would hide both
+// functions, while the ESP32 build of serial_command.cpp calls them.
 //
 // This stub declares both unconditionally instead. It reaches the build by
 // shadowing debugconf.h (this same directory), which is what actually

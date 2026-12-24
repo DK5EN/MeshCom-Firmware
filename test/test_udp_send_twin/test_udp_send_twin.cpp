@@ -16,8 +16,8 @@
 // sendMeshComUDP() still lived in udp_functions.cpp (esp_task_wdt.h,
 // web_functions.h, ArduinoJson) and sendUDP() in nrf52_main.cpp (SPI, the
 // WisBlock API). Neither compiled on a host. The U2 carve moved both bodies
-// out unchanged; this is the first thing that could not have been written
-// before it.
+// out; their common part now lives once, in udp_drain.cpp, and the two entry
+// points supply only what differs per platform.
 //
 // Only two headers are shadowed (stubs/udp_functions.h, stubs/nrf_eth.h) plus
 // three empty shims. loop_functions.h and loop_functions_extern.h are the
@@ -30,10 +30,9 @@
 // the shipped declaration.
 //
 // WHAT IS PINNED AS AGREEMENT and what is pinned as DRIFT is the point. The
-// two sides are NOT expected to agree everywhere -- which of them is right is
-// a drift-matrix decision, not this test's. What this test does is make every
-// difference explicit and failing-on-change, so that a unification wave that
-// alters one of them has to say so.
+// two sides are NOT expected to agree everywhere: the platform parts
+// (preconditions, socket calls, error reaction, log lines) differ. This test
+// makes every difference explicit and failing-on-change.
 
 #include "../../src/mc_text.h"
 #include <unity.h>
@@ -875,7 +874,7 @@ static void test_agreement_via_adds_no_print_on_either_side(void)
 
 static void test_frame_survives_the_drain_intact_on_both_sides(void)
 {
-    // Both copies carry the CONC-16 follow-up fix (aprs_len = msg_len - 36).
+    // Pins the CONC-16 follow-up fix (aprs_len = msg_len - 36) on both sides.
     // If either regressed to msg_len, decodeAPRS() would be handed 36 bytes
     // of trailing zeros and the source call would not survive.
     //

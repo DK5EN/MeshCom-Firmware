@@ -277,7 +277,7 @@ proves that a string is present, not that the code behaves.
 | test_safeboot_ver | 18 | native_safeboot | `safeboot/safeboot_ver.h` | yes |  |
 | test_screen_shadow | 5 | native_screen_shadow | `t-deck/screen_shadow.h` |  |  |
 | test_sensor_refresh | 7 | native_sensor_refresh | `sensor_refresh.h` |  |  |
-| test_serial_command_twin | 7 | native_serial_esp32, native_serial_nrf52 | `command_functions.h`, `esp32/serial_command_esp32.cpp`, `long_text_send.cpp`, `loop_functions.h`, `loop_functions_extern.h`, `net_console.h` and 3 more | yes |  |
+| test_serial_command_twin | 7 | native_serial_esp32, native_serial_nrf52 | `command_functions.h`, `long_text_send.cpp`, `loop_functions.h`, `loop_functions_extern.h`, `net_console.h`, `printfdeb_functions.h` and 2 more | yes |  |
 | test_serial_line_guard | 4 | native | `Regexp.cpp`, `alt_fusion.cpp`, `charset_filter.cpp`, `dm_dedup.cpp`, `dm_stats.cpp`, `gps_filter.cpp` and 17 more |  |  |
 | test_setlog_lines | 17 | native | `Regexp.cpp`, `alt_fusion.cpp`, `charset_filter.cpp`, `dm_dedup.cpp`, `dm_stats.cpp`, `gps_filter.cpp` and 18 more | yes |  |
 | test_settings_members | 6 | native_settings_members_esp32, native_settings_members_nrf52 | `meshcom_settings.h`, `meshcom_settings_runtime.h`, `settings_schema.cpp`, `settings_schema.h`, `settings_store.cpp`, `settings_store.h` |  |  |
@@ -316,7 +316,7 @@ proves that a string is present, not that the code behaves.
 | test_udp_frame_diff | 7 | native_udp_frame_diff | `Regexp.cpp`, `ack_attribution.h`, `aprs_functions.cpp`, `blocked_calls.cpp`, `blocked_calls.h`, `cet_age.h` and 47 more | yes |  |
 | test_udp_frame_twin | 70 | native_udp_frame_twin | `Regexp.cpp`, `ack_attribution.h`, `aprs_functions.cpp`, `aprs_functions.h`, `blocked_calls.cpp`, `blocked_calls.h` and 37 more | yes |  |
 | test_udp_hold | 37 | native_udp_hold | `udp_hold.h` | yes |  |
-| test_udp_send_twin | 18 | native_udp_send_twin | `Regexp.cpp`, `aprs_functions.cpp`, `aprs_functions.h`, `byte_fifo.cpp`, `charset_filter.cpp`, `esp32/udp_drain_esp32.cpp` and 7 more | yes |  |
+| test_udp_send_twin | 18 | native_udp_send_twin | `Regexp.cpp`, `aprs_functions.cpp`, `aprs_functions.h`, `byte_fifo.cpp`, `charset_filter.cpp`, `esp32/udp_drain_esp32.cpp` and 8 more | yes |  |
 | test_unconfigured | 14 | native_aprs | `Regexp.cpp`, `aprs_functions.cpp`, `aprs_functions.h`, `charset_filter.cpp`, `dm_dedup.cpp`, `dm_stats.cpp` and 7 more |  | yes |
 | test_url_decode | 21 | native | `Regexp.cpp`, `alt_fusion.cpp`, `charset_filter.cpp`, `dm_dedup.cpp`, `dm_stats.cpp`, `gps_filter.cpp` and 17 more |  |  |
 | test_web_auth | 30 | native_web_auth | `hmac_sha256.cpp`, `hmac_sha256.h`, `web_functions/web_auth.cpp`, `web_functions/web_auth.h` |  |  |

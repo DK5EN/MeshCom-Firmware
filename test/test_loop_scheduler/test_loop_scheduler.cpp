@@ -6,8 +6,8 @@
 // symbol its table references -- the timer globals, the shared enabled()
 // functions' inputs, and every per-platform action/enabled() function -- is
 // defined right here instead of pulling in the real
-// src/esp32/loop_actions_esp32.cpp / src/nrf52/loop_actions_nrf52.cpp (which
-// would drag in real radio/sensor driver calls this native build has no
+// src/loop_actions_common.cpp and src/esp32/loop_actions_esp32.cpp /
+// src/nrf52/loop_actions_nrf52.cpp (which would drag in real radio/sensor driver calls this native build has no
 // business linking). This is a mechanics test: it proves loopSchedulerRun()
 // fires/resets/gates correctly, not that any one sensor read is correct
 // (the pio board builds are what prove the real bodies still compile and

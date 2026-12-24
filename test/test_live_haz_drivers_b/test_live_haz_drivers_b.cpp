@@ -41,7 +41,7 @@ void test_live18_bme_altitude_checked_before_cast()
 void test_altqnh_every_sensor_uses_shared_qnh()
 {
   const char *sites[] = {"src/bme680.cpp", "src/sensor_refresh.cpp", "src/nrf52/nrf52_main.cpp",   // SENS-07: BMx body of both mains
-                         "src/esp32/loop_actions_esp32.cpp", "src/nrf52/loop_actions_nrf52.cpp"};
+                         "src/loop_actions_common.cpp"};
   for (const char *f : sites)
   {
     std::string s = repo_slurp(f);
@@ -65,7 +65,7 @@ void test_altqnh_every_sensor_uses_shared_qnh()
     TEST_ASSERT_FALSE_MESSAGE(has(s, "STANDARD_ALTITUDE"), f);
   }
   // BMP390: no altitude from 1013.25 hPa may reach node_press_alt or QNH
-  std::string l = repo_slurp("src/esp32/loop_actions_esp32.cpp");
+  std::string l = repo_slurp("src/loop_actions_common.cpp");
   TEST_ASSERT_FALSE(has(l, "getAltitude3()"));
 }
 

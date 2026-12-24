@@ -17,7 +17,7 @@
 // translation unit, so none of them needs a definition.
 //
 // Reached the same way as the real header: a quote-include from
-// src/esp32/serial_command_esp32.cpp / src/nrf52/serial_command_nrf52.cpp,
+// src/serial_command.cpp,
 // resolved via the -I search path (this stubs/ directory is listed before
 // test/support in platformio.ini, so it wins over the shared shim).
 

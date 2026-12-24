@@ -83,6 +83,7 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **Setup-Seite:** Der erste Aufruf nach dem Start hält LoRa nicht mehr 0,4 bis 0,7 s auf (TDECK-LAG-01).
 - **Positionstabelle im Web** passt auch bei großer Schrift, die Byte-Angabe zusätzlicher Werte stimmt.
 - **T-Deck Pro, Setup:** Abstürze durch die Tastatur und ein Speicherleck beim Wechsel der Menüs sind behoben.
+- **Serielle Eingabe:** Ein Rückschritt als letztes Zeichen vor Enter wirkt jetzt auch bei Befehlen mit `--`.
 - **Alle T-Decks:** Setup-Felder, Schalter und das Senden laufen auf T-Deck, T-Deck Plus und T-Deck Pro durch denselben Code (`src/ui_common/ui_form.cpp`).
   - T-Deck und T-Deck Plus: Ein leeres Feld für N/S oder E/W behält den Buchstaben. Ein geleertes Gruppenfeld löscht die Gruppe.
   - T-Deck Pro: Ein geändertes Rufzeichen setzt auch das Kurzzeichen, danach startet das Gerät neu wie jedes andere Board. Ein falsches Rufzeichen verhindert nicht mehr, dass die übrigen Felder gespeichert werden. Eine Breite über 90 Grad wird abgelehnt. Ein Text, der mit `-` beginnt, wird gesendet und nicht mehr als Befehl ausgeführt.

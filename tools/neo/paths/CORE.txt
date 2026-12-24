@@ -45,7 +45,6 @@ src/esp32/esp32_functions.cpp
 src/esp32/esp32_main.cpp
 src/esp32/gateway_service_esp32.cpp
 src/esp32/loop_actions_esp32.cpp
-src/esp32/serial_command_esp32.cpp
 src/esp32/udp_drain_esp32.cpp
 src/extern_msg_json.h
 src/extudp_functions.cpp
@@ -101,7 +100,6 @@ src/nrf52/nrf52_functions.cpp
 src/nrf52/nrf52_main.cpp
 src/nrf52/nrf_eth.cpp
 src/nrf52/nrf_eth.h
-src/nrf52/serial_command_nrf52.cpp
 src/nrf52/settings_store_nrf52.cpp
 src/nrf52/settings_store_nrf52.h
 src/nrf52/udp_drain_nrf52.cpp
@@ -113,6 +111,8 @@ src/radio_units.cpp
 src/radio_units.h
 src/reack_limiter.cpp
 src/reack_limiter.h
+src/loop_actions_common.cpp
+src/serial_command.cpp
 src/serial_command.h
 src/setlog_lines.h
 src/settings_schema.cpp
@@ -147,6 +147,7 @@ src/topo_ui.cpp
 src/topo_ui.h
 src/txring_functions.cpp
 src/txring_functions.h
+src/udp_drain.cpp
 src/udp_drain.h
 src/udp_frame.cpp
 src/udp_frame.h

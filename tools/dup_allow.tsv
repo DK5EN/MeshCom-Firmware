@@ -1,0 +1,33 @@
+# Accepted copies under src/, checked by tools/dup_check.py. Numbers may only go down.
+# file_a	file_b	copied lines	reason
+src/aprs_functions.cpp	src/loop_functions.cpp	12	older copy, not yet merged
+src/commands/cmd_system.cpp	src/phone_commands.cpp	13	older copy, not yet merged
+src/configuration_global.h	src/nbr_matrix.h	10	same #ifndef defaults in two headers, not yet merged
+src/esp32/applink_esp32.cpp	src/nrf52/applink_nrf52.cpp	11	same AppLink glue, two network stacks, not yet merged
+src/esp32/esp32_flash.cpp	src/nrf52/nrf52_flash.cpp	20	same settings sanitising, two flash back ends, not yet merged
+src/esp32/esp32_functions.cpp	src/loop_functions.cpp	15	older copy, not yet merged
+src/esp32/esp32_main.cpp	src/esp32/esp32_main.cpp	31	repeated radio restart sequences, not yet merged
+src/esp32/esp32_main.cpp	src/nrf52/nrf52_main.cpp	199	ESP32 and nRF52 main loop, older copy, not yet merged
+src/gps_functions.cpp	src/nrf52/nrf52_main.cpp	23	older copy of GPS module detection, not yet merged
+src/instrument.cpp	src/instrument.cpp	10	older copy, not yet merged
+src/loop_functions.cpp	src/loop_functions.cpp	60	repeated display status and frame blocks, not yet merged
+src/lora_functions.cpp	src/lora_functions.cpp	64	repeated RX-buffer release and send blocks, not yet merged
+src/lora_functions.cpp	src/test_inject.cpp	20	test injection repeats the RX display handoff
+src/lora_setchip.cpp	src/lora_setchip.cpp	11	same radio argument list, MeshCom and APRS settings
+src/nrf52/api_functions.cpp	src/nrf52/api_functions.cpp	41	radio pin and setup block repeated per board (#if)
+src/nrf52/nrf52_flash.cpp	src/nrf52/nrf52_flash.cpp	11	older copy, not yet merged
+src/phone_commands.cpp	src/phone_commands.cpp	19	older copy, not yet merged
+src/pin_assign_json.h	src/pin_status_json.h	11	older copy, not yet merged
+src/safeboot/ElegantOTA.cpp	src/safeboot/ElegantOTA.cpp	15	upload start repeated in two handlers of the library
+src/t-deck-pro/peri_gps.cpp	src/t5-epaper/peri_gps.cpp	54	to be merged: DRY-TWINS-01 wave 2
+src/t-deck-pro/tdeck_pro.cpp	src/t-deck-pro/ui_deckpro.cpp	12	older copy, not yet merged
+src/t-deck-pro/tdeck_pro_gps_sky.cpp	src/t-deck/tdeck_gps_sky.cpp	15	to be merged: DRY-TWINS-01 wave 3
+src/t-deck-pro/ui_deckpro.cpp	src/t-deck-pro/ui_deckpro.cpp	13	older copy, not yet merged
+src/t-deck-pro/ui_deckpro.cpp	src/t-deck/lv_obj_functions.cpp	27	to be merged: DRY-TWINS-01 wave 3
+src/t-deck-pro/ui_deckpro.cpp	src/t5-epaper/ui.cpp	91	to be merged: DRY-TWINS-01 wave 2
+src/t-deck-pro/ui_deckpro_port.cpp	src/t5-epaper/ui_port.cpp	25	to be merged: DRY-TWINS-01 wave 2
+src/t-deck-pro/ui_deckpro_port.h	src/t5-epaper/ui_port.h	13	to be merged: DRY-TWINS-01 wave 2
+src/t5-epaper/ui.cpp	src/t5-epaper/ui.cpp	10	older copy, not yet merged
+src/tft_display_functions.cpp	src/tft_display_functions.cpp	20	older copy, not yet merged
+src/web_functions/web_guard.h	src/web_functions/web_guard.h	13	same header line loop twice, not yet merged
+src/web_functions/web_guard.h	src/web_functions/web_request.h	33	two HTTP header parsers, not yet merged

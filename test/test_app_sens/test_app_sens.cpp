@@ -11,8 +11,8 @@
 //
 // What is MODELLED (cannot be linked on the host) and therefore PINNED to the source text by test_model_pins, so a
 // change in the real file fails the test instead of silently drifting from this copy:
-//   - loopAction_bmp3 / loopAction_mcu811 / loopAction_ina226 and their enabled() gates (loop_actions_*.cpp,
-//     loop_scheduler.cpp): they only copy a driver getter into meshcom_settings
+//   - loopAction_bmp3 / loopAction_mcu811 / loopAction_ina226 (loop_actions_common.cpp) and their enabled() gates
+//     (loop_actions_<platform>.cpp, loop_scheduler.cpp): they only copy a driver getter into meshcom_settings
 //   - the LPS33 read of the RAK4631 (getPRESSURE in nrf52_main.cpp), the Adafruit LPS2X library is not stubbed
 //   - the wind tick of esp32_main.cpp (windBegin/windTakePulses need the ESP-IDF GPIO driver)
 //   - the order of the main loops and the boot-time setup calls (esp32_main.cpp, nrf52_main.cpp)
@@ -1602,15 +1602,14 @@ static void test_validity_two_sensors_one_fails(void)
 // the stamp sites in the real files are what the model above exercises: pin the statements the host cannot link
 static void test_validity_pins(void)
 {
-    const std::string esp = repo_slurp("src/esp32/loop_actions_esp32.cpp"), nrf = repo_slurp("src/nrf52/loop_actions_nrf52.cpp");
-    for (const auto &p : {std::make_pair(&esp, "src/esp32/loop_actions_esp32.cpp"), std::make_pair(&nrf, "src/nrf52/loop_actions_nrf52.cpp")})
-        for (const char *t : {"const bool press_good = isfinite(getPress3()) && getPress3() > 0.0;", "if(sensMayWrite(SENSQ_PRES, press_good, now))", "sensStamp(SENSQ_PRES, now);",
-                              "const bool temp_good = isfinite(getTemp3());", "if(sensMayWrite(SENSQ_TEMP, temp_good, now))", "sensStamp(SENSQ_TEMP, now);",
-                              "if(sensMayWrite(SENSQ_QNH, press_good && isfinite(qnh_bmp3), now))", "sensStamp(SENSQ_QNH, now);",
-                              "const int alt_bmp3 = getPressALT3();", "if(sensMayWrite(SENSQ_ALT, press_good && alt_bmp3 != 0, now))", "sensStamp(SENSQ_ALT, now);",
-                              "if(isfinite(geteCO2()))\n            sensStamp(SENSQ_CO2, (uint32_t)millis());",
-                              "const bool ina_good = ina226ReadOk();", "if(sensMayWrite(SENSQ_INA, ina_good, now))", "sensStamp(SENSQ_INA, now);"})
-            pin(*p.first, p.second, t);
+    const std::string common = repo_slurp("src/loop_actions_common.cpp");
+    for (const char *t : {"const bool press_good = isfinite(getPress3()) && getPress3() > 0.0;", "if(sensMayWrite(SENSQ_PRES, press_good, now))", "sensStamp(SENSQ_PRES, now);",
+                          "const bool temp_good = isfinite(getTemp3());", "if(sensMayWrite(SENSQ_TEMP, temp_good, now))", "sensStamp(SENSQ_TEMP, now);",
+                          "if(sensMayWrite(SENSQ_QNH, press_good && isfinite(qnh_bmp3), now))", "sensStamp(SENSQ_QNH, now);",
+                          "const int alt_bmp3 = getPressALT3();", "if(sensMayWrite(SENSQ_ALT, press_good && alt_bmp3 != 0, now))", "sensStamp(SENSQ_ALT, now);",
+                          "if(isfinite(geteCO2()))\n            sensStamp(SENSQ_CO2, (uint32_t)millis());",
+                          "const bool ina_good = ina226ReadOk();", "if(sensMayWrite(SENSQ_INA, ina_good, now))", "sensStamp(SENSQ_INA, now);"})
+        pin(common, "src/loop_actions_common.cpp", t);
     const std::string nm = repo_slurp("src/nrf52/nrf52_main.cpp");
     for (const char *t : {"pressure.pressure > 0.0f &&", "(pressure.pressure != s_lps_last_p || lps_temp != s_lps_last_t);",
                           "if(sensMayWrite(SENSQ_PRES, lps_fresh, now))", "if(sensMayWrite(SENSQ_TEMP, temp_good, now))", "const bool qnh_good = lps_fresh && isfinite(qnh_lps);",
@@ -1640,20 +1639,23 @@ static void pin(const std::string &src, const char *file, const char *text)
 static void test_model_pins(void)
 {
     const std::string esp = repo_slurp("src/esp32/loop_actions_esp32.cpp"), nrf = repo_slurp("src/nrf52/loop_actions_nrf52.cpp");
-    for (const auto &p : {std::make_pair(&esp, "src/esp32/loop_actions_esp32.cpp"), std::make_pair(&nrf, "src/nrf52/loop_actions_nrf52.cpp")})
+    const std::string common = repo_slurp("src/loop_actions_common.cpp");
+    for (const char *t : {"if(loopBMP390())", "meshcom_settings.node_press = getPress3();", "if(!aht20_found)", "meshcom_settings.node_temp = getTemp3();",
+                          "node_temp_ok = temp_good;   // concept B.8: loopBMP390() delivered",
+                          "const float qnh_bmp3 = qnhFromQfe((float)getPress3(), (float)getTemp3(), nodeAltNow());",
+                          "meshcom_settings.node_press_asl = isfinite(qnh_bmp3) ? qnh_bmp3 : 0.0f;", "baroBaseEnsure();",
+                          "meshcom_settings.node_press_alt = alt_bmp3;", "if(loopMCU811())", "meshcom_settings.node_co2 = geteCO2();",
+                          "if(loopINA226())", "meshcom_settings.node_vbus = getvBUS();", "meshcom_settings.node_vshunt = getvSHUNT();",
+                          "meshcom_settings.node_vcurrent = getvCURRENT();", "meshcom_settings.node_vpower = getvPOWER();"})
+        pin(common, "src/loop_actions_common.cpp", t);
+    // the shared action bodies live in one file only: no copy may come back into a platform file
+    for (const char *t : {"loopBMP390()", "loopMCU811()", "loopINA226()"})
     {
-        for (const char *t : {"if(loopBMP390())", "meshcom_settings.node_press = getPress3();", "if(!aht20_found)", "meshcom_settings.node_temp = getTemp3();",
-                              "node_temp_ok = temp_good;   // concept B.8: loopBMP390() delivered",
-                              "const float qnh_bmp3 = qnhFromQfe((float)getPress3(), (float)getTemp3(), nodeAltNow());",
-                              "meshcom_settings.node_press_asl = isfinite(qnh_bmp3) ? qnh_bmp3 : 0.0f;", "baroBaseEnsure();",
-                              "meshcom_settings.node_press_alt = alt_bmp3;", "if(loopMCU811())", "meshcom_settings.node_co2 = geteCO2();",
-                              "if(loopINA226())", "meshcom_settings.node_vbus = getvBUS();", "meshcom_settings.node_vshunt = getvSHUNT();",
-                              "meshcom_settings.node_vcurrent = getvCURRENT();", "meshcom_settings.node_vpower = getvPOWER();",
-                              "return bMCU811ON && mcu811_found;"}) {
-            if (strcmp(t, "return bMCU811ON && mcu811_found;") == 0 && p.first == &nrf) t = "bool on = bMCU811ON && mcu811_found;";
-            pin(*p.first, p.second, t);
-        }
+        TEST_ASSERT_TRUE_MESSAGE(esp.find(t) == std::string::npos, t);
+        TEST_ASSERT_TRUE_MESSAGE(nrf.find(t) == std::string::npos, t);
     }
+    pin(esp, "src/esp32/loop_actions_esp32.cpp", "return bMCU811ON && mcu811_found;");
+    pin(nrf, "src/nrf52/loop_actions_nrf52.cpp", "bool on = bMCU811ON && mcu811_found;");
     pin(esp, "src/esp32/loop_actions_esp32.cpp", "bool on = bINA226ON && ina226_found;");
     pin(nrf, "src/nrf52/loop_actions_nrf52.cpp", "bool on = bINA226ON;");
     pin(repo_slurp("src/loop_scheduler.cpp"), "src/loop_scheduler.cpp", "return bBMP3ON && bmp3_found;");

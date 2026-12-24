@@ -7901,7 +7901,7 @@
   ],
   "build_src_filter": [
    "-<*>",
-   "+<esp32/serial_command_esp32.cpp>",
+   "+<serial_command.cpp>",
    "+<long_text_send.cpp>"
   ],
   "extra_scripts": [
@@ -7932,7 +7932,7 @@
   ],
   "build_src_filter": [
    "-<*>",
-   "+<nrf52/serial_command_nrf52.cpp>",
+   "+<serial_command.cpp>",
    "+<long_text_send.cpp>"
   ],
   "extra_scripts": [
@@ -8704,6 +8704,7 @@
    "+<aprs_functions.cpp>",
    "+<charset_filter.cpp>",
    "+<byte_fifo.cpp>",
+   "+<udp_drain.cpp>",
    "+<esp32/udp_drain_esp32.cpp>",
    "+<nrf52/udp_drain_nrf52.cpp>"
   ],

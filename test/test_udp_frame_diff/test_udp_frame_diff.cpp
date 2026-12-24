@@ -49,7 +49,7 @@
 
 // Globals only the frozen handlers use (the consolidation removed them from the firmware).
 uint16_t lora_tx_msg_len = 0;                  // frozen ESP32 handler (was in udp_functions.cpp)
-uint8_t convBuffer[UDP_TX_BUF_SIZE + 50];      // frozen ESP32 handler (now private to udp_drain_esp32.cpp)
+uint8_t convBuffer[UDP_TX_BUF_SIZE + 50];      // frozen ESP32 handler (now private to udp_drain.cpp)
 
 #include <map>
 #include <set>

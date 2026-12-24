@@ -1,20 +1,12 @@
 // Twin test for checkSerialCommand() (test plan U3 / section 4.5, N1).
 //
-// TWO BINARIES, not one -- see serial_command.h and the platformio.ini
-// comment above native_serial_esp32/native_serial_nrf52. Both platform
-// copies define the same symbol, so they cannot be linked together; this
-// source is built once per side against exactly one of them:
+// One source (src/serial_command.cpp), built once per platform:
 //
 //   pio test -e native_serial_esp32 -f test_serial_command_twin
 //   pio test -e native_serial_nrf52 -f test_serial_command_twin
 //
-// The pass condition is the U6 country-twin one, not the U1/U2 one: each
-// side's transcript is compared against ITS OWN committed baseline file
-// under test/golden/native/, not against the other side's. Several of the
-// scenario rows below happen to produce identical text on both sides (the
-// shared parser logic is, after all, shared) -- that is incidental, not the
-// point. Two rows are DESIGNED to differ (see the net-console drift test),
-// which is exactly why this is a two-file, not a one-file, comparison.
+// Each build is compared with its own committed baseline under
+// test/golden/native/; only ESP32 has the net console and the TX gate.
 //
 // The table is printed on every run (like test_country_twin's), so
 // regenerating a baseline after a deliberate change is copy-paste from the
@@ -150,7 +142,7 @@ int printfdeb(const char *format, ...)
 void setMsgOrigin(MsgOrigin origin) { g_origin_calls.push_back((int)origin); }
 MsgOrigin getMsgOrigin(void) { return g_origin_calls.empty() ? ORIGIN_NONE : (MsgOrigin)g_origin_calls.back(); }
 
-// Declared under #ifdef UNIT_TEST in serial_command_{esp32,nrf52}.cpp (both
+// Declared under #ifdef UNIT_TEST in serial_command.cpp (both
 // native test environments define UNIT_TEST; no firmware build does). Gives
 // this test direct read access to the otherwise file-static parser buffer,
 // for the overflow case below where inferring state from behavior alone
@@ -158,10 +150,8 @@ MsgOrigin getMsgOrigin(void) { return g_origin_calls.empty() ? ORIGIN_NONE : (Ms
 extern const char *test_get_strText(void);
 extern int test_get_iTxtPos(void);
 
-// net console (stubs/net_console.h): declared unconditionally there so the
-// ESP32 copy's `#ifndef DISABLE_NET_CONSOLE` block compiles; on the nRF52
-// side these are defined but never called (that absence of a call is the
-// drift the dedicated test below pins).
+// net console (stubs/net_console.h): called by the ESP32 build only; on the
+// nRF52 side they are defined but never called (the dedicated test below pins that).
 bool netConsoleAvailable() { return g_nc_pos < g_nc_bytes.size(); }
 int netConsoleRead()
 {
@@ -321,6 +311,7 @@ static std::vector<Scenario> scenarios()
         {"lf_only_ending",   "--info\n", false},
         {"embedded_nul",     std::string(":a\0b\r", 5), false},
         {"backspace_edit",   "::9 helllo\x08\x08o\r", false},
+        {"backspace_last",   "--infoo\x08\r", false},
         {"capacity_boundary",capacity_cmd, false},
         // SER-JUNK-01: supply-spike noise that starts like a message or a command must not go out / run
         {"junk_colon",       "::\x8f\x13zz\r", false},
@@ -399,7 +390,7 @@ static void test_origin_bracket_set_and_cleared_around_sendmessage(void)
 {
     // BP-01: setMsgOrigin(ORIGIN_SERIAL) immediately before sendMessage(),
     // setMsgOrigin(ORIGIN_NONE) immediately after -- identical on both
-    // platform copies. Mutation-sensitive: dropping either call, or
+    // platforms. Mutation-sensitive: dropping either call, or
     // reordering them, is caught here.
     resetRecorders();
     feed_serial_and_pump("::9 hi\r");
@@ -414,17 +405,9 @@ static void test_origin_bracket_set_and_cleared_around_sendmessage(void)
 
 static void test_stale_buffer_content_does_not_leak_between_calls(void)
 {
-    // N-22 (serial_command.h): msg_buffer is `static` on nRF52 (BSS, a
-    // loop-task stack fix) and a plain local on ESP32 (stack). The
-    // difference is a storage-class change, not a logic change, and it is
-    // NOT observable from here: commandAction()/sendMessage() only ever see
-    // msg_buffer through a pointer the fill loop has already NUL-terminated
-    // right after the last real character, on both sides, every time. A
-    // stack copy's un-overwritten tail is exactly as invisible to a caller
-    // as a BSS copy's un-overwritten tail, as long as that terminator write
-    // is intact -- which this pins, rather than the storage duration, which
-    // this cannot reach without taking msg_buffer's address (the carve
-    // deliberately keeps it file-local; see serial_command.h).
+    // msg_buffer is static on nRF52 (N-22), so there it keeps its content between calls.
+    // commandAction()/sendMessage() must only ever see it NUL-terminated right
+    // after the last real character.
     //
     // What IS pinned: a large fill followed by a short one leaves no trace
     // of the large one, on either side.
