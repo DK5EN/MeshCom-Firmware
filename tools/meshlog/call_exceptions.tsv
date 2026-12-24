@@ -714,3 +714,4 @@ src/esp32/esp32_main.cpp	wording	app.auth_fail why=timeout	new line (P-0404), th
 src/nrf52/nrf52_ble.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
 src/bmp390.cpp	wording	wx.fail chip=bmp390 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
 src/bme680.cpp	wording	wx.fail chip=bme680 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
+src/loop_functions.cpp	row	L0864	a pong is sent in TRACK mode too since P-0546, the old line stays readable

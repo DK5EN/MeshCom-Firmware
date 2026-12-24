@@ -212,14 +212,14 @@ Not committed. Pick up only on an operator decision.
 
 #### Reports from the Italian group, checked 2026-12-24 on a T-LoRa V2.1 (DK5EN-91)
 
-| Id     | State                                                                                                                                        | Open                                                                                |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| P-0404 | A device without the app login is dropped after 60 s. Update check: Bluetooth came back every time, also after 40 forced stops.              | A logged-in phone that goes silent still keeps the slot. Versions of the reporters. |
-| P-0489 | Reproduced and fixed: boot and loop use one rule for WiFi. AppLink alone starts WiFi too.                                                    | AppLink alone and the low-power profile only host-tested.                           |
-| P-0546 | Reproduced: with TRACK on the ping arrives and the pong is suppressed; a direct message is acknowledged. The radio is on the mesh frequency. | Decision: keep the suppression or answer.                                           |
-| P-0547 | Fixed: BMP280, BME280, BME680 and BMP390 values outside the sensor range are no reading.                                                     | Host-tested only, no such sensor fault on the bench.                                |
-| P-0548 | Complete update to v4.41a.12.24 works. Under heavy web load it was refused: 67 KB free, largest block 25 KB.                                 | Whether the limit can be lowered, or web requests held back during the check.       |
-| P-0551 | Long run on DK5EN-91 since 2026-12-24 16:06, log outside the repo.                                                                           | Result after 2 to 3 days.                                                           |
+| Id     | State                                                                                                                           | Open                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| P-0404 | A device without the app login is dropped after 60 s. Update check: Bluetooth came back every time, also after 40 forced stops. | A logged-in phone that goes silent still keeps the slot. Versions of the reporters. |
+| P-0489 | Reproduced and fixed: boot and loop use one rule for WiFi. AppLink alone starts WiFi too.                                       | AppLink alone and the low-power profile only host-tested.                           |
+| P-0546 | Fixed (operator decision 2026-12-24): a node in TRACK mode answers pings. Sending pings stays suppressed there.                 | Ask I3LPO whether TRACK was on at the pinged nodes.                                 |
+| P-0547 | Fixed: BMP280, BME280, BME680 and BMP390 values outside the sensor range are no reading.                                        | Host-tested only, no such sensor fault on the bench.                                |
+| P-0548 | Complete update to v4.41a.12.24 works. Under heavy web load it was refused: 67 KB free, largest block 25 KB.                    | Whether the limit can be lowered, or web requests held back during the check.       |
+| P-0551 | Long run on DK5EN-91 since 2026-12-24 16:06, log outside the repo.                                                              | Result after 2 to 3 days.                                                           |
 
 ### 3.3 Bench checks open since 2026-12-22
 

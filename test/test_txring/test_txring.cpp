@@ -2747,6 +2747,27 @@ static void test_cet_age_log01_cet_sweep_uses_real_time(void)
                              "CET-only sweep must pass the real millis()");
 }
 
+// P-0546: a node in TRACK mode swallowed the pong, and the pinging station saw a failed link. Only sending pings stays
+// suppressed. loop_functions.cpp does not build on the host, so this checks the source; the bench test is in the backlog.
+static std::string function_body(const std::string &src, const char *signature)
+{
+    const size_t fn = src.find(signature);
+    TEST_ASSERT_TRUE_MESSAGE(fn != std::string::npos, signature);
+    return src.substr(fn, src.find("\n}", fn) - fn);
+}
+
+static void test_p0546_pong_is_sent_in_track_mode(void)
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    const std::string pong = function_body(src, "\nvoid SendPong(String msg_call, unsigned int msg_id)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(pong.find("bDisplayTrack") == std::string::npos, "SendPong() depends on TRACK mode");
+    TEST_ASSERT_TRUE_MESSAGE(pong.find("addTxRingEntryOnce(") != std::string::npos, "SendPong() queues no frame");
+
+    const std::string ping = function_body(src, "\nPingResult sendPing(char msg_call[10])\n{");
+    TEST_ASSERT_TRUE_MESSAGE(ping.find("return PING_SUPPRESSED_TRACK;") != std::string::npos,
+                             "sendPing() must stay suppressed in TRACK mode");
+}
+
 // ---- KISS-RATE-01 W2 / RELAY-ORDER-01 W2 ------------------------------------------------------
 // Strong override of the weak default in txring_functions.cpp: the penalty the radio glue will
 // supply (relay noise hold), settable here.
@@ -3226,5 +3247,6 @@ int main(int argc, char **argv)
     RUN_TEST(test_fnk01_evicted_own_parked_text_gives_one_event);
     RUN_TEST(test_fnk01_evicted_foreign_text_gives_no_event);
     RUN_TEST(test_fnk01_events_wait_in_order_up_to_max_ring);
+    RUN_TEST(test_p0546_pong_is_sent_in_track_mode);
     return UNITY_END();
 }
