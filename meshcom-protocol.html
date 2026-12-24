@@ -1377,7 +1377,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <ul>
     <li><strong>Preis:</strong> LoRa SF11 mit 250 kHz belegt etwa das 73-fache der Bandbreite von 1200-Baud-FSK und liefert nominal rund 0,9 kbit/s.</li>
     <li><strong>Gewinn:</strong> Der Prozessgewinn der Spreizung lässt LoRa noch unter dem Rauschen dekodieren. Die Empfindlichkeitswerte in der Abbildung sind Datenblatt-Richtwerte und nicht im Code prüfbar.</li>
-    <li><strong>Folge:</strong> Ein einzelner Frame belegt den Kanal lange (0,85 bis 2,7 Sekunden), siehe nächste Folie.</li>
+    <li><strong>Folge:</strong> Ein einzelner Frame belegt den Kanal lange (0,66 bis 2,48 Sekunden), siehe nächste Folie.</li>
   </ul>
   <figure class="bare">
 <div class="cmp-mount" data-cmp="signal">
@@ -1514,7 +1514,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <div class="cmp-signal__label-row">Bitrate: <strong>~0,9 kbit/s</strong></div>
       <div class="cmp-signal__label-row">Empfindlichkeit: <strong>bis -137 dBm</strong></div>
       <div class="cmp-signal__label-row">Dekodiert <strong>~20 dB unter Rauschen</strong></div>
-      <div class="cmp-signal__label-row">Frame-Airtime: <strong>0,85 s (50 B) bis 2,7 s (255 B)</strong></div>
+      <div class="cmp-signal__label-row">Frame-Airtime: <strong>0,66 s (50 B) bis 2,48 s (255 B)</strong></div>
     </div>
   </div>
 </div>
@@ -1527,26 +1527,26 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <div class="eyebrow">Das Medium</div>
   <h2>Ein Kanal im ISM-Band, geteilt mit allem, was dort funkt</h2>
   <ul>
-    <li><strong>Eine Einstellung für alle:</strong> Region EU (433,175 MHz, SF11, 250 kHz, Coding Rate 4/6, Präambel 32) ist die Werkseinstellung und der Normalfall im DACH-Raum.</li>
-    <li><strong>Weitere Regionen:</strong> Die Firmware kennt 17 Regionen-Presets. EU8 ist die Variante mit Präambel 8 und muss gewählt werden. Großbritannien läuft auf 439,9125 MHz mit SF10 und 125 kHz.</li>
+    <li><strong>Eine Einstellung für alle:</strong> Region EU8 (433,175 MHz, SF11, 250 kHz, Coding Rate 4/6, Präambel 8) ist die Werkseinstellung und der Normalfall im DACH-Raum.</li>
+    <li><strong>Weitere Regionen:</strong> Die Firmware kennt 17 Regionen-Presets. Das frühere Profil EU mit Präambel 32 ist seit Dezember 2026 abgeschafft; wer es gespeichert hat, sendet nach dem Update mit EU8. Großbritannien läuft auf 439,9125 MHz mit SF10 und 125 kHz.</li>
     <li><strong>Jede Wiederholung kostet Kanalzeit:</strong> Eine Nachricht mit <code>max_hop=4</code> (Vorgabe, per <code>--maxhop</code> zwischen 1 und 6 wählbar) belegt den Kanal einmal je weiterleitendem Nachbarn und Hop.</li>
     <li><strong>Kein Duty-Cycle in der Firmware:</strong> Sie erzwingt keinen. Den Hinweis auf die 1-Prozent-Grenze der ETSI gibt es nur als Kommentar im Code.</li>
   </ul>
   <div class="grid g2 top">
     <div class="card">
-      <h3>Region EU, die Werkseinstellung</h3>
+      <h3>Region EU8, die Werkseinstellung</h3>
       <div class="kv"><span>Frequenz</span><span>433,175 MHz</span></div>
       <div class="kv"><span>Spreading Factor</span><span>SF11</span></div>
       <div class="kv"><span>Bandbreite</span><span>250 kHz</span></div>
       <div class="kv"><span>Coding Rate</span><span>4/6</span></div>
-      <div class="kv"><span>Präambel</span><span>32 Symbole (EU8: 8)</span></div>
-      <p class="cite" style="margin-bottom:0">Beleg: <b>src/country_profile.cpp</b> (Standardzeile EU, Präambel <b>LORA_PREAMBLE_LENGTH</b>), <b>src/configuration_global.h</b> (<b>DEFAULT_PREAMPLE_LENGTH</b> 32), <b>src/configuration_default.h</b> (RF_FREQUENCY)</p>
+      <div class="kv"><span>Präambel</span><span>8 Symbole (früher 32)</span></div>
+      <p class="cite" style="margin-bottom:0">Beleg: <b>src/country_profile.cpp</b> (Zeile EU8 und Standardzeile, Präambel <b>LORA_PREAMBLE_LENGTH</b>), <b>src/configuration_global.h</b> (<b>DEFAULT_PREAMPLE_LENGTH</b> 8), <b>src/configuration_default.h</b> (RF_FREQUENCY)</p>
     </div>
     <div class="card hot">
       <h3>Zeit auf dem Kanal</h3>
       <div class="kv"><span>Symboldauer bei SF11 und 250 kHz</span><span>8,19 ms</span></div>
-      <div class="kv"><span>Kurze Textnachricht (50 Byte)</span><span>0,85 s (EU8: 0,66 s)</span></div>
-      <div class="kv"><span>Größter Frame (255 Byte)</span><span>2,7 s (EU8: 2,5 s)</span></div>
+      <div class="kv"><span>Kurze Textnachricht (50 Byte)</span><span>0,66 s</span></div>
+      <div class="kv"><span>Größter Frame (255 Byte)</span><span>2,48 s</span></div>
       <div class="kv"><span>Wartezeit vor dem Senden</span><span>3,0 bis 5,9 s</span></div>
       <div class="kv"><span>TX-Watchdog</span><span>15 s</span></div>
       <p class="cite" style="margin-bottom:0">Beleg: Airtime nach Semtech-Formel gerechnet. Wartezeit: Basis 3000, 4500 oder 5500 ms plus bis 350 ms Zufall (<b>src/configuration_global.h</b>), ab dem 4. Versuch 100 ms. TX-Watchdog <b>TX_WATCHDOG_MS</b>.</p>
@@ -1567,7 +1567,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <summary>Presets, Airtime-Rechnung und Code-Stellen</summary>
     <ul>
       <li><strong>17 Presets:</strong> EU, UK, ON, EA, LA, 868, 915, MAN, EU8, UK8, US, VR2, 435, 436, 442, PL, none (<code>strCountry</code> in <code>src/lora_setchip.cpp</code>). Die Parameter je Preset stehen in <code>kCountryRfProfiles</code> in <code>src/country_profile.cpp</code>.</li>
-      <li><strong>Airtime:</strong> Nach der Semtech-Formel mit SF11, 250 kHz, CR 4/6, Präambel 32, expliziter Header, CRC an, LDRO aus: 50 Byte ergeben 0,854 s, 80 Byte 1,10 s, 100 Byte 1,30 s, 255 Byte 2,67 s. Mit Präambel 8 (EU8) sind es 0,657 s, 0,903 s, 1,10 s und 2,48 s. Nominale Bitrate 895 bit/s.</li>
+      <li><strong>Airtime:</strong> Nach der Semtech-Formel mit SF11, 250 kHz, CR 4/6, Präambel 8, expliziter Header, CRC an, LDRO aus: 50 Byte ergeben 0,657 s, 80 Byte 0,903 s, 100 Byte 1,10 s, 255 Byte 2,48 s. Mit der früheren Präambel 32 waren es 0,854 s, 1,10 s, 1,30 s und 2,67 s. Nominale Bitrate 895 bit/s.</li>
       <li><strong>Airtime in der Firmware:</strong> <code>lora_time_on_air_ms()</code> in <code>src/lora_functions.cpp</code> rechnet sie nur für die altersabhängige Haltezeit. Gezählt oder begrenzt wird die Sendezeit nicht.</li>
     </ul>
   </details>
@@ -2023,7 +2023,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
           bis <strong>27 CAD-Retries</strong> pro Paket
         </div>
         <div class="cmp-flood__callout-line">
-          1 Frame: 10 Knoten &times; 4 Hops &times; 2,7 s = <strong>~107 s Kanalzeit</strong>
+          1 Frame: 10 Knoten &times; 4 Hops &times; 2,48 s = <strong>~99 s Kanalzeit</strong>
         </div>
         <div class="cmp-flood__callout-line ref">
           Florenz-Cluster: 53 Nodes, 22 Gateways
@@ -2080,7 +2080,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <figcaption><b>Abb. 8:</b> Florenz und Prato (23.08.2026): fast jeder hört fast jeden, genau hier wird die Luft dicht.</figcaption>
     </figure>
     <div class="callout note">
-      <p><strong>Zur Rechnung in der Simulation:</strong> Ein Frame von 255 Byte dauert bei Präambel 32 etwa 2,7 Sekunden. Zehn Knoten mit vier Hops ergeben als Obergrenze rund 107 Sekunden Kanalzeit für einen einzigen Frame. Das ist eine Rechnung, keine Messung.</p>
+      <p><strong>Zur Rechnung in der Simulation:</strong> Ein Frame von 255 Byte dauert bei Präambel 8 etwa 2,48 Sekunden. Zehn Knoten mit vier Hops ergeben als Obergrenze rund 99 Sekunden Kanalzeit für einen einzigen Frame. Das ist eine Rechnung, keine Messung.</p>
     </div>
   </div>
 </div></section>
