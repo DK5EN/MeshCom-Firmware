@@ -2070,13 +2070,13 @@ Each row is one commit and one upstream PR. Upstream has merged 24 PRs from this
 
 ### Wave 0 — enablement (no behaviour change, no hardware)
 
-| #       | Item                                                                                       | Evidence              | Status                                                              |
-| ------- | ------------------------------------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------- |
-| 0.1     | CI: build all 32 envs on PR and push                                                       | `TEST-38`             | done — CI build gate                                                |
-| ~~0.2~~ | `-Wall -Wextra` on firmware targets, fix the warnings, then `-Werror` on `build_src_flags` | F6, C-17              | **DONE (ESP32)** 2026-08-18 — see STATUS box below                  |
-| ~~0.3~~ | `-Wundef` + convert `BOARD_*` to flags with separate name macros                           | N-10                  | **DONE** 2026-08-18 — see STATUS box on N-10 below                  |
-| ~~0.4~~ | Pin `nordicnrf52`                                                                          | 02 B-04               | **DONE** 2026-08-20 — auf `10.12.0` gepinnt, alle drei nRF52-Boards |
-| 0.5     | `[env:native]` + Unity + `Arduino.h` shim, explicit board profile                          | `TEST-37`, C-14, C-03 | done — native test harness                                          |
+| #       | Item                                                                                       | Evidence              | Status                                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1     | CI: build all 32 envs on PR and push                                                       | `TEST-38`             | withdrawn: the workflow was removed on 2026-10-17 (`fac759ed`) by operator decision, tests and board builds run locally (`tools/regression.sh`) |
+| ~~0.2~~ | `-Wall -Wextra` on firmware targets, fix the warnings, then `-Werror` on `build_src_flags` | F6, C-17              | **DONE (ESP32)** 2026-08-18 — see STATUS box below                                                                                              |
+| ~~0.3~~ | `-Wundef` + convert `BOARD_*` to flags with separate name macros                           | N-10                  | **DONE** 2026-08-18 — see STATUS box on N-10 below                                                                                              |
+| ~~0.4~~ | Pin `nordicnrf52`                                                                          | 02 B-04               | **DONE** 2026-08-20 — auf `10.12.0` gepinnt, alle drei nRF52-Boards                                                                             |
+| 0.5     | `[env:native]` + Unity + `Arduino.h` shim, explicit board profile                          | `TEST-37`, C-14, C-03 | done — native test harness                                                                                                                      |
 
 > **STATUS 2026-08-18 — 0.2 DONE fuer ESP32.**
 >

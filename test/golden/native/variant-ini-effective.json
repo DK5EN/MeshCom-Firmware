@@ -8732,7 +8732,9 @@
    "-I test/support",
    "-I src",
    "-Wall",
-   "-Wextra"
+   "-Wextra",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
   ],
   "build_src_filter": [
    "-<*>",

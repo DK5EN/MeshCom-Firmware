@@ -84,6 +84,8 @@ nicht automatisch Funkverlust.
 - Das Passwort ist das Geheimnis. Wer es kennt (oder einen Frame mitliest und es per Wörterbuch
   errät), kann Befehle signieren. Das Tag erlaubt Offline-Raten; ein langes, zufälliges Passwort (bis 14
   Zeichen) wählen und nirgends im Klartext ablegen.
+- Zum Knoten-Passwort gehört eine Bluetooth-PIN: `--btcode` mit einer sechsstelligen Zahl. Ab Werk ist keine gesetzt (`0`),
+  dann kann jeder in Bluetooth-Reichweite Befehle ausführen und auch das Passwort ändern.
 - Das Tag hat nur 64 Bit. Es schützt gegen Fälschen im Funk, ist aber kein Ersatz für ein starkes Passwort.
 - Replay-Schutz: der streng steigende Zähler. Ein mitgeschnittener Frame ist wertlos, sobald ein
   Zähler größer oder gleich akzeptiert wurde. Der Zähler des Knotens überlebt Neustarts.
@@ -184,6 +186,8 @@ bad format, lockout) it stays silent, so no reply does not necessarily mean radi
 - The password is the secret. Anyone who knows it (or overhears a frame and guesses it offline) can sign
   commands. The tag allows offline guessing, so pick a long random password (up to 14 characters) and
   never store it in clear text.
+- Set a Bluetooth PIN together with the node password: `--btcode` with a six-digit number. The factory setting is no PIN
+  (`0`); anyone in Bluetooth range can then run commands and also change the password.
 - The tag is only 64 bits. It protects against forgery on air; it does not replace a strong password.
 - Replay protection is the strictly increasing counter. A recorded frame is worthless once a counter
   greater than or equal to it was accepted. The node's counter survives reboots.

@@ -80,6 +80,7 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **Fernwartung:** Wurde nichts gesendet, antwortet der Knoten mit `err wait` statt `ok sent`. Nach zwei unbeantworteten Befehlen gleicht der Absender vor dem nächsten den Zähler ab. Der Befehl geht dann bis zu 171 s später hinaus.
 - **IP-Adresse, Maske, Gateway und DNS** werden geprüft. Eine abgelehnte Adresse bricht auch den anstehenden Neustart ab.
 - **Konfigurations-Import:** Eine ungültige Adresse aus einer alten Sicherung wird geleert und gemeldet, der Rest wird übernommen. Eine alte zu hohe Sendeleistung wird auf das Maximum gesetzt.
+- **Konfigurations-Export:** Der Warnhinweis nennt jetzt alle Kennwörter in der Datei, auch das Knoten-Passwort für Konsole und Fernwartung.
 - **Sendeleistung 0 dBm und darunter** wird auf allen Boards abgelehnt. Ein gespeicherter Wert von -9 bis 0 wird zu 1 dBm (TXP-MIN-01).
 - **Zahlen:** `nan` und `inf` werden abgelehnt.
 - **Zu lange Eingaben** werden abgelehnt statt gekürzt: eigenes Rufzeichen, Web-Passwort und Befehle über 99 Zeichen in einer Befehlszeile.

@@ -3521,6 +3521,60 @@ static void test_regression_server_via_is_reset_before_checkvia_on_both(void)
     check_via_reset('!', "9", false, nullptr, "9", 0x5106);
 }
 
+// ENC-ROOM-01: the largest datagram the socket read hands over (UDP_TX_BUF_SIZE bytes) on a node with the
+// longest own node_via (39 characters). The handler adds the via and encodes the frame again into buffers of
+// UDP_TX_BUF_SIZE bytes. The frame no longer fits: nothing goes to LoRa, the phone gets the text cut to the
+// room left. Without that cut the encoder writes past the buffer, which only the sanitizers of this env report.
+static void test_regression_largest_datagram_with_longest_via_stays_in_the_buffer(void)
+{
+    static const char via[] = "DK5EN-90,DK5EN-91,DK5EN-92,DK5EN-93,DK5";
+    TEST_ASSERT_EQUAL_UINT(sizeof(meshcom_settings.node_via) - 1, strlen(via));
+
+    std::string text;
+    uint8_t gate[BUF_CAP];
+    uint16_t len = 0;
+    while (len < UDP_TX_BUF_SIZE && text.size() < 240)
+    {
+        text += (char)('a' + text.size() % 26);
+        memset(gate, 0, sizeof(gate));
+        len = build_gate_datagram(gate, "DK5EN-92", "9", ':', text.c_str(), 0x5201);
+    }
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(UDP_TX_BUF_SIZE, len, "the datagram must fill the receive buffer");
+
+    std::vector<std::vector<uint8_t>> phone[2];
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        bVIA = true;
+        snprintf(meshcom_settings.node_via, sizeof(meshcom_settings.node_via), "%s", via);
+        uint8_t buf[BUF_CAP];
+        memcpy(buf, gate, sizeof(buf));
+        if (side)
+            handleUdpFrame_nrf52(buf, len, IPAddress(1, 2, 3, 4));
+        else
+            handleUdpFrame_esp32(buf, len, IPAddress(1, 2, 3, 4));
+
+        for (int i = 0; i < MAX_RING; i++)
+            TEST_ASSERT_EQUAL_UINT_MESSAGE(0, ringBuffer[i][0], name);
+
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(1, g_ble.size(), name);
+        const std::vector<uint8_t> &b = g_ble[0];
+        TEST_ASSERT_LESS_OR_EQUAL_UINT_MESSAGE(UDP_TX_BUF_SIZE, b.size(), name);
+        uint8_t dec[UDP_TX_BUF_SIZE + 5] = {0};
+        memcpy(dec, b.data(), b.size());
+        struct aprsMessage m;
+        initAPRS(m, ':');
+        TEST_ASSERT_TRUE_MESSAGE(decodeAPRS(dec, (uint16_t)b.size(), m) != 0, name);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE((std::string(via) + ",9").c_str(), m.msg_destination_path, name);
+        const std::string got = m.msg_payload;
+        TEST_ASSERT_TRUE_MESSAGE(got.size() > 100 && got.size() < text.size(), name);
+        TEST_ASSERT_TRUE_MESSAGE(text.compare(0, got.size(), got) == 0, name);
+        phone[side].assign(g_ble.begin(), g_ble.end());
+    }
+    TEST_ASSERT_TRUE_MESSAGE(phone[0] == phone[1], "phone copies differ between twins");
+}
+
 // ===========================================================================
 // RM-GWRELAY (2026-10-06): remote management over the server path
 // ===========================================================================
@@ -4130,6 +4184,7 @@ int main(int, char **)
     RUN_TEST(test_drift_kiss_server_relay_tap_is_esp32_only);
 
     RUN_TEST(test_regression_server_via_is_reset_before_checkvia_on_both);
+    RUN_TEST(test_regression_largest_datagram_with_longest_via_stays_in_the_buffer);
 
     RUN_TEST(test_regression_server_delivered_rm_command_and_reply_on_both);
     RUN_TEST(test_regression_server_delivered_rm_command_with_msgno_group_and_full_queue_on_both);

@@ -437,7 +437,12 @@ not on the RX hot path.
 
 ---
 
-### F3-8 — `encodeStartAPRS` clamp forgets the 6-byte header offset → 5-byte overflow of every 255-byte encode target — **MEDIUM-HIGH, OPEN**
+### F3-8 — `encodeStartAPRS` clamp forgets the 6-byte header offset → 5-byte overflow of every 255-byte encode target — **MEDIUM-HIGH, FIXED**
+
+**Status 2026-12-24: fixed.** `9696a3ba` limits the path copy in `encodeStartAPRS()`, `2026f77e` (ENC-ROOM-01) passes the room
+left to `encodePayloadAPRS()`. Regression tests: `test/test_lora_aprs_encode` (encoder alone) and `test/test_udp_frame_twin`
+(largest server datagram with the longest `node_via` through `handleUdpFrame()`, with sanitizers). The text below describes the
+state of 2026-07-31.
 
 `src/aprs_functions.cpp:1027-1034` (file unchanged since the report)
 
@@ -1358,7 +1363,7 @@ region (F3-5, BUG-11), `command_functions.cpp` +106 in the `setout`/`setio`/`set
 | F3-5 URL decode                              | **OPEN, re-verified, citation corrected**                              | `loop_functions.cpp:3245-3312` (was `:3004-3069`); loop read in full                                                                                                  |
 | F3-6 BLE 0x55                                | **OPEN, re-verified**                                                  | `phone_commands.cpp:554-563` unchanged                                                                                                                                |
 | F3-7 `MAX_APRS_FRAME_SIZE`                   | **LATENT — adjudication carried forward**                              | 08 §3: all six callers traced, ≤ 255 today. Code re-read at `aprs_functions.cpp:149,364-378`; unchanged                                                               |
-| F3-8 `encodeStartAPRS` +6                    | **OPEN, re-verified**                                                  | `aprs_functions.cpp:1027-1034`; file unchanged                                                                                                                        |
+| F3-8 `encodeStartAPRS` +6                    | **FIXED** (2026-12-18, see F3-8)                                       | `aprs_functions.cpp:1027-1034`; file unchanged                                                                                                                        |
 | F3-9 UDP `[len]=0` ×2                        | **OPEN, one citation corrected**                                       | `udp_functions.cpp:100,104`; `extudp_functions.cpp:308,314` (was `:222,228`)                                                                                          |
 | F3-11 `blelen-1`                             | **OPEN, re-verified**                                                  | `phone_commands.cpp:135,151`; clamp confirmed at `command_functions.cpp:4588`                                                                                         |
 | F3-12 1-byte length fields                   | **OPEN, citations corrected**                                          | `loop_functions.cpp:529,548,581,587,588`                                                                                                                              |

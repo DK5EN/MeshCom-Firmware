@@ -2262,7 +2262,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     </div>
     <div>
       <div class="callout ok">
-        <p><strong>Die Wiederholung:</strong> Hört der Absender kein <code>:ackNNN</code>, sendet er die PN bis zu dreimal im Abstand von 40 Sekunden erneut, mit zwei gekippten msg_id-Bits. Nach rund 2 Minuten gibt er auf und meldet das Scheitern an App und WebGUI.</p>
+        <p><strong>Die Wiederholung:</strong> Hört der Absender kein <code>:ackNNN</code>, sendet er die PN bis zu dreimal im Abstand von 40 Sekunden erneut, mit zwei gekippten msg_id-Bits. Nach 160 Sekunden gibt er auf und meldet das Scheitern an App und WebGUI.</p>
         <ul>
           <li><strong>Nur die Quittung des Empfängers stoppt die Leiter,</strong> ein bloßes Echo nicht.</li>
           <li><strong>Geht eine Quittung verloren,</strong> löst die nächste Wiederholung eine neue aus.</li>
