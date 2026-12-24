@@ -2,7 +2,8 @@
 """Offline evaluation of position Kalman filter bench captures (GPS-11).
 
 Reads meshlogger captures (``YYYY-MM-DD HH:MM:SS.mmm  <console text>``) that
-contain, at ``--gpsdebug 2``, one line per GPS evaluation::
+contain, at ``--gpsdebug 2``, one line per GPS evaluation (old wording; the new log format
+is translated while reading, see ``tools/meshlog_input.py``)::
 
     [GPS ]...pos raw:%.6lf,%.6lf kf:%.6lf,%.6lf hdop:%.1f sig:%.1fm rej:%u
 
@@ -27,6 +28,10 @@ import sys
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meshlog_input import classic_lines  # noqa: E402
 
 TS_RE = re.compile(r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?)\s+(.*)$")
 POS_RE = re.compile(
@@ -352,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     shots: list[float] = []
     for path in args.files:
         with open(path, errors="replace") as fh:
-            s, sh = parse_lines(fh.readlines())
+            s, sh = parse_lines(list(classic_lines(fh)))
         samples += s
         shots += sh
     samples.sort(key=lambda x: x.t)

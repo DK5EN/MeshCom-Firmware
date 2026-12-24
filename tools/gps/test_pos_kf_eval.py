@@ -118,3 +118,28 @@ def test_g4_stationary_shot_count() -> None:
     samples, shots = ev.parse_lines(lines)
     g4 = ev.stationary_shots(samples, shots)
     assert g4 == {"shots_total": 1, "shots_stationary": 1}
+
+
+def test_new_log_format_gives_the_same_result(tmp_path, capsys):
+    """LOG-FORMAT-01: a capture in the new format, and one that changes over in the middle."""
+    from meshlog.writer import convert_lines
+
+    old = []
+    for i in range(40):
+        stamp = f"2026-11-04 10:{i // 4:02d}:{i % 4 * 15:02d}.000  "
+        old.append(
+            f"{stamp}[GPS ]pos raw:48.40{i % 7}000,11.738000 kf:48.403000,11.738000 "
+            "held:48.403000,11.738000 hdop:1.2 sig:3.4 rej:0 spd:0.1 crs:12.0 st:still nm:0\n"
+        )
+        if i % 10 == 9:
+            old.append(f"{stamp}[POSINFO]...one-shot set - distance > 50.0m (61.0)\n")
+    new = [x + "\n" for x in convert_lines(old) if " sys.clock " not in x]
+    assert sum("~1 " in x for x in new) == len(old)
+    got = []
+    for name, lines in (("old", old), ("new", new), ("mixed", old[:20] + new[20:])):
+        path = tmp_path / name
+        path.write_text("".join(lines))
+        ev.main(["--json", str(path)])
+        got.append(capsys.readouterr().out.replace(str(path), "log"))
+    assert '"n": 0' not in got[0] and len(got[0]) > 50
+    assert got[1] == got[0] and got[2] == got[0]

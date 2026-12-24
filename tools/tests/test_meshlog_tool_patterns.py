@@ -689,6 +689,14 @@ FOUND: list[Row] = [
         "[MC-TEST] CAPTURE_DROPPED n=1",
         {"why": "dropped"},
     ),
+    # ---- position filter
+    Row(
+        "gps/pos_kf_eval.py",
+        r"\[POSINFO\]\.\.\.one-shot set - distance > ",
+        "pos.shot",
+        "[POSINFO]...one-shot set - distance > 50.0m (61.0)",
+        {"why": "distance"},
+    ),
     # ---- MC5 frames
     Row(
         "bench/mc5_mesh.py",
