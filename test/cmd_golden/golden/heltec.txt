@@ -9205,20 +9205,20 @@ phone B:
 ### --sendtele
 console A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtele>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtele>
   out| commandAction [--sendtele] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendhey
 console A:
@@ -9237,20 +9237,20 @@ phone B:
 ### --sendtrack
 console A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtrack>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtrack>
   out| commandAction [--sendtrack] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --storecall DK5EN-14
 console A:
@@ -10058,6 +10058,7 @@ console A:
   fwNetVerifyPending("")
   fwNetArmVerifyBoot("")
   ser| [AU];apply;verify_boot;
+  flushDeferredCounters()
   esp_restart()
 console B:
   out| START CHECK:ONE:<--update apply>
@@ -10076,6 +10077,7 @@ phone A:
   fwNetVerifyPending("")
   fwNetArmVerifyBoot("")
   ser| [AU];apply;verify_boot;
+  flushDeferredCounters()
   esp_restart()
   = bRxFromPhone: false -> true
 phone B:
@@ -10315,6 +10317,7 @@ console B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
 phone A: as console A
 phone B:
@@ -10337,6 +10340,7 @@ phone B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
   = bRxFromPhone: false -> true
 ### [nbrRows()=1] --mheard
@@ -31660,6 +31664,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 console B:
@@ -31667,6 +31672,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -31674,6 +31680,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -31684,6 +31691,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -31692,6 +31700,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 console B:
@@ -31699,6 +31708,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -31706,6 +31716,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -31716,6 +31727,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -31724,6 +31736,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 console B:
@@ -31731,6 +31744,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -31738,6 +31752,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -31748,6 +31763,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -55464,6 +55480,7 @@ console B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
 phone A: as console A
 phone B:
@@ -55486,6 +55503,7 @@ phone B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
   = bRxFromPhone: false -> true
 ### --ota-update 1
@@ -55518,6 +55536,7 @@ console B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
 phone A: as console A
 phone B:
@@ -55540,6 +55559,7 @@ phone B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
   = bRxFromPhone: false -> true
 ### --ota-update abc
@@ -55572,6 +55592,7 @@ console B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
 phone A: as console A
 phone B:
@@ -55594,6 +55615,7 @@ phone B:
   startDisplay(<ptr>, <ptr>, <ptr>)
   esp_task_wdt_reset()
   applinkCloseEx(1001, "ota", 0, NULL, NULL)
+  flushDeferredCounters()
   esp_restart()
   = bRxFromPhone: false -> true
 ### --ota-updatex
@@ -59486,17 +59508,20 @@ phone B:
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 console B:
   out| START CHECK:ONE:<--reboot>
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 phone B:
@@ -59506,23 +59531,27 @@ phone B:
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 ### --reboot 1
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 console B:
   out| START CHECK:ONE:<--reboot 1>
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 phone B:
@@ -59532,23 +59561,27 @@ phone B:
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 ### --reboot abc
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 console B:
   out| START CHECK:ONE:<--reboot abc>
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 phone B:
@@ -59558,6 +59591,7 @@ phone B:
   stopNetConsole()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   ESP.restart()
   = bRxFromPhone: false -> true
 ### --rebootx
@@ -61916,38 +61950,38 @@ phone B:
 ### --sendtele 1
 console A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtele 1>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtele 1>
   out| commandAction [--sendtele 1] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtele abc
 console A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtele abc>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtele abc>
   out| commandAction [--sendtele abc] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtelex
 console A:
@@ -61970,38 +62004,38 @@ phone B:
 ### --sendtrack 1
 console A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtrack 1>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtrack 1>
   out| commandAction [--sendtrack 1] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrack abc
 console A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 console B:
   out| START CHECK:ONE:<--sendtrack abc>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 phone A:
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 phone B:
   out| START CHECK:ONE:<--sendtrack abc>
   out| commandAction [--sendtrack abc] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrackx
 console A:

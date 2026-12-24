@@ -10959,18 +10959,21 @@ as rak4631
 console A:
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash>
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -10979,6 +10982,7 @@ phone B:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -10986,18 +10990,21 @@ phone B:
 console A:
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash 1>
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -11006,6 +11013,7 @@ phone B:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -11013,18 +11021,21 @@ phone B:
 console A:
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
   out| START CHECK:ONE:<--cleanflash abc>
   save_settings()
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -11033,6 +11044,7 @@ phone B:
   save_settings()
   phone| --reboot now\
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -19299,58 +19311,70 @@ as rak4631
 ### --reboot
 console A:
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot>
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
   out| START CHECK:ONE:<--reboot>
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot 1
 console A:
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot 1>
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
   out| START CHECK:ONE:<--reboot 1>
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot abc
 console A:
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot abc>
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
   out| START CHECK:ONE:<--reboot abc>
   phone| --reboot now\
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --rebootx

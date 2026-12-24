@@ -707,3 +707,4 @@ src/rm_runtime.cpp	level	rm.chain dst=%s res=sent	success and failure were one p
 src/rm_runtime.cpp	word	rm.chain dst=%s res=%s	the error word sendKeyImpl() wrote with setErr(), a fixed set
 src/nrf52/nrf_eth.cpp	level	eth.state what=dhcp rc=%d	one print for every maintain result (level W); renew and rebind success are I
 src/ntp_async.cpp	wording	clock.fail what=ntp why=echo ip=%s	new event after LOG-FORMAT-01, no old line exists
+src/nrf52/nrf52_main.cpp	wording	radio.config_fail what=init rc=%lu	new event after LOG-FORMAT-01, no old line exists

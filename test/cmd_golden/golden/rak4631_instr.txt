@@ -4212,7 +4212,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele>
   out| commandAction [--sendtele] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendhey
 console A: as rak4631
@@ -4231,7 +4231,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack>
   out| commandAction [--sendtrack] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --storecall DK5EN-14
 console A: as rak4631
@@ -16481,6 +16481,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -16495,6 +16496,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -16509,6 +16511,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -33648,6 +33651,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot 1
@@ -33660,6 +33664,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot abc
@@ -33672,6 +33677,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --rebootx
@@ -35097,7 +35103,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele 1>
   out| commandAction [--sendtele 1] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtele abc
 console A: as rak4631
@@ -35107,7 +35113,7 @@ phone B:
   out| START CHECK:ONE:<--sendtele abc>
   out| commandAction [--sendtele abc] ble:1
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtelex
 console A: as rak4631
@@ -35127,7 +35133,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack 1>
   out| commandAction [--sendtrack 1] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrack abc
 console A: as rak4631
@@ -35137,7 +35143,7 @@ phone B:
   out| START CHECK:ONE:<--sendtrack abc>
   out| commandAction [--sendtrack abc] ble:1
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrackx
 console A: as rak4631

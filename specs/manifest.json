@@ -83,9 +83,9 @@
         "src/esp32/esp32_main.cpp::setFlagReceive": "86d416885b1286df",
         "src/esp32/esp32_main.cpp::setFlagSent": "a1ed7392d06944ce",
         "src/esp32/esp32_main.cpp::loraRxParkService": "8f3a6f1bd7d4d474",
-        "src/esp32/esp32_main.cpp::loraRxParkDrain": "e6af2880619e3fae"
+        "src/esp32/esp32_main.cpp::loraRxParkDrain": "7915cd77894fa704"
       },
-      "reviewed": "2026-12-18",
+      "reviewed": "2026-12-24",
       "review_depth": "timeout restart re-read and corrected in the model; the rest is baseline only"
     },
     {

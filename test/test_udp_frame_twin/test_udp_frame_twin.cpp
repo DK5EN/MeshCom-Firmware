@@ -1644,6 +1644,47 @@ static void test_agreement_conf_updates_node_call_and_short_identically(void)
     TEST_ASSERT_EQUAL_INT(0, g_save_settings_calls);
 }
 
+// LCR-NEU-04: a server callsign that does not fit node_call is refused, never shortened; the old call stays.
+// A call that fits is stored in the same canonical form as --setcall.
+static void test_regression_conf_callsign_refused_not_shortened_on_both(void)
+{
+    const char *tooLong[] = {"DL10ABC-12", "OE100ABC-1"};
+    for (int side = 0; side < 2; side++)
+    {
+        for (const char *call : tooLong)
+        {
+            recorder_reset();
+            node_hostip = IPAddress(10, 0, 0, 5);
+            neth.udp_dest_addr = IPAddress(10, 0, 0, 5);
+            uint8_t buf[BUF_CAP];
+            memset(buf, 0, sizeof(buf));
+            uint16_t len = build_conf_datagram(buf, call, "XXX");
+            if (side) handleUdpFrame_nrf52(buf, len, IPAddress(10, 0, 0, 5));
+            else      handleUdpFrame_esp32(buf, len, IPAddress(10, 0, 0, 5));
+            TEST_ASSERT_EQUAL_STRING_MESSAGE("DK5EN-1", meshcom_settings.node_call, call);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, g_save_settings_calls, call);
+            TEST_ASSERT_FALSE_MESSAGE(rebootAuto > 0, call);
+            TEST_ASSERT_NOT_NULL_MESSAGE(strstr(Serial.captured().c_str(), "gw.fail why=bad_call"), call);
+        }
+
+        // padding behind nine characters is not part of the call; "-07" is stored as "-7"
+        const char *fits[][2] = {{"DK5ABC-12 ", "DK5ABC-12"}, {"DK5EN-07", "DK5EN-7"}};
+        for (const auto &f : fits)
+        {
+            recorder_reset();
+            node_hostip = IPAddress(10, 0, 0, 5);
+            neth.udp_dest_addr = IPAddress(10, 0, 0, 5);
+            uint8_t buf[BUF_CAP];
+            memset(buf, 0, sizeof(buf));
+            uint16_t len = build_conf_datagram(buf, f[0]);
+            if (side) handleUdpFrame_nrf52(buf, len, IPAddress(10, 0, 0, 5));
+            else      handleUdpFrame_esp32(buf, len, IPAddress(10, 0, 0, 5));
+            TEST_ASSERT_EQUAL_STRING_MESSAGE(f[1], meshcom_settings.node_call, f[0]);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(1, g_save_settings_calls, f[0]);
+        }
+    }
+}
+
 static void test_agreement_zero_scan_bound_matches_on_odd_length(void)
 {
     // BUG-13 fix: nRF52's zero-scan loop used `for (i = 0; i < packetSize;
@@ -4046,6 +4087,7 @@ int main(int, char **)
     RUN_TEST(test_regression_other_frame_does_not_refresh_hb_watchdog_on_both);
     RUN_TEST(test_agreement_server_frames_stamp_gw_link_other_does_not);
     RUN_TEST(test_agreement_conf_updates_node_call_and_short_identically);
+    RUN_TEST(test_regression_conf_callsign_refused_not_shortened_on_both);
     RUN_TEST(test_agreement_zero_scan_bound_matches_on_odd_length);
     RUN_TEST(test_regression_zero_scan_oob_byte_flips_verdict_before_fix);
     RUN_TEST(test_regression_server_echo_of_own_pn_retry_copy_not_relayed_on_both);

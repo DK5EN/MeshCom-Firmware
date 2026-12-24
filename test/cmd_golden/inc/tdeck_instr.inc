@@ -11,6 +11,7 @@
 #include "cet_restamp.h"
 #include "clock.h"
 #include "clock_instrument.h"
+#include "commands/cmd_common.h"
 #include "configuration_global.h"
 #include "esp32/esp32_audio.h"
 #include "esp32/esp32_flash.h"
@@ -331,6 +332,7 @@ void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
 void esp32SetBleEnabled(bool a0) { rigCall("esp32SetBleEnabled", a0); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
+void flushDeferredCounters() { rigCall("flushDeferredCounters"); }
 void fwNetArmDryNomem() { rigCall("fwNetArmDryNomem"); }
 void fwNetAutest(const char * a0) { rigCall("fwNetAutest", a0); }
 void fwNetClearRecord() { rigCall("fwNetClearRecord"); }

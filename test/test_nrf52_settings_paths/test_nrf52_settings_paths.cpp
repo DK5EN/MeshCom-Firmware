@@ -31,6 +31,8 @@
 #include <counters_store.h>	// countersLoad()/countersSave()
 #include <crc32_util.h>		// crc32_buf() -- must match nrf52_flash.cpp's own legacy-blob CRC
 #include <msgid_counter.h>
+#include <msgstore_api.h>
+#include <msgstore_settings.h>
 #include <nrf52/WisBlock-API.h> // s_meshcom_settings, meshcom_settings, init_flash_done, MESHCOM_DATA_MARKER
 #include <nrf52/ble_adv_ident.h> // bleAdvIdent()
 #include <nrf52/ble_settings_v1.h> // s_ble_settings_v1, bleSettingsToV1() -- legacy blobs are v1 images now (D1-04 W3 step 4)
@@ -678,6 +680,137 @@ static void test_flash_reset_preserves_bonds_and_writes_exact_length(void)
     const auto *after = g_fake_fs.peek(kLegacyPath);
     TEST_ASSERT_NOT_NULL(after);
     TEST_ASSERT_EQUAL_UINT32((uint32_t)sizeof(s_ble_settings_v1), (uint32_t)after->size());
+}
+
+// ---------------------------------------------------------------------------
+// --cleanflash = full factory state (flash_factory_wipe(), called by nrf52setup()).
+// The block list and the store-node settings live in their own modules, which this env does not
+// build: the two below record what the wipe asks of them.
+// ---------------------------------------------------------------------------
+void flash_factory_wipe(void);
+#include <utility/bonding.h>   // g_settings_at_bond_clear
+
+static int g_blocklist_clears = 0;
+// power cut: the request flag must still be stored while the other stores are being removed
+static bool g_flag_at_blocklist = false;
+void blockListClear()
+{
+    g_blocklist_clears++;
+    g_flag_at_blocklist = g_fake_fs.exists(kKeyedPath);
+}
+
+static enum MsgStoreMode g_ms_mode;
+static uint8_t g_ms_slots;
+static uint16_t g_ms_hold;
+static std::string g_ms_list;
+static bool g_ms_notice;
+static int g_ms_saves = 0;
+void msgstoreConfigure(enum MsgStoreMode mode, uint8_t slots, uint16_t hold_hours)
+{
+    g_ms_mode = mode;
+    g_ms_slots = slots;
+    g_ms_hold = hold_hours;
+}
+void msgstoreSetList(const char *csv) { g_ms_list = csv; }
+void msgstoreSetNotice(bool on) { g_ms_notice = on; }
+void msgstoreSettingsSave(void) { g_ms_saves++; }
+
+static std::string encoded_settings()
+{
+    auto v = make_keyed_store(meshcom_settings);
+    return std::string(v.begin(), v.end());
+}
+
+static void reboot_node()
+{
+    meshcom_settings = s_meshcom_settings();
+    init_flash_done = false;
+    init_flash();
+}
+
+static const char *const kBondPrph = "/adafruit/bond_prph/1";
+static const char *const kBondCntr = "/adafruit/bond_cntr/1";
+
+static void test_cleanflash_wipes_to_factory_state_and_keeps_counters(void)
+{
+    init_flash();   // a fresh node, the reference
+    const std::string fresh = encoded_settings();
+
+    g_fake_fs.reset();
+    s_meshcom_settings used;
+    strncpy(used.node_call, "USED-1", sizeof(used.node_call) - 1);
+    used.max_hop_text = 3;
+    strncpy(used.node_passwd, "x", sizeof(used.node_passwd) - 1);
+    strncpy(used.node_ssid, "net", sizeof(used.node_ssid) - 1);
+    used.node_rm = 1;
+    used.node_gwrf = 1;
+    strncpy(used.node_gwrc, "USED-1", sizeof(used.node_gwrc) - 1);
+    used.node_fwtday = 9000;
+    used.node_cleanflash = 1;
+    auto legacy = make_legacy_blob_from(used);
+    g_fake_fs.seed(kLegacyPath, legacy.data(), legacy.size());
+    seed_legacy_blob_crc(legacy);
+    auto keyed = make_keyed_store(used);
+    g_fake_fs.seed(kKeyedPath, keyed.data(), keyed.size());
+    g_fake_fs.seed(kCountersPath, "node_msgid=300\n", 15);
+    g_fake_fs.seed("/rm_hwm.a", "7\n", 2);
+    g_fake_fs.seed("/rm_snd.a", "9\n", 2);
+    g_fake_fs.seed("/rm_nodes.a", "n", 1);
+    g_fake_fs.seed(kBondPrph, "k", 1);
+    g_fake_fs.seed(kBondCntr, "k", 1);
+    reboot_node();
+    TEST_ASSERT_EQUAL_STRING("USED-1", meshcom_settings.node_call);
+    const int msgid_before = meshcom_settings.node_msgid;
+    g_blocklist_clears = g_ms_saves = 0;
+
+    flash_factory_wipe();
+    save_settings();   // nrf52setup() does this after the wipe
+
+    TEST_ASSERT_EQUAL_STRING(fresh.c_str(), encoded_settings().c_str());
+    TEST_ASSERT_EQUAL_INT(1, g_blocklist_clears);
+    TEST_ASSERT_TRUE_MESSAGE(g_flag_at_blocklist, "settings removed before the block list");
+    TEST_ASSERT_TRUE_MESSAGE(g_settings_at_bond_clear, "settings removed before the bonds");
+    TEST_ASSERT_EQUAL_INT(1, g_ms_saves);
+    TEST_ASSERT_EQUAL_INT(MSGSTORE_OFF, g_ms_mode);
+    TEST_ASSERT_EQUAL_INT(MSGSTORE_SLOTS_DEFAULT, g_ms_slots);
+    TEST_ASSERT_EQUAL_INT(MSGSTORE_HOLD_DEFAULT_H, g_ms_hold);
+    TEST_ASSERT_EQUAL_STRING("", g_ms_list.c_str());
+    TEST_ASSERT_TRUE(g_ms_notice);
+    TEST_ASSERT_FALSE(g_fake_fs.exists(kBondPrph));
+    TEST_ASSERT_FALSE(g_fake_fs.exists(kBondCntr));
+    TEST_ASSERT_FALSE(g_fake_fs.exists("/rm_nodes.a"));
+    TEST_ASSERT_TRUE(g_fake_fs.exists("/rm_hwm.a"));
+    TEST_ASSERT_TRUE(g_fake_fs.exists("/rm_snd.a"));
+    TEST_ASSERT_TRUE_MESSAGE(meshcom_settings.node_msgid >= msgid_before, "message id counter rewound");
+    TEST_ASSERT_EQUAL_INT(0, g_fake_fs.format_calls);
+
+    reboot_node();   // the wiped state is what is stored
+    TEST_ASSERT_EQUAL_STRING(fresh.c_str(), encoded_settings().c_str());
+    TEST_ASSERT_TRUE(meshcom_settings.node_msgid >= msgid_before);
+}
+
+static void test_cleanflash_on_empty_filesystem_does_not_format(void)
+{
+    flash_factory_wipe();
+    TEST_ASSERT_EQUAL_INT(0, g_fake_fs.format_calls);
+    TEST_ASSERT_TRUE(g_fake_fs.exists(kLegacyPath));
+}
+
+// A boot right after flash_reset() (power cut during a wipe) finds the defaults blob it wrote itself:
+// the counters file is newer than that blob and must survive.
+static void test_boot_after_flash_reset_keeps_msgid_counter(void)
+{
+    g_fake_fs.seed(kCountersPath, "node_msgid=300\n", 15);
+    flash_reset();
+    init_flash();
+    TEST_ASSERT_EQUAL_INT32(msgIdAfterLoad(300), meshcom_settings.node_msgid);
+
+    // the same with the cut between the blob and its CRC file
+    g_fake_fs.seed(kCountersPath, "node_msgid=300\n", 15);
+    flash_reset();
+    g_fake_fs.files.erase(kLegacyCrcPath);
+    init_flash();
+    TEST_ASSERT_EQUAL_INT32(msgIdAfterLoad(300), meshcom_settings.node_msgid);
 }
 
 // ---------------------------------------------------------------------------
@@ -1400,6 +1533,9 @@ int main(void)
     RUN_TEST(test_flash_reset_preserves_bonds_and_writes_exact_length);
     RUN_TEST(test_flash_reset_writes_v1_sized_defaults);
     RUN_TEST(test_max_hop_text_sentinel_survives_round_trip);
+    RUN_TEST(test_cleanflash_wipes_to_factory_state_and_keeps_counters);
+    RUN_TEST(test_cleanflash_on_empty_filesystem_does_not_format);
+    RUN_TEST(test_boot_after_flash_reset_keeps_msgid_counter);
     RUN_TEST(test_node_msgid_persists_via_counters_file);
     RUN_TEST(test_load_advances_the_msgid_block_via_counters_file);
     RUN_TEST(test_counters_file_absent_keeps_legacy_msgid);

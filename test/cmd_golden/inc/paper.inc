@@ -9,6 +9,7 @@
 #include "capture_functions.h"
 #include "clock.h"
 #include "clock_instrument.h"
+#include "commands/cmd_common.h"
 #include "configuration_global.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_functions.h"
@@ -267,6 +268,7 @@ void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void esp32WaitButtonRelease() { rigCall("esp32WaitButtonRelease"); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
+void flushDeferredCounters() { rigCall("flushDeferredCounters"); }
 void fwNetClearRecord() { rigCall("fwNetClearRecord"); }
 void fwNetUnmarkHandover() { rigCall("fwNetUnmarkHandover"); }
 void gpsPosFilterManualSet(double a0, char a1, double a2, char a3) { rigCall("gpsPosFilterManualSet", a0, a1, a2, a3); }

@@ -6214,7 +6214,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtele>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendhey
 console A: as heltec
@@ -6231,7 +6231,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtrack>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --storecall DK5EN-14
 console A: as heltec
@@ -20985,6 +20985,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
@@ -20992,6 +20993,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -20999,6 +21001,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -21008,6 +21011,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -21016,6 +21020,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
@@ -21023,6 +21028,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -21030,6 +21036,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -21039,6 +21046,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -21047,6 +21055,7 @@ console A:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 console B:
@@ -21054,6 +21063,7 @@ console B:
   save_settings()
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = node_cleanflash: 0 -> 1
 phone A:
@@ -21061,6 +21071,7 @@ phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -21070,6 +21081,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(2000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
   = node_cleanflash: 0 -> 1
@@ -36424,16 +36436,19 @@ phone B:
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot>
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
@@ -36441,22 +36456,26 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot 1
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot 1>
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
@@ -36464,22 +36483,26 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --reboot abc
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 console B:
   out| START CHECK:ONE:<--reboot abc>
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
 phone A:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 phone B:
@@ -36487,6 +36510,7 @@ phone B:
   phone| --reboot now\
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
   delay(3000)
+  flushDeferredCounters()
   NVIC_SystemReset()
   = bRxFromPhone: false -> true
 ### --rebootx
@@ -37628,7 +37652,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtele 1>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtele abc
 console A: as heltec
@@ -37637,7 +37661,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtele abc>
   nodeAltNow()
-  sendPosition(61166, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294962926, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtelex
 console A: as heltec
@@ -37655,7 +37679,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtrack 1>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrack abc
 console A: as heltec
@@ -37664,7 +37688,7 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--sendtrack abc>
   nodeAltNow()
-  sendPosition(65535, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+  sendPosition(4294967295, 0, 32, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0)
   phone| --posted\
 ### --sendtrackx
 console A: as heltec

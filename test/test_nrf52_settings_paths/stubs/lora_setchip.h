@@ -17,3 +17,6 @@
 #endif
 
 #define max_country 17
+
+// The nRF52840 boards get this from configuration_global.h (through the real header).
+#define ENABLE_MSGSTORE 1

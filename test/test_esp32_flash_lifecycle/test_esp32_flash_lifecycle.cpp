@@ -60,6 +60,7 @@
 // this file must show only the Task 2 guard once this suite is done.
 #include <unity.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -73,6 +74,12 @@
 void save_node_alt(void); // esp32_flash.cpp (ALT-QNH wave 6)
 
 #include "Preferences.h" // FakeNvs
+
+// The real block list with its real ESP32 NVS store (the env's build filter does not list it).
+#define BLOCKLIST_HOST_STORE 1
+#include "../../src/blocked_calls.cpp"
+
+void flashClearOnBoot(bool operatorClean); // esp32_flash.cpp
 
 // The one global handle esp32_flash.cpp defines and uses throughout --
 // declared here so tests can assert on its lifecycle (isStarted()/generation())
@@ -671,6 +678,106 @@ void test_autoupd_default_on_wiped_node_is_notify(void)
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_autoupd);
 }
 
+// ---------------------------------------------------------------------------
+// --cleanflash is the factory state; a layout clear is not.
+// ---------------------------------------------------------------------------
+static const char *const kTz = "CET-1CEST,M3.5.0,M10.5.0/3";
+
+static void seedUsedNode(void)
+{
+    FakeNvs &nvs = FakeNvs::instance();
+    nvs.seedString("node_call", "DK5EN-90");
+    nvs.seedString("node_ssid", "homenet");
+    nvs.seedString("node_tz", "UTC0");
+    nvs.seedInt("store_mode", 2);
+    nvs.seedInt("x", 1, "nimble_bond");
+    nvs.seedInt("zoom", 9, "tdmap");
+    nvs.seedInt("x", 1, "RmNodes");
+    nvs.seedInt("sta.ssid", 1, "nvs.net80211");
+    nvs.seedInt("node_msgid", 700, "Counters");
+    nvs.seedInt("rm_hwm", 41, "Counters");
+    nvs.seedInt("rm_snd", 42, "Counters");
+    TEST_ASSERT_TRUE(blockListSet("DL1ABC"));
+    TEST_ASSERT_TRUE(blockListSave());
+    nvs.seedString("block_list", "DL2ABC"); // legacy key, would be migrated back
+
+    init_flash();
+    // RAM only, no NVS key: what a reload alone would keep
+    snprintf(meshcom_settings.node_passwd, sizeof(meshcom_settings.node_passwd), "secret");
+    snprintf(meshcom_settings.node_webpwd, sizeof(meshcom_settings.node_webpwd), "secret");
+    meshcom_settings.bt_code = 123456;
+    meshcom_settings.node_lat = 48.5;
+    meshcom_settings.node_fwtday = 9000;
+    meshcom_settings.node_gwrf = 1;
+    snprintf(meshcom_settings.node_ownip, sizeof(meshcom_settings.node_ownip), "192.0.2.7");
+}
+
+void test_cleanflash_leaves_the_state_of_a_fresh_node(void)
+{
+    init_flash();
+    snprintf(meshcom_settings.node_tz, sizeof(meshcom_settings.node_tz), "%s", kTz);
+    const s_meshcom_settings fresh = meshcom_settings;
+
+    FakeNvs::instance().reset();
+    preferences.resetForTest();
+    meshcom_settings = s_meshcom_settings();
+    seedUsedNode();
+
+    flashClearOnBoot(true);
+
+    TEST_ASSERT_EQUAL_STRING("", meshcom_settings.node_call);
+    TEST_ASSERT_EQUAL_STRING(fresh.node_ssid, meshcom_settings.node_ssid);
+    TEST_ASSERT_EQUAL_STRING(fresh.node_passwd, meshcom_settings.node_passwd);
+    TEST_ASSERT_EQUAL_STRING(fresh.node_webpwd, meshcom_settings.node_webpwd);
+    TEST_ASSERT_EQUAL_STRING(fresh.node_ownip, meshcom_settings.node_ownip);
+    TEST_ASSERT_EQUAL_STRING(kTz, meshcom_settings.node_tz);
+    TEST_ASSERT_EQUAL(fresh.bt_code, meshcom_settings.bt_code);
+    TEST_ASSERT_TRUE(fresh.node_lat == meshcom_settings.node_lat);
+    TEST_ASSERT_EQUAL(fresh.node_fwtday, meshcom_settings.node_fwtday);
+    TEST_ASSERT_EQUAL(fresh.node_gwrf, meshcom_settings.node_gwrf);
+    TEST_ASSERT_EQUAL(fresh.node_hamnet_only, meshcom_settings.node_hamnet_only);
+}
+
+void test_cleanflash_removes_the_separate_stores_and_keeps_the_counters(void)
+{
+    seedUsedNode();
+    flashClearOnBoot(true);
+
+    FakeNvs &nvs = FakeNvs::instance();
+    TEST_ASSERT_EQUAL(0, blockListCount());
+    TEST_ASSERT_FALSE(nvs.hasKey("block_list", "blocklist"));
+    TEST_ASSERT_FALSE(nvs.hasKey("block_list"));
+    TEST_ASSERT_FALSE(nvs.hasKey("store_mode"));
+    TEST_ASSERT_FALSE(nvs.hasKey("x", "nimble_bond"));
+    TEST_ASSERT_FALSE(nvs.hasKey("zoom", "tdmap"));
+    TEST_ASSERT_FALSE(nvs.hasKey("x", "RmNodes"));
+    TEST_ASSERT_FALSE(nvs.hasKey("sta.ssid", "nvs.net80211"));
+    // power cut: the settings hold the request flag, so they go after every other store
+    const std::vector<std::string> &order = nvs.cleared;
+    const auto at = [&order](const char *ns) { return std::find(order.begin(), order.end(), ns) - order.begin(); };
+    for (const char *ns : {"nimble_bond", "tdmap", "nvs.net80211", "blocklist", "RmNodes"})
+        TEST_ASSERT_TRUE_MESSAGE(at(ns) < at("Credentials"), ns);
+    TEST_ASSERT_TRUE(at("Credentials") < (long)order.size());
+    TEST_ASSERT_TRUE(nvs.hasKey("node_msgid", "Counters"));
+    TEST_ASSERT_EQUAL_UINT32(41, rmHwmLoad());
+    TEST_ASSERT_EQUAL_UINT32(42, rmSndLoad());
+}
+
+void test_layout_clear_keeps_the_separate_stores_and_ram_values(void)
+{
+    seedUsedNode();
+    flashClearOnBoot(false);
+
+    FakeNvs &nvs = FakeNvs::instance();
+    TEST_ASSERT_EQUAL(1, blockListCount());
+    TEST_ASSERT_TRUE(nvs.hasKey("block_list", "blocklist"));
+    TEST_ASSERT_TRUE(nvs.hasKey("x", "nimble_bond"));
+    TEST_ASSERT_TRUE(nvs.hasKey("zoom", "tdmap"));
+    TEST_ASSERT_EQUAL_STRING("DK5EN-90", meshcom_settings.node_call);
+    TEST_ASSERT_EQUAL_STRING("secret", meshcom_settings.node_passwd);
+    TEST_ASSERT_EQUAL_STRING(kTz, meshcom_settings.node_tz);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -700,5 +807,8 @@ int main(int, char **)
     RUN_TEST(test_autoupd_stored_off_becomes_notify);
     RUN_TEST(test_autoupd_stored_auto_and_notify_stay);
     RUN_TEST(test_autoupd_default_on_wiped_node_is_notify);
+    RUN_TEST(test_cleanflash_leaves_the_state_of_a_fresh_node);
+    RUN_TEST(test_cleanflash_removes_the_separate_stores_and_keeps_the_counters);
+    RUN_TEST(test_layout_clear_keeps_the_separate_stores_and_ram_values);
     return UNITY_END();
 }

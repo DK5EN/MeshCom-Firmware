@@ -120,6 +120,21 @@ static void test_hey_and_pos_timestamps_are_independent(void)
     TEST_ASSERT_TRUE(beaconShotAllowed(now, lastOwnHeyTx, true, BEACON_SHOT_MIN_MS));
 }
 
+// --sendtele / --sendtrack (cmdShotAllowed()/cmdShotSent(), used by sendPosition()): one gap per command.
+static void test_cmd_shot_spacing_per_command(void)
+{
+    CmdShotState tele = {0, false, 0}, track = {0, false, 0};
+
+    TEST_ASSERT_TRUE(cmdShotAllowed(&tele, 1000));
+    TEST_ASSERT_TRUE(cmdShotAllowed(&tele, 1001));    // nothing went out yet: the next try is free
+    cmdShotSent(&tele, 1001);
+    TEST_ASSERT_FALSE(cmdShotAllowed(&tele, 1001 + BEACON_SHOT_MIN_MS - 1));
+    TEST_ASSERT_EQUAL_UINT32(1, tele.refused);
+    TEST_ASSERT_TRUE(cmdShotAllowed(&track, 2000));   // the other command is not blocked
+    // a refused call does not move the window
+    TEST_ASSERT_TRUE(cmdShotAllowed(&tele, 1001 + BEACON_SHOT_MIN_MS));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -132,5 +147,6 @@ int main(int, char **)
     RUN_TEST(test_hey_second_shot_within_window_suppressed);
     RUN_TEST(test_hey_shot_after_window_allowed);
     RUN_TEST(test_hey_and_pos_timestamps_are_independent);
+    RUN_TEST(test_cmd_shot_spacing_per_command);
     return UNITY_END();
 }

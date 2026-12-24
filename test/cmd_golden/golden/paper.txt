@@ -2564,6 +2564,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 60>
@@ -2578,6 +2579,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -2591,6 +2593,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -2607,6 +2610,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --rotate 90
@@ -4731,6 +4735,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep -1>
@@ -4745,6 +4750,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -4758,6 +4764,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -4774,6 +4781,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep 0
@@ -4789,6 +4797,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 0>
@@ -4803,6 +4812,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -4816,6 +4826,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -4832,6 +4843,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep 21
@@ -4847,6 +4859,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 21>
@@ -4861,6 +4874,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -4874,6 +4888,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -4890,6 +4905,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep 22
@@ -4905,6 +4921,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 22>
@@ -4919,6 +4936,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -4932,6 +4950,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -4948,6 +4967,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep 23
@@ -4963,6 +4983,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 23>
@@ -4977,6 +4998,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -4990,6 +5012,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -5006,6 +5029,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --contrast 254
@@ -9974,6 +9998,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep>
@@ -9988,6 +10013,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -10001,6 +10027,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -10017,6 +10044,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep 1
@@ -10032,6 +10060,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep 1>
@@ -10046,6 +10075,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -10059,6 +10089,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -10075,6 +10106,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleep abc
@@ -10090,6 +10122,7 @@ console A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 console B:
   out| START CHECK:ONE:<--deepsleep abc>
@@ -10104,6 +10137,7 @@ console B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
 phone A:
   applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
@@ -10117,6 +10151,7 @@ phone A:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 phone B:
@@ -10133,6 +10168,7 @@ phone B:
   Platform::prepareToSleep()
   remoteLedForceOff()
   boardLedForceOff()
+  flushDeferredCounters()
   esp_deep_sleep_start()
   = bRxFromPhone: false -> true
 ### --deepsleepx

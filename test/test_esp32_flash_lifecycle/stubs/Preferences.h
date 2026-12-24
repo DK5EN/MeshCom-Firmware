@@ -135,11 +135,13 @@ public:
         globalGeneration_ = 0;
         failBegin = false;
         failPutKeys = 0;
+        cleared.clear();
     }
 
     // Fault injection (LIVE-04): begin() returns false without opening; the
     // next `failPutKeys` put*() calls store nothing and return 0 bytes.
     bool failBegin = false;
+    std::vector<std::string> cleared;   // namespaces in the order clear() ran on them
     int failPutKeys = 0;
 
     bool hasKey(const char *key, const char *ns = "Credentials") const
@@ -280,7 +282,15 @@ public:
         if (!_started || _readOnly)
             return false;
         FakeNvs::instance().entries(ns_.c_str()).clear();
+        FakeNvs::instance().cleared.push_back(ns_);
         return true;
+    }
+
+    bool remove(const char *key)
+    {
+        if (!_started || _readOnly)
+            return false;
+        return FakeNvs::instance().entries(ns_.c_str()).erase(key ? key : "") > 0;
     }
 
     size_t freeEntries()

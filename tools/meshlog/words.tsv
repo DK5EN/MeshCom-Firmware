@@ -27,7 +27,7 @@ ble.state	why	backstop build busy edge user
 ble.tx	what	write
 clock.cet	res	apply drop hold restamp skip
 clock.cet	what	gw_rx restamp rx tx
-clock.cet	why	back bad_payload band first fwd no_src quorum rank
+clock.cet	why	back bad_payload band bigfwd first fwd no_src quorum rank
 clock.fail	what	ntp pcf8563 rtc
 clock.fail	why	echo kod lost_power not_found timeout tx
 clock.ntp	res	fail ok

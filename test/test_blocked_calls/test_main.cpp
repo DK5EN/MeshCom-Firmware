@@ -334,6 +334,18 @@ static void test_host_persistence_stubs(void)
     TEST_ASSERT_EQUAL_UINT8(1, blockListCount());
 }
 
+void test_clear_empties_the_list(void)
+{
+    TEST_ASSERT_TRUE(blockListSet("DL1ABC,DL2ABC"));
+    blockListTestFailSave(true);
+    TEST_ASSERT_FALSE(blockListSave());
+    blockListClear();
+    blockListTestFailSave(false);
+    TEST_ASSERT_EQUAL(0, blockListCount());
+    TEST_ASSERT_FALSE(isBlockedCall("DL1ABC"));
+    TEST_ASSERT_TRUE(blockListLastSaveOk());
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -368,5 +380,6 @@ int main(int, char **)
     RUN_TEST(test_drop_counter);
     RUN_TEST(test_failed_save_is_reported);
     RUN_TEST(test_host_persistence_stubs);
+    RUN_TEST(test_clear_empties_the_list);
     return UNITY_END();
 }

@@ -11,6 +11,7 @@
 #include "capture_functions.h"
 #include "clock.h"
 #include "clock_instrument.h"
+#include "commands/cmd_common.h"
 #include "extudp_functions.h"
 #include "fw_expiry_runtime.h"
 #include "gps_functions.h"
@@ -215,6 +216,7 @@ void baroBaseRelatch(float a0) { rigCall("baroBaseRelatch", a0); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void ethStat() { rigCall("ethStat"); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
+void flushDeferredCounters() { rigCall("flushDeferredCounters"); }
 void gpsPosFilterManualSet(double a0, char a1, double a2, char a3) { rigCall("gpsPosFilterManualSet", a0, a1, a2, a3); }
 void gpsPosFilterSetEnabled(bool a0) { rigCall("gpsPosFilterSetEnabled", a0); }
 void init_loop_function() { rigCall("init_loop_function"); }
