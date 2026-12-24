@@ -98,7 +98,10 @@ Zu Unterspannung gibt es mehrere Fehlermeldungen aus dem Feld, etwa Knoten, die 
 - **Heutige Altgeräte trifft die Grenze nicht.** Sie steckt erst in Firmware ab Mitte Dezember 2026. Mindestens 1.152 der 1.981 meldenden Knoten (58 %) haben sie noch nicht. Sie verhindert, dass die nächste Generation von Altgeräten entsteht.
 - **Nicht jeder Knoten altert.** Ohne GPS, NTP und Uhrenchip läuft die Frist nicht weiter.
 - **Zählung nach Absender:** Die Bergmessung ordnet die Firmware dem Ursprung eines Frames zu, nicht dem letzten Relay.
-- **CRC-Fehler sind kein Beweis:** Ein Paket mit Prüfsummenfehler verrät seinen Absender nicht. An den fünf Bergknoten lagen die Empfangsfehler zwischen 7 und 32 %, am niedrigsten dort, wo der Anteil ohne CAD am höchsten war. Schwache Signale und Störer am Standort zählen mit.
+- **CRC-Fehler zeigen noch kein klares Bild:** ESP32-Geräte wie der Heltec V3 geben den Inhalt defekter Pakete aus. In drei großen Mitschnitten war das Rufzeichen in 55 bis 72 % dieser Pakete noch lesbar.
+  - An einem Standort waren 51 % der Pakete defekt, die zuletzt ein Knoten ohne CAD gesendet hatte, gegenüber 44 % bei 4.40 und neuer. An einem zweiten war es umgekehrt, 4 % gegenüber 12 %.
+  - Das lesbare Rufzeichen nennt das beschädigte Paket. Wer hineingesendet hat, steht dort nicht. Entfernung und Signalstärke wirken ebenfalls mit.
+  - Die RAK-Bergknoten geben den Inhalt nicht aus. Dort lagen die Empfangsfehler zwischen 7 und 32 %, ohne Zuordnung zu einem Absender.
 - **Kollisionen nicht gezählt:** Wir messen den Anteil der Sender ohne Kanalprüfung, nicht die Pakete, die dadurch verloren gehen.
 - **Karte sieht nicht alles:** Knoten, die kein Gateway erreicht, und Stände vor 4.35a fehlen in der Kartenstatistik.
 
@@ -111,6 +114,7 @@ Zu Unterspannung gibt es mehrere Fehlermeldungen aus dem Feld, etwa Knoten, die 
 - **Bergmessung November:** `docs/log-reports/2026-11-01-24h/`, Mitschnitte von 11 bis 25 Stunden je Knoten. Anteil vor 4.40 je Knoten: 49 von 209, 52 von 209, 47 von 169, 56 von 215, 53 von 214.
 - **Meldungen je Station:** Anteil der Stationen ohne CAD an den verschiedenen Meldungen 15,8 bis 24,7 %, geteilt durch ihre Anzahl und verglichen mit den übrigen Stationen.
 - **Bergmessung September:** `docs/archive/report-2026-09-02-oe3-bergknoten.htm`, Frage 7.
+- **CRC-Auswertung:** Zeilen `CRC_PAYLOAD` aus zwei Mitschnitten vom 31.10.2026 (1.903 und 4.945 defekte Pakete) und einem vom 26.08.2026 (714). Verglichen wird der letzte Sender im Pfad, sofern er im selben Mitschnitt auch fehlerfrei gehört wurde.
 - **Zählerüberlauf:** `docs/hey-storm-2026-10-17.md`, Korrektur im Commit `0cac4aea` vom 27.08.2026.
 - **MeshCom 5:** `docs/architecture/12-mc5-protokoll.md`, Verbreitung von v4.40a ebenda.
 
