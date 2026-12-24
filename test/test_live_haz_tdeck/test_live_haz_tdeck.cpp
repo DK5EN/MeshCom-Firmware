@@ -3,13 +3,14 @@
 #include <string>
 #include "repo_file.h"
 
-static std::string ev, lv, form;
+static std::string ev, lv, form, view;
 
 void setUp(void)
 {
     ev = repo_slurp("src/t-deck/event_functions.cpp");
     lv = repo_slurp("src/t-deck/lv_obj_functions.cpp");
     form = repo_slurp("src/ui_common/ui_form.h");
+    view = repo_slurp("src/ui_common/ui_view.cpp");
 }
 void tearDown(void) {}
 
@@ -61,8 +62,24 @@ void test_live10_wrap_safe(void)
 
 void test_live12_clock_valid(void)
 {
-    TEST_ASSERT_TRUE(has(lv, "mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__))"));
+    TEST_ASSERT_TRUE(has(view, "mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__))"));
     TEST_ASSERT_FALSE(has(lv, "node_date_year >= 2025"));
+    TEST_ASSERT_FALSE(has(view, "node_date_year >= 2025"));
+}
+
+// Unset altitude (-1) must not reach a field that drops the "-": Save would store 1 m.
+void test_alt_field_shared_rules(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "uiFormFieldRules(setup_alt, UI_F_ALT)"));
+    TEST_ASSERT_TRUE(has(lv, "uiFormAltText("));
+    TEST_ASSERT_TRUE(has(ev, "uiFieldAlt("));
+}
+
+// Web server and access point show as off while WiFi is off: one function for both screens.
+void test_switches_show_shared_state(void)
+{
+    TEST_ASSERT_TRUE(has(lv, "uiSwitchState(UI_SW_WEBSERVER)"));
+    TEST_ASSERT_TRUE(has(lv, "uiSwitchState(UI_SW_WIFIAP)"));
 }
 
 int main(int, char **)
@@ -74,5 +91,7 @@ int main(int, char **)
     RUN_TEST(test_live09_tm_zero_init);
     RUN_TEST(test_live10_wrap_safe);
     RUN_TEST(test_live12_clock_valid);
+    RUN_TEST(test_alt_field_shared_rules);
+    RUN_TEST(test_switches_show_shared_state);
     return UNITY_END();
 }

@@ -45,6 +45,7 @@ CARVED = [
     "src/esp32/udp_drain_esp32.cpp",
     "src/nrf52/udp_drain_nrf52.cpp",
     "src/udp_drain.cpp",   # the common part of the two drains
+    "src/loop_beacons.cpp",
     "src/udp_frame.cpp",   # FORMAL-02: the one UDP receive handler (was a per-platform pair)
     # FORMAL-02: the platform seam files re-declare the same hand-written externs
     "src/esp32/udp_frame_platform_esp32.cpp",

@@ -1,6 +1,6 @@
 #!/bin/bash
 # T-Deck Pro screens on the host: the real ui_deckpro.cpp, scr_mgr.c,
-# peri_keypad.cpp, ui_form.cpp and lib/lvgl under AddressSanitizer, board functions stubbed.
+# peri_keypad.cpp, ui_form.cpp, ui_view.cpp and lib/lvgl under AddressSanitizer, board functions stubbed.
 # Needs clang/clang++ only. Exit code 0 = all cases passed.
 #
 #   test/deckpro_ui/run.sh [case ...]
@@ -22,6 +22,7 @@ UI=$(src t-deck-pro/ui_deckpro.cpp)
 MGR=$(src ui_common/scr_mgr.c)
 KEYPAD=$(src t-deck-pro/peri_keypad.cpp)
 FORM=$(src ui_common/ui_form.cpp)   # fields shared by all T-Decks
+VIEW=$(src ui_common/ui_view.cpp)   # texts shared by all T-Decks
 
 # the board's LVGL config, with the PSRAM allocator replaced by malloc
 sed -e 's/"esp32-hal-psram.h"/<stdlib.h>/' -e 's/ps_malloc/malloc/g' -e 's/ps_realloc/realloc/g' \
@@ -42,7 +43,8 @@ COMMON=(-g -O1 -funsigned-char -fsanitize=address -w
 CFLAGS=("${COMMON[@]}" -I"$T/cstubs" -I"$R/src/ui_common" -I"$R/src/t-deck-pro/src")
 CXXFLAGS=("${COMMON[@]}" -std=gnu++17 -DNATIVE_BUILD -DUNIT_TEST -DNBR_MAX_ROWS=30 -DMAX_MAP=5
     -DBOARD_T_DECK_PRO -I"$T" -I"$T/stubs" -I"$R/test/support" -I"$R/src"
-    -I"$R/src/t-deck-pro" -I"$R/src/ui_common" -I"$R/src/commands")
+    -I"$R/src/t-deck-pro" -I"$R/src/ui_common" -I"$R/src/commands"
+    -include HardwareSerial.h)     # peri_gps.h: the host Arduino.h has no HardwareSerial
 
 # LVGL and the screen fonts, 4 compiles at a time, several files per compile
 ( cd "$OUT/obj" &&
@@ -53,8 +55,9 @@ clang++ -c "${CXXFLAGS[@]}" "$T/cases.cpp" -o "$OUT/obj/cases.o" & p1=$!
 clang++ -c "${CXXFLAGS[@]}" "$T/board.cpp" -o "$OUT/obj/board.o" & p2=$!
 clang++ -c "${CXXFLAGS[@]}" "$KEYPAD" -o "$OUT/obj/peri_keypad.o" & p3=$!
 clang++ -c "${CXXFLAGS[@]}" "$FORM" -o "$OUT/obj/ui_form.o" & p4=$!
+clang++ -c "${CXXFLAGS[@]}" -include Arduino.h -include "$T/board.h" "$VIEW" -o "$OUT/obj/ui_view.o" & p5=$!
 built=0
-for p in "$p1" "$p2" "$p3" "$p4"; do wait "$p" || built=1; done
+for p in "$p1" "$p2" "$p3" "$p4" "$p5"; do wait "$p" || built=1; done
 [ $built = 0 ]
 clang++ -fsanitize=address "$OUT"/obj/*.o -o "$OUT/rig"
 

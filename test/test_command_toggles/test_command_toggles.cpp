@@ -344,11 +344,15 @@ static std::string read_whole_file(const std::string &path);
 
 static void test_nbrsym_boot_restore_reads_inverted_bit()
 {
-    const char *mains[] = { "/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp" };
-    for (const char *f : mains)
+    // loaded in settings_flags.cpp for both mains; the old bits must not come back anywhere
+    TEST_ASSERT_TRUE(read_whole_file(repo_root() + "/src/esp32/esp32_main.cpp").find("settingsToFlags();") != std::string::npos);
+    TEST_ASSERT_TRUE(read_whole_file(repo_root() + "/src/nrf52/nrf52_main.cpp").find("settingsToFlags();") != std::string::npos);
+    const char *files[] = { "/src/settings_flags.cpp", "/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp" };
+    for (const char *f : files)
     {
+        const bool shared = std::string(f) == "/src/settings_flags.cpp";
         std::string src = read_whole_file(repo_root() + f);
-        TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRSYM = (meshcom_settings.node_sset4 & 0x2000) == 0;") != std::string::npos, f);
+        if(shared) TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRSYM = (meshcom_settings.node_sset4 & 0x2000) == 0;") != std::string::npos, f);
         // Moved from 0x0080 to 0x2000 on 2026-09-25 (collision with upstream
         // KISS/TCP on the same field) -- the old boot-restore line must be gone.
         TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRSYM = (meshcom_settings.node_sset4 & 0x0080) == 0;") == std::string::npos, f);
@@ -360,13 +364,17 @@ static void test_nbrsym_boot_restore_reads_inverted_bit()
 // 2026-09-25 move and would pass every row pin above.
 static void test_nbr_boot_restore_reads_moved_bits()
 {
-    const char *mains[] = { "/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp" };
-    for (const char *f : mains)
+    // loaded in settings_flags.cpp for both mains; the old bits must not come back anywhere
+    TEST_ASSERT_TRUE(read_whole_file(repo_root() + "/src/esp32/esp32_main.cpp").find("settingsToFlags();") != std::string::npos);
+    TEST_ASSERT_TRUE(read_whole_file(repo_root() + "/src/nrf52/nrf52_main.cpp").find("settingsToFlags();") != std::string::npos);
+    const char *files[] = { "/src/settings_flags.cpp", "/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp" };
+    for (const char *f : files)
     {
+        const bool shared = std::string(f) == "/src/settings_flags.cpp";
         std::string src = read_whole_file(repo_root() + f);
-        TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRDEBUG = meshcom_settings.node_sset4 & 0x0400;") != std::string::npos, f);
-        TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRRELAY  = (meshcom_settings.node_sset4 & 0x1800) != 0;") != std::string::npos, f);
-        TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRCANCEL = (meshcom_settings.node_sset4 & 0x1000) != 0;") != std::string::npos, f);
+        if(shared) TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRDEBUG = meshcom_settings.node_sset4 & 0x0400;") != std::string::npos, f);
+        if(shared) TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRRELAY  = (meshcom_settings.node_sset4 & 0x1800) != 0;") != std::string::npos, f);
+        if(shared) TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRCANCEL = (meshcom_settings.node_sset4 & 0x1000) != 0;") != std::string::npos, f);
         // Since the fork-neo-test merge (KISS/TCP) bKISS/bKISSMETA legitimately
         // read 0x0010/0x0040 in esp32_main.cpp -- pin the NBR assignments only.
         TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRDEBUG = meshcom_settings.node_sset4 & 0x0010") == std::string::npos, f);
@@ -559,7 +567,7 @@ static void test_nbrreport_switch_is_gone()
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("--nbrreport") == std::string::npos, "'--nbrreport' row/help is back");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("{\"nbrreport") == std::string::npos, "'--nbrreport' table row is back");
     TEST_ASSERT_TRUE_MESSAGE(cmd.find("bNBRRPT") == std::string::npos, "bNBRRPT* flag is back in the command code");
-    for(const char *f : {"/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp"})
+    for(const char *f : {"/src/esp32/esp32_main.cpp", "/src/nrf52/nrf52_main.cpp", "/src/loop_beacons.cpp"})
     {
         std::string src = read_whole_file(repo_root() + f);
         TEST_ASSERT_TRUE_MESSAGE(src.find("bNBRRPT") == std::string::npos, f);

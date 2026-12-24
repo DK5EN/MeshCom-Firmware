@@ -4315,6 +4315,39 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_epaper_gps": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I test/test_epaper_gps/stubs",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<ui_common/peri_gps.cpp>",
+   "+<ui_common/bq_battery.cpp>"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "lib_ignore": [
+   "lvgl"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_epaper_gps"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_esp32_flash_lifecycle": {
   "build_flags": [
    "-std=gnu++17",
@@ -9283,7 +9316,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
-   "+<ui_common/ui_form.cpp>",
+   "+<ui_common/ui_*.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9357,7 +9390,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
-   "+<ui_common/ui_form.cpp>",
+   "+<ui_common/ui_*.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9434,7 +9467,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
-   "+<ui_common/ui_form.cpp>",
+   "+<ui_common/ui_*.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
@@ -9508,7 +9541,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>",
    "+<t-deck/*>",
-   "+<ui_common/ui_form.cpp>",
+   "+<ui_common/ui_*.cpp>",
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],

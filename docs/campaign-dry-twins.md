@@ -3,13 +3,13 @@
 Goal: a fix is made once. Operator go: 2026-12-24, in the order below. Battery measurement is not part of it.
 After a compaction re-read `~/.claude/skills/orchestrate-waves/SKILL.md` before the next dispatch or gate.
 
-| Wave | Content                                                                                              | State   |
-| ---- | ---------------------------------------------------------------------------------------------------- | ------- |
-| 0    | T-Decks: setup fields, switches, sending (`src/ui_common/ui_form`), `8d6d9a6fc`                      | done    |
-| 1    | ESP32 and nRF52: serial commands, periodic sensor tasks, sending to the server; check for new copies | done    |
-| 1b   | ESP32 and nRF52 main loops: position beacon, neighbour beacon, ping, switches loaded at boot         | running |
-| 2    | T-Deck Pro and T5: GPS driver, hardware access behind the display                                    | planned |
-| 3    | T-Decks: showing the settings, received texts, MHeard list, sky view                                 | planned |
+| Wave | Content                                                                                              | State |
+| ---- | ---------------------------------------------------------------------------------------------------- | ----- |
+| 0    | T-Decks: setup fields, switches, sending (`src/ui_common/ui_form`), `8d6d9a6fc`                      | done  |
+| 1    | ESP32 and nRF52: serial commands, periodic sensor tasks, sending to the server; check for new copies | done  |
+| 1b   | ESP32 and nRF52 main loops: position beacon, neighbour beacon, ping, switches loaded at boot         | done  |
+| 2    | T-Deck Pro and T5: GPS driver, hardware access behind the display                                    | done  |
+| 3    | T-Decks: showing the settings, received texts, MHeard list, sky view                                 | done  |
 
 Rules: behaviour stays the same on each platform unless a difference is a bug; such a difference is named here first.
 
@@ -67,6 +67,12 @@ Bugs to fix here:
   unset is empty, empty keeps the value.
 - T-Deck Pro shows the `{NNN` acknowledge marker, received and sent; OLED, TFT and T5 as well: `msg_body_visible_len()`.
 - T-Deck Pro shows web server and access point as on while WiFi is off.
+- Found in the review: Save without touching a field changed the setting. A UTC offset of 5.75 was stored as 5.8, a
+  position with more than four decimals was rounded and its filter restarted.
+- The Heltec T114 message list showed the acknowledge marker as well.
+
+Side effect, accepted: a text that ends in "{" and one to five digits ("{2026") loses that part on every display, as on
+the T-Deck and in the web interface before. The transmitted text is unchanged.
 
 ## Slicing of waves 2 and 3 (run together)
 
@@ -79,6 +85,17 @@ Bugs to fix here:
 Orchestrator: `variants/t_deck*/platformio.ini`, native envs, goldens. The full gate links no T-Deck, Pro or T5 image:
 build t_deck, t_deck_plus, t_deck_pro and t5_epaper in both waves. Acceptance on the T-Deck Plus: MHeard, GPS text, sky,
 Save with altitude unset and with -5.
+
+## Result of waves 1b, 2 and 3 (2026-12-24)
+
+Equal lines of the two main programs: 199 before, 103 now. GPS driver, hardware access, sky view and the shared T-Deck
+texts: no copies left. Full gate green (6,276 cases), seven board images built, three independent reviews without a
+blocking finding.
+
+- RAK4631 and Heltec V3: three changed switches survive a restart, first beacons sent after the start. RAK4631: ping
+  answered and unanswered. A refused ping is covered by host tests only.
+- T-Deck Plus: all screens looked at (screenshots), altitude -5 saved, an empty altitude field keeps the value.
+- T-Deck, T-Deck Pro, T5, T114: built, no device test.
 
 ## Follow-ups
 

@@ -12,8 +12,8 @@ src/backpressure.h
 src/batt_function_old.cpp
 src/batt_pipeline.h
 src/ble_json_frame.h
-src/ble_phone_frame.h
 src/ble_phone_drain.h
+src/ble_phone_frame.h
 src/bp_notice_frame.h
 src/byte_fifo.cpp
 src/byte_fifo.h
@@ -55,6 +55,9 @@ src/instrument.h
 src/kiss_frame.cpp
 src/kiss_frame.h
 src/kiss_functions.cpp
+src/loop_actions_common.cpp
+src/loop_beacons.cpp
+src/loop_beacons.h
 src/loop_breadcrumb.cpp
 src/loop_breadcrumb.h
 src/loop_functions.cpp
@@ -63,6 +66,7 @@ src/loop_functions_extern.h
 src/loop_scheduler.cpp
 src/loop_scheduler.h
 src/lora_functions.cpp
+src/lora_functions.h
 src/lora_setchip.cpp
 src/lora_setchip.h
 src/main.cpp
@@ -72,8 +76,6 @@ src/meshcom_settings.h
 src/meshcom_settings_runtime.h
 src/mh_phone.cpp
 src/mh_phone.h
-src/mheard_functions.cpp
-src/mheard_functions.h
 src/msgid_counter.cpp
 src/msgid_counter.h
 src/msgstore.cpp
@@ -86,6 +88,7 @@ src/nbr_matrix.cpp
 src/nbr_matrix.h
 src/nbr_views.cpp
 src/nbr_views.h
+src/net_console.cpp
 src/nrf52/WisBlock-API.cpp
 src/nrf52/WisBlock-API.h
 src/nrf52/api_functions.cpp
@@ -111,10 +114,11 @@ src/radio_units.cpp
 src/radio_units.h
 src/reack_limiter.cpp
 src/reack_limiter.h
-src/loop_actions_common.cpp
 src/serial_command.cpp
 src/serial_command.h
 src/setlog_lines.h
+src/settings_flags.cpp
+src/settings_flags.h
 src/settings_schema.cpp
 src/settings_schema.h
 src/settings_store.cpp
@@ -124,7 +128,6 @@ src/sto_notice.cpp
 src/sto_notice.h
 src/t-deck-pro/peri_gps.cpp
 src/t-deck-pro/ui_deckpro.cpp
-src/t-deck-pro/ui_scr_mrg.c
 src/t-deck-pro/ui_scr_mrg.h
 src/t-deck/event_functions.cpp
 src/t-deck/event_functions.h
@@ -133,10 +136,8 @@ src/t-deck/lv_obj_functions.h
 src/t-deck/lv_obj_functions_extern.h
 src/t-deck/tdeck_helpers.cpp
 src/t-deck/tdeck_main.cpp
-src/t5-epaper/peri_gps.cpp
 src/t5-epaper/peri_lora.cpp
 src/t5-epaper/peripheral.h
-src/t5-epaper/scr_mrg.cpp
 src/t5-epaper/scr_mrg.h
 src/t5-epaper/t5epaper_extern.h
 src/t5-epaper/t5epaper_main.cpp
@@ -153,10 +154,20 @@ src/udp_frame.cpp
 src/udp_frame.h
 src/udp_functions.cpp
 src/udp_functions.h
+src/ui_common/bq_battery.cpp
+src/ui_common/bq_battery.h
 src/ui_common/gps_protocol.cpp
 src/ui_common/gps_protocol.h
+src/ui_common/peri_gps.cpp
+src/ui_common/peri_gps.h
 src/ui_common/scr_mgr.c
 src/ui_common/scr_mgr.h
+src/ui_common/ui_form.cpp
+src/ui_common/ui_form.h
+src/ui_common/ui_sky.cpp
+src/ui_common/ui_sky.h
+src/ui_common/ui_view.cpp
+src/ui_common/ui_view.h
 src/uptime_min.h
 src/url_decode.cpp
 src/url_decode.h
@@ -242,6 +253,3 @@ variants/wireless-paper/configuration.h
 variants/wireless-paper/platformio.ini
 variants/wiscore_rak4631/configuration.h
 variants/wiscore_rak4631/lv_conf.h
-src/lora_functions.h
-src/mheard_throttle.h
-src/net_console.cpp

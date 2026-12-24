@@ -21,17 +21,15 @@ BMESH_ALLOWLIST = {
     "aprs_functions.cpp": 1,
     "commands/cmd_replies.cpp": 2,  # --info and the node settings JSON
     "commands/cmd_toggles.cpp": 2,  # --mesh on/off
-    "esp32/esp32_main.cpp": 1,
     "loop_functions.cpp": 2,  # 3 -> 2: --nbrreport comment removed (BL-01, 2026-11-07)
     "loop_functions.h": 1,
     "loop_functions_extern.h": 1,
     "lora_functions.cpp": 3,
     "mc5_app_glue.cpp": 1,  # --mesh off also gates relaying of MeshCom 5 types 16-31
     "mc5_radio.cpp": 1,  # MC5-ROUTE-01: through meshTxAllowed(MESH_TX_FOREIGN_RELAY), targeted frames
-    "nrf52/nrf52_main.cpp": 1,
     "rm_runtime.cpp": 1,
-    "t-deck-pro/ui_deckpro.cpp": 1,  # 3 -> 1: the WEBSERVER and WIFIAP boxes showed the mesh switch
-    "t-deck/lv_obj_functions.cpp": 1,
+    "settings_flags.cpp": 1,  # boot load, both main loops
+    "ui_common/ui_form.cpp": 1,  # the MESH switch of all T-Decks
     "via_functions.cpp": 10,  # 11 -> 10: a comment; 14 -> 11: the debug prints that showed bMESH are gone (LOG-FORMAT-01)
     "web_functions/web_page_info.cpp": 1,  # BL-01-FU: dead "HN report: auto" block removed 2026-11-08 (2 -> 1 + 1: pages split out of web_functions.cpp, WEB-UI-02)
     "web_functions/web_page_setup.cpp": 1,

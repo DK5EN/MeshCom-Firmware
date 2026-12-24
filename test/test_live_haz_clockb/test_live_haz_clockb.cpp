@@ -67,7 +67,7 @@ static void checkFile(const char *rel, const char *pol)
 void test_fw_update_net(void) { checkFile("src/esp32/fw_update_net.cpp", "p"); }
 void test_rm_au_esp32(void) { checkFile("src/esp32/rm_au_esp32.cpp", "p"); }
 void test_rm_runtime(void) { checkFile("src/rm_runtime.cpp", "n"); }
-void test_ui_deckpro(void) { checkFile("src/t-deck-pro/ui_deckpro.cpp", "p"); }
+void test_ui_view(void) { checkFile("src/ui_common/ui_view.cpp", "n"); }   // MHeard time of all T-Decks
 void test_web_functions(void) { checkFile("src/web_functions/web_functions.cpp", "p"); }
 void test_topo_ui(void)
 {
@@ -97,7 +97,7 @@ int main(int, char **)
     RUN_TEST(test_fw_update_net);
     RUN_TEST(test_rm_au_esp32);
     RUN_TEST(test_rm_runtime);
-    RUN_TEST(test_ui_deckpro);
+    RUN_TEST(test_ui_view);
     RUN_TEST(test_web_functions);
     RUN_TEST(test_topo_ui);
     RUN_TEST(test_mh_phone);

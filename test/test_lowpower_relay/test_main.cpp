@@ -235,13 +235,15 @@ static size_t at(const std::string &hay, const char *needle, size_t from = 0)
     return hay.find(needle, from);
 }
 
-// Item 1 pin: both loops clamp posinfo_interval through lpEffectivePosIntervalS() right before posinfoDue(), so no
+// Item 1 pin: the beacon of both loops (loop_beacons.cpp) clamps posinfo_interval through lpEffectivePosIntervalS() right before posinfoDue(), so no
 // writer of posinfo_interval can undo the hourly POS.
 static void test_pin_pos_clamp_before_due(void)
 {
-    const char *files[] = { "src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp" };
-    for (const char *f : files)
+    const char *mains[] = { "src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp" };
+    for (const char *f : mains)
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("loopPositionBeacon();") != std::string::npos, f);
     {
+        const char *f = "src/loop_beacons.cpp";
         const std::string c = repo_slurp(f);
         const size_t due = at(c, "if (posinfoDue(millis(), posinfo_timer, posinfo_interval,");
         TEST_ASSERT_TRUE_MESSAGE(due != std::string::npos, f);

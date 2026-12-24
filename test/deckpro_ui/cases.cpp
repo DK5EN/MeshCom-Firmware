@@ -193,6 +193,119 @@ static void setup_boxes_on()
     CHECK(lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
 }
 
+static void setup_wifi_off_shows_off()  // the stored switches are on, but without WiFi nothing runs
+{
+    meshcom_settings.node_wifion = false;
+    bWEBSERVER = true; bWIFIAP = true;
+    menu("Setup");
+    CHECK(!lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+    CHECK(!lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
+}
+
+static void setup_longitude_full()      // 179.9999 needs all 8 characters
+{
+    menu("Setup");
+    tap(lon_ta);
+    for (int i = 0; i < 10; i++) key(K_BACKSPACE);
+    for (const char *p = "179.9999"; *p; p++) {
+        char c[2] = {*p, 0};
+        lv_textarea_add_text(lon_ta, c);
+    }
+    lv_textarea_add_text(lon_ta, "9");
+    CHECK(!strcmp(lv_textarea_get_text(lon_ta), "179.9999"));
+    tap(button_of("SAVE DATA"));
+    CHECK(meshcom_settings.node_lon > 179.9998 && meshcom_settings.node_lon < 180.0);
+}
+
+// --- texts shared by all T-Decks (src/ui_common/ui_view.cpp) ---------------
+
+static NbrMhView mh(const char *call, uint16_t age, char plt, uint8_t hw, int16_t rssi, int8_t snr)
+{
+    NbrMhView v = {};
+    snprintf(v.call, sizeof(v.call), "%s", call);
+    v.age_min = age; v.plt = plt; v.hw = hw; v.rssi = rssi; v.snr = snr; v.ncnt = 3;
+    return v;
+}
+
+static const char *cell(int r, int c) { return lv_table_get_cell_value(mh_ta, r, c); }
+
+static void mheard_rows()
+{
+    g_mh = {mh("DK5EN-1", 5, ':', 1, -101, -7),
+            mh("", 0, 0, 0, 0, 0),
+            mh("DK5EN-90", 90, 0, 0, NBR_MH_RSSI_UNKNOWN, NBR_SNR_UNKNOWN)};
+    menu("MHeard");                     // no clock: the age
+    CHECK(lv_table_get_row_cnt(mh_ta) == 3);
+    CHECK(!strcmp(cell(1, 0), "DK5EN-1") && !strcmp(cell(1, 1), "5m") && !strcmp(cell(1, 2), "TXT"));
+    CHECK(!strcmp(cell(1, 3), "-101"));
+    CHECK(!strcmp(cell(2, 0), "DK5EN-90") && !strcmp(cell(2, 1), "90m") && !strcmp(cell(2, 3), "   -"));
+
+    UiMhRow r;
+    CHECK(uiMhRow(0, 0, &r) && !strcmp(r.hw, "TBEAM") && !strcmp(r.snr, "  -7") && !strcmp(r.count, "   3"));
+    CHECK(uiMhRow(2, 0, &r) && !strcmp(r.rssi, "   -") && !strcmp(r.snr, "   -"));
+    CHECK(!uiMhRow(1, 0, &r));
+
+    meshcom_settings.node_date_year = 2030;     // a valid clock: local time of the reception
+    meshcom_settings.node_utcoff = -1.0;
+    g_unix_clock = 12 * 3600;
+    char t[8];
+    uiTimeOrAge(90, t, sizeof(t));
+    CHECK(!strcmp(t, "09:30"));
+}
+
+static void gps_text()
+{
+    meshcom_settings.node_alt = 520;
+    meshcom_settings.node_date_year = 2026;
+    meshcom_settings.node_date_month = 12;
+    meshcom_settings.node_date_day = 24;
+    fposinfo_hdop = 1.0f;
+    posinfo_satcount = 7; posinfo_age = 4; posinfo_direction = 90; posinfo_last_direction = 45;
+    posinfo_distance = 12; posinfo_interval = 60; posinfo_timer = 0; mc_test_clock_ms = 0;
+    char t[300];
+    const std::string head = "DATE :2026-12-24\nTIME :00:00:00\nLAT  :048.1000 N\nLON  :011.5000 E\n";
+
+    bGPSON = false; bDisplayTrack = false; posinfo_fix = false;
+    uiTrackText(t, sizeof(t), false);
+    CHECK(t == "GPS  :off nofix 1\nTRACK:off\n" + head + "ALT  :520 m\nAGE  :4\nSAT  :7");
+
+    bGPSON = true; posinfo_fix = true;
+    uiTrackText(t, sizeof(t), false);
+    CHECK(t == "GPS  :on fix 1\n" + head + "ALT  :520\nRATE :  60 60sec\nSAT  :7\nDIR  :90");
+    uiTrackText(t, sizeof(t), true);
+    CHECK(t == "GPS  :on fix 1\n" + head + "ALT  :520\nSAT  :7\nDIR  :90\nRATE :  60sec\nNEXT :60sec");
+
+    bDisplayTrack = true;
+    uiTrackText(t, sizeof(t), false);
+    CHECK(t == "TRACK:on fix 1\n" + head + "DIST :12 m\nRATE :  60   60sec\nDIR  :old 45\nDIR  :new 90");
+    uiTrackText(t, sizeof(t), true);
+    CHECK(t == "TRACK:on fix 1\n" + head + "DIST :12 m\nDIR  :old 45\nDIR  :new 90\nRATE :  60sec\nNEXT :60sec");
+}
+
+// --- the altitude field of the T-Deck (src/ui_common/ui_form) -----------------
+
+static void altitude_field()
+{
+    int32_t a = 7;
+    CHECK(uiFieldAlt("-5", &a) && a == -5);
+    CHECK(uiFieldAlt("40000", &a) && a == 40000);
+    a = 7;
+    CHECK(!uiFieldAlt("", &a) && !uiFieldAlt("99999", &a) && !uiFieldAlt("-", &a) && !uiFieldAlt("1-2", &a) && a == 7);
+
+    lv_obj_t *ta = lv_textarea_create(lv_scr_act());
+    lv_textarea_set_one_line(ta, true);
+    uiFormFieldRules(ta, UI_F_ALT);
+    char t[10];
+    uiFormAltText(t, sizeof(t), ALT_UNSET);
+    lv_textarea_set_text(ta, t);
+    CHECK(!strcmp(lv_textarea_get_text(ta), ""));
+    for (int v : {-5, -1000, 0, 40000}) {
+        uiFormAltText(t, sizeof(t), v);
+        lv_textarea_set_text(ta, t);
+        CHECK(uiFieldAlt(lv_textarea_get_text(ta), &a) && a == v);
+    }
+}
+
 // --- the I key ---------------------------------------------------------
 
 static void cap_i()
@@ -262,6 +375,19 @@ static void setup_position()
     CHECK(meshcom_settings.node_lon == 0.0 && meshcom_settings.node_lat_c == 'N' && meshcom_settings.node_lon_c == 'E');
 }
 
+static void setup_untouched_keeps_position()    // the fields show four decimals
+{
+    meshcom_settings.node_lat = 48.12345;
+    meshcom_settings.node_lon = 11.56789;
+    menu("Setup");
+    tap(button_of("SAVE DATA"));
+    CHECK(meshcom_settings.node_lat == 48.12345 && meshcom_settings.node_lon == 11.56789);
+    lv_textarea_set_text(lat_ta, "48.1234");    // the last shown digit counts
+    lv_textarea_set_text(lat_c_ta, "S");
+    tap(button_of("SAVE DATA"));
+    CHECK(meshcom_settings.node_lat_c == 'S');
+}
+
 static void setup_group_cleared()
 {
     meshcom_settings.node_gcb[0] = 262;
@@ -284,6 +410,9 @@ static void setup_switches()
     tap(track_sw);
     tap(mute_sw);
     CHECK(g_cmds == "--track off|--mute on|");
+    tap(web_sw);                        // no WiFi, no web server
+    CHECK(g_cmds == "--track off|--mute on|" && !lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+    meshcom_settings.node_wifion = true;
     meshcom_settings.node_ssid[0] = 0;  // no WiFi name: the web server is refused, and the box says so
     tap(web_sw);
     CHECK(!lv_obj_has_state(web_sw, LV_STATE_CHECKED));
@@ -327,12 +456,18 @@ static const struct {
     {"tx_sent_cleared", tx_sent_cleared},
     {"setup_boxes_off", setup_boxes_off},
     {"setup_boxes_on", setup_boxes_on},
+    {"setup_wifi_off_shows_off", setup_wifi_off_shows_off},
+    {"setup_longitude_full", setup_longitude_full},
+    {"mheard_rows", mheard_rows},
+    {"gps_text", gps_text},
+    {"altitude_field", altitude_field},
     {"cap_i", cap_i},
     {"setup_i", setup_i},
     {"alt_i_and_alt_l", alt_i_and_alt_l},
     {"setup_empty_hemisphere", setup_empty_hemisphere},
     {"setup_call_as_command", setup_call_as_command},
     {"setup_position", setup_position},
+    {"setup_untouched_keeps_position", setup_untouched_keeps_position},
     {"setup_group_cleared", setup_group_cleared},
     {"setup_switches", setup_switches},
     {"tx_dash_is_text", tx_dash_is_text},

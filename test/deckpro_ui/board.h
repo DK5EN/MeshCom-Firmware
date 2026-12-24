@@ -14,10 +14,14 @@
 #include "nbr_views.h"
 #include "charset_filter.h"
 #include "long_text_send.h"
+#include "ui_common/ui_view.h"
+#include <vector>
 
 extern NbrMatrix nbrMatrix;
 
 extern int g_send_result;           // result of the next sendLongText()
 extern std::string g_sent, g_cmds;  // last sent text, commands issued ("a|b|")
 extern int g_saves;
+extern std::vector<NbrMhView> g_mh;  // MHeard rows nbrMhRows()/nbrMhGet() hand out
+extern unsigned long g_unix_clock;
 void board_receive(const char *text);  // a message arrives

@@ -89,6 +89,13 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
   - T-Deck Pro: Ein geändertes Rufzeichen setzt auch das Kurzzeichen, danach startet das Gerät neu wie jedes andere Board. Ein falsches Rufzeichen verhindert nicht mehr, dass die übrigen Felder gespeichert werden. Eine Breite über 90 Grad wird abgelehnt. Ein Text, der mit `-` beginnt, wird gesendet und nicht mehr als Befehl ausgeführt.
   - T-Deck Pro: Ohne WLAN lässt sich der Access-Point nicht einschalten.
   - T-Deck Pro: Neuer Befehl `--mute on|off` wie auf den anderen T-Decks, er schaltet die Vibration ab.
+  - **Speichern ohne Änderung ändert nichts mehr.** Vorher rundete das Setup die Zeitzone 5,75 auf 5,8, die Uhr ging danach 3 Minuten falsch. Eine Position mit mehr als vier Nachkommastellen wurde ebenfalls gerundet.
+  - T-Deck und T-Deck Plus: Eine nicht gesetzte Höhe bleibt leer, vorher speicherte das Setup 1 m. Negative Höhen sind möglich.
+  - Ohne WLAN zeigen und schalten alle T-Decks Web-Server und Access-Point gleich: aus.
+  - Himmelsansicht, MHeard-Zeilen und GPS-Texte kommen jetzt aus einer Quelle, das Bild bleibt gleich.
+- **Bestätigungsnummer im Text:** Die angehängte Nummer einer Direktnachricht (`{123`) erscheint auf keiner Anzeige mehr. Endet ein eigener Text auf `{` und ein bis fünf Ziffern, fehlt dieser Teil in der Anzeige, nicht in der gesendeten Nachricht.
+- **T-Deck Pro und T5 E-Paper, GPS:** Beide Geräte nutzen denselben Treiber. Antwortet das GPS beim Start nicht, bleibt das Gerät beim Verlassen der GPS-Seite nicht mehr stehen. Auf dem T5 gehen Eingaben an der seriellen Konsole nicht mehr an das GPS.
+- **nRF52-Boards, Ping im Log:** Die Zeile erscheint nach dem Senden und nennt das Ergebnis, jetzt immer und nicht nur mit eingeschalteter Info-Ausgabe.
 - **T-Deck Pro, Bedienung:** Eine abgelehnte Nachricht behält ihren Text. Die WLAN-Liste blockiert die Tasten nicht mehr. Die Taste I liefert wieder ein I. Die Schalter für Web-Server und Access-Point zeigen den richtigen Zustand.
 - **T5 E-Paper:** Der Funk-Testschirm sendet nur noch den eigenen Testtext und schaltet beim Verlassen auf Empfang zurück (T5-TEST-TX-01).
 - **Logs:** Passwörter stehen nicht mehr in Log-Zeilen. Ein verworfener Frame schreibt eine Zeile.
@@ -108,6 +115,7 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - RAK4631: 30 von 30 Schreibvorgängen des Zählers bei Zugriff aus zwei Tasks, 40 von 40 Klicks von 80 ms.
 - T-Beam mit gesperrtem Sender: bei 868 MHz und Track nur Mesh-Positionen in der Warteschlange, bei EU8 beide Formate.
 - T-Beam: ein `.local`-Name als UDP-Ziel übersteht den Neustart, Frames kommen an. RAK4631 mit Ethernet: IP funktioniert, ein Name wird abgelehnt.
+- T-Deck Plus: alle Bildschirme, Speichern mit negativer und mit leerer Höhe. RAK4631 und Heltec V3: Schalter überstehen einen Neustart. RAK4631: Ping mit und ohne Antwort.
 - T-Deck Plus und T-Beam: Start, WLAN, Uhr und unveränderte Einstellungen.
 - Erste Setup-Seite nach dem Start, längste Pause: T-Beam 666 auf 67 ms, Heltec V3 407 auf 59 ms, T-Deck Plus 516 auf 81 ms.
 - Befehlsumbau: gleiche Antworten auf drei Bench-Knoten.

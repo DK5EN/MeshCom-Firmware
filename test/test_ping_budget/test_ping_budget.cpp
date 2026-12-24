@@ -1,4 +1,4 @@
-// PING-NRF-01: ping budget helpers (src/ping_budget.h) shared by esp32_main.cpp and nrf52_main.cpp.
+// PING-NRF-01: ping budget helpers (src/ping_budget.h) used by loop_beacons.cpp for both main loops.
 //   pio test -e native -f test_ping_budget
 #include <unity.h>
 #include "../support/repo_file.h"
@@ -53,8 +53,11 @@ static std::string slurp(const char *rel)
 
 static void test_both_loops_use_the_helpers(void)
 {
-    const char *files[] = {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"};
-    for (const char *rel : files) {
+    const char *mains[] = {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"};
+    for (const char *m : mains)
+        TEST_ASSERT_TRUE_MESSAGE(slurp(m).find("loopPingTick();") != std::string::npos, m);
+    {
+        const char *rel = "src/loop_beacons.cpp";
         std::string s = slurp(rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("#include \"ping_budget.h\"") != std::string::npos, rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("pingBudgetOpen(") != std::string::npos, rel);
@@ -135,8 +138,8 @@ static void test_refused_last_send_does_not_arm(void)
  * arms only for a queued send. */
 static void test_fail_verdict_clears_flag_and_arm_needs_queued(void)
 {
-    const char *files[] = {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"};
-    for (const char *rel : files) {
+    {
+        const char *rel = "src/loop_beacons.cpp";
         std::string s = slurp(rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("pingResult == PING_QUEUED") != std::string::npos, rel);
         const size_t send = s.find("PingResult pingResult = sendPing(");

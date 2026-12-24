@@ -5,7 +5,7 @@
 // Before-runs (the Sim must go red against the old behaviour):
 //   PLATFORMIO_BUILD_FLAGS="-DSIM_OLD_LAG=1"     idle passes refresh posinfo_timer_min (HEAD before POSINFO-LAG-01)
 //   PLATFORMIO_BUILD_FLAGS="-DSIM_OLD_SPACING=1" 30 s spacing from posinfo_timer_min only
-// Source scan of the mains: POSINFO_SCAN_ROOT=<dir with src/esp32/esp32_main.cpp, src/nrf52/nrf52_main.cpp>
+// Source scan: POSINFO_SCAN_ROOT=<dir with src/loop_beacons.cpp, src/esp32/esp32_main.cpp, src/nrf52/nrf52_main.cpp>
 // points it at a copy (default: the real tree).
 #include <unity.h>
 #include "../support/repo_file.h"
@@ -234,19 +234,25 @@ static std::string slurpNoWs(const char *rel)
 
 static void test_mains_stamp_timer_min_only_on_send(void)
 {
-    const char *files[] = {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"};
-    for (const char *rel : files)
+    const std::string stamp = "posinfo_timer_min=millis()";
+    const char *rel = "src/loop_beacons.cpp";
+    std::string s = slurpNoWs(rel);
+    TEST_ASSERT_TRUE_MESSAGE(s.find("posinfoDue(") != std::string::npos, rel);
+    size_t sp = s.find("posinfoAutoSpacingOk(");
+    TEST_ASSERT_TRUE_MESSAGE(sp != std::string::npos, rel);
+    size_t first = s.find(stamp);
+    TEST_ASSERT_TRUE_MESSAGE(first != std::string::npos, rel);
+    TEST_ASSERT_TRUE_MESSAGE(first > sp, rel);                              // inside the send branch
+    TEST_ASSERT_TRUE_MESSAGE(s.find(stamp, first + 1) == std::string::npos, rel);   // exactly once
+    TEST_ASSERT_TRUE_MESSAGE(s.find("ncnt_hold") == std::string::npos, rel);
+
+    const char *mains[] = {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"};
+    for (const char *m : mains)
     {
-        std::string s = slurpNoWs(rel);
-        TEST_ASSERT_TRUE_MESSAGE(s.find("posinfoDue(") != std::string::npos, rel);
-        size_t sp = s.find("posinfoAutoSpacingOk(");
-        TEST_ASSERT_TRUE_MESSAGE(sp != std::string::npos, rel);
-        const std::string stamp = "posinfo_timer_min=millis()";
-        size_t first = s.find(stamp);
-        TEST_ASSERT_TRUE_MESSAGE(first != std::string::npos, rel);
-        TEST_ASSERT_TRUE_MESSAGE(first > sp, rel);                              // inside the send branch
-        TEST_ASSERT_TRUE_MESSAGE(s.find(stamp, first + 1) == std::string::npos, rel);   // exactly once
-        TEST_ASSERT_TRUE_MESSAGE(s.find("ncnt_hold") == std::string::npos, rel);
+        std::string src = slurpNoWs(m);
+        TEST_ASSERT_TRUE_MESSAGE(src.find("loopPositionBeacon();") != std::string::npos, m);
+        TEST_ASSERT_TRUE_MESSAGE(src.find(stamp) == std::string::npos, m);   // no second stamp on an idle path
+        TEST_ASSERT_TRUE_MESSAGE(src.find("ncnt_hold") == std::string::npos, m);
     }
 }
 

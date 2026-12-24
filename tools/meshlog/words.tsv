@@ -170,7 +170,7 @@ ui.map	why	no_pos
 ui.map_fail	what	cache image map_set maps png state tile
 ui.map_fail	why	busy decode invalid no_memory not_found open read
 ui.pos_view	what	add
-ui.reject	what	ap call weather wifi_setup
+ui.reject	what	ap call weather web wifi_setup
 ui.reject	why	invalid no_wifi too_long
 ui.tab_trim	what	evict trim
 web.auth	res	fail logout ok

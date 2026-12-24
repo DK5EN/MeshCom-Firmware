@@ -43,7 +43,9 @@ def test_fallback_runs_setupublox_when_no_probe_succeeded():
 
 
 def test_settings_load_reads_module_choice_bits():
-    block = _between("bUSER_BOARD_LED = meshcom_settings.node_sset3", "bDEBUGCSV")
+    assert "\n    settingsToFlags();" in TEXT
+    shared = (SRC.parents[1] / "settings_flags.cpp").read_text(encoding="utf-8")
+    block = _between("bUSER_BOARD_LED = meshcom_settings.node_sset3", "bDEBUGCSV", shared)
     assert re.search(r"bGPSUBLOX\s*=\s*meshcom_settings\.node_sset3\s*&\s*0x2000", block)
     assert re.search(r"bGPSL76K\s*=\s*meshcom_settings\.node_sset3\s*&\s*0x4000", block)
 

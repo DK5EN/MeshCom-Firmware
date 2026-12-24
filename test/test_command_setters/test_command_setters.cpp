@@ -2249,7 +2249,7 @@ static void test_lrf21_ping_target_sanitize_and_callers(void)
     const std::string esp = read_repo_file("src/esp32/esp32_flash.cpp");
     const std::string nrf = read_repo_file("src/nrf52/nrf52_flash.cpp");
     const std::string ble = read_repo_file("src/nrf52/nrf52_ble.cpp");
-    const std::string emain = read_repo_file("src/esp32/esp32_main.cpp");
+    const std::string beacons = read_repo_file("src/loop_beacons.cpp");
 
     const size_t e0 = pos_after(esp, "bool sanitize_loaded_settings(void)", 0, "esp32 sanitize_loaded_settings");
     pos_after(esp, "sanitize_ping_target(meshcom_settings.node_pingcall", e0, "esp32 sanitize call");
@@ -2259,7 +2259,7 @@ static void test_lrf21_ping_target_sanitize_and_callers(void)
     // BLE-SET-01: the BLE settings apply path (and its ping sanitize) is removed
     TEST_ASSERT_TRUE_MESSAGE(ble.find("applyPendingBleSettings") == std::string::npos, "applyPendingBleSettings is back");
 
-    pos_after(emain, "pingResult != PING_INVALID_TARGET", 0, "esp32 caller keeps node_pingcount");
+    pos_after(beacons, "pingResult != PING_INVALID_TARGET", 0, "ping caller keeps node_pingcount");
 }
 
 // LRF W1 advisor rework: order and gating details the first pins did not cover.
@@ -2276,11 +2276,13 @@ static void test_lrf_w1_advisor_rework_pins(void)
     // (the BLE blob apply path with this ordering was removed, BLE-SET-01)
     TEST_ASSERT_TRUE_MESSAGE(ble.find("applyPendingBleSettings") == std::string::npos, "applyPendingBleSettings is back");
 
-    // W1a-2: neither ping caller prints a per-interval FAILED line for an invalid target.
-    const size_t ep = pos_after(emain, "msg.ping res=send call=%s n=%i", 0, "esp32 ping print");
-    const size_t eg = emain.rfind("if(pingResult != PING_INVALID_TARGET)", ep);
-    TEST_ASSERT_TRUE_MESSAGE(eg != std::string::npos && ep - eg < 160, "esp32 ping print skips PING_INVALID_TARGET");
-    pos_after(nmain, "pingResult != PING_QUEUED && pingResult != PING_INVALID_TARGET", 0, "nrf52 ping print skips PING_INVALID_TARGET");
+    // W1a-2: the ping caller (loop_beacons.cpp, both loops) prints no per-interval FAILED line for an invalid target.
+    const std::string beacons = read_repo_file("src/loop_beacons.cpp");
+    const size_t ep = pos_after(beacons, "msg.ping res=send call=%s n=%i", 0, "ping print");
+    const size_t eg = beacons.rfind("if(pingResult != PING_INVALID_TARGET)", ep);
+    TEST_ASSERT_TRUE_MESSAGE(eg != std::string::npos && ep - eg < 160, "ping print skips PING_INVALID_TARGET");
+    pos_after(emain, "loopPingTick();", 0, "esp32 uses the shared ping tick");
+    pos_after(nmain, "loopPingTick();", 0, "nrf52 uses the shared ping tick");
 
     // W1a-3: the manual {ping} refusal is case-sensitive like every other {ping} check.
     TEST_ASSERT_TRUE_MESSAGE(loop.find("equalsIgnoreCase(\"{ping}\")") == std::string::npos, "no case-insensitive {ping} match");
@@ -2927,7 +2929,9 @@ void test_msgwake_rows_and_readers(void)
                              "--msgwake off row (sets 0x8000) missing");
     const char *mains[] = { "src/nrf52/nrf52_main.cpp", "src/esp32/esp32_main.cpp" };
     for (const char *f : mains)
+        TEST_ASSERT_TRUE_MESSAGE(read_repo_file(f).find("    settingsToFlags();") != std::string::npos, f);
     {
+        const char *f = "src/settings_flags.cpp";
         const std::string s = read_repo_file(f);
         TEST_ASSERT_TRUE_MESSAGE(std::regex_search(s, std::regex("bMsgWake\\s*=\\s*\\(?\\s*\\(?meshcom_settings\\.node_sset\\s*&\\s*0x8000\\)?\\s*==\\s*0")),
                                  (std::string(f) + ": bMsgWake not read from node_sset 0x8000").c_str());

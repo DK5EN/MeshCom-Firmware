@@ -45,12 +45,10 @@ static void test_extudp_checks_position_decode(void)
 // LIVE-FU-02: the battery status getters of both e-paper ports return 0 instead of an uninitialised union
 static void test_battery_status_checked(void)
 {
-    const char *files[] = {"src/t-deck-pro/ui_deckpro_port.cpp", "src/t5-epaper/ui_port.cpp"};
-    for (const char *f : files)
-    {
-        const std::string s = repo_slurp(f);
-        TEST_ASSERT_TRUE_MESSAGE(s.find("if(!bq27220.getBatteryStatus(&batt))\n        return 0;") != std::string::npos, f);
-    }    // the shared driver's charge-finish getter (both taskbars, every 10 s) checks the read too
+    const char *f = "src/ui_common/bq_battery.cpp";
+    const std::string s = repo_slurp(f);
+    TEST_ASSERT_TRUE_MESSAGE(s.find("if(!bq27220.getBatteryStatus(&batt))\n        return 0;") != std::string::npos, f);
+    // the shared driver's charge-finish getter (both taskbars, every 10 s) checks the read too
     const std::string h = repo_slurp("src/t-deck-pro/bq27220.h");
     const size_t at = h.find("bool getCharingFinish(void)");
     TEST_ASSERT_TRUE(at != std::string::npos);

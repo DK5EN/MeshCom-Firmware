@@ -41,13 +41,16 @@ static std::string slurp(const char *rel)
     return repo_slurp(rel);
 }
 
-static void test_all_six_sites_use_the_helper(void)
+static void test_all_sites_use_the_helper(void)
 {
-    const char *files[] = {"src/web_functions/web_functions.cpp", "src/t-deck/lv_obj_functions.cpp",
-                           "src/loop_functions.cpp", "src/t-deck-pro/ui_deckpro.cpp"};
-    for (const char *rel : files) {
+    // ui_view.cpp has the text of all T-Decks; their screens must not count themselves
+    const struct { const char *rel; bool uses; } files[] = {
+        {"src/web_functions/web_functions.cpp", true}, {"src/loop_functions.cpp", true}, {"src/ui_common/ui_view.cpp", true},
+        {"src/t-deck/lv_obj_functions.cpp", false}, {"src/t-deck-pro/ui_deckpro.cpp", false}};
+    for (const auto &f : files) {
+        const char *rel = f.rel;
         std::string s = slurp(rel);
-        TEST_ASSERT_TRUE_MESSAGE(s.find("posinfoNextSeconds(") != std::string::npos, rel);
+        TEST_ASSERT_TRUE_MESSAGE((s.find("posinfoNextSeconds(") != std::string::npos) == f.uses, rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("posinfo_interval * 1000)) - millis()") == std::string::npos, rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("posinfo_interval*1000)) - millis()") == std::string::npos, rel);
         TEST_ASSERT_TRUE_MESSAGE(s.find("- (int)posinfo_timer)") == std::string::npos, rel);
@@ -73,6 +76,6 @@ int main(int, char **)
     RUN_TEST(test_overdue_30s_window_is_zero);
     RUN_TEST(test_normal_countdown);
     RUN_TEST(test_millis_rollover);
-    RUN_TEST(test_all_six_sites_use_the_helper);
+    RUN_TEST(test_all_sites_use_the_helper);
     return UNITY_END();
 }

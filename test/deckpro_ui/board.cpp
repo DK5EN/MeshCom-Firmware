@@ -18,6 +18,8 @@ String strOldLine;
 int g_send_result = 0;
 std::string g_sent, g_cmds;
 int g_saves;
+std::vector<NbrMhView> g_mh;
+unsigned long g_unix_clock;
 
 // same text handling as TDeck_pro_lora_disp()
 void board_receive(const char *text)
@@ -73,8 +75,13 @@ bool ui_wifi_get_scan_info(ui_wifi_scan_info_t *list, int n) { memset(list, 0, n
 void ui_wifi_scan_delete() {}
 }
 
-unsigned long getUnixClock() { return 0; }
-String convertUNIXtoString(uint32_t) { return String("2026-12-24 00:00:00"); }
+unsigned long getUnixClock() { return g_unix_clock; }
+String convertUNIXtoString(uint32_t t)
+{
+    char b[24];
+    snprintf(b, sizeof(b), "2026-12-24 %02u:%02u:00", (unsigned)(t / 3600 % 24), (unsigned)(t / 60 % 60));
+    return String(b);
+}
 void setMsgOrigin(MsgOrigin) {}
 void commandAction(char *c, bool)
 {
@@ -89,6 +96,18 @@ void esp32SetBleEnabled(bool) {}
 void tdeckProGpsSkyCreate(lv_obj_t *, lv_obj_t *) {}
 void tdeckProGpsSkyRefresh() {}
 size_t charset_utf8_safe_truncate(const char *, size_t len, size_t max) { return len < max ? len : max; }
-bool nbrMhGet(const NbrMatrix &, int, uint16_t, NbrMhView *) { return false; }
-int nbrMhRows(const NbrMatrix &, uint16_t, uint16_t, uint8_t *, int) { return 0; }
-const char *nbrPayloadTypeName(char) { return ""; }
+bool nbrMhGet(const NbrMatrix &, int i, uint16_t, NbrMhView *out)
+{
+    if (i < 0 || i >= (int)g_mh.size() || !g_mh[i].call[0])     // no call: no MHeard row
+        return false;
+    *out = g_mh[i];
+    return true;
+}
+int nbrMhRows(const NbrMatrix &, uint16_t, uint16_t, uint8_t *idx, int max)
+{
+    for (int i = 0; i < (int)g_mh.size() && i < max; i++)
+        idx[i] = (uint8_t)i;
+    return (int)g_mh.size();
+}
+const char *nbrPayloadTypeName(char plt) { return plt == ':' ? "TXT" : "???"; }
+const char *nbrHardwareName(uint8_t hw) { return hw ? "TBEAM" : ""; }
