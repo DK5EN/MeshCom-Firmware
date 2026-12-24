@@ -710,3 +710,5 @@ src/ntp_async.cpp	wording	clock.fail what=ntp why=echo ip=%s	new event after LOG
 src/nrf52/nrf52_main.cpp	wording	radio.config_fail what=init rc=%lu	new event after LOG-FORMAT-01, no old line exists
 src/retx_status.cpp	row	L1010	the deferral of retries was removed, the old line stays readable
 src/lora_functions.cpp	row	L0999	the mesh copy of a track frame was removed, the old line stays readable
+src/esp32/esp32_main.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
+src/nrf52/nrf52_ble.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none

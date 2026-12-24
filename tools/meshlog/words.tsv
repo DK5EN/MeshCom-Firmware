@@ -2,7 +2,7 @@
 # tools/tests/test_meshlog_calls.py checks every literal word of an mlog() call against this list
 # and every word of old_lines.tsv. A new word: add it to its line (blank-separated).
 event	name	words
-app.auth_fail	why	bad_pin bad_pw locked lockout no_hash no_pw
+app.auth_fail	why	bad_pin bad_pw locked lockout no_hash no_pw timeout
 app.drop	why	rx_held
 app.fail	why	chip_reset keepalive no_memory no_socket socket_taken trng
 app.state	why	extudp no_pin

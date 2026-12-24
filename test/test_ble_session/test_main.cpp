@@ -8,6 +8,8 @@
 // hello and the PIN check). `Sim` models both variants; legacy == true is the
 // old behaviour. The race test for the new behaviour fails when it is run
 // against the legacy variant (set RACE_USES_LEGACY to 1 to see that).
+#include <string>
+#include "repo_file.h"
 #include <unity.h>
 #include <string.h>
 #include <stdio.h>
@@ -548,6 +550,34 @@ static void test_nocopy_and_overflow_counters(void)
 
 
 
+// P-0404: a central that links and never logs in must not hold the only slot for good.
+static void test_hello_timeout(void)
+{
+    TEST_ASSERT_FALSE(bleHelloOverdue(true, false, 1000u + BLE_HELLO_TIMEOUT_MS - 1u, 1000u));
+    TEST_ASSERT_TRUE(bleHelloOverdue(true, false, 1000u + BLE_HELLO_TIMEOUT_MS, 1000u));
+    TEST_ASSERT_FALSE(bleHelloOverdue(true, true, 1000u + 100u * BLE_HELLO_TIMEOUT_MS, 1000u));   // logged in, silent for hours
+    TEST_ASSERT_FALSE(bleHelloOverdue(false, false, 1000u + BLE_HELLO_TIMEOUT_MS, 1000u));
+    TEST_ASSERT_FALSE(bleHelloOverdue(true, false, 10u, 0xFFFFFFF0u));                            // millis() wrapped
+    TEST_ASSERT_TRUE(bleHelloOverdue(true, false, BLE_HELLO_TIMEOUT_MS, 0xFFFFFFF0u));
+}
+
+// The connect time must be stored before the flag the loop looks at: on two cores the loop would otherwise pair the
+// new link with the time of the previous one and drop a phone the moment it connects.
+static void test_hello_timeout_wired(void)
+{
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t con = e.find("void onConnect(NimBLEServer* pServer");
+    const size_t t = e.find("g_ble_conn_start_ms = millis();", con), f = e.find("deviceConnected = true;", con);
+    TEST_ASSERT_TRUE(con != std::string::npos && t != std::string::npos && f != std::string::npos && t < f);
+    TEST_ASSERT_TRUE(e.find("bleHelloOverdue(deviceConnected, isPhoneReady == 1 && phoneLinkOwnedBy(&g_phoneLink, PL_BLE)") != std::string::npos);
+
+    const std::string n = repo_slurp("src/nrf52/nrf52_ble.cpp");
+    const size_t nc = n.find("void connect_callback(uint16_t conn_handle)");
+    const size_t nt = n.find("s_connMs = millis();", nc), nf = n.find("g_ble_uart_is_connected = true;", nc);
+    TEST_ASSERT_TRUE(nc != std::string::npos && nt != std::string::npos && nf != std::string::npos && nt < nf);
+    TEST_ASSERT_TRUE(n.find("if(g_ble_uart_is_connected && bleHelloOverdue(true, isPhoneReady == 1 && phoneLinkOwnedBy(&g_phoneLink, PL_BLE)") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -577,5 +607,7 @@ int main(int, char **)
     RUN_TEST(test_item_from_write_null_source_rejected);
     RUN_TEST(test_item_from_write_bounds);
     RUN_TEST(test_nocopy_and_overflow_counters);
+    RUN_TEST(test_hello_timeout);
+    RUN_TEST(test_hello_timeout_wired);
     return UNITY_END();
 }

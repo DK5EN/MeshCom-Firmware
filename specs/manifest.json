@@ -227,11 +227,11 @@
         "src/ble_session.h::bleQueueTakeDropped": "ef0b96a839a53344",
         "src/ble_session.h::bleQueueTakeStale": "888d5de628d74c6f",
         "src/esp32/esp32_main.cpp::bleSessionResetAll": "440e55c2923b5c6f",
-        "src/nrf52/nrf52_ble.cpp::connect_callback": "9b18680f5ac156e9",
+        "src/nrf52/nrf52_ble.cpp::connect_callback": "3aba35ec6d98ab02",
         "src/nrf52/nrf52_ble.cpp::disconnect_callback": "c79ec83925a014d4",
         "src/nrf52/nrf52_ble.cpp::bleuart_rx_callback": "d7ad775d0c0b47da"
       },
-      "reviewed": "2026-11-27",
+      "reviewed": "2026-12-24",
       "review_depth": "model written from the code 2026-11-27 (FORMAL-02 wave 3), fixes BLE-QDROP-01 and BLE-STALE-01 applied and re-checked"
     },
     {

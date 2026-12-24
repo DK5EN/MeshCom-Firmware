@@ -3591,6 +3591,7 @@
    "-D NATIVE_BUILD=1",
    "-D UNIT_TEST=1",
    "-I src",
+   "-I test/support",
    "-Wall",
    "-Wextra"
   ],
