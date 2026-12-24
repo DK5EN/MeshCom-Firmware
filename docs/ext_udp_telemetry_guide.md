@@ -33,9 +33,13 @@ the node's console (serial, BLE, or the corresponding fields in the official
 MeshCom app):
 
 ```
---extudpip <IP-address-of-your-client>
+--extudpip <IP-address-or-name-of-your-client>
 --extudp on
 ```
+
+A DNS name works on ESP32 boards (at most 39 characters). The RAK4631 with Ethernet
+needs an IP address. The name is looked up when the connection opens: if its address
+changes later, set `--extudpip` again or restart the node.
 
 Example, if the computer running the client application has the IP
 `192.168.1.43`:
@@ -45,8 +49,8 @@ Example, if the computer running the client application has the IP
 --extudp on
 ```
 
-**Important:** `--extudp on` fails ("Please set EXPUDP IP first") if no valid
-IP was set beforehand with `--extudpip`. The IP also must not be identical to
+**Important:** `--extudp on` fails ("Please set --extudpip first") if no
+target was set beforehand with `--extudpip`. The target also must not be identical to
 the node's own IP.
 
 > This configuration is **independent** of the actual `"tele"` feature — it's
@@ -141,7 +145,7 @@ for the exact cause:
 
 ## 5. Quick summary
 
-1. One-time: set `--extudpip <IP>` + `--extudp on` on the node.
+1. One-time: set `--extudpip <IP or name>` + `--extudp on` on the node.
 2. From the client: send a UDP packet with the `"type":"tele"` JSON to
    `<node-IP>:1799` (only the 7 known fields: `temp`, `hum`, `press`, `temp2`,
    `qnh`, `gasres`, `co2`, as JSON numbers, not strings).

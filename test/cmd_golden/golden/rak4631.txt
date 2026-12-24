@@ -3676,16 +3676,18 @@ phone B:
   json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"","TXPOW":15}\
 ### --extudpip foo
-console A: as heltec
-console B: as heltec
-phone A: as heltec
+console A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+console B:
+  out| START CHECK:ONE:<--extudpip foo>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+phone A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
 phone B:
   out| START CHECK:ONE:<--extudpip foo>
-  save_settings()
-  extudpRequestPeerRefresh()
-  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
-  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"foo","TXPOW":15}\
-  = node_extern: "" -> "foo"
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
 ### [node_extern=192.168.68.20 node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
 console A: as heltec
 console B: as heltec
@@ -3730,6 +3732,7 @@ phone A: as heltec
 phone B: as console B
 ### [node_extern=192.168.68.20] --extudp on
 console A:
+  extudpRequestPeerRefresh()
   save_settings()
   = bEXTUDP: false -> true
   = node_sset: 0 -> 8192
@@ -3737,6 +3740,7 @@ console B:
   out| START CHECK:ONE:<--extudp on>
   out| ...RAK: --applink off first (4 Ethernet sockets)
 phone A:
+  extudpRequestPeerRefresh()
   save_settings()
   json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"192.168.68.20","TXPOW":15}\
@@ -9932,6 +9936,113 @@ phone B:
   setupMCP23017()
   out| setio cleared: all pins input, outputs off
   phone| setio cleared: all pins input, outputs off\
+### --extudpip 1.1.1.1
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudpip 1.1.1.1>
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"1.1.1.1","TXPOW":15}\
+  = node_extern: "" -> "1.1.1.1"
+### --extudpip pi.lan
+console A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+console B:
+  out| START CHECK:ONE:<--extudpip pi.lan>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+phone A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+phone B:
+  out| START CHECK:ONE:<--extudpip pi.lan>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+### --extudpip mcapp.local
+console A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+console B:
+  out| START CHECK:ONE:<--extudpip mcapp.local>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+phone A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+phone B:
+  out| START CHECK:ONE:<--extudpip mcapp.local>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+### --extudpip a23456789.b23456789.c23456789.d2345.org
+console A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+console B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d2345.org>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+phone A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+phone B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d2345.org>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
+### --extudpip a23456789.b23456789.c23456789.d23456.org
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d23456.org>
+  out| extudpip: not changed, longer than 39 characters
+  phone| extudpip: not changed, longer than 39 characters\
+### --extudpip 192.168.1.500
+console A:
+  out| extudpip: not changed, not an IP address
+console B:
+  out| START CHECK:ONE:<--extudpip 192.168.1.500>
+  out| extudpip: not changed, not an IP address
+phone A:
+  out| extudpip: not changed, not an IP address
+  phone| extudpip: not changed, not an IP address\
+phone B:
+  out| START CHECK:ONE:<--extudpip 192.168.1.500>
+  out| extudpip: not changed, not an IP address
+  phone| extudpip: not changed, not an IP address\
+### --extudpip  192.0.2.9 
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudpip  192.0.2.9 >
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"192.0.2.9","TXPOW":15}\
+  = node_extern: "" -> "192.0.2.9"
+### [node_extern=none] --extudp on
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--extudp on>
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
+### [node_extern=pi.lan] --extudp on
+console A:
+  extudpRequestPeerRefresh()
+  save_settings()
+  = bEXTUDP: false -> true
+  = node_sset: 0 -> 8192
+console B:
+  out| START CHECK:ONE:<--extudp on>
+  out| ...RAK: --applink off first (4 Ethernet sockets)
+phone A:
+  extudpRequestPeerRefresh()
+  save_settings()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"pi.lan","TXPOW":15}\
+  = bEXTUDP: false -> true
+  = node_sset: 0 -> 8192
+phone B: as console B
 ### --utcoff -12.1
 console A: as heltec
 console B:
@@ -23333,17 +23444,26 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--extudp on>
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp on 1
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--extudp on 1>
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp on abc
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--extudp on abc>
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp onx
 console A: as heltec
 console B: as heltec
@@ -23364,27 +23484,31 @@ phone B:
   json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"","TXPOW":15}\
 ### --extudpip 1
-console A: as heltec
-console B: as heltec
-phone A: as heltec
+console A:
+  out| extudpip: not changed, not an IP address
+console B:
+  out| START CHECK:ONE:<--extudpip 1>
+  out| extudpip: not changed, not an IP address
+phone A:
+  out| extudpip: not changed, not an IP address
+  phone| extudpip: not changed, not an IP address\
 phone B:
   out| START CHECK:ONE:<--extudpip 1>
-  save_settings()
-  extudpRequestPeerRefresh()
-  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
-  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"1","TXPOW":15}\
-  = node_extern: "" -> "1"
+  out| extudpip: not changed, not an IP address
+  phone| extudpip: not changed, not an IP address\
 ### --extudpip abc
-console A: as heltec
-console B: as heltec
-phone A: as heltec
+console A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+console B:
+  out| START CHECK:ONE:<--extudpip abc>
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+phone A:
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
 phone B:
   out| START CHECK:ONE:<--extudpip abc>
-  save_settings()
-  extudpRequestPeerRefresh()
-  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
-  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"abc","TXPOW":15}\
-  = node_extern: "" -> "abc"
+  out| extudpip: not changed, this board needs an IP address, it cannot look up names
+  phone| extudpip: not changed, this board needs an IP address, it cannot look up names\
 ### --extudpipx
 console A: as heltec
 console B: as heltec

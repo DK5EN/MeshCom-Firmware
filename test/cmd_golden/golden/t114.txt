@@ -6207,6 +6207,78 @@ as rak4631
 as rak4631
 ### [bMCP23017=1] --setio clear
 as rak4631
+### --extudpip 1.1.1.1
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip 1.1.1.1>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip pi.lan
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip pi.lan>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip mcapp.local
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip mcapp.local>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip a23456789.b23456789.c23456789.d2345.org
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d2345.org>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip a23456789.b23456789.c23456789.d23456.org
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d23456.org>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip 192.168.1.500
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip 192.168.1.500>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### --extudpip  192.0.2.9 
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudpip  192.0.2.9 >
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### [node_extern=none] --extudp on
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudp on>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as console B
+### [node_extern=pi.lan] --extudp on
+console A:
+  out| no ethernet in this build
+console B:
+  out| START CHECK:ONE:<--extudp on>
+  out| no ethernet in this build
+phone A: as console A
+phone B: as rak4631
 ### --utcoff -12.1
 console A: as rak4631
 console B: as rak4631
@@ -12257,24 +12329,24 @@ console A:
 console B:
   out| START CHECK:ONE:<--extudp on>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --extudp on 1
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--extudp on 1>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --extudp on abc
 console A:
   out| no ethernet in this build
 console B:
   out| START CHECK:ONE:<--extudp on abc>
   out| no ethernet in this build
-phone A: as rak4631
-phone B: as rak4631
+phone A: as console A
+phone B: as console B
 ### --extudp onx
 as rak4631
 ### --extudpip

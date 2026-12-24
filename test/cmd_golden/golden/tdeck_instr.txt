@@ -1721,6 +1721,24 @@ as tdeck
 as tdeck
 ### [bMCP23017=1] --setio clear
 as tdeck
+### --extudpip 1.1.1.1
+as tdeck
+### --extudpip pi.lan
+as tdeck
+### --extudpip mcapp.local
+as tdeck
+### --extudpip a23456789.b23456789.c23456789.d2345.org
+as tdeck
+### --extudpip a23456789.b23456789.c23456789.d23456.org
+as tdeck
+### --extudpip 192.168.1.500
+as tdeck
+### --extudpip  192.0.2.9 
+as tdeck
+### [node_extern=none] --extudp on
+as tdeck
+### [node_extern=pi.lan] --extudp on
+as tdeck
 ### --utcoff -12.1
 as tdeck
 ### --utcoff -11.9
@@ -7769,6 +7787,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -8053,6 +8072,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -8339,6 +8359,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -8623,6 +8644,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -8907,6 +8929,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -9193,6 +9216,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -9477,6 +9501,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -9761,6 +9786,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -10047,6 +10073,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server

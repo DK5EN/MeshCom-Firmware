@@ -170,6 +170,57 @@ static void test_mcpout_refusal(void)
     TEST_ASSERT_EQUAL(MCPOUT_PORT_INVALID, mcpout_check_port("", 0xFFFF, bm));
 }
 
+// #1252: what --extudpip accepts. names = the board can look up a name (ESP32).
+static const size_t CAP = 40;   // node_extern
+
+static void test_ip_and_name_are_accepted(void)
+{
+    const char *const ips[] = {"192.168.1.43", "1.1.1.1", "255.255.255.0"};
+    for (const char *s : ips)
+    {
+        TEST_ASSERT_NULL_MESSAGE(extudp_target_unusable(s, CAP, true), s);
+        TEST_ASSERT_NULL_MESSAGE(extudp_target_unusable(s, CAP, false), s);
+        TEST_ASSERT_TRUE_MESSAGE(extudp_target_set(s), s);   // "1.1.1.1" has 7 characters and was ignored
+    }
+    const char *const names[] = {"mcapp.local", "pi.lan", "pi", "node-2.example.org", "example.org.", "3com.example", "my_pi"};
+    for (const char *s : names)
+    {
+        TEST_ASSERT_NULL_MESSAGE(extudp_target_unusable(s, CAP, true), s);
+        TEST_ASSERT_NOT_NULL_MESSAGE(extudp_target_unusable(s, CAP, false), s);   // nRF52: refused on entry
+        TEST_ASSERT_TRUE_MESSAGE(extudp_target_set(s), s);
+    }
+}
+
+static void test_length_limit_is_39(void)
+{
+    const char *const n39 = "a23456789.b23456789.c23456789.d2345.org";
+    const char *const n40 = "a23456789.b23456789.c23456789.d23456.org";
+    TEST_ASSERT_EQUAL_UINT(39, strlen(n39));
+    TEST_ASSERT_EQUAL_UINT(40, strlen(n40));
+    TEST_ASSERT_NULL(extudp_target_unusable(n39, CAP, true));
+    TEST_ASSERT_EQUAL_STRING("longer than 39 characters", extudp_target_unusable(n40, CAP, true));
+}
+
+static void test_mistyped_targets_are_refused(void)
+{
+    const char *const bad[] = {"192.168.1.500", "192.168.1", "192.168.1.5:1799", "a b", "a..b", ".a", "http://pi.lan", "p\xC3\xAE.lan", "."};
+    for (const char *s : bad)
+    {
+        TEST_ASSERT_NOT_NULL_MESSAGE(extudp_target_unusable(s, CAP, true), s);
+        TEST_ASSERT_NOT_NULL_MESSAGE(extudp_target_unusable(s, CAP, false), s);
+    }
+}
+
+static void test_none_is_no_target(void)
+{
+    const char *const unset[] = {"", "none", "NONE", "off"};   // "none" is the factory value
+    for (const char *s : unset)
+        TEST_ASSERT_FALSE_MESSAGE(extudp_target_set(s), s);
+    TEST_ASSERT_FALSE(extudp_target_set(nullptr));
+    TEST_ASSERT_TRUE(extudp_target_set("none.lan"));
+    TEST_ASSERT_TRUE(extudp_target_set("non"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -186,5 +237,9 @@ int main(int, char **)
     RUN_TEST(test_chip_reset_reopen_decision);
     RUN_TEST(test_chip_reset_sequence_never_sends_on_stale_socket);
     RUN_TEST(test_mcpout_refusal);
+    RUN_TEST(test_ip_and_name_are_accepted);
+    RUN_TEST(test_length_limit_is_39);
+    RUN_TEST(test_mistyped_targets_are_refused);
+    RUN_TEST(test_none_is_no_target);
     return UNITY_END();
 }

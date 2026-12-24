@@ -568,3 +568,14 @@ volt on
 [sendHeyShot()=0] --sendhey
 [node_call=DK5EN-1 node_pingtime=60] --sendhey
 [bMCP23017=1] --setio clear
+
+# --- #1252: the ext. UDP target is an address or, on ESP32, a name
+--extudpip 1.1.1.1
+--extudpip pi.lan
+--extudpip mcapp.local
+--extudpip a23456789.b23456789.c23456789.d2345.org
+--extudpip a23456789.b23456789.c23456789.d23456.org
+--extudpip 192.168.1.500
+--extudpip  192.0.2.9 
+[node_extern=none] --extudp on
+[node_extern=pi.lan] --extudp on

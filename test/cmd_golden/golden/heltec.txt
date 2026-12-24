@@ -5360,6 +5360,7 @@ phone B:
   save_settings()
 ### [node_extern=192.168.68.20] --extudp on
 console A:
+  extudpRequestPeerRefresh()
   save_settings()
   = bEXTUDP: false -> true
   = node_sset: 4 -> 8196
@@ -5367,6 +5368,7 @@ console B:
   out| START CHECK:ONE:<--extudp on>
   save_settings()
 phone A:
+  extudpRequestPeerRefresh()
   save_settings()
   json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"192.168.68.20","TXPOW":15}\
@@ -14418,6 +14420,190 @@ phone B:
   setupMCP23017()
   out| setio cleared: all pins input, outputs off
   phone| setio cleared: all pins input, outputs off\
+### --extudpip 1.1.1.1
+console A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "1.1.1.1"
+console B:
+  out| START CHECK:ONE:<--extudpip 1.1.1.1>
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "1.1.1.1"
+phone A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"1.1.1.1","TXPOW":15}\
+  = node_extern: "" -> "1.1.1.1"
+phone B:
+  out| START CHECK:ONE:<--extudpip 1.1.1.1>
+  out| commandAction [--extudpip 1.1.1.1] ble:1
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"1.1.1.1","TXPOW":15}\
+  = node_extern: "" -> "1.1.1.1"
+### --extudpip pi.lan
+console A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "pi.lan"
+console B:
+  out| START CHECK:ONE:<--extudpip pi.lan>
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "pi.lan"
+phone A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"pi.lan","TXPOW":15}\
+  = node_extern: "" -> "pi.lan"
+phone B:
+  out| START CHECK:ONE:<--extudpip pi.lan>
+  out| commandAction [--extudpip pi.lan] ble:1
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"pi.lan","TXPOW":15}\
+  = node_extern: "" -> "pi.lan"
+### --extudpip mcapp.local
+console A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "mcapp.local"
+console B:
+  out| START CHECK:ONE:<--extudpip mcapp.local>
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "mcapp.local"
+phone A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"mcapp.local","TXPOW":15}\
+  = node_extern: "" -> "mcapp.local"
+phone B:
+  out| START CHECK:ONE:<--extudpip mcapp.local>
+  out| commandAction [--extudpip mcapp.local] ble:1
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"mcapp.local","TXPOW":15}\
+  = node_extern: "" -> "mcapp.local"
+### --extudpip a23456789.b23456789.c23456789.d2345.org
+console A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "a23456789.b23456789.c23456789.d2345.org"
+console B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d2345.org>
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "a23456789.b23456789.c23456789.d2345.org"
+phone A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"a23456789.b23456789.c23456789.d2345.org","TXPOW":15}\
+  = node_extern: "" -> "a23456789.b23456789.c23456789.d2345.org"
+phone B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d2345.org>
+  out| commandAction [--extudpip a23456789.b23456789.c23456789.d2345.org] ble:1
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"a23456789.b23456789.c23456789.d2345.org","TXPOW":15}\
+  = node_extern: "" -> "a23456789.b23456789.c23456789.d2345.org"
+### --extudpip a23456789.b23456789.c23456789.d23456.org
+console A:
+  out| extudpip: not changed, longer than 39 characters
+console B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d23456.org>
+  out| extudpip: not changed, longer than 39 characters
+phone A:
+  out| extudpip: not changed, longer than 39 characters
+  phone| extudpip: not changed, longer than 39 characters\
+phone B:
+  out| START CHECK:ONE:<--extudpip a23456789.b23456789.c23456789.d23456.org>
+  out| commandAction [--extudpip a23456789.b23456789.c23456789.d23456.org] ble:1
+  out| extudpip: not changed, longer than 39 characters
+  phone| extudpip: not changed, longer than 39 characters\
+### --extudpip 192.168.1.500
+console A:
+  out| extudpip: not changed, neither an IP address nor a name
+console B:
+  out| START CHECK:ONE:<--extudpip 192.168.1.500>
+  out| extudpip: not changed, neither an IP address nor a name
+phone A:
+  out| extudpip: not changed, neither an IP address nor a name
+  phone| extudpip: not changed, neither an IP address nor a name\
+phone B:
+  out| START CHECK:ONE:<--extudpip 192.168.1.500>
+  out| commandAction [--extudpip 192.168.1.500] ble:1
+  out| extudpip: not changed, neither an IP address nor a name
+  phone| extudpip: not changed, neither an IP address nor a name\
+### --extudpip  192.0.2.9 
+console A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "192.0.2.9"
+console B:
+  out| START CHECK:ONE:<--extudpip  192.0.2.9 >
+  save_settings()
+  extudpRequestPeerRefresh()
+  = node_extern: "" -> "192.0.2.9"
+phone A:
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"192.0.2.9","TXPOW":15}\
+  = node_extern: "" -> "192.0.2.9"
+phone B:
+  out| START CHECK:ONE:<--extudpip  192.0.2.9 >
+  out| commandAction [--extudpip  192.0.2.9] ble:1
+  save_settings()
+  extudpRequestPeerRefresh()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"192.0.2.9","TXPOW":15}\
+  = node_extern: "" -> "192.0.2.9"
+### [node_extern=none] --extudp on
+console A:
+  out| Please set --extudpip first
+console B:
+  out| START CHECK:ONE:<--extudp on>
+  out| Please set --extudpip first
+phone A:
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
+phone B:
+  out| START CHECK:ONE:<--extudp on>
+  out| commandAction [--extudp on] ble:1
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
+### [node_extern=pi.lan] --extudp on
+console A:
+  extudpRequestPeerRefresh()
+  save_settings()
+  = bEXTUDP: false -> true
+  = node_sset: 4 -> 8196
+console B:
+  out| START CHECK:ONE:<--extudp on>
+  save_settings()
+phone A:
+  extudpRequestPeerRefresh()
+  save_settings()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"pi.lan","TXPOW":15}\
+  = bEXTUDP: false -> true
+  = node_sset: 4 -> 8196
+phone B:
+  out| START CHECK:ONE:<--extudp on>
+  out| commandAction [--extudp on] ble:1
+  save_settings()
+  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
+  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"pi.lan","TXPOW":15}\
 ### --utcoff -12.1
 console A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
@@ -35664,46 +35850,46 @@ phone B:
   out| ...wrong command --extudp offx
 ### --extudp on
 console A:
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
 console B:
   out| START CHECK:ONE:<--extudp on>
-  out| 
-  out| Please set EXPUDP IP first
-phone A: as console A
+  out| Please set --extudpip first
+phone A:
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 phone B:
   out| START CHECK:ONE:<--extudp on>
   out| commandAction [--extudp on] ble:1
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp on 1
 console A:
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
 console B:
   out| START CHECK:ONE:<--extudp on 1>
-  out| 
-  out| Please set EXPUDP IP first
-phone A: as console A
+  out| Please set --extudpip first
+phone A:
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 phone B:
   out| START CHECK:ONE:<--extudp on 1>
   out| commandAction [--extudp on 1] ble:1
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp on abc
 console A:
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
 console B:
   out| START CHECK:ONE:<--extudp on abc>
-  out| 
-  out| Please set EXPUDP IP first
-phone A: as console A
+  out| Please set --extudpip first
+phone A:
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 phone B:
   out| START CHECK:ONE:<--extudp on abc>
   out| commandAction [--extudp on abc] ble:1
-  out| 
-  out| Please set EXPUDP IP first
+  out| Please set --extudpip first
+  phone| Please set --extudpip first\
 ### --extudp onx
 console A:
   out| 
@@ -35744,28 +35930,18 @@ phone B:
   json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"","TXPOW":15}\
 ### --extudpip 1
 console A:
-  save_settings()
-  extudpRequestPeerRefresh()
-  = node_extern: "" -> "1"
+  out| extudpip: not changed, neither an IP address nor a name
 console B:
   out| START CHECK:ONE:<--extudpip 1>
-  save_settings()
-  extudpRequestPeerRefresh()
-  = node_extern: "" -> "1"
+  out| extudpip: not changed, neither an IP address nor a name
 phone A:
-  save_settings()
-  extudpRequestPeerRefresh()
-  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":false,"DNS":"","SUB":"","AL":0,"ALPW":0}\
-  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":false,"EUDPIP":"1","TXPOW":15}\
-  = node_extern: "" -> "1"
+  out| extudpip: not changed, neither an IP address nor a name
+  phone| extudpip: not changed, neither an IP address nor a name\
 phone B:
   out| START CHECK:ONE:<--extudpip 1>
   out| commandAction [--extudpip 1] ble:1
-  save_settings()
-  extudpRequestPeerRefresh()
-  json| D{"TYP":"SW","SSID":"","IP":"","GW":"","AP":true,"DNS":"","SUB":"","AL":1,"ALPW":0}\
-  json| D{"TYP":"S2","OWNIP":"","OWNGW":"","OWNMS":"","OWNDNS":"","OWNNTP":"","EUDP":true,"EUDPIP":"1","TXPOW":15}\
-  = node_extern: "" -> "1"
+  out| extudpip: not changed, neither an IP address nor a name
+  phone| extudpip: not changed, neither an IP address nor a name\
 ### --extudpip abc
 console A:
   save_settings()
@@ -41375,6 +41551,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -41637,6 +41814,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -41901,6 +42079,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -42163,6 +42342,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -42425,6 +42605,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -42689,6 +42870,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -42951,6 +43133,7 @@ console A:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -43213,6 +43396,7 @@ console B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server
@@ -43477,6 +43661,7 @@ phone B:
   out| --setinet on/off        deprecated alias of --setnet inet/hamnet
   out| --extudp on/off         external UDP
   out| --extudpip a.b.c.d/none external UDP peer
+  out| --extudpip <name>       external UDP peer by DNS name
   out| --nopmother on/off      foreign DMs reach no output (ext UDP, KISS)
   out| --posprec exact|0.01|0.1|1|10  own position rounded to this step (arc minutes)
   out| --webserver on/off      web server

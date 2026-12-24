@@ -464,7 +464,13 @@ static void test_wiring_extudpip_refreshes_the_peer_only_after_storing(void)
     const char *hook = "extudpRequestPeerRefresh();";
     size_t all = 0, pos = 0;
     while ((pos = src.find(hook, pos)) != std::string::npos) { all++; pos += 5; }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)all, "expected exactly one refresh hook in the command code");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, (int)all, "expected two refresh hooks in the command code: --extudpip and --extudp on");
+    // nRF52 opens a closed socket on request only. Not for a repeated "on": that would restart a working socket.
+    const std::string on = command_handler("extudp on");
+    const size_t guard = find_after(on, "if(!bEXTUDP)", 0, "--extudp on requests a refresh even when it is already on");
+    const size_t req = find_after(on, hook, guard, "--extudp on does not request the socket");
+    TEST_ASSERT_TRUE_MESSAGE(req - guard < 80, "the request is not under the already-on check");
+    TEST_ASSERT_TRUE_MESSAGE(req < find_after(on, "bEXTUDP=true;", 0, "--extudp on does not switch on"), "the check must come before the switch");
     const size_t refuse = find_after(br, "extudp_target_reason(tv)", 0, "refusal path not found");
     const size_t refuseRet = find_after(br, "return CMD_DONE;", refuse, "refusal path has no return");
     const size_t store = find_after(br, "memcpy(meshcom_settings.node_extern, target", 0, "the target is not stored");
@@ -480,7 +486,7 @@ static void test_wiring_start_extern_udp_has_the_empty_field_gate(void)
     const std::string src = read_repo_file("src/extudp_functions.cpp");
     const std::string body = function_body(src, "void startExternUDP()\n{");
     const size_t latch = find_after(body, "if(hasExternIPaddress)", 0, "startExternUDP() lost its latched check");
-    const size_t gate = find_after(body, "if((int)strlen(meshcom_settings.node_extern) <= 7)", latch, "no empty-field gate after the latch check");
+    const size_t gate = find_after(body, "if(!extudp_target_set(meshcom_settings.node_extern))", latch, "no empty-field gate after the latch check");
     const size_t ret = find_after(body, "return;", gate, "empty-field gate does not return");
     TEST_ASSERT_TRUE_MESSAGE(ret - gate < 80, "empty-field gate does not return directly");
     TEST_ASSERT_TRUE_MESSAGE(gate < find_after(body, "extDnsResolve(", 0, "no DNS call"), "gate must precede the DNS lookup");
