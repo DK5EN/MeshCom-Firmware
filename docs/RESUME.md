@@ -13,6 +13,8 @@ first release with the new format**. State: [campaign](campaign-log-format-20261
 
 **WIFI-OFF-01 (2026-12-22):** every ESP32 board has a WiFi switch: `--wifi on/off` and "WiFi" on the setup page. Open: bench check, current measurement, upstream PR ([BACKLOG](BACKLOG.md) row).
 
+**Sync 2026-12-24: `upstream/dev` `c5d27c51` is in fork-dev.** #1449 (Christian Ammer): the LilyGo T-Connect Pro puts its display controller to sleep, not only the backlight; the same change as #1443, which #1444 had reverted. No T-Connect Pro here, so not tested on hardware.
+
 **Sync 2026-12-22: `upstream/dev` `2d81b305` is in fork-dev.** #1447 (Christian Ammer): the Heltec Wireless Tracker now puts its display controller to sleep, not only the backlight. No Wireless Tracker here, so not tested on hardware.
 
 **NRF-IDLE-01, code changed, not tested on a node (2026-12-22):** nRF52 boards no longer switch to the constant latency sleep mode at boot; the chip default LOWPWR applies. Open: bench check on DK5EN-90, upstream PR ([BACKLOG](BACKLOG.md) row).
