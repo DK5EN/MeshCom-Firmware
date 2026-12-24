@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include <gw_link_status.h>
+#include <gw_rx_role.h>
 
 #include <string>
 
@@ -337,6 +338,58 @@ void test_site_phone_server_ack_1324(void)
     assert_site_uses_alive("src/loop_functions.cpp", "set Info message send and Server reached", 2);
 }
 
+// P-0516: a gateway that lost its server acknowledges nothing and relays like a plain node. `alive` comes
+// from the real gwLinkServerAlive(), as in OnRxDone().
+static bool alive(uint32_t now) { return gwLinkServerAlive(true, true, now); }
+
+void test_p0516_ack_only_while_the_server_answers(void)
+{
+    static const struct { const char *dest; bool group; } D[] = {{"*", false}, {"262", true}, {"WLNK-1", false}, {"APRS2SOTA", false}};
+    gwLinkSetDest("inet", "srv.example");
+    for (auto &d : D)
+        TEST_ASSERT_EQUAL_MESSAGE(GW_RXACK_NONE, gwRxAck(alive(500), false, d.dest, d.group), d.dest);     // never heard yet
+    gwLinkNoteRx(1000);
+    for (auto &d : D)
+    {
+        TEST_ASSERT_EQUAL_MESSAGE(GW_RXACK_AIR, gwRxAck(alive(66000), false, d.dest, d.group), d.dest);
+        TEST_ASSERT_EQUAL_MESSAGE(GW_RXACK_NONE, gwRxAck(alive(66001), false, d.dest, d.group), d.dest);
+    }
+    TEST_ASSERT_EQUAL(GW_RXACK_PHONE, gwRxAck(alive(66000), true, "*", false));     // own message heard back
+    TEST_ASSERT_EQUAL(GW_RXACK_NONE, gwRxAck(alive(66001), true, "*", false));
+    TEST_ASSERT_EQUAL(GW_RXACK_NONE, gwRxAck(alive(66000), true, "262", true));     // unchanged: own group text, foreign DM
+    TEST_ASSERT_EQUAL(GW_RXACK_NONE, gwRxAck(alive(66000), false, "DK5EN-1", false));
+}
+
+void test_p0516_server_destinations_and_path_cap(void)
+{
+    TEST_ASSERT_TRUE(gwServerOnlyDest("WLNK-1"));
+    TEST_ASSERT_TRUE(gwServerOnlyDest("APRS2SOTA"));
+    TEST_ASSERT_TRUE(gwServerOnlyDest("100001"));
+    TEST_ASSERT_FALSE(gwServerOnlyDest("*"));
+    TEST_ASSERT_FALSE(gwPathCapped(':', 4, 4, 1));
+    TEST_ASSERT_TRUE(gwPathCapped(':', 5, 4, 1));
+    TEST_ASSERT_FALSE(gwPathCapped('!', 1, 4, 1));
+    TEST_ASSERT_TRUE(gwPathCapped('!', 2, 4, 1));
+    TEST_ASSERT_FALSE(gwPathCapped('@', 9, 4, 1));
+}
+
+// No native env builds lora_functions.cpp: pin that both blocks hang on the server, and that the upload does not
+// (otherwise nothing would be held for the time the server is back).
+void test_p0516_rx_path_wiring(void)
+{
+    const std::string src = repo_slurp("src/lora_functions.cpp");
+    const size_t def = src.find("const bool bGwServer = gwLinkServerAlive(bGATEWAY, meshcom_settings.node_hasIPaddress, millis());");
+    const size_t ack = src.find("if(bGwServer)", def);
+    const size_t kind = src.find("gwRxAck(bGwServer, checkOwnTx(aprsmsg.msg_id) >= 0, destination_call,", ack);
+    const size_t filter = src.find("if(bGwServer)", kind);
+    const size_t dest = src.find("if(gwServerOnlyDest(destination_call))", filter);
+    const size_t up = src.find("if(bGATEWAY && (!aprsmsg.msg_server || aprsmsg.payload_type == '@'))", dest);
+    TEST_ASSERT_TRUE(def != std::string::npos && ack != std::string::npos && kind != std::string::npos);
+    TEST_ASSERT_TRUE(filter != std::string::npos && dest != std::string::npos && up != std::string::npos);
+    TEST_ASSERT_TRUE(src.find("addNodeData(RcvBuffer, size, rssi, snr);", up) != std::string::npos);
+    TEST_ASSERT_TRUE(src.substr(def, up - def).find("if(bGATEWAY") == std::string::npos);
+}
+
 void test_rx_count_counts_every_frame_and_survives_dest_change(void)
 {
     TEST_ASSERT_EQUAL_UINT32(0, gwLinkRxCount());
@@ -391,6 +444,9 @@ int main(int argc, char **argv)
     RUN_TEST(test_alive_forgotten_on_reconnect);
     RUN_TEST(test_site_relay_server_flag_1324);
     RUN_TEST(test_site_phone_server_ack_1324);
+    RUN_TEST(test_p0516_ack_only_while_the_server_answers);
+    RUN_TEST(test_p0516_server_destinations_and_path_cap);
+    RUN_TEST(test_p0516_rx_path_wiring);
     RUN_TEST(test_rx_count_counts_every_frame_and_survives_dest_change);
     return UNITY_END();
 }

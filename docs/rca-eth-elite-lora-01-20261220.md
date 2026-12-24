@@ -12,6 +12,8 @@ Status 2026-12-20, checked at `ba8a9558` and upstream `7d03c848` (tag `v4.41a.12
 
 ## Finding 1: GPIO16 is assigned twice (confirmed in the code)
 
+**Fixed in the code on 2026-12-24 (`ETH_RST_PIN -1`), not tested on hardware: no board here.** The report itself stays open.
+
 `variants/T-ETH-ELITE_1262/configuration.h` sets `ETH_RST_PIN 16` and `RADIO_BUSY_PIN 16`. LilyGO's pin list (`examples/ETHOTA/utilities.h` in LilyGO-T-ETH-Series) and Meshtastic's `t-eth-elite` variant both have `ETH_RST_PIN -1` and BUSY on 16.
 
 - **Path:** `EspETH::initethDHCP()` (`src/esp32/esp32_eth.cpp`) passes the pin to `ETH.begin()`. ETHClass2 hands it to the W5500 driver as `reset_gpio_num`. The driver makes it an output, pulses it low and leaves it high (read in ESP-IDF v4.4.7; the version in our framework package was not compared).
