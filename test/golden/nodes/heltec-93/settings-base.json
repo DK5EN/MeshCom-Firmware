@@ -111,8 +111,7 @@
       "node_spstep": "0.025",
       "node_spsamp": "2048",
       "node_bfakt": "0"
-    },
-    "crc32": "bff250ba"
+    }
   },
   "_masked": {
     "note": "credentials replaced; NOT restorable, do not POST to a node",

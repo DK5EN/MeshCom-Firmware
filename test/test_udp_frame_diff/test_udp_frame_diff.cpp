@@ -23,6 +23,9 @@
 // frame builders are static symbols of that file, so it is #included with its
 // main() renamed. Its own cases are compiled but not run here.
 //
+// Not compared: a text that holds ":ack" or ":rej" without being an acknowledgement (FNK-05). The
+// frozen handlers took it for one, the live one shows it as text; the twin test covers that.
+//
 // Whitelist (every class is counted, asserted exercised, reported by the last
 // test; a pair may carry several classes, which are then stripped one by one and
 // everything left must be equal):
@@ -31,7 +34,6 @@
 //            vetoed (NOPOS, unconfigured source, known own tx): ring slot + stat_newid +1, the id
 //            present in the ring only on the live side
 //   D3       nRF52: one more DISPLAYTEXT sink call (the `!bGATEWAY` guard is gone), text GATE
-//   D4       nRF52 store-node hook order (classify before / after the {NNN cut)
 //   D5       a datagram shorter than 4 bytes / a 4-byte GATE no longer depends on the slab behind
 //            it: scenarios with a stale tail; the live handler must give the same result for the
 //            stale and for a zeroed tail, and the reference is the frozen handler on the zeroed
@@ -358,7 +360,7 @@ struct Tally
 {
     int pairs = 0;
     int identical = 0;
-    int d1 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, c7 = 0, reorder = 0;   // pairs carrying the class
+    int d1 = 0, d2 = 0, d3 = 0, d5 = 0, c7 = 0, reorder = 0;   // pairs carrying the class
     int d5_pairs = 0;                                                   // stale-slab pairs run
     long sinks_compared = 0;
     long sections_compared = 0;
@@ -376,7 +378,7 @@ static Tally T;
 
 static std::string sink_name(const std::string &line) { return line.substr(0, line.find('\t')); }
 
-struct Tags { bool d1 = false, d2 = false, d3 = false, d4 = false, c7 = false, reorder = false; };
+struct Tags { bool d1 = false, d2 = false, d3 = false, c7 = false, reorder = false; };
 
 static bool starts_gate(const Scenario &sc)
 {
@@ -410,23 +412,6 @@ static std::string join_paths(const std::vector<std::string> &v)
     std::string t;
     for (const auto &s : v) t += s + ";";
     return t;
-}
-// D4 precondition: text GATE frame, destination a group or "*", payload holds ":ack" and "{"
-static bool d4_frame(const Scenario &sc)
-{
-    if (!gate_type_is(sc, 0x3A) || sc.bytes.size() <= 4) return false;
-    uint8_t dec[UDP_TX_BUF_SIZE + 8];
-    memset(dec, 0, sizeof(dec));
-    size_t n = sc.bytes.size() - 4;
-    if (n > UDP_TX_BUF_SIZE) n = UDP_TX_BUF_SIZE;
-    memcpy(dec, sc.bytes.data() + 4, n);
-    struct aprsMessage m;
-    initAPRS(m, 0x3A);
-    if (decodeAPRS(dec, (uint16_t)n, m) == 0) return false;
-    const char *dst = m.msg_destination_path;
-    const std::string pl = (const char *)m.msg_payload;
-    return (strcmp(dst, "*") == 0 || CheckGroup(dst) != 0) &&
-           pl.find(":ack") != std::string::npos && pl.find('{') != std::string::npos;
 }
 
 static int count_sink(const std::vector<std::string> &v, const char *name)
@@ -528,15 +513,6 @@ static std::string compare_obs(const Obs &fa, const Obs &fb, int side, const Sce
         }
     }
 
-    // D4 (nRF52): only the store-node hook sees a different payload. Reachable for a text GATE
-    // frame to a group or `*` whose payload holds both ":ack" and "{" (mboxClassify returns NONE
-    // for group / `*` otherwise); any other ms_store / ms_ack difference stays a failure.
-    if (side == 1 && d4_frame(sc) && (a.state["ms_store"] != b.state["ms_store"] || a.state["ms_ack"] != b.state["ms_ack"]))
-    {
-        tg.d4 = true;
-        for (const char *k : {"ms_store", "ms_ack"}) { a.state.erase(k); b.state.erase(k); }
-    }
-
     // C7 / REORDER (nRF52): only PRINT sink lines differ, in place and/or in the destination path
     if (side == 1 && a.sinks != b.sinks && sinks_without(a.sinks, "PRINT") == sinks_without(b.sinks, "PRINT"))
     {
@@ -621,8 +597,8 @@ static void tally_result(const std::string &r, const Tags &tg)
         if (T.failures <= 5) printf("DIFF %s\n", r.c_str());
         return;
     }
-    if (!(tg.d1 || tg.d2 || tg.d3 || tg.d4 || tg.c7 || tg.reorder)) T.identical++;
-    T.d1 += tg.d1; T.d2 += tg.d2; T.d3 += tg.d3; T.d4 += tg.d4; T.c7 += tg.c7; T.reorder += tg.reorder;
+    if (!(tg.d1 || tg.d2 || tg.d3 || tg.c7 || tg.reorder)) T.identical++;
+    T.d1 += tg.d1; T.d2 += tg.d2; T.d3 += tg.d3; T.c7 += tg.c7; T.reorder += tg.reorder;
 }
 
 static void run_pair(const Scenario &sc, int side)
@@ -756,9 +732,9 @@ static void test_diff_generated_frames(void)
     // the last two carry a destination path in front of the call (C7: the path is reset to the call)
     static const char *DEST[] = {"DK5EN-1", "*", "9", "262", "DK5EN-7", "DK5EN-4", "DK5EN-3,DK5EN-7", "DK5EN-3,DK5EN-1"};
     static const char *PAY[] = {
-        "hello{12", "x:ack3", "x:rej4", "{SET}abc", "{CET}2026-11-27 12:00:00", "{ping}", "{pong}", "{MCP}secret",
+        "hello{12", "DK5EN-9  :ack3", "DK5EN-9  :rej4", "{SET}abc", "{CET}2026-11-27 12:00:00", "{ping}", "{pong}", "{MCP}secret",
         "RM1 1791300000 status 0123456789abcdef", "RM1 1791300000 ok v=4.40a up=1 0123456789abcdef",
-        "DK5EN-9  :sto001 held", "grp:ack{5", "t:ack012{077", "x{1:ack5", "ab{12:ack034", "plain text", ""};
+        "DK5EN-9  :sto001 held", "DK5EN-9  :ack5{5", "DK5EN-9  :ack012{077", ":DK5EN-9  :ack034{12", "plain text", ""};
 
     int before = T.pairs;
     unsigned salt = 100;
@@ -881,7 +857,7 @@ static void test_diff_mutated_real_frames(void)
         memset(buf, 0, sizeof(buf));
         id++;
         static const char *DEST[] = {"DK5EN-1", "*", "9", "DK5EN-7"};
-        static const char *PAY[] = {"hello{12", "x:ack3", "t:ack012{077", "{SET}abc", "RM1 1791300000 status 0123456789abcdef", "text"};
+        static const char *PAY[] = {"hello{12", "DK5EN-9  :ack3", "DK5EN-9  :ack012{077", "{SET}abc", "RM1 1791300000 status 0123456789abcdef", "text"};
         const char type = (i % 5 == 0) ? '!' : ':';
         uint16_t len = build_gate_datagram(buf, "DK5EN-2", DEST[xs() % 4], type, PAY[xs() % 6], id);
         const unsigned m = xs() % 4;
@@ -931,8 +907,8 @@ static void test_diff_totals_and_coverage(void)
 {
     printf("DIFF-SUMMARY pairs=%d identical=%d failures=%d sinks_compared=%ld sections_compared=%ld\n",
            T.pairs, T.identical, T.failures, T.sinks_compared, T.sections_compared);
-    printf("DIFF-SUMMARY whitelist d1=%d d2=%d d3=%d d4=%d d5=%d (stale pairs %d) c7=%d reorder=%d\n",
-           T.d1, T.d2, T.d3, T.d4, T.d5, T.d5_pairs, T.c7, T.reorder);
+    printf("DIFF-SUMMARY whitelist d1=%d d2=%d d3=%d d5=%d (stale pairs %d) c7=%d reorder=%d\n",
+           T.d1, T.d2, T.d3, T.d5, T.d5_pairs, T.c7, T.reorder);
     printf("DIFF-SUMMARY per_side esp32=%d nrf52=%d zero_rejects=%d relayed=%d rm_queued=%d settings_changed=%d server_stamp=%d\n",
            T.per_side[0], T.per_side[1], T.rejected_zeros, T.relayed, T.with_rm, T.with_settings, T.with_server_stamp);
     for (const auto &kv : T.sink_kinds) printf("DIFF-SUMMARY sink %s in %d pairs\n", kv.first.c_str(), kv.second);
@@ -957,7 +933,6 @@ static void test_diff_totals_and_coverage(void)
     TEST_ASSERT_TRUE_MESSAGE(T.d1 >= 100, "D1 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.d2 >= 100, "D2 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.d3 >= 100, "D3 whitelist not exercised");
-    TEST_ASSERT_TRUE_MESSAGE(T.d4 >= 50, "D4 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.d5 >= 20, "D5 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.c7 >= 100, "C7 whitelist not exercised");
     TEST_ASSERT_TRUE_MESSAGE(T.reorder >= 500, "REORDER whitelist not exercised");

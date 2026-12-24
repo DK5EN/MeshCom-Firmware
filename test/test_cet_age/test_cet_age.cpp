@@ -517,6 +517,77 @@ void test_cet_bad_payload_skips(void)
     TEST_ASSERT_TRUE(f.have_ref);
 }
 
+// LCR-ZEI-01: a large forward step on a set clock needs two beacons that agree
+static CetGateOut bigBeacon(CetFilter *f, int32_t delta_s, uint32_t now_ms, bool now_ok = true)
+{
+    static TimeRankState s;
+    s = TimeRankState{};
+    return cetBeaconGate(&s, f, TR_NONE, true, now_ok, delta_s, now_ms);
+}
+static bool applies(const CetGateOut &o) { return o.action == CETG_FILTER && cetVerdictApplies(o.v); }
+
+static void test_big_forward_needs_two_agreeing(void)
+{
+    CetFilter f; cetFilterInit(&f); cetFilterNoteRef(&f);
+    const int32_t ten_years = 315360000L;
+    TEST_ASSERT_FALSE(applies(bigBeacon(&f, ten_years, 1000)));
+    // an unrelated wrong time does not confirm it
+    TEST_ASSERT_FALSE(applies(bigBeacon(&f, 7200, 2000)));
+    // one hour later (no expiry), the same offset within the beacon delay spread
+    TEST_ASSERT_TRUE(applies(bigBeacon(&f, 7200 - 110, 3602000UL)));
+    // two steps further apart than the beacon delay spread do not agree
+    CetFilter g; cetFilterInit(&g); cetFilterNoteRef(&g);
+    TEST_ASSERT_FALSE(applies(bigBeacon(&g, 7200, 1000)));
+    TEST_ASSERT_FALSE(applies(bigBeacon(&g, 7200 + 200, 2000)));
+    // and the next large step starts from nothing again
+    TEST_ASSERT_FALSE(applies(bigBeacon(&f, 7200, 3603000UL)));
+}
+
+static void test_big_forward_cancelled_by_normal_beacon(void)
+{
+    const int32_t normal[] = {0, 3, -20};
+    for(size_t i = 0; i < 3; i++)
+    {
+        CetFilter f; cetFilterInit(&f); cetFilterNoteRef(&f);
+        TEST_ASSERT_FALSE(applies(bigBeacon(&f, 86400, 1000)));
+        (void)bigBeacon(&f, normal[i], 2000);
+        TEST_ASSERT_FALSE(applies(bigBeacon(&f, 86400, 3000)));
+    }
+    // a higher source that holds the beacon also drops the unconfirmed step
+    CetFilter f; cetFilterInit(&f); cetFilterNoteRef(&f);
+    TEST_ASSERT_FALSE(applies(bigBeacon(&f, 86400, 1000)));
+    TimeRankState s = {};
+    (void)cetBeaconGate(&s, &f, TR_GPS, true, true, 0, 2000);
+    TEST_ASSERT_FALSE(applies(bigBeacon(&f, 86400, 3000)));
+}
+
+static void test_big_forward_limits(void)
+{
+    CetFilter f; cetFilterInit(&f);
+    TEST_ASSERT_TRUE(applies(bigBeacon(&f, 0, 1000, false)));   // unset clock: at once
+    CetFilter g; cetFilterInit(&g);
+    TEST_ASSERT_TRUE(applies(bigBeacon(&g, 86400, 1000)));      // first beacon since boot: at once
+    TEST_ASSERT_TRUE(applies(bigBeacon(&g, 600, 2000)));        // up to 10 min: at once
+    TEST_ASSERT_FALSE(applies(bigBeacon(&g, 601, 3000)));
+}
+
+// LCR-ZEI-02: ':' inside a middle path member must not hide the {CET} payload
+static void test_colon_in_path_member(void)
+{
+    uint8_t f[96];
+    const char *body = "DK5EN-1,A:B,DK5EN-90>*:{CET}2026-10-24 12:00:00";
+    const uint16_t n = (uint16_t)(6 + strlen(body));
+    memset(f, 0, sizeof(f));
+    f[0] = 0x3A;
+    memcpy(f + 6, body, strlen(body));
+    uint32_t t = 0, e = 0;
+    TEST_ASSERT_TRUE(cetEpochFromFields(2026, 10, 24, 12, 0, 0, &e));
+    TEST_ASSERT_TRUE(cetFindInFrame(f, n, &t));
+    TEST_ASSERT_EQUAL_UINT32(e, t);
+    TEST_ASSERT_TRUE(cetFrameStale(f, n, true, true, e + 3600));
+    TEST_ASSERT_FALSE(cetFrameStale(f, n, true, true, e + 1));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -556,5 +627,9 @@ int main(int, char **)
     RUN_TEST(test_rank_set_keeps_quorum);
     RUN_TEST(test_rank_note_clears_expired);
     RUN_TEST(test_cet_bad_payload_skips);
+    RUN_TEST(test_big_forward_needs_two_agreeing);
+    RUN_TEST(test_big_forward_cancelled_by_normal_beacon);
+    RUN_TEST(test_big_forward_limits);
+    RUN_TEST(test_colon_in_path_member);
     return UNITY_END();
 }

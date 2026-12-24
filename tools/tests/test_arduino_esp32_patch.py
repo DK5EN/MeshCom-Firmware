@@ -1,4 +1,4 @@
-"""AE-01..AE-03: tools/arduino_esp32_patch.py text transforms (arduino-esp32 2.0.17)."""
+"""AE-01..AE-03: tools/arduino_esp32_patch.py text transforms (arduino-esp32 2.0.17 and 2.0.14)."""
 
 import importlib.util
 import json
@@ -194,7 +194,7 @@ def test_patch_list_and_paths():
     [
         ("3.20017.241212+sha.dcc1105b", True),
         ("3.20017.0", True),
-        ("3.20014.231204", False),  # 2.0.14 (espressif32@6.5.0): anchors not verified
+        ("3.20014.231204", False),  # 2.0.14 gets the UDP patch only, not the full set
         ("3.20018.0", False),
         ("3.3.7+sha.b3b492ff", False),  # Tasmota (safeboot)
         ("3.200170.0", False),
@@ -243,6 +243,55 @@ def test_patch_if_supported_patches_the_anchor_version(tmp_path, capsys):
     assert [pid for pid, _ in done] == ["AE-01", "AE-02", "AE-02", "AE-03"]
     assert "NOT applied" not in capsys.readouterr().err
     assert AP.patch_if_supported(tmp_path) == []  # idempotent
+
+
+def test_patch_if_supported_2014_gets_the_udp_patch_only(tmp_path, capsys):
+    """BAU-05: the T-Deck envs build against 2.0.14; only parsePacket() is patched there."""
+    before = _fake_framework(tmp_path, "3.20014.231204")
+    (tmp_path / AP.UDP_REL).write_text(_synthetic(AP.UDP_PAIRS))
+    done = AP.patch_if_supported(tmp_path)
+    assert done == [("AE-02", tmp_path / AP.UDP_REL)]
+    assert "if (!probe)" in (tmp_path / AP.UDP_REL).read_text()
+    for rel in (AP.HTTP_REL, AP.CLIENT_REL, AP.DNS_REL):
+        assert (tmp_path / rel).read_text() == before[rel]
+    assert "AE-01, AE-02 (WiFiClient), AE-03 NOT applied" in capsys.readouterr().err
+    assert AP.patch_if_supported(tmp_path) == []  # second run: no write
+    (tmp_path / AP.UDP_REL).write_text("// another parsePacket\n")
+    with pytest.raises(RuntimeError, match="AE-02"):
+        AP.patch_if_supported(tmp_path)
+    assert (tmp_path / AP.UDP_REL).read_text() == "// another parsePacket\n"
+
+
+INSTALLED = {
+    "3.20014.": FRAMEWORK.with_name(FRAMEWORK.name + "@3.20014.231204"),
+    "3.20017.": FRAMEWORK,
+}
+
+
+@pytest.mark.parametrize("line", INSTALLED, ids=["2.0.14", "2.0.17"])
+def test_udp_patch_on_a_copy_of_the_installed_file(tmp_path, line):
+    """Temp copy of the real package file (the package itself is only read)."""
+    root = INSTALLED[line]
+    version = AP.framework_version(root)
+    if not version.startswith(line) or not (root / AP.UDP_REL).is_file():
+        pytest.skip(f"framework {line}x not installed at {root.name}")
+    # a build may already have patched the package: take the patch out to get the stock text
+    stock = (root / AP.UDP_REL).read_text().replace(AP.UDP_PATCHED, AP.UDP_ORIGINAL)
+    _fake_framework(tmp_path, version)
+    udp = tmp_path / AP.UDP_REL
+    udp.write_text(stock)
+    if line == "3.20017.":  # this line needs the other three targets too
+        for rel, pairs in (
+            (AP.HTTP_REL, AP.HTTP_PAIRS),
+            (AP.CLIENT_REL, AP.CLIENT_PAIRS),
+            (AP.DNS_REL, AP.DNS_PAIRS),
+        ):
+            (tmp_path / rel).write_text(_synthetic(pairs))
+    assert ("AE-02", udp) in AP.patch_if_supported(tmp_path)
+    once = udp.read_text()
+    assert once == stock.replace(AP.UDP_ORIGINAL, AP.UDP_PATCHED) != stock
+    assert AP.patch_if_supported(tmp_path) == []
+    assert udp.read_text() == once
 
 
 def test_markers_present_lists_patched_targets(tmp_path):

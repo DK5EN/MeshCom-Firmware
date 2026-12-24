@@ -107,8 +107,7 @@
       "node_pingmax": "0",
       "send_repeat_time": "0",
       "auto_join": "0"
-    },
-    "crc32": "46de9d31"
+    }
   },
   "_masked": {
     "note": "credentials replaced; NOT restorable, do not POST to a node",

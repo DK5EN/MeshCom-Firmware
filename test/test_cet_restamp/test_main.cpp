@@ -508,9 +508,29 @@ static void test_gps_backward_step_resets(void)
     TEST_ASSERT_EQUAL_UINT32(3000u, (uint32_t)GPS_STEP_RESET_MS);
 }
 
+// LCR-ZEI-02: ':' inside a middle path member must not stop the restamp
+static void test_restamp_colon_in_path_member(void)
+{
+    uint8_t b[120];
+    uint16_t n = 0;
+    b[n++] = 0x3A; b[n++] = 1; b[n++] = 2; b[n++] = 3; b[n++] = 4; b[n++] = 0x14;
+    const char *body = "DK5EN-1,A:B,DB0AAA>*:{CET}2026-10-24 12:00:00";
+    memcpy(b + n, body, strlen(body)); n += (uint16_t)strlen(body);
+    b[n++] = 0x00; b[n++] = 0x2B; b[n++] = 0x03;
+    const unsigned int s = aprsFcsSum(b, n);
+    b[n++] = (uint8_t)(s >> 8); b[n++] = (uint8_t)s;
+
+    TEST_ASSERT_TRUE(cetRestampFrame(b, n, utcMs(2026, 10, 24, 12, 0, 7, 0), 0, NULL));
+    TEST_ASSERT_TRUE(fcsOk(b, n));
+    uint32_t got = 0;
+    TEST_ASSERT_TRUE(cetFindInFrame(b, n, &got));
+    TEST_ASSERT_EQUAL_UINT32((uint32_t)(utcMs(2026, 10, 24, 12, 0, 7, 0) / 1000u), got);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_restamp_colon_in_path_member);
     RUN_TEST(test_round_trip_parse);
     RUN_TEST(test_frame_length_and_other_bytes_unchanged);
     RUN_TEST(test_fcs_matches_rx_check);

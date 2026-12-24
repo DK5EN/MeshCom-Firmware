@@ -73,6 +73,7 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_applink_state_label.py",
     "tools/tests/test_scan_num.py",
     "tools/tests/test_mc5_radio_sites.py",
+    "tools/tests/test_settings_dump_lint.py", "tools/tests/test_deckpro_ui.py",
 )
 
 FULL_GATE = (
@@ -91,6 +92,9 @@ STEP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("src/*", ("selftest", "links", "pytest_fw", "specs")),
     ("variants/*", ("selftest", "links", "pytest_fw")),
     ("lib/*", ("links",)),
+    ("lib/lvgl/*", ("pytest_fw",)),
+    ("config/lv_conf.h", ("pytest_fw",)),
+    ("test/deckpro_ui/*", ("pytest_fw",)),
     ("src/web_functions/*", ("pages", "mjs")),
     ("src/safeboot/*", ("pages",)),
     ("src/rm_commands.h", ("pages",)),
@@ -103,6 +107,7 @@ STEP_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("test/test_nbrlog/*", ("nbrlog",)),
     ("test/test_aprs_corpus/corpus.txt", ("pytest",)),
     ("test/golden/gw_servers_legacy.json", ("pytest_fw",)),
+    ("test/golden/nodes/*", ("pytest_fw",)),
     ("test/*.py", ("ruff",)),
     ("tools/*.py", ("ruff", "pytest", "selftools")),
     ("tools/*.sh", ("pytest",)),
@@ -134,6 +139,9 @@ READ_BY_A_STEP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("docs/safeboot-ota-contract.md", ("pages",)),
     ("docs/test-suite-inventory.md", ("inventory",)),
     ("docs/lora-reichweite-433mhz-x50.html", ("mjs",)),
+    ("docs/*.json", ("pytest_fw",)),  # tools/settings_dump_lint.py: exports without credentials
+    ("docs/*.log", ("pytest_fw",)),
+    ("docs/*.txt", ("pytest_fw",)),
 )
 
 INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*["<]([^">]+)[">]', re.M)

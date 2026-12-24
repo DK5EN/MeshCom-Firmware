@@ -40,7 +40,7 @@ static const ClassCase kCases[] = {
     // --- exclusions
     { "broadcast *",           "DK5EN-1", "*",      "Hallo{123",        false, false, false, true,  MBOX_NONE,  0,   0 },
     { "group dst",             "DK5EN-1", "9",      "Hallo{123",        true,  false, false, true,  MBOX_NONE,  0,   0 },
-    { ":rej reject frame",     "DK5EN-1", "DK5EN",  "Hallo :rej{123",   false, false, false, true,  MBOX_NONE,  0,   0 },
+    { ":rej reject frame",     "DK5EN-1", "DK5EN",  "DK5EN-9  :rej12{123",false,false, false, true,  MBOX_NONE,  0,   0 },
     { "{ping} control",        "DK5EN-1", "DK5EN",  "{ping}",           false, false, false, true,  MBOX_NONE,  0,   0 },
     { "{MCP} control",         "DK5EN-1", "DK5EN",  "{MCP}x{12",        false, false, false, true,  MBOX_NONE,  0,   0 },
     { "{ prefix only",         "DK5EN-1", "DK5EN",  "{1",               false, false, false, true,  MBOX_NONE,  0,   0 },
@@ -51,18 +51,26 @@ static const ClassCase kCases[] = {
     { "missing {NNN",          "DK5EN-1", "DK5EN",  "Hallo ohne tag",   false, false, false, true,  MBOX_NONE,  0,   0 },
     { "empty payload",         "DK5EN-1", "DK5EN",  "",                 false, false, false, true,  MBOX_NONE,  0,   0 },
     // --- ACK (no eligibility / group / peer / pn tests, as in OnRxDone today)
-    { "ack plain",             "DK5EN-1", "DK5EN",  "x:ack123",         false, false, false, true,  MBOX_ACK,   123, 0 },
-    { "ack not eligible",      "DK5EN-1", "DK5EN",  "x:ack77",          false, false, false, false, MBOX_ACK,   77,  0 },
-    { "ack to group",          "DK5EN-1", "9",      "x:ack9",           true,  false, false, false, MBOX_ACK,   9,   0 },
-    { "ack to broadcast",      "DK5EN-1", "*",      "x:ack5",           false, false, false, false, MBOX_ACK,   5,   0 },
-    { "ack with peer+pn",      "DK5EN-1", "DK5EN",  "x:ack88",          false, true,  true,  true,  MBOX_ACK,   88,  0 },
-    { "ack with { prefix",     "DK5EN-1", "DK5EN",  "{x:ack4",          false, false, false, true,  MBOX_ACK,   4,   0 },
-    { "ack with RM1 prefix",   "DK5EN-1", "DK5EN",  "RM1 :ack6",        false, false, false, true,  MBOX_ACK,   6,   0 },
-    { "ack no digits",         "DK5EN-1", "DK5EN",  "x:ack",            false, false, false, true,  MBOX_ACK,   0,   0 },
-    { "ack beats store tag",   "DK5EN-1", "DK5EN",  "x:ack12{34",       false, false, false, true,  MBOX_ACK,   12,  0 },
-    // :ack at index 0 is not an ack today; falls through to the DM rules.
-    { "ack at index 0",        "DK5EN-1", "DK5EN",  ":ack12{34",        false, false, false, true,  MBOX_STORE, 34,  6 },
-    { "ack at index 0 no tag", "DK5EN-1", "DK5EN",  ":ack12",           false, false, false, true,  MBOX_NONE,  0,   0 },
+    { "ack plain",             "DK5EN-1", "DK5EN",  "DK5EN-9  :ack123",  false, false, false, true,  MBOX_ACK,   123, 0 },
+    { "ack not eligible",      "DK5EN-1", "DK5EN",  "DK5EN-9  :ack77",   false, false, false, false, MBOX_ACK,   77,  0 },
+    { "ack to group",          "DK5EN-1", "9",      "DK5EN-9  :ack9",    true,  false, false, false, MBOX_ACK,   9,   0 },
+    { "ack to broadcast",      "DK5EN-1", "*",      "DK5EN-9  :ack5",    false, false, false, false, MBOX_ACK,   5,   0 },
+    { "ack with peer+pn",      "DK5EN-1", "DK5EN",  "DK5EN-9  :ack88",   false, true,  true,  true,  MBOX_ACK,   88,  0 },
+    { "ack bridge form",       "DK5EN-1", "DK5EN",  ":DK5EN-9  :ack206", false, false, false, true,  MBOX_ACK,   206, 0 },
+    { "ack five digits",       "DK5EN-1", "DK5EN",  "DK5EN-9  :ack28100",false, false, false, true,  MBOX_ACK,   28100, 0 },
+    { "ack unpadded call",     "DK5EN-1", "DK5EN",  "DK5EN-9:ack42",     false, false, false, true,  MBOX_ACK,   42,  0 },
+    { "ack beats store tag",   "DK5EN-1", "DK5EN",  "DK5EN-9  :ack12{34",false, false, false, true,  MBOX_ACK,   12,  0 },
+    // FNK-05, changed on purpose: the tag counts only behind a callsign field
+    // and with a number. Text that only mentions ":ack" / ":rej" is a normal
+    // message again (it was taken as an ack, or not stored, before).
+    { "quoted :ack is text",   "DK5EN-1", "DK5EN",  "kam :ack035 an?{34",false, false, false, true,  MBOX_STORE, 34,  15 },
+    { "quoted :rej is text",   "DK5EN-1", "DK5EN",  "Hallo :rej{123",    false, false, false, true,  MBOX_STORE, 123, 10 },
+    { "quoted, no tag",        "DK5EN-1", "DK5EN",  "x:ack123",          false, false, false, true,  MBOX_NONE,  0,   0 },
+    { "ack with { prefix",     "DK5EN-1", "DK5EN",  "{x:ack4",           false, false, false, true,  MBOX_NONE,  0,   0 },
+    { "ack with RM1 prefix",   "DK5EN-1", "DK5EN",  "RM1 :ack6",         false, false, false, true,  MBOX_NONE,  0,   0 },
+    { "ack no digits",         "DK5EN-1", "DK5EN",  "DK5EN-9  :ack",     false, false, false, true,  MBOX_NONE,  0,   0 },
+    { "ack at index 0",        "DK5EN-1", "DK5EN",  ":ack12{34",         false, false, false, true,  MBOX_STORE, 34,  6 },
+    { "ack at index 0 no tag", "DK5EN-1", "DK5EN",  ":ack12",            false, false, false, true,  MBOX_NONE,  0,   0 },
     // --- WLNK-1 / APRS2SOTA service calls
     { "a: ack to WLNK-1",      "HB9VQQ-1","WLNK-1", "ack1944",          false, false, false, true,  MBOX_ACK,   1944, 0 },
     { "a: ack0007 zero-padded", "HB9VQQ-1","WLNK-1", "ack0007",          false, false, false, true,  MBOX_ACK,   7,   0 },

@@ -16,6 +16,7 @@
 
 #include <Arduino.h>
 #include <regex_functions.h>
+#include <Regexp.h>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -223,6 +224,76 @@ static void test_via_kanonische_form(void)
     TEST_ASSERT_EQUAL_STRING("", viaCanonical(String("  ")).c_str());
 }
 
+// ------------------------------------------------ own callsign, nine character limit
+
+// meshcom_settings.node_call holds nine characters. A longer own call is refused
+// in every branch of normalizeOwnCall(), never cut: "DL10ABC-12" cut to nine
+// would be "DL10ABC-1", another station.
+static void test_own_call_over_nine_characters_is_refused_unchanged(void)
+{
+    static const char *const tooLong[] = {
+        "DL10ABC-12",   // base over six characters
+        "OE100ABC-1",   // same, would be stored as "OE100ABC-"
+        "OE100ABCDE",   // no SSID
+        "A-12345678",   // base under three
+        "ABCDEF-123",   // base without a digit
+        "OE1/AB-123",   // base with another character
+        "OE1ABC-1AB",   // SSID not a number
+        "OE1ABC-123",   // canonical form still too long
+    };
+
+    for (const char *call : tooLong)
+    {
+        String s(call);
+        TEST_ASSERT_FALSE_MESSAGE(normalizeOwnCall(s), call);
+        TEST_ASSERT_EQUAL_STRING(call, s.c_str());
+    }
+}
+
+static void test_own_call_up_to_nine_characters_still_passes(void)
+{
+    static const char *const same[] = {
+        "*", "H", "HG", "TEST", "TESTER", "WLNK-1", "APRS2SOTA", "OE2YOTA-1",
+        "XX0XXX-99", "DL10ABC-1", "DL1ABC-12",
+    };
+
+    for (const char *call : same)
+    {
+        String s(call);
+        TEST_ASSERT_TRUE_MESSAGE(normalizeOwnCall(s), call);
+        TEST_ASSERT_EQUAL_STRING(call, s.c_str());
+    }
+
+    // the limit applies to the canonical form
+    String s("DL1ABC-001");
+    TEST_ASSERT_TRUE(normalizeOwnCall(s));
+    TEST_ASSERT_EQUAL_STRING("DL1ABC-1", s.c_str());
+
+    // checkRegexCall() also judges received frames and has no length limit
+    TEST_ASSERT_TRUE(checkRegexCall("DL10ABC-12"));
+}
+
+// --------------------------------------------------------- matcher error path
+
+// The error exit of the matcher returns through the jump buffer of its own
+// MatchState; a second object must be unaffected.
+static void test_malformed_pattern_returns_error_code(void)
+{
+    char target[] = "OE1KBC";
+    char bad[] = "(OE";
+    char unclosed[] = "[A-Z";
+    char good[] = "^OE";
+
+    MatchState a(target);
+    MatchState b(target);
+
+    TEST_ASSERT_EQUAL_INT(REGEXP_MATCHED, b.Match(good));
+    TEST_ASSERT_EQUAL_INT(ERR_MALFORMED_PATTERN_ENDS_WITH_RH_SQUARE_BRACKET, (signed char)a.Match(unclosed));
+    (void)a.Match(bad);   // unfinished capture: must return, not crash
+    TEST_ASSERT_EQUAL_INT(REGEXP_MATCHED, b.GetResult());
+    TEST_ASSERT_EQUAL_INT(REGEXP_MATCHED, a.Match(good));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -250,6 +321,10 @@ int main(int, char **)
     RUN_TEST(test_via_lehnt_leere_eintraege_ab);
     RUN_TEST(test_via_lehnt_sondermarken_und_ueberlaenge_ab);
     RUN_TEST(test_via_kanonische_form);
+
+    RUN_TEST(test_own_call_over_nine_characters_is_refused_unchanged);
+    RUN_TEST(test_own_call_up_to_nine_characters_still_passes);
+    RUN_TEST(test_malformed_pattern_returns_error_code);
 
     return UNITY_END();
 }

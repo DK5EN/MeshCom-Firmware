@@ -2281,7 +2281,7 @@ static void test_agreement_ack_phone_frame_attribution_on_both(void)
     // Destination == own node_call, NOT "*" (which would force iAckPos back
     // to 0 before the ack branch is even reached); payload carries ":ack"
     // at a position > 0.
-    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack3", 0x7007);
+    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack3", 0x7007);
 
     const char *attribution = "DK5EN-9";
     uint16_t expected_len = (uint16_t)(7 + strlen(attribution));
@@ -2327,7 +2327,7 @@ static void test_regression_server_ack_own_dm_stops_ring_on_both(void)
     memset(tmpl, 0, sizeof(tmpl));
     // Destination == own node_call, NOT "*"; payload carries ":ack" at a
     // position > 0, same shape as the DR-09 attribution test above.
-    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack7", 0x7207);
+    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack7", 0x7207);
 
     uint32_t expected_msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (7 & 0x3FF);
 
@@ -2401,7 +2401,7 @@ static void test_regression_server_ack_own_dm_counts_ack_and_rtt_once_on_both(vo
 {
     uint8_t tmpl[BUF_CAP];
     memset(tmpl, 0, sizeof(tmpl));
-    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack7", 0x7207);
+    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack7", 0x7207);
 
     uint32_t expected_msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (7 & 0x3FF);
 
@@ -2474,11 +2474,8 @@ static void test_regression_server_ack_own_dm_counts_ack_and_rtt_once_on_both(vo
 // DM-17 (soak 2026-09-28 advisor item): a `:rej` reply for an own DM entered the
 // ACK branch and fed dmStatNoteAck(), so it counted as ack= and took the RTT
 // sample (and consumed the send-table entry, so the real :ack later counted
-// nothing). Only `:ack` may count. The payload is "abc7:rej7": the ACK branch
-// takes the id from a fixed offset (iAckPos+4, which is 3 for a :rej), so the
-// head "abc" puts the digit 7 at that offset and the branch reads NNN 7 on both
-// the current offset and a corrected one. Red without the `iAckPos > 0` gate in
-// udp_frame.cpp (peer_ack 1 and rtt[0] 1 after the
+// nothing). Only `:ack` may count. Red without the ack.kind == ACK_TEXT_ACK gate
+// in udp_frame.cpp (peer_ack 1 and rtt[0] 1 after the
 // :rej). The LoRa call site (lora_functions.cpp) is not built in this env and
 // carries the same gate.
 // Web GUI tick fix (docs/webgui-ack-ticks-verdict-20261004.md, advisor
@@ -2490,7 +2487,7 @@ static void test_regression_server_late_ack_upgrades_status_row_on_both(void)
 {
     uint8_t tmpl[BUF_CAP];
     memset(tmpl, 0, sizeof(tmpl));
-    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack7", 0x7207);
+    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack7", 0x7207);
     uint32_t expected_msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (7 & 0x3FF);
 
     for (int side = 0; side < 2; side++)
@@ -2517,11 +2514,11 @@ static void test_regression_server_rej_own_dm_counts_nothing_on_both(void)
 {
     uint8_t rejTmpl[BUF_CAP];
     memset(rejTmpl, 0, sizeof(rejTmpl));
-    uint16_t rejLen = build_gate_datagram(rejTmpl, "DK5EN-9", "DK5EN-1", ':', "abc7:rej7", 0x7207);
+    uint16_t rejLen = build_gate_datagram(rejTmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :rej7", 0x7207);
 
     uint8_t ackTmpl[BUF_CAP];
     memset(ackTmpl, 0, sizeof(ackTmpl));
-    uint16_t ackLen = build_gate_datagram(ackTmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack7", 0x7208);
+    uint16_t ackLen = build_gate_datagram(ackTmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack7", 0x7208);
 
     uint32_t expected_msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (7 & 0x3FF);
 
@@ -2752,7 +2749,7 @@ static void test_agreement_server_ack_for_held_pm_reaches_msgstore_on_both(void)
         const char *name = side ? "nrf52" : "esp32";
         char msg[120];
 
-        ms_feed(side, "DK5EN-92", "DK5EN-14", "x:ack123", 0x5103);
+        ms_feed(side, "DK5EN-92", "DK5EN-14", "DK5EN-9  :ack123", 0x5103);
 
         snprintf(msg, sizeof(msg), "%s: server :ack123 must call msgstoreOnAck once", name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_ms_ack.size(), msg);
@@ -2761,6 +2758,21 @@ static void test_agreement_server_ack_for_held_pm_reaches_msgstore_on_both(void)
         TEST_ASSERT_EQUAL_UINT16(123, g_ms_ack[0].nnn);
         snprintf(msg, sizeof(msg), "%s: an ack must not store", name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_ms_store.size(), msg);
+    }
+}
+
+// FNK-05: a DM that only quotes an ack is a text. It is stored for the held
+// receiver like any other DM and acknowledges nothing.
+static void test_agreement_quoted_ack_is_a_text_on_both(void)
+{
+    for (int side = MS_FIRST_SIDE; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+
+        ms_feed(side, "DK5EN-92", "DK5EN-14", "saw :ack035 twice{124", 0x5104);
+
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_ms_ack.size(), name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_ms_store.size(), name);
     }
 }
 
@@ -2853,7 +2865,7 @@ static void test_agreement_extudp_ack_json_mirrors_ble_ack_on_both(void)
     // considered and withdrawn).
     uint8_t tmpl[BUF_CAP];
     memset(tmpl, 0, sizeof(tmpl));
-    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "x:ack3", 0x7107);
+    uint16_t len = build_gate_datagram(tmpl, "DK5EN-9", "DK5EN-1", ':', "DK5EN-9  :ack3", 0x7107);
 
     const char *attribution = "DK5EN-9";
     // msg_counter = ((_GW_ID & 0x3FFFFF) << 10) | (iAckId & 0x3FF); iAckId=3
@@ -3742,7 +3754,7 @@ static void test_agreement_gw_third_party_dm_not_handed_to_phone_on_both(void)
         TEST_ASSERT_EQUAL_INT_MESSAGE(depth0 + 1, txRingDepth(), msg);
 
         recorder_reset();
-        feed_gw(side, "DK5EN-3", ':', "x:ack12", 0x7402 + (uint32_t)side * 4);
+        feed_gw(side, "DK5EN-3", ':', "DK5EN-9  :ack12", 0x7402 + (uint32_t)side * 4);
         snprintf(msg, sizeof(msg), "%s: third-party ack must not reach the phone", name);
         TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_ble.size(), msg);
 
@@ -3881,7 +3893,7 @@ static void test_regression_d3_gateway_nrf_shows_server_text_like_esp32(void)
         {"DM {MCP}",            "DK5EN-1", "{MCP}secret", 1},
         {"own group 262",       "262",     "grp text{045", 1},
         {"star text",           "*",       "all text",    1},
-        {"DM ack (control)",    "DK5EN-1", "x:ack3",      0},
+        {"DM ack (control)",    "DK5EN-1", "DK5EN-9  :ack3",      0},
     };
     for (int gw = 0; gw < 2; gw++)
         for (int side = 0; side < 2; side++)
@@ -4060,6 +4072,7 @@ int main(int, char **)
     RUN_TEST(test_regression_server_pm_to_sibling_ssid_is_stored_on_both);
     RUN_TEST(test_agreement_server_pm_with_own_call_in_path_not_stored_on_both);
     RUN_TEST(test_agreement_server_ack_for_held_pm_reaches_msgstore_on_both);
+    RUN_TEST(test_agreement_quoted_ack_is_a_text_on_both);
     RUN_TEST(test_agreement_server_pm_pn_repeat_not_stored_on_both);
     RUN_TEST(test_agreement_server_frames_outside_the_mailbox_make_no_call_on_both);
     RUN_TEST(test_agreement_server_pm_to_exact_own_call_not_stored_on_both);

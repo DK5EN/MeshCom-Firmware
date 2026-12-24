@@ -93,17 +93,16 @@ jobs:
       #   python3 tools/resource_watch.py update --log build.log --build-dir .pio/build
       run: python3 tools/resource_watch.py gate --log "$RUNNER_TEMP/build.log" --build-dir .pio/build --summary "$GITHUB_STEP_SUMMARY"
 
-    - name: Convert RAK to UF2
-      run: "wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2conv.py && wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2families.json && python3 uf2conv.py .pio/build/wiscore_rak4631/firmware.hex -c -o .pio/build/wiscore_rak4631/wiscore_rak4631.uf2 -f 0xADA52840"
-
-    - name: Convert HELTEC_T114 to UF2
-      run: "wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2conv.py && wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2families.json && python3 uf2conv.py .pio/build/heltec_t114/firmware.hex -c -o .pio/build/heltec_t114/heltec_t114.uf2 -f 0xADA52840"
-
-    - name: Convert T_ECHO to UF2
-      run: "wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2conv.py && wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2families.json && python3 uf2conv.py .pio/build/t_echo/firmware.hex -c -o .pio/build/t_echo/t_echo.uf2 -f 0xADA52840"
-
-    - name: Convert FAKETEC_V4 to UF2
-      run: "wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2conv.py && wget https://raw.githubusercontent.com/microsoft/uf2/refs/heads/master/utils/uf2families.json && python3 uf2conv.py .pio/build/faketec_v4/firmware.hex -c -o .pio/build/faketec_v4/faketec_v4.uf2 -f 0xADA52840"
+    - name: Convert nRF52 to UF2
+      # uf2conv.py comes from the installed nRF52 framework package (pinned by platformio.ini),
+      # the same copy tools/pages_flasher.py uses: nothing is downloaded and run in this job.
+      run: |
+        set -e
+        conv="$HOME/.platformio/packages/framework-arduinoadafruitnrf52/tools/uf2conv/uf2conv.py"
+        [ -f "$conv" ] || { echo "::error::uf2conv.py missing: $conv"; exit 1; }
+        for env in wiscore_rak4631 heltec_t114 t_echo faketec_v4; do
+          python3 "$conv" ".pio/build/$env/firmware.hex" -c -f 0xADA52840 -o ".pio/build/$env/$env.uf2"
+        done
 
     - name: Rename Files
       run: |

@@ -297,7 +297,7 @@ the history sections above; **use the 09-16 pair for any re-run.**
 symptom is "fields revert to defaults" cannot be detected by a field that is
 already at its default, so four distinctive values were set before the
 baseline was captured: `node_name=Martin-W3`, `node_atxt=W3-BENCH-RAK90`,
-`node_utcof=2`, `bt_code=424242`.
+`node_utcof=2`, `bt_code=<masked>`.
 
 **Set them one command per session.** Eleven `--set*` commands sent ~1 s apart
 in one session reset the node to factory defaults mid-sequence (callsign back
@@ -442,7 +442,7 @@ does not trigger one, so the downgrade-then-upgrade was forced: official
 `v4.35t` (`wiscore_rak4631.uf2`, published 2026-09-10, the pre-cutover
 raw-blit `save_settings()`) flashed onto `DK5EN-90`, then the `W3c`+fix build
 on top. The downgrade preserved every seeded value on its own -- callsign,
-`node_utcof` 2, `bt_code` 424242, `node_atxt`, `node_name`, webserver on -- so
+`node_utcof` 2, `bt_code` <masked>, `node_atxt`, `node_name`, webserver on -- so
 the "before" for this run is a genuine official-firmware export
 (`rak90-config-20260916-official-pre.json`, layout 20260724, 103 keys).
 

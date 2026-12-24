@@ -57,6 +57,43 @@ static void test_leading_space_is_skipped()
     TEST_ASSERT_EQUAL_DOUBLE(1.5, cmdArgDouble("  1.5"));
 }
 
+// "nan" and "inf" parse with strtod but are no setting: once stored, the battery
+// value stayed "nan" until a restart.
+static void test_nan_and_inf_are_not_numbers()
+{
+    static const char *const bad[] = {"nan", "NaN", "-nan", "inf", "-inf", "infinity", " nan", "1e999", "-1e999"};
+
+    for (const char *arg : bad)
+    {
+        bool ok = true;
+        TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(0.0, cmdArgDouble(arg, &ok), arg);
+        TEST_ASSERT_FALSE_MESSAGE(ok, arg);
+
+        double d = 9.0;
+        TEST_ASSERT_FALSE_MESSAGE(cmdArgDbl(arg, &d), arg);
+
+        float kept = 1.5f, seen = 9.0f;
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CMD_SET_NAN, cmdStoreFloat(arg, &kept, 1.0, 0.0, &seen), arg);   // no range
+        TEST_ASSERT_EQUAL_FLOAT_MESSAGE(1.5f, kept, arg);
+    }
+}
+
+// A finite double can still overflow the float the setting is stored in.
+static void test_float_overflow_is_not_a_number()
+{
+    float f = 9.0f;
+    TEST_ASSERT_FALSE(cmdArgFloat("1e39", &f));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, f);
+
+    float kept = 1.5f, seen = 9.0f;
+    TEST_ASSERT_EQUAL_INT(CMD_SET_NAN, cmdStoreFloat("-1e39", &kept, 1.0, 0.0, &seen));
+    TEST_ASSERT_EQUAL_FLOAT(1.5f, kept);
+
+    // the large documented battery factor form stays valid
+    TEST_ASSERT_TRUE(cmdArgFloat("99123.456", &f));
+    TEST_ASSERT_EQUAL_FLOAT(99123.456f, f);
+}
+
 static void test_trailing_junk_still_yields_the_leading_number()
 {
     TEST_ASSERT_EQUAL_INT(12, (int)cmdArgLong("12abc"));   // as sscanf("%d") did
@@ -3219,6 +3256,8 @@ int main(int, char **)
     RUN_TEST(test_web_setup_gpio_rung_source_pins);
     RUN_TEST(test_a_non_numeric_argument_is_zero_not_leftover);
     RUN_TEST(test_leading_space_is_skipped);
+    RUN_TEST(test_nan_and_inf_are_not_numbers);
+    RUN_TEST(test_float_overflow_is_not_a_number);
     RUN_TEST(test_trailing_junk_still_yields_the_leading_number);
     RUN_TEST(test_percent_i_keeps_its_auto_base);
     RUN_TEST(test_cmd_arg_wrappers_report_failure_and_still_set_out);

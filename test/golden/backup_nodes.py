@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -43,15 +44,22 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MASKED_DIR = REPO_ROOT / "test" / "golden" / "nodes"
 DEFAULT_VAULT = Path.home() / "MeshCom-bench-backups"
 
-# Every field whose value is a credential. Masked in the committed copy.
-SECRET_KEYS = (
-    "node_pwd",      # AP password
-    "node_lpwd",     # WiFi password of the joined network
-    "node_webpwd",   # web GUI password
-    "node_passwd",   # node password
-    "bt_code",       # BLE pairing code
-    "node_bpin",     # BLE PIN
-)
+# Every field whose value is a credential, masked in the committed copy. The
+# firmware's dump mask is the one list; node_bpin is a button pin, not a secret.
+SECRET_HEADER = REPO_ROOT / "src" / "settings_dump_mask.h"
+
+
+def secret_keys(header: Path = SECRET_HEADER) -> Tuple[str, ...]:
+    """The keys of kSettingsDumpSecretKeys; raises rather than return none."""
+    table = re.search(r"kSettingsDumpSecretKeys\[\]\s*=\s*\{(.*?)\n\};",
+                      header.read_text(encoding="utf-8"), re.S)
+    rows = re.findall(r'^\s*"(\w+)"', table.group(1), re.M) if table else []
+    if not rows:
+        raise RuntimeError(f"no secret key table in {header}")
+    return tuple(rows)
+
+
+SECRET_KEYS = secret_keys()
 
 # Per-node facts that are not secret but differ by node; kept, because the
 # whole point of the committed copy is to show what each node was set to.
@@ -70,9 +78,12 @@ def fetch(ip: str, timeout: float = 20.0) -> Dict[str, Any]:
 
 
 def mask(config: Dict[str, Any]) -> Dict[str, Any]:
-    """A committable copy: every credential replaced, nothing else touched."""
+    """A committable copy: every credential replaced, the checksum dropped."""
     out = json.loads(json.dumps(config))          # deep copy, no aliasing
-    settings = out.get("meshcom_config", {}).get("settings", {})
+    # crc32 covers the unmasked values, so it would let a guess be checked.
+    out.pop("crc32", None)
+    out.get("meshcom_config", {}).pop("crc32", None)
+    settings = settings_of(out)
     masked: List[str] = []
     for key in SECRET_KEYS:
         if settings.get(key):                      # empty stays empty: that is
@@ -132,10 +143,13 @@ def verify_masked(root: Path = MASKED_DIR) -> List[str]:
         doc = json.loads(path.read_text())
         if "_masked" not in doc:
             problems.append(f"{path}: no _masked marker -- is this an unmasked backup?")
+        for holder in (doc, doc.get("meshcom_config", {})):
+            if holder.get("crc32", MASK_TOKEN) != MASK_TOKEN:
+                problems.append(f"{path}: crc32 of the unmasked content is still there")
         settings = settings_of(doc)
         for key in SECRET_KEYS:
             value = settings.get(key, "")
-            if value not in ("", MASK_TOKEN):
+            if value not in ("", "0", MASK_TOKEN):
                 problems.append(f"{path}: {key} holds a live value")
     return problems
 

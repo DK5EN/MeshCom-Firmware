@@ -325,13 +325,13 @@ stage2() {
         tools test
     if sel pytest; then
         run_step "pytest tools/bench tools/tests tools/mock tools/gps" stage2-pytest \
-            uv run --quiet --with pytest --with pytest-xdist --with markdown-it-py==3.0.0 pytest -q -rs \
+            uv run --quiet --with pytest --with pytest-xdist --with markdown-it-py==3.0.0 --with pyyaml==6.0.2 pytest -q -rs \
             -n "${PYTEST_WORKERS:-8}" tools/bench tools/tests tools/mock tools/gps
     elif sel pytest_fw; then
         # The pytest files that read firmware sources, build configuration or build patches.
         # shellcheck disable=SC2086
         run_step "pytest firmware subset" stage2-pytest \
-            uv run --quiet --with pytest --with pytest-xdist --with markdown-it-py==3.0.0 pytest -q -rs \
+            uv run --quiet --with pytest --with pytest-xdist --with markdown-it-py==3.0.0 --with pyyaml==6.0.2 pytest -q -rs \
             -n "${PYTEST_WORKERS:-8}" $REG_SEL_PYTEST_FW
     fi
     sel wiredoc && run_step "wire doc HTML up to date" stage2-wire-doc-html \

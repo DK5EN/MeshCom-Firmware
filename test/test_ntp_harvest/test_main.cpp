@@ -100,12 +100,17 @@ struct FakeUdp : public UDP
 
 static const IPAddress kServer(162, 159, 200, 1);
 
+static FakeUdp *g_udp = nullptr;
+
 // NTP reply with transmit timestamp == secs (seconds since 1900)
 static void makeReply(uint8_t *pkt, unsigned long secsSince1900, uint8_t stratum = 2, uint8_t mode = 4)
 {
     memset(pkt, 0, NTP_ASYNC_PACKET_SIZE);
     pkt[0] = (uint8_t)((0 << 6) | (4 << 3) | mode);
     pkt[1] = stratum;
+    // a server copies the request's transmit timestamp into the originate field
+    if(g_udp && g_udp->lastLen >= NTP_ASYNC_PACKET_SIZE)
+        memcpy(pkt + 24, g_udp->lastPayload + 40, 8);
     pkt[40] = (uint8_t)(secsSince1900 >> 24);
     pkt[41] = (uint8_t)(secsSince1900 >> 16);
     pkt[42] = (uint8_t)(secsSince1900 >> 8);
@@ -116,7 +121,6 @@ static void makeReply(uint8_t *pkt, unsigned long secsSince1900, uint8_t stratum
 static const unsigned long kUnix = 1787011200UL;
 static const unsigned long kNtp  = kUnix + 2208988800UL;
 
-static FakeUdp *g_udp = nullptr;
 static NtpAsync *g_ntp = nullptr;
 
 void setUp(void)

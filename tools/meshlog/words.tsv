@@ -29,7 +29,7 @@ clock.cet	res	apply drop hold restamp skip
 clock.cet	what	gw_rx restamp rx tx
 clock.cet	why	back bad_payload band first fwd no_src quorum rank
 clock.fail	what	ntp pcf8563 rtc
-clock.fail	why	kod lost_power not_found timeout tx
+clock.fail	why	echo kod lost_power not_found timeout tx
 clock.ntp	res	fail ok
 clock.set	res	reject
 clock.skip	why	format

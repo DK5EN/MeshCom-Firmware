@@ -47,12 +47,17 @@ struct FakeUdp : public UDP
 
 static const IPAddress kServer(162, 159, 200, 1);
 
+static FakeUdp *g_udp = nullptr;
+
 // NTP-Antwort mit transmit timestamp == secs (Sekunden seit 1900)
 static void makeReply(uint8_t *pkt, unsigned long secsSince1900, uint8_t stratum = 2, uint8_t mode = 4)
 {
     memset(pkt, 0, NTP_ASYNC_PACKET_SIZE);
     pkt[0] = (uint8_t)((0 << 6) | (4 << 3) | mode);
     pkt[1] = stratum;
+    // a server copies the request's transmit timestamp into the originate field
+    if(g_udp && g_udp->lastLen >= NTP_ASYNC_PACKET_SIZE)
+        memcpy(pkt + 24, g_udp->lastPayload + 40, 8);
     pkt[40] = (uint8_t)(secsSince1900 >> 24);
     pkt[41] = (uint8_t)(secsSince1900 >> 16);
     pkt[42] = (uint8_t)(secsSince1900 >> 8);
@@ -63,7 +68,6 @@ static void makeReply(uint8_t *pkt, unsigned long secsSince1900, uint8_t stratum
 static const unsigned long kUnix = 1787011200UL;
 static const unsigned long kNtp  = kUnix + 2208988800UL;
 
-static FakeUdp *g_udp = nullptr;
 static NtpAsync *g_ntp = nullptr;
 
 void setUp(void)
@@ -252,7 +256,8 @@ static void test_serverwechsel_fragt_sofort_neu(void)
 
     // die alte Quelle darf die Uhr jetzt nicht mehr stellen
     makeReply(reply, kNtp + 1000);
-    TEST_ASSERT_FALSE(g_ntp->tryConsume(kServer, NTP_ASYNC_SERVER_PORT, reply, sizeof(reply)));
+    TEST_ASSERT_TRUE(g_ntp->tryConsume(kServer, NTP_ASYNC_SERVER_PORT, reply, sizeof(reply)));
+    TEST_ASSERT_EQUAL_UINT32(kUnix, (uint32_t)g_ntp->getEpochTime());
 }
 
 static void test_ohne_server_wird_nicht_gesendet(void)
@@ -269,6 +274,81 @@ static void test_ohne_server_wird_nicht_gesendet(void)
     TEST_ASSERT_FALSE(ntp.isTimeSet());
 }
 
+// LCR-ZEI-03: only an answer to the last request sets the clock. A refused NTP reply is
+// still reported as handled, else the callers hand it to the gateway parser.
+static void offer(const uint8_t *reply, IPAddress from = kServer)
+{
+    TEST_ASSERT_TRUE(g_ntp->tryConsume(from, NTP_ASYNC_SERVER_PORT, reply, NTP_ASYNC_PACKET_SIZE));
+}
+
+static void test_antwort_ohne_anfrage_wird_verworfen(void)
+{
+    uint8_t reply[NTP_ASYNC_PACKET_SIZE];
+    makeReply(reply, kNtp);             // nothing sent yet, originate = 0
+    offer(reply);
+    TEST_ASSERT_FALSE(g_ntp->isTimeSet());
+}
+
+static void test_antwort_ohne_server_wird_verworfen(void)
+{
+    FakeUdp udp;
+    NtpAsync ntp(udp);
+    ntp.begin();                        // server name not resolved yet
+    uint8_t reply[NTP_ASYNC_PACKET_SIZE];
+    makeReply(reply, kNtp);
+    TEST_ASSERT_TRUE(ntp.tryConsume(IPAddress(10, 0, 0, 1), NTP_ASYNC_SERVER_PORT, reply, sizeof(reply)));
+    TEST_ASSERT_FALSE(ntp.isTimeSet());
+}
+
+static void test_falsches_echo_wird_verworfen(void)
+{
+    g_ntp->loop();
+    uint8_t reply[NTP_ASYNC_PACKET_SIZE];
+    makeReply(reply, kNtp);
+    reply[31] ^= 0x01;
+    offer(reply);
+    TEST_ASSERT_FALSE(g_ntp->isTimeSet());
+    TEST_ASSERT_TRUE(g_ntp->isPending());   // the real reply is still awaited
+
+    reply[1] = 0;                           // forged kiss-of-death changes nothing either
+    offer(reply);
+    TEST_ASSERT_TRUE(g_ntp->isPending());
+
+    makeReply(reply, kNtp);
+    offer(reply);
+    TEST_ASSERT_TRUE(g_ntp->isTimeSet());
+}
+
+static void test_spaete_antwort_zaehlt_einmal(void)
+{
+    g_ntp->loop();
+    uint8_t reply[NTP_ASYNC_PACKET_SIZE];
+    makeReply(reply, kNtp);
+    mc_test_advance_millis(4000);
+    g_ntp->loop();                          // timeout
+    offer(reply);
+    TEST_ASSERT_TRUE(g_ntp->isTimeSet());
+    TEST_ASSERT_EQUAL_UINT32(kUnix, (uint32_t)g_ntp->getEpochTime());
+
+    mc_test_advance_millis(100000);
+    offer(reply);                           // replayed: the clock does not jump back
+    TEST_ASSERT_EQUAL_UINT32(kUnix + 100UL, (uint32_t)g_ntp->getEpochTime());
+}
+
+static void test_alte_anfrage_gilt_nicht_mehr(void)
+{
+    g_ntp->loop();
+    uint8_t first[NTP_ASYNC_PACKET_SIZE];
+    makeReply(first, kNtp);
+    mc_test_advance_millis(3000);
+    g_ntp->loop();                          // timeout
+    mc_test_advance_millis(5001);
+    g_ntp->loop();                          // second request
+    TEST_ASSERT_EQUAL_INT(2, g_udp->packetsSent);
+    offer(first);
+    TEST_ASSERT_FALSE(g_ntp->isTimeSet());
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -282,5 +362,10 @@ int main(int, char **)
     RUN_TEST(test_nach_erfolg_erst_nach_dem_intervall_wieder);
     RUN_TEST(test_serverwechsel_fragt_sofort_neu);
     RUN_TEST(test_ohne_server_wird_nicht_gesendet);
+    RUN_TEST(test_antwort_ohne_anfrage_wird_verworfen);
+    RUN_TEST(test_antwort_ohne_server_wird_verworfen);
+    RUN_TEST(test_falsches_echo_wird_verworfen);
+    RUN_TEST(test_spaete_antwort_zaehlt_einmal);
+    RUN_TEST(test_alte_anfrage_gilt_nicht_mehr);
     return UNITY_END();
 }

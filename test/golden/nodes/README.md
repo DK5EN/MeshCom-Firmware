@@ -14,7 +14,8 @@ The node's `GET /config.json` export carries live credentials in plaintext —
 the WiFi password, the AP password, the web password and the BLE pairing code.
 The restorable backups therefore live **outside the repository**, in
 `~/MeshCom-bench-backups/` (mode 600). What is committed here is a masked copy:
-every credential replaced with `<masked>`, everything else untouched, so a
+every credential replaced with `<masked>` and the export's `crc32` removed (it
+covers the unmasked values), everything else untouched, so a
 before/after settings diff stays reviewable and the field set is on record.
 
 Do not `POST` these files back to a node. `python3 test/golden/backup_nodes.py
