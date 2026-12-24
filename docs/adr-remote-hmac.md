@@ -20,7 +20,8 @@ requirements:
 
 - authenticated: only a holder of a shared secret can cause an effect,
 - replay-safe without a clock (a RAK without Ethernet and a Heltec without GPS or RTC may have none),
-- a closed, small command set that cannot reach credentials, flash wipe or update paths,
+- a closed, small command set that cannot reach credentials or flash wipe (firmware update only
+  through `upd`, see Allowlist),
 - runs on ESP32 and nRF52, in the loop task only (no crypto, no printf and no flash write in RX context
   on nRF52),
 - legal as amateur radio traffic: the frames stay readable.
@@ -80,9 +81,11 @@ mode as `ok chgled=<mode>[ rm]`, `rm` marking an active override; an override is
 write restore the stored mode, and the BLE `CHGLED` key keeps reporting the stored value during an override);
 `net` (no arguments, read-only network summary); `upd` (read) / `upd check` / `upd go <tag>` (auto-update, `err unsupported`
 without it). The extended read and write commands (`radio`, `sens`, `txq`, `mbox`, `maxhop`, `mh`, `name`, `atxt`, `pos`)
-are listed in the amendments below; the full reference of all 25 commands is `docs/rm1-commands.md`. Never reachable, whatever the tag: `cleanflash`, `ota-update`, `dfu`, `deepsleep`,
+are listed in the amendments below; the full command reference is `docs/rm1-commands.md`. Never reachable, whatever the tag: `cleanflash`, `ota-update`, `dfu`, `deepsleep`,
 `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`,
-`autoupdate`, `rm`, `stor`, and any argument containing `--`, `;`, `{` or `%`.
+`autoupdate`, `rm`, `stor`, and any argument containing `--`, `;`, `{` or `%`. `updchan` is refused
+as a command name; builds with `MC_AU_DEV_CHANNEL` (the fork releases) set the update channel with
+`upd chan prod|dev`.
 
 ### Verdicts and markers
 
@@ -129,6 +132,9 @@ not), `[RM];cached;ctr;<n>[;suppressed]`, `[RM];sync;ctr;<hwm>`, `[RM];reboot`,
 ### Replay handling
 
 - The counter must exceed the persisted high-water mark. A captured frame is useless after execution.
+  A command that got no reply may never have reached the node and then stays valid until the node
+  accepts a higher counter: after "no answer" send any newer command, for example `status`. A `sync`
+  does not do that.
 - **Lost-reply recovery:** the same counter with the same valid tag within 10 min (`RM_CACHE_MS`)
   re-sends the cached reply and does not execute again. The cache is RAM only. At most one cached
   reply per 10 s, so a sniffed valid frame re-injected inside the window cannot turn the node into a
@@ -181,7 +187,7 @@ a settings restore, a config import or a BLE settings write can never rewind it.
   are untouched.
 - The lockout DoS above and the relay-copy replay count are documented behaviour, not defects.
 - Not covered: a gateway/internet path (RM-D6; superseded 2026-10-06, see Amendments), reply retries beyond the normal PN ladder (RM-D4),
-  commands that change credentials or update the firmware.
+  commands that change credentials.
 
 ## Amendments 2026-10-06 (extended commands, docs/rm-gui/extended-commands-concept.md)
 

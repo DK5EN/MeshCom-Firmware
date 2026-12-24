@@ -59,7 +59,7 @@ The gap is narrower: an RM reply is the answer to an authenticated command that 
 
 Why D2 over C: D2 is deterministic. The reply enqueues in the same call, under the same lock, so a steady ACK flood cannot win the race against it. C keeps polling a ring that a flood refills faster than the poll.
 
-Why D2 is safe against abuse: a reply exists only after an authenticated command (`rmCheck()` verdicts `RM_OK`, `RM_REFUSED`, `RM_CACHED`, `RM_SYNC`); every reject is silent (`src/rm_runtime.cpp:764-767`). Without the key nobody can make the node evict an ACK.
+Why D2 is safe against abuse: a reply exists only after an authenticated command (`rmCheck()` verdicts `RM_OK`, `RM_REFUSED`, `RM_CACHED`, `RM_SYNC`); every reject is silent (`src/rm_runtime.cpp:764-767`). Without the key nobody can create a new command, but a recorded `sync` or cached command frame sent again is answered (at most one sync reply and one cached reply per 10 s), and such a reply can evict an ACK too.
 
 ## Recommendation
 

@@ -498,6 +498,10 @@ decision, not a fix.
 > **STATUS 2026-08-18 — AKZEPTIERT (Maintainer-Entscheidung).**
 > Das Lizenzrisiko wird angenommen, kein Aenderungsauftrag daraus abgeleitet. Der Befund
 > bleibt technisch gueltig und ist hier unveraendert dokumentiert.
+>
+> **Ergaenzung 2026-12-24 (Maintainer-Entscheidung):** Die Ausnahme gilt auch fuer `src/safeboot/`
+> (`main.cpp` traegt `GPL-3.0-or-later`, `ElegantOTA.h` nennt Autor und Version, aber keine Lizenz)
+> und fuer `src/GFX_Root/` (GPL-3.0-Text in `license_GFX_Root.txt`).
 
 ### N-12 — `FLASH_VERSION` neither migrates nor resets — **Teil-FIX (`14e826b8`), Struct-Vereinheitlichung bleibt offen** — High
 

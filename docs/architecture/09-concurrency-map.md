@@ -60,8 +60,12 @@ Notes:
 FreeRTOS config: `configUSE_PREEMPTION=1`, **`configUSE_TIME_SLICING=0`**, `configMAX_PRIORITIES=5`,
 `configTICK_RATE_HZ=1024`
 (`framework-arduinoadafruitnrf52/cores/nRF5/freertos/config/FreeRTOSConfig.h:50,68,56,55`).
-With time-slicing off, **equal-priority tasks never round-robin on the tick** — a switch between
-them happens only on an explicit yield or a block.
+With time-slicing off, the tick alone does not rotate equal-priority tasks. **That does not mean
+they switch only when the running task yields or blocks** (corrected 2026-12-24, read from the
+kernel source, not measured): a task of equal or higher priority that wakes from a timed wait forces
+a switch (`freertos/Source/tasks.c:2694-2700`), and every switch takes the _next_ ready task of the
+top priority (`:150-165`). `loop()` can therefore lose the CPU to the `LORA` task at any
+instruction.
 
 | Context                                                                                                                    | Core   | Prio                                | Stack                          | Entry point                                                                                                                                      | What wakes it                     |
 | -------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
@@ -99,8 +103,10 @@ them happens only on an explicit yield or a block.
 > (`libFrameworkArduino.a(main.cpp.o)`) is created with the same `[sp,#0] = 1` and `r2 = 1024`. The
 > Bluefruit `Callback` task (`AdaCallback.c.o`) is created with `[sp,#0] = 2`.
 >
-> **Consequence:** the `LORA` task cannot preempt `loop()` at an arbitrary instruction. It runs only
-> when the loop blocks or yields. The genuinely preempting radio context is the **FreeRTOS timer
+> **Consequence (corrected 2026-12-24):** waking the `LORA` task does not by itself preempt
+> `loop()`, but any later context switch can hand it the CPU while `loop()` is in the middle of a
+> sequence (§1.2). Code that shares data with it needs a lock even without a yield in between. The
+> directly preempting radio context is the **FreeRTOS timer
 > service task at priority 2**, which runs the SX126x timeout callbacks and, through
 > `RadioBgIrqProcess()`, the complete `RadioEvents` dispatch — including `OnRxDone` — on a **1 KB
 > stack**. See §2 and F2-21.
@@ -130,8 +136,9 @@ ESP32 exposure is four NimBLE connection flags plus the ISR flag pair. Everythin
 path that carries an atomic, a `volatile` or a spinlock is paying for nothing.
 
 **On nRF52 the same code is genuinely concurrent, but through a different door than assumed.** The
-`LORA` task shares priority 1 with `loop()` and time-slicing is off, so it interleaves with the loop
-only at yield points. Those exist — `yield()` after every `loop()` iteration
+`LORA` task shares priority 1 with `loop()`. Time-slicing is off, but the two can still interleave at
+any instruction (§1.2), so a yield-free sequence is not protected. Explicit yield points come on top —
+`yield()` after every `loop()` iteration
 (`cores/nRF5/main.cpp:68-69`), `delay()` → `vTaskDelay()` (`cores/nRF5/delay.c:33-48`), blocking
 semaphore takes, and — the one that matters inside the ring enqueue sequences — **`Serial.printf`,
 which calls `yield()` whenever the TinyUSB CDC write FIFO is full**
@@ -284,7 +291,7 @@ tear-free. It does not stop two contexts from loading the **same** value.
    the loop mid-`memcpy` — no yield needed, this is priority preemption.
 3. `RadioOnRxTimeoutIrq` (`radio.cpp:1299`) calls `RadioBgIrqProcess()` (`:1310`). `IrqFired` is
    `true` — a DIO1 edge arrived, but the `LORA` task is priority 1 and never got the CPU because it
-   does not preempt the equal-priority loop. `IRQ_RX_DONE` is set, so `RadioEvents->RxDone()` →
+   had not been switched to yet: its wake-up alone does not preempt the equal-priority loop. `IRQ_RX_DONE` is set, so `RadioEvents->RxDone()` →
    `OnRxDone` runs **inside the timer task**.
 4. `OnRxDone` decides to relay: `lora_functions.cpp:1221` `memset(ringBuffer[iWrite],0,…)` — also
    slot 5 — writes the relay frame, then `addTxRingEntry("rx_relay")` (`:1238`) sets
@@ -299,8 +306,8 @@ goes on the air as a malformed APRS frame with a corrupted source path, which ne
 before it fails to decode. Slot 6 is enqueued with a priority derived from stale bytes.
 `stat_queue_hwm` and the `queued` computation are both wrong.
 
-**Second path (`LORA` task, priority 1).** Reachable only through a yield inside the sequence. Both
-enqueue sequences contain one: `loop_functions.cpp:3482` (`printfdeb` under `bDisplayRetx`, between
+**Second path (`LORA` task, priority 1).** Reachable through any context switch inside the sequence
+(§1.2), most reliably through a yield. Both enqueue sequences contain one: `loop_functions.cpp:3482` (`printfdeb` under `bDisplayRetx`, between
 the slot writes and `addTxRingEntry`) and `lora_functions.cpp:1232-1237` (`printfdeb` under
 `bLORADEBUG`, same position). `Serial.printf` calls `yield()` when the TinyUSB CDC write FIFO is
 full (`Adafruit_USBD_CDC.cpp:253`), and `yield()` is `taskYIELD()` (`rtos.cpp:75-82`), which
@@ -548,6 +555,12 @@ change". Correct for `gps_functions.cpp`; `gKeyNum` is the same pattern and was 
 **Fix.** `volatile uint8_t gKeyNum` (single core: sufficient), or an atomic exchange.
 
 ### F2-19 — nRF52: the `bSPI_ETH_Active` SPI-bus guard is advisory — **Low-Med**
+
+> **CLOSED 2026-12-24, no defect: there is no shared bus.** The radio runs on SPIM2, pins 43-45
+> (`SX126x-Arduino` `RAK4630_MOD.cpp:9`); the Ethernet chip runs on `SPI`, which is SPIM3 by default
+> (`SPI.cpp:272, 285`), pins 3/29/30 (`variants/wiscore_rak4631/variant.h:127-129`). Read from the
+> sources, not measured. The text below assumes one bus and is kept as the record. The guard stays
+> in the code: other effects of removing it have not been examined.
 
 `src/lora_functions.cpp:114-115`, `:341-345`, `:2022`, `:2029-2032`;
 `src/nrf52/nrf52_main.cpp:1882`, `:1894-1895`, `:2279-2283`, `:2304-2324`.
@@ -797,7 +810,7 @@ against `1ba101f4`, before the rebase onto `upstream/dev`; `git diff --stat 1ba1
 | nRF52: the callbacks run in the SX126x `"LORA"` FreeRTOS task                                          | **Re-verified**         | `RadioEvents` wired `nrf52_main.cpp:942-949` (report: `:939-946`); task created `board.cpp:498`; DIO1 ISR body `radio.cpp:1338-1356` is `IrqFired = true; xSemaphoreGiveFromISR(_lora_sem, …)`.                                                                                                               |
 | nRF52: that task runs **at priority 2 and preempts `loop()` at priority 1**                            | **REFUTED**             | `board.cpp:44-45` defines `TASK_PRIO_NORMAL` as a macro `1`, shadowing the core's enum (`rtos.h:59`) because `#ifndef` sees no macro. Object code confirms: `start_lora_task` passes `[sp,#0] = 1`. Loop task is also 1. `configUSE_TIME_SLICING = 0`. **Both docs 01 and 08 (C-01) state this incorrectly.** |
 | nRF52: the radio callbacks nevertheless preempt the loop                                               | **True, new mechanism** | Via the FreeRTOS **timer service task at priority 2**: `RadioOnRxTimeoutIrq`/`RadioOnTxTimeoutIrq` (`radio.cpp:1283`, `:1299`, registered `:598-599`) call `RadioBgIrqProcess()`, which dispatches the full `RadioEvents` set. New finding F2-21.                                                             |
-| nRF52: `LORA` and Bluefruit callback tasks "round-robin between themselves (`configUSE_TIME_SLICING`)" | **REFUTED**             | `FreeRTOSConfig.h:68` sets `configUSE_TIME_SLICING 0`. Equal-priority tasks do **not** round-robin; they switch only on an explicit yield or block.                                                                                                                                                           |
+| nRF52: `LORA` and Bluefruit callback tasks "round-robin between themselves (`configUSE_TIME_SLICING`)" | **REFUTED**             | `FreeRTOSConfig.h:68` sets `configUSE_TIME_SLICING 0`. The tick does not rotate them, but any context switch can (§1.2).                                                                                                                                                                                      |
 | Core pinning: `-DARDUINO_RUNNING_CORE=1`, `-DARDUINO_EVENT_RUNNING_CORE=1`                             | **Re-verified**         | `espressif32@6.13.0/boards/heltec_wifi_lora_32_V3.json:11-12`; `platformio.ini:165` pins the platform to `espressif32@^6.13.0`.                                                                                                                                                                               |
 | `CONFIG_BT_NIMBLE_PINNED_TO_CORE` is 0                                                                 | **Re-verified**         | `NimBLE-Arduino/src/nimconfig.h:195-196`, not overridden in `platformio.ini` (which sets only `MAX_CONNECTIONS`, `MAX_BONDS`, `MAX_CCCDS`, role disables, `HOST_TASK_STACK_SIZE=3072`, `MSYS1_BLOCK_COUNT`, `:183-189`).                                                                                      |
 | `scanFlag` has zero readers and zero writers                                                           | **Re-verified**         | `grep -rn scanFlag src/` returns its definition (`esp32_main.cpp:473`) and one 2026-05-08 audit note. Nothing else.                                                                                                                                                                                           |
@@ -880,7 +893,8 @@ against `1ba101f4`, before the rebase onto `upstream/dev`; `git diff --stat 1ba1
 3. **[08 §2 N-14](08-defect-catalogue.md)** — cites `lora_functions.cpp:1169` and
    `loop_functions.cpp:3219`; both are pre-rebase (`:1221` and `:3464`). The description "the `LORA`
    task preempts `loop_task` mid-`memcpy`" needs the F2-4 §4 correction: at equal priority the
-   `LORA` task cannot preempt; the timer task can, and the `LORA` task needs a yield point.
+   `LORA` task does not preempt by waking; the timer task does, and the `LORA` task gets the CPU at
+   the next context switch or yield.
 4. **[08 §2 N-15](08-defect-catalogue.md)** — cites `api_functions.cpp:254`; the correct file is
    `nrf52_ble.cpp:254`.
 5. **[08 §2 N-16](08-defect-catalogue.md)** — cites `lora_functions.cpp:1685`, `:1726`, `:1787`;

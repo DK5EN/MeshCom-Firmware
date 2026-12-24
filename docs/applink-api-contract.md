@@ -61,7 +61,8 @@ node -> app   {"t":"ok","mtu":257,"caps":["bye","status","resume"],"boot":314159
 - `mac` = HMAC-SHA256(key = node password, message = `"MCAPPLINK1"` (ASCII, 10 bytes) followed by
   the 16 raw nonce bytes), lower-case hex.
 - Node password = `--passwd` (`node_passwd`, at most 14 characters, trailing spaces stripped). The
-  same secret protects the net console (2323) and KISS (8001). The prefix `MCAPPLINK1` keeps an
+  same secret protects the net console (2323) and, only with `--kiss auth on` (off by default),
+  KISS (8001). The prefix `MCAPPLINK1` keeps an
   AppLink answer from being usable as a console or KISS answer, and the other way round.
 - The node compares in constant time.
 - `call`, `fw`, `hw` before login let the app show which node it reached. They reveal nothing the

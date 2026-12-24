@@ -123,7 +123,7 @@ rm.fail	why	no_stats save
 rm.peer	what	forget stale unlock
 rm.reject	why	blocked cached disabled format lockout ok rate refused replay sync tag
 rm.reply	res	got send_fail
-rm.reply	why	build
+rm.reply	why	build old
 rm.send	res	send_fail
 rm.sync	why	suppressed
 rx.debug	what	ack_hash ascii bad_type crc crc_payload err_payload last_hop no_decode rx_error src_call

@@ -16,7 +16,8 @@
     } while (0)
 
 // TCA8418 key numbers: a press is 129..163, the release of the same key 1..35
-enum Key { K_I = 3, K_T = 6, K_R = 7, K_E = 8, K_BACKSPACE = 11, K_H = 15, K_ALT = 30, K_CAP = 35 };
+// K_1 is the W key, which gives '1' on the SYM layer
+enum Key { K_I = 3, K_T = 6, K_R = 7, K_E = 8, K_1 = 9, K_BACKSPACE = 11, K_L = 12, K_H = 15, K_ALT = 30, K_CAP = 35 };
 
 static lv_point_t s_touch;
 static bool s_touch_down;

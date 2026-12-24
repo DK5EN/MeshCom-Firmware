@@ -30,9 +30,9 @@ BMESH_ALLOWLIST = {
     "mc5_radio.cpp": 1,  # MC5-ROUTE-01: through meshTxAllowed(MESH_TX_FOREIGN_RELAY), targeted frames
     "nrf52/nrf52_main.cpp": 1,
     "rm_runtime.cpp": 1,
-    "t-deck-pro/ui_deckpro.cpp": 3,
+    "t-deck-pro/ui_deckpro.cpp": 1,  # 3 -> 1: the WEBSERVER and WIFIAP boxes showed the mesh switch
     "t-deck/lv_obj_functions.cpp": 1,
-    "via_functions.cpp": 11,  # 14 -> 11: the debug prints that showed bMESH are gone (LOG-FORMAT-01)
+    "via_functions.cpp": 10,  # 11 -> 10: a comment; 14 -> 11: the debug prints that showed bMESH are gone (LOG-FORMAT-01)
     "web_functions/web_page_info.cpp": 1,  # BL-01-FU: dead "HN report: auto" block removed 2026-11-08 (2 -> 1 + 1: pages split out of web_functions.cpp, WEB-UI-02)
     "web_functions/web_page_setup.cpp": 1,
     "web_functions/web_setup.cpp": 3,

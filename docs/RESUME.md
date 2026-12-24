@@ -1,5 +1,7 @@
 # RESUME -- pick up here
 
+**Resume here (2026-12-24, evening): robustness campaign finished in code, four waves on fork-dev, plus the field reports P-0404, P-0469, P-0489, P-0516, P-0546, P-0547, P-0549 and P-0550.** Everything users notice is in the top section of the [release journal](release-journal.md); open points are in [BACKLOG](BACKLOG.md), section "Reports from the Italian group". Full host gate green (6,259 Unity cases). Not on hardware: T-Deck Pro, T5 e-paper, T-ETH Elite. Before the next release: correct the public FAQ on ping and TRACK mode, publish the corrected pages (PR history, 160 s retry time in the protocol page), check the `T-ETH Elite` pin fix with a tester. A long run for P-0551 is on DK5EN-91 since 2026-12-24 16:06: do not open its USB port before the result is read.
+
 **LOG-FORMAT-01 (2026-12-23, running): one structured log format.** Every log line of the firmware is converted, on branch
 `log-format` (not merged, not pushed; bench run on DK5EN-90, -14 and -92 done). RAK4631 4 KB smaller, ESP32 boards 11 to 17 KB. Our log tools read
 old and new, public description: [log-format.md](log-format.md). Next: MCProxy and its web interface **before the

@@ -149,8 +149,8 @@ Defaults: text messages start with `max_hop` 4, positions with 2
 Plain 16-bit **byte sum** (not a CRC): sum of all frame bytes from offset 0
 up to and **including** the HW and MOD bytes, stored big-endian
 (`decodeAPRS()`/`aprsFcsSum()` decode, `encodeAPRS()` encode). Frames failing
-the FCS check are discarded silently unless they originate from the node
-itself.
+the FCS check are always discarded; for a frame whose last path call is the
+node's own, only the debug drop line is suppressed.
 
 ### 1.4 Path and destination
 
@@ -259,15 +259,15 @@ Some `0x3A` text payloads are control traffic, not chat. The receiving node
 consumes them in `sendDisplayText()` (`src/loop_functions.cpp`) and marks them no-retransmission
 (ring status `0xFF`):
 
-| Prefix                     | Meaning                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{CET}YYYY-MM-DD HH:MM:SS` | Server time sync. Accepted only when the node has no RTC, no GPS fix and no valid NTP time; years ≤ 2023 are ignored.                                         |
-| `{SET}N;M;`                | Server sets the node's hop budgets: `max_hop_text` and `max_hop_pos`, parsed `%d;%d;`.                                                                        |
-| `{MCP}…` / `{mcp}…`        | Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own `msg_id & 0x3FF`, a password checked against `node_passwd`, and `A | B<n> ON/OFF`mapped to`--setout`. |
-| `{ping}` / `{pong}`        | Connectivity test with RSSI/SNR display echo.                                                                                                                 |
-| `:ackNNN` / `:rejNNN`      | Text-level acknowledgement (§1.5).                                                                                                                            |
-| `RM1 <ctr> <cmd> <tag>`    | Authenticated remote-management command DM to the exact own call (§1.9). Never shown, never stored.                                                           |
-| `:stoNNN`                  | Store-node custody notice (§2.3.1).                                                                                                                           |
+| Prefix                     | Meaning                                                                                                                                                                                                                                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{CET}YYYY-MM-DD HH:MM:SS` | Server time sync. Accepted only when the node has no RTC, no GPS fix and no valid NTP time; years ≤ 2023 are ignored.                                                                                                                                                                                       |
+| `{SET}N;M;`                | Server sets the node's text hop budget `max_hop_text` = `N`: production firmware takes 1..6, any other value leaves it unchanged, and ignores the position field `M` (`max_hop_pos`).                                                                                                                       |
+| `{MCP}…` / `{mcp}…`        | Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own `msg_id & 0x3FF`, a password checked against `node_passwd`, and `A<n>` or `B<n>` with `ON`/`OFF`. The mapping to `--setout` is inverted: `ON` runs `--setout <pin> off`, anything else runs `--setout <pin> on`. |
+| `{ping}` / `{pong}`        | Connectivity test with RSSI/SNR display echo.                                                                                                                                                                                                                                                               |
+| `:ackNNN` / `:rejNNN`      | Text-level acknowledgement (§1.5).                                                                                                                                                                                                                                                                          |
+| `RM1 <ctr> <cmd> <tag>`    | Authenticated remote-management command DM to the exact own call (§1.9). Never shown, never stored.                                                                                                                                                                                                         |
+| `:stoNNN`                  | Store-node custody notice (§2.3.1).                                                                                                                                                                                                                                                                         |
 
 ### 1.8 Position comment tail: the `/X=` key space
 
@@ -313,7 +313,7 @@ can never contain `#` (`--setname`, `command_functions.cpp` strips it before
 truncation), so the last-`#` split is unambiguous for names this firmware
 writes — spaces in the name are fine.
 
-#### 1.8.2 The 17 keys
+#### 1.8.2 The keys
 
 One `snprintf` per key into its own small buffer, then concatenated in a
 fixed order (§1.8.3) into a single tail string. "Branch" is which half of
@@ -387,38 +387,23 @@ Once the admin has saved the position frame builder (`node_posvals` set), the fr
 
 #### 1.8.4 Decoder tolerance
 
-`decodeAPRSPOS()` reads **14 of the 17** keys — `/R=`, `/U=`, `/I=` have no
-scan loop and are silently ignored on receive, even though the same
-firmware emits them. Scan order (independent of the encoder's emission
-order, since each key has its own forward scan over the whole payload):
-
-```
-B  A  P  H  T  O  F  Q  G  N  C  V  Y  D
-```
+`decodeAPRSPOS()` reads every key of §1.8.2, including `/R=`, `/S=`, `/U=`
+and `/I=`. It locates the keys in one pass over the payload after the symbol
+character, so their order does not matter; for a key that occurs twice the
+first occurrence counts.
 
 Per-key notes:
 
-- Each numeric key's value is read into a 25-byte buffer with a 6-or-7
-  character cap (`ipt > 6` cuts the scan; `decode_text[25]` is never
-  overrun) — `/A=`, `/B=`, `/P=`, `/H=`, `/T=`, `/O=`, `/F=`, `/Q=`, `/G=`,
-  `/C=`, `/V=` all share this shape.
-- `/N` is matched only as `/N` immediately followed by a digit `1`-`9`
-  (`decodeAPRSPOS()`) — a leading `0` (never emitted by the encoder, since it only
-  writes `/N` when `incnt > 0`) would not match at all. The value itself is
-  capped at 3 characters.
-- `/D=` requires **exactly 8 characters**, each `0` or `1`
-  (`decodeAPRSPOS()`); 7, 9+, or any non-binary character leaves `aprspos.din`
-  empty rather than accepting a partial value. 9+ data bytes set an
-  overflow flag instead of being copied, so a long garbage token cannot
-  overrun the 25-byte scratch buffer.
-- `/Y=`'s scan loop (`decodeAPRSPOS()`) is not preceded by a `memset` of
-  `decode_text` the way every other loop is — it can read a stale digit
-  left over from the `/V=` scan directly above it if `/Y=` itself is absent
-  or short. Not a §1.8 fix, just a decode caveat worth knowing before
-  trusting `aprspos.telemetry`.
-- All 14 decoded keys are found independent of their position in the
-  string and independent of each other's presence — the 14 loops each
-  scan the full payload from `istarttext` on.
+- A numeric value ends at `/`, a space or the end of the payload and is cut
+  after 7 characters. A value that does not convert to a number counts as
+  absent.
+- `/S=` outside 0..20 counts as absent.
+- `/N` is matched only as `/N` immediately followed by a digit `1`-`9`; at
+  most 3 characters are read.
+- `/R=` yields up to 6 groups separated by `;`; the list stops at the first
+  token that is not a valid group (1..99999).
+- `/D=` requires **exactly 8 characters**, each `0` or `1`; anything else
+  leaves `aprspos.din` empty.
 
 #### 1.8.5 Consumer notes
 
@@ -463,7 +448,7 @@ reply    RM1 <ctr> ok <status> <rtag>
 
 - `ctr`: decimal 1..4294967295, no leading zeros, strictly greater than the node's persisted
   high-water mark. `0` is reserved for `sync`.
-- `cmd` at most 15 characters, `args` at most 23, all printable ASCII, **lower case** (only the
+- `cmd` at most 15 characters, `args` at most 39, all printable ASCII, **lower case** (only the
   literal `RM1` is upper case), single spaces, no leading or trailing space.
 - `tag` / `rtag`: 16 lower-case hex characters, the **last** token.
 - `ok`/`err` as the third token identify a reply (`rmIsReply()`); no command is called `ok` or `err`.
@@ -486,22 +471,12 @@ sender), so the same pair of calls appears in the same order. `node_passwd` is a
 
 #### 1.9.3 Allowlist
 
-| Command                                      | Arguments                    | Reply status text                                                     |
-| -------------------------------------------- | ---------------------------- | --------------------------------------------------------------------- |
-| `reboot`                                     | none                         | `rebooting` (the node restarts 8 s after the reply)                   |
-| `status`                                     | none                         | `v=<ver> up=<min> bat=<%> heap=<kB> s=<letters> p=<cur>/<min>/<max>`  |
-| `sendpos`, `sendtrack`                       | none                         | `sent`                                                                |
-| `gps`, `track`, `display`, `gateway`, `mesh` | `on` or `off`                | `<name>=<on/off>`                                                     |
-| `led`                                        | `on` or `off`                | `led=<on/off>`; `err unsupported` on a board without a usable LED pin |
-| `txpower`                                    | `<n>`, remote floor to max   | `txpower=<n>`; `err range <min>..<max>` outside the range             |
-| `setout`                                     | `<a0..a7\|b0..b7> <on\|off>` | `<pin>=<on/off>`; `err not output` if the pin is not an output        |
-| `sync`                                       | none, ctr 0                  | `ctr=<hwm> v=<ver>`                                                   |
+The commands, their arguments, reply texts and error tokens are listed in
+[`docs/rm1-commands.md`](../rm1-commands.md).
 
-Everything else is refused. Hard-blocked: `cleanflash`, `ota-update`, `dfu`,
+Everything that is not listed there is refused. Hard-blocked: `cleanflash`, `ota-update`, `dfu`,
 `deepsleep`, `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`,
-`updchan`, `autoupdate`, `rm`, `stor`, and any argument containing `--`, `;`, `{` or `%`. Error
-reasons in a reply: `failed` (the setting did not take effect), `not output`, `unsupported`, `storage` (the
-high-water mark could not be persisted, the command was **not** executed).
+`updchan`, `autoupdate`, `rm`, `stor`, and any argument containing `--`, `;`, `{` or `%`.
 
 **Refused, not rejected (RM-STRIKE, 2026-10-11).** The target checks the tag before the allowlist. A
 command with a valid tag that fails the allowlist, has bad arguments, carries a forbidden character or
@@ -518,7 +493,7 @@ consume). Check order: disabled, lockout, frame format, canonical string and tag
 display, mesh, gateway, led; upper case = on, lower case = off. `L` is omitted on a board without an
 LED, so `s=` is 6 letters with an LED and 5 (`GTDMW`) without. `p=<cur>/<min>/<max>` is the TX power, the
 remote floor `max(0, TX_POWER_MIN)` and the board maximum in dBm (e.g. `p=2/2/22` on a RAK4631); the
-`radio` reply carries the same token. A 2-part `p=<cur>/<max>` is rejected. The sender learns `<min>` and
+`radio` reply carries the same token. The reply ends in `rs=<0|1>` (strict security off/on). A 2-part `p=<cur>/<max>` is rejected. The sender learns `<min>` and
 `<max>` per target in RAM from every verified `status` or `radio` reply and from an `err range` answer, and
 refuses a `txpower` outside that range locally (error token `range`; `/rmsend` adds
 `"range":"<min>..<max>"`). While the range is unknown (fresh boot) it sends 0..22 and relies on the
@@ -575,7 +550,7 @@ see 1.9.3.)
   verified-only. After the last
   repeat the slot is dropped silently: no DM statistics, no failure notice. All copies are one send
   in the sender's budget and sent book. If the stop finds no waiting copy (it is READY, in CSMA or on air:
-  `[RM];stop;ctr;<n>;slot;-1`), the original id goes into a small RAM "RM1 stopped" set (8 entries)
+  `[RM];stop;ctr;<n>;slot;-1`), the original id goes into a small RAM "RM1 stopped" set (20 entries)
   and the ladder releases that slot at its next threshold instead of sending another copy: at most
   the one copy already in flight still goes out, none after it. ACKs never record into that set. A stop that misses long after the ladder ended (key expiry, forget, eviction) also leaves an entry; the sender drops any entry with the same id core when it enqueues a new RM1 command (`rm1StoppedForget()`), so a stale entry can never cut a new command's repeats. An RM1 reply goes out once, never repeated; a lost reply is
   recovered by the next command copy hitting the reply cache. Every echo restarts the wait, so with relays

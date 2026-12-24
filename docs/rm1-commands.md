@@ -52,13 +52,17 @@ RM1 <ctr> err <ergebnis> <rtag>
 | Gültiger Tag, aber Befehl nicht erlaubt / Argument ungültig / verbotenes Zeichen | `err blocked` oder `err range a..b` | ja                | nein       |
 | Gleicher Zähler und gleicher Tag wie der letzte angenommene Befehl (10 min)      | wiederholt die letzte Antwort       | nein, nichts neu  | nein       |
 | `sync` (Zähler 0)                                                                | `ok ctr=<hwm> v=<version>`          | nein              | nein       |
-| Falscher Tag, Formatfehler, Replay (Zähler zu klein), leeres Passwort            | keine Antwort (stumm)               | nein              | ja (siehe) |
+| Falscher Tag, Formatfehler                                                       | keine Antwort (stumm)               | nein              | ja (siehe) |
+| Replay (Zähler zu klein), leeres Passwort                                        | keine Antwort (stumm)               | nein              | nein       |
 | Zu schnell (nur mit strenger Sicherheit), Sperre                                 | keine Antwort (stumm)               | nein              | nein       |
 
 "Gültiger Tag, aber abgelehnt" (`refused`) ist eine **Antwort**, keine stumme Ablehnung: der Absender ist
 authentifiziert, also kein Angriffssignal und kein Strafpunkt; der Zähler wird verbraucht, eine Wiederholung
 derselben Zeile liefert die zwischengespeicherte Antwort. Wenn der Knoten den Zähler nicht dauerhaft speichern kann,
 antwortet er `err storage` und führt nichts aus.
+
+Nach "keine Antwort" senden Sie einen neueren Befehl (höherer Zähler als der unbeantwortete), zum Beispiel
+`status`. Ein `sync` genügt dafür nicht.
 
 ### Ratenbegrenzung und strenge Sicherheit
 
@@ -99,6 +103,7 @@ ebenfalls mit `err blocked` abgelehnt, egal bei welchem Befehl.
 | `err refused`                                                                                               | `pins`/`gpio`: der Pin ist für diese Funktion nicht erlaubt (belegt, reserviert, nur Eingang)                                                         |
 | `err master`                                                                                                | `gpio` schreiben, solange der Hauptschalter `--gpiocontrol` aus ist (er lässt sich per RM nie schalten)                                               |
 | `err storage`                                                                                               | der Zähler konnte nicht dauerhaft gespeichert werden; nichts wurde ausgeführt                                                                         |
+| `err wait`                                                                                                  | `sendpos`/`sendtrack`: es wurde nichts gesendet; später mit neuem Zähler erneut versuchen                                                             |
 | `err aubusy`, `err nowifi`, `err stale <tag>`, `err current`, `err noasset`, `err safeboot`, `err notready` | `upd`, siehe dort                                                                                                                                     |
 
 ## 3. Befehle
@@ -149,8 +154,9 @@ Beispiel: `RM1 2 ok v=4.40a up=417 bat=87 heap=115 s=GtdmW p=14/2/22 rs=0 <rtag>
 keine LED).
 
 **`sendpos`** - sendet sofort eine Positionsbake. Argumente: keine. Antwort: `ok sent`. Der Knoten sendet nur,
-wenn er eine Position hat (0/0 wird nie gesendet).
-**`sendtrack`** - sendet sofort den Track-Datensatz. Argumente: keine. Antwort: `ok sent`.
+wenn er eine Position hat (0/0 wird nie gesendet). Wurde nichts gesendet: `err wait`.
+**`sendtrack`** - sendet sofort den Track-Datensatz. Argumente: keine. Antwort: `ok sent`; wurde nichts gesendet:
+`err wait`.
 
 **`sync`** - Zähler abgleichen. Zähler **0**, keine Argumente (mit Argumenten: stumm abgelehnt, zählt als
 Strafpunkt). Ändert nichts am Knoten und verbraucht den Zähler nicht.
@@ -458,12 +464,16 @@ RM1 <ctr> err <result> <rtag>
 | Valid tag, but command not allowed / bad argument / forbidden character | `err blocked` or `err range a..b`    | yes              | no     |
 | Same counter and same tag as the last accepted command (within 10 min)  | repeats the last reply, no execution | no (already)     | no     |
 | `sync` (counter 0)                                                      | `ok ctr=<hwm> v=<version>`           | no               | no     |
-| Wrong tag, malformed frame, replay (counter too low), empty password    | no reply (silent)                    | no               | yes    |
+| Wrong tag, malformed frame                                              | no reply (silent)                    | no               | yes    |
+| Replay (counter too low), empty password                                | no reply (silent)                    | no               | no     |
 | Too fast (strict security only), locked out                             | no reply (silent)                    | no               | no     |
 
 "Valid tag, but refused" is an **answer**, not a silent drop: the sender is authenticated, so it is no attack
 signal and earns no strike; the counter is consumed, and a repeat of the same line gets the cached reply. If the
 node cannot persist the counter it answers `err storage` and executes nothing.
+
+After "no answer", send any newer command (with a higher counter than the unanswered one), for example
+`status`. A `sync` does not do that.
 
 ### Rate limits and strict security
 
@@ -503,6 +513,7 @@ as well, whatever the command.
 | `err refused`                                                                                               | `pins`/`gpio`: the pin is not allowed for this function (in use, reserved, input-only)                                           |
 | `err master`                                                                                                | writing `gpio` while the master switch `--gpiocontrol` is off (RM can never switch it)                                           |
 | `err storage`                                                                                               | the counter could not be stored; nothing was executed                                                                            |
+| `err wait`                                                                                                  | `sendpos`/`sendtrack`: nothing was sent; try again later with a new counter                                                      |
 | `err aubusy`, `err nowifi`, `err stale <tag>`, `err current`, `err noasset`, `err safeboot`, `err notready` | `upd`, see there                                                                                                                 |
 
 ## 3. Commands
@@ -553,8 +564,8 @@ Example: `RM1 2 ok v=4.40a up=417 bat=87 heap=115 s=GtdmW p=14/2/22 rs=0 <rtag>`
 LED).
 
 **`sendpos`** - sends a position beacon now. Arguments: none. Reply: `ok sent`. The node only transmits when it
-has a position (0/0 is never sent).
-**`sendtrack`** - sends the track record now. Arguments: none. Reply: `ok sent`.
+has a position (0/0 is never sent). If nothing was sent: `err wait`.
+**`sendtrack`** - sends the track record now. Arguments: none. Reply: `ok sent`; if nothing was sent: `err wait`.
 
 **`sync`** - resynchronise the counter. Counter **0**, no arguments (with arguments: silently rejected, counts as
 a strike). Changes nothing on the node and does not consume the counter.

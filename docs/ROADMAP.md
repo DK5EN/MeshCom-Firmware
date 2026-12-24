@@ -4,6 +4,8 @@
 
 Stand: 04.11.2026, geprüft gegen `fork-dev` und `docs/BACKLOG.md`. Die Reihenfolge der Punkte ist **keine** Priorität: Alles hier ist Backlog, eine Reihenfolge gibt es noch nicht.
 
+Nachtrag 24.12.2026: Nachgeführt sind nur die Zeilen zu IDEE-08 (im Fork umgesetzt, siehe [Altersgrenze](firmware-altersgrenze.md)) und zu den gzip-Web-Seiten. Alle übrigen Angaben und Zahlen sind auf dem Stand oben.
+
 ## Handlungsbedarf
 
 - **Betreiber und Nutzer:** Heute ist nichts zu tun. Nichts in diesem Papier ist beschlossen.
@@ -29,7 +31,7 @@ Stand: 04.11.2026, geprüft gegen `fork-dev` und `docs/BACKLOG.md`. Die Reihenfo
 ## Was zuerst geklärt werden muss um alte Firmware End-of-Life zu setzen
 
 - **Reicht die Sperre im Server und in der Firmware?** Der Plan: Der Server nimmt Pakete alter Knoten nicht mehr an, neue Firmware verwirft sie.
-  - Heute: Frames von Firmware unter 4.35 werden beim Dekodieren verworfen (`src/aprs_functions.cpp:569`).
+  - Heute: Frames von Firmware unter 4.35 werden beim Dekodieren verworfen (`decodeAPRS()` in `src/aprs_functions.cpp`).
   - Grenze: Die Prüfung sieht nur die Version des Urhebers. Alte Knoten hören einander weiter, und was sie als Relay weiterleiten, kostet weiter Sendezeit. Der Hop-Fehler alter Builds braucht daher zusätzlich eine Hop-Grenze (IDEE-04).
 - **Wann ist das Netz bereit für viele neue Nutzer?** Siehe IDEE-18. Andere Projekte zeigen, dass sich Standardwerte nach dem Zulauf kaum noch ändern lassen.
 
@@ -50,13 +52,13 @@ Stand: 04.11.2026, geprüft gegen `fork-dev` und `docs/BACKLOG.md`. Die Reihenfo
 | Id        | Idee                                                                         | Stand heute                                                                          | Zu klären                                                          |
 | --------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | IDEE-07   | End of Life für alles vor 4.40a: Server nimmt nicht mehr an, Firmware sperrt | Sperre unter 4.35 besteht. Datum 31.12.2026 nur Arbeitsdatum, Ankündigung durch Kurt | Datum; Hinweis per DM vorab; ein Drittel der Flotte ist betroffen  |
-| IDEE-08   | Ablaufdatum in künftigen Builds, mit Riegel                                  | Nur Idee für später. Bestehende Knoten erreicht es nie                               | Wer verlängert; Uhrzeit fehlt manchem Knoten; Versionsfeld zu grob |
+| IDEE-08   | Ablaufdatum in künftigen Builds, mit Riegel                                  | Im Fork umgesetzt seit `v4.41a.12.19` (90 oder 365 Tage)                             | Wer verlängert; Uhrzeit fehlt manchem Knoten; Versionsfeld zu grob |
 | IDEE-09   | Fester, langsamerer Release-Takt                                             | Nicht abgestimmt; 20 Tags im Fork seit 02.10.2026. Der Fork soll langsamer werden    | Welcher Takt; gilt er nur für den Fork oder auch für das Projekt?  |
 | `SB-05`   | Rollback: zweiter App-Slot für Auto Update                                   | Offen; heute ein App-Slot; ändert die Partitionstabelle auf jedem Board              | Passt das auf 4-MB-Boards?                                         |
 | erledigt  | Manuelles Update ohne vorherigen Download                                    | Web GUI auf ESP32; nRF52 hat keinen autonomen Weg                                    | nRF52 bleibt außen vor                                             |
 | IDEE-10   | Update aus der App über BLE                                                  | nRF52 per Nordic DFU (`NRF-BLEDFU`), Dienst ohne Anmeldung. ESP32 fehlt              | Lohnt sich ESP32? Absicherung des Dienstes                         |
 | `WF-05`   | Web Flasher mit Board-Erkennung                                              | Kampagne läuft; CI-Prüfung und Windows-Lauf offen                                    | Nur noch Abschluss                                                 |
-| auf dev   | Web-Seiten als gzip im Flash                                                 | Auf `fork-dev`, nicht released. Spart etwa 205 KB auf ESP32 und 63 KB auf dem RAK    | Upstream-PR                                                        |
+| erledigt  | Web-Seiten als gzip im Flash                                                 | Upstream (#1281) und ausgeliefert. Spart etwa 205 KB auf ESP32 und 63 KB auf dem RAK | Nichts                                                             |
 | `DEF-ARD` | Migration auf Arduino 3.x                                                    | Offen; vier Boards stehen auf 2.0.14                                                 | Kosten an Speicher auf klassischem ESP32                           |
 
 ## Nachrichten und Anwendungen

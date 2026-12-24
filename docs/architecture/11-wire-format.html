@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="608bbefb9e885d644c0ddf4a9a027d0ba7db92d84fc8135aa04006c0995235c7">
+<meta name="source-sha256" content="1827db1f84d6a1e6323fffbfc5ba94d67926a7680f9db6ef8a4993bdf373f52c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -232,8 +232,8 @@ so they are never announced. The encoder takes the bit only from the
 <p>Plain 16-bit <strong>byte sum</strong> (not a CRC): sum of all frame bytes from offset 0
 up to and <strong>including</strong> the HW and MOD bytes, stored big-endian
 (<code>decodeAPRS()</code>/<code>aprsFcsSum()</code> decode, <code>encodeAPRS()</code> encode). Frames failing
-the FCS check are discarded silently unless they originate from the node
-itself.</p>
+the FCS check are always discarded; for a frame whose last path call is the
+node's own, only the debug drop line is suppressed.</p>
 <h3 id="1-4-path-and-destination">1.4 Path and destination</h3>
 <ul>
 <li>Source path: comma-separated callsign list, <strong>originator first</strong>; each relay
@@ -352,11 +352,11 @@ consumes them in <code>sendDisplayText()</code> (<code>src/loop_functions.cpp</c
 </tr>
 <tr>
 <td><code>{SET}N;M;</code></td>
-<td>Server sets the node's hop budgets: <code>max_hop_text</code> and <code>max_hop_pos</code>, parsed <code>%d;%d;</code>.</td>
+<td>Server sets the node's text hop budget <code>max_hop_text</code> = <code>N</code>: production firmware takes 1..6, any other value leaves it unchanged, and ignores the position field <code>M</code> (<code>max_hop_pos</code>).</td>
 </tr>
 <tr>
 <td><code>{MCP}…</code> / <code>{mcp}…</code></td>
-<td>Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own <code>msg_id &amp; 0x3FF</code>, a password checked against <code>node_passwd</code>, and `A</td>
+<td>Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own <code>msg_id &amp; 0x3FF</code>, a password checked against <code>node_passwd</code>, and <code>A&lt;n&gt;</code> or <code>B&lt;n&gt;</code> with <code>ON</code>/<code>OFF</code>. The mapping to <code>--setout</code> is inverted: <code>ON</code> runs <code>--setout &lt;pin&gt; off</code>, anything else runs <code>--setout &lt;pin&gt; on</code>.</td>
 </tr>
 <tr>
 <td><code>{ping}</code> / <code>{pong}</code></td>
@@ -413,7 +413,7 @@ all leaves <code>pos_name</code> empty and the whole region is the comment. <cod
 can never contain <code>#</code> (<code>--setname</code>, <code>command_functions.cpp</code> strips it before
 truncation), so the last-<code>#</code> split is unambiguous for names this firmware
 writes — spaces in the name are fine.</p>
-<h4 id="1-8-2-the-17-keys">1.8.2 The 17 keys</h4>
+<h4 id="1-8-2-the-keys">1.8.2 The keys</h4>
 <p>One <code>snprintf</code> per key into its own small buffer, then concatenated in a
 fixed order (§1.8.3) into a single tail string. &quot;Branch&quot; is which half of
 <code>PositionToAPRS()</code> computes the value: the <code>if(bINA226ON)</code> branch,
@@ -612,35 +612,22 @@ bytes) loses its last tag(s), possibly mid-tag.</p>
 <li><strong>MC5:</strong> <code>tools/lora_corpus/encoders/structure.py</code> keys off <code>/V=</code> and falls back to raw text on reordered tags (BACKLOG).</li>
 </ul>
 <h4 id="1-8-4-decoder-tolerance">1.8.4 Decoder tolerance</h4>
-<p><code>decodeAPRSPOS()</code> reads <strong>14 of the 17</strong> keys — <code>/R=</code>, <code>/U=</code>, <code>/I=</code> have no
-scan loop and are silently ignored on receive, even though the same
-firmware emits them. Scan order (independent of the encoder's emission
-order, since each key has its own forward scan over the whole payload):</p>
-<pre><code>B  A  P  H  T  O  F  Q  G  N  C  V  Y  D
-</code></pre>
+<p><code>decodeAPRSPOS()</code> reads every key of §1.8.2, including <code>/R=</code>, <code>/S=</code>, <code>/U=</code>
+and <code>/I=</code>. It locates the keys in one pass over the payload after the symbol
+character, so their order does not matter; for a key that occurs twice the
+first occurrence counts.</p>
 <p>Per-key notes:</p>
 <ul>
-<li>Each numeric key's value is read into a 25-byte buffer with a 6-or-7
-character cap (<code>ipt &gt; 6</code> cuts the scan; <code>decode_text[25]</code> is never
-overrun) — <code>/A=</code>, <code>/B=</code>, <code>/P=</code>, <code>/H=</code>, <code>/T=</code>, <code>/O=</code>, <code>/F=</code>, <code>/Q=</code>, <code>/G=</code>,
-<code>/C=</code>, <code>/V=</code> all share this shape.</li>
-<li><code>/N</code> is matched only as <code>/N</code> immediately followed by a digit <code>1</code>-<code>9</code>
-(<code>decodeAPRSPOS()</code>) — a leading <code>0</code> (never emitted by the encoder, since it only
-writes <code>/N</code> when <code>incnt &gt; 0</code>) would not match at all. The value itself is
-capped at 3 characters.</li>
-<li><code>/D=</code> requires <strong>exactly 8 characters</strong>, each <code>0</code> or <code>1</code>
-(<code>decodeAPRSPOS()</code>); 7, 9+, or any non-binary character leaves <code>aprspos.din</code>
-empty rather than accepting a partial value. 9+ data bytes set an
-overflow flag instead of being copied, so a long garbage token cannot
-overrun the 25-byte scratch buffer.</li>
-<li><code>/Y=</code>'s scan loop (<code>decodeAPRSPOS()</code>) is not preceded by a <code>memset</code> of
-<code>decode_text</code> the way every other loop is — it can read a stale digit
-left over from the <code>/V=</code> scan directly above it if <code>/Y=</code> itself is absent
-or short. Not a §1.8 fix, just a decode caveat worth knowing before
-trusting <code>aprspos.telemetry</code>.</li>
-<li>All 14 decoded keys are found independent of their position in the
-string and independent of each other's presence — the 14 loops each
-scan the full payload from <code>istarttext</code> on.</li>
+<li>A numeric value ends at <code>/</code>, a space or the end of the payload and is cut
+after 7 characters. A value that does not convert to a number counts as
+absent.</li>
+<li><code>/S=</code> outside 0..20 counts as absent.</li>
+<li><code>/N</code> is matched only as <code>/N</code> immediately followed by a digit <code>1</code>-<code>9</code>; at
+most 3 characters are read.</li>
+<li><code>/R=</code> yields up to 6 groups separated by <code>;</code>; the list stops at the first
+token that is not a valid group (1..99999).</li>
+<li><code>/D=</code> requires <strong>exactly 8 characters</strong>, each <code>0</code> or <code>1</code>; anything else
+leaves <code>aprspos.din</code> empty.</li>
 </ul>
 <h4 id="1-8-5-consumer-notes">1.8.5 Consumer notes</h4>
 <ul>
@@ -679,7 +666,7 @@ reply    RM1 &lt;ctr&gt; ok &lt;status&gt; &lt;rtag&gt;
 <ul>
 <li><code>ctr</code>: decimal 1..4294967295, no leading zeros, strictly greater than the node's persisted
 high-water mark. <code>0</code> is reserved for <code>sync</code>.</li>
-<li><code>cmd</code> at most 15 characters, <code>args</code> at most 23, all printable ASCII, <strong>lower case</strong> (only the
+<li><code>cmd</code> at most 15 characters, <code>args</code> at most 39, all printable ASCII, <strong>lower case</strong> (only the
 literal <code>RM1</code> is upper case), single spaces, no leading or trailing space.</li>
 <li><code>tag</code> / <code>rtag</code>: 16 lower-case hex characters, the <strong>last</strong> token.</li>
 <li><code>ok</code>/<code>err</code> as the third token identify a reply (<code>rmIsReply()</code>); no command is called <code>ok</code> or <code>err</code>.
@@ -697,62 +684,11 @@ reply tag  = same construction over the reply canonical
 (both with SSID, upper case). In a reply <code>dst</code> and <code>src</code> keep their command roles (managed node,
 sender), so the same pair of calls appears in the same order. <code>node_passwd</code> is at most 14 characters.</p>
 <h4 id="1-9-3-allowlist">1.9.3 Allowlist</h4>
-<div class="tbl"><table>
-<thead>
-<tr>
-<th>Command</th>
-<th>Arguments</th>
-<th>Reply status text</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>reboot</code></td>
-<td>none</td>
-<td><code>rebooting</code> (the node restarts 8 s after the reply)</td>
-</tr>
-<tr>
-<td><code>status</code></td>
-<td>none</td>
-<td><code>v=&lt;ver&gt; up=&lt;min&gt; bat=&lt;%&gt; heap=&lt;kB&gt; s=&lt;letters&gt; p=&lt;cur&gt;/&lt;min&gt;/&lt;max&gt;</code></td>
-</tr>
-<tr>
-<td><code>sendpos</code>, <code>sendtrack</code></td>
-<td>none</td>
-<td><code>sent</code></td>
-</tr>
-<tr>
-<td><code>gps</code>, <code>track</code>, <code>display</code>, <code>gateway</code>, <code>mesh</code></td>
-<td><code>on</code> or <code>off</code></td>
-<td><code>&lt;name&gt;=&lt;on/off&gt;</code></td>
-</tr>
-<tr>
-<td><code>led</code></td>
-<td><code>on</code> or <code>off</code></td>
-<td><code>led=&lt;on/off&gt;</code>; <code>err unsupported</code> on a board without a usable LED pin</td>
-</tr>
-<tr>
-<td><code>txpower</code></td>
-<td><code>&lt;n&gt;</code>, remote floor to max</td>
-<td><code>txpower=&lt;n&gt;</code>; <code>err range &lt;min&gt;..&lt;max&gt;</code> outside the range</td>
-</tr>
-<tr>
-<td><code>setout</code></td>
-<td><code>&lt;a0..a7|b0..b7&gt; &lt;on|off&gt;</code></td>
-<td><code>&lt;pin&gt;=&lt;on/off&gt;</code>; <code>err not output</code> if the pin is not an output</td>
-</tr>
-<tr>
-<td><code>sync</code></td>
-<td>none, ctr 0</td>
-<td><code>ctr=&lt;hwm&gt; v=&lt;ver&gt;</code></td>
-</tr>
-</tbody>
-</table></div>
-<p>Everything else is refused. Hard-blocked: <code>cleanflash</code>, <code>ota-update</code>, <code>dfu</code>,
+<p>The commands, their arguments, reply texts and error tokens are listed in
+<a href="../rm1-commands.md"><code>docs/rm1-commands.md</code></a>.</p>
+<p>Everything that is not listed there is refused. Hard-blocked: <code>cleanflash</code>, <code>ota-update</code>, <code>dfu</code>,
 <code>deepsleep</code>, <code>setcall</code>, <code>passwd</code>, <code>webpwd</code>, <code>btcode</code>, <code>setssid</code>, <code>setpwd</code>, <code>wifiset</code>, <code>updrepo</code>,
-<code>updchan</code>, <code>autoupdate</code>, <code>rm</code>, <code>stor</code>, and any argument containing <code>--</code>, <code>;</code>, <code>{</code> or <code>%</code>. Error
-reasons in a reply: <code>failed</code> (the setting did not take effect), <code>not output</code>, <code>unsupported</code>, <code>storage</code> (the
-high-water mark could not be persisted, the command was <strong>not</strong> executed).</p>
+<code>updchan</code>, <code>autoupdate</code>, <code>rm</code>, <code>stor</code>, and any argument containing <code>--</code>, <code>;</code>, <code>{</code> or <code>%</code>.</p>
 <p><strong>Refused, not rejected (RM-STRIKE, 2026-10-11).</strong> The target checks the tag before the allowlist. A
 command with a valid tag that fails the allowlist, has bad arguments, carries a forbidden character or
 asks for a <code>txpower</code> outside the range is answered and counts no strike: <code>err range &lt;min&gt;..&lt;max&gt;</code> for
@@ -767,7 +703,7 @@ consume). Check order: disabled, lockout, frame format, canonical string and tag
 display, mesh, gateway, led; upper case = on, lower case = off. <code>L</code> is omitted on a board without an
 LED, so <code>s=</code> is 6 letters with an LED and 5 (<code>GTDMW</code>) without. <code>p=&lt;cur&gt;/&lt;min&gt;/&lt;max&gt;</code> is the TX power, the
 remote floor <code>max(0, TX_POWER_MIN)</code> and the board maximum in dBm (e.g. <code>p=2/2/22</code> on a RAK4631); the
-<code>radio</code> reply carries the same token. A 2-part <code>p=&lt;cur&gt;/&lt;max&gt;</code> is rejected. The sender learns <code>&lt;min&gt;</code> and
+<code>radio</code> reply carries the same token. The reply ends in <code>rs=&lt;0|1&gt;</code> (strict security off/on). A 2-part <code>p=&lt;cur&gt;/&lt;max&gt;</code> is rejected. The sender learns <code>&lt;min&gt;</code> and
 <code>&lt;max&gt;</code> per target in RAM from every verified <code>status</code> or <code>radio</code> reply and from an <code>err range</code> answer, and
 refuses a <code>txpower</code> outside that range locally (error token <code>range</code>; <code>/rmsend</code> adds
 <code>&quot;range&quot;:&quot;&lt;min&gt;..&lt;max&gt;&quot;</code>). While the range is unknown (fresh boot) it sends 0..22 and relies on the
@@ -851,7 +787,7 @@ itself. A command of the node's own sender is dropped from that table at once, s
 verified-only. After the last
 repeat the slot is dropped silently: no DM statistics, no failure notice. All copies are one send
 in the sender's budget and sent book. If the stop finds no waiting copy (it is READY, in CSMA or on air:
-<code>[RM];stop;ctr;&lt;n&gt;;slot;-1</code>), the original id goes into a small RAM &quot;RM1 stopped&quot; set (8 entries)
+<code>[RM];stop;ctr;&lt;n&gt;;slot;-1</code>), the original id goes into a small RAM &quot;RM1 stopped&quot; set (20 entries)
 and the ladder releases that slot at its next threshold instead of sending another copy: at most
 the one copy already in flight still goes out, none after it. ACKs never record into that set. A stop that misses long after the ladder ended (key expiry, forget, eviction) also leaves an entry; the sender drops any entry with the same id core when it enqueues a new RM1 command (<code>rm1StoppedForget()</code>), so a stale entry can never cut a new command's repeats. An RM1 reply goes out once, never repeated; a lost reply is
 recovered by the next command copy hitting the reply cache. Every echo restarts the wait, so with relays

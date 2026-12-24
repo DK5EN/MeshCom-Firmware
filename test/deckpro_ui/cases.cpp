@@ -125,6 +125,119 @@ static void screens_nested()  // three cards deep, then a switch from there
     CHECK(screen_count() == before);
 }
 
+// --- a refused message survives the screen switch ----------------------
+
+static bool tx_fields(const char *dest, const char *text)
+{
+    return !strcmp(lv_textarea_get_text(dm_keypad), dest) && !strcmp(lv_textarea_get_text(input_keypad), text);
+}
+
+static void type_and_send(int result)  // destination "1", text "he"
+{
+    menu("TX");
+    tap(dm_keypad);
+    key(K_1);
+    tap(input_keypad);
+    key(K_H); key(K_E);
+    g_send_result = result;
+    alt_key(K_T);
+    CHECK(g_sent == "{1}he" && screen_id() == SCREEN1_1_ID);
+    alt_key(K_T);                       // back to the TX screen
+    CHECK(screen_id() == SCREEN7_ID);
+}
+
+static void tx_refused_kept()
+{
+    type_and_send(-1);                  // BP_SEND_REFUSED
+    CHECK(tx_fields("1", "he"));
+    g_send_result = 0;
+    alt_key(K_T);                       // the retry goes out unchanged
+    CHECK(g_sent == "{1}he" && screen_id() == SCREEN1_1_ID);
+    alt_key(K_T);
+    CHECK(tx_fields("", ""));
+}
+
+static void tx_refused_restored_once()
+{
+    type_and_send(-2);                  // BP_SEND_DROPPED
+    CHECK(tx_fields("1", "he"));
+    back();
+    menu("TX");
+    CHECK(tx_fields("", ""));
+}
+
+static void tx_sent_cleared()
+{
+    type_and_send(0);
+    CHECK(tx_fields("", ""));
+}
+
+// --- the WEBSERVER and WIFIAP boxes ------------------------------------
+
+static void setup_boxes_off()
+{
+    bMESH = true; bWEBSERVER = false; bWIFIAP = false;
+    menu("Setup");
+    CHECK(!lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+    CHECK(!lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
+    tap(wifiap_sw);
+    CHECK(g_cmds == "--wifiap on|");
+}
+
+static void setup_boxes_on()
+{
+    bMESH = false; bWEBSERVER = true; bWIFIAP = true;
+    menu("Setup");
+    CHECK(lv_obj_has_state(web_sw, LV_STATE_CHECKED));
+    CHECK(lv_obj_has_state(wifiap_sw, LV_STATE_CHECKED));
+}
+
+// --- the I key ---------------------------------------------------------
+
+static void cap_i()
+{
+    menu("TX");
+    key(K_CAP);
+    key(K_H); key(K_I); key(K_L);
+    CHECK(!strcmp(lv_textarea_get_text(input_keypad), "HIL"));
+}
+
+static void setup_i()
+{
+    menu("Setup");
+    key(K_I);
+    CHECK(!strcmp(lv_textarea_get_text(call_ta), "DK5ENI"));
+}
+
+static void alt_i_and_alt_l()
+{
+    menu("TX");
+    alt_key(K_I);                       // map number up
+    CHECK(meshcom_settings.node_map == 1 && !meshcom_settings.node_backlightlock);
+    alt_key(K_L);                       // backlight lock
+    CHECK(meshcom_settings.node_map == 1 && meshcom_settings.node_backlightlock);
+    CHECK(!strcmp(lv_textarea_get_text(input_keypad), ""));
+}
+
+// --- an empty hemisphere field -----------------------------------------
+
+static void setup_empty_hemisphere()
+{
+    meshcom_settings.node_lat_c = 'S';
+    meshcom_settings.node_lon_c = 'W';
+    menu("Setup");
+    tap(lat_c_ta);
+    key(K_BACKSPACE);
+    tap(lon_c_ta);
+    key(K_BACKSPACE);
+    CHECK(!strcmp(lv_textarea_get_text(lat_c_ta), "") && !strcmp(lv_textarea_get_text(lon_c_ta), ""));
+    lv_textarea_set_text(group_1, "232");
+    tap(button_of("SAVE DATA"));
+    CHECK(g_saves == 1 && meshcom_settings.node_gcb[0] == 232);   // the other fields are saved
+    CHECK(meshcom_settings.node_lat_c == 'S');
+    CHECK(meshcom_settings.node_lon_c == 'W');
+}
+
 static const struct {
     const char *name;
     void (*run)();
@@ -139,6 +252,15 @@ static const struct {
     {"setup_left", setup_left},
     {"screens_constant", screens_constant},
     {"screens_nested", screens_nested},
+    {"tx_refused_kept", tx_refused_kept},
+    {"tx_refused_restored_once", tx_refused_restored_once},
+    {"tx_sent_cleared", tx_sent_cleared},
+    {"setup_boxes_off", setup_boxes_off},
+    {"setup_boxes_on", setup_boxes_on},
+    {"cap_i", cap_i},
+    {"setup_i", setup_i},
+    {"alt_i_and_alt_l", alt_i_and_alt_l},
+    {"setup_empty_hemisphere", setup_empty_hemisphere},
 };
 
 int main(int argc, char **argv)

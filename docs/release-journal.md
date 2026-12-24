@@ -9,6 +9,117 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ---
 
+## Noch nicht veröffentlicht (Stand 2026-12-24)
+
+**Neu gegenüber `v4.41a.12.21`: viele Befehle lehnen falsche Eingaben jetzt ab statt sie still zu übernehmen, und mehrere Fehler bei Funk, Werksreset und Zeit sind behoben.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+### Vor dem Update beachten
+
+- **Sendeleistung auf T-Beam und T-LoRa V2.1:** Das Maximum ist jetzt 17 dBm statt 20 dBm. Knoten, die auf dem Standardwert 20 dBm liefen, senden 3 dB schwächer (TXP-SX127-01).
+- **`--cleanflash` löscht alles:** auch WLAN, Passwörter, gesperrte Rufzeichen, Einstellungen des Nachrichtenspeichers und Bluetooth-Kopplungen. Der Knoten muss danach vor Ort neu eingerichtet werden. Nur die Nachrichtenzähler bleiben.
+- **Log-Zeilen haben ein neues Format:** `~1 <Laufzeit> <Nummer> <Stufe> <Bereich>.<Ereignis> name=wert`. Wer Logs mit eigenen Werkzeugen liest, muss sie anpassen (LOG-FORMAT-01).
+- **Mehr Sendezeit bei eingeschaltetem Track:** Zusätzlich geht mindestens alle 5 Minuten eine normale Position ins Mesh.
+- **Fernschalter (`{mcp}`):** Die ersten 5 Zeichen des Passworts müssen in der richtigen Reihenfolge stimmen, bei kürzerem Passwort das ganze. Nachricht und Knoten brauchen ein Passwort.
+- **Löschen mit `none`:** `--setownip off` und Ähnliches löscht nichts mehr. `--passwd`, `--webpwd`, `--setssid` und `--setpwd` werden nur durch `none` in Kleinschreibung geleert.
+
+### Funk und Nachrichten
+
+- **Eigene Nachrichten bei belegtem Kanal:** Sie werden weiter wiederholt und laufen ab. Vorher nahm der Knoten nach 16 unbeantworteten Nachrichten bis zum Neustart keine neue an.
+- **Verdrängte eigene Nachricht:** Ist der Sendepuffer voll, meldet der Knoten den Verlust: eine Direktnachricht als gescheitert, eine Gruppennachricht mit QTA.
+- **Leere Nachrichten** werden abgelehnt.
+- **Quittungen:** Eine Nachricht, die nur `:ack` oder `:rej` zitiert, bleibt eine Nachricht.
+- **Position bei Track:** Die bisherige Kopie ging in einem Format hinaus, das MeshCom-Knoten verwerfen. Für Länder ohne LoRa-APRS-Frequenz geht nur die Mesh-Position hinaus.
+- **Fehlgeschlagene Sendung:** Schlägt ein Sendestart oder der Wechsel auf die Track-Frequenz fehl, kehrt der Knoten zur Mesh-Frequenz zurück und der Puffer bleibt frei.
+- **SX127x-Boards bei 868 und 915 MHz:** Frequenzeinstellungen wirken sofort, nicht erst nach einem Neustart. Ein Track-Paket bei 915 MHz macht den Knoten nicht mehr taub.
+- **Fernschalter nur für die Empfänger:** Eine `{MCP}`-Nachricht an eine andere Station schaltet nicht mehr die Ausgänge jedes Knotens, der sie hört (MCP-ADDR-01).
+- **Gateway ohne Server:** Antwortet der Server länger als 65 s nicht, verhält sich das Gateway wie ein normaler Knoten. Es quittiert nichts mehr, meldet dem eigenen Telefon nicht "im Gateway" und leitet auch Nachrichten an `WLNK-1` und `APRS2SOTA` weiter. Texte hält es weiterhin für den Server bereit (P-0516).
+- **Ping bei Track:** Ein Knoten im TRACK-Modus antwortet auf Pings. Eigene Pings sendet er dort weiterhin nicht (P-0546).
+
+### Befehle, App und Web-Oberfläche
+
+- **Ablehnungen kommen am Telefon an:** Die Antwort steht auf der Konsole und geht zusätzlich ans Telefon. Die offizielle Telefon-App zeigt diese Antworten derzeit nicht an.
+- **Sofort senden:** `--sendpos`, `--sendtele`, `--sendtrack` und `--sendhey` senden höchstens alle 30 s und sagen, wenn nichts gesendet wurde. Das automatische Senden bleibt unverändert.
+- **Fernwartung:** Wurde nichts gesendet, antwortet der Knoten mit `err wait` statt `ok sent`. Nach zwei unbeantworteten Befehlen gleicht der Absender vor dem nächsten den Zähler ab. Der Befehl geht dann bis zu 171 s später hinaus.
+- **IP-Adresse, Maske, Gateway und DNS** werden geprüft. Eine abgelehnte Adresse bricht auch den anstehenden Neustart ab.
+- **Konfigurations-Import:** Eine ungültige Adresse aus einer alten Sicherung wird geleert und gemeldet, der Rest wird übernommen. Eine alte zu hohe Sendeleistung wird auf das Maximum gesetzt.
+- **Sendeleistung 0 dBm und darunter** wird auf allen Boards abgelehnt. Ein gespeicherter Wert von -9 bis 0 wird zu 1 dBm (TXP-MIN-01).
+- **Zahlen:** `nan` und `inf` werden abgelehnt.
+- **Zu lange Eingaben** werden abgelehnt statt gekürzt: eigenes Rufzeichen, Web-Passwort und Befehle über 99 Zeichen in einer Befehlszeile.
+- **`off` als Zusatz** wird bei `--cleanflash`, `--reboot`, `--deepsleep`, `--ota-update`, `--all` und `--msg` abgelehnt und löst nichts mehr aus.
+- **Mehrere Befehle in einer Zeile:** Ein neuer Befehl beginnt nur nach Leerzeichen, `--` und Buchstabe. Ein Passwort mit `--` wird nicht mehr abgeschnitten (CMD-SPLIT-01).
+- **GPS-Schalter `--setublox` und `--setl76k`** nehmen nur `on` und `off`, in jeder Schreibweise.
+- **Ausgänge:** `--setio clear` schaltet sie sofort ab.
+- **Tastenpin:** Beim Einstellen eines Pins, der den Knoten nicht aus dem Tiefschlaf wecken kann, kommt ein Hinweis.
+- **Netzkonsole:** `--lora` und `--showi2c` antworten auch dort.
+- **Gruppen in der Web-Oberfläche:** Ein Fehler beim Speichern wird gemeldet und die falsche Gruppe genannt.
+- **WLAN-Schalter:** `--wifi on|off` gilt jetzt auf jedem ESP32-Board, bleibt über den Neustart und steht auf der Setup-Seite (WIFI-OFF-01).
+- **`--cleanflash`** schickt seine Warnung noch vor dem Neustart ans Telefon.
+- **Passwort und Fernwartung:** Die App erfährt, warum `--passwd` abgelehnt wurde und welches Passwort für `--remotemgmt on` fehlt (P-0550, P-0549).
+- **Hilfetext** zu `--passwd` berichtigt.
+
+### Netzwerk, Bluetooth und Sensoren
+
+- **Bluetooth:** Eine Verbindung ohne App-Anmeldung wird nach 60 s getrennt. Ein angemeldetes Telefon darf beliebig lange still sein (P-0404).
+- **Bluetooth auf ESP32:** Ein geschriebener Wert lässt sich nicht mehr zurücklesen.
+- **WLAN nur für die Update-Suche:** Der Knoten übernimmt seine IP-Adresse und holt die Zeit per NTP. AppLink allein startet jetzt ebenfalls das WLAN (P-0489).
+- **Externer UDP-Empfänger:** Auf ESP32 sind auch Namen und kurze Ziele möglich, höchstens 39 Zeichen. nRF52 braucht eine IP-Adresse. Eine abgelehnte Eingabe lässt das alte Ziel bestehen (#1252).
+- **Externer UDP auf nRF52:** `--extudp on` öffnet den Anschluss sofort.
+- **Sensorwerte außerhalb des Messbereichs** von BMP280, BME280, BME680 und BMP390 gelten als nicht gemessen. Bei verworfener Temperatur gilt das auch für die Feuchte (P-0547).
+- **T-ETH Elite:** Der Ethernet-Start belegt nicht mehr die Leitung, mit der der LoRa-Chip "beschäftigt" meldet (P-0469).
+
+### Zeit, Stabilität und Geräte
+
+- **Zeit aus dem Netz:** Ein Sprung nach vorn um mehr als 10 Minuten braucht zwei übereinstimmende Zeit-Baken.
+- **NTP:** Nur eine Antwort auf die eigene Anfrage wird übernommen.
+- **Uhrenbaustein ohne gültige Zeit** hält die Zeit aus dem Mesh nicht mehr auf.
+- **Werksreset** leert jetzt jeden Speicherbereich, siehe oben.
+- **nRF52, Hänger beim Nachrichtenzähler:** Nur noch eine Stelle schreibt ihn. Vorher konnte der Knoten hängen bleiben.
+- **nRF52, Taste:** Kurze Klicks werden erkannt.
+- **nRF52, OneWire:** Ein Pin über 7 bleibt nach dem Neustart erhalten (OW-PIN-01).
+- **nRF52, Funkchip:** Startet er nicht, steht das im Log. Der Schlafmodus bleibt auf der Voreinstellung des Chips (NRF-IDLE-01).
+- **ESP32-Anzeige:** Jede wartende Meldung wird gezeigt, nicht nur die letzte.
+- **Setup-Seite:** Der erste Aufruf nach dem Start hält LoRa nicht mehr 0,4 bis 0,7 s auf (TDECK-LAG-01).
+- **Positionstabelle im Web** passt auch bei großer Schrift, die Byte-Angabe zusätzlicher Werte stimmt.
+- **T-Deck Pro, Setup:** Abstürze durch die Tastatur und ein Speicherleck beim Wechsel der Menüs sind behoben.
+- **T-Deck Pro, Bedienung:** Eine abgelehnte Nachricht behält ihren Text. Die WLAN-Liste blockiert die Tasten nicht mehr. Die Taste I liefert wieder ein I. Die Schalter für Web-Server und Access-Point zeigen den richtigen Zustand.
+- **T5 E-Paper:** Der Funk-Testschirm sendet nur noch den eigenen Testtext und schaltet beim Verlassen auf Empfang zurück (T5-TEST-TX-01).
+- **Logs:** Passwörter stehen nicht mehr in Log-Zeilen. Ein verworfener Frame schreibt eine Zeile.
+- **Anzeigen aus upstream:** Panel-Schlaf für T-Connect Pro und Wireless Tracker, gespeicherte Drehung beim E290 (#1447, #1448, #1449).
+- **T-Connect Pro und T-ETH Elite** bauen mit der 16-MB-Partitionstabelle. Früher geflashte Knoten behalten den kleinen Update-Bereich (#1442, #1445).
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Heltec V3 als Gateway: mit Server zwei Quittungen auf eine Gruppennachricht, ohne Server keine. Das Weiterleiten an `WLNK-1` und `APRS2SOTA` ist nur im Host-Test geprüft.
+- Fernwartung Heltec V3 an RAK4631: `ok sent` und `err wait`, auch von einem Absender mit altem Stand. Nach zwei unbeantworteten Befehlen gleicht der Absender erst den Zähler ab. Bleibt der Abgleich stumm, geht der Befehl nach 171 s trotzdem hinaus.
+- Netzkonsole am Heltec V3: sieben falsche Anmeldungen abgelehnt, drei richtige angenommen.
+- RAK4631 mit Heltec V3, 24.12.2026: Ping an einen Knoten mit Track, vorher keine Antwort, jetzt nach 4 s.
+- T-LoRa V2.1: WLAN nur für die Update-Suche, Fehler nachgestellt und behoben.
+- T-LoRa V2.1 und RAK4631: Verbindung ohne Anmeldung nach etwa 60 s getrennt, mit Anmeldung nach 150 s und 80 s noch verbunden.
+- T-Beam und RAK4631 über Bluetooth: abgelehnte Befehle werden beantwortet, ein geschriebener Befehl lässt sich nicht zurücklesen. Die `--cleanflash`-Warnung kommt am T-Beam 3 s nach dem Befehl an.
+- T-Beam und RAK4631: `--cleanflash` und Wiederherstellen.
+- RAK4631: 30 von 30 Schreibvorgängen des Zählers bei Zugriff aus zwei Tasks, 40 von 40 Klicks von 80 ms.
+- T-Beam mit gesperrtem Sender: bei 868 MHz und Track nur Mesh-Positionen in der Warteschlange, bei EU8 beide Formate.
+- T-Beam: ein `.local`-Name als UDP-Ziel übersteht den Neustart, Frames kommen an. RAK4631 mit Ethernet: IP funktioniert, ein Name wird abgelehnt.
+- T-Deck Plus und T-Beam: Start, WLAN, Uhr und unveränderte Einstellungen.
+- Erste Setup-Seite nach dem Start, längste Pause: T-Beam 666 auf 67 ms, Heltec V3 407 auf 59 ms, T-Deck Plus 516 auf 81 ms.
+- Befehlsumbau: gleiche Antworten auf drei Bench-Knoten.
+- Web-Positionstabelle in Chrome geprüft.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- T-Deck Pro und T5 E-Paper: kein Test am Gerät.
+- Der 5-Minuten-Abstand der Position bei Track: nur Host-Test.
+- Der fehlgeschlagene Frequenzwechsel.
+- Sensorgrenzen mit einem wirklich defekten Sensor: nur Host-Test.
+- AppLink allein und das Stromsparprofil beim WLAN-Start: nur Host-Tests.
+- Ob der Bluetooth-Fix das trifft, was gemeldet wurde.
+- Abgelehntes Rufzeichen über die Telefonverbindung.
+- Uhrenbaustein mit leerer Batterie.
+- Die Panel- und Drehungsänderungen aus upstream.
+- T-ETH Elite: kein Board, auch die Korrektur der doppelt belegten Leitung ist ungeprüft. Externer UDP startet dort über Ethernet allein nicht.
+
+---
+
 ## Release v4.41a.12.21 (Montag, 2026-12-21)
 
 Geschnitten am 2026-12-20 auf `fork-dev`, datiert auf den 21., damit der Name nicht mit dem offiziellen Release vom 20. zusammenfällt. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.21`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). `FLASH_VERSION` 20261221, `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.

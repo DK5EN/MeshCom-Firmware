@@ -15,6 +15,9 @@
 
 #include <rm_sender_policy.h>
 #include <rm_validate.h>
+// the real target check and reply signer (Arduino-free); this env builds no src/, so it is included here
+#include <hmac_sha256.cpp>
+#include <remote_cmd.cpp>
 
 #define RM_MAX_RESULT_REPLY 108  // remote_cmd.h RM_MAX_RESULT; kept literal: this env builds no src/
 
@@ -230,7 +233,7 @@ static void test_every_error_token_has_a_sentence(void)
                             "replay", "tag", "sync", "format", "disabled", "cached",
                             "limit", "busy", "passwd", "dst", "cmd", "ctr", "store", "send", "size", "short", "form",
                             // DRY-02: reply tokens of the extended commands and web request refusals
-                            "range", "text", "unknown", "end", "gps", "hidden", "pw", "call", "act", "slot", "dup"};
+                            "range", "text", "unknown", "end", "gps", "hidden", "pw", "call", "act", "slot", "dup", "wait"};
     const char *generic = rmErrTokenMessage("no such token at all");
     for (size_t i = 0; i < sizeof(tokens) / sizeof(tokens[0]); i++)
     {
@@ -259,7 +262,7 @@ static void test_every_error_token_has_a_sentence(void)
     // token cannot appear or vanish unnoticed (the page and the JSON `msg` of every endpoint use it)
     static const char *const pinned[] = {
         "failed", "not output", "unsupported", "storage", "blocked", "rate", "lockout", "replay", "tag", "sync",
-        "format", "disabled", "cached", "range", "text", "unknown", "end", "gps", "hidden", "aubusy", "nowifi", "stale", "current", "noasset", "safeboot", "notready", "limit", "busy",
+        "format", "disabled", "cached", "range", "text", "unknown", "end", "gps", "hidden", "aubusy", "nowifi", "stale", "current", "noasset", "safeboot", "notready", "wait", "limit", "busy",
         "passwd", "dst", "cmd", "ctr", "store", "send", "size", "short", "form", "pw", "call", "act", "slot",
         "dup", "nosync", "lost"};
     TEST_ASSERT_EQUAL_UINT(sizeof(pinned) / sizeof(pinned[0]), n);
@@ -1016,9 +1019,11 @@ static void test_peer_mark_stale_ignores_syncs_and_replies(void)
     // unanswered SYNCs are not command misses (a sync never uses the mark)
     RmPolEntry s[2] = {mkSync(now - (RM_NOANSWER_MS + 25000u)), mkSync(now - (RM_NOANSWER_MS + 15000u))};
     TEST_ASSERT_EQUAL_UINT8(0, rmPeerMarkMisses(s, 2, now));
-    // a reply with a bad tag is no silence
+    // RM-01: a reply that did not verify is no proof that the target lives: it counts like silence, while
+    // the entry keeps its own "unverified" state for the GUI
     RmPolEntry u[2] = {mk(now - (RM_NOANSWER_MS + 25000u), true, false), mk(now - (RM_NOANSWER_MS + 15000u))};
-    TEST_ASSERT_EQUAL_UINT8(1, rmPeerMarkMisses(u, 2, now));
+    TEST_ASSERT_EQUAL_UINT8(2, rmPeerMarkMisses(u, 2, now));
+    TEST_ASSERT_EQUAL_INT(RM_ST_UNVERIFIED, rmPolicyState(u[0], now));
     // a verified err reply is an answer too
     RmPolEntry v[3] = {mk(now - (RM_NOANSWER_MS + 25000u), true, true, true), mk(now - (RM_NOANSWER_MS + 15000u)), mk(now - (RM_NOANSWER_MS + 5000u))};
     TEST_ASSERT_EQUAL_UINT8(2, rmPeerMarkMisses(v, 3, now));  // verified one is the OLDEST: both newer ones count
@@ -1086,6 +1091,173 @@ static void test_peer_mark_stale_slow_retry_cadence(void)
 }
 
 // ---- CR-03: airtime guard for replayable frames (RM_CACHED, RM_SYNC) ----------------------------------------------
+// ---- RM-01 / RM-02 against the real target check ---------------------------------------------------------
+#define T_PW "secret"
+#define T_DST "DK5EN-90"
+#define T_SRC "DK5EN-1"
+#define T_CLOCK 1800000000u      // the sender's clock
+#define T_HIGH_HWM 2000000000u   // another manager's clock ran ahead of it
+
+static RmVerdict targetGets(RmState &target, uint32_t ctr, const char *cmd, uint32_t nowMs, RmCmd &parsed)
+{
+    uint8_t key[32];
+    rmDeriveKey(T_PW, key);
+    char wire[96];
+    TEST_ASSERT_TRUE(rmBuildCommand(T_DST, T_SRC, ctr, cmd, "", key, wire, sizeof(wire)) > 0);
+    TEST_ASSERT_TRUE(rmParse(wire, parsed));
+    return rmCheck(target, parsed, T_DST, T_SRC, T_PW, 0, 22, nowMs);
+}
+
+// the sync answer of a target whose mark is hwm, as the sender verifies it; returns the reported mark
+static uint32_t syncAnswer(const RmCmd &sync, uint32_t hwm)
+{
+    char result[RM_MAX_RESULT + 1], wire[144], got[RM_MAX_RESULT + 1];
+    snprintf(result, sizeof(result), "ok ctr=%lu v=4.40a", (unsigned long)hwm);
+    TEST_ASSERT_TRUE(rmReply(sync, result, T_DST, T_SRC, T_PW, wire, sizeof(wire)) > 0);
+    uint8_t key[32];
+    rmDeriveKey(T_PW, key);
+    TEST_ASSERT_TRUE(rmVerifyReply(wire, T_DST, T_SRC, 0, key, got, sizeof(got)));
+    unsigned long v = 0;
+    TEST_ASSERT_EQUAL_INT(1, sscanf(got, "ok ctr=%lu", &v));
+    return (uint32_t)v;
+}
+
+// two commands with a clock counter, sent to a target whose mark is ahead: both die in silence
+static uint8_t twoDeadCommands(RmState &target, RmPolEntry *book, uint32_t t0)
+{
+    RmCmd c;
+    for (uint8_t i = 0; i < 2; i++)
+    {
+        TEST_ASSERT_EQUAL_INT(RM_REJ_REPLAY, targetGets(target, T_CLOCK + i, "sendpos", t0 + i * 20000u, c));
+        book[i] = mk(t0 + i * 20000u);
+    }
+    return 2;
+}
+
+static void test_clock_sender_syncs_before_the_third_command(void)
+{
+    RmState target;
+    rmStateInit(target, T_HIGH_HWM);
+    RmPolEntry book[4];
+    const uint8_t n = twoDeadCommands(target, book, 1000u);
+    const uint32_t now = 1000u + 20000u + RM_NOANSWER_MS;
+
+    const RmPolDecision d = rmPolicyMaySend(book, n, now, RM_POLICY_LIMIT_UNPROVEN, false, false, false);
+    TEST_ASSERT_TRUE(d.allowed);
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC_THEN_COMMAND,
+                          rmSendFirst(true, false, rmPeerMarkStale(book, n, now), false, d.unanswered + 2u <= d.limit, false, false));
+
+    RmCmd c;
+    TEST_ASSERT_EQUAL_INT(RM_SYNC, targetGets(target, 0, "sync", now, c));
+    const uint32_t mark = syncAnswer(c, T_HIGH_HWM);
+    TEST_ASSERT_FALSE(rmSyncAnswerOld(mark, false, 0));
+    TEST_ASSERT_EQUAL_INT(RM_PEND_SEND, rmPendingDecide(true, true, false, false, RM_PEND_SEND_DELAY_MS, RM_PEND_SEND_DELAY_MS, true));
+    TEST_ASSERT_EQUAL_INT(RM_OK, targetGets(target, mark + 1u, "sendpos", now + RM_PEND_SEND_DELAY_MS, c));
+}
+
+static void test_silent_optional_sync_still_sends_the_command(void)
+{
+    // the node hears but is not heard: no answer to anything, the command must still reach it
+    RmState target;
+    rmStateInit(target, 100);
+    RmPolEntry book[4] = {mk(1000u), mk(21000u)};
+    const uint32_t now = 21000u + RM_NOANSWER_MS;
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC_THEN_COMMAND, rmSendFirst(true, false, rmPeerMarkStale(book, 2, now), false, true, false, false));
+    TEST_ASSERT_EQUAL_INT(RM_PEND_WAIT, rmPendingDecide(false, false, false, false, RM_NOANSWER_MS - 1u, 0, true));
+    TEST_ASSERT_EQUAL_INT(RM_PEND_SEND, rmPendingDecide(false, false, false, false, RM_NOANSWER_MS, 0, true));
+    TEST_ASSERT_EQUAL_INT(RM_PEND_SEND, rmPendingDecide(false, true, false, false, RM_NOANSWER_MS, 0, true));
+    TEST_ASSERT_EQUAL_INT(RM_PEND_DROP, rmPendingDecide(false, false, false, false, RM_NOANSWER_MS, 0, false));
+    RmCmd c;
+    TEST_ASSERT_EQUAL_INT(RM_OK, targetGets(target, T_CLOCK, "sendpos", now + RM_NOANSWER_MS, c));
+}
+
+static void test_optional_sync_never_costs_the_command_its_budget(void)
+{
+    // strict security: one dead command still inside the window leaves one slot: the command takes it
+    RmPolEntry book[3] = {mk(1000u), mk(200000u)};
+    uint32_t now = 1000u + RM_POLICY_WINDOW_MS;
+    RmPolDecision d = rmPolicyMaySend(book, 2, now, RM_POLICY_LIMIT_UNPROVEN);
+    TEST_ASSERT_TRUE(d.allowed);
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_COMMAND,
+                          rmSendFirst(true, false, rmPeerMarkStale(book, 2, now), false, d.unanswered + 2u <= d.limit, false, false));
+    // both aged out of the window: sync, and after its silence the command is still within the budget
+    now = 200000u + RM_POLICY_WINDOW_MS;
+    d = rmPolicyMaySend(book, 2, now, RM_POLICY_LIMIT_UNPROVEN);
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC_THEN_COMMAND,
+                          rmSendFirst(true, false, rmPeerMarkStale(book, 2, now), false, d.unanswered + 2u <= d.limit, false, false));
+    book[2] = mkSync(now);
+    TEST_ASSERT_TRUE(rmPolicyMaySend(book, 3, now + RM_NOANSWER_MS, RM_POLICY_LIMIT_UNPROVEN).allowed);
+}
+
+static void test_send_first_without_clock_and_for_a_sync(void)
+{
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC, rmSendFirst(false, false, false, false, true, false, false));
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC, rmSendFirst(false, false, true, false, false, false, false));
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_COMMAND, rmSendFirst(false, true, false, false, true, false, false));
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_COMMAND, rmSendFirst(true, false, false, false, true, false, false));
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_COMMAND, rmSendFirst(true, false, true, true, true, false, false));
+}
+
+// A target that was reset answers the sync with a lower counter, which looks like an old answer. A sender without a
+// clock must still reach it, with the counter it once had confirmed.
+static void test_sender_without_clock_reaches_a_reset_target(void)
+{
+    RmState target;
+    rmStateInit(target, 0);     // erased; the sender remembers 5000
+    const uint32_t floorHwm = 5000, now = 21000u + RM_NOANSWER_MS;
+    RmPolEntry book[2] = {mk(1000u), mk(21000u)};
+    TEST_ASSERT_TRUE(rmPeerMarkStale(book, 2, now));
+    const RmSendFirst first = rmSendFirst(false, false, true, false, true, true, false);
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_SYNC_THEN_COMMAND, first);
+    RmCmd c;
+    TEST_ASSERT_EQUAL_INT(RM_SYNC, targetGets(target, 0, "sync", now, c));
+    TEST_ASSERT_TRUE(rmSyncAnswerOld(syncAnswer(c, 0), true, floorHwm));    // not accepted as proof
+    TEST_ASSERT_EQUAL_INT(RM_PEND_SEND, rmPendingDecide(false, true, false, false, RM_NOANSWER_MS, 0, first == RM_FIRST_SYNC_THEN_COMMAND));
+    const uint32_t ctr = rmNextCounter(17, false, 0, true, floorHwm);
+    TEST_ASSERT_EQUAL_UINT32(5001, ctr);
+    TEST_ASSERT_EQUAL_INT(RM_OK, targetGets(target, ctr, "sendpos", now + RM_NOANSWER_MS, c));
+    // a target that was not reset accepts it too: the answer was old, the counter is not
+    rmStateInit(target, floorHwm);
+    TEST_ASSERT_EQUAL_INT(RM_OK, targetGets(target, ctr, "sendpos", now + RM_NOANSWER_MS, c));
+}
+
+static void test_next_counter(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(18, rmNextCounter(17, false, T_CLOCK, false, 0));
+    TEST_ASSERT_EQUAL_UINT32(T_CLOCK, rmNextCounter(17, true, T_CLOCK, true, 5000));
+    TEST_ASSERT_EQUAL_UINT32(T_CLOCK + 2u, rmNextCounter(T_CLOCK + 1u, true, T_CLOCK, false, 0));
+    TEST_ASSERT_EQUAL_UINT32(T_HIGH_HWM + 1u, rmNextCounter(17, true, T_CLOCK, true, T_HIGH_HWM));
+    TEST_ASSERT_EQUAL_UINT32(0, rmNextCounter(0xFFFFFFFFu, true, T_CLOCK, false, 0));
+    TEST_ASSERT_EQUAL_UINT32(0, rmNextCounter(17, false, 0, true, 0xFFFFFFFFu));
+}
+
+static void test_silent_sync_is_not_repeated_for_every_command(void)
+{
+    const uint32_t t0 = 0xFFFFFFFFu - 100000u;   // across the millis() wrap
+    RmPolEntry book[3] = {mkSync(t0 + 200000u), mk(t0 + 20000u), mk(t0)};
+    const uint32_t dead = t0 + 200000u + RM_NOANSWER_MS;
+    TEST_ASSERT_FALSE(rmSyncWasSilent(book, 3, dead - 1u));      // may still be answered
+    TEST_ASSERT_TRUE(rmSyncWasSilent(book, 3, dead));
+    TEST_ASSERT_EQUAL_INT(RM_FIRST_COMMAND, rmSendFirst(true, false, true, false, true, true, true));
+    book[0].expired = true;                                       // 10 min later: one more try
+    TEST_ASSERT_FALSE(rmSyncWasSilent(book, 3, dead));
+    book[0] = mkSync(t0 + 200000u, true, true);
+    TEST_ASSERT_FALSE(rmSyncWasSilent(book, 3, dead));
+}
+
+static void test_replayed_sync_answer_is_recognised(void)
+{
+    // an authentic answer recorded when the target's mark was 100, sent again after 5000 was confirmed
+    RmState target;
+    rmStateInit(target, 100);
+    RmCmd c;
+    TEST_ASSERT_EQUAL_INT(RM_SYNC, targetGets(target, 0, "sync", 1000u, c));
+    const uint32_t old = syncAnswer(c, 100);
+    TEST_ASSERT_TRUE(rmSyncAnswerOld(old, true, 5000));
+    TEST_ASSERT_FALSE(rmSyncAnswerOld(old, true, 100));
+    TEST_ASSERT_FALSE(rmSyncAnswerOld(old, false, 5000));
+}
+
 static void test_reply_too_soon_spacing_and_wrap(void)
 {
     TEST_ASSERT_FALSE_MESSAGE(rmReplyTooSoon(false, 0, 5, RM_POLICY_COOLDOWN_MS), "the first reply always goes out");
@@ -1295,6 +1467,14 @@ int main(int, char **)
     RUN_TEST(test_peer_mark_stale_expired_entries);
     RUN_TEST(test_peer_mark_stale_slow_retry_cadence);
     RUN_TEST(test_reply_too_soon_spacing_and_wrap);
+    RUN_TEST(test_clock_sender_syncs_before_the_third_command);
+    RUN_TEST(test_silent_optional_sync_still_sends_the_command);
+    RUN_TEST(test_optional_sync_never_costs_the_command_its_budget);
+    RUN_TEST(test_send_first_without_clock_and_for_a_sync);
+    RUN_TEST(test_replayed_sync_answer_is_recognised);
+    RUN_TEST(test_sender_without_clock_reaches_a_reset_target);
+    RUN_TEST(test_next_counter);
+    RUN_TEST(test_silent_sync_is_not_repeated_for_every_command);
     RUN_TEST(test_radio_p_token_parse);
     RUN_TEST(test_err_range_parse);
     RUN_TEST(test_tx_range_from_reply_selection);

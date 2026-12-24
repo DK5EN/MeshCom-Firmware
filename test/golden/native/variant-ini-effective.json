@@ -1395,6 +1395,10 @@
    "+<esp32/esp32_flash.cpp>",
    "+<settings_schema.cpp>"
   ],
+  "build_src_flags": [
+   "-Wall -Wextra",
+   "-Werror"
+  ],
   "build_type": "release",
   "build_unflags": [
    "-std=gnu++11"
@@ -1816,6 +1820,10 @@
    "+<esp32/esp32_flash.h>",
    "+<esp32/esp32_flash.cpp>",
    "+<settings_schema.cpp>"
+  ],
+  "build_src_flags": [
+   "-Wall -Wextra",
+   "-Werror"
   ],
   "build_type": "release",
   "build_unflags": [

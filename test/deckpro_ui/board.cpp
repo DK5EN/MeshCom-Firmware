@@ -7,7 +7,7 @@ extern "C" uint32_t lvhost_millis() { return mc_test_clock_ms; }
 
 s_meshcom_settings meshcom_settings;
 NbrMatrix nbrMatrix;
-bool bDisplayCont, bDisplayTrack, bGPSON, bMESH = true, bNoMSGtoALL, posinfo_fix, bTDECKDEBUG;
+bool bDisplayCont, bDisplayTrack, bGPSON, bWEBSERVER, bWIFIAP, bMESH = true, bNoMSGtoALL, posinfo_fix, bTDECKDEBUG;
 float fposinfo_hdop;
 uint32_t posinfo_age, posinfo_satcount;
 double posinfo_direction, posinfo_distance, posinfo_last_direction;
@@ -68,7 +68,8 @@ SETTING_STUB(gyro_status)
 SETTING_STUB(a7682_status)
 const char *ui_setting_get_sf_ver() { return "a"; }
 const char *ui_setting_get_hd_ver() { return "b"; }
-void ui_wifi_get_scan_info(ui_wifi_scan_info_t *list, int n) { memset(list, 0, n * sizeof *list); }
+bool ui_wifi_get_scan_info(ui_wifi_scan_info_t *list, int n) { memset(list, 0, n * sizeof *list); return true; }
+void ui_wifi_scan_delete() {}
 }
 
 unsigned long getUnixClock() { return 0; }
