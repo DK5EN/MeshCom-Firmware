@@ -5,6 +5,7 @@
 #include "batt_functions.h"
 #include "beep.h"
 #include "ble_phone_drain.h"
+#include "ble_policy.h"
 #include "ble_session.h"
 #include "capture_functions.h"
 #include "clock.h"
@@ -61,6 +62,7 @@ NbrMatrix nbrMatrix{};
 PhoneLinkState g_phoneLink{};
 PosUvState wx_uv_state{};
 RmStats g_rmStats{};
+WiFiClass WiFi{};
 bool aht20_found{};
 bool bAHT20ON{};
 bool bAPPLINKDEBUG{};
@@ -196,6 +198,7 @@ bool applinkSessionUp() { rigCall("applinkSessionUp"); return rigReturn<bool>("a
 bool aprsWxSendNow() { rigCall("aprsWxSendNow"); return rigReturn<bool>("aprsWxSendNow"); }
 bool battHardwarePresent() { rigCall("battHardwarePresent"); return rigReturn<bool>("battHardwarePresent"); }
 bool beepAlarmClear() { rigCall("beepAlarmClear"); return rigReturn<bool>("beepAlarmClear"); }
+bool bleRadioRunning() { rigCall("bleRadioRunning"); return rigReturn<bool>("bleRadioRunning"); }
 bool boardLedPinUsable() { rigCall("boardLedPinUsable"); return rigReturn<bool>("boardLedPinUsable"); }
 bool fwNetArmVerifyBoot(const char * a0) { rigCall("fwNetArmVerifyBoot", a0); return rigReturn<bool>("fwNetArmVerifyBoot"); }
 bool fwNetBootloaderQio() { rigCall("fwNetBootloaderQio"); return rigReturn<bool>("fwNetBootloaderQio"); }
@@ -235,6 +238,7 @@ esp_err_t esp_ota_set_boot_partition(const esp_partition_t * a0) { rigCall("esp_
 esp_err_t esp_task_wdt_reset() { rigCall("esp_task_wdt_reset"); return rigReturn<esp_err_t>("esp_task_wdt_reset"); }
 float getBW() { rigCall("getBW"); return rigReturn<float>("getBW"); }
 float getFreq() { rigCall("getFreq"); return rigReturn<float>("getFreq"); }
+int WiFiClass::getMode() { rigCall("WiFiClass::getMode"); return rigReturn<int>("WiFiClass::getMode"); }
 int boardLedModeGet() { rigCall("boardLedModeGet"); return rigReturn<int>("boardLedModeGet"); }
 int digitalRead(int a0) { rigCall("digitalRead", a0); return rigReturn<int>("digitalRead"); }
 int esp_sleep_enable_ext1_wakeup(uint64_t a0, esp_sleep_ext1_wakeup_mode_t a1) { rigCall("esp_sleep_enable_ext1_wakeup", a0, a1); return rigReturn<int>("esp_sleep_enable_ext1_wakeup"); }
@@ -246,6 +250,7 @@ int8_t getPower() { rigCall("getPower"); return rigReturn<int8_t>("getPower"); }
 int8_t spectralSweepConsole(Print & a0) { rigCall("spectralSweepConsole", a0); rigZero(&a0); return rigReturn<int8_t>("spectralSweepConsole"); }
 s_meshcom_settings meshcom_settings{};
 size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); rigZero(a0); return rigReturn<size_t>("applinkStatus"); }
+uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t fwNetSpi0Ctrl() { rigCall("fwNetSpi0Ctrl"); return rigReturn<uint32_t>("fwNetSpi0Ctrl"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
 void Clock::setCurrentTime(float a0, uint16_t a1, uint16_t a2, uint16_t a3, uint16_t a4, uint16_t a5, uint16_t a6) { rigCall("Clock::setCurrentTime", a0, a1, a2, a3, a4, a5, a6); }
@@ -269,6 +274,7 @@ void deinit_onebutton() { rigCall("deinit_onebutton"); }
 void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
 void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
 void displayWake() { rigCall("displayWake"); }
+void esp32SetBleEnabled(bool a0) { rigCall("esp32SetBleEnabled", a0); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void esp32WaitButtonRelease() { rigCall("esp32WaitButtonRelease"); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
@@ -326,6 +332,7 @@ static void rigStateGenerated()
     RIG_STATE(BOARD_HARDWARE);
     RIG_STATE(LogCallsign);
     RIG_STATE(MyClock);
+    RIG_STATE(WiFi);
     RIG_STATE(_GW_ID);
     RIG_STATE(aht20_found);
     RIG_STATE(bAHT20ON);

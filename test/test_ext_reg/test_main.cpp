@@ -612,16 +612,14 @@ static void test_wiring_ble_resume_honours_user_off(void)
     TEST_ASSERT_TRUE_MESSAGE(fn.find("!bleAdvWanted()") != std::string::npos, "the skip does not ask the user intent");
 }
 
-static void test_wiring_boot_skips_the_ble_stack_when_user_off(void)
+static void test_wiring_boot_starts_the_ble_stack_also_when_user_off(void)
 {
     const std::string src = read_repo_file("src/esp32/esp32_main.cpp");
     const size_t c = find_after(src, "s_bleLife = xSemaphoreCreateMutex();", 0, "boot BLE init not found");
     const size_t start = find_after(src, "bleStackStart(bleAdvNow);", c, "boot stack start not found");
     const std::string seg = src.substr(c, start - c);   // everything between the mutex and the stack start
-    TEST_ASSERT_TRUE_MESSAGE(seg.find("if(!bleAdvWanted())") != std::string::npos && seg.find("s_bleDown = true;") != std::string::npos &&
-                             seg.find("ble.state what=boot to=off why=user") != std::string::npos,
-                             "boot does not skip the stack (down, logged) when the user switched BLE off");
-    TEST_ASSERT_TRUE_MESSAGE(seg.find("else") != std::string::npos, "the stack start is not the else branch of the user-off check");
+    TEST_ASSERT_TRUE_MESSAGE(seg.find("bleAdvWanted") == std::string::npos && seg.find("node_bleon") == std::string::npos,
+                             "Bluetooth must run for 5 minutes after every restart, also when stored off");
 }
 
 // AU-33 review M4: isPhoneReady is also 1 for an AppLink LAN session (no BLE link). The BLE stop/pause/drop code asks the
@@ -823,7 +821,7 @@ int main(int, char **)
     RUN_TEST(test_wiring_ble_off_stops_the_stack_and_on_resumes);
     RUN_TEST(test_wiring_audio_i2s_is_lazy_and_idle_uninstalled);
     RUN_TEST(test_wiring_ble_resume_honours_user_off);
-    RUN_TEST(test_wiring_boot_skips_the_ble_stack_when_user_off);
+    RUN_TEST(test_wiring_boot_starts_the_ble_stack_also_when_user_off);
     RUN_TEST(test_wiring_ble_stop_paths_ask_the_ble_link_only);
     RUN_TEST(test_wiring_ble_off_setter_never_blocks_near_the_watchdog);
     RUN_TEST(test_wiring_ble_on_during_a_job_is_not_lost_and_off_is_finished_by_the_loop);

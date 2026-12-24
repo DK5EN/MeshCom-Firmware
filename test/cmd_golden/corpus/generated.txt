@@ -2395,6 +2395,18 @@
 --rotate DK5EN-90
 --rotate 192.168.68.1
 --rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--rxamp
+--rxamp 1
+--rxamp abc
+--rxampx
+--rxamp off
+--rxamp off 1
+--rxamp off abc
+--rxamp offx
+--rxamp on
+--rxamp on 1
+--rxamp on abc
+--rxamp onx
 --rxlatch
 --rxlatch 1
 --rxlatch abc

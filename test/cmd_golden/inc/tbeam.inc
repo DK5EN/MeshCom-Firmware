@@ -6,6 +6,7 @@
 #include "batt_functions.h"
 #include "beep.h"
 #include "ble_phone_drain.h"
+#include "ble_policy.h"
 #include "ble_session.h"
 #include "bme680.h"
 #include "bmp390.h"
@@ -69,6 +70,7 @@ NbrMatrix nbrMatrix{};
 PhoneLinkState g_phoneLink{};
 PosUvState wx_uv_state{};
 RmStats g_rmStats{};
+WiFiClass WiFi{};
 bool aht20_found{};
 bool bAHT20ON{};
 bool bAPPLINKDEBUG{};
@@ -197,6 +199,7 @@ wx_mean_t wx_uv_mean{};
 wx_mean_t wx_wind_mean{};
 ChargeLedMode chargeLedEffective() { rigCall("chargeLedEffective"); return rigReturn<ChargeLedMode>("chargeLedEffective"); }
 Clock::EEvent Clock::CheckEvent() { rigCall("Clock::CheckEvent"); return rigReturn<Clock::EEvent>("Clock::CheckEvent"); }
+GpsOffState WZ_GPS_OffState() { rigCall("WZ_GPS_OffState"); return rigReturn<GpsOffState>("WZ_GPS_OffState"); }
 LedFitted ledFittedNow() { rigCall("ledFittedNow"); return rigReturn<LedFitted>("ledFittedNow"); }
 RmAuResult auSetChannel(uint8_t a0) { rigCall("auSetChannel", a0); return rigReturn<RmAuResult>("auSetChannel"); }
 String buildOwnPositionPayload(bool a0, char * a1, size_t a2, int * a3) { rigCall("buildOwnPositionPayload", a0, a1, a2, a3); rigZero(a1); rigZero(a3); return rigReturn<String>("buildOwnPositionPayload"); }
@@ -210,6 +213,7 @@ bool auBleGuardActive() { rigCall("auBleGuardActive"); return rigReturn<bool>("a
 bool auBleGuardRequest(bool a0) { rigCall("auBleGuardRequest", a0); return rigReturn<bool>("auBleGuardRequest"); }
 bool battHardwarePresent() { rigCall("battHardwarePresent"); return rigReturn<bool>("battHardwarePresent"); }
 bool beepAlarmClear() { rigCall("beepAlarmClear"); return rigReturn<bool>("beepAlarmClear"); }
+bool bleRadioRunning() { rigCall("bleRadioRunning"); return rigReturn<bool>("bleRadioRunning"); }
 bool boardLedPinUsable() { rigCall("boardLedPinUsable"); return rigReturn<bool>("boardLedPinUsable"); }
 bool chargeLedOverrideActive() { rigCall("chargeLedOverrideActive"); return rigReturn<bool>("chargeLedOverrideActive"); }
 bool fwNetArmVerifyBoot(const char * a0) { rigCall("fwNetArmVerifyBoot", a0); return rigReturn<bool>("fwNetArmVerifyBoot"); }
@@ -253,6 +257,7 @@ esp_err_t esp_ota_set_boot_partition(const esp_partition_t * a0) { rigCall("esp_
 esp_err_t esp_task_wdt_reset() { rigCall("esp_task_wdt_reset"); return rigReturn<esp_err_t>("esp_task_wdt_reset"); }
 float getBW() { rigCall("getBW"); return rigReturn<float>("getBW"); }
 float getFreq() { rigCall("getFreq"); return rigReturn<float>("getFreq"); }
+int WiFiClass::getMode() { rigCall("WiFiClass::getMode"); return rigReturn<int>("WiFiClass::getMode"); }
 int boardLedModeGet() { rigCall("boardLedModeGet"); return rigReturn<int>("boardLedModeGet"); }
 int digitalRead(int a0) { rigCall("digitalRead", a0); return rigReturn<int>("digitalRead"); }
 int fwNetSafebootVersion() { rigCall("fwNetSafebootVersion"); return rigReturn<int>("fwNetSafebootVersion"); }
@@ -263,6 +268,7 @@ int8_t getPower() { rigCall("getPower"); return rigReturn<int8_t>("getPower"); }
 int8_t spectralSweepConsole(Print & a0) { rigCall("spectralSweepConsole", a0); rigZero(&a0); return rigReturn<int8_t>("spectralSweepConsole"); }
 s_meshcom_settings meshcom_settings{};
 size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); rigZero(a0); return rigReturn<size_t>("applinkStatus"); }
+uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t fwNetSpi0Ctrl() { rigCall("fwNetSpi0Ctrl"); return rigReturn<uint32_t>("fwNetSpi0Ctrl"); }
 uint32_t getCpuFrequencyMhz() { rigCall("getCpuFrequencyMhz"); return rigReturn<uint32_t>("getCpuFrequencyMhz"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
@@ -286,6 +292,7 @@ void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
 void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
 void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
+void esp32SetBleEnabled(bool a0) { rigCall("esp32SetBleEnabled", a0); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
 void flushDeferredCounters() { rigCall("flushDeferredCounters"); }
@@ -348,6 +355,7 @@ static void rigStateGenerated()
     RIG_STATE(BOARD_HARDWARE);
     RIG_STATE(LogCallsign);
     RIG_STATE(MyClock);
+    RIG_STATE(WiFi);
     RIG_STATE(_GW_ID);
     RIG_STATE(aht20_found);
     RIG_STATE(bAHT20ON);

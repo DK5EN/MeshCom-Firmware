@@ -2,9 +2,9 @@
 
 Goal (operator, 2026-12-24): solar nodes save power with switches that work on their own. `--lowpower` only caps the CPU
 frequency and allows light sleep. WiFi, Bluetooth and GPS are switched separately. A display that is off sleeps, on every
-board. State: waves 1 and 2, the nRF52 voltage converter and the V4.3 path pin are done and tested on devices (see
-"Device results"); waves 3 and 4 with `--rxamp` are next, briefs written. After a compaction re-read
-`~/.claude/skills/orchestrate-waves/SKILL.md` before the next dispatch or gate. Facts collected by reading the code. Nothing is measured yet.
+board. State 2026-12-24: all waves (1 to 5) are written, reviewed, tested on the host and, where a board is
+here, on devices (see "Device results"). Open: the two-hour light sleep run, boards that are not on the bench, and any
+current measurement. After a compaction re-read `~/.claude/skills/orchestrate-waves/SKILL.md` before the next dispatch or gate.
 
 ## Facts
 
@@ -108,6 +108,36 @@ Waves 1 and 2 run together, then waves 3 and 4 together, then wave 5 board by bo
   found once at boot. Boards without either: the answer says that the module runs on.
 - Flash of the RAK4631: at most 3 KB more for the whole campaign.
 
+## Waves 3 and 4: result in code (2026-12-24)
+
+- `--ble`, `--gps off`, `--rxamp` written and reviewed; the rework list (2 must-fix, 5 should-fix) is applied.
+- Operator, 2026-12-24: the T-Deck Pro keeps its stored GPS setting at boot (the firmware used to force it off).
+- Operator, 2026-12-24: GPS off must also save power after a restart. `node_gpssleep` remembers that `--gps off` put a module to
+  sleep; the next boot finds it and does it again. Without that mark, and when the GPS pins have another user, an add-on
+  board is not searched. An L76K without a standby pin cannot sleep, its supply has to be cut in the wiring.
+- T-Deck Pro: the main loop is the only reader of the GPS port and fills the GPS page. The board's own GPS task stays
+  suspended; with GPS stored on, both would have read the same port.
+
+## Rules for wave 5 (operator go 2026-12-24)
+
+Starts when writer D has returned (same files). One writer (G), one sleep implementation, differences as values per board.
+
+| Boards                            | What differs from the Heltec V3                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Wireless Stick V3, Wireless Paper | Same chip, radio interrupt and button pins                                                                                |
+| E22 boards with S3                | Radio interrupt on GPIO6; the receive enable pin must keep its level while the chip sleeps                                |
+| T-LoRa V2.1, T-Beam (3 versions)  | SX127x reports on DIO0, the SX126x versions on GPIO33 (second register). Sleeps only while the Bluetooth stack is stopped |
+
+**Result in code (2026-12-24, reviewed; on devices: Heltec V3 and T-Beam):** all nine boards of the table use the one sleep path of
+`src/esp32/lowpower_relay.cpp`; their pins are in `src/esp32/lowpower_board.h`, the board list in `src/lowpower_profile.h`.
+Boards with the console on the chip's own USB stay out, a light sleep drops it. Not checked yet: Heltec V2, T-Beam 1W and
+the classic ESP32 boards with E22 or RA-01.
+
+- Works only with WiFi off, like on the V3.
+- Bench: the T-Beam must be plugged in. The T-LoRa runs a long-term log until about 2026-12-27 and is not flashed before.
+- Candidate, not decided: T-Deck Pro switches the supply of the mobile modem (GPIO41) on at every start and never uses the
+  modem. Check first whether versions without modem feed their audio part from it.
+
 ## Added by the operator on 2026-12-24
 
 **Processor voltage converter (nRF52), done in code.** RAK4631, T114 and T-Echo run the processor from its DC-DC converter
@@ -156,7 +186,16 @@ modules differ.
 - **T-Deck Plus:** nothing is drawn while the display is off; a key and `--display on` bring back the current page.
 - **RAK4631:** runs, sends and receives with the DC-DC converter, Bluetooth scan finds it; `--lowpower` answers that there is
   nothing to switch.
-- **Not checked:** touch wake on the T-Deck Plus, button on a device, T-Beam (unplugged), Heltec V4, all e-paper boards, any current.
+- **Bluetooth switch (Heltec V3, T-Beam, RAK4631):** with WiFi off the two ESP32 boards refuse `--ble off` until `confirm` is added.
+  A scan finds all three nodes until 5 minutes after the restart and none of them later; `--ble on` brings them back.
+- **`--gps off`:** the T-Beam cuts the supply (`gps.power how=pmu`). Heltec V3 and RAK4631 answer that the module keeps running.
+  T-Deck Plus: the setting switches off and on over the web page, the sleep of the module itself was not observed.
+- **Light sleep, first 15 minutes after a restart, WiFi, Bluetooth and GPS off:** Heltec V3 630 sleeps, 597 s asleep, 25 wakes by
+  the radio. T-Beam v1.2 (SX1276) 562 sleeps, 530 s asleep, 32 wakes by the radio, clock 80 MHz after the restart. What kept
+  them awake was mostly the boot phase and the 5-minute Bluetooth window. Five of five direct messages arrived on each board
+  while it slept, no restart. A two-hour run follows.
+- **Not checked:** touch wake on the T-Deck Plus, button on a device, Heltec V4, T-Deck Pro, Wireless Stick V3, T-LoRa V2.1, the
+  E22 boards with S3, the T-Beams with SX126x, all e-paper boards, any current.
 
 ## Small open points
 

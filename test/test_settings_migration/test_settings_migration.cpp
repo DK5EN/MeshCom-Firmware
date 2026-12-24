@@ -462,6 +462,12 @@ void test_platform_key_subset_of_newest_fixture()
 #endif
         bool have = find_key(kv.first) != nullptr;
         if (mine && !have) failures += kv.first + " (" + pl + "): missing from this build's schema\n";
+        // POWER-SAVE-01: --ble on/off became a switch of every board after the newest tag; its NVS key and type stay
+        if (kv.first == "node_bleon")
+        {
+            if (!have) failures += "node_bleon: missing\n";
+            continue;
+        }
         if (!mine && have) failures += kv.first + " (" + pl + "): present in this build's schema\n";
         (mine ? present : foreign)++;
     }
@@ -586,8 +592,7 @@ void test_current_schema_roundtrip_edge_values_is_lossless()
     for (FieldType t : {FieldType::U8, FieldType::I32, FieldType::U32, FieldType::FLOAT, FieldType::DOUBLE,
                         FieldType::STRING})
         TEST_ASSERT_GREATER_THAN_size_t((size_t)0, types[(int)t]);
-    // BOOL rows are T-Deck only (settings manifest platform "tdeck"); the nRF52 schema has none
-    if (!MIG_NRF52) TEST_ASSERT_GREATER_THAN_size_t((size_t)0, types[(int)FieldType::BOOL]);
+    TEST_ASSERT_GREATER_THAN_size_t((size_t)0, types[(int)FieldType::BOOL]);
 
     for (int pass = 0; pass < 2; pass++)
     {

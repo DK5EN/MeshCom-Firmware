@@ -65,6 +65,8 @@ ALIASES = {
     "modus": "node_modus",
     "wifion": "node_wifion",
     "bleon": "node_bleon",
+    "rxamp": "node_rxamp",
+    "gpssleep": "node_gpssleep",
     "lowpower": "node_lowpower",
     "blday": "node_blday",
     "blnight": "node_blnight",

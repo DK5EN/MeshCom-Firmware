@@ -53,9 +53,19 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 - **`--lowpower on|off` wirkt nur noch auf den Prozessor (POWER-SAVE-01):**
   - Boards mit ESP32-S3 laufen sofort mit 80 MHz, während eines Updates mit vollem Takt. T-Deck und T-Deck Plus behalten ihren Takt.
   - Ältere ESP32-Boards wie T-Beam und T-LoRa V2.1 brauchen dafür einen Neustart. Während eines Updates laufen sie dann mit 160 MHz.
-  - Der Heltec V3 schläft zusätzlich zwischen den Paketen. Taste, Konsole und Funk wecken ihn. Eingeschaltetes WLAN oder GPS, ein verbundenes Telefon, Windsensor oder serielle Sensoren verhindern den Schlaf.
+  - Einige Boards schlafen zusätzlich zwischen den Paketen: Heltec V3, Wireless Stick V3, Wireless Paper, E22 mit ESP32-S3, T-LoRa V2.1 und T-Beam. Taste, Konsole und Funk wecken sie.
+  - Eingeschaltetes WLAN oder GPS, ein verbundenes Telefon, Windsensor oder serielle Sensoren verhindern den Schlaf. T-LoRa V2.1 und T-Beam schlafen nur, wenn auch Bluetooth aus ist.
+  - Boards, deren USB-Anschluss direkt am Prozessor hängt (zum Beispiel Heltec V4 und die T-Decks), schlafen nicht zwischen den Paketen. Der Schlaf würde ihre USB-Konsole trennen.
   - RAK4631, T114 und T-Echo schlafen ohnehin zwischen den Aufgaben. Dort antwortet der Befehl, dass es nichts zu schalten gibt.
 - **Heltec V3 mit `--lowpower on`:** Ab etwa 25 Tagen Laufzeit schlief der Knoten für weitere 25 Tage nicht mehr. Das ist behoben.
+- **Bluetooth abschalten:** `--ble on|off` gilt jetzt auf jedem Board, bleibt über den Neustart und steht auf der Setup-Seite.
+  - Nach jedem Neustart läuft Bluetooth trotzdem 5 Minuten, mit verbundenem Telefon länger.
+  - Würde kein Zugang über Bluetooth oder Netzwerk bleiben, lehnen `--ble off` und `--wifi off` ab und nennen den Befehl zum Bestätigen: `--ble off confirm` oder `--wifi off confirm`.
+- **`--gps off` schaltet das Modul ab, wo das Board es kann,** und antwortet, was passiert ist: aus, im Schlaf oder läuft weiter.
+  - T-Beam und T-Deck Pro trennen die Versorgung. T-Echo und T-Beam Supreme versetzen das Modul in den Schlaf.
+  - Auf den übrigen Boards schläft ein u-blox-Modul, auch wieder nach einem Neustart. Ein L76K läuft dort weiter, weil sein Protokoll keinen Schlafbefehl nennt.
+  - Der T-Deck Pro übernimmt beim Start die gespeicherte GPS-Einstellung. Vorher stand GPS nach jedem Start auf aus. Die GPS-Seite zeigt nur Werte, solange GPS eingeschaltet ist.
+- **Heltec V4.3:** `--rxamp off` führt den Empfang am Verstärker vorbei und spart etwa 8 mA (Angabe anderer Projekte, nicht selbst gemessen). Schwache Stationen hört der Knoten dann schlechter. Der Schalter steht nur bei diesem Board auf der Setup-Seite.
 - **Ausgeschaltetes Display schläft wirklich:** Vorher zeigten OLED-Displays nur ein schwarzes Bild und liefen weiter. Nachricht, Ping, Taste und `--display on` wecken es.
 - **Taste bei `--display off`:** Der erste Druck weckt das Display für 30 s, danach geht es wieder aus. Vorher blieb es auf den meisten Boards an.
 - **T5 e-Paper und T-Deck Pro:** `--display off` schaltet auch die Beleuchtung aus. Der T-Deck Pro erneuert sein Bild dann nicht mehr.

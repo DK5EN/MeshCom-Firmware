@@ -4,6 +4,9 @@
 #include <map>
 
 #include <Arduino.h>
+#include <meshcom_settings.h>
+
+s_meshcom_settings meshcom_settings;
 
 #ifndef INPUT
 #define INPUT 0
@@ -32,7 +35,7 @@ static int tDigitalRead(int pin)
 
 static int pin(int p) { return mode.count(p) && mode[p] == OUTPUT && level.count(p) ? level[p] : -1; }
 
-void setUp(void) { level.clear(); mode.clear(); readBeforeSupply = false; }
+void setUp(void) { level.clear(); mode.clear(); readBeforeSupply = false; meshcom_settings.node_rxamp = true; }
 void tearDown(void) {}
 
 static void boot(int pull)
@@ -66,10 +69,62 @@ static void test_v42_keeps_its_pins(void)
     TEST_ASSERT_EQUAL_INT(-1, pin(P_LORA_PA_CTX));
 }
 
+static void test_v43_amp_off_bypasses_from_boot(void)
+{
+    meshcom_settings.node_rxamp = false;
+    boot(HIGH);
+    TEST_ASSERT_TRUE(paHasRxBypass());
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));   // receive around the amplifier
+    enablePATransmit();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));
+    disablePATransmit();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));
+}
+
+static void test_v43_switch_takes_effect_at_once(void)
+{
+    boot(HIGH);
+    meshcom_settings.node_rxamp = false;
+    paApplyRxAmp();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));
+    meshcom_settings.node_rxamp = true;
+    paApplyRxAmp();
+    TEST_ASSERT_EQUAL_INT(LOW, pin(P_LORA_PA_CTX));
+}
+
+static void test_v43_switch_waits_for_the_end_of_a_send(void)
+{
+    boot(HIGH);
+    enablePATransmit();
+    meshcom_settings.node_rxamp = false;
+    paApplyRxAmp();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));
+    meshcom_settings.node_rxamp = true;
+    paApplyRxAmp();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));   // still sending
+    meshcom_settings.node_rxamp = false;
+    disablePATransmit();
+    TEST_ASSERT_EQUAL_INT(HIGH, pin(P_LORA_PA_CTX));
+}
+
+static void test_v42_has_no_bypass(void)
+{
+    meshcom_settings.node_rxamp = false;
+    boot(LOW);
+    TEST_ASSERT_FALSE(paHasRxBypass());
+    paApplyRxAmp();
+    TEST_ASSERT_EQUAL_INT(LOW, pin(P_LORA_PA_TX_EN));
+    TEST_ASSERT_EQUAL_INT(-1, pin(P_LORA_PA_CTX));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_v43_drives_the_path_pin);
     RUN_TEST(test_v42_keeps_its_pins);
+    RUN_TEST(test_v43_amp_off_bypasses_from_boot);
+    RUN_TEST(test_v43_switch_takes_effect_at_once);
+    RUN_TEST(test_v43_switch_waits_for_the_end_of_a_send);
+    RUN_TEST(test_v42_has_no_bypass);
     return UNITY_END();
 }

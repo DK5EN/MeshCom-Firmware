@@ -6,6 +6,7 @@
 #include "batt_functions.h"
 #include "beep.h"
 #include "ble_phone_drain.h"
+#include "ble_policy.h"
 #include "ble_session.h"
 #include "bme680.h"
 #include "bmp390.h"
@@ -194,6 +195,7 @@ wx_gust_t wx_wind_gust{};
 wx_mean_t wx_uv_mean{};
 wx_mean_t wx_wind_mean{};
 Clock::EEvent Clock::CheckEvent() { rigCall("Clock::CheckEvent"); return rigReturn<Clock::EEvent>("Clock::CheckEvent"); }
+GpsOffState WZ_GPS_OffState() { rigCall("WZ_GPS_OffState"); return rigReturn<GpsOffState>("WZ_GPS_OffState"); }
 LedFitted ledFittedNow() { rigCall("ledFittedNow"); return rigReturn<LedFitted>("ledFittedNow"); }
 RmAuResult auSetChannel(uint8_t a0) { rigCall("auSetChannel", a0); return rigReturn<RmAuResult>("auSetChannel"); }
 String buildOwnPositionPayload(bool a0, char * a1, size_t a2, int * a3) { rigCall("buildOwnPositionPayload", a0, a1, a2, a3); rigZero(a1); rigZero(a3); return rigReturn<String>("buildOwnPositionPayload"); }
@@ -205,6 +207,7 @@ bool applinkSessionUp() { rigCall("applinkSessionUp"); return rigReturn<bool>("a
 bool aprsWxSendNow() { rigCall("aprsWxSendNow"); return rigReturn<bool>("aprsWxSendNow"); }
 bool battHardwarePresent() { rigCall("battHardwarePresent"); return rigReturn<bool>("battHardwarePresent"); }
 bool beepAlarmClear() { rigCall("beepAlarmClear"); return rigReturn<bool>("beepAlarmClear"); }
+bool bleRadioRunning() { rigCall("bleRadioRunning"); return rigReturn<bool>("bleRadioRunning"); }
 bool boardLedPinUsable() { rigCall("boardLedPinUsable"); return rigReturn<bool>("boardLedPinUsable"); }
 bool fwNetArmVerifyBoot(const char * a0) { rigCall("fwNetArmVerifyBoot", a0); return rigReturn<bool>("fwNetArmVerifyBoot"); }
 bool fwNetBootloaderQio() { rigCall("fwNetBootloaderQio"); return rigReturn<bool>("fwNetBootloaderQio"); }
@@ -256,6 +259,7 @@ int8_t getPower() { rigCall("getPower"); return rigReturn<int8_t>("getPower"); }
 int8_t spectralSweepConsole(Print & a0) { rigCall("spectralSweepConsole", a0); rigZero(&a0); return rigReturn<int8_t>("spectralSweepConsole"); }
 s_meshcom_settings meshcom_settings{};
 size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); rigZero(a0); return rigReturn<size_t>("applinkStatus"); }
+uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t fwNetSpi0Ctrl() { rigCall("fwNetSpi0Ctrl"); return rigReturn<uint32_t>("fwNetSpi0Ctrl"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
 void Clock::setCurrentTime(float a0, uint16_t a1, uint16_t a2, uint16_t a3, uint16_t a4, uint16_t a5, uint16_t a6) { rigCall("Clock::setCurrentTime", a0, a1, a2, a3, a4, a5, a6); }
@@ -278,6 +282,7 @@ void digitalWrite(int a0, int a1) { rigCall("digitalWrite", a0, a1); }
 void displayBlankAndSleep() { rigCall("displayBlankAndSleep"); }
 void displayWake() { rigCall("displayWake"); }
 void esp32EnterDeepSleep() { rigCall("esp32EnterDeepSleep"); }
+void esp32SetBleEnabled(bool a0) { rigCall("esp32SetBleEnabled", a0); }
 void esp32SetWifiEnabled(bool a0) { rigCall("esp32SetWifiEnabled", a0); }
 void extudpRequestPeerRefresh() { rigCall("extudpRequestPeerRefresh"); }
 void flushDeferredCounters() { rigCall("flushDeferredCounters"); }

@@ -3594,6 +3594,25 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_ble_policy": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-I src",
+   "-I test/support"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_filter": [
+   "test_ble_policy"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_ble_session": {
   "build_flags": [
    "-std=gnu++17",

@@ -743,3 +743,8 @@ src/nrf52/nrf52_ble.cpp	wording	sys.boot what=dcdc	new line: DC-DC converter of 
 src/nrf52/nrf52_ble.cpp	wording	sys.fail what=dcdc code=%lu	new line: DC-DC converter refused, no old line
 src/esp32/esp32_main.cpp	row	L0279	--lowpower no longer keeps WiFi off
 src/esp32/lowpower_relay.cpp	row	L0617	the boot profile is gone, --lowpower acts at once; the clock is in what=cpu
+src/esp32/esp32_main.cpp	wording	ble.state to=off why=user	new event (POWER-SAVE-01): the loop stops the stack after the boot window
+src/nrf52/nrf52_ble.cpp	wording	ble.state to=off why=user	new event (POWER-SAVE-01): advertising stops after the boot window
+src/nrf52/nrf52_ble.cpp	wording	ble.state enabled=0 why=boot	new event (POWER-SAVE-01): --ble off within the boot window
+src/esp32/esp32_main.cpp	row	L0391	gone: the stack always starts at boot (POWER-SAVE-01)
+src/esp32/esp32_main.cpp	row	L0506	gone: one place stops the stack now (POWER-SAVE-01)

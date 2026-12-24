@@ -23,7 +23,7 @@ ble.fail	what	queue rings scan_rsp
 ble.fail	why	init no_memory too_long tx_bad tx_drop tx_retry tx_trunc
 ble.stat	what	header
 ble.state	what	boot name resume
-ble.state	why	backstop build busy edge user
+ble.state	why	backstop boot build busy edge user
 ble.tx	what	write
 clock.cet	res	apply drop hold restamp skip
 clock.cet	what	gw_rx restamp rx tx

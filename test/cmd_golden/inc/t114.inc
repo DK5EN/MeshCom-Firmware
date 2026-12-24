@@ -3,6 +3,7 @@
 #include "batt_functions.h"
 #include "beep.h"
 #include "ble_phone_drain.h"
+#include "ble_policy.h"
 #include "ble_session.h"
 #include "capture_functions.h"
 #include "clock.h"
@@ -154,6 +155,7 @@ unsigned long posinfo_timer{};
 volatile bool g_mc5NrfDirty{};
 volatile uint8_t g_mc5NrfState{};
 Clock::EEvent Clock::CheckEvent() { rigCall("Clock::CheckEvent"); return rigReturn<Clock::EEvent>("Clock::CheckEvent"); }
+GpsOffState WZ_GPS_OffState() { rigCall("WZ_GPS_OffState"); return rigReturn<GpsOffState>("WZ_GPS_OffState"); }
 LedFitted ledFittedNow() { rigCall("ledFittedNow"); return rigReturn<LedFitted>("ledFittedNow"); }
 String buildOwnPositionPayload(bool a0, char * a1, size_t a2, int * a3) { rigCall("buildOwnPositionPayload", a0, a1, a2, a3); rigZero(a1); rigZero(a3); return rigReturn<String>("buildOwnPositionPayload"); }
 String getDateString() { rigCall("getDateString"); return rigReturn<String>("getDateString"); }
@@ -161,6 +163,7 @@ String getTimeString() { rigCall("getTimeString"); return rigReturn<String>("get
 String getTimeZone() { rigCall("getTimeZone"); return rigReturn<String>("getTimeZone"); }
 String scanI2C() { rigCall("scanI2C"); return rigReturn<String>("scanI2C"); }
 bool beepAlarmClear() { rigCall("beepAlarmClear"); return rigReturn<bool>("beepAlarmClear"); }
+bool bleRadioRunning() { rigCall("bleRadioRunning"); return rigReturn<bool>("bleRadioRunning"); }
 bool boardLedPinUsable() { rigCall("boardLedPinUsable"); return rigReturn<bool>("boardLedPinUsable"); }
 bool gwRegBlocked() { rigCall("gwRegBlocked"); return rigReturn<bool>("gwRegBlocked"); }
 bool heyGatewayChanged() { rigCall("heyGatewayChanged"); return rigReturn<bool>("heyGatewayChanged"); }
@@ -196,6 +199,7 @@ int nodeAltNow() { rigCall("nodeAltNow"); return rigReturn<int>("nodeAltNow"); }
 int8_t getPower() { rigCall("getPower"); return rigReturn<int8_t>("getPower"); }
 int8_t spectralSweepConsole(Print & a0) { rigCall("spectralSweepConsole", a0); rigZero(&a0); return rigReturn<int8_t>("spectralSweepConsole"); }
 s_meshcom_settings meshcom_settings{};
+uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t nrf52_getFreeHeap() { rigCall("nrf52_getFreeHeap"); return rigReturn<uint32_t>("nrf52_getFreeHeap"); }
 uint32_t nrf52_getMaxFreeBlock() { rigCall("nrf52_getMaxFreeBlock"); return rigReturn<uint32_t>("nrf52_getMaxFreeBlock"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
@@ -225,6 +229,7 @@ void nbrCheck(const NbrMatrix & a0, NbrCheck * a1) { rigCall("nbrCheck", a0, a1)
 void nbrDebugApply() { rigCall("nbrDebugApply"); }
 void nbrReset(NbrMatrix & a0, uint16_t a1) { rigCall("nbrReset", a0, a1); rigZero(&a0); }
 void nodeAltLiveReset() { rigCall("nodeAltLiveReset"); }
+void nrf52BleSetEnabled(bool a0) { rigCall("nrf52BleSetEnabled", a0); }
 void nrf52EnterDeepSleep() { rigCall("nrf52EnterDeepSleep"); }
 void posBudgetInputs(size_t * a0, size_t * a1, size_t * a2, bool * a3) { rigCall("posBudgetInputs", a0, a1, a2, a3); rigZero(a0); rigZero(a1); rigZero(a2); rigZero(a3); }
 void resetExternUDP() { rigCall("resetExternUDP"); }

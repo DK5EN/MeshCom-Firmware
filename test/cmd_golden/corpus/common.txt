@@ -584,3 +584,14 @@ volt on
 --extudpip  192.0.2.9 
 [node_extern=none] --extudp on
 [node_extern=pi.lan] --extudp on
+
+# --- power switches: way-in guard of Bluetooth and WiFi, receive amplifier
+--ble off confirm
+--ble offx confirm
+[node_wifion=0] --ble off
+[node_wifion=0] --ble off confirm
+[node_bleon=0] --wifi off
+[node_bleon=0] --wifi off confirm
+--rxamp
+--rxamp on
+--rxamp off

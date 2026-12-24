@@ -135,10 +135,26 @@ test('WiFi switch: off asks first, Cancel flips it back and posts nothing; on po
   assert.deepEqual(r.urls, []);
   assert.equal(r.box.checked, true);
   r = run('off', true);
-  assert.deepEqual(r.urls, ['/setparam/?wifi=off']);
+  assert.deepEqual(r.urls, ['/setparam/?wifi=off%20confirm']);
   r = run('on', false);
   assert.equal(r.asked.length, 0);
   assert.deepEqual(r.urls, ['/setparam/?wifi=on']);
+});
+
+test('Bluetooth switch: off asks first and posts the confirm form', () => {
+  const run = (answer) => {
+    const c = confirmer(answer), box = { checked: false }, urls = [];
+    const never = { then: () => never };
+    new Function('mcConfirm', 'document', 'fetch', 'mcAlert', 'loadPage', 'cpage', 'csender', fnSrc('setvalue') + '\nreturn setvalue;')(
+      c.fn, { getElementById: () => box }, (u) => { urls.push(u); return never; }, () => {}, () => {}, 'setup', null)('ble', 'off', false);
+    return { asked: c.log, urls, box };
+  };
+  let r = run(false);
+  assert.match(r.asked[0].text, /5 minutes after every restart/);
+  assert.deepEqual(r.urls, []);
+  assert.equal(r.box.checked, true);
+  r = run(true);
+  assert.deepEqual(r.urls, ['/setparam/?ble=off%20confirm']);
 });
 
 test('WiFi switch: the setup page has it, and the parameter table routes it to --wifi (ESP32 only)', () => {

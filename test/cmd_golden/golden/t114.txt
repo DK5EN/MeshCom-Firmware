@@ -809,12 +809,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -869,12 +870,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -1563,12 +1565,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -1625,12 +1628,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -2265,12 +2269,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -2328,12 +2333,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -2404,12 +2410,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -2469,12 +2476,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -2905,12 +2913,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -2972,12 +2981,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -3122,12 +3132,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -3182,12 +3193,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -3366,12 +3378,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -3429,12 +3442,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -3917,12 +3931,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -3977,12 +3992,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -4255,12 +4271,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -4315,12 +4332,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -4503,12 +4521,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -4563,12 +4582,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -4647,12 +4667,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -4707,12 +4728,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -4783,12 +4805,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -4843,12 +4866,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -4955,12 +4979,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -5019,12 +5044,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -5099,12 +5125,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -5161,12 +5188,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -5577,12 +5605,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -5640,12 +5669,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -5716,12 +5746,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -5779,12 +5810,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -5855,12 +5887,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -5927,12 +5960,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -6003,12 +6037,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -6068,12 +6103,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -6419,6 +6455,24 @@ console B:
   out| no ethernet in this build
 phone A: as console A
 phone B: as rak4631
+### --ble off confirm
+as rak4631
+### --ble offx confirm
+as rak4631
+### [node_wifion=0] --ble off
+as rak4631
+### [node_wifion=0] --ble off confirm
+as rak4631
+### [node_bleon=0] --wifi off
+as rak4631
+### [node_bleon=0] --wifi off confirm
+as rak4631
+### --rxamp
+as rak4631
+### --rxamp on
+as rak4631
+### --rxamp off
+as rak4631
 ### --utcoff -12.1
 console A: as rak4631
 console B: as rak4631
@@ -13166,6 +13220,10 @@ console B: as rak4631
 phone A:
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13182,6 +13240,10 @@ phone B:
   out| START CHECK:ONE:<--gps off>
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13194,6 +13256,7 @@ phone B:
   = gpsDetected: true -> false
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
+  = node_gpssleep: true -> false
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: -1 -> 65439
@@ -13204,6 +13267,10 @@ console B: as rak4631
 phone A:
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13220,6 +13287,10 @@ phone B:
   out| START CHECK:ONE:<--gps off 1>
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13232,6 +13303,7 @@ phone B:
   = gpsDetected: true -> false
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
+  = node_gpssleep: true -> false
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: -1 -> 65439
@@ -13242,6 +13314,10 @@ console B: as rak4631
 phone A:
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13258,6 +13334,10 @@ phone B:
   out| START CHECK:ONE:<--gps off abc>
   init_loop_function()
   WZ_GPS_Deactivate()
+  WZ_GPS_OffState()
+  out| GPS: module runs on, this board cannot switch it
+  WZ_GPS_OffState()
+  phone| GPS: module runs on, this board cannot switch it\
   save_settings()
   getCR()
   getBW()
@@ -13270,6 +13350,7 @@ phone B:
   = gpsDetected: true -> false
   = node_bw: 0 -> 1
   = node_cr: 0 -> 2
+  = node_gpssleep: true -> false
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: -1 -> 65439
@@ -13793,7 +13874,9 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -13844,6 +13927,7 @@ console A:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -14010,7 +14094,9 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -14061,6 +14147,7 @@ console B:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -14229,7 +14316,9 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -14280,6 +14369,7 @@ console A:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -14446,7 +14536,9 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -14497,6 +14589,7 @@ console B:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -14665,7 +14758,9 @@ console A:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -14716,6 +14811,7 @@ console A:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -14882,7 +14978,9 @@ console B:
   out| --tel                   show telemetry settings
   out| --aprsset               show APRS settings
   out| --regex <call>          test callsign against the validator
-  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck), light sleep on Heltec V3 (saved; older ESP32 boards after a reboot; --lowpower shows state)
+  out| --lowpower on/off       ESP32: CPU at 80 MHz (not T-Deck; older ESP32 boards after a reboot), light sleep where the board can (needs WiFi and GPS off, older ESP32 boards also Bluetooth). Saved; --lowpower shows state
+  out| --ble on/off            Bluetooth (saved; off: still runs 5 min after every restart)
+  out| --ble off confirm       also when no other way in is left
   out| --ethstat               Ethernet link/counters
   out| --dumpsettings          dump settings store (secrets masked)
   delay(100)
@@ -14933,6 +15031,7 @@ console B:
   out| --shortpath on/off      short path
   out| --via on/off/<call>     via callsign
   out| --setboostedgain on/off boosted RX gain
+  out| --rxamp on/off          receive amplifier (Heltec V4.3)
   out| --sendpos               send position now
   out| --sendtrack             send track/APRS beacon now
   out| --sendhey               send HEY beacon now
@@ -15657,12 +15756,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -15717,12 +15817,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -15793,12 +15894,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -15853,12 +15955,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -15929,12 +16032,13 @@ console A:
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : short tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY on
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
@@ -15989,12 +16093,13 @@ console B:
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
+  bleRadioRunning()
   getFreq()
   getPower()
   out| ...APRSMC: 
   out| ...ATXT: 
   out| ...NAME: 
-  out| ...BLE : long tx s0 r0 d0 t0 e0 mtu0
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
   out| ...DISPLAY off
   out| ...CTRY EU8
   out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
@@ -19884,6 +19989,24 @@ as rak4631
 ### --rotate 192.168.68.1
 as rak4631
 ### --rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as rak4631
+### --rxamp 1
+as rak4631
+### --rxamp abc
+as rak4631
+### --rxampx
+as rak4631
+### --rxamp off 1
+as rak4631
+### --rxamp off abc
+as rak4631
+### --rxamp offx
+as rak4631
+### --rxamp on 1
+as rak4631
+### --rxamp on abc
+as rak4631
+### --rxamp onx
 as rak4631
 ### --rxlatch
 as rak4631
