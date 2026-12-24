@@ -636,6 +636,10 @@ the raw LoRa frame of §1 —
 <raw LoRa frame bytes>
 ```
 
+An upload is up to 291 bytes long (36 + 255, `UDP_UPLOAD_MAX`); the server reads up to 600. Up to
+v4.41a.12.24 the gateway cut it at 255 bytes: a frame of 224 bytes or more lost its checksum, and the
+server dropped the message.
+
 The trailing two bytes are **ASCII modulation digits**, hardcoded to `"03"`
 by the firmware (mode 3 = SF11/CR 4:6/BW 250 kHz; snprintf literal,
 `udp_functions.cpp:1077–1079`) — not a binary payload-length byte as the

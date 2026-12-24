@@ -476,6 +476,33 @@ static void test_datagram_is_the_slot_from_offset_one(void)
     TEST_ASSERT_EQUAL_MEMORY(expected, g_sent[0].bytes.data(), msg_len);
 }
 
+// The longest upload: 36 byte header + radio frame of 255 bytes. The server drops a frame without its checksum.
+static void test_longest_upload_is_sent_whole(void)
+{
+    std::vector<uint8_t> up(UDP_HDR + UDP_TX_BUF_SIZE);
+    for (size_t i = 0; i < up.size(); i++)
+        up[i] = (uint8_t)(i * 3 + 1);
+    const Drain side[2] = {sendMeshComUDP, sendUDP};
+    for (int s = 0; s < 2; s++)
+    {
+        recorder_reset();
+        bf_reset(&udpOutRing);
+        TEST_ASSERT_EQUAL_INT(0, bf_push(&udpOutRing, up.data(), (uint16_t)up.size()));
+        drain_all(side[s]);
+        TEST_ASSERT_EQUAL_INT(1, (int)g_sent.size());
+        TEST_ASSERT_EQUAL_INT(291, (int)g_sent[0].bytes.size());
+        TEST_ASSERT_TRUE(up == g_sent[0].bytes);
+    }
+
+    // The producer (not compiled on the host) must not cut the upload to the size of a radio frame.
+    const std::string src = repo_slurp("src/udp_functions.cpp");
+    const size_t a = src.find("void addUdpOutBuffer(uint8_t* buffer, uint16_t len)\n{");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    const std::string body = src.substr(a, src.find("\n}", a) - a);
+    TEST_ASSERT_TRUE(body.find("UDP_TX_BUF_SIZE") == std::string::npos);
+    TEST_ASSERT_TRUE(body.find("(uint8_t)len") == std::string::npos);
+}
+
 static void test_pointer_moves_one_slot_per_pass_and_wraps(void)
 {
     // Byte-ring equivalent of the old slot-index wrap: there is no fixed
@@ -1187,6 +1214,7 @@ int main(int, char **)
 
     RUN_TEST(test_same_ring_drains_to_the_same_datagrams);
     RUN_TEST(test_datagram_is_the_slot_from_offset_one);
+    RUN_TEST(test_longest_upload_is_sent_whole);
     RUN_TEST(test_pointer_moves_one_slot_per_pass_and_wraps);
     RUN_TEST(test_sent_slot_is_zeroed);
     RUN_TEST(test_empty_ring_sends_nothing);

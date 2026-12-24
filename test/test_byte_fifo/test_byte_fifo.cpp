@@ -817,6 +817,49 @@ static void test_seq_functions_take_the_lock_once(void)
 // --- bf_read_seq read hint ---------------------------------------------------------------
 
 // Reference: the frame with this seq has length 5 + seq % 11 and content seed = seq.
+// A server upload is a 36 byte header plus a radio frame of up to 255 bytes. Every way through the ring
+// (peek, pop, history, sequence number, eviction, wrap) must give a long frame back whole, next to short ones.
+static void test_frames_over_255_bytes_stay_whole(void)
+{
+    static uint8_t big[1024], a[291], out[300];
+    static const uint16_t LEN[] = {254, 255, 256, 291, 12, 291, 255, 30};
+    byte_fifo_t r = BYTE_FIFO_INIT(big);
+    for (int round = 0; round < 40; round++)   // 1024 bytes: wraps and evicts at many offsets
+    {
+        const uint16_t n = LEN[round % 8];
+        for (uint16_t i = 0; i < n; i++)
+            a[i] = (uint8_t)(round * 7 + i + i / 256);
+        TEST_ASSERT_TRUE(bf_push(&r, a, n) >= 0);
+
+        memset(out, 0, sizeof(out));
+        TEST_ASSERT_EQUAL_UINT16(n, bf_read_seq(&r, bf_seq_next(&r) - 1, out, sizeof(out)));
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(a, out, n);
+
+        bf_iter_t it;
+        bf_iter_begin(&r, &it);
+        uint16_t last = 0, count = 0, used = 0;
+        while (uint16_t l = bf_iter_next(&r, &it, out, sizeof(out)))
+        {
+            TEST_ASSERT_EQUAL_UINT16(LEN[(round + 1 - bf_frames(&r) + count) % 8], l);
+            last = l;
+            used = (uint16_t)(used + l + (l < 255 ? 1 : 2));
+            count++;
+        }
+        TEST_ASSERT_EQUAL_UINT16(bf_frames(&r), count);
+        TEST_ASSERT_EQUAL_UINT16(bf_used(&r), used);
+        TEST_ASSERT_EQUAL_UINT16(n, last);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(a, out, n);
+
+        if (round % 3 == 0)   // the reader falls behind, so some evictions hit unread frames
+            continue;
+        uint16_t gen;
+        const uint16_t want = LEN[(round + 1 - bf_unread(&r)) % 8];
+        TEST_ASSERT_EQUAL_UINT16(want, bf_peek_gen(&r, out, sizeof(out), &gen));
+        TEST_ASSERT_TRUE(bf_pop_if(&r, gen));
+    }
+    TEST_ASSERT_EQUAL_INT(-1, bf_push2(&r, a, 291, a, 220));   // 511: more than the length field holds
+}
+
 static uint8_t ref_len(uint32_t seq) { return (uint8_t)(5 + seq % 11); }
 
 static void push_ref(uint32_t seq)
@@ -950,5 +993,6 @@ int main(int, char **)
     RUN_TEST(test_read_seq_hint_matches_scan_across_wrap_and_eviction);
     RUN_TEST(test_read_seq_hint_survives_push_and_dies_on_eviction);
     RUN_TEST(test_read_seq_hint_invalid_after_reset_and_pop_keeps_it);
+    RUN_TEST(test_frames_over_255_bytes_stay_whole);
     return UNITY_END();
 }

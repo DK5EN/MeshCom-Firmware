@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="1827db1f84d6a1e6323fffbfc5ba94d67926a7680f9db6ef8a4993bdf373f52c">
+<meta name="source-sha256" content="821553420a0c28f062a2eab14341501e27370e66dd9e3bc63a6f976d6739c2df">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -860,6 +860,9 @@ the raw LoRa frame of §1 —</p>
        + %4i rssi + %4i snr + &quot;03&quot;          (4+8+9+4+1+4+4+2 = 36 bytes)
 &lt;raw LoRa frame bytes&gt;
 </code></pre>
+<p>An upload is up to 291 bytes long (36 + 255, <code>UDP_UPLOAD_MAX</code>); the server reads up to 600. Up to
+v4.41a.12.24 the gateway cut it at 255 bytes: a frame of 224 bytes or more lost its checksum, and the
+server dropped the message.</p>
 <p>The trailing two bytes are <strong>ASCII modulation digits</strong>, hardcoded to <code>&quot;03&quot;</code>
 by the firmware (mode 3 = SF11/CR 4:6/BW 250 kHz; snprintf literal,
 <code>udp_functions.cpp:1077–1079</code>) — not a binary payload-length byte as the

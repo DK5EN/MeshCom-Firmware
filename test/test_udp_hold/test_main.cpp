@@ -56,7 +56,7 @@ static uint16_t mkText(uint8_t *out, const char *src, const char *dest, const ch
 }
 
 static const uint16_t FRAME_LEN = 36 + sizeof(TEXT_BODY);          // 67
-static const uint16_t ENTRY = FRAME_LEN + UdpHold::ENTRY_OVERHEAD; // 72
+static const uint16_t ENTRY = FRAME_LEN + UdpHold::ENTRY_OVERHEAD; // 73
 
 static bool pushId(uint8_t id, uint32_t now, uint16_t extra = 0)
 {
@@ -186,16 +186,16 @@ static void test_big_frame_evicts_as_many_as_needed(void)
 {
     uint8_t s[200];
     h.init(s, sizeof(s));
-    pushId(1, 0); pushId(2, 1);                 // 144 B used, 56 B free
-    TEST_ASSERT_TRUE(pushId(3, 2, 33));         // entry 105: one drop is enough
+    pushId(1, 0); pushId(2, 1);                 // 146 B used, 54 B free
+    TEST_ASSERT_TRUE(pushId(3, 2, 33));         // entry 106: one drop is enough
     TEST_ASSERT_EQUAL_UINT16(2, h.held());
     TEST_ASSERT_EQUAL_UINT32(1, h.droppedFull());
     h.init(s, sizeof(s));
     pushId(1, 0); pushId(2, 1);
-    TEST_ASSERT_TRUE(pushId(3, 2, 83));         // entry 155: both older ones must go
+    TEST_ASSERT_TRUE(pushId(3, 2, 83));         // entry 156: both older ones must go
     TEST_ASSERT_EQUAL_UINT16(1, h.held());
     TEST_ASSERT_EQUAL_UINT32(2, h.droppedFull());
-    TEST_ASSERT_EQUAL_UINT16(155, h.usedBytes());
+    TEST_ASSERT_EQUAL_UINT16(156, h.usedBytes());
 }
 
 static void test_age_expiry(void)
@@ -326,15 +326,29 @@ static void test_only_text_frames(void)
 static void test_zero_and_oversize_refused(void)
 {
     uint8_t f[400];
-    uint16_t n = mk(f, 1, 0x3A, 200);                                // 267 B
-    TEST_ASSERT_EQUAL_UINT16(267, n);
+    uint16_t n = mk(f, 1, 0x3A, 292 - FRAME_LEN);                    // header 36 + radio frame 256
+    TEST_ASSERT_EQUAL_UINT16(292, n);
     TEST_ASSERT_FALSE(h.push(f, 0, 0));
-    TEST_ASSERT_FALSE(h.push(f, 256, 0));
     TEST_ASSERT_FALSE(h.push(f, n, 0));
-    n = mk(f, 1, 0x3A, 255 - FRAME_LEN);
-    TEST_ASSERT_EQUAL_UINT16(255, n);
-    TEST_ASSERT_TRUE(h.push(f, n, 0));                               // the maximum is fine
-    TEST_ASSERT_EQUAL_UINT32(3, h.refused());
+    TEST_ASSERT_EQUAL_UINT32(2, h.refused());
+    TEST_ASSERT_TRUE(pushId(1, 0));
+    n = mk(f, 2, 0x3A, 291 - FRAME_LEN);                             // the longest radio frame: 255
+    TEST_ASSERT_EQUAL_UINT16(291, n);
+    TEST_ASSERT_TRUE(h.push(f, n, 0));
+    TEST_ASSERT_TRUE(pushId(3, 0));
+    TEST_ASSERT_EQUAL_UINT16(2 * ENTRY + 291 + UdpHold::ENTRY_OVERHEAD, h.usedBytes());
+    // It comes back whole after an outage, and the frame behind it too.
+    h.signOfLife(0);
+    h.step(66000);
+    h.signOfLife(70000);
+    h.signOfLife(75000);
+    uint8_t out[300];
+    uint16_t got = 0;
+    TEST_ASSERT_EQUAL_INT(1, pull(75000));
+    TEST_ASSERT_TRUE(h.nextReplay(77000, out, sizeof(out), &got));
+    TEST_ASSERT_EQUAL_UINT16(291, got);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(f, out, 291);
+    TEST_ASSERT_EQUAL_INT(3, pull(79000));
     UdpHold none;
     none.init(NULL, 0);
     TEST_ASSERT_FALSE(none.push(f, n, 0));                           // no buffer: refuses, no crash

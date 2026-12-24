@@ -8,7 +8,7 @@ sections 7 and 8, E1/E2/E4).**
 
 - **State:** done 2026-11-30. All waves committed; full host gate `--stage 1,2` PASS (145 envs, 4,509/4,509 Unity cases,
   pytest 2,281 passed, 3 skipped).
-- **Next step:** none in this campaign. Follow-ups: WIRE-06, WIRE-07 (operator decisions), WIRE-BENCH-01 (bench), upstream
+- **Next step:** none in this campaign. Follow-ups: WIRE-06; WIRE-07 is fixed since 2026-12-24 (operator decisions), WIRE-BENCH-01 (bench), upstream
   PR via `/submit-pr`.
 - **Mechanics:** `/orchestrate-waves`; one `pio` at a time; advisor (fresh Opus) before every behavioural commit; commit per
   wave on `fork-dev`, explicit paths; no push, no upstream PR (later `/submit-pr`).
@@ -89,7 +89,7 @@ WIRE-04 CR comment.
 - **WIRE-05:** `src/udp_frame.cpp` ~536 sets `max_hop |= 0x20` for the BLE copy of a server frame, but
   `encodeStartAPRS()` masks `max_hop & 0x0F` and takes bit 5 only from `msg_app_offline`: the marker never reaches the
   phone. Fix: `aprsmsg.msg_app_offline = true;`. Operator 2026-11-30: fix in wave 1a, with regression test.
-- **WIRE-07 (advisor, wave 1a; pre-existing, not fixed):** the server upload copy is cut for long frames:
+- **WIRE-07 (advisor, wave 1a; pre-existing, fixed 2026-12-24, see the defect catalogue):** the server upload copy is cut for long frames:
   `addNodeData()` (`src/udp_functions.cpp` ~1633) puts a 36-byte DATA header in front of the frame and
   `addUdpOutBuffer()` (~1480) clamps to 255, so every LoRa frame over 219 bytes reaches the server without trailer and
   FCS. `encodeHeyUpload()` can also still hit the 245 cut. Operator decision (server side involved).
