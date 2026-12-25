@@ -294,7 +294,7 @@ table.cmp{min-width:640px}
   <div class="gain"><b>Was das bringt:</b> Die Lücke bei jedem Start ist weg: 24 von 24 Starts ohne Stillstand.</div>
   <details class="dev"><summary>Code, Messreihe, Prüfung</summary>
     <p><b>Jetzt:</b> kein <code>esp_wifi_*</code> und kein <code>WiFi.getMode()</code> in den Loop-Haken; Zustand über die Ereignisse <code>STA_START</code> und <code>STA_STOP</code> (<code>src/udp_functions.cpp:414</code>, Ereignisse Zeile 476–481, Kommentar Zeile 950–952). Messung Arm A4p1b: 24/24, 0 Stalls.</p>
-    <p><b>Prüfung 25.12.2026:</b> unverändert. Die übrigen <code>getMode()</code>-Aufrufe (Netzkonsole, T-Deck-Anzeige, Webserver) liegen nicht im Heartbeat-Pfad. Neu dazugekommen: bei <code>--lowpower on</code> fragt das Schleifenende auf Boards mit Light Sleep den Treiber mit <code>WiFi.getMode()</code> (<code>src/esp32/lowpower_relay.cpp:114</code>). Ob das während eines Suchlaufs wartet, ist nicht gemessen.</p>
+    <p><b>Prüfung 25.12.2026:</b> unverändert. Die übrigen <code>getMode()</code>-Aufrufe (Netzkonsole, T-Deck-Anzeige, Webserver) liegen nicht im Heartbeat-Pfad. Neu dazugekommen: bei <code>--lowpower on</code> fragt das Schleifenende auf Boards mit Light Sleep den Treiber mit <code>WiFi.getMode()</code> (<code>src/esp32/lowpower_relay.cpp:114</code>). Dieser Aufruf wartet nicht auf das Ende eines Suchlaufs: Am 25.12.2026 dauerte er höchstens 1,3 ms auf dem Heltec V3 und 4,8 ms auf dem T-Beam. Geprüft mit drei Suchläufen, drei Neuverbindungen und 25 s Suche nach einem nicht vorhandenen Netz.</p>
   </details>
   <div class="src"><b>Quelle</b> wifi-report-20260830.md §5.5, §7</div>
 </div>
@@ -775,7 +775,7 @@ PR icssw-org/MeshCom-Firmware#1115, Abschnitte 3, 4, 8, 9, 10 (gemergt 01.09.202
 <ul>
 <li><strong>Nicht neu gemessen:</strong> Kein Messwert wurde am 25.12.2026 wiederholt. Geprüft ist nur, ob der Mechanismus im Code noch steht.</li>
 <li><strong>Nicht einzeln neu geprüft:</strong> die Beschreibung des Senderrings unter Flutlast gegen den Pool-Code.</li>
-<li><strong>Nicht gemessen:</strong> das Verhalten der Schleife mit <code>--lowpower on</code>.</li>
+<li><strong>Nicht gemessen:</strong> das Verhalten der Schleife mit <code>--lowpower on</code>, außer dem WLAN-Aufruf am Schleifenende.</li>
 <li><strong>Offen:</strong> Zuordnung der GPS-Messung 1,93 → 1,33 s zu T-Deck Plus oder RAK4631; Anzahl der Startmeldungen auf dem T-Deck (sechs im Code-Kommentar, acht in der Messung).</li>
 </ul>
 
