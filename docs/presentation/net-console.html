@@ -23,9 +23,9 @@
 <div class="eyebrow">Anleitung · Net Console</div>
 <h1>Das Log des Knotens über das Netz lesen, auch mit Passwort</h1>
 <ul class="meta">
-<li>Stand: 20.12.2026, geprüft gegen <code>fork-dev</code></li>
-<li>Firmware: 4.41a, alle ESP32-Boards mit Net Console im Build</li>
-<li>Quellen: <code>src/net_console.cpp</code>, <code>src/command_functions.cpp</code>, <code>src/rm_validate.h</code>, <code>tools/hmac_connect.py</code>, <code>tools/hmac_connect.ps1</code>, <code>docs/net-console-putty.md</code></li>
+<li>Stand: 25.12.2026, geprüft gegen <code>v4.41a.12.26</code> (Branch <code>2027-dev</code>, Commit <code>85b61fde4</code>)</li>
+<li>Firmware: <code>v4.41a.12.26</code>, alle ESP32-Boards mit Net Console im Build; auch im offiziellen Release <code>v4.41a.12.24</code> (Neubau vom 25.12.2026)</li>
+<li>Quellen: <code>src/net_console.cpp</code>, <code>src/commands/cmd_services.cpp</code>, <code>src/rm_validate.h</code>, <code>tools/hmac_connect.py</code>, <code>tools/hmac_connect.ps1</code>, <code>docs/net-console-putty.md</code></li>
 </ul>
 
 <div class="bluf">
@@ -89,8 +89,8 @@ Type --help for commands</code></pre>
 <table>
 <thead><tr><th>Skript</th><th>System</th><th>Aufruf</th></tr></thead>
 <tbody>
-<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/tools/hmac_connect.py"><code>hmac_connect.py</code></a></td><td>Linux, macOS, Windows mit Python 3.6+</td><td><code>python3 hmac_connect.py 192.168.1.50 MeinPasswort</code></td></tr>
-<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/tools/hmac_connect.ps1"><code>hmac_connect.ps1</code></a></td><td>Windows, PowerShell 5.1 oder neuer</td><td><code>powershell -ExecutionPolicy Bypass -File hmac_connect.ps1 192.168.1.50 MeinPasswort</code></td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/tools/hmac_connect.py"><code>hmac_connect.py</code></a></td><td>Linux, macOS, Windows mit Python 3.6+</td><td><code>python3 hmac_connect.py 192.168.1.50 MeinPasswort</code></td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/tools/hmac_connect.ps1"><code>hmac_connect.ps1</code></a></td><td>Windows, PowerShell 5.1 oder neuer</td><td><code>powershell -ExecutionPolicy Bypass -File hmac_connect.ps1 192.168.1.50 MeinPasswort</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -125,7 +125,7 @@ Type --help for commands</code></pre>
 
 <h2 id="s6">Was nicht geprüft ist</h2>
 <ul>
-<li><strong>Die beiden Skripte</strong> sind für diese Seite gegen den Code gelesen, aber am 20.12.2026 nicht neu gegen einen Knoten gelaufen. Die Bench-Werkzeuge des Forks melden sich mit demselben Verfahren täglich an (<code>tools/mc_console.py</code>).</li>
+<li><strong>Die beiden Skripte</strong> sind für diese Seite gegen den Code gelesen (25.12.2026), aber nicht neu gegen einen Knoten gelaufen. Die Bench-Werkzeuge des Forks melden sich mit demselben Verfahren täglich an (<code>tools/mc_console.py</code>).</li>
 <li><strong>Die PowerShell-Variante</strong> ist nur unter Windows PowerShell 5.1 gedacht. Unter PowerShell 7 auf macOS oder Linux ist sie hier nicht ausprobiert.</li>
 </ul>
 
@@ -138,13 +138,13 @@ Knoten -&gt; Client:  OK\r\nMeshCom Console\r\nType --help for commands\r\n
 <details class="dev">
 <summary>Details aus dem Quellcode</summary>
 <ul>
-<li><strong>NONCE:</strong> 16 Byte aus dem Hardware-Zufallsgenerator, <code>mcRandomFill</code>, als 32 Hex-Zeichen gesendet (<code>src/net_console.cpp:189-204</code>).</li>
-<li><strong>Schlüssel und Daten:</strong> Schlüssel ist das Passwort als Bytes, Daten sind die 16 dekodierten NONCE-Bytes, nicht der Hex-Text (<code>src/net_console.cpp:240-243</code>).</li>
-<li><strong>Passwort ohne Füllzeichen:</strong> der Knoten speichert das Passwort auf 14 Zeichen mit Leerzeichen aufgefüllt und entfernt sie vor der Rechnung. Der Client rechnet mit dem Passwort, wie man es eingegeben hat (<code>src/net_console.cpp:410-417</code>).</li>
-<li><strong>Antwort:</strong> eine Zeile, beendet mit CR oder LF, genau 64 Hex-Zeichen. Der Vergleich läuft in konstanter Zeit (<code>src/net_console.cpp:228-251</code>).</li>
-<li><strong>Zeitlimit:</strong> 10 Sekunden Gesamtfrist auf die Antwort, nicht je Zeichen, damit ein langsamer Client den Anmeldeplatz nicht blockiert (<code>src/net_console.cpp:207-225</code>). Fällt der Zufallsgenerator aus, lehnt der Knoten die Verbindung ab (<code>src/net_console.cpp:191-197</code>).</li>
-<li><strong>Ohne Passwort:</strong> keine NONCE, der Knoten schickt sofort <code>OK</code> und das Banner (<code>src/net_console.cpp:182-185</code>).</li>
-<li><strong>Passwortregeln:</strong> 1 bis 14 druckbare ASCII-Zeichen, kein Leerzeichen am Anfang oder Ende, nicht das Wort <code>none</code> (<code>src/rm_validate.h:32-51</code>).</li>
+<li><strong>NONCE:</strong> 16 Byte aus dem Hardware-Zufallsgenerator, <code>mcRandomFill</code>, als 32 Hex-Zeichen gesendet (<code>src/net_console.cpp:198-214</code>).</li>
+<li><strong>Schlüssel und Daten:</strong> Schlüssel ist das Passwort als Bytes, Daten sind die 16 dekodierten NONCE-Bytes, nicht der Hex-Text (<code>src/net_console.cpp:244-249</code>).</li>
+<li><strong>Passwort ohne Füllzeichen:</strong> der Knoten speichert das Passwort auf 14 Zeichen mit Leerzeichen aufgefüllt und entfernt sie vor der Rechnung. Der Client rechnet mit dem Passwort, wie man es eingegeben hat (<code>src/net_console.cpp:416-423</code>).</li>
+<li><strong>Antwort:</strong> eine Zeile, beendet mit CR oder LF, genau 64 Hex-Zeichen. Der Vergleich läuft in konstanter Zeit (<code>src/net_console.cpp:224-259</code>).</li>
+<li><strong>Zeitlimit:</strong> 10 Sekunden Gesamtfrist auf die Antwort, nicht je Zeichen, damit ein langsamer Client den Anmeldeplatz nicht blockiert (<code>src/net_console.cpp:216-233</code>). Fällt der Zufallsgenerator aus, lehnt der Knoten die Verbindung ab (<code>src/net_console.cpp:200-207</code>).</li>
+<li><strong>Ohne Passwort:</strong> keine NONCE, der Knoten schickt sofort <code>OK</code> und das Banner (<code>src/net_console.cpp:191-195</code>).</li>
+<li><strong>Passwortregeln:</strong> 1 bis 14 druckbare ASCII-Zeichen, kein Leerzeichen am Anfang oder Ende, nicht das Wort <code>none</code> (<code>src/rm_validate.h:32-60</code>).</li>
 </ul>
 </details>
 

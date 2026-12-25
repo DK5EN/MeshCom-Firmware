@@ -65,7 +65,6 @@ ORDER = [
 BIG = [
     ("loop_functions.cpp", "src/loop_functions.cpp"),
     ("web_functions.cpp", "src/web_functions/web_functions.cpp"),
-    ("command_functions.cpp + commands/", "src/command_functions.cpp"),
     ("lora_functions.cpp", "src/lora_functions.cpp"),
     ("udp_functions.cpp", "src/udp_functions.cpp"),
 ]
@@ -89,7 +88,7 @@ ROW = re.compile(
     r'(?:<td class="num">[^<]*</td>)?</tr>'
 )
 NOTE_DIV = re.compile(r'<div class="note">.*?</div>')
-HEAD = re.compile(r"<th>Zeilen</th><th>Dateien</th>(?:<th>In [^<]*</th>)?</tr></thead>")
+HEAD = re.compile(r"<th>Zeilen</th><th>Dateien</th>(?:<th>(?:In |Im Release seit)[^<]*</th>)?</tr></thead>")
 EMPTY_NOTE = re.compile(
     r"<p>Die Spalte „In [^“]*“ ist für die PRs ab #\d+ leer, weil die Messung vom [\d.]+ stammt\.</p>\n"
 )
@@ -281,7 +280,7 @@ def main():
     for k in ORDER:
         sec += f'<tr><td>{k}</td><td class="num">{de(ar[k]["lines"])}</td><td class="num">{pc(100 * ar[k]["original"] / ar[k]["lines"])} %</td></tr>\n'
     sec += f"""</tbody></table></div>
-<p>Die großen Dateien sind gewachsen, aber ihre alten Zeilen blieben meist stehen: {big_txt} der Zeilen von Februar sind noch da. Das Neue steht überwiegend in neuen Dateien, {fl["new"]} neue gegen {fl["baseline"]} Ausgangsdateien. Vollständig ersetzt wurde nur die MHeard-Liste (<code>mheard_functions.cpp</code>). Von {fl["baseline"]} Dateien aus Februar sind {fl["identical"]} byte-identisch, {fl["modified"]} verändert und {fl["deleted"]} entfallen.</p>
+<p>Die großen Dateien sind gewachsen, aber ihre alten Zeilen blieben meist stehen: {big_txt} der Zeilen von Februar sind noch da. Die Befehle aus <code>command_functions.cpp</code> sind zu einer Tabelle in <code>src/commands/</code> umgebaut; dort stehen noch {kept("src/command_functions.cpp")} % der alten Zeilen. <code>git blame</code> rechnet auch verschobene Zeilen dem Umbau zu. Das Neue steht überwiegend in neuen Dateien, {fl["new"]} neue gegen {fl["baseline"]} Ausgangsdateien. Vollständig ersetzt wurde nur die MHeard-Liste (<code>mheard_functions.cpp</code>). Von {fl["baseline"]} Dateien aus Februar sind {fl["identical"]} byte-identisch, {fl["modified"]} verändert und {fl["deleted"]} entfallen.</p>
 </details>
 
 """

@@ -51,7 +51,7 @@ Der Node schickt keine Passwortabfrage, sondern eine Zahlenfolge:
 NONCE: 3f9a0c…
 ```
 
-Du musst innerhalb von **10 Sekunden** (Fork-Builds, `src/net_console.cpp` `hsBudgetMs`; offizielle icssw-Releases: 30 Sekunden) eine daraus berechnete Antwort zurückschicken. Mit PuTTY allein geht das nicht. Es gibt zwei Wege:
+Du musst innerhalb von **10 Sekunden** (`src/net_console.cpp`, `hsBudgetMs`; auch im offiziellen v4.41a.12.24) eine daraus berechnete Antwort zurückschicken. Mit PuTTY allein geht das nicht. Es gibt zwei Wege:
 
 **Weg 1 (einfacher): PowerShell statt PuTTY.** Nimm das Skript [`tools/hmac_connect.ps1`](../tools/hmac_connect.ps1) aus dem Firmware-Repo und starte es so:
 
