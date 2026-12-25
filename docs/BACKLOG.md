@@ -225,7 +225,7 @@ Not committed. Pick up only on an operator decision.
 | P-0548 | Complete update to v4.41a.12.24 works. Refused under heavy web load by split memory: 67 KB free, largest block 25 KB, no room for the 32 KB buffer.            | Whether the limit can be lowered, or web requests held back during the check.                            |
 | P-0516 | Fixed (operator decision 2026-12-24): a gateway whose server is silent sends no gateway ACK and relays like a plain node; texts are still held for the server. | ACK checked on a Heltec V3, relaying only host-tested. More airtime while the server is away, see below. |
 | P-0469 | `ETH_RST_PIN` is -1 on the T-ETH Elite, GPIO16 is LoRa BUSY only.                                                                                              | Untested, no board. Does not explain the report: startup log and `--info` from the reporter's board.     |
-| P-0551 | First long run on DK5EN-91: no restart from 17:35 to 22:15 on 2026-12-24, then the node was unplugged. Log outside the repo.                                   | Too short for a verdict. Run again for 2 to 3 days when the T-LoRa is connected.                         |
+| P-0551 | First long run on DK5EN-91: no restart from 17:35 to 22:15 on 2026-12-24, then the node was unplugged. Log outside the repo.                                   | Second run on an external supply, logged since 2026-12-25 until 2027-01-01 08:24.                        |
 
 P-0516, airtime while a gateway has no server: in four days of DK5EN-98 logs (2026-09-21 to 24, days 1 and 4 partial) the gateway relayed 5,323 frames
 and held back 1,720 because of its hop cap. Without a server it would relay those too: up to 32 % more relayed frames for that gateway, less the two ACK
