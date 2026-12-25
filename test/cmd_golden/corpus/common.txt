@@ -613,3 +613,21 @@ volt on
 --rxamp
 --rxamp on
 --rxamp off
+
+# --- settings for the app, one topic at a time
+--getset
+--getset sys
+[phoneConnected=1] --getset sys
+--getset tel
+--getset store
+--getset upd
+--getset beep
+--getset posframe
+--getset aprswx
+--getset block
+--getset ionames
+--getset disp
+--getset SYS
+--getset sys tel
+--getset nothing-of-this-name-exists
+--getsets

@@ -1230,6 +1230,10 @@
 --gateway srv DK5EN-90
 --gateway srv 192.168.68.1
 --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--getset
+--getset 1
+--getset abc
+--getsetx
 --gpio 
 --gpio 0
 --gpio 1

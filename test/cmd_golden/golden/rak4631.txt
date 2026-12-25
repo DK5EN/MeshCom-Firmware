@@ -10662,6 +10662,157 @@ phone A: as heltec
 phone B:
   out| START CHECK:ONE:<--rxamp off>
   phone| --rxamp n/a
+### --getset
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset>
+  out| getset: no topic <> on this board
+  phone| getset: no topic <> on this board\
+### --getset sys
+console A:
+  out| {"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}
+phone A:
+  json| D{"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  json| D{"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}\
+### [phoneConnected=1] --getset sys
+console A:
+  out| {"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}
+phone A:
+  json| D{"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  json| D{"TYP":"SY","BLE":true,"RM":false,"RMS":false,"DHT":11}\
+### --getset tel
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset tel>
+  json| D{"TYP":"TL1","PTIME":15,"PARM":"","UNIT":"","VALUES":""}\
+  json| D{"TYP":"TL2","FORMAT":"","EQNS":""}\
+### --getset store
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset store>
+  json| D{"TYP":"ST","MODE":"off","HOLD":24,"SLOTS":50,"USED":0,"NOTE":true}\
+  json| D{"TYP":"STL","CALLS":""}\
+### --getset upd
+console A:
+  out| getset: no topic <upd> on this board
+console B:
+  out| START CHECK:ONE:<--getset upd>
+  out| getset: no topic <upd> on this board
+phone A:
+  out| getset: no topic <upd> on this board
+  phone| getset: no topic <upd> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset upd>
+  out| getset: no topic <upd> on this board
+  phone| getset: no topic <upd> on this board\
+### --getset beep
+console A:
+  out| getset: no topic <beep> on this board
+console B:
+  out| START CHECK:ONE:<--getset beep>
+  out| getset: no topic <beep> on this board
+phone A:
+  out| getset: no topic <beep> on this board
+  phone| getset: no topic <beep> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset beep>
+  out| getset: no topic <beep> on this board
+  phone| getset: no topic <beep> on this board\
+### --getset posframe
+console A:
+  out| {"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":false}
+console B:
+  out| START CHECK:ONE:<--getset posframe>
+  out| {"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":true}
+phone A:
+  json| D{"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":false}\
+phone B:
+  out| START CHECK:ONE:<--getset posframe>
+  json| D{"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":true}\
+### --getset aprswx
+console A:
+  out| getset: no topic <aprswx> on this board
+console B:
+  out| START CHECK:ONE:<--getset aprswx>
+  out| getset: no topic <aprswx> on this board
+phone A:
+  out| getset: no topic <aprswx> on this board
+  phone| getset: no topic <aprswx> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset aprswx>
+  out| getset: no topic <aprswx> on this board
+  phone| getset: no topic <aprswx> on this board\
+### --getset block
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset block>
+  json| D{"TYP":"BC","CALLS":""}\
+### --getset ionames
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset ionames>
+  json| D{"TYP":"INA","N":["","","","","","","",""]}\
+  json| D{"TYP":"INB","N":["","","","","","","",""]}\
+### --getset disp
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset disp>
+  json| D{"TYP":"DP","CONTR":255}\
+### --getset SYS
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset SYS>
+  out| getset: no topic <SYS> on this board
+  phone| getset: no topic <SYS> on this board\
+### --getset sys tel
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset sys tel>
+  out| getset: no topic <sys tel> on this board
+  phone| getset: no topic <sys tel> on this board\
+### --getset nothing-of-this-name-exists
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset nothing-of-this-name-exists>
+  out| getset: no topic <nothing-of-this-name> on this board
+  phone| getset: no topic <nothing-of-this-name> on this board\
+### --getsets
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getsets>
+  phone| --wrong command --getsets
+  out| 
+  out| ...wrong command --getsets
 ### --utcoff -12.1
 console A: as heltec
 console B:
@@ -26001,6 +26152,31 @@ console A: as heltec
 console B: as heltec
 phone A: as heltec
 phone B: as console B
+### --getset 1
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset 1>
+  out| getset: no topic <1> on this board
+  phone| getset: no topic <1> on this board\
+### --getset abc
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getset abc>
+  out| getset: no topic <abc> on this board
+  phone| getset: no topic <abc> on this board\
+### --getsetx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--getsetx>
+  phone| --wrong command --getsetx
+  out| 
+  out| ...wrong command --getsetx
 ### --gpio 
 console A: as heltec
 console B: as heltec
@@ -28554,6 +28730,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -28784,6 +28961,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -29016,6 +29194,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -29246,6 +29425,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -29478,6 +29658,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -29708,6 +29889,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==

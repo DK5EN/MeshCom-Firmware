@@ -6474,6 +6474,71 @@ as heltec
 as heltec
 ### --rxamp off
 as heltec
+### --getset
+as heltec
+### --getset sys
+console A:
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false}
+phone A:
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false}\
+### [phoneConnected=1] --getset sys
+console A:
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false}
+phone A:
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"NETM":0,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false}\
+### --getset tel
+as heltec
+### --getset store
+as heltec
+### --getset upd
+as heltec
+### --getset beep
+as heltec
+### --getset posframe
+as heltec
+### --getset aprswx
+as heltec
+### --getset block
+as heltec
+### --getset ionames
+as heltec
+### --getset disp
+console A:
+  out| getset: no topic <disp> on this board
+console B:
+  out| START CHECK:ONE:<--getset disp>
+  out| getset: no topic <disp> on this board
+phone A:
+  out| getset: no topic <disp> on this board
+  phone| getset: no topic <disp> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset disp>
+  out| commandAction [--getset disp] ble:1
+  out| getset: no topic <disp> on this board
+  phone| getset: no topic <disp> on this board\
+### --getset SYS
+as heltec
+### --getset sys tel
+as heltec
+### --getset nothing-of-this-name-exists
+as heltec
+### --getsets
+as heltec
 ### --utcoff -12.1
 console A: as heltec
 console B: as heltec
@@ -13334,6 +13399,12 @@ as heltec
 as heltec
 ### --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
+### --getset 1
+as heltec
+### --getset abc
+as heltec
+### --getsetx
+as heltec
 ### --gpio 
 as heltec
 ### --gpio 0
@@ -14209,6 +14280,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -14486,6 +14558,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -14765,6 +14838,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15042,6 +15116,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15319,6 +15394,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15598,6 +15674,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15875,6 +15952,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -16152,6 +16230,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -16431,6 +16510,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==

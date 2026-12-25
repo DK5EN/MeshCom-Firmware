@@ -864,6 +864,10 @@ static void test_tx_power_send_clamp(void)
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 2, 22, 2));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 2, 22, 22));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(true, 2, 22, 23));
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 2, 20, 17)); // SX127x target: 2..17 and 20
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(true, 2, 20, 18));
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(true, 2, 20, 19));
+    TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 2, 20, 20));
     // a learned narrower ceiling is honoured, a learned wider one too (the sender's own max is not used)
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_RANGE, rmTxPowerSendAllowed(true, 0, 14, 15));
     TEST_ASSERT_EQUAL_INT(RM_TXSEND_OK, rmTxPowerSendAllowed(true, 0, 30, 30));

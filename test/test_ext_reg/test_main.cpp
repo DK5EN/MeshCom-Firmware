@@ -286,7 +286,8 @@ static void test_all_emitted_keys_audit(void)
         "POSPRE",   // WEB-UI-02 D2: position precision enum, not secret
         "BLEDS", "WINDC", "UVI", "WSPD", "WGST",   // BLE-FB-01 (2026-12): LED steady flag, windcal, live UV/wind values; not secret
         "APN", "AFC", "AK", "AFL", "ACK", "ADC", "ADCRAW", "ADCE1", "ADCE2", "ADCSL", "ADCOF", "ADCAT",
-        "ATXT", "SYMID", "SYMCD", "NAME"};
+        "ATXT", "SYMID", "SYMCD", "NAME",
+        "MODE", "HOLD", "SLOTS", "USED", "NOTE", "CALLS"};   // --getset store, block
     // secrets: must be removed by the filter
     const char *sec[] = {"BPIN", "WSPWD", "PW", "ALPW"};
 

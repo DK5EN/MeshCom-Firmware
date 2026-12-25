@@ -21,6 +21,7 @@ static const char *const COMMAND_SOURCE_FILES[] = {
     "src/commands/cmd_bench.cpp",
     "src/commands/cmd_common.h",
     "src/commands/cmd_display.cpp",
+    "src/commands/cmd_getset.cpp",
     "src/commands/cmd_help.cpp",
     "src/commands/cmd_io.cpp",
     "src/commands/cmd_manage.cpp",

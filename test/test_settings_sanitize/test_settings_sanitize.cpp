@@ -66,10 +66,10 @@ static void test_power_ausserhalb_wird_zum_sentinel(void)
     TEST_ASSERT_EQUAL_INT(-20, p.power);
     TEST_ASSERT_EQUAL_STRING("node_power", g_last_field);
 
-    // #57: RF_POWER 1 liegt auf dem RAK (Min 2) ausserhalb, auf dem ESP32 (Min -9) nicht
+    // #57: RF_POWER 1 is out of range on the RAK (lowest 2) and becomes 2, not the default 22; the ESP32 limits here take it
     RadioParams r = { 1, 433175000.0f, 1.0f, 11, 2, 8 };
     TEST_ASSERT_EQUAL_INT(1, sanitize_radio_params(r, NRF52_LIMITS, capture_log));
-    TEST_ASSERT_EQUAL_INT(-20, r.power);
+    TEST_ASSERT_EQUAL_INT(2, r.power);
     RadioParams e = { 1, 433.175f, 250.0f, 11, 6, 8 };
     TEST_ASSERT_EQUAL_INT(0, sanitize_radio_params(e, ESP32_LIMITS, capture_log));
     TEST_ASSERT_EQUAL_INT(1, e.power);
@@ -117,14 +117,22 @@ static void test_onewire_pin_ueberlebt_den_neustart(void)
 // TXP-SX127-01: a stored value above the limit goes to the limit, not to the default (RA-01: 10 dBm)
 static void test_zu_hohe_leistung_wird_die_grenze(void)
 {
-    const RadioLimits sx127x = { 1, 17, 400.0f, 960.0f, 0, 0, 17 };
-    const int high[] = { 18, 19, 20, 22 };
-    for (int v : high)
+    const RadioLimits sx127x = { 2, 20, 400.0f, 960.0f, 0, 0, 17 };
+    const int stored[][2] = {{-9, 2}, {0, 2}, {1, 2}, {2, 2}, {17, 17}, {18, 17}, {19, 17}, {20, 20}, {21, 20}, {22, 20}};
+    for (const auto &v : stored)
     {
-        RadioParams p = { v, 433.175f, 250.0f, 11, 6, 8 };
-        TEST_ASSERT_EQUAL_INT(1, sanitize_radio_params(p, sx127x, capture_log));
-        TEST_ASSERT_EQUAL_INT(17, p.power);
+        RadioParams p = { v[0], 433.175f, 250.0f, 11, 6, 8 };
+        TEST_ASSERT_EQUAL_INT(v[0] == v[1] ? 0 : 1, sanitize_radio_params(p, sx127x, capture_log));
+        TEST_ASSERT_EQUAL_INT(v[1], p.power);
     }
+    // an SX126x board has no gap
+    TEST_ASSERT_TRUE(txPowerAllowed(18, 1, 22));
+    TEST_ASSERT_TRUE(txPowerAllowed(19, 1, 22));
+    TEST_ASSERT_FALSE(txPowerAllowed(18, 2, 20));
+    TEST_ASSERT_FALSE(txPowerAllowed(19, 2, 20));
+    TEST_ASSERT_EQUAL_INT(17, txPowerClamp(19, 2, 20));
+    TEST_ASSERT_EQUAL_INT(20, txPowerClamp(99, 2, 20));
+    TEST_ASSERT_EQUAL_INT(2, txPowerClamp(-20, 2, 20));
     RadioParams g = { 23, 433.175f, 250.0f, 11, 6, 8 };
     sanitize_radio_params(g, sx127x, capture_log);
     TEST_ASSERT_EQUAL_INT(-20, g.power);

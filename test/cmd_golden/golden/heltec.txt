@@ -15335,6 +15335,229 @@ phone B:
   out| START CHECK:ONE:<--rxamp off>
   out| commandAction [--rxamp off] ble:1
   phone| --rxamp n/a
+### --getset
+console A:
+  out| getset: no topic <> on this board
+console B:
+  out| START CHECK:ONE:<--getset>
+  out| getset: no topic <> on this board
+phone A:
+  out| getset: no topic <> on this board
+  phone| getset: no topic <> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset>
+  out| commandAction [--getset] ble:1
+  out| getset: no topic <> on this board
+  phone| getset: no topic <> on this board\
+### --getset sys
+console A:
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false,"DHT":11}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false,"DHT":11}
+phone A:
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false,"DHT":11}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false,"DHT":11}\
+### [phoneConnected=1] --getset sys
+console A:
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false,"DHT":11}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  out| {"TYP":"SY","WIFI":true,"BLE":true,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false,"DHT":11}
+phone A:
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"GWPH":false,"RM":false,"RMS":false,"LPWR":false,"GPIOC":false,"DHT":11}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  out| commandAction [--getset sys] ble:1
+  json| D{"TYP":"SY","WIFI":true,"BLE":true,"GWPH":true,"RM":false,"RMS":false,"LPWR":true,"GPIOC":false,"DHT":11}\
+### --getset tel
+console A:
+  out| {"TYP":"TL1","PTIME":15,"PARM":"","UNIT":"","VALUES":""}
+  out| {"TYP":"TL2","FORMAT":"","EQNS":""}
+console B:
+  out| START CHECK:ONE:<--getset tel>
+  out| {"TYP":"TL1","PTIME":15,"PARM":"","UNIT":"","VALUES":""}
+  out| {"TYP":"TL2","FORMAT":"","EQNS":""}
+phone A:
+  json| D{"TYP":"TL1","PTIME":15,"PARM":"","UNIT":"","VALUES":""}\
+  json| D{"TYP":"TL2","FORMAT":"","EQNS":""}\
+phone B:
+  out| START CHECK:ONE:<--getset tel>
+  out| commandAction [--getset tel] ble:1
+  json| D{"TYP":"TL1","PTIME":15,"PARM":"","UNIT":"","VALUES":""}\
+  json| D{"TYP":"TL2","FORMAT":"","EQNS":""}\
+### --getset store
+console A:
+  out| {"TYP":"ST","MODE":"off","HOLD":24,"SLOTS":50,"USED":0,"NOTE":true}
+  out| {"TYP":"STL","CALLS":""}
+console B:
+  out| START CHECK:ONE:<--getset store>
+  out| {"TYP":"ST","MODE":"off","HOLD":24,"SLOTS":50,"USED":0,"NOTE":true}
+  out| {"TYP":"STL","CALLS":""}
+phone A:
+  json| D{"TYP":"ST","MODE":"off","HOLD":24,"SLOTS":50,"USED":0,"NOTE":true}\
+  json| D{"TYP":"STL","CALLS":""}\
+phone B:
+  out| START CHECK:ONE:<--getset store>
+  out| commandAction [--getset store] ble:1
+  json| D{"TYP":"ST","MODE":"off","HOLD":24,"SLOTS":50,"USED":0,"NOTE":true}\
+  json| D{"TYP":"STL","CALLS":""}\
+### --getset upd
+console A:
+  out| {"TYP":"UP","MODE":1,"CHAN":0,"DAY":0,"DELAY":3,"TIME":180}
+console B:
+  out| START CHECK:ONE:<--getset upd>
+  out| {"TYP":"UP","MODE":1,"CHAN":0,"DAY":0,"DELAY":3,"TIME":180}
+phone A:
+  json| D{"TYP":"UP","MODE":1,"CHAN":0,"DAY":0,"DELAY":3,"TIME":180}\
+phone B:
+  out| START CHECK:ONE:<--getset upd>
+  out| commandAction [--getset upd] ble:1
+  json| D{"TYP":"UP","MODE":1,"CHAN":0,"DAY":0,"DELAY":3,"TIME":180}\
+### --getset beep
+console A:
+  out| {"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}
+console B:
+  out| START CHECK:ONE:<--getset beep>
+  out| {"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}
+phone A:
+  json| D{"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
+phone B:
+  out| START CHECK:ONE:<--getset beep>
+  out| commandAction [--getset beep] ble:1
+  json| D{"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
+### --getset posframe
+console A:
+  out| {"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":false,"UVTAG":false}
+console B:
+  out| START CHECK:ONE:<--getset posframe>
+  out| {"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":true,"UVTAG":true}
+phone A:
+  json| D{"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":false,"UVTAG":false}\
+phone B:
+  out| START CHECK:ONE:<--getset posframe>
+  out| commandAction [--getset posframe] ble:1
+  json| D{"TYP":"PF","VALS":"off","PTIME":0,"TSWAP":false,"KEEP":true,"UVTAG":true}\
+### --getset aprswx
+console A:
+  out| {"TYP":"AX1","ON":false,"INT":10,"CALL":"","SRV":"euro.aprs2.net","PORT":14580,"PASS":false}
+  out| {"TYP":"AX2","FLD":"wind,gust,t:main,hum,b:qnh"}
+console B:
+  out| START CHECK:ONE:<--getset aprswx>
+  out| {"TYP":"AX1","ON":false,"INT":10,"CALL":"","SRV":"euro.aprs2.net","PORT":14580,"PASS":false}
+  out| {"TYP":"AX2","FLD":"wind,gust,t:main,hum,b:qnh"}
+phone A:
+  json| D{"TYP":"AX1","ON":false,"INT":10,"CALL":"","SRV":"euro.aprs2.net","PORT":14580,"PASS":false}\
+  json| D{"TYP":"AX2","FLD":"wind,gust,t:main,hum,b:qnh"}\
+phone B:
+  out| START CHECK:ONE:<--getset aprswx>
+  out| commandAction [--getset aprswx] ble:1
+  json| D{"TYP":"AX1","ON":false,"INT":10,"CALL":"","SRV":"euro.aprs2.net","PORT":14580,"PASS":false}\
+  json| D{"TYP":"AX2","FLD":"wind,gust,t:main,hum,b:qnh"}\
+### --getset block
+console A:
+  out| {"TYP":"BC","CALLS":""}
+console B:
+  out| START CHECK:ONE:<--getset block>
+  out| {"TYP":"BC","CALLS":""}
+phone A:
+  json| D{"TYP":"BC","CALLS":""}\
+phone B:
+  out| START CHECK:ONE:<--getset block>
+  out| commandAction [--getset block] ble:1
+  json| D{"TYP":"BC","CALLS":""}\
+### --getset ionames
+console A:
+  out| {"TYP":"INA","N":["","","","","","","",""]}
+  out| {"TYP":"INB","N":["","","","","","","",""]}
+console B:
+  out| START CHECK:ONE:<--getset ionames>
+  out| {"TYP":"INA","N":["","","","","","","",""]}
+  out| {"TYP":"INB","N":["","","","","","","",""]}
+phone A:
+  json| D{"TYP":"INA","N":["","","","","","","",""]}\
+  json| D{"TYP":"INB","N":["","","","","","","",""]}\
+phone B:
+  out| START CHECK:ONE:<--getset ionames>
+  out| commandAction [--getset ionames] ble:1
+  json| D{"TYP":"INA","N":["","","","","","","",""]}\
+  json| D{"TYP":"INB","N":["","","","","","","",""]}\
+### --getset disp
+console A:
+  out| {"TYP":"DP","CONTR":255}
+console B:
+  out| START CHECK:ONE:<--getset disp>
+  out| {"TYP":"DP","CONTR":255}
+phone A:
+  json| D{"TYP":"DP","CONTR":255}\
+phone B:
+  out| START CHECK:ONE:<--getset disp>
+  out| commandAction [--getset disp] ble:1
+  json| D{"TYP":"DP","CONTR":255}\
+### --getset SYS
+console A:
+  out| getset: no topic <SYS> on this board
+console B:
+  out| START CHECK:ONE:<--getset SYS>
+  out| getset: no topic <SYS> on this board
+phone A:
+  out| getset: no topic <SYS> on this board
+  phone| getset: no topic <SYS> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset SYS>
+  out| commandAction [--getset SYS] ble:1
+  out| getset: no topic <SYS> on this board
+  phone| getset: no topic <SYS> on this board\
+### --getset sys tel
+console A:
+  out| getset: no topic <sys tel> on this board
+console B:
+  out| START CHECK:ONE:<--getset sys tel>
+  out| getset: no topic <sys tel> on this board
+phone A:
+  out| getset: no topic <sys tel> on this board
+  phone| getset: no topic <sys tel> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset sys tel>
+  out| commandAction [--getset sys tel] ble:1
+  out| getset: no topic <sys tel> on this board
+  phone| getset: no topic <sys tel> on this board\
+### --getset nothing-of-this-name-exists
+console A:
+  out| getset: no topic <nothing-of-this-name> on this board
+console B:
+  out| START CHECK:ONE:<--getset nothing-of-this-name-exists>
+  out| getset: no topic <nothing-of-this-name> on this board
+phone A:
+  out| getset: no topic <nothing-of-this-name> on this board
+  phone| getset: no topic <nothing-of-this-name> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset nothing-of-this-name-exists>
+  out| commandAction [--getset nothing-of-this-name-exists] ble:1
+  out| getset: no topic <nothing-of-this-name> on this board
+  phone| getset: no topic <nothing-of-this-name> on this board\
+### --getsets
+console A:
+  out| 
+  out| ...wrong command --getsets
+console B:
+  out| START CHECK:ONE:<--getsets>
+  out| 
+  out| ...wrong command --getsets
+phone A:
+  phone| --wrong command --getsets
+  out| 
+  out| ...wrong command --getsets
+phone B:
+  out| START CHECK:ONE:<--getsets>
+  out| commandAction [--getsets] ble:1
+  phone| --wrong command --getsets
+  out| 
+  out| ...wrong command --getsets
 ### --utcoff -12.1
 console A:
   out| utcoff: value must be -12.0 .. 14.0, setting unchanged
@@ -39442,6 +39665,52 @@ phone B:
   out| commandAction [--gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| 
   out| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA
+### --getset 1
+console A:
+  out| getset: no topic <1> on this board
+console B:
+  out| START CHECK:ONE:<--getset 1>
+  out| getset: no topic <1> on this board
+phone A:
+  out| getset: no topic <1> on this board
+  phone| getset: no topic <1> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset 1>
+  out| commandAction [--getset 1] ble:1
+  out| getset: no topic <1> on this board
+  phone| getset: no topic <1> on this board\
+### --getset abc
+console A:
+  out| getset: no topic <abc> on this board
+console B:
+  out| START CHECK:ONE:<--getset abc>
+  out| getset: no topic <abc> on this board
+phone A:
+  out| getset: no topic <abc> on this board
+  phone| getset: no topic <abc> on this board\
+phone B:
+  out| START CHECK:ONE:<--getset abc>
+  out| commandAction [--getset abc] ble:1
+  out| getset: no topic <abc> on this board
+  phone| getset: no topic <abc> on this board\
+### --getsetx
+console A:
+  out| 
+  out| ...wrong command --getsetx
+console B:
+  out| START CHECK:ONE:<--getsetx>
+  out| 
+  out| ...wrong command --getsetx
+phone A:
+  phone| --wrong command --getsetx
+  out| 
+  out| ...wrong command --getsetx
+phone B:
+  out| START CHECK:ONE:<--getsetx>
+  out| commandAction [--getsetx] ble:1
+  phone| --wrong command --getsetx
+  out| 
+  out| ...wrong command --getsetx
 ### --gpio 
 console A:
   out| 
@@ -43193,6 +43462,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -43464,6 +43734,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -43737,6 +44008,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -44008,6 +44280,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -44279,6 +44552,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -44552,6 +44826,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -44823,6 +45098,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -45094,6 +45370,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -45367,6 +45644,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==

@@ -1803,6 +1803,38 @@ as tdeck
 as tdeck
 ### --rxamp off
 as tdeck
+### --getset
+as tdeck
+### --getset sys
+as tdeck
+### [phoneConnected=1] --getset sys
+as tdeck
+### --getset tel
+as tdeck
+### --getset store
+as tdeck
+### --getset upd
+as tdeck
+### --getset beep
+as tdeck
+### --getset posframe
+as tdeck
+### --getset aprswx
+as tdeck
+### --getset block
+as tdeck
+### --getset ionames
+as tdeck
+### --getset disp
+as tdeck
+### --getset SYS
+as tdeck
+### --getset sys tel
+as tdeck
+### --getset nothing-of-this-name-exists
+as tdeck
+### --getsets
+as tdeck
 ### --utcoff -12.1
 as tdeck
 ### --utcoff -11.9
@@ -6625,6 +6657,12 @@ as tdeck
 as tdeck
 ### --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as tdeck
+### --getset 1
+as tdeck
+### --getset abc
+as tdeck
+### --getsetx
+as tdeck
 ### --gpio 
 as tdeck
 ### --gpio 0
@@ -7901,6 +7939,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -8190,6 +8229,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -8481,6 +8521,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -8770,6 +8811,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -9059,6 +9101,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -9350,6 +9393,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -9639,6 +9683,7 @@ console A:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -9928,6 +9973,7 @@ console B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -10219,6 +10265,7 @@ phone B:
   out| --updchan prod           update source: icssw-org releases
   out| --update check/install/status/apply  firmware update now (ESP32)
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==

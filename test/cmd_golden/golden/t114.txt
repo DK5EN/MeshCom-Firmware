@@ -6755,6 +6755,74 @@ as rak4631
 as rak4631
 ### --rxamp off
 as rak4631
+### --getset
+as rak4631
+### --getset sys
+console A:
+  out| {"TYP":"SY","BLE":true,"GWPH":false,"RM":false,"RMS":false}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","BLE":true,"GWPH":true,"RM":false,"RMS":false}
+phone A:
+  json| D{"TYP":"SY","BLE":true,"GWPH":false,"RM":false,"RMS":false}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  json| D{"TYP":"SY","BLE":true,"GWPH":true,"RM":false,"RMS":false}\
+### [phoneConnected=1] --getset sys
+console A:
+  out| {"TYP":"SY","BLE":true,"GWPH":false,"RM":false,"RMS":false}
+console B:
+  out| START CHECK:ONE:<--getset sys>
+  out| {"TYP":"SY","BLE":true,"GWPH":true,"RM":false,"RMS":false}
+phone A:
+  json| D{"TYP":"SY","BLE":true,"GWPH":false,"RM":false,"RMS":false}\
+phone B:
+  out| START CHECK:ONE:<--getset sys>
+  json| D{"TYP":"SY","BLE":true,"GWPH":true,"RM":false,"RMS":false}\
+### --getset tel
+as rak4631
+### --getset store
+as rak4631
+### --getset upd
+as rak4631
+### --getset beep
+console A:
+  out| {"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0}
+console B:
+  out| START CHECK:ONE:<--getset beep>
+  out| {"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0}
+phone A:
+  json| D{"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0}\
+phone B:
+  out| START CHECK:ONE:<--getset beep>
+  json| D{"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0}\
+### --getset posframe
+as rak4631
+### --getset aprswx
+as rak4631
+### --getset block
+as rak4631
+### --getset ionames
+as rak4631
+### --getset disp
+console A:
+  out| {"TYP":"DP","THEME":2}
+console B:
+  out| START CHECK:ONE:<--getset disp>
+  out| {"TYP":"DP","THEME":1}
+phone A:
+  json| D{"TYP":"DP","THEME":2}\
+phone B:
+  out| START CHECK:ONE:<--getset disp>
+  json| D{"TYP":"DP","THEME":1}\
+### --getset SYS
+as rak4631
+### --getset sys tel
+as rak4631
+### --getset nothing-of-this-name-exists
+as rak4631
+### --getsets
+as rak4631
 ### --utcoff -12.1
 console A: as rak4631
 console B: as rak4631
@@ -14064,6 +14132,12 @@ as rak4631
 as rak4631
 ### --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as rak4631
+### --getset 1
+as rak4631
+### --getset abc
+as rak4631
+### --getsetx
+as rak4631
 ### --gpio 
 as rak4631
 ### --gpio 0
@@ -15120,6 +15194,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15345,6 +15420,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15572,6 +15648,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -15797,6 +15874,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -16024,6 +16102,7 @@ console A:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==
@@ -16249,6 +16328,7 @@ console B:
   out| --cleanflash            wipe settings flash (recovery)
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
+  out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
   delay(100)
   out| 
   out| == LoRa / mesh ==

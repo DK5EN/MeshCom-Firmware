@@ -10,6 +10,8 @@
 
 **Sync (2026-12-25): upstream PR [#1453](https://github.com/icssw-org/MeshCom-Firmware/pull/1453) is merged unchanged (`0732adbc`, upstream tag `v4.41a.12.24`) and synced into fork-dev (`647beefd`).** Upstream had nothing else new, the merge changed no file. The PR carried the fork's firmware since #1440: fixes, power saving, log format, command table, shared code. Not in it: the Safeboot images (source only), tests, docs. New on fork-dev, not upstream: the E22 hint on the setup page. Host gate: 6,399 cases, 0 failed; the six E22 boards build.
 
+**App registers and TX power (2026-12-25), on fork-dev, not released:** `--getset <topic>` gives the phone app ten topics of settings as JSON ([app-registers.md](app-registers.md)); live data for the app is not built. SX127x boards take 2 to 17 and 20 dBm again, 18 and 19 are refused (TXP-SX127-02); upstream `dev` still has the limit of 17 from PR #1453.
+
 **RM-PORT-01 (2026-12-25), firmware done on fork-dev, not released:** five ideas from another fork, written anew ([campaign](campaign-rm-port.md)): update mode with its own network and a portal page, a hint on E22 power, the gateway over the phone (`--gwphone`, off by default, not on the RAK4631), the send state on the OLED, a switch and melody per kind for the beeper. Open: the app side ([for the app maintainer](phone-gateway-app.md)), T114, T-Echo and FakeTec on a device, wiki text for the new commands. The Safeboot images in the repo are still the old ones.
 
 **GPS date (2026-12-25), issue #1451:** a receiver with a wrong date (week counter overflow) now delivers its position; its date and time are still ignored (operator decision). No answer posted on the issue yet.

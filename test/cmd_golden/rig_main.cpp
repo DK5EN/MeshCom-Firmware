@@ -121,8 +121,14 @@ static std::string runChild(const Case &c, bool phone, bool baseB)
     rigStateRegisterAll();
     if (baseB)
         rigStateBaseB();
+    bool phoneConnected = phone;
     for (const auto &kv : c.setup)
     {
+        if (kv.first == "phoneConnected")   // a console line while the app is connected: the reply belongs to the console
+        {
+            phoneConnected = true;
+            continue;
+        }
         if (kv.first.size() > 2 && kv.first.substr(kv.first.size() - 2) == "()")
             g_rigReturns[kv.first.substr(0, kv.first.size() - 2)] = atof(kv.second.c_str());
         else if (!rigStateSet(kv.first, kv.second))   // rig.py: an error when no board has it
@@ -134,7 +140,7 @@ static std::string runChild(const Case &c, bool phone, bool baseB)
     snprintf(line, sizeof(line), "%s", c.cmd.c_str());
     rigLogClear();
     dirtyStack();
-    commandAction(line, phone ? 1 : 0, phone);
+    commandAction(line, phoneConnected ? 1 : 0, phone);
     return finish();
 }
 

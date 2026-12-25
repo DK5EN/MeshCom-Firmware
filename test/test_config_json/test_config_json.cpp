@@ -1255,11 +1255,11 @@ static void test_import_legacy_wifi_power_is_sanitized_before_save(void)
                              "sub_config_upload must run sanitize_wifi_power between the import and save_settings");
 }
 
-/* TXP-MIN-01: a backup with a TX power of -9..0 dBm, which could be set until 12/2026, still restores, as 1 dBm; 18..20 on a board
- * with an SX127x restores as 17. This env has the limits of the T-Beam. */
+/* TXP-MIN-01: a backup with a TX power of -9..0 dBm, which could be set until 12/2026, still restores, as the lowest value; on a board
+ * with an SX127x 18 and 19 restore as 17, 20 stays. This env has the limits of the T-Beam. */
 static void test_import_older_tx_power_is_mapped(void)
 {
-    const int vals[][2] = {{-9, 1}, {0, 1}, {5, 5}, {18, 17}, {20, 17}, {23, 99}, {-10, 99}, {2000000000, 99}};
+    const int vals[][2] = {{-9, 2}, {0, 2}, {1, 2}, {5, 5}, {17, 17}, {18, 17}, {19, 17}, {20, 20}, {22, 20}, {23, 99}, {-10, 99}, {2000000000, 99}};
     for (const auto &v : vals)
     {
         fill_settings();

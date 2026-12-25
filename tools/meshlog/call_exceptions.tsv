@@ -757,3 +757,4 @@ src/phone_gw.cpp	wording	gw.state way=phone op=state code=%u ip=%u.%u.%u.%u	new 
 src/udp_frame.cpp	wording	gw.fail why=phone_conf len=%d	new line, no old line said this (RM-PORT-01, #1451)
 src/gps_functions.cpp	wording	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, no old line said this (RM-PORT-01, #1451)
 src/gps_functions.cpp	gate	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, once per boot and always written: the user has to see why the clock does not come from the GPS (#1451)
+src/commands/cmd_getset.cpp	wording	app.drop why=reg_cut len=%u	new line, no old line said this (--getset)
