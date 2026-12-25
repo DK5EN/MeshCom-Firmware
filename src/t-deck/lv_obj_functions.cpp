@@ -30,6 +30,7 @@
 #include <cstring>
 #include "ui_common/ui_form.h"   // fields shared by all T-Decks
 #include "ui_common/ui_view.h"   // texts shared by all T-Decks
+#include "dm_counter.h"       // LT-STORE-01
 #include "long_text_send.h"   // LT_SEND_MAX
 #include <cctype>
 #include <vector>
@@ -3395,7 +3396,7 @@ static bool msg_lt_apply(MsgTabEntry &entry, const String &group, MsgBubble &sho
     s_lt_merged = false;
     if(shown.type == MsgBubbleType::System)
         return false;
-    LtjResult r = s_lt.add(std::string(group.c_str()) + "\n" + shown.header.c_str(), shown.lt_ctr, shown.lt_ts,
+    LtjResult r = s_lt.add(ltjScope(group.c_str(), shown.header.c_str()), shown.lt_ctr, shown.lt_ts,
                            shown.body.c_str(), shown.body.length(), shown.status, shown.msg_id);
     shown.body = r.text.c_str();
     shown.lt_marker = r.marker;
@@ -5177,9 +5178,9 @@ void tdeck_add_MSG(aprsMessage aprsmsg, bool bWithAudio)
         mlog('I', "msg.status msg=%08X what=new", (unsigned)bubble.msg_id);
     }
 #if MC5_ENABLED
-    if(aprsmsg.msg_id != 0)   // same counter the web GUI groups by (id & 1023)
+    if(aprsmsg.msg_id != 0)   // same counter the web GUI groups by (data-ctr)
     {
-        bubble.lt_ctr = (int16_t)(aprsmsg.msg_id & 1023);
+        bubble.lt_ctr = (int16_t)dmCounterOf(aprsmsg.msg_id);
         bubble.lt_ts = (uint32_t)millis();
     }
 #endif

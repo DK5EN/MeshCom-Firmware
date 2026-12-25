@@ -87,6 +87,22 @@ test('different sender, destination or total are different texts', () => {
   assert.equal(us.length, 6);
 });
 
+// LT-STORE-01: a store node delivers with ids of its own; the node names the sender's counter in data-ctr
+test('parts from a store node: the counter given by the node groups them, not the id', () => {
+  const S = (id, ctr, txt) => ({ ...E(0, txt), id: String(id), ctr });
+  let us = LT.join([S(5000000, 424, '(1/2) A '), S(5012345, 425, '(2/2) B')]);
+  assert.equal(us.length, 1);
+  assert.equal(us[0].text, 'A B');
+  // one part came directly, the other one from the store node
+  us = LT.join([E(424, '(1/2) A '), S(5012345, 425, '(2/2) B')]);
+  assert.equal(us.length, 1);
+  assert.match(js, /ctr:idx>=0\?mcHistory\[idx\]\.ctr:mcCtr\(el\.getAttribute\('data-ctr'\)\)/, 'mcMergeEntry() takes data-ctr once');
+  const ctr = new Function(`${js.match(/function mcCtr\([^\n]*/)[0]}; return mcCtr;`)();
+  assert.equal(ctr('0'), 0);
+  assert.equal(ctr('425'), 425);
+  assert.equal(ctr(null), undefined, 'no attribute: the id counts');
+});
+
 test('counter wrap 999 -> 0 is one text; the key is (counter - (part-1)) mod 1000', () => {
   assert.equal(LT.gk(0, 3), 998);
   assert.equal(LT.gk(999, 1), 999);

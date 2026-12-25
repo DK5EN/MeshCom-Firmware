@@ -13,6 +13,7 @@
 #include "cet_age.h"
 #include <dedup_functions.h>
 #include "ack_attribution.h"
+#include "dm_counter.h"
 #include "dm_dedup.h"
 #include "reack_limiter.h"
 #include "dm_stats.h"
@@ -521,6 +522,7 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                 if(iEnqPos > 0)
                 {
                   iAckId = (unsigned int)mcSliceToLong(aprsmsg.msg_payload, (size_t)(iEnqPos+1), strlen(aprsmsg.msg_payload));
+                  const bool bCounterTag = dmCounterIsTag(aprsmsg.msg_payload, iEnqPos);   // LT-STORE-01, before the cut
                   mcTruncate(aprsmsg.msg_payload, sizeof(aprsmsg.msg_payload), (size_t)(iEnqPos));
 
                   // 2.1: second dedup layer, keyed on (source call, NNN),
@@ -531,6 +533,8 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
                                       aprsmsg.msg_payload, strlen(aprsmsg.msg_payload),
                                       millis()) == DM_DEDUP_DUP)
                           bDmDedupNew = false;
+                      else if(bCounterTag)
+                          dmCounterNote(aprsmsg.msg_id, iAckId);
                   }
                 }
 

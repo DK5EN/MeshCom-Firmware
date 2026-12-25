@@ -14,8 +14,10 @@
 #include <string>
 #include <vector>
 
+#include <dm_counter.h>
 #include <long_text.h>
 #include <msgid_counter.h>
+#include <msgstore_msgid.h>
 #include <mc5_app_glue.h>   // MC5-APP-01: message id and SEND_TEXT text
 
 void setUp(void) {}
@@ -801,6 +803,86 @@ static void test_mc5_send_text_build(void)
     TEST_ASSERT_EQUAL_INT(MC5_E_LENGTH, mc5AppBuildText(2, "*", "1", 1, small, sizeof(small)));        // marker does not fit
 }
 
+// LT-STORE-01 ---------------------------------------------------------------------------------------------------------
+
+// Field case 2026-12-25: a store node delivered two parts with ids of its own (millis()), "{424" and "{425" cut off.
+void test_store_delivery_old_node_groups_by_the_noted_counter(void)
+{
+    static DmCounterTable t;
+    const uint32_t a = 5000000, b = 5012345;
+    TEST_ASSERT_TRUE(ltGroupKey(a & 0x3FF, 1) != ltGroupKey(b & 0x3FF, 2));   // what the receivers did before
+    dmCounterNoteIn(t, a, 424);
+    dmCounterNoteIn(t, b, 425);
+    TEST_ASSERT_EQUAL_UINT(424, dmCounterOfIn(t, a));
+    TEST_ASSERT_EQUAL_UINT(425, dmCounterOfIn(t, b));
+    TEST_ASSERT_EQUAL_UINT(ltGroupKey(dmCounterOfIn(t, a), 1), ltGroupKey(dmCounterOfIn(t, b), 2));
+}
+
+void test_dm_counter_table_rules(void)
+{
+    static DmCounterTable t;
+    // an id that carries its counter takes no entry, whatever number of them comes
+    dmCounterNoteIn(t, 5000000, 7);
+    for(unsigned i = 0; i < 1000; i++)
+        dmCounterNoteIn(t, (77u << 10) | i, i);
+    TEST_ASSERT_EQUAL_UINT(7, dmCounterOfIn(t, 5000000));
+    TEST_ASSERT_EQUAL_UINT(12, dmCounterOfIn(t, (77u << 10) | 12));
+    // unknown id: its low 10 bits; id 0 and a counter no node makes are not noted
+    TEST_ASSERT_EQUAL_UINT(1234567u & 0x3FF, dmCounterOfIn(t, 1234567));
+    dmCounterNoteIn(t, 0, 5);
+    TEST_ASSERT_EQUAL_UINT(0, dmCounterOfIn(t, 0));
+    dmCounterNoteIn(t, 1234567, 1000);
+    dmCounterNoteIn(t, 1234567, 70000);
+    TEST_ASSERT_EQUAL_UINT(1234567u & 0x3FF, dmCounterOfIn(t, 1234567));
+    dmCounterNoteIn(t, 1234567, 999);
+    TEST_ASSERT_EQUAL_UINT(999, dmCounterOfIn(t, 1234567));
+    // the same id again: the last counter counts, also when it is the one in the id
+    dmCounterNoteIn(t, 5000000, 8);
+    TEST_ASSERT_EQUAL_UINT(8, dmCounterOfIn(t, 5000000));
+    dmCounterNoteIn(t, 5000000, 5000000u & 0x3FF);
+    TEST_ASSERT_EQUAL_UINT(5000000u & 0x3FF, dmCounterOfIn(t, 5000000));
+}
+
+void test_dm_counter_tag_is_only_the_trailing_one(void)
+{
+    TEST_ASSERT_TRUE(dmCounterIsTag("(1/2) a{424", 7));
+    TEST_ASSERT_TRUE(dmCounterIsTag("(1/2) a{0", 7));
+    TEST_ASSERT_TRUE(dmCounterIsTag("a{12345", 1));
+    TEST_ASSERT_FALSE(dmCounterIsTag("(1/2) see {x} foo{424", 10));   // read as 0 by the receive paths
+    TEST_ASSERT_FALSE(dmCounterIsTag("a{12}", 1));
+    TEST_ASSERT_FALSE(dmCounterIsTag("a{", 1));
+    TEST_ASSERT_FALSE(dmCounterIsTag("a{123456", 1));
+    TEST_ASSERT_FALSE(dmCounterIsTag("{424", 0));
+    TEST_ASSERT_FALSE(dmCounterIsTag("abc", -1));
+}
+
+void test_dm_counter_table_drops_the_oldest(void)
+{
+    static DmCounterTable t;
+    for(unsigned i = 0; i <= DM_COUNTER_SLOTS; i++)
+        dmCounterNoteIn(t, 1024000 + i, 500 + i);
+    TEST_ASSERT_EQUAL_UINT(0, dmCounterOfIn(t, 1024000));   // gone: low 10 bits of the id again
+    for(unsigned i = 1; i <= DM_COUNTER_SLOTS; i++)
+        TEST_ASSERT_EQUAL_UINT(500 + i, dmCounterOfIn(t, 1024000 + i));
+}
+
+void test_store_delivery_id_carries_the_counter(void)
+{
+    // two parts, delivered 12 s apart: consecutive counters, one group, no table needed
+    const uint32_t a = msgstoreDeliveryId(5000000, 999), b = msgstoreDeliveryId(5012345, 0);
+    TEST_ASSERT_EQUAL_UINT(999, a & 0x3FF);
+    TEST_ASSERT_EQUAL_UINT(0, b & 0x3FF);
+    TEST_ASSERT_EQUAL_UINT(ltGroupKey(a & 0x3FF, 1), ltGroupKey(b & 0x3FF, 2));
+    // every attempt is a new message for the dedup rings, and two parts in the same millisecond differ
+    TEST_ASSERT_TRUE(msgstoreDeliveryId(5000001, 999) != a);
+    TEST_ASSERT_TRUE(msgstoreDeliveryId(5000000, 998) != a);
+    // never 0 ("no id"), and a number no node makes stays out of the id
+    TEST_ASSERT_TRUE(msgstoreDeliveryId(0, 0) != 0);
+    TEST_ASSERT_TRUE(msgstoreDeliveryId(1u << 22, 0) != 0);
+    TEST_ASSERT_EQUAL_UINT(0, msgstoreDeliveryId(1u << 22, 0) & 0x3FF);
+    TEST_ASSERT_EQUAL_UINT32(5000000, msgstoreDeliveryId(5000000, 1000));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -833,5 +915,10 @@ int main(int, char **)
     RUN_TEST(test_mc5_ids_skip_the_own_block_and_zero);
     RUN_TEST(test_mc5_ids_differ_after_a_restart);
     RUN_TEST(test_mc5_send_text_build);
+    RUN_TEST(test_store_delivery_old_node_groups_by_the_noted_counter);
+    RUN_TEST(test_dm_counter_table_rules);
+    RUN_TEST(test_dm_counter_tag_is_only_the_trailing_one);
+    RUN_TEST(test_dm_counter_table_drops_the_oldest);
+    RUN_TEST(test_store_delivery_id_carries_the_counter);
     return UNITY_END();
 }

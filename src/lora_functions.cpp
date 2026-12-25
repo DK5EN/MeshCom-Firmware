@@ -25,6 +25,7 @@
 #include "topo_ui.h"     // topoUiChanged(): T-Deck-Anzeigen und /topo.dat
 #include "dm_stats.h"       // stage 0/2.1 DM outcome counters (dmstat_*)
 #include "reack_limiter.h"  // stage 0.2: rate-limited re-ACK for duplicate DMs
+#include "dm_counter.h"     // LT-STORE-01: the {NNN of a store node's delivery
 #include "dm_dedup.h"       // stage 2.1: second dedup layer, keyed on (source call, NNN)
 #include "gw_reg_runtime.h"
 #include "mc5_radio.h"      // MC5-PIGGY-01
@@ -2162,6 +2163,8 @@ void OnRxDone(uint8_t *payload, uint16_t size, int16_t rssi, int8_t snr)
                                             // sender's 40 s retry still is.
                                             reackAllowed(aprsmsg.msg_source_call, (uint16_t)iAckId, millis());
                                             SendAckMessage(aprsmsg.msg_source_call, iAckId);
+                                            if(dmCounterIsTag(aprsmsg.msg_payload, iEnqPos))
+                                                dmCounterNote(aprsmsg.msg_id, iAckId);   // LT-STORE-01
 
                                             mcSet(aprsmsg.msg_payload, sizeof(aprsmsg.msg_payload), strippedPayload);
 

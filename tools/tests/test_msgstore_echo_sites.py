@@ -55,3 +55,37 @@ def test_rf_store_decision_checks_the_path_for_the_own_call() -> None:
         r"bMboxPeerDelivery\s*\|\|\s*mboxPathHasCall\(aprsmsg\.msg_source_path,\s*meshcom_settings\.node_call\)",
         code,
     )
+
+
+# LT-STORE-01: the parts of a long text that a store node delivered are joined by the sender's counter.
+
+
+def test_delivery_id_keeps_the_senders_counter() -> None:
+    glue = (SRC / "msgstore_glue.cpp").read_text(encoding="utf-8")
+    body = _function_body(glue, "static bool glueDeliver(")
+    assert "m.msg_id = msgstoreDeliveryId(millis(), e->nnn);" in body
+
+
+def test_both_receive_paths_note_the_counter_before_display_and_phone() -> None:
+    lora = (SRC / "lora_functions.cpp").read_text(encoding="utf-8")
+    new_dm = lora.index("dmDedupCheck(aprsmsg.msg_source_call")
+    note = lora.index("dmCounterNote(aprsmsg.msg_id, iAckId);", new_dm)
+    assert note < lora.index("queueDisplayText(", new_dm)
+    assert note < lora.index("addBLEOutBuffer(", new_dm)
+
+    udp = (SRC / "udp_frame.cpp").read_text(encoding="utf-8")
+    new_dm = udp.index("dmDedupCheck(aprsmsg.msg_source_call")
+    tag = udp.index("bCounterTag = dmCounterIsTag(")
+    assert tag < udp.index("mcTruncate(", tag) < new_dm, "the tag is read before it is cut off"
+    note = udp.index("dmCounterNote(aprsmsg.msg_id, iAckId);", new_dm)
+    assert note < udp.index("sendDisplayText(", new_dm)
+    assert note < udp.index("addBLEOutBuffer(", new_dm)
+
+
+def test_web_page_and_tdeck_ask_for_the_counter() -> None:
+    web = (SRC / "web_functions" / "web_functions.cpp").read_text(encoding="utf-8")
+    received = web[web.index('class=\\"message message-received\\"') :]
+    assert 'data-ctr=\\"%u\\"' in received[: received.index("\n")]
+    assert "dmCounterOf(aprsmsg.msg_id)" in received[: received.index("\n")]
+    tdeck = (SRC / "t-deck" / "lv_obj_functions.cpp").read_text(encoding="utf-8")
+    assert "bubble.lt_ctr = (int16_t)dmCounterOf(aprsmsg.msg_id);" in tdeck

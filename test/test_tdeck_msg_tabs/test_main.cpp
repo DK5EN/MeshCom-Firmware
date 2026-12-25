@@ -175,6 +175,25 @@ static void test_lt_single_unchanged(void)
     TEST_ASSERT_EQUAL_STRING("(0/3) x", r.text.c_str());
 }
 
+// LT-STORE-01: one part came directly, one from a store node, one over a relay: the path in the header differs
+static void test_lt_scope_ignores_the_path(void)
+{
+    LtJoin j;
+    const std::string direct = ltjScope("DK5EN-1", "DK5EN-1 -> DK5EN-2");
+    LtjResult r = ltAdd(j, direct.c_str(), 424, 1000, "(1/3) A ");
+    TEST_ASSERT_EQUAL(LTJ_NEW, r.kind);
+    r = ltAdd(j, ltjScope("DK5EN-1", "DK5EN-1,DK5EN-3 -> DK5EN-2").c_str(), 425, 2000, "(2/3) B ");
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    r = ltAdd(j, ltjScope("DK5EN-1", "DK5EN-1,DK5EN-4,DK5EN-5 -> DK5EN-2").c_str(), 426, 3000, "(3/3) C");
+    TEST_ASSERT_EQUAL(LTJ_MERGED, r.kind);
+    TEST_ASSERT_EQUAL_STRING("A B C", r.text.c_str());
+    // sender, destination and conversation still count
+    TEST_ASSERT_TRUE(direct != ltjScope("DK5EN-1", "DK5EN-9 -> DK5EN-2"));
+    TEST_ASSERT_TRUE(direct != ltjScope("DK5EN-1", "DK5EN-1 -> DK5EN-9"));
+    TEST_ASSERT_TRUE(direct != ltjScope("9999", "DK5EN-1 -> DK5EN-2"));
+    TEST_ASSERT_EQUAL_STRING("g\nYou", ltjScope("g", "You").c_str());
+}
+
 static void test_lt_emcom_single(void)
 {
     LtJoin j;
@@ -346,6 +365,7 @@ int main(int, char **)
     RUN_TEST(test_utf8_align_skips_continuation);
     RUN_TEST(test_heap_trim_never_removes_a_tab);
     RUN_TEST(test_lt_single_unchanged);
+    RUN_TEST(test_lt_scope_ignores_the_path);
     RUN_TEST(test_lt_emcom_single);
     RUN_TEST(test_lt_order_and_join_no_trim);
     RUN_TEST(test_lt_gap_and_late_part);

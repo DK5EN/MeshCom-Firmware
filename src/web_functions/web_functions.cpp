@@ -17,6 +17,7 @@
 // MC5-FORMAT-01: the web page sends one text of up to WEB_SEND_TEXT_MAX bytes (+ ":" and the optional "{call}", which count
 // for LT_SEND_MAX like they count for the 150 of today). MC5_ENABLED builds: LT_SEND_MAX - 1 (long text, sendLongText() cuts it
 // into parts). Other builds: the 149 bytes of today.
+#include "dm_counter.h"       // LT-STORE-01: dmCounterOf()
 #include "long_text_send.h"   // LT_SEND_MAX, sendLongText(); includes mc5_radio.h (MC5_ENABLED is 0 or 1)
 #if MC5_ENABLED
 #define WEB_SEND_TEXT_MAX ((size_t)(LT_SEND_MAX - 1))
@@ -2696,7 +2697,7 @@ void sub_content_messages()
                         }
                         String dst_esc = htmlEscape(isGroupDst ? aprsmsg.msg_destination_call : aprsmsg.msg_source_call);
 
-                        web_client.printf("<div class=\"message message-received\" data-id=\"%u\" data-dst=\"%s\" data-src=\"%s\" data-to=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, dst_esc.c_str(), src_call_esc.c_str(), to_call_esc.c_str(), unix_time);
+                        web_client.printf("<div class=\"message message-received\" data-id=\"%u\" data-ctr=\"%u\" data-dst=\"%s\" data-src=\"%s\" data-to=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, (unsigned)dmCounterOf(aprsmsg.msg_id), dst_esc.c_str(), src_call_esc.c_str(), to_call_esc.c_str(), unix_time);
 
                         // no delivery tick on received frames: a gateway keeps server-forwarded foreign frames in own_msg_id and they showed a false tick (Finding 2)
                         web_client.printf("<p class=\"font-small font-bold\">");

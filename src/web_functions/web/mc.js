@@ -98,7 +98,7 @@ try{var mcWmStored=localStorage.getItem('mcWm');if(mcWmStored!=null)mcWm=JSON.pa
 function mcSaveWm(){try{localStorage.setItem('mcWm',JSON.stringify(mcWm));}catch(e){}}
 // MC5-FORMAT-01 long text, receiving side: pure logic (no DOM), loaded by tools/tests/test_webgui_longtext.mjs. Same rules as the header of src/long_text.h
 // parse(): [marker] "(" part "/" total ") " piece, decimal without leading zero, total 2..16, part 1..total, at least one byte of piece; else null (ordinary text)
-// key of a part: sender, destination, total, (counter - (part-1)) mod 1000, counter = low 10 bits of the message id
+// key of a part: sender, destination, total, (counter - (part-1)) mod 1000, counter = data-ctr of a received message (dm_counter.h: a store node delivers with an id of its own), else the low 10 bits of the message id
 // join(list): list = entries {id,src,to,txt,ts,rx,st} oldest first; parts with one key, first part and the others within 15 minutes (ts in seconds), make ONE unit
 // a part number that is already there is a duplicate and ignored; pieces are concatenated with nothing in between, not trimmed; a missing part is named in place
 // est(): about how many messages the node makes of a text (the node cuts at spaces; one budget of 149 bytes per message, prefix 6 bytes, marker repeated): an estimate, not the node's plan
@@ -110,7 +110,7 @@ function parse(t){var k=mark(t),p=k.skip;if(t.charAt(p)!=='(')return null;var a=
 function gk(c,part){return (c%1000+1000-((part-1)%1000))%1000;}
 function join(list){var us=[],open={};for(var i=0;i<list.length;i++){var e=list[i],pr=parse(e.txt);
 if(!pr){var k=mark(e.txt),st=k.m>0&&e.txt.length>k.skip;us.push({long:false,e:e,m:st?k.m:0,text:st?e.txt.substring(k.skip):e.txt,members:[e],uniq:[e]});continue;}
-var key=e.src+'\n'+e.to+'\n'+pr.total+'\n'+gk(e.id&1023,pr.part),u=open[key];
+var key=e.src+'\n'+e.to+'\n'+pr.total+'\n'+gk(e.ctr===undefined?e.id&1023:e.ctr,pr.part),u=open[key];
 if(u&&Math.abs(e.ts-u.ts0)<=WIN){u.members.push(e);if(u.pieces[pr.part]===undefined){u.pieces[pr.part]=pr.piece;u.uniq.push(e);}if(pr.m>u.m)u.m=pr.m;}
 else{u={long:true,e:e,total:pr.total,pieces:{},members:[e],uniq:[e],m:pr.m,ts0:e.ts};u.pieces[pr.part]=pr.piece;open[key]=u;us.push(u);}}
 for(var j=0;j<us.length;j++){var x=us[j];if(x.long){x.segs=segs(x);x.text=x.segs.map(function(s){return s.s;}).join('');x.got=Object.keys(x.pieces).length;}else x.segs=[{t:'t',s:x.text}];}
@@ -144,7 +144,9 @@ document.addEventListener('visibilitychange',function(){if(cpage=='messages')mcA
 function mcHistIndex(id){for(var i=0;i<mcHistory.length;i++){if(mcHistory[i].id==id)return i;}return -1;}
 // a tick is rank-monotone: the server's status ring is shared and churned and drops the tick of an old message, so a ranked-higher tick of the remembered entry survives (rank = index 0,1,4,3,2: heard < held < failed < ACK)
 function mcTickKeep(h,el){if(!el.classList.contains('message-send'))return;var t=document.createElement('template');t.innerHTML=h;var o=t.content.querySelector('.mctick');if(!o)return;var n=el.querySelector('.mctick');var R=[0,1,4,3,2];if(n&&R[n.getAttribute('data-st')]>=R[o.getAttribute('data-st')])return;if(n)n.replaceWith(o);else{var p=el.querySelector('p');if(p)p.insertBefore(o,p.firstChild);}}
-function mcMergeEntry(el){var id=el.getAttribute('data-id');var idx=mcHistIndex(id);if(idx>=0)mcTickKeep(mcHistory[idx].html,el);var html=el.outerHTML;var dst=el.getAttribute('data-dst')||'';var ts=parseInt(el.getAttribute('data-ts'))||0;var rx=el.classList.contains('message-received');var tp=el.querySelector('p.font-normal'),tk=el.querySelector('.mctick');var f={id:id,html:html,dst:dst,ts:ts,rx:rx,src:el.getAttribute('data-src')||'',to:el.getAttribute('data-to')||'',txt:tp?tp.textContent:'',st:tk?(parseInt(tk.getAttribute('data-st'))||0):0,tk:tk?tk.outerHTML:''};mcHv++;if(idx<0){mcHistory.push(f);mcSeen[id]=true;if(mcHistory.length>MC_HIST_MAX){var dropped=mcHistory.shift();delete mcSeen[dropped.id];}}else{mcHistory[idx]=f;}}
+// data-ctr of an entry; the first one stays (mcMergeEntry): the node forgets old counters (16 entries) while the message is still listed
+function mcCtr(a){var c=parseInt(a,10);return isNaN(c)?undefined:c;}
+function mcMergeEntry(el){var id=el.getAttribute('data-id');var idx=mcHistIndex(id);if(idx>=0)mcTickKeep(mcHistory[idx].html,el);var html=el.outerHTML;var dst=el.getAttribute('data-dst')||'';var ts=parseInt(el.getAttribute('data-ts'))||0;var rx=el.classList.contains('message-received');var tp=el.querySelector('p.font-normal'),tk=el.querySelector('.mctick');var f={id:id,ctr:idx>=0?mcHistory[idx].ctr:mcCtr(el.getAttribute('data-ctr')),html:html,dst:dst,ts:ts,rx:rx,src:el.getAttribute('data-src')||'',to:el.getAttribute('data-to')||'',txt:tp?tp.textContent:'',st:tk?(parseInt(tk.getAttribute('data-st'))||0):0,tk:tk?tk.outerHTML:''};mcHv++;if(idx<0){mcHistory.push(f);mcSeen[id]=true;if(mcHistory.length>MC_HIST_MAX){var dropped=mcHistory.shift();delete mcSeen[dropped.id];}}else{mcHistory[idx]=f;}}
 // MC5-FORMAT-01: one entry per joined unit. Text comes from text nodes only (it is from the air: never markup); the badge, the gap text and "N parts" are added here.
 // The tick of a long own text is the weakest of its parts (mcLT.weakest); time and path are those of the first part received
 function mcUnitEl(u){var t=document.createElement('template');t.innerHTML=u.e.html;var el=t.content.firstElementChild;var ps=el.querySelectorAll('p'),tp=ps[ps.length-1],tm=ps[ps.length-2];

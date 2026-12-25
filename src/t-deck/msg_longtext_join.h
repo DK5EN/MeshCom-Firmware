@@ -2,7 +2,7 @@
 // Header-only, std only (no Arduino, no LVGL), host test: test/test_tdeck_msg_tabs.
 //
 // Same behaviour as the web GUI (mcLT in src/web_functions/web/mc.js):
-//   - group key = conversation, header (sender -> destination), total, ltGroupKey(counter, part); 15 minutes from the
+//   - group key = conversation, sender and destination (ltjScope()), total, ltGroupKey(counter, part); 15 minutes from the
 //     FIRST part (a later part of the same key starts a new text);
 //   - pieces are concatenated with nothing in between, a missing run is the text "[part 2 missing]" / "[parts 2-3 missing]";
 //   - a repeated part number is ignored; a late part fills its gap;
@@ -109,6 +109,19 @@ struct LtjResult
     uint8_t got = 0, total = 0;
     std::string text;       // text to show
 };
+
+// Scope of a bubble: conversation, sender, destination. The header is "path -> destination"; only the first call of the
+// path (the sender) counts: the parts of one text can come over different relays or from a store node (LT-STORE-01).
+static inline std::string ltjScope(const char *conversation, const char *header)
+{
+    const std::string h(header);
+    const size_t arrow = h.find(" -> ");
+    const size_t comma = h.find(',');
+    std::string s = std::string(conversation) + "\n";
+    if(arrow == std::string::npos || comma == std::string::npos || comma > arrow)
+        return s + h;
+    return s + h.substr(0, comma) + h.substr(arrow);
+}
 
 class LtJoin
 {

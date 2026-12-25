@@ -17,6 +17,7 @@ State 2026-12-25. One page; finished work is not kept here. History up to this d
 - **T-Deck:** saved positions are kept after an incomplete load (TD-POSDAT-01), the symbol menu shows "Car" (TD-SYM-01).
 - **Gateway:** own telemetry goes out over LoRa while the server is silent (GW-TELE-01).
 - **Neighbours:** an old report stays expired after 45 days (NBR-WRAP-01).
+- **Long texts from a store node** show as one text again on the web page and the T-Deck (LT-STORE-01). The receiver keeps the `{NNN` counter (`src/dm_counter.h`), which also works with old store nodes; a store node now puts it into the id of its delivery (`src/msgstore_msgid.h`). Upstream has the same defect; a PR is planned for later.
 - **EXTUDP** rounds positions to 4 decimals (EXTUDP-ROUND-01); `tools/loganalyse.sh` uses the real airtime (LOGAIR-01).
 
 ## Upstream
