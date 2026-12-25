@@ -8,9 +8,20 @@ against this document in parallel. Change it here first, then everywhere.
 
 - WLAN: STA join as today (driver-selected AP, PMF-off config, auto-reconnect). **AP is not
   started at boot.** If no join after 25 s, `WIFI_AP_STA` is entered: the open AP (SSID = call sign,
-  192.168.4.1) comes up and the STA keeps retrying for the rest of the window. A join that
+  192.168.4.1) comes up and the STA goes on searching. A join that
   succeeds later leaves an already running AP on (no client is dropped); a join within 25 s means
   the AP never appears.
+- **Search while the AP is up (changed 2026-12-25, `src/safeboot/wifi_join_gate.h`).** Auto-reconnect is off then and one join
+  attempt runs every 20 s. Reason: one radio serves both; with a search every 3 s an upload over the AP took 202 s instead of
+  19 s (Heltec V3, iPhone). The search pauses during an upload that came in over the AP, without limit, and while a page was
+  requested over the AP within the last 60 s, for 5 min at most in a row. A phone that is only connected does not pause it. An
+  upload over the home network that loses the link rejoins as quickly as before. With an address, auto-reconnect is on again.
+- **Portal (2026-12-25, `src/safeboot/portal.h`).** While the AP is up the node answers every DNS name with its own address.
+  Connectivity checks lead to a small page (`GET /portal`) that tells the user to open `http://192.168.4.1` in the browser. Apple
+  checks get that page directly with status 200, the others a 302 to `/portal`. A check succeeds only after the page was shown to
+  that client in a browser window, because iOS leaves the network otherwise; the iPhone's own probe follows redirects and does not
+  count. The node forgets a client when it hands out its address again. `/portal` does not pause the search, `/update` does.
+  Clients on the home network are served as before.
 - AP stays open (no password). Fallback-to-app window stays 180 s.
 - Scan results: RSSI, channel, auth mode. There is no SNR in the ESP32 scan API.
 - Page language: English.
@@ -121,7 +132,7 @@ against this document in parallel. Change it here first, then everywhere.
 ## `GET /ota/scan` -> `text/plain`
 
 Starts an async rescan. `200 OK` when started, `409 busy` while an upload is in progress or a
-scan is already running, `409 no_sta` when the STA is not configured. Results appear in
+scan or a join attempt is already running, `409 no_sta` when the STA is not configured. Results appear in
 `/ota/info.scan` when `in_progress` returns to false.
 
 ## Existing endpoints, unchanged
@@ -156,6 +167,8 @@ the file name: the node decides from the **first byte of the upload body**.
 `[SAFEBOOT];wifi;pmf_off;rc;<n>`, `[SAFEBOOT];wifi;retry;reason;no_connect_12s`,
 `[SAFEBOOT];wifi;ap_sta;reason;join_timeout_25s` (replaces `fallback_ap`),
 `[SAFEBOOT];wifi;event;<connected|disconnected|got_ip>;reason;<n>`,
+`[SAFEBOOT];wifi;search;paused;why;<upload|page>`, `[SAFEBOOT];wifi;search;resumed` (only on a change),
+`[SAFEBOOT];portal;dns;<ok|failed>` (once, when the AP comes up),
 `[SAFEBOOT];ota;start`, `[SAFEBOOT];ota;abort;reason;<r>`, `[SAFEBOOT];ota;rearm;reason;<r>`,
 `[SAFEBOOT];ota;format;<raw|zlib>` (once per upload, when the first body byte is sniffed),
 `[SAFEBOOT];ota;verify;result;<ok|unfinished|invalid>` (`invalid`: the identity check refused the image),
