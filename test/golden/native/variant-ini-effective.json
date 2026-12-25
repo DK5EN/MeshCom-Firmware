@@ -113,6 +113,7 @@
   "monitor_rts": "0",
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -244,6 +245,7 @@
   "monitor_rts": "0",
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -558,6 +560,7 @@
    "-std=gnu++17",
    "-D ENABLE_LTR390",
    "-D ENABLE_WIND",
+   "-mno-target-align",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -651,6 +654,7 @@
   "monitor_rts": "0",
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -1649,6 +1653,7 @@
   "monitor_rts": "0",
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -1780,6 +1785,7 @@
   "monitor_rts": "0",
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -2268,6 +2274,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -9998,6 +10005,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -10038,6 +10046,7 @@
    "-std=gnu++17",
    "-D ENABLE_LTR390",
    "-D ENABLE_WIND",
+   "-mno-target-align",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -10128,6 +10137,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -10168,6 +10178,7 @@
    "-std=gnu++17",
    "-D ENABLE_LTR390",
    "-D ENABLE_WIND",
+   "-mno-target-align",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -10258,6 +10269,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",
@@ -10298,6 +10310,7 @@
    "-std=gnu++17",
    "-D ENABLE_LTR390",
    "-D ENABLE_WIND",
+   "-mno-target-align",
    "-DRADIOLIB_EXCLUDE_ADSB=1",
    "-DRADIOLIB_EXCLUDE_AFSK=1",
    "-DRADIOLIB_EXCLUDE_APRS=1",
@@ -10388,6 +10401,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.13.0",
+  "size_flags": "-mno-target-align",
   "src_filter": [
    "+<*>",
    "-<nrf52/*>",

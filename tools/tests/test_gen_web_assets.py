@@ -11,7 +11,7 @@ CPP = (ROOT / "src" / "web_functions" / "web_functions.cpp").read_text(encoding=
 
 
 def test_header_is_up_to_date():
-    # run `python3 tools/gen_web_assets.py` after editing a source in src/web_functions/web/
+    # run `uv run --with zopfli python tools/gen_web_assets.py` after editing a source in src/web_functions/web/
     shipped = gen.decode_header(gen.HEADER.read_text(encoding="utf-8"))
     assert shipped == gen.decode_header(gen.render())
 
@@ -22,6 +22,14 @@ def test_blobs_are_the_stripped_sources_and_tags_follow_the_content():
         raw = gen.strip(fname, gen.source(fname))
         assert shipped[ident] == (gen.tag(raw), raw), fname
     assert b'var SYMN0="Police station|' in shipped["MC_JS"][1], "mc.js ships the symbol names"
+
+
+def test_header_is_packed_by_zopfli():
+    # a header written with zlib is 4 % larger, and the T-Beam images have no room for that in the Auto Update area
+    text = gen.HEADER.read_text(encoding="utf-8")
+    for fname, ident, _ in gen.ASSETS:
+        blob = re.search(r"web_%s_gz\[\] = \{(.*?)\};" % ident.lower(), text, re.S).group(1)
+        assert blob.count("0x") < 0.99 * len(gen.pack(gen.strip(fname, gen.source(fname)), best=False)), fname
 
 
 def test_generation_is_deterministic():
