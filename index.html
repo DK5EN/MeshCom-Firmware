@@ -25,7 +25,7 @@
   <div class="eyebrow">MeshCom · Fork DK5EN</div>
   <h1>Fork-Firmware zum Flashen und sechs belegte Analysen dazu</h1>
   <ul class="meta">
-    <li>Stand: 25.12.2026, Aussagen geprüft gegen den Quellcode von <code>2027-dev</code></li>
+    <li>Stand: 25.12.2026, geprüft gegen <code>v4.41a.12.26</code> (Branch <code>2027-dev</code>, Commit <code>85b61fde4</code>)</li>
     <li>Firmware: Release v4.41a.12.26, gebaut am 25.12.2026</li>
     <li>Quellen: Quellcode, Repo-Dokumente, GitHub-API; jede Seite nennt ihre Quellen am Ende</li>
   </ul>
@@ -41,7 +41,7 @@
     <li><strong>Verstehen (Betreiber):</strong> der <a href="meshcom-protocol.html">Vortrag zum Protokoll</a>, die <a href="Nachbarschaftsmatrix.html">Nachbarschaftsmatrix</a> und die <a href="mesh-roadmap.html">Roadmap des Sendepuffers</a>.</li>
     <li><strong>Nachvollziehen (Entwickler, App-Bauer):</strong> die <a href="rm1-protokoll.html">Fernsteuerung RM1</a>, die <a href="main-loop-timing.html">gemessenen Verbesserungen der Hauptschleife</a> und <a href="pr-history.html">alle Pull Requests nach upstream</a>.</li>
     <li><strong>Bedienen:</strong> die <a href="net-console.html">Anleitung zur Net Console</a>, dem Log des Knotens über WLAN oder LAN, auch mit Passwort.</li>
-    <li><strong>Basis:</strong> das offizielle v4.41a.12.24 vom 24.12.2026. Das offizielle Release enthält die Fork-Firmware mit Server-Tabelle, Netzmodus auto/inet/hamnet, Auto Update und Fernsteuerung per LoRa schon. Speichern-und-Weiterleiten über den Server ist in Release-Builds gesperrt.</li>
+    <li><strong>Basis:</strong> das offizielle v4.41a.12.24 vom 24.12.2026 in der Fassung vom 25.12.2026. Das offizielle Release enthält die Fork-Firmware mit Server-Tabelle, Netzmodus auto/inet/hamnet, Auto Update und Fernsteuerung per LoRa schon. Speichern-und-Weiterleiten über den Server ist in Release-Builds gesperrt.</li>
     <li><strong>Belegt:</strong> jede Aussage kommt aus dem Quellcode oder aus GitHub. Was nicht geprüft ist, sagt die jeweilige Seite.</li>
   </ul>
 
@@ -302,49 +302,49 @@
       <h2>Kein Routing, und genau das ist richtig</h2>
       <p><strong>MeshCom flutet statt zu routen, und das ist auf einem geteilten LoRa-Kanal die richtige Wahl.</strong> Der Vortrag belegt Overhead, Stau und Zustellung mit Netzdaten.</p>
       <p>Seit 4.40a streicht die Nachbarschaftsmatrix überflüssige Relays, und persönliche Nachrichten werden bis zur Quittung wiederholt. Der Sendepuffer ist ein Slot-Pool. Speichern-und-Weiterleiten ist in Release-Builds faktisch aus (<code>--stor</code> gesperrt). Dazu der Abgleich mit den Anforderungen aus EMCOMM (Notfunk).</p>
-      <div class="card-meta">Stand 20.12.2026 · Netzdaten 19.10.2026 · Tasten: → ← U</div>
+      <div class="card-meta">Stand 25.12.2026 · Netzdaten 19.10.2026 · Tasten: → ← U</div>
     </a>
     <a class="card" href="mesh-roadmap.html">
       <div class="eyebrow">Vortrag · 19 Folien · interaktiv</div>
       <h2>Welche Frames gehören auf den Kanal?</h2>
       <p><strong>Der Sendepuffer ist umgebaut, der Rest ist Konzept.</strong> Seit v4.40a.10.23 ausgeliefert: Slot-Pool, Verfall je Priorität, Altersgrenze 150 s für <code>{CET}</code>-Zeitbaken und das Ersetzen des Zwillings.</p>
       <p>Konzept, nichts davon entschieden: Sendezeit-Rechner, Hop-Modell und Hop-Cap, Review der QRT-Maßnahmen, Dedup nach Zeit, Multi-SF, Source Routing, EMCOMM-Signaturen, Zellen, MPR-Wahl, Wellenplan W0 bis W9+ und offene Fragen.</p>
-      <div class="card-meta">Konzeptpapiere Teil A und B vom 21.10.2026 · Stand 20.12.2026 · Tasten: → ← U</div>
+      <div class="card-meta">Konzeptpapiere Teil A und B vom 21.10.2026 · Stand 25.12.2026 · Tasten: → ← U</div>
     </a>
     <a class="card" href="main-loop-timing.html">
       <div class="eyebrow">Analyse · interaktiv</div>
       <h2>An fünfzehn Stellen steht die Hauptschleife nicht mehr still</h2>
       <p><strong>Seit 4.35s blockiert die Hauptschleife an fünfzehn Stellen nicht mehr.</strong> Die größte Pause, bis zu 31 s Namensauflösung, läuft jetzt nebenher. Jede Verbesserung ist gemessen und mit Quelle belegt.</p>
-      <p>Umschaltbar zwischen 4.35n, 4.35p und 4.35s. Am 20.12.2026 gegen den Code geprüft.</p>
+      <p>Umschaltbar zwischen 4.35n, 4.35p und 4.35s. Am 25.12.2026 gegen den Code geprüft.</p>
       <div class="card-meta">Messungen August 2026 · PR #1115, upstream gemergt am 01.09.2026</div>
     </a>
     <a class="card" href="pr-history.html">
       <div class="eyebrow">Historie · 103 gemergte Pull Requests</div>
       <h2>103 Pull Requests nach upstream gemergt, keiner offen</h2>
-      <p><strong>Siebzehn Runden von 4.35m bis zum 25.12.2026, 103 PRs gemergt, alle in offiziellen Releases.</strong> Mit Zeilenbilanz je PR und je Runde: 21,6 % der heutigen Kernfirmware sind unverändert das Original von Februar (Zeilenbilanz, Stand 06.12.2026).</p>
-      <p>Seit 25.10.2026 ist mit #1238 die Firmware des Forks in upstream <code>dev</code>. Mit dem Sammel-PR #1386 und dem offiziellen v4.41a vom 06.12.2026 steht der Fork-Stand <code>v4.40a.12.05</code> im offiziellen Release; 67,3 % der Kernfirmware stammen aus Commits dieses Forks.</p>
-      <div class="card-meta">GitHub-API, Stand 20.12.2026 · <code>git blame</code>, Stand 06.12.2026</div>
+      <p><strong>Siebzehn Runden von 4.35m bis zum 25.12.2026, 103 PRs gemergt, alle in offiziellen Releases.</strong> Mit Zeilenbilanz je PR und je Runde: 17,3 % der heutigen Kernfirmware sind unverändert das Original von Februar (Stand 25.12.2026).</p>
+      <p>Seit 25.10.2026 ist mit #1238 die Firmware des Forks in upstream <code>dev</code>. Mit dem Sammel-PR #1386 und dem offiziellen v4.41a vom 06.12.2026 steht der Fork-Stand <code>v4.40a.12.05</code> im offiziellen Release, mit v4.41a.12.24 der Stand <code>v4.41a.12.26</code> bis auf zwei Punkte; 73,6 % der Kernfirmware stammen aus Commits dieses Forks.</p>
+      <div class="card-meta">GitHub-API und <code>git blame</code>, Stand 25.12.2026</div>
     </a>
     <a class="card" href="Nachbarschaftsmatrix.html">
       <div class="eyebrow">Konzept und Umsetzung · Stufe 1 in 4.40a</div>
       <h2>Wer hört wen: Jeder Knoten weiß, ob sein Relay gebraucht wird</h2>
       <p><strong>Jeder Knoten führt eine lokale Tabelle „wer hört wen“ über 12 Stunden und lässt Relays weg, die niemand braucht.</strong> Das Funkformat bleibt unverändert.</p>
       <p>In Release-Builds ist <code>--nbrrelay</code> fest an. Die Gateway-ACK-Zuordnung (Stufe 2) ist zurückgestellt.</p>
-      <div class="card-meta">Konzept vom 20.09.2026 · Stand 20.12.2026 · in 4.40a über PR #1186</div>
+      <div class="card-meta">Konzept vom 20.09.2026 · Stand 25.12.2026 · in 4.40a über PR #1186</div>
     </a>
     <a class="card" href="rm1-protokoll.html">
       <div class="eyebrow">Protokoll · Fernsteuerung</div>
       <h2>RM1 steuert einen Knoten aus der Ferne, und nur mit dem richtigen Passwort</h2>
       <p><strong>Jeder Befehl trägt eine 64-Bit-Signatur aus HMAC-SHA256, die Antwort ist ebenfalls signiert.</strong> 28 Befehle sind erlaubt, ab Werk ist RM1 aus.</p>
       <p>Mit Rechenbeispiel, Wiedereinspielschutz und Hinweisen für App-Entwickler. Alles bleibt im Klartext lesbar.</p>
-      <div class="card-meta">Firmware 4.41a · Stand 20.12.2026 · für App-Entwickler</div>
+      <div class="card-meta">Firmware v4.41a.12.26 · Stand 25.12.2026 · für App-Entwickler</div>
     </a>
     <a class="card" href="net-console.html">
       <div class="eyebrow">Anleitung · Net Console</div>
       <h2>Das Log des Knotens über das Netz lesen, auch mit Passwort</h2>
       <p><strong>Die Net Console zeigt das Log eines ESP32-Knotens auf TCP-Port 2323 und nimmt Befehle an.</strong> Mit Passwort schickt der Knoten eine NONCE, die Antwort rechnen zwei Skripte aus dem Repo aus.</p>
       <p>Mit PuTTY, <code>nc</code>, Python- und PowerShell-Skript sowie Einzeilern zum Ausrechnen von Hand.</p>
-      <div class="card-meta">Firmware 4.41a · Stand 20.12.2026 · für Betreiber</div>
+      <div class="card-meta">Firmware v4.41a.12.26 · Stand 25.12.2026 · für Betreiber</div>
     </a>
     <a class="card" href="flash/">
       <div class="eyebrow">Werkzeug · 33 Boards</div>

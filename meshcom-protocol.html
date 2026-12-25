@@ -1074,8 +1074,8 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 <div class="eyebrow">Vortrag · Protokoll, Physik, EMCOMM</div>
 <h1>Kein Routing, und genau das ist richtig</h1>
 <ul class="meta">
-  <li>Stand: 20.12.2026, Aussagen geprüft gegen den Quellcode von fork-dev</li>
-  <li>Firmware: Quelltext fork-dev nach dem Fork-Release v4.41a.12.19 und dem offiziellen Release v4.41a.12.20 (20.12.2026); das offizielle Release 4.40a war vom 02.10.2026</li>
+  <li>Stand: 25.12.2026, geprüft gegen <code>v4.41a.12.26</code> (Branch <code>2027-dev</code>, Commit <code>85b61fde4</code>)</li>
+  <li>Firmware: Fork-Release v4.41a.12.26; das offizielle Release v4.41a.12.24 (am 25.12.2026 unter gleichem Namen neu gebaut) enthält fast die ganze Firmware des Forks; das offizielle Release 4.40a war vom 02.10.2026</li>
   <li>Quellen: Quellcode, Repo-Dokumente, meshmap.oevsv.at (Netzdaten vom 19.10.2026, wo nicht anders vermerkt)</li>
 </ul>
 
@@ -1568,7 +1568,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <ul>
       <li><strong>17 Presets:</strong> EU, UK, ON, EA, LA, 868, 915, MAN, EU8, UK8, US, VR2, 435, 436, 442, PL, none (<code>strCountry</code> in <code>src/lora_setchip.cpp</code>). Die Parameter je Preset stehen in <code>kCountryRfProfiles</code> in <code>src/country_profile.cpp</code>.</li>
       <li><strong>Airtime:</strong> Nach der Semtech-Formel mit SF11, 250 kHz, CR 4/6, Präambel 8, expliziter Header, CRC an, LDRO aus: 50 Byte ergeben 0,657 s, 80 Byte 0,903 s, 100 Byte 1,10 s, 255 Byte 2,48 s. Mit der früheren Präambel 32 waren es 0,854 s, 1,10 s, 1,30 s und 2,67 s. Nominale Bitrate 895 bit/s.</li>
-      <li><strong>Airtime in der Firmware:</strong> <code>lora_time_on_air_ms()</code> in <code>src/lora_functions.cpp</code> rechnet sie nur für die altersabhängige Haltezeit. Gezählt oder begrenzt wird die Sendezeit nicht.</li>
+      <li><strong>Airtime in der Firmware:</strong> <code>lora_time_on_air_ms()</code> in <code>src/lora_functions.cpp</code> rechnet sie für die altersabhängige Haltezeit, das Alter von Zeitframes und KISS. Begrenzt wird nur die Sendezeit von KISS-Clients.</li>
     </ul>
   </details>
 </div></section>
@@ -1681,26 +1681,26 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     </div>
   </div>
   <details class="dev">
-    <summary>Die Gründe, aus denen ein Relay einen Frame nicht wiederholt (Stand fork-dev 20.12.2026)</summary>
+    <summary>Die Gründe, aus denen ein Relay einen Frame nicht wiederholt (Stand v4.41a.12.26, 25.12.2026)</summary>
     <div class="table-wrap">
     <table>
-      <thead><tr><th>Grund (RLY q=)</th><th>Bedingung</th><th>Stelle in src/lora_functions.cpp (fork-dev 6feffc81)</th></tr></thead>
+      <thead><tr><th>Grund (res=)</th><th>Bedingung</th><th>Stelle in src/lora_functions.cpp (v4.41a.12.26)</th></tr></thead>
       <tbody>
-        <tr><td><code>hop0</code></td><td>Hop-Budget aufgebraucht, das Dekrement kommt vor dem Einreihen</td><td>2847, Dekrement 2661</td></tr>
-        <tr><td><code>loop</code></td><td>Das eigene Rufzeichen steht schon im Quellpfad</td><td>2673</td></tr>
+        <tr><td><code>hop0</code></td><td>Hop-Budget aufgebraucht, das Dekrement kommt vor dem Einreihen</td><td>2763, Dekrement 2579</td></tr>
+        <tr><td><code>loop</code></td><td>Das eigene Rufzeichen steht schon im Quellpfad</td><td>2590</td></tr>
         <tr><td>Dedup</td><td>Die msg_id liegt im Duplikatspeicher (<code>MAX_DEDUP_RING</code> 60 bis 100 je Board-Klasse)</td><td>vor dem Relay-Entscheid</td></tr>
-        <tr><td><code>self</code></td><td>An mich selbst adressiert (<code>strcmp</code> auf das Rufzeichen)</td><td>2625</td></tr>
-        <tr><td><code>nomesh</code></td><td>Mesh abgeschaltet (<code>checkMesh()</code>, <code>src/via_functions.cpp</code>)</td><td>2637</td></tr>
-        <tr><td><code>gwfilter</code>, <code>gwcap</code></td><td>Nur Gateways: Ziel WLNK-1, APRS2SOTA oder 100001; Pfad länger als das Hop-Limit</td><td>2543, 2548, 2554</td></tr>
-        <tr><td><code>ping</code></td><td>Ping an 100001</td><td>2566</td></tr>
-        <tr><td><code>aprs</code></td><td>Der Frame kam über den LoRa-APRS-Kanal</td><td>2631</td></tr>
-        <tr><td><code>full</code>, <code>cet</code></td><td>Sendepuffer voll und Priorität zu niedrig; veralteter <code>{CET}</code>-Zeitframe</td><td>2836</td></tr>
-        <tr><td><code>pathfull</code>, <code>toolong</code></td><td>Der Quellpfad hat keinen Platz mehr für das eigene Rufzeichen; der Frame passt mit angehängtem HEY-Messwert nicht mehr in den Funkrahmen (ein Relay ändert die Nutzlast nie)</td><td>2735, 2748</td></tr>
+        <tr><td><code>self</code></td><td>An mich selbst adressiert (<code>strcmp</code> auf das Rufzeichen)</td><td>2536</td></tr>
+        <tr><td><code>nomesh</code></td><td>Mesh abgeschaltet (<code>checkMesh()</code>, <code>src/via_functions.cpp</code>)</td><td>2554</td></tr>
+        <tr><td><code>gwfilter</code>, <code>gwcap</code></td><td>Nur Gateways, deren Server antwortet: Ziel WLNK-1, APRS2SOTA oder 100001; Pfad länger als das Hop-Limit</td><td>2462, 2467, 2563</td></tr>
+        <tr><td><code>ping</code></td><td>Ping an 100001</td><td>2479</td></tr>
+        <tr><td><code>aprs</code></td><td>Der Knoten ist auf LoRa-APRS eingestellt</td><td>2548</td></tr>
+        <tr><td><code>full</code>, <code>cet</code></td><td>Sendepuffer voll und Priorität zu niedrig; veralteter <code>{CET}</code>-Zeitframe</td><td>2752</td></tr>
+        <tr><td><code>pathfull</code>, <code>toolong</code></td><td>Der Quellpfad hat keinen Platz mehr für das eigene Rufzeichen; der Frame passt mit angehängtem HEY-Messwert nicht mehr in den Funkrahmen (ein Relay ändert die Nutzlast nie)</td><td>2652, 2664</td></tr>
       </tbody>
     </table>
     </div>
     <ul>
-      <li><strong>Zeilennummern:</strong> Sie gelten für fork-dev am 20.12.2026 (6feffc81) und wandern mit jedem Commit. Dauerhaft sind die Namen der Gründe, sie stehen als <code>RLY ... q=</code> im Setlog (<code>docs/how-to-read-meshcom-logs.md</code>).</li>
+      <li><strong>Zeilennummern:</strong> Sie gelten für v4.41a.12.26 und wandern mit jedem Commit. Dauerhaft sind die Namen der Gründe, sie stehen als <code>relay.queue ... res=</code> im Setlog (<code>docs/log-format.md</code>). Bis v4.41a.12.21 im Fork und v4.41a.12.20 im offiziellen Release hieß die Zeile <code>RLY ... q=</code>.</li>
       <li><strong>Was sich gegenüber dem Stand 23.08.2026 geändert hat:</strong> Die Entscheidung ist kein Dreizeiler mehr, sondern die Kette <code>rly_go</code> mit benannten Gründen. Der Ring ist ein Pool (<code>src/txring_functions.cpp</code>). Seit der Matrix sitzt zusätzlich <code>nbrRelayNeed()</code> vor dem Einreihen.</li>
       <li><strong>Inaktiver Sonderfall:</strong> <code>src/via_functions.cpp</code> enthält ein statisches VIA-Gate im Stil klassischer Digipeater. Es ist per Standard aus (<code>bVIA = false</code>), muss von Hand konfiguriert werden und lernt nichts.</li>
     </ul>
@@ -1744,7 +1744,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <li><strong>Seite:</strong> <code>sub_page_path()</code> in <code>src/web_functions/web_functions.cpp</code>, Matrix über <code>nbrDirectMask()</code> und <code>nbrRouteGet()</code>.</li>
       <li><strong>Entscheidung:</strong> <code>nbrRelayNeed()</code> in <code>src/lora_functions.cpp</code> vor dem Einreihen des Relays; Fall A (ich bin einziger Versorger) sendet mit 3,5 s Basis und Jitter 0 bis 2 Slots, Fall B (alles Erreichbare hat ein anderer) wartet nachrangig. Konstanten <code>NBR_RELAY_CASE_*</code> in <code>src/configuration_global.h</code>.</li>
       <li><strong>Bis 4.35</strong> stand auf der Path-Seite das Protokoll einer einzelnen HEY-Reise, und keine Zeile der Sende- oder Weiterleitungslogik las es.</li>
-      <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> in <code>src/prod_lock.h</code> lehnt <code>--nbrrelay off</code> mit <code>[ERR];locked;nbrrelay</code> ab. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/production-locked-settings.md">docs/production-locked-settings.md</a>.</li>
+      <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> in <code>src/prod_lock.h</code> lehnt <code>--nbrrelay off</code> mit <code>[ERR];locked;nbrrelay</code> ab. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/production-locked-settings.md">docs/production-locked-settings.md</a>.</li>
     </ul>
   </details>
 </div></section>
@@ -1789,6 +1789,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <ul>
         <li><strong>Hoch:</strong> Gehörte Pakete gehen per UDP an den MeshCom-Server (Port 1990).</li>
         <li><strong>Runter:</strong> Pakete vom Server werden auf LoRa zurückgelegt, mit gesetztem Server-Bit, damit kein zweites Gateway dasselbe Paket erneut einspeist.</li>
+      <li><strong>Nur mit Server:</strong> Ein Gateway quittiert Gruppe und Broadcast nur, solange der Server antwortet. Ohne Server quittiert es nichts und leitet wie ein normaler Knoten weiter (<code>src/gw_rx_role.h</code>).</li>
       </ul>
       <div class="kv"><span>Werkszustand</span><span class="td-bad">AUS</span></div>
       <div class="kv"><span>Kommando</span><span>--gateway on</span></div>
@@ -1827,10 +1828,10 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <ul>
       <li><strong>Grundlage:</strong> WLAN-Status, gültige IP und eine Fehlerzählung beim UDP-Senden.</li>
       <li><strong>Heartbeat:</strong> Der Server antwortet mit <code>BEAT</code>-Frames. Der Knoten überwacht sie mit einer Warnstufe und einem Timeout von 65 Sekunden (<code>MAX_HB_RX_TIME</code>). Ist das WLAN weg, setzt er die UDP-Verbindung zurück (<code>src/esp32/gateway_service_esp32.cpp</code>).</li>
-      <li><strong>Server stumm:</strong> Ist das WLAN da, der Server aber stumm, loggt der Knoten „server unresponsive, waiting“ und bleibt Gateway. Sichtbar ist das in <code>--info</code> und auf der Web-Info-Seite als „no response for N s“ (<code>src/gw_link_status.cpp</code>). Seit v4.41a.12.17 meldet er sich nach 65 s ohne Server-Frame in seiner HEY als <code>H</code> statt <code>HG</code> ab, damit Nachbarn ihn nicht mehr als versorgt zählen; antwortet der Server wieder, sendet er <code>HG</code>. Die Meldung wechselt höchstens alle 5 Minuten (<code>src/gw_announce.h</code>).</li>
+      <li><strong>Server stumm:</strong> Ist das WLAN da, der Server aber stumm, loggt der Knoten <code>udp.fail why=server_silent</code>, lässt den Gateway-Schalter an, quittiert aber nichts mehr. Sichtbar ist das in <code>--info</code> und auf der Web-Info-Seite als „no response for N s“ (<code>src/gw_link_status.cpp</code>). Seit v4.41a.12.17 meldet er sich nach 65 s ohne Server-Frame in seiner HEY als <code>H</code> statt <code>HG</code> ab, damit Nachbarn ihn nicht mehr als versorgt zählen; antwortet der Server wieder, sendet er <code>HG</code>. Die Meldung wechselt höchstens alle 5 Minuten (<code>src/gw_announce.h</code>).</li>
       <li><strong>Neuverbindung:</strong> Hängt eine NAT-Zuordnung fest, öffnet das Gateway nach 3 Minuten ohne Server-Frame den UDP-Port neu, auf einem zufälligen lokalen Port, und versucht es weiter nach 6, 12, 24 und 30 Minuten.</li>
-      <li><strong>Mesh-Schalter:</strong> Bit 0x0020 in <code>node_sset2</code>, gelöscht heißt an (<code>bMESH</code> in <code>src/esp32/esp32_main.cpp</code> und <code>src/nrf52/nrf52_main.cpp</code>). Gateway: Bit 0x1000 in <code>node_sset</code>.</li>
-      <li><strong>Messquelle:</strong> <code>docs/lora-qrt-dk5en98-db0taw14-20261018.md</code>.</li>
+      <li><strong>Mesh-Schalter:</strong> Bit 0x0020 in <code>node_sset2</code>, gelöscht heißt an (<code>bMESH</code> in <code>src/settings_flags.cpp</code>). Gateway: Bit 0x1000 in <code>node_sset</code>.</li>
+      <li><strong>Messquelle:</strong> <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/lora-qrt-dk5en98-db0taw14-20261018.md"><code>docs/lora-qrt-dk5en98-db0taw14-20261018.md</code></a>.</li>
     </ul>
   </details>
 </div></section>
@@ -1923,7 +1924,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   </div>
   <div class="callout note">
     <p><strong>Die Nachbarzahl zählt seit 4.40a nur noch, wer mich auch hört.</strong> Gezählt wird ein Nachbar, den ich in der letzten Stunde direkt gehört habe und der mich laut eigener Meldung hört oder stabil über der SNR-Schwelle liegt.</p>
-    <p>Auf der Luft ist der Wert höchstens 99. Die Matrix hält 128 Nachbarn auf allen ESP32-S3 (auch T-Deck und T-Deck Plus) und auf dem RAK4631, 64 auf dem klassischen ESP32 und auf E22_XML.</p>
+    <p>Auf der Luft ist der Wert höchstens 99. Die Matrix hält 128 Nachbarn auf allen ESP32-S3 (auch T-Deck und T-Deck Plus) und auf dem RAK4631, 64 auf dem klassischen ESP32, auf E22_XML, T114, T-Echo und FakeTec.</p>
   </div>
   <details class="dev">
     <summary>Messung, Konstanten und Code-Stellen</summary>
@@ -2102,11 +2103,11 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
         </tbody>
       </table>
       </div>
-      <p class="cite">Beleg: <b>CSMA_PRIO_BASE_1 bis 5</b>, <b>RING_TTL_*_MS</b>, <b>RING_BG_MAX_AGE_MS</b> in src/configuration_global.h. Dazu je 0 bis 10 Zufalls-Slots à 35 ms.</p>
+      <p class="cite">Beleg: <b>CSMA_PRIO_BASE_1 bis 5</b>, <b>RING_TTL_*_MS</b>, <b>RING_BG_MAX_AGE_MS</b> in src/configuration_global.h. Dazu je 0 bis 10 Zufalls-Slots à 35 ms. Frames von KISS-Clients haben die niedrigste Priorität 6 und verfallen nach 180 s.</p>
       <ul>
         <li><strong>Wartezeit:</strong> Basis plus Zufall (0 bis 10 Slots à 35 ms). Ab dem 2. Versuch Basis × 5/6, ab dem 3. × 2/3, ab dem 4. nur noch 100 ms ohne Zufall, bis der Kanal frei ist. Unter Last wird der Backoff aggressiver, nicht defensiver.</li>
         <li><strong>Matrix vor Zufall:</strong> Ist ein Relay für einen Nachbarn der einzige Versorger, sendet es früh (3,5 s Basis, Jitter 0 bis 2 Slots). Sind seine Nachbarn schon versorgt, wartet es nachrangig, bei Position und HEY einmalig 20 Sekunden, und bricht ab, wenn es eine ausreichende Kopie hört.</li>
-        <li><strong>Alters-Boden:</strong> Wartet ein Frame der Prioritäten 1 bis 3 länger als 20 Sekunden, schrumpft die Haltezeit nach einem Fremdframe auf 0,5 bis 1,5 Sekunden, nach 60 Sekunden auf 100 ms.</li>
+        <li><strong>Alters-Boden:</strong> Wartet ein Frame der Prioritäten 1 bis 3 länger als 20 Sekunden, schrumpft die Haltezeit nach einem Fremdframe auf 0,5 bis 1,5 Sekunden, nach 60 Sekunden auf 100 ms. Ein ACK erreicht die erste Stufe schon nach 6 Sekunden.</li>
       </ul>
     </div>
     <div>
@@ -2118,7 +2119,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
           <li><strong>Gleiches ersetzt Gleiches:</strong> Eine neue HEY oder Position desselben Absenders ersetzt die wartende.</li>
           <li><strong>Rückstau:</strong> Ab 16 von 20 Plätzen lehnt der Knoten neue eigene Texte ab (<code>QRT NOT SENT</code>) und gibt wieder frei, sobald weniger als 16 belegt sind.</li>
         </ul>
-        <p class="cite" style="margin-bottom:0">Beleg: <b>docs/campaign-tx-pool.md</b>, <b>docs/backpressure-protocol.md</b></p>
+        <p class="cite" style="margin-bottom:0">Beleg: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/campaign-tx-pool.md"><b>docs/campaign-tx-pool.md</b></a>, <b>docs/backpressure-protocol.md</b></p>
       </div>
       <div class="card hot" style="margin-top:1rem"><h3>Der Kanal ist meistens belegt, und dann wird der Takt schneller</h3>
         <p>Vor jedem Senden prüft CAD den Kanal, bei Belegung ein zweites Mal gegen Fehlalarme. Ist der Kanal belegt, wartet der Knoten nicht länger, sondern kürzer.</p>
@@ -2129,14 +2130,14 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     </div>
   </div>
   <div class="callout warn">
-    <p><strong>Noch nicht entschieden:</strong> Die Verfallszeiten je Priorität sind vorläufig. Die Nachtmessung auf DK5EN-98 und die Entscheidung über die endgültigen Werte stehen aus (<code>docs/campaign-tx-pool.md</code>).</p>
+    <p><strong>Noch nicht entschieden:</strong> Die Verfallszeiten je Priorität sind vorläufig. Die Nachtmessung auf DK5EN-98 und die Entscheidung über die endgültigen Werte stehen aus (<a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/campaign-tx-pool.md"><code>docs/campaign-tx-pool.md</code></a>).</p>
   </div>
   <details class="dev">
     <summary>Wo das im Code steht</summary>
     <ul>
       <li><strong>Backoff-Arithmetik:</strong> <code>csmaTimeoutPrio()</code> in <code>src/csma_timing.h</code>, Zufallsziehung in <code>csma_compute_timeout_prio()</code> (<code>src/lora_functions.cpp</code>). Die Versuchszahl ist nicht begrenzt (<code>MAX_CAD_WAIT</code> ist definiert, wird aber nicht gelesen); ab <code>CSMA_MAX_ATTEMPTS</code> 3 gilt <code>CSMA_RAPID_RX_MS</code>.</li>
-      <li><strong>Zweiter CAD-Scan:</strong> Bei belegtem Kanal ruft das TX-Gate in <code>src/esp32/esp32_main.cpp</code> (um Zeile 3915 bis 3940) <code>radio.scanChannel()</code> ein zweites Mal auf; erst die bestätigte Belegung zählt als Versuch. Die 28 ms stehen als CAD-Anteil der Slotgröße <code>CSMA_SLOT_SIZE</code> in <code>src/configuration_global.h</code>.</li>
-      <li><strong>Alters-Boden:</strong> <code>csmaApplyAgeFloor()</code> und <code>CSMA_AGE_*</code> (20.000 und 60.000 ms), nur für Prioritäten 1 bis 3, nie nach eigenem TX.</li>
+      <li><strong>Zweiter CAD-Scan:</strong> Bei belegtem Kanal ruft das TX-Gate in <code>src/esp32/esp32_main.cpp</code> (um Zeile 4587 bis 4611) <code>radio.scanChannel()</code> ein zweites Mal auf; erst die bestätigte Belegung zählt als Versuch. Die 28 ms stehen als CAD-Anteil der Slotgröße <code>CSMA_SLOT_SIZE</code> in <code>src/configuration_global.h</code>.</li>
+      <li><strong>Alters-Boden:</strong> <code>csmaApplyAgeFloor()</code> und <code>CSMA_AGE_*</code> (20.000 und 60.000 ms, für ACK zuerst 6.000 ms), nur für Prioritäten 1 bis 3, nie nach eigenem TX.</li>
       <li><strong>Fall A und B:</strong> <code>txringCaseBackoffSlot()</code> in <code>src/txring_functions.cpp</code>, Konstanten <code>NBR_RELAY_CASE_*</code>.</li>
       <li><strong>Pool:</strong> <code>getNextTxSlot()</code>, <code>txRingBeginTx()</code>, <code>txRingFinishTx()</code> in <code>src/txring_functions.cpp</code>, Verfall <code>txRingTtlMs()</code> in <code>src/txring_ttl.h</code>. Während einer Sendung hat ein Platz den Status INFLIGHT und wird nie verdrängt.</li>
       <li><strong>Text bleibt unberührt:</strong> Ein Text-Relay im Fall B behält die normale Basis (4500 ms) und die normalen Slots, weil Menschen auf Text warten.</li>
@@ -2185,7 +2186,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <summary>Was <code>--setlog on</code> liefert und was im Knoten nicht vorhanden ist</summary>
     <ul>
       <li><strong>Rohdaten:</strong> Zu jedem Empfang der vollständige Pfad, RSSI, SNR und das Dedup-Ergebnis, zu jedem Frame die Relay-Entscheidung mit Grund, zu jeder eigenen Sendung Wartezeit, Warteschlangentiefe und CAD-Versuche, alle fünf Minuten eine Statuszeile mit Kanalauslastung. Zeilenarten in <code>src/setlog_lines.h</code>.</li>
-      <li><strong>Nicht im Knoten:</strong> Die MHeard-Tabelle bleibt ein Schnappschuss, jeder neue Empfang überschreibt den alten. Die Zähler im Knoten sind global je Prioritätsklasse (STAT-Zeile), nicht je Nachbar.</li>
+      <li><strong>Nicht im Knoten:</strong> Die MHeard-Tabelle bleibt ein Schnappschuss, jeder neue Empfang überschreibt den alten. Die Zähler im Knoten sind global je Prioritätsklasse (Zeile <code>ring.stat</code>), nicht je Nachbar.</li>
     </ul>
   </details>
 </div></section>
@@ -2283,7 +2284,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <ul>
       <li><strong>Anforderung:</strong> <code>sendMessage()</code> in <code>src/loop_functions.cpp</code> hängt <code>{NNN</code> an; die msg_id entsteht aus <code>((_GW_ID &amp; 0x3FFFFF) &lt;&lt; 10) | (node_msgid &amp; 0x3FF)</code>.</li>
       <li><strong>Quittung:</strong> Format <code>%-9.9s:ack%03i</code> in <code>SendAckMessage()</code>. Begrenzung der erneuten Quittung: <code>REACK_LIMITER_WINDOW_MS</code> 30.000 in <code>src/reack_limiter.h</code>.</li>
-      <li><strong>Takt:</strong> <code>updateRetransmissionStatus()</code> in <code>src/lora_functions.cpp</code>, 20 Ticks à 2 s je Versuch, <code>MAX_RETRANSMIT</code> 3.</li>
+      <li><strong>Takt:</strong> <code>updateRetransmissionStatus()</code> in <code>src/retx_status.cpp</code>, 20 Ticks à 2 s je Versuch, <code>MAX_RETRANSMIT</code> 3.</li>
       <li><strong>Wiederholungs-Logik:</strong> <code>src/pn_retry.h</code>; Duplikate beim Empfänger <code>src/dm_dedup.h</code>.</li>
       <li><strong>Eigene Tabelle:</strong> Eine spät eintreffende Quittung findet ihren Eintrag nicht mehr, wenn <code>own_msg_id[]</code> übergelaufen ist. Das ist als offen vermerkt.</li>
     </ul>
@@ -2302,7 +2303,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
         <li class="no"><strong>Die FCS ist eine additive Prüfsumme,</strong> kein CRC und kein MAC.</li>
         <li class="no"><strong>Gefälschte Rufzeichen und Quittungen</strong> sind in Funkreichweite möglich.</li>
       </ul>
-      <p class="cite" style="margin-bottom:0">Beleg: <b>docs/review/2026-07-31/f5-security.md</b>, <b>docs/architecture/11-wire-format.md</b> (FCS)</p>
+      <p class="cite" style="margin-bottom:0">Beleg: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/review/2026-07-31/f5-security.md"><b>docs/review/2026-07-31/f5-security.md</b></a>, <b>docs/architecture/11-wire-format.md</b> (FCS)</p>
     </div>
     <div class="card good">
       <h3>RM1 prüft bei jeder Aussendung den Absender</h3>
@@ -2323,7 +2324,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 </div></section>
 
 <section class="slide" id="s18"><span class="num"></span><div class="inner">
-  <div class="eyebrow">Umgesetzt · Transport · Stand 20.12.2026</div>
+  <div class="eyebrow">Umgesetzt · Transport · Stand 25.12.2026</div>
   <h2>Persönliche Nachrichten haben eine Transportsicherung; das Postfach gibt es, es ist aber aus</h2>
   <p class="lead">Baken dürfen verloren gehen, die nächste kommt in wenigen Minuten. Eine persönliche Nachricht darf das nicht. Was der Vortrag im August als Lösungsrichtung vorgeschlagen hat, steckt heute in der Firmware, bis auf drei Punkte.</p>
   <div class="table-wrap">
@@ -2369,7 +2370,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <li><strong>Was daraus wurde:</strong> Die Outbox lief eine Zeit als <code>--dmretry</code> und wurde wieder entfernt. Geblieben sind die Wiederholung mit gekippter msg_id, die erneute Quittung beim Empfänger und statt der Absender-Outbox der Store-Knoten im Funknetz. Die Quittung v2 ist nicht umgesetzt.</li>
       <li><strong>Hardware-Gate des Konzepts:</strong> nur ESP32-S3 und RAK4631 (etwa 2 kB RAM), der klassische ESP32 blieb wegen der RAM-Kürzungen vom August außen vor.</li>
     </ul>
-    <p class="cite">Konzept: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.35s.09.03-stability/docs/archive/concept-dm-store-and-forward.md">Store-and-Forward-Outbox</a>, Stand 30.08.2026. Umsetzung: <b>docs/CHANGELOG-snf.md</b>.</p>
+    <p class="cite">Konzept: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/archive/concept-dm-store-and-forward.md">Store-and-Forward-Outbox</a>, Stand 30.08.2026. Umsetzung: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/CHANGELOG-snf.md"><b>docs/CHANGELOG-snf.md</b></a>.</p>
   </details>
   <details class="dev">
     <summary>Befehle und Grenzen des Store-Knotens</summary>
@@ -2377,7 +2378,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <li><strong>Befehle:</strong> <code>--store off|own|list|heard</code>, <code>--storecall</code> (bis 16 Rufzeichen), <code>--storetime 1-168</code> (Stunden), <code>--storeslots</code> (höchstens 50), <code>--storenotice on|off</code>. Dienststationen WLNK-1 und APRS2SOTA werden nie gehalten.</li>
       <li><strong>Konstanten:</strong> <code>MSGSTORE_*</code> in <code>src/msgstore_api.h</code>, Aktionen nur bei Kanalauslastung unter 25 % (5 Minuten).</li>
       <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> und <code>prodLockNormalise()</code> in <code>src/prod_lock.h</code> setzen <code>node_stor</code> auf 0, das Senden der Meldung hängt an <code>storTick()</code> in <code>src/udp_functions.cpp</code>.</li>
-      <li><strong>Doku:</strong> <code>docs/commands-store-node.md</code>, <code>docs/production-locked-settings.md</code>, <code>docs/fork-dev-vs-upstream-20261018.md</code>.</li>
+      <li><strong>Doku:</strong> <code>docs/commands-store-node.md</code>, <code>docs/production-locked-settings.md</code>, <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/fork-dev-vs-upstream-20261018.md"><code>docs/fork-dev-vs-upstream-20261018.md</code></a>.</li>
     </ul>
   </details>
 </div></section>
@@ -2423,22 +2424,22 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <details class="dev">
     <summary>Weiterlesen</summary>
     <ul>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-zustellung-dedup.md">Konzeptpapier: Zustellung und Dedup</a></li>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-retry-xor-impl-plan.md">Umsetzungsplan Firmware</a></li>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-retry-server.md">Änderungen am Server</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/pn-zustellung-dedup.md">Konzeptpapier: Zustellung und Dedup</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/pn-retry-xor-impl-plan.md">Umsetzungsplan Firmware</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/pn-retry-server.md">Änderungen am Server</a></li>
     </ul>
   </details>
 </div></section>
 
 <section class="slide" id="s20"><span class="num"></span><div class="inner">
-  <div class="eyebrow">Der Plan vom August · Stand 20.12.2026</div>
+  <div class="eyebrow">Der Plan vom August · Stand 25.12.2026</div>
   <h2>Die Statistik gewinnen lassen: Beobachten und Unterdrücken sind gebaut, der Sturmschutz fehlt zur Hälfte</h2>
   <div class="table-wrap">
   <table>
     <thead><tr><th>Stufe</th><th>Inhalt</th><th>Stand</th></tr></thead>
     <tbody>
       <tr><td class="mono">0</td><td><strong>Beobachten:</strong> wer hört wen, heute die Nachbarschaftsmatrix auf den Seiten Path, MHeard und Nachbarn</td><td><span class="tag ok">umgesetzt</span></td></tr>
-      <tr><td class="mono">0.5</td><td><strong>Duplikatspeicher:</strong> 100 Einträge auf ESP32-S3 und RAK4631 reichen knapp, ohne Reserve: Das Fenster beträgt etwa 38 Minuten gegen 36,7 Minuten längster beobachteter Paketlebensdauer (gemessen über 48 Knotenstunden, <code>docs/CHANGELOG-stability.md</code> Punkt 98). Altern nach Zeit statt nach Anzahl steht noch aus (parkt als Welle W2 der TX-Pool-Kampagne).</td><td><span class="tag warn">teilweise</span></td></tr>
+      <tr><td class="mono">0.5</td><td><strong>Duplikatspeicher:</strong> 100 Einträge auf ESP32-S3 und RAK4631 reichen knapp, ohne Reserve: Das Fenster beträgt etwa 38 Minuten gegen 36,7 Minuten längster beobachteter Paketlebensdauer (gemessen über 48 Knotenstunden, <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/CHANGELOG-stability.md"><code>docs/CHANGELOG-stability.md</code></a> Punkt 98). Altern nach Zeit statt nach Anzahl steht noch aus (parkt als Welle W2 der TX-Pool-Kampagne).</td><td><span class="tag warn">teilweise</span></td></tr>
       <tr><td class="mono">S</td><td><strong>Sturmschutz:</strong> Rückstau zum eigenen Absender (QRS, QRT, QTA); QRT endet früher und ein voller Puffer lehnt ab. Neu seit v4.40a.10.23 ist die Sperrliste <code>--blockcall</code> für einzelne Rufzeichen. Ein automatisches Limit für fremde Quellen fehlt.</td><td><span class="tag warn">teilweise</span></td></tr>
       <tr><td class="mono">1</td><td><strong>Vorrang:</strong> statt Wichtigkeits-Slots fragt jeder Knoten die Matrix, ob ein Nachbar ihn braucht, für Text, Position und HEY</td><td><span class="tag ok">anders gelöst</span></td></tr>
       <tr><td class="mono">2</td><td><strong>Unterdrückung:</strong> Eine gehörte Kopie, die alle Bedürftigen versorgt, streicht das eigene Relay. Der einzige Versorger eines Nachbarn sendet immer.</td><td><span class="tag ok">umgesetzt</span></td></tr>
@@ -2466,10 +2467,10 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       </div>
       <h3>Weiterlesen</h3>
       <ul>
-        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.35s.09.03-stability/docs/adr-nc-importance-backoff.md">ADR 02: Netzwichtigkeits-Backoff</a></li>
-        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.35s.09.03-stability/docs/architecture/11-wire-format.md">Wire Format</a></li>
-        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.35s.09.03-stability/docs/prio-talk-flood-networking.md">Flood-Networking-Analyse</a></li>
-        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.35s.09.03-stability/docs/hey-supp.md">Trickle-HEY-Suppression</a></li>
+        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/adr-nc-importance-backoff.md">ADR 02: Netzwichtigkeits-Backoff</a></li>
+        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/architecture/11-wire-format.md">Wire Format</a></li>
+        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/prio-talk-flood-networking.md">Flood-Networking-Analyse</a></li>
+        <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.41a.12.26/docs/hey-supp.md">Trickle-HEY-Suppression</a></li>
         <li><a href="https://meshmap.oevsv.at">MeshCom Map</a></li>
       </ul>
     </div>
@@ -2639,7 +2640,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <tr><td>Store-and-Forward</td><td><span class="tag warn">teilweise</span></td><td>Store-Knoten (ESP32-S3, RAK4631) halten PNs für abwesende Empfänger und stellen beim Wiederhören zu, der Absender erfährt es per <code>:stoNNN</code>. Standard ist aus, der Server-Weg ist in Release-Builds gesperrt</td></tr>
       <tr><td>Wide-Area ohne Backbone</td><td><span class="tag warn">teilweise</span></td><td>Nur über Multi-Hop-Reichweite, kein garantiertes Routing. Die Nachbarschaftsmatrix streicht redundante Relays und schont so die Strecke</td></tr>
       <tr><td>Bestätigte Zustellung</td><td><span class="tag warn">teilweise</span></td><td>Persönliche Nachrichten: Wiederholung bis zur Quittung, erneute Quittung, Status zugestellt, gescheitert oder gehalten. Gruppe und Broadcast bleiben ohne ACK</td></tr>
-      <tr><td>Dringlichkeitsstufen (Precedence)</td><td><span class="tag bad">fehlt</span></td><td>Emergency, Priority, Welfare und Routine gibt es nicht. Die fünf Sendeprioritäten ordnen Frame-Arten, nicht Dringlichkeit</td></tr>
+      <tr><td>Dringlichkeitsstufen (Precedence)</td><td><span class="tag bad">fehlt</span></td><td>Emergency, Priority, Welfare und Routine gibt es nicht. Die Sendeprioritäten ordnen Frame-Arten, nicht Dringlichkeit</td></tr>
       <tr><td>Integrität, Authentizität</td><td><span class="tag warn">teilweise</span></td><td>Fernsteuerung RM1 mit HMAC-SHA256 und Zähler gegen Wiederholung; die App des Nutzers muss das Protokoll unterstützen. Normale Nachrichten: FCS ist eine additive Prüfsumme, das Rufzeichen frei behauptbar</td></tr>
     </tbody>
   </table>
@@ -2668,7 +2669,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
 <section class="slide" id="s25"><span class="num"></span><div class="inner">
   <div class="eyebrow">EMCOMM · Delta</div>
   <h2>Das Delta zur EMCOMM-Reife: zwei Lücken geschlossen, eine zur Hälfte, eine offen</h2>
-  <p>Der Entwicklungsvorschlag vom August benannte vier Lücken. Stand 20.12.2026:</p>
+  <p>Der Entwicklungsvorschlag vom August benannte vier Lücken. Stand 25.12.2026:</p>
   <ol class="cmp-emcomm-delta-list">
     <li><span>Transportsicherung für persönliche Nachrichten:
       <span class="tag ok">umgesetzt</span> Wiederholung bis zur Quittung. Das Postfach für abwesende Empfänger ist vorhanden, aber standardmäßig aus.</span></li>
@@ -2812,7 +2813,7 @@ Antwort-DM   RM1 1 ok rebooting facf04f881d89cde</pre>
       <ul>
         <li><strong>Netzzahlen vom 23.08.2026</strong> (Knoten, HEY je 24 Stunden, Wichtigkeit, Karten) und die Overhead-Reihe vom 19.10.2026 behalten ihr Messdatum.</li>
         <li><strong>Trickle-Messung</strong> vom 18.03.2026 mit Firmware v4.35p.</li>
-        <li><strong>Zeilennummern</strong> in den Entwickler-Abschnitten gelten für fork-dev am 20.12.2026 und ändern sich mit jedem Commit.</li>
+        <li><strong>Zeilennummern</strong> in den Entwickler-Abschnitten gelten für v4.41a.12.26 und ändern sich mit jedem Commit.</li>
       </ul>
       <h3>Akzeptiertes Verhalten</h3>
       <ul>
@@ -2823,7 +2824,7 @@ Antwort-DM   RM1 1 ok rebooting facf04f881d89cde</pre>
   </div>
   <div class="foot">
     <p>Quellcode und Release-Notes: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a>,
-    aktuelles Fork-Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.25">v4.41a.12.25</a> (25.12.2026).
+    aktuelles Fork-Release <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.26">v4.41a.12.26</a> (25.12.2026).
     Weitere Seiten: <a href="index.html">Startseite</a>, <a href="rm1-protokoll.html">RM1-Protokoll</a>, <a href="Nachbarschaftsmatrix.html">Nachbarschaftsmatrix</a>.</p>
     <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
     ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
@@ -2868,7 +2869,7 @@ function initCmpTimeline(root) {
     { x: 1095, year: '2020',    era: 'lora',   title: 'Meshtastic',
       desc: 'Offenes LoRa-Mesh-Chat-Projekt; GitHub-Repository angelegt am 01.02.2020.' },
     { x: 1175, year: '2023',    era: 'today',  title: 'MeshCom 4.0',
-      desc: 'APRS-Datenformat im LoRa-Umschlag, Fokus Chat. Firmware-Repository auf GitHub seit 25.02.2023 (icssw-org, „MeshCom Client 4.0“); heute Version 4.35s.' },
+      desc: 'APRS-Datenformat im LoRa-Umschlag, Fokus Chat. Firmware-Repository auf GitHub seit 25.02.2023 (icssw-org, „MeshCom Client 4.0“); heute Version 4.41a.' },
     { x: 1255, year: '2025',    era: 'lora',   title: 'MeshCore',
       desc: 'Jüngeres offenes LoRa-Mesh-Projekt; GitHub-Repository angelegt am 19.01.2025.' }
   ];
