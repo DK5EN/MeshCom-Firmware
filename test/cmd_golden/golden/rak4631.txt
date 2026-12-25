@@ -30395,6 +30395,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  = node_ina226off: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--ina226 off>
   save_settings()
@@ -30402,7 +30403,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 off 1
 console A: as heltec
 console B: as heltec
@@ -30410,6 +30411,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  = node_ina226off: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--ina226 off 1>
   save_settings()
@@ -30417,7 +30419,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 off abc
 console A: as heltec
 console B: as heltec
@@ -30425,6 +30427,7 @@ phone A:
   save_settings()
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false}\
+  = node_ina226off: 0 -> 1
 phone B:
   out| START CHECK:ONE:<--ina226 off abc>
   save_settings()
@@ -30432,7 +30435,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 offx
 console A: as heltec
 console B: as heltec
@@ -30451,7 +30454,6 @@ phone A:
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
-  = node_sset3: 0 -> 2048
 phone B:
   out| START CHECK:ONE:<--ina226 on>
   save_settings()
@@ -30467,7 +30469,6 @@ phone A:
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
-  = node_sset3: 0 -> 2048
 phone B:
   out| START CHECK:ONE:<--ina226 on 1>
   save_settings()
@@ -30483,7 +30484,6 @@ phone A:
   json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":10}\
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":true,"226F":false,"226TX":false}\
   = bINA226ON: false -> true
-  = node_sset3: 0 -> 2048
 phone B:
   out| START CHECK:ONE:<--ina226 on abc>
   save_settings()

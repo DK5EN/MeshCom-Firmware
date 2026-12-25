@@ -758,3 +758,6 @@ src/udp_frame.cpp	wording	gw.fail why=phone_conf len=%d	new line, no old line sa
 src/gps_functions.cpp	wording	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, no old line said this (RM-PORT-01, #1451)
 src/gps_functions.cpp	gate	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, once per boot and always written: the user has to see why the clock does not come from the GPS (#1451)
 src/commands/cmd_getset.cpp	wording	app.drop why=reg_cut len=%u	new line, no old line said this (--getset)
+src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=busy text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)
+src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=open text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)
+src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=short text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)

@@ -1007,6 +1007,21 @@ static void test_real_lora_set_block_uses_prod_lock()
     TEST_ASSERT_TRUE_MESSAGE(blk.find("meshcom_settings.max_hop_text = iHop") == std::string::npos, "{SET} assigns max_hop_text from the raw field");
 }
 
+// INA226-01: "--ina226 off" is stored as node_ina226off = 1, "--ina226 on" clears it again
+static void test_real_ina226_rows_store_and_clear_the_off_switch()
+{
+    const std::string src = command_source();
+    const std::string on = real_row(src, "\"--ina226 on\"");
+    const std::string off = real_row(src, "\"--ina226 off\"");
+    TEST_ASSERT_FALSE(on.empty() || off.empty());
+    TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_ina226off", nth_field(on, 2).c_str());
+    TEST_ASSERT_EQUAL_STRING("0x00000000", nth_field(on, 3).c_str());
+    TEST_ASSERT_EQUAL_STRING("0x00000000", nth_field(on, 4).c_str());
+    TEST_ASSERT_EQUAL_STRING("&meshcom_settings.node_ina226off", nth_field(off, 2).c_str());
+    TEST_ASSERT_EQUAL_STRING("0x00000000", nth_field(off, 3).c_str());
+    TEST_ASSERT_EQUAL_STRING("0x0001", nth_field(off, 4).c_str());
+}
+
 // WX-01 (upstream #999): --uv / --wind rows. Bit 0 / bit 1 of node_wx_flags, only on boards with
 // ENABLE_LTR390 / ENABLE_WIND; the command answers "not supported on this board" everywhere else.
 static void test_real_uv_wind_rows_use_node_wx_flags_bits()
@@ -1086,6 +1101,7 @@ int main(int, char **)
     RUN_TEST(test_real_extudp_off_post_action_resets_the_extern_socket);
     RUN_TEST(test_real_bmx_off_rung_clears_only_the_bmp390_bit_of_sset3);
     RUN_TEST(test_real_uv_wind_rows_use_node_wx_flags_bits);
+    RUN_TEST(test_real_ina226_rows_store_and_clear_the_off_switch);
     RUN_TEST(test_real_charge_led_rows_mark_node_dirty);
     RUN_TEST(test_real_led_surfaces_are_wired);
     RUN_TEST(test_notify01_wp_disp_sleep_calls_beepsleep);

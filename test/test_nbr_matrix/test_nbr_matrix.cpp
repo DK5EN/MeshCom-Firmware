@@ -1773,6 +1773,43 @@ void test_sym_veto_expires_after_valid_window(void)
     TEST_ASSERT_FALSE(nbrMaskEmpty(nbrMaskAnd(r.inferred, bX)));
 }
 
+// NBR-WRAP-01: rpt_min is a 16-bit minute. A report that nobody renewed looked valid again for 45 minutes once the counter
+// had gone round (65536 min, about 45.5 days), while the row itself stayed fresh through other frames.
+static void wrapRun(const char *payload, bool truncated)
+{
+    NbrMatrix m;
+    const uint32_t t0 = 1000;
+    nbrInit(m, "DK5EN-93", 0);
+    nbrNoteFrame(m, "OE1XXX-9", ':', NULL, false, -80, 5, (uint16_t)t0);
+    TEST_ASSERT_TRUE(nbrNoteReport(m, "OE1XXX-9", payload, (uint16_t)t0) >= 0);
+    const int x = nbrFind(m, "OE1XXX-9");
+    TEST_ASSERT_TRUE(x > 0);
+    auto valid = [&](uint32_t t) {
+        return truncated ? nbrPrivRptTruncValid(m.row[x], m.rpt_snr[x], (uint16_t)t) : nbrPrivRptValid(m.row[x], (uint16_t)t);
+    };
+    for (uint32_t t = t0; t <= t0 + 65536u + NBR_REPORT_VALID_MIN + 5u; t++)
+    {
+        if (t % 300 == 0)
+            nbrNoteFrame(m, "OE1XXX-9", ':', NULL, false, -80, 5, (uint16_t)t);
+        nbrSweep(m, (uint16_t)t);
+        const bool want = t < t0 + NBR_REPORT_VALID_MIN;
+        if (valid(t) != want)
+        {
+            char msg[80];
+            snprintf(msg, sizeof(msg), "minute +%lu: valid=%d", (unsigned long)(t - t0), (int)!want);
+            TEST_FAIL_MESSAGE(msg);
+        }
+    }
+    TEST_ASSERT_EQUAL_INT(x, nbrFind(m, "OE1XXX-9"));   // the row lived all the time
+}
+
+void test_full_report_stays_stale_after_the_minute_wrap(void) { wrapRun("R1;N1;DA1AA-1,5;", false); }
+
+void test_cut_report_stays_stale_after_the_minute_wrap(void)
+{
+    wrapRun("R1;N8+;DA1AA-1,5;DA1AB-1,4;DA1AC-1,3;DA1AD-1,2;DA1AE-1,0;DA1AF-1,-2;DA1AG-1,-4;DA1AH-1,-5;", true);
+}
+
 // --- TRUNC-VETO: abgeschnittener HN-Bericht als bedingtes Veto ----------------
 
 // X (OE1XXX-9) und P (OE1PPP-1); P hat X mit snr_px gehoert (Annahme "X hoert P"
@@ -3046,6 +3083,8 @@ int main(int, char **)
     RUN_TEST(test_sym_veto_blocks_inference_when_report_is_complete_and_fresh);
     RUN_TEST(test_sym_veto_does_not_apply_to_a_truncated_report);
     RUN_TEST(test_sym_veto_expires_after_valid_window);
+    RUN_TEST(test_full_report_stays_stale_after_the_minute_wrap);
+    RUN_TEST(test_cut_report_stays_stale_after_the_minute_wrap);
     RUN_TEST(test_sym_veto_report_listing_m_is_observed_not_inferred);
     RUN_TEST(test_trunc_veto_blocks_inference_when_snr_ge_weakest_listed);
     RUN_TEST(test_trunc_veto_equal_snr_vetoes);

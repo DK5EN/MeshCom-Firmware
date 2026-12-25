@@ -26046,7 +26046,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 off 1
 console A: as rak4631
 console B: as rak4631
@@ -26059,7 +26059,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 off abc
 console A: as rak4631
 console B: as rak4631
@@ -26072,7 +26072,7 @@ phone B:
   json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":false,"226F":false,"226TX":true}\
   = bINA226ON: true -> false
   = ina226_found: true -> false
-  = node_sset3: -1 -> -2049
+  = node_ina226off: 0 -> 1
 ### --ina226 offx
 console A: as rak4631
 console B: as rak4631

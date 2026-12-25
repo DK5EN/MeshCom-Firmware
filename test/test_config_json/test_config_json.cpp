@@ -710,6 +710,10 @@ static void test_inatx_relaynoise_exported_and_defaults(void)
     meshcom_settings.node_uvtag = true;
     doc = do_export();
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_uvtag\":\"1\"") != std::string::npos, "node_uvtag not exported");
+    TEST_ASSERT_EQUAL_INT(0, def.node_ina226off);   // INA226-01: auto detection
+    meshcom_settings.node_ina226off = 1;
+    doc = do_export();
+    TEST_ASSERT_TRUE_MESSAGE(doc.find("\"node_ina226off\":\"1\"") != std::string::npos, "node_ina226off not exported");
     TEST_ASSERT_TRUE_MESSAGE(doc.find("\"layout\":" + std::to_string((int)FLASH_STRUCT_VERSION)) != std::string::npos,
                              "layout is not FLASH_STRUCT_VERSION");
 }

@@ -269,6 +269,7 @@ den Wert 1 (Hamnet). Vor einem Rückschritt deshalb auf 0 oder 1 stellen. Eine S
 | `node_gwphone`    | `node_gwphone`    | bool        | —              | `--gwphone on/off`: Gateway über das Telefon, Default aus                                              |
 | `node_rmstrict`   | `node_rmstrict`   | int         | 0..1           | `--rmstrictsecurity on/off`: Sperre nach Fehlversuchen der Fernwartung, Default 0                      |
 | `node_inatx`      | `node_inatx`      | bool        | —              | `--ina226 tx`: INA226-Werte im Positionsrahmen, Default an                                             |
+| `node_ina226off`  | `node_ina226off`  | int         | 0..1           | `--ina226 off` = 1; 0 = ein gefundener Chip wird benutzt, Default 0                                    |
 | `node_posparmk`   | `node_posparmk`   | bool        | —              | `--posparmkeep on/off`, Default aus                                                                    |
 | `node_uvtag`      | `node_uvtag`      | bool        | —              | `--uvtag on/off`, Default aus                                                                          |
 | `node_posvals`    | `node_posvals`    | string (16) | —              | `--posvalues`: gewählte Werte im Positionsrahmen; leer = klassischer Rahmen                            |

@@ -286,6 +286,7 @@ void test_new_notify_keys_default_and_roundtrip(void)
     meshcom_settings.node_relaynoise = false;
     meshcom_settings.node_posparmk = true;   // POS-PARM-01
     meshcom_settings.node_uvtag = true;   // POS-CFG-01 wave 3
+    meshcom_settings.node_ina226off = 1;   // INA226-01
     meshcom_settings.node_beep_alarm = 1;
     meshcom_settings.node_beep_time = 300;
     meshcom_settings.node_beep_emgrp = 262;
@@ -299,6 +300,7 @@ void test_new_notify_keys_default_and_roundtrip(void)
     TEST_ASSERT_FALSE(meshcom_settings.node_relaynoise);
     TEST_ASSERT_TRUE(meshcom_settings.node_posparmk);
     TEST_ASSERT_TRUE(meshcom_settings.node_uvtag);
+    TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_ina226off);
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_beep_alarm);
     TEST_ASSERT_EQUAL_INT(300, meshcom_settings.node_beep_time);
     TEST_ASSERT_EQUAL_INT(262, meshcom_settings.node_beep_emgrp);

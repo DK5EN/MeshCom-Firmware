@@ -14,6 +14,7 @@
 #include <cstring>
 
 #include <t-deck/pos_persist.h>
+#include "../support/repo_file.h"
 
 void setUp(void)    {}
 void tearDown(void) {}
@@ -173,6 +174,35 @@ static void test_callsign_trim(void)
     TEST_ASSERT_EQUAL_STRING("DK5", small);
 }
 
+// TD-POSDAT-01: after a load that left rows unread, the next save replaced the file by the shorter table
+static void test_save_only_after_a_complete_load(void)
+{
+    const size_t rec = 40, size = 12 * rec;
+    TEST_ASSERT_TRUE(tdeck_pos_load_complete(false, size, size));           // read to the end
+    TEST_ASSERT_TRUE(tdeck_pos_load_complete(true, size, 11 * rec + 10));   // blank last row, as saved
+    TEST_ASSERT_TRUE(tdeck_pos_load_complete(false, 0, 0));                 // empty file
+    TEST_ASSERT_TRUE(tdeck_pos_load_complete(false, 3 * rec + 16, 3 * rec + 16));   // file cut by a power loss
+    TEST_ASSERT_FALSE(tdeck_pos_load_complete(false, size, 0));             // bus busy at the first row
+    TEST_ASSERT_FALSE(tdeck_pos_load_complete(false, size, 5 * rec));       // between two rows
+    TEST_ASSERT_FALSE(tdeck_pos_load_complete(false, size, 5 * rec + 10));  // inside a row
+}
+
+// lv_obj_functions.cpp cannot be linked here: the flag guards the save before anything is deleted, every way out of the
+// load sets it
+static void test_partial_load_blocks_the_save(void)
+{
+    const std::string src = repo_slurp("src/t-deck/lv_obj_functions.cpp");
+    const size_t save = src.find("void savePosPersistence()");
+    const size_t guard = src.find("if(s_pos_load_partial)\n            return;", save);
+    TEST_ASSERT_TRUE(save != std::string::npos && guard != std::string::npos);
+    TEST_ASSERT_TRUE(guard < src.find("SD.remove(\"/pos.dat\")", save));
+    const size_t load = src.find("void loadPosPersistence()");
+    const size_t armed = src.find("s_pos_load_partial = true;", load);
+    TEST_ASSERT_TRUE(armed != std::string::npos && armed < src.find("tdeck_sd_bus_take(\"pos.dat open\")", load));
+    TEST_ASSERT_TRUE(src.find("errno == ENOENT;", load) != std::string::npos && src.find("s_pos_load_partial = !bMissing;", load) != std::string::npos);
+    TEST_ASSERT_TRUE(src.find("s_pos_load_partial = !tdeck_pos_load_complete(bBlank, fsize, consumed);", load) != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -185,5 +215,7 @@ int main(int, char **)
     RUN_TEST(test_short_field_without_altitude);
     RUN_TEST(test_garbage_returns_false);
     RUN_TEST(test_callsign_trim);
+    RUN_TEST(test_save_only_after_a_complete_load);
+    RUN_TEST(test_partial_load_blocks_the_save);
     return UNITY_END();
 }

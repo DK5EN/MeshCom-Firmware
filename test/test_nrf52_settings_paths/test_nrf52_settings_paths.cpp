@@ -202,6 +202,7 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     s.node_relaynoise = false;
     s.node_posparmk = true;   // POS-PARM-01
     s.node_uvtag = true;   // POS-CFG-01 wave 3
+    s.node_ina226off = 1;   // INA226-01
     auto keyed = make_keyed_store(s);
     const std::string text(keyed.begin(), keyed.end());
     TEST_ASSERT_TRUE_MESSAGE(text.find("node_beepalarm=1") != std::string::npos, "no node_beepalarm");
@@ -220,6 +221,7 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     TEST_ASSERT_TRUE(d.node_posparmk);
     TEST_ASSERT_TRUE_MESSAGE(text.find("node_uvtag=1") != std::string::npos, "no node_uvtag");
     TEST_ASSERT_TRUE(d.node_uvtag);
+    TEST_ASSERT_EQUAL_INT(1, d.node_ina226off);
 
     const char *old_store = "node_call=OLD-1\n";
     s_meshcom_settings o;
@@ -227,6 +229,7 @@ static void test_keyed_beeper_rows_roundtrip_and_absent_keys_keep_defaults(void)
     TEST_ASSERT_FALSE(o.node_inatx);   // default off since 2026-12-12 (operator)
     TEST_ASSERT_FALSE(o.node_posparmk);   // POS-PARM-01 default off
     TEST_ASSERT_FALSE(o.node_uvtag);   // POS-CFG-01 wave 3 default off
+    TEST_ASSERT_EQUAL_INT(0, o.node_ina226off);   // INA226-01: auto detection
     TEST_ASSERT_TRUE(o.node_relaynoise);
     TEST_ASSERT_EQUAL_INT(60, o.node_beep_time);
 }

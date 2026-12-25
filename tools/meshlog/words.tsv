@@ -133,8 +133,8 @@ rx.drop	why	bad_ack bad_type blocked busy crc dst_call error fcs fw_version pn_r
 rx.silence	why	cad rx timeout tx watchdog
 rx.state	what	deferred forced_restart irq_early irq_stale missed_edge process timeout
 rx.state	why	check header preamble receiving restart rx_flag timeout
-sd.fail	what	sd_card sd_mmc
-sd.fail	why	busy init mount no_card
+sd.fail	what	pos_dat sd_card sd_mmc
+sd.fail	why	busy init mount no_card open short
 sd.state	what	total type used
 store.config	what	normalised wifi_power
 store.drop	what	blocked topo

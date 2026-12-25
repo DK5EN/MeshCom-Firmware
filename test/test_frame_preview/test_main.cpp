@@ -70,6 +70,20 @@ void test_send_telemetry_uses_the_shared_builder(void)
     TEST_ASSERT_TRUE(body.find("strValue ==") == std::string::npos);
 }
 
+// GW-TELE-01: a gateway hands its telemetry to the server only while the server answers, otherwise it goes out over LoRa
+void test_telemetry_of_a_gateway_needs_a_live_server(void)
+{
+    const std::string body = funcBody("void sendTelemetry(int ID)");
+    TEST_ASSERT_TRUE(body.find("const bool bToServer = gwLinkServerAlive(bGATEWAY, meshcom_settings.node_hasIPaddress, millis());") != std::string::npos);
+    const size_t udp = body.find("if(bToServer)");
+    const size_t els = body.find("else", udp);
+    const size_t lora = body.find("addTxRingEntry(msg_buffer, (uint16_t)aprsmsg.msg_len", udp);
+    TEST_ASSERT_TRUE(udp != std::string::npos && els != std::string::npos && lora != std::string::npos);
+    TEST_ASSERT_TRUE(body.find("addNodeData(", udp) < els);
+    TEST_ASSERT_TRUE(els < lora);
+    TEST_ASSERT_EQUAL_INT(1, countOf(body, "addNodeData("));
+}
+
 void test_telemetry_preview_has_no_side_effects(void)
 {
     const std::string body = funcBody("bool telemetryPreview(");
@@ -101,6 +115,7 @@ int main(int, char **)
     RUN_TEST(test_position_dryrun_skips_only_the_drop_record);
     RUN_TEST(test_own_position_payload_uses_the_periodic_fields_and_precision);
     RUN_TEST(test_send_telemetry_uses_the_shared_builder);
+    RUN_TEST(test_telemetry_of_a_gateway_needs_a_live_server);
     RUN_TEST(test_telemetry_preview_has_no_side_effects);
     RUN_TEST(test_builder_guards_every_side_effect_with_dryrun);
     return UNITY_END();

@@ -403,6 +403,7 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "node_posvals": PERSIST,  # added 2026-12-13, POSFRAME-BUILDER selected position-frame values
     "node_gpssleep": PERSIST,  # the last --gps off put a module to sleep
     "node_rxamp": PERSIST,  # --rxamp on|off, Heltec V4.3 receive amplifier
+    "node_ina226off": PERSIST,  # added 2026-12-25, INA226-01 --ina226 off
     "node_gwphone": PERSIST,  # --gwphone on|off, gateway over the phone
     "node_lowpower": PERSIST,  # added 2026-12-17, PWR-02 --lowpower on|off (CPU cap and light sleep)
     "node_rtctrust": PERSIST,  # added 2026-12-17, IDEE-08 RTC last written from GPS/NTP (persist-only, never exported/imported)
@@ -412,10 +413,10 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "valid_mark_1": RUNTIME,
     "valid_mark_2": RUNTIME,
 }
-# 203 = 197 + node_beep_dm_off/grp_off/mel_dm/mel_grp/mel_alm (NOTIFY-01 per kind) + node_gwphone (RM-PORT-01)
-assert len(FIELD_CLASSIFICATION) == 203, (
+# 204 = 203 + node_ina226off (INA226-01); 203 = 197 + node_beep_dm_off/grp_off/mel_dm/mel_grp/mel_alm (NOTIFY-01 per kind) + node_gwphone (RM-PORT-01)
+assert len(FIELD_CLASSIFICATION) == 204, (
     f"FIELD_CLASSIFICATION has {len(FIELD_CLASSIFICATION)} entries, expected "
-    f"203 (node_gwphone; 202 node_beep_dm_off/grp_off/mel_dm/mel_grp/mel_alm; 197 node_gpssleep; 196 node_rxamp --rxamp; 195 node_lowpower PWR-02 low-power relay switch; 194 node_rtctrust IDEE-08 RTC trust flag; 193 node_fwtday IDEE-08 firmware age; 192 node_posvals POSFRAME-BUILDER; 191 node_aprswxfld WEBUI-EXT-APRSWX; 190 node_uvtag POS-CFG-01 UV tag; 189 node_posparmk POS-PARM-01; 188 node_pospre WEB-UI-02; 187 node_temp_swap TEMP-SWAP-01; 186 = 172 + the 14 SETTINGS_PERSIST_WX rows, once the lint expanded the nested macro: node_beep_pin/led/pol, node_wx_flags, node_wind_pin/cal, node_aprswx*/node_aprsis*, node_gpioctl, node_lowbattsleep; 166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
+    f"204 (node_ina226off; 203 node_gwphone; 202 node_beep_dm_off/grp_off/mel_dm/mel_grp/mel_alm; 197 node_gpssleep; 196 node_rxamp --rxamp; 195 node_lowpower PWR-02 low-power relay switch; 194 node_rtctrust IDEE-08 RTC trust flag; 193 node_fwtday IDEE-08 firmware age; 192 node_posvals POSFRAME-BUILDER; 191 node_aprswxfld WEBUI-EXT-APRSWX; 190 node_uvtag POS-CFG-01 UV tag; 189 node_posparmk POS-PARM-01; 188 node_pospre WEB-UI-02; 187 node_temp_swap TEMP-SWAP-01; 186 = 172 + the 14 SETTINGS_PERSIST_WX rows, once the lint expanded the nested macro: node_beep_pin/led/pol, node_wx_flags, node_wind_pin/cal, node_aprswx*/node_aprsis*, node_gpioctl, node_lowbattsleep; 166 + node_inatx/node_relaynoise/node_beep/node_beep_alarm/node_beep_time/node_beep_emgrp, BULK-PR-01; 165 + node_webhost #1323 public web hostname; 164 + node_blfnight T-Deck display mode night; 163 + node_tdchatf T-Deck chat font S-M-L; 162 + node_dht_type SENS-04; 161 + node_tdtheme TD-THEME-01; 158 + node_audelay/node_auday/node_autime, AU install schedule; 157 + node_bleon TD-30; 156 + node_gwlab, F1 --gateway lab) -- TRIAGE_DOC section 3's original 147 minus auto_join, "
     f"send_repeat_time and node_ackid, removed from struct s_meshcom_settings "
     f"outright in the D1-04 W3 struct merge (see the comment above this table), "
     f"plus node_ethmtu (2026-10-01, #1183), node_tz (2026-10-04, TZ-01) and "

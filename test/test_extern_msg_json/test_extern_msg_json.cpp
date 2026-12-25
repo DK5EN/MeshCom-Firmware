@@ -10,6 +10,7 @@
 #include <string.h>
 #include <ArduinoJson.h>
 #include <extern_msg_json.h>
+#include "../support/repo_file.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -175,6 +176,27 @@ static void test_null_buffer_returns_zero(void)
                                                        0, 0, 0, 0, 0));
 }
 
+// EXTUDP-ROUND-01: the position was cut after 4 decimals, up to 11 m towards 0/0
+static void test_position_is_rounded_not_cut(void)
+{
+    TEST_ASSERT_TRUE(externPosRound(48.20716) == 48.2072);
+    TEST_ASSERT_TRUE(externPosRound(48.20714) == 48.2071);
+    TEST_ASSERT_TRUE(externPosRound(-48.20716) == -48.2072);
+    TEST_ASSERT_TRUE(externPosRound(-48.20714) == -48.2071);
+    TEST_ASSERT_TRUE(externPosRound(-0.00006) == -0.0001);
+    TEST_ASSERT_TRUE(externPosRound(11.99996) == 12.0);
+    TEST_ASSERT_TRUE(externPosRound(179.99999) == 180.0);
+    TEST_ASSERT_TRUE(externPosRound(0.0) == 0.0);
+}
+
+// sendExtern() cannot be linked here: both coordinates go through the helper
+static void test_send_extern_rounds_both_coordinates(void)
+{
+    const std::string src = repo_slurp("src/extudp_functions.cpp");
+    TEST_ASSERT_TRUE(src.find("double a_lat = externPosRound(aprspos.lat_d);") != std::string::npos);
+    TEST_ASSERT_TRUE(src.find("double a_long = externPosRound(aprspos.lon_d);") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -184,5 +206,7 @@ int main(int, char **)
     RUN_TEST(test_worst_case_fits_buffer);
     RUN_TEST(test_worst_case_air_frame_fits_buffer);
     RUN_TEST(test_null_buffer_returns_zero);
+    RUN_TEST(test_position_is_rounded_not_cut);
+    RUN_TEST(test_send_extern_rounds_both_coordinates);
     return UNITY_END();
 }

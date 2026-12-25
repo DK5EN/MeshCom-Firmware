@@ -36,5 +36,5 @@ def test_queue_stops_without_the_phone_where_no_own_way_exists() -> None:
 
 def test_telemetry_goes_over_lora_while_the_phone_is_away() -> None:
     code = (ROOT / "src/loop_functions.cpp").read_text(encoding="utf-8", errors="replace")
-    assert "const bool bToServer = bGATEWAY && (PGW_HAS_OWN_WAY || gwHasWay());" in code
+    assert "const bool bToServer = gwLinkServerAlive(bGATEWAY, meshcom_settings.node_hasIPaddress, millis());" in code
     assert "if(bViaAprs && !bToServer)" in code

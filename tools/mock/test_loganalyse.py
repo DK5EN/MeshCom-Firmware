@@ -2170,5 +2170,36 @@ class TestLoganalyseW2b3(unittest.TestCase):
         return W2B3_DIR / f"loganalyse_w2b3r_{name}.txt"
 
 
+class TestAirtime(unittest.TestCase):
+    """LOGAIR-01: EST_AIRTIME uses the LoRa time on air (SF11/BW250/CR4:6, preamble 8), not 3 ms per byte.
+
+    Expected values: symbol 8.192 ms, 20.25 symbols plus 6 per started 44 bits of 8*len.
+    """
+
+    MS = {12: 313.344, 47: 608.256, 119: 1247.232}
+
+    def _analyse(self, text: str) -> str:
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as f:
+            f.write(text)
+        try:
+            return subprocess.run(["bash", str(SCRIPT), f.name], capture_output=True, text=True, cwd=str(REPO_ROOT)).stdout
+        finally:
+            os.unlink(f.name)
+
+    def test_airtime_per_frame_not_per_byte(self) -> None:
+        line = "2026-10-01 00:{m:02d}:{s:02d}.000  00:00:07 {k} {n:03d} @ x58581{i:03d} H01 S1 T0 M01 {c}>H@R28; HW:09 MOD:8/8 FCS:120A FW:35:p LH:AB\n"
+        rows: list[tuple[str, int, str]] = (
+            [("MH-LoRa", 47, "DK5EN-90")] * 100 + [("MH-LoRa", 119, "DK5EN-90")] * 50 + [("TX-LoRa", 47, "DK5EN-1")] * 100
+        )
+        text = "".join(line.format(m=i // 60, s=i % 60, k=k, n=n, i=i, c=c) for i, (k, n, c) in enumerate(rows))
+        out = self._analyse(text)
+        heard = re.search(r"(?m)^DK5EN-90 +150 +[\d.]+% +([\d.]+)s$", out)
+        assert heard, out[-3000:]
+        self.assertAlmostEqual(float(heard.group(1)), (100 * self.MS[47] + 50 * self.MS[119]) / 1000, delta=0.06)
+        tx = re.search(r"(?m)^EST_TX_AIRTIME: ([\d.]+)s$", out)
+        assert tx
+        self.assertAlmostEqual(float(tx.group(1)), 100 * self.MS[47] / 1000, delta=0.06)
+
+
 if __name__ == "__main__":
     unittest.main()

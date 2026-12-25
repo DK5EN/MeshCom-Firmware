@@ -261,13 +261,12 @@ static double phys_for(Sn x, St st, Q q)
     }
 }
 
-// What the firmware makes of a state at boot: setupINA226() switches a found INA226 on whatever the stored switch said
-// (the open decision in the campaign doc: `--ina226 off` does not survive a reboot) and switches a missing one off.
+// What the firmware makes of a state at boot: bootINA226() keeps a stored `--ina226 off` (INA226-01) and switches a
+// missing INA226 off.
 static Scn effective(const Scn &s)
 {
     Scn e = s;
-    if (e.st[SN_INA226] == ST_OFF) e.st[SN_INA226] = ST_VALID;
-    else if (e.st[SN_INA226] == ST_MISSING) e.st[SN_INA226] = ST_OFF;
+    if (e.st[SN_INA226] == ST_MISSING) e.st[SN_INA226] = ST_OFF;
     return e;
 }
 
@@ -633,7 +632,7 @@ static void fw_boot(const Scn &s)
     bBMP3ON = on(SN_BMP390); bAHT20ON = on(SN_AHT20); bSHT21ON = on(SN_SHT21);
     bMCU811ON = on(SN_CCS811); bLPS33 = on(SN_LPS33);
     bONEWIRE = on(SN_DS18) || on(SN_DHT);
-    bINA226ON = on(SN_INA226);
+    meshcom_settings.node_ina226off = (s.st[SN_INA226] == ST_OFF);
     if (esp) { bUVON = on(SN_LTR390); bWINDON = on(SN_WIND); }
     if (esp && on(SN_WIND)) g_wind_pin = 4;   // node_wind_pin exists only with ESP32 in the settings struct
 
@@ -645,7 +644,7 @@ static void fw_boot(const Scn &s)
     if (esp) setupSHT21(true);
     setupMCU811();
     setupBME680();
-    setupINA226();
+    bootINA226();
     if (esp && bONEWIRE) { init_onewire_ds18(); init_onewire_dht(); }
 }
 
@@ -1400,6 +1399,25 @@ static void test_validity_missed_reads_and_recovery(void)
     TEST_ASSERT_TRUE(ok & BITQ(SENSQ_TEMP)); TEST_ASSERT_FALSE(bad & BITQ(SENSQ_TEMP));
 }
 
+// INA226-01: a chip that answers is used at boot without any command; after `--ina226 off` it stays off over a restart
+static void test_ina226_switch_over_a_restart(void)
+{
+    mc_test_ina_present = true;
+    meshcom_settings.node_ina226off = 0;
+    bINA226ON = ina226_found = false;
+    bootINA226();
+    TEST_ASSERT_TRUE_MESSAGE(bINA226ON && ina226_found, "auto detection is gone");
+
+    meshcom_settings.node_ina226off = 1;
+    bINA226ON = ina226_found = true;
+    bootINA226();
+    TEST_ASSERT_FALSE_MESSAGE(bINA226ON || ina226_found, "--ina226 off is lost at the restart");
+
+    meshcom_settings.node_ina226off = 0;   // --ina226 on
+    setupINA226();
+    TEST_ASSERT_TRUE(bINA226ON && ina226_found);
+}
+
 // the INA226: zeros after a bus fault are bad, a real 0 (no error) is valid, the stored values stay as the library gave them
 static void test_validity_ina226_bus_fault_vs_real_zero(void)
 {
@@ -1592,9 +1610,9 @@ static void test_model_pins(void)
                                  nm.find("unsigned long lreduction = sensorReadOneWire();") < nm.find("lreduction = sensorReadBmxGroup();") && nm.find("lreduction = sensorReadBmxGroup();") < nm.rfind("getBME680();"),
                              "nrf52_main.cpp: the order scheduler, LPS33, 1-Wire, BMx group, BME680 changed");
     // boot: the setups that exist. The nRF52 main has no setupSHT21 (not in the RAK4631 build)
-    for (const char *t : {"setupBMX280(true);", "setupBMP390(true);", "setupAHT20(true);", "setupSHT21(true);", "setupMCU811();", "setupBME680();", "setupINA226();", "init_onewire_ds18();", "init_onewire_dht();"})
+    for (const char *t : {"setupBMX280(true);", "setupBMP390(true);", "setupAHT20(true);", "setupSHT21(true);", "setupMCU811();", "setupBME680();", "bootINA226();", "init_onewire_ds18();", "init_onewire_dht();"})
         pin(em, "src/esp32/esp32_main.cpp", t);
-    for (const char *t : {"setupBMX280(true);", "setupBMP390(true);", "setupAHT20(true);", "setupMCU811();", "setupBME680();", "setupINA226();", "init_onewire_ds18();", "init_onewire_dht();"})
+    for (const char *t : {"setupBMX280(true);", "setupBMP390(true);", "setupAHT20(true);", "setupMCU811();", "setupBME680();", "bootINA226();", "init_onewire_ds18();", "init_onewire_dht();"})
         pin(nm, "src/nrf52/nrf52_main.cpp", t);
     TEST_ASSERT_TRUE_MESSAGE(nm.find("setupSHT21(") == std::string::npos,
                              "nrf52_main.cpp now sets up the SHT21: update fw_boot and on_board");
@@ -1723,6 +1741,7 @@ int main(int, char **)
     RUN_TEST(test_golden_findings);
     RUN_TEST(test_validity_rule_pure);
     RUN_TEST(test_validity_missed_reads_and_recovery);
+    RUN_TEST(test_ina226_switch_over_a_restart);
     RUN_TEST(test_validity_ina226_bus_fault_vs_real_zero);
     RUN_TEST(test_validity_boot_phase);
     RUN_TEST(test_validity_millis_wrap);

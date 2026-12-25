@@ -2923,6 +2923,7 @@
    "test_backpressure",
    "test_tile_cache",
    "test_pos_persist",
+   "test_aprs_sym_menu",
    "test_gps_power",
    "test_tdeck_msg_persist",
    "test_tdeck_msg_tabs",

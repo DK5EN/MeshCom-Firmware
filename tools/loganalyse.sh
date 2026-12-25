@@ -1893,6 +1893,14 @@ function parse_sec(ts,    parts, hms) {
     return hms[1]*3600 + hms[2]*60 + hms[3]+0
 }
 
+# LoRa time on air of one frame in seconds: SF11/BW250/CR4:6, preamble 8, explicit header, CRC on.
+# Same formula as toa_ms() in tools/logreport/health/node_baseline.py.
+function toa_s(len,    n) {
+    n = (8 * len) / 44
+    if (n > int(n)) n = int(n) + 1
+    return (20.25 + 6 * n) * 0.008192
+}
+
 function parse_hour(ts,    hms) {
     split(ts, hms, ":")
     return hms[1]+0
@@ -2227,7 +2235,7 @@ function stddev(sum, sumsq, n) {
 
     # Top talkers
     heard[cs]++
-    heard_size[cs] += pkt_size
+    heard_toa[cs] += toa_s(pkt_size)
 
     # Signal profiling for direct-heard nodes
     if (is_direct && has_rx) {
@@ -2305,7 +2313,7 @@ function stddev(sum, sumsq, n) {
     }
     # Packet size for airtime
     for (i = 1; i <= NF; i++) {
-        if ($i ~ /^[0-9][0-9][0-9]$/) { tx_total_size += $i + 0; break }
+        if ($i ~ /^[0-9][0-9][0-9]$/) { tx_toa += toa_s($i + 0); break }
     }
 }
 
@@ -2733,13 +2741,13 @@ END {
             j--
         }
     }
-    # Airtime: SF11/BW250 ~3ms/byte (approximate)
+    # Airtime: sum of toa_s() per frame (SF11/BW250/CR4:6)
     printf "%-15s %6s %6s %12s\n", "CALLSIGN", "HEARD", "PCT%", "EST_AIRTIME"
     top = tt_n; if (top > 30) top = 30
     for (i = 1; i <= top; i++) {
         cs = tt_list[i]
         pct = (tt_total > 0) ? heard[cs] * 100.0 / tt_total : 0
-        airtime_s = heard_size[cs] * 0.003  # 3ms per byte approx
+        airtime_s = heard_toa[cs]
         printf "%-15s %6d %5.1f%% %10.1fs\n", cs, heard[cs], pct, airtime_s
     }
     print ""
@@ -2750,7 +2758,7 @@ END {
         printf "TX_SERVER_FLAG_S0: %d\n", tx_srv0
         printf "TX_SERVER_FLAG_S1: %d\n", tx_srv1
         printf "TOTAL_TX: %d\n", tx_total
-        printf "EST_TX_AIRTIME: %.1fs\n", tx_total_size * 0.003
+        printf "EST_TX_AIRTIME: %.1fs\n", tx_toa
     } else if (mh_synth == 1) {
         print "TOTAL_TX: n/a (no TX-LoRa lines, --info off; see SETLOG TX_SPLIT)"
     } else {

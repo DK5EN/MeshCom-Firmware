@@ -11,6 +11,14 @@ State 2026-12-25. One page; finished work is not kept here. History up to this d
 - **Before:** `v4.41a.12.25` (test release, power saving with one switch per consumer).
 - **Fork firmware expires 90 days after the build.**
 
+## In `2027-dev`, not released yet
+
+- **`--ina226 off` survives a restart** (INA226-01). Whoever switched it off before has to do it once more after the update. A chip that was only detected stays on.
+- **T-Deck:** saved positions are kept after an incomplete load (TD-POSDAT-01), the symbol menu shows "Car" (TD-SYM-01).
+- **Gateway:** own telemetry goes out over LoRa while the server is silent (GW-TELE-01).
+- **Neighbours:** an old report stays expired after 45 days (NBR-WRAP-01).
+- **EXTUDP** rounds positions to 4 decimals (EXTUDP-ROUND-01); `tools/loganalyse.sh` uses the real airtime (LOGAIR-01).
+
 ## Upstream
 
 - **No PR of ours is open.** #1454 was merged on 2026-12-25 and is in the official `v4.41a.12.24`, which was rebuilt that day under the same name.
