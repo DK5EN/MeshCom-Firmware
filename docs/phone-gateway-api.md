@@ -1,6 +1,6 @@
 # Gateway over the phone: interface between node and app
 
-State 2026-12-25: **draft 2, before code; the findings of the first independent review are worked in.** Campaign RM-PORT-01, wave 3 (`docs/campaign-rm-port.md`).
+State 2026-12-25: **draft 3, before code; the findings of two independent reviews are worked in, two decisions of the operator are open (section 7).** Campaign RM-PORT-01, wave 3 (`docs/campaign-rm-port.md`).
 
 **A node without its own network uses the internet connection of the phone. The phone is a plain relay: it carries finished UDP
 datagrams between the node and the MeshCom server and never looks inside.**
@@ -15,10 +15,13 @@ datagrams between the node and the MeshCom server and never looks inside.**
 | Decide whether the relay may run                         | yes  | yes |
 
 - The server sees an ordinary gateway behind a router. It answers to the address and port the datagram came from.
-- When the phone changes its network, that address changes. The next KEEP, at most 30 s later, makes it known, the same as after
-  a router restart today. The node sends a KEEP at once when the app reports a new connection.
-- Clock time does not come over the relay. The node takes it from the phone (frame `0x20`), as today.
-- Not confirmed yet: that the server needs no change. The bench test against server TT decides it.
+- When the phone changes its network, that address changes. The node sends a KEEP when the app reports a new connection, at most one
+  per 10 s for this reason. **The server can take up to about 2 min to accept a call sign from a new address.** Until then no frame
+  arrives; that is no error, and the node sends no new OPEN for it.
+- Only one way sends KEEP at a time, the own network or the relay. Two at once would compete for the same call sign.
+- Clock time does not come over the relay. The node takes it from the phone (frame `0x20`), as today, and ignores `{CET}` texts from
+  the relay.
+- The server needs no change, by its source. Not confirmed yet on a running server; the bench test against server TT decides it.
 
 ## 2. When it runs
 
@@ -27,12 +30,18 @@ All of these must hold, otherwise the node sends nothing of this:
 1. `--gateway on` and `--gwphone on`. The second switch is new and off by default.
 2. A Bluetooth code is set **and this session has proven it**. The node remembers that per session; a session that logged in while
    the code was 0 does not count. With code 0 the node refuses `--gwphone on`, a stored "on" stays without effect, and a running
-   relay is closed when the code is set to 0.
+   relay is closed when the code is set to 0. Any change of the code ends the relay and the proof until the next login.
 3. The session is a Bluetooth session. A session over the local network does not relay.
 4. The app has announced that it can relay (HELLO below). An app that does not know this never sees a new frame.
-5. The node has no living way of its own. WiFi or Ethernet goes first as long as server frames arrive over it. After 3 min of
-   silence on it the node may open the relay. While the relay is open and the node has an address of its own, it tries its own
-   way again every 10 min for 65 s, and goes back only when the server answers there.
+5. The node has no living way of its own:
+   - No address of its own (WiFi off or not joined, no cable, no such hardware): OPEN at once.
+   - Address, but no server frame over it for 3 min: the node stops the KEEP there and sends OPEN.
+
+**Way back:** while the relay is open and the node has an address of its own, it asks a time server (NTP) there every 10 min. An
+answer proves that this way reaches the internet; the node then sends CLOSE and uses its own way again. If the server stays silent
+there for another 3 min, the relay opens again and the pause until the next check doubles, up to 60 min.
+
+"No server frame" is measured per way. A frame from the relay does not count as life of the own network.
 
 ## 3. Frames
 
@@ -42,19 +51,21 @@ endian. A frame is at most 244 bytes and never longer than MTU minus 3.
 - App to node: `[length][0x47][op][fields]`
 - Node to app: `[0x47][length][op][fields]`
 - `length` counts the whole frame. Bytes behind it are ignored. A frame that claims more than was received is dropped.
+- One Bluetooth notification or write carries exactly one frame, byte for byte. The node adds no `0x40` in front and no padding.
 - An unknown op, or a session number that is not the current one, is ignored without an answer.
 
 ### 3.1 App to node
 
-| Op     | Name  | Fields                                                    | When                                              |
-| ------ | ----- | --------------------------------------------------------- | ------------------------------------------------- |
-| `0x01` | HELLO | version u8 = 1                                            | after every login, when the user allows the relay |
-| `0x02` | STATE | session u8, state u8, server IPv4 4 bytes (network order) | after OPEN, and on every change                   |
-| `0x03` | DOWN  | session u8, number u8, part u8, data                      | for each datagram from the server                 |
-| `0x04` | BYE   | none                                                      | the user switched the relay off in the app        |
+| Op     | Name  | Fields                                                    | When                                            |
+| ------ | ----- | --------------------------------------------------------- | ----------------------------------------------- |
+| `0x01` | HELLO | version u8 = 1                                            | after login, then every 60 s until OPEN arrives |
+| `0x02` | STATE | session u8, state u8, server IPv4 4 bytes (network order) | after OPEN, and on every change                 |
+| `0x03` | DOWN  | session u8, number u8, part u8, data                      | for each datagram from the server               |
+| `0x04` | BYE   | none                                                      | the user switched the relay off in the app      |
 
 `state`: 0 = open, 1 = no internet, 2 = name not found, 3 = socket error. The address is information only and may be 0.0.0.0,
 for example on a mobile network with IPv6 only. The node treats an unknown HELLO version as version 1.
+A HELLO while a relay is open changes nothing. Every accepted login clears HELLO, session and half-received datagrams of the one before.
 
 ### 3.2 Node to app
 
@@ -68,10 +79,14 @@ for example on a mobile network with IPv6 only. The node treats an unknown HELLO
 - `name` can be a host name or a dotted IPv4 address.
 - The node waits 10 s for STATE, counted from the moment the Bluetooth link took OPEN, then sends a new OPEN; the wait doubles up
   to 5 min. After a state other than 0 the app reports again by itself when the connection works.
+- **UP only after STATE 0 of the current session.** After STATE 1 to 3 the node sends nothing and starts no timer; it waits for the
+  next STATE.
 - **Every OPEN means a fresh start:** the app closes the old socket, looks the name up again and opens a socket on a new local
-  port. The node sends a new OPEN after 3 min without a server frame, then after 6, 12 and at most every 15 min. This replaces the
+  port. OPEN, CLOSE and a lost connection discard all parts on both sides; `number` starts at 0 again. After STATE 0 the node sends a
+  new OPEN after 3 min without a server frame, then after 6, 12 and at most every 15 min. This replaces the
   port change and the new name lookup of today's WiFi path.
-- At OPEN the node empties its queue of unsent frames, so that no old position goes out late.
+- At the first OPEN after a login the node empties its queue of unsent frames, so that no old position goes out late. Texts are kept
+  on boards with the hold buffer; T114 and T-Echo have none and lose them. A repeated OPEN leaves the queue alone.
 
 ## 4. Splitting a datagram
 
@@ -81,6 +96,8 @@ for example on a mobile network with IPv6 only. The node treats an unknown HELLO
   direction, 0 to 255, then 0.
 - Parts are sent in order and one directly after the other. The receiver holds one datagram: another number, a gap, or 10 s without the next part drops what it
   has. Nothing is repeated: a lost datagram is lost, as with UDP.
+- Index 0 with another number starts a new datagram. A count of 0 or above 4, an index not below the count, or a count that changes
+  within one datagram drops it.
 - Longer than allowed in total: dropped and counted.
 - The relay needs an MTU of at least 100. Below that the node sends no OPEN.
 
@@ -105,7 +122,7 @@ Examples, session 7, all numbers checked by hand and by the host test:
    next OPEN. Show the user the destination, because the node chooses it.
 3. On UP: join the parts, send the datagram unchanged. Send in the order received.
 4. On a datagram: accept it only from the server address and port, split it, send DOWN. One datagram after the other, at most 4
-   frames without a pause of 300 ms: the node queues 5.
+   frames without a pause of 300 ms, because the node queues 5, **and at most 5 datagrams per second**. More are lost.
 5. On a change of the phone's network: open a new socket, look the name up again, send STATE 0 again.
 6. On CLOSE, logout or lost Bluetooth: close the socket.
 
@@ -116,17 +133,24 @@ node on iOS has to be measured in the app.
 
 ## 6. Protection of the node
 
-- The DOWN frames pass the same checks as datagrams from the server, `handleUdpFrame()` is the only entrance.
+- The DOWN frames pass the same checks as datagrams from the server, `handleUdpFrame()` is the only entrance. A frame it rejects is
+  only dropped: it never resets the UDP socket, WiFi or DHCP of the node.
 - At most 5 datagrams per second from the app, with a burst of 5; more are dropped and counted.
 - The node names the destination. The app has no frame that could change it.
-- Server frames that change the node (CONF: new name, restart) are ignored over the relay. A phone is easier to take over than the
+- Server frames that change the node (CONF: new name, restart; `{SET}` texts: hop limit) are ignored over the relay. A phone is easier to take over than the
   way to the server.
-- Someone who knows the Bluetooth code can bring frames onto the air this way. They can do that today with a text message; the relay
-  adds the sender's call sign being free to choose. That is why the code is required and the switch is off by default.
+- Someone who knows the Bluetooth code, or has recorded one login, can bring frames onto the air this way. They can do that today with
+  a text message; the relay adds the sender's call sign being free to choose, and forged direct messages and acknowledgements to the
+  user of the node. That is why the code is required and the switch is off by default.
 - The node acknowledges a text as "server reached" only while server frames arrive (65 s rule of today), not because a phone is
   connected.
 
 ## 7. Open
+
+- **Operator decision:** how the gateway registration state is treated over the relay. No code for this part before the answer.
+- **Operator decision after a size probe:** whether the RAK4631 gets the relay. It has 2,952 bytes left. Cut there first: the way back
+  (relay only without a network cable), the server address in STATE, the reasons in CLOSE.
+- Not confirmed: how fast the real servers accept a new address.
 
 - Measured on the bench with a Python relay in place of the app. The real app, and iOS in the background, are not tested.
 - The transport to the server is not encrypted, as today over WiFi and Ethernet.

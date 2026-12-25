@@ -1,6 +1,6 @@
 # Campaign RM-PORT-01: five ideas from the RM mod
 
-State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: wiki text published 2026-12-25, hint on the setup page open. Wave 3a: interface draft 2.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
+State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: done (wiki text published 2026-12-25, hint on the setup page). Wave 3a: interface draft 3 after a second review, two operator decisions open.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
 
 | Idea                   | Decision 2026-12-25                                                                    | Wave |
 | ---------------------- | -------------------------------------------------------------------------------------- | ---- |
@@ -103,7 +103,8 @@ wave 5. No push, no release, no upstream PR without a new approval.
   [Meshtastic users](https://github.com/meshtastic/firmware/discussions/3948) for the 900 MHz version, not from the
   manufacturer, and is marked as such.
 - No limit, no new setting. The hint on the setup page appears on E22 builds only.
-- Publishing the wiki page needs its own approval.
+- **Result 2026-12-25:** `LORA_MODULE_PA_HINT` in the `configuration.h` of the six E22 boards, text in `web_page_setup.cpp`, test
+  `tools/tests/test_e22_power_hint.py`. Not seen on a device: there is no E22 on the bench.
 
 ### Wave 3: gateway over the phone, firmware side
 
