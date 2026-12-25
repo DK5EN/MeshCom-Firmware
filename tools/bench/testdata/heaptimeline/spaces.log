@@ -1,0 +1,7 @@
+2026-11-22 10:00:00  [INSTR-HEAP] up_s 100 ifree 100000 imin 90000 iblk 80000 dfree 1 dblk 1
+2026-11-22 10:01:00  [INSTR-HEAP] up_s 160 ifree 70000 imin 70000 iblk 80000 dfree 1 dblk 1
+2026-11-22 10:01:05  [INSTR-SITE] id 7 pcs 0x400d1000,0x400d2000 task tiT live 1 bytes 500 allocs 1 frees 0
+2026-11-22 10:01:06  [INSTR-MAP] region 0 start 0x3fc90000 end 0x3fc91000 size 4096
+2026-11-22 10:01:06  [INSTR-MAP] blk addr 0x3fc90000 size 512 kind used site 7
+2026-11-22 10:01:06  [INSTR-MAP] sum used 512 untracked 0 free 3584 holes 0 largest 3584 drops 0
+2026-11-22 10:01:07  [INSTR-PROBE] name p1 phase start ifree 70000 iblk 80000

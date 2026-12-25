@@ -1,0 +1,1316 @@
+event	fixed	pattern
+rx.pkt		@packet
+nbr.rec		@nbr
+app.auth_fail	why=bad_pin	[BLE] Auth failed: wrong PIN hash
+app.auth_fail	why=no_hash	[BLE] Auth rejected: PIN hash required but not provided
+app.drop	why=rx_held	[APPLINK];rx_held_dropped;bytes={len:int}
+app.fail	why=keepalive	[APPLINK] TCP keepalive setsockopt failed errno {err:int}
+app.fail	why=trng	[APPLINK] TRNG failed, connection refused
+app.fail	why=no_socket	[APPLINK] no free socket, retry
+app.fail	why=no_memory	[APPLINK] no memory, retry
+app.fail		[APPLINK] {text}
+app.fail	why=chip_reset	[APPLINK];event;chip_reset;socket;dropped;ms;{*}
+app.fail	why=socket_taken	[APPLINK];event;socket_taken;ms;{*}
+app.set	key=save	Save Settings
+app.set	key=wifi	Wifi Setting from phone set
+app.set	key=altitude	[BLE]...Altitude from phone: {alt:int}
+app.set	key=symbol	aprs_pri_sec:{value:char} aprs_symbol:{*}
+app.state	to=hello if=ble	BLE Hello Msg from phone
+app.state	to=hello if=lan	[APPLINK] hello from phone
+app.state	lan=listen	[APPLINK] listening on :{port:int}
+app.state	lan=off why=extudp	[APPLINK] off: ext-UDP is on (RAK: one or the other)
+app.state	lan=on	[APPLINK] on (port {port:int})
+app.state	to=auth if=ble	[BLE] Auth OK
+app.state	to=auth why=no_pin if=ble	[BLE] No PIN configured, accepting hello without authentication
+au.apply	res=refuse why=low_batt	[AU];apply;refuse;battery
+au.fail	why=busy	[AU];apply;abort;busy
+au.fail	what=ble_drop why=timeout	[AU];ble;drop;phone;timeout
+au.fail	what=ble_deinit	[AU];ble;pause;deinit;fail
+au.fail	what=ble_resume	[AU];ble;resume;fail
+au.fail	what=ble_resume why=rings	[AU];ble;resume;fail;rings
+au.fail	what=ble_resume why=guard	[AU];ble;resume;refused;guard
+au.fail	why=no_safeboot	[AU];fail;nosafeboot
+au.fail	why=nvs	[AU];fail;nvs
+au.fail	what=handover why=boot_dio	[AU];handover;blocked;bootloader_dio
+au.fail	what=handover why=old_safeboot	[AU];handover;blocked;old_safeboot
+au.fail	why=boot_dio mode=notify	[AU];refuse;bootloader_dio;mode;notify;renew with the web flasher
+au.fail	why=old_safeboot mode=notify	[AU];refuse;safeboot_too_old;mode;notify;ver;{have:int};need;{min_ver:int}
+au.fail	src=remote why=attempted	[AU];remote;fail;attempted
+au.fail	src=remote why=download	[AU];remote;fail;download
+au.fail	src=remote why=no_record	[AU];remote;fail;norecord
+au.fail	src=remote why=no_stage	[AU];remote;fail;nostage
+au.fail	src=remote why=nvs	[AU];remote;fail;nvs
+au.fail	src=remote why=safeboot	[AU];remote;fail;safeboot
+au.fail	what=update why=no_safeboot	[ERR];update;no safeboot partition
+au.guard	step=retry	[AU];bleguard;chain;retry;{n:int}
+au.guard	to=off why=done	[AU];bleguard;off;done
+au.guard	to=off why=fail	[AU];bleguard;off;fail
+au.guard	to=off why=refused	[AU];bleguard;off;refused
+au.guard	to=off why=watchdog	[AU];bleguard;off;watchdog
+au.guard	to=on	[AU];bleguard;on;phone;{phone:int}
+au.guard	to=on why=due	[AU];bleguard;on;phone;{phone:int};reason;due
+au.heap		[AU];bleguard;cycle;{cycle:int};heap;{heap:int};blk;{blk:int};resume;{resume:int};int;{ifree:int};min;{imin:int};ablk;{ablk:int};abytes;{abytes:int};tasks;{tasks:int};tmr_armed;{tmr:int}
+au.state	step=reboot	[AU];apply;reboot
+au.state	step=verify_reboot	[AU];apply;reboot;verify
+au.state	step=verify	[AU];apply;verify_boot;{ver}
+au.state	step=auto_block why=notify_only	[AU];auto;blocked;notify only
+au.state	step=auto_skip	[AU];auto;skip;{why}
+au.state	step=phone_drop	[AU];ble;drop;phone;ok;ms;{took_ms:int}
+au.state	step=ble_force	[AU];ble;pause;force;phone;{phone:int};heap;{heap:int};blk;{blk:int}
+au.state	step=ble_pause	[AU];ble;pause;heap;{heap:int};blk;{blk:int}
+au.state	step=ble_skip why=phone	[AU];ble;pause;skip;phone
+au.state	step=ble_resume ok=1	[AU];ble;resume;ok
+au.state	step=handover	[AU];handover;{ver}
+au.state	step=notify	[AU];notify;{ver}
+au.state	step=remote_go	[AU];remote;go;{ver}
+au.state	step=remote_wait	[AU];remote;wait;{why}
+au.web		[AU];web;ble;{ble};chain;{chain:int}
+audio.done		[AUDIO];eof;{file}
+audio.fail	why=not_found	[AUDIO]..file {file} not found on SD
+audio.fail	what=i2s why=write	[AUDIO]..i2s_write failed: {err:int}
+audio.fail	what=bus why=busy	[AUDIO];err;bus_busy
+audio.fail	why=connect	[AUDIO];err;connect;{file}
+audio.fail	why=not_found	[AUDIO];err;missing;{file}
+audio.fail	what=bus why=no_mutex	[AUDIO];err;no_bus_mutex
+audio.fail	what=queue why=init	[AUDIO];err;queue
+audio.fail	what=queue why=full	[AUDIO];err;queue_full;{req:int}
+audio.fail	what=task why=init	[AUDIO];err;task
+audio.fail	what=i2s why=init	[AUDIO];i2s;install;fail;{err:int}
+audio.play	kind=cw_start	[AUDIO];play;cw;start
+audio.play	kind=cw	[AUDIO];play;cw;{char:char}
+audio.play	kind=file	[AUDIO];play;file;{file};vol;{vol:int}
+audio.play	kind=msg	[AUDIO];play;msg
+audio.play	kind=start	[AUDIO];play;start
+batt.fail	what=crc why=write	({line:int}) CRC write failed
+batt.fail	what=dm_subclass why=read	({line:int}) DM SelectSubclass for read failed
+batt.fail	what=dm why=read	({line:int}) DM read failed
+batt.fail	what=dm why=write	({line:int}) DM write failed
+batt.fail	what=dm why=update	({line:int}) Data memory update failed
+batt.fail	what=dm why=incomplete	({line:int}) Data memory write incomplete, leaving CFGUPDATE mode
+batt.fail	what=cfg_enter why=cmd	({line:int}) ENTER_CFG_UPDATE command failed
+batt.fail	what=cfg_enter why=mode	({line:int}) Enter CFGUPDATE mode failed, CFG {cfg:int}, SEC {sec:int}
+batt.fail	what=cfg_exit why=mode	({line:int}) Exit CFGUPDATE mode failed
+batt.fail	what=ctrl_status why=read	({line:int}) Failed to get control status
+batt.fail	what=chip why=reset	({line:int}) Failed to reset device
+batt.fail	what=dm why=bad_type	({line:int}) Invalid DM Type
+batt.fail	what=chip_id why=mismatch	({line:int}) Invalid Device Number {devnum:hex} != 0x0220
+batt.fail	what=seal why=sealed	({line:int}) Not in unsealed state
+batt.fail	what=seal why=cmd	({line:int}) Seal failed
+batt.fail	what=param why=size	({line:int}) Parameter size error
+batt.fail	what=op_status why=read	Failed to get operation status
+batt.fail	what=full_access why=cmd	Full access failed {sec:int}
+batt.fail	what=initcomp why=timeout	INITCOMP timeout after reset
+batt.fail	what=seal why=cmd	Seal failed {sec:int}
+batt.fail	what=seal why=read	Seal: operation status read failed
+batt.fail	what=status why=read	Status query failed
+batt.fail	what=unseal why=cmd	Unseal failed {sec:int}
+batt.fail	what=unseal why=read	Unseal: operation status read failed
+batt.fail	what=axp why=not_found	[INIT]...Failed to find AXP power management chip
+batt.pmu	chip=axp192 res=not_found	[INIT]...Failed to find AXP192 power management
+batt.pmu	chip=axp2101 res=not_found	[INIT]...Failed to find AXP2101 power management
+batt.pmu		[INIT]...AXP-Chip-{text}
+batt.pmu	chip=axp192	[INIT]...AXP192 chip
+batt.pmu	chip=axp2101 board=supreme	[INIT]...AXP2101 SUPREME chip
+batt.pmu	chip=axp2101	[INIT]...AXP2101 chip
+batt.probe		[INIT]...ADC_CTRL_PIN probe: high={high:int};low={low:int};-> active {res}
+batt.state	why=bad_config	({line:int}) Incorrect configuration data, reset needed
+batt.state	why=bad_profile	({line:int}) Incorrect profile, reset needed
+batt.state	action=dm_update	({line:int}) Updating data memory
+batt.state	gauge=reprovision why=bad_state	({line:int}) Incorrect state, reset needed
+batt.state	action=boot why=recovered	[BATT]...battery low, recovered: {v:num} V >= {min_v:num} V, booting
+batt.state	action=clear_flag why=no_pack	[BATT]...low battery flag cleared (no pack measured, USB)
+batt.state	action=clear_flag why=not_timer	[BATT]...low battery flag cleared (not a timer wake)
+batt.state	action=sleep_again why=low_batt	[BATT]...low battery {v:num} V < {min_v:num} V, sleeping again
+batt.state	action=sleep why=low_batt	[ERR]...low Voltage Accu > goto deepsleep
+batt.state	action=sleep why=low_batt	[ERR]...low battery {v:num} V < {min_v:num} V for 60 s > deepsleep (timer wake every {wake_min:int} min)
+batt.state		[readBatteryVoltage] {*} ... {v:num} V {pct:int} % max_batt {max_v:num} V
+batt.state		[readBatteryVoltage]...PMU.volt {raw_v} PMU.proz {pct}
+batt.state	why=no_pack	[readBatteryVoltage]...no battery is connected
+ble.adv		[BLE ];adv_restart
+ble.adv		[BLE ];adv_restart;ms;{ms:int};ok;{ok:int}
+ble.drop	why=no_hello	[BLE] Frame dropped: no authenticated hello yet
+ble.drop		[BLE] Frame dropped: {why} len {len:int} msg_len {msg_len:int}
+ble.drop	why=old_link	[BLE] {n:int} phone frame(s) dropped: earlier connection
+ble.drop	why=no_data	[BLE] {n:int} phone frame(s) dropped: no data from the stack
+ble.drop	what=queue why=full	[BLE] {n:int} phone frame(s) dropped: queue full or missing
+ble.drop	what=rx_fifo why=full	[BLE] {n:int} phone write(s) truncated: RX FIFO overflow
+ble.drop	why=too_long	[ERR]...BLE out-buffer to long <{len:int}> <{text}>
+ble.drop	what=ring why=full	[ERR]...BLEComToPhoneRingBuff overflow! {lost:int} unread frame(s) evicted
+ble.fail	why=init	[BLE ]...init failed
+ble.fail	what=queue why=no_memory	[BLE ]...phone queue: no memory, phone frames dropped until next boot
+ble.fail	what=rings why=no_memory	[BLE ]...phone rings: no memory, phone data dropped until next boot
+ble.fail	what=scan_rsp why=too_long	[BLE ]...scan response without callsign: manufacturer data {len:int} bytes > 29
+ble.fail	why=tx_bad	[BLE ];tx_bad;{ms:int};{what}
+ble.fail	why=tx_drop	[BLE ];tx_drop;{ms:int};{what};len{len:int};mtu{mtu:int}
+ble.fail	why=tx_retry	[BLE ];tx_retry;{ms:int};{what};try{try:int};len{len:int}
+ble.fail	why=tx_trunc	[BLE ];tx_trunc;{ms:int};len{len:int};mtu{mtu:int}
+ble.fail	what=queue why=no_memory	[BLE] phone queue not created: phone frames will be dropped
+ble.link	to=up	[BLE ];connect;ms;{ms:int};addr;{addr};itvl;{itvl:num};lat;{latency:int};tmo;{tmo:int};wifi;{wifi:int};msys;{msys:int}
+ble.link		[BLE ];connparams;ms;{ms:int};itvl;{itvl:num};lat;{latency:int};tmo;{tmo:int}
+ble.link		[BLE ];mtu;ms;{ms:int};mtu;{mtu:int}
+ble.passkey		Server PassKeyRequest <{*:int}>
+ble.stat		[BLE ];hoststack;free;{hoststack_free:int}
+ble.stat	what=header	[BLE ];stat;
+ble.state	to=connected	BLE Connected with: {addr}
+ble.state	to=disconnected	BLE disconnected. Reason: 0x{hci:hex}
+ble.state	to=connected	Client connected: {addr} (encrypted: {enc})
+ble.state	to=on	[BLE ]...Device started with BLE-Name <{name}>
+ble.state		[BLE ]...Device-Address <{addr}>
+ble.state	to=adv_off why=user	[BLE ]...advertising off (user switched BLE off, TD-30)
+ble.state	to=off why=build	[BLE ]...disabled (DISABLE_BLE)
+ble.state	to=adv	[BLE ];advertising;started;ms;{ms:int}
+ble.state	to=off why=backstop	[BLE ];backstop;stop;user_off
+ble.state	what=boot to=off why=user	[BLE ];boot;skip;user_off
+ble.state	to=disconnected	[BLE ];disconnect;ms;{ms:int};reason;0x{hci:hex};text;{text};dur;{dur_ms:int};wifi;{wifi:int};msys;{msys:int}
+ble.state	to=disconnected why=edge	[BLE ];edge;down;ms;{ms:int}
+ble.state	enabled=0	[BLE ];enabled;0;stack;down
+ble.state	enabled=1	[BLE ];enabled;1
+ble.state	enabled=1 why=busy	[BLE ];enabled;1;lock;busy
+ble.state	what=resume to=off why=user	[BLE ];resume;skip;user_off
+ble.state	what=name	[INIT]...init helper_string:
+ble.state		[INIT]...init helper_string:{name}
+ble.tx		[BLE ];tx_rc;{ms:int};rc{rc:int};msys{msys:int}
+ble.tx		[BLE] <{ms:int}> {text} lng:{len:int}
+ble.tx	what=write	[LOOP] <{ms:int}> WRITE BLE
+ble.tx		toPhone unread:{unread:int} buff:{text} lng:{len:int}
+clock.cet	res=apply	[CET];apply;why;{why};delta_s;{delta_s:int};src;{src};ms;{ms:int}
+clock.cet	res=drop	[CET];drop;where;{where};age_s;{age_s};trusted;{trusted:int};ms;{ms:int}
+clock.cet	what=gw_rx	[CET];gw_rx;src;{src};age_s;{age_s};trusted;{trusted:int};hop;{hops:int};ms;{ms:int}
+clock.cet	res=hold	[CET];hold;why;band;delta_s;{delta_s:int};src;{src};ms;{ms:int}
+clock.cet	res=hold	[CET];hold;why;rank;by;{by};held_s;{held_s:int};src;{src};ms;{ms:int}
+clock.cet	res=restamp	[CET];restamp;old_age_s;{old_age_s:int};airtime_ms;{airtime_ms:int};ms;{ms:int}
+clock.cet	what=restamp res=skip why=no_src	[CET];restamp;skip;nosrc;rank;{rank:int};ms;{ms:int}
+clock.cet	what=rx	[CET];rx;src;{src};age_s;{age_s};trusted;{trusted:int};hop;{hops:int};path;{path_n:int};ms;{ms:int}
+clock.cet	res=skip why=back	[CET];skip;back_s;{back_s:int};since_s;{since_s:int};quorum;{quorum:int};src;{src};ms;{ms:int}
+clock.cet	res=skip why=bad_payload	[CET];skip;why;bad_payload;src;{src};ms;{ms:int}
+clock.cet	what=tx	[CET];tx;age_s;{age_s};trusted;{trusted:int};wait_ms;{wait_ms:int};prio;{prio:int};ms;{ms:int}
+clock.fail	what=pcf8563 why=not_found	Failed to find PCF8563 - check your wiring!
+clock.fail	what=rtc why=lost_power	[INIT]...RTC lost power, let's set the time!
+clock.fail	what=rtc why=not_found	[INIT]...RTC not found
+clock.fail	what=ntp why=kod	[NTP];kod;ip;{ip}
+clock.fail	what=ntp why=timeout	[NTP];timeout;ip;{ip};fails;{fails:int}
+clock.fail	what=ntp why=tx	[NTP];txfail;ip;{ip};fails;{fails:int}
+clock.ntp	res=fail	TimeClient no update possible --> CPU-Mode
+clock.ntp	res=ok	TimeClient now (UTC):
+clock.ntp	res=ok	TimeClient now (UTC): {utc}
+clock.ntp	res=ok	[NTP];ok;epoch;{epoch:int};rtt;{rtt_ms:int}
+clock.set	src=phone	[BLE] Date <LT>: {local}
+clock.set	src=phone	[BLE] Timestamp from phone (sec) <UTC>: {utc} -> {local}
+clock.set	src=phone res=reject	[BLE] time rejected, RTC unchanged
+clock.set	src=saved	[TIME]...Loaded time persistence: saved_time={saved:int}, mheard_time={mh_time:int}{*}
+clock.set	src=saved	[TIME]...Loaded time persistence: saved_time={saved:int}, msg_time={msg_time:int}
+clock.skip	src=rtc why=format	[RTC]...setrtc rejected, expected d.m.yyyy h:m:s
+clock.skip	src=softser	[SOFTSER]...time stamp reject: <{text}>
+disp.backlight		[TFT];bl;period;{to};level;{level:int};auto;{auto:int};mode;{mode};elev;{elev};day;{day:int};night;{night:int};why;{why}
+disp.fail	what=buffer1 why=no_memory	[INIT] FATAL: LVGL buffer 1 PSRAM allocation failed!
+disp.fail	what=buffer2 why=no_memory	[INIT] FATAL: LVGL buffer 2 PSRAM allocation failed!
+disp.fail	what=decodebuf why=no_memory	[INIT] FATAL: LVGL decodebuffer PSRAM allocation failed!
+disp.fail	why=not_found	[INIT]...Display not found
+disp.fail	what=drawbuf why=no_memory	[INIT]...LVGL draw buffer: FAIL (internal RAM allocation failed too)
+disp.fail	what=drawbuf why=no_psram	[INIT]...LVGL draw buffer: PSRAM allocation failed, falling back to internal RAM
+disp.frame		[OLED];frame;us;{us:int};n;{n:int};page;{page:int};last;{last:int};lines;{lines:int};crc;{crc:hex};skipped;{skipped:int}
+disp.frame	skip=1	[OLED];skip;n;{n:int};crc;{crc:hex};page;{page:int}
+disp.init		[INIT]...2.13" E-Ink BUSY-Probe: idle-Pegel={busy} -> {panel}
+disp.init		[INIT]...2.13" E-Ink Panel -> {panel}
+disp.init		[INIT]...Display type: 0x{id:hex}
+disp.init	what=drawbuf buf=psram	[INIT]...LVGL draw buffer: PSRAM
+disp.init	what=drawbuf buf=internal	[INIT]...LVGL draw buffer: internal
+disp.init		[INIT]...OLED on Wire1 SDA {sda:int} SCL {scl:int}: ack={acked:int} clock={clock:int}
+disp.init	panel=ssd1306	[INIT]...OLED panel is 0.9 inch -> SSD1306
+disp.init	panel=sh1106	[INIT]...OLED panel is 1.3 inch -> SH1106
+disp.init	what=sprite	[TFT];sprite;alloc;{*};{*};free;{*};blk;{*}
+disp.state	to=off why=idle	[TFT];off;ms;{ms:int};idle_ms;{idle_ms:int}
+disp.state	to=on	[TFT];on;ms;{ms:int};was_sleeping;{was_sleeping:int}
+eth.fail	what=dhcp why=timeout	ERROR: DHCP No Answer
+eth.fail	why=no_cable	ERROR: Ethernet cable is not connected ({*}).
+eth.fail	mode=fixip	ERROR: Set to fixed IP!
+eth.fail	why=link_off	Ethernet link OFF - skip DHCP
+eth.fail	why=no_hw	Ethernet shield was not found.
+eth.fail	why=config	Failed to configure Ethernet using FIX/DHCP
+eth.fail	what=dhcp why=fail mode=fallback	[ETH] DHCP failed -> fallback 192.168.4.1
+eth.fail	why=no_ip	[ETH] IP error
+eth.fail	what=drop why=no_hw	[ETH];drop;err;no ETH hardware
+eth.fail	why=no_hw	no ETH hardware found
+eth.reset	why=drop mode=done	[ETH];drop;done;rc;{rc:int};took_ms;{took_ms:int};ip;{has_ip:int};ms;{ms:int}
+eth.reset	why=drop mode=hw	[ETH];drop;force_hw_reset
+eth.reset	why=drop	[ETH];drop;ms;{ms:int}
+eth.reset	why=dhcp_retry	[ETH];event;dhcp_acquire_retry;link;1;ms;{ms:int}
+eth.reset	why=dhcp_fail mode=hw	[ETH];event;hw_reset;reason;dhcp_fail;n;{n:int};ms;{ms:int}
+eth.reset	mode=reapply_begin	[ETH];event;reapply_static;mode;begin;stalled;{stalled:int};gap;1;ip;0;ms;{ms:int}
+eth.reset	mode=reapply_begin	[ETH];event;reapply_static;mode;begin;stalled;{stalled:int};gap;{gap:int};ip;{has_ip:int};ms;{ms:int}
+eth.reset	mode=reapply_hw	[ETH];event;reapply_static;mode;hw_reset;stalled;{stalled:int};ip;{has_ip:int};ms;{ms:int}
+eth.reset	mode=reapply_reopen	[ETH];event;reapply_static;mode;reopen;ip;{has_ip:int};ms;{ms:int}
+eth.reset	mode=reopen_udp	[ETH];event;reopen_udp;ip;{ip};ms;{ms:int}
+eth.reset	why=recovery	[ETH];event;reset;ms;{ms:int}
+eth.reset	why=init mode=fixip	[MAIN] initethETH fix-IP
+eth.reset	why=server_silent mode=dhcp	[MAIN] resetDHCP (retry)
+eth.stat		[ETH];stat;hw;{hw:int};hasip;{has_ip:int};busy;{busy:int};last_got_ip_ms;{last_got_ip_ms:int};stall_ms;{stall_ms:int}
+eth.stat		[ETH];{what};{state};link;{phy_up:int};link_age_s;{link_age_s:int};ip;{ip};dest;{dest};hb_age_s;{hb_age_s:int};got_ip_n;{got_ip_n:int};downs;{downs:int};renews;{renews:int}{*}
+eth.state	what=dns	DNS address:
+eth.state		DNS address: {dns}
+eth.state	what=gateway	Default GW address:
+eth.state		Default GW address: {gw}
+eth.state		Ethernet.localIP(): {ip}
+eth.state	what=ip	My IP address:
+eth.state		My IP address: {ip}
+eth.state	mode=dhcp	[ETH] DHCP IP:
+eth.state	mode=dhcp	[ETH] DHCP IP: {ip}
+eth.state	mode=fixip	[ETH] IP:
+eth.state	mode=fixip	[ETH] IP: {ip}
+eth.state	mode=static	[ETH] STATIC IP:
+eth.state	mode=static	[ETH] STATIC IP: {ip}
+eth.state	what=clear	[ETH];clear;site;{line:int};rc;{rc:int};linkst;{linkst:int};ip;{ip};ms;{ms:int}
+eth.state	what=dhcp	[ETH];event;dhcp;rc;{rc:int};ms;{ms:int}
+eth.state	what=dhcp_late	[ETH];event;dhcp_acquired_late;ms;{ms:int}
+eth.debug	what=got_ip	[ETH];event;got_ip;{ip};ms;{ms:int}
+eth.state	what=link	[ETH];event;link;{link};ip;{has_ip:int};ms;{ms:int}
+ext.aprsis	res=fail	[APRS-IS] fail:{why}
+ext.aprsis	res=ok	[APRS-IS] ok
+ext.aprsis	res=skip	[APRS-IS] skip:{why}
+ext.aprsis	res=warn	[APRS-IS] warning: {why}
+ext.drop	why=pm_filter	[EXT] pm dropped (NoPMOther): src;{src};dst;{dst}
+ext.drop	why=bad_pos	[EXT] pos dropped: src;{src};payload is no valid position
+ext.drop	why=too_long	[EXT] queueExtern: buflen {len:int} > {max:int}, dropped
+ext.drop	why=full	[EXT] queueExtern: ring full, frame dropped (total {total:int})
+ext.drop	why=full	[EXT] {what} ack ring full, status {status:hex} for {msg:hex} dropped ({total:int} on this ring)
+ext.fail	why=parse	[APP]...Error parsing
+ext.fail	why=dns	[EXT] DNS lookup of {host} failed (err {err:int}), will retry
+ext.fail	why=dns	[EXT] DNS lookup of {host} failed, will retry
+ext.fail	why=nul	[EXT] NUL in payload
+ext.fail	why=json	[EXT] deserializeJson() failed: {text}
+ext.fail	why=bad_len	[EXT] invalid lengths dst:{dst_len:int} msg:{len:int}
+ext.fail	why=no_field	[EXT] missing dst/msg
+ext.fail	why=no_wifi	[EXT] no WiFI connection open
+ext.fail	why=too_long	[EXT] oversized datagram drained: {got:int} of {len:int} bytes read
+ext.fail	why=busy	[EXT] socket busy -- UDP port {port:int} not opened, will retry
+ext.fail	what=not_ip why=bad_target	[EXT] target {target} is not an IP address and cannot be resolved here -- set --extudpip to a dotted IP
+ext.fail	what=refused why=bad_target	[EXT] target {target} refused: {text} -- set --extudpip to a host
+ext.fail	what=tele why=real_sensor	[EXT] tele ignored: real sensor hardware detected on this node
+ext.fail	what=tele why=no_field	[EXT] tele missing recognized fields (temp/hum/press/temp2/qnh/gasres/co2)
+ext.fail	why=no_value	[TXML];vt;novalue
+ext.reg	why=no_memory	[EXT] reg: no memory for the reply
+ext.reg		[EXT] reg: {res}
+ext.rx		[EXT] Inc: {text}
+ext.rx		[EXT];rx;len;{len:int};stack_hwm;{stack_hwm:int};ms;{ms:int}
+ext.state		[EXT] URL:{host} to IP:{ip}
+ext.state		[EXT] to IP:{ip}
+ext.state	to=up	[EXT]...now listening at IP {ip}, UDP port {port:int}
+ext.state	what=send	[EXT]...now sending   to IP {ip}, UDP port {port:int}
+ext.state	to=down why=chip_reset	[EXT];event;chip_reset;socket;dropped;ms;{ms:int}
+ext.state	to=up why=chip_reset	[EXT];event;reopened_after_chip_reset;ms;{ms:int}
+ext.tele		[EXT] tele accepted: temp={temp:num} hum={hum:num} press={press:num} temp2={temp2:num} qnh={qnh:num} gasres={gasres:num} co2={co2:num}
+ext.tele	beacon=deferred	[EXT] tele: position beacon deferred (60 s spacing)
+ext.tx	kind=ack	[EXT] Ack-Out: {text} Len: {len:int}
+ext.tx	kind=out	[EXT] Out: {text}
+ext.tx	kind=reg	[EXT] Reg-Out: {text} Len: {len:int}
+ext.tx	kind=tele	[EXT] Tele-Out: {text}
+ext.tx		[EXT];tx;len;{len:int};stack_hwm;{stack_hwm:int};ms;{ms:int}
+flash.clear		[INIT]...FLASH #entries {n:int} after clear
+flash.clear	why=layout	[INIT]...FLASH cleared, Settings-Layout {old_layout:int} -> {layout:int}
+flash.clear		[SETST];flash_reset;done;wrote_defaults={ok:int}
+flash.clear	step=begin	[SETST];flash_reset;enter
+flash.clear	why=fallback	[SETST];flash_reset;fallback_format;legacy_removed={legacy:int};keyed_removed={keyed:int};rmnodes_removed={rmnodes:int};wrote_defaults={defaults:int}
+flash.clear	why=bad_marker	[SETST];flash_reset_reason;invalid_marker_or_size;stored_size={size:int};expected={expect:int}
+flash.clear	why=no_file	[SETST];flash_reset_reason;legacy_file_missing
+flash.clear	why=old_marker	[SETST];flash_reset_reason;precompat_marker
+flash.fail	what=node_alt why=busy	[FLASH]...save_node_alt() REFUSED: init_flash() load still in progress -- NVS not touched
+flash.fail	what=position why=busy	[FLASH]...save_position() REFUSED: init_flash() load still in progress -- NVS not touched
+flash.fail	what=settings why=busy	[FLASH]...save_settings() REFUSED: init_flash() load still in progress -- NVS not touched
+flash.fail	what=rmnodes why=wipe	[RMNODES];wipe_failed
+flash.fail	what=rmnodes why=open	[RMNODES];write;begin_failed
+flash.fail	what=rmnodes why=short	[RMNODES];write;short;requested;{wanted:int};written;{written:int}
+flash.fail	what=counters why=write	[SETST];counters;load_writeback;failed
+flash.fail	what=counters why=open	[SETST];counters;namespace_open;failed
+flash.fail	what=counters why=full	[SETST];counters;save;overflow
+flash.fail	what=settings why=load_memory	[SETST];load;malloc_failed;cap={cap:int}
+flash.fail	what=settings why=read	[SETST];load;read_failed
+flash.fail	what=settings why=migration	[SETST];path;legacy_migration_failed
+flash.fail	what=settings why=sanity	[SETST];path;sanity_gate_rejected;read_ok={read_ok:int};fields_set={fields:int};unknown_keys={unknown:int};malformed_lines={bad:int};node_call_empty={call_empty:int}
+flash.fail	what=store why=remove	[SETST];reset;remove_failed;file=store
+flash.fail	what=store_tmp why=remove	[SETST];reset;remove_failed;file=store_tmp
+flash.fail	what=settings why=no_memory	[SETST];save;fail;malloc_failed;cap={cap:int}
+flash.fail	what=settings why=nvs_open	[SETST];save;fail;nvs_open
+flash.fail	what=settings why=nvs_write	[SETST];save;fail;nvs_write;{n:int}
+flash.fail	what=settings why=full	[SETST];save;fail;overflow;cap={cap:int}
+flash.fail	what=settings why=rename_twice	[SETST];save;fail;rename_failed_twice;bytes={bytes:int}
+flash.fail	what=settings why=write	[SETST];save;fail;write_failed;bytes={bytes:int}
+flash.save	why=rename	[SETST];save;rename_failed;bytes={bytes:int}
+flash.save	why=rename_false	[SETST];save;rename_false_negative;bytes={bytes:int}
+flash.save	why=rename_retry	[SETST];save;rename_retry_ok;bytes={bytes:int}
+flash.fix	field=autoupd old=0 new=1	[AU];migrate;off;notify
+flash.fix	field=beep_gpio new=off	[BEEP] stored gpio {gpio:int} not usable for the {*} on this board, output off
+flash.fix	why=clamp	[CFG];clamp;{field};{old};{new}
+flash.fix	why=no_end	[FLASH]...sanitized {field}: terminator missing
+flash.fix	why=string	[FLASH]...sanitized {field}: {old} -> {new}
+flash.fix	why=locked	[FLASH]...{n:int} locked/range setting(s) normalised
+flash.fix	why=range	[FLASH]...{n:int} setting(s) out of range, reset to default
+flash.fix	why=corrected	[FLASH]...{n:int} setting(s), {strings:int} string(s) corrected
+flash.fix	field=gpio	[FLASH]...{name} gpio {gpio:int} forbidden on this board, reset to default
+flash.fix	field=call	[INIT]...Call <{old}> -> <{new}> (SSID kanonisch)
+flash.fix	field=wind_gpio new=off	[WIND]...gpio {gpio:int} forbidden on this board, reset to off
+flash.fs		[SETST];fs;{op};file;{file};{size:int}
+flash.fs	why=root_read	[SETST];fs;{op};root_unreadable
+flash.fs		[SETST];fs;{op};total;files;{files:int};dirs;{dirs:int};bytes;{bytes:int};content_blocks;{blocks:int};of;{max:int};not_entered;{skipped:int}
+flash.load	store=keyed	[SETST];path;keyed;fields_set={fields:int};unknown_keys={unknown:int};malformed_lines={bad:int};lines_total={lines:int}
+flash.load	store=no_keyed	[SETST];path;keyed_absent
+flash.load	store=migrated	[SETST];path;legacy_migrated
+flash.load	store=rewritten	[SETST];path;legacy_rewritten
+gps.detect	what=l76k why=init_ok	L76K GNSS init succeeded, using L76K GNSS Module
+gps.detect	what=pins	[GPS ]...Init GPIO RX={*} TX={*}
+gps.detect	what=l76k why=test_ok	[GPS ]...L76K GNSS erfolgreich getestet
+gps.detect	what=l76k why=found	[GPS ]...L76K erkannt
+gps.detect	what=pins why=swapped	[GPS ]...Modul auf RX={*} TX={*} gefunden -- bitte Draehte tauschen, Standard ist RX={*} TX={*}
+gps.detect	what=ublox why=connected	[GPS ]...UBLOX connected
+gps.detect	what=ublox why=found	[GPS ]...UBLOX erkannt
+gps.detect	what=baud	[GPS ]...erkannte Baudrate: {baud:int}
+gps.detect	what=nmea why=found	[GPS ]...found with {baud:int} baud ({*} chars, NMEA-Pruefsumme gueltig, {*} ms)
+gps.detect	what=pins why=retry	[GPS ]...nichts auf RX={*} TX={*}, zweiter Versuch auf RX={*} TX={*} (Belegung bis 4.35d)
+gps.detect	what=l76k why=setup	[GPS ]...set L76K GNSS
+gps.detect	what=ublox why=setup	[GPS ]...set UBLOX
+gps.detect	what=l76k why=fix	[GPS ]...set fix to L76K
+gps.detect	what=ublox why=fix	[GPS ]...set fix to UBLOX
+gps.detect	what=version	[GPS_VER] {text}
+gps.fail	why=connect	GPS Connect failed~!
+gps.fail	what=l76k why=timeout	Get L76K timeout!
+gps.fail	why=no_answer what=wiring	No GPS detected: check wiring.
+gps.fail	what=nmea_stop why=timeout	Wait L76K stop NMEA timeout!
+gps.fail	why=no_nmea	[GPS ]...keine gueltige NMEA-Sequenz auf {n:int} Baudraten ({*} ms)
+gps.fail	why=no_answer	[GPS ]...no L76K/UBLOX answer, UBLOX default setup
+gps.fail	what=detect why=timeout	[GPS_ERR] Erkennung fehlgeschlagen (Timeout oder kein Signal)
+gps.fail	why=unknown	[GPS_ERR] unbekanntes GPS Modul
+gps.fail	what=ublox_stop why=timeout	[GPS_ERR] wait stop NMEA timeout!
+gps.fix	what=date	/ Date:
+gps.fix	what=date_time	Date/Time:
+gps.state	what=invalid	INVALID
+gps.fix	what=location	Location:
+gps.fix	what=sats	Satellites:
+gps.fix	what=speed	Speed:
+gps.state	what=valid	VALID
+gps.fix	what=time	[GPS ]...Time <UTC>:
+gps.fix		[GPS ]...Time <UTC>: {utc} / Date: {date}
+gps.debug		[GPS ]...alt converged: {alt:int} m ({text}
+gps.debug		[GPS ]...alt fused: {alt:num} m ({*}
+gps.fix		[GPS ]...fix:{fix} sat:{sats:int} hdop:{hdop:num}
+gps.fix		[GPS ]...position  : lat:{lat:num} lon:{lon:num} alt:{alt:num}
+gps.debug		[GPS ]pos raw:{raw_lat:num},{raw_lon:num} kf:{kf_lat:num},{kf_lon:num} held:{lat:num},{lon:num} hdop:{hdop:num} sig:{sig_m:num} rej:{rej:int} spd:{spd_ms:num} crs:{heading:num} st:{mode} nm:{n_moving:int}
+gps.debug		[GPS ]pos raw:{text}
+gps.debug		newData:{text}
+gps.power	to=off	[GPS];power;off;{how}
+gps.power	rail=aldo3	[GPS];rail;ALDO3;{on:int}
+gps.power	rail=ldo3	[GPS];rail;LDO3;{on:int}
+gps.reject	why=range	[GPS ]...reject: lat:{lat:num} lon:{lon:num} date:{date} n:{n:int}
+gps.reject	why=range	[GPS ]...reject: {*}
+gw.conf		[CONF] Call:{call} Short:{short} set from server
+gw.fail	why=bad_call	[CONF] ignored: callsign <{call}> from server not valid
+gw.fail	why=malformed	[CONF] ignored: malformed frame
+gw.fail	why=bad_size	[CONF] ignored: size {size:int} out of bounds
+gw.fail	why=source	[CONF] ignored: source {ip} does not match gateway server {host}
+gw.fail	why=server_table	[WIFI]...gw_servers table error, no server lookup
+gw.hold		[GW];hold;{text}
+gw.keep		[GW];keep;tx;ok;{ok:int};ms;{ms:int}
+gw.keep		[KEEP]...{text}
+gw.debug	dir=down	RX-UDP Check-payload ({len:int}):{type:byte}
+gw.debug	dir=down	RX-UDP Source-Path:{path}
+gw.debug	dir=up	[DATA]...{text}
+gw.pkt	why=too_long	[GW] frame too long for LoRa, not queued
+gw.pkt	why=own_echo	[GW] own msg reflected, not queued
+gw.pkt	dir=down	[LOG] GWI x{msg:hex} {type} H{hop:hex} from={src} t={ms:int}
+gw.pkt	dir=up	[LOG] GWU x{msg:hex} {type} H{hop:hex} t={ms:int}
+gw.pkt	dir=up	[NEW-UDP]...{text}
+gw.rx	kind=BEAT	[BEAT] Heartbeat from server
+gw.rx	kind=BEAT	[BEAT]...Heartbeat from server received
+gw.rx	kind=CONF	[CONF] received from server
+gw.rx	kind=OTHER	[ERROR] Received udp message without indicator
+gw.rx	kind=GATE	[GATE] Received a LoRa packet to transmit
+gw.rx	kind=BEAT	[GW];rx;type;BEAT;len;{len:int};ms;{ms:int}
+gw.rx	kind=CONF	[GW];rx;type;CONF;len;{len:int};ms;{ms:int}
+gw.rx	kind=OTHER	[GW];rx;type;OTHER;len;{len:int};ms;{ms:int}
+gw.rx		[GW];rx;type;{kind};len;{len:int};ms;{ms:int}
+gw.server		[GW];srv;{server};host;{host};path;{net};ms;{ms:int}
+gw.server	what=srvip	[SRVIP];{ip};applied
+gw.server	why=lb_bad	[UDP-DEST] LB not usable, using OE:
+gw.server	why=lb_bad	[WIFI]...GW LB not usable ({text}), using OE
+gw.server	what=dest	[WIFI]...GW {server} {net} UDP-DEST {host} NTP-DEST {ntp}
+gw.state		[GW];announce;{role}
+gw.state		[GW];port;{port:int};ms;{ms:int}
+gw.state	res=cleared	[GW];reg;cleared;call
+gw.state	res=fail	[GW];reg;failed
+gw.state	to=up	[UDP_ETH]...UDP init successful - Port:
+gw.state	to=up	[UDP_ETH]...UDP init successful - Port:{port:int}
+hey.shot	state=resumed	[HEY];shot;resumed;suppressed;{suppressed:int}
+hey.shot	state=suppressed	[HEY];shot;suppressed;since_ms;{since_ms:int};min_ms;{min_ms:int}
+hey.trickle	action=send	[MC-TRICKLE] SEND consistent={consistent:int}<k={k:int} interval={interval_ms:int}ms neighbors={neighbors:int}
+hey.trickle	action=suppress	[MC-TRICKLE] SUPPRESS consistent={consistent:int} interval={interval_ms:int}ms
+hey.trickle	action=suppress	[MC-TRICKLE] SUPPRESS consistent={consistent:int}>=k={k:int} interval={interval_ms:int}ms neighbors={neighbors:int}
+hey.trickle	action=reset	[MC-TRICKLE] TOPO_CHANGE neighbors={old_neighbors:int}->{neighbors:int} interval_reset={interval_ms:int}ms
+instr.clock_set		[CLOCK];set;src;{src};old;{old_s:int};new;{new_s:int};delta_ms;{delta_ms:int}
+instr.clock_stat		[CLOCK];stat;epoch;{epoch:int};ms;{ms:int};ticks;{ticks:int};late_sum_ms;{late_sum_ms:int};late_max_ms;{late_max_ms:int};lost_ms;{lost_ms:int};src;{src}
+instr.disp_clock	action=draw	[DISPCLK];draw;hms;{hms};type;{model:int}
+instr.disp_clock	action=skip	[DISPCLK];skip;{why}
+instr.frame	why=dropped	[MC-TEST] CAPTURE_DROPPED n={dropped:int}{*}
+instr.frame	dir=rx	[MC-TEST] RX_FRAME len={len:int} rssi={rssi:int} snr={snr:int} hex={hex}
+instr.frame	dir=tx	[MC-TEST] TX_FRAME len={len:int} hex={hex}
+instr.heap		[INSTR-HEAP];up_s;{up_s:int};ifree;{ifree:int};imin;{imin:int};iblk;{iblk:int};dfree;{dfree:int};dblk;{dblk:int};pfree;{pfree:int};pblk;{pblk:int};afail;{afail:int};afsz;{afsz:int};afcaps;{afcaps:hex};affn;{affn};pmsgs;{pmsgs:int};tabs;{tabs:int};tabmsgs;{tabmsgs:int};wifi;{wifi:int};rssi;{rssi:int};ps;{ps:int}
+instr.heap		[INSTR-HEAP];up_s;{up_s:int};ifree;{ifree:int};imin;{imin:int};iblk;{iblk:int};dfree;{dfree:int};dblk;{dblk:int};pfree;{pfree:int};pblk;{pblk:int};afail;{afail:int};afsz;{afsz:int};afcaps;{afcaps:hex};affn;{affn};wifi;{wifi:int};rssi;{rssi:int};ps;{ps:int}
+instr.heap_step		[INSTR-STEP];t_ms;{at_ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};task;{task};site;{site};size;{size:int};op;{op};own;{own}
+instr.heap_step		[INSTR-STEP];t_ms;{at_ms:int};dir;{step};ifree;{ifree:int};iblk;{iblk:int};{*}
+instr.loop_gap		[INSTR-LOOP] gap ms {gap_ms:int} in {in} section_ms {section_ms:int} sections_ms {sections_ms:int}
+instr.loop_gap		[INSTR-LOOP];gap;ms;{gap_ms:int};in;{in};section_ms;{section_ms:int};sections_ms;{sections_ms:int}
+instr.loratx		[INJ];loratx;done;{done:int}/{total:int}
+instr.loratx		[INJ];loratx;q;{q:int};id;{msg:hex}
+instr.onrx		[INS] ONRX seq={seq:int} total_us={total_us:int} print_us={print_us:int} bytes={bytes:int} len={len:int} irq_to_read_us={irq_us:int} ph={text} uart_us={uart_us:int} tcp_us={tcp_us:int} lost={lost:int} txbuf={txbuf:int}/{ok:int}
+instr.onrx_ready		[INS] ONRX_READY
+instr.onrx_ready		[INS] UARTTXBUF bytes={txbuf:int} ok={ok:int}
+instr.prev_boot	valid=0	[INSTR-PREV];valid;0
+instr.prev_boot	valid=1	[INSTR-PREV];valid;1;gaps;{gaps:int};loop_max_us;{loop_max_us:int};loop_n;{loop_n:int};up_ms;{up_ms:int};threshold_ms;{threshold_ms:int};worst_ms;{worst_ms:int};in;{in}
+instr.raw_tx		[INJ];raw;len;{len:int};res;{rc:int}
+instr.redraw	what=dropped	[REDRAW];dropped;{n:int}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};bt;{bt};name;{name}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};bt;{bt}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex};name;{name}
+instr.redraw		[REDRAW];ms;{ms:int};obj;0x{obj:hex};cls;{cls};area;{x1:int};{y1:int};{x2:int};{y2:int};ra;0x{ra:hex}
+instr.refr	what=start	[REFRSTART];ms;{ms:int};areas;{n:int}
+instr.refr	what=done	[REFR];ms;{ms:int};px;{px:int};t_ms;{took_ms:int}
+instr.relay_noise		[INS] RELAYNOISE pen_ms 0:{n0:int} 1-1500:{n1:int} 1501-3000:{n2:int} 3001-4499:{n3:int} 4500+:{n4:int} per 5min
+instr.sensor		[SENS];read_ms;{name};{took_ms:int}
+instr.spi	what=clobber	[SPITRACE];clobber;user;{user:hex};ctrl;{ctrl:hex};clock;{clk:hex};chg;{chg}
+instr.spi	what=clobber	[SPITRACE];clobber;user;{*};ctrl;{*};clock;{*};chg;{text}
+instr.spi	what=flush	[SPITRACE];flush;{seq:int};users;T{tft_n:int},S{sd_n:int},L{lora_n:int};user;{user:hex};ctrl;{ctrl:hex};clock;{clk:hex};chg;{chg}
+instr.spi	what=flush	[SPITRACE];flush;{*};users;T{*},S{*},L{*};user;{*};ctrl;{*};clock;{*};chg;{text}
+instr.wdt_fail		[INSTR-HW];wdt_reset;err;{rc:int}
+io.analog	why=default	[ANALOG] GPIO not set, using board default GPIO {gpio:int} (--analog gpio N to change)
+io.console	why=auth	[CON ]...Authentication failed.
+io.console	what=auth_ok	[CON ]...Client authenticated on port {port:int}. free heap={free:int}
+io.console	what=disconnect	[CON ]...Client disconnected. free heap={free:int}
+io.console	what=start	[CON ]...Console started on port {port:int}
+io.console	what=stop why=dropped	[CON ]...Console stopped, session dropped.
+io.console	what=stop why=hmac	[CON ]...HMAC console stopped.
+io.console	what=reject why=busy	[CON ]...Rejected: auth already in progress
+io.console	what=drop why=slot_taken	[CON ]...Silent handshake peer dropped, slot taken over
+io.console	why=trng	[CON ]...TRNG failed, connection refused.
+io.console	why=accept	[CON ]...accept() error: errno={err:int}
+io.console	why=bind	[CON ]...bind/listen failed.
+io.console	why=socket	[CON ]...socket() failed.
+io.console	why=task	[CON ]...xTaskCreate failed: {rc:int}
+io.fail	what=mcp23017 why=not_found	[INIT]...MCP23017 not found
+io.softser	what=query why=busy	[APP]...last query running {n:int}
+io.softser		[INIT]...SOFTSER RX:{rx_pin:int} TX:{tx_pin:int} BAUD:{baud:int}
+io.softser	what=query why=rx_busy	[SOFTSER]...query deferred, receive still active
+io.softser	what=rx why=full	[SOFTSER]...rx overflow, {lost:int} bytes dropped
+io.softser	what=buf	strSOFTSER_BUF>>{text}<<
+io.softser	what=write	writeSOFTSER...<{text}>
+io.state	what=bits	MCP23017 BITS: {value}
+io.state	what=mcp_set	[INIT]...MCP23017 set [{io_dir:hex}] out[{out:hex}]
+kiss.fail	why=bind	[KISS]...bind/listen failed — retry in 30s
+kiss.fail	why=socket	[KISS]...socket() failed — retry in 30s
+kiss.reject	why=tx_off	[KISS] TX frame ignored (--kiss tx off)
+kiss.reject	why=ctrl_pid	[KISS] TX rejected: ctrl/pid {*}
+kiss.reject	why=rate_limit	[KISS] TX rejected: inject rate limit
+kiss.reject	why=bad_src	[KISS] TX rejected: src '{src}' != node '{*}
+kiss.reject	why=bad_type	[KISS] inbound payload type '{type:char}' not supported
+kiss.reject		[MC-DBG] [KISS] TX throttled: {why} wait={wait_s:int}s
+kiss.state	auth=0 why=no_pw	[KISS] auth bit cleared: no node password
+kiss.state	to=auth	[KISS]...client authenticated
+kiss.state	to=connected	[KISS]...client connected ({ip})
+kiss.state	to=up	[KISS]...server started on port {port:int}{text}
+kiss.state	to=down	[KISS]...server stopped
+kiss.state		[KISS]...{text}
+kiss.tx	kind=ack	[KISS] ack {num:int} -> {text} for {dst}
+kiss.tx	kind=msg	[KISS] inject msg as {src}: {text}
+kiss.tx	kind=pos	[KISS] inject pos as {src}: {text}
+kiss.tx		[KISS] inject {kind} as {src} -> {dst} #{num:int}
+mc5.app_tx	res=return	[MC5];app;return;{why}
+mc5.app_tx		[MC5];app;tx;len;{len:int};air;{air:int};hex;{hex}
+mc5.drop	why=bad_rx	[MC5];rxbad;len;{len:int};err;{err:int};hex;{hex}
+mc5.drop	what=skip	[MC5];skip;id;{msg:hex};why;{why}
+mc5.fail	why=scan_profile	[MC5];scan;profile;fail
+mc5.fail	why=send	[MC5];sendtext;err;{rc:int};sent;{sent:int}
+mc5.route	dir=rx	[MC5];route;id;{msg:hex};rx;type;{mtype:int};targeted;{targeted:int};hop;{hops:int};relays;{relays:int};res;{res}
+mc5.route	dir=tx	[MC5];route;id;{msg:hex};tx;err;{err:int}
+mc5.route	dir=tx	[MC5];route;id;{msg:hex};tx;type;{mtype:int};targeted;{targeted:int};hop;{hops:int};relays;{relays:int}
+mc5.rx	res=drop why=route	[MC5];rx4;id;{msg:hex};res;drop;why;route
+mc5.rx	res=drop	[MC5];rx4;id;{msg:hex};res;drop;why;{why}
+mc5.rx	res=ext	[MC5];rx4;id;{msg:hex};res;ext;type;{mtype:int}
+mc5.rx	res=handed	[MC5];rx4;id;{msg:hex};res;handed;len4;{len4:int};relays;{relays:int};unknown;{unknown:int};gap;{gap:int};hn_dropped;{hn_dropped:int};sender;{sender}
+mc5.rx	res=targeted	[MC5];rx4;id;{msg:hex};res;targeted;relays;{relays:int}
+mc5.rx		[MC5];rx;id;{msg:hex};len;{len:int};rssi;{rssi:int};snr;{snr:int};hex;{hex}
+mc5.tx		[MC5];tx;id;{msg:hex};len4;{len4:int};len5;{len5:int};wait;{wait:int};hex;{hex}
+mc5.tx_end	res=error	[MC5];app;end;error;len;{len:int}
+mc5.tx_end		[MC5];app;end;{res};len;{len:int}
+msg.ack	by=lora_gw	ACK from LoRa GW {flags:hex} {msg:hex} {*} {*}
+msg.ack	by=phone	ACK to Phone  {*} {msg:hex} {status:hex} {*}
+msg.ack		[ACK-MSGID] ack_msg_id:{msg:hex}
+msg.ack	by=udp	[UDP-MSGID] ack_msg_id:{msg:hex} ACK...{status:hex}
+msg.dm_stat		[LOG] DM sent={sent:int} echo={echo:int} gwack={gwack:int} ack={acks:int} giveup={giveup:int} giveuph={giveuph:int} att={att:int} reack={reack:int}/{reack_lim:int} rtt={rtt} ring=enq:{enq:int} ovw:{ovw:int}
+msg.dup		[DMDUP] from {src} nnn:{num:int}
+msg.dup	limited=1	[REACK-LIMIT] dup from {src} nnn:{num:int}
+msg.dup	reack=1	[REACK] dup from {src} nnn:{num:int}
+msg.emc_cap	why=cap	[EMC];cap;{src}
+msg.held		[HELD] by {by} nnn:{num:int}
+msg.mbox		[LOG] MBOX mode={mode} used={used:int}/{size:int} act={active:int}/20 stored={stored:int} refr={refr:int} deliv={deliv:int} ack={acks:int} dropt={dropt:int} dropc={dropc:int} drops={drops:int} peer={peers:int} blk={blk:int} sto={sto:int}/{sto_size:int} tomb={tomb:int}
+msg.mcp	res=ok	[MCP] key:{*} command: {cmd:char}{port:int} {to}
+msg.mcp	res=fail why=no_cmd	[MCP] no command recognized
+msg.mcp	res=fail why=bad_key	[MCP] wrong keyword
+msg.mcp	res=fail why=bad_seq	[MCP] wrong lfd:{*}
+msg.mcp	res=fail why=bad_switch	[MCP] wrong switch number
+msg.ping	res=fail	[PING]...FAILED Ping to {call}
+msg.ping	why=bad_target	[PING]...invalid target {target}, ping not sent
+msg.ping	why=full	[PING]...not queued: TX ring refused the frame
+msg.ping	res=send	[PING]...send Ping to {call}
+msg.ping	kind=ping why=track_mode	[PING]...suppressed: TRACK mode active (--track off to ping)
+msg.ping		[PING]...{res} Ping to {call} <{n:int}>
+msg.ping	kind=pong	[PONG] from:{call} <{msg}> rssi:{rssi:int} snr:{snr:int}
+msg.ping	res=no_pong	[PONG]...fail from {call}
+msg.ping	kind=pong why=track_mode	[PONG]...suppressed: TRACK mode active
+msg.send_fail	why=own_all	[ERROR]...DM to own-all not allowed
+msg.send_fail	why=no_target	[ERROR]...{{ping}} needs a callsign target
+msg.send_fail	why=tx res=err	[LT];tx;err;{rc:int};sent;{sent:int};of;{parts:int}
+msg.send_ok		[LT];tx;first;{num:int};parts;{parts:int}
+msg.send_fail	why=too_long	[MC] text too long for {hops:int} hops: frame {frame:int} + reserve {reserve:int} > {max:int}, not sent
+msg.send_fail	why=too_long	[MC] text too long: {len:int} > {max:int}, not sent
+msg.send_fail	why=bad_len	sendMessage wrong text length:{len:int}
+msg.status	what=new	[MSGSTAT];{msg:hex};new
+msg.status		[MSGSTAT];{msg:hex};{code:int};{found:int}
+msg.store		[STOR];tx;calls;{calls:int};chunks;{chunks:int}
+pos.invalid	what=symbol why=switch	Auto-Symbol switch to '{symbol:char}'
+pos.invalid	why=encode	[APRS] Error PositionToAPRS
+pos.invalid	what=compressed why=encode	[APRS] Error encodeLoRaAPRScompressed
+pos.rate		[POSINFO]...RATE:{rate:int}
+pos.rate	why=stationary	[POSINFO]...STATIONARY (Speed {speed:num}, Dist {dist:num}) --> RATE:{rate:int}
+pos.rate	why=drift	[POSINFO]...Stationary -> Suppressing drift (Rate: {rate:int}s)
+pos.rate	why=wifi_drift	[POSINFO]...WiFi connected & Stationary -> Suppressing drift (Rate: {rate:int})
+pos.rate	what=calc	[POSINFO]...dir:{heading:num}° dist:{dist:num} speed:{speed:num} intervall:{rate:num}
+pos.rate	why=fast	[POSINFO]...speed:{speed:num} -> fast rate:{rate:int}
+pos.send		[POS]...sendPostion initialized F:{initial:int} S:{shot:int}
+pos.shot	why=turn	[POSINFO]...one-shot set - direction_diff:{diff:int} (thresh:{thresh:int}) last_lat:{last_lat:num} last_lon:{last_lon:num}
+pos.shot	why=distance	[POSINFO]...one-shot set - distance > {thresh:num}m ({dist:num})
+pos.shot	state=resumed	[POS];shot;resumed;suppressed;{suppressed:int}
+pos.shot	state=suppressed	[POS];shot;suppressed;since_ms;{since_ms:int};min_ms;{min_ms:int}
+pos.track_on		[INIT]...
+radio.cad	res=scan	[CHECK] radio.scanChannel() / {*}[MC-DBG] CAD_SCAN result={rc:int}
+radio.cad	res=busy app=1	[MC-DBG] CAD_BUSY app
+radio.cad	res=busy	[MC-DBG] CAD_BUSY attempt={attempt:int} next_timeout={next_ms:int}
+radio.cad	res=busy_first	[MC-DBG] CAD_BUSY_1 attempt={attempt:int}, double-check...
+radio.cad	res=busy	[MC-DBG] CAD_BUSY_MC{prof:int} no double-check
+radio.cad	res=false_positive	[MC-DBG] CAD_FALSE_POSITIVE
+radio.cad	res=free	[MC-DBG] CAD_FREE attempt={attempt:int}
+radio.cad	res=free_no_tx	[MC-DBG] CAD_FREE_NO_TX restoring RX
+radio.cad	res=profile	[MC-DBG] CAD_PROF={prof:int}
+radio.cad	res=timeout	[MC-DBG] CAD_SAFETY_TIMEOUT
+radio.cad	res=scan	[MC-DBG] CAD_SCAN result={rc:int}
+radio.cad	res=scan	[MC-DBG] CAD_SCAN result={rc:int} prof=5 app
+radio.cad	res=scan	[MC-DBG] CAD_SCAN result={rc:int} prof={prof:int}
+radio.cad	res=recheck	[MC-DBG] CAD_STALE_RECHECK age_us={age_us:int}
+radio.cad	from=TX_PREPARE to=IDLE	[MC-SM] TX_PREPARE -> IDLE rc={rc:int}
+radio.config		[BRD]...SyncWord = {sync:hex}
+radio.config		[FAKETEC]...LoRa SyncWord = {sync:hex}
+radio.config		[INIT]...Radio-Sync: {sync:hex}
+radio.config	chip=llcc68	[LoRa]...LLCC68 chip
+radio.config		[LoRa]...PREAMBLE: {preamble:int} symbols
+radio.config		[LoRa]...RF_BANDWIDTH: {bw:num} kHz
+radio.config		[LoRa]...RF_CR: 4/{cr:int}
+radio.config		[LoRa]...RF_FREQUENCY: {freq:num} MHz
+radio.config		[LoRa]...RF_FREQUENCY: {freq:num} kHz
+radio.config		[LoRa]...RF_FREQUENCY: {freq:num} {*} MHz
+radio.config		[LoRa]...RF_POWER: {power:int} dBm
+radio.config		[LoRa]...RF_SF: {sf:int}
+radio.config		[LoRa]...RX_BOOSTED_GAIN: {boost:int}
+radio.config	chip=sx1262_e290	[LoRa]...SX1262 E290 chip
+radio.config	chip=sx1262_v3	[LoRa]...SX1262 V3 chip
+radio.config	chip=sx1262_v4	[LoRa]...SX1262 V4 chip (with PA)
+radio.config	chip=sx1262	[LoRa]...SX1262 chip
+radio.config	chip=sx1268_v3	[LoRa]...SX1268 V3 chip
+radio.config	chip=sx1268	[LoRa]...SX1268 chip
+radio.config	chip=sx1276	[LoRa]...SX1276 Chip
+radio.config		[LoRa]...TX power capped: set {set_dbm:int} dBm -> {out_dbm:int} dBm (supply {v:num} V)
+radio.config		[LoRa]...{chip:slug} Chip Initializing ... {*}
+radio.config		[LoRa]...{chip:slug} chip Initializing ... {*}
+radio.config_fail	what=boosted_gain why=unavailable	Boosted Gain is not available for this module!
+radio.config_fail	what=dio2 why=set_failed	Failed to set DIO2 as RF switch!
+radio.config_fail	what=crc why=invalid action=restart	Selected CRC is invalid for this module!
+radio.config_fail	what=tcxo why=invalid	Selected TCXO voltage is invalid for this module!
+radio.config_fail	what=bw why=invalid	Selected bandwidth is invalid for this module!
+radio.config_fail	what=cr why=invalid	Selected coding rate is invalid for this module!
+radio.config_fail	what=current_limit why=invalid action=restart	Selected current limit is invalid for this module!
+radio.config_fail	what=freq why=invalid	Selected frequency is invalid for this module!
+radio.config_fail	what=gain why=invalid	Selected gain is invalid for this module!
+radio.config_fail	what=power why=invalid	Selected output power is invalid for this module!
+radio.config_fail	what=preamble why=invalid	Selected preamble length is invalid for this module!
+radio.config_fail	what=sf why=invalid	Selected spreading factor is invalid for this module!
+radio.config_fail	what=sync why=set_failed	Unable to set sync word!
+radio.config_fail	what=extradio why=unmappable	[EXTRADIO] disabled: active radio config could not be mapped
+radio.config_fail	what=extradio why=no_host	[EXTRADIO] disabled: no bridge host/port provisioned
+radio.config_fail	what=extradio why=unmappable action=stop	[EXTRADIO] runtime radio config unmappable; transport stopped
+radio.config_fail	action=restart	[LoRa] radio config failed, restarting
+radio.config_fail	what=spectrum why=init	[LoRa] spectrum re-init failed rc={rc:int} step=rx
+radio.config_fail	what=spectrum	[LoRa] spectrum re-init failed rc={rc:int} step={step}
+radio.config_fail	what=dio2 why=config	[LoRa]...DIO2 RF switch configuration failed
+radio.config_fail	what=freq why=out_of_band	[LoRa]...SAT Only Frequency out of Band
+radio.config_fail	what=tcxo why=set_failed	[LoRa]...TCXO 1.8V konnte nicht gesetzt werden
+radio.config_fail	what=power why=reapply	[LoRa]...TX power re-apply failed (invalid output power)
+radio.config_fail	what=init	failed, code
+radio.csma	what=aged	[MC-DBG] CSMA_AGED slot={slot:int} age={age:int} stage={stage:int} hold={hold:int} ack={is_ack:int}
+radio.csma	what=noise	[MC-DBG] RELAY_NOISE slot={slot:int} est={est:int} pen={pen:int} hold={hold:int}
+radio.state	what=irq why=timeout	OnRxTimeout
+radio.state	what=extradio	[EXTRADIO] {text}
+radio.state	why=timeout what=receive	[LoRa]...Receive Timeout, startReceive again with error =
+radio.state	to=RX_LISTEN why=timeout	[LoRa]...Receive Timeout, startReceive again with error = {rc}
+radio.state	to=RX_LISTEN why=timeout	[LoRa]...Receive Timeout, startReceive again with sucess
+radio.state	to=RX_LISTEN why=restart	[LoRa]...Starting to listen again (1)...
+radio.state	what=cad_abort_rx	[MC-DBG] CAD_ABORT_BY_RX
+radio.state	to=RX_LISTEN why=timeout	[MC-DBG] RX_RESTART src=timeout mode_before={mode_before}
+radio.state	to=RX_LISTEN why=timeout	[MC-DBG] RX_RESTART src=timeout state={rc:int}
+radio.state	to=RX_LISTEN why=timeout	[MC-DBG] RX_RESTART src=timeout state={rc:int} mode_before={mode_before}
+radio.state	to=RX_LISTEN why=after_crc	[MC-DBG] RX_RESTARTED src=after_crc_error state={rc:int}
+radio.state	to=RX_LISTEN why=after_error	[MC-DBG] RX_RESTARTED src=after_other_error state={rc:int}
+radio.state	to=RX_LISTEN why=after_read	[MC-DBG] RX_RESTARTED src=after_readData state={rc:int}
+radio.state	to=RX_LISTEN why=after_tx	[MC-DBG] RX_RESTARTED src=after_tx state={rc:int}
+radio.state	from=IDLE to=RX_LISTEN	[MC-SM] IDLE -> RX_LISTEN rc={rc:int}
+radio.state	from=TX_DONE to=RX_LISTEN	[MC-SM] TX_DONE -> RX_LISTEN rc={rc:int}
+radio.state	what=mc5_listen why=sf	[MC5];listen;4;sf
+radio.util		[MC-DBG] CHANNEL_UTIL rx={rx_ms:int}ms tx={tx_ms:int}ms util={util:int}%
+radio.util		[MC-DBG] CHANNEL_UTIL rx={rx_ms:int}ms tx={tx_ms:int}ms util={util:int}%%
+radio.util		[MC-DBG] ONRXDONE_STATS max={onrx_max_ms:int}ms warn={warn:int} (>{limit_ms:int}ms)
+relay.queue	res=tx	This packet to mesh
+relay.queue		[LOG] RLY x{msg:hex} {type} H{hop:hex} q={res} prio={prio:int} slot={slot:int}
+relay.queue	res=loop	[MC-DBG] RELAY_LOOP_BLOCKED own_call_in_path
+relay.queue	res=pathfull	[MC-DBG] RELAY_PATH_FULL
+relay.debug	res=queued	[MC-DBG] RELAY_QUEUED msg_id={msg:hex} type={type:byte} len={len:int}
+relay.queue	res=toolong	[MC-DBG] RELAY_TOO_LONG
+relay.debug	dir=in	[MESH<]...DEST-CALL:{dst} ... DEST-PATH:{path}
+relay.debug	dir=out	[MESH>]...SRC-PATH:{path} ... DEST-PATH:{dst}
+ring.add		[MC-DBG] RING_PRIO slot={slot:int} prio={prio:int}
+ring.add		[MC-DBG] RING_RANK slot={slot:int} rank={rank:int} timing_prio={timing_prio:int}
+ring.add		[MC-DBG] RING_REARM slot={slot:int} msg_id={msg:hex} retry={retry:int}
+ring.add		[MC-DBG] RING_WRITE slot={slot:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} queued={queued:int}/{size:int} src={src}
+ring.bp	state=echo	[BP];echo;ms;{ms:int}
+ring.bp	state=invalid	[BP];invalid;depth;{depth:int};max;{max:int};ms;{ms:int}
+ring.bp	state=nack	[BP];nack;{why};dst;{dst};ms;{ms:int}
+ring.bp	state=nack	[BP];nack;{why};dst;{dst};ms;{ms:int};txt;{text}
+ring.bp		[BP];notice;{state};depth;{depth:int};max;{max:int};ms;{ms:int}
+ring.bp	state=refuse	[BP];refuse;depth;{depth:int};max;{max:int};ms;{ms:int}
+ring.bp	state=full	[RING] full, depth {depth:int} of {max:int}
+ring.drop	why=full	[MC-DBG] RING_DROP_NEW slot={slot:int} prio={prio:int} type={type:byte} msg_id={msg:hex} (queue full, no lower prio to evict)
+ring.drop	why=prio	[MC-DBG] RING_DROP_PRIO slot={slot:int} prio={prio:int} type={type:byte} msg_id={msg:hex} replaced_by_prio={by_prio:int} src={src}
+ring.drop	why=stale	[MC-DBG] RING_DROP_STALE slot={slot:int} age_s={age_s:int} msg_id={msg:hex}
+ring.drop		[MC-DBG] RING_DROP_STALE slot={slot:int} prio={prio:int} age_s={age_s:int} msg_id={msg:hex} reason={why}
+ring.drop	buf=udp why=full	[MC-DBG] RING_OVERFLOW buf=udp lost={lost:int}
+ring.drop	why=full	[MC-DBG] RING_OVERFLOW buf={buf}
+ring.drop	why=bad_len	[MC-DBG] RING_REJECT len={len:int} src={src} (0 oder > {max:int})
+ring.drop	why=supersede	[MC-DBG] RING_SUPERSEDE slot={slot:int} prio={prio:int} old_id={old_msg:hex} new_id={new_msg:hex}
+ring.drop	why=supersede_keep	[MC-DBG] RING_SUPERSEDE_KEEP prio={prio:int} old_id={old_msg:hex} new_id={new_msg:hex}
+ring.retx		[MC-DBG] RETRANSMIT retry={retry:int} after_sec={after_sec:int} msg_id={msg:hex}
+ring.retx	state=wait	[RETX] PN echo, wait restarted retid:{slot:int} status:{status:hex} lng;{len} msg-id:{type}-{msg:hex}
+ring.retx	state=deferred why=qrt	[RETX] QRT, retry deferred retid:{slot:int}
+ring.retx		[RETX] Retransmit retid:{slot:int} status:{status:hex} lng;{len:x2} msg-id: {type}-{msg:hex} retry:{retry:int}
+ring.retx		[RETX] {kind} k={k:int} msg-id:{msg:hex}
+ring.stat	kind=stat	[LOG] STAT util={util:int} rx={rx_ms:int} tx={tx_ms:int} newid={newid:int} dup={dup:int} err={err:int} txn={txn:int} txfail={txfail:int} ringmax={ringmax:int}/{ringsize:int} drop={d1:int}/{d2:int}/{d3:int}/{d4:int}/{d5:int} mh={mh:int} heap={heap:int} trk={trickle_s:int}/{consistent:int} fw={fw:int}{fwsub}/{layout:int} up={up_s:int} t={ms:int}{*}
+ring.stat	kind=stat	[LOG] STAT util={util:int} rx={rx_ms:int} tx={tx_ms:int} newid={newid:int} dup={dup:int} err={err:int} txn={txn:int} txfail={txfail:int} ringmax={ringmax:int}/{ringsize:int} drop={d1:int}/{d2:int}/{d3:int}/{d4:int}/{d5:int} mh={mh:int} heap={heap:int}{*}
+ring.stat	kind=hwm	[MC-HWM] uptime={up_s:int}s queue_hwm={queue_hwm:int}/{qsize:int} csma_hwm={csma_hwm:int} trickle={trickle_ms:int}ms aged1={aged1:int} aged2={aged2:int} wait_hwm={wait_hwm:int}
+ring.stat	kind=prio	[MC-PRIO] p{prio:int}_lat_avg={lat_avg:int}ms p{*}_lat_max={lat_max:int}ms p{*}_cnt={cnt:int}
+ring.stat	kind=window	[MC-STAT] t={up_s:int}s qmax={qmax:int}/{qsize:int}
+ring.stat	kind=drop	drop: p1={d1:int} p2={d2:int} p3={d3:int} p4={d4:int} p5={d5:int}
+ring.stat	kind=tx	tx: p1={p1:int} p2={p2:int} p3={p3:int} p4={p4:int} p5={p5:int} preempt={preempt:int}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} dedup={dedup:int}/{size:int}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dedup={dedup:int}/{size:int}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dedup={dedup:int}/{size:int} dist={depth:int}
+ring.state		[MC-DBG] RING_STATUS queued={queued:int} pending={pending:int} retrying={retrying:int} done={done:int} iW={in_idx:int} iR={out_idx:int} dist={depth:int}
+ring.state	what=rx_park	[RXPARK];parked;{parked:int};overflow;{overflow:int};clamped;{clamped:int}
+ring.debug	why=ack	[MC-DBG] ACK_RECEIVED retid={slot:int} msg_id={msg:hex}
+ring.stop	why=echo what=skip	[MC-DBG] ACK_SKIP_READY slot={slot:int} msg_id={msg:hex}
+ring.stop	why=giveup	[MC-DBG] RETRANSMIT_GIVEUP retries={retries:int} msg_id={msg:hex}
+ring.stop	what=dm why=giveup	[MC-DBG] RETRANSMIT_GIVEUP_DM msg_id={msg:hex} dest={dst}
+ring.stop	why=dm_ack	[RETX] DM-ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
+ring.stop	why=pn_ack	[RETX] PN already acked, stop retid:{slot:int} msg-id:{msg:hex}
+ring.stop	why=rm	[RETX] RM1 stopped, release retid:{slot:int} msg-id:{msg:hex}
+ring.stop	why=heard	[RETX] already heard, stop retid:{slot:int} msg-id:{msg:hex}
+ring.stop	why=ack what=binary	[RETX] binary ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
+ring.stop	why=echo	[RETX] echo on READY slot, released retid:{slot:int}
+ring.stop	why=echo	[RETX] echo on READY slot, released retid:{slot:int} msg-id:{msg:hex}
+ring.stop	why=ack	[RETX] ext-pending slot retid:{slot:int} ACK-resolved before bridge result
+ring.stop	why=heard	[RETX] got lora rx for retid:{slot:int} no need status:{status:hex} lng;{len} msg-id:{type}-{msg:hex}
+ring.stop	why=server_ack	[RETX] server ACK for retid:{slot:int} stop retransmit msg-id:{msg:hex}
+rm.chain	what=sync_first	[RM];chain;{dst};sync_first
+rm.chain		[RM];chain;{dst};{res}
+rm.exec	res=cached	[RM];cached;ctr;{ctr:int}
+rm.exec	res=cached why=suppressed	[RM];cached;ctr;{ctr:int};suppressed
+rm.exec	res=refused	[RM];refused;ctr;{ctr:int}
+rm.exec		[RM];{res};ctr;{ctr:int}
+rm.fail	what=nodes	[RMNODES];save_failed
+rm.fail	what=nodes why=no_stats	[RMNODES];save_failed;nvs_stats_unavailable
+rm.fail	what=nodes	[RMNODES];save_failed;{why}
+rm.fail	what=hwm why=save	[RM];hwm_save;failed
+rm.fail	what=snd why=save	[RM];snd_save;failed
+rm.peer	what=forget	[RM];forget;{dst}
+rm.peer	what=stale	[RM];peer;{dst};stale
+rm.peer	what=unlock	[RM];unlock
+rm.reject	why=format	[RM];reject;format
+rm.reject		[RM];reject;{why}
+rm.reply	why=build	[RM];reply;build_failed
+rm.reply	res=send_fail	[RM];reply;send_failed;{rc:int}
+rm.reply	res=got	[RM];reply;{dst};ctr;{ctr:int};verified;{verified:int}
+rm.send		[RM];send;{dst};ctr;{ctr:int}
+rm.send	res=send_fail	[RM];send_failed;{rc:int}
+rm.stop		[RM];stop;client;{client};ctr;{ctr:int};slot;{slot:int}
+rm.stop		[RM];stop;ctr;{ctr:int};slot;{slot:int}
+rm.sync		[RM];sync;ctr;{ctr:int}
+rm.sync	why=suppressed	[RM];sync;ctr;{ctr:int};suppressed
+rx.dedup	what=add	[MC-DBG] RX_DEDUP_ADD msg_id={msg:hex} srv={srv:int} slot={slot:int}/{size:int}
+rx.dedup	what=dup	[MC-DBG] RX_DEDUP_DUP msg_id={msg:hex} slot={slot:int}
+rx.dedup	what=new	[MC-DBG] RX_DEDUP_NEW msg_id={msg:hex}
+rx.done		Frequency error:
+rx.done		OnRxDone
+rx.done		RSSI:
+rx.done		[LoRa]...Received packet:
+rx.done		[LoRa]...Received packet: RSSI: {rssi:num} dBm / SNR: {snr:num} dB
+rx.done		[LoRa]...Received packet: RSSI: {rssi:num} dBm / SNR: {snr:num} dB / Frequency error: {ferr:num} Hz
+rx.done		[MC-DBG] ONRXDONE_TIME ms={took_ms:int}
+rx.done	slow=1	[MC-WARN] ONRXDONE_SLOW ms={took_ms:int} threshold={threshold:int}
+rx.drop	why=dst_call	APRS decode - Destination-CallSign Error [{dst}]
+rx.drop	why=fcs	APRS decode - Packet ({len:int}) discarded, wrong FCS <{hex:dump}>:<{*}
+rx.drop	what=payload_end why=proto	APRS decode - Packet discarded, wrong APRS-protocol - PayloadEnd (0x00) missing!
+rx.drop	what=trailer why=proto	APRS decode - Packet discarded, wrong APRS-protocol - Trailer (HW/MOD/FCS) truncated!
+rx.drop	what=dst_end why=proto	APRS decode - Packet discarded, wrong APRS-protocol - bDestinationEndOk (payload_type) missing!
+rx.drop	what=src_end why=proto	APRS decode - Packet discarded, wrong APRS-protocol - bSourceEndOk (>) missing!
+rx.drop	why=short	APRS decode - Packet discarded, wrong APRS-protocol - size <{len:int}> to short!
+rx.drop	what=header why=proto	APRS decode - Packet discarded, wrong APRS-protocol! <{hex}>
+rx.drop	why=fw_version	APRS decode - Packet discarded, wrong FW-version <{path}><{fw}>!
+rx.drop	why=src_call	APRS decode - Source-CallSign Error [{src}]
+rx.drop	what=route_mark why=src_call	APRS decode - Source-CallSign is a routing mark [{src}]
+rx.drop	what=last_hop why=src_call	APRS decode - Source-Last-CallSign Error [{src}]
+rx.debug	what=no_decode	LoRa starting with 0x{start:hex} and {head} ... no decode
+rx.debug	what=rx_error	OnRxError
+kiss.skip	why=pm_filter	[KISS] pm dropped (NoPMOther): src;{src};dst;{dst}
+rx.drop	why=crc	[LOG] ERR rssi={rssi:int} snr={snr:int} len={len:int} ferr={ferr:int} t={ms:int}
+rx.drop	why=bad_type	[LORA-ERROR]...{len:int} RCV:{text}
+rx.drop	why=bad_ack	[MC-DBG] ACK_REJECT b5={flags:hex} len={len:int}
+rx.drop	why=zero_len	[MC-DBG] CHECKRX zero_length
+rx.debug	what=crc	[MC-DBG] CRC_ERROR rssi={rssi:int} snr={snr:int} freq_err={ferr:num} size={len:int} ts={ms:int}
+rx.debug	what=crc_payload	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}
+rx.debug	what=err_payload	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}
+rx.drop	why=busy	[MC-DBG] RX_BUF_OVERWRITE buf={slot:int} (still in use)
+rx.debug	what=crc	[MC-DBG] RX_ERROR rssi={rssi:int} snr={snr:int} ts={ms:int}
+rx.drop	why=error	[MC-DBG] RX_OTHER_ERROR code={rc:int} rssi={rssi:int} snr={snr:int} size={len:int} ts={ms:int}
+rx.drop	why=pn_repeat	[RX] PNREPEAT msg-id:{msg:hex}
+rx.drop	why=blocked	[RX];drop;blocked;path;{path};ms;{ms:int};dropped;{dropped:int}
+rx.drop	why=unconfigured	[RX];drop;unconfigured;src;{src};ms;{ms:int};dropped;{dropped:int}
+rx.debug	what=ack_hash	[MC-DBG] ACK_APPENDIX hash={hash:hex} len={len:int}
+rx.debug	what=bad_type	[LORA-ERROR]...{len:int} RCV:{text}
+rx.debug	what=last_hop	APRS decode - Source-Last-CallSign Error [{src}]
+rx.debug	what=src_call	APRS decode - Source-CallSign Error [{src}]
+rx.silence	why=timeout	[LoRa]...Receive Timeout > 6.5 min. just for info
+rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts:int} boosted={boost}
+rx.silence		[MC-DBG] RX_SILENCE t={dur_s:int} mode={mode} drv={drv} st={st} irq={irq} err={dev_err} rssi_inst={rssi} cad={cad_busy}/{cad_scans} restarts={restarts}
+rx.silence	ended=1	[MC-DBG] RX_SILENCE_END dur={dur_s:int} by={why} since_cad={since_cad} since_tx={since_tx} since_restart={since_restart} rssi=na snr=na
+rx.silence	ended=1	[MC-DBG] RX_SILENCE_END dur={dur_s:int} by={why} since_cad={since_cad} since_tx={since_tx} since_restart={since_restart} rssi={rssi:int} snr={snr:int}
+rx.state	what=missed_edge why=check	[MC-DBG] CHECKRX missed_edge recovery
+rx.state		[MC-DBG] HDR_DETECT cad_attempt={cad:int}
+rx.state	what=process	[MC-DBG] RX_FLAG_PROCESS ts={ms:int}
+rx.state	what=forced_restart	[MC-DBG] RX_IRQ_STALE forced restart after {cnt:int} deferrals
+rx.state	what=irq_stale	[MC-DBG] RX_IRQ_STALE rssi={rssi:num} flags={seen} cnt={cnt:int}
+rx.state	what=irq_early	[MC-DBG] RX_IRQ_STALE_EARLY rssi={rssi:num} flags={seen} cnt={cnt:int}
+rx.state	what=missed_edge why=restart	[MC-DBG] RX_RESTART missed_edge recovery
+rx.state	what=missed_edge why=timeout	[MC-DBG] RX_TIMEOUT missed_edge recovery
+rx.state	what=deferred why=header	[MC-DBG] RX_TIMEOUT_DEFERRED src=header_valid rssi={rssi:num} cnt={cnt:int}
+rx.state	what=deferred why=receiving	[MC-DBG] RX_TIMEOUT_DEFERRED src=is_receiving cnt={cnt:int}
+rx.state	what=deferred why=preamble	[MC-DBG] RX_TIMEOUT_DEFERRED src=preamble_only rssi={rssi:num} cnt={cnt:int}
+rx.state	what=deferred why=rx_flag	[MC-DBG] RX_TIMEOUT_DEFERRED src=receiveFlag
+rx.state	what=timeout	[MC-DBG] RX_TIMEOUT_FIRE ts={ms:int} wait={wait_ms:int} delta={delta_ms:int}
+rx.state	from=RX_LISTEN to=RX_PROCESS	[MC-SM] RX_LISTEN -> RX_PROCESS rc={rc:int}
+rx.state	from=RX_PROCESS to=RX_LISTEN	[MC-SM] RX_PROCESS -> RX_LISTEN rc={rc:int}
+sd.fail	why=mount	Card Mount Failed
+sd.fail	why=no_card	No SD card attached
+sd.fail	what=sd_mmc why=no_card	[INIT]...No SD_MMC card attached
+sd.fail	why=init	[INIT]...SD.begin() failed (no card detected or mount error)
+sd.fail	what=sd_card why=mount	[SD CARD] Card Mount Failed
+sd.fail	why=busy	[SD]...SPI bus busy, {what} skipped
+sd.state		SD Card Size: {size:int}MB
+sd.state	what=total	SD Card Total: {size:int}MB
+sd.state	what=type	SD Card Type:
+sd.state	what=used	SD Card Used: {size:int}MB
+sd.state	card=sdhc	SDHC
+sd.state	card=sdsc	SDSC
+sd.state	card=unknown	UNKNOWN
+sd.state		[INIT]...SD Card Size: {size:int} MB
+sd.state	what=type	[INIT]...SD_MMC Card Type:
+sd.state		[INIT]...SD_MMC Card Type: {card}
+sd.state	what=total	[INIT]...Total space: {size:int} MB
+store.config	op=export len=0	[CONFIG];export;len;0;crc;00000000
+store.config	op=export	[CONFIG];export;len;{len:int};crc;{crc:hex}
+store.config	op=import what=normalised	[CONFIG];import;normalised;{n:int}
+store.config	op=import	[CONFIG];import;rc;{rc:int};fields;{fields:int};unknown;{unknown:int}
+store.config	op=import what=wifi_power	[CONFIG];import;wifi_power;{value}
+store.config	op=upload	[CONFIG];upload;rc;{rc:int};len;{len:int}
+store.drop	what=blocked	[BLOCK];load;dropped;{entry}
+store.drop	what=topo why=corrupt	[TOPO]...topo.dat fremd/kaputt/unplausibel, geloescht
+store.drop	what=topo why=other_call	[TOPO]...topo.dat gehoert zu einem anderen Rufzeichen, geloescht
+store.fail	what=directory why=open	- failed to open directory
+store.fail	what=directory why=not_dir	- not a directory
+store.fail	what=spiffs why=mount	SPIFFS Mount Failed
+store.fail	what=messages why=open_read	[ MSG ]...Failed to open messages file for reading
+store.fail	what=messages why=open_write	[ MSG ]...Failed to open temp messages file for writing
+store.fail	what=spiffs_load why=not_found	[ MSG ]...SPIFFS begin failed (load) — partition not found
+store.fail	what=spiffs_save why=not_found	[ MSG ]...SPIFFS begin failed (save) — partition not found
+store.fail	what=map_nvs why=open	[ SDMAP ]...NVS {*}: Oeffnen zum Schreiben fehlgeschlagen
+store.fail	what=map_nvs why=write	[ SDMAP ]...NVS {*}: Schreiben fehlgeschlagen
+sys.boot	what=boot_button	BOOT HAS PRESSED
+sys.boot	what=setup	CLIENT SETUP
+sys.boot	psram=0	PSRAM does not work
+sys.boot	what=bq25896	[0x{i2c:hex}] BQ25896 find!
+sys.boot	what=bq27220	[0x{i2c:hex}] BQ27220 find!
+sys.boot	what=gyro	[0x{i2c:hex}] GYROSCOPDE find!
+sys.boot	what=keyboard	[0x{i2c:hex}] KEYBOARD find!
+sys.boot	what=ltr553	[0x{i2c:hex}] LTR_553ALS find!
+sys.boot	what=touch	[0x{i2c:hex}] TOUCH find!
+sys.boot		[BOOT] RESETREAS=0x{resetreas:hex}
+sys.boot		[BOOT] RESET_REASON={reset:int} {cause}
+sys.boot		[BOOT] WAKE_CAUSE={wake:int} {cause}
+sys.boot		[BOOT];chip;{chip};rev;{rev:int};pkg;{pkg:int};flash;{flash:int}
+sys.boot		[BOOT];init;sd;{sd:int};touch;{touch:int};touch_tries;{touch_tries:int};kb;{kb:int};psram_buf;{psram_buf:int};t_ms;{ms:int}
+sys.boot		[BOOT];loopstack;words;{loopstack_words:int}
+sys.boot		[BOOT];msg;{text}
+sys.boot		[BOOT];psram;found;{psram:int};size;{size:int}
+sys.boot		[ETH];event;rng_seed;src;{rng}
+sys.boot	what=start	[INIT] START CLIENT
+sys.boot		[INIT]...FLASH layout {layout:int} ok, build {build:int}
+sys.boot		[INIT]...Initialize clock: {rtc}
+sys.boot	what=keyboard why=not_found	[INIT]...Keyboard registered: SKIPPED (not detected)
+sys.boot	what=meshcom	[INIT]...MeshCom
+sys.boot		[INIT]...MeshCom {ver}
+sys.boot	what=touch why=not_found	[INIT]...Touch indev: SKIPPED (not detected)
+sys.boot		[INIT]...build {date:cdate} / {hms}
+sys.boot		[INIT].._GW_ID: {gw_id:hex}
+sys.boot		[MC-INFO] CONSOLE_TXBUF bytes={txbuf:int} ok={ok:int}
+sys.fail	what=loopstack	[BOOT];loopstack;FAILED;core 4 kB loop task stays
+sys.fail	what=json why=full	[JSON];overflow;{site}
+sys.fail	what=rxlog why=no_memory	[RXLOG];alloc;failed;bytes;{bytes:int}
+sys.heap		[HEAP];{*:int}:{*:int}:{*:int};{free:int};{min:int};{max_alloc:int};({tag})
+sys.heap		[HEAP];{free:int};{min:int};{max_alloc:int};({tag})
+sys.heap		[PSRM];{*:int}:{*:int}:{*:int};{psram:int};({tag})
+sys.heap		[PSRM];{psram:int}
+sys.heap		[PSRM];{psram:int};({tag})
+sys.low_power	what=hint	Low power hint: {text}
+sys.low_power	what=hw	[LPR];hw;display;blank;gps_uart;closed;rail_3v3s;{rail}
+sys.low_power	what=kept	[LPR];kept;rail_3v3s;found;{devs}
+sys.low_power	what=kept	[LPR];kept;sleep;{text}
+sys.low_power	what=profile board=rak4631 on=1	[LPR];profile;on;board;rak4631;gps;off;display;off;eth;off;ble;on;postime;{postime:int};heymax;{heymax:int};rail_3v3s;{rail}
+sys.low_power	what=profile on=1	[LPR];profile;on;board;{board};{text}
+sys.low_power	what=refused why=eth	[LPR];refused;eth;gateway;{gateway:int};webserver;{web:int};extudp;{extudp:int};applink;{applink:int} (low-power profile: no Ethernet)
+sys.low_power	what=stat	[LPR];stat;sleeps;{sleeps:int};slept_ms;{slept_ms:int};dio1;{dio1:int};timer;{timer:int};uart;{uart:int};reject;{reject:int}
+sys.mtu		[NET];mtu;{if};{mtu:int}
+sys.ready	what=client why=no_hw	CLIENT 4.0 RUNNING no ETH-Hardware
+sys.ready	what=client	CLIENT STARTED
+sys.ready	what=gateway	GATEWAY 4.0 RUNNING {text}
+sys.ready		[BOOT];ready;ms;{ms:int};ip;{has_ip:int}
+sys.ready		[BOOT];ready;ms;{ms:int};ip;{has_ip:int};eth;{eth:int}
+sys.ready	what=client	[INIT]...CLIENT STARTED
+sys.reset	why=uf2	...GPREGRET=0x{gpregret:hex} (0x57 -> UF2-Bootloader)
+sys.reset	why=import	[CONFIG];reboot;after;import
+sys.reset		[REBOOT];deferred;{why}
+sys.reset	why=rm	[RM];reboot
+sys.reset	why=softser_xml	[SOFTSER] Reset Node, XML not working
+sys.sleep	why=menu	Shutdown .....
+sys.sleep	board=heltec_t114 why=button	[BOARD_HELTEC_T114]... GO to deepsleep
+sys.sleep	board=heltec_v2 why=button	[BOARD_HELTEC_V2]... GO to deepsleep
+sys.sleep	board=heltec_v3 why=button	[BOARD_HELTEC_V3]... GO to deepsleep
+sys.sleep	board=heltec_v4 why=button	[BOARD_HELTEC_V4]... GO to deepsleep
+sys.sleep	board=tbeam why=long_press	[BOARD_TBEAM]... very long press, GO to deepsleep
+sys.sleep	board=tlora_olv216 why=button	[BOARD_TLORA_OLV216]... GO to deepsleep
+sys.sleep	board=tracker why=button	[BOARD_TRACKER]... GO to deepsleep
+sys.sleep	board=t_echo why=pwr_off	[BOARD_T_ECHO]... PWR OFF
+sys.stall	what=eth	[ETH];stall;{site};ms;{took_ms:int};task;{task}
+sys.stall		[WIFI];stall;{site};ms;{took_ms:int};task;{task}
+sys.temp		NTC-Temp: {temp:num}_°C {raw:int}_raw {mv:num}_mV {ohm:num}_Ohm
+sys.temp		[TEMP];{temp:num};{fan}
+tx.done		OnTXDone
+tx.debug	what=done	[MC-DBG] TX_DONE state={rc:int} ts={ms:int}
+radio.state	from=TX_ACTIVE to=TX_DONE	[MC-SM] TX_ACTIVE -> TX_DONE rc={rc:int}
+tx.debug	what=finished	transmission finished!
+tx.ext	state=done	[RETX] ext-TX RF-sent retid:{slot:int} token:{token:int} (one-shot, complete)
+tx.ext	state=sent	[RETX] ext-TX RF-sent retid:{slot:int} token:{token:int} -> awaiting ACK/retransmit
+tx.ext	state=busy	[RETX] ext-TX busy retid:{slot:int} channel-access attempt:{tries:int}/{max:int} (retryCount kept)
+tx.ext	state=pending	[RETX] ext-TX pending retid:{slot:int} msg-id:{msg:hex} token:{token:int}
+tx.ext	state=reused	[RETX] ext-TX success retid:{slot:int} token:{token:int}: slot reused, dropped
+tx.ext	state=uncertain	[RETX] ext-TX uncertain retid:{slot:int} token:{token:int} released (no resend)
+tx.fail	why=timeout	OnTXTimeout
+tx.fail	why=airgap	[AIRGAP];tx-dropped
+tx.fail	why=start	[LoRa] startTransmit failed: {rc:int}
+tx.fail	kind=app why=start	[LoRa] startTransmit(app) failed: {rc:int}
+tx.fail	kind=aprs why=start	[LoRa] startTransmit(aprs) failed: {rc:int}
+tx.fail	kind=track why=start	[LoRa] startTransmit(track) failed: {rc:int}
+tx.fail	why=watchdog	[MC-WDT] TX_WATCHDOG fired after {after_ms:int}ms — forcing RX recovery
+tx.fail	what=ext why=busy	[RETX] ext-TX busy retid:{slot:int} channel-access budget ({tries:int}) exhausted, dropped
+tx.fail	what=leak why=unconfigured	[TX];leak;unconfigured;src;{src};ms;{ms:int};leaked;{leaked:int}
+tx.fail	what=refuse why=unconfigured	[TX];refuse;unconfigured;ms;{ms:int};refused;{refused:int}
+tx.fail	rc=3 why=start	failed, code <3>
+tx.gate	why=rx_irq	[MC-DBG] IRQ_POLL hdr/pre=0x{flags:hex} -> TX_ABORT
+tx.gate		[MC-DBG] TX_GATE_ENTER qlen={qlen:int} cad_attempt={cad_attempt:int}
+tx.gate	from=IDLE to=TX_PREPARE	[MC-SM] IDLE -> TX_PREPARE rc={rc:int}
+tx.debug	what=aprs_text	TX-APRS:{text}
+tx.debug	what=loaprs	[LO-APRS]...{text}
+tx.start		[LOG] TX x{msg:hex} {type} H{hop:hex} prio={prio:int} src={src} wait={wait:int} q={q:int} cad={cad:int} len={len:int} t={ms:int}
+tx.debug	what=radio_tx	[MC-DBG] RADIO_TX len={len:int}
+tx.debug	what=radio_tx	[MC-DBG] RADIO_TX len={len:int} kind={kind}
+tx.debug	what=ring_read	[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int} lat={lat_ms:int}ms
+tx.debug	what=ring_read	[MC-DBG] RING_TX_READ slot={slot:int} prio={prio:int} type={type:byte} status={status:hex} len={len:int} msg_id={msg:hex} retry={retry:int} queued={queued:int}/{size:int}{*}
+tx.debug	what=queue	[MC-DBG] TX_START qlen={qlen:int}
+radio.state	from=TX_PREPARE to=TX_ACTIVE	[MC-SM] TX_PREPARE -> TX_ACTIVE rc={rc:int}
+udp.fail	why=send	Sending UDP Packet failed <{len:int}>!
+udp.fail	why=zeros	[ERROR] UDP Message has too much Zeros
+udp.fail	why=send	[ERROR]...Sending UDP Packet failed
+udp.fail	what=dhcp why=tx_limit	[MAIN] resetDHCP
+udp.fail	why=check	[UDP ERROR] checkUDP
+udp.fail	why=resolve	[UDP-DEST] gwResolveNode failed - destination unchanged
+udp.fail	why=server_silent link=up	[UDP] Heartbeat timeout {age_s:int}s — WiFi CONNECTED, server unresponsive, waiting
+udp.fail	why=no_wifi what=heartbeat	[UDP] Heartbeat timeout {age_s:int}s — WiFi NOT_CONNECTED, resetting
+udp.fail	what=eth why=server_silent	[UDP] Server not responding for {age_s:int}s - ETH {link}
+udp.fail	why=server_silent	[UDP] Server not responding for {age_s:int}s — WiFi {link}
+udp.fail	why=no_wifi	[UDP] WiFi down — resetting
+udp.fail	why=too_long	[UDP] oversized datagram drained: {got:int} of {len:int} bytes read
+udp.fail	why=zeros	[UDP_ETH] UDP zerocount: {n:int} ? > {max:int}
+udp.fail	what=udp why=tx_limit	[WIFI-DBG] UDP TX error limit ({n:int}) reached, calling resetMeshComUDP
+udp.fail	what=rearm why=zeros	[WIFI-DBG] too-many-zeros: UDP socket re-armed, WiFi kept
+udp.fail	why=no_wifi	[WIFI]..not connected for UDP port {port:int}
+udp.heartbeat		[UDP] sending Heartbeat
+udp.rx		[UDP];rx;ip;{ip};port;{port:int};len;{len:int};head;{head:hex}
+udp.rx		[UDP];rx;ip;{ip};port;{port:int};len;{len:int};ms;{ms:int}
+udp.rx		[UDP_ETH] UDP Packet received with length: {len:int}
+udp.state	what=reset why=no_wifi	[WIFI-DBG] resetMeshComUDP: WiFi disconnected, flags reset for reconnect
+udp.state	to=up	[WIFI]...now listening at IP {ip}, UDP port {port:int}
+udp.state		udpOutRing unread:{unread:int} neth.udp_is_busy:{busy:int}
+udp.tx	what=buf	UDP Out Buff:
+udp.tx	what=buf	UDP Out Buff:{text}
+udp.tx		[UDP];tx;ip;{ip};port;{port:int};len;{len:int};ok;{ok:int}
+udp.tx		[UDP];tx;ip;{ip};port;{port:int};len;{len:int};ok;{ok:int};ms;{ms:int}
+ui.ball		[BALL];x;{x:int};y;{y:int};btn;{btn:int};steps;{steps:int};ms;{ms:int}
+ui.button	action=double	DoubleClick
+ui.button	action=long_stop	LongPress Stop
+ui.button	action=single	SingleClick
+ui.button	action=triple	TripleClick
+ui.button	action=detach	[OBUT]...One Button GPIO({gpio:int}) detached
+ui.button	action=inactive	[OBUT]...One Button GPIO({gpio:int}) not activated
+ui.button	action=start	[OBUT]...One Button GPIO({gpio:int}) started
+ui.button	action=sendpos	sendpos Clicked
+ui.button	action=track	track Clicked
+ui.fail	what=gt911 why=not_found	Failed to find GT911 - check your wiring!
+ui.fail	what=ltr553 why=not_found	Failed to find LTR553 - check your wiring!
+ui.fail	what=bhi260ap why=init	Failed to init BHI260AP -
+ui.fail	what=backlight why=write	[KBD ]...backlight write failed ({rc:int})
+ui.fail	what=raw_mode why=write	[KBD ]...raw mode write failed
+ui.fail	what=button why=not_found	[TDECK]...btn_event_handler - button not found!
+ui.fail	what=wx_page	[WXB]...BOOT weather page off: {why}
+ui.fail	what=argument why=empty	[{*}] {*} : Argument cannot be empty
+ui.key	what=repeat	[KBD];repeat;key;{*};held_ms;{held_ms:int};reason;{why}
+ui.key	src=inject	[KEY];{*};ms;{ms:int};src;inject
+ui.key	src=kbd	[KEY];{*};ms;{ms:int};src;kbd
+ui.key	what=keypad	state={*} k={*}, v={*}, layer:{*}/{*} press:{*}, {*}, {*}
+ui.map	what=set	[ MAP ]...set to {n:int} - {name}
+ui.map	what=unchanged	[ SDMAP ]...Karte unveraendert, Aufbau uebersprungen from={by}
+ui.map	what=built	[ SDMAP ]...Karte zusammengesetzt: zoom {zoom:int}, Kacheln {tiles:int} (fehlend {missing:int}), {width:int}x{height:int} px, {took_ms:int} ms (read {read_ms:int} ms / {kb:int} KB, decode {decode_ms:int} ms, cache {hits:int}/{misses:int}) from={by}
+ui.map	what=map_set	[ SDMAP ]...Kartenset {n:int} gefunden: {name} (Zoom {zmin:int}-{zmax:int})
+ui.map	what=zoom	[ SDMAP ]...Zoom fuer diese Karte: {vzoom:int} (Benutzerzoom {zoom:int} bleibt, Kachel fehlt oder Set-Grenze)
+ui.map	what=skip why=no_pos	[ SDMAP ]...keine Position (0/0), Karte nicht aufgebaut from={by}
+ui.map	what=view	[MAP];zoom;{zoom:int};home_px;{home_x:int};{home_y:int};view;{view_x:int};{view_y:int};map_pos;{pos_x:int};{pos_y:int};center_err;{err_x:int};{err_y:int};view_zoom;{vzoom:int}
+ui.map_fail	what=map_set why=not_found	[ SDMAP ]...Gespeicherte Kartenauswahl ({n:int}) nicht gefunden, falle zurueck auf Set 0
+ui.map_fail	what=tile why=open	[ SDMAP ]...Kachel konnte nicht geoeffnet werden: {file}
+ui.map_fail	what=tile why=not_found	[ SDMAP ]...Keine Kachel fuer diese Position in {file} gefunden (Zoom {zmin:int} bis {zmax:int} geprueft)
+ui.map_fail	what=tile why=read	[ SDMAP ]...Lesefehler beim Kachel-Import
+ui.map_fail	what=maps why=not_found	[ SDMAP ]...Ordner /maps nicht gefunden!
+ui.map_fail	what=png why=decode	[ SDMAP ]...PNG-Dekodierfehler {err:int}: {text} ({file})
+ui.map_fail	what=state why=invalid	[ SDMAP ]...gespeicherter Kartenzustand ungueltig, verworfen
+ui.map_fail	what=png why=no_memory	[ SDMAP ]...malloc fuer PNG-Rohdaten fehlgeschlagen
+ui.map_fail	what=cache why=no_memory	[ SDMAP ]...ps_malloc fuer Kachel-Cache fehlgeschlagen, laufe ohne Cache
+ui.map_fail	what=image why=no_memory	[ SDMAP ]...ps_malloc fuer Kartenbild fehlgeschlagen
+ui.map_fail	what=tile why=busy	[ SDMAP ]...{n:int} Kachel(n) wegen belegtem SPI-Bus uebersprungen, Ansicht wird beim naechsten Aufruf neu gebaut
+ui.pos_view	what=add	[POSVIEW]...add {call} act posrow:{row:int}
+ui.reject	what=call why=too_long	[ERR]..Callsign <{call}> too long with SSID
+ui.reject	what=call why=invalid	[ERR]..Callsign <{call}> not valid
+ui.reject	what=ap why=no_wifi	[TDECK]...WIFI disabled - no AP possible!
+ui.reject	what=weather	[WXB]...refused: {why}
+ui.reject	what=wifi_setup why=no_wifi	[wifi config] WiFi is switched off (--wifi on)
+ui.tab_trim	what=evict	[TDECK];tab;evict;{name};bubbles;{bubbles:int}
+ui.tab_trim	what=trim	[TDECK];tab;trim;n;{n:int};ifree;{ifree:int}
+web.auth	res=ok	WEBServer Password OK IP:<{ip}>
+web.auth	res=fail	WEBServer Password rejected ({why}) IP:<{ip}>
+web.auth	res=logout	WebUI requested logout
+web.client	what=gone	Client disconnected.
+web.client	what=new	New Client.
+web.client	what=gone	[HEAP]Cdis;{heap:int};(free)
+web.client	what=new	[HEAP]Cnew;{heap:int};(free)
+web.client	what=ip	[Web]...Client IP:
+web.client	what=ip	[Web]...Client IP: {ip}
+web.fail	what=head why=no_memory	[WEB]...no heap for the request head accumulator, requests answer 503
+web.fail	why=no_ip	[WEB]...no ip set :
+web.fail	what=setparam why=chain	[WEB];guard;setparam_gpioctl_chain
+web.fail		[WEB];tx;abort;{why};sent;{sent:int};ms;{took_ms:int};errno;{errno:int}
+web.fail	what=txbuf why=no_memory	[WEB];tx;nobuf
+web.fail	what=mdns why=init	[Web]...Error setting up MDNS responder!
+web.param	what=param	Processing Param:
+web.state	to=up	[Web]...WEBServer started
+web.state	to=down	[Web]...WEBServer stopped
+web.tx	what=radio	[WEB];radio;svc;n;{n:int};tx;{tx:int};max_gap_ms;{max_gap_ms:int}
+web.tx	what=done	[WEB];tx;done;sent;{sent:int};ms;{took_ms:int};flushes;{flushes:int}
+web.tx	what=gap	[WEB];tx;gap;{res};max_ms;{max_ms:int};at_bytes;{at_bytes:int};eagain;{eagain:int};sent;{sent:int};total_ms;{took_ms:int}
+wifi.dns	what=override	[WIFI]...BENCH srvip override -> {ip}
+wifi.dns		[WIFI];dns;{host};err;{err:int}
+wifi.dns		[WIFI];dns;{host};ip;{ip};ms;{took_ms:int}
+wifi.fail	why=static_ip	[Error] STA Failed to configure
+wifi.fail	what=tx_power	[WIFI]...set_max_tx_power({power:int}) failed: {why}
+wifi.scan		[WIFI]...SSID: {ssid} CHAN: {chan:int} RSSI: {rssi:int} BSSID: {bssid}
+wifi.scan	what=scan why=timeout	[WIFI]...scan timeout, connecting anyway
+wifi.scan	what=skip	[WIFI];scan;skipped;{why};ms;{ms:int}
+wifi.smartconfig	what=ssid	SSID:{ssid}
+wifi.smartconfig	what=start	[wifi config] Config Start
+wifi.smartconfig	what=stop	[wifi config] Config Stop
+wifi.smartconfig	what=timeout	[wifi config] Time Out
+wifi.smartconfig	what=connected	[wifi config] WiFi has connected!
+wifi.state	to=ap why=unconfigured	[INIT]...WIFIAP starting...
+wifi.state	to=ap	[WIFIAP]...node_ip
+wifi.state	to=ap	[WIFI]...AP mode ssid<{ssid}> connected
+wifi.state	to=off why=no_ssid	[WIFI]...ST no ssid<{ssid}> pwd<{*}> not connected
+wifi.state	step=wait	[WIFI]...Wait connect
+wifi.state	step=wait	[WIFI]...Wait connect{*}
+wifi.state	to=up	[WIFI]...connect OK
+wifi.state	to=off why=disabled	[WIFI]...disabled by Settings (node_wifion=false)
+wifi.state	to=down why=no_connect	[WIFI]...no connection possible
+wifi.state	what=join to=down why=timeout	[WIFI]...no join within 20 s, driver keeps retrying
+wifi.state	what=connect to=fail why=timeout	[WIFI]...ssid<{ssid}> connection error
+wifi.state	to=off why=user	[WIFI]...switched off (--wifi on)
+wifi.state	step=connect	[WIFI]...try connecting to SSID: {ssid}
+wifi.state	to=assoc	[WIFI];assoc;{what};ssid;{ssid};bssid;{bssid};chan;{chan:int};rssi;{rssi:int};auth;{authmode:int};phy;{phy};pmf;{pmf:int};wpa3;{wpa3:int};live;{live:int};reason;{reason:int};ms;{ms:int}
+wifi.state	what=authmode	[WIFI];event;authmode;{authmode:int};ms;{ms:int}
+wifi.state	what=connected	[WIFI];event;connected;ms;{ms:int}
+wifi.state	what=disconnected	[WIFI];event;disconnected;reason;{reason:int};ms;{ms:int}
+wifi.state	what=got_ip	[WIFI];event;got_ip;ms;{ms:int}
+wifi.state	what=same_ip	[WIFI];harvest;same_ip;{ip};ms;{ms:int}
+wifi.state	what=pmf_off	[WIFI];policy;pmf_off;rc;{rc:int}
+wifi.state	what=sae_h2e	[WIFI];policy;sae_h2e_both;rc;{rc:int}
+wifi.state	to=off	[WIFI];radio;off
+wifi.state	what=wifion to=off why=no_service	[WIFI];wifion;note;no service uses WiFi (e.g. --webserver on), radio stays off
+wifi.state	what=wifion to=off why=low_power	[WIFI];wifion;note;stored, WiFi stays off while the low-power relay profile runs
+wifi.state	what=wifion to=off why=eth	[WIFI];wifion;note;stored, the node uses Ethernet
+wifi.state	what=wifion	[WIFI];wifion;{enabled:int}
+wifi.state	to=down	[WIFI];{what};down;sta;{sta:int};status;{code:int};down_s;{down_s:int};last_reason;{reason:int};got_ip_n;{got_ip_n:int};ip;{ip};ms;{ms:int}
+wifi.state	to=up	[WIFI];{what};up;rssi;{rssi:int};bssid;{bssid};chan;{chan:int};age_s;{age_s:int};got_ip_n;{got_ip_n:int};ip;{ip};ms;{ms:int}
+wifi.watchdog	what=wait	[WIFI]..WiFi not connected for {down_s:int} s (driver reconnecting, stage {stage:int})
+wifi.watchdog	what=probe why=fail	[WIFI];probe;fail;rounds;{rounds:int}
+wifi.watchdog	what=reconnect why=ip_dead	[WIFI];watchdog;ipdead;reconnect;rounds;{rounds:int};ms;{ms:int}
+wifi.watchdog	what=reset why=ip_dead	[WIFI];watchdog;ipdead;reset;ms;{ms:int}
+wifi.watchdog	what=restart why=ip_dead	[WIFI];watchdog;ipdead;restart;ms;{ms:int}
+wifi.watchdog	what=reconnect why=no_wifi	[WIFI];watchdog;reconnect;down_s;{down_s:int};ms;{ms:int}
+wifi.watchdog	what=reset why=no_wifi	[WIFI];watchdog;reset;down_s;{down_s:int};ms;{ms:int}
+wx.fail	chip=bmx280 why=bad_value	BMX280 vales not valid
+wx.fail	chip=ds18 why=bad_family	Device is not a DS18x20 family device.
+wx.fail	chip=dht what=hum why=read	Error reading humidity (DHT)!
+wx.fail	chip=dht what=temp why=read	Error reading temperature (DHT)!
+wx.fail	chip=bme680 why=read	Failed to complete reading :(
+wx.fail	chip=lps33 why=not_found	Failed to find LPS33 chip
+wx.fail	chip=onewire why=no_more	No more OneWire addresses.
+wx.fail	chip=onewire why=crc	OneWire CRC is not valid!
+wx.fail	chip=ds18 why=crc	Temperature (DS18) = CRC ERROR
+wx.fail	chip=mcu811 why=init	[INIT]... Failed to start sensor MCU-811! Please check your wiring.
+wx.fail	chip=bme680 why=chip_id	[INIT]...BME680 an 0x{i2c:hex} antwortet, ist aber keiner (Chip-ID passt nicht) - BME680 aus
+wx.fail	chip=bme680 why=conflict	[INIT]...BME680 and BMx280 can't be used together!
+wx.fail	chip=bme680 why=not_found	[INIT]...Could not find BME680 sensor or Address conflict!
+wx.fail	chip=aht20 why=not_found	[INIT]...Could not find a valid AHT20 sensor, check wiring
+wx.fail	chip=bmp390 why=not_found	[INIT]...Could not find a valid BMP3 sensor, check wiring
+wx.fail	chip=sht21 why=not_found	[INIT]...Could not find a valid SHT21 sensor, check wiring
+wx.fail	chip=shtc3 why=not_found	[INIT]...Couldn't find SHTC3
+wx.fail	chip=dht why=not_found	[INIT]...DHT{model:int} not found
+wx.fail	chip=ina226 why=calibration	[INIT]...INA226 calibration rejected (0x{*}), current reading invalid
+wx.fail	chip=ina226 why=bad_imax	[INIT]...INA226 imax {*} A does not fit R(shunt) {*} Ω, using {*} A
+wx.fail	chip=ina226 why=not_found	[INIT]...INA226 not found
+wx.fail	chip=mcu811 why=not_found	[INIT]...MCU-811 not found
+wx.fail	chip=sht21 why=read	[INIT]...SHT21 readSample error
+wx.fail	chip=bme680 why=wrong_chip	[INIT]...Vermutlich ein BME280/BMP280 - mit --bme on bzw. --bmp on aktivieren
+wx.fail	chip=bmx280 why=init	[INIT]...begin() failed. check your BMx280 Interface and I2C Address.
+wx.fail	chip=mcu811 why=read	[LOOP]...ERROR readData from MCU-811!
+wx.fail	chip=mcu811 why=bus_stop	[LOOP]...MCU-811 bus stop error {err:int}
+wx.fail	chip=mcu811 what=loop why=not_found	[LOOP]...MCU-811 not available
+wx.fail	chip=ltr390 why=not_found	[LTR390] not found
+wx.fail	chip=bmp390 why=read	[WX]...BMP390 read failed
+wx.fail	chip=bmx280 why=read	[WX]...BMX280 I2C read failed
+wx.fail	chip=bmx280 why=start	[WX]...BMX280 could not start a measurement
+wx.read	chip=bmp390 what=alt	Approx. Altitude (390) =
+wx.read	what=alt	Approx. Altitude =
+wx.read	chip=bme680	BME680:
+wx.read	chip=mcu811 what=temp	CO2temp:
+wx.read	what=celsius	Celsius,
+wx.read	what=fahrenheit	Fahrenheit
+wx.read	chip=bmx280 what=hum	Humidity (BMX280):
+wx.read	chip=dht what=hum	Humidity (DHT) =
+wx.read	chip=sht21 what=hum	Humidity (SHT21):
+wx.read		Humidity ({chip}): {hum}
+wx.read	what=hum	Humidity =
+wx.read	what=hum	Humidity:
+wx.read	what=gas	KOhm
+wx.read	chip=bmp390 what=press	Pressure (390) =
+wx.read	chip=bmx280 what=press	Pressure (BMX280):
+wx.read		Pressure ({chip}) = {press_hpa}
+wx.read		Pressure ({chip}): {press_hpa}
+wx.read	what=press	Pressure =
+wx.read	what=press	Pressure:
+wx.read	chip=bmp390 what=temp	Temperature (390) =
+wx.read	chip=aht20	Temperature (AHT20): {t_c:num} �C
+wx.read	chip=bmx280 what=temp	Temperature (BMX280):
+wx.read	chip=dht what=temp	Temperature (DHT) =
+wx.read	chip=ds18 what=temp	Temperature (DS18) =
+wx.read	chip=sht21 what=temp	Temperature (SHT21):
+wx.read		Temperature ({chip}) = {t_c}
+wx.read		Temperature ({chip}): {t_c}
+wx.read	what=temp	Temperature =
+wx.read	what=temp	Temperature:
+wx.read	chip=ltr390	[LTR390] raw={raw:int} gain=18 res=20 uvi={uvi:num}
+wx.read		[WIND] pulses={pulses:int}/{span_s:num} s hz={hz:num} kmh={kmh:num}
+wx.read	what=celsius	degrees C
+wx.read	what=co2	ftCO2:{co2:num} retcod:{rc:int}
+wx.read	what=tvoc	ppm, TVOC:
+wx.read	what=eco2	°C, eCO2:
+wx.sensor	chip=ds1822	Chip = DS1822
+wx.sensor	chip=ds18b20	Chip = DS18B20
+wx.sensor	chip=ds18s20	Chip = DS18S20
+wx.sensor	chip=lps33	LPS33 sensor found
+wx.sensor	chip=aht20	[INIT]...AHT20 startet
+wx.sensor	chip=bme280	[INIT]...BME280 started
+wx.sensor	chip=bme680 i2c=76	[INIT]...BME680 sensor found at 0x76
+wx.sensor	chip=bme680 i2c=77	[INIT]...BME680 sensor found at 0x77
+wx.sensor	chip=bmp280	[INIT]...BMP280 started
+wx.sensor	chip=bmp390	[INIT]...BMP390 startet
+wx.sensor	chip=dht	[INIT]...DHT{model:int} found
+wx.sensor	chip=ina226	[INIT]...INA226 set R(shunt):{shunt:num} Ω - maxCurrent:{max_a:num} - maxSamples:{samples:int}
+wx.sensor	chip=mcu811	[INIT]...MCU-811 set
+wx.sensor	chip=dht	[INIT]...ONEWIRE - DHT GPIO:{gpio:int} TYPE:{model:int}
+wx.sensor	chip=ds18	[INIT]...ONEWIRE - DS18 GPIO:{gpio:int}
+wx.sensor	chip=sht21	[INIT]...SHT21 startet
+wx.sensor	chip=shtc3	[INIT]...SHTC3 sensor found
+web.client	what=ip	[Web]...Client IP: [Web]...Client IP: {ip}
+msg.ping	res=send	[PING]...send Ping to {call} <{n:int}>
+msg.ping	res=fail	[PING]...FAILED Ping to {call} <{n:int}>
+wifi.scan		SSID: {ssid} CHAN: {chan:int} RSSI: {rssi:int} BSSID: {bssid}
+app.auth_fail	why=bad_pw	[APPLINK] login failed from {ip} (wrong password)
+app.auth_fail	why=lockout	[APPLINK] lockout all addresses for {wait_s:int} s ({n:int} failures)
+app.auth_fail	why=lockout	[APPLINK] lockout {ip} for {wait_s:int} s ({n:int} failures)
+app.auth_fail	why=locked	[APPLINK] login refused from {ip}: locked, {wait_s:int} s left
+app.auth_fail	why=locked	[APPLINK] login refused from {ip}: locked, {wait_s:int} s left (+{n:int} refused since last line)
+app.auth_fail	why=no_pw	[APPLINK] login refused from {ip}: no password set
+app.state	to=auth if=lan	[APPLINK] login ok from {ip}
+app.state	to=taken if=lan	[APPLINK] session {ip} taken over by LAN {by}
+app.state	to=taken if=lan by=ble	[APPLINK] session {ip} taken over by BLE
+app.state	to=down if=lan	[APPLINK] session closed {ip} ({code:int} {why})
+app.state	to=down if=lan	[APPLINK] session closed {ip} ({code:int})
+rx.debug	what=crc_payload	[MC-DBG] CRC_PAYLOAD[{len:int}]: {hex:dump}{text}
+rx.debug	what=err_payload	[MC-DBG] ERR_PAYLOAD[{len:int}]: {hex:dump}{text}
+eth.stat		[ETH];{what};{state};link;{phy_up:int};link_age_s;{link_age_s:int};ip;{ip};dest;{dest};hb_age_s;{hb_age_s:int};got_ip_n;{got_ip_n:int};downs;{downs:int};renews;{renews:int};renew_fail;{renew_fail:int};resets;{resets:int};rx_n;{rx_n:int};rx_max_ms;{rx_max_ms:int};tx_fail;{txfail:int};tx_max_ms;{tx_max_ms:int};ms;{ms:int}
+eth.stat		[ETH];{what};{state};link;{phy_up:int};link_age_s;{link_age_s:int};ip;{ip};dest;;;hb_age_s;{hb_age_s:int};got_ip_n;{got_ip_n:int};downs;{downs:int};renews;{renews:int};renew_fail;{renew_fail:int};resets;{resets:int};rx_n;{rx_n:int};rx_max_ms;{rx_max_ms:int};tx_fail;{txfail:int};tx_max_ms;{tx_max_ms:int};ms;{ms:int}
+wx.sensor	chip=dht	[INIT]...DHT{*} found
+tx.pkt		@packet
+gps.debug	what=alt_converged	[GPS ]...alt converged: {alt:int} m (P={p:num})
+gps.debug	what=alt_fused	[GPS ]...alt fused: {alt:num} m (kf {kf_m:num} baro {baro_m:num})
+wx.read	chip=dht	Temperature (DHT) = {t_c:num}°C
+wx.read	chip=dht	Humidity (DHT) = {hum:num}%
+wx.read	chip=ds18	Temperature (DS18) = {t_c:num} Celsius
+gps.fix		Location: {pos}  Date/Time: {date} {utc}.  Satellites: {vsat}   Speed: {spd}
+ble.stat	ring=to_phone	<{type}>BLEtoPhone RingBuff added len={len:int} unread={unread:int} lost={lost:int}
+ble.stat	ring=com	<{*}> BLEComToPhone RingBuff added len={len:int} unread={unread:int}
+ble.stat	what=header	[BLE ];stat;{text}
+ble.state	enabled=0 stack=up adv=off	[BLE ];enabled;0;stack;up;adv_off
+sys.boot		[INIT]...build {date} / {hms}
+ble.drop	why=too_long	[ERR]...BLE out-buffer to long <{len:int}>
+ui.touch		x = {x:int}, y = {y:int}
+gw.server	what=dest	[UDP-DEST] {net} UDP-DEST {host} NTP-DEST {ntp}
+wx.read	chip=bme680	BME680: Temperature = {t_c:num} °C Pressure = {press_hpa:num} hPa Humidity = {hum:num} %rH Gas = {gas_kohm:num} KOhm Approx. Altitude = {alt_m:num} m
+batt.probe	res=fixed_high	[INIT]...ADC_CTRL_PIN probe: high={high:int};low={low:int};-> fester Teiler (active HIGH)
+batt.probe	res=none	[INIT]...ADC_CTRL_PIN probe: high={high:int};low={low:int};-> keine Batteriehardware (kein Teiler)
+mc5.rx	res=more	[MC5];rx;more;{sender};{text}
+web.param	what=param	Processing Param: {name} with value: {text}
+io.softser	what=app	[APP]...{text}
+ble.tx		toPhone unread:{unread:int} lng:{len:int}
+ble.tx		[BLE] <{ms:int}> lng:{len:int}
+wx.read	chip=bmx280	Pressure (BMX280): {press_hpa:num} Temperature (BMX280): {t_c:num}
+wx.read	chip=bmp390	Temperature (390) = {t_c:num} °C Pressure (390) = {press_hpa:num} hPa Approx. Altitude (390) = {alt_m:num} m
+wx.read	chip=sht21	Temperature (SHT21): {t_c:num} degrees C Humidity (SHT21): {hum:num}% rH
+wx.read	chip=bmx280	Humidity (BMX280): {hum:num}
+batt.pmu		[INIT]...AXP-Chip-Model:{model:int} AXP-Chip-ID:{chip_id:int}
+batt.state		[readBatteryVoltage]...PMU.volt {raw_v} PMU.proz {pct} {pmu_pct:int} {text}
+sys.low_power	what=profile on=1	[LPR];profile;on;board;{board};cpu;{cpu};postime;{postime:int};heymax;{heymax:int};light_sleep;{light_sleep:int};sleep_cap_ms;{sleep_cap_ms:int};awake_ms;{awake_ms:int};boot_hold_ms;{boot_hold_ms:int}
+eth.state	link=up	[ETH] LINK UP
+eth.state	link=down	[ETH] LINK DOWN
+wx.read	chip=aht20	Temperature (AHT20): {t_c:num} °C Humidity (AHT20): {hum:num} %rH
+ui.key	what=keypad	state={keystate:int} layer:{layer:int}
+batt.state		[BATT];raw:;{raw_v:num};V;max:;{max_v:num};V;fact:;{factor:num};filt:;{filt_v:num};V;{pct:num};%;spread:;{spread_mv:num};mV
+batt.state		[BATT];raw:;{raw_v:num};V;max:;{max_v:num};V;fact:;{factor:num};filt:;{filt_v:num};V;{pct:num};%
+eth.state	what=ethclass2	[ETH] IP: {ip}
+ext.tx	kind=out	[EXT] Out: {text} Len: {len:int}
+ext.tx	kind=tele	[EXT] Tele-Out: {text} Len: {len:int}
+ext.reg	res=drop why=rate_limit	[EXT] reg: dropped, rate limit 1/s
+ext.reg	res=drop why=busy	[EXT] reg: dropped, previous query still running
+ext.reg	res=drop why=not_filterable	[EXT] reg: frame not filterable, dropped
+ring.stat	kind=stat	[LOG] STAT util={util:int} rx={rx_ms:int} tx={tx_ms:int} newid={newid:int} dup={dup:int} err={err:int} txn={txn:int} txfail={txfail:int} ringmax={ringmax:int}/{ringsize:int} drop={d1:int}/{d2:int}/{d3:int}/{d4:int}/{d5:int} mh={mh:int} heap={heap:int} trk={trickle_s:int}/{consistent:int} fw={fw:int}{fwsub}/{layout:int} up={up_s:int} t={ms:int} onrx_n={onrx_n:int} onrx_avg={onrx_avg_ms:int} onrx_p95={onrx_p95_ms:int} onrx_p99={onrx_p99_ms:int} onrx_max={onrx_max_ms:int} onrx_warn={onrx_warn:int}
+tx.fail	why=radio	OnTXDone
+au.heap		[AU];heap;{step};free;{heap:int};min;{min:int};blk;{blk:int};stk;{stack_hwm:int};ifree;{ifree:int};imin;{imin:int};iblk;{iblk:int}
+au.heap		[AU];heap;{step};free;{ifree:int};iblk;{iblk:int};min;{min:int};lowest;{lowest:int}
+au.heap		[AU];heap;{step};free;{ifree:int};iblk;{iblk:int};min;{min:int}
+au.heap		[AU];heap;{step};free;{ifree:int};iblk;{iblk:int};min;{min:int};{res}
+au.heap	step=shed res=fail	[AU];shed;fail;free;{ifree:int};iblk;{iblk:int}
+au.heap		[AU];hm;{step};{pool};f;{free:int};b;{blk:int};m;{min:int}
+au.heap		[AU];hm;{step};{pool};ub;{ablk:int};fb;{fblk:int}
+au.heap		[AU];hm;{step};buf32;{buf32:int};tasks;{tasks:int}
+au.heap		[AU];hm;us;{took_us:int}
+au.heap	step=ble	[AU];hm;ble;f;{ifree_before:int};{ifree:int};b;{iblk_before:int};{iblk:int}
+au.heap		[AU];alloc;{step};fails;{afail:int};first;{afsz:int};caps;{afcaps:hex};max;{afmax:int};fn;{affn}
+au.state	step=tls_alloc what=psram	[AU];tlsalloc;psram
+au.fail	what=tls_cap	[AU];tlscap;refused;{n:int}
+au.state	step=buf32 what=adopt	[AU];buf32;ok;{len:int};adopt
+au.state	step=buf32 what=ok	[AU];buf32;ok;{len:int}
+au.fail	what=buf32 why=noblk	[AU];buf32;none;iblk;{iblk:int}
+au.fail	what=buf32 why=busy	[AU];buf32;busy;{live:int}
+au.state	step=buf32_rec	[AU];buf32;rec;hit;{hit:int};miss;{miss:int}
+au.fail	what=buf32 why=badfree	[AU];buf32;badfree;{n:int}
+au.state	step=buf32 what=keep why=chain	[AU];buf32;keep;chain
+au.state	step=buf32 what=drop	[AU];buf32;drop
+au.fail	what=tls	[AU];tls;{err:int};{text}
+au.state	step=shed	[AU];shed;services;console;{console:int};kiss;{kiss:int};tft;{tft:int}
+au.state	step=shed_restore	[AU];shed;restore
+au.state	step=tw0	[AU];shed;tw0;{n:int}
+au.state	step=tw	[AU];shed;tw;{n:int};free;{ifree_before:int};{ifree:int}
+au.state	step=shed what=guard	[AU];shed;guard
+au.state	step=shed what=ble	[AU];shed;ble
+au.state	step=shed what=tft	[AU];shed;tft
+au.state	step=restart why=buf32	[AU];shed;restart;buf32;iblk;{iblk:int}
+au.fail	what=restart why=noheld	[AU];shed;restart;noheld
+au.state	step=restart what=placed	[AU];shed;restart;placed
+au.fail	what=restart why=noblk	[AU];shed;restart;noblk
+au.state	step=restart	[AU];shed;restart
+au.fail	what=refuse why=lowheap	[AU];refuse;lowheap;ifree;{ifree:int};iblk;{iblk:int};pblk;{pblk:int};psram;{psram:int};twobuf;{twobuf:int}
+au.fail	what=refuse why=inflate_chk	[AU];refuse;inflate_chk;{cause};total;{total:int};ilen;{ilen:int}
+au.fail	what=refuse why=env	[AU];refuse;env;{text};own;{own}
+au.fail	what=refuse	[AU];refuse;{why}
+au.state	step=check	[AU];check;tag;{ver};newer;{newer:int}
+au.state	step=dry_dict what=buf32	[AU];dry;dict;buf32
+au.state	step=dry_dict what=heap	[AU];dry;dict;heap;buf32;{buf32:int};live;{live:int};lent;{lent:int}
+au.fail	what=dry why=nomem	[AU];dry;nomem;dict;{dict:int};mem;{mem:int}
+au.state	step=dry_defer why=nomem	[AU];dry;defer;nomem
+au.state	step=inject what=drynomem	[AU];inject;drynomem
+au.state	step=erase_start	[AU];erase;start;len;{len:int};blk;{n:int}
+au.fail	what=erase why=nohook	[AU];erase;nohook
+au.state	step=erase ok=1	[AU];erase;ok;ms;{took_ms:int};maxblk;{max_blk_ms:int};maxgap;{max_gap_ms:int};idle0max;{idle0max_ms:int}
+au.fail	what=erase	[AU];erase;fail;at;{at_bytes:int}
+au.state	step=stage ok=1 vfy=pending	[AU];stage;ok;tag;{ver};zlen;{zlen:int};vfy;pending
+au.state	step=stage ok=1	[AU];stage;ok;tag;{ver};zlen;{zlen:int}
+au.state	step=dl	[AU];dl;bytes;{bytes:int};ms;{took_ms:int}
+au.fail	what=job	[AU];fail;{text}
+au.state	step=nocap_clear	[AU];safeboot;nocap;cleared;ver;{have:int}
+au.state	step=safeboot	[AU];safeboot;ver;{have:int};need;{min_ver:int}
+au.fail	what=task why=nostack	[AU];task;nostack;iblk;{iblk:int}
+au.state	step=sched_due why=auto_off	[AU];sched;due;blocked;auto_install_off
+au.state	step=verify_boot ok=1 why=already	[AU];verify_boot;ok;{ver};already
+au.state	step=verify_boot ok=1	[AU];verify_boot;ok;{ver};free;{ifree:int};blk;{iblk:int}
+au.fail	what=verify_boot	[AU];verify_boot;fail;{why};free;{ifree:int};blk;{iblk:int}
+gw.hold	what=alloc res=failed	[GW];hold;alloc;failed;{cap:int}
+gw.hold	what=alloc res=ok	[GW];hold;alloc;ok;{cap:int}
+gw.hold	what=outage res=start	[GW];hold;outage;start;held;{held:int};ms;{ms:int}
+gw.hold	what=outage res=end	[GW];hold;outage;end;dur_s;{dur_s:int};held;{held:int};drop_full;{drop_full:int};drop_age;{drop_age:int}
+gw.hold	what=replay res=start	[GW];hold;replay;start;n;{n:int}
+gw.hold	what=replay res=done	[GW];hold;replay;done;replayed;{replayed:int};held;{held:int};drop_full;{drop_full:int};drop_age;{drop_age:int}
+gw.hold	what=drop why=age	[GW];hold;drop;age;total;{total:int}

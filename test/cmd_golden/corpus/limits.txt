@@ -1,0 +1,144 @@
+# Values below, at and above every numeric limit in the command code of commit 685e7861 (CMD-TABLE-01).
+# Written once from that code; a new limit goes into common.txt.
+--utcoff -12.1
+--utcoff -11.9
+--utcoff 0
+--utcoff 2
+--utcoff 13.9
+--settz -1
+--settz 0
+--rotate 89
+--rotate 91
+--rotate 179
+--rotate 180
+--rotate 181
+--rotate 269
+--rotate 270
+--rotate 271
+--maxv -0.1
+--maxv 0
+--maxv 0.1
+--maxv 19.9
+--maxv 20
+--deepsleep -1
+--deepsleep 0
+--deepsleep 21
+--deepsleep 22
+--deepsleep 23
+--contrast 254
+--contrast 255
+--contrast 256
+--button gpio 98
+--button gpio 100
+--analog gpio 98
+--analog gpio 99
+--analog gpio 100
+--analog slope 9
+--analog slope 10
+--analog slope 11
+--analog offset 999.9
+--analog offset 1000
+--analog offset 1000.1
+--analog atten 2
+--analog atten 4
+--isamp 6
+--isamp 7
+--isamp 8
+--lowbattsleep 2
+--gpiocontrol 2
+--gpio 2
+--gpio 3
+--gpio 4
+--aprsis pass 2
+--onewire gpio 2
+--onewire gpio 3
+--softser baud 999999
+--softser baud 1000000
+--softser baud 1000001
+--softser rxpin 98
+--softser rxpin 99
+--softser rxpin 100
+--softser txpin 98
+--softser txpin 99
+--softser txpin 100
+--btcode 6
+--btcode 7
+--btcode 100000
+--btcode 100001
+--btcode 999998
+--btcode 999999
+--btcode 1000000
+--posprec -1
+--posprec 0
+--beeptest 2
+--beeptest 99
+--beeptest 100
+--beeptest 101
+--beeptest 1999
+--beeptest 2000
+--beeptest 2001
+--beeptest 7999
+--beeptest 8000
+--beeptest 8001
+--pingmax 2
+--setalt -1001
+--setalt -1000
+--setalt -999
+--setalt 39999
+--setalt 40000
+--setout 6
+--setout 7
+--setout 8
+--setio 3
+--setio 4
+--setio 6
+--setio 7
+--setio 8
+--setio 15
+--setio 16
+--setio 17
+--wifitxpower 2
+--wifitxpower 3
+--wifitxpower 19
+--wifitxpower 20
+--wifitxpower 21
+--storetime 2
+--storeslots 2
+--autoupdate 2
+--autoupdate 3
+--update 2
+--update 3
+--update 4
+--update 99
+--update 100
+--update 101
+--txbw 124
+--txbw 126
+--txbw 249
+--txbw 251
+--txsf 11
+--txcr 7
+--specstep 0.2
+--specstep 1.9
+--specstep 2
+--specstep 2.1
+--specsamples 499
+--specsamples 500
+--specsamples 501
+--specsamples 2047
+--specsamples 2048
+--specsamples 2049
+--injectpos 2
+--injectpos 3
+--injectpos 4
+--loratx 2
+--loratx 3
+--touch 2
+--touch 3
+--touch 4
+--ball 2
+--ball 3
+--scroll 2
+--scroll 3
+--flashpoke 2
+--flashpoke 3

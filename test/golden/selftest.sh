@@ -1,0 +1,117 @@
+#!/bin/sh
+# Gate for the golden-capture tooling. Every tool here carries its own tests
+# against real repository fixtures, not against invented input -- run them all
+# before trusting a capture produced with them.
+#
+#   sh test/golden/selftest.sh
+#
+# variant_ini_effective.py shells out to
+# `pio project config`, so this script must
+# not run while a `pio` build is in progress (one pio process at a time).
+set -e
+cd "$(dirname "$0")/../.."
+
+# Counts every gate command so the closing line reports a real number. set -e
+# still applies: a failing command makes run() return non-zero and aborts.
+RUN_COUNT=0
+run() {
+    RUN_COUNT=$((RUN_COUNT + 1))
+    "$@"
+}
+
+run python3 test/golden/mc_frame.py
+run python3 test/golden/normalize.py --self-test
+run python3 test/golden/corpus_lint.py --self-test
+run python3 test/golden/extract_commands.py --self-test
+run python3 test/golden/build_corpus.py --self-test
+run python3 test/golden/backup_nodes.py --self-test
+run python3 tools/bench/ble_golden.py --self-test
+run python3 test/golden/command_name_scan.py --self-test
+run python3 test/golden/compare_udp.py --self-test
+run python3 test/golden/compare_extudp.py --self-test
+run python3 test/golden/radio_units_lint.py --self-test
+run python3 test/golden/radio_units_lint.py
+run python3 test/golden/nano_printf_lint.py --self-test
+run python3 test/golden/nano_printf_lint.py
+run python3 test/golden/twin_stub_lint.py --self-test
+run python3 test/golden/twin_stub_lint.py
+run python3 test/golden/carve_extern_lint.py --self-test
+run python3 test/golden/carve_extern_lint.py
+# CMD-TABLE-01: every console command run on ten board profiles, compared with the recorded transcripts (about 40 s).
+run python3 test/golden/command_source.py --self-test
+run python3 test/cmd_golden/gen_corpus.py --check
+run python3 test/cmd_golden/rig.py check
+run python3 test/golden/command_ladder_lint.py --self-test
+run python3 test/golden/command_ladder_lint.py
+# DRY-TWINS-01: no new copy of code under src/; the accepted ones (tools/dup_allow.tsv) may only shrink.
+run python3 tools/dup_check.py --self-test
+run python3 tools/dup_check.py
+run python3 test/golden/help_parity_lint.py --self-test
+run python3 test/golden/help_parity_lint.py
+# Settings that are saved but never exported must be readable with --persiststat.
+run python3 test/golden/persist_readback_lint.py --self-test
+run python3 test/golden/persist_readback_lint.py
+
+# D2-06 turned 70 of the ladder's on/off rungs into COMMAND_TOGGLES[] rows. A
+# table has no rung order to lean on, so the properties the ladder used to get
+# from its layout have to be asserted: no row shadows another under the D2-10
+# exact-token rule, no command is a table row AND a hand-written rung (the row
+# would always win and the rung would be dead code), and every mask has a
+# register. Mutation-verified: re-add a `debug on` rung and it fails.
+run python3 test/golden/toggle_table_lint.py --self-test
+run python3 test/golden/toggle_table_lint.py
+# Every internal producer of a command string (web setup handlers, buttons,
+# UI code) must hit a parser rung that is compiled in on every board where
+# the producer is, and every web GUI element must have its handler compiled
+# in wherever the element is. Written for the web "Voltage" switch, which sent
+# a bare --volt for two and a half months after the rung became "volt on|off".
+run python3 test/golden/producer_match_lint.py --self-test
+run python3 test/golden/producer_match_lint.py
+# WEB-SW: sub_page_info() (the web info page) is supposed to print one
+# "Label: value" line per sub_page_setup() switch, so a node's state can be
+# read without opening the settings page -- nothing but this lint keeps the
+# two pages in step when a switch is added, renamed or dropped.
+run python3 test/golden/info_switch_lint.py --self-test
+run python3 test/golden/info_switch_lint.py
+# IMAGE-SLIM-01 wave 2: on a normal nRF52 build the --debug/--bledebug/--wxdebug output is compiled
+# out through src/debug_gate.h (DBG_GEN/DBG_BLE/DBG_WX); a raw `if(bDEBUG)` read in shared or nRF52
+# code would bring its strings back. Fails on any read outside the allowlist.
+run python3 test/golden/debug_gate_lint.py --self-test
+run python3 test/golden/debug_gate_lint.py
+# Every field of the settings table must be written to flash, or the node silently forgets it.
+run python3 test/golden/settings_persist_lint.py --self-test
+run python3 test/golden/settings_persist_lint.py
+# The persistence table (settings_schema.{h,cpp}) must cover every PERSIST field once and no RUNTIME field;
+# exemptions are pinned in the script.
+run python3 test/golden/settings_schema_lint.py --self-test
+run python3 test/golden/settings_schema_lint.py
+run python3 test/golden/variant_macros_lint.py --self-test
+run python3 test/golden/variant_macros_lint.py
+# PlatformIO's own resolved configuration (`pio project config`) of every env against the recorded one.
+run python3 test/golden/variant_macros_effective.py --self-test
+run python3 test/golden/variant_ini_effective.py --self-test
+run python3 test/golden/variant_ini_effective.py
+run python3 test/golden/twin_diff.py --self-test
+# The U1/U2 twin-diff artefacts (testplan 4.4/9.1). The pass condition is
+# NOT an empty diff -- the platform drift is expected -- it is that the
+# committed before-diff still matches what the current dumps produce. A
+# block flipping agree<->differ fails here, including a drift row that was
+# deliberately FIXED: that has to be acknowledged by regenerating, not
+# absorbed silently. Dumps are regenerated by the twin suites themselves
+# (pio test -e native_udp_frame_twin / native_udp_send_twin).
+run python3 test/golden/twin_diff.py --check test/golden/native/u1-esp32.txt test/golden/native/u1-nrf52.txt test/golden/native/u1-twin-diff-before.txt
+run python3 test/golden/twin_diff.py --check test/golden/native/u2-esp32.txt test/golden/native/u2-nrf52.txt test/golden/native/u2-twin-diff-before.txt
+# Compares two config exports of a node, before and after an update; only its self-test runs here.
+run python3 tools/bench/w3_upgrade_check.py --self-test
+run python3 test/golden/corpus_lint.py test/golden/corpus/
+# The tools/mock suites (320 cases). tools/regression.sh runs the same files in
+# its stage 2 pytest step and sets SELFTEST_MOCK_IN_STAGE2=1 when that stage is
+# part of the run, so they are not run twice. Standalone (release step 2) they
+# run here. No pipe: a `| tail -3` made the line's status tail's, so a failing
+# mock suite never aborted the gate (found by the W1 writer 2026-10-03).
+if [ "${SELFTEST_MOCK_IN_STAGE2:-0}" = 1 ]; then
+    echo "selftest: tools/mock suites left to the stage 2 pytest step"
+else
+    run python3 -m unittest discover tools/mock -q
+fi
+echo "selftest: $RUN_COUNT commands run, all green"

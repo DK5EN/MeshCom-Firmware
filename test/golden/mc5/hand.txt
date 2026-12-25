@@ -1,0 +1,40 @@
+# MeshCom 5 frames written bit by bit from docs/architecture/13-mc5-frame-format.md, no codec involved. Do not regenerate.
+# Line: <frame hex>|<key=value ...>, keys in this order, separated by one space. ids and numbers decimal, hashes 4 hex digits,
+# byte strings hex. "-" = empty list, empty byte string or unknown count.
+# header: type call ssid(code) id server track mesh offline targeted hop prio relays(hash,hash)
+# to=all | group:<n> | call:<base>:<ssid code> | tag:<name> | service:<name>
+# text: to ackreq kind text    long text part (type 6): to ackreq kind part total text    text ACK: to rej no    gateway ACK: type hop id
+# position: lat lon sym(table+symbol hex) fields(KEY:value in wire order; R:a/b; K:course/speed; Y alone; V: code) extra(number:value,...) comment name
+# HEY: gw hw fw sub(hex) salt ncnt reports(cnt/rssi/snr)     HN: heard trunc entries(hash/snr/collision)
+# types 16 to 31: header keys, then body
+# header layout (types 0-4, 6, 16-31), after byte 0 = 0x80 + type:
+#   sender 8 per char | SSID byte 0x80 + code | id 32 | server 1 | track 1 | mesh 1 | offline 1 | targeted 1 | hop 3 (targeted 4) | priority 2 | relay count 4 | hashes 16 each
+# position: after the 19 present bits comes a 20th flag (further values); with 1, a block follows the fixed values: count 4 | per entry number 6, width code 2 (bytes - 1), value in two's complement.
+# MC5-FORMAT-01: the older lines got the two priority bits (00) and the position flag (0) by bit insertion; the later lines (priority, long text, further values) are written by hand.
+# gateway ACK, 6 bytes, e.g. 85 60 00 00 84 E0 (hop 3, id 1063):
+#   10000101 | hop 011 | id 00000000 00000000 00000100 00100111 | padding 00000
+#   = 10000101 01100000 00000000 00000000 10000100 11100000
+80444B35454EE20000042724010074004869203733|type=0 call=DK5EN ssid=98 id=1063 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=group:232 ackreq=0 kind=0 text=4869203733
+80444B35454EE20000002A29050BEB36911E1D7D240E806F6B|type=0 call=DK5EN ssid=98 id=42 server=0 track=0 mesh=1 offline=0 targeted=1 hop=2 prio=0 relays=85F5,9B48 to=call:DK5EN:14 ackreq=1 kind=0 text=6F6B
+80444B35454EE212345BFF97033B0748E30E9480ABCD|type=0 call=DK5EN ssid=98 id=305421311 server=1 track=0 mesh=0 offline=1 targeted=0 hop=7 prio=0 relays=- to=tag:OE-SOTA ackreq=0 kind=1 text=ABCD
+81444B35454EE20000000763066D71950047B3F5D70F8648410EC63E24001266BB40878B004361724D617269|type=1 call=DK5EN ssid=98 id=7 server=0 track=1 mesh=1 offline=0 targeted=0 hop=3 prio=0 relays=9B5C lat=289442 lon=-70357 sym=5C3E fields=B:99,T:-53,R:9/26299,Y,S:64,K:271/88 extra=- comment=436172 name=4D617269
+82444B35454EE2000003E722025652C2B18506CAB96270|type=2 call=DK5EN ssid=98 id=999 server=0 track=0 mesh=1 offline=0 targeted=0 hop=2 prio=0 relays=- gw=1 hw=43 fw=41 sub=61 salt=5 ncnt=12 reports=3/101/-9,-/88/7
+83444B35454EE200000C010000A4A17D5C936910D0|type=3 call=DK5EN ssid=98 id=3073 server=0 track=0 mesh=0 offline=0 targeted=0 hop=0 prio=0 relays=- heard=20 trunc=1 entries=85F5/-14/0,9B48/6/1
+84444B35454EE20000000524023C5464B2CB1340|type=4 call=DK5EN ssid=98 id=5 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=call:DL1ABC:101 rej=1 no=77
+8560000084E0|type=5 hop=3 id=1063
+8542468B7FE0|type=5 hop=2 id=305421311
+85FFFFFFFFE0|type=5 hop=7 id=4294967295
+8500000000A0|type=5 hop=0 id=5
+81444B35454EE20000000724000000107AC0000FFFFEFE00007FFFFFFF000FFF0000000FFFFFFFFD000080008000600040002FFFFFFFFC000052FFD9FFF0|type=1 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- lat=-540000 lon=1080000 sym=2F23 fields=B:127,A:-4000,N:127,P:16383,H:1023,T:-550,O:3545,F:-500,Q:0,G:131071,C:65535,R:1/2/3/4/5/131071,V:3,U:16383,I:-262144,D:165,Y,S:255,K:359/1023 extra=- comment=- name=-
+80444B35454EE2000000072400800102|type=0 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=all ackreq=0 kind=2 text=0102
+80444B35454EE2000000072403C94CB6E04E30E95078|type=0 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=service:APRS2SOTA ackreq=1 kind=0 text=78
+80444B35454EE20000000728011E2A32590000|type=0 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=1 hop=0 prio=0 relays=- to=call:DL1ABC:0 ackreq=0 kind=0 text=-
+84444B35454EE2000000072403CB0705130E95202F9C|type=4 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=service:OE2YOTA-1 rej=0 no=999
+90444B35454EE200000007240617D4DEAD|type=16 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=85F5 body=DEAD
+80444B35454EE20000042724410074004869|type=0 call=DK5EN ssid=98 id=1063 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=1 relays=- to=group:232 ackreq=0 kind=0 text=4869
+80444B35454EE20000002A29450BEB36911E2A325900806F6B|type=0 call=DK5EN ssid=98 id=42 server=0 track=0 mesh=1 offline=0 targeted=1 hop=2 prio=2 relays=85F5,9B48 to=call:DL1ABC:0 ackreq=1 kind=0 text=6F6B
+83444B35454EE20000000920C0A000|type=3 call=DK5EN ssid=98 id=9 server=0 track=0 mesh=1 offline=0 targeted=0 hop=0 prio=3 relays=- heard=20 trunc=0 entries=-
+86444B35454EE2000000642401007402404869|type=6 call=DK5EN ssid=98 id=100 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- to=group:232 ackreq=0 kind=0 part=2 total=3 text=4869
+86444B35454EE2000003E728E224691E2A325900BFE0ABCD|type=6 call=DK5EN ssid=98 id=999 server=0 track=0 mesh=1 offline=0 targeted=1 hop=1 prio=3 relays=1234 to=call:DL1ABC:0 ackreq=1 kind=1 part=16 total=16 text=ABCD
+81444B35454EE200000007240107AC083D6000000001305012C1CFBFE0111700|type=1 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=0 relays=- lat=0 lon=0 sym=2F23 fields=- extra=1:300,7:-5,63:70000 comment=- name=-
+81444B35454EE200000007248107AC083D6000000001808800D0080118000160080001A800000230080000027800000002B7FFFFFFF0|type=1 call=DK5EN ssid=98 id=7 server=0 track=0 mesh=1 offline=0 targeted=0 hop=4 prio=2 relays=- lat=0 lon=0 sym=2F23 fields=- extra=2:-128,3:128,4:-32768,5:32768,6:-8388608,8:8388608,9:-2147483648,10:2147483647 comment=- name=-

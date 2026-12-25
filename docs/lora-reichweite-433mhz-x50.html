@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoRa-Reichweite 433 MHz: Diamond X50 + Heltec V3</title>
+<meta name="claude:search" content="Interaktiver One-Pager zur theoretischen LoRa-Reichweite auf 433 MHz mit Diamond-X50-Rundstrahlern und SX1262-Knoten. Rauschboden aus thermischem Rauschen plus Rauschzahl, Freiraum-Sichtverbindung gegen 10 m Antennenhöhe über glatter Erde nach ITU-R P.526, Fresnelzonen-Profil und Störzonen eines Knotens mit 1 oder 2 W. Schritt-für-Schritt-Rechenweg mit Formeln, eingesetzten Werten und Ergebnissen; schlichtes wissenschaftliches Layout, schwarz auf weiß.">
+<style>
+:root{color-scheme:light;--bg:#fff;--bg2:#f4f4f4;--ink:#000;--mut:#333;--line:#bdbdbd;--c0:#000;--c1:#1f4e9c;--c2:#6b6b6b;--c3:#b22222;--z1:#c9d6ee;--z2:#e3e3e3;--z3:#f0c6c6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#000;font:15px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2{font-family:Arial,Helvetica,sans-serif;font-weight:700;line-height:1.2;margin:0 0 .5em}
+h1{font-size:24px}h2{font-size:19px}h3{font:700 15px/1.5 Arial,Helvetica,sans-serif;margin:0}
+.w{max-width:1100px;margin:auto;padding:0 20px}section{padding:24px 0;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-weight:700;font-size:13px;border-bottom:1.5px solid #000;border-top:1.5px solid #000}th[scope=row]{font-weight:400;font-size:inherit;text-align:left;border-top:0;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}.m{color:var(--mut);font-size:13px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}a{color:#000}p{max-width:85ch}code{font-size:13px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin:6px 0 0}.leg i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.sel button{font:14px Arial,Helvetica,sans-serif;min-height:40px;padding:0 12px;border-radius:2px;border:1px solid #000;background:#fff;color:#000;cursor:pointer}.sel button[aria-pressed=true]{background:#000;color:#fff}.sel button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+figure{margin:0}figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+@media(max-width:600px){table{font-size:12px}th,td{padding:5px 4px}}
+@media print{.sel button,.ctl input{border-color:#000}section{break-inside:auto}h2{break-after:avoid}.sel button[aria-pressed=true],.zb span,.leg i,.rw .gh td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+#tH{margin:4px 0 12px}#tH th[scope=row] .m{display:block}#tH td,#tM td{white-space:nowrap}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+.kp div{border:1px solid var(--line);padding:10px 12px}
+.kp b{display:block;font:700 20px/1.2 Arial,Helvetica,sans-serif}
+.kp span{color:var(--mut);font-size:13px}
+</style>
+<header><div class="w">
+<h1>Reichweitenabschätzung eines LoRa-Links bei 433 MHz (Diamond X50, SX1262)</h1>
+<p><b>Die Antennenhöhe über Grund entscheidet über die Reichweite: Im Freiraum ohne Erdkrümmung kämen zwei gleiche Knoten rechnerisch <span id="hfs">–</span> km weit, über glatter Erde mit Antennen in <span class="hB">10</span> m Höhe nur <span id="hse">–</span> km. Wald und Gebäude kosten weitere 10 bis 30 dB, dann bleiben <span id="hc1">–</span> bis <span id="hc3">–</span> km.</b></p>
+<p id="live" class="sr" role="status"></p>
+<ul class="nl">
+<li><b>Freiraum:</b> freie Sicht, als gäbe es die Erde nicht.</li>
+<li><b>Glatte Erde:</b> flaches Gelände ohne Hindernisse, aber mit Erdkrümmung.</li>
+<li><b>Wald und Gebäude:</b> kosten als Faustwert 10 bis 30 dB zusätzlich.</li>
+<li><b>Störungen</b> aus der Umgebung heben das Rauschen am Empfänger an und wirken genauso: Jedes dB mehr Rauschen zählt wie ein dB Verlust.</li>
+</ul>
+<p>Der Grund für den Abstand zum Freiraum ist die Erdkrümmung. Hinter dem Horizont muss das Signal um die Erdkugel gebeugt werden, das kostet Beugungsdämpfung. Schon davor ragt der Boden in die Fresnelzone, den freien Raum um die Sichtlinie, den die Funkstrecke braucht.</p>
+<p>Die Tabelle zeigt die stabile Reichweite für vier typische Antennenhöhen, beide Seiten gleich hoch. „Stabil“ heißt: Signal-Rausch-Abstand am Empfänger mindestens <span class="vst">−16</span> dB.</p>
+<p class="m">Die Spalten mit 10, 20 und 30 dB Verlust stehen für Wald und Gebäude oder für gleich viel zusätzliches Rauschen.</p>
+<p class="m">„Sicht bis“ ist die Distanz, ab der die Erdkrümmung die direkte Sicht versperrt. Die letzte Spalte nennt die Distanz, ab der weniger als 60 % der Fresnelzone frei sind. Nach der üblichen Faustregel steigt die Dämpfung dann über den Freiraumwert.</p>
+<div class="scroll"><table id="tH" aria-label="Stabile Reichweite je Antennenhöhe und Verlust"></table></div>
+<p class="m">Für 1,8 m ist das Modell am ungenauesten: Die Reichweite liegt unter der Distanz, ab der die Beugungsformel auf 2 dB genau ist. Details in Abschnitt 4.</p>
+<p class="m">Gerechnet ist die theoretische Obergrenze für die Voreinstellung: Funkchip SX1262 mit 22 dBm Sendeleistung, Antenne Diamond X50, 433,175 MHz, Zuleitung ohne Verlust.</p>
+<p class="m">Die Abschnitte unten rechnen mit einstellbarer Antennenhöhe und drei Stufen für das Rauschen: nur thermisches Rauschen und Eigenrauschen des Empfängers, dazu 5 dB und dazu 10 dB Störungen.</p>
+<p class="m">Über glatter Erde ergibt das bei <span class="hB">10</span> m Höhe <span id="hd">–</span> km, je nach Störungen und danach, ob die Verbindung stabil sein oder nur gerade noch halten soll.</p>
+<p class="m">Die direkte Sicht endet bei <span class="hB">10</span> m Antennenhöhe nach <b id="hz">–</b>. Ab <b id="hz60">–</b> sind weniger als 60 % der Fresnelzone frei, siehe Abschnitt 6.</p>
+<div class="kp">
+<div><b id="k0">–</b><span>Rauschboden ohne Störungen: thermisches Rauschen plus Eigenrauschen des Empfängers</span></div>
+<div><b id="k1">–</b><span>Sendeleistung plus Antennengewinn beider Seiten</span></div>
+<div><b id="k2">–</b><span>Stabile Reichweite in <span class="hB">10</span> m Höhe: ohne Störungen / mit 10 dB Störungen</span></div>
+<div><b id="k3">–</b><span>Radius der ersten Fresnelzone bei 20 km in Pfadmitte. Davon frei: <span id="k3b">–</span></span></div>
+</div>
+</div></header>
+<main>
+
+<style>
+.al{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.al ul{margin:.3em 0 0;padding-left:1.2em}.al li{margin:.25em 0}
+</style>
+<section><div class="w">
+<h2>1 Ausgangslage und Aufgabe</h2>
+<div class="al">
+<div><h3>Ausgangslage</h3>
+<p>MeshCom-Knoten senden im 70-cm-Amateurfunkband auf 433,175 MHz mit LoRa: Spreizfaktor 11 (SF11), Bandbreite 250 kHz (BW), Coderate 4/6 (CR).</p>
+<p>Der übliche Knoten ist ein Heltec WiFi LoRa 32 V3 mit dem Funkchip SX1262 und höchstens 22 dBm Sendeleistung. Die Antenne ist ein Rundstrahler Diamond X50.</p>
+<p>In der Praxis sind auch Knoten mit externer Endstufe oder Ebyte-E22-Modulen mit 30 oder 33 dBm im Netz.</p>
+<p>Unklar ist, welche Reichweite physikalisch überhaupt möglich ist, was die Erdkrümmung bei realistischen Antennenhöhen davon übrig lässt und welchen Schaden ein Knoten mit 1–2 W im gemeinsamen Kanal anrichtet.</p></div>
+<div><h3>Aufgabe</h3>
+<ul>
+<li><b>Reichweite:</b> theoretisch, symmetrisch für beide Seiten, ohne Kabelverluste.</li>
+<li><b>Rauschboden:</b> die Rauschleistung, die der Empfänger im Kanal sieht.</li>
+<li><b>Herkunft des Rauschens:</b> thermisches Rauschen plus die Rauschzahl des SX1262, das Maß für sein Eigenrauschen.</li>
+<li><b>Störungen:</b> zwei weitere Stufen mit 5 und 10 dB Störungen aus der Umgebung.</li>
+<li><b>Schwellen:</b> Über den Empfang entscheidet der Signal-Rausch-Abstand (SNR). Stabil ist die Verbindung ab −16 dB, bei −17,5 dB bricht sie ab. Das ist die Demodulationsgrenze bei SF11.</li>
+<li><b>Zwei Ausbreitungsmodelle:</b> „Freiraum“ rechnet mit freier Sicht ohne Erdkrümmung. „Glatte Erde“ rechnet mit Antennen 10 m über Grund und mit der Erdkrümmung, aber ohne Gelände.</li>
+<li><b>Fresnelzone:</b> der Raum um die Sichtlinie, der für ungestörte Ausbreitung frei sein muss, im Detail mit Grafik.</li>
+<li><b>Störzone:</b> der Bereich, in dem ein Knoten mit 30 oder 33 dBm fremde Pakete zerstört, weil er weiter sendet, als er hört.</li>
+</ul></div>
+</div>
+</div></section>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ctl label{font-size:13px;color:#000}
+.ctl input,.ctl select{display:block;width:100%;margin-top:4px;font:16px Arial,Helvetica,sans-serif;padding:8px;border-radius:2px;border:1px solid #777;background:#fff;color:#000}
+.ctl input:focus{outline:2px solid var(--c1)}
+.ctl input[aria-invalid=true]{border-color:#b22222;outline:2px solid #b22222}.ctl label[data-err]::after{content:attr(data-err);display:block;color:#b22222;font-size:12px}
+</style>
+<section><div class="w">
+<h2>2 Parameter und Annahmen</h2>
+<div class="ctl">
+<label>Sendeleistung [dBm]<input id="pt" type="number" step="0.5" value="22"></label>
+<label>Antennengewinn je Seite [dBi]<input id="g" type="number" step="0.1" value="7.2"></label>
+<label>Frequenz [MHz]<input id="f" type="number" step="0.025" value="433.175"></label>
+<label>LoRa-Bandbreite [kHz]<input id="bw" type="number" step="1" value="250"></label>
+<label>Rauschzahl SX1262 [dB]<input id="nf" type="number" step="0.5" value="6"></label>
+<label>SNR stabil [dB]<input id="ts" type="number" step="0.5" value="-16"></label>
+<label>SNR Abbruch [dB]<input id="ta" type="number" step="0.5" value="-17.5"></label>
+<label>Antennenhöhe beide Seiten [m]<input id="h" type="number" step="1" value="10"></label>
+<label>k-Faktor Erdradius<input id="kf" type="number" step="0.01" value="1.333"></label>
+</div>
+<ul class="m nl">
+<li><b>Symmetrisch:</b> gleiche Hardware und Höhe auf beiden Seiten, Kabel- und Steckerverlust 0 dB.</li>
+<li><b>Rauschboden N<sub>0</sub>:</b> thermisches Rauschen in der Bandbreite plus Rauschzahl NF des Empfängers. N<sub>0</sub> = 10·log(k<sub>B</sub>T<sub>0</sub>/1 mW) + 10·log(BW) + NF.</li>
+<li><b>Konstanten:</b> k<sub>B</sub> ist die Boltzmann-Konstante, T<sub>0</sub> = 290 K die Bezugstemperatur für die Rauschzahl.</li>
+<li><b>Drei Szenarien:</b> N<sub>0</sub> ohne Störungen, N<sub>0</sub>+5 und N<sub>0</sub>+10 dB mit Störungen aus der Umgebung.</li>
+<li><b>SNR:</b> Empfangsleistung P<sub>RX</sub> minus Rauschboden N, SNR = P<sub>RX</sub> − N.</li>
+<li><b>Rauschzahl:</b> 6 dB mit dem empfindlicheren Empfangsmodus „Boosted Gain“ des SX1262, 10 dB ohne ihn.</li>
+<li><b>Boosted Gain ab Werk:</b> in der MeshCom-Firmware aus, siehe Abschnitt 10.</li>
+<li><b>Schwelle Abbruch:</b> −17,5 dB ist die Demodulationsgrenze für SF11 laut Semtech.</li>
+<li><b>k-Faktor:</b> 4/3 vergrößert den Erdradius rechnerisch, weil die Atmosphäre Funkwellen leicht zur Erde hin krümmt.</li>
+<li><b>Modell „Glatte Erde“:</b> folgt der ITU-Empfehlung ITU-R P.526, kurz P.526.</li>
+<li><b>Boden:</b> mittlerer Boden mit der Dielektrizitätszahl ε<sub>r</sub> = 15 und der Leitfähigkeit σ = 0,005 S/m bei vertikaler Polarisation.</li>
+</ul>
+</div></section>
+
+<section><div class="w">
+<h2>3 Theoretische Ausbreitung im Freiraum ohne Erdkrümmung</h2>
+<p class="m">Das Modell „Freiraum“ rechnet nur mit der Freiraumdämpfung nach Friis: Das Signal wird allein durch die Entfernung schwächer. Erde, Gelände und Hindernisse kommen nicht vor.</p>
+<p class="m">Jede Zelle nennt die höchste zulässige Pfaddämpfung und die Distanz, bei der sie erreicht ist.</p>
+<p class="m">Die Spalte „Höhe nötig“ nennt die Antennenhöhe je Seite, ab der die Erdkrümmung die direkte Sicht über diese Distanz überhaupt zulässt. Auch das ist noch zu optimistisch, weil die Funkstrecke zusätzlich freien Raum um die Sichtlinie braucht, siehe Abschnitt 6.</p>
+<div class="scroll"><table id="tA" aria-label="Freiraum: Reichweite je Rauschboden und Schwelle"></table></div>
+</div></section>
+
+<section><div class="w">
+<h2>4 Ausbreitung über glatter Erde mit Erdkrümmung: Antennen in <span class="hB">10</span> m Höhe</h2>
+<p class="m">Das Modell „Glatte Erde“ addiert zur Freiraumdämpfung die Beugungsdämpfung an der Erdkugel nach P.526 §3.2. Die Erde ist dabei eine glatte Kugel ohne Gelände.</p>
+<p class="m">Der Radiohorizont ist die Distanz, bei der die Sichtlinie zwischen beiden Antennen die Erdoberfläche gerade berührt. Davor steigt die Zusatzdämpfung, je näher die Sichtlinie dem Boden kommt. Dahinter gilt die Beugung um die Erdkugel.</p>
+<p class="m">Die letzte Spalte nennt die stabile Reichweite als Vielfaches des Radiohorizonts.</p>
+<p class="m">Die Beugungsformel jenseits des Horizonts (erster Term der Residuenreihe, P.526 §3.1.1) ist laut Empfehlung bei 433 MHz und Antennenhöhen bis etwa 10 m erst ab etwa 28 km auf besser als 2 dB genau, bei 30 m ab etwa 33 km. Bei Antennenhöhen von wenigen Metern liegt die berechnete Reichweite darunter.</p>
+<p class="m">Kein Gelände, kein Bewuchs, keine Bebauung: Die Werte sind die Obergrenze für flaches Gelände ohne Standortüberhöhung. Exponierte Standorte wie Berg, Turm über der Umgebung oder eine einzelne Kammkante statt der Erdwölbung liegen zwischen den Werten für glatte Erde und Freiraum.</p>
+<div class="scroll"><table id="tB" aria-label="Glatte Erde: Reichweite je Rauschboden und Schwelle"></table></div>
+</div></section>
+
+<style>#ch{width:100%;height:380px;display:block}</style>
+<section><div class="w">
+<h2>5 Pfaddämpfung über der Distanz</h2>
+<p class="m">Die Kurven zeigen die Pfaddämpfung beider Modelle über der Distanz. Die waagrechten Linien sind die zulässige Pfaddämpfung für „stabil“ und „Abbruch“.</p>
+<p class="m">Rauschboden wählen. Die Auswahl gilt auch für Abschnitt 7:</p>
+<div class="sel" id="sel"></div>
+<p class="m" id="cut" style="margin:4px 0"></p>
+<figure>
+<svg id="ch" role="img" aria-label="Pfaddämpfung über Distanz" aria-describedby="cut"></svg>
+<div class="leg"><span><i style="border-color:#000"></i>Freiraum</span><span><i style="border-color:var(--c1);border-top-width:3px"></i>Glatte Erde (P.526)</span><span><i style="border-color:#000;border-top-style:dotted"></i>Radiohorizont</span><span><i style="border-color:#000;border-top-style:dashed"></i>Schwelle stabil</span><span><i style="border-color:var(--c3);border-top-style:dashed"></i>Schwelle Abbruch</span></div>
+<figcaption>Abb. 1: Schnittpunkt der Kurve mit einer Schwellenlinie = maximale Distanz.</figcaption>
+</figure>
+</div></section>
+
+<style>
+.fz{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.fz{grid-template-columns:1fr}}
+#pf,#fc{width:100%;display:block}#pf{height:300px}#fc{height:320px}
+.rng{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:14px;color:var(--mut)}
+.rng input{flex:1;accent-color:#000;height:40px}
+.big{font:700 18px/1.2 Arial,Helvetica,sans-serif}
+</style>
+<section><div class="w">
+<h2>6 Fresnelzone</h2>
+<p>Die erste Fresnelzone, kurz F1, ist das Ellipsoid um die Sichtlinie, in dem Umwege bis zu einer halben Wellenlänge λ liegen. Ihr Radius in Pfadmitte ist r<sub>1</sub> = ½·√(λ·d) bei der Distanz d.</p>
+<p>Die Freiheit ist der Abstand zwischen Sichtlinie und Erdoberfläche in Pfadmitte. „Frei“ in Prozent meint diese Freiheit geteilt durch r<sub>1</sub>, nicht einen Flächenanteil. Bei Antennenhöhe <span class="hB">10</span> m sind ab <b id="fz60">–</b> weniger als 60 % frei.</p>
+<p>Für eine Dämpfung wie im Freiraum müssen nach der Faustregel mindestens 60 % frei sein. P.526 rechnet mit 0,552·r<sub>1</sub>; diesen Wert nutzt das Modell „Glatte Erde“.</p>
+<p>Bei niedrigen Antennen nimmt die Erdwölbung b = d²/(8·a<sub>e</sub>) die Freiheit von unten weg. a<sub>e</sub> ist der effektive Erdradius: k-Faktor mal 6.371 km.</p>
+<p>Über reflektierendem Boden ist das 60-%-Kriterium dasselbe Phänomen wie die Bruchstelle d<sub>c</sub> des Zweistrahlmodells aus direktem und am Boden reflektiertem Strahl: d<sub>c</sub> = 4π·h<sub>1</sub>h<sub>2</sub>/λ = <b id="dc">–</b> km, mit den Antennenhöhen h<sub>1</sub> und h<sub>2</sub>.</p>
+<p>An d<sub>c</sub> sind über ebenem Boden in Pfadmitte 1/√π ≈ 56 % von r<sub>1</sub> frei. Solange die Erdwölbung klein gegen die Antennenhöhe ist, liegt d<sub>c</sub> daher etwas hinter der 60-%-Grenze.</p>
+<p>Diesseits von d<sub>c</sub> pendelt der Pegel um den Freiraumwert, jenseits fällt er mit 40 dB je Dekade statt mit 20.</p>
+<div class="fz">
+<div>
+<div class="rng"><span>Distanz</span><input id="fd" type="range" min="1" max="80" step="1" value="20" aria-label="Distanz für Geländeschnitt" aria-valuetext="20 km"><b id="fdv" style="color:var(--ink);min-width:4em">20 km</b></div>
+<figure>
+<svg id="pf" role="img" aria-label="Geländeschnitt mit erster Fresnelzone" aria-describedby="fpct ftxt"></svg>
+<figcaption>Abb. 2: Längsschnitt über glatter Erde, vertikal überhöht. Blau: erste Fresnelzone F1, gestrichelt: 60 % F1, schwarz: Sichtlinie, grau: Erdkörper. Wo F1 in den Erdkörper reicht (blau über grau), ist die Zone blockiert.</figcaption>
+</figure>
+<p><span class="big" id="fpct">–</span><br><span class="m" id="ftxt"></span></p>
+</div>
+<div>
+<figure>
+<svg id="fc" role="img" aria-label="Fresnelradius, Erdwölbung und Höhe für 60 % F1 über Distanz"></svg>
+<div class="leg"><span><i style="border-color:var(--c1)"></i>r<sub>1</sub> Pfadmitte</span><span><i style="border-color:#333;border-top-style:dotted"></i>Erdwölbung b</span><span><i style="border-color:var(--c3);border-top-width:3px"></i>Höhe für 60 % F1</span><span><i style="border-color:#000;border-top-style:dashed"></i>gewählte Antennenhöhe</span></div>
+<figcaption>Abb. 3: Erdwölbung b und Fresnelradius r<sub>1</sub> steigen mit der Distanz; die Höhe für 60 % F1 ist b + 0,6·r<sub>1</sub>.</figcaption>
+</figure>
+<div class="scroll" style="margin-top:12px"><table id="tF" aria-label="Fresnelzone je Distanz"></table></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.zr{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:6px 12px;align-items:center;margin:14px 0}
+.zb{position:relative;height:26px;background:#fff;border:1px solid #000;overflow:hidden}
+.zb span{position:absolute;top:0;bottom:0;display:flex;align-items:center;padding-left:6px;font-size:12px;color:#000;font-weight:400;white-space:nowrap;overflow:hidden}
+.zb span+span{border-left:1px solid #000}
+.zs{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.zs{grid-template-columns:1fr}}
+#rg{width:100%;max-width:460px;aspect-ratio:1;display:block;margin:auto}
+.ctl.s{margin:10px 0}
+</style>
+<section><div class="w">
+<h2>7 Asymmetrische Sendeleistung: Knoten mit 30 und 33 dBm</h2>
+<p>Ein Hochleistungsknoten mit 30 dBm (1 W) oder 33 dBm (2 W) hat eine externe Endstufe (PA) oder ein Ebyte-E22-Modul (E22-400M30S / -400M33S, SX1268). Das erhöht nur sein Sendebudget.</p>
+<p>Er hört dadurch nicht weiter: Seine Empfangsreichweite gegenüber 22-dBm-Nachbarn bleibt gleich, solange sein Empfänger nicht rauschärmer ist. Diesen Fall deckt die Eingabe „Empfangsvorteil“ ab, Voreinstellung 0 dB.</p>
+<p>Knoten, die er erreicht, aber nicht empfängt, sind für ihn verdeckte Stationen (Hidden Terminal): Die Kanalprüfung vor dem Senden (CAD, Channel Activity Detection) erfasst sie nicht, seine Aussendungen kollidieren mit deren Paketen. Annahme: CAD-Reichweite ≈ Dekodierreichweite.</p>
+<p>Ein Empfänger dekodiert ein Paket neben einem gleichzeitigen zweiten nur, wenn es um die Capture-Schwelle stärker ist. Bis zu dieser Grenze zerstört der Hochleistungsknoten fremde Pakete; die Distanz dazu ist seine Störzone.</p>
+<div class="ctl s">
+<label>Capture-Schwelle gleicher SF [dB]<input id="cap" type="number" step="0.5" value="6"></label>
+<label>SNR des gestörten Nutzsignals [dB]<input id="vs" type="number" step="0.5" placeholder="= SNR stabil"></label>
+<label>Ausbreitungsmodell<select id="zm"><option value="b">Glatte Erde</option><option value="a">Freiraum</option></select></label>
+<label>Empfangsvorteil des Hochleistungsknotens: Absenkung der Rauschzahl [dB]<input id="lna" type="number" step="0.5" value="0"></label>
+</div>
+<ul class="m nl">
+<li><b>Capture:</b> Das Nutzsignal muss mindestens um die Capture-Schwelle über dem Störer liegen, Voreinstellung 6 dB. Ein um bis zu diesen Wert schwächerer Störer gleicher SF und BW, der das Paket zeitlich vollständig überlappt, zerstört es noch.</li>
+<li><b>Störzone</b> = Distanz, bis zu der sein Signal ein fremdes Nutzpaket mit dem eingestellten SNR noch zerstört. Bedingung für den Empfangspegel I des Störers: I ≥ N + SNR<sub>Nutz</sub> − Capture.</li>
+<li><b>Drei Radien:</b> „Hört bis“ ist die Distanz, aus der er 22-dBm-Nachbarn noch dekodiert. „Wird dekodiert bis“ ist die Distanz, bis zu der andere ihn dekodieren. „Stört bis“ ist der Rand der Störzone.</li>
+<li><b>Referenz</b> ist ein Knoten mit der Sendeleistung aus Abschnitt 2, Voreinstellung 22 dBm.</li>
+<li><b>„Ring“</b> = Fläche zwischen Hör- und Störradius relativ zur Hörfläche: ein Näherungsmaß für das Risiko verdeckter Stationen, eher eine Untergrenze. Auch Empfänger innerhalb der Hörweite können Pakete von Sendern jenseits davon verlieren.</li>
+<li><b>„Ring Δ“</b> nennt den Unterschied zur Referenz in Prozentpunkten (Pp).</li>
+<li><b>Unter dem Rauschboden:</b> Die Störzone gilt auch für Signale unter dem Rauschboden. Die LoRa-Demodulation hebt den Störer um denselben Prozessgewinn an wie das Nutzsignal.</li>
+<li><b>Capture-Wert:</b> 6 dB ist der Wert aus dem Semtech-Datenblatt des SX1276. Gemessene Capture-Schwellen liegen eher bei 0–1 dB und hängen davon ab, wann der Störer relativ zur Präambel einsetzt. Je 1 dB weniger Capture schrumpft der Störradius jenseits des Horizonts um etwa 1,3 km.</li>
+<li><b>Nutzsignal-SNR leer</b> = Schwelle „stabil“, also ein Paket an der Stabilitätsgrenze. Ein gerade noch dekodierbares Paket an der Abbruchgrenze ist noch empfindlicher; bei den Voreinstellungen über glatter Erde ist der Störradius dann rund 2 km größer.</li>
+<li><b>„Empfangsvorteil“</b> senkt die Rauschzahl des Hochleistungsknotens, etwa durch einen rauscharmen Vorverstärker (LNA), höchstens bis 0 dB. Das Störrauschen von N<sub>0</sub>+5 und N<sub>0</sub>+10 bleibt; der Gewinn schrumpft dort bei NF 6 dB auf unter 1,2 bzw. 0,4 dB.</li>
+<li><b>E22-Module</b> haben einen LNA. Belastbare Daten zu ihrer Rauschzahl fehlen, daher Voreinstellung 0 dB.</li>
+</ul>
+<div class="zs">
+<div>
+<div id="zbars"></div>
+<div class="leg"><span><i style="border:1px solid #000;height:12px;width:16px;background:var(--z1)"></i>Empfang in beide Richtungen</span><span><i style="border:1px solid #000;height:12px;width:16px;background:var(--z2)"></i>wird dekodiert, empfängt selbst nicht</span><span><i style="border:1px solid #000;height:12px;width:16px;background:var(--z3)"></i>nicht dekodierbar, Kollision möglich</span></div>
+<div class="scroll" style="margin-top:16px"><table id="tZ" aria-label="Zonen je Sendeleistung"></table></div>
+<p class="m">Genau genommen gilt der Störradius für den Ort des gestörten Empfängers, der Hörradius für den Ort des Senders. Auch ein 22-dBm-Knoten hat diesen Ring, allein durch die Capture-Marge; entscheidend ist der Zuwachs „Δ vs. Referenz“.</p>
+<p class="m">Jenseits von etwa 60 km kann die Streuung an der Troposphäre (Troposcatter) die Beugung als Ausbreitungsweg ablösen. „Stört bis“ ist dort eine Untergrenze.</p>
+</div>
+<div>
+<div class="sel" id="psel"></div>
+<figure>
+<svg id="rg" role="img" aria-label="Zonen um den Hochleistungsknoten" aria-describedby="rgc"></svg>
+<figcaption class="m" id="rgc" style="text-align:center"></figcaption>
+</figure>
+</div>
+</div>
+</div></section>
+
+<style>
+.nt{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.nt div{padding:10px 12px;border:1px solid var(--line)}
+.nt h3{margin-bottom:4px}.nt p{margin:4px 0 0}.nt ul{margin:.3em 0 0;padding-left:1.2em}
+.nl{max-width:85ch;margin:.3em 0 0;padding-left:1.2em}.nl li{margin:.25em 0}
+
+</style>
+<style>
+.rw td{vertical-align:top;text-align:left;font-size:13px}.rw td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.rw td:first-child{color:var(--mut);width:2.5em}.rw th{text-align:left}.rw th:last-child{text-align:right}.rw .gh td{text-align:left;background:#f2f2f2;color:#000;font-weight:700;padding-top:10px}
+.rw th[scope=row]{font-size:13px;vertical-align:top}
+.rw .f{color:var(--mut)}.rw .ok td,.rw .ok th[scope=row]{border-bottom:1.5px solid #000}
+</style>
+<section id="rechenweg"><div class="w">
+<h2>8 Rechenweg</h2>
+<p>Die Tabelle leitet die Kernzahlen der Seite für das hier gewählte Szenario her: Gegeben → Annahmen → Formel → eingesetzt → Ergebnis. Sie rechnet live mit den Eingaben aus Abschnitt 2. Der Block zum Hochleistungsknoten vermerkt, wenn Abschnitt 7 mit einem anderen Zustand rechnet. Szenario wählen:</p>
+<div class="sel" id="rwN"></div><div class="sel" id="rwT"></div>
+<div class="scroll"><table id="tR" class="rw" aria-label="Rechenweg"></table></div>
+</div></section>
+
+<section><div class="w">
+<h2>9 Zum Vergleich: MeshCore auf 868 MHz</h2>
+<p>MeshCore ist ein anderes LoRa-Mesh und sendet in Europa im lizenzfreien 868-MHz-Band. Die Tabelle rechnet dieselbe Station mit dessen Funkparametern. Sie zeigt nur, wie sich Frequenz und Modulation auswirken.</p>
+<ul class="m nl">
+<li><b>Gleiche Station:</b> Sendeleistung, Rauschzahl und Antennenhöhen wie bei MeshCom, dazu eine 868-MHz-Antenne mit ebenfalls 7,2 dBi.</li>
+<li><b>Was sich ändert:</b> nur Frequenz, Bandbreite, Spreizfaktor und Coderate.</li>
+<li><b>SF8 mit Coderate 4/8:</b> die in Europa verbreitete Einstellung „EU/UK (Narrow)“.</li>
+<li><b>SF7 mit Coderate 4/5:</b> eine schnellere Einstellung, die einzelne Netze nutzen.</li>
+<li><b>Datenrate:</b> SF8 liegt etwa gleichauf mit MeshCom, SF7 ist rund dreimal so schnell.</li>
+<li><b>Schwelle stabil:</b> Demodulationsgrenze des Spreizfaktors plus dieselbe Reserve wie bei MeshCom.</li>
+<li><b>Demodulationsgrenze:</b> −10 dB bei SF8, −7,5 dB bei SF7.</li>
+<li><b>Reichweiten:</b> stabil, ohne Störungen und ohne Verlust durch Wald und Gebäude, beide Seiten gleich hoch.</li>
+</ul>
+<div class="scroll"><table id="tM" aria-label="Vergleich MeshCom 433 MHz und MeshCore 868 MHz"></table></div>
+<ul class="nl">
+<li><b>Ergebnis:</b> Bei den Voreinstellungen reicht MeshCore über glatter Erde je nach Höhe rund 10 bis 20 % kürzer als MeshCom, im Freiraum weniger als halb so weit.</li>
+<li><b>Einordnung:</b> Auch hier entscheidet die Antennenhöhe mehr als das Funkverfahren.</li>
+<li><b>Bandbreite:</b> 62,5 statt 250 kHz senken den Rauschboden um 6 dB.</li>
+<li><b>Spreizfaktor:</b> SF8 und SF7 brauchen an der Demodulationsgrenze 7,5 und 10 dB mehr Signal-Rausch-Abstand als SF11.</li>
+<li><b>Bilanz:</b> Dieser Mehrbedarf zehrt den Gewinn aus der Bandbreite mehr als auf.</li>
+<li><b>Freiraumdämpfung:</b> Bei doppelter Frequenz ist sie 6 dB höher.</li>
+<li><b>Beugung:</b> Bei den Voreinstellungen kostet sie auf 868 MHz bei 1,8 und 10 m Antennenhöhe etwas weniger als auf 433 MHz, bei 100 und 300 m rund 3 dB mehr.</li>
+<li><b>Fresnelzone:</b> Auf 868 MHz ist sie schmaler, ihr Radius sinkt um knapp 30&nbsp;%.</li>
+<li><b>Zulässige Leistung:</b> Im Teilband 869,4 bis 869,65 MHz sind 500 mW effektive Strahlungsleistung (ERP) bei höchstens 10 % Sendezeit erlaubt, rund 29,1 dBm EIRP.</li>
+<li><b>Voreinstellung:</b> 22 dBm und 7,2 dBi ergeben 29,2 dBm EIRP und liegen damit praktisch auf dieser Grenze.</li>
+</ul>
+</div></section>
+
+<section><div class="w">
+<h2>10 Einschränkungen und Hinweise</h2>
+<div class="nt">
+<div><h3>Gemessene Rauschpegel an exponierten Standorten</h3>
+<p>In einer eigenen Messreihe lag der Rauschpegel an zwei exponierten Standorten mit Gewinnantennen im Median bei −104 und −101 dBm. Er ist aus Empfangspegel minus SNR der empfangenen Pakete bestimmt.</p>
+<p>Das ist N₀+10 bzw. +13 dB (bezogen auf N₀ = −114 dBm): Für exponierte Standorte ist die untere Zeile der Tabellen der realistische Fall, nicht N₀. 433,175 MHz liegt zudem im ISM-/LPD-Band (433,05–434,79 MHz): urban oft noch darüber.</p></div>
+<div><h3>Rauschzahl und RX-Verstärkungsmodus</h3>
+<p>Abgeleitet aus der Datenblatt-Empfindlichkeit: −137 dBm bei SF12/125 kHz (Boosted Gain) = −174 + 51 + NF − 20 → NF ≈ 6 dB. Im Power-Saving-Modus (−133 dBm) sind es ≈ 10 dB.</p>
+<p>In MeshCom ist Boosted Gain ein Schalter (<code style="white-space:nowrap">--setboostedgain on</code>, Bit <code>node_sset2 &amp; 0x0800</code>) und ab Werk aus. Ohne ihn liegen alle Rauschböden um etwa 4 dB höher (NF ≈ 10 dB, N₀ ≈ −110 dBm); die Voreinstellung NF = 6 dB setzt den eingeschalteten Schalter voraus.</p>
+<p>Die Datenblattwerte gelten mit getrennten Rx-/Tx-Pfaden ohne Einfügungsdämpfung des HF-Schalters; auf einer Platine mit einer Antennenbuchse kostet der T/R-Schalter beim Senden und beim Empfang zusätzliche Dämpfung. Die Seite setzt sie wie die Zuleitung mit 0 dB an.</p></div>
+<div><h3>Abstand zwischen den SNR-Schwellen</h3>
+<p>Mit SF11 bricht die Demodulation bei −17,5 dB ab. „Stabil“ bei −16 dB lässt damit 1,5 dB Fading-Reserve. Pfade dieser Länge schwanken typischerweise um mehrere dB. Die Distanzen für „stabil“ liegen damit faktisch nahe der Abbruchgrenze.</p></div>
+<div><h3>Gültigkeit des Glatte-Erde-Modells</h3>
+<p>Wald und Bebauung kosten zusätzlich typ. 10–30 dB. Die Tabelle am Seitenanfang zeigt die Reichweite mit 10, 20 und 30 dB Verlust.</p>
+<p>Umgekehrt reichen Standortüberhöhung, eine einzelne Kammkante und Überreichweiten durch Inversion oder Ducting weiter als das Modell. Eine Messerkante beugt deutlich verlustärmer als die Erdkugel.</p></div>
+<div><h3>Antennengewinn Diamond X50</h3>
+<p>Herstellerangabe 70 cm: 7,2 dB (3 × 5/8 λ, C-Load). Händler führen den Wert als dBi; die Datenblätter schreiben nur „dB“.</p>
+<p>9,35 dBi (falls dBd) wären für einen 1,7-m-Strahler auf 70 cm unplausibel hoch. 7,2 dBi ist die realistische Annahme, eher optimistisch. Die Normalversion ist für 430–440 MHz abgestimmt.</p></div>
+</div>
+</div></section>
+
+<section><div class="w">
+<h2>11 Formeln und Quellen</h2>
+<p>P<sub>RX</sub> = P<sub>TX</sub> + G<sub>TX</sub> + G<sub>RX</sub> − L<sub>Pfad</sub>. L<sub>max</sub> = P<sub>TX</sub> + 2G − N − SNR<sub>Schwelle</sub>.</p>
+<p>Freiraum: L = 20·log(4π·10⁹/c) + 20·log f[MHz] + 20·log d[km], die Konstante ergibt 32,45 dB. Vollständiger Rechenweg mit Zahlen: <a href="#rechenweg">Abschnitt 8</a>.</p>
+<p>Glatte Erde: L = L<sub>FS</sub> + A<sub>P.526</sub>(d), maximale Distanz per Bisektion. Radiohorizont d<sub>LoS</sub> = √(2a<sub>e</sub>)·(√h<sub>1</sub> + √h<sub>2</sub>), a<sub>e</sub> = k · 6.371 km.</p>
+<p>Fresnel: r<sub>1</sub>(x) = √(λ·x·(d−x)/d), Erdwölbung b(x) = x·(d−x)/(2a<sub>e</sub>).</p>
+<ul class="m nl">
+<li><b>Antenne:</b> Diamond X50(N) Datenblatt (7,2 dB @ 70 cm).</li>
+<li><b>Empfänger:</b> Semtech SX1261/2 Datenblatt Rev. 1.2 (+22 dBm, Tab. 3-9; Empfindlichkeit −133 dBm Power Saving / −137 dBm Boosted bei SF12/125 kHz, Tab. 3-8); SNR-Grenze SF11 −17,5 dB, SF12 −20 dB: dasselbe Datenblatt, Tab. 6-1.</li>
+<li><b>Capture:</b> Semtech SX1276 Datenblatt (Co-channel rejection LoRa gleicher SF und BW: −6 dB bei Nutzsignal = Empfindlichkeit + 3 dB).</li>
+<li><b>Module:</b> Ebyte E22-400M30S / -400M33S (SX1268, 30 / 33 dBm, 433 MHz).</li>
+<li><b>Ausbreitung:</b> ITU-R P.526-15.</li>
+<li><b>MeshCore:</b> Einstellung „EU/UK (Narrow)“ mit 869,618 MHz, 62,5 kHz, SF8, Coderate 4/8. SF7 mit Coderate 4/5 nach Community-Angaben, nicht an einer Primärquelle geprüft. Quelle: <a href="https://meshcoreeurope.org/en/get-started/">meshcoreeurope.org</a>.</li>
+<li><b>SNR-Grenzen SF7 und SF8:</b> SX1261/2 Datenblatt, Tab. 6-1.</li>
+<li><b>868-MHz-Band:</b> ERC-Empfehlung 70-03, Anhang 1 (869,40 bis 869,65 MHz, 500 mW ERP, 10 % Sendezeit).</li>
+<li><b>MeshCom-Firmware:</b> <code>src/configuration_default.h</code> (433,175 MHz, BW 250 kHz, SF11); <code>src/esp32/esp32_main.cpp</code>, <code>src/nrf52/nrf52_radio.cpp</code>, <code>src/command_functions.cpp</code>, <code>src/meshcom_settings.h</code> (Boosted Gain, <code style="white-space:nowrap">--setboostedgain</code>, ab Werk aus).</li>
+</ul>
+<p class="m">Die Reichweiten sind gerechnet, nicht gemessen. Die Rauschzahl ist abgeleitet, nicht gemessen.</p>
+</div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id),lg=Math.log10;
+const nv=(id,d,mn,mx,opt)=>{const e=$(id),v=e.value===''?NaN:+e.value,u=!isFinite(v)?d:Math.min(Math.max(v,mn),mx),bad=!(opt&&e.value==='')&&u!==v;
+ if(bad){e.setAttribute('aria-invalid','true');e.parentElement.setAttribute('data-err','ungültig, gerechnet mit '+u.toLocaleString('de-DE',{maximumFractionDigits:3}).replace('-','−'))}else{e.removeAttribute('aria-invalid');e.parentElement.removeAttribute('data-err')}return u};
+const zin=()=>({cap:nv('cap',6,-10,20),vs:nv('vs',TH[0][0],-30,30,1),lna:nv('lna',0,0,20)});
+const hm=h=>h.toLocaleString('de-DE',{maximumFractionDigits:2});
+const sp=x=>{const r=Math.round(x);return!isFinite(r)?'–':r>0?'+'+r.toLocaleString('de-DE'):r<0?'−'+(-r).toLocaleString('de-DE'):'0'};
+const EPS=15,SIG=0.005;let PW=[22,30,33];
+let P={},NF=[],TH=[],selI=0,selP=33;
+const fk=d=>d>=1000?Math.round(d).toLocaleString('de-DE'):d.toLocaleString('de-DE',{maximumFractionDigits:1});
+const db=x=>x.toLocaleString('de-DE',{maximumFractionDigits:1}).replace('-','−');
+const fh=h=>!isFinite(h)?'geometrisch unmöglich':h>=1000?Math.round(h/1000).toLocaleString('de-DE')+' km':Math.round(h)+' m';
+const C=299792458,KB=1.380649e-23,T0=290,RE=6371;
+const KT0=10*lg(KB*T0*1000);                 /* dBm/Hz ≈ −174,0 */
+const CFS=20*lg(4*Math.PI*1e3*1e6/C);        /* dB für d in km, f in MHz ≈ 32,45 */
+const fspl=d=>CFS+20*lg(P.f)+20*lg(d);
+function bK(a){const s=(18000*SIG/P.f)**2,KH=0.36*(a*P.f)**(-1/3)*((EPS-1)**2+s)**(-0.25),K=KH*Math.sqrt(EPS**2+s);return{b:(1+1.6*K**2+0.67*K**4)/(1+4.5*K**2+1.53*K**4),K,KH}}
+function difD(d,a,h1,h2){const{b,K,KH}=bK(a),X=2.188*b*P.f**(1/3)*a**(-2/3)*d;
+ const F=X>=1.6?11+10*lg(X)-17.6*X:-20*lg(X)-5.6488*X**1.425;
+ const Gd=h=>{const Y=9.575e-3*b*P.f**(2/3)*a**(-1/3)*h,B=b*Y,g0=B>2?17.6*Math.sqrt(B-1.1)-5*lg(B-1.1)-8:20*lg(B+0.1*B**3),lo=2+20*lg(K);return{Y,B,g0,lo,G:Math.max(g0,lo)}};
+ const G1=Gd(h1),G2=Gd(h2);return{a,b,K,KH,X,F,G1,G2,A:-(F+G1.G+G2.G)}}
+function p526D(dk){const h1=P.h,h2=P.h,ae=P.k*RE,lam=C/1e6/P.f;
+ const dl=Math.sqrt(2*ae)*(Math.sqrt(h1/1000)+Math.sqrt(h2/1000));
+ if(dk>=dl){const D=difD(dk,ae,h1,h2);return{br:'horizon',dl,D,A:D.A}}
+ const d=dk*1000,Am=ae*1000,c=(h1-h2)/(h1+h2),m=d*d/(4*Am*(h1+h2));
+ const bb=2*Math.sqrt((m+1)/(3*m))*Math.cos(Math.PI/3+Math.acos(1.5*c*Math.sqrt(3*m/(m+1)**3))/3);
+ const d1=d/2*(1+bb),d2=d-d1,hc=((h1-d1*d1/(2*Am))*d2+(h2-d2*d2/(2*Am))*d1)/d,hr=0.552*Math.sqrt(d1*d2*lam/d);
+ if(hc>hr)return{br:'frei',dl,hc,hr,A:0};
+ const aem=0.5*(dk/(Math.sqrt(h1/1000)+Math.sqrt(h2/1000)))**2,D=difD(dk,aem,h1,h2),Ah=D.A;
+ return{br:'los',dl,hc,hr,aem,D,Ah,A:Ah<0?0:(1-hc/hr)*Ah}}
+const p526=dk=>p526D(dk).A;
+const LB=d=>fspl(d)+p526(d);
+function solve(L){let lo=0.01,hi=5000;if(LB(lo)>L)return 0;for(let i=0;i<80;i++){const m=Math.sqrt(lo*hi);LB(m)<=L?lo=m:hi=m}return lo}
+const bud=()=>P.pt+2*P.g;
+const dFS=L=>10**((L-fspl(1))/20);
+const dLoS=()=>Math.sqrt(2*P.k*RE)*2*Math.sqrt(P.h/1000);
+const hNeed=d=>{const a=P.k*RE*1e3,t=d*1000/(2*a);return t>=Math.PI/2?Infinity:a*(1/Math.cos(t)-1)};
+const lamM=()=>C/1e6/P.f;
+const r1=(dk,x)=>Math.sqrt(lamM()*x*(dk-x)*1000/dk);           /* x in km -> m */
+const bulge=(dk,x)=>x*(dk-x)*1e6/(2*P.k*RE*1e3);              /* m */
+const nLab=i=>'N₀'+(i?'+'+i*5:'');
+const d60f=h=>{for(let d=0.1;d<400;d+=0.1)if(h-bulge(d,d/2)<0.6*r1(d,d/2))return d;return 0};
+const f60=d=>!d?'> 400 km':d<0.15?'< 0,1 km':fk(d)+' km';
+const HS=[[1.8,'Mobilknoten in der Hand'],[10,'typische Hausinstallation'],[100,'Hügel in der Stadt oder Gittermast'],[300,'Bergstation']];
+const atH=(h,fn)=>{const o=P.h;P.h=h;try{return fn()}finally{P.h=o}};
+const withP=(o,fn)=>{const s={...P};Object.assign(P,o);try{return fn()}finally{P=s}};
+const MC=[['MeshCore 868 MHz, SF8',869.618,62.5,8,4/8,'4/8',-10],['MeshCore 868 MHz, SF7',869.618,62.5,7,4/5,'4/5',-7.5]];
+function mcore(){
+ const res=TH[0][0]-TH[1][0],S=[['MeshCom 433 MHz, SF11',P.f,P.bw,11,4/6,'4/6',TH[1][0]],...MC];
+ const C=S.map(([nm,f,bw,sf,cr,crt,lim])=>withP({f,bw},()=>{const n0=KT0+10*lg(bw*1000)+P.nf,st=lim+res,Lm=bud()-n0-st;return{nm,f,bw,sf,crt,n0,st,Lm,rate:sf*bw*1000/2**sf*cr,fs10:fspl(10),r20:r1(20,10),dfs:dFS(Lm),d:HS.map(([h])=>atH(h,()=>solve(Lm)))}}));
+ const row=(q,fn,b)=>`<tr><th scope="row">${q}</th>`+C.map(c=>`<td>${b?'<b>':''}${fn(c)}${b?'</b>':''}</td>`).join('')+'</tr>';
+ $('tM').innerHTML='<tr><th>Größe</th>'+C.map(c=>`<th>${c.nm}</th>`).join('')+'</tr>'+row('Frequenz',c=>n(c.f,3)+' MHz')+row('Bandbreite',c=>hm(c.bw)+' kHz')+row('Spreizfaktor und Coderate',c=>'SF'+c.sf+', '+c.crt)+row('Datenrate',c=>Math.round(c.rate).toLocaleString('de-DE')+' bit/s')+row('Rauschboden N<sub>0</sub>',c=>db(c.n0)+' dBm')+row('SNR-Schwelle stabil',c=>db(c.st)+' dB')+row('Mindest-Empfangspegel',c=>db(c.n0+c.st)+' dBm')+row('Zulässige Pfaddämpfung',c=>db(c.Lm)+' dB')+row('Freiraumdämpfung bei 10 km',c=>db(c.fs10)+' dB')+row('Radius der ersten Fresnelzone bei 20 km',c=>db(c.r20)+' m')+row('Reichweite im Freiraum',c=>fk(c.dfs)+' km')+HS.map(([h,t],i)=>row(`Reichweite über glatter Erde, ${hm(h)} m`,c=>fk(c.d[i])+' km',1)).join('');
+}
+function head(extra){return '<tr><th>Rauschboden</th>'+TH.map(t=>`<th>${t[1]} (SNR ${db(t[0])} dB)<br>zulässige Dämpfung · Distanz</th>`).join('')+extra+'</tr>'}
+function read(){
+ P={pt:nv('pt',22,0,50),g:nv('g',7.2,-5,20),f:nv('f',433.175,10,3000),bw:nv('bw',250,1,1000),nf:nv('nf',6,0,30),h:nv('h',10,0.5,10000),k:nv('kf',1.333,0.5,10)};
+ const n0=KT0+10*lg(P.bw*1000)+P.nf;NF=[n0,n0+5,n0+10];
+ TH=[[nv('ts',-16,-30,20),'stabil','#000000'],[nv('ta',-17.5,-30,20),'Abbruch','#b22222']];
+ for(const e of document.querySelectorAll('.vst'))e.textContent=db(TH[0][0]);
+}
+function render(){
+ read();const dl=dLoS();
+ $('hz').textContent=fk(dl)+' km';for(const e of document.querySelectorAll('.hB'))e.textContent=hm(P.h);
+ $('k0').textContent=db(NF[0])+' dBm';$('k1').textContent=db(bud())+' dBm';
+ const s0=solve(bud()-NF[0]-TH[0][0]),s2=solve(bud()-NF[2]-TH[0][0]);
+ $('k2').textContent=fk(s0)+' / '+fk(s2)+' km';const sB=NF.flatMap(n=>TH.map(t=>solve(bud()-n-t[0])));$('hd').textContent=fk(Math.min(...sB))+'–'+fk(Math.max(...sB));
+ const L0=bud()-NF[0]-TH[0][0],CL=[0,10,20,30];
+ $('hfs').textContent=fk(dFS(L0));$('hse').textContent=fk(solve(L0));$('hc1').textContent=fk(solve(L0-10));$('hc3').textContent=fk(solve(L0-30));
+ $('tH').innerHTML='<tr><th>Antennenhöhe</th>'+CL.map(c=>`<th>${c?c+' dB Verlust':'Glatte Erde, ohne Verlust'}</th>`).join('')+'<th>Sicht bis</th><th>60 % Fresnelzone frei bis</th></tr>'+HS.map(([h,t])=>atH(h,()=>`<tr><th scope="row">${hm(h)} m <span class="m">${t}</span></th>`+CL.map(c=>`<td><b>${fk(solve(L0-c))} km</b></td>`).join('')+`<td>${fk(dLoS())} km</td><td>${f60(d60f(h))}</td></tr>`)).join('')+'<tr><th scope="row">Freiraum <span class="m">zum Vergleich, ohne Erdkrümmung</span></th>'+CL.map(c=>`<td>${fk(dFS(L0-c))} km</td>`).join('')+'<td>–</td><td>–</td></tr>';
+ mcore();
+ $('tA').innerHTML=head('<th>Höhe nötig (stabil)</th>')+NF.map((n,i)=>`<tr><th scope="row">${nLab(i)} = ${db(n)} dBm</th>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(dFS(L))} km</b></td>`}).join('')+`<td>${fh(hNeed(dFS(bud()-n-TH[0][0])))}</td></tr>`).join('');
+ $('tB').innerHTML=head('<th>Vielfaches des Radiohorizonts (stabil)</th>')+NF.map((n,i)=>`<tr><th scope="row">${nLab(i)} = ${db(n)} dBm</th>`+TH.map(t=>{const L=bud()-n-t[0];return`<td>${db(L)} dB · <b>${fk(solve(L))} km</b></td>`}).join('')+`<td>${(solve(bud()-n-TH[0][0])/dl).toLocaleString('de-DE',{maximumFractionDigits:2})} ×</td></tr>`).join('');
+ $('sel').innerHTML=NF.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===selI}">${nLab(i)} (${db(n)} dBm)</button>`).join('');
+ fresnel();draw();rw();
+}
+$('sel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selI=+b.dataset.i;for(const x of $('sel').children)x.setAttribute('aria-pressed',+x.dataset.i===selI);draw();rw()});
+function draw(){
+ const s=$('ch'),W=s.clientWidth||700,H=380,ml=48,mr=14,mt=12,mb=36,x0=0.5,x1=200,y0=70,y1=185,N=NF[selI];
+ const X=d=>ml+(lg(d)-lg(x0))/(lg(x1)-lg(x0))*(W-ml-mr),Y=l=>mt+(l-y0)/(y1-y0)*(H-mt-mb);
+ let o='';
+ for(const d of [0.5,1,2,5,10,20,50,100,200])o+=`<line x1="${X(d)}" x2="${X(d)}" y1="${mt}" y2="${H-mb}" stroke="#dddddd"/><text x="${X(d)}" y="${H-mb+18}" fill="#333333" font-size="13" text-anchor="middle">${String(d).replace('.',',')}</text>`;
+ for(let l=80;l<=180;l+=20)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(l)}" y2="${Y(l)}" stroke="#dddddd"/><text x="${ml-6}" y="${Y(l)+4}" fill="#333333" font-size="13" text-anchor="end">${l}</text>`;
+ o+=`<text x="${W-mr}" y="${H-4}" fill="#333333" font-size="13" text-anchor="end">Distanz [km], log</text><text x="${ml}" y="${mt+12}" fill="#333333" font-size="13" dx="6">dB</text>`;
+ o+=`<line x1="${X(dLoS())}" x2="${X(dLoS())}" y1="${mt}" y2="${H-mb}" stroke="#333333" stroke-dasharray="2 4"/>`;
+ const pts=fn=>{let a=[];for(let i=0;i<=240;i++){const d=x0*(x1/x0)**(i/240),l=fn(d);if(l<=y1+5)a.push(X(d).toFixed(1)+','+Y(Math.min(l,y1)).toFixed(1))}return a.join(' ')};
+ o+=`<polyline fill="none" stroke="#000000" stroke-width="1.5" points="${pts(fspl)}"/><polyline fill="none" stroke="#1f4e9c" stroke-width="3" points="${pts(LB)}"/>`;
+ const vis=t=>{const L=bud()-N-t[0],d=solve(L);return L>=y0&&L<=y1&&d>=x0&&d<=x1};
+ for(const t of TH){const L=bud()-N-t[0];if(L>=y0&&L<=y1){o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(L)}" y2="${Y(L)}" stroke="${t[2]}" stroke-dasharray="6 4"/>`;const d=solve(L);if(d>=x0&&d<=x1)o+=`<circle cx="${X(d)}" cy="${Y(L)}" r="5" fill="${t[2]}"/>`;const L2=bud()-N-(t===TH[0]?TH[1]:TH[0])[0],up=L<L2||(L===L2&&t===TH[0]);o+=`<text x="${ml+4}" y="${Y(L)+(up?-5:15)}" font-size="13" text-anchor="start" fill="${t[2]}" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${t[1]}</text>`}}
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ $('cut').innerHTML=(!TH.every(vis)?'Achtung: Schnittpunkt außerhalb des Diagrammbereichs. ':'')+`Schnittpunkte bei ${db(N)} dBm, Höhe ${hm(P.h)} m: `+TH.map(t=>`${t[1]} <b style="color:var(--ink)">${fk(solve(bud()-N-t[0]))} km</b>`).join(' · ');
+ zones();
+}
+function fresnel(){
+ const h=P.h,lam=lamM();
+ $('dc').textContent=db(4*Math.PI*h*h/lam/1000);
+ const d60=d60f(h);
+ $('fz60').textContent=f60(d60);$('hz60').textContent=f60(d60);
+ const r20=r1(20,10),c20=h-bulge(20,10);
+ $('k3').textContent=fk(r20)+' m';$('k3b').textContent=c20<=0?'0 % (Sicht blockiert)':Math.round(c20/r20*100).toLocaleString('de-DE')+' %';
+ const ds=[2,5,10,20,40,60,dLoS()].sort((a,b)=>a-b);
+ $('tF').innerHTML='<tr><th>d [km]</th><th>r<sub>1</sub> Mitte</th><th>Wölbung b</th><th>Freiheit h−b</th><th>Höhe für 60 % F1</th></tr>'+ds.map(d=>{const r=r1(d,d/2),b=bulge(d,d/2),c=h-b;return`<tr><th scope="row">${fk(d)}</th><td>${db(r)} m</td><td>${db(b)} m</td><td>${c>0?Math.round(c/r*100).toLocaleString('de-DE')+' %':'blockiert'}</td><td><b>${Math.round(b+0.6*r)} m</b></td></tr>`}).join('');
+ /* chart over distance */
+ const s=$('fc'),W=s.clientWidth||460,H=320,ml=44,mr=12,mt=12,mb=34,X1=80;
+ const ym=Math.ceil(Math.max(bulge(X1,X1/2)+0.6*r1(X1,X1/2),h*1.1)/25)*25;
+ const X=d=>ml+d/X1*(W-ml-mr),Y=v=>H-mb-v/ym*(H-mt-mb);
+ let o='';
+ for(let d=0;d<=X1;d+=20)o+=`<line x1="${X(d)}" x2="${X(d)}" y1="${mt}" y2="${H-mb}" stroke="#dddddd"/><text x="${X(d)}" y="${H-mb+18}" fill="#333333" font-size="13" text-anchor="middle">${d}</text>`;
+ for(let v=0;v<=ym;v+=ym/5)o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dddddd"/><text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="13" text-anchor="end">${Math.round(v)}</text>`;
+ o+=`<text x="${W-mr}" y="${H-4}" fill="#333333" font-size="13" text-anchor="end">Distanz [km]</text><text x="${ml+6}" y="${mt+12}" fill="#333333" font-size="13">m</text>`;
+ const pl=(fn,c,w,da)=>{let a=[];for(let i=1;i<=160;i++){const d=i/160*X1;a.push(X(d).toFixed(1)+','+Y(Math.min(fn(d),ym)).toFixed(1))}return`<polyline fill="none" stroke="${c}" stroke-width="${w}" ${da?'stroke-dasharray="'+da+'"':''} points="${a.join(' ')}"/>`};
+ o+=pl(d=>bulge(d,d/2),'#333333',2.5,'2 3')+pl(d=>r1(d,d/2),'#1f4e9c',2.5)+pl(d=>bulge(d,d/2)+0.6*r1(d,d/2),'#b22222',3);
+ o+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(h)}" y2="${Y(h)}" stroke="#000000" stroke-width="2" stroke-dasharray="6 4"/>`;
+ if(d60&&d60<=X1)o+=`<circle cx="${X(d60)}" cy="${Y(h)}" r="5" fill="#000000"/>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ profile();
+}
+function profile(){
+ const d=+$('fd').value,h=P.h;$('fdv').textContent=d+' km';$('fd').setAttribute('aria-valuetext',d+' km');
+ const s=$('pf'),W=s.clientWidth||600,H=300,ml=40,mr=12,mt=14,mb=6;
+ const rm=r1(d,d/2),bm=bulge(d,d/2),top=h+rm*1.06,bot=Math.min(h-rm*1.06,-5);
+ const X=x=>ml+x/d*(W-ml-mr),Y=v=>mt+(top-v)/(top-bot)*(H-mt-mb);
+ const N=120,xs=[...Array(N+1)].map((_,i)=>i/N*d);
+ const earth=xs.map(x=>X(x).toFixed(1)+','+Y(bulge(d,x)).toFixed(1)).join(' ');
+ const up=(f)=>xs.map(x=>X(x).toFixed(1)+','+Y(h+f*r1(d,x)).toFixed(1));
+ const dn=(f)=>xs.slice().reverse().map(x=>X(x).toFixed(1)+','+Y(h-f*r1(d,x)).toFixed(1));
+ let o=`<polygon points="${X(0)},${H-mb} ${earth} ${X(d)},${H-mb}" fill="#d4d4d4"/><polyline fill="none" stroke="#555555" stroke-width="2" points="${earth}"/>`;
+ o+=`<polygon points="${up(1).join(' ')} ${dn(1).join(' ')}" fill="#1f4e9c" fill-opacity=".22" stroke="#1f4e9c" stroke-width="1.5"/>`;
+ o+=`<polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${up(0.6).join(' ')}"/><polyline fill="none" stroke="#1f4e9c" stroke-dasharray="5 4" points="${dn(0.6).join(' ')}"/>`;
+ o+=`<line x1="${X(0)}" x2="${X(d)}" y1="${Y(h)}" y2="${Y(h)}" stroke="#000000" stroke-width="2"/>`;
+ for(const x of [0,d])o+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(h)}" stroke="#000000" stroke-width="4"/>`;
+ const st=[20,50,100,200,500,1000,2000,5000].find(s=>(top-bot)/s<=8)||1e4;for(let v=Math.ceil(bot/st)*st;v<=top;v+=st)o+=`<text x="${ml-6}" y="${Y(v)+4}" fill="#333333" font-size="12" text-anchor="end">${String(v).replace('-','−')}</text>`;
+ o+=`<text x="${ml+6}" y="${mt+10}" fill="#333333" font-size="12">m</text>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+ const c=h-bm,pc=c/rm*100;
+ $('fpct').textContent=c<=0?'Sichtlinie blockiert':Math.round(pc).toLocaleString('de-DE')+' % von F1 frei';
+ $('fpct').style.color='#000';
+ $('ftxt').textContent=c<=0?`Die Erdwölbung (${db(bm)} m) liegt über der ${hm(h)}-m-Sichtlinie: reine Beugung.`:`Freiheit in Pfadmitte ${db(c)} m bei r₁ = ${db(rm)} m. Für 60 % F1 bräuchte es ${Math.round(bm+0.6*rm)} m Antennenhöhe auf beiden Seiten.`;
+}
+$('psel').innerHTML=PW.slice(1).map(p=>`<button type="button" data-p="${p}" aria-pressed="${p===selP}">${p} dBm (${p===30?'1':'2'} W)</button>`).join('');
+$('psel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.p;for(const x of $('psel').children)x.setAttribute('aria-pressed',+x.dataset.p===selP);zones();rw()});
+const npa=(N,lna)=>{if(!(lna>0))return N;const kTB=KT0+10*lg(P.bw*1000);return kTB+10*lg(Math.max(10**((N-kTB)/10)-10**(P.nf/10),0)+10**(Math.max(P.nf-lna,0)/10))};
+function zr(p,i){const g2=2*P.g,N=NF[selI],{cap,vs}=zin(),lna=i?zin().lna:0,sv=$('zm').value==='a'?dFS:solve;
+ return{hear:sv(P.pt+g2-npa(N,lna)-TH[0][0]),tx:sv(p+g2-N-TH[0][0]),col:sv(p+g2-(N+vs-cap))}}
+function zones(){
+ PW=[P.pt,30,33];const Z=PW.map((p,i)=>({p,i,...zr(p,i)})),mx=Math.max(...Z.flatMap(z=>[z.col,z.tx,z.hear]))||1,ref=Z[0];
+ $('zbars').innerHTML=Z.map(z=>{const a=z.hear/mx*100,b=Math.max(z.tx,z.hear)/mx*100,c=z.col/mx*100;
+  return`<div class="zr"><b>${db(z.p)} dBm${z.i?'':' (Ref.)'}</b><div class="zb"><span style="left:0;width:${a}%;background:var(--z1)">${fk(z.hear)} km</span><span style="left:${a}%;width:${b-a}%;background:var(--z2)">${b-a>22?fk(Math.max(z.tx,z.hear))+' km':''}</span><span style="left:${b}%;width:${Math.max(c-b,0)}%;background:var(--z3)"></span></div><b>${fk(z.col)} km</b></div>`}).join('');
+ $('tZ').innerHTML='<tr><th>Sendeleistung</th><th>Hört bis</th><th>Wird dekodiert bis</th><th>Stört bis</th><th>Störfläche Δ vs. Referenz</th><th>Ring (Stör − Hör)</th><th>Ring Δ vs. Referenz</th></tr>'+Z.map(z=>{const ring=(z.col**2-z.hear**2)/z.hear**2*100,rr=(ref.col**2-ref.hear**2)/ref.hear**2*100;return`<tr><th scope="row">${db(z.p)} dBm${z.i?'':' (Ref.)'}</th><td>${fk(z.hear)} km</td><td>${fk(z.tx)} km</td><td><b>${fk(z.col)} km</b></td><td>${z.i?sp((z.col**2/ref.col**2-1)*100)+' %':'–'}</td><td>${db(Math.round(ring)+0)} %</td><td>${z.i?sp(Math.round(ring)-Math.round(rr))+' Pp':'–'}</td></tr>`}).join('');
+ const s=$('rg'),W=460,c=W/2,R=c-14,z=Z.find(q=>q.i&&q.p===selP),K=[[z.col,'#f0c6c6','stört'],[z.tx,'#e3e3e3','erreicht'],[z.hear,'#c9d6ee','hört']].sort((a,b)=>b[0]-a[0]),sc=r=>r/(Math.max(K[0][0],ref.col)||1)*R,fs=Math.max(13,13*W/(s.clientWidth||W));let yl=-1e9;
+ s.setAttribute('viewBox',`0 0 ${W} ${W}`);
+ s.innerHTML=K.map(([r,f])=>`<circle cx="${c}" cy="${c}" r="${sc(r)}" fill="${f}" stroke="#000"/>`).join('')+`<circle cx="${c}" cy="${c}" r="${sc(ref.col)}" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${c}" cy="${c}" r="7" fill="#000000"/>`+
+ K.map(([r,,w])=>{const y=yl=Math.max(c-sc(r)+fs*1.4,yl+fs*1.25);return`<text x="${c}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="700" fill="#000000" stroke="#ffffff" stroke-width="${(fs/3.5).toFixed(1)}" stroke-linejoin="round" paint-order="stroke">${w} ${fk(r)} km</text>`}).join('');
+ $('rgc').textContent=`Abb. 4: ${selP} dBm bei ${db(NF[selI])} dBm Rauschboden, ${$('zm').value==='a'?'Freiraum':'glatte Erde'}. Gestrichelt: Störradius des Referenzknotens mit ${db(ref.p)} dBm (${fk(ref.col)} km).`;
+}
+
+const SREF=-137,BREF=125,SNRREF=-20;   /* Datenblatt SX1262: Empfindlichkeit SF12 / 125 kHz, Boosted Gain; SF12-Grenze */
+let rI=0,rT=0;
+const n=(x,d=1)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/^-/,'−');
+const ex=x=>{if(!isFinite(x)||x===0)return n(x,2);let e=Math.floor(lg(Math.abs(x))),m=x/10**e;if(Math.abs(+m.toFixed(2))>=10){m/=10;e++}return n(m,2)+'·10<sup>'+(e<0?'−'+(-e):e)+'</sup>'};
+const sg=(x,d=1)=>(x<0?'(':'')+n(x,d)+(x<0?')':'');
+function rw(){
+ const N=NF[rI],T=TH[rT],h=P.h,ae=P.k*RE,lam=C/1e6/P.f;
+ const kTB=KT0+10*lg(P.bw*1000),nfD=SREF-KT0-10*lg(BREF*1000)-SNRREF;
+ const Pmin=N+T[0],eirp=P.pt+P.g,Lmax=eirp+P.g-Pmin,dA=dFS(Lmax),dB=solve(Lmax),dl=dLoS();
+ const R=[],G=t=>R.push(`<tr class="gh"><td colspan="5">${t}</td></tr>`);let i=0;
+ const r=(q,f,e,v,ok)=>R.push(`<tr${ok?' class="ok"':''}><td>${++i}</td><th scope="row">${q}</th><td class="f">${f}</td><td>${e}</td><td>${v}</td></tr>`);
+ G('Gegeben');
+ r('Sendeleistung P<sub>TX</sub>','Eingabe (Voreinstellung Heltec V3, SX1262)','–',n(P.pt)+' dBm');
+ r('Antennengewinn G<sub>TX</sub> = G<sub>RX</sub>','Diamond X50, 70 cm','–',n(P.g)+' dBi');
+ r('Frequenz f','MeshCom','–',n(P.f,3)+' MHz');
+ r('Bandbreite B','MeshCom, SF11, CR 4/6','–',n(P.bw,0)+' kHz');
+ r('SNR-Schwelle '+T[1],'Vorgabe / SF11-Grenze','–',n(T[0])+' dB');
+ r('Antennenhöhe h<sub>1</sub> = h<sub>2</sub>','Vorgabe für das Modell Glatte Erde','–',hm(h)+' m');
+ r('Datenblatt-Empfindlichkeit S<sub>ref</sub>','SX1262, SF12, 125 kHz, Boosted Gain','–',n(SREF,0)+' dBm');
+ G('Annahmen und Konstanten');
+ r('Boltzmann-Konstante k<sub>B</sub>','SI','–','1,380649·10<sup>−23</sup> J/K');
+ r('Bezugstemperatur T<sub>0</sub>','IEEE-Norm für Rauschzahl','–',T0+' K');
+ r('Lichtgeschwindigkeit c','SI','–','299.792.458 m/s');
+ r('Erdradius R<sub>E</sub>, k-Faktor','Standardatmosphäre','–',n(RE,0)+' km, k = '+n(P.k,3));
+ r('Kabel-/Steckerverlust','Vorgabe','–','0 dB');
+ r('Rauschzahl NF','Eingabe (Vergleich mit Datenblatt in Zeile '+(i+4)+')','–',n(P.nf)+' dB');
+ G('Rauschboden');
+ r('Rauschleistungsdichte kT<sub>0</sub>','10·log<sub>10</sub>(k<sub>B</sub>·T<sub>0</sub> / 1 mW)','10·log<sub>10</sub>(1,380649·10<sup>−23</sup> · 290 / 10<sup>−3</sup>)',n(KT0,2)+' dBm/Hz');
+ r('Thermisches Rauschen kTB','kT<sub>0</sub> + 10·log<sub>10</sub>(B)',`${n(KT0,2)} + 10·log<sub>10</sub>(${n(P.bw*1000,0)})`,n(kTB,2)+' dBm');
+ r('NF aus Datenblatt (Boosted Gain)','NF = S<sub>ref</sub> − kT<sub>0</sub> − 10·log<sub>10</sub>(B<sub>ref</sub>) − SNR<sub>SF12</sub>',`${n(SREF,0)} − (${n(KT0,2)}) − ${n(10*lg(BREF*1000),2)} − (${n(SNRREF,0)})`,n(nfD,1)+' dB'+(Math.abs(P.nf-nfD)<0.05?' = Eingabe':' · Eingabe '+(P.nf>nfD?'+':'')+n(P.nf-nfD)+' dB'));
+ r('Rauschboden N<sub>0</sub>','kTB + NF',`${n(kTB,2)} + ${n(P.nf)}`,n(NF[0],1)+' dBm');
+ r('Szenario N = '+nLab(rI),'N<sub>0</sub> + Δ',`${n(NF[0],1)} + ${rI*5}`,n(N,1)+' dBm',1);
+ G('Link-Budget');
+ r('Mindest-Empfangsleistung P<sub>min</sub>','N + SNR<sub>Schwelle</sub>',`${n(N,1)} + ${sg(T[0])}`,n(Pmin,1)+' dBm');
+ r('Äquivalente isotrope Strahlungsleistung EIRP','P<sub>TX</sub> + G<sub>TX</sub>',`${n(P.pt)} + ${n(P.g)}`,n(eirp,1)+' dBm');
+ r('Zulässige Pfaddämpfung L<sub>max</sub>','EIRP + G<sub>RX</sub> − P<sub>min</sub>',`${n(eirp,1)} + ${n(P.g)} − ${sg(Pmin)}`,n(Lmax,1)+' dB',1);
+ G('Freiraum');
+ r('Freiraum-Konstante','20·log<sub>10</sub>(4π·10<sup>3</sup>·10<sup>6</sup> / c) &nbsp;(d in km, f in MHz)','20·log<sub>10</sub>(4π·10<sup>9</sup> / 299.792.458)',n(CFS,2)+' dB');
+ r('Freiraumdämpfung','L<sub>FS</sub> = '+n(CFS,2)+' + 20·log<sub>10</sub>(f) + 20·log<sub>10</sub>(d)','20·log<sub>10</sub>('+n(P.f,3)+') = '+n(20*lg(P.f),2),'L<sub>FS</sub>(1 km) = '+n(fspl(1),2)+' dB');
+ r('Reichweite d<sub>frei</sub>','10^((L<sub>max</sub> − L<sub>FS</sub>(1 km)) / 20)',`10^((${n(Lmax,3)} − ${n(fspl(1),3)}) / 20)`,fk(dA)+' km',1);
+ r('Nötige Höhe für Sicht über d<sub>frei</sub>','h = a<sub>e</sub>·(1/cos(d/(2a<sub>e</sub>)) − 1)',`a<sub>e</sub> = ${n(ae,0)} km`,fh(hNeed(dA)));
+ G('Glatte Erde: '+hm(h)+' m Antennenhöhe (ITU-R P.526)');
+ r('Effektiver Erdradius a<sub>e</sub>','k · R<sub>E</sub>',`${n(P.k,3)} · ${n(RE,0)}`,n(ae,0)+' km');
+ r('Radiohorizont d<sub>LoS</sub>','√(2a<sub>e</sub>) · (√h<sub>1</sub> + √h<sub>2</sub>), h in km',`√(2·${n(ae,0)}) · 2·√(${hm(h)}/1000)`,n(dl,1)+' km');
+ r('Gesucht: d<sub>Erde</sub>','L<sub>FS</sub>(d) + A(d) = L<sub>max</sub>, Bisektion','L<sub>max</sub> = '+n(Lmax,1)+' dB',n(dB,1)+' km',1);
+ const D=p526D(dB);
+ r('Freiraumanteil bei d<sub>Erde</sub>','L<sub>FS</sub>(d<sub>Erde</sub>)',`${n(fspl(1),2)} + 20·log<sub>10</sub>(${n(dB,2)})`,n(fspl(dB),2)+' dB');
+ if(D.br==='frei')r('Zusatzdämpfung A','Fresnel-Freiheit Δh ≥ 0,552·r<sub>1</sub>','Δh = '+n(D.hc,1)+' m ≥ '+n(D.hr,1)+' m','0 dB');
+ else{
+  const X=D.D,lbl=D.br==='horizon'?'jenseits Horizont: Beugung über a<sub>e</sub>':'innerhalb Sicht: Beugung über den modifizierten Erdradius a<sub>em</sub>, dann interpoliert';
+  r('Rechenfall nach P.526',lbl,D.br==='horizon'?`d<sub>Erde</sub> ${n(dB,1)} ≥ d<sub>LoS</sub> ${n(dl,1)} km`:`a<sub>em</sub> = ½·(d/(√h<sub>1</sub>+√h<sub>2</sub>))² = ${n(D.aem,0)} km`,'–');
+  r('Bodenparameter K (vertikal)','K<sub>V</sub> = K<sub>H</sub>·√(ε² + (18000σ/f)²)',`ε = ${EPS}, σ = ${n(SIG,3)} S/m, K<sub>H</sub> = ${ex(X.KH)}`,ex(X.K));
+  r('β','(1 + 1,6K² + 0,67K⁴) / (1 + 4,5K² + 1,53K⁴)','K ≪ 1',n(X.b,4));
+  r('Normierte Distanz X','2,188·β·f<sup>1/3</sup>·a<sup>−2/3</sup>·d',`2,188 · ${n(X.b,4)} · ${n(P.f**(1/3),3)} · ${n(X.a,0)}<sup>−2/3</sup> · ${n(dB,2)}`,n(X.X,3));
+  r('Distanzterm F(X)',X.X>=1.6?'11 + 10·log<sub>10</sub>X − 17,6·X':'−20·log<sub>10</sub>X − 5,6488·X<sup>1,425</sup>',X.X>=1.6?`11 + 10·log<sub>10</sub>(${n(X.X,3)}) − 17,6·${n(X.X,3)}`:`−20·log<sub>10</sub>(${n(X.X,3)}) − 5,6488·${n(X.X,3)}<sup>1,425</sup>`,n(X.F,2)+' dB');
+  r('Normierte Höhe Y, B = βY','Y = 9,575·10<sup>−3</sup>·β·f<sup>2/3</sup>·a<sup>−1/3</sup>·h',`9,575·10<sup>−3</sup> · ${n(X.b,4)} · ${n(P.f**(2/3),1)} · ${n(X.a,0)}<sup>−1/3</sup> · ${hm(h)}`,'B = '+n(X.G1.B,3));
+  r('Höhenterm G(Y) je Antenne',X.G1.B>2?'17,6·√(B−1,1) − 5·log<sub>10</sub>(B−1,1) − 8':'20·log<sub>10</sub>(B + 0,1·B³)',X.G1.B>2?`17,6·√(${n(X.G1.B-1.1,3)}) − 5·log<sub>10</sub>(${n(X.G1.B-1.1,3)}) − 8`:`20·log<sub>10</sub>(${n(X.G1.B,3)} + 0,1·${n(X.G1.B,3)}³); Untergrenze 2+20·log K = ${n(X.G1.lo,1)}`,n(X.G1.G,2)+' dB');
+  r(D.br==='horizon'?'Beugungsdämpfung A':'A<sub>h</sub> über a<sub>em</sub>','−(F + G(Y<sub>1</sub>) + G(Y<sub>2</sub>))',`−(${sg(X.F,2)} + ${sg(X.G1.G,2)} + ${sg(X.G2.G,2)})`,n(X.A,2)+' dB');
+  if(D.br==='los')r('Interpolation A','(1 − Δh/h<sub>req</sub>)·A<sub>h</sub>, Δh = kleinste Freiheit, h<sub>req</sub> = 0,552·r<sub>1</sub>',`(1 − ${n(D.hc,1)}/${n(D.hr,1)}) · ${n(D.Ah,2)}`,n(D.A,2)+' dB');
+ }
+ const sB=fspl(dB)+D.A,okB=Math.abs(sB-Lmax)<0.05;
+ r('Probe Bisektion','L<sub>FS</sub>(d<sub>Erde</sub>) + A = L<sub>max</sub> ('+n(Lmax,1)+' dB)',`${n(fspl(dB),2)} + ${n(D.A,2)}`,okB?n(sB,1)+' dB = L<sub>max</sub>':'<span style="color:#b22222">'+(isFinite(sB)?n(sB,1)+' dB ≠ L<sub>max</sub>':'nicht lösbar')+'</span>',1);
+ G('Fresnelzone bei d<sub>Erde</sub> = '+n(dB,1)+' km (Pfadmitte)');
+ const r1m=r1(dB,dB/2),bm=bulge(dB,dB/2);
+ r('Wellenlänge λ','c / f',`299.792.458 / ${n(P.f*1e6,0)}`,n(lam,3)+' m');
+ r('Radius F1 r<sub>1</sub>','√(λ·d<sub>1</sub>·d<sub>2</sub> / d) = ½·√(λ·d)',`½·√(${n(lam,3)} · ${n(dB*1000,0)})`,n(r1m,1)+' m');
+ r('Erdwölbung b','d² / (8·a<sub>e</sub>)',`${n(dB*1000,0)}² / (8 · ${n(ae*1000,0)})`,n(bm,1)+' m');
+ r('Freiheit in Pfadmitte','h − b',`${hm(h)} − ${n(bm,1)}`,n(h-bm,1)+' m');
+ r('Höhe für 60 % F1','b + 0,6·r<sub>1</sub>',`${n(bm,1)} + 0,6 · ${n(r1m,1)}`,n(bm+0.6*r1m,0)+' m',1);
+ const Pp=selP,{cap,vs,lna}=zin(),Imin=N+vs-cap,Lt=Pp+2*P.g-Pmin,Lc=Pp+2*P.g-Imin,zA=$('zm').value==='a',Npa=npa(N,lna),Lh=P.pt+2*P.g-Npa-T[0];
+ G('Hochleistungsknoten '+Pp+' dBm (glatte Erde, '+nLab(rI)+', Schwelle '+T[1]+')');
+ if(rI!==selI||rT||zA)R.push('<tr><td colspan="5">Abschnitt 7 rechnet mit '+nLab(selI)+', Schwelle '+TH[0][1]+(zA?', Modell Freiraum':'')+' und zeigt deshalb andere Werte.</td></tr>');
+ r('Zulässige Pfaddämpfung beim Senden','P<sub>PA</sub> + 2G − P<sub>min</sub>',`${Pp} + 2·${n(P.g)} − ${sg(Pmin)}`,n(Lt,1)+' dB → '+n(solve(Lt),1)+' km');
+ if(lna>0)r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','P<sub>TX</sub> + 2G − N<sub>PA</sub> − SNR<sub>Schwelle</sub>; N<sub>PA</sub> = kTB + 10·log<sub>10</sub>(10<sup>(N−kTB)/10</sup> − 10<sup>NF/10</sup> + 10<sup>NF′/10</sup>), NF′ = max(NF − LNA, 0)',`NF′ = ${n(Math.max(P.nf-lna,0))} dB, N<sub>PA</sub> = ${n(Npa,1)} dBm: ${n(P.pt)} + 2·${n(P.g)} − ${sg(Npa)} − ${sg(T[0])}`,n(Lh,1)+' dB → '+n(solve(Lh),1)+' km');
+ else r('Hörreichweite (Nachbarn mit P<sub>TX</sub>)','unverändert = L<sub>max</sub>',n(Lmax,1)+' dB',n(dB,1)+' km');
+ r('Störschwelle I<sub>min</sub>','N + SNR<sub>Nutz</sub> − Capture',`${n(N,1)} + ${sg(vs)} − ${sg(cap)}`,n(Imin,1)+' dBm');
+ r('Störradius','P<sub>PA</sub> + 2G − I<sub>min</sub> = L, Bisektion wie bei d<sub>Erde</sub>',`${Pp} + 2·${n(P.g)} − ${sg(Imin)} = ${n(Lc,1)} dB`,n(solve(Lc),1)+' km',1);
+ $('tR').innerHTML='<tr><th>#</th><th>Größe</th><th>Formel / Quelle</th><th>Eingesetzt</th><th>Ergebnis</th></tr>'+R.join('');
+ $('rwN').innerHTML=NF.map((v,k)=>`<button type="button" data-i="${k}" aria-pressed="${k===rI}">${nLab(k)} (${db(v)} dBm)</button>`).join('');
+ $('rwT').innerHTML=TH.map((t,k)=>`<button type="button" data-t="${k}" aria-pressed="${k===rT}">${t[1]} (SNR ${db(t[0])} dB)</button>`).join('');
+}
+$('rwN').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rI=+b.dataset.i;rw();$('rwN').children[rI].focus()}});
+$('rwT').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rT=+b.dataset.t;rw();$('rwT').children[rT].focus()}});
+for(const id of ['cap','vs','lna','zm'])$(id).addEventListener('input',()=>{zones();rw()});
+const say=()=>{clearTimeout(say.t);say.t=setTimeout(()=>{$('live').textContent='Reichweite über glatter Erde: '+$('hd').textContent+' km'},800)};
+for(const id of ['pt','g','f','bw','nf','ts','ta','h','kf'])$(id).addEventListener('input',()=>{render();say()});
+$('fd').addEventListener('input',profile);
+const ro=new ResizeObserver(()=>{draw();fresnel()});ro.observe($('ch'));ro.observe($('fc'));
+render();
+}
+</script>
+</body>
+</html>

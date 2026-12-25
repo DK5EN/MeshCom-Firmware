@@ -1,0 +1,17 @@
+2026-11-22 10:00:00.100  [INSTR-HEAP];up_s;100;ifree;100000;imin;90000;iblk;80000;dfree;1;dblk;1
+2026-11-22 10:01:00.100  [INSTR-HEAP];up_s;160;ifree;99000;imin;90000;iblk;80000;dfree;1;dblk;1
+2026-11-22 10:01:30.000  [AU];check;started;chan;prod
+2026-11-22 10:02:00.100  [INSTR-HEAP];up_s;220;ifree;60000;imin;50000;iblk;40000;dfree;1;dblk;1
+2026-11-22 10:03:00.100  [INSTR-HEAP];up_s;280;ifree;61000;imin;50000;iblk;40000;dfree;1;dblk;1
+2026-11-22 10:03:10.000  [INSTR-STEP];t_ms;280100;dir;down;ifree;55000;iblk;40000;task;tiT;site;3;size;6000;op;alloc
+2026-11-22 10:03:20.000  [INSTR-SITE];id;3;pcs;0x400d1000,0x400d2000;task;tiT;live;2;bytes;12000;allocs;2;frees;0
+2026-11-22 10:03:20.001  [INSTR-SITE];id;4;pcs;0x400d3000;task;loop;live;1;bytes;100;allocs;5;frees;4
+2026-11-22 10:03:20.002  [INSTR-SITE];id;5;pcs;0x400d4000;task;loop;live;0;bytes;0;allocs;5;frees;5
+2026-11-22 10:03:30.000  [INSTR-MAP];region;0;start;0x3fc90000;end;0x3fc91000;size;4096
+2026-11-22 10:03:30.001  [INSTR-MAP];blk;addr;0x3fc90000;size;1024;kind;used;site;3
+2026-11-22 10:03:30.002  [INSTR-MAP];blk;addr;0x3fc90400;size;512;kind;free;site;-
+2026-11-22 10:03:30.003  [INSTR-MAP];blk;addr;0x3fc90600;size;256;kind;used;site;-
+2026-11-22 10:03:30.004  [INSTR-MAP];sum;used;1280;untracked;256;free;2816;holes;1;largest;2816;drops;0
+2026-11-22 10:04:00.000  [INSTR-PROBE];name;ota;phase;start;ifree;60000;iblk;40000
+2026-11-22 10:04:05.000  [INSTR-PROBE];name;ota;phase;end;ifree;50000;iblk;30000;low;45000;peak_used;15000;delta;-10000;dt_ms;5000;rc;0
+2026-11-22 10:05:00.100  [INSTR-HEAP];up_s;5;ifree;100000;imin;99000;iblk;80000;dfree;1;dblk;1

@@ -25,6 +25,10 @@ import threading
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from meshlog_input import ClassicTranslator, LineHold, classic_lines  # noqa: E402
 
 try:
     import serial
@@ -43,8 +47,15 @@ RE_CAD_GIVEUP = re.compile(r"\[MC-DBG\]\s+CAD_GIVEUP")
 RE_RETRANSMIT_GIVEUP = re.compile(r"\[MC-DBG\]\s+RETRANSMIT_GIVEUP")
 RE_WIFI_DBG = re.compile(r"\[WIFI-DBG\]\s+(.*)")
 RE_UDP_RESET = re.compile(r"resetMeshComUDP")
+# BP-02: queued= is now the honest occupied-slot count (was raw index
+# distance iWrite-iRead, which counted holes freed behind a
+# priority-starved entry as still queued -- DJ8MEH-RCA 2026-08-31). The
+# trailing dist=(\d+) group is the old index-distance value, present only
+# in logs from firmware built after BP-02; optional so this regex still
+# matches pre-BP-02 logs (no dist= field at all).
 RE_RING_STATUS = re.compile(
     r"\[MC-DBG\]\s+RING_STATUS\s+queued=(\d+)\s+pending=(\d+)\s+retrying=(\d+)\s+done=(\d+)"
+    r"(?:.*?\bdist=(\d+))?"
 )
 # RING_OVERFLOW buf=raw_rx is a normal cyclical buffer for the web UI — not a
 # real overflow.  The firmware reuses the oldest slot when the ring is full,
@@ -171,10 +182,11 @@ class Monitor:
         self.ring_last_pending: int = 0
         self.ring_last_retrying: int = 0
         self.ring_last_done: int = 0
+        self.ring_last_dist: int | None = None  # BP-02: None on pre-BP-02 logs
         self.ring_max_queued: int = 0
         self.ring_max_retrying: int = 0
         self.ring_max_done: int = 0
-        self.ring_zombie_streak: int = 0  # consecutive reports with retrying>0, queued==0
+        self.ring_zombie_streak: int = 0  # consecutive reports with retrying>0, ring drained
 
         # CSMA / adaptive wait tracking
         self.last_channel_util: int | None = None  # last reported util%
@@ -377,10 +389,20 @@ class Monitor:
             self.ring_last_pending = int(m.group(2))
             self.ring_last_retrying = int(m.group(3))
             self.ring_last_done = int(m.group(4))
+            self.ring_last_dist = int(m.group(5)) if m.group(5) is not None else None
             self.ring_max_queued = max(self.ring_max_queued, self.ring_last_queued)
             self.ring_max_retrying = max(self.ring_max_retrying, self.ring_last_retrying)
             self.ring_max_done = max(self.ring_max_done, self.ring_last_done)
-            if self.ring_last_retrying > 0 and self.ring_last_queued == 0:
+            # BP-02: zombie = retransmits stuck while the ring is actually
+            # drained. Prefer dist==0 (honest index-distance, unaffected by
+            # the queued= redefinition); fall back to the old
+            # queued==0 condition only for logs with no dist= field at all
+            # (firmware built before BP-02).
+            if self.ring_last_dist is not None:
+                ring_drained = self.ring_last_dist == 0
+            else:
+                ring_drained = self.ring_last_queued == 0
+            if self.ring_last_retrying > 0 and ring_drained:
                 self.ring_zombie_streak += 1
                 if self.ring_zombie_streak >= RING_ZOMBIE_CONSECUTIVE:
                     self._alert(
@@ -658,8 +680,6 @@ class Monitor:
             server_str = "ok" if hb_to == 0 else f"{hb_to} HB timeouts"
             ntp_str = "ok" if ntp_f == 0 else f"{ntp_f} failures"
 
-            alert_str = "none" if not self.alerts else f"{len(self.alerts)} (see above)"
-
             # channel utilization stats
             if self.channel_util_samples:
                 samples = self.channel_util_samples
@@ -920,13 +940,13 @@ def replay_file(path: str, interval: int, speed: float) -> None:
     prev_elapsed = 0.0
     line_count = 0
 
-    print(f"MeshCom Serial Monitor — Replay")
+    print("MeshCom Serial Monitor — Replay")
     print(f"File:    {path}")
     print(f"Speed:   {'fast-forward' if speed == 0 else f'{speed}x'}")
     print()
 
     with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for raw in f:
+        for raw in classic_lines(f):
             parsed = parse_log_line(raw.rstrip())
             if parsed is None:
                 continue
@@ -966,11 +986,30 @@ def reader_thread(
     log_file,
     stop_event: threading.Event,
 ) -> None:
-    """Read serial lines, log to file, feed to monitor."""
+    """Read serial lines, log to file, feed to monitor (new-format lines in the old form)."""
+    classic = ClassicTranslator()
+    hold = LineHold()
+
+    def record(piece: bytes) -> str:
+        """Write one line of the node to the log file, return it."""
+        line = piece.decode("utf-8", errors="replace").rstrip()
+        # Replace binary artefacts: keep printable ASCII, tab;
+        # replace everything else with a dot placeholder.
+        line = "".join(
+            ch if (ch == "\t" or (ch.isprintable() and ord(ch) < 0xFFFD)) else "."
+            for ch in line
+        )
+        if line:
+            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+            log_file.write(f"{ts}  {line}\n")
+            log_file.flush()
+        return line
+
     while not stop_event.is_set():
         try:
             raw = ser.readline()
         except serial.SerialException:
+            record(hold.flush())  # a line cut by the lost connection never ends
             if not stop_event.is_set():
                 print("\033[91m[SERIAL] Connection lost, reconnecting...\033[0m", flush=True)
                 try:
@@ -986,27 +1025,14 @@ def reader_thread(
                 except Exception:
                     pass
             continue
-        if not raw:
-            continue
-        try:
-            line = raw.decode("utf-8", errors="replace").rstrip()
-        except Exception:
-            continue
-        if not line:
-            continue
-        # Replace binary artefacts: keep printable ASCII, newline, tab;
-        # replace everything else with a dot placeholder.
-        line = "".join(
-            ch if (ch in "\t\n" or (ch.isprintable() and ord(ch) < 0xFFFD)) else "."
-            for ch in line
-        )
-
-        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
-        log_line = f"{ts}  {line}\n"
-        log_file.write(log_line)
-        log_file.flush()
-
-        monitor.process_line(line)
+        raw, given_up = hold.push(raw)  # readline() returns a cut line on its timeout
+        for piece in given_up:
+            record(piece)
+        for piece in raw.split(b"\n"):
+            line = record(piece)
+            if line and (seen := classic.feed(line)) is not None:
+                monitor.process_line(seen)
+    record(hold.flush())
 
 
 def main() -> None:

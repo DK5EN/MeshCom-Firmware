@@ -19,7 +19,7 @@ KISS as an optional transport next to ext-udp.
   `?kissauth=`.
 - **Single-client hygiene:** the node probes the connected socket every loop and
   drops a half-open peer; on WiFi loss the whole server is torn down and rebuilt.
-  A live but idle *authenticated* client still holds the slot until it
+  A live but idle _authenticated_ client still holds the slot until it
   disconnects.
 - **Reconnect:** on socket close / RST / read error the node is gone
   (reboot / network loss) — retry with backoff.
@@ -57,18 +57,19 @@ Payload = an **AX.25 UI frame, without FCS**:
 ```
 
 **Address field** (7 bytes each):
+
 - bytes 0..5: callsign, each char shifted **left 1 bit** on the wire → decode
   with `>> 1`, strip trailing spaces.
 - byte 6: `C/H (0x80) | reserved (0x60) | SSID<<1 (0x1E) | ext (0x01)`.
   `ssid = (b >> 1) & 0x0F`. `ext == 1` marks the **last** address of the field.
 - Walk 7-byte blocks until `ext == 1`; then come control (`0x03`) and PID (`0xF0`).
 
-| Field | Meaning |
-|---|---|
-| dest | the node's APRS-MC tocall (`--aprsmc`, default `APRSMC`) — **not meaningful**, ignore |
-| src | **origin callsign** of the mesh packet (incl. SSID). SSIDs > 15 are clamped to 15 on the wire — AX.25 has only 4 SSID bits, so MeshCom's two-digit SSIDs (`-16`…`-99`) cannot be represented losslessly; distinct high-SSID stations all show as `-15`. When that clamp happened, a **SrcInfo frame (`0x20`, §4a)** with the real call follows — use that as the source (for display and replies). Do **not** auto-derive a reply addressee from this field when a `0x20` frame is present. |
-| digipeaters | the mesh **relay nodes** that forwarded it (H-bit set) — the path |
-| info | the APRS information field, verbatim |
+| Field       | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| dest        | the node's APRS-MC tocall (`--aprsmc`, default `APRSMC`) — **not meaningful**, ignore                                                                                                                                                                                                                                                                                                                                                                                                       |
+| src         | **origin callsign** of the mesh packet (incl. SSID). SSIDs > 15 are clamped to 15 on the wire — AX.25 has only 4 SSID bits, so MeshCom's two-digit SSIDs (`-16`…`-99`) cannot be represented losslessly; distinct high-SSID stations all show as `-15`. When that clamp happened, a **SrcInfo frame (`0x20`, §4a)** with the real call follows — use that as the source (for display and replies). Do **not** auto-derive a reply addressee from this field when a `0x20` frame is present. |
+| digipeaters | the mesh **relay nodes** that forwarded it (H-bit set) — the path                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| info        | the APRS information field, verbatim                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Info field content** — only two kinds are emitted:
 
@@ -78,13 +79,13 @@ Payload = an **AX.25 UI frame, without FCS**:
   `Ralf, F34, AVSK#MeshComWebDesk/B=100/A=000827/N9/P=1016.7/H=56.0/T=23.3/R=262;2626;26269;9;`
   (`/B=` battery %, `/A=` altitude ft, `/N` neighbour count, `/P /H /T` press/hum/temp,
   `/R=` relay-node list). `aprslib.parse()` decodes lat/lon/alt/symbol/comment.
-- **Message** — `info` starts with `:`  →  `:ADDRESSEE :text`
+- **Message** — `info` starts with `:` → `:ADDRESSEE :text`
   (addressee is 9 chars space-padded, then `:`). A group/`*` addressee = broadcast.
   A MeshCom message ACK arrives as an ordinary message: `:YOURCALL  :ackNN`
   (`ackNN` rewritten to the `nn` you sent on the original message — see §5).
 
 MeshCom binary HEY (`@`) / ACK (`0x41`) frames and telemetry-only frames are
-**not** sent over KISS. (The text ACK above *is* forwarded.)
+**not** sent over KISS. (The text ACK above _is_ forwarded.)
 
 ### Reconstruct a TNC2 string for a standard APRS parser
 
@@ -155,16 +156,23 @@ Send a `type 0x00` KISS frame containing an AX.25 UI frame:
 
 **info field:**
 
-| Kind | info | Result |
-|---|---|---|
-| Message | `:ADDRESSEE :text{nn` (**exactly** 9-char addressee, left-justified, space-padded, then `:`) | MeshCom DM / group message. The addressee is free APRS text, so a two-digit SSID works: `OE1XYZ-99` is already 9 chars → `:OE1XYZ-99:hi{01`. The client's `{nn` is remembered: MeshCom renumbers on the air, but the `:ackNN` coming back is rewritten to the client's original `nn` before it reaches the client, so APRS-message ACK matching works for a directly-connected client (no hub needed). `{nn` must be a well-formed APRS message number — `{` + 1…5 chars at the **end** of the info field (optionally `{nn}rr` reply-ack); a `{` elsewhere in the body is literal text. Numeric `nn` recommended (MeshCom's ack number is 3-digit decimal). |
-| Message ACK | `:ADDRESSEE :ackNN` / `:rejNN` (info text is exactly `ack`/`rej` + 1…5 digits) | Relayed as a real MeshCom ACK to `ADDRESSEE` under your call — the original sender stops retransmitting. `rej` is delivered as an `ack` (MeshCom has no reject). Not injected as message text. |
-| Message to all | `:*        :text` or `::text` | broadcast (both forms produce the same on-air payload) |
-| Position | `!DDMM.mmN/DDDMM.mmE<sym>comment` (or `=…`) | MeshCom `!` beacon under your call |
-| Position + timestamp | `@DDHHMMz…` or `/DDHHMMz…` | 7-char timestamp stripped, sent as `!` |
+| Kind                 | info                                                                                         | Result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Message              | `:ADDRESSEE :text{nn` (**exactly** 9-char addressee, left-justified, space-padded, then `:`) | MeshCom DM / group message. The addressee is free APRS text, so a two-digit SSID works: `OE1XYZ-99` is already 9 chars → `:OE1XYZ-99:hi{01`. The client's `{nn` is remembered: MeshCom renumbers on the air, but the `:ackNN` coming back is rewritten to the client's original `nn` before it reaches the client, so APRS-message ACK matching works for a directly-connected client (no hub needed). `{nn` must be a well-formed APRS message number — `{` + 1…5 chars at the **end** of the info field (optionally `{nn}rr` reply-ack); a `{` elsewhere in the body is literal text. Numeric `nn` recommended (MeshCom's ack number is 3-digit decimal). |
+| Message ACK          | `:ADDRESSEE :ackNN` / `:rejNN` (info text is exactly `ack`/`rej` + 1…5 digits)               | Relayed as a real MeshCom ACK to `ADDRESSEE` under your call — the original sender stops retransmitting. `rej` is delivered as an `ack` (MeshCom has no reject). Not injected as message text.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Message to all       | `:*        :text` or `::text`                                                                | broadcast (both forms produce the same on-air payload)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Position             | `!DDMM.mmN/DDDMM.mmE<sym>comment` (or `=…`)                                                  | MeshCom `!` beacon under your call                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Position + timestamp | `@DDHHMMz…` or `/DDHHMMz…`                                                                   | 7-char timestamp stripped, sent as `!`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Rate: the node caps injections at 8 per second (a burst over that is rejected
 with result `0x05`); and LoRa airtime is ~1–2 s per frame — don't burst.
+Message (not ACK) and position frames are also admission-checked (KISS-RATE-01):
+at least 10 s between accepted frames (`0x05`), at most 15 s of airtime per
+300 s (`0x07`), no injection while the node has user traffic waiting or
+backpressure is active (`0x06`), and the same frame (addressee + text incl.
+`{nn`) at most 3 more times within 600 s (`0x08`). A standard KISS client
+ignores port 15; the frame is then simply not sent and its own APRS retry
+tries again later.
 
 ### TX result (`type 0xF0`, node → client)
 
@@ -174,6 +182,8 @@ node-echo:
 
 ```
 [ status : 1 byte ]  [ msg_id : 4 bytes LE ]   (msg_id only when status = 0x01)
+[ status : 1 byte ]  [ wait_s : 2 bytes LE ]   (optional, only for 0x05/0x06/0x07
+                                                 when a retry-after is known)
 
 0x01  accepted — queued for LoRa TX (msg_id follows; matches the msg_id the
       node will use on the air and, if ext-udp is also connected, in the
@@ -183,28 +193,36 @@ node-echo:
 0x04  rejected — unparseable frame / unsupported payload type / empty text
       (also: address field not terminated, or control/PID != 0x03/0xF0 —
        connected-mode AX.25 is not accepted, only UI frames)
-0x05  rejected — injection rate cap (8/s) exceeded
+0x05  rejected — injection rate cap (8/s) exceeded, or the 10 s minimum
+      interval between frames (optional wait_s = seconds until a retry can pass)
+0x06  rejected — busy: user traffic waiting, backpressure active, or the TX
+      pool refused/dropped the frame (wait_s is 0 and therefore omitted)
+0x07  rejected — airtime budget of the 300 s window used up (wait_s = seconds
+      to the window end; omitted when the frame alone exceeds the budget)
+0x08  rejected — retry cap: the same frame was already accepted 1 + 3 times
+      within 600 s (no wait_s)
 ```
 
-`0x01` means *handed to the LoRa TX ring*, not *delivered* — end-to-end
+`0x01` means _handed to the LoRa TX ring_, not _delivered_ — end-to-end
 delivery is still only known via a MeshCom ACK (DMs) or the APRS message
 `ack` round-trip. Standard KISS clients ignore port 15.
 
 ## 6. What KISS does not give you (still use ext-udp for)
 
-| | ext-udp | KISS |
-|---|---|---|
-| structured telemetry object (`temp1/hum/qfe/...` as numbers) | ✅ `tele` JSON | only raw `/T= /H=` in the comment |
-| sender `hw_id` / `firmware` / `fw_sub` | ✅ | ✗ (no APRS field) |
-| RSSI/SNR always | ✅ in every JSON | only with `--kiss meta on` (port 1) |
-| HEY frames | ✅ | ✗ (no AX.25 equivalent, `buildAx25()` drops them) |
-| binary MeshCom ACK (`0x41`) | ✗ (verified: no `sendExtern()`/`queueExtern()` call site handles it) | ✗ (same reason) |
+|                                                              | ext-udp                                                              | KISS                                              |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------- |
+| structured telemetry object (`temp1/hum/qfe/...` as numbers) | ✅ `tele` JSON                                                       | only raw `/T= /H=` in the comment                 |
+| sender `hw_id` / `firmware` / `fw_sub`                       | ✅                                                                   | ✗ (no APRS field)                                 |
+| RSSI/SNR always                                              | ✅ in every JSON                                                     | only with `--kiss meta on` (port 1)               |
+| HEY frames                                                   | ✅                                                                   | ✗ (no AX.25 equivalent, `buildAx25()` drops them) |
+| binary MeshCom ACK (`0x41`)                                  | ✗ (verified: no `sendExtern()`/`queueExtern()` call site handles it) | ✗ (same reason)                                   |
 
 KISS gives, ext-udp doesn't: the **full position comment**, the **`/R=` relay
 list** and **`/N` neighbour count**, the **digipeater path**, and a
 **standard format** any APRS tool can read.
 
 Also note:
+
 - The client sees newly received RF frames, TEXT/POSITION frames this node's
   Gateway connection received from the MeshCom server (another node heard
   those over RF and relayed them via the internet), **and** the node's own
@@ -213,12 +231,12 @@ Also note:
   and its own periodic position beacon. All three are recognisable by the
   `snr=0, rssi=99` RxMeta sentinel (§4) — none of them is a real signal
   reading. Still not seen: HEY beacons, telemetry-only frames, and anything
-  the node only *digipeats* for another station (that traffic never becomes
+  the node only _digipeats_ for another station (that traffic never becomes
   "locally originated" here) — watch those via another node or ext-udp.
 - A message text longer than the LoRa MTU (≈160 chars minus the addressee
   overhead) is rejected with `0x04`.
 - The server needs an active **WiFi STA** connection (`WiFi.status() ==
-  WL_CONNECTED`). It does **not** start on Ethernet-only boards or in WiFi-AP
+WL_CONNECTED`). It does **not** start on Ethernet-only boards or in WiFi-AP
   mode (ext-udp does).
 
 ## 7. Suggested WebDesk integration
@@ -288,7 +306,7 @@ for raw in frames(s):
         if st==0x01:
             print("tx accepted, msg_id", int.from_bytes(f[2:6],"little"))
         else:
-            print("tx rejected", {2:"bad call",3:"tx off",4:"bad frame",5:"rate limit"}.get(st,st))
+            print("tx rejected", {2:"bad call",3:"tx off",4:"bad frame",5:"rate limit",6:"busy",7:"budget",8:"retry cap"}.get(st,st))
         continue
     b=f[1:]; p=0; addrs=[]
     while p+7<=len(b):

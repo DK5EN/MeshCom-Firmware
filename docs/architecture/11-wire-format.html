@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshCom Wire Format</title>
+<meta name="source-sha256" content="f795d8290140d010626475f3326b3878bb04e22efc7fdb20d81e9c8bae37d733">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#F5F7F8; --panel:#FFFFFF; --ink:#1A222B; --ink-2:#4B5762; --mute:#7C8791;
+  --rule:#D8DFE5; --accent:#1F6F86; --accent-ink:#155463; --code-bg:#EEF2F4; --hi:#FFF3D6; --mark:#B8611A;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161B; --panel:#161E25; --ink:#E4EAEE; --ink-2:#B3BEC7; --mute:#7F8C97;
+  --rule:#26323B; --accent:#5FBFD6; --accent-ink:#8ED5E6; --code-bg:#1B252D; --hi:#3A2E12; --mark:#E0A15A;
+}}
+:root[data-theme="dark"]{
+  --bg:#10161B; --panel:#161E25; --ink:#E4EAEE; --ink-2:#B3BEC7; --mute:#7F8C97;
+  --rule:#26323B; --accent:#5FBFD6; --accent-ink:#8ED5E6; --code-bg:#1B252D; --hi:#3A2E12; --mark:#E0A15A;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.6;padding-inline:20px;padding-block:0 64px}
+a{color:var(--accent-ink);text-decoration-thickness:1px;text-underline-offset:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mast{max-width:1180px;margin:0 auto;padding-block:36px 20px;border-bottom:1px solid var(--rule)}
+.mast .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.mast h1{font-size:clamp(26px,3.2vw,38px);line-height:1.15;margin:0 0 12px;font-weight:600;letter-spacing:-.01em;text-wrap:balance;max-width:26ch}
+.mast .sub{color:var(--ink-2);margin:0;max-width:70ch}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--mute)}
+.meta b{color:var(--ink-2);font-weight:500}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:48px;padding-top:28px}
+nav.toc{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13.5px;line-height:1.45;padding-right:8px}
+nav.toc .toc-h{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+nav.toc a{display:block;color:var(--ink-2);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid transparent}
+nav.toc a.toc-3{padding-left:22px;font-size:13px;color:var(--mute)}
+nav.toc a:hover{color:var(--ink)}
+nav.toc a.on{color:var(--accent-ink);border-left-color:var(--accent)}
+main{min-width:0}
+main p,main li{max-width:72ch}
+main h2{font-size:23px;font-weight:600;letter-spacing:-.01em;margin:56px 0 14px;padding-top:18px;border-top:1px solid var(--rule);text-wrap:balance}
+main h2:first-child{margin-top:0;border-top:0;padding-top:0}
+main h3{font-size:17.5px;font-weight:600;margin:34px 0 10px;text-wrap:balance}
+main h4{font-size:15px;font-weight:600;margin:26px 0 8px;color:var(--ink-2);text-wrap:balance}
+main h2 code,main h3 code,main h4 code{font-size:.92em}
+code{font-family:var(--mono);font-size:.88em;background:var(--code-bg);padding:1px 5px;border-radius:3px;color:var(--ink)}
+pre{background:var(--code-bg);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.5;margin:14px 0}
+pre code{background:none;padding:0;font-size:inherit}
+.tbl{overflow-x:auto;margin:14px 0;border:1px solid var(--rule);border-radius:4px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top;text-align:left}
+th{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:500;background:var(--code-bg);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+blockquote{margin:14px 0;padding:10px 16px;border-left:3px solid var(--mark);background:var(--hi);color:var(--ink);border-radius:0 4px 4px 0}
+blockquote p{margin:0}
+strong{font-weight:600}
+hr{border:0;border-top:1px solid var(--rule);margin:40px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+.top{position:fixed;right:18px;bottom:18px;font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--rule);color:var(--ink-2);padding:6px 10px;border-radius:4px;text-decoration:none}
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:20px}
+  nav.toc{position:static;max-height:none;border:1px solid var(--rule);border-radius:4px;padding:12px 14px;background:var(--panel);columns:2;column-gap:20px}
+  nav.toc .toc-h{column-span:all}
+  nav.toc a{break-inside:avoid}
+}
+@media (max-width:520px){nav.toc{columns:1}}
+</style>
+</head>
+<body>
+<header class="mast">
+  <p class="eyebrow">MeshCom firmware · docs/architecture/11-wire-format.md</p>
+  <h1>MeshCom Wire Format</h1>
+  <p class="sub">LoRa Frames, Server UDP, EXTUDP JSON, BLE Phone Protocol</p>
+  <div class="meta"><span><b>Baseline</b> 4.35p., 2026-08-21</span><span><b>Last addendum</b> 2026-12-25</span><span><b>Vectors</b> test/test_aprs_corpus · pio test -e native_aprs</span></div>
+</header>
+<div class="wrap">
+<nav class="toc" aria-label="Contents"><p class="toc-h">Contents</p>
+<a class="toc-2" href="#1-lora-on-air-frame">1. LoRa on-air frame</a>
+<a class="toc-3" href="#1-1-layout">1.1 Layout</a>
+<a class="toc-3" href="#1-2-byte-5-flags-hop">1.2 Byte 5 — flags + hop</a>
+<a class="toc-3" href="#1-3-fcs">1.3 FCS</a>
+<a class="toc-3" href="#1-4-path-and-destination">1.4 Path and destination</a>
+<a class="toc-3" href="#1-5-acknowledgements">1.5 Acknowledgements</a>
+<a class="toc-3" href="#1-6-annotated-example-captured-on-air">1.6 Annotated example (captured on air)</a>
+<a class="toc-3" href="#1-7-control-payloads-in-text-frames">1.7 Control payloads in text frames</a>
+<a class="toc-3" href="#1-8-position-comment-tail-the-x-key-space">1.8 Position comment tail: the <code>/X=</code> key space</a>
+<a class="toc-3" href="#1-9-rm1-command-dm">1.9 RM1 command DM</a>
+<a class="toc-3" href="#1-10-hop-budget-relaying-and-length-limits">1.10 Hop budget, relaying and length limits</a>
+<a class="toc-2" href="#2-server-udp-protocol-port-1990">2. Server UDP protocol (port 1990)</a>
+<a class="toc-3" href="#2-1-node-server">2.1 Node → server</a>
+<a class="toc-3" href="#2-2-server-node">2.2 Server → node</a>
+<a class="toc-3" href="#2-3-sto-and-the-store-node-stor-datagram">2.3 :sto and the store node / STOR datagram</a>
+<a class="toc-2" href="#3-extudp-json-sideband-port-1799">3. EXTUDP JSON sideband (port 1799)</a>
+<a class="toc-2" href="#4-ble-phone-protocol">4. BLE phone protocol</a>
+<a class="toc-3" href="#4-1-hello-handshake-and-app-layer-pin">4.1 Hello handshake and app-layer PIN</a>
+<a class="toc-3" href="#4-2-post-hello-config-burst">4.2 Post-hello config burst</a>
+<a class="toc-3" href="#4-3-node-phone-notifications">4.3 Node → phone notifications</a>
+<a class="toc-3" href="#4-4-phone-node-writes">4.4 Phone → node writes</a>
+<a class="toc-2" href="#5-adjacent-protocol-interlink-not-spoken-by-the-firmware">5. Adjacent protocol: INTERLINK (not spoken by the firmware)</a>
+<a class="toc-2" href="#6-reference-vectors">6. Reference vectors</a>
+<a class="toc-2" href="#7-web-login">7. Web login</a>
+</nav>
+<main>
+<p>Status: <strong>descriptive reference</strong>, written 2026-08-21 against firmware 4.35p. It describes what the code
+does, with file and function names as anchors, and with byte-level examples from frames captured on
+433.175 MHz. It is not an upstream-normative specification: where the wire format is ambiguous, the
+decoder in <code>src/aprs_functions.cpp</code> decides.</p>
+<p>Addendum 2026-12-25: all sections checked against firmware 4.41 and updated; delivery rules, relay and
+length rules, time sync and the web login (§7) added.</p>
+<p>Purpose: precise enough to implement test doubles for a node, a gateway, a server and a BLE peripheral.
+Raw-frame vectors are listed in §6.</p>
+<p>Layers covered:</p>
+<ol>
+<li><a href="#1-lora-on-air-frame">LoRa on-air frame</a> — what nodes exchange over radio</li>
+<li><a href="#2-server-udp-protocol-port-1990">Server UDP protocol</a> — gateway ↔ MeshCom server</li>
+<li><a href="#3-extudp-json-sideband-port-1799">EXTUDP JSON sideband</a> — node ↔ local consumer</li>
+<li><a href="#4-ble-phone-protocol">BLE phone protocol</a> — node ↔ app (Nordic UART service)</li>
+<li><a href="#5-adjacent-protocol-interlink-not-spoken-by-the-firmware">INTERLINK</a> — adjacent, not firmware</li>
+<li><a href="#6-reference-vectors">Reference vectors</a></li>
+<li><a href="#7-web-login">Web login</a> — browser or script ↔ node</li>
+</ol>
+<hr />
+<h2 id="1-lora-on-air-frame">1. LoRa on-air frame</h2>
+<p>Decoder: <code>decodeAPRS()</code>; encoder: <code>encodeStartAPRS()</code>/<code>encodePayloadAPRS()</code>/<code>encodeAPRS()</code> (all in
+<code>src/aprs_functions.cpp</code>).</p>
+<p>Frame limits: the encoder emits at most <strong>254 bytes</strong> — <code>encodeAPRS()</code> clamps everything before the
+trailer to 245 bytes (<code>UDP_TX_BUF_SIZE</code> = 255 minus 10) and then appends the 9-byte trailer <code>0x00</code>, HW,
+MOD, FCS (2), FW, LASTHW, FW-sub, <code>0x7E</code>. The decoder accepts 16 to <code>MAX_APRS_FRAME_SIZE</code> = 340 bytes.</p>
+<h3 id="1-1-layout">1.1 Layout</h3>
+<pre><code>offset  size  field
+0       1     payload type: 0x3A ':' text | 0x21 '!' position | 0x40 '@' hey / neighbour report
+1       4     msg_id, unsigned 32-bit LITTLE-ENDIAN
+5       1     flags + hop nibble (see 1.2)
+6       var   source path, printable ASCII, terminated by '&gt;'   (max 119 characters)
+..      var   destination, printable ASCII, terminated by a REPEAT of the type byte
+..      var   payload, ASCII, terminated by 0x00
+..      1     HW id of the ORIGINATING node (hardware table, e.g. 9=RAK4631, 43=Heltec V3)
+..      1     MOD byte: (modulation &amp; 0x0F) | (country_code &lt;&lt; 4) of the LAST hop (rewritten by every relay)
+..      2     FCS, BIG-ENDIAN 16-bit (see 1.3)
+..      1     FW version of originator (decimal, e.g. 35 = 4.35; values 1..34 are rejected)
+..      1     LASTHW: bit7 = &quot;last hop is the sending station itself&quot;, bits 0..6 = HW id of the LAST hop
+..      1     FW sub-version, ASCII char (e.g. 'p'); 0x00 and 0x7E are read back as '#'
+..      1     0x7E end marker
+</code></pre>
+<p>The trailer fields after the FCS are parsed &quot;if present&quot;: decoders must tolerate their absence (senders
+without the end marker are on the air), encoders must always write all of them.</p>
+<p><strong>FW sub-version: <code>0x7E</code> is reserved (DR-27).</strong> <code>encodeAPRS()</code> replaces <code>0x00</code> by <code>'#'</code>, but writes
+<code>0x7E</code> verbatim; the decoder then reads it as <code>'#'</code> and takes the next byte as the end marker. The
+encoder is deliberately not changed (it would need a fleet-wide agreement for a value no release uses).
+A test double must never emit <code>0x7E</code> there. <code>test/test_aprs_epilogue</code> pins the behaviour.</p>
+<p><strong>msg_id composition.</strong> Nodes build it as <code>((gw_id &amp; 0x3FFFFF) &lt;&lt; 10) | (counter &amp; 0x3FF)</code>: 22 bits of
+the MAC-derived gateway id, low 10 bits a per-node message counter. The counter wraps at <strong>1000, not
+1024</strong> (<code>msgIdAdvance()</code>, <code>src/msgid_counter.cpp</code>), because the ack-request suffix <code>{NNN</code> is rendered
+<code>%03i</code> from the same counter. A test node must reproduce composition and wrap.</p>
+<h3 id="1-2-byte-5-flags-hop">1.2 Byte 5 — flags + hop</h3>
+<p><code>decodeAPRS()</code> and <code>encodeStartAPRS()</code>:</p>
+<pre><code>bit 7  0x80  msg_server   frame has passed a gateway/server
+bit 6  0x40  msg_track    tracking flag
+bit 5  0x20  msg_app_offline  &quot;app was offline&quot; marker, see below
+bit 4  0x10  msg_mesh     mesh (relay) enabled — encoder sets it from bMESH
+bits 0-3     max_hop      remaining hop budget (decrements on relay)
+</code></pre>
+<p><code>msg_app_offline</code> is a catch-up marker for the phone app, not a gateway flag and not a send inhibit. It
+is set only on the BLE copy of a received frame while no phone is connected (LoRa and server path alike);
+the relayed or re-sent frame keeps the received value. Local notice frames set it too, so the app does
+not announce them.</p>
+<p>Hop budget defaults: text 4, position 2, ceiling <code>MAX_HOP_LIMIT</code> = 7 (<code>src/configuration_global.h</code>).
+Who sets it and who limits it: §1.10.</p>
+<h3 id="1-3-fcs">1.3 FCS</h3>
+<p>Plain 16-bit <strong>byte sum</strong> (not a CRC): sum of all frame bytes from offset 0 up to and <strong>including</strong> the
+HW and MOD bytes, stored big-endian (<code>aprsFcsSum()</code>). Frames failing the check are discarded.</p>
+<h3 id="1-4-path-and-destination">1.4 Path and destination</h3>
+<ul>
+<li>Source path: comma-separated callsign list, <strong>originator first</strong>; each relay appends its own call
+(<code>appendCallToPath()</code>, which refuses to grow the path beyond <code>MC_PATH_MAX_CHARS</code> = 119, because the
+decoder scans 120 bytes including the <code>&gt;</code>). <code>msg_source_call</code> = first element, <code>msg_source_last</code> =
+last element. Both must pass <code>checkRegexCall()</code> (<code>src/regex_functions.cpp</code>); other frames are dropped.</li>
+<li>Destination: <code>*</code> = broadcast; a numeric group (<code>9999</code>, <code>20</code>, ...); or a callsign for a direct message
+(DM). Non-group destinations must pass the callsign check too. The field may carry a routing prefix
+<code>VIA,DEST</code> (<code>checkVia()</code>, <code>src/via_functions.cpp</code>); the decoder keeps the whole field as
+<code>msg_destination_path</code> and the last comma element as <code>msg_destination_call</code>, and checks only the latter.</li>
+<li>Callsign grammar: letters, digits and an optional <code>-SSID</code>; no <code>/</code>. A country prefix (<code>SV/OE3WFA</code>) or
+suffix (<code>OE3WFA/P</code>) is refused by <code>--setcall</code> and the web setup, and receivers drop such frames. Use
+the home call with an SSID.</li>
+</ul>
+<h4 id="1-4-1-hey-beacons-and-neighbour-reports">1.4.1 HEY beacons and neighbour reports</h4>
+<ul>
+<li>HEY: a <code>0x40</code> frame with destination <code>H</code>, or <code>HG</code> while the sending gateway has its server
+(<code>sendHey()</code>), payload <code>R&lt;n&gt;;</code> with <code>n</code> = the sender's neighbour count.</li>
+<li>Each hop that handles a HEY appends <code>NCNT,RSSI,SNR;</code> (<code>appendHeySignalReport()</code>): its neighbour count,
+the RSSI <strong>as a positive number</strong> (118 means -118 dBm) and the SNR. Mesh relays append before
+re-transmitting, gateways before the server upload. Example <code>R0;5,118,7;</code>. The chain carries no
+callsigns (the i-th group belongs to the i-th relay in the path) and ends before the receiver's own
+hop. Nothing is appended beyond <code>HEY_PATH_PAYLOAD_MAX</code>.</li>
+<li>A gateway uploads a heard HEY with its own report and its own call appended to the path, also when
+the frame already came through a server. It never uploads its own HEY as sent; it does upload the
+<strong>echo</strong> of its own HEY heard back from a relay, unchanged (<code>src/hey_echo_upload.h</code>).</li>
+<li><code>HN</code> is the neighbour report (<code>sendNbrReport()</code>): hop budget 0, never relayed, sent by every node
+5 min after boot and then every 15 min (plus jitter). <code>HN</code> is only valid on a <code>0x40</code> frame.</li>
+</ul>
+<h3 id="1-5-acknowledgements">1.5 Acknowledgements</h3>
+<ul>
+<li>
+<p>A DM requests an ack by appending <code>{NNN</code> to its payload — <strong>no closing brace</strong> — where <code>NNN</code> is the
+sender's 3-digit message counter (<code>sendMessage()</code>). One path does emit a closing brace: <code>{pong}{NNN}</code>
+replies (<code>pongFormatPayload()</code>, <code>src/pong_format.h</code>). Parsers accept <code>{NNN</code> with an optional <code>}</code>.</p>
+</li>
+<li>
+<p>The addressed node answers with a normal <strong>text frame</strong> (<code>0x3A</code>) with payload <code>%-9.9s:ack%03i</code>
+(<code>SendAckMessage()</code>): the destination call space-padded or truncated to <strong>exactly 9 characters</strong>, then
+<code>:ackNNN</code> (or <code>:rejNNN</code>), e.g. <code>DK5EN-98,DK5EN-91&gt;DK5EN-90:DK5EN-90 :ack063</code>. The one exception is
+destination <code>WLNK-1</code> (<code>ack%04i</code>, no padding). Parsers match <code>:ack[0-9]+</code> anywhere in the payload.</p>
+</li>
+<li>
+<p>Gateways with a live server emit a <strong>compact binary ack</strong> for broadcast, group, WLNK and SOTA
+messages, not for DMs
+(<code>gwAckBuildPair()</code>, <code>src/gw_ack_frame.h</code>; two byte-identical copies):</p>
+<pre><code>[0]     0x41  MSG_TYPE_ACK
+[1..4]  this ack frame's own msg_id, LE (from millis())
+[5]     0x80 (server flag) | max_hop (7-bit)
+[6..9]  the ACKED message's msg_id, LE
+[10]    ack level, 0x01 (gateway)
+[11]    appendix length n: 0x00 in every frame this firmware builds
+</code></pre>
+<p>Byte 5 is the discriminator: a receiver accepts an ack if it is at least 12 bytes, <code>[0]</code> = <code>0x41</code>,
+bit 7 of <code>[5]</code> is set and <code>[5] &amp; 0x7F</code> &lt;= 7 (<code>isPlausibleAckFrame()</code>, <code>src/ack_functions.h</code>). <code>[10]</code>
+and <code>[11]</code> are never a reason to reject.</p>
+<p>No path, no FCS, no trailer. <code>decodeAPRS()</code> returns <code>0x41</code> without filling any field; the processing
+is in <code>src/lora_functions.cpp</code> (<code>ackRxDecide()</code>, <code>src/ack_rx_core.h</code>).</p>
+</li>
+<li>
+<p><code>0x3C</code> (<code>&lt;</code>, LoRa-APRS) frames are passed through undecoded.</p>
+</li>
+</ul>
+<h4 id="1-5-1-mixed-firmware">1.5.1 Mixed firmware</h4>
+<p>A 15-byte form is accepted: <code>[11]</code> = 3 followed by a 22-bit gateway hash in <code>[12..14]</code>, little-endian
+(<code>ackWireAppendixLen()</code>, <code>src/ack_attribution.h</code>). No sender of it exists in this repository. Rules for
+any longer ack:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Old relay</td>
+<td>forwards 12 bytes: the appendix is lost, the ack arrives</td>
+</tr>
+<tr>
+<td>Current relay</td>
+<td>forwards 12 or 15 bytes as accepted</td>
+</tr>
+<tr>
+<td>Receiver, unknown appendix</td>
+<td>treats the frame as a plain 12-byte ack, never drops it</td>
+</tr>
+<tr>
+<td>Dedup, retry stop, app info</td>
+<td>use bytes 1..4 and 6..9 only, so old and new nodes see the same ack</td>
+</tr>
+<tr>
+<td>Server</td>
+<td>not reached by binary acks; on the server path an ack is the text <code>:ackNNN</code> (§2)</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="1-5-2-dm-delivery-rules">1.5.2 DM delivery rules</h4>
+<ul>
+<li><strong>Duplicate detection at the receiver</strong> is by source call and <code>NNN</code> (plus payload length and CRC),
+16 entries for 1 h, shared by the LoRa and the server path (<code>src/dm_dedup.h</code>). A duplicate is not
+shown or forwarded again, but acked again.</li>
+<li><strong>Repeated acks</strong> go out at most once per 30 s per sender and number (<code>src/reack_limiter.h</code>; the first
+ack counts).</li>
+<li><strong><code>{</code> in DM text</strong> is replaced by <code>(</code> by the sender, because it would break the <code>{NNN</code> parse. A leading
+<code>{ping}</code> or <code>{SET}</code> tag is kept (<code>src/dm_text_escape.h</code>).</li>
+<li><strong>Repeats:</strong> an own DM is sent up to 4 times about 40 s apart until acked. Repeat <code>k</code> changes bits
+10-11 of the msg_id (<code>pnRetryId()</code>, <code>src/pn_retry.h</code>) and keeps <code>msg_id &gt;&gt; 12</code> and <code>{NNN</code>. <code>{ping}</code>,
+<code>{CET}</code>, <code>{MCP}</code>, <code>{SET}</code> and RM1 replies go out once.</li>
+<li>An own text goes out at least once over LoRa, also when its echo arrives from the server first (only
+a text of a KISS client is released by such an echo). An own group text stops repeating once it was
+heard or acked.</li>
+</ul>
+<h3 id="1-6-annotated-example-captured-on-air">1.6 Annotated example (captured on air)</h3>
+<p>Corpus frame <code>f001</code> — position beacon, DL2JA-1 relayed by DL2JA-2, received at RSSI -109 dBm:</p>
+<pre><code>21                                       type '!' position
+AB 13 F1 E9                              msg_id = 0xE9F113AB (LE)
+91                                       flags: 0x80 server | 0x10 mesh; hop = 1
+44 4C 32 4A 41 2D 31 2C                  &quot;DL2JA-1,&quot;
+44 4C 32 4A 41 2D 32 3E                  &quot;DL2JA-2&gt;&quot;
+2A                                       &quot;*&quot; destination (broadcast)
+21                                       '!' destination terminator (= type byte)
+34 38 32 35 2E 33 35 4E 5C ...           payload &quot;4825.35N\01147.19E-Marzling#Werner/R=9;&quot;
+00                                       payload terminator
+2B                                       HW id 0x2B = 43 (Heltec V3)
+88                                       MOD: mod 8, country 8 (EU8)
+13 2F                                    FCS = 0x132F (big-endian byte sum)
+23                                       FW version 0x23 = 35 (4.35)
+AB                                       LASTHW: 0x80 (last hop = sender) | hw 0x2B
+70                                       FW sub 'p'
+7E                                       end marker
+</code></pre>
+<h3 id="1-7-control-payloads-in-text-frames">1.7 Control payloads in text frames</h3>
+<p>Some <code>0x3A</code> text payloads are control traffic, not chat. The receiving node consumes them in
+<code>sendDisplayText()</code> (<code>src/loop_functions.cpp</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{CET}YYYY-MM-DD HH:MM:SS</code></td>
+<td>Time beacon, payload in UTC. Sets the clock only if no better source holds it; see §1.7.1.</td>
+</tr>
+<tr>
+<td><code>{SET}N;M;</code></td>
+<td>Sets the node's text hop budget <code>max_hop_text</code> = <code>N</code>: production firmware takes 1..6, any other value leaves it unchanged, and ignores the position field <code>M</code>. Not authenticated.</td>
+</tr>
+<tr>
+<td><code>{MCP}…</code> / <code>{mcp}…</code></td>
+<td>Remote IO switching: payload carries a 3-digit sequence check derived from the frame's own <code>msg_id &amp; 0x3FF</code>, a password checked against <code>node_passwd</code>, and <code>A&lt;n&gt;</code> or <code>B&lt;n&gt;</code> with <code>ON</code>/<code>OFF</code>. The mapping to <code>--setout</code> is inverted: <code>ON</code> runs <code>--setout &lt;pin&gt; off</code>, anything else runs <code>--setout &lt;pin&gt; on</code>.</td>
+</tr>
+<tr>
+<td><code>{ping}</code> / <code>{pong}</code></td>
+<td>Connectivity test with RSSI/SNR display echo.</td>
+</tr>
+<tr>
+<td><code>:ackNNN</code> / <code>:rejNNN</code></td>
+<td>Text-level acknowledgement (§1.5).</td>
+</tr>
+<tr>
+<td><code>RM1 &lt;ctr&gt; &lt;cmd&gt; &lt;tag&gt;</code></td>
+<td>Authenticated remote-management command DM to the exact own call (§1.9). Never shown, never stored.</td>
+</tr>
+<tr>
+<td><code>:stoNNN</code></td>
+<td>Store-node custody notice (§2.3.1).</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="1-7-1-time-sync-with-cet">1.7.1 Time sync with <code>{CET}</code></h4>
+<p><strong>Source rank</strong> (<code>src/time_rank.h</code>): NTP &gt; GPS &gt; manual (phone, <code>--settime</code>, serial) &gt; RTC &gt; <code>{CET}</code> &gt;
+time stored before boot. After NTP or GPS has set the clock, <code>{CET}</code> does not set it until reboot; a
+manual time holds 1 h, an RTC time 6 h. A currently working NTP, GPS or RTC source blocks <code>{CET}</code> too.
+On a clock that was never set the first beacon applies.</p>
+<p><strong>Filter for a clock that accepts beacons</strong> (<code>src/cet_filter.h</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Beacon relative to the node clock</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>first reference</td>
+<td>applied</td>
+</tr>
+<tr>
+<td>1 s to 600 s ahead</td>
+<td>applied</td>
+</tr>
+<tr>
+<td>more than 600 s ahead</td>
+<td>applied after two beacons agree (150 s)</td>
+</tr>
+<tr>
+<td>behind by up to 5 s</td>
+<td>ignored</td>
+</tr>
+<tr>
+<td>behind by more than 5 s</td>
+<td>applied after 3 such beacons within 30 min</td>
+</tr>
+</tbody>
+</table></div>
+<p>A year below the firmware's build year is rejected (<code>src/clock_valid.h</code>).</p>
+<p><strong>Relaying</strong> (<code>src/cet_age.h</code>, <code>src/cet_restamp.h</code>):</p>
+<ul>
+<li>A node relays or injects a <code>{CET}</code> frame only if its own clock is trusted (RTC, GPS fix or NTP) and the
+payload is within ±150 s of it; a queued stale one is dropped, a newer one replaces a queued one.</li>
+<li>A node with valid NTP, or with a GPS fix that delivers time, <strong>rewrites the payload</strong> in the copy it
+transmits: current UTC plus the frame's airtime, rounded to seconds, FCS recomputed, msg_id and length
+unchanged. Never from RTC, phone or manual time.</li>
+<li>Open: whether the server treats a rewritten copy as a duplicate of the original is not verified.</li>
+</ul>
+<h3 id="1-8-position-comment-tail-the-x-key-space">1.8 Position comment tail: the <code>/X=</code> key space</h3>
+<p>Encoder: <code>PositionToAPRS()</code> (<code>src/loop_functions.cpp</code>); decoder: <code>decodeAPRSPOS()</code>
+(<code>src/aprs_functions.cpp</code>). The lat/lon head is covered by §1.1/§1.6.</p>
+<h4 id="1-8-1-grammar">1.8.1 Grammar</h4>
+<p>The position payload (frame type <code>0x21</code>) is:</p>
+<pre><code>! ddmm.mm &lt;N|S&gt; &lt;symbol-table-char&gt; dddmm.mm &lt;E|W&gt; &lt;symbol-char&gt; [atxt] [#name] [tail]
+</code></pre>
+<ul>
+<li><code>ddmm.mm</code>/<code>dddmm.mm</code>: <code>%07.2lf</code>/<code>%08.2lf</code> degrees-minutes.</li>
+<li><code>atxt</code>: free-text comment, optional, up to 25 bytes (<code>APRS_ATXT_WIRE_MAX</code>, also in the LoRa-APRS track
+frame, there without <code>#name</code>), UTF-8-safe truncated (<code>charset_wire_field()</code>); the bytes <code>{ } : ; , /</code>
+are stripped first because each is structure elsewhere in the wire format (<code>src/charset_filter.h</code>).</li>
+<li><code>#name</code>: optional, <code>#</code> + <code>node_name</code>, only when a name is configured.</li>
+<li><code>tail</code>: the <code>/X=</code> key sequence, §1.8.2. It starts right after the symbol char only when <code>atxt</code> and
+<code>#name</code> are both absent.</li>
+</ul>
+<p><strong>Decode rule</strong> (<code>decodeAPRSPOS()</code>, fields <code>pos_atxt</code> and <code>pos_name</code>): the comment/name region runs from
+after the symbol char to the first <code>/X=</code>-style token (<code>/</code> + uppercase letter + <code>=</code>, or <code>/N</code> + digit
+<code>1</code>-<code>9</code>), never a bare space or <code>/</code>. Within it, the text after the <strong>last</strong> <code>#</code> is the name; without a
+<code>#</code> the whole region is the comment. <code>--setname</code> strips <code>#</code> from names, spaces are fine.</p>
+<h4 id="1-8-2-the-keys">1.8.2 The keys</h4>
+<p>One <code>snprintf</code> per key. &quot;Set&quot; names the tag set of the classic frame: <strong>weather</strong> (the normal case),
+<strong>INA226</strong> (INA226 on and transmitted), <strong>base</strong> (<code>--parm</code> set with the base tags kept; <code>--parm</code> without
+that sends no automatic value), <strong>any</strong> (independent of the set).</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>printf format</th>
+<th>Unit / meaning</th>
+<th>Emit condition</th>
+<th>Set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/A=</code></td>
+<td><code>%06i</code> feet, negative <code>-%05i</code></td>
+<td>altitude</td>
+<td>altitude known (0 and negative are real)</td>
+<td>weather, INA226, base</td>
+</tr>
+<tr>
+<td><code>/B=</code></td>
+<td><code>%03d</code></td>
+<td>battery percent, sent at 0 % too (absent means &quot;no battery&quot;)</td>
+<td>battery hardware present</td>
+<td>weather, INA226, base</td>
+</tr>
+<tr>
+<td><code>/P=</code></td>
+<td><code>%.1f</code></td>
+<td>station pressure (QFE), hPa</td>
+<td><code>press &gt; 0</code></td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/H=</code></td>
+<td><code>%.1f</code></td>
+<td>humidity, %</td>
+<td><code>hum &gt; 0</code></td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/T=</code></td>
+<td><code>%.1f</code></td>
+<td>temperature, °C</td>
+<td>reading present (0.0 is a reading)</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/O=</code></td>
+<td><code>%.1f</code></td>
+<td>second/OneWire temperature, °C</td>
+<td>reading present</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/F=</code></td>
+<td><code>%i</code></td>
+<td><strong>pressure altitude in metres, not a pressure</strong></td>
+<td><code>qfe &gt; 0</code></td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/Q=</code></td>
+<td><code>%.1f</code></td>
+<td>QNH, hPa</td>
+<td><code>qnh &gt; 0</code> and neither CCS811 nor BME680 on</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/G=</code></td>
+<td><code>%.1f</code></td>
+<td>BME680 gas resistance; also sets <code>/V=3</code></td>
+<td>value and BME680 on</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/C=</code></td>
+<td><code>%.0f</code></td>
+<td>CO2, ppm; also sets <code>/V=2</code></td>
+<td>value and CCS811 on</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/S=</code></td>
+<td><code>%.1f</code></td>
+<td>UV index 0.0 to 15.0; the decoder takes 0 to 20. Off by default (<code>--uvtag on</code>), needs server support</td>
+<td><code>--uvtag</code>, LTR390 found, reading younger than 3 min (<code>src/pos_uv_tag.h</code>)</td>
+<td>weather</td>
+</tr>
+<tr>
+<td><code>/V=</code></td>
+<td>literal <code>2</code>, <code>3</code> or <code>5</code></td>
+<td>telemetry layout key: the server picks the APRS-IS telemetry set by it and sends INA226 data only with <code>5</code></td>
+<td>INA226 (<code>5</code>); gas (<code>3</code>); CO2 (<code>2</code>, wins over <code>3</code>)</td>
+<td>weather, INA226</td>
+</tr>
+<tr>
+<td><code>/N</code></td>
+<td><code>/N%i</code> — <strong>no <code>=</code></strong></td>
+<td>neighbours of the last 60 min confirmed to hear this node too (<code>nbrNcnt()</code>), capped at 99</td>
+<td>count &gt; 0</td>
+<td>weather, base</td>
+</tr>
+<tr>
+<td><code>/R=</code></td>
+<td><code>%i;</code> repeated, up to 6</td>
+<td>configured group-call list</td>
+<td>at least one non-zero group</td>
+<td>any</td>
+</tr>
+<tr>
+<td><code>/Y=</code></td>
+<td>literal <code>1</code></td>
+<td>telemetry-beacon flag</td>
+<td>telemetry beacon</td>
+<td>any</td>
+</tr>
+<tr>
+<td><code>/D=</code></td>
+<td>8 characters <code>0</code>/<code>1</code></td>
+<td>MCP23017 port A input bits, GPA0 first (<a href="../mcp23017-digital-field.md"><code>mcp23017-digital-field.md</code></a> §3)</td>
+<td>MCP23017 answered at boot</td>
+<td>any</td>
+</tr>
+<tr>
+<td><code>/U=</code></td>
+<td><code>%.2f</code></td>
+<td>INA226 bus voltage, V</td>
+<td>INA226 set</td>
+<td>INA226</td>
+</tr>
+<tr>
+<td><code>/I=</code></td>
+<td><code>%.1f</code></td>
+<td>INA226 current, A</td>
+<td>INA226 set</td>
+<td>INA226</td>
+</tr>
+</tbody>
+</table></div>
+<p>A NaN reading drops only its own tag.</p>
+<h4 id="1-8-3-order-separator-and-the-100-byte-budget">1.8.3 Order, separator and the 100-byte budget</h4>
+<p>The leading <code>/</code> of each key is the only separator. Scan for <code>/X=</code> (or <code>/N</code> + digit) tokens, never split
+on <code>/</code>: <code>/R=232;2321;</code> has no trailing <code>/</code>.</p>
+<p>Order of the <strong>classic frame</strong> (builder not saved):</p>
+<pre><code>B  A  N  P  H  T  O  F  Q  G  C  R  V  U  I  D  Y  S
+</code></pre>
+<p><code>/S=</code> is last so a short budget drops it first. The tag buffer takes 99 bytes; a tag that does not fit
+whole is skipped, never cut (<code>posTagsAssemble()</code>). Tags plus <code>atxt</code> plus <code>#name</code> share 100 bytes
+(<code>POS_TEXT_BUDGET</code>, <code>src/pos_text_budget.h</code>): if they exceed it, <strong><code>atxt</code> is dropped first</strong>, then
+<strong><code>#name</code></strong> (<code>posTextFit()</code>), with one <code>pos.invalid marker=txtdrop</code> log line per change.</p>
+<p><strong>Builder frame</strong> (once the position frame builder is saved, <code>node_posvals</code>):</p>
+<ul>
+<li>Comment and name stay in front; the tags follow <strong>in the selected order</strong>. Receivers must parse tags in
+any order.</li>
+<li><code>/B /A /N /R</code> are always sent when the node has a value; <code>--parm</code> does not strip them.</li>
+<li>Optional values, with the longest tag (<code>src/pos_values.h</code>): <code>/P</code> 9 B, <code>/H</code> 8, <code>/T</code> 8, <code>/O</code> 8, <code>/F</code> 7,
+<code>/Q</code> 9, <code>/G</code> 9, <code>/C</code> 7, <code>/U</code> 8, <code>/I</code> 10, <code>/S</code> 7, <code>/D</code> 11. Values are clamped to their range.</li>
+<li>Comment, name and all tags at their longest must fit in 100 bytes, else saving is refused. A later
+text change that overflows drops the last selected values at send time, never the text.</li>
+<li><code>/V=</code> follows the values left in the frame: <code>/U</code> or <code>/I</code> gives <code>5</code>, else <code>/C</code> gives <code>2</code>, else <code>/G</code>
+gives <code>3</code>. It stands after <code>/R=</code> and before <code>/Y=1</code>.</li>
+<li>Console: <code>--posvalues &lt;list|none|off&gt;</code> (<code>none</code> = mandatory parts only, <code>off</code> = classic frame); bare
+<code>--posvalues</code> and <code>--info</code> show the selection.</li>
+</ul>
+<h4 id="1-8-4-decoder-tolerance">1.8.4 Decoder tolerance</h4>
+<p><code>decodeAPRSPOS()</code> reads every key above in one pass, in any order; a key occurring twice counts once
+(first). A numeric value ends at <code>/</code>, a space or the payload end, is cut after 7 characters and counts as
+absent if it is not a number. <code>/S=</code> outside 0..20 is absent. <code>/N</code> needs a digit <code>1</code>-<code>9</code> right after it
+(at most 3 characters). <code>/R=</code> yields up to 6 groups (1..99999) and stops at the first invalid one. <code>/D=</code>
+needs exactly 8 characters of <code>0</code>/<code>1</code>.</p>
+<h4 id="1-8-5-consumer-notes">1.8.5 Consumer notes</h4>
+<ul>
+<li><strong>Never <code>split('/')</code> the comment</strong>: anchor on the known key letters; older or foreign encoders may put
+<code>/</code> into free text.</li>
+<li><code>/A=</code> is feet. The metre form (<code>%05i</code>) exists in the encoder but no caller uses it.</li>
+<li><code>/Q=</code> can be absent on a node with a barometer (suppressed with CCS811 or BME680 on).</li>
+<li><code>/F=</code> is metres, not hPa, although it sits between two hPa values.</li>
+</ul>
+<h4 id="1-8-6-spacing-of-position-frames">1.8.6 Spacing of position frames</h4>
+<p>Automatic position beacons (periodic, track, smart beaconing, turn and distance triggers, <code>--posshot</code>,
+app position push, EXTUDP telemetry) are at least <strong>60 s</strong> after the last position transmission of any
+kind (<code>POSINFO_AUTO_MIN_MS</code>; aprs.fi warns on shorter average intervals). Manual sends (<code>--sendpos</code>,
+button) need <strong>30 s</strong> (<code>BEACON_SHOT_MIN_MS</code>, <code>src/beacon_rate.h</code>).</p>
+<h3 id="1-9-rm1-command-dm">1.9 RM1 command DM</h3>
+<p>Authenticated remote management. A normal DM (<code>0x3A</code>) to the <strong>exact own call</strong> whose text starts with
+<code>RM1 </code>. Decision record: <a href="../adr-remote-hmac.md"><code>adr-remote-hmac.md</code></a>. Reference implementation and
+vector generator: <code>tools/remote_cmd.py</code>; firmware: <code>src/remote_cmd.{h,cpp}</code>, <code>src/rm_runtime.cpp</code>,
+<code>src/rm_queue.h</code>.</p>
+<p><strong>Plaintext plus tag.</strong> Command and reply are readable on the air. The tag authenticates, it does not
+encrypt (amateur-radio law).</p>
+<h4 id="1-9-1-grammar">1.9.1 Grammar</h4>
+<pre><code>command  RM1 &lt;ctr&gt; &lt;cmd&gt;[ &lt;args&gt;] &lt;tag&gt;
+reply    RM1 &lt;ctr&gt; ok &lt;status&gt; &lt;rtag&gt;
+         RM1 &lt;ctr&gt; err &lt;reason&gt; &lt;rtag&gt;
+</code></pre>
+<ul>
+<li><code>ctr</code>: decimal 1..4294967295, no leading zeros, strictly greater than the node's persisted high-water
+mark. <code>0</code> is reserved for <code>sync</code>.</li>
+<li><code>cmd</code> at most 15 characters, <code>args</code> at most 39, printable ASCII, <strong>lower case</strong> (only <code>RM1</code> is upper
+case), single spaces, no leading or trailing space.</li>
+<li><code>tag</code> / <code>rtag</code>: 16 lower-case hex characters, the <strong>last</strong> token.</li>
+<li><code>ok</code>/<code>err</code> as third token identify a reply; no command is called so. A reply text is at most 108
+characters. A command that does not parse is dropped without a reply.</li>
+</ul>
+<h4 id="1-9-2-canonical-strings-and-tag">1.9.2 Canonical strings and tag</h4>
+<pre><code>K          = SHA-256(node_passwd with trailing spaces stripped)             32 bytes
+canonical  = &quot;RM1|&quot;  + dst + &quot;|&quot; + src + &quot;|&quot; + ctr + &quot;|&quot; + cmd [+ &quot; &quot; + args]
+tag        = first 8 bytes of HMAC-SHA256(K, canonical), 16 lower-case hex
+reply canonical = &quot;RM1R|&quot; + dst + &quot;|&quot; + src + &quot;|&quot; + ctr + &quot;|&quot; + result      (result = &quot;ok ...&quot; / &quot;err ...&quot;)
+reply tag  = same construction over the reply canonical
+</code></pre>
+<p><code>dst</code> is the managed node's configured call, <code>src</code> the sender call from the frame (both with SSID, upper
+case). A reply keeps the command roles (managed node, sender). <code>node_passwd</code> is at most 14 characters.</p>
+<h4 id="1-9-3-allowlist">1.9.3 Allowlist</h4>
+<p>Commands, arguments, reply texts and error tokens: <a href="../rm1-commands.md"><code>rm1-commands.md</code></a>. Everything
+not listed there is refused. Hard-blocked: <code>cleanflash</code>, <code>ota-update</code>, <code>dfu</code>, <code>deepsleep</code>, <code>setcall</code>,
+<code>passwd</code>, <code>webpwd</code>, <code>btcode</code>, <code>setssid</code>, <code>setpwd</code>, <code>wifiset</code>, <code>updrepo</code>, <code>updchan</code>, <code>autoupdate</code>, <code>rm</code>,
+<code>stor</code>, and any argument containing <code>--</code>, <code>;</code>, <code>{</code> or <code>%</code>.</p>
+<p><strong>Refused, not rejected.</strong> The target checks the tag before the allowlist. A validly tagged command that
+is off the allowlist, has bad arguments or asks for a <code>txpower</code> out of range is answered (<code>err blocked</code>,
+or <code>err range &lt;min&gt;..&lt;max&gt;</code>), counts no strike and consumes the counter like an executed one. A <code>sync</code>
+with arguments is a silent strike. Check order: disabled, lockout, frame format, tag, then (not for
+<code>sync</code>) reply cache, replay, rate, allowlist.</p>
+<p><code>status</code>: <code>s=</code> carries the switches in the order <code>G T D M W L</code> (gps, track, display, mesh, gateway, led;
+upper case = on; <code>L</code> is missing on boards without LED). <code>p=&lt;cur&gt;/&lt;min&gt;/&lt;max&gt;</code> is the TX power in dBm,
+also in the <code>radio</code> reply. The reply ends in <code>rs=&lt;0|1&gt;</code> (strict security). The sender learns <code>&lt;min&gt;</code> and
+<code>&lt;max&gt;</code> per target from verified replies and refuses an out-of-range <code>txpower</code> itself.</p>
+<h4 id="1-9-4-examples">1.9.4 Examples</h4>
+<p>Vectors from <code>tools/tests/remote_cmd_vectors.json</code> (<code>tools/remote_cmd.py --gen-vectors</code>). Password
+<code>secret</code>, managed node <code>DK5EN-90</code>, sender <code>DK5EN-1</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>ctr</th>
+<th>cmd + args</th>
+<th>canonical</th>
+<th>DM text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>reboot</code></td>
+<td><code>RM1|DK5EN-90|DK5EN-1|1|reboot</code></td>
+<td><code>RM1 1 reboot 18f287b79c551022</code></td>
+</tr>
+<tr>
+<td>0</td>
+<td><code>sync</code></td>
+<td><code>RM1|DK5EN-90|DK5EN-1|0|sync</code></td>
+<td><code>RM1 0 sync 4edaf48f44b63f31</code></td>
+</tr>
+<tr>
+<td>43</td>
+<td><code>setout a2 on</code></td>
+<td><code>RM1|DK5EN-90|DK5EN-1|43|setout a2 on</code></td>
+<td><code>RM1 43 setout a2 on b9f9d30f5a4c89ed</code></td>
+</tr>
+<tr>
+<td>44</td>
+<td><code>txpower 2</code></td>
+<td><code>RM1|DK5EN-90|DK5EN-1|44|txpower 2</code></td>
+<td><code>RM1 44 txpower 2 8f627761e4db39ea</code></td>
+</tr>
+<tr>
+<td>46</td>
+<td><code>display off</code></td>
+<td><code>RM1|DK5EN-90|DK5EN-1|46|display off</code></td>
+<td><code>RM1 46 display off 4d0dac9eaf89d168</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Key for <code>secret</code>: <code>2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b</code>. Reply vectors (first
+two: <code>DK5EN-90</code> answering <code>DK5EN-1</code>; third: password with trailing spaces; last: <code>DK5EN-92</code> answering
+<code>DK5EN-14</code>, password <code>abcdefghijklmn</code>):</p>
+<pre><code>RM1 1 ok rebooting facf04f881d89cde
+RM1 44 err range ade99d27f3001d3c
+RM1 0 ok ctr=42 v=4.40a c639dacb86c267de
+RM1 2 ok v=4.40a up=125 bat=87 heap=212 s=gtdMW p=14/2/22 018c2cf78fc2df3b
+</code></pre>
+<h4 id="1-9-5-behaviour-a-test-double-or-client-must-know">1.9.5 Behaviour a test double or client must know</h4>
+<ul>
+<li><strong>Silent on failure.</strong> A bad tag or a counter at or below the high-water mark gets no reply.</li>
+<li><strong>Repeats.</strong> A command (not a reply) goes on air without <code>{NNN</code> and repeats like a DM: copy 1 plus up
+to 3 repeats about 42 s apart, msg_id via <code>pnRetryId()</code>, payload byte-identical. No gateway, server or
+DM ack ends them; the sender's RM layer stops them when the reply for that <code>ctr</code> verifies. For a
+command composed by a client (serial, web, BLE, EXTUDP, KISS) the node has no key and stops on the
+first reply with that <code>ctr</code>, unverified (<code>src/rm_client_cmd.h</code>); the client verifies it. A copy already
+in flight can still go out. A reply is sent once; a lost one is recovered by the next command copy.</li>
+<li><strong>No answer.</strong> The sender marks a command &quot;no answer&quot; after 171 s; the unanswered-send window is 276 s.</li>
+<li><strong>Lost reply.</strong> The same <code>ctr</code> with a valid tag within 10 min re-sends the cached reply without
+executing again (at most one per 10 s).</li>
+<li><strong>Rate limit.</strong> One accepted command or <code>sync</code> per 10 s; does not count toward the lockout.</li>
+<li><strong>Lockout.</strong> Three counted rejects from one sender within 90 s lock that sender for 5 min. An identical
+rejected frame counts once, so repeats of a wrong-key command do not lock. With strict security off
+nothing is counted. Reachable without the key, accepted by design (see the decision record).</li>
+<li><strong>Counter.</strong> Persisted before execution. <code>sync</code> returns it.</li>
+<li><strong>Accepted only</strong> over LoRa (and on a gateway from the server path), as a DM to the exact own call,
+with <code>--remotemgmt on</code> and a non-empty <code>node_passwd</code>; else <code>RM1 </code> is ordinary text. <code>RM1 </code> DMs are
+never taken into store-node custody (§2.3).</li>
+</ul>
+<h3 id="1-10-hop-budget-relaying-and-length-limits">1.10 Hop budget, relaying and length limits</h3>
+<p><strong>Who sets the hop budget</strong> (<code>initAPRS()</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th><code>max_hop</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>text and HEY (<code>:</code>, <code>@</code> with <code>H</code>/<code>HG</code>)</td>
+<td><code>max_hop_text</code> (default 4; <code>--maxhop</code> or remote <code>{SET}</code>)</td>
+</tr>
+<tr>
+<td>position and the rest</td>
+<td><code>max_hop_pos</code> (fixed at 2 on production firmware)</td>
+</tr>
+<tr>
+<td><code>HN</code>, store-node delivery</td>
+<td>0</td>
+</tr>
+<tr>
+<td>binary gateway ack</td>
+<td><code>max_hop_text</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Production firmware accepts 1..6 for the text budget. There is no per-message hop setting.</p>
+<p><strong>Relay checks</strong> (<code>src/lora_functions.cpp</code>):</p>
+<ul>
+<li>hop nibble above 0; values 8..15 are clamped to 7, then decremented (<code>relayHopNext()</code>, <code>src/maxhop.h</code>);</li>
+<li>own call not already in the path (loop);</li>
+<li>mesh on, and with a <code>VIA</code> path only if it names the own call (<code>checkMesh()</code>);</li>
+<li>the re-encoded frame still fits (below).</li>
+</ul>
+<p>A gateway with a live server does not put on air a frame whose path already holds more calls than the
+budget allows (<code>gwPathCapped()</code>, <code>src/gw_rx_role.h</code>: text <code>max_hop_text</code> + 1, position <code>max_hop_pos</code> + 1),
+nor relay <code>WLNK-1</code>, <code>APRS2SOTA</code> or <code>100001</code> traffic. The <strong>path length is not a hop counter</strong>: a frame
+injected by a server keeps its old path, gets the gateway's call appended and keeps its hop nibble. A
+gateway uploads a LoRa frame before its own relay decrement.</p>
+<p><strong><code>--mesh off</code></strong> stops relaying, not the node's own traffic:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Traffic</th>
+<th>With <code>--mesh off</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>relaying a foreign text, position, HEY or ack</td>
+<td>not sent</td>
+</tr>
+<tr>
+<td>own messages, positions, HEY, <code>HN</code>, ping/pong and DM ack</td>
+<td>sent, header bit <code>0x10</code> cleared</td>
+</tr>
+<tr>
+<td>gateway ack, gateway server downlink to LoRa</td>
+<td>sent</td>
+</tr>
+<tr>
+<td>gateway upload of a heard HEY with own report, and of own HEY echo</td>
+<td>sent</td>
+</tr>
+<tr>
+<td>store-node delivery and custody notice</td>
+<td>sent</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reason: an ack is not repeated because the frame it confirms was not repeated either; a foreign HEY is
+not repeated because this node is not a valid RF path. A gateway reports every heard HEY to the server
+with its own report instead.</p>
+<p><strong>Length limits</strong> (<code>aprsFrameFits()</code>, 245 bytes before the trailer):</p>
+<ul>
+<li><strong>A relay never shortens or changes the payload.</strong> If the frame with its own call (and HEY report) no
+longer fits, it is not relayed (reason <code>toolong</code>). A gateway does not queue a server frame that is too
+long.</li>
+<li><strong>The sender reserves the growth:</strong> text is refused above 160 bytes (including <code>{DEST}</code>), and if the
+frame plus 10 bytes per hop (<code>MC_HOP_PATH_RESERVE</code>), plus 4 for a DM, does not fit. The user gets
+&quot;Text too long, not sent (max N)&quot;.</li>
+</ul>
+<hr />
+<h2 id="2-server-udp-protocol-port-1990">2. Server UDP protocol (port 1990)</h2>
+<p>Gateway nodes exchange UDP datagrams with the MeshCom server on <code>UDP_PORT</code> = 1990. Send side:
+<code>sendKEEP()</code>/<code>addNodeData()</code> (<code>src/udp_functions.cpp</code>, ESP32 and nRF52). Receive side: one handler for
+both platforms, <code>handleUdpFrame()</code> (<code>src/udp_frame.cpp</code>), fed by <code>getMeshComUDP()</code> (WiFi) and
+<code>NrfETH::getUDP()</code> (<code>src/nrf52/nrf_eth.cpp</code>).</p>
+<p>Upstream has a specification in
+<a href="https://github.com/icssw-org/MeshCom-Reflector">icssw-org/MeshCom-Reflector</a>; where it differs from the
+firmware (for example the end of the <code>DATA</code> header), the firmware wins. Its server-to-reflector side is
+not spoken by nodes.</p>
+<h3 id="2-1-node-server">2.1 Node → server</h3>
+<p><strong>KEEP</strong> (heartbeat, every <code>HEARTBEAT_INTERVAL</code> = 30 s): ASCII, NUL-terminated —</p>
+<pre><code>&quot;KEEP&quot; + %08X gateway_id + %-9.9s callsign + %-4.4s version + %-1.1s sub + &lt;grc_ids&gt; + 0x00
+</code></pre>
+<p><code>gateway_id</code> is derived from the MAC, <code>grc_ids</code> is the group list as <code>NNN;NNN;…</code>. Example:
+<code>KEEP48A4690DDK5EN-90 4.35p20;232;262;9;26244;26244;</code>.</p>
+<p><strong>DATA</strong> (LoRa frame forwarded to the server): a fixed <strong>36-byte ASCII header</strong>, then the raw frame of §1:</p>
+<pre><code>&quot;DATA&quot; + %08X gateway_id + %-9.9s callsign + %-4.4s version + %-1.1s sub
+       + %4i rssi + %4i snr + &quot;03&quot;          (4+8+9+4+1+4+4+2 = 36 bytes)
+&lt;raw LoRa frame bytes&gt;
+</code></pre>
+<p>An upload is up to 291 bytes (36 + 255, <code>UDP_UPLOAD_MAX</code>). The last two header bytes are <strong>ASCII
+modulation digits</strong>, fixed <code>&quot;03&quot;</code>, not a length byte; the frame always starts at offset 36. A gateway
+also uploads its <strong>own</strong> transmissions this way (rssi and snr 0).</p>
+<h3 id="2-2-server-node">2.2 Server → node</h3>
+<p>The first 4 bytes are an indicator:</p>
+<ul>
+<li>
+<p><strong><code>GATE</code></strong> + raw LoRa frame — a frame the gateway shall transmit. Every <code>GATE</code> frame counts as server
+liveness. The node drops duplicates by msg_id, resets the destination path to the destination call,
+appends its own call to the source path, sets <code>msg_server</code>, applies <code>checkVia()</code> and re-encodes. A DM
+to its own call is not put on air; own-source copies are not queued. <code>:ackNNN</code> for an own message goes
+to the app with status <code>0x02</code>. Control payloads (§1.7) arrive as <code>GATE</code> text frames.</p>
+</li>
+<li>
+<p><strong><code>CONF</code></strong> + TLV sequence — provisions the node. Accepted only from the gateway server the node
+resolved. The callsign is validated (a call that does not fit is refused, never cut), callsign and
+short name are saved and the node reboots 15 s later. Latitude, longitude and altitude are parsed and
+<strong>not</strong> applied. Anything replaying a <code>CONF</code> at real hardware must restore the configuration.</p>
+<pre><code>0x00 &lt;len&gt; &lt;callsign bytes&gt;     mandatory, first
+0x01 &lt;len&gt; &lt;shortname bytes&gt;    optional (else derived from the callsign)
+0x02 &lt;int32 LE&gt;                 optional latitude
+0x03 &lt;int32 LE&gt;                 optional longitude
+0x04 &lt;int32 LE&gt;                 optional altitude
+</code></pre>
+<p>The order is fixed (<code>parseConfFrame()</code>, <code>src/conf_frame.cpp</code>); it is not a general TLV scanner.</p>
+</li>
+<li>
+<p><strong><code>BEAT</code></strong> — heartbeat answer. The node only checks the 4-byte indicator and refreshes its link timer;
+after <code>MAX_HB_RX_TIME</code> = 65 s without server traffic the gateway reconnects. A test server answers
+every <code>KEEP</code> with one <code>BEAT</code>; <code>tools/mock/meshcom_server.py</code> builds the form
+<code>&quot;BEAT&quot; 0x00 &lt;len&gt; &lt;callsign&gt; [0x01 &lt;len&gt; &lt;status&gt;]</code>.</p>
+</li>
+</ul>
+<p>A datagram whose <strong>trailing</strong> run of zero bytes, counted in aligned pairs, exceeds <code>MAX_ZEROS</code> = 6 is
+discarded (<code>src/udp_frame_parse.h</code>). Zero runs in the middle pass. The mock server is stricter (any run).</p>
+<h3 id="2-3-sto-and-the-store-node-stor-datagram">2.3 :sto and the store node / STOR datagram</h3>
+<p>A store node (<code>--store own|list|heard</code>, builds with <code>ENABLE_MSGSTORE</code>: ESP32-S3 and RAK4631) holds DMs
+for stations it cannot reach and delivers them when the destination is heard directly. Commands:
+<a href="../commands-store-node.md"><code>commands-store-node.md</code></a>. Two wire elements belong to it.</p>
+<h4 id="2-3-1-the-sto-custody-notice">2.3.1 The <code>:sto</code> custody notice</h4>
+<p>On taking a DM into custody the store node tells the original sender with an ordinary text frame
+(<code>stoNoticeBuild()</code>, <code>src/sto_notice.cpp</code>), payload <code>&quot;%-9.9s:sto%03u %s&quot;</code>:</p>
+<pre><code>&lt;sender call, space padded to exactly 9&gt;:sto&lt;NNN&gt; &lt;held destination call&gt;
+DK5EN-93 :sto017 DK5EN-14
+</code></pre>
+<p><code>NNN</code> is the counter of the held DM. No <code>{</code>, no <code>:ack</code>, no <code>:rej</code>: old firmware shows it as a short DM
+and nothing acks or stores it. The parser anchors the tag at byte 9 like <code>:ack</code> (§1.5). Source is the
+store node, destination the original sender, <code>msg_id</code> from <code>millis()</code>, queued once; the mailbox's own
+ladder decides about repeats. A gateway with an IP address also uploads the frame as <code>DATA</code> (rssi and snr 0) and remembers its id as own.</p>
+<p>A DM that the server delivers to a gateway store node for another call goes through the same store
+decision as one heard on LoRa, and a server-side <code>:ackNNN</code> purges the held slot. The sender keeps a
+16-entry holder table to show <code>held by &lt;call&gt;</code>.</p>
+<h4 id="2-3-2-the-stor-datagram">2.3.2 The <code>STOR</code> datagram</h4>
+<p>Gateway-to-server announcement of the calls this node holds a mailbox for. Same header as <code>KEEP</code>,
+NUL-terminated, one chunk per datagram:</p>
+<pre><code>&quot;STOR&quot; + %08X gateway_id + %-9.9s gateway call + %-4.4s version + %-1.1s sub
+       + &lt;hold_h&gt; + &quot;;&quot; + &lt;seq&gt; + &quot;/&quot; + &lt;total&gt; + &quot;;&quot; + CALL1 + &quot;;&quot; + CALL2 + &quot;;&quot; ... + 0x00
+
+STOR48A4690DDK5EN-90 4.40a24;1/1;DK5EN-1;DK5EN-92;DK5EN-98;      (3 calls)
+STOR48A4690DDK5EN-90 4.40a24;1/1;                                (empty set: withdraws everything)
+</code></pre>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gateway_id</code></td>
+<td>node id of the store node, as in <code>KEEP</code>/<code>DATA</code></td>
+</tr>
+<tr>
+<td><code>hold_h</code></td>
+<td><code>--storetime</code> in hours (0..999); how long custody lasts</td>
+</tr>
+<tr>
+<td><code>seq/total</code></td>
+<td>chunk counter, 1-based</td>
+</tr>
+<tr>
+<td><code>CALLn</code></td>
+<td>the announce set, each call followed by <code>;</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Announce set:</strong> calls the <code>--store</code> mode accepts that were heard directly on LoRa within 12 h
+(<code>NBR_WINDOW_MIN</code>). The exact own call is never listed, another SSID of the own base call is. Sorted by
+<code>strcmp</code>, de-duplicated, at most 64; a call that is empty, longer than 9 or contains <code>;</code> is dropped,
+never cut.</li>
+<li><strong>Chunking:</strong> at most 255 bytes including the NUL, about 20 calls per datagram.</li>
+<li><strong>Snapshots:</strong> every send is the full set. The server side expires one not refreshed for 45 min;
+switching the feature off sends no withdrawal.</li>
+<li><strong>Timer</strong> (<code>storTick()</code>, <code>src/udp_functions.cpp</code>): with every <code>KEEP</code> on a gateway; first send, then every
+15 min, and once when the set changed and stayed stable for 60 s.</li>
+<li><strong>Off by default</strong> (<code>--stor on|off</code>, gateway and <code>ENABLE_MSGSTORE</code> builds only). <strong>The server operator
+has not approved the datagram:</strong> nothing may be sent to the real server until they do. Test traffic
+goes to <code>tools/mock</code>.</li>
+<li><strong>Expected server behaviour (not implemented):</strong> a PM for a listed call goes to this gateway in
+addition to the normal delivery, never instead of it.</li>
+</ul>
+<hr />
+<h2 id="3-extudp-json-sideband-port-1799">3. EXTUDP JSON sideband (port 1799)</h2>
+<p>A local JSON-over-UDP interface for consumers on the LAN. Port <code>EXTERN_PORT</code> = 1799, implementation
+<code>src/extudp_functions.cpp</code>, enabled with <code>--extudp on</code>, peer set with <code>--extudpip &lt;ip&gt;</code>. One JSON object
+per datagram, no terminator. Nothing is sent without a peer address or in WiFi AP mode.</p>
+<p><strong>Node → peer:</strong></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>msg</code></td>
+<td><code>src_type</code>, <code>src</code>, <code>dst</code>, <code>msg</code>, <code>msg_id</code>, <code>firmware</code>, <code>fw_sub</code>, <code>rssi</code>, <code>snr</code>, <code>hw_id</code>, <code>lora_mod</code>, <code>max_hop</code>; also used for local notices</td>
+</tr>
+<tr>
+<td><code>pos</code></td>
+<td>position frame; longitude fields are <strong><code>long</code>/<code>long_dir</code></strong>, not <code>lon</code></td>
+</tr>
+<tr>
+<td><code>tele</code></td>
+<td>companion of <code>pos</code> with sensor fields, for <code>src_type</code> <code>node</code> and <code>lora</code> only</td>
+</tr>
+<tr>
+<td><code>msgid</code></td>
+<td><code>{&quot;type&quot;:&quot;msgid&quot;,&quot;msg_id&quot;:…,&quot;dst&quot;:…,&quot;ref&quot;:…}</code>, once per accepted inbound message; <code>ref</code> echoed if 1..16 characters <code>[A-Za-z0-9_-]</code></td>
+</tr>
+<tr>
+<td><code>ack</code></td>
+<td><code>{&quot;type&quot;:&quot;ack&quot;,&quot;msg_id&quot;:&quot;%08X&quot;,&quot;status&quot;:n,&quot;from&quot;:…,&quot;via&quot;:&quot;lora&quot;|&quot;udp&quot;}</code>, <code>status</code> as in §4.3, <code>from</code> omitted if unknown</td>
+</tr>
+<tr>
+<td><code>reg</code></td>
+<td>answer to a register query (read only, secrets filtered)</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-json">{
+  &quot;src_type&quot;: &quot;node&quot;,
+  &quot;type&quot;: &quot;msg&quot;,
+  &quot;src&quot;: &quot;DK5EN-90&quot;,
+  &quot;dst&quot;: &quot;9999&quot;,
+  &quot;msg&quot;: &quot;…&quot;,
+  &quot;msg_id&quot;: &quot;91A436A5&quot;,
+  &quot;firmware&quot;: &quot;4.41&quot;,
+  &quot;fw_sub&quot;: &quot;a&quot;,
+  &quot;rssi&quot;: 0,
+  &quot;snr&quot;: 0
+}
+</code></pre>
+<ul>
+<li><code>src_type</code> is <code>node</code> (own traffic), <code>lora</code> (received) or <code>udp</code> (from the server). <code>firmware</code> is a
+string for <code>node</code> and a number otherwise.</li>
+<li>HEY and <code>HN</code> (<code>0x40</code>) and binary acks (<code>0x41</code>) are never forwarded as frames; the <code>ack</code> datagram is the
+only way delivery status reaches the peer.</li>
+<li>A text to group <code>100001</code> produces no <code>msg</code>; with <code>--nopmother on</code> neither do DMs between other stations.</li>
+<li>Full client contract for <code>msgid</code> and <code>ack</code>:
+<a href="../client-integration-extudp-delivery-status.md"><code>client-integration-extudp-delivery-status.md</code></a>;
+originator keys: <a href="../client-integration-extudp-originator-keys.md"><code>client-integration-extudp-originator-keys.md</code></a>.</li>
+</ul>
+<p><strong>Peer → node</strong> (<code>getExtern()</code>; strings containing NUL are rejected):</p>
+<pre><code class="language-json">{&quot;type&quot;:&quot;msg&quot;,&quot;dst&quot;:&quot;*&quot;,&quot;msg&quot;:&quot;text&quot;,&quot;ref&quot;:&quot;a1&quot;}   dst 1..9, msg 1..150 characters, ref optional
+{&quot;type&quot;:&quot;tele&quot;,&quot;temp&quot;:23.3,&quot;hum&quot;:60}               inject telemetry (only on a node without a real sensor;
+                                                    triggers a beacon, spacing §1.8.6)
+{&quot;type&quot;:&quot;reg&quot;,&quot;q&quot;:&quot;SN&quot;}                            register query, &quot;all&quot; for every register
+</code></pre>
+<hr />
+<h2 id="4-ble-phone-protocol">4. BLE phone protocol</h2>
+<p>The same frames also travel over AppLink (WebSocket, port 8002): one binary message is one frame
+including its trailing zero bytes, the 244-byte limit does not apply and the PIN is not used (AppLink has
+its own HMAC login). See <a href="../applink-api-contract.md"><code>applink-api-contract.md</code></a>.</p>
+<p>GATT: Nordic UART Service <code>6E400001-B5A3-F393-E0A9-E50E24DCCA9E</code>, phone → node writes on <code>…0002</code>,
+node → phone notifications on <code>…0003</code>.</p>
+<h3 id="4-1-hello-handshake-and-app-layer-pin">4.1 Hello handshake and app-layer PIN</h3>
+<p>Over BLE the node drops <strong>every frame except hello</strong> until a hello succeeded, and sends nothing before
+that (<code>readPhoneCommand()</code>, <code>src/phone_commands.cpp</code>; decoding in <code>src/phone_frame.h</code>).</p>
+<pre><code>open hello:  04 10 20 30                       (len, type 0x10, magic 0x20 0x30)
+PIN hello:   24 10 20 30 &lt;32-byte SHA-256&gt;     (len 0x24 = 36)
+</code></pre>
+<p>With a BLE PIN set (<code>--btcode</code>, 1..999999) the hello must carry the SHA-256 of the PIN as a zero-padded
+6-digit decimal string (<code>hash_pin()</code>); a missing or wrong hash drops the connection. A valid hello queues
+the config burst (§4.2). The phone should then send its <code>0x20</code> timestamp write.</p>
+<h3 id="4-2-post-hello-config-burst">4.2 Post-hello config burst</h3>
+<p>The main loop runs <code>config_cmds[]</code> with BLE output:</p>
+<pre><code>--info --seset --wifiset --nodeset --wx --pos --aprsset --io --tel [--analogset (ESP32 only)]
+</code></pre>
+<p>plus the MH list (<code>mhPhoneListStart()</code>/<code>mhPhoneListStep()</code>, <code>src/mh_phone.cpp</code>): one <code>MH</code> object per
+neighbour of the last 12 h, newest first. After a 3 s settle and once all rings are drained the node
+sends <code>{&quot;TYP&quot;:&quot;CONFFIN&quot;}</code> exactly once (<code>sendConfigFinish()</code>). The burst happens once per hello.</p>
+<p><code>0x44</code> JSON objects (<code>src/commands/cmd_replies.cpp</code> and helpers), <code>TYP</code> is the discriminator:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>TYP</th>
+<th>source command</th>
+<th>fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>I</code></td>
+<td><code>--info</code></td>
+<td>FWVER, CALL, ID (gateway id), HWID, MAXV, BLE (&quot;long&quot;/&quot;short&quot;), BATP, BATV, GCB0…GCB5 (groups), CTRY, BOOST, BPIN</td>
+</tr>
+<tr>
+<td><code>IS1</code>, <code>IS2</code></td>
+<td><code>--info</code></td>
+<td>IS1: BDATE (build date) · IS2: CHG, CHGMA (charger state)</td>
+</tr>
+<tr>
+<td><code>SE</code> + <code>S1</code></td>
+<td><code>--seset</code></td>
+<td>SE: BME, BMP, BMP3, BMP3F, AHT, AHTF, BMXF, 680, 680F, 811, 811F, SS, LPS33, OW, OWPIN, OWF, USERPIN · S1: INA226, SHUNT, IMAX, SAMP, SHT, SHTF, 226, 226F, 226TX, UV, UVF, WIND, WINDP, WINDC</td>
+</tr>
+<tr>
+<td><code>SW</code> + <code>S2</code></td>
+<td><code>--wifiset</code></td>
+<td>SW: SSID, PW, IP, GW, AP, DNS, SUB, AL, ALPW · S2: OWNIP, OWNGW, OWNMS, OWNDNS, OWNNTP, EUDP, EUDPIP, TXPOW</td>
+</tr>
+<tr>
+<td><code>SN</code>, <code>SN1</code>, <code>SN2</code></td>
+<td><code>--nodeset</code></td>
+<td>node switches and settings; key lists in <code>sendNodeSetting()</code>, <code>SN2</code> in <a href="../app-registers.md"><code>app-registers.md</code></a></td>
+</tr>
+<tr>
+<td><code>W</code></td>
+<td><code>--wx</code></td>
+<td>TEMP, TOFFI, TOUT, TOFFO, HUM, PRES, QNH, ALT, GAS, CO2, VBUS, VSHUNT, VAMP, VPOW; optional VOK, VBAD, UVI, WSPD, WGST</td>
+</tr>
+<tr>
+<td><code>G</code></td>
+<td><code>--pos</code></td>
+<td>LAT, LON (signed decimal degrees), ALT, SAT, SFIX, HDOP, RATE, NEXT, DIST, DIRn, DIRo, DATE</td>
+</tr>
+<tr>
+<td><code>SA</code></td>
+<td><code>--aprsset</code></td>
+<td>ATXT, SYMID, SYMCD, NAME</td>
+</tr>
+<tr>
+<td><code>IO</code></td>
+<td><code>--io</code></td>
+<td>MCP23017, AxOUT, AxVAL, BxOUT, BxVAL (bit strings)</td>
+</tr>
+<tr>
+<td><code>TM</code></td>
+<td><code>--tel</code></td>
+<td>PARM, UNIT, FORMAT, EQNS, VALES, PTIME</td>
+</tr>
+<tr>
+<td><code>AN</code></td>
+<td><code>--analogset</code></td>
+<td>ESP32 only: APN, AFC, AK, AFL, ACK, ADC, ADCRAW, ADCE1, ADCE2, ADCSL, ADCOF, ADCAT</td>
+</tr>
+<tr>
+<td><code>MH</code></td>
+<td>neighbour table</td>
+<td>CALL, DATE, TIME, PLT, HW, MOD, RSSI, SNR, DIST, PL, MESH, NCNT, then AGE, HM, ROLE, EX, NB, GW, VIA</td>
+</tr>
+<tr>
+<td><code>CONFFIN</code></td>
+<td><code>--conffin</code></td>
+<td>no further fields</td>
+</tr>
+</tbody>
+</table></div>
+<p>Further registers asked for with <code>--getset</code> (<code>ST</code>, <code>STL</code>, <code>BC</code>, <code>TL</code> and others) and the reconnect
+guidance are in <a href="../app-registers.md"><code>app-registers.md</code></a>.</p>
+<p><strong>The <code>MH</code> object</strong> (<code>mhJsonBuild()</code>, <code>src/mh_phone.cpp</code>): at most <code>BLE_JSON_PAYLOAD_MAX</code> = 244 bytes; on
+overflow the trailing fields from AGE on drop first. <code>DIST</code> is rounded to 0.1 km, <code>-1</code> if either position
+is unknown. <code>DATE</code>/<code>TIME</code> are local time; without a valid clock no <code>MH</code> object is built. It is sent live
+(at most once per neighbour and minute, <code>mhPhoneLive()</code>) and as the list on connect.</p>
+<p><strong><code>PLT</code> stays a number:</strong> the raw payload-type byte, so a position is <code>PLT:33</code>, never <code>&quot;POS&quot;</code>. Clients
+read it as numeric. Serial, web and T-Deck views show the decoded text (<code>nbrPayloadTypeName()</code>); keep
+the two different.</p>
+<h3 id="4-3-node-phone-notifications">4.3 Node → phone notifications</h3>
+<p>Framing (<code>blePhoneFrame()</code>, <code>src/ble_phone_frame.h</code>; drain in <code>src/ble_phone_drain.h</code>):</p>
+<ul>
+<li>
+<p><strong>Data frames (text/position):</strong> <code>0x40</code> + the raw frame of §1 + a 4-byte <strong>big-endian</strong> unix time added
+by the firmware + <strong>one</strong> pad byte. So <code>40 3A …</code> or <code>40 21 …</code>, ending <code>… 7E &lt;time&gt; 00</code>: <code>0x7E</code> at
+offset -6 is a cheap integrity check.</p>
+</li>
+<li>
+<p><strong>Delivery status:</strong></p>
+<pre><code>40 41 &lt;msg_id ×4 LE&gt; &lt;status&gt; &lt;n&gt; &lt;callsign, n bytes&gt; &lt;time ×4 BE&gt; &lt;pad&gt;
+</code></pre>
+<p><code>n</code> is 0..10, so read the time from the end, not from a fixed offset. Only for the node's own messages.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>meaning</th>
+<th>callsign</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00</code></td>
+<td>heard by another node</td>
+<td>last relay</td>
+</tr>
+<tr>
+<td><code>0x01</code></td>
+<td>gateway or server ack</td>
+<td>own call if the node is the gateway, empty for a binary ack</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td>confirmed by the destination</td>
+<td>destination</td>
+</tr>
+<tr>
+<td><code>0x03</code></td>
+<td>failed, repeats used up (DM)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td>held by a store node</td>
+<td>holder</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only the first status per message is sent unless the app sends <code>--ackinfo on</code>, a session flag that is
+cleared on every BLE disconnect and never saved.</p>
+</li>
+<li>
+<p><strong><code>0x44</code>:</strong> JSON object (§4.2), sent unprefixed (<code>44 {…}</code>) with <strong>two</strong> pad bytes.</p>
+</li>
+<li>
+<p><strong>Command replies</strong> to <code>--…</code> commands are full §1 text frames (source <code>response</code>, destination <code>*</code>) on
+the same <code>40 3A</code> path, not bare ASCII.</p>
+</li>
+<li>
+<p><code>0x91</code> (binary MHeard) has no producer any more; <code>MH</code> JSON replaces it.</p>
+</li>
+</ul>
+<p><strong>Size limits:</strong> register JSON is clamped to 245 bytes before any MTU, data frames to 251. The ATT MTU
+differs by platform (nRF52 pins 250). Nothing is split over several notifications; oversized content is
+cut at the source.</p>
+<p><strong>Which frames reach BLE:</strong> from radio, text and position frames. From the server path (gateways) HEY
+frames too, so <code>40 40</code> occurs on gateways only; there a text not addressed to the node is not forwarded,
+except <code>{SET}</code> and <code>{CET}</code>.</p>
+<h3 id="4-4-phone-node-writes">4.4 Phone → node writes</h3>
+<p><code>[len][type][payload…]</code>:</p>
+<pre><code>0x10  hello (see §4.1)            0x20  timestamp from phone (4B LE unix)
+0x50  callsign  (1B len + chars)  0x55  WiFi: 1B len SSID + 1B len PWD
+0x70  latitude  (4B float)        0x80  longitude (4B float)
+0x90  altitude  (4B int)          0x95  APRS symbols
+0xA0  text message                0xF0  save settings to flash (the node reboots)
+</code></pre>
+<p>Position frames (<code>0x70/0x80/0x90</code>) carry a save flag at offset 6 (<code>0x0A</code> persist, <code>0x0B</code> don't, used for
+periodic app positions). Writes are processed in the main loop, so no reply arrives synchronously.</p>
+<p><strong>Text (<code>0xA0</code>):</strong> <code>{dst}text</code> for a DM or group, bare <code>text</code> for broadcast, <strong>without</strong> a leading colon;
+the firmware adds <code>:</code> when the text does not start with <code>--</code>. <code>--…</code> strings run through the same
+<code>commandAction()</code> as the serial console.</p>
+<p>Check before sending:</p>
+<ul>
+<li>More than <strong>160 bytes</strong> including <code>{dst}</code>, or too long for the hop budget (§1.10), is refused with a
+visible notice.</li>
+<li>The <code>}</code> must be at index 10 or lower (<strong>dst up to 9 characters</strong>). A longer destination is not an
+error: the message goes out as a <strong>broadcast</strong> with the braces in the text.</li>
+<li><code>0x95</code> accepts only symbol table <code>/</code> or <code>\</code>; anything else is ignored.</li>
+</ul>
+<p><strong>Time zone:</strong> <code>--settz &lt;POSIX rule&gt;</code> as a text write (e.g. <code>--settz CET-1CEST,M3.5.0,M10.5.0/3</code>);
+<code>--settz none</code> clears it. A rejected rule changes nothing. On success the node re-sends the node
+settings; the rule is the <code>TZ</code> key of <code>SN1</code>, the derived offset is <code>UTCOF</code> of <code>SN</code>. While a rule is set
+<code>UTCOF</code> follows DST by itself, and <code>--utcoff</code> clears the rule.</p>
+<hr />
+<h2 id="5-adjacent-protocol-interlink-not-spoken-by-the-firmware">5. Adjacent protocol: INTERLINK (not spoken by the firmware)</h2>
+<p><strong>INTERLINK</strong> is the icssw.org <strong>server-to-server feed</strong> on UDP port 1985, an alternative for consumers
+that do not connect to a node. The firmware has no code for it, so none of this is verified against this
+repository:</p>
+<pre><code>register   client → server:  &quot;DNCLOUD&quot; + &lt;code&gt;, NUL-padded to 50 bytes, re-sent about every 70 s
+heartbeat  server → client:  &quot;HBMASTER&quot; (8 bytes)
+data       server → client:  &quot;DNCDATA&quot; + &lt;JSON string&gt; + 0x00
+bye        client → server:  &quot;DNCBYE&quot; + &lt;code&gt;, same framing (ack: &quot;HBGOODBYE&quot;)
+</code></pre>
+<hr />
+<h2 id="6-reference-vectors">6. Reference vectors</h2>
+<ul>
+<li><code>test/test_aprs_corpus/corpus.txt</code> — captured on-air frames (hex)</li>
+<li><code>test/test_aprs_corpus/golden.txt</code> — frozen <code>decodeAPRS()</code> field output</li>
+<li><code>test/test_aprs_decode/test_aprs_decode.cpp</code> — hand-verified interop vectors</li>
+<li><code>test/test_aprs_spec/test_aprs_spec.cpp</code> — vectors built from §1, independent of the encoder</li>
+<li><code>test/test_aprs_fuzz/</code>, <code>test/test_aprs_reencode/</code> — larger field corpus (<code>tools/logharvest.py</code>) and
+re-encode vectors, env <code>native_aprs_fuzz</code></li>
+<li>After a deliberate decoder change: <code>APRS_GOLDEN_UPDATE=1 pio test -e native_aprs</code>, then review the diff
+of <code>golden.txt</code>; it <em>is</em> the behaviour change.</li>
+</ul>
+<p>The corpus frames were captured 2026-08-21 on 433.175 MHz (EU8, BW 250 kHz, SF 11, CR 4/6) with the
+raw-frame capture hook (<code>src/capture_functions.cpp</code>); senders include this firmware (RAK4631, Heltec V3),
+other MeshCom 4.35 devices and gateway-sent server frames.</p>
+<hr />
+<h2 id="7-web-login">7. Web login</h2>
+<p>Only with a web password set (<code>--webpwd</code> or the web setup). Code: <code>src/web_functions/web_auth.{h,cpp}</code>,
+<code>web_functions.cpp</code>; script example in <code>src/web_functions/Web-API_documentation.txt</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /?loginnonce</code></td>
+<td>200, 32 hex characters (one-time nonce) · 403 <code>{&quot;ok&quot;:false,&quot;err&quot;:&quot;throttled&quot;}</code></td>
+</tr>
+<tr>
+<td><code>GET /?login=&lt;nonce&gt;.&lt;mac&gt;</code></td>
+<td>200 <code>{&quot;ok&quot;:true}</code> with <code>Set-Cookie: mcs=&lt;32 hex&gt;; Path=/; HttpOnly; SameSite=Strict</code> · 403 with <code>err</code> = <code>format</code>, <code>nonce</code>, <code>badpw</code>, <code>throttled</code> or <code>rng</code></td>
+</tr>
+<tr>
+<td><code>GET /?logout</code> (or <code>/?nodepassword=</code>)</td>
+<td>200, session dropped, cookie expired</td>
+</tr>
+<tr>
+<td><code>GET /?nodepassword=&lt;x&gt;</code></td>
+<td>403 <code>{&quot;ok&quot;:false,&quot;err&quot;:&quot;plaintext&quot;}</code>: the password is never accepted in clear</td>
+</tr>
+<tr>
+<td>anything else without session</td>
+<td>page requests get the login page, others 401</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>mac</code> = lower-case hex of <code>HMAC-SHA256(key = password, message = the 32 nonce characters)</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nonces</td>
+<td>4 at a time, valid 30 s, single use</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td>10, idle timeout 4 h, the least recently used one is replaced</td>
+</tr>
+<tr>
+<td>Lockout</td>
+<td>5 failures within 60 s block nonce and login for 60 s</td>
+</tr>
+<tr>
+<td>Password</td>
+<td>1..19 printable ASCII, no leading or trailing space, not <code>none</code></td>
+</tr>
+<tr>
+<td>Change</td>
+<td>a new or cleared password drops all sessions and nonces</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Remaining risks</strong> (the node speaks plain HTTP):</p>
+<ul>
+<li>A passive listener on the network can copy the session cookie and use it.</li>
+<li>Everything after login travels in clear text, including settings, passwords typed into the web pages
+and the remote-management password sent by <code>POST /rmpasswd</code>.</li>
+<li>A recorded nonce and MAC allow an offline dictionary attack on the password.</li>
+<li>Any client on the network can keep login locked with 5 wrong attempts per minute, or use up the nonces.</li>
+</ul>
+
+</main>
+</div>
+<a class="top" href="#" aria-label="Back to top">↑ top</a>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll("nav.toc a"));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute("href").slice(1));});
+  function upd(){var y=window.scrollY+90,i=0;for(var k=0;k<heads.length;k++){if(heads[k]&&heads[k].offsetTop<=y)i=k;}links.forEach(function(a,k){a.classList.toggle("on",k===i);});}
+  window.addEventListener("scroll",upd,{passive:true});upd();
+})();
+</script></body>
+</html>

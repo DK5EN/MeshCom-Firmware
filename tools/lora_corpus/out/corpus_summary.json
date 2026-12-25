@@ -1,0 +1,5010 @@
+{
+ "meta": {
+  "files_scanned": 115,
+  "streams_with_frames": 70,
+  "zip_members_scanned": 23,
+  "candidate_lines": 1604538,
+  "duplicate_lines_dropped": 472391,
+  "frame_events": 721054,
+  "distinct_messages": {
+   "TX": 75943,
+   "MH": 119986
+  },
+  "distinct_callsigns": 1437,
+  "dated_streams": 68,
+  "undated_streams": 2,
+  "time_span_first_utc": "2026-08-23T00:22Z",
+  "time_span_last_utc": "2026-11-15T11:52Z",
+  "time_span_days": 84.5,
+  "active_capture_hours_total": 1424,
+  "rx_error_lines": 198192,
+  "largest_stream_share_of_events": 0.2,
+  "top3_streams_share_of_events": 0.326,
+  "files_with_frames": 70
+ },
+ "airtime_model": {
+  "sf": 11,
+  "bw_hz": 250000,
+  "coding_rate": "4/6",
+  "preamble_symbols": 8,
+  "explicit_header": true,
+  "crc": true,
+  "symbol_time_ms": 8.192,
+  "toa_ms_by_length": {
+   "0": 165.9,
+   "12": 313.3,
+   "30": 460.8,
+   "60": 706.6,
+   "100": 1099.8,
+   "150": 1542.1,
+   "200": 1984.5,
+   "255": 2476.0
+  },
+  "toa_step_ms": 49.15,
+  "check_255_bytes_s": 2.476
+ },
+ "airtime_sensitivity_preamble_32": {
+  "preamble_symbols": 32,
+  "toa_ms_by_length": {
+   "0": 362.5,
+   "12": 510.0,
+   "30": 657.4,
+   "60": 903.2,
+   "100": 1296.4,
+   "150": 1738.8,
+   "200": 2181.1,
+   "255": 2672.6
+  },
+  "check_255_bytes_s": 2.673,
+  "per_capture_day": {
+   "TX": {
+    "airtime_s_per_capture_day": 2059.0,
+    "duty_cycle_of_active_hours": 0.0238
+   },
+   "MH": {
+    "airtime_s_per_capture_day": 11396.0,
+    "duty_cycle_of_active_hours": 0.1319
+   }
+  },
+  "heard_airtime_share_by_kind": {
+   "TXT": 0.1095,
+   "TXT_ACK": 0.0046,
+   "CTRL": 0.1207,
+   "POS": 0.3376,
+   "HEY": 0.3596,
+   "AT_OTHER": 0.0,
+   "ACK": 0.0679,
+   "BAD": 0.0001
+  }
+ },
+ "airtime_per_capture_day": {
+  "TX": {
+   "airtime_s_total": 101034.0,
+   "active_capture_hours": 1424,
+   "airtime_s_per_capture_day": 1702.8,
+   "frames_per_capture_day": 1820.0,
+   "duty_cycle_of_active_hours": 0.0197,
+   "per_stream_duty_cycle": {
+    "streams": 45,
+    "p10": 0.0,
+    "p50": 0.0208,
+    "p90": 0.0281,
+    "max": 0.0495
+   }
+  },
+  "MH": {
+   "airtime_s_total": 555532.7,
+   "active_capture_hours": 1424,
+   "airtime_s_per_capture_day": 9362.9,
+   "frames_per_capture_day": 10399.0,
+   "duty_cycle_of_active_hours": 0.1084,
+   "per_stream_duty_cycle": {
+    "streams": 45,
+    "p10": 0.0548,
+    "p50": 0.1204,
+    "p90": 0.1574,
+    "max": 0.2435
+   }
+  }
+ },
+ "populations": {
+  "TX/events": {
+   "frames": 107484,
+   "malformed_lines": 504,
+   "rx_error_lines": 0,
+   "overall": {
+    "frames": 107484,
+    "length_bytes": {
+     "n": 107484,
+     "min": 12,
+     "p50": 84,
+     "p90": 133,
+     "p99": 165,
+     "max": 229,
+     "mean": 83.93
+    },
+    "bytes_total": 9021096,
+    "bytes_share": 1.0,
+    "airtime_s_total": 101034.0,
+    "airtime_share": 1.0,
+    "airtime_s_mean_per_frame": 0.94,
+    "length_matches_reconstruction": 0.9806,
+    "breakdown_mean_bytes": {
+     "header_type_id_flags": 6,
+     "separators": 4,
+     "trailer_hw_mod_fcs_fw_lh": 7,
+     "path": 26.97,
+     "dest": 1.45,
+     "payload": 38.34
+    },
+    "breakdown_share_of_frame": {
+     "header_type_id_flags": 0.0719,
+     "separators": 0.048,
+     "trailer_hw_mod_fcs_fw_lh": 0.0839,
+     "path": 0.3233,
+     "dest": 0.0174,
+     "payload": 0.4597
+    },
+    "breakdown_mean_frame_bytes": 83.4,
+    "fixed_bytes_per_frame": 17,
+    "non_payload_share": 0.5403,
+    "path_dest_trailer_share": 0.4204,
+    "path_calls": {
+     "n": 100027,
+     "min": 1,
+     "p50": 3,
+     "p90": 5,
+     "p99": 5,
+     "max": 8,
+     "mean": 3.14
+    },
+    "path_bytes": {
+     "n": 100027,
+     "min": 8,
+     "p50": 28,
+     "p90": 46,
+     "p99": 49,
+     "max": 78,
+     "mean": 28.99
+    },
+    "callsign_length": {
+     "n": 314564,
+     "min": 5,
+     "p50": 9,
+     "p90": 9,
+     "p99": 9,
+     "max": 9,
+     "mean": 8.54
+    },
+    "callsign_base_length": {
+     "n": 314564,
+     "min": 4,
+     "p50": 6,
+     "p90": 6,
+     "p99": 6,
+     "max": 6,
+     "mean": 5.74
+    },
+    "callsign_length_histogram": {
+     "5": 68,
+     "6": 550,
+     "7": 15338,
+     "8": 113405,
+     "9": 185203
+    },
+    "callsign_with_ssid_share": 0.9981,
+    "bytes_per_added_hop_mean": 9.54,
+    "path_calls_histogram": {
+     "1": 7248,
+     "2": 25027,
+     "3": 29787,
+     "4": 22848,
+     "5": 14329,
+     "6": 681,
+     "7": 78,
+     "8": 29
+    },
+    "destination_kinds": {
+     "hey": 0.501,
+     "broadcast": 0.4037,
+     "group": 0.0825,
+     "dm": 0.0128
+    },
+    "payload_bytes": {
+     "n": 100027,
+     "min": 0,
+     "p50": 31,
+     "p90": 88,
+     "p99": 118,
+     "max": 153,
+     "mean": 41.62
+    },
+    "mean_length_by_path_calls": {
+     "1": 66.6,
+     "2": 80.7,
+     "3": 93.5,
+     "4": 88.0,
+     "5": 106.8,
+     "6": 125.3,
+     "7": 143.5,
+     "8": 163.0
+    },
+    "mean_payload_by_path_calls": {
+     "1": 38.5,
+     "2": 43.9,
+     "3": 47.4,
+     "4": 32.3,
+     "5": 41.6,
+     "6": 49.8,
+     "7": 57.6,
+     "8": 67.4
+    },
+    "frames_by_path_calls": {
+     "1": 7248,
+     "2": 25027,
+     "3": 29787,
+     "4": 22848,
+     "5": 14329,
+     "6": 681,
+     "7": 78,
+     "8": 29
+    }
+   },
+   "by_kind": {
+    "TXT": {
+     "frames": 10311,
+     "length_bytes": {
+      "n": 10311,
+      "min": 33,
+      "p50": 95,
+      "p90": 163,
+      "p99": 216,
+      "max": 229,
+      "mean": 103.16
+     },
+     "bytes_total": 1063702,
+     "bytes_share": 0.1179,
+     "airtime_s_total": 11445.1,
+     "airtime_share": 0.1133,
+     "airtime_s_mean_per_frame": 1.11,
+     "length_matches_reconstruction": 0.8524,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 31.18,
+      "dest": 2.8,
+      "payload": 50.1
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0594,
+      "separators": 0.0396,
+      "trailer_hw_mod_fcs_fw_lh": 0.0692,
+      "path": 0.3085,
+      "dest": 0.0277,
+      "payload": 0.4956
+     },
+     "breakdown_mean_frame_bytes": 101.09,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.5044,
+     "path_dest_trailer_share": 0.4055,
+     "path_calls": {
+      "n": 10311,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.36
+     },
+     "path_bytes": {
+      "n": 10311,
+      "min": 8,
+      "p50": 29,
+      "p90": 47,
+      "p99": 57,
+      "max": 59,
+      "mean": 30.92
+     },
+     "callsign_length": {
+      "n": 34648,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.5
+     },
+     "callsign_base_length": {
+      "n": 34648,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.73
+     },
+     "callsign_length_histogram": {
+      "5": 6,
+      "6": 39,
+      "7": 2054,
+      "8": 13062,
+      "9": 19487
+     },
+     "callsign_with_ssid_share": 0.9988,
+     "bytes_per_added_hop_mean": 9.5,
+     "path_calls_histogram": {
+      "1": 353,
+      "2": 3323,
+      "3": 1777,
+      "4": 2458,
+      "5": 1914,
+      "6": 486
+     },
+     "destination_kinds": {
+      "group": 0.6519,
+      "broadcast": 0.2865,
+      "dm": 0.0616
+     },
+     "payload_bytes": {
+      "n": 10311,
+      "min": 0,
+      "p50": 43,
+      "p90": 108,
+      "p99": 148,
+      "max": 153,
+      "mean": 51.41
+     },
+     "mean_length_by_path_calls": {
+      "1": 91.1,
+      "2": 84.2,
+      "3": 101.8,
+      "4": 109.9,
+      "5": 125.1,
+      "6": 126.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 61.8,
+      "2": 46.6,
+      "3": 51.9,
+      "4": 51.8,
+      "5": 57.1,
+      "6": 50.7
+     },
+     "frames_by_path_calls": {
+      "1": 353,
+      "2": 3323,
+      "3": 1777,
+      "4": 2458,
+      "5": 1914,
+      "6": 486
+     }
+    },
+    "TXT_ACK": {
+     "frames": 540,
+     "length_bytes": {
+      "n": 540,
+      "min": 49,
+      "p50": 77,
+      "p90": 89,
+      "p99": 91,
+      "max": 97,
+      "mean": 73.43
+     },
+     "bytes_total": 39652,
+     "bytes_share": 0.0044,
+     "airtime_s_total": 458.0,
+     "airtime_share": 0.0045,
+     "airtime_s_mean_per_frame": 0.8482,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 31.99,
+      "dest": 8.44,
+      "payload": 16.0
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0817,
+      "separators": 0.0545,
+      "trailer_hw_mod_fcs_fw_lh": 0.0953,
+      "path": 0.4356,
+      "dest": 0.115,
+      "payload": 0.2179
+     },
+     "breakdown_mean_frame_bytes": 73.43,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.7821,
+     "path_dest_trailer_share": 0.6459,
+     "path_calls": {
+      "n": 540,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 5,
+      "max": 6,
+      "mean": 3.43
+     },
+     "path_bytes": {
+      "n": 540,
+      "min": 8,
+      "p50": 37,
+      "p90": 48,
+      "p99": 49,
+      "max": 57,
+      "mean": 31.99
+     },
+     "callsign_length": {
+      "n": 1851,
+      "min": 7,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.62
+     },
+     "callsign_base_length": {
+      "n": 1851,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.74
+     },
+     "callsign_length_histogram": {
+      "7": 95,
+      "8": 506,
+      "9": 1250
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.62,
+     "path_calls_histogram": {
+      "1": 96,
+      "2": 67,
+      "3": 79,
+      "4": 109,
+      "5": 186,
+      "6": 3
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 540,
+      "min": 16,
+      "p50": 16,
+      "p90": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16.0
+     },
+     "mean_length_by_path_calls": {
+      "1": 50.7,
+      "2": 60.7,
+      "3": 68.8,
+      "4": 78.8,
+      "5": 88.2,
+      "6": 96.7
+     },
+     "mean_payload_by_path_calls": {
+      "1": 16.0,
+      "2": 16.0,
+      "3": 16.0,
+      "4": 16.0,
+      "5": 16.0,
+      "6": 16.0
+     },
+     "frames_by_path_calls": {
+      "1": 96,
+      "2": 67,
+      "3": 79,
+      "4": 109,
+      "5": 186,
+      "6": 3
+     }
+    },
+    "CTRL": {
+     "frames": 13849,
+     "length_bytes": {
+      "n": 13849,
+      "min": 36,
+      "p50": 71,
+      "p90": 80,
+      "p99": 81,
+      "max": 154,
+      "mean": 67.62
+     },
+     "bytes_total": 936528,
+     "bytes_share": 0.1038,
+     "airtime_s_total": 10991.9,
+     "airtime_share": 0.1088,
+     "airtime_s_mean_per_frame": 0.7937,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 27.23,
+      "dest": 1.34,
+      "payload": 22.05
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0887,
+      "separators": 0.0592,
+      "trailer_hw_mod_fcs_fw_lh": 0.1035,
+      "path": 0.4027,
+      "dest": 0.0199,
+      "payload": 0.3261
+     },
+     "breakdown_mean_frame_bytes": 67.62,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6739,
+     "path_dest_trailer_share": 0.5261,
+     "path_calls": {
+      "n": 13849,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 4,
+      "max": 5,
+      "mean": 2.91
+     },
+     "path_bytes": {
+      "n": 13849,
+      "min": 8,
+      "p50": 29,
+      "p90": 38,
+      "p99": 39,
+      "max": 48,
+      "mean": 27.23
+     },
+     "callsign_length": {
+      "n": 40293,
+      "min": 7,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.7
+     },
+     "callsign_base_length": {
+      "n": 40293,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.86
+     },
+     "callsign_length_histogram": {
+      "7": 1905,
+      "8": 8145,
+      "9": 30243
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.7,
+     "path_calls_histogram": {
+      "1": 1533,
+      "2": 3787,
+      "3": 2938,
+      "4": 5583,
+      "5": 8
+     },
+     "destination_kinds": {
+      "broadcast": 0.8879,
+      "group": 0.1104,
+      "dm": 0.0017
+     },
+     "payload_bytes": {
+      "n": 13849,
+      "min": 6,
+      "p50": 24,
+      "p90": 24,
+      "p99": 24,
+      "max": 94,
+      "mean": 22.05
+     },
+     "mean_length_by_path_calls": {
+      "1": 36.0,
+      "2": 60.6,
+      "3": 70.7,
+      "4": 79.4,
+      "5": 113.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 6.0,
+      "2": 24.0,
+      "3": 24.1,
+      "4": 24.0,
+      "5": 41.8
+     },
+     "frames_by_path_calls": {
+      "1": 1533,
+      "2": 3787,
+      "3": 2938,
+      "4": 5583,
+      "5": 8
+     }
+    },
+    "POS": {
+     "frames": 25131,
+     "length_bytes": {
+      "n": 25131,
+      "min": 56,
+      "p50": 121,
+      "p90": 150,
+      "p99": 163,
+      "max": 166,
+      "mean": 120.11
+     },
+     "bytes_total": 3018535,
+     "bytes_share": 0.3346,
+     "airtime_s_total": 31726.1,
+     "airtime_share": 0.314,
+     "airtime_s_mean_per_frame": 1.2624,
+     "length_matches_reconstruction": 0.9778,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 22.53,
+      "dest": 1.0,
+      "payload": 80.06
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0498,
+      "separators": 0.0332,
+      "trailer_hw_mod_fcs_fw_lh": 0.0581,
+      "path": 0.1868,
+      "dest": 0.0083,
+      "payload": 0.6639
+     },
+     "breakdown_mean_frame_bytes": 120.58,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3361,
+     "path_dest_trailer_share": 0.2532,
+     "path_calls": {
+      "n": 25131,
+      "min": 1,
+      "p50": 3,
+      "p90": 3,
+      "p99": 4,
+      "max": 4,
+      "mean": 2.46
+     },
+     "path_bytes": {
+      "n": 25131,
+      "min": 8,
+      "p50": 26,
+      "p90": 29,
+      "p99": 36,
+      "max": 38,
+      "mean": 22.52
+     },
+     "callsign_length": {
+      "n": 61754,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.57
+     },
+     "callsign_base_length": {
+      "n": 61754,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.78
+     },
+     "callsign_length_histogram": {
+      "5": 8,
+      "6": 9,
+      "7": 2064,
+      "8": 22176,
+      "9": 37497
+     },
+     "callsign_with_ssid_share": 0.9997,
+     "bytes_per_added_hop_mean": 9.57,
+     "path_calls_histogram": {
+      "1": 2460,
+      "2": 9062,
+      "3": 13266,
+      "4": 343
+     },
+     "destination_kinds": {
+      "broadcast": 1.0
+     },
+     "payload_bytes": {
+      "n": 25131,
+      "min": 22,
+      "p50": 83,
+      "p90": 108,
+      "p99": 118,
+      "max": 119,
+      "mean": 79.57
+     },
+     "mean_length_by_path_calls": {
+      "1": 120.7,
+      "2": 118.3,
+      "3": 120.3,
+      "4": 156.5
+     },
+     "mean_payload_by_path_calls": {
+      "1": 93.8,
+      "2": 82.0,
+      "3": 74.7,
+      "4": 101.9
+     },
+     "frames_by_path_calls": {
+      "1": 2460,
+      "2": 9062,
+      "3": 13266,
+      "4": 343
+     }
+    },
+    "HEY": {
+     "frames": 50114,
+     "length_bytes": {
+      "n": 50114,
+      "min": 29,
+      "p50": 83,
+      "p90": 105,
+      "p99": 110,
+      "max": 166,
+      "mean": 77.14
+     },
+     "bytes_total": 3866036,
+     "bytes_share": 0.4286,
+     "airtime_s_total": 43997.3,
+     "airtime_share": 0.4355,
+     "airtime_s_mean_per_frame": 0.8779,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.32,
+      "dest": 1.6,
+      "payload": 26.23
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0778,
+      "separators": 0.0519,
+      "trailer_hw_mod_fcs_fw_lh": 0.0907,
+      "path": 0.4189,
+      "dest": 0.0207,
+      "payload": 0.34
+     },
+     "breakdown_mean_frame_bytes": 77.14,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.66,
+     "path_dest_trailer_share": 0.5304,
+     "path_calls": {
+      "n": 50114,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 5,
+      "max": 8,
+      "mean": 3.51
+     },
+     "path_bytes": {
+      "n": 50114,
+      "min": 8,
+      "p50": 35,
+      "p90": 47,
+      "p99": 49,
+      "max": 78,
+      "mean": 32.32
+     },
+     "callsign_length": {
+      "n": 175936,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.49
+     },
+     "callsign_base_length": {
+      "n": 175936,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.7
+     },
+     "callsign_length_histogram": {
+      "5": 54,
+      "6": 502,
+      "7": 9220,
+      "8": 69434,
+      "9": 96726
+     },
+     "callsign_with_ssid_share": 0.9968,
+     "bytes_per_added_hop_mean": 9.49,
+     "path_calls_histogram": {
+      "1": 2724,
+      "2": 8788,
+      "3": 11727,
+      "4": 14355,
+      "5": 12221,
+      "6": 192,
+      "7": 78,
+      "8": 29
+     },
+     "destination_kinds": {
+      "hey": 1.0
+     },
+     "payload_bytes": {
+      "n": 50114,
+      "min": 3,
+      "p50": 28,
+      "p90": 40,
+      "p99": 45,
+      "max": 71,
+      "mean": 26.23
+     },
+     "mean_length_by_path_calls": {
+      "1": 31.7,
+      "2": 49.3,
+      "3": 67.9,
+      "4": 86.1,
+      "5": 104.3,
+      "6": 123.3,
+      "7": 143.5,
+      "8": 163.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 3.9,
+      "2": 12.5,
+      "3": 21.8,
+      "4": 30.6,
+      "5": 39.6,
+      "6": 48.2,
+      "7": 57.6,
+      "8": 67.4
+     },
+     "frames_by_path_calls": {
+      "1": 2724,
+      "2": 8788,
+      "3": 11727,
+      "4": 14355,
+      "5": 12221,
+      "6": 192,
+      "7": 78,
+      "8": 29
+     }
+    },
+    "AT_OTHER": {
+     "frames": 82,
+     "length_bytes": {
+      "n": 82,
+      "min": 66,
+      "p50": 88,
+      "p90": 89,
+      "p99": 90,
+      "max": 90,
+      "mean": 87.3
+     },
+     "bytes_total": 7159,
+     "bytes_share": 0.0008,
+     "airtime_s_total": 79.0,
+     "airtime_share": 0.0008,
+     "airtime_s_mean_per_frame": 0.9637,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 8.0,
+      "dest": 2.0,
+      "payload": 60.3
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0687,
+      "separators": 0.0458,
+      "trailer_hw_mod_fcs_fw_lh": 0.0802,
+      "path": 0.0916,
+      "dest": 0.0229,
+      "payload": 0.6907
+     },
+     "breakdown_mean_frame_bytes": 87.3,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3093,
+     "path_dest_trailer_share": 0.1947,
+     "path_calls": {
+      "n": 82,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "max": 1,
+      "mean": 1.0
+     },
+     "path_bytes": {
+      "n": 82,
+      "min": 8,
+      "p50": 8,
+      "p90": 8,
+      "p99": 8,
+      "max": 8,
+      "mean": 8.0
+     },
+     "callsign_length": {
+      "n": 82,
+      "min": 8,
+      "p50": 8,
+      "p90": 8,
+      "p99": 8,
+      "max": 8,
+      "mean": 8.0
+     },
+     "callsign_base_length": {
+      "n": 82,
+      "min": 5,
+      "p50": 5,
+      "p90": 5,
+      "p99": 5,
+      "max": 5,
+      "mean": 5.0
+     },
+     "callsign_length_histogram": {
+      "8": 82
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.0,
+     "path_calls_histogram": {
+      "1": 82
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 82,
+      "min": 39,
+      "p50": 61,
+      "p90": 62,
+      "p99": 63,
+      "max": 63,
+      "mean": 60.3
+     },
+     "mean_length_by_path_calls": {
+      "1": 87.3
+     },
+     "mean_payload_by_path_calls": {
+      "1": 60.3
+     },
+     "frames_by_path_calls": {
+      "1": 82
+     }
+    },
+    "ACK": {
+     "frames": 7457,
+     "length_bytes": {
+      "n": 7457,
+      "min": 12,
+      "p50": 12,
+      "p90": 12,
+      "p99": 12,
+      "max": 12,
+      "mean": 12.0
+     },
+     "bytes_total": 89484,
+     "bytes_share": 0.0099,
+     "airtime_s_total": 2336.6,
+     "airtime_share": 0.0231,
+     "airtime_s_mean_per_frame": 0.3133,
+     "length_matches_reconstruction": 1.0
+    },
+    "TEXT_ALL": {
+     "frames": 24700,
+     "length_bytes": {
+      "n": 24700,
+      "min": 33,
+      "p50": 78,
+      "p90": 126,
+      "p99": 206,
+      "max": 229,
+      "mean": 82.59
+     },
+     "bytes_total": 2039882,
+     "bytes_share": 0.2261,
+     "airtime_s_total": 22895.0,
+     "airtime_share": 0.2266,
+     "airtime_s_mean_per_frame": 0.9269,
+     "length_matches_reconstruction": 0.9384,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 28.84,
+      "dest": 2.06,
+      "payload": 32.54
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0746,
+      "separators": 0.0497,
+      "trailer_hw_mod_fcs_fw_lh": 0.087,
+      "path": 0.3585,
+      "dest": 0.0256,
+      "payload": 0.4045
+     },
+     "breakdown_mean_frame_bytes": 80.45,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.5955,
+     "path_dest_trailer_share": 0.4712,
+     "path_calls": {
+      "n": 24700,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.11
+     },
+     "path_bytes": {
+      "n": 24700,
+      "min": 8,
+      "p50": 29,
+      "p90": 44,
+      "p99": 56,
+      "max": 59,
+      "mean": 28.88
+     },
+     "callsign_length": {
+      "n": 76792,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.61
+     },
+     "callsign_base_length": {
+      "n": 76792,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.8
+     },
+     "callsign_length_histogram": {
+      "5": 6,
+      "6": 39,
+      "7": 4054,
+      "8": 21713,
+      "9": 50980
+     },
+     "callsign_with_ssid_share": 0.9995,
+     "bytes_per_added_hop_mean": 9.61,
+     "path_calls_histogram": {
+      "1": 1982,
+      "2": 7177,
+      "3": 4794,
+      "4": 8150,
+      "5": 2108,
+      "6": 489
+     },
+     "destination_kinds": {
+      "broadcast": 0.6174,
+      "group": 0.334,
+      "dm": 0.0485
+     },
+     "payload_bytes": {
+      "n": 24700,
+      "min": 0,
+      "p50": 24,
+      "p90": 73,
+      "p99": 145,
+      "max": 153,
+      "mean": 34.17
+     },
+     "mean_length_by_path_calls": {
+      "1": 46.6,
+      "2": 71.5,
+      "3": 82.2,
+      "4": 88.6,
+      "5": 121.8,
+      "6": 126.1
+     },
+     "mean_payload_by_path_calls": {
+      "1": 16.5,
+      "2": 34.4,
+      "3": 34.3,
+      "4": 32.3,
+      "5": 53.4,
+      "6": 50.5
+     },
+     "frames_by_path_calls": {
+      "1": 1982,
+      "2": 7177,
+      "3": 4794,
+      "4": 8150,
+      "5": 2108,
+      "6": 489
+     }
+    }
+   },
+   "modulation_country_share": {
+    "8/8": 1.0
+   },
+   "firmware_version_share": {
+    "35": 0.4906,
+    "40": 0.3853,
+    "0": 0.1241
+   }
+  },
+  "TX/messages": {
+   "frames": 75943,
+   "malformed_lines": 0,
+   "rx_error_lines": 0,
+   "overall": {
+    "frames": 75943,
+    "length_bytes": {
+     "n": 75943,
+     "min": 12,
+     "p50": 85,
+     "p90": 130,
+     "p99": 163,
+     "max": 229,
+     "mean": 83.79
+    },
+    "bytes_total": 6363255,
+    "bytes_share": 1.0,
+    "airtime_s_total": 71297.7,
+    "airtime_share": 1.0,
+    "airtime_s_mean_per_frame": 0.9388,
+    "length_matches_reconstruction": 0.9766,
+    "breakdown_mean_bytes": {
+     "header_type_id_flags": 6,
+     "separators": 4,
+     "trailer_hw_mod_fcs_fw_lh": 7,
+     "path": 27.16,
+     "dest": 1.44,
+     "payload": 37.9
+    },
+    "breakdown_share_of_frame": {
+     "header_type_id_flags": 0.0722,
+     "separators": 0.0481,
+     "trailer_hw_mod_fcs_fw_lh": 0.0842,
+     "path": 0.3267,
+     "dest": 0.0173,
+     "payload": 0.4559
+    },
+    "breakdown_mean_frame_bytes": 83.13,
+    "fixed_bytes_per_frame": 17,
+    "non_payload_share": 0.5441,
+    "path_dest_trailer_share": 0.4238,
+    "path_calls": {
+     "n": 70546,
+     "min": 1,
+     "p50": 3,
+     "p90": 5,
+     "p99": 5,
+     "max": 8,
+     "mean": 3.17
+    },
+    "path_bytes": {
+     "n": 70546,
+     "min": 8,
+     "p50": 28,
+     "p90": 46,
+     "p99": 49,
+     "max": 78,
+     "mean": 29.25
+    },
+    "callsign_length": {
+     "n": 223906,
+     "min": 5,
+     "p50": 9,
+     "p90": 9,
+     "p99": 9,
+     "max": 9,
+     "mean": 8.53
+    },
+    "callsign_base_length": {
+     "n": 223906,
+     "min": 4,
+     "p50": 6,
+     "p90": 6,
+     "p99": 6,
+     "max": 6,
+     "mean": 5.71
+    },
+    "callsign_length_histogram": {
+     "5": 59,
+     "6": 141,
+     "7": 11210,
+     "8": 82110,
+     "9": 130386
+    },
+    "callsign_with_ssid_share": 0.9991,
+    "bytes_per_added_hop_mean": 9.53,
+    "path_calls_histogram": {
+     "1": 4383,
+     "2": 17316,
+     "3": 22271,
+     "4": 15449,
+     "5": 10616,
+     "6": 404,
+     "7": 78,
+     "8": 29
+    },
+    "destination_kinds": {
+     "hey": 0.5094,
+     "broadcast": 0.4015,
+     "group": 0.0755,
+     "dm": 0.0135
+    },
+    "payload_bytes": {
+     "n": 70546,
+     "min": 0,
+     "p50": 31,
+     "p90": 87,
+     "p99": 118,
+     "max": 153,
+     "mean": 41.33
+    },
+    "mean_length_by_path_calls": {
+     "1": 67.8,
+     "2": 78.5,
+     "3": 93.7,
+     "4": 87.9,
+     "5": 106.6,
+     "6": 123.7,
+     "7": 143.5,
+     "8": 163.0
+    },
+    "mean_payload_by_path_calls": {
+     "1": 39.6,
+     "2": 41.8,
+     "3": 47.6,
+     "4": 32.0,
+     "5": 41.2,
+     "6": 48.3,
+     "7": 57.6,
+     "8": 67.4
+    },
+    "frames_by_path_calls": {
+     "1": 4383,
+     "2": 17316,
+     "3": 22271,
+     "4": 15449,
+     "5": 10616,
+     "6": 404,
+     "7": 78,
+     "8": 29
+    }
+   },
+   "by_kind": {
+    "TXT": {
+     "frames": 6732,
+     "length_bytes": {
+      "n": 6732,
+      "min": 33,
+      "p50": 94,
+      "p90": 160,
+      "p99": 214,
+      "max": 229,
+      "mean": 102.44
+     },
+     "bytes_total": 689610,
+     "bytes_share": 0.1084,
+     "airtime_s_total": 7429.4,
+     "airtime_share": 0.1042,
+     "airtime_s_mean_per_frame": 1.1036,
+     "length_matches_reconstruction": 0.8035,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 30.45,
+      "dest": 2.81,
+      "payload": 48.99
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0605,
+      "separators": 0.0403,
+      "trailer_hw_mod_fcs_fw_lh": 0.0705,
+      "path": 0.3068,
+      "dest": 0.0283,
+      "payload": 0.4936
+     },
+     "breakdown_mean_frame_bytes": 99.25,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.5064,
+     "path_dest_trailer_share": 0.4057,
+     "path_calls": {
+      "n": 6732,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.29
+     },
+     "path_bytes": {
+      "n": 6732,
+      "min": 8,
+      "p50": 29,
+      "p90": 47,
+      "p99": 57,
+      "max": 58,
+      "mean": 30.25
+     },
+     "callsign_length": {
+      "n": 22147,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.5
+     },
+     "callsign_base_length": {
+      "n": 22147,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.72
+     },
+     "callsign_length_histogram": {
+      "5": 4,
+      "6": 27,
+      "7": 1368,
+      "8": 8232,
+      "9": 12516
+     },
+     "callsign_with_ssid_share": 0.9988,
+     "bytes_per_added_hop_mean": 9.5,
+     "path_calls_histogram": {
+      "1": 211,
+      "2": 2302,
+      "3": 1218,
+      "4": 1571,
+      "5": 1186,
+      "6": 244
+     },
+     "destination_kinds": {
+      "group": 0.6448,
+      "broadcast": 0.2855,
+      "dm": 0.0697
+     },
+     "payload_bytes": {
+      "n": 6732,
+      "min": 0,
+      "p50": 43,
+      "p90": 105,
+      "p99": 148,
+      "max": 153,
+      "mean": 51.01
+     },
+     "mean_length_by_path_calls": {
+      "1": 85.9,
+      "2": 86.4,
+      "3": 100.7,
+      "4": 108.5,
+      "5": 125.9,
+      "6": 123.9
+     },
+     "mean_payload_by_path_calls": {
+      "1": 55.3,
+      "2": 48.9,
+      "3": 50.3,
+      "4": 49.8,
+      "5": 57.1,
+      "6": 48.6
+     },
+     "frames_by_path_calls": {
+      "1": 211,
+      "2": 2302,
+      "3": 1218,
+      "4": 1571,
+      "5": 1186,
+      "6": 244
+     }
+    },
+    "TXT_ACK": {
+     "frames": 407,
+     "length_bytes": {
+      "n": 407,
+      "min": 49,
+      "p50": 79,
+      "p90": 90,
+      "p99": 91,
+      "max": 97,
+      "mean": 74.07
+     },
+     "bytes_total": 30146,
+     "bytes_share": 0.0047,
+     "airtime_s_total": 347.1,
+     "airtime_share": 0.0049,
+     "airtime_s_mean_per_frame": 0.8529,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.64,
+      "dest": 8.43,
+      "payload": 16.0
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.081,
+      "separators": 0.054,
+      "trailer_hw_mod_fcs_fw_lh": 0.0945,
+      "path": 0.4407,
+      "dest": 0.1138,
+      "payload": 0.216
+     },
+     "breakdown_mean_frame_bytes": 74.07,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.784,
+     "path_dest_trailer_share": 0.649,
+     "path_calls": {
+      "n": 407,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 5,
+      "max": 6,
+      "mean": 3.5
+     },
+     "path_bytes": {
+      "n": 407,
+      "min": 8,
+      "p50": 38,
+      "p90": 48,
+      "p99": 49,
+      "max": 57,
+      "mean": 32.64
+     },
+     "callsign_length": {
+      "n": 1423,
+      "min": 7,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.62
+     },
+     "callsign_base_length": {
+      "n": 1423,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.72
+     },
+     "callsign_length_histogram": {
+      "7": 72,
+      "8": 394,
+      "9": 957
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.62,
+     "path_calls_histogram": {
+      "1": 83,
+      "2": 24,
+      "3": 62,
+      "4": 87,
+      "5": 148,
+      "6": 3
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 407,
+      "min": 16,
+      "p50": 16,
+      "p90": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16.0
+     },
+     "mean_length_by_path_calls": {
+      "1": 50.7,
+      "2": 60.3,
+      "3": 68.7,
+      "4": 79.0,
+      "5": 88.3,
+      "6": 96.7
+     },
+     "mean_payload_by_path_calls": {
+      "1": 16.0,
+      "2": 16.0,
+      "3": 16.0,
+      "4": 16.0,
+      "5": 16.0,
+      "6": 16.0
+     },
+     "frames_by_path_calls": {
+      "1": 83,
+      "2": 24,
+      "3": 62,
+      "4": 87,
+      "5": 148,
+      "6": 3
+     }
+    },
+    "CTRL": {
+     "frames": 9439,
+     "length_bytes": {
+      "n": 9439,
+      "min": 36,
+      "p50": 71,
+      "p90": 80,
+      "p99": 81,
+      "max": 154,
+      "mean": 67.38
+     },
+     "bytes_total": 635980,
+     "bytes_share": 0.0999,
+     "airtime_s_total": 7469.2,
+     "airtime_share": 0.1048,
+     "airtime_s_mean_per_frame": 0.7913,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 26.87,
+      "dest": 1.33,
+      "payload": 22.17
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.089,
+      "separators": 0.0594,
+      "trailer_hw_mod_fcs_fw_lh": 0.1039,
+      "path": 0.3989,
+      "dest": 0.0198,
+      "payload": 0.3291
+     },
+     "breakdown_mean_frame_bytes": 67.38,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6709,
+     "path_dest_trailer_share": 0.5225,
+     "path_calls": {
+      "n": 9439,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 4,
+      "max": 5,
+      "mean": 2.86
+     },
+     "path_bytes": {
+      "n": 9439,
+      "min": 8,
+      "p50": 29,
+      "p90": 38,
+      "p99": 39,
+      "max": 48,
+      "mean": 26.87
+     },
+     "callsign_length": {
+      "n": 27027,
+      "min": 7,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.73
+     },
+     "callsign_base_length": {
+      "n": 27027,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.86
+     },
+     "callsign_length_histogram": {
+      "7": 952,
+      "8": 5259,
+      "9": 20816
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.73,
+     "path_calls_histogram": {
+      "1": 991,
+      "2": 2764,
+      "3": 2236,
+      "4": 3440,
+      "5": 8
+     },
+     "destination_kinds": {
+      "broadcast": 0.893,
+      "group": 0.1046,
+      "dm": 0.0024
+     },
+     "payload_bytes": {
+      "n": 9439,
+      "min": 6,
+      "p50": 24,
+      "p90": 24,
+      "p99": 24,
+      "max": 94,
+      "mean": 22.17
+     },
+     "mean_length_by_path_calls": {
+      "1": 36.1,
+      "2": 60.7,
+      "3": 70.7,
+      "4": 79.5,
+      "5": 113.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 6.1,
+      "2": 24.0,
+      "3": 24.1,
+      "4": 24.1,
+      "5": 41.8
+     },
+     "frames_by_path_calls": {
+      "1": 991,
+      "2": 2764,
+      "3": 2236,
+      "4": 3440,
+      "5": 8
+     }
+    },
+    "POS": {
+     "frames": 17974,
+     "length_bytes": {
+      "n": 17974,
+      "min": 56,
+      "p50": 118,
+      "p90": 149,
+      "p99": 163,
+      "max": 166,
+      "mean": 118.18
+     },
+     "bytes_total": 2124219,
+     "bytes_share": 0.3338,
+     "airtime_s_total": 22380.5,
+     "airtime_share": 0.3139,
+     "airtime_s_mean_per_frame": 1.2452,
+     "length_matches_reconstruction": 0.9747,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 22.85,
+      "dest": 1.0,
+      "payload": 77.82
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0506,
+      "separators": 0.0337,
+      "trailer_hw_mod_fcs_fw_lh": 0.059,
+      "path": 0.1926,
+      "dest": 0.0084,
+      "payload": 0.6557
+     },
+     "breakdown_mean_frame_bytes": 118.67,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3443,
+     "path_dest_trailer_share": 0.26,
+     "path_calls": {
+      "n": 17974,
+      "min": 1,
+      "p50": 3,
+      "p90": 3,
+      "p99": 4,
+      "max": 4,
+      "mean": 2.5
+     },
+     "path_bytes": {
+      "n": 17974,
+      "min": 8,
+      "p50": 26,
+      "p90": 29,
+      "p99": 36,
+      "max": 38,
+      "mean": 22.84
+     },
+     "callsign_length": {
+      "n": 44926,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.54
+     },
+     "callsign_base_length": {
+      "n": 44926,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.73
+     },
+     "callsign_length_histogram": {
+      "5": 8,
+      "6": 9,
+      "7": 1828,
+      "8": 17034,
+      "9": 26047
+     },
+     "callsign_with_ssid_share": 0.9996,
+     "bytes_per_added_hop_mean": 9.54,
+     "path_calls_histogram": {
+      "1": 1588,
+      "2": 6031,
+      "3": 10144,
+      "4": 211
+     },
+     "destination_kinds": {
+      "broadcast": 1.0
+     },
+     "payload_bytes": {
+      "n": 17974,
+      "min": 22,
+      "p50": 79,
+      "p90": 107,
+      "p99": 118,
+      "max": 119,
+      "mean": 77.32
+     },
+     "mean_length_by_path_calls": {
+      "1": 118.5,
+      "2": 113.8,
+      "3": 119.9,
+      "4": 156.5
+     },
+     "mean_payload_by_path_calls": {
+      "1": 91.7,
+      "2": 77.6,
+      "3": 74.4,
+      "4": 101.9
+     },
+     "frames_by_path_calls": {
+      "1": 1588,
+      "2": 6031,
+      "3": 10144,
+      "4": 211
+     }
+    },
+    "HEY": {
+     "frames": 35939,
+     "length_bytes": {
+      "n": 35939,
+      "min": 29,
+      "p50": 84,
+      "p90": 106,
+      "p99": 110,
+      "max": 166,
+      "mean": 78.29
+     },
+     "bytes_total": 2813743,
+     "bytes_share": 0.4422,
+     "airtime_s_total": 31927.2,
+     "airtime_share": 0.4478,
+     "airtime_s_mean_per_frame": 0.8884,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.88,
+      "dest": 1.61,
+      "payload": 26.8
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0766,
+      "separators": 0.0511,
+      "trailer_hw_mod_fcs_fw_lh": 0.0894,
+      "path": 0.42,
+      "dest": 0.0206,
+      "payload": 0.3423
+     },
+     "breakdown_mean_frame_bytes": 78.29,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6577,
+     "path_dest_trailer_share": 0.53,
+     "path_calls": {
+      "n": 35939,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 5,
+      "max": 8,
+      "mean": 3.57
+     },
+     "path_bytes": {
+      "n": 35939,
+      "min": 8,
+      "p50": 36,
+      "p90": 47,
+      "p99": 49,
+      "max": 78,
+      "mean": 32.88
+     },
+     "callsign_length": {
+      "n": 128328,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.49
+     },
+     "callsign_base_length": {
+      "n": 128328,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.67
+     },
+     "callsign_length_histogram": {
+      "5": 47,
+      "6": 105,
+      "7": 6990,
+      "8": 51136,
+      "9": 70050
+     },
+     "callsign_with_ssid_share": 0.9988,
+     "bytes_per_added_hop_mean": 9.49,
+     "path_calls_histogram": {
+      "1": 1455,
+      "2": 6195,
+      "3": 8611,
+      "4": 10140,
+      "5": 9274,
+      "6": 157,
+      "7": 78,
+      "8": 29
+     },
+     "destination_kinds": {
+      "hey": 1.0
+     },
+     "payload_bytes": {
+      "n": 35939,
+      "min": 3,
+      "p50": 29,
+      "p90": 41,
+      "p99": 45,
+      "max": 71,
+      "mean": 26.8
+     },
+     "mean_length_by_path_calls": {
+      "1": 31.6,
+      "2": 49.3,
+      "3": 68.0,
+      "4": 86.2,
+      "5": 104.4,
+      "6": 123.8,
+      "7": 143.5,
+      "8": 163.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 3.8,
+      "2": 12.5,
+      "3": 21.9,
+      "4": 30.6,
+      "5": 39.6,
+      "6": 48.5,
+      "7": 57.6,
+      "8": 67.4
+     },
+     "frames_by_path_calls": {
+      "1": 1455,
+      "2": 6195,
+      "3": 8611,
+      "4": 10140,
+      "5": 9274,
+      "6": 157,
+      "7": 78,
+      "8": 29
+     }
+    },
+    "AT_OTHER": {
+     "frames": 55,
+     "length_bytes": {
+      "n": 55,
+      "min": 66,
+      "p50": 88,
+      "p90": 89,
+      "p99": 90,
+      "max": 90,
+      "mean": 87.15
+     },
+     "bytes_total": 4793,
+     "bytes_share": 0.0008,
+     "airtime_s_total": 53.1,
+     "airtime_share": 0.0007,
+     "airtime_s_mean_per_frame": 0.9648,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 8.0,
+      "dest": 2.0,
+      "payload": 60.15
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0689,
+      "separators": 0.0459,
+      "trailer_hw_mod_fcs_fw_lh": 0.0803,
+      "path": 0.0918,
+      "dest": 0.023,
+      "payload": 0.6902
+     },
+     "breakdown_mean_frame_bytes": 87.15,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3098,
+     "path_dest_trailer_share": 0.1951,
+     "path_calls": {
+      "n": 55,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "max": 1,
+      "mean": 1.0
+     },
+     "path_bytes": {
+      "n": 55,
+      "min": 8,
+      "p50": 8,
+      "p90": 8,
+      "p99": 8,
+      "max": 8,
+      "mean": 8.0
+     },
+     "callsign_length": {
+      "n": 55,
+      "min": 8,
+      "p50": 8,
+      "p90": 8,
+      "p99": 8,
+      "max": 8,
+      "mean": 8.0
+     },
+     "callsign_base_length": {
+      "n": 55,
+      "min": 5,
+      "p50": 5,
+      "p90": 5,
+      "p99": 5,
+      "max": 5,
+      "mean": 5.0
+     },
+     "callsign_length_histogram": {
+      "8": 55
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.0,
+     "path_calls_histogram": {
+      "1": 55
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 55,
+      "min": 39,
+      "p50": 61,
+      "p90": 62,
+      "p99": 63,
+      "max": 63,
+      "mean": 60.15
+     },
+     "mean_length_by_path_calls": {
+      "1": 87.1
+     },
+     "mean_payload_by_path_calls": {
+      "1": 60.1
+     },
+     "frames_by_path_calls": {
+      "1": 55
+     }
+    },
+    "ACK": {
+     "frames": 5397,
+     "length_bytes": {
+      "n": 5397,
+      "min": 12,
+      "p50": 12,
+      "p90": 12,
+      "p99": 12,
+      "max": 12,
+      "mean": 12.0
+     },
+     "bytes_total": 64764,
+     "bytes_share": 0.0102,
+     "airtime_s_total": 1691.1,
+     "airtime_share": 0.0237,
+     "airtime_s_mean_per_frame": 0.3133,
+     "length_matches_reconstruction": 1.0
+    },
+    "TEXT_ALL": {
+     "frames": 16578,
+     "length_bytes": {
+      "n": 16578,
+      "min": 33,
+      "p50": 78,
+      "p90": 124,
+      "p99": 204,
+      "max": 229,
+      "mean": 81.78
+     },
+     "bytes_total": 1355736,
+     "bytes_share": 0.2131,
+     "airtime_s_total": 15245.8,
+     "airtime_share": 0.2138,
+     "airtime_s_mean_per_frame": 0.9196,
+     "length_matches_reconstruction": 0.9202,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 28.3,
+      "dest": 2.05,
+      "payload": 31.51
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0761,
+      "separators": 0.0507,
+      "trailer_hw_mod_fcs_fw_lh": 0.0888,
+      "path": 0.3588,
+      "dest": 0.0259,
+      "payload": 0.3996
+     },
+     "breakdown_mean_frame_bytes": 78.86,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6004,
+     "path_dest_trailer_share": 0.4736,
+     "path_calls": {
+      "n": 16578,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.05
+     },
+     "path_bytes": {
+      "n": 16578,
+      "min": 8,
+      "p50": 29,
+      "p90": 39,
+      "p99": 55,
+      "max": 58,
+      "mean": 28.39
+     },
+     "callsign_length": {
+      "n": 50597,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.63
+     },
+     "callsign_base_length": {
+      "n": 50597,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.79
+     },
+     "callsign_length_histogram": {
+      "5": 4,
+      "6": 27,
+      "7": 2392,
+      "8": 13885,
+      "9": 34289
+     },
+     "callsign_with_ssid_share": 0.9995,
+     "bytes_per_added_hop_mean": 9.63,
+     "path_calls_histogram": {
+      "1": 1285,
+      "2": 5090,
+      "3": 3516,
+      "4": 5098,
+      "5": 1342,
+      "6": 247
+     },
+     "destination_kinds": {
+      "broadcast": 0.6244,
+      "group": 0.3214,
+      "dm": 0.0542
+     },
+     "payload_bytes": {
+      "n": 16578,
+      "min": 0,
+      "p50": 24,
+      "p90": 72,
+      "p99": 142,
+      "max": 153,
+      "mean": 33.73
+     },
+     "mean_length_by_path_calls": {
+      "1": 45.2,
+      "2": 72.3,
+      "3": 81.1,
+      "4": 88.4,
+      "5": 121.7,
+      "6": 123.6
+     },
+     "mean_payload_by_path_calls": {
+      "1": 14.8,
+      "2": 35.2,
+      "3": 33.0,
+      "4": 31.8,
+      "5": 52.5,
+      "6": 48.2
+     },
+     "frames_by_path_calls": {
+      "1": 1285,
+      "2": 5090,
+      "3": 3516,
+      "4": 5098,
+      "5": 1342,
+      "6": 247
+     }
+    }
+   },
+   "modulation_country_share": {
+    "8/8": 1.0
+   },
+   "firmware_version_share": {
+    "35": 0.4669,
+    "40": 0.4126,
+    "0": 0.1205
+   },
+   "text_payload": {
+    "frames": 6732,
+    "payload_bytes": {
+     "n": 6732,
+     "min": 0,
+     "p50": 43,
+     "p90": 105,
+     "p99": 148,
+     "max": 153,
+     "mean": 51.01
+    },
+    "payload_chars": {
+     "n": 6732,
+     "min": 0,
+     "p50": 42,
+     "p90": 101,
+     "p99": 139,
+     "max": 150,
+     "mean": 49.47
+    },
+    "ascii_only_frame_share": 0.6249,
+    "non_ascii_frame_share": 0.3751,
+    "emoji_frame_share": 0.1029,
+    "invalid_utf8_frame_share": 0.1349,
+    "non_ascii_byte_share": 0.0505,
+    "emoji_char_share": 0.0091,
+    "char_class_share": {
+     "ascii_letter": 0.6766,
+     "space": 0.1462,
+     "digit": 0.0813,
+     "ascii_punct_other": 0.0749,
+     "non_ascii_letter_or_other": 0.0119,
+     "emoji_or_symbol": 0.0091
+    },
+    "distinct_chars": 263,
+    "char_coverage": {
+     "top_16_chars_share": 0.6512,
+     "top_32_chars_share": 0.8062,
+     "top_64_chars_share": 0.9603,
+     "top_96_chars_share": 0.9945
+    },
+    "top_chars": [
+     {
+      "char": "<space>",
+      "share": 0.1462
+     },
+     {
+      "char": "e",
+      "share": 0.0765
+     },
+     {
+      "char": "n",
+      "share": 0.0537
+     },
+     {
+      "char": "a",
+      "share": 0.0439
+     },
+     {
+      "char": "i",
+      "share": 0.0403
+     },
+     {
+      "char": "r",
+      "share": 0.0365
+     },
+     {
+      "char": "t",
+      "share": 0.0359
+     },
+     {
+      "char": "s",
+      "share": 0.0322
+     },
+     {
+      "char": "h",
+      "share": 0.0295
+     },
+     {
+      "char": "o",
+      "share": 0.0269
+     },
+     {
+      "char": "u",
+      "share": 0.0268
+     },
+     {
+      "char": "d",
+      "share": 0.0242
+     },
+     {
+      "char": "m",
+      "share": 0.0226
+     },
+     {
+      "char": "l",
+      "share": 0.019
+     },
+     {
+      "char": ".",
+      "share": 0.0185
+     },
+     {
+      "char": "c",
+      "share": 0.0185
+     },
+     {
+      "char": "0",
+      "share": 0.0157
+     },
+     {
+      "char": "1",
+      "share": 0.0151
+     },
+     {
+      "char": "g",
+      "share": 0.0151
+     },
+     {
+      "char": "b",
+      "share": 0.0105
+     },
+     {
+      "char": "2",
+      "share": 0.0101
+     },
+     {
+      "char": "k",
+      "share": 0.0099
+     },
+     {
+      "char": "-",
+      "share": 0.0093
+     },
+     {
+      "char": "D",
+      "share": 0.0083
+     },
+     {
+      "char": "M",
+      "share": 0.008
+     }
+    ],
+    "entropy_bits_per_char_order0": 5.423,
+    "entropy_bits_per_byte_order0": 5.558,
+    "ack_request_suffix_share": 0.0706,
+    "dm_frame_share": 0.0697,
+    "dm_ack_request_share": 0.9979
+   },
+   "position_payload": {
+    "frames": 17974,
+    "payload_parse_ok_share": 1.0,
+    "payload_bytes_mean": 77.3,
+    "head_latlon_symbol_bytes_mean": 19.0,
+    "comment_text_bytes_mean": 11.2,
+    "name_bytes_mean": 7.3,
+    "tail_bytes_mean": 39.8,
+    "share_of_payload": {
+     "head_latlon_symbol": 0.2457,
+     "comment_text": 0.1448,
+     "name": 0.095,
+     "tail": 0.5144
+    },
+    "frames_with_comment_text": 0.7297,
+    "frames_with_name": 0.6925,
+    "frames_with_tail": 1.0,
+    "tail_bytes_when_present": {
+     "n": 17974,
+     "min": 3,
+     "p50": 40,
+     "p90": 66,
+     "p99": 82,
+     "max": 99,
+     "mean": 39.77
+    },
+    "digit_share_of_payload_chars": 0.4813,
+    "digit_share_of_tail_chars": 0.5668,
+    "tail_keys": {
+     "R": {
+      "frames_share": 0.6959,
+      "mean_bytes": 19.0,
+      "bytes_share_of_payload": 0.1714
+     },
+     "A": {
+      "frames_share": 0.9598,
+      "mean_bytes": 9.0,
+      "bytes_share_of_payload": 0.1117
+     },
+     "B": {
+      "frames_share": 0.7294,
+      "mean_bytes": 6.0,
+      "bytes_share_of_payload": 0.0565
+     },
+     "T": {
+      "frames_share": 0.3716,
+      "mean_bytes": 6.9,
+      "bytes_share_of_payload": 0.0331
+     },
+     "P": {
+      "frames_share": 0.2721,
+      "mean_bytes": 8.3,
+      "bytes_share_of_payload": 0.0293
+     },
+     "H": {
+      "frames_share": 0.3218,
+      "mean_bytes": 7.0,
+      "bytes_share_of_payload": 0.0291
+     },
+     "Q": {
+      "frames_share": 0.2272,
+      "mean_bytes": 9.0,
+      "bytes_share_of_payload": 0.0264
+     },
+     "N": {
+      "frames_share": 0.5613,
+      "mean_bytes": 3.2,
+      "bytes_share_of_payload": 0.0235
+     },
+     "O": {
+      "frames_share": 0.1329,
+      "mean_bytes": 6.8,
+      "bytes_share_of_payload": 0.0117
+     },
+     "F": {
+      "frames_share": 0.1446,
+      "mean_bytes": 5.9,
+      "bytes_share_of_payload": 0.011
+     },
+     "G": {
+      "frames_share": 0.0408,
+      "mean_bytes": 7.4,
+      "bytes_share_of_payload": 0.0039
+     },
+     "V": {
+      "frames_share": 0.0616,
+      "mean_bytes": 4.0,
+      "bytes_share_of_payload": 0.0032
+     },
+     "U": {
+      "frames_share": 0.0172,
+      "mean_bytes": 7.8,
+      "bytes_share_of_payload": 0.0017
+     },
+     "I": {
+      "frames_share": 0.0172,
+      "mean_bytes": 6.0,
+      "bytes_share_of_payload": 0.0013
+     },
+     "C": {
+      "frames_share": 0.0036,
+      "mean_bytes": 7.2,
+      "bytes_share_of_payload": 0.0003
+     },
+     "D": {
+      "frames_share": 0.0004,
+      "mean_bytes": 5.9,
+      "bytes_share_of_payload": 0.0
+     },
+     "Y": {
+      "frames_share": 0.0003,
+      "mean_bytes": 4.0,
+      "bytes_share_of_payload": 0.0
+     }
+    }
+   },
+   "hey_payload": {
+    "frames": 35939,
+    "destination_share": {
+     "HG": 0.6103,
+     "H": 0.3897
+    },
+    "payload_bytes": {
+     "n": 35939,
+     "min": 3,
+     "p50": 29,
+     "p90": 41,
+     "p99": 45,
+     "max": 71,
+     "mean": 26.8
+    },
+    "signal_reports_per_frame": {
+     "n": 35939,
+     "min": 0,
+     "p50": 2,
+     "p90": 4,
+     "p99": 4,
+     "max": 7,
+     "mean": 2.36
+    },
+    "digit_share_of_payload_chars": 0.5771
+   },
+   "control_text": {
+    "time_sync_CET": {
+     "share_of_control_frames": 0.893,
+     "mean_frame_bytes": 71.0,
+     "mean_payload_bytes": 24.0
+    },
+    "ping_pong": {
+     "share_of_control_frames": 0.1049,
+     "mean_frame_bytes": 36.0,
+     "mean_payload_bytes": 6.0
+    },
+    "remote_mgmt_RM1": {
+     "share_of_control_frames": 0.0021,
+     "mean_frame_bytes": 113.3,
+     "mean_payload_bytes": 51.1
+    }
+   },
+   "repeats": {
+    "TXT": {
+     "messages": 6732,
+     "same_payload_as_previous_from_origin_share": 0.0422,
+     "payload_seen_before_share": 0.1352,
+     "distinct_payloads": 5822
+    },
+    "TXT_ACK": {
+     "messages": 407,
+     "same_payload_as_previous_from_origin_share": 0.0885,
+     "payload_seen_before_share": 0.1499,
+     "distinct_payloads": 346
+    },
+    "CTRL": {
+     "messages": 9439,
+     "same_payload_as_previous_from_origin_share": 0.1047,
+     "payload_seen_before_share": 0.1062,
+     "distinct_payloads": 8437
+    },
+    "POS": {
+     "messages": 17974,
+     "same_payload_as_previous_from_origin_share": 0.2913,
+     "payload_seen_before_share": 0.4499,
+     "distinct_payloads": 9888
+    },
+    "HEY": {
+     "messages": 35939,
+     "same_payload_as_previous_from_origin_share": 0.0354,
+     "payload_seen_before_share": 0.102,
+     "distinct_payloads": 32274
+    },
+    "AT_OTHER": {
+     "messages": 55,
+     "same_payload_as_previous_from_origin_share": 0.0182,
+     "payload_seen_before_share": 0.0182,
+     "distinct_payloads": 54
+    }
+   }
+  },
+  "MH/events": {
+   "frames": 613570,
+   "malformed_lines": 3435,
+   "rx_error_lines": 198192,
+   "overall": {
+    "frames": 613570,
+    "length_bytes": {
+     "n": 613570,
+     "min": 0,
+     "p50": 81,
+     "p90": 133,
+     "p99": 164,
+     "max": 229,
+     "mean": 79.93
+    },
+    "bytes_total": 49044330,
+    "bytes_share": 1.0,
+    "airtime_s_total": 555532.7,
+    "airtime_share": 1.0,
+    "airtime_s_mean_per_frame": 0.9054,
+    "length_matches_reconstruction": 0.987,
+    "breakdown_mean_bytes": {
+     "header_type_id_flags": 6,
+     "separators": 4,
+     "trailer_hw_mod_fcs_fw_lh": 7,
+     "path": 24.72,
+     "dest": 1.3,
+     "payload": 37.32
+    },
+    "breakdown_share_of_frame": {
+     "header_type_id_flags": 0.0754,
+     "separators": 0.0503,
+     "trailer_hw_mod_fcs_fw_lh": 0.088,
+     "path": 0.3106,
+     "dest": 0.0163,
+     "payload": 0.4689
+    },
+    "breakdown_mean_frame_bytes": 79.59,
+    "fixed_bytes_per_frame": 17,
+    "non_payload_share": 0.5311,
+    "path_dest_trailer_share": 0.4055,
+    "path_calls": {
+     "n": 523402,
+     "min": 1,
+     "p50": 3,
+     "p90": 5,
+     "p99": 6,
+     "max": 8,
+     "mean": 3.17
+    },
+    "path_bytes": {
+     "n": 523402,
+     "min": 7,
+     "p50": 28,
+     "p90": 45,
+     "p99": 53,
+     "max": 78,
+     "mean": 29.03
+    },
+    "callsign_length": {
+     "n": 1661625,
+     "min": 5,
+     "p50": 9,
+     "p90": 9,
+     "p99": 9,
+     "max": 9,
+     "mean": 8.46
+    },
+    "callsign_base_length": {
+     "n": 1661625,
+     "min": 4,
+     "p50": 6,
+     "p90": 6,
+     "p99": 6,
+     "max": 6,
+     "mean": 5.74
+    },
+    "callsign_length_histogram": {
+     "5": 410,
+     "6": 2787,
+     "7": 105027,
+     "8": 677384,
+     "9": 876017
+    },
+    "callsign_with_ssid_share": 0.9981,
+    "bytes_per_added_hop_mean": 9.46,
+    "path_calls_histogram": {
+     "1": 26375,
+     "2": 117547,
+     "3": 195233,
+     "4": 113087,
+     "5": 65756,
+     "6": 4722,
+     "7": 459,
+     "8": 223
+    },
+    "destination_kinds": {
+     "broadcast": 0.4651,
+     "hey": 0.434,
+     "group": 0.0882,
+     "dm": 0.0126
+    },
+    "payload_bytes": {
+     "n": 523402,
+     "min": 0,
+     "p50": 32,
+     "p90": 92,
+     "p99": 119,
+     "max": 153,
+     "mean": 43.99
+    },
+    "mean_length_by_path_calls": {
+     "1": 70.3,
+     "2": 84.4,
+     "3": 95.2,
+     "4": 87.7,
+     "5": 106.2,
+     "6": 125.3,
+     "7": 142.9,
+     "8": 161.7
+    },
+    "mean_payload_by_path_calls": {
+     "1": 43.3,
+     "2": 47.7,
+     "3": 49.4,
+     "4": 32.3,
+     "5": 41.2,
+     "6": 49.0,
+     "7": 57.3,
+     "8": 66.4
+    },
+    "frames_by_path_calls": {
+     "1": 26375,
+     "2": 117547,
+     "3": 195233,
+     "4": 113087,
+     "5": 65756,
+     "6": 4722,
+     "7": 459,
+     "8": 223
+    }
+   },
+   "by_kind": {
+    "TXT": {
+     "frames": 56532,
+     "length_bytes": {
+      "n": 56532,
+      "min": 29,
+      "p50": 95,
+      "p90": 160,
+      "p99": 216,
+      "max": 229,
+      "mean": 103.47
+     },
+     "bytes_total": 5849553,
+     "bytes_share": 0.1193,
+     "airtime_s_total": 62915.2,
+     "airtime_share": 0.1133,
+     "airtime_s_mean_per_frame": 1.1129,
+     "length_matches_reconstruction": 0.8974,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.6,
+      "dest": 2.97,
+      "payload": 49.95
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0585,
+      "separators": 0.039,
+      "trailer_hw_mod_fcs_fw_lh": 0.0683,
+      "path": 0.318,
+      "dest": 0.0289,
+      "payload": 0.4872
+     },
+     "breakdown_mean_frame_bytes": 102.52,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.5128,
+     "path_dest_trailer_share": 0.4152,
+     "path_calls": {
+      "n": 56532,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 6,
+      "max": 7,
+      "mean": 3.54
+     },
+     "path_bytes": {
+      "n": 56532,
+      "min": 8,
+      "p50": 29,
+      "p90": 47,
+      "p99": 57,
+      "max": 65,
+      "mean": 32.41
+     },
+     "callsign_length": {
+      "n": 200358,
+      "min": 5,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.43
+     },
+     "callsign_base_length": {
+      "n": 200358,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.71
+     },
+     "callsign_length_histogram": {
+      "5": 55,
+      "6": 166,
+      "7": 14130,
+      "8": 86088,
+      "9": 99919
+     },
+     "callsign_with_ssid_share": 0.999,
+     "bytes_per_added_hop_mean": 9.43,
+     "path_calls_histogram": {
+      "1": 717,
+      "2": 11467,
+      "3": 16997,
+      "4": 14321,
+      "5": 9749,
+      "6": 3280,
+      "7": 1
+     },
+     "destination_kinds": {
+      "group": 0.6616,
+      "broadcast": 0.2764,
+      "dm": 0.062
+     },
+     "payload_bytes": {
+      "n": 56532,
+      "min": 0,
+      "p50": 42,
+      "p90": 104,
+      "p99": 148,
+      "max": 153,
+      "mean": 50.43
+     },
+     "mean_length_by_path_calls": {
+      "1": 86.7,
+      "2": 84.9,
+      "3": 96.3,
+      "4": 109.6,
+      "5": 122.0,
+      "6": 127.4,
+      "7": 116.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 55.6,
+      "2": 46.3,
+      "3": 48.8,
+      "4": 52.3,
+      "5": 54.8,
+      "6": 50.7,
+      "7": 34.0
+     },
+     "frames_by_path_calls": {
+      "1": 717,
+      "2": 11467,
+      "3": 16997,
+      "4": 14321,
+      "5": 9749,
+      "6": 3280,
+      "7": 1
+     }
+    },
+    "TXT_ACK": {
+     "frames": 2992,
+     "length_bytes": {
+      "n": 2992,
+      "min": 49,
+      "p50": 74,
+      "p90": 89,
+      "p99": 98,
+      "max": 100,
+      "mean": 72.91
+     },
+     "bytes_total": 218157,
+     "bytes_share": 0.0044,
+     "airtime_s_total": 2518.0,
+     "airtime_share": 0.0045,
+     "airtime_s_mean_per_frame": 0.8416,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 31.47,
+      "dest": 8.45,
+      "payload": 16.0
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0823,
+      "separators": 0.0549,
+      "trailer_hw_mod_fcs_fw_lh": 0.096,
+      "path": 0.4316,
+      "dest": 0.1159,
+      "payload": 0.2194
+     },
+     "breakdown_mean_frame_bytes": 72.91,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.7806,
+     "path_dest_trailer_share": 0.6434,
+     "path_calls": {
+      "n": 2992,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.43
+     },
+     "path_bytes": {
+      "n": 2992,
+      "min": 8,
+      "p50": 33,
+      "p90": 47,
+      "p99": 56,
+      "max": 58,
+      "mean": 31.47
+     },
+     "callsign_length": {
+      "n": 10268,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.46
+     },
+     "callsign_base_length": {
+      "n": 10268,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.69
+     },
+     "callsign_length_histogram": {
+      "5": 13,
+      "7": 824,
+      "8": 3842,
+      "9": 5589
+     },
+     "callsign_with_ssid_share": 0.9987,
+     "bytes_per_added_hop_mean": 9.46,
+     "path_calls_histogram": {
+      "1": 200,
+      "2": 734,
+      "3": 550,
+      "4": 696,
+      "5": 706,
+      "6": 106
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 2992,
+      "min": 16,
+      "p50": 16,
+      "p90": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16.0
+     },
+     "mean_length_by_path_calls": {
+      "1": 50.9,
+      "2": 60.3,
+      "3": 68.9,
+      "4": 77.8,
+      "5": 87.0,
+      "6": 96.4
+     },
+     "mean_payload_by_path_calls": {
+      "1": 16.0,
+      "2": 16.0,
+      "3": 16.0,
+      "4": 16.0,
+      "5": 16.0,
+      "6": 16.0
+     },
+     "frames_by_path_calls": {
+      "1": 200,
+      "2": 734,
+      "3": 550,
+      "4": 696,
+      "5": 706,
+      "6": 106
+     }
+    },
+    "CTRL": {
+     "frames": 80684,
+     "length_bytes": {
+      "n": 80684,
+      "min": 36,
+      "p50": 70,
+      "p90": 80,
+      "p99": 81,
+      "max": 177,
+      "mean": 69.97
+     },
+     "bytes_total": 5645233,
+     "bytes_share": 0.1151,
+     "airtime_s_total": 65730.7,
+     "airtime_share": 0.1183,
+     "airtime_s_mean_per_frame": 0.8147,
+     "length_matches_reconstruction": 0.9994,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 29.57,
+      "dest": 1.33,
+      "payload": 22.06
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0858,
+      "separators": 0.0572,
+      "trailer_hw_mod_fcs_fw_lh": 0.1,
+      "path": 0.4227,
+      "dest": 0.0191,
+      "payload": 0.3153
+     },
+     "breakdown_mean_frame_bytes": 69.97,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6847,
+     "path_dest_trailer_share": 0.5418,
+     "path_calls": {
+      "n": 80684,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 4,
+      "max": 6,
+      "mean": 3.19
+     },
+     "path_bytes": {
+      "n": 80684,
+      "min": 8,
+      "p50": 29,
+      "p90": 38,
+      "p99": 39,
+      "max": 56,
+      "mean": 29.57
+     },
+     "callsign_length": {
+      "n": 257025,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.6
+     },
+     "callsign_base_length": {
+      "n": 257025,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.81
+     },
+     "callsign_length_histogram": {
+      "5": 13,
+      "6": 7,
+      "7": 16110,
+      "8": 71277,
+      "9": 169618
+     },
+     "callsign_with_ssid_share": 0.9999,
+     "bytes_per_added_hop_mean": 9.6,
+     "path_calls_histogram": {
+      "1": 830,
+      "2": 16479,
+      "3": 30336,
+      "4": 32967,
+      "5": 71,
+      "6": 1
+     },
+     "destination_kinds": {
+      "broadcast": 0.8901,
+      "group": 0.1089,
+      "dm": 0.001
+     },
+     "payload_bytes": {
+      "n": 80684,
+      "min": 6,
+      "p50": 24,
+      "p90": 24,
+      "p99": 24,
+      "max": 106,
+      "mean": 22.06
+     },
+     "mean_length_by_path_calls": {
+      "1": 36.0,
+      "2": 56.1,
+      "3": 68.9,
+      "4": 78.7,
+      "5": 90.9,
+      "6": 118.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 6.0,
+      "2": 18.6,
+      "3": 22.9,
+      "4": 23.5,
+      "5": 20.9,
+      "6": 36.0
+     },
+     "frames_by_path_calls": {
+      "1": 830,
+      "2": 16479,
+      "3": 30336,
+      "4": 32967,
+      "5": 71,
+      "6": 1
+     }
+    },
+    "POS": {
+     "frames": 156017,
+     "length_bytes": {
+      "n": 156017,
+      "min": 47,
+      "p50": 121,
+      "p90": 151,
+      "p99": 163,
+      "max": 173,
+      "mean": 120.72
+     },
+     "bytes_total": 18834198,
+     "bytes_share": 0.384,
+     "airtime_s_total": 197618.0,
+     "airtime_share": 0.3557,
+     "airtime_s_mean_per_frame": 1.2666,
+     "length_matches_reconstruction": 0.9892,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 22.92,
+      "dest": 1.0,
+      "payload": 80.05
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0496,
+      "separators": 0.0331,
+      "trailer_hw_mod_fcs_fw_lh": 0.0579,
+      "path": 0.1895,
+      "dest": 0.0083,
+      "payload": 0.6617
+     },
+     "breakdown_mean_frame_bytes": 120.98,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3383,
+     "path_dest_trailer_share": 0.2556,
+     "path_calls": {
+      "n": 156017,
+      "min": 1,
+      "p50": 3,
+      "p90": 3,
+      "p99": 4,
+      "max": 5,
+      "mean": 2.52
+     },
+     "path_bytes": {
+      "n": 156017,
+      "min": 7,
+      "p50": 26,
+      "p90": 28,
+      "p99": 36,
+      "max": 44,
+      "mean": 22.89
+     },
+     "callsign_length": {
+      "n": 393841,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.46
+     },
+     "callsign_base_length": {
+      "n": 393841,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.78
+     },
+     "callsign_length_histogram": {
+      "5": 99,
+      "6": 179,
+      "7": 21624,
+      "8": 166961,
+      "9": 204978
+     },
+     "callsign_with_ssid_share": 0.9993,
+     "bytes_per_added_hop_mean": 9.46,
+     "path_calls_histogram": {
+      "1": 12633,
+      "2": 51046,
+      "3": 90239,
+      "4": 2096,
+      "5": 3
+     },
+     "destination_kinds": {
+      "broadcast": 1.0
+     },
+     "payload_bytes": {
+      "n": 156017,
+      "min": 22,
+      "p50": 83,
+      "p90": 108,
+      "p99": 118,
+      "max": 128,
+      "mean": 79.82
+     },
+     "mean_length_by_path_calls": {
+      "1": 110.0,
+      "2": 120.2,
+      "3": 121.8,
+      "4": 153.4,
+      "5": 94.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 83.4,
+      "2": 84.1,
+      "3": 76.5,
+      "4": 99.0,
+      "5": 33.0
+     },
+     "frames_by_path_calls": {
+      "1": 12633,
+      "2": 51046,
+      "3": 90239,
+      "4": 2096,
+      "5": 3
+     }
+    },
+    "HEY": {
+     "frames": 227159,
+     "length_bytes": {
+      "n": 227159,
+      "min": 26,
+      "p50": 82,
+      "p90": 105,
+      "p99": 111,
+      "max": 169,
+      "mean": 76.66
+     },
+     "bytes_total": 17413134,
+     "bytes_share": 0.355,
+     "airtime_s_total": 198476.8,
+     "airtime_share": 0.3573,
+     "airtime_s_mean_per_frame": 0.8737,
+     "length_matches_reconstruction": 0.9984,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.18,
+      "dest": 1.53,
+      "payload": 25.94
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0783,
+      "separators": 0.0522,
+      "trailer_hw_mod_fcs_fw_lh": 0.0913,
+      "path": 0.4198,
+      "dest": 0.02,
+      "payload": 0.3384
+     },
+     "breakdown_mean_frame_bytes": 76.65,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6616,
+     "path_dest_trailer_share": 0.5311,
+     "path_calls": {
+      "n": 227159,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 5,
+      "max": 8,
+      "mean": 3.52
+     },
+     "path_bytes": {
+      "n": 227159,
+      "min": 7,
+      "p50": 34,
+      "p90": 47,
+      "p99": 49,
+      "max": 78,
+      "mean": 32.19
+     },
+     "callsign_length": {
+      "n": 800115,
+      "min": 5,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.42
+     },
+     "callsign_base_length": {
+      "n": 800115,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.71
+     },
+     "callsign_length_histogram": {
+      "5": 230,
+      "6": 2435,
+      "7": 52339,
+      "8": 349205,
+      "9": 395906
+     },
+     "callsign_with_ssid_share": 0.9967,
+     "bytes_per_added_hop_mean": 9.42,
+     "path_calls_histogram": {
+      "1": 11977,
+      "2": 37821,
+      "3": 57111,
+      "4": 63007,
+      "5": 55227,
+      "6": 1335,
+      "7": 458,
+      "8": 223
+     },
+     "destination_kinds": {
+      "hey": 1.0
+     },
+     "payload_bytes": {
+      "n": 227159,
+      "min": 1,
+      "p50": 27,
+      "p90": 40,
+      "p99": 45,
+      "max": 73,
+      "mean": 25.94
+     },
+     "mean_length_by_path_calls": {
+      "1": 30.1,
+      "2": 48.8,
+      "3": 67.1,
+      "4": 85.4,
+      "5": 103.7,
+      "6": 122.5,
+      "7": 143.0,
+      "8": 161.7
+     },
+     "mean_payload_by_path_calls": {
+      "1": 3.1,
+      "2": 12.3,
+      "3": 21.2,
+      "4": 30.3,
+      "5": 39.2,
+      "6": 47.5,
+      "7": 57.4,
+      "8": 66.4
+     },
+     "frames_by_path_calls": {
+      "1": 11977,
+      "2": 37821,
+      "3": 57111,
+      "4": 63007,
+      "5": 55227,
+      "6": 1335,
+      "7": 458,
+      "8": 223
+     }
+    },
+    "AT_OTHER": {
+     "frames": 18,
+     "length_bytes": {
+      "n": 18,
+      "min": 45,
+      "p50": 134,
+      "p90": 136,
+      "p99": 136,
+      "max": 136,
+      "mean": 107.22
+     },
+     "bytes_total": 1930,
+     "bytes_share": 0.0,
+     "airtime_s_total": 20.6,
+     "airtime_share": 0.0,
+     "airtime_s_mean_per_frame": 1.1462,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 8.39,
+      "dest": 2.0,
+      "payload": 79.83
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.056,
+      "separators": 0.0373,
+      "trailer_hw_mod_fcs_fw_lh": 0.0653,
+      "path": 0.0782,
+      "dest": 0.0187,
+      "payload": 0.7446
+     },
+     "breakdown_mean_frame_bytes": 107.22,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.2554,
+     "path_dest_trailer_share": 0.1622,
+     "path_calls": {
+      "n": 18,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "max": 1,
+      "mean": 1.0
+     },
+     "path_bytes": {
+      "n": 18,
+      "min": 8,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.39
+     },
+     "callsign_length": {
+      "n": 18,
+      "min": 8,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.39
+     },
+     "callsign_base_length": {
+      "n": 18,
+      "min": 6,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 6.0
+     },
+     "callsign_length_histogram": {
+      "8": 11,
+      "9": 7
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.39,
+     "path_calls_histogram": {
+      "1": 18
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 18,
+      "min": 17,
+      "p50": 107,
+      "p90": 109,
+      "p99": 109,
+      "max": 109,
+      "mean": 79.83
+     },
+     "mean_length_by_path_calls": {
+      "1": 107.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 79.8
+     },
+     "frames_by_path_calls": {
+      "1": 18
+     }
+    },
+    "ACK": {
+     "frames": 90093,
+     "length_bytes": {
+      "n": 90093,
+      "min": 12,
+      "p50": 12,
+      "p90": 12,
+      "p99": 12,
+      "max": 12,
+      "mean": 12.0
+     },
+     "bytes_total": 1081116,
+     "bytes_share": 0.022,
+     "airtime_s_total": 28230.1,
+     "airtime_share": 0.0508,
+     "airtime_s_mean_per_frame": 0.3133,
+     "length_matches_reconstruction": 1.0
+    },
+    "BAD": {
+     "frames": 75,
+     "length_bytes": {
+      "n": 75,
+      "min": 0,
+      "p50": 12,
+      "p90": 12,
+      "p99": 152,
+      "max": 152,
+      "mean": 13.45
+     },
+     "bytes_total": 1009,
+     "bytes_share": 0.0,
+     "airtime_s_total": 23.3,
+     "airtime_share": 0.0,
+     "airtime_s_mean_per_frame": 0.3101,
+     "length_matches_reconstruction": 0.0
+    },
+    "TEXT_ALL": {
+     "frames": 140208,
+     "length_bytes": {
+      "n": 140208,
+      "min": 29,
+      "p50": 78,
+      "p90": 125,
+      "p99": 206,
+      "max": 229,
+      "mean": 83.54
+     },
+     "bytes_total": 11712943,
+     "bytes_share": 0.2388,
+     "airtime_s_total": 131163.8,
+     "airtime_share": 0.2361,
+     "airtime_s_mean_per_frame": 0.9355,
+     "length_matches_reconstruction": 0.9583,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 30.76,
+      "dest": 2.11,
+      "payload": 32.46
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0729,
+      "separators": 0.0486,
+      "trailer_hw_mod_fcs_fw_lh": 0.085,
+      "path": 0.3736,
+      "dest": 0.0256,
+      "payload": 0.3943
+     },
+     "breakdown_mean_frame_bytes": 82.32,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6057,
+     "path_dest_trailer_share": 0.4843,
+     "path_calls": {
+      "n": 140208,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 6,
+      "max": 7,
+      "mean": 3.34
+     },
+     "path_bytes": {
+      "n": 140208,
+      "min": 8,
+      "p50": 29,
+      "p90": 39,
+      "p99": 56,
+      "max": 65,
+      "mean": 30.76
+     },
+     "callsign_length": {
+      "n": 467651,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.52
+     },
+     "callsign_base_length": {
+      "n": 467651,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.76
+     },
+     "callsign_length_histogram": {
+      "5": 81,
+      "6": 173,
+      "7": 31064,
+      "8": 161207,
+      "9": 275126
+     },
+     "callsign_with_ssid_share": 0.9995,
+     "bytes_per_added_hop_mean": 9.52,
+     "path_calls_histogram": {
+      "1": 1747,
+      "2": 28680,
+      "3": 47883,
+      "4": 47984,
+      "5": 10526,
+      "6": 3387,
+      "7": 1
+     },
+     "destination_kinds": {
+      "broadcast": 0.6237,
+      "group": 0.3294,
+      "dm": 0.0469
+     },
+     "payload_bytes": {
+      "n": 140208,
+      "min": 0,
+      "p50": 24,
+      "p90": 71,
+      "p99": 145,
+      "max": 153,
+      "mean": 33.37
+     },
+     "mean_length_by_path_calls": {
+      "1": 58.5,
+      "2": 67.7,
+      "3": 78.6,
+      "4": 87.9,
+      "5": 119.5,
+      "6": 126.4,
+      "7": 116.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 27.5,
+      "2": 29.6,
+      "3": 32.0,
+      "4": 32.0,
+      "5": 52.0,
+      "6": 49.6,
+      "7": 34.0
+     },
+     "frames_by_path_calls": {
+      "1": 1747,
+      "2": 28680,
+      "3": 47883,
+      "4": 47984,
+      "5": 10526,
+      "6": 3387,
+      "7": 1
+     }
+    }
+   },
+   "modulation_country_share": {
+    "8/8": 0.9977,
+    "0/8": 0.0023
+   },
+   "firmware_version_share": {
+    "35": 0.5721,
+    "40": 0.2893,
+    "0": 0.1384,
+    "34": 0.0002,
+    "212": 0.0,
+    "72": 0.0
+   }
+  },
+  "MH/messages": {
+   "frames": 119986,
+   "malformed_lines": 0,
+   "rx_error_lines": 0,
+   "overall": {
+    "frames": 119986,
+    "length_bytes": {
+     "n": 119986,
+     "min": 0,
+     "p50": 83,
+     "p90": 133,
+     "p99": 163,
+     "max": 228,
+     "mean": 83.32
+    },
+    "bytes_total": 9997124,
+    "bytes_share": 1.0,
+    "airtime_s_total": 112057.4,
+    "airtime_share": 1.0,
+    "airtime_s_mean_per_frame": 0.9339,
+    "length_matches_reconstruction": 0.9785,
+    "breakdown_mean_bytes": {
+     "header_type_id_flags": 6,
+     "separators": 4,
+     "trailer_hw_mod_fcs_fw_lh": 7,
+     "path": 23.48,
+     "dest": 1.39,
+     "payload": 41.17
+    },
+    "breakdown_share_of_frame": {
+     "header_type_id_flags": 0.0725,
+     "separators": 0.0484,
+     "trailer_hw_mod_fcs_fw_lh": 0.0846,
+     "path": 0.2838,
+     "dest": 0.0168,
+     "payload": 0.4977
+    },
+    "breakdown_mean_frame_bytes": 82.73,
+    "fixed_bytes_per_frame": 17,
+    "non_payload_share": 0.5023,
+    "path_dest_trailer_share": 0.3815,
+    "path_calls": {
+     "n": 112612,
+     "min": 1,
+     "p50": 3,
+     "p90": 4,
+     "p99": 5,
+     "max": 8,
+     "mean": 2.77
+    },
+    "path_bytes": {
+     "n": 112612,
+     "min": 7,
+     "p50": 27,
+     "p90": 38,
+     "p99": 48,
+     "max": 77,
+     "mean": 25.08
+    },
+    "callsign_length": {
+     "n": 312493,
+     "min": 5,
+     "p50": 8,
+     "p90": 9,
+     "p99": 9,
+     "max": 9,
+     "mean": 8.4
+    },
+    "callsign_base_length": {
+     "n": 312493,
+     "min": 4,
+     "p50": 6,
+     "p90": 6,
+     "p99": 6,
+     "max": 6,
+     "mean": 5.63
+    },
+    "callsign_length_histogram": {
+     "5": 226,
+     "6": 291,
+     "7": 23294,
+     "8": 139629,
+     "9": 149053
+    },
+    "callsign_with_ssid_share": 0.9984,
+    "bytes_per_added_hop_mean": 9.4,
+    "path_calls_histogram": {
+     "1": 14435,
+     "2": 31264,
+     "3": 42487,
+     "4": 14669,
+     "5": 9206,
+     "6": 507,
+     "7": 31,
+     "8": 13
+    },
+    "destination_kinds": {
+     "broadcast": 0.4913,
+     "hey": 0.4299,
+     "group": 0.066,
+     "dm": 0.0128
+    },
+    "payload_bytes": {
+     "n": 112612,
+     "min": 0,
+     "p50": 33,
+     "p90": 90,
+     "p99": 118,
+     "max": 152,
+     "mean": 44.26
+    },
+    "mean_length_by_path_calls": {
+     "1": 65.5,
+     "2": 78.7,
+     "3": 98.2,
+     "4": 87.6,
+     "5": 106.0,
+     "6": 122.7,
+     "7": 142.9,
+     "8": 160.3
+    },
+    "mean_payload_by_path_calls": {
+     "1": 38.6,
+     "2": 42.2,
+     "3": 52.6,
+     "4": 32.1,
+     "5": 40.8,
+     "6": 44.9,
+     "7": 57.2,
+     "8": 65.8
+    },
+    "frames_by_path_calls": {
+     "1": 14435,
+     "2": 31264,
+     "3": 42487,
+     "4": 14669,
+     "5": 9206,
+     "6": 507,
+     "7": 31,
+     "8": 13
+    }
+   },
+   "by_kind": {
+    "TXT": {
+     "frames": 9328,
+     "length_bytes": {
+      "n": 9328,
+      "min": 35,
+      "p50": 91,
+      "p90": 155,
+      "p99": 208,
+      "max": 228,
+      "mean": 99.84
+     },
+     "bytes_total": 931295,
+     "bytes_share": 0.0932,
+     "airtime_s_total": 10079.7,
+     "airtime_share": 0.09,
+     "airtime_s_mean_per_frame": 1.0806,
+     "length_matches_reconstruction": 0.7808,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 26.79,
+      "dest": 3.3,
+      "payload": 48.37
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0629,
+      "separators": 0.0419,
+      "trailer_hw_mod_fcs_fw_lh": 0.0733,
+      "path": 0.2807,
+      "dest": 0.0346,
+      "payload": 0.5067
+     },
+     "breakdown_mean_frame_bytes": 95.45,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.4933,
+     "path_dest_trailer_share": 0.3885,
+     "path_calls": {
+      "n": 9328,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.03
+     },
+     "path_bytes": {
+      "n": 9328,
+      "min": 8,
+      "p50": 26,
+      "p90": 46,
+      "p99": 56,
+      "max": 59,
+      "mean": 27.37
+     },
+     "callsign_length": {
+      "n": 28299,
+      "min": 5,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.35
+     },
+     "callsign_base_length": {
+      "n": 28299,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.59
+     },
+     "callsign_length_histogram": {
+      "5": 16,
+      "6": 34,
+      "7": 2364,
+      "8": 13491,
+      "9": 12394
+     },
+     "callsign_with_ssid_share": 0.9986,
+     "bytes_per_added_hop_mean": 9.35,
+     "path_calls_histogram": {
+      "1": 353,
+      "2": 3452,
+      "3": 2744,
+      "4": 1436,
+      "5": 992,
+      "6": 351
+     },
+     "destination_kinds": {
+      "group": 0.6917,
+      "broadcast": 0.2291,
+      "dm": 0.0792
+     },
+     "payload_bytes": {
+      "n": 9328,
+      "min": 0,
+      "p50": 43,
+      "p90": 100,
+      "p99": 147,
+      "max": 152,
+      "mean": 50.66
+     },
+     "mean_length_by_path_calls": {
+      "1": 85.8,
+      "2": 86.8,
+      "3": 98.8,
+      "4": 114.0,
+      "5": 124.1,
+      "6": 124.3
+     },
+     "mean_payload_by_path_calls": {
+      "1": 54.9,
+      "2": 47.9,
+      "3": 50.8,
+      "4": 55.2,
+      "5": 53.6,
+      "6": 45.4
+     },
+     "frames_by_path_calls": {
+      "1": 353,
+      "2": 3452,
+      "3": 2744,
+      "4": 1436,
+      "5": 992,
+      "6": 351
+     }
+    },
+    "TXT_ACK": {
+     "frames": 644,
+     "length_bytes": {
+      "n": 644,
+      "min": 49,
+      "p50": 77,
+      "p90": 88,
+      "p99": 96,
+      "max": 99,
+      "mean": 73.6
+     },
+     "bytes_total": 47398,
+     "bytes_share": 0.0047,
+     "airtime_s_total": 545.1,
+     "airtime_share": 0.0049,
+     "airtime_s_mean_per_frame": 0.8465,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 32.27,
+      "dest": 8.32,
+      "payload": 16.0
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0815,
+      "separators": 0.0543,
+      "trailer_hw_mod_fcs_fw_lh": 0.0951,
+      "path": 0.4385,
+      "dest": 0.1131,
+      "payload": 0.2174
+     },
+     "breakdown_mean_frame_bytes": 73.6,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.7826,
+     "path_dest_trailer_share": 0.6467,
+     "path_calls": {
+      "n": 644,
+      "min": 1,
+      "p50": 4,
+      "p90": 5,
+      "p99": 6,
+      "max": 6,
+      "mean": 3.53
+     },
+     "path_bytes": {
+      "n": 644,
+      "min": 8,
+      "p50": 36,
+      "p90": 47,
+      "p99": 56,
+      "max": 57,
+      "mean": 32.27
+     },
+     "callsign_length": {
+      "n": 2271,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.44
+     },
+     "callsign_base_length": {
+      "n": 2271,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.59
+     },
+     "callsign_length_histogram": {
+      "5": 9,
+      "7": 195,
+      "8": 855,
+      "9": 1212
+     },
+     "callsign_with_ssid_share": 0.996,
+     "bytes_per_added_hop_mean": 9.44,
+     "path_calls_histogram": {
+      "1": 67,
+      "2": 100,
+      "3": 109,
+      "4": 183,
+      "5": 165,
+      "6": 20
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 644,
+      "min": 16,
+      "p50": 16,
+      "p90": 16,
+      "p99": 16,
+      "max": 16,
+      "mean": 16.0
+     },
+     "mean_length_by_path_calls": {
+      "1": 50.9,
+      "2": 59.4,
+      "3": 69.0,
+      "4": 78.1,
+      "5": 86.9,
+      "6": 95.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 16.0,
+      "2": 16.0,
+      "3": 16.0,
+      "4": 16.0,
+      "5": 16.0,
+      "6": 16.0
+     },
+     "frames_by_path_calls": {
+      "1": 67,
+      "2": 100,
+      "3": 109,
+      "4": 183,
+      "5": 165,
+      "6": 20
+     }
+    },
+    "CTRL": {
+     "frames": 12325,
+     "length_bytes": {
+      "n": 12325,
+      "min": 36,
+      "p50": 69,
+      "p90": 79,
+      "p99": 81,
+      "max": 167,
+      "mean": 67.17
+     },
+     "bytes_total": 827917,
+     "bytes_share": 0.0828,
+     "airtime_s_total": 9718.0,
+     "airtime_share": 0.0867,
+     "airtime_s_mean_per_frame": 0.7885,
+     "length_matches_reconstruction": 0.9999,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 26.26,
+      "dest": 1.26,
+      "payload": 22.65
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0893,
+      "separators": 0.0595,
+      "trailer_hw_mod_fcs_fw_lh": 0.1042,
+      "path": 0.3909,
+      "dest": 0.0188,
+      "payload": 0.3372
+     },
+     "breakdown_mean_frame_bytes": 67.17,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6628,
+     "path_dest_trailer_share": 0.5139,
+     "path_calls": {
+      "n": 12325,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 4,
+      "max": 5,
+      "mean": 2.84
+     },
+     "path_bytes": {
+      "n": 12325,
+      "min": 8,
+      "p50": 27,
+      "p90": 37,
+      "p99": 39,
+      "max": 49,
+      "mean": 26.26
+     },
+     "callsign_length": {
+      "n": 35057,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.58
+     },
+     "callsign_base_length": {
+      "n": 35057,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.74
+     },
+     "callsign_length_histogram": {
+      "5": 12,
+      "7": 1730,
+      "8": 11124,
+      "9": 22191
+     },
+     "callsign_with_ssid_share": 0.9997,
+     "bytes_per_added_hop_mean": 9.58,
+     "path_calls_histogram": {
+      "1": 201,
+      "2": 4477,
+      "3": 4696,
+      "4": 2941,
+      "5": 10
+     },
+     "destination_kinds": {
+      "broadcast": 0.9172,
+      "group": 0.0793,
+      "dm": 0.0035
+     },
+     "payload_bytes": {
+      "n": 12325,
+      "min": 6,
+      "p50": 24,
+      "p90": 24,
+      "p99": 24,
+      "max": 106,
+      "mean": 22.65
+     },
+     "mean_length_by_path_calls": {
+      "1": 36.0,
+      "2": 58.9,
+      "3": 69.0,
+      "4": 78.9,
+      "5": 107.6
+     },
+     "mean_payload_by_path_calls": {
+      "1": 6.0,
+      "2": 22.1,
+      "3": 23.1,
+      "4": 23.8,
+      "5": 36.0
+     },
+     "frames_by_path_calls": {
+      "1": 201,
+      "2": 4477,
+      "3": 4696,
+      "4": 2941,
+      "5": 10
+     }
+    },
+    "POS": {
+     "frames": 41886,
+     "length_bytes": {
+      "n": 41886,
+      "min": 47,
+      "p50": 114,
+      "p90": 144,
+      "p99": 163,
+      "max": 173,
+      "mean": 115.32
+     },
+     "bytes_total": 4830183,
+     "bytes_share": 0.4832,
+     "airtime_s_total": 51018.9,
+     "airtime_share": 0.4553,
+     "airtime_s_mean_per_frame": 1.218,
+     "length_matches_reconstruction": 0.9876,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 21.64,
+      "dest": 1.0,
+      "payload": 75.98
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0519,
+      "separators": 0.0346,
+      "trailer_hw_mod_fcs_fw_lh": 0.0605,
+      "path": 0.1872,
+      "dest": 0.0086,
+      "payload": 0.6572
+     },
+     "breakdown_mean_frame_bytes": 115.62,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.3428,
+     "path_dest_trailer_share": 0.2563,
+     "path_calls": {
+      "n": 41886,
+      "min": 1,
+      "p50": 3,
+      "p90": 3,
+      "p99": 3,
+      "max": 5,
+      "mean": 2.4
+     },
+     "path_bytes": {
+      "n": 41886,
+      "min": 7,
+      "p50": 25,
+      "p90": 28,
+      "p99": 29,
+      "max": 44,
+      "mean": 21.55
+     },
+     "callsign_length": {
+      "n": 100642,
+      "min": 5,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.38
+     },
+     "callsign_base_length": {
+      "n": 100642,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.65
+     },
+     "callsign_length_histogram": {
+      "5": 77,
+      "6": 88,
+      "7": 7630,
+      "8": 46261,
+      "9": 46586
+     },
+     "callsign_with_ssid_share": 0.9984,
+     "bytes_per_added_hop_mean": 9.38,
+     "path_calls_histogram": {
+      "1": 6592,
+      "2": 12017,
+      "3": 23093,
+      "4": 183,
+      "5": 1
+     },
+     "destination_kinds": {
+      "broadcast": 1.0
+     },
+     "payload_bytes": {
+      "n": 41886,
+      "min": 22,
+      "p50": 76,
+      "p90": 106,
+      "p99": 119,
+      "max": 128,
+      "mean": 75.76
+     },
+     "mean_length_by_path_calls": {
+      "1": 104.1,
+      "2": 111.8,
+      "3": 120.2,
+      "4": 138.8,
+      "5": 94.0
+     },
+     "mean_payload_by_path_calls": {
+      "1": 77.6,
+      "2": 76.0,
+      "3": 75.0,
+      "4": 84.9,
+      "5": 33.0
+     },
+     "frames_by_path_calls": {
+      "1": 6592,
+      "2": 12017,
+      "3": 23093,
+      "4": 183,
+      "5": 1
+     }
+    },
+    "HEY": {
+     "frames": 48411,
+     "length_bytes": {
+      "n": 48411,
+      "min": 26,
+      "p50": 67,
+      "p90": 104,
+      "p99": 109,
+      "max": 166,
+      "mean": 67.55
+     },
+     "bytes_total": 3269925,
+     "bytes_share": 0.3271,
+     "airtime_s_total": 38364.6,
+     "airtime_share": 0.3424,
+     "airtime_s_mean_per_frame": 0.7925,
+     "length_matches_reconstruction": 0.9998,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 27.31,
+      "dest": 1.6,
+      "payload": 21.64
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0888,
+      "separators": 0.0592,
+      "trailer_hw_mod_fcs_fw_lh": 0.1036,
+      "path": 0.4043,
+      "dest": 0.0236,
+      "payload": 0.3204
+     },
+     "breakdown_mean_frame_bytes": 67.55,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.6796,
+     "path_dest_trailer_share": 0.5316,
+     "path_calls": {
+      "n": 48411,
+      "min": 1,
+      "p50": 3,
+      "p90": 5,
+      "p99": 5,
+      "max": 8,
+      "mean": 3.02
+     },
+     "path_bytes": {
+      "n": 48411,
+      "min": 7,
+      "p50": 27,
+      "p90": 46,
+      "p99": 48,
+      "max": 77,
+      "mean": 27.31
+     },
+     "callsign_length": {
+      "n": 146206,
+      "min": 5,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.37
+     },
+     "callsign_base_length": {
+      "n": 146206,
+      "min": 5,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.6
+     },
+     "callsign_length_histogram": {
+      "5": 112,
+      "6": 169,
+      "7": 11375,
+      "8": 67887,
+      "9": 66663
+     },
+     "callsign_with_ssid_share": 0.9981,
+     "bytes_per_added_hop_mean": 9.37,
+     "path_calls_histogram": {
+      "1": 7204,
+      "2": 11218,
+      "3": 11845,
+      "4": 9926,
+      "5": 8038,
+      "6": 136,
+      "7": 31,
+      "8": 13
+     },
+     "destination_kinds": {
+      "hey": 1.0
+     },
+     "payload_bytes": {
+      "n": 48411,
+      "min": 1,
+      "p50": 22,
+      "p90": 39,
+      "p99": 44,
+      "max": 70,
+      "mean": 21.64
+     },
+     "mean_length_by_path_calls": {
+      "1": 30.0,
+      "2": 48.9,
+      "3": 67.2,
+      "4": 85.5,
+      "5": 104.2,
+      "6": 122.7,
+      "7": 142.9,
+      "8": 160.3
+     },
+     "mean_payload_by_path_calls": {
+      "1": 3.1,
+      "2": 12.4,
+      "3": 21.4,
+      "4": 30.6,
+      "5": 39.8,
+      "6": 47.7,
+      "7": 57.2,
+      "8": 65.8
+     },
+     "frames_by_path_calls": {
+      "1": 7204,
+      "2": 11218,
+      "3": 11845,
+      "4": 9926,
+      "5": 8038,
+      "6": 136,
+      "7": 31,
+      "8": 13
+     }
+    },
+    "AT_OTHER": {
+     "frames": 18,
+     "length_bytes": {
+      "n": 18,
+      "min": 45,
+      "p50": 134,
+      "p90": 136,
+      "p99": 136,
+      "max": 136,
+      "mean": 107.22
+     },
+     "bytes_total": 1930,
+     "bytes_share": 0.0002,
+     "airtime_s_total": 20.6,
+     "airtime_share": 0.0002,
+     "airtime_s_mean_per_frame": 1.1462,
+     "length_matches_reconstruction": 1.0,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 8.39,
+      "dest": 2.0,
+      "payload": 79.83
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.056,
+      "separators": 0.0373,
+      "trailer_hw_mod_fcs_fw_lh": 0.0653,
+      "path": 0.0782,
+      "dest": 0.0187,
+      "payload": 0.7446
+     },
+     "breakdown_mean_frame_bytes": 107.22,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.2554,
+     "path_dest_trailer_share": 0.1622,
+     "path_calls": {
+      "n": 18,
+      "min": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "max": 1,
+      "mean": 1.0
+     },
+     "path_bytes": {
+      "n": 18,
+      "min": 8,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.39
+     },
+     "callsign_length": {
+      "n": 18,
+      "min": 8,
+      "p50": 8,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.39
+     },
+     "callsign_base_length": {
+      "n": 18,
+      "min": 6,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 6.0
+     },
+     "callsign_length_histogram": {
+      "8": 11,
+      "9": 7
+     },
+     "callsign_with_ssid_share": 1.0,
+     "bytes_per_added_hop_mean": 9.39,
+     "path_calls_histogram": {
+      "1": 18
+     },
+     "destination_kinds": {
+      "dm": 1.0
+     },
+     "payload_bytes": {
+      "n": 18,
+      "min": 17,
+      "p50": 107,
+      "p90": 109,
+      "p99": 109,
+      "max": 109,
+      "mean": 79.83
+     },
+     "mean_length_by_path_calls": {
+      "1": 107.2
+     },
+     "mean_payload_by_path_calls": {
+      "1": 79.8
+     },
+     "frames_by_path_calls": {
+      "1": 18
+     }
+    },
+    "ACK": {
+     "frames": 7373,
+     "length_bytes": {
+      "n": 7373,
+      "min": 12,
+      "p50": 12,
+      "p90": 12,
+      "p99": 12,
+      "max": 12,
+      "mean": 12.0
+     },
+     "bytes_total": 88476,
+     "bytes_share": 0.0089,
+     "airtime_s_total": 2310.3,
+     "airtime_share": 0.0206,
+     "airtime_s_mean_per_frame": 0.3133,
+     "length_matches_reconstruction": 1.0
+    },
+    "BAD": {
+     "frames": 1,
+     "length_bytes": {
+      "n": 1,
+      "min": 0,
+      "p50": 0,
+      "p90": 0,
+      "p99": 0,
+      "max": 0,
+      "mean": 0.0
+     },
+     "bytes_total": 0,
+     "bytes_share": 0.0,
+     "airtime_s_total": 0.2,
+     "airtime_share": 0.0,
+     "airtime_s_mean_per_frame": 0.1659,
+     "length_matches_reconstruction": 0.0
+    },
+    "TEXT_ALL": {
+     "frames": 22297,
+     "length_bytes": {
+      "n": 22297,
+      "min": 35,
+      "p50": 70,
+      "p90": 122,
+      "p99": 198,
+      "max": 228,
+      "mean": 81.02
+     },
+     "bytes_total": 1806610,
+     "bytes_share": 0.1807,
+     "airtime_s_total": 20342.9,
+     "airtime_share": 0.1815,
+     "airtime_s_mean_per_frame": 0.9124,
+     "length_matches_reconstruction": 0.9082,
+     "breakdown_mean_bytes": {
+      "header_type_id_flags": 6,
+      "separators": 4,
+      "trailer_hw_mod_fcs_fw_lh": 7,
+      "path": 26.64,
+      "dest": 2.22,
+      "payload": 31.69
+     },
+     "breakdown_share_of_frame": {
+      "header_type_id_flags": 0.0774,
+      "separators": 0.0516,
+      "trailer_hw_mod_fcs_fw_lh": 0.0903,
+      "path": 0.3435,
+      "dest": 0.0286,
+      "payload": 0.4086
+     },
+     "breakdown_mean_frame_bytes": 77.55,
+     "fixed_bytes_per_frame": 17,
+     "non_payload_share": 0.5914,
+     "path_dest_trailer_share": 0.4624,
+     "path_calls": {
+      "n": 22297,
+      "min": 1,
+      "p50": 3,
+      "p90": 4,
+      "p99": 6,
+      "max": 6,
+      "mean": 2.94
+     },
+     "path_bytes": {
+      "n": 22297,
+      "min": 8,
+      "p50": 27,
+      "p90": 38,
+      "p99": 55,
+      "max": 59,
+      "mean": 26.89
+     },
+     "callsign_length": {
+      "n": 65627,
+      "min": 5,
+      "p50": 9,
+      "p90": 9,
+      "p99": 9,
+      "max": 9,
+      "mean": 8.48
+     },
+     "callsign_base_length": {
+      "n": 65627,
+      "min": 4,
+      "p50": 6,
+      "p90": 6,
+      "p99": 6,
+      "max": 6,
+      "mean": 5.67
+     },
+     "callsign_length_histogram": {
+      "5": 37,
+      "6": 34,
+      "7": 4289,
+      "8": 25470,
+      "9": 35797
+     },
+     "callsign_with_ssid_share": 0.9991,
+     "bytes_per_added_hop_mean": 9.48,
+     "path_calls_histogram": {
+      "1": 621,
+      "2": 8029,
+      "3": 7549,
+      "4": 4560,
+      "5": 1167,
+      "6": 371
+     },
+     "destination_kinds": {
+      "broadcast": 0.6029,
+      "group": 0.3332,
+      "dm": 0.064
+     },
+     "payload_bytes": {
+      "n": 22297,
+      "min": 0,
+      "p50": 24,
+      "p90": 73,
+      "p99": 140,
+      "max": 152,
+      "mean": 34.18
+     },
+     "mean_length_by_path_calls": {
+      "1": 65.9,
+      "2": 70.9,
+      "3": 79.8,
+      "4": 90.0,
+      "5": 118.7,
+      "6": 122.8
+     },
+     "mean_payload_by_path_calls": {
+      "1": 34.9,
+      "2": 33.1,
+      "3": 33.1,
+      "4": 33.4,
+      "5": 48.1,
+      "6": 43.9
+     },
+     "frames_by_path_calls": {
+      "1": 621,
+      "2": 8029,
+      "3": 7549,
+      "4": 4560,
+      "5": 1167,
+      "6": 371
+     }
+    }
+   },
+   "modulation_country_share": {
+    "8/8": 0.9985,
+    "0/8": 0.0015
+   },
+   "firmware_version_share": {
+    "35": 0.4928,
+    "40": 0.4056,
+    "0": 0.1011,
+    "34": 0.0005,
+    "30": 0.0
+   },
+   "text_payload": {
+    "frames": 9328,
+    "payload_bytes": {
+     "n": 9328,
+     "min": 0,
+     "p50": 43,
+     "p90": 100,
+     "p99": 147,
+     "max": 152,
+     "mean": 50.66
+    },
+    "payload_chars": {
+     "n": 9328,
+     "min": 0,
+     "p50": 43,
+     "p90": 96,
+     "p99": 137,
+     "max": 150,
+     "mean": 49.45
+    },
+    "ascii_only_frame_share": 0.6653,
+    "non_ascii_frame_share": 0.3347,
+    "emoji_frame_share": 0.0809,
+    "invalid_utf8_frame_share": 0.143,
+    "non_ascii_byte_share": 0.0411,
+    "emoji_char_share": 0.0071,
+    "char_class_share": {
+     "ascii_letter": 0.6232,
+     "space": 0.1338,
+     "digit": 0.1301,
+     "ascii_punct_other": 0.0951,
+     "non_ascii_letter_or_other": 0.0107,
+     "emoji_or_symbol": 0.0071
+    },
+    "distinct_chars": 262,
+    "char_coverage": {
+     "top_16_chars_share": 0.6207,
+     "top_32_chars_share": 0.8062,
+     "top_64_chars_share": 0.9627,
+     "top_96_chars_share": 0.9951
+    },
+    "top_chars": [
+     {
+      "char": "<space>",
+      "share": 0.1338
+     },
+     {
+      "char": "e",
+      "share": 0.0691
+     },
+     {
+      "char": "n",
+      "share": 0.0483
+     },
+     {
+      "char": "a",
+      "share": 0.0402
+     },
+     {
+      "char": "i",
+      "share": 0.0369
+     },
+     {
+      "char": "r",
+      "share": 0.0333
+     },
+     {
+      "char": "t",
+      "share": 0.0327
+     },
+     {
+      "char": "0",
+      "share": 0.0319
+     },
+     {
+      "char": "s",
+      "share": 0.0292
+     },
+     {
+      "char": "h",
+      "share": 0.0265
+     },
+     {
+      "char": "o",
+      "share": 0.025
+     },
+     {
+      "char": ".",
+      "share": 0.0242
+     },
+     {
+      "char": "u",
+      "share": 0.024
+     },
+     {
+      "char": "1",
+      "share": 0.0225
+     },
+     {
+      "char": "d",
+      "share": 0.0219
+     },
+     {
+      "char": "m",
+      "share": 0.0211
+     },
+     {
+      "char": ",",
+      "share": 0.0191
+     },
+     {
+      "char": "l",
+      "share": 0.017
+     },
+     {
+      "char": "c",
+      "share": 0.0165
+     },
+     {
+      "char": "2",
+      "share": 0.0146
+     },
+     {
+      "char": "g",
+      "share": 0.0138
+     },
+     {
+      "char": "-",
+      "share": 0.0108
+     },
+     {
+      "char": "5",
+      "share": 0.0104
+     },
+     {
+      "char": "3",
+      "share": 0.0104
+     },
+     {
+      "char": "T",
+      "share": 0.0101
+     }
+    ],
+    "entropy_bits_per_char_order0": 5.507,
+    "entropy_bits_per_byte_order0": 5.62,
+    "ack_request_suffix_share": 0.0795,
+    "dm_frame_share": 0.0792,
+    "dm_ack_request_share": 0.9959
+   },
+   "position_payload": {
+    "frames": 41886,
+    "payload_parse_ok_share": 1.0,
+    "payload_bytes_mean": 75.8,
+    "head_latlon_symbol_bytes_mean": 19.0,
+    "comment_text_bytes_mean": 9.5,
+    "name_bytes_mean": 6.8,
+    "tail_bytes_mean": 40.4,
+    "share_of_payload": {
+     "head_latlon_symbol": 0.2508,
+     "comment_text": 0.1259,
+     "name": 0.0903,
+     "tail": 0.533
+    },
+    "frames_with_comment_text": 0.6697,
+    "frames_with_name": 0.6625,
+    "frames_with_tail": 0.9999,
+    "tail_bytes_when_present": {
+     "n": 41880,
+     "min": 3,
+     "p50": 40,
+     "p90": 68,
+     "p99": 88,
+     "max": 99,
+     "mean": 40.39
+    },
+    "digit_share_of_payload_chars": 0.4981,
+    "digit_share_of_tail_chars": 0.5775,
+    "tail_keys": {
+     "R": {
+      "frames_share": 0.7409,
+      "mean_bytes": 20.3,
+      "bytes_share_of_payload": 0.198
+     },
+     "A": {
+      "frames_share": 0.9714,
+      "mean_bytes": 9.0,
+      "bytes_share_of_payload": 0.1154
+     },
+     "B": {
+      "frames_share": 0.7657,
+      "mean_bytes": 6.0,
+      "bytes_share_of_payload": 0.0606
+     },
+     "T": {
+      "frames_share": 0.3107,
+      "mean_bytes": 6.9,
+      "bytes_share_of_payload": 0.0283
+     },
+     "P": {
+      "frames_share": 0.2549,
+      "mean_bytes": 8.3,
+      "bytes_share_of_payload": 0.0281
+     },
+     "H": {
+      "frames_share": 0.2735,
+      "mean_bytes": 7.0,
+      "bytes_share_of_payload": 0.0253
+     },
+     "Q": {
+      "frames_share": 0.2096,
+      "mean_bytes": 9.0,
+      "bytes_share_of_payload": 0.0249
+     },
+     "N": {
+      "frames_share": 0.5627,
+      "mean_bytes": 3.2,
+      "bytes_share_of_payload": 0.0236
+     },
+     "F": {
+      "frames_share": 0.1367,
+      "mean_bytes": 5.9,
+      "bytes_share_of_payload": 0.0106
+     },
+     "O": {
+      "frames_share": 0.1025,
+      "mean_bytes": 6.8,
+      "bytes_share_of_payload": 0.0092
+     },
+     "G": {
+      "frames_share": 0.0349,
+      "mean_bytes": 7.7,
+      "bytes_share_of_payload": 0.0036
+     },
+     "V": {
+      "frames_share": 0.0525,
+      "mean_bytes": 4.0,
+      "bytes_share_of_payload": 0.0028
+     },
+     "U": {
+      "frames_share": 0.011,
+      "mean_bytes": 7.8,
+      "bytes_share_of_payload": 0.0011
+     },
+     "I": {
+      "frames_share": 0.011,
+      "mean_bytes": 6.0,
+      "bytes_share_of_payload": 0.0009
+     },
+     "C": {
+      "frames_share": 0.0067,
+      "mean_bytes": 7.2,
+      "bytes_share_of_payload": 0.0006
+     },
+     "D": {
+      "frames_share": 0.0011,
+      "mean_bytes": 7.6,
+      "bytes_share_of_payload": 0.0001
+     },
+     "Y": {
+      "frames_share": 0.0001,
+      "mean_bytes": 4.0,
+      "bytes_share_of_payload": 0.0
+     }
+    }
+   },
+   "hey_payload": {
+    "frames": 48411,
+    "destination_share": {
+     "HG": 0.5962,
+     "H": 0.4038
+    },
+    "payload_bytes": {
+     "n": 48411,
+     "min": 1,
+     "p50": 22,
+     "p90": 39,
+     "p99": 44,
+     "max": 70,
+     "mean": 21.64
+    },
+    "signal_reports_per_frame": {
+     "n": 48411,
+     "min": 0,
+     "p50": 2,
+     "p90": 4,
+     "p99": 4,
+     "max": 7,
+     "mean": 1.82
+    },
+    "digit_share_of_payload_chars": 0.5715
+   },
+   "control_text": {
+    "time_sync_CET": {
+     "share_of_control_frames": 0.9172,
+     "mean_frame_bytes": 68.7,
+     "mean_payload_bytes": 24.0
+    },
+    "ping_pong": {
+     "share_of_control_frames": 0.0795,
+     "mean_frame_bytes": 47.4,
+     "mean_payload_bytes": 6.0
+    },
+    "remote_mgmt_RM1": {
+     "share_of_control_frames": 0.0032,
+     "mean_frame_bytes": 106.4,
+     "mean_payload_bytes": 50.1
+    }
+   },
+   "repeats": {
+    "TXT": {
+     "messages": 9328,
+     "same_payload_as_previous_from_origin_share": 0.0401,
+     "payload_seen_before_share": 0.1402,
+     "distinct_payloads": 8020
+    },
+    "TXT_ACK": {
+     "messages": 644,
+     "same_payload_as_previous_from_origin_share": 0.0963,
+     "payload_seen_before_share": 0.1739,
+     "distinct_payloads": 532
+    },
+    "CTRL": {
+     "messages": 12325,
+     "same_payload_as_previous_from_origin_share": 0.0794,
+     "payload_seen_before_share": 0.0816,
+     "distinct_payloads": 11319
+    },
+    "POS": {
+     "messages": 41886,
+     "same_payload_as_previous_from_origin_share": 0.3272,
+     "payload_seen_before_share": 0.5038,
+     "distinct_payloads": 20782
+    },
+    "HEY": {
+     "messages": 48411,
+     "same_payload_as_previous_from_origin_share": 0.0869,
+     "payload_seen_before_share": 0.2156,
+     "distinct_payloads": 37973
+    },
+    "AT_OTHER": {
+     "messages": 18,
+     "same_payload_as_previous_from_origin_share": 0.0,
+     "payload_seen_before_share": 0.0,
+     "distinct_payloads": 18
+    }
+   }
+  }
+ }
+}

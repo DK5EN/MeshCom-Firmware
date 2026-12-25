@@ -1,0 +1,926 @@
+# Fixed web requests and what today's request path does with them (suite test_web_diff; format in rig/web_cases.h).
+# Re-record the answer and result rows after an intended change, then review the diff:
+#   WEB_DIFF_RECORD=1 pio test -e native_web_diff     (the run fails on purpose; run again without the variable)
+
+answer HTTP/1.1 503 Service Unavailable\r\nRetry-After: 10\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: 154\r\nConnection: close\r\n\r\n<!DOCTYPE html><meta charset=utf-8><meta http-equiv=refresh content=10><p>Update l\xc3\xa4uft, die Seite l\xc3\xa4dt in 10 s neu. / Update running, reloading in 10 s.
+answer HTTP/1.1 503 Service Unavailable\r\nRetry-After: 10\r\nContent-Type: application/json\r\nContent-Length: 38\r\nConnection: close\r\n\r\n{"ok":false,"err":"au_session_active"}
+answer HTTP/1.1 401 Unauthorized\r\nContent-type:text/html; charset=utf-8\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n
+answer HTTP/1.1 404 Not Found\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"not found"}\r\n
+answer HTTP/1.1 405 Method Not Allowed\r\nContent-type:application/json\r\nAllow: POST\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"method not allowed"}\r\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"functionName":"failed"}\r\n
+answer HTTP/1.1 400 Bad Request\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"bad request"}\r\n
+answer HTTP/1.1 405 Method Not Allowed\r\nContent-type:application/json\r\nAllow: GET\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"method not allowed"}\r\n
+answer HTTP/1.1 404 Not Found\r\nContent-type:text/html; charset=utf-8\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n
+answer HTTP/1.1 403 Forbidden\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"format"}\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"returncode":1,"setcall":""}\r\n
+answer HTTP/1.1 403 Forbidden\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"plaintext"}\r\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"returncode":1,"":""}\r\n
+answer HTTP/1.1 403 Forbidden\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"nonce"}\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"returncode":1,"webserver":""}\r\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"returncode":2,"":""}\r\n
+answer HTTP/1.1 422 Unprocessable Entity\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"returncode":2,"":"v:"}\r\n
+answer HTTP/1.1 431 Request Header Fields Too Large\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"header line too large"}\r\n
+answer HTTP/1.1 408 Request Timeout\r\nContent-type:application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\nCache-Control: no-cache, no-store, must-revalidate\r\nPragma: no-cache\r\nExpires: 0\r\n\r\n{"ok":false,"err":"timeout"}\r\n
+
+case cap-001-root
+req GET / HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nsec-ch-ua-platform: "macOS"\r\nUpgrade-Insecure-Requests: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | deliver_scaffold password=0 | - | - | cb6846fc
+password | deliver_scaffold password=1 | - | - | cec9747f
+au-session+webhost | - | 503 | - | 5675dc28
+password+session | deliver_scaffold password=1 | - | - | cec9747f
+
+case cap-002-mc-css-v-c9cedb8b
+req GET /mc.css?v=c9cedb8b HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: text/css,*/*;q=0.1\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: style\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | - | 200 | - | bf15ae51
+password | - | 200 | - | bf15ae51
+au-session+webhost | - | 200 | - | bf15ae51
+password+session | - | 200 | - | bf15ae51
+
+case cap-005-mcrm-js-v-80d5308f
+req GET /mcrm.js?v=80d5308f HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: script\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | - | 200 | - | cd634e17
+password | - | 200 | - | cd634e17
+au-session+webhost | - | 503 | au_session_active | ee196f98
+password+session | - | 200 | - | cd634e17
+
+case cap-006-austatus
+req GET /austatus HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nx-mc: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_au_status | - | - | fc5f46f8
+password | webTxBeginChunked | 401 | - | a610ddf9
+au-session+webhost | sub_au_status | - | - | fc5f46f8
+password+session | webTxBeginChunked | 401 | - | a610ddf9
+
+case cap-007-favicon-ico
+req GET /favicon.ico HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: image/jxl,image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: image\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 8d3cfc38
+password | webTxBeginChunked | 404 | not found | 8d3cfc38
+au-session+webhost | - | 503 | au_session_active | eb8ae618
+password+session | webTxBeginChunked | 404 | not found | 8d3cfc38
+
+case cap-008-page-info
+req GET /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_info | 200 | - | 4fd716a5
+password | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+au-session+webhost | - | 503 | - | e48e69f4
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+
+case cap-010-page-messages
+req GET /?page=messages HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_messages | 200 | - | 9ccbcb97
+password | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+au-session+webhost | - | 503 | - | a33ceb62
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+
+case cap-011-page-mailbox
+req GET /?page=mailbox HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_mailbox | 200 | - | 2309ff7d
+password | webTxBeginChunked ; sub_page_login | 200 | - | 88b80936
+au-session+webhost | - | 503 | - | 246cba70
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 88b80936
+
+case cap-013-page-wx
+req GET /?page=wx HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_wx | 200 | - | b49bb794
+password | webTxBeginChunked ; sub_page_login | 200 | - | 7f7343e6
+au-session+webhost | - | 503 | - | d8608b90
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 7f7343e6
+
+case cap-014-page-pins
+req GET /?page=pins HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_pins | 200 | - | 524fd72d
+password | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+au-session+webhost | - | 503 | - | e48e69f4
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+
+case cap-015-pinstatus
+req GET /pinstatus HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nx-mc: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_pin_status | - | - | 9e6bbae7
+password | webTxBeginChunked | 401 | - | 4ef4f04f
+au-session+webhost | - | 503 | au_session_active | 8369aee6
+password+session | webTxBeginChunked | 401 | - | 4ef4f04f
+
+case cap-016-pinassign
+req GET /pinassign HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nx-mc: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_pin_assign | - | - | 0d1ba004
+password | webTxBeginChunked | 401 | - | 4ef4f04f
+au-session+webhost | - | 503 | au_session_active | 8369aee6
+password+session | webTxBeginChunked | 401 | - | 4ef4f04f
+
+case cap-017-gpiostatus
+req GET /gpiostatus HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nx-mc: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_gpio_status | - | - | e897a903
+password | webTxBeginChunked | 401 | - | 22927c21
+au-session+webhost | - | 503 | au_session_active | b439431c
+password+session | webTxBeginChunked | 401 | - | 22927c21
+
+case cap-018-page-position
+req GET /?page=position HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_position | 200 | - | 38c36dd2
+password | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+au-session+webhost | - | 503 | - | a33ceb62
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+
+case cap-019-page-remote
+req GET /?page=remote HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_remote | 200 | - | e38a185d
+password | webTxBeginChunked ; sub_page_login | 200 | - | 7e1ca054
+au-session+webhost | - | 503 | - | e05e676e
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 7e1ca054
+
+case cap-020-page-mheard
+req GET /?page=mheard HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_mheard | 200 | - | 792dd404
+password | webTxBeginChunked ; sub_page_login | 200 | - | 7e1ca054
+au-session+webhost | - | 503 | - | e05e676e
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 7e1ca054
+
+case cap-021-page-path
+req GET /?page=path HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_path | 200 | - | 80df7a28
+password | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+au-session+webhost | - | 503 | - | e48e69f4
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | b503efba
+
+case cap-022-page-neighbours
+req GET /?page=neighbours HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_neighbours | 200 | - | 99a260fb
+password | webTxBeginChunked ; sub_page_login | 200 | - | d642c1ec
+au-session+webhost | - | 503 | - | 867dbd6e
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | d642c1ec
+
+case cap-023-page-rxlog
+req GET /?page=rxlog HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_rxlog | 200 | - | b95d85d9
+password | webTxBeginChunked ; sub_page_login | 200 | - | 44c47c66
+au-session+webhost | - | 503 | - | 652e0410
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 44c47c66
+
+case cap-024-page-spectrum
+req GET /?page=spectrum HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_spectrum | 200 | - | 28dd9966
+password | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+au-session+webhost | - | 503 | - | a33ceb62
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 1e842f70
+
+case cap-025-page-setup
+req GET /?page=setup HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nX-MC: 1\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_setup | 200 | - | a1c7b68e
+password | webTxBeginChunked ; sub_page_login | 200 | - | 44c47c66
+au-session+webhost | - | 503 | - | 652e0410
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 44c47c66
+
+case cap-028-rmstatus
+req GET /rmstatus HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_rm_status | - | - | ac576285
+password | webTxBeginChunked | 401 | - | 22927c21
+au-session+webhost | - | 503 | au_session_active | b439431c
+password+session | webTxBeginChunked | 401 | - | 22927c21
+
+case cap-029-rmnodes
+req GET /rmnodes HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_rm_nodes_get | - | - | 7be61251
+password | webTxBeginChunked | 401 | - | 4ef4f04f
+au-session+webhost | - | 503 | au_session_active | 8369aee6
+password+session | webTxBeginChunked | 401 | - | 4ef4f04f
+
+case cap-030-rmheard
+req GET /rmheard HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_rm_heard | - | - | f89f8337
+password | webTxBeginChunked | 401 | - | 4ef4f04f
+au-session+webhost | - | 503 | au_session_active | 8369aee6
+password+session | webTxBeginChunked | 401 | - | 4ef4f04f
+
+case cap-031-getparam-gateway
+req GET /getparam/?gateway HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webSetup_getParam name='gateway' ; webTxBeginChunked | 200 | - | 31adb184
+password | webTxBeginChunked | 401 | - | 52e2ce61
+au-session+webhost | - | 503 | au_session_active | 01ba6a88
+password+session | webTxBeginChunked | 401 | - | 52e2ce61
+
+case cap-033-config
+req GET /config HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked | 405 | method not allowed | e08ece48
+password | webTxBeginChunked | 405 | method not allowed | e08ece48
+au-session+webhost | - | 503 | au_session_active | 3e000278
+password+session | webTxBeginChunked | 405 | method not allowed | e08ece48
+
+case cap-034-sendmessage-tocall-9999-message-formal-0
+req GET /?sendmessage&tocall=9999&message=FORMAL-02%20corpus%20test%20(bench) HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nsec-ch-ua: "Chromium";v="158", "Not.A/Brand";v="24", "Google Chrome";v="158"\r\nsec-ch-ua-mobile: ?0\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nReferer: http://192.0.2.10/?page=setup\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; setMsgOrigin 4 ; sendMessage len=36 text=':{9999}FORMAL-02 corpus test (bench)' ; setMsgOrigin 0 | 200 | - | c402d20e
+password | webTxBeginChunked | 401 | - | 2d8537c9
+au-session+webhost | - | 503 | - | b61a9fe8
+password+session | webTxBeginChunked | 401 | - | 2d8537c9
+
+case doc-001-setparam-setcall
+req GET /setparam/?setcall=AB1CDE-12 HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_setParam name='setcall' value='AB1CDE-12' ; webTxBeginChunked | 200 | - | a0b30af0
+password | webTxBeginChunked | 401 | - | 791a4a5b
+au-session+webhost | - | 503 | au_session_active | c5eee366
+password+session | webTxBeginChunked | 401 | - | 791a4a5b
+
+case doc-096-getparam-setcall
+req GET /getparam/?setcall HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_getParam name='setcall' ; webTxBeginChunked | 200 | - | 9dea3eca
+password | webTxBeginChunked | 401 | - | 6b5ee165
+au-session+webhost | - | 503 | au_session_active | 6506b62c
+password+session | webTxBeginChunked | 401 | - | 6b5ee165
+
+case doc-100-callfunction-functionname
+req GET /callfunction/?functionName=functionParameter HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webFunctionCall name='functionName' param='functionParameter' ; webTxBeginChunked | 422 | - | 47237471
+password | webTxBeginChunked | 401 | - | 9178b799
+au-session+webhost | - | 503 | au_session_active | 0ee7f4c8
+password+session | webTxBeginChunked | 401 | - | 9178b799
+
+case doc-101-callfunction-sendpos
+req GET /callfunction/?sendpos HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webFunctionCall name='sendpos' param='' ; webTxBeginChunked | 200 | - | e6bacc46
+password | webTxBeginChunked | 401 | - | 6562d7b3
+au-session+webhost | - | 503 | au_session_active | d5f5d79a
+password+session | webTxBeginChunked | 401 | - | 6562d7b3
+
+case grd-012-x
+req GET /\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | d62ef2f0
+password | webTxBeginChunked | 400 | bad request | d62ef2f0
+au-session+webhost | webTxBeginChunked | 400 | bad request | d62ef2f0
+password+session | webTxBeginChunked | 400 | bad request | d62ef2f0
+
+case grd-028-x
+req POST / HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\n\r\n
+open | webTxBeginChunked | 405 | method not allowed | 9f93b442
+password | webTxBeginChunked | 405 | method not allowed | 9f93b442
+au-session+webhost | - | 503 | - | 254d1ef4
+password+session | webTxBeginChunked | 405 | method not allowed | 9f93b442
+
+case grd-030-page-a-setparam-manualcommand-reboot
+req GET /?page=a/setparam/?manualcommand=--reboot HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\n\r\n
+open | webTxBeginChunked ; sub_page_unknown | 404 | - | 4e657cb8
+password | webTxBeginChunked ; sub_page_login | 200 | - | da5e9566
+au-session+webhost | - | 503 | - | 0601ab30
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | da5e9566
+
+case grd-032-nodepassword
+req GET /?nodepassword= HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\n\r\n
+open | webTxBeginChunked | 200 | - | 40ce5f84
+password | webTxBeginChunked | 200 | - | 40ce5f84
+au-session+webhost | - | 503 | - | 3592c2ea
+password+session | webTxBeginChunked | 200 | - | 40ce5f84
+
+case grd-034-login-aa-bb
+req GET /?login=aa.bb HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\n\r\n
+open | webTxBeginChunked | 403 | format | b5a1a2e8
+password | webTxBeginChunked | 403 | format | b5a1a2e8
+au-session+webhost | - | 503 | - | 52c1e5de
+password+session | webTxBeginChunked | 403 | format | b5a1a2e8
+
+case grd-036-x
+req GET / HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\nReferer: http://evil.example/setparam/?manualcommand=--reboot\r\n\r\n
+open | deliver_scaffold password=0 | - | - | b485aad6
+password | deliver_scaffold password=1 | - | - | 6e589c21
+au-session+webhost | - | 503 | - | 79110dc2
+password+session | deliver_scaffold password=1 | - | - | 6e589c21
+
+case grd-037-x
+req GET / HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\nReferer: http://evil.example/callfunction/?otaupdate\r\n\r\n
+open | deliver_scaffold password=0 | - | - | 6a8be6d6
+password | deliver_scaffold password=1 | - | - | 04174db9
+au-session+webhost | - | 503 | - | aa55a342
+password+session | deliver_scaffold password=1 | - | - | 04174db9
+
+case grd-038-x
+req GET / HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: cross-site\r\nSec-Fetch-Dest: document\r\nReferer: http://evil.example/config.json\r\n\r\n
+open | deliver_scaffold password=0 | - | - | c9fdf770
+password | deliver_scaffold password=1 | - | - | d14734bf
+au-session+webhost | - | 503 | - | 622e975c
+password+session | deliver_scaffold password=1 | - | - | d14734bf
+
+case grd-045-rmsend
+req POST /rmsend HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Site: cross-site\r\n\r\n
+open | sub_rm_send content_length=-1 err=size body='' | - | - | 54e58aa2
+password | webTxBeginChunked | 401 | - | 6562d7b3
+au-session+webhost | - | 503 | au_session_active | d5f5d79a
+password+session | webTxBeginChunked | 401 | - | 6562d7b3
+
+case grd-063-page-x
+req GET /?page=x HTTP/1.1\r\nHost: 192.168.68.71\r\nSec-Fetch-Site: same-origin\r\n\r\n
+open | webTxBeginChunked ; sub_page_unknown | 404 | - | 56924f14
+password | webTxBeginChunked ; sub_page_login | 200 | - | 253c835a
+au-session+webhost | - | 503 | - | 776020ec
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 253c835a
+
+case grd-066-rmpasswd
+req POST /rmpasswd HTTP/1.1\r\nHost: 192.168.68.71\r\nOrigin: http://attacker.com\r\n\r\n
+open | sub_rm_passwd content_length=-1 err=size body='' | - | - | e352a4ac
+password | webTxBeginChunked | 401 | - | 814160b9
+au-session+webhost | - | 503 | au_session_active | 8b9b6c20
+password+session | webTxBeginChunked | 401 | - | 814160b9
+
+case grd-067-config
+req POST /config HTTP/1.1\r\nHost: 192.168.68.71\r\nOrigin: null\r\n\r\n
+open | sub_config_upload content_length=-1 rc=-1 data='' | - | - | 8727b9e1
+password | webTxBeginChunked | 401 | - | abd5c499
+au-session+webhost | - | 503 | au_session_active | 757ae890
+password+session | webTxBeginChunked | 401 | - | abd5c499
+
+case grd-070-rmnodes
+req POST /rmnodes HTTP/1.1\r\nHost: 192.168.68.71\r\n\r\n
+open | sub_rm_nodes_post content_length=-1 err=size body='' | - | - | 69fdda2e
+password | webTxBeginChunked | 401 | - | 88e42c81
+au-session+webhost | - | 503 | au_session_active | 7af24be8
+password+session | webTxBeginChunked | 401 | - | 88e42c81
+
+case grd-089-page-info
+req GET /?page=info HTTP/1.1\r\nHost: 192.168.68.71\r\nReferer: http://attacker.example/callfunction/?otaupdate\r\n\r\n
+open | webTxBeginChunked ; sub_page_info | 200 | - | 14035adf
+password | webTxBeginChunked ; sub_page_login | 200 | - | 8d0567f8
+au-session+webhost | - | 503 | - | 3592c2ea
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 8d0567f8
+
+case grd-090-index-js
+req GET /index.js HTTP/1.1\r\nHost: 192.168.68.71\r\nReferer: http://attacker.example/?sendmessage=x\r\n\r\n
+open | webTxBeginChunked | 404 | not found | d0195f08
+password | webTxBeginChunked | 404 | not found | d0195f08
+au-session+webhost | - | 503 | au_session_active | ea6ba668
+password+session | webTxBeginChunked | 404 | not found | d0195f08
+
+case grd-094-x-setparam-a-b
+req GET /x/setparam/?a=b HTTP/1.1\r\nHost: 192.168.68.71\r\n\r\n
+open | webTxBeginChunked | 404 | not found | f2238d2c
+password | webTxBeginChunked | 404 | not found | f2238d2c
+au-session+webhost | - | 503 | au_session_active | 7a65250c
+password+session | webTxBeginChunked | 404 | not found | f2238d2c
+
+case grd-095-config-json
+req GET /config.json HTTP/1.1\r\nHost: 192.168.68.71\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n
+open | sub_config_download | - | - | 785e5616
+password | webTxBeginChunked | 401 | - | e7cdd231
+au-session+webhost | - | 503 | au_session_active | c410fa78
+password+session | webTxBeginChunked | 401 | - | e7cdd231
+
+case grd-096-rmstatus
+req GET /rmstatus HTTP/1.1\r\nHost: 192.168.68.71\r\nUser-Agent: curl/8.7.1\r\n\r\n
+open | sub_rm_status | - | - | 22f6e0f9
+password | webTxBeginChunked | 401 | - | 3b13c065
+au-session+webhost | - | 503 | au_session_active | c61281d4
+password+session | webTxBeginChunked | 401 | - | 3b13c065
+
+case grd-121-setparam-setcall-x-20-update-20install
+req GET /setparam/?setcall=X%20--update%20install HTTP/1.1\r\nHost: 192.168.68.71\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 422 | - | 3f9b02f5
+password | webTxBeginChunked | 401 | - | 3e289ea5
+au-session+webhost | - | 503 | au_session_active | dc1832fc
+password+session | webTxBeginChunked | 401 | - | 3e289ea5
+
+case grd-205-fs-sendmessage-hi
+req GET /?sendmessage=hi HTTP/1.1\r\nHost: 192.168.68.71\r\nX-Other: 1\r\nX-MC: 1\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\n\r\n
+open | webTxBeginChunked | 200 | - | c75aeb86
+password | webTxBeginChunked | 401 | - | 83a7bb5d
+au-session+webhost | - | 503 | - | 6db70d90
+password+session | webTxBeginChunked | 401 | - | 83a7bb5d
+
+case grd-215-fs-nodepassword-pw
+req GET /?nodepassword=pw HTTP/1.1\r\nHost: 192.168.68.71\r\nX-Other: 1\r\nX-MC: 1\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\n\r\n
+open | webTxBeginChunked | 403 | plaintext | 33f06c89
+password | webTxBeginChunked | 403 | plaintext | 33f06c89
+au-session+webhost | - | 503 | - | d5ba1106
+password+session | webTxBeginChunked | 403 | plaintext | 33f06c89
+
+case grd-265-fs-rmnodes
+req GET /rmnodes HTTP/1.1\r\nHost: 192.168.68.71\r\nX-Other: 1\r\nX-MC: 1\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\n\r\n
+open | sub_rm_nodes_get | - | - | ca08a5dd
+password | webTxBeginChunked | 401 | - | 7367064b
+au-session+webhost | - | 503 | au_session_active | be1b3632
+password+session | webTxBeginChunked | 401 | - | 7367064b
+
+case grd-275-fs-rmheard
+req GET /rmheard HTTP/1.1\r\nHost: 192.168.68.71\r\nX-Other: 1\r\nX-MC: 1\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\n\r\n
+open | sub_rm_heard | - | - | cb462213
+password | webTxBeginChunked | 401 | - | 7367064b
+au-session+webhost | - | 503 | au_session_active | be1b3632
+password+session | webTxBeginChunked | 401 | - | 7367064b
+
+case grd-295-fs-getmessages
+req GET /?getmessages HTTP/1.1\r\nHost: 192.168.68.71\r\nX-Other: 1\r\nX-MC: 1\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\n\r\n
+open | webTxBeginChunked ; sub_content_messages | 200 | - | 0462d9eb
+password | webTxBeginChunked | 401 | - | 25f01229
+au-session+webhost | - | 503 | - | a2a1b15c
+password+session | webTxBeginChunked | 401 | - | 25f01229
+
+case grd-319-img-rmsend-dst-x-cmd-reboot
+req GET /rmsend?dst=X&cmd=reboot HTTP/1.1\r\nHost: 192.168.68.71\r\nConnection: keep-alive\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8\r\nReferer: http://attacker.example/\r\nAccept-Encoding: gzip, deflate\r\nX-Other: 1\r\n\r\n
+open | webTxBeginChunked | 405 | method not allowed | 43a9ebbe
+password | webTxBeginChunked | 405 | method not allowed | 43a9ebbe
+au-session+webhost | - | 503 | au_session_active | 78dda72e
+password+session | webTxBeginChunked | 405 | method not allowed | 43a9ebbe
+
+case js-001-tmpl-setparam
+req GET /setparam/? HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 422 | - | 31dddd89
+password | webTxBeginChunked | 401 | - | ede0f8b1
+au-session+webhost | - | 503 | au_session_active | 3a238cc8
+password+session | webTxBeginChunked | 401 | - | ede0f8b1
+
+case js-018-pageq-info
+req GET ?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 7dd9c126
+password | webTxBeginChunked | 400 | bad request | 7dd9c126
+au-session+webhost | webTxBeginChunked | 400 | bad request | 7dd9c126
+password+session | webTxBeginChunked | 400 | bad request | 7dd9c126
+
+case js-039-page-mcp23017
+req GET /?page=mcp23017 HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | webTxBeginChunked ; sub_page_pins | 200 | - | 3d69ae8d
+password | webTxBeginChunked ; sub_page_login | 200 | - | b06c645e
+au-session+webhost | - | 503 | - | 6e735ab8
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | b06c645e
+
+case js-058-get-screen-oled
+req GET /screen.oled HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\n\r\n
+open | sub_screen_oled | - | - | 96e44fd0
+password | webTxBeginChunked | 401 | - | ccb5e8db
+au-session+webhost | - | 503 | au_session_active | 0f4d4032
+password+session | webTxBeginChunked | 401 | - | ccb5e8db
+
+case js-255-setval
+req GET /setparam/?atxt=x y HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 81cc42e8
+password | webTxBeginChunked | 400 | bad request | 81cc42e8
+au-session+webhost | webTxBeginChunked | 400 | bad request | 81cc42e8
+password+session | webTxBeginChunked | 400 | bad request | 81cc42e8
+
+case js-264-call-mboxpurge-all
+req GET /callfunction/?mboxpurge=all HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | msgstorePurgeAll ; webTxBeginChunked | 200 | - | 3764bd7f
+password | webTxBeginChunked | 401 | - | 6ce8a881
+au-session+webhost | - | 503 | au_session_active | a4cc9c60
+password+session | webTxBeginChunked | 401 | - | 6ce8a881
+
+case js-265-call-mboxpurge-3
+req GET /callfunction/?mboxpurge=3 HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | msgstorePurge slot=3 ; webTxBeginChunked | 200 | - | 66fcaed0
+password | webTxBeginChunked | 401 | - | b0ab7a55
+au-session+webhost | - | 503 | au_session_active | d7f7d568
+password+session | webTxBeginChunked | 401 | - | b0ab7a55
+
+case js-266-call-mboxdeliver-2
+req GET /callfunction/?mboxdeliver=2 HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | msgstoreDeliverNow slot=2 ; webTxBeginChunked | 200 | - | e3ad4a75
+password | webTxBeginChunked | 401 | - | 6ce8a881
+au-session+webhost | - | 503 | au_session_active | a4cc9c60
+password+session | webTxBeginChunked | 401 | - | 6ce8a881
+
+case js-270-msg
+req GET /?sendmessage&tocall=9999&message=hello HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked ; setMsgOrigin 4 ; sendMessage len=12 text=':{9999}hello' ; setMsgOrigin 0 | 200 | - | b1c32b2b
+password | webTxBeginChunked | 401 | - | 533aa281
+au-session+webhost | - | 503 | - | f5a6660c
+password+session | webTxBeginChunked | 401 | - | 533aa281
+
+case js-290-post-rmwebpwd
+req POST /rmwebpwd HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\nReferer: http://192.0.2.10/\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 8\r\nOrigin: http://192.0.2.10\r\n\r\npw=guipw
+open | sub_web_passwd content_length=8 err=(none) body='pw=guipw' | - | - | 6bc9eabd
+password | webTxBeginChunked | 401 | - | 64d0f6f2
+au-session+webhost | - | 503 | au_session_active | 3c284a83
+password+session | webTxBeginChunked | 401 | - | 64d0f6f2
+
+case js-296-post-cfg-config-json
+req POST /config.json HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\nContent-Type: application/json\r\nContent-Length: 56\r\n\r\n{"node_call":"DK5EN-99","node_atxt":"test","tx_power":2}
+open | webTxBeginChunked | 405 | method not allowed | e2b5c92d
+password | webTxBeginChunked | 405 | method not allowed | e2b5c92d
+au-session+webhost | - | 503 | au_session_active | df82107f
+password+session | webTxBeginChunked | 405 | method not allowed | e2b5c92d
+
+case js-301-login-bad
+req GET /?login=00000000000000000000000000000000.ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 403 | nonce | 4ed1fa90
+password | webTxBeginChunked | 403 | nonce | 4ed1fa90
+au-session+webhost | - | 503 | - | 68053be8
+password+session | webTxBeginChunked | 403 | nonce | 4ed1fa90
+
+case js-303-session-info
+req GET /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nCookie: theme=dark; mcs=aaaaaaaabbbbbbbbccccccccdddddddd\r\n\r\n
+open | webTxBeginChunked ; sub_page_info | 200 | - | ccfbcb7b
+password | webTxBeginChunked ; sub_page_login | 200 | - | 54cb5398
+au-session+webhost | - | 503 | - | 503bb242
+password+session | webTxBeginChunked ; sub_page_info | 200 | - | ccfbcb7b
+
+case js-304-session-set
+req GET /setparam/?display=on HTTP/1.1\r\nHost: 192.0.2.10\r\nConnection: keep-alive\r\nsec-ch-ua-platform: "macOS"\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36\r\nAccept: */*\r\nSec-Fetch-Site: same-origin\r\nSec-Fetch-Mode: cors\r\nSec-Fetch-Dest: empty\r\nAccept-Encoding: gzip, deflate, br, zstd\r\nAccept-Language: de,en;q=0.9,en-US;q=0.8\r\nX-MC: 1\r\nCookie: mcs=aaaaaaaabbbbbbbbccccccccdddddddd; x=1\r\n\r\n
+open | webSetup_setParam name='display' value='on' ; webTxBeginChunked | 200 | - | 01394104
+password | webTxBeginChunked | 401 | - | 7cd2531f
+au-session+webhost | - | 503 | au_session_active | 6f632c56
+password+session | webSetup_setParam name='display' value='on' ; webTxBeginChunked | 200 | - | 01394104
+
+case mut-014-page-info-http-2-0
+req GET /?page=info HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | d324a1e8
+password | webTxBeginChunked | 400 | bad request | d324a1e8
+au-session+webhost | webTxBeginChunked | 400 | bad request | d324a1e8
+password+session | webTxBeginChunked | 400 | bad request | d324a1e8
+
+case mut-020-setparam-onewire-on-http-1-0
+req GET /setparam/?onewire=on HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_setParam name='onewire' value='on' ; webTxBeginChunked | 200 | - | 3f99c30a
+password | webTxBeginChunked | 401 | - | 3a5e8a1d
+au-session+webhost | - | 503 | au_session_active | 0e5d84e8
+password+session | webTxBeginChunked | 401 | - | 3a5e8a1d
+
+case mut-023-setparam-onewire-on-http-2-0
+req GET /setparam/?onewire=on HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 360e6548
+password | webTxBeginChunked | 400 | bad request | 360e6548
+au-session+webhost | webTxBeginChunked | 400 | bad request | 360e6548
+password+session | webTxBeginChunked | 400 | bad request | 360e6548
+
+case mut-028-setparam-onewire-on-nover-nohdr
+req GET /setparam/?onewire=on\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | f4680ba8
+password | webTxBeginChunked | 400 | bad request | f4680ba8
+au-session+webhost | webTxBeginChunked | 400 | bad request | f4680ba8
+password+session | webTxBeginChunked | 400 | bad request | f4680ba8
+
+case mut-029-getparam-gateway-http-1-0
+req GET /getparam/?gateway HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_getParam name='gateway' ; webTxBeginChunked | 200 | - | acec1e58
+password | webTxBeginChunked | 401 | - | 6b5ee165
+au-session+webhost | - | 503 | au_session_active | 6506b62c
+password+session | webTxBeginChunked | 401 | - | 6b5ee165
+
+case mut-033-getparam-gateway-http-2-0
+req GET /getparam/?gateway HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 097d418c
+password | webTxBeginChunked | 400 | bad request | 097d418c
+au-session+webhost | webTxBeginChunked | 400 | bad request | 097d418c
+password+session | webTxBeginChunked | 400 | bad request | 097d418c
+
+case mut-035-getparam-gateway-http-1-1x
+req GET /getparam/?gateway HTTP/1.1x\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | daacac90
+password | webTxBeginChunked | 400 | bad request | daacac90
+au-session+webhost | webTxBeginChunked | 400 | bad request | daacac90
+password+session | webTxBeginChunked | 400 | bad request | daacac90
+
+case mut-038-getparam-gateway-nover-nohdr
+req GET /getparam/?gateway\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 56a46710
+password | webTxBeginChunked | 400 | bad request | 56a46710
+au-session+webhost | webTxBeginChunked | 400 | bad request | 56a46710
+password+session | webTxBeginChunked | 400 | bad request | 56a46710
+
+case mut-039-callfunction-sendpos-http-1-0
+req GET /callfunction/?sendpos HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webFunctionCall name='sendpos' param='' ; webTxBeginChunked | 200 | - | e6bacc46
+password | webTxBeginChunked | 401 | - | 6562d7b3
+au-session+webhost | - | 503 | au_session_active | d5f5d79a
+password+session | webTxBeginChunked | 401 | - | 6562d7b3
+
+case mut-042-callfunction-sendpos-http-2-0
+req GET /callfunction/?sendpos HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 5a3e9e7a
+password | webTxBeginChunked | 400 | bad request | 5a3e9e7a
+au-session+webhost | webTxBeginChunked | 400 | bad request | 5a3e9e7a
+password+session | webTxBeginChunked | 400 | bad request | 5a3e9e7a
+
+case mut-044-callfunction-sendpos-http-1-1x
+req GET /callfunction/?sendpos HTTP/1.1x\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | fed7d948
+password | webTxBeginChunked | 400 | bad request | fed7d948
+au-session+webhost | webTxBeginChunked | 400 | bad request | fed7d948
+password+session | webTxBeginChunked | 400 | bad request | fed7d948
+
+case mut-047-callfunction-sendpos-nover-nohdr
+req GET /callfunction/?sendpos\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | f18f3da0
+password | webTxBeginChunked | 400 | bad request | f18f3da0
+au-session+webhost | webTxBeginChunked | 400 | bad request | f18f3da0
+password+session | webTxBeginChunked | 400 | bad request | f18f3da0
+
+case mut-048-sendmessage-tocall-9999-message-hi-20the
+req GET /?sendmessage&tocall=9999&message=hi%20there HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked ; setMsgOrigin 4 ; sendMessage len=15 text=':{9999}hi there' ; setMsgOrigin 0 | 200 | - | 875f292b
+password | webTxBeginChunked | 401 | - | e29f8ca7
+au-session+webhost | - | 503 | - | d556fd2e
+password+session | webTxBeginChunked | 401 | - | e29f8ca7
+
+case mut-052-sendmessage-tocall-9999-message-hi-20the
+req GET /?sendmessage&tocall=9999&message=hi%20there HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 97351fb6
+password | webTxBeginChunked | 400 | bad request | 97351fb6
+au-session+webhost | webTxBeginChunked | 400 | bad request | 97351fb6
+password+session | webTxBeginChunked | 400 | bad request | 97351fb6
+
+case mut-054-sendmessage-tocall-9999-message-hi-20the
+req GET /?sendmessage&tocall=9999&message=hi%20there HTTP/1.1x\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | d1dac228
+password | webTxBeginChunked | 400 | bad request | d1dac228
+au-session+webhost | webTxBeginChunked | 400 | bad request | d1dac228
+password+session | webTxBeginChunked | 400 | bad request | d1dac228
+
+case mut-058-pinstatus-http-1-0
+req GET /pinstatus HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | sub_pin_status | - | - | f964124d
+password | webTxBeginChunked | 401 | - | 95dff575
+au-session+webhost | - | 503 | au_session_active | 49a9319c
+password+session | webTxBeginChunked | 401 | - | 95dff575
+
+case mut-062-pinstatus-http-2-0
+req GET /pinstatus HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 18ce3a7c
+password | webTxBeginChunked | 400 | bad request | 18ce3a7c
+au-session+webhost | webTxBeginChunked | 400 | bad request | 18ce3a7c
+password+session | webTxBeginChunked | 400 | bad request | 18ce3a7c
+
+case mut-064-pinstatus-http-1-1x
+req GET /pinstatus HTTP/1.1x\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | d324a1e8
+password | webTxBeginChunked | 400 | bad request | d324a1e8
+au-session+webhost | webTxBeginChunked | 400 | bad request | d324a1e8
+password+session | webTxBeginChunked | 400 | bad request | d324a1e8
+
+case mut-067-pinstatus-nover-nohdr
+req GET /pinstatus\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 24c22844
+password | webTxBeginChunked | 400 | bad request | 24c22844
+au-session+webhost | webTxBeginChunked | 400 | bad request | 24c22844
+password+session | webTxBeginChunked | 400 | bad request | 24c22844
+
+case mut-068-rmstatus-http-1-0
+req GET /rmstatus HTTP/1.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | sub_rm_status | - | - | 0f3cecf1
+password | webTxBeginChunked | 401 | - | 4ffb91fd
+au-session+webhost | - | 503 | au_session_active | 13ccb954
+password+session | webTxBeginChunked | 401 | - | 4ffb91fd
+
+case mut-072-rmstatus-http-2-0
+req GET /rmstatus HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 402bdf34
+password | webTxBeginChunked | 400 | bad request | 402bdf34
+au-session+webhost | webTxBeginChunked | 400 | bad request | 402bdf34
+password+session | webTxBeginChunked | 400 | bad request | 402bdf34
+
+case mut-074-rmstatus-http-1-1x
+req GET /rmstatus HTTP/1.1x\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 18ce3a7c
+password | webTxBeginChunked | 400 | bad request | 18ce3a7c
+au-session+webhost | webTxBeginChunked | 400 | bad request | 18ce3a7c
+password+session | webTxBeginChunked | 400 | bad request | 18ce3a7c
+
+case mut-077-rmstatus-nover-nohdr
+req GET /rmstatus\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 44bdfaa0
+password | webTxBeginChunked | 400 | bad request | 44bdfaa0
+au-session+webhost | webTxBeginChunked | 400 | bad request | 44bdfaa0
+password+session | webTxBeginChunked | 400 | bad request | 44bdfaa0
+
+case mut-082-mc-js-http-2-0
+req GET /mc.js HTTP/2.0\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 99dd8cd8
+password | webTxBeginChunked | 400 | bad request | 99dd8cd8
+au-session+webhost | webTxBeginChunked | 400 | bad request | 99dd8cd8
+password+session | webTxBeginChunked | 400 | bad request | 99dd8cd8
+
+case mut-086-mc-js-nover
+req GET /mc.js\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | fe7ba2f8
+password | webTxBeginChunked | 400 | bad request | fe7ba2f8
+au-session+webhost | webTxBeginChunked | 400 | bad request | fe7ba2f8
+password+session | webTxBeginChunked | 400 | bad request | fe7ba2f8
+
+case mut-087-mc-js-nover-nohdr
+req GET /mc.js\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 49d8e63c
+password | webTxBeginChunked | 400 | bad request | 49d8e63c
+au-session+webhost | webTxBeginChunked | 400 | bad request | 49d8e63c
+password+session | webTxBeginChunked | 400 | bad request | 49d8e63c
+
+case mut-089-meth-post-page-info
+req POST /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nContent-Length: 0\r\n\r\n
+open | webTxBeginChunked | 405 | method not allowed | e26c58e8
+password | webTxBeginChunked | 405 | method not allowed | e26c58e8
+au-session+webhost | - | 503 | - | fd9ec56a
+password+session | webTxBeginChunked | 405 | method not allowed | e26c58e8
+
+case mut-118-meth-get
+req GET/ / HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nContent-Length: 0\r\n\r\n
+open | webTxBeginChunked | 405 | method not allowed | e30365d6
+password | webTxBeginChunked | 405 | method not allowed | e30365d6
+au-session+webhost | - | 503 | - | 0b2c1400
+password+session | webTxBeginChunked | 405 | method not allowed | e30365d6
+
+case mut-126-meth-none-rmsend
+req  /rmsend HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nContent-Length: 0\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | fed7d948
+password | webTxBeginChunked | 400 | bad request | fed7d948
+au-session+webhost | webTxBeginChunked | 400 | bad request | fed7d948
+password+session | webTxBeginChunked | 400 | bad request | fed7d948
+
+case mut-128-noeq-setparam-webserver
+req GET /setparam/?webserver HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 422 | - | b2e5418c
+password | webTxBeginChunked | 401 | - | 0be77a0b
+au-session+webhost | - | 503 | au_session_active | 06eda756
+password+session | webTxBeginChunked | 401 | - | 0be77a0b
+
+case mut-131-noeq-setparam
+req GET /setparam/?= HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_setParam name='' value='' ; webTxBeginChunked | 422 | - | dd4613d9
+password | webTxBeginChunked | 401 | - | 86db2b09
+au-session+webhost | - | 503 | au_session_active | a2f75850
+password+session | webTxBeginChunked | 401 | - | 86db2b09
+
+case mut-136-noeq-getparam
+req GET /getparam/? HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webSetup_getParam name='' ; webTxBeginChunked | 422 | - | 76897595
+password | webTxBeginChunked | 401 | - | 0ee006b1
+au-session+webhost | - | 503 | au_session_active | d2b12e08
+password+session | webTxBeginChunked | 401 | - | 0ee006b1
+
+case mut-145-referer-root-page-info
+req GET / HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/?page=info\r\n\r\n
+open | deliver_scaffold password=0 | - | - | 9494935a
+password | deliver_scaffold password=1 | - | - | dd5d5305
+au-session+webhost | - | 503 | - | d5ba1106
+password+session | deliver_scaffold password=1 | - | - | dd5d5305
+
+case mut-146-referer-unk-page-info
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/?page=info\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 74c5d448
+password | webTxBeginChunked | 404 | not found | 74c5d448
+au-session+webhost | - | 503 | au_session_active | cf827228
+password+session | webTxBeginChunked | 404 | not found | 74c5d448
+
+case mut-148-referer-setparam
+req GET /?page=wx HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/setparam/\r\n\r\n
+open | webTxBeginChunked ; sub_page_wx | 200 | - | 35b4fe94
+password | webTxBeginChunked ; sub_page_login | 200 | - | 2da7d476
+au-session+webhost | - | 503 | - | 614c7540
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 2da7d476
+
+case mut-150-referer-unk-setparam
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/setparam/\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 8bfb436a
+password | webTxBeginChunked | 404 | not found | 8bfb436a
+au-session+webhost | - | 503 | au_session_active | 82851dca
+password+session | webTxBeginChunked | 404 | not found | 8bfb436a
+
+case mut-154-referer-unk-callfunction
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/callfunction/\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 5b393da4
+password | webTxBeginChunked | 404 | not found | 5b393da4
+au-session+webhost | - | 503 | au_session_active | d9ff1184
+password+session | webTxBeginChunked | 404 | not found | 5b393da4
+
+case mut-160-referer-config-json
+req GET /?page=wx HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/config.json\r\n\r\n
+open | webTxBeginChunked ; sub_page_wx | 200 | - | 90c01b82
+password | webTxBeginChunked ; sub_page_login | 200 | - | cac4e6e4
+au-session+webhost | - | 503 | - | 7419d6ce
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | cac4e6e4
+
+case mut-162-referer-unk-config-json
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/config.json\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 64a3367e
+password | webTxBeginChunked | 404 | not found | 64a3367e
+au-session+webhost | - | 503 | au_session_active | 7ae2d4de
+password+session | webTxBeginChunked | 404 | not found | 64a3367e
+
+case mut-164-referer-getparam
+req GET /?page=wx HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/getparam/\r\n\r\n
+open | webTxBeginChunked ; sub_page_wx | 200 | - | 35b4fe94
+password | webTxBeginChunked ; sub_page_login | 200 | - | 2da7d476
+au-session+webhost | - | 503 | - | 614c7540
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | 2da7d476
+
+case mut-165-referer-root-getparam
+req GET / HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/getparam/\r\n\r\n
+open | deliver_scaffold password=0 | - | - | 8a588dc4
+password | deliver_scaffold password=1 | - | - | e76850e3
+au-session+webhost | - | 503 | - | 6db70d90
+password+session | deliver_scaffold password=1 | - | - | e76850e3
+
+case mut-166-referer-unk-getparam
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/getparam/\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 8bfb436a
+password | webTxBeginChunked | 404 | not found | 8bfb436a
+au-session+webhost | - | 503 | au_session_active | 82851dca
+password+session | webTxBeginChunked | 404 | not found | 8bfb436a
+
+case mut-168-referer-sendmessage
+req GET /?page=wx HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/?sendmessage\r\n\r\n
+open | webTxBeginChunked ; sub_page_wx | 200 | - | 9b7660f0
+password | webTxBeginChunked ; sub_page_login | 200 | - | ca89b40a
+au-session+webhost | - | 503 | - | bf053e7c
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | ca89b40a
+
+case mut-169-referer-root-sendmessage
+req GET / HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/?sendmessage\r\n\r\n
+open | deliver_scaffold password=0 | - | - | 891519a6
+password | deliver_scaffold password=1 | - | - | e65b6015
+au-session+webhost | - | 503 | - | c3e05092
+password+session | deliver_scaffold password=1 | - | - | e65b6015
+
+case mut-170-referer-unk-sendmessage
+req GET /nothing HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nReferer: http://192.0.2.10/?sendmessage\r\n\r\n
+open | webTxBeginChunked | 404 | not found | a9f43f96
+password | webTxBeginChunked | 404 | not found | a9f43f96
+au-session+webhost | - | 503 | au_session_active | 62f9c0f6
+password+session | webTxBeginChunked | 404 | not found | a9f43f96
+
+case mut-175-route-page-setupx
+req GET /?page=setupX HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked ; sub_page_unknown | 404 | - | 6dfc2d7c
+password | webTxBeginChunked ; sub_page_login | 200 | - | fed0ac02
+au-session+webhost | - | 503 | - | 254d1ef4
+password+session | webTxBeginChunked ; sub_page_login | 200 | - | fed0ac02
+
+case mut-178-route-pinstatusx
+req GET /pinstatusX HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 4fb25fa8
+password | webTxBeginChunked | 404 | not found | 4fb25fa8
+au-session+webhost | - | 503 | au_session_active | d2b12e08
+password+session | webTxBeginChunked | 404 | not found | 4fb25fa8
+
+case mut-184-route-rmstatus
+req GET /rmstatus/ HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 404 | not found | e6abc23c
+password | webTxBeginChunked | 404 | not found | e6abc23c
+au-session+webhost | - | 503 | au_session_active | 49a9319c
+password+session | webTxBeginChunked | 404 | not found | e6abc23c
+
+case mut-186-route-screen-oledx
+req GET /screen.oledX HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 404 | not found | 5ae0f4fc
+password | webTxBeginChunked | 404 | not found | 5ae0f4fc
+au-session+webhost | - | 503 | au_session_active | 60a4475c
+password+session | webTxBeginChunked | 404 | not found | 5ae0f4fc
+
+case mut-188-route-post-config
+req GET /POST /config HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 8d036d3c
+password | webTxBeginChunked | 400 | bad request | 8d036d3c
+au-session+webhost | webTxBeginChunked | 400 | bad request | 8d036d3c
+password+session | webTxBeginChunked | 400 | bad request | 8d036d3c
+
+case mut-192-route-austatusx
+req GET /austatusX HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 404 | not found | e6abc23c
+password | webTxBeginChunked | 404 | not found | e6abc23c
+au-session+webhost | - | 503 | au_session_active | 49a9319c
+password+session | webTxBeginChunked | 404 | not found | e6abc23c
+
+case mut-337-cl-rmsend-content-length-5
+req POST /rmsend HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nContent-Length: -5\r\n\r\ndst=DK5EN-99&pw=x&cmd=mh&args=5
+open | webTxBeginChunked | 400 | bad request | 7facc777
+password | webTxBeginChunked | 400 | bad request | 7facc777
+au-session+webhost | webTxBeginChunked | 400 | bad request | 7facc777
+password+session | webTxBeginChunked | 400 | bad request | 7facc777
+
+case mut-338-cl-config-content-length-5
+req POST /config HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\nContent-Length: -5\r\n\r\ndst=DK5EN-99&pw=x&cmd=mh&args=5
+open | webTxBeginChunked | 400 | bad request | 7facc777
+password | webTxBeginChunked | 400 | bad request | 7facc777
+au-session+webhost | webTxBeginChunked | 400 | bad request | 7facc777
+password+session | webTxBeginChunked | 400 | bad request | 7facc777
+
+case mut-395-line-1024
+req GET /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nX-Long: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n\r\n
+open | webTxBeginChunked | 431 | header line too large | 3c62c327
+password | webTxBeginChunked | 431 | header line too large | 3c62c327
+au-session+webhost | webTxBeginChunked | 431 | header line too large | 3c62c327
+password+session | webTxBeginChunked | 431 | header line too large | 3c62c327
+
+case mut-416-bare-cr
+req GET /?page=info HTTP/1.1\rHost: 192.0.2.10\r\r
+open | webTxBeginChunked | 408 | timeout | 615509a5
+password | webTxBeginChunked | 408 | timeout | 615509a5
+au-session+webhost | webTxBeginChunked | 408 | timeout | 615509a5
+password+session | webTxBeginChunked | 408 | timeout | 615509a5
+
+case mut-418-nul-in-reqline
+req GET /setparam/?atxt=a\x00b HTTP/1.1\r\nHost: 192.0.2.10\r\nX-MC: 1\r\n\r\n
+open | webSetup_setParam name='atxt' value='a' ; webTxBeginChunked | 200 | - | 5c28688e
+password | webTxBeginChunked | 401 | - | 6b4b79a1
+au-session+webhost | - | 503 | - | 128ddba0
+password+session | webTxBeginChunked | 401 | - | 6b4b79a1
+
+case mut-420-empty-input
+req 
+open | - | - | - | 6f84de31
+password | - | - | - | 6f84de31
+au-session+webhost | - | - | - | 6f84de31
+password+session | - | - | - | 6f84de31
+
+case mut-426-space-prefix
+req  GET /?page=info HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked | 400 | bad request | 5bfcd8b0
+password | webTxBeginChunked | 400 | bad request | 5bfcd8b0
+au-session+webhost | webTxBeginChunked | 400 | bad request | 5bfcd8b0
+password+session | webTxBeginChunked | 400 | bad request | 5bfcd8b0
+
+case mut-434-msg-order
+req GET /?sendmessage&message=m&tocall=9999 HTTP/1.1\r\nHost: 192.0.2.10\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\nX-MC: 1\r\n\r\n
+open | webTxBeginChunked ; setMsgOrigin 4 ; sendMessage len=20 text=':{9999}m&tocall=9999' ; setMsgOrigin 0 | 200 | - | 94dee92b
+password | webTxBeginChunked | 401 | - | f6607c13
+au-session+webhost | - | 503 | - | 0ef1fad2
+password+session | webTxBeginChunked | 401 | - | f6607c13

@@ -1,0 +1,226 @@
+# LOG-FORMAT-01: the words why=, res=, what= and state= may take, per event.
+# tools/tests/test_meshlog_calls.py checks every literal word of an mlog() call against this list
+# and every word of old_lines.tsv. A new word: add it to its line (blank-separated).
+event	name	words
+app.auth_fail	why	bad_pin bad_pw locked lockout no_hash no_pw timeout
+app.drop	why	reg_cut rx_held
+app.fail	why	chip_reset keepalive no_memory no_socket socket_taken trng
+app.state	why	extudp no_pin
+au.apply	res	handover refuse verify
+au.apply	why	low_batt
+au.fail	what	ble_deinit ble_drop ble_resume handover update buf32 dry erase job refuse restart task tls tls_cap verify_boot
+au.fail	why	attempted boot_dio busy download guard no_record no_safeboot no_stage nvs old_safeboot rings safeboot timeout badfree env image imglen inflate inflate_chk layout lowheap noasset noblk nocheck nodigest noflash noheld nohook nomem norecord nostack notota0 overlap size small stalerec tag url
+au.guard	why	done due fail refused watchdog
+au.state	why	notify_only phone already auto_off buf32 chain nomem
+audio.fail	what	bus i2s queue task
+audio.fail	why	busy connect full init no_mutex not_found write
+batt.fail	what	axp cfg_enter cfg_exit chip chip_id crc ctrl_status dm dm_subclass full_access initcomp op_status param seal status unseal
+batt.fail	why	bad_type cmd incomplete mismatch mode not_found read reset sealed size timeout update write
+batt.state	why	bad_config bad_profile bad_state low_batt no_pack not_timer recovered
+ble.drop	what	queue ring rx_fifo
+ble.drop	why	claims_more full no_data no_hello old_link past_end too_long too_short
+ble.fail	what	queue rings scan_rsp
+ble.fail	why	init no_memory too_long tx_bad tx_drop tx_retry tx_trunc
+ble.stat	what	header
+ble.state	what	boot name resume
+ble.state	why	backstop boot build busy edge user
+ble.tx	what	write
+clock.cet	res	apply drop hold restamp skip
+clock.cet	what	gw_rx restamp rx tx
+clock.cet	why	back bad_payload band bigfwd first fwd no_src quorum rank
+clock.fail	what	ntp pcf8563 rtc
+clock.fail	why	echo kod lost_power not_found timeout tx
+clock.ntp	res	fail ok
+clock.set	res	reject
+clock.skip	why	format
+disp.fail	what	buffer1 buffer2 decodebuf drawbuf
+disp.fail	why	no_memory no_psram not_found
+disp.init	what	drawbuf sprite
+disp.state	why	idle off
+eth.fail	what	dhcp drop
+eth.fail	why	config fail link_off no_cable no_hw no_ip timeout
+eth.reset	why	dhcp_fail dhcp_retry drop init recovery server_silent
+eth.state	what	ethclass2 clear dhcp dhcp_late dns gateway ip link
+ext.aprsis	res	fail ok skip warn
+ext.drop	why	bad_pos full pm_filter too_long
+ext.fail	what	not_ip refused tele
+ext.fail	why	bad_len bad_target busy dns json no_field no_value no_wifi nul parse real_sensor too_long
+ext.reg	why	rate_limit busy not_filterable no_memory
+ext.state	what	send
+ext.state	why	chip_reset
+flash.clear	why	bad_marker fallback layout no_file old_marker
+flash.fail	what	counters node_alt position rmnodes settings store store_tmp
+flash.fail	why	busy full load_memory migration no_memory nvs_open nvs_write open read remove rename_twice sanity short wipe write
+flash.fix	why	clamp corrected locked no_end range string
+flash.fs	why	root_read
+gps.detect	what	baud l76k nmea pins ublox version
+gps.detect	why	connected fix found init_ok retry setup swapped test_ok
+gps.fail	what	detect l76k nmea_stop ublox_stop wiring
+gps.fail	why	connect no_answer no_nmea timeout unknown
+gps.fix	what	date date_time location sats speed time
+gps.reject	why	date range
+gw.fail	why	bad_call bad_size malformed phone_conf phone_no_memory phone_server phone_split server_table source
+gw.pkt	why	own_echo too_long
+gw.server	what	dest srvip
+gw.server	why	lb_bad
+gw.state	res	cleared fail
+hey.shot	state	resumed suppressed
+instr.frame	why	dropped
+instr.redraw	what	dropped
+instr.refr	what	done start
+instr.spi	what	clobber flush
+io.analog	why	default
+io.console	what	auth_ok disconnect drop reject start stop
+io.console	why	accept auth bind busy dropped hmac slot_taken socket task trng
+io.fail	what	mcp23017
+io.fail	why	not_found
+io.softser	what	app buf query rx write
+io.softser	why	busy full rx_busy
+io.state	what	bits mcp_set
+kiss.fail	why	bind socket
+kiss.reject	why	bad_src bad_type budget busy ctrl_pid interval rate_limit retry tx_off
+kiss.state	why	no_pw
+mc5.app_tx	res	return
+mc5.drop	what	skip
+mc5.drop	why	aprs ack_legacy at_other bad_rx deadline dest encode frame group hey_dev hey_form hn_call hn_form hn_relayed hop late pos_dest pos_form pos_rev pos_symbol pos_text relay_call relays sender text_len txerr
+mc5.fail	why	scan_profile send
+mc5.rx	res	drop ext handed more targeted
+mc5.rx	why	dest hey_path long nul path rm route sender text_data text_kind type
+mc5.tx_end	res	deadline error sent
+msg.emc_cap	why	cap
+msg.mcp	res	fail ok
+msg.mcp	why	bad_key bad_seq bad_switch no_cmd
+msg.ping	res	fail no_pong send
+msg.ping	why	bad_target full track_mode
+msg.send_fail	res	err
+msg.send_fail	why	bad_len no_target own_all split too_long tx
+msg.status	what	new
+pos.invalid	what	compressed symbol
+pos.invalid	why	encode switch
+pos.rate	what	calc
+pos.rate	why	drift fast stationary wifi_drift
+pos.shot	state	resumed suppressed
+pos.shot	why	distance turn
+radio.cad	res	busy busy_first false_positive free free_no_tx profile recheck scan timeout
+radio.config_fail	what	boosted_gain bw cr crc current_limit dio2 extradio freq gain init power preamble sf spectrum sync tcxo
+radio.config_fail	why	config init invalid no_host out_of_band reapply set_failed unavailable unmappable
+radio.csma	what	aged noise
+radio.state	what	cad_abort_rx extradio irq mc5_listen receive
+radio.state	why	after_crc after_error after_read after_tx restart sf timeout
+relay.queue	res	aprs blocked cet full gwcap gwfilter hop0 loop nomesh pathfull ping self targeted toolong tx unconf
+ring.bp	state	QRS QRT QRV QTA echo full invalid nack refuse
+ring.drop	why	bad_len cet full prio stale supersede supersede_keep ttl
+ring.retx	state	deferred wait
+ring.retx	why	qrt
+ring.state	what	rx_park
+ring.stop	what	binary dm skip
+ring.stop	why	ack dm_ack echo giveup heard pn_ack rm server_ack
+rm.chain	what	sync_first
+rm.exec	res	cached fail ok refused
+rm.exec	why	suppressed
+rm.fail	what	hwm nodes snd
+rm.fail	why	no_stats save
+rm.peer	what	forget stale unlock
+rm.reject	why	blocked cached disabled format lockout ok rate refused replay sync tag
+rm.reply	res	got send_fail
+rm.reply	why	build old
+rm.send	res	send_fail
+rm.sync	why	suppressed
+rx.debug	what	ack_hash ascii bad_type crc crc_payload err_payload last_hop no_decode rx_error src_call
+rx.dedup	what	add dup new
+rx.drop	what	dst_end header last_hop payload_end route_mark src_end trailer
+rx.drop	why	bad_ack bad_type blocked busy crc dst_call error fcs fw_version pn_repeat proto short src_call unconfigured zero_len
+rx.silence	why	cad rx timeout tx watchdog
+rx.state	what	deferred forced_restart irq_early irq_stale missed_edge process timeout
+rx.state	why	check header preamble receiving restart rx_flag timeout
+sd.fail	what	sd_card sd_mmc
+sd.fail	why	busy init mount no_card
+sd.state	what	total type used
+store.config	what	normalised wifi_power
+store.drop	what	blocked topo
+store.drop	why	corrupt other_call
+store.fail	what	directory map_nvs messages spiffs spiffs_load spiffs_save
+store.fail	why	mount not_dir not_found open open_read open_write write
+sys.boot	what	boot_button bq25896 bq27220 dcdc gc1109 gyro kct8103l keyboard ltr553 meshcom setup start touch
+sys.boot	why	not_found
+sys.fail	what	dcdc json loopstack psram rxlog
+sys.fail	why	full no_memory
+sys.low_power	what	cpu hint hw kept profile refused stat
+sys.low_power	why	eth
+sys.ready	what	client gateway
+sys.ready	why	no_hw
+sys.reset	why	import rm softser_xml uf2
+sys.sleep	why	button long_press menu pwr_off
+sys.stall	what	eth
+tx.debug	what	aprs_text done finished loaprs queue radio_tx ring_read
+tx.ext	state	busy done pending reused sent uncertain
+tx.fail	what	ext leak refuse
+tx.fail	why	airgap busy radio start timeout unconfigured watchdog
+tx.gate	why	rx_irq
+udp.fail	what	dhcp eth heartbeat rearm udp
+udp.fail	why	check no_wifi resolve send server_silent too_long tx_limit zeros
+udp.state	what	reset
+udp.state	why	no_wifi
+udp.tx	what	buf
+ui.fail	what	argument backlight bhi260ap button gt911 ltr553 raw_mode wx_page
+ui.fail	why	empty init not_found write
+ui.key	what	keypad repeat
+ui.map	what	built map_set set skip unchanged view zoom
+ui.map	why	no_pos
+ui.map_fail	what	cache image map_set maps png state tile
+ui.map_fail	why	busy decode invalid no_memory not_found open read
+ui.pos_view	what	add
+ui.reject	what	ap call weather web wifi_setup
+ui.reject	why	invalid no_wifi too_long
+ui.tab_trim	what	evict trim
+web.auth	res	fail logout ok
+web.client	what	gone ip new
+web.fail	what	head mdns setparam txbuf
+web.fail	why	chain init no_ip no_memory
+web.param	what	param setio
+web.tx	what	done gap radio
+wifi.dns	what	override
+wifi.fail	what	tx_power
+wifi.fail	why	static_ip
+wifi.scan	what	scan skip
+wifi.scan	why	au_session first_bringup timeout
+wifi.smartconfig	what	connected ssid start stop timeout
+wifi.state	what	authmode connect connected disconnected got_ip join link pmf_off sae_h2e same_ip stat wifion
+wifi.state	why	disabled eth low_power no_connect no_service no_ssid timeout unconfigured user
+wifi.watchdog	what	probe reconnect reset restart wait
+wifi.watchdog	why	fail ip_dead no_wifi
+wx.fail	what	hum loop temp
+wx.fail	why	bad_family bad_imax bad_value bus_stop calibration chip_id conflict crc init no_more not_found read start wrong_chip
+wx.read	what	alt celsius co2 eco2 fahrenheit gas hum press temp tvoc
+ring.bp	why	QRT QTA
+eth.stat	state	down up
+eth.stat	what	link stat
+batt.probe	res	HIGH LOW fixed_high none
+mc5.route	res	flood forward silent
+mc5.app_tx	why	busy txoff
+gw.rx	kind	BEAT CONF OTHER GATE DATA SET CET
+ble.fail	what	com msg
+rm.chain	res	busy cmd ctr dst lost no_sync_answer passwd range send sent store
+flash.clear	step	begin
+disp.init	res	fail ok
+ext.drop	what	radio loop
+ext.tx	kind	out tele reg ack
+ext.reg	res	drop
+nbr.rec	why	EXP FULL H HG LOOP RPT SYMBUF TOK TYPE
+nbr.rec	res	norow ok self
+app.state	why	takeover auth passwd locked
+au.heap	res	fail ok refuse shed
+au.state	what	adopt ble buf32 drop drynomem guard heap keep ok placed psram tft
+gw.hold	what	alloc drop outage replay
+gw.hold	res	done end failed ok start
+gw.hold	why	age
+flash.save	why	rename rename_false rename_retry
+kiss.skip	why	pm_filter
+gps.state	what	invalid valid
+batt.pmu	res	not_found
+gps.debug	what	alt_converged alt_fused
+relay.debug	res	queued
+relay.debug	dir	in out
+gw.debug	dir	down up
+ring.debug	why	ack
+eth.debug	what	got_ip

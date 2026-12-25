@@ -1,0 +1,760 @@
+# LOG-FORMAT-01: what tools/tests/test_meshlog_calls.py reports and is right as it is.
+# check: wording (comes back differently or not at all), gate (switch around the call), level, swap
+# (argument named like another value), moved (value in the place of another one), word (fixed word from
+# a variable): call is the whole format string. row (no call for this old line), left (old text still
+# there): call is the id in docs/log-format-sorting.tsv. reason: required.
+file	check	call	reason
+src/udp_functions.cpp	swap	udp.fail why=too_long got=%d len=%d	got= is the bytes read (variable len), len= the datagram size (packetSize), as the old line said
+src/lora_functions.cpp	gate	relay.queue msg=%08lX type=%c hop=%02X res=%s prio=%d slot=%d	logRelay() helper: every caller tests bDisplayLog (the relay decision also rly_debug)
+src/lora_functions.cpp	gate	gw.pkt dir=up msg=%08lX type=%c hop=%02X	logGwUpload() helper: both callers test bDisplayLog
+src/lora_functions.cpp	gate	ring.stop why=dm_ack slot=%d msg=%08lX	the old line was behind bDisplayRetx in the same condition; the sorting list missed that and says always
+src/lora_functions.cpp	word	relay.queue msg=%08lX type=%c hop=%02X res=%s prio=%d slot=%d	logRelay() helper: the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.state to=assoc what=%s bssid=%02X:%02X:%02X:%02X:%02X:%02X chan=%d rssi=%d authmode=%d phy=%s pmf=%d wpa3=%d live=%d reason=%d ssid="%s"	the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.fail what=tx_power power=%d why=%s	error name of the ESP-IDF, an open set
+src/udp_functions.cpp	word	wifi.state to=up what=%s rssi=%d bssid=%02X:%02X:%02X:%02X:%02X:%02X chan=%d age_s=%lu got_ip_n=%lu ip=%d	wifiLinkLog(): the callers pass literals of words.tsv
+src/udp_functions.cpp	word	wifi.state to=down what=%s sta=%d code=%d down_s=%lu reason=%d got_ip_n=%lu ip=%d	wifiLinkLog(): the callers pass literals of words.tsv
+src/lora_functions.cpp	row	L0930	the sink is gone: every nbr.rec line is written where its values are
+src/lora_functions.cpp	row	L0975	part of the relay.queue line res=loop
+src/lora_functions.cpp	row	L0978	part of the relay.queue line res=pathfull
+src/lora_functions.cpp	row	L0979	part of the relay.queue line res=toolong
+src/lora_functions.cpp	row	L1025	part of the line for TX_ACTIVE -> TX_DONE
+src/lora_functions.cpp	row	L1028	part of the line for TX_ACTIVE -> TX_DONE
+src/lora_functions.cpp	row	L1031	cad= in the rx.state line of the same event
+src/udp_functions.cpp	row	L2185	second half of the clock.ntp line
+src/udp_functions.cpp	row	L2191	ntp= in the gw.server line of the same event
+src/udp_functions.cpp	row	L2194	second half of the wifi.state line
+src/t-deck/tdeck_main.cpp	gate	ui.ball x=%d y=%d btn=%d steps=%d	was always on and tools/bench/tdeck_harness.py reads it without --debug; switches stay as they were
+src/t-deck/tdeck_main.cpp	word	ui.key what=repeat held_ms=%lu why=%s	reason is one of i2c lock focus timeout release, set just above the call
+src/t-deck/tdeck_main.cpp	row	L1846	part of the sys.boot what=meshcom line, ver= carries both
+src/t-deck/tdeck_main.cpp	row	L1847	part of the sys.boot what=meshcom line, ver= carries both
+src/t-deck/tdeck_main.cpp	row	L1859	card type word, written by the one sd.state card= line
+src/t-deck/tdeck_main.cpp	row	L1860	card type word, written by the one sd.state card= line
+src/t-deck/tdeck_main.cpp	row	L1861	card type word, written by the one sd.state card= line
+src/t-deck/tdeck_main.cpp	row	L1862	card type word, written by the one sd.state card= line
+src/t-deck/tdeck_main.cpp	left	L1860	the word is now the value of card=
+src/t-deck/tdeck_main.cpp	left	L1861	the word is now the value of card=
+src/t-deck/tdeck_main.cpp	left	L1862	the word is now the value of card=
+src/nrf52/nrf52_main.cpp	row	L1214	radio.config sync= lines: the translation picks another platform's wording for the same value
+src/nrf52/nrf52_main.cpp	row	L1221	radio.config sync= lines: the translation picks another platform's wording for the same value
+src/nrf52/nrf52_main.cpp	row	L1215	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1216	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1217	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1218	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1219	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1220	part of the one radio.config line written after setup
+src/nrf52/nrf52_main.cpp	row	L1234	part of the radio.state line of the receive restart
+src/nrf52/nrf52_main.cpp	row	L1248	part of the radio.cad line TX_PREPARE -> IDLE res=busy
+src/nrf52/nrf52_main.cpp	row	L1264	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1265	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1266	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1267	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1268	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1269	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1270	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1271	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1272	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1273	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1274	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1275	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1276	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1277	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1278	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1279	piece of the one gps.fix line (utc=, date=)
+src/nrf52/nrf52_main.cpp	row	L1282	the node time printed in front of the next line; the uptime replaces it
+src/nrf52/nrf52_main.cpp	row	L1290	the node time printed in front of the next line; the uptime replaces it
+src/nrf52/nrf52_main.cpp	row	L1296	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1297	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1298	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1299	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1300	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1301	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1302	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1303	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1304	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1305	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1306	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1307	piece of the one wx.read line of this sensor
+src/nrf52/nrf52_main.cpp	row	L1330	whole old line in text= of gps.fix
+src/nrf52/nrf52_main.cpp	wording	radio.config sync=%04X	same value, another platform's wording of the sync word
+src/nrf52/nrf52_main.cpp	wording	radio.config freq=%.4f bw=%.0f sf=%i cr=%i power=%i preamble=%i sync=%04X	one line for seven old ones; the translation gives one of them
+src/nrf52/nrf52_main.cpp	wording	wx.read chip=shtc3 t_c=%.2f hum=%.2f	one line for the two pieced old lines of this sensor
+src/nrf52/nrf52_main.cpp	wording	wx.read chip=lps33 t_c=%.2f press_hpa=%.2f	one line for the two pieced old lines of this sensor
+src/nrf52/nrf52_main.cpp	swap	sys.heap tag=init free=%lu min=%lu max_alloc=%lu	min= is the minimum free heap, variable nrf52_heapMinFree
+src/nrf52/nrf52_main.cpp	gate	gps.fail what=ublox_stop why=timeout	the old call has no switch (unchanged); the sorting list says iGPSDEBUG
+src/nrf52/nrf52_main.cpp	word	rx.silence ended=1 dur_s=%lu why=%s since_cad=%s since_tx=%s since_restart=%s rssi=%d snr=%d	rxSilenceReasonName() returns cad, tx, watchdog or rx, all in words.tsv
+src/nrf52/nrf52_main.cpp	word	rx.silence ended=1 dur_s=%lu why=%s since_cad=%s since_tx=%s since_restart=%s	rxSilenceReasonName() returns cad, tx, watchdog or rx, all in words.tsv
+src/nrf52/nrf52_main.cpp	wording	gps.debug text="%s"	whole old newData line in text=; the translation reads text= as another platform's raw position line
+src/gps_functions.cpp	swap	gps.debug what=alt_fused alt=%.1f kf_m=%.1f baro_m=%.1f	alt= is the fused altitude (altOut), baro_m= the barometric input baroAlt, as the old line said
+src/gps_functions.cpp	gate	gps.fail what=ublox_stop why=timeout	the old line was always on in the source; the sorting list says iGPSDEBUG
+src/gps_functions.cpp	row	L0707	module reply, written as text= of gps.fail why=unknown, the only case where it matters
+src/t-deck/tdeck_debug.cpp	row	L1799	tail piece of the one instr.redraw line (bt=, name=, line end)
+src/t-deck/tdeck_debug.cpp	row	L1800	tail piece of the one instr.redraw line (bt=, name=, line end)
+src/t-deck/tdeck_debug.cpp	row	L1801	tail piece of the one instr.redraw line (bt=, name=, line end)
+src/onewire_functions.cpp	wording	wx.fail chip=dht what=temp why=read	old line was printed from a flash string F(), the sorting list has no text to compare
+src/onewire_functions.cpp	wording	wx.fail chip=dht what=hum why=read	old line was printed from a flash string F(), the sorting list has no text to compare
+src/onewire_functions.cpp	wording	wx.read chip=dht t_c=%.2f	old line was printed in pieces from F() strings, nothing in the list to compare
+src/onewire_functions.cpp	wording	wx.read chip=dht hum=%.2f	old line was printed in pieces from F() strings, nothing in the list to compare
+src/onewire_functions.cpp	row	L1459	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1460	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1461	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1462	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1463	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1464	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1465	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1466	F() string or value piece; written by the DHT wx.read or wx.fail line
+src/onewire_functions.cpp	row	L1491	piece of the one DS18 wx.read line; fahrenheit is derived from t_c
+src/onewire_functions.cpp	row	L1492	piece of the one DS18 wx.read line; fahrenheit is derived from t_c
+src/onewire_functions.cpp	row	L1493	piece of the one DS18 wx.read line; fahrenheit is derived from t_c
+src/onewire_functions.cpp	row	L1494	piece of the one DS18 wx.read line; fahrenheit is derived from t_c
+src/t-deck-pro/peri_gps.cpp	row	L1637	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1638	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1639	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1640	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1641	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1642	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1649	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1660	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1664	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1668	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1643	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1644	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1645	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1647	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1646	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1648	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1650	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1663	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1667	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1651	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1654	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1657	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1652	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1653	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1656	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1655	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1658	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1659	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1661	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1662	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1665	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1666	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t-deck-pro/peri_gps.cpp	row	L1669	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1937	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1938	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1939	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1940	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1941	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1942	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1949	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1960	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1964	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1968	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1943	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1944	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1945	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1947	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1946	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1948	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1950	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1963	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1967	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1951	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1954	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1957	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1952	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1953	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1956	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1955	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1958	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1959	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1961	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1962	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1965	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1966	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/t5-epaper/peri_gps.cpp	row	L1969	F() string or value piece; in the one gps.fix pos= line or the gps.fail line
+src/loop_functions.cpp	row	L0819	old text starts with <, which the check cannot match; replaced by the ble.stat lines
+src/loop_functions.cpp	row	L0821	old text starts with <, which the check cannot match; replaced by the ble.stat lines
+src/loop_functions.cpp	wording	ble.stat ring=to_phone type=%02X len=%i unread=%u lost=%i	old text starts with <, which the check cannot match
+src/loop_functions.cpp	wording	ble.stat ring=com len=%i unread=%u	old text starts with <, which the check cannot match
+src/loop_functions.cpp	row	L0820	replaced by ble.drop why=too_long; the buffer text is left out (it can hold settings with passwords)
+src/loop_functions.cpp	gate	ble.stat ring=to_phone type=%02X len=%i unread=%u lost=%i	behind DBG_BLE (bBLEDEBUG), a macro the check does not know
+src/loop_functions.cpp	gate	ble.stat ring=com len=%i unread=%u	behind DBG_BLE (bBLEDEBUG), a macro the check does not know
+src/loop_functions.cpp	gate	ble.drop what=ring why=full lost=%i	behind DBG_BLE (bBLEDEBUG), a macro the check does not know
+src/loop_functions.cpp	row	L0855	printed in dm_stats.cpp (dmStatLog) and msgstore_glue.cpp (msgstoreLogStats) from the values
+src/loop_functions.cpp	row	L0856	printed in dm_stats.cpp (dmStatLog) and msgstore_glue.cpp (msgstoreLogStats) from the values
+src/loop_functions.cpp	row	L0859	the 12 byte ACK line; the check's stand-in values (type not A) do not translate to an ACK line
+src/loop_functions.cpp	wording	rx.pkt via=%s len=12 type=%c msg=%02X%02X%02X%02X hop=%02X ack=%02X%02X%02X%02X flags=%02X flags2=%02X rssi=%d snr=%d dupflag=%c own=%c	translation needs type=A, the check's stand-in values have another type
+src/loop_functions.cpp	wording	tx.pkt via=%s len=7 type=%c msg=%02X%02X%02X%02X hop=%02X flags=%02X	translation needs type=A, the check's stand-in values have another type
+src/loop_functions.cpp	wording	tx.pkt via=%s len=12 type=%c msg=%02X%02X%02X%02X hop=%02X ack=%02X%02X%02X%02X flags=%02X flags2=%02X	translation needs type=A, the check's stand-in values have another type
+src/loop_functions.cpp	row	L0887	old line printed from a buffer; the same text stands in text= of pos.invalid
+src/loop_functions.cpp	wording	pos.invalid marker=txtdrop text="%s"	old line printed from a buffer, the sorting list has only the buffer name
+src/loop_functions.cpp	row	L0900	old line printed from a buffer; now two wx.read lines (uvindex, wind/gust, each with its own n)
+src/loop_functions.cpp	wording	wx.read uvindex=%.1f n=%lu	no old wording for the values, the old line was built in a buffer
+src/loop_functions.cpp	wording	wx.read wind=%.1f gust=%.1f n=%lu	no old wording for the values, the old line was built in a buffer
+src/loop_functions.cpp	word	clock.cet res=apply why=%s delta_s=%ld src=%s	cetVerdictName(): first, fwd, quorum, band, back, all in words.tsv
+src/loop_functions.cpp	word	ring.bp state=%s depth=%d max=%d	bpNoticeCode(): QRS, QRT, QTA, QRV, all in words.tsv
+src/loop_functions.cpp	word	ring.bp state=nack why=%s dst=%s text="%s"	bpNackCode(): QRT or QTA, both in words.tsv
+src/loop_functions.cpp	word	ring.bp state=nack why=%s dst=%s	bpNackCode(): QRT or QTA, both in words.tsv
+src/loop_functions.cpp	wording	ble.drop why=too_long len=%i	the buffer text of the old line is left out (it can hold settings with passwords)
+src/t-deck-pro/tdeck_pro.cpp	wording	sd.state size=%llu	same fact as the T-Deck line [INIT]...SD Card Size, the translation has one wording for both
+src/t-deck-pro/tdeck_pro.cpp	wording	sd.state what=total size=%llu	same fact as the T-Deck line [INIT]...Total space, the translation has one wording for both
+src/t-deck-pro/tdeck_pro.cpp	wording	gps.state what=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t-deck-pro/tdeck_pro.cpp	wording	gps.state what=valid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t-deck-pro/tdeck_pro.cpp	row	L1684	written by the sd.state or gps.fix line of the same fact; no comparable text
+src/t-deck-pro/tdeck_pro.cpp	row	L1685	written by the sd.state or gps.fix line of the same fact; no comparable text
+src/t-deck-pro/tdeck_pro.cpp	row	L1707	written by the sd.state or gps.fix line of the same fact; no comparable text
+src/t-deck-pro/tdeck_pro.cpp	row	L1708	written by the sd.state or gps.fix line of the same fact; no comparable text
+src/esp32/esp32_main.cpp	wording	au.state step=ble_resume ok=1	one of two halves of an old ?: line, which the list holds as an expression the check cannot match
+src/esp32/esp32_main.cpp	wording	au.fail what=ble_resume	one of two halves of an old ?: line, which the list holds as an expression the check cannot match
+src/esp32/esp32_main.cpp	wording	ble.state enabled=0 stack=up adv=off	one of two halves of an old ?: line, which the list holds as an expression the check cannot match
+src/esp32/esp32_main.cpp	word	rx.silence ended=1 dur_s=%lu why=%s since_cad=%s since_tx=%s since_restart=%s rssi=%d snr=%d	why= comes from rxSilenceReasonName(), a fixed set in the source
+src/esp32/esp32_main.cpp	word	rx.silence ended=1 dur_s=%lu why=%s since_cad=%s since_tx=%s since_restart=%s rssi=na snr=na	why= comes from rxSilenceReasonName(), a fixed set in the source
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=dio2 why=config	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=tcxo why=set_failed	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=boosted_gain why=unavailable	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=current_limit why=invalid action=restart	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	gate	sys.temp temp=%.3f raw=%u mv=%.3f ohm=%.2f	the old print was behind bWXDEBUG && bDisplayCont; switches kept as they were
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1276	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=llcc68	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1262	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1268	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1262_v3	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1268_v3	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1262_e290	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config chip=sx1262_v4	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=freq why=invalid	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=freq why=out_of_band	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=bw why=invalid	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=sf why=invalid	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=cr why=invalid	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=sync why=set_failed	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=power why=invalid action=restart	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=preamble why=invalid action=restart	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.config_fail what=gain why=invalid action=restart	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	word	au.state step=remote_wait why=%s	why= is the wait reason literal set in the switch above
+src/esp32/esp32_main.cpp	word	au.state step=auto_skip why=%s	why= is the skip reason name of the auto-update decision, an open set
+src/esp32/esp32_main.cpp	wording	rx.state what=missed_edge why=restart	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.state to=RX_LISTEN why=restart rc=%d	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	rx.state what=missed_edge why=timeout	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	radio.state to=RX_LISTEN why=timeout what=receive rc=%d	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	rx.done rssi=%d snr=%d ferr=%.2f	comes back in the old wording; the list holds that line as an F() or piece expression the check cannot match
+src/esp32/esp32_main.cpp	wording	rx.drop why=crc rssi=%d snr=%d len=%u ferr=%ld	the setlog ERR record is a notlog row; campaign doc: it is the core rx.drop
+src/esp32/esp32_main.cpp	row	L0272	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0277	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0287	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0289	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0292	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0293	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0294	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0354	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0357	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0359	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0365	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0371	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0377	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0383	action=restart on the radio.config_fail line of the same failure
+src/esp32/esp32_main.cpp	row	L0312	sys.last_loop text= carries the crumb; its old text is the variable itself
+src/esp32/esp32_main.cpp	row	L0328	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0329	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0330	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0331	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0332	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0333	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0334	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0335	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0336	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0340	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0362	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0374	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0380	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0438	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0341	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0363	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0369	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0375	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0381	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0439	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0462	rc= on the line of the same failure or restart
+src/esp32/esp32_main.cpp	row	L0343	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0344	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0346	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0348	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0350	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0351	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0353	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0356	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0358	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0364	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0370	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0382	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0394	sys.ready what=client; comes back as another wording of the same event
+src/esp32/esp32_main.cpp	row	L0434	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0437	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0443	radio.cad app=1; the translation words it as the prof= line
+src/esp32/esp32_main.cpp	row	L0456	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0459	node time in front of the next print: the uptime of the line says it
+src/esp32/esp32_main.cpp	row	L0491	node time in front of the next print: the uptime of the line says it
+src/esp32/esp32_main.cpp	row	L0536	node time in front of the next print: the uptime of the line says it
+src/esp32/esp32_main.cpp	row	L0460	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0461	call present; the list holds this line as an F() or ?: expression the check cannot match
+src/esp32/esp32_main.cpp	row	L0467	rc= of the tx.debug what=done line of the same TX; ESP32 has one core event, tx.done from OnTxDone()
+src/esp32/esp32_main.cpp	row	L0468	rc= of the tx.debug what=done line of the same TX; ESP32 has one core event, tx.done from OnTxDone()
+src/esp32/esp32_main.cpp	row	L0469	rc= of the tx.debug what=done line of the same TX; ESP32 has one core event, tx.done from OnTxDone()
+src/esp32/esp32_main.cpp	row	L0509	text= of the ble.stat what=header line
+src/esp32/esp32_main.cpp	row	L0511	text= of the ble.stat what=header line
+src/esp32/esp32_main.cpp	row	L0519	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0522	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0525	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0530	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0533	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0520	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0521	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0524	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0523	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0526	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0527	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0528	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0529	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0532	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0531	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0534	piece of the one gps.fix line
+src/esp32/esp32_main.cpp	row	L0550	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0551	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0552	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0553	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0554	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0555	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0556	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0557	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0558	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0559	piece of the one rx.done line
+src/esp32/esp32_main.cpp	row	L0565	part of the one rx.debug payload line
+src/esp32/esp32_main.cpp	row	L0570	part of the one rx.debug payload line
+src/esp32/esp32_main.cpp	row	L0566	part of the one rx.debug payload line
+src/esp32/esp32_main.cpp	row	L0571	part of the one rx.debug payload line
+src/nrf52/nrf_eth.cpp	swap	eth.stat what=%s state=%s phy_up=%d link_age_s=%lu ip=%d.%d.%d.%d dest=%s hb_age_s=%lu got_ip_n=%lu downs=%lu renews=%lu renew_fail=%lu resets=%lu rx_n=%lu rx_max_ms=%lu txfail=%lu tx_max_ms=%lu	phy_up= is the link state variable s_ethLinkState, as the old line said
+src/nrf52/nrf_eth.cpp	word	eth.stat what=%s state=%s phy_up=%d link_age_s=%lu ip=%d.%d.%d.%d dest=%s hb_age_s=%lu got_ip_n=%lu downs=%lu renews=%lu renew_fail=%lu resets=%lu rx_n=%lu rx_max_ms=%lu txfail=%lu tx_max_ms=%lu	ethLinkLog(): the callers pass the literals link and stat
+src/nrf52/nrf_eth.cpp	row	L1344	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1346	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1348	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1349	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1350	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1351	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1374	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1376	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1378	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1379	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1380	piece of the one eth.state ip= gw= dns= mask= line
+src/nrf52/nrf_eth.cpp	row	L1354	part of the eth.fail line what=dhcp why=timeout mode=fixip
+src/nrf52/nrf_eth.cpp	row	L1371	second eth.fail why=no_hw line; the translation picks the other wording of the same value
+src/nrf52/nrf_eth.cpp	row	L1384	one gw.server why=lb_bad line with the fallback name
+src/nrf52/nrf_eth.cpp	row	L1385	one gw.server why=lb_bad line with the fallback name
+src/nrf52/nrf_eth.cpp	wording	gw.server why=lb_bad server=OE text="%s"	the translation picks the wifi wording of the same event
+src/nrf52/nrf_eth.cpp	row	L1386	old line printed from a buffer; now gw.server what=dest with its values
+src/nrf52/nrf_eth.cpp	wording	gw.server what=dest net=%s host=%u.%u.%u.%u ntp=%u.%u.%u.%u text="%s"	old line printed from a buffer, the sorting list has only the buffer name
+src/nrf52/nrf_eth.cpp	row	L1390	piece of the line: the value follows its label
+src/nrf52/nrf_eth.cpp	row	L1393	piece of the line: the value follows its label
+src/mc5_radio.cpp	word	mc5.drop what=skip msg=%08X why=%s	mc5SkipName() and the callers' literals late, txerr, deadline, all in words.tsv
+src/mc5_radio.cpp	word	mc5.rx msg=%08X res=drop why=%s	mc4DropName(), all in words.tsv
+src/mc5_radio.cpp	word	mc5.app_tx res=return why=%s	mc5AppReturn(): the callers pass txoff and busy
+src/tinyxml_functions.cpp	gate	ext.fail why=no_value	was always on in the source (flags a 0.0 placeholder value); switches stay
+src/tinyxml_functions.cpp	wording	ext.tele text="%s"	the old lines were the bare telemetry strings without any wording
+src/tinyxml_functions.cpp	row	L2079	bare telemetry string, now the text= of an ext.tele line
+src/tinyxml_functions.cpp	row	L2080	bare telemetry string, now the text= of an ext.tele line
+src/tinyxml_functions.cpp	row	L2081	bare telemetry string, now the text= of an ext.tele line
+src/tinyxml_functions.cpp	row	L2082	bare telemetry string, now the text= of an ext.tele line
+src/tinyxml_functions.cpp	row	L2083	bare telemetry string, now the text= of an ext.tele line
+src/bme680.cpp	wording	wx.fail chip=bme680 why=read	old line was printed from a flash string F(), the sorting list has no text to compare
+src/bme680.cpp	row	L0081	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0083	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0084	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0085	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0086	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0087	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0088	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0089	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0090	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0091	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0092	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0093	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0094	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0095	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0096	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0097	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/bme680.cpp	row	L0098	F() string or value piece; in the one wx.read chip=bme680 line or wx.fail why=read
+src/mc5_radio.cpp	row	L1065	one mc5.tx line (the RAK4631 split it for its printf buffer)
+src/mc5_radio.cpp	row	L1066	one mc5.tx line (the RAK4631 split it for its printf buffer)
+src/mc5_radio.cpp	row	L1072	one mc5.drop why=bad_rx line
+src/mc5_radio.cpp	row	L1073	one mc5.drop why=bad_rx line
+src/mc5_radio.cpp	row	L1076	one mc5.rx line
+src/mc5_radio.cpp	row	L1077	one mc5.rx line
+src/mc5_radio.cpp	row	L1079	old line printed from a buffer; now mc5.rx res=more
+src/mc5_radio.cpp	row	L1080	old line printed from a buffer; now mc5.rx res=more
+src/mc5_radio.cpp	row	L1088	one mc5.app_tx line
+src/mc5_radio.cpp	row	L1089	one mc5.app_tx line
+src/mc5_radio.cpp	wording	mc5.rx res=more sender=%s text="%s"	old line printed from a buffer, the sorting list has only the buffer name
+src/web_functions/web_functions.cpp	gate	web.fail why=no_ip ip=%s	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.state to=up	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.state to=down	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.client what=ip ip=%u.%u.%u.%u	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.client what=new heap=%u	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.client what=new	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.auth res=ok ip=%s	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.auth res=fail why=%s ip=%s	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	word	web.auth res=fail why=%s ip=%s	error code of webAuthErrCode(), a fixed set in web_auth
+src/web_functions/web_functions.cpp	gate	web.auth res=logout	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.client what=gone heap=%u	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.client what=gone	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	gate	web.fail what=setparam why=chain	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_rm_handlers.cpp	word	rm.fail what=nodes why=%s	NVS figures of nvsDiagFormat(), as the old line
+src/web_functions/web_setup.cpp	gate	web.param what=param name=%s text="%s"	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_setup.cpp	wording	web.param what=setio text="%s"	setio command echo; the list holds the old line as the variable message_text
+src/web_functions/web_txbuf.cpp	word	web.tx what=gap res=%s max_ms=%lu at_bytes=%lu eagain=%lu sent=%lu took_ms=%lu	the callers of txLogGap() pass literals ("abort", "end")
+src/web_functions/web_txbuf.cpp	word	web.fail why=%s sent=%lu took_ms=%lu errno=%d	abort reason of webTxAbortName(), a fixed set
+src/web_functions/web_txbuf.cpp	gate	web.tx what=done sent=%lu took_ms=%lu flushes=%u	behind DBG_GEN (bDEBUG, compiled out on normal nRF52), which the check does not know
+src/web_functions/web_functions.cpp	row	L2228	ip= of the web.fail why=no_ip line
+src/web_functions/web_functions.cpp	row	L2230	ip= of the web.fail why=no_ip line
+src/web_functions/web_functions.cpp	row	L2240	ip= of the web.client what=ip line
+src/web_functions/web_setup.cpp	row	L2266	web.param what=setio; the list holds the old line as a variable
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=init rc=%d	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=freq why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=bw why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=sf why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=cr why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=sync why=set_failed	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=power why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=current_limit why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=preamble why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=crc why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/udp_frame.cpp	row	L2115	the always line of the same packet (gw.rx kind=... len=) stays, the second print of it is merged away
+src/udp_frame.cpp	row	L2126	the always line of the same packet (gw.rx kind=... len=) stays, the second print of it is merged away
+src/udp_frame.cpp	row	L2128	the always line of the same packet (gw.rx kind=... len=) stays, the second print of it is merged away
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=tcxo why=invalid	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=dio2 why=set_failed	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	radio.config_fail what=init step=rx rc=%d	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	wording	tx.fail why=start rc=%d	old line was printed from a flash string F(), the sorting list has no text to compare
+src/t5-epaper/peri_lora.cpp	row	L1972	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1990	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1993	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1973	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1974	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1975	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1976	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1977	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1978	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1979	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1980	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1981	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1982	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1983	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1984	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1991	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/t5-epaper/peri_lora.cpp	row	L1994	F() string or value piece; in the radio.config_fail or tx.fail line of the same branch
+src/udp_frame.cpp	gate	udp.fail why=zeros n=%i max=%i	switch unchanged: DBG_GEN is bDEBUG, compiled out on normal nRF52
+src/udp_frame.cpp	gate	gw.rx kind=GATE	switch unchanged: DBG_GEN is bDEBUG, compiled out on normal nRF52
+src/udp_frame.cpp	gate	gw.debug dir=down path=%s	switch unchanged: DBG_GEN is bDEBUG, compiled out on normal nRF52
+src/udp_frame.cpp	gate	gw.debug dir=down len=%i type=%02X	switch unchanged: DBG_GEN is bDEBUG, compiled out on normal nRF52
+src/udp_frame.cpp	gate	gw.rx kind=%s len=%d	switch unchanged: DATA only with --udplog, as the sorting row says in words
+src/softser_functions.cpp	row	L1571	bare buffer print without wording, now the text= of an io.softser line
+src/softser_functions.cpp	row	L1574	bare buffer print without wording, now the text= of an io.softser line
+src/softser_functions.cpp	row	L1579	bare buffer print without wording, now the text= of an io.softser line
+src/t-deck/tdeck_sdmap.cpp	swap	ui.map what=zoom vzoom=%d zoom=%d	useZoom is the composed zoom (vzoom=), zoom= is the user zoom, as in the what=view line
+src/phone_commands.cpp	word	ble.fail why=tx_retry what=%s try=%u len=%u	ring name, the callers pass the literals msg and com
+src/phone_commands.cpp	word	ble.fail why=tx_drop what=%s len=%u mtu=%u	ring name, the callers pass the literals msg and com
+src/phone_commands.cpp	word	ble.fail why=tx_bad what=%s	ring name, the callers pass the literals msg and com
+src/phone_commands.cpp	gate	ble.fail why=tx_retry what=%s try=%u len=%u	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.fail why=tx_drop what=%s len=%u mtu=%u	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.fail why=tx_bad what=%s	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.fail why=tx_trunc len=%u mtu=%u	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.tx unread=%u len=%i text="%s"	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.tx unread=%u len=%i	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.tx len=%i text="%s"	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	ble.tx len=%i	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.state to=hello if=ble	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.state to=auth if=ble	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.state to=auth why=no_pin if=ble	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	clock.set src=phone utc=%lu local=%04u-%02u-%02uT%02u:%02u:%02u	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.set key=altitude alt=%i	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.set key=symbol value="%c%c"	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.set key=wifi	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	gate	app.set key=save	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/phone_commands.cpp	wording	ble.tx unread=%u len=%i	non-message frames are JSON that can hold passwords: the content is left out
+src/phone_commands.cpp	wording	ble.tx len=%i	non-message frames are JSON that can hold passwords: the content is left out
+src/phone_commands.cpp	wording	clock.set src=phone local=%04d-%02d-%02dT%02d:%02d:%02d	one word for date and time, the old line wrote them as dd.mm.yyyy hh:mm:ss
+src/phone_commands.cpp	wording	app.set key=symbol value="%c%c"	value holds table and symbol character, the old pattern reads the table character only
+src/phone_commands.cpp	row	L1502	second branch of the same ble.tx line
+src/phone_commands.cpp	row	L1505	second branch of the same ble.tx line
+src/phone_commands.cpp	row	L1517	one word for date and time, the translation differs from the old date form
+src/phone_commands.cpp	row	L1521	value holds table and symbol character
+src/rm_runtime.cpp	word	rm.reject why=%s	rmVerdictName(), all in words.tsv
+src/lora_setchip.cpp	wording	radio.config_fail what=power why=reapply	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=freq why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=bw why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=sf why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=cr why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=sync why=set_failed	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=preamble why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=power why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	wording	radio.config_fail what=crc why=invalid	same text as the old line; the sorting list shows it as an F() expression, which the check cannot compare
+src/lora_setchip.cpp	row	L1034	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1042	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1044	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1046	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1048	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1049	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1050	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1052	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1053	converted; the sorting text is an F() expression, which the check cannot match
+src/lora_setchip.cpp	row	L1037	converted to radio.config freq=; the old label said kHz for a value in MHz, the translation writes MHz
+src/lora_setchip.cpp	row	L1039	converted to radio.config freq=; the old label said kHz for a value in MHz, the translation writes MHz
+src/t5-epaper/t5epaper_main.cpp	wording	sd.state card=%s	same fact as the T-Deck SD_MMC card type line, the translation has one wording for both
+src/bmx280.cpp	gate	wx.fail why=conflict chip=bme680	was always on in the source; switches stay as they were
+src/bmx280.cpp	gate	wx.fail chip=bmx280 why=start	printed once per failure and each time with --wxdebug, as before
+src/bmx280.cpp	gate	wx.fail chip=bmx280 why=read	printed once per failure and each time with --wxdebug, as before
+src/bmp390.cpp	gate	wx.fail chip=bmp390 why=read	printed once per failure and each time with --wxdebug, as before
+src/mcu811.cpp	gate	wx.fail chip=mcu811 why=read	was always on in the source; switches stay as they were
+src/t5-epaper/ui.cpp	wording	wifi.smartconfig what=ssid ssid="%s"	the old line text ends in a carriage return, which the comparison keeps
+src/t5-epaper/t5epaper_main.cpp	row	L2007	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/t5-epaper/t5epaper_main.cpp	row	L2008	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/t5-epaper/t5epaper_main.cpp	row	L2009	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/t5-epaper/t5epaper_main.cpp	row	L2010	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/t5-epaper/t5epaper_main.cpp	row	L2011	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmx280.cpp	row	L0122	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmx280.cpp	row	L0123	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmx280.cpp	row	L0124	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmx280.cpp	row	L0126	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0103	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0104	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0105	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0106	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0107	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0108	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0109	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0110	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/bmp390.cpp	row	L0111	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/kiss_functions.cpp	wording	kiss.reject why=ctrl_pid type=%02X%02X	the old pattern does not read the two bytes, the translation cannot write them
+src/kiss_functions.cpp	wording	kiss.reject why=bad_src src=%s	the own node call is configuration and left out, the translation cannot write it
+src/kiss_functions.cpp	row	L0800	converted; the translated text differs as said at the call
+src/kiss_functions.cpp	row	L0801	converted; the translated text differs as said at the call
+src/mcu811.cpp	row	L1106	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/mcu811.cpp	row	L1107	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/mcu811.cpp	row	L1108	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/mcu811.cpp	row	L1109	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/mcu811.cpp	row	L1110	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/esp32/esp32_audio.cpp	gate	audio.done file=%s	old line had no switch; switches stay as they were (list proposes bDEBUG)
+src/esp32/esp32_eth.cpp	wording	eth.state link=%s	link word from a ternary of two literals
+src/esp32/external_radio_glue.cpp	wording	radio.state what=extradio text="%s"	text is the whole bridge line
+src/sht21.cpp	row	L1561	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/sht21.cpp	row	L1562	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/sht21.cpp	row	L1563	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/esp32/netif_mtu.h	gate	sys.mtu if=%s mtu=%u	old line had no switch; switches stay as they were (list proposes bDEBUG)
+src/esp32/applink_esp32.cpp	row	L0174	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/esp32/applink_esp32.cpp	row	L0175	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/esp32/applink_esp32.cpp	row	L0176	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/esp32/applink_esp32.cpp	row	L0180	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/sht21.cpp	row	L1564	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/sht21.cpp	row	L1565	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/esp32/esp32_audio.cpp	row	L0201	two old lines for one missing file, one call (L0202)
+src/esp32/esp32_eth.cpp	row	L0214	eth.state link=up/down from one ternary print
+src/esp32/esp32_eth.cpp	row	L0216	ip printed by a second call, merged into the STATIC IP line
+src/esp32/esp32_eth.cpp	row	L0220	ip printed by a second call, merged into the DHCP IP line
+src/esp32/esp32_eth.cpp	row	L0224	ip printed by a second call, merged into the IP line
+src/esp32/external_radio_glue.cpp	row	L0604	bridge line built into one quoted text (host is configured text)
+src/esp32/lowpower_relay.cpp	row	L0619	kept-awake shares built into one quoted text
+src/t5-epaper/ui.cpp	row	L2021	piece of a line printed in several calls or from F() strings; carried by the one mlog() line of the same fact
+src/esp32/lowpower_relay.cpp	wording	sys.low_power what=kept text="%s"	kept-awake shares built into one quoted text
+src/t5-epaper/t5epaper_main.cpp	left	L2009	the word is now the value of card=
+src/t5-epaper/t5epaper_main.cpp	left	L2010	the word is now the value of card=
+src/t5-epaper/t5epaper_main.cpp	left	L2011	the word is now the value of card=
+src/nrf52/nrf52_flash.cpp	swap	flash.load store=keyed fields=%u unknown=%u bad=%u lines=%u	bad= is the malformed line count, as the old line said
+src/aprs_functions.cpp	wording	rx.drop why=fcs len=%i hex=%08X want=%08X head=%02X%02X%02X%02X%02X%02X text="%.*s"	the old pattern skips the computed sum, the header bytes and the text, the translation cannot write them
+src/aprs_functions.cpp	wording	rx.drop what=header why=proto head=%02X%02X%02X%02X%02X%02X text="%.*s"	the old pattern reads one dump value for bytes and text, the new line has head= and text=
+src/aprs_functions.cpp	row	L0018	converted; the translation differs as said at the call
+src/aprs_functions.cpp	row	L0020	converted; the translation differs as said at the call
+src/instrument.cpp	wording	instr.loop_gap gap_ms=%lu in=%s section_ms=%lu sections_ms=%lu	the translation picks the other old form of the same line, without semicolons
+src/instrument.cpp	row	L0739	converted; the translation picks the other old form
+src/nrf52/nrf52_ble.cpp	wording	ble.fail what=queue why=no_memory	the translation picks the other old line of the same event
+src/nrf52/nrf52_ble.cpp	wording	ble.state to=disconnected hci=%02x text="%s"	old line was built in a buffer, the sorting list has only the buffer name
+src/nrf52/nrf52_ble.cpp	gate	ble.adv	switch unchanged: DBG_BLE is bBLEDEBUG, compiled out on normal nRF52
+src/nrf52/nrf52_ble.cpp	row	L1159	converted; the translation picks the other old line of the same event
+src/nrf52/nrf52_ble.cpp	row	L1161	the sorting text is a buffer name, which the check cannot match
+src/nrf52/nrf52_ble.cpp	row	L1162	the sorting text is a buffer name, which the check cannot match
+src/nrf52/nrf52_ble.cpp	row	L1165	the sorting text is a buffer name, which the check cannot match
+src/nrf52/nrf52_ble.cpp	row	L1167	the sorting text is a buffer name, which the check cannot match
+src/nrf52/applink_nrf52.cpp	row	L1137	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/nrf52/applink_nrf52.cpp	row	L1138	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/nrf52/applink_nrf52.cpp	row	L1139	generic print of a line applink_log.h built; app.state and app.auth_fail are written there
+src/nrf52/gateway_service_nrf52.cpp	row	L1149	time-of-day piece in front of the converted line, the log line has its own time
+src/nrf52/gateway_service_nrf52.cpp	row	L1151	time-of-day piece in front of the converted line, the log line has its own time
+src/t5-epaper/nvs_param.cpp	left	L1932	the remaining "nvsInit" is the preferences key name, not a print
+src/aht20.cpp	wording	wx.read chip=aht20 t_c=%.1f hum=%.1f	two prints joined into one line with named values
+src/aht20.cpp	row	L0004	two prints joined into one line with named values
+src/aht20.cpp	row	L0005	two prints joined into one line with named values
+src/t-deck-pro/peri_gyroscope.cpp	row	L1672	second piece of the init failure line, now its text= value
+src/wind_counter.cpp	gate	wx.read chip=wind pulses=%u span_s=%.1f hz=%.2f kmh=%.2f	the DBG_WX switch is the early return above the call
+src/t-deck/tdeck_helpers.cpp	word	disp.backlight to=%s level=%d auto=%d mode=%s elev=%s day=%d night=%d why=%s	why= is the caller reason word passed into the function
+src/web_functions/web_nodefunctioncalls.cpp	wording	au.apply res=verify ver=%s	old line is identical to the au.state step=verify/handover lines; no second translation pattern possible
+src/web_functions/web_nodefunctioncalls.cpp	wording	au.apply res=handover ver=%s	old line is identical to the au.state step=verify/handover lines; no second translation pattern possible
+src/t-deck-pro/peri_keypad.cpp	wording	ui.key what=keypad keystate=%d layer=%d	key code, position and typed character are left out: a typed key may be a password
+src/t-deck-pro/peri_keypad.cpp	row	L1673	same line without key code, position and character (typed keys are not logged)
+src/web_functions/web_nodefunctioncalls.cpp	row	L2260	au.apply res=verify/handover as listed; no translation back possible, the old wording belongs to au.state step=verify/handover
+src/web_functions/web_nodefunctioncalls.cpp	row	L2261	au.apply res=verify/handover as listed; no translation back possible, the old wording belongs to au.state step=verify/handover
+src/batt_functions.cpp	wording	batt.state raw_v=%.3f max_v=%.2f factor=%.4f filt_v=%.3f pct=%.0f spread_mv=%.0f	the time of day is dropped, the line stamp carries it
+src/batt_functions.cpp	wording	batt.state raw_v=%.3f max_v=%.2f factor=%.4f filt_v=%.3f pct=%.0f	the time of day is dropped, the line stamp carries it
+src/batt_functions.cpp	row	L0067	same values without the time of day, which the line stamp carries
+src/batt_functions.cpp	row	L0068	same values without the time of day, which the line stamp carries
+src/capture_functions.cpp	wording	instr.frame why=dropped dropped=%lu serial_bytes=%lu	the old pattern does not read the serial byte count
+src/capture_functions.cpp	row	L0127	the old print passed a finished line; now three instr.frame calls with its values
+src/msgstore_glue.cpp	wording	msg.store text="%s"	the line comes finished from the mailbox core, the sorting list has only %s
+src/msgstore_glue.cpp	row	L1112	converted to msg.store text=; the core line has no values here
+src/reboot_defer.cpp	word	sys.reset why=%s	the reason given to rebootDeferArm(), one caller: config import
+src/reboot_defer.cpp	wording	sys.reset why=%s	the check picks the import form of this event
+src/reboot_defer.cpp	row	L1525	converted to sys.reset why=
+src/aprs_is_client.cpp	word	ext.aprsis res=fail why=%s	aprsIsFail(): the callers pass the literals banner connect dns login send timeout
+src/aprs_is_client.cpp	word	ext.aprsis res=skip why=%s	aprsStartReason(), fixed short words
+src/aprs_is_client.cpp	word	ext.aprsis res=warn why="%s"	one of the sentences of aprs_wx_refuse.h
+src/clock_instrument.cpp	word	instr.disp_clock action=skip why=%s	reason of the bench caller, literals there
+src/nrf52/nrf52_radio.cpp	word	mc5.tx_end res=%s len=%u	how is one of the literals sent, deadline, error
+src/nrf52/loop_actions_nrf52.cpp	swap	sys.heap free=%lu min=%lu max_alloc=%lu tag=mon	min= is the lowest free heap seen, as the old line said
+src/nrf52/api_functions.cpp	row	L1132	radio.config sync=; the translation writes another chip's prefix for the same value
+src/nrf52/api_functions.cpp	row	L1133	radio.config sync=; the translation writes another chip's prefix for the same value
+src/nrf52/udp_drain_nrf52.cpp	row	L1427	time-of-day piece in front of the converted line, the log line has its own time
+src/ble_json_frame.h	left	L0070	the host test build branch prints with printf, only the firmware branch logs
+src/capture_functions.cpp	wording	instr.frame dir=rx len=%u rssi=%d snr=%d hex=%s	the old print passed a finished line, the sorting list has only %s
+src/capture_functions.cpp	wording	instr.frame dir=tx len=%u hex=%s	the old print passed a finished line, the sorting list has only %s
+src/tft_display_functions.cpp	gate	disp.init what=sprite res=%s free=%lu blk=%lu bytes=%u	was always on in the source; switches stay as they were
+src/onebutton_functions.cpp	wording	ui.reject what=weather text="%s"	the reason is a sentence, so it is text=; the old-line row expects a single word
+src/onebutton_functions.cpp	wording	ui.fail what=wx_page text="%s"	the reason is a sentence, so it is text=; the old-line row expects a single word
+src/onebutton_functions.cpp	row	L1453	the reason sentence is carried as text= of the one line
+src/onebutton_functions.cpp	row	L1454	the reason sentence is carried as text= of the one line
+src/t-deck/tdeck_helpers.cpp	wording	sd.fail why=busy text="%s"	what was skipped is a phrase, so it is text=; the old-line row expects a single word
+src/t-deck/tdeck_helpers.cpp	row	L1839	same line, the skipped access carried as text=
+src/mcu811.cpp	wording	wx.read chip=mcu811 t_c=%f rc=%i	the old line calls the temperature ftCO2; named t_c, its real quantity
+src/mcu811.cpp	wording	wx.read chip=mcu811 t_c=%.2f co2=%.2f tvoc=%.2f	one line with named values instead of several prints
+src/mcu811.cpp	row	L1104	carried by the one mlog() line with named values
+src/mcu811.cpp	row	L1105	carried by the one mlog() line with named values
+src/main.cpp	wording	sys.fail what=psram	PSRAM does not work already translates as sys.boot psram=0; a second translation pattern would clash
+src/main.cpp	row	L1057	PSRAM does not work already translates as sys.boot psram=0; a second translation pattern would clash
+src/extudp_functions.cpp	swap	ext.fail why=too_long got=%d len=%d	got is the bytes read (len), len the size of the datagram (packetExtSize), as in the old line
+src/extudp_functions.cpp	wording	ext.tx kind=out len=%u text="%s"	the sorting rows are the generic two-half print "%s %s Len: %i"; the translation gives [EXT] Out: as the node printed it
+src/extudp_functions.cpp	wording	ext.tx kind=tele len=%u text="%s"	the sorting rows are the generic two-half print "%s %s Len: %i"; the translation gives [EXT] Tele-Out: as the node printed it
+src/extudp_functions.cpp	word	ext.reg res=drop why=%s	regLog() is only called with the literals rate_limit, busy and not_filterable, one pair of calls for all three
+src/extudp_functions.cpp	row	L0637	second half of the [ETH] IP: line, in eth.state ip=
+src/extudp_functions.cpp	row	L0660	first of the two-half print, the call sites write ext.tx kind=out and kind=tele
+src/extudp_functions.cpp	row	L0661	first half of the two-half print, part of ext.tx
+src/extudp_functions.cpp	row	L0662	second half of the two-half print, part of ext.tx
+src/nbr_matrix.cpp	wording	nbr.rec kind=DROP up=%u why=%s path=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=DROP up=%u why=RPT src=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=CUT up=%u ntok=%d kept=%d path=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=EDGE up=%u src=%s dst=%s type=%c rssi=0 cnt=%u snr=NA	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=EDGE up=%u src=%s dst=%s type=%c rssi=0 cnt=%u snr=%d	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=ME up=%u src=%s type=%c rssi=%d cnt=%u snr=NA	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=ME up=%u src=%s type=%c rssi=%d cnt=%u snr=%d	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=SYM up=%u msg=%08lX role=%s stn=%s ref=%s snr=%d	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=EVICT up=%u idx=%d old=%s new=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=EVICT-E up=%u src=%s dst=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=%s up=%u old=%s new=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=GW up=%u call=%s set=%d why=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=ECHO up=%u msg=%08lX first=%s second=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=DROP up=%u why=SYMBUF n=%u	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=POS up=%u call=%s lat=%.5f lon=%.5f mesh=%X hw=%u	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=RPT up=%u src=%s stn=%s snr=%d res=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=RPTSUM up=%u src=%s heard=%ld k=%d full=%d applied=%d	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=CHECK up=%u rows=%u edges=%u extra=%u missing=%u bad=%u dup_edges=%u	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=SNAP up=%u call=%s rows=%d maxrows=%d cells=%d	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	swap	nbr.rec kind=SNAP up=%u call=%s rows=%d maxrows=%d cells=%d	maxrows is the row limit of the build, rows the rows in use
+src/nbr_matrix.cpp	wording	nbr.rec kind=ROW up=%u idx=%d call=%s rowflags=%u age=%u hearers=%u verdict=%s meshneed=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/nbr_matrix.cpp	wording	nbr.rec kind=ENDSNAP up=%u	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/gw_udp_ring.h	wording	nbr.rec kind=NEED up=%u msg=%08lX type=T class=%c need=%s alone=%s slot=%d inferred=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/lora_functions.cpp	wording	nbr.rec kind=REFUSE up=%u msg=%08lX type=%c relayer=%s alone=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/lora_functions.cpp	wording	nbr.rec kind=%s up=%u msg=%08lX type=%c relayer=%s before=%s after=%s inferred=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/lora_functions.cpp	wording	nbr.rec kind=NEED up=%u msg=%08lX type=%c class=%c need=%s alone=%s slot=%d inferred=%s	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/loop_functions.cpp	wording	nbr.rec kind=RPTTX up=%u len=-1 text=""	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/loop_functions.cpp	wording	nbr.rec kind=RPTTX up=%u len=%d text="%s"	one call per record kind, built from the values; its old line was an snprintf the sorting list does not have
+src/loop_functions.cpp	row	L0850	part of the character dump, now the one line rx.debug what=ascii
+src/loop_functions.cpp	row	L0851	part of the character dump, now the one line rx.debug what=ascii
+src/loop_functions.cpp	row	L0852	part of the character dump, now the one line rx.debug what=ascii
+src/loop_functions.cpp	wording	rx.debug what=ascii len=%d head=%02X%02X%02X%02X%02X%02X text="%.*s"	the old line was a bare character dump without any fixed text
+src/nbr_matrix.cpp	word	nbr.rec kind=DROP up=%u why=%s path=%s	why is the reason the caller passes: TOK LOOP FULL TYPE
+src/applink_log.h	wording	app.state to=auth if=lan ip=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=bad_pw ip=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=lockout wait_s=%u n=%u	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=lockout ip=%s wait_s=%u n=%u	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=locked ip=%s wait_s=%u n=%u	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=locked ip=%s wait_s=%u	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.auth_fail why=no_pw ip=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.state to=taken if=lan ip=%s by=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.state to=taken if=lan by=ble ip=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.state to=down if=lan ip=%s code=%u why=%s	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	wording	app.state to=down if=lan ip=%s code=%u	one line shared by ESP32 and nRF52; the sorting list files the old prints as generic %s in the two glue files
+src/applink_log.h	word	app.state to=down if=lan ip=%s code=%u why=%s	why is alCloseWord(): takeover, auth, passwd or locked
+src/setlog_lines.cpp	wording	ring.stat kind=stat util=%u rx_ms=%lu tx_ms=%lu newid=%lu dup=%lu err=%lu txn=%lu txfail=%lu ringmax=%u ringsize=%u d1=%u d2=%u d3=%u d4=%u d5=%u mh=%u heap=%lu trickle_s=%lu consistent=%u fw=%u fwsub=%c layout=%lu up_s=%lu onrx_n=%lu onrx_avg_ms=%lu onrx_p95_ms=%lu onrx_p99_ms=%lu onrx_max_ms=%lu onrx_warn=%lu	the line setlogFormatStat() built from a buffer, the sorting list files its prints in the main files as notlog
+src/dm_stats.cpp	wording	msg.dm_stat sent=%u echo=%u gwack=%u acks=%u giveup=%u giveuph=%u att=%u reack=%u reack_lim=%u rtt=%u/%u/%u/%u/%u/%u enq=%u ovw=%u	the line dmStatFormat() built and setlogPrint() printed, the sorting list has no row in this file
+src/msgstore.cpp	wording	msg.mbox mode=%s used=%u size=%u active=%u stored=%u refr=%u deliv=%u acks=%u dropt=%u dropc=%u drops=%u peers=%u blk=%u sto=%u sto_size=%u tomb=%u	the line msgstoreFormatLine() built and setlogPrint() printed, the sorting list has no row in this file
+src/instrument.cpp	row	L0756	the two boot markers are one instr.onrx_ready line; bench/onrx_matrix.py takes the UARTTXBUF wording as the marker
+src/esp32/fw_update_net.cpp	word	au.heap step=%s ifree=%u iblk=%u min=%u res=%s	auHeapLine(): the callers pass literals of words.tsv
+src/esp32/fw_update_net.cpp	word	au.fail what=refuse why=%s	refuse(): the callers pass literals of words.tsv (and layoutReason(), a fixed set)
+src/esp32/fw_update_net.cpp	word	au.fail what=verify_boot why=%s ifree=%u iblk=%u	why= is one of the reasons set above the call or returned by stageDryRun()
+src/udp_functions.cpp	row	L2196	the sink is gone: the gw.hold lines are written in udp_hold.h, which has rows of its own
+src/rm_runtime.cpp	level	rm.chain dst=%s res=sent	success and failure were one print (level W); the success is I
+src/rm_runtime.cpp	word	rm.chain dst=%s res=%s	the error word sendKeyImpl() wrote with setErr(), a fixed set
+src/nrf52/nrf_eth.cpp	level	eth.state what=dhcp rc=%d	one print for every maintain result (level W); renew and rebind success are I
+src/ntp_async.cpp	wording	clock.fail what=ntp why=echo ip=%s	new event after LOG-FORMAT-01, no old line exists
+src/nrf52/nrf52_main.cpp	wording	radio.config_fail what=init rc=%lu	new event after LOG-FORMAT-01, no old line exists
+src/retx_status.cpp	row	L1010	the deferral of retries was removed, the old line stays readable
+src/lora_functions.cpp	row	L0999	the mesh copy of a track frame was removed, the old line stays readable
+src/esp32/esp32_main.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
+src/nrf52/nrf52_ble.cpp	wording	app.auth_fail why=timeout	new line (P-0404), the old format had none
+src/bmp390.cpp	wording	wx.fail chip=bmp390 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
+src/bme680.cpp	wording	wx.fail chip=bme680 why=bad_value t_c=%.1f press_hpa=%.1f	new line (P-0547), the old format had none
+src/loop_functions.cpp	row	L0864	a pong is sent in TRACK mode too since P-0546, the old line stays readable
+src/rm_runtime.cpp	wording	rm.reply why=old dst=%s	new line, the old format had none
+src/t-deck-pro/ui_deckpro.cpp	row	L1713	the call sign goes through --setcall now, which prints its own refusal; the old line stays readable
+src/t-deck-pro/ui_deckpro.cpp	row	L1714	the call sign goes through --setcall now, which prints its own refusal; the old line stays readable
+src/ui_common/ui_form.cpp	wording	ui.reject what=ap why=no_wifi	shared by all T-Decks now, moved from src/t-deck/event_functions.cpp
+src/t-deck/event_functions.cpp	row	L1736	the line is in src/ui_common/ui_form.cpp now, for all T-Decks
+src/loop_beacons.cpp	wording	pos.send initial=%i shot=%i	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	hey.trickle action=reset old_neighbors=%d neighbors=%d interval_ms=%lu	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	hey.trickle action=suppress consistent=%d k=%d interval_ms=%lu neighbors=%d	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	hey.trickle action=send consistent=%d k=%d interval_ms=%lu neighbors=%d	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	msg.ping res=no_pong call=%s	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	msg.ping res=send call=%s n=%i	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/loop_beacons.cpp	wording	msg.ping res=fail call=%s n=%i	one code for ESP32 and nRF52 (DRY-TWINS-01); the old line is listed under the main file it stood in
+src/esp32/esp32_main.cpp	row	L0537	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0538	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0539	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0540	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0543	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0544	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/esp32/esp32_main.cpp	row	L0545	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1283	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1284	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1292	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1293	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1294	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/nrf52/nrf52_main.cpp	row	L1295	the call moved to src/loop_beacons.cpp, one code for ESP32 and nRF52
+src/ui_common/peri_gps.cpp	wording	gps.fail why=connect	one driver for T-Deck Pro and T5 (DRY-TWINS-01); the old lines are listed under the two former files
+src/ui_common/peri_gps.cpp	wording	gps.fail why=no_answer what=wiring	one driver for T-Deck Pro and T5 (DRY-TWINS-01); the old lines are listed under the two former files
+src/ui_common/peri_gps.cpp	wording	gps.fix pos=%s date=%s utc=%s vsat=%s spd=%s	one driver for T-Deck Pro and T5 (DRY-TWINS-01); the old lines are listed under the two former files
+src/ui_common/ui_form.cpp	wording	ui.reject what=web why=no_wifi	new line, no old line
+src/esp32/esp32_main.cpp	wording	sys.low_power what=cpu mhz=%u	new line: the CPU clock set by --lowpower, no old line
+src/esp32/pa_control.cpp	wording	sys.boot what=%s	new line: which radio front end the Heltec V4 has, no old line
+src/nrf52/nrf52_ble.cpp	wording	sys.boot what=dcdc	new line: DC-DC converter of the processor on, no old line
+src/nrf52/nrf52_ble.cpp	wording	sys.fail what=dcdc code=%lu	new line: DC-DC converter refused, no old line
+src/esp32/esp32_main.cpp	row	L0279	--lowpower no longer keeps WiFi off
+src/esp32/lowpower_relay.cpp	row	L0617	the boot profile is gone, --lowpower acts at once; the clock is in what=cpu
+src/esp32/esp32_main.cpp	wording	ble.state to=off why=user	new event (POWER-SAVE-01): the loop stops the stack after the boot window
+src/nrf52/nrf52_ble.cpp	wording	ble.state to=off why=user	new event (POWER-SAVE-01): advertising stops after the boot window
+src/nrf52/nrf52_ble.cpp	wording	ble.state enabled=0 why=boot	new event (POWER-SAVE-01): --ble off within the boot window
+src/esp32/esp32_main.cpp	row	L0391	gone: the stack always starts at boot (POWER-SAVE-01)
+src/esp32/esp32_main.cpp	row	L0506	gone: one place stops the stack now (POWER-SAVE-01)
+src/phone_gw.cpp	wording	gw.fail why=phone_split len=%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.fail why=phone_no_memory	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=close session=%u reason=%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.fail why=phone_server	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=open session=%u host=%s:%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=state code=%u ip=%u.%u.%u.%u	new line, no old line said this (RM-PORT-01, #1451)
+src/udp_frame.cpp	wording	gw.fail why=phone_conf len=%d	new line, no old line said this (RM-PORT-01, #1451)
+src/gps_functions.cpp	wording	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, no old line said this (RM-PORT-01, #1451)
+src/gps_functions.cpp	gate	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, once per boot and always written: the user has to see why the clock does not come from the GPS (#1451)
+src/commands/cmd_getset.cpp	wording	app.drop why=reg_cut len=%u	new line, no old line said this (--getset)

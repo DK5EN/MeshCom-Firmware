@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wer hört wen: Jeder Knoten weiß, ob sein Relay gebraucht wird</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* Seitenspezifisch: Beispielmatrix, Diagramm-Mindestbreite */
+.mx td, .mx th { text-align:center; padding:4px 6px; font-variant-numeric: tabular-nums; }
+.mx td.me { background: var(--acc-bg); }
+.mx td.ex { background: var(--bad-bg); font-weight:600; }
+.mx td.z { color: var(--fg3); }
+svg.chart { min-width: 760px; }
+table.wide { min-width: 640px; }
+.small { font-size: .88rem; color: var(--fg2); }
+</style>
+</head>
+<body>
+<main>
+
+<nav class="nav-top"><a href="index.html">&larr; Startseite</a></nav>
+
+<div class="eyebrow">Konzept und Umsetzung · Nachbarschaftsmatrix</div>
+<h1>Wer hört wen: Jeder Knoten weiß, ob sein Relay gebraucht wird</h1>
+
+<ul class="meta">
+<li>Stand: 20.12.2026 (Prüfung gegen <code>fork-dev</code>); Konzept vom 20.09.2026</li>
+<li>Firmware: seit 4.40a im Release, upstream als PR #1186 gemergt (02.10.2026); Fork-Release <code>v4.41a.12.21</code></li>
+<li>Code: <code>src/nbr_matrix.{h,cpp}</code>, <code>src/nbr_views.{h,cpp}</code>, Haken in <code>src/lora_functions.cpp</code>, Web-Seite in <code>src/web_functions/web_functions.cpp</code></li>
+<li>Rufzeichen im Text: DK5EN-93 und DK5EN-98 sind Knoten des Betreibers, alle anderen sind Platzhalter</li>
+</ul>
+
+<div class="bluf">
+<p class="lead">Jeder Knoten führt seit 4.40a eine lokale Tabelle „wer hört wen“ über 12 Stunden und lässt damit Relays weg, die niemand braucht. Das Funkformat bleibt dafür unverändert, ältere Firmware flutet weiter wie bisher.</p>
+<p class="reco">Stand: Stufe 1 aus dem Konzept vom 20.09.2026 ist umgesetzt und größer geworden als geplant. Die Gateway-ACK-Zuordnung (damals Stufe 2) ist weiter zurückgestellt.</p>
+</div>
+
+<div class="callout note">
+<p><b>Seit <code>v4.40a.10.19</code> fest eingestellt:</b> In Release-Builds laufen <code>--nbrrelay on</code>, <code>--nbrsym on</code> fest; der Nachbarbericht läuft immer im Modus „auto“. Den Schalter <code>--nbrreport</code> gibt es nicht mehr.</p>
+<ul>
+<li><b>Änderung:</b> Sie wird mit <code>[ERR];locked;&lt;name&gt;</code> abgelehnt. Ein Knoten, der einen anderen Wert hatte, wird beim ersten Start zurückgesetzt.</li>
+<li><b>Wirkung:</b> Wer Relays vorher abgeschaltet hatte, sieht jetzt weniger doppelte Kopien und kürzere Warteschlangen.</li>
+<li><b>Spezifikation:</b> <code>docs/production-locked-settings.md</code>.</li>
+</ul>
+</div>
+
+<h2 id="kernfakten" style="border-top:0;padding-top:0;margin-top:1.6rem">Kernfakten</h2>
+<ul class="keyfacts">
+<li><strong>Regel:</strong> Jeder gehörte Frame (Text, Position, HEY) trägt im Pfad Hörbeweise: wer ihn wiederholt hat, hat den Vorgänger gehört. Jedes Paar im Pfad ist ein Treffer, dazu kommt „ich habe den letzten Hop gehört“.</li>
+<li><strong>Gedächtnis:</strong> 12 Stunden (720 Minuten, gezählt ab Boot). Eine Kante ohne Treffer wird danach freigegeben. Der Zähler je Kante sättigt bei 255 und wird alle 90 Minuten halbiert.</li>
+<li><strong>Größe:</strong> 128 Zeilen und 512 Kanten auf ESP32-S3 und nRF52 (13.992 Byte), 64 und 256 auf dem klassischen ESP32 (5.592 Byte), 32 und 128 in der Entwickler-Variante.</li>
+<li><strong>Wirkung:</strong> Vor jedem Relay rechnet der Knoten, welche direkten Nachbarn den Frame noch brauchen. Hört er die Kopie eines anderen Relais, das den ganzen Bedarf deckt, bricht er sein Relay ab. Ist er für einen Nachbarn der einzige Weg, sendet er in jedem Fall.</li>
+<li><strong>Feldwert:</strong> Am 23.09.2026 sanken die Relays auf dem Gateway DK5EN-98 im ersten Tag mit aktivem Abbruch von 72 auf 22 je Stunde. Das war vor der Korrektur der Fall-B-Sperre (<code>docs/nbr-stage2-campaign.md</code>).</li>
+<li><strong>Auf der Luft:</strong> Die Entscheidung braucht kein neues Format. Jeder Knoten sendet alle 15 Minuten einen Nachbarbericht (HEY an „HN“, ein Hop), auch Relays und Gateways; Stock-Firmware verwirft ihn.</li>
+<li><strong>Sichtbar:</strong> Web-Seite Neighbours im Knoten, serielles Kommando <code>--neighbours</code>, dazu MHeard, Path und die Telefon-App aus derselben Tabelle.</li>
+<li><strong>Nicht gebaut:</strong> Den quittierenden Gateway im ACK zu nennen. Das ist eine Protokolländerung und bleibt zurückgestellt.</li>
+</ul>
+
+<div class="callout">
+<p><b>Begriffe</b></p>
+<ul>
+<li><b>Relay:</b> wiederholt einen fremden Frame für Nachbarn, die den Absender nicht direkt hören.</li>
+<li><b>HEY:</b> das regelmäßige Lebenszeichen eines Knotens.</li>
+<li><b>SNR:</b> der Signal-Rausch-Abstand einer Funkstrecke in dB.</li>
+<li><b>Haltezeit:</b> die Wartezeit vor dem Senden, die nach jedem empfangenen Frame neu beginnt (CSMA, Kanalzugriff mit Zufallsverzögerung).</li>
+<li><b>Gateway:</b> verbindet das Mesh mit dem Server.</li>
+</ul>
+</div>
+
+<nav class="toc" aria-label="Inhalt">
+<ol>
+<li><a href="#fragen">Was die Matrix beantwortet</a></li>
+<li><a href="#regel">Die Regel: jedes Pfadpaar zählt</a></li>
+<li><a href="#aufbau">Aufbau, Speicher und Alterung</a></li>
+<li><a href="#relay">Relay-Entscheidung und Haltezeit</a></li>
+<li><a href="#bedienung">Bedienung: Web-Seite, Kommandos, feste Werte</a></li>
+<li><a href="#stufe2">Gateway-ACK-Zuordnung: zurückgestellt</a></li>
+<li><a href="#grenzen">Grenzen und offene Punkte</a></li>
+<li><a href="#konzept">Konzept vom 20.09.2026, technisch</a></li>
+</ol>
+</nav>
+
+<h2 id="fragen">Was die Matrix beantwortet</h2>
+<p>Die sieben Anforderungen des Betreibers sind alle erfüllt, zwei davon anders als im Konzept geplant. Die Spalte „Konzept 20.09.2026“ behält die damalige Entscheidung, die Spalte „Heute“ sagt, was im Code steht.</p>
+
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Nr</th><th>Anforderung</th><th>Konzept 20.09.2026</th><th>Heute (20.12.2026)</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>Kreuztabelle: mein Knoten und meine direkten Hops, stumpf hochgezählt</td><td>Matrix N mal N, Zeile 0 ist der eigene Knoten, Zelle (X,Y) zählt „Y hat X gehört“</td><td><span class="tag ok">umgesetzt</span> als Kantenpool mit Masken. Zeile 0 ist der eigene Knoten, eine Kante (X,Y) heißt „Y hat X gehört“. 128, 64 oder 32 Zeilen statt 21, 13 oder 11.</td></tr>
+<tr><td>B</td><td>Je Nachrichtentyp zählen, wer bestätigt hat (Heard, Gateway, Foreign GW)</td><td>Nur Textmeldungen bekommen ACKs. Ersetzt durch drei Typzähler je Zelle (Text, POS, HEY). Gateway-ACKs bleiben anonym.</td><td><span class="tag warn">geändert</span> Ein Zähler je Kante über alle Typen, halbiert alle 90 Minuten. Gateway-ACKs bleiben anonym, siehe <a href="#stufe2">Abschnitt 6</a>.</td></tr>
+<tr><td>C</td><td>Knotentyp: Gateway oder nicht, Mesh oder nicht, Entfernung</td><td>HEY-Ziel <code>H</code> oder <code>HG</code>, Mesh-Flag aus dem POS-Frame, Entfernung aus dem Positionscache, je Zeile angezeigt</td><td><span class="tag ok">umgesetzt</span> Flags je Zeile; Gateway-Flag verfällt 90 Minuten nach dem letzten HEY an „HG“; ein HEY an „H“ löscht es sofort (ein Gateway, dessen Server nicht mehr antwortet, meldet sich so ab). Spalten G, M und Reach in den Web-Seiten.</td></tr>
+<tr><td>1</td><td>Gibt es Knoten, die nur ich höre? Dann muss ich meshen</td><td>Zeile X ist exklusiv, wenn im Fenster kein anderer Hörer als ich eingetragen ist</td><td><span class="tag ok">umgesetzt</span> Die Seite nennt sie: „Exclusive to me (only I hear them directly) … Mesh needed.“</td></tr>
+<tr><td>2</td><td>Höre ich nur Knoten, die ohnehin ein anderer wiederholt? Dann lieber nicht meshen</td><td>Null exklusive Zeilen ergibt den Hinweis „Mesh hier redundant“</td><td><span class="tag ok">umgesetzt</span> „No exclusive nodes. Mesh is redundant here.“ Zusätzlich je Nachbar eine Rolle: Super, Needed oder Redundant. Nur ein Hinweis, die Seite schaltet nichts.</td></tr>
+<tr><td>3</td><td>Zeithorizont 12 h, älteres altert heraus</td><td>Letztzeit je Zelle und Zeile, älter als 720 min gilt als leer</td><td><span class="tag ok">umgesetzt</span> <code>NBR_WINDOW_MIN 720</code>; ein Minutentakt gibt jede Kante ab 720 Minuten frei.</td></tr>
+<tr><td>4</td><td>Wie weit gehen die Links meines Knotens und der Nachbarn?</td><td>Positionscache je Zeile aus jedem POS-Frame, auch relayed, Reichweite beim Rendern</td><td><span class="tag ok">umgesetzt</span> Positionscache je Zeile; die Spalte Reach steht auf der Path-Seite.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="regel">Die Regel: jedes Pfadpaar zählt</h2>
+<p><b>Jedes gehörte Frame liefert für jedes benachbarte Paar im Pfad einen Treffer „Nachfolger hat Vorgänger gehört“, dazu einen Treffer „ich habe den letzten Hop gehört“.</b> Der Haken sitzt vor der Duplikatprüfung. Das ist Absicht: Erst die zweite Kopie desselben Frames zeigt, dass ein zweiter Knoten den Absender hört.</p>
+
+<figure>
+<svg class="chart" viewBox="0 0 960 330" role="img" aria-label="Pfadpaare am eigenen HEY">
+  <text x="120" y="30" text-anchor="middle" class="d-b">DK5EN-93 (ich)</text>
+  <text x="400" y="30" text-anchor="middle" class="d-b">OE1AAA-1</text>
+  <text x="680" y="30" text-anchor="middle" class="d-b">OE1BBB-2</text>
+  <path d="M120 40 L120 310" class="d-zone"/>
+  <path d="M400 40 L400 310" class="d-zone"/>
+  <path d="M680 40 L680 310" class="d-zone"/>
+
+  <path d="M120 70 L400 70" class="d-line"/>
+  <text x="260" y="62" text-anchor="middle" class="d-mono">HEY  Pfad: DK5EN-93   R5;</text>
+  <path d="M400 110 L680 110" class="d-line"/>
+  <text x="540" y="102" text-anchor="middle" class="d-mono">Pfad: DK5EN-93,OE1AAA-1   R5;3,97,7;</text>
+  <path d="M400 130 L120 130" class="d-line-acc"/>
+  <text x="260" y="122" text-anchor="middle" class="d-mono">dieselbe Kopie, ich hoere sie</text>
+  <path d="M680 180 L120 180" class="d-line-acc"/>
+  <text x="400" y="172" text-anchor="middle" class="d-mono">Pfad: DK5EN-93,OE1AAA-1,OE1BBB-2   R5;3,97,7;4,101,3;</text>
+
+  <rect x="720" y="200" width="220" height="110" rx="6" class="d-box-ok"/>
+  <text x="830" y="220" text-anchor="middle" class="d-b">Treffer aus Kopie 2</text>
+  <text x="830" y="240" text-anchor="middle" class="d-mono">AAA hat 93 gehoert, SNR 7</text>
+  <text x="830" y="258" text-anchor="middle" class="d-mono">BBB hat AAA gehoert, SNR 3</text>
+  <text x="830" y="276" text-anchor="middle" class="d-mono">93 hat BBB gehoert, mein SNR</text>
+  <text x="830" y="296" text-anchor="middle" class="d-t3">Kopie 1 gab: AAA hat 93, 93 hat AAA</text>
+
+  <text x="260" y="250" text-anchor="middle" class="d-t3">Beide Kopien tragen die msg_id des HEY.</text>
+  <text x="260" y="266" text-anchor="middle" class="d-t3">Die Duplikatpruefung wuerde Kopie 2 verwerfen,</text>
+  <text x="260" y="282" text-anchor="middle" class="d-t3">der Haken liegt davor.</text>
+</svg>
+<figcaption><b>Abb. 1:</b> Zwei Kopien desselben HEY erreichen mich, die zweite über zwei Hops. Aus den Pfaden fallen vier Hörbeziehungen ab, aus den Berichtsgruppen die Signalqualität (SNR) für zwei davon. Dieselbe Regel gilt für Text und Position, dort ohne Signalbericht.</figcaption>
+</figure>
+
+<ul>
+<li><strong>Eigener Knoten:</strong> Zeile und Spalte 0 gehören mir und werden nie verdrängt.</li>
+<li><strong>Schleife:</strong> Ein Rufzeichen, das im Pfad zweimal vorkommt, beendet die Auswertung des Frames. Das ist eine Schleife, kein Hörbeweis.</li>
+<li><strong>Eigene Echos:</strong> Ein Frame mit dem eigenen Rufzeichen als letztem Hop liefert keinen Treffer „ich habe den letzten Hop gehört“.</li>
+<li><strong>Server-Frames:</strong> Text, den ein Gateway vom Server einspeist, füttert nur den eigenen Schritt, keine Pfadkanten. So entstehen keine Phantom-Nachbarn.</li>
+<li><strong>Signalbericht:</strong> Die Gruppen der HEY-Nutzlast stehen in Pfadreihenfolge und tragen Nachbarzahl, RSSI und SNR. Gruppe i beschreibt, wie Hop i den Hop i minus 1 gehört hat. Die Kante merkt sich den SNR.</li>
+</ul>
+
+<h2 id="aufbau">Aufbau, Speicher und Alterung</h2>
+<p><b>Ein Arduino-freies Modul hält den ganzen Zustand, ein Haken in <code>OnRxDone</code> füttert es, alle Anzeigen und die Relay-Entscheidung lesen nur.</b> Das Modul ist auf dem Host testbar (Umgebung <code>native_nbr_matrix</code> und sechs weitere <code>native_nbr_*</code>).</p>
+
+<figure>
+<svg class="chart" viewBox="0 0 960 370" role="img" aria-label="Datenfluss der Nachbarschaftsmatrix">
+  <rect x="20" y="20" width="210" height="330" rx="8" class="d-zone"/>
+  <text x="34" y="42" class="d-b">Luft</text>
+  <rect x="30" y="70" width="190" height="50" rx="6" class="d-box"/>
+  <text x="125" y="90" text-anchor="middle" class="d-b">Frame mit Pfad</text>
+  <text x="125" y="108" text-anchor="middle" class="d-t3">Text, Position, HEY</text>
+  <rect x="30" y="140" width="190" height="50" rx="6" class="d-box"/>
+  <text x="125" y="160" text-anchor="middle" class="d-b">Nachbarbericht</text>
+  <text x="125" y="178" text-anchor="middle" class="d-t3">HEY an HN, alle 15 min</text>
+  <rect x="30" y="210" width="190" height="50" rx="6" class="d-box"/>
+  <text x="125" y="230" text-anchor="middle" class="d-b">Position</text>
+  <text x="125" y="248" text-anchor="middle" class="d-t3">auch ueber Relais</text>
+
+  <rect x="290" y="20" width="340" height="330" rx="8" class="d-zone"/>
+  <text x="304" y="42" class="d-b">Knoten</text>
+  <rect x="310" y="60" width="300" height="66" rx="6" class="d-box-acc"/>
+  <text x="460" y="80" text-anchor="middle" class="d-b">Haken in OnRxDone</text>
+  <text x="460" y="96" text-anchor="middle" class="d-t3">nach decodeAPRS, vor der Duplikatpruefung</text>
+  <text x="460" y="112" text-anchor="middle" class="d-t3">nbrNoteFrameGw, nbrNotePos, nbrNoteReport</text>
+  <rect x="310" y="170" width="300" height="110" rx="6" class="d-box-ok"/>
+  <text x="460" y="190" text-anchor="middle" class="d-b">NbrMatrix (nbr_matrix.h)</text>
+  <text x="460" y="210" text-anchor="middle" class="d-t3">Zeilen: Rufzeichen, Position, Flags</text>
+  <text x="460" y="226" text-anchor="middle" class="d-t3">Kanten: Zaehler, SNR, Minute (6 Byte)</text>
+  <text x="460" y="242" text-anchor="middle" class="d-t3">Masken: wer hoert wen im 12-h-Fenster</text>
+  <text x="460" y="262" text-anchor="middle" class="d-t3">128 / 64 / 32 Zeilen je Speicherklasse</text>
+
+  <rect x="680" y="20" width="260" height="330" rx="8" class="d-zone"/>
+  <text x="694" y="42" class="d-b">Leser, nur lesend</text>
+  <rect x="700" y="56" width="220" height="46" rx="6" class="d-box"/>
+  <text x="810" y="75" text-anchor="middle" class="d-b">Relay-Entscheidung</text>
+  <text x="810" y="91" text-anchor="middle" class="d-t3">nbrRelayNeed, Fall A oder B</text>
+  <rect x="700" y="114" width="220" height="46" rx="6" class="d-box"/>
+  <text x="810" y="133" text-anchor="middle" class="d-b">Web-Seiten</text>
+  <text x="810" y="149" text-anchor="middle" class="d-t3">Neighbours, Path, MHeard</text>
+  <rect x="700" y="172" width="220" height="46" rx="6" class="d-box"/>
+  <text x="810" y="191" text-anchor="middle" class="d-b">Konsole</text>
+  <text x="810" y="207" text-anchor="middle" class="d-t3">--neighbours, --nbrcheck</text>
+  <rect x="700" y="230" width="220" height="46" rx="6" class="d-box"/>
+  <text x="810" y="249" text-anchor="middle" class="d-b">Telefon-App</text>
+  <text x="810" y="265" text-anchor="middle" class="d-t3">BLE-MHeard mit neuen Feldern</text>
+  <rect x="700" y="288" width="220" height="46" rx="6" class="d-box"/>
+  <text x="810" y="307" text-anchor="middle" class="d-b">T-Deck</text>
+  <text x="810" y="323" text-anchor="middle" class="d-t3">Anzeige und /topo.dat auf SD</text>
+
+  <path d="M220 95 L310 95" class="d-line"/>
+  <path d="M220 165 L270 165 L270 110 L310 110" class="d-line"/>
+  <path d="M220 235 L285 235 L285 120 L310 120" class="d-line"/>
+  <path d="M460 126 L460 170" class="d-line-acc"/>
+  <path d="M610 225 L645 225" class="d-line"/>
+  <path d="M645 79 L645 311" class="d-line"/>
+  <path d="M645 79 L700 79" class="d-line"/>
+  <path d="M645 137 L700 137" class="d-line"/>
+  <path d="M645 195 L700 195" class="d-line"/>
+  <path d="M645 253 L700 253" class="d-line"/>
+  <path d="M645 311 L700 311" class="d-line"/>
+</svg>
+<figcaption><b>Abb. 2:</b> Ein einziger Haken in <code>OnRxDone</code> füttert die Matrix mit jedem dekodierten Frame, auch mit Duplikaten. Die fünf Leser rechts verändern nichts. Die Matrix wird nicht gesendet, nur der optionale Nachbarbericht.</figcaption>
+</figure>
+
+<h3>Größe je Speicherklasse</h3>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Klasse</th><th>Boards</th><th class="num">Zeilen</th><th class="num">Kanten</th><th class="num">Matrix</th></tr></thead>
+<tbody>
+<tr><td><code>NBR_FAMILY_LARGE</code></td><td>ESP32-S3, nRF52840</td><td class="num">128</td><td class="num">512</td><td class="num">13.992 B</td></tr>
+<tr><td><code>NBR_FAMILY_CLASSIC</code></td><td>klassischer ESP32, auch E22_XML</td><td class="num">64</td><td class="num">256</td><td class="num">5.592 B</td></tr>
+<tr><td><code>NBR_FAMILY_DEV</code></td><td>Entwickler-Variante <code>ENABLE_TBEAM</code></td><td class="num">32</td><td class="num">128</td><td class="num">nicht geprüft</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Dazu kommen zwei Masken je Slot des Sendepuffers: 660 B (LARGE) und 340 B (CLASSIC). Quelle: <code>src/configuration_global.h:338–400, 558–600</code>, <code>src/nbr_matrix.h:20–30</code>, PR #1186 Abschnitt 2.</p>
+
+<ul>
+<li><strong>Alterung:</strong> Frische wird an der Kantenminute geprüft, Minuten zählen ab Boot (<code>NBR_WINDOW_MIN 720</code>). Das gilt auch ohne Zeitquelle. Der Minutentakt <code>nbrSweep()</code> gibt jede Kante ab 720 Minuten frei, damit der 16-Bit-Minutenzähler nach 45 Tagen keine „Geisterkanten“ erzeugt.</li>
+<li><strong>Zähler:</strong> ein Wert je Kante, saturiert bei 255, alle <code>NBR_CNT_HALVE_MIN 90</code> Minuten auf (cnt+1)/2 halbiert. Er fällt nie auf 0, solange die Kante lebt.</li>
+<li><strong>Verdrängung:</strong> Ist die Zeilentabelle voll, weicht die Zeile mit der ältesten Letztzeit. Frisch direkt gehörte Zeilen weichen erst im zweiten Durchgang, Zeile 0 weicht nie.</li>
+<li><strong>Nachbarzahl auf der Luft (NCNT):</strong> zweiseitige Nachbarn der letzten 60 Minuten, höchstens 99. Der Wert ist kleiner oder gleich der früheren Zahl; Server und Karte zeigen für neue Knoten deshalb systematisch kleinere Zahlen.</li>
+<li><strong>Neustart:</strong> Auf den meisten Boards ist die Matrix danach leer und braucht bis zu 12 Stunden. Nur T-Deck und T-Deck Pro sichern sie als <code>/topo.dat</code> auf SD (höchstens alle 10 Minuten, nur mit <code>node_persist_to_sd</code>).</li>
+</ul>
+
+<h2 id="relay">Relay-Entscheidung und Haltezeit</h2>
+<p><b>Vor jedem Relay fragt der Knoten die Matrix: Welche direkten Nachbarn haben den Frame noch nicht? Erreiche nur ich einen davon, sende ich vorn und nie abgebrochen; decken andere alles ab, sende ich hinten und breche ab, sobald ich ihre Kopie höre.</b> Der Abbruch ist abdeckungsbasiert, nicht zählerbasiert.</p>
+
+<figure>
+<svg class="chart" viewBox="0 0 960 330" role="img" aria-label="Fall A und Fall B der Relay-Entscheidung">
+  <rect x="20" y="120" width="190" height="60" rx="6" class="d-box"/>
+  <text x="115" y="144" text-anchor="middle" class="d-b">Fremder Frame</text>
+  <text x="115" y="162" text-anchor="middle" class="d-t3">soll relayt werden</text>
+
+  <rect x="260" y="105" width="230" height="90" rx="6" class="d-box-acc"/>
+  <text x="375" y="127" text-anchor="middle" class="d-b">Bedarf berechnen</text>
+  <text x="375" y="145" text-anchor="middle" class="d-t3">Bedarf: direkte Nachbarn ohne</text>
+  <text x="375" y="161" text-anchor="middle" class="d-t3">diesen Frame. Allein: Nachbarn,</text>
+  <text x="375" y="177" text-anchor="middle" class="d-t3">die nur ich erreiche</text>
+
+  <rect x="260" y="235" width="230" height="64" rx="6" class="d-box"/>
+  <text x="375" y="257" text-anchor="middle" class="d-b">Keine Daten (leere Matrix)</text>
+  <text x="375" y="275" text-anchor="middle" class="d-t3">kein Fall, nie Abbruch:</text>
+  <text x="375" y="291" text-anchor="middle" class="d-t3">fluten wie bisher</text>
+
+  <rect x="540" y="30" width="400" height="100" rx="6" class="d-box-warn"/>
+  <text x="740" y="52" text-anchor="middle" class="d-b">Fall A: Allein nicht leer</text>
+  <text x="740" y="72" text-anchor="middle" class="d-t3">Vorrang: Basis 3500 ms plus 0 bis 2 Slots zu 35 ms</text>
+  <text x="740" y="88" text-anchor="middle" class="d-t3">nach 8 s Wartezeit nur noch 150 ms Kurzsuche</text>
+  <text x="740" y="108" text-anchor="middle" class="d-b">nie Abbruch</text>
+
+  <rect x="540" y="170" width="400" height="130" rx="6" class="d-box-ok"/>
+  <text x="740" y="192" text-anchor="middle" class="d-b">Fall B: Allein leer, andere decken ab</text>
+  <text x="740" y="212" text-anchor="middle" class="d-t3">Nachrang: Position, HEY einmalig 20 s Sperre,</text>
+  <text x="740" y="228" text-anchor="middle" class="d-t3">Text normale Basis; ab 60 s nur noch Kurzsuche</text>
+  <text x="740" y="252" text-anchor="middle" class="d-b">Abbruch, sobald eine gehoerte Kopie</text>
+  <text x="740" y="268" text-anchor="middle" class="d-b">den ganzen Bedarf deckt</text>
+  <text x="740" y="288" text-anchor="middle" class="d-t3">nur mit --nbrrelay on, in Release-Builds fest</text>
+
+  <path d="M210 150 L260 150" class="d-line"/>
+  <path d="M490 150 L515 150 L515 80 L540 80" class="d-line"/>
+  <path d="M490 150 L515 150 L515 235 L540 235" class="d-line"/>
+  <path d="M375 195 L375 235" class="d-line-bad"/>
+</svg>
+<figcaption><b>Abb. 3:</b> Der Bedarf entscheidet, ob ein Relay Vorrang hat oder weichen darf. Nur Fall B kann abgebrochen werden; ohne Matrixdaten fluten Knoten wie bisher.</figcaption>
+</figure>
+
+<h3>Haltezeit nach Fall</h3>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Fall</th><th>Wartezeit vor dem Senden</th><th>Beleg</th></tr></thead>
+<tbody>
+<tr><td>ohne <code>--nbrrelay on</code></td><td>volle Basis nach jedem empfangenen Frame, für Relays 4500 ms plus 0 bis 10 Slots zu 35 ms. In Release-Builds nicht mehr einstellbar.</td><td><code>configuration_global.h:428, 538, 437, 545</code></td></tr>
+<tr><td>Fall A</td><td>3500 ms plus 0 bis 2 Slots zu 35 ms; bei Wiederholung auf 5/6 und 2/3 gekürzt. Nach 8 s seit dem Einreihen nur noch 150 ms plus 0 bis 2 Slots.</td><td><code>configuration_global.h:642–645</code>, <code>txring_functions.cpp:443–457</code></td></tr>
+<tr><td>Fall B, Position und HEY</td><td>Prioritätsbasis (3000 bis 5500 ms) plus 7 bis 9 Slots, dazu einmalig 20 s Sperre ab Einreihen (der längere Wert gilt). Nach 60 s nur noch Kurzsuche wie Fall A.</td><td><code>configuration_global.h:646–648</code>, <code>txring_functions.cpp:459–500</code></td></tr>
+<tr><td>Fall B, Text</td><td>normale Prioritätsbasis, unverändert; Text wird bewusst nicht zurückgestellt.</td><td><code>txring_functions.cpp:416–417</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Text an die Gruppe 9 geht nur über Funk, der Server verteilt ihn an niemanden. Darum bleibt dort ein benachbarter Gateway im Bedarf; bei jedem anderen Frame gilt er als versorgt, weil der Server jedem Gateway jeden Frame liefert (seit <code>v4.41a.12.17</code>, fest, ohne Einstellung; <code>nbrRelayNeedRadioOnly()</code> in <code>src/nbr_matrix.h</code>).</p>
+<p class="small">Die Sperre von Fall B wurde zuerst bei jedem Re-Arm neu addiert und staute den Sendepuffer (Feldlauf 23.09.2026: Wartezeit im Median 137 s). Seit der Korrektur ist sie eine einmalige Frist, und ein gehaltener Fall-B-Relay blockiert keine Slots dahinter (<code>docs/nbr-stage2-campaign.md</code>, Welle 5).</p>
+
+<h3>Symmetrie und Nachbarbericht</h3>
+<ul>
+<li><strong>Symmetrie-Annahme (<code>--nbrsym on</code>):</strong> Hört mich ein Nachbar mit SNR ≥ −16 dB, gilt die Strecke als beidseitig, solange keine direkte Beobachtung vorliegt (<code>LORA_SNR_STABLE_MIN_DB</code>).</li>
+<li><strong>Wirkung der Annahme:</strong> Sie geht in die Abdeckungsrechnung ein und wird im Log als <code>SYM</code> festgehalten.</li>
+<li><strong>Ursache der Einführung:</strong> Nach 11,6 h im Zählmodus auf DK5EN-98 zählte der Knoten 926 Mal Fall A und nur 10 Mal Fall B.
+  <ul>
+    <li>In 96 % der Fälle galt ein Nachbar als einziger Empfänger, den der Knoten nie als Hörer beobachtet hatte (DK5EN-1 und DL2JA-1).</li>
+    <li>Ohne diese beiden waren es 36 gegen 900.</li>
+  </ul>
+</li>
+<li><strong>Nachbarbericht (fest im Modus „auto“, kein Schalter mehr):</strong> Ein Knoten sagt selbst, wen er hört, statt dass die anderen raten. Ein HEY an „HN“, ein Hop, alle 15 Minuten (unabhängig vom HEY-Intervall von höchstens 30 Minuten), erster Bericht 5 Minuten nach dem Start, höchstens 8 Einträge, nur Links der letzten 60 Minuten.
+  <ul><li><code>auto</code> sendet auf jedem Knoten, auch auf Mesh-Relays und Gateways (seit <code>v4.41a.12.17</code>; vorher nur ohne Relay und Gateway). Ein vollständiger Bericht (45 Minuten gültig) kann eine Symmetrie-Annahme widerlegen; ein abgeschnittener Bericht (mit „+“) tut das, wenn unser SNR zu diesem Nachbarn mindestens so gut ist wie der schwächste dort gelistete.</li><li>Stock-Firmware verwirft „HN“, weil es die Rufzeichenprüfung nicht besteht.</li></ul></li>
+</ul>
+
+<h2 id="bedienung">Bedienung: Web-Seite, Kommandos, feste Werte</h2>
+<p><b>Die Web-Seite <code>?page=neighbours</code> zeigt Matrix und Urteil, das Kommando <code>--neighbours</code> dieselben Zeilen als Text.</b> Beides läuft auch im Produktions-Build.</p>
+
+<ul>
+<li><strong>Kopf der Seite:</strong> Fensterlänge, Zahl frischer Zeilen, Urteil „Exclusive to me … Mesh needed“ oder „No exclusive nodes. Mesh is redundant here.“</li>
+<li><strong>Tabelle:</strong> je Nachbar D/I (direkt oder indirekt), G (Gateway), M (Mesh), #N (Nachbarn), #X (exklusive Nachbarn), Cov (von wem sonst abgedeckt) und Role (Super, Needed, Redundant). Die Kreuztabelle zeigt 64 Spalten je Seite mit Blättern.</li>
+<li><strong>Block „My relay decision“:</strong> exklusive Knoten, Super-Knoten in Reichweite, Relay-Modus mit den Zählern A, B, abgebrochen, „hätte abgebrochen“ und verweigert (einziger Versorger), dazu die Symmetrie-Zeile.</li>
+</ul>
+
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Kommando</th><th>Werte</th><th>Wirkung</th><th>Release-Build</th></tr></thead>
+<tbody>
+<tr><td><code>--neighbours</code> (Kurzform <code>--nbr</code>)</td><td>-</td><td>Matrix als Text: <code>[NBR] window=720min rows=… verdict=exclusive:…|redundant|nothing-heard</code> und eine Zeile je Nachbar</td><td>verfügbar</td></tr>
+<tr><td><code>--nbrreset</code></td><td>-</td><td>leert die Matrix</td><td>verfügbar</td></tr>
+<tr><td><code>--nbrcheck</code></td><td>-</td><td>Konsistenzprüfung von Masken und Kantenpool; „ok“ oder „INCONSISTENT“</td><td>verfügbar</td></tr>
+<tr><td><code>--nbrdebug</code></td><td>on, off</td><td>Debugausgabe aller NBR-Entscheidungen</td><td>frei</td></tr>
+<tr><td><code>--nbrrelay</code></td><td>off, count, on</td><td>Relay-Entscheidung aus, nur zählen, aktiv abbrechen</td><td><span class="tag ok">fest on</span></td></tr>
+<tr><td><code>--nbrsym</code></td><td>on, off</td><td>Symmetrie-Annahme</td><td><span class="tag ok">fest on</span></td></tr>
+<tr><td>Nachbarbericht (HN)</td><td>kein Schalter mehr</td><td>immer Modus „auto“</td><td><span class="tag ok">fest auto</span></td></tr>
+<tr><td><code>--shortpath</code></td><td>on, off</td><td>kürzt den Pfad auf Absender und Relais; dann fehlen der Matrix Zwischenhops</td><td><span class="tag ok">fest off</span></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Quellen: <code>src/command_functions.cpp:860–870, 8975, 9060, 9071</code>, <code>src/prod_lock.h:49, 124</code>, <code>docs/production-locked-settings.md</code>. Die Schalter liegen in <code>node_sset4</code> 0x0100 bis 0x2000, also außerhalb der KISS-Bits 0x10 bis 0x80.</p>
+
+<h2 id="stufe2">Gateway-ACK-Zuordnung: zurückgestellt</h2>
+<p><b>Wer ein Gateway-ACK gesendet hat, steht weiter nirgends im Frame; die Matrix zählt solche ACKs nur global als „quittiert, Gateway unbekannt“.</b> Das war im Konzept vom 20.09.2026 die Stufe 2 und ist es geblieben.</p>
+<ul>
+<li><b>Sender:</b> Der Builder sendet weiter 12 Byte mit Byte 11 gleich 0 (<code>src/gw_ack_frame.h:57</code>).</li>
+<li><b>Leser:</b> Er erkennt einen Hash-Anhang, aber kein Knoten sendet ihn (<code>src/ack_attribution.h</code>).</li>
+</ul>
+
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Option</th><th>Mechanik</th><th>Bewertung</th></tr></thead>
+<tbody>
+<tr><td>Hash-Anhang senden und auflösen</td><td>Der Gateway hängt 3 Byte an, der Empfänger löst sie über eine Hash-Tabelle aus <code>msg_id &gt;&gt; 10</code> auf, die Zeile bekommt einen GW-ACK-Zähler</td><td><span class="tag">zurückgestellt</span> wirkt nur, wenn der quittierende Gateway das Fork-Image fährt; ein Upstream-PR wäre eine Protokolländerung und braucht die Zustimmung der Maintainer</td></tr>
+<tr><td>Rufzeichen im Anhang</td><td>bis 10 Byte Klartext</td><td><span class="tag bad">verworfen</span> Entscheidung vom 05.09.2026, der Draht bleibt beim Hash</td></tr>
+<tr><td>Gateway aus dem Zeitabstand raten</td><td>erster GW-ACK nach eigenem Text gehört dem nächsten Gateway</td><td><span class="tag bad">verworfen</span> Ratespiel ohne Beweis, Feldlogs zeigen mehrere Gateways binnen einer Sekunde</td></tr>
+</tbody>
+</table>
+</div>
+<p>Voraussetzung für einen Neustart: ein zweiter Fork-Gateway in Hörweite. Heute ist keiner bekannt. Hinweis zur Benennung: In den Kampagnen-Dokumenten des Forks heißen später die Relay-Entscheidung „Stufe 2“ und der Nachbarbericht „Stufe 3“; hier ist mit Stufe 2 nur die ACK-Zuordnung gemeint.</p>
+
+<h2 id="grenzen">Grenzen und offene Punkte</h2>
+
+<p><b>Nur auf einem Gateway im Feld belegt</b></p>
+<ul>
+<li><strong>Relay-Abbruch:</strong> Der feste Wert <code>--nbrrelay on</code> stützt sich auf die Felddaten eines Gateways (DK5EN-98). Auf anderen Standorten ist die Wirkung nicht gemessen (Release Notes <code>v4.40a.10.19</code>).</li>
+<li><strong>SNR-Schwelle:</strong> Der Wert −16 dB für „Strecke ist stabil“ ist ein Median, der an einer Strecke von DK5EN-98 gemessen wurde (Kommentar in <code>src/nbr_matrix.h</code>). Andere Umgebungen können einen anderen Wert brauchen.</li>
+</ul>
+
+<p><b>Offene Punkte</b></p>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Punkt</th><th>Warum es zählt</th><th>Stand</th></tr></thead>
+<tbody>
+<tr><td>Verbreitung von <code>--shortpath on</code> im Feld</td><td>Ein Nachbar mit kurzem Pfad lässt Zwischenhops fehlen; das Paar Absender–Relais zählt dann als direkt. Eigene Knoten haben es fest aus.</td><td>offen, Feldkorpora noch nicht geprüft</td></tr>
+<tr><td>Persistenz der Matrix</td><td>Bis zu 12 Stunden Anlaufzeit nach jedem Neustart</td><td>nur T-Deck und T-Deck Pro mit SD (<code>/topo.dat</code>); andere Boards haben nur Flash mit Schreibzyklen</td></tr>
+<tr><td>Zeilenzahl auf dem klassischen ESP32</td><td>DRAM ist dort der Engpass</td><td><span class="tag ok">entschieden</span> 64 Zeilen statt der im Konzept geplanten 13, möglich durch Kantenpool und Masken; RAM-Bedarf hier nicht neu gerechnet</td></tr>
+<tr><td>Anzeige in der App</td><td>Betreiber wollte die Seite im Knoten, nicht in der App</td><td>Seite im Knoten ist da; der BLE-MHeard-Rahmen trägt zusätzlich sieben neue Schlüssel (AGE, HM, ROLE, EX, NB, GW, VIA)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="konzept">Konzept vom 20.09.2026, technisch</h2>
+<p>Das Konzept ist die Grundlage, die Umsetzung weicht an vier Stellen ab: Kantenpool statt dichter Matrix, ein Zähler statt drei Typzählern, Relay-Entscheidung statt nur Anzeige, Ablösung von MHeard und Pfadtabelle. Die Tabellen unten behalten den Wortlaut des Konzepts; was überholt ist, steht im jeweiligen Kopf.</p>
+
+<details class="dev"><summary>Ausgangslage vom 20.09.2026 (MHeard und Pfadtabelle sind seit 4.40a ersetzt)</summary>
+<p>Der Knoten hatte damals drei Datenpfade mit Wissen über die Nachbarschaft, und keiner hielt das Paar „wer hat wen gehört“ fest. Die Zeilenangaben der Quelle sind nicht mehr gültig, weil <code>mheard_functions.*</code> mit PR #1186 entfallen ist.</p>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Element</th><th>Wert damals</th><th>Quelle damals</th></tr></thead>
+<tbody>
+<tr><td>Pfad eines Frames</td><td><code>Absender,Hop1,Hop2</code>, jedes Relais hängt sein Rufzeichen an</td><td><code>lora_functions.cpp</code> (Relay-Zweig)</td></tr>
+<tr><td>Letzter Hop</td><td><code>msg_source_last</code>, das Rufzeichen hinter dem letzten Komma</td><td><code>aprs_functions.cpp</code></td></tr>
+<tr><td>MHeard-Schlüssel</td><td>der letzte Hop, nicht der Absender; Position nur bei Direktempfang</td><td>durch die Matrix ersetzt</td></tr>
+<tr><td>MHeard-Fenster</td><td>1 h für den Nachbarzähler, 12 h für das Ausdünnen</td><td>durch 720 min Fenster und NCNT über 60 min ersetzt</td></tr>
+<tr><td>HEY-Aussendung</td><td>Typ <code>@</code>, Ziel <code>H</code> oder <code>HG</code> (Gateway), Nutzlast <code>R&lt;n&gt;;</code></td><td><code>loop_functions.cpp</code></td></tr>
+<tr><td>HEY-Anreicherung je Hop</td><td><code>NCT,RSSI,SNR;</code> angehängt, RSSI positiv</td><td><code>appendHeySignalReport()</code>, <code>aprs_functions.cpp:1148</code></td></tr>
+<tr><td>Eigener HEY zurück</td><td>wurde verworfen, Absender gleich eigenes Rufzeichen</td><td>heute Teil der Matrix; Spalte 0 wird nur über den eigenen Schritt gefüllt</td></tr>
+<tr><td>Node ACK (heard)</td><td>Nachbar wiederholt meinen Textframe, Rufzeichen aus <code>msg_source_last</code></td><td>unverändert</td></tr>
+<tr><td>Gateway ACK auf dem Draht</td><td>12 Byte, msg_id ist <code>millis()</code>, kein Rufzeichen, kein Hash, Byte 11 immer 0</td><td><code>src/gw_ack_frame.h:57</code>, unverändert</td></tr>
+<tr><td>Hash-Anhang</td><td>definiert und beim Lesen erkannt, von keinem Knoten gesendet</td><td><code>ack_attribution.h</code>, unverändert</td></tr>
+<tr><td>Eigene msg_id</td><td><code>((GW_ID &amp; 0x3FFFFF) &lt;&lt; 10) | Zähler</code>, die oberen 22 Bit sind der Node-Hash</td><td><code>loop_functions.cpp</code></td></tr>
+<tr><td>Short path</td><td>Werkseinstellung aus, schaltbar, kürzt den Pfad auf Absender und Relais</td><td>seit <code>v4.40a.10.19</code> in Release-Builds fest aus</td></tr>
+<tr><td>Web-Seiten</td><td>Server-seitig gerenderte HTML-Stücke, per <code>loadPage()</code> ins Scaffold geladen, kein JSON</td><td>unverändert</td></tr>
+<tr><td>Stack auf nRF52</td><td>Loop-Task 4 KB, Seitenrenderer arbeiten aus statischem oder transientem Speicher</td><td>unverändert, die Seite nutzt einen Heap-Block</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<details class="dev"><summary>Mengengerüst vom 20.09.2026 (Zeilen und Zähler überholt)</summary>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Größe</th><th>Konzept</th><th>Heute</th></tr></thead>
+<tbody>
+<tr><td>MHeard-Plätze</td><td>80 auf ESP32-S3 und RAK4631, 50 in den XML-Varianten, 30 auf klassischem ESP32</td><td>entfallen; mit voller Detailzeile 64 (S3, RAK) und 48 (klassisch)</td></tr>
+<tr><td>Matrixzeilen N</td><td>21 auf ESP32-S3, RAK4631 und XML-Varianten, 13 auf klassischem ESP32, 11 in der Entwickler-Variante</td><td>128, 64 und 32</td></tr>
+<tr><td>Speicher Matrix</td><td>3,1 kB bei N = 21, 1,3 kB bei N = 13, 1,0 kB bei N = 11</td><td>13.992 B und 5.592 B</td></tr>
+<tr><td>Frames je Stunde</td><td>Annahme 150 bis 400 im Ballungsraum, nicht für diesen Zweck gemessen</td><td>nicht neu bewertet</td></tr>
+<tr><td>POS je Knoten</td><td>alle 30 min, 24 Updates je Zeile im 12-h-Fenster (Betreiberangabe)</td><td>unverändert</td></tr>
+<tr><td>Zeithorizont</td><td>12 h für Matrix und Zeilen</td><td>720 min, gemessen am Minutenzähler seit Boot</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small">Die Messung zur Zeilenzahl: Beim 11,9-h-Zwischenstand auf DK5EN-98 sah der Knoten 46 Kennungen (1 eigene, 6 direkte, 39 über zwei Hops) bei 21 Zeilen. 56 Verdrängungen in 11,9 h waren der Anlass für den Umbau auf den Kantenpool (<code>docs/nbr-wichtigkeit-konzept.md</code>).</p>
+</details>
+
+<details class="dev"><summary>Optionen zur Regel und zum Speicher (Entscheidungen vom 20.09.2026)</summary>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Option</th><th>Mechanik</th><th>Bewertung</th></tr></thead>
+<tbody>
+<tr><td>Nur ACK-Frames zählen</td><td>Zähler je ACK-Sorte und Absender</td><td><span class="tag bad">verworfen</span> Gateway-ACKs tragen keinen Absender, POS und HEY werden nie quittiert</td></tr>
+<tr><td>Nur Wiederholungen eigener Frames zählen</td><td>Treffer, wenn <code>checkOwnTx()</code> die msg_id kennt</td><td><span class="tag warn">Teilmenge</span> zeigt, wer mich hört, aber nichts über die Nachbarn untereinander</td></tr>
+<tr><td>Alle Pfadpaare aller Frames zählen</td><td>eine Schleife über den Pfad je Frame</td><td><span class="tag ok">gewählt</span> eine Regel deckt Text, POS und HEY ab und liefert die Paare unter den Nachbarn</td></tr>
+<tr><td>Stundeneimer</td><td>12 Zähler je Zelle, jede Stunde rotiert (5,3 kB bei N = 21)</td><td><span class="tag bad">verworfen</span> auf klassischem ESP32 nicht tragbar</td></tr>
+<tr><td>Nur Wahrheitswert je Zelle</td><td>Bitmatrix plus Letztzeit (1,4 kB bei N = 21)</td><td><span class="tag warn">Teilmenge</span> beantwortet Frage 1 und 2, verliert Typzähler und Signalwert</td></tr>
+<tr><td>Zähler plus Letztzeit, Verfall beim Treffer</td><td>je Zelle 3 Zähler, RSSI, 16-Bit-Minute (3,1 kB bei N = 21)</td><td><span class="tag ok">gewählt im Konzept</span> später zum Kantenpool mit einem Zähler weiterentwickelt</td></tr>
+</tbody>
+</table>
+</div>
+<p>Konzept-Speicherlayout, überholt: Zeile 24 Byte (<code>call[10]</code>, lat, lon, Letztzeit, Flags, Hardware), Zelle 6 Byte (drei Zähler, RSSI, Letztzeit). Heute: Zeilenkern 12 Byte, Kante 6 Byte (<code>x</code>, <code>y</code>, Zähler, SNR, Minute), Rufzeichen als 64-Bit-Wort, zwei Masken je Zeile (<code>src/nbr_matrix.h:141–290</code>).</p>
+</details>
+
+<details class="dev"><summary>Beispielmatrix, Fehlerszenarien und Rollout</summary>
+<p><b>Beispiel einer gerenderten Matrix</b> (Konzeptstand; heute ist jede Zelle ein Gesamtzähler). Zeile X, Spalte Y: Y hat X so oft gehört. CCC hört im Fenster nur ich, also braucht CCC mein Mesh.</p>
+<div class="table-wrap">
+<table class="mx">
+<thead><tr><th></th><th>93</th><th>AAA</th><th>BBB</th><th>CCC</th><th>Hörer</th><th>Urteil</th></tr></thead>
+<tbody>
+<tr><th>DK5EN-93</th><td class="me">-</td><td>12</td><td>3</td><td class="z">0</td><td>AAA, BBB</td><td>ich</td></tr>
+<tr><th>OE1AAA-1</th><td>40</td><td class="me">-</td><td>9</td><td class="z">0</td><td>93, BBB</td><td>gedeckt</td></tr>
+<tr><th>OE1BBB-2</th><td>7</td><td>9</td><td class="me">-</td><td class="z">0</td><td>93, AAA</td><td>gedeckt</td></tr>
+<tr><th>OE1CCC-3</th><td class="ex">5</td><td class="z">0</td><td class="z">0</td><td class="me">-</td><td>93</td><td>exklusiv</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><b>Fehlerszenarien</b> mit heutigem Stand:</p>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Szenario</th><th>Reaktion</th><th>Lücke heute</th></tr></thead>
+<tbody>
+<tr><td>1 Nachbar fährt <code>--shortpath on</code>: Pfad ist Absender,Relais</td><td>Paar Absender zu Relais zählt, als wäre es direkt</td><td>bleibt; eigene Release-Knoten haben es fest aus, fremde nicht</td></tr>
+<tr><td>2 Knoten ohne Zeitquelle (Wanduhr 1970)</td><td>Minuten seit Boot, Wanduhr wird nicht benutzt</td><td>keine</td></tr>
+<tr><td>3 Tabelle voll, neuer Knoten</td><td>älteste Zeile weicht, ihre Kanten werden freigegeben; frisch direkte Zeilen zuletzt</td><td>ein seltener Knoten kann einen häufigen verdrängen, wenn dieser lange still war</td></tr>
+<tr><td>4 Derselbe Frame zweimal, gleicher Pfad</td><td>zählt doppelt</td><td>Zähler leicht überhöht, die Urteile ändern sich nicht</td></tr>
+<tr><td>5 HEY-Nutzlast im alten Format oder abgeschnitten</td><td>Pfadtreffer ja, Signalwert nein</td><td>keine</td></tr>
+<tr><td>6 Schleife im Pfad</td><td>Frame liefert keinen Treffer</td><td>keine</td></tr>
+<tr><td>7 Neustart des Knotens</td><td>Tabelle leer; nur T-Deck lädt <code>/topo.dat</code></td><td>bis zu 12 h Anlaufzeit auf den anderen Boards</td></tr>
+<tr><td>8 Gateway-ACK ohne Anhang</td><td>globaler Zähler „Gateway unbekannt“</td><td>bleibt, gelöst erst in der zurückgestellten Stufe</td></tr>
+<tr><td>9 POS eines Nachbarn über Relais mit alter Position</td><td>Positionscache nimmt die letzte gehörte</td><td>Reichweite schwankt bei bewegten Knoten; ortsfeste sind unbetroffen</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><b>Rollout</b> mit Stand:</p>
+<div class="table-wrap">
+<table class="wide">
+<thead><tr><th>Schritt</th><th>Inhalt</th><th>Stand</th></tr></thead>
+<tbody>
+<tr><td>W1 bis W3</td><td>Modul, Haken, Kommandos, Web-Seite mit Host-Tests und Bench-Heltec</td><td><span class="tag ok">erledigt</span> 20.09.2026</td></tr>
+<tr><td>Feld</td><td>Läufe auf DK5EN-98 vom 21. bis 23.09.2026, danach Relay-Entscheidung, Symmetrie, Nachbarbericht</td><td><span class="tag ok">erledigt</span> <code>docs/nbr-stage2-campaign.md</code></td></tr>
+<tr><td>Review</td><td>Advisor-Durchgang je Welle</td><td><span class="tag ok">erledigt</span></td></tr>
+<tr><td>Upstream</td><td>PR #1186 mit 4.40a, ersetzt dort MHeard und Pfadtabelle</td><td><span class="tag ok">gemergt</span> 02.10.2026</td></tr>
+<tr><td>Fest eingestellt</td><td><code>--nbrrelay on</code>, <code>--nbrsym on</code>; Nachbarbericht immer „auto“</td><td><span class="tag ok">seit</span> <code>v4.40a.10.19</code></td></tr>
+<tr><td>Später</td><td>Gateway-ACK-Zuordnung</td><td><span class="tag">zurückgestellt</span> zwei Fork-Gateways in Hörweite nötig</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+
+<h2>Was nicht geprüft ist</h2>
+<ul>
+<li><strong>Nicht im Feld belegt:</strong> Der Relay-Abbruch auf anderen Standorten als DK5EN-98; der SNR-Schwellwert −16 dB außerhalb dieser einen Umgebung.</li>
+<li><strong>Nicht neu gerechnet:</strong> Speicherbedarf der Entwickler-Variante (32 Zeilen); RAM-Bilanz des klassischen ESP32 gegen den heutigen Build.</li>
+<li><strong>Nicht auf Hardware geprüft heute:</strong> Web-Seite und Kommando wurden am 20.12.2026 gegen den Code gelesen, nicht auf einem Knoten geöffnet.</li>
+<li><strong>Zahl „72 auf 22 Relays je Stunde“:</strong> ein einzelner Tag auf einem Gateway, vor der Korrektur der Fall-B-Sperre.</li>
+</ul>
+
+<div class="foot">
+<p>Quellen: <code>docs/nbr-stage2-campaign.md</code>, <code>docs/nbr-wichtigkeit-konzept.md</code>, <code>docs/production-locked-settings.md</code>, PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1186">icssw-org/MeshCom-Firmware#1186</a> · <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a> · <a href="index.html">Startseite</a></p>
+<p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
+</div>
+
+</main>
+</body>
+</html>

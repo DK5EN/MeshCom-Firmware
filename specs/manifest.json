@@ -1,0 +1,270 @@
+{
+  "note": "TLA+ models and the firmware functions they describe. Maintained by specs/drift.py (--check in the host gate, --accept after a review). Bounded-model-checking jobs compile the real source and are not listed.",
+  "models": [
+    {
+      "id": "txring",
+      "spec": "specs/tla/txring.tla",
+      "status": "active",
+      "not_hashed": "getNextTxSlot (the unlocked pick); the retry of parked SENT frames is not modelled",
+      "sources": [
+        {
+          "file": "src/txring_functions.cpp",
+          "functions": [
+            "addTxRingEntryCore",
+            "txRingBeginTx",
+            "txRingFinishTx",
+            "txRingSweep"
+          ]
+        },
+        {
+          "file": "src/lora_functions.cpp",
+          "functions": [
+            "findAndStopRingSlotImpl",
+            "doTX"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/txring_functions.cpp::addTxRingEntryCore": "ee7148e29e6e6be7",
+        "src/txring_functions.cpp::txRingBeginTx": "5763d221825a9032",
+        "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
+        "src/txring_functions.cpp::txRingSweep": "0aaf8407644d0bdb",
+        "src/lora_functions.cpp::findAndStopRingSlotImpl": "3af82b0d24888855",
+        "src/lora_functions.cpp::doTX": "8ad3b169b873ede8"
+      },
+      "reviewed": "2026-12-25",
+      "review_depth": "baseline only: anchors checked, model not re-derived from the code"
+    },
+    {
+      "id": "extqueue",
+      "spec": "specs/tla/extqueue.tla",
+      "status": "active",
+      "not_hashed": "the callers that decide in which task queueExtern runs (OnRxDone contexts on nRF52)",
+      "sources": [
+        {
+          "file": "src/ext_queue_core.h",
+          "functions": [
+            "extQueueWrite"
+          ]
+        },
+        {
+          "file": "src/extudp_functions.cpp",
+          "functions": [
+            "queueExtern",
+            "flushExternQueue"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/ext_queue_core.h::extQueueWrite": "bf9db3f0e4af12e4",
+        "src/extudp_functions.cpp::queueExtern": "b9251c4bf848253f",
+        "src/extudp_functions.cpp::flushExternQueue": "aaeae38e09010491"
+      },
+      "reviewed": "2026-12-23",
+      "review_depth": "writer and the single-producer claim read; reader anchored only"
+    },
+    {
+      "id": "rxflags",
+      "spec": "specs/tla/rxflags.tla",
+      "status": "active",
+      "not_hashed": "the radio section of loop() in esp32_main.cpp (dispatch, TX-done branch, timeout restart, TX prepare): too large to hash as one function, review by hand when it changes",
+      "sources": [
+        {
+          "file": "src/esp32/esp32_main.cpp",
+          "functions": [
+            "setFlagReceive",
+            "setFlagSent",
+            "loraRxParkService",
+            "loraRxParkDrain"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/esp32/esp32_main.cpp::setFlagReceive": "86d416885b1286df",
+        "src/esp32/esp32_main.cpp::setFlagSent": "a1ed7392d06944ce",
+        "src/esp32/esp32_main.cpp::loraRxParkService": "8f3a6f1bd7d4d474",
+        "src/esp32/esp32_main.cpp::loraRxParkDrain": "7915cd77894fa704"
+      },
+      "reviewed": "2026-12-24",
+      "review_depth": "timeout restart re-read and corrected in the model; the rest is baseline only"
+    },
+    {
+      "id": "bytefifo",
+      "spec": "specs/tla/bytefifo.tla",
+      "status": "active",
+      "not_hashed": "bf_reset, bf_detach, bf_attach (not modelled)",
+      "sources": [
+        {
+          "file": "src/byte_fifo.cpp",
+          "functions": [
+            "bf_push2",
+            "bf_peek_gen",
+            "bf_pop_if",
+            "bf_pop",
+            "bf_iter_begin",
+            "bf_iter_next"
+          ]
+        },
+        {
+          "file": "src/udp_drain.cpp",
+          "functions": [
+            "*"
+          ]
+        },
+        {
+          "file": "src/esp32/udp_drain_esp32.cpp",
+          "functions": [
+            "*"
+          ]
+        },
+        {
+          "file": "src/nrf52/udp_drain_nrf52.cpp",
+          "functions": [
+            "*"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/byte_fifo.cpp::bf_push2": "24ffbec37ff865da",
+        "src/byte_fifo.cpp::bf_peek_gen": "bf7a86e2e84992d0",
+        "src/byte_fifo.cpp::bf_pop_if": "2b60c24ea0a9cba2",
+        "src/byte_fifo.cpp::bf_pop": "03c620629285202a",
+        "src/byte_fifo.cpp::bf_iter_begin": "4ce18cc757b29ebf",
+        "src/byte_fifo.cpp::bf_iter_next": "e33cd57fd029b46c",
+        "src/udp_drain.cpp::*": "229b7996e9cc01fa",
+        "src/esp32/udp_drain_esp32.cpp::*": "208e2926797b9b5b",
+        "src/nrf52/udp_drain_nrf52.cpp::*": "385b034438007e4a"
+      },
+      "reviewed": "2026-12-25",
+      "review_depth": "baseline only: anchors checked, model not re-derived from the code"
+    },
+    {
+      "id": "netconsole",
+      "spec": "specs/tla/netconsole.tla",
+      "status": "active",
+      "not_hashed": "netConsoleAvailable",
+      "sources": [
+        {
+          "file": "src/net_console.cpp",
+          "functions": [
+            "authTask",
+            "teardownClient",
+            "teardownIfCurrent",
+            "loopNetConsole",
+            "stopNetConsole",
+            "startNetConsole",
+            "netConsoleRead"
+          ]
+        },
+        {
+          "file": "src/net_console_slot.h",
+          "functions": [
+            "netConsoleSlotMayPreempt",
+            "netConsoleSlotRxSeen",
+            "netConsoleSlotMark",
+            "netConsoleSlotMayFree"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/net_console.cpp::authTask": "dd94272fabebfa8e",
+        "src/net_console.cpp::teardownClient": "304330412234fdec",
+        "src/net_console.cpp::teardownIfCurrent": "ed40165d85667378",
+        "src/net_console.cpp::loopNetConsole": "a6c66d8cbe60e202",
+        "src/net_console.cpp::stopNetConsole": "6fa4a1d028736193",
+        "src/net_console.cpp::startNetConsole": "9f5dc7453a7a2284",
+        "src/net_console.cpp::netConsoleRead": "a0b477b5eb3772d0",
+        "src/net_console_slot.h::netConsoleSlotMayPreempt": "5ed444047d5c1088",
+        "src/net_console_slot.h::netConsoleSlotRxSeen": "27fcc38d9a87231d",
+        "src/net_console_slot.h::netConsoleSlotMark": "db53b36c848cece1",
+        "src/net_console_slot.h::netConsoleSlotMayFree": "1a4658d5d692e704"
+      },
+      "reviewed": "2026-12-23",
+      "review_depth": "model rewritten from a full read of the listed functions; MarkGuard fix (FORMAL-NETCON-MARK, #1339) reviewed 2026-11-26"
+    },
+    {
+      "id": "bletask",
+      "spec": "specs/tla/bletask.tla",
+      "status": "active",
+      "not_hashed": "NimBLE onConnect/onDisconnect/onWrite (class methods in esp32_main.cpp) and the two loop drains (inline in the loop functions); their gates are pinned by tools/tests/test_ble_queue_sites.py",
+      "sources": [
+        {
+          "file": "src/ble_session.h",
+          "functions": [
+            "bleQueueNewSession",
+            "bleQueueOnSend",
+            "bleQueueAccept",
+            "bleQueueTakeDropped",
+            "bleQueueTakeStale"
+          ]
+        },
+        {
+          "file": "src/esp32/esp32_main.cpp",
+          "functions": [
+            "bleSessionResetAll"
+          ]
+        },
+        {
+          "file": "src/nrf52/nrf52_ble.cpp",
+          "functions": [
+            "connect_callback",
+            "disconnect_callback",
+            "bleuart_rx_callback"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/ble_session.h::bleQueueNewSession": "8da160be6fc011ac",
+        "src/ble_session.h::bleQueueOnSend": "e68488dd6366fcb7",
+        "src/ble_session.h::bleQueueAccept": "f98380b03eb0b90b",
+        "src/ble_session.h::bleQueueTakeDropped": "ef0b96a839a53344",
+        "src/ble_session.h::bleQueueTakeStale": "888d5de628d74c6f",
+        "src/esp32/esp32_main.cpp::bleSessionResetAll": "440e55c2923b5c6f",
+        "src/nrf52/nrf52_ble.cpp::connect_callback": "3aba35ec6d98ab02",
+        "src/nrf52/nrf52_ble.cpp::disconnect_callback": "c79ec83925a014d4",
+        "src/nrf52/nrf52_ble.cpp::bleuart_rx_callback": "d7ad775d0c0b47da"
+      },
+      "reviewed": "2026-12-24",
+      "review_depth": "model written from the code 2026-11-27 (FORMAL-02 wave 3), fixes BLE-QDROP-01 and BLE-STALE-01 applied and re-checked"
+    },
+    {
+      "id": "meshrelay",
+      "spec": "specs/tla/meshrelay.tla",
+      "status": "active",
+      "not_hashed": "relay guard, enqueue and ACK forward are inline in the LoRa RX path of src/lora_functions.cpp (no function boundary); NBR case A/B is not modelled",
+      "sources": [
+        {
+          "file": "src/dedup_functions.cpp",
+          "functions": [
+            "is_new_packet"
+          ]
+        },
+        {
+          "file": "src/txring_functions.cpp",
+          "functions": [
+            "getNextTxSlot"
+          ]
+        },
+        {
+          "file": "src/csma_timing.h",
+          "functions": [
+            "csmaSlotsForPrio",
+            "csmaTimeoutPrio",
+            "csmaRearm",
+            "csmaShouldRearm"
+          ]
+        }
+      ],
+      "hashes": {
+        "src/dedup_functions.cpp::is_new_packet": "4237a5d6a1caed81",
+        "src/txring_functions.cpp::getNextTxSlot": "99c817c45fe1dca4",
+        "src/csma_timing.h::csmaSlotsForPrio": "de0794b7ddcdf268",
+        "src/csma_timing.h::csmaTimeoutPrio": "7de5c02ac85b304a",
+        "src/csma_timing.h::csmaRearm": "49de83fbb82bcd2b",
+        "src/csma_timing.h::csmaShouldRearm": "1e660d2f4e4f6f3e"
+      },
+      "reviewed": "2026-12-23",
+      "review_depth": "model written from the code 2026-11-27 (FORMAL-02 wave 5): today's rules fail DeafNotFirst and RedundantRelayBound for a loud-but-deaf node; candidate rule (noise-scaled hold plus cancel on a heard copy) holds both; operator decision open (RELAY-ORDER-01)"
+    }
+  ]
+}

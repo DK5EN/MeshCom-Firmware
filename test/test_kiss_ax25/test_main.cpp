@@ -14,6 +14,7 @@
 #include <string>
 
 #include "kiss_ax25.h"
+#include "../support/repo_file.h"
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -161,6 +162,30 @@ void test_ax25_addr_roundtrip_basic(void)
     ax25DecodeCall(a, out, sizeof(out));
     TEST_ASSERT_EQUAL_STRING("DH1FR", out);
     TEST_ASSERT_TRUE(a[6] & 0x01);            // ext bit
+}
+
+// TESTGATE-01 (2026-11-23): literal wire bytes, worked out by hand from AX.25 2.2 section 3.12
+// (each call character shifted left one bit, padded with spaces; last octet 0 1 1 SSID(4) ext).
+// The roundtrip cases around this one pass on a symmetric encoder/decoder bug; this one does not.
+void test_ax25_addr_literal_wire_bytes(void)
+{
+    // "DK5EN-1", last address of the field: D K 5 E N <space>, then 0x60 | 1<<1 | 0x01.
+    const uint8_t want_last[7] = {0x88, 0x96, 0x6A, 0x8A, 0x9C, 0x40, 0x63};
+    uint8_t a[7];
+    TEST_ASSERT_EQUAL_INT(7, ax25EncodeAddr(a, "DK5EN-1", 0x00, true));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(want_last, a, 7);
+
+    // "DK5EN" (SSID 0) with the command bit set and more addresses following: 0x80 | 0x60.
+    const uint8_t want_first[7] = {0x88, 0x96, 0x6A, 0x8A, 0x9C, 0x40, 0xE0};
+    TEST_ASSERT_EQUAL_INT(7, ax25EncodeAddr(a, "DK5EN", 0x80, false));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(want_first, a, 7);
+
+    // The decoder reads the same literals back, without help from the encoder.
+    char out[16];
+    ax25DecodeCall(want_last, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("DK5EN-1", out);
+    ax25DecodeCall(want_first, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("DK5EN", out);
 }
 
 void test_ax25_addr_roundtrip_ssid(void)
@@ -356,6 +381,55 @@ void test_ackmap_put_ignores_zero_id_and_empty_nn(void)
 void setUp(void) {}
 void tearDown(void) {}
 
+// ---- KISS-RATE-01 W3: source pins of the glue in kiss_functions.cpp (no host seam into the radio) ----
+static size_t pinAt(const std::string &s, const char *needle, size_t from = 0)
+{
+    size_t p = s.find(needle, from);
+    TEST_ASSERT_TRUE_MESSAGE(p != std::string::npos, needle);
+    return p;
+}
+
+void test_kiss_rate_glue_order_and_codes(void)
+{
+    const std::string s = repo_slurp("src/kiss_functions.cpp");
+    // the verdict/BP-result -> code mapping and the payload encoding are behaviour-tested in
+    // test_kiss_rate; here only that the glue goes through those helpers
+    pinAt(s, "kissRateVerdictCode(v)");
+    pinAt(s, "kissRateSendResultCode(sres)");
+    pinAt(s, "kissTxResEncode(p, status, msg_id, wait_s)");
+    // the 8/s cap stays first, then admission, then the send
+    const size_t cap = pinAt(s, "kissInjectRateOk()", s.find("static void handleInboundAx25"));
+    pinAt(s, "kissRateAdmit(");
+    const size_t adm = pinAt(s, "kissRateGate(", cap);
+    const size_t snd = pinAt(s, "sendMessage(out", adm);
+    TEST_ASSERT_TRUE(cap < adm && adm < snd);
+    // the retry-cap key carries the client message number (plan P5)
+    pinAt(s, "kissRateKey(':', addr, text, haveNn ? clientNn : \"\")", cap);
+    // each send is followed by its own charge: message path, then position path
+    const size_t chg_msg = pinAt(s, "kissRateCharge(", snd);
+    const size_t pos_adm = pinAt(s, "kissRateGate(", chg_msg);
+    const size_t pos_snd = pinAt(s, "sendInjectedPosition(srcCall", pos_adm);
+    const size_t chg_pos = pinAt(s, "kissRateCharge(", pos_snd);
+    TEST_ASSERT_TRUE(snd < chg_msg && chg_msg < pos_adm && pos_adm < pos_snd && pos_snd < chg_pos);
+    pinAt(s, "txRingUserWaiting()");
+    pinAt(s, "bpCurrentState()");
+    pinAt(s, "lora_time_on_air_ms(");
+}
+
+void test_kiss_rate_counters_exported(void)
+{
+    const std::string h = repo_slurp("src/kiss_functions.h");
+    pinAt(h, "kissRateCounters");
+}
+
+void test_kiss_protocol_doc_lists_new_codes(void)
+{
+    const std::string d = repo_slurp("docs/kiss_tcp_protocol.md");
+    pinAt(d, "0x06");
+    pinAt(d, "0x07");
+    pinAt(d, "0x08");
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -368,6 +442,7 @@ int main(int, char**)
     RUN_TEST(test_deframe_escape_split_across_pushes);
 
     RUN_TEST(test_ax25_addr_roundtrip_basic);
+    RUN_TEST(test_ax25_addr_literal_wire_bytes);
     RUN_TEST(test_ax25_addr_roundtrip_ssid);
     RUN_TEST(test_ax25_addr_ssid_over_15_clamps_to_15);
     RUN_TEST(test_ax25_addr_long_base_truncated);
@@ -388,6 +463,10 @@ int main(int, char**)
     RUN_TEST(test_ackmap_wrong_dst_no_match);
     RUN_TEST(test_ackmap_ring_eviction);
     RUN_TEST(test_ackmap_put_ignores_zero_id_and_empty_nn);
+
+    RUN_TEST(test_kiss_rate_glue_order_and_codes);
+    RUN_TEST(test_kiss_rate_counters_exported);
+    RUN_TEST(test_kiss_protocol_doc_lists_new_codes);
 
     return UNITY_END();
 }

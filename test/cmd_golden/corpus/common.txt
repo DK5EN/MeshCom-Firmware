@@ -1,0 +1,633 @@
+# Hand-written cases: chained lines, combinations, values the generated corpus does not reach.
+# Format: [name=value stub()=value] --command     (see rig_main.cpp)
+
+# --- splitter, matching, malformed input
+--volt on --proz on
+--setname Martin --atxt hello world --txpower 5
+--volt on --
+--nosuch --volt on
+--setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --volt on
+--volt on --setname xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--setpwd ab--cd
+--setpwd ab --cd
+--bme off --680 on
+--setpwd ab -- cd --volt on
+--setname a -- b --VOLT on
+--volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+--volt on --atxt xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx --proz on
+--volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--volt on --setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+[bDisplayCont=1 bDisplayInfo=1] --volt on --proz on
+volt on
+--
+---volt on
+--VOLT ON
+--volt  on
+  --volt on
+−−volt on
+–volt on
+—volt on
+--setname äöü
+--setname #Martin#
+--atxt none
+--aprscomment none
+
+# --- register replies through the EXTUDP path
+[extRegSinkActive()=1] --info
+[extRegSinkActive()=1] --nodeset
+[extRegSinkActive()=1] --wifiset
+
+# --- time
+--settz CET-1CEST,M3.5.0,M10.5.0/3
+--settz CET-1
+--settz none
+[node_tz=CET-1] --utcoff 3
+--utcoff -12
+--utcoff 14
+--utcoff 14.1
+--utcoff nan
+--settime 2025.12.27 13:18:24
+[bRTCON=1] --settime 2025.12.27 13:18:24
+[bRTCON=1] --settime 2025.13.27 13:18:24
+--settime 1999.01.01 00:00:00
+--setrtc 2025.12.27 13:18:24
+--maxv 4.2
+--maxv 20.1
+--maxv nan
+
+# --- position
+--setlat 48.2
+--setlat 48.2 S
+--setlat -48.2
+--setlat 90.1
+--setlon 11.5
+--setlon -180.5
+--setalt 520
+--setalt -100
+--setalt 40001
+[nodeAltNow()=500] --setpress
+[nodeAltNow()=-32768] --setpress
+[node_lat=48.1 node_lon=11.5 node_alt=520] --pos
+[node_lat=48.1 node_lon=11.5 node_alt=520] --sendpos
+--postime 299
+--postime 300
+--postime 86401
+--posprec exact
+--posprec 0.01
+--posprec 0.1
+--posprec 10
+--posprec 3
+--posvalues temp,press
+--posvalues off
+--posvalues none
+--posvalues temp,press,hum,batt,alt
+--posvalues foo
+[node_posvals=T] --posvalues
+[node_posvals=TP] --posvalues
+[node_posvals=TP] --tel
+--symid /
+--symid \
+--symid X
+--symcd #
+--symcd ~
+
+# --- call signs
+--setcall DK5EN-90
+--setcall dk5en-90
+--setcall DK5EN
+--setcall DK5EN-100
+--setcall NOCALL
+--setcall OE1ABCDEF-12
+--setudpcall DK5EN-12
+--pingcall DK5EN-14
+[node_pingcall=DK5EN-14] --ping start
+[node_pingcall=DK5EN-14 bDisplayTrack=1] --ping start
+[node_pingcall=DK5EN-14] --info
+--track on
+[bPingSend=1] --track on
+--pingtime 60
+--pingtime 1
+--pingmax 3
+--pingmax 99
+--pingmax max
+--regex DK5EN-90
+--regex 12
+--blockcall DK5EN-14
+--blockcall DK5EN-14,OE1TEST-1
+--blockcall none
+[blockListSave()=0] --blockcall DK5EN-14
+--via DK5EN-90,DK5EN-14
+--via none
+--setgrc 9999;262
+--setgrc 9999,262,20
+--setgrc 1;2;3;4;5;6;7
+--setgrc
+
+# --- radio
+--txpower 22
+--txpower 23
+--txpower -9
+--txpower -10
+--txpower 17
+--txpower 18
+--txpower 19
+--txpower 20
+--txpower 2
+--txpower 1
+--txpower 0
+--txpower -4
+--txfreq 433.175
+--txfreq 869.525
+--txfreq 430.0
+--txfreq 439.999
+--txbw 125
+--txbw 250
+--txbw 62.5
+--txsf 6
+--txsf 7
+--txsf 12
+--txsf 13
+--txcr 4
+--txcr 6
+--txcr 8
+--txcr 9
+--setctry EU8
+--setctry US
+--setctry 1
+--setctry 77
+--specstart 432.0
+--specstart 100
+--specend 434.0
+--specstep 0.1
+--specsamples 1024
+--specsamples 0x100
+--specsamples 99999
+--maxhop 4
+--maxhop 7
+--wifitxpower 40
+--wifitxpower 78
+
+# --- network
+--setssid MyNet
+--setssid none
+--setpwd secret123
+[node_ssid=MyNet node_pwd=x] --wifiap off
+[node_ssid=MyNet] --webserver on
+[node_ssid=MyNet node_hasIPaddress=1 node_ip=192.168.68.50 node_gw=192.168.68.1 node_subnet=255.255.255.0 node_dns=1.1.1.1] --info
+[node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0 node_owndns=1.1.1.1] --info
+[node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0] --setownip 192.168.68.51
+--setownip 192.168.68.50
+--setownip none
+--setownip 999.1.1.1
+--setowngw 192.168.68.1
+--setownms 255.255.255.0
+--setowndns 1.1.1.1
+--setownntp pool.ntp.org
+--setownntp none
+--extudpip 192.168.68.20
+--extudpip 8.8.8.8
+--extudpip none
+--extudpip foo
+[node_extern=192.168.68.20 node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
+[node_extern=192.168.68.20] --extudpip none
+--setublox ON
+--setublox Off
+--setublox onx
+--setl76k ON
+[node_extern=192.168.68.20] --extudp on
+[node_extern=192.168.68.20] --extudp off
+--mtu 1280
+--mtu 1500
+--mtu 1501
+--mtu 500
+--ethmtu 1400
+--netmode wifi
+--netmode eth
+--setnet auto
+--setnet inet
+--setnet hamnet
+--gateway srv OE
+--gateway srv DL
+--gateway srv XX
+[bGATEWAY=1] --gateway srv DL
+[bGATEWAY=1 node_hasIPaddress=1] --info
+--gateway lab 192.168.68.5
+--gateway lab 192.168.68.5:1990
+--gateway lab none
+--passwd secret
+--passwd none
+--passwd
+--passwd xxxxxxxxxxxxxxxxxxxxxxxx
+--webpwd secret
+--webpwd none
+[node_passwd=secret] --kiss auth on
+[node_passwd=secret] --applink on
+[node_passwd=secret] --applink
+[node_passwd=secret node_rm=1] --info
+[node_passwd=secret] --remotemgmt on
+--remotemgmt on
+[bAPPLINK=1] --applink
+[bAPPLINK=1 applinkSessionUp()=1 node_passwd=secret] --applink
+--btcode 123456
+--btcode 000000
+--btcode 0
+--btcode 99999
+--btcode 0abc
+--webtimer 0
+--ntpsync
+[node_hasIPaddress=1] --ntpsync
+[bGATEWAY=1 node_hasIPaddress=1] --ntpsync
+--srvip 192.168.68.9
+
+# --- pins, IO, sensors
+--button gpio 12
+--button gpio 99
+--button gpio 8
+--analog gpio 7
+--analog gpio 1
+--analog factor 1.5
+--analog alpha 0.5
+--analog slope 2
+--analog offset 3
+--analog atten 3
+[node_analog_pin=7 bAnalogCheck=1] --info
+--onewire gpio 7
+--onewire gpio 47
+--onewire on
+[node_owgpio=7] --onewire on
+[pinBoardLoadedUsable()=1 node_owgpio=7] --onewire on
+--dht 11
+--dht 22
+--dht 33
+--windpin 7
+--windpin 47
+--windpin 0
+--windcal 2.4
+--windcal 0
+[node_wind_pin=7] --wind on
+--board led on
+--board led steady
+[boardLedPinUsable()=1] --board led on
+[boardLedPinUsable()=1] --board led steady
+--board led off
+--shunt 0.1
+--imax 10
+--isamp 4
+--batt factor 4.2
+--batt factor 0
+--gpiocontrol on
+--gpiocontrol off
+--gpio list
+--gpio 7 on
+--gpio 7 off
+--gpio 7 in
+--gpio 7 release
+--gpio 7 blink
+--gpio 7
+--gpio 8 on
+--setio A0 out
+--setio A0 in Door
+--setio B7 out
+--setio C1 out
+--setio clear
+[node_mcp17io=1] --setout A0 on
+[node_mcp17io=1] --setout A0 off
+[node_mcp17io=256] --setout B0 high
+--setout A0 on
+[node_mcp17io=257 bMCP23017=1] --io
+--beep pin 7
+--beep pin 0
+--beep led 7
+--beep pol low
+--beep pol high
+--beep time 30
+--beep time 9
+--beep emgrp 9999
+--beep dm off
+--beep dm on
+--beep dm maybe
+--beep group off
+--beep group on
+--beep group 1
+--beep melody dm 1
+--beep melody group 2
+--beep melody alarm 3
+--beep melody alarm 0
+--beep melody alarm 4
+--beep melody dm -1
+--beep melody dm x
+--beep melody pos 1
+--beep test 2
+--beep test 0
+--beep test 4
+--beep test x
+[bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
+[bUVON=1 bWINDON=1 node_wind_pin=7] --wx
+--tempoff in 1.5
+--tempoff out -2
+--softser baud 9600
+--softser rxpin 7
+--softser txpin 6
+--softser fixpegel 123
+--softser fixpegel2 45
+--softser fixtemp 12.5
+--softser app 1
+--softser send test
+[node_ss_rx_pin=7 node_ss_tx_pin=6 bSOFTSERON=1] --info
+--contrast 100
+--contrast 300
+--contrast -1
+--lowbattsleep 3.3
+--lowbattsleep off
+--deepsleep 60
+--rotate 90
+--rotate 45
+
+# --- APRS weather, telemetry texts
+[aprsWxRefuseNow()=1] --aprswx on
+--aprswx on
+--aprswxfields temp,hum
+--aprswxfields all
+--aprswxfields foo
+--aprswxint 10
+--aprswxint 1
+--aprswxcall DK5EN-13
+--aprswxcall none
+[node_call=DK5EN-13] --aprswxcall DK5EN-13
+--aprsis server euro.aprs2.net
+--aprsis port 14580
+--aprsis port 0
+--aprsis pass 12345
+--aprsis pass none
+[aprsWxSendNow()=1] --sendaprswx
+--parm A,B,C,D,E
+--unit V,V,V,V,V
+--format 1,1,1,1,1
+--eqns 0,1,0,0,1,0
+--values 1,2,3,4,5
+--ptime 5
+--ptime 120
+--ptime 121
+--sendtele
+--sendhey
+--sendtrack
+
+# --- store node, remote management, update
+--storecall DK5EN-14
+--storecall DK5EN-14,OE1TEST-1
+--storecall none
+--storetime 24
+--storetime 0
+--storeslots 20
+--storeslots 500
+--stor on
+--stor off
+--storenotice off
+--mbox
+--autoupdate notify
+--autoupdate off
+--autoupdate auto
+--autoupdate delay
+--autoupdate delay 3
+--autoupdate delay 9
+--autoupdate day
+--autoupdate day sun
+--autoupdate day any
+--autoupdate day foo
+--autoupdate time
+--autoupdate time 03:00
+--autoupdate time 3
+--autoupdate time 25
+--autoupdate window 03-05
+[node_autoupd=1] --autoupdate
+[node_autoupd=2] --autoupdate
+--updchan prod
+--updchan dev
+--updchan foo
+[auSetChannel()=1] --updchan prod
+[auSetChannel()=2] --updchan prod
+[auSetChannel()=3] --updchan prod
+--update check
+[fwNetStart()=1] --update check
+[fw.busy()=1] --update check
+[fw.busy()=1] --update install
+[fwNetBootloaderQio()=1] --update install
+[fwNetBootloaderQio()=1 fwNetStart()=1] --update install
+[fwNetBootloaderQio()=1 fw.newer()=1 fwNetStart()=1] --update install
+[fwNetBootloaderQio()=1 fw.newer()=1] --update install
+[fwNetBootloaderQio()=1 fw.newer()=1 fw.noasset()=1] --update install
+[fwNetBootloaderQio()=1 fw.newer()=1 fw.staged()=1] --update install
+--update status
+[fw.newer()=1 fw.staged()=1 fw.busy()=1] --update status
+--update apply
+[fw.busy()=1] --update apply
+[fwNetLoadRecord()=1] --update apply
+[fwNetLoadRecord()=1 fwNetBootloaderQio()=1 battHardwarePresent()=1 global_batt=3000] --update apply
+[fwNetLoadRecord()=1 fwNetBootloaderQio()=1 fwNetSafebootOld()=1] --update apply
+[fwNetLoadRecord()=1 fwNetBootloaderQio()=1 fwNetVerifyPending()=1] --update apply
+[fwNetLoadRecord()=1 fwNetBootloaderQio()=1 fwNetVerifyPending()=1 fwNetArmVerifyBoot()=1] --update apply
+[fwNetLoadRecord()=1 fwNetBootloaderQio()=1 fwNetSafebootCapable()=1 fwNetMarkHandover()=1] --update apply
+[fw.newer()=1 fw.staged()=1] --info
+[fwNetBootloaderQio()=1] --ota-update
+
+# --- heard, path, neighbours
+[nbrRows()=1] --mheard
+[nbrRows()=1] --mh
+[nbrRows()=1] --path
+[nbrRows()=1] --hey
+[nbrRows()=1] --neighbours
+[nbrRows()=1] --nbr
+[nbrRows()=1 node_lat=48.1 node_lon=11.5 node_date_year=2025] --mheard
+
+# --- display and power
+[bDisplayOff=1] --display on
+--bl 10
+--bl 200
+--bl mode auto
+--bl mode day
+--bl day 200
+--bl night 20
+--theme dark
+--theme light
+--theme foo
+--chatfont 16
+--chatfont 14
+[lowpowerActive()=1] --lowpower
+[node_lowpower=1] --info
+[wifiMode()=0] --lowpower on
+[getCpuFrequencyMhz()=240] --lowpower on
+[getCpuFrequencyMhz()=80] --lowpower off
+[node_lowpower=1 getCpuFrequencyMhz()=240] --lowpower
+[node_lowpower=1 getCpuFrequencyMhz()=240] --info
+[global_batt=3900 global_proz=80] --info
+[msgstoreMode()=1] --store
+[bAPRSWX=1] --aprswxfields wind,gust,t:main,hum,b:qnh
+--aprswxfields t:second
+--aprswxfields gust
+--aprswxfields hum,hum
+--aprswxfields xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+[node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 255.255.255.255
+[node_ip=192.168.68.50 node_subnet=255.255.255.0] --extudpip 192.168.68.255
+--setcall DK5ENXX-012
+--setcall DK5ENXXX-99
+[blockListSave()=0] --blockcall DK5EN-14,DK5EN-90
+[node_atxt=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] --posvalues temp,press,hum,batt
+[bSOFTSERON=1 node_ss_baud=9600 node_ss_rx_pin=7 node_ss_tx_pin=6] --info
+[node_pingcall=DK5EN-14 node_pingtime=60] --info
+[boardLedPinUsable()=1] --board led on
+--analog gpio 36
+--analog gpio 4
+--analog gpio 34
+--windpin 13
+--windpin 34
+--onewire gpio 13
+--onewire gpio 32
+--button gpio 13
+--beep pin 13
+--beep led 13
+--relay on
+--relay off
+[wifiStatus()=3] --srvip 192.168.68.9
+[NtpAsync::isPending()=1 node_hasIPaddress=1] --ntpsync
+[mc5PhaseActive()=1] --txpower 5
+[serialLoraTxBusy()=1] --txpower 5
+[mc5PhaseActive()=1] --mc5sync 1
+--listen 5
+--mc5tx 1
+--mc5time 1
+--mc5route DK5EN-14
+--mc5
+--inject 1 2 3
+--injectpos DK5EN-90 48.1 11.5
+--injectmsg DK5EN-90 9999 hello
+--injectraw 3a01
+--update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+--update heapgate 30000
+--update drynomem
+--update bleguardcycle 3
+--update bleguardcycle0 3
+--update checknow
+--update forget
+--update unstage
+[fwNetStart()=0 fwNetBootloaderQio()=1 auBleGuardRequest()=1] --update install
+--oledtext -10 -t5 hello
+--oledtext hello
+--setio A0 out Lamp
+--setio B0 out LongNameLongNameLongName
+--flashpoke sf 7
+--flashpoke cr 6
+--flashpoke bw 250
+--flashpoke power 5
+--flashpoke freq 433.175
+--flashpoke country 1
+--flashpoke foo 1
+--flashpoke sf
+--heaptrace mark start
+--heaptrace mark
+--heaptrace foo
+[lora_setchip_meshcom()=1] --listen 4
+[lora_setchip_meshcom()=1] --listen 5
+[lora_setchip_meshcom()=1] --listen 45
+--listen 6
+--mc5sync 67
+--mc5sync 73
+[lora_setchip_meshcom()=1] --mc5sync 55
+[mc5PhaseActive()=1] --mc5sync 56
+--mc5sync zz
+[t114GpsPageActive()=1] --theme dark
+[t114PosPageActive()=1] --theme dark
+[t114DmPageActive()=1] --theme dark
+[t114WxPageActive()=1] --theme dark
+[iDisplayType=1] --theme dark
+[bDisplayTrack=1 node_pingcall=DK5EN-14 node_pingtime=60] --ping start
+[aprsWxSendNow()=1 bAPRSWX=1] --sendaprswx
+--aprswxcall none
+--btcode 1234567
+[bGPSON=1] --setpress
+--autoupdate auto
+[fwNetSafebootCapable()=1] --autoupdate auto
+[bAnalogCheck=1 node_analog_pin=0] --info
+[bAnalogCheck=1 node_analog_pin=99] --info
+[node_ownip=1.1.1.1 node_owngw=1.1.1.2 node_ownms=255.0.0.0 bGATEWAY=1 node_hasIPaddress=1] --info
+[node_ownip=1.1.1.1 node_owngw=1.1.1.2 node_ownms=0.0.0.0 bWEBSERVER=1] --info
+
+# --- refusals: a command without "off", another spelling of none, addresses, lengths
+--cleanflash off
+--reboot off
+--reboot now
+--deepsleep off
+--ota-update off
+--all off
+--all on
+--msg off
+--webpwd 1234567890123456789
+--webpwd 12345678901234567890
+--webpwd ääääääääää
+--passwd NONE
+--webpwd None
+--setssid None
+--setpwd NONE
+--setownms 255.0.255.0
+--setowndns 0.0.0.0
+--setowndns  9.9.9.9 
+--setownip none --setowngw none --setownms none --setowndns none --setownntp none
+--setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
+[node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setcall DK5EN-7 --setownip 192.0.2.6 --setowngw 192.0.2.999
+[node_ownip=192.0.2.5 node_owngw=192.0.2.1 node_ownms=255.255.255.0] --setowngw 192.0.2.999 --setownms 255.255.0.0
+--setcall OE1ABCDEF-12
+--button gpio 38
+--button gpio 4
+
+# --- a send command whose frame went out, or not
+[posSendDone()=1] --sendpos
+[posSendDone()=0] --sendpos
+[posSendDone()=1] --sendtele
+[posSendDone()=0] --sendtele
+[posSendDone()=1 bDisplayTrack=1] --sendtrack
+[posSendDone()=0 bDisplayTrack=1] --sendtrack
+[posSendDone()=0 bDisplayTrack=0] --sendtrack
+[posSendDone()=0 bDisplayTrack=1 node_track_freq=999] --sendtrack
+[sendHeyShot()=1] --sendhey
+[sendHeyShot()=0] --sendhey
+[node_call=DK5EN-1 node_pingtime=60] --sendhey
+[bMCP23017=1] --setio clear
+
+# --- #1252: the ext. UDP target is an address or, on ESP32, a name
+--extudpip 1.1.1.1
+--extudpip pi.lan
+--extudpip mcapp.local
+--extudpip a23456789.b23456789.c23456789.d2345.org
+--extudpip a23456789.b23456789.c23456789.d23456.org
+--extudpip 192.168.1.500
+--extudpip  192.0.2.9 
+[node_extern=none] --extudp on
+[node_extern=pi.lan] --extudp on
+
+# --- power switches: way-in guard of Bluetooth and WiFi, receive amplifier
+--ble off confirm
+--ble offx confirm
+[node_wifion=0] --ble off
+[node_wifion=0] --ble off confirm
+[node_bleon=0] --wifi off
+[node_bleon=0] --wifi off confirm
+--rxamp
+--rxamp on
+--rxamp off
+
+# --- settings for the app, one topic at a time
+--getset
+--getset sys
+[phoneConnected=1] --getset sys
+--getset tel
+--getset store
+--getset upd
+--getset beep
+--getset posframe
+--getset aprswx
+--getset block
+--getset ionames
+--getset disp
+--getset SYS
+--getset sys tel
+--getset nothing-of-this-name-exists
+--getsets
