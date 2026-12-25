@@ -6576,13 +6576,16 @@ phone B:
   json| D{"TYP":"AL","ON":1,"IP":"","PORT":8002,"PW":1,"SES":1}\
 ### --btcode 123456
 console A:
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 123456
 console B:
   out| START CHECK:ONE:<--btcode 123456>
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 123456
 phone A:
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":123456}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -6590,6 +6593,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--btcode 123456>
   out| commandAction [--btcode 123456] ble:1
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":123456}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -6598,13 +6602,16 @@ phone B:
 ### --btcode 000000
 console A:
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
 console B:
   out| START CHECK:ONE:<--btcode 000000>
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
 phone A:
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -6612,6 +6619,7 @@ phone B:
   out| START CHECK:ONE:<--btcode 000000>
   out| commandAction [--btcode 000000] ble:1
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -6619,13 +6627,16 @@ phone B:
 ### --btcode 0
 console A:
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
 console B:
   out| START CHECK:ONE:<--btcode 0>
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
 phone A:
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -6633,6 +6644,7 @@ phone B:
   out| START CHECK:ONE:<--btcode 0>
   out| commandAction [--btcode 0] ble:1
   out| BT Code reset to 000000 - BLE security disabled
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -8300,6 +8312,276 @@ phone B:
   out| beep emgrp:9999
   out| beep emgrp: group messages of that group raise the emergency alarm, also when --setgrp does not list it
   = node_beep_emgrp: 0 -> 9999
+### --beep dm off
+console A:
+  save_settings()
+  out| --beep dm off
+  beepDmAlarmEnd()
+  = node_beep_dm_off: 0 -> 1
+console B:
+  out| START CHECK:ONE:<--beep dm off>
+  save_settings()
+  out| --beep dm off
+  beepDmAlarmEnd()
+  = node_beep_dm_off: 0 -> 1
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm off>
+  out| commandAction [--beep dm off] ble:1
+  save_settings()
+  out| --beep dm off
+  beepDmAlarmEnd()
+  = node_beep_dm_off: 0 -> 1
+### --beep dm on
+console A:
+  save_settings()
+  out| --beep dm on
+console B:
+  out| START CHECK:ONE:<--beep dm on>
+  save_settings()
+  out| --beep dm on
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm on>
+  out| commandAction [--beep dm on] ble:1
+  save_settings()
+  out| --beep dm on
+### --beep dm maybe
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm maybe>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm maybe>
+  out| commandAction [--beep dm maybe] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep group off
+console A:
+  save_settings()
+  out| --beep group off
+  = node_beep_grp_off: 0 -> 1
+console B:
+  out| START CHECK:ONE:<--beep group off>
+  save_settings()
+  out| --beep group off
+  = node_beep_grp_off: 0 -> 1
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group off>
+  out| commandAction [--beep group off] ble:1
+  save_settings()
+  out| --beep group off
+  = node_beep_grp_off: 0 -> 1
+### --beep group on
+console A:
+  save_settings()
+  out| --beep group on
+console B:
+  out| START CHECK:ONE:<--beep group on>
+  save_settings()
+  out| --beep group on
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group on>
+  out| commandAction [--beep group on] ble:1
+  save_settings()
+  out| --beep group on
+### --beep group 1
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 1>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 1>
+  out| commandAction [--beep group 1] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep melody dm 1
+console A:
+  save_settings()
+  out| beep melody dm:1
+  = node_beep_mel_dm: 0 -> 1
+console B:
+  out| START CHECK:ONE:<--beep melody dm 1>
+  save_settings()
+  out| beep melody dm:1
+  = node_beep_mel_dm: 0 -> 1
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody dm 1>
+  out| commandAction [--beep melody dm 1] ble:1
+  save_settings()
+  out| beep melody dm:1
+  = node_beep_mel_dm: 0 -> 1
+### --beep melody group 2
+console A:
+  save_settings()
+  out| beep melody group:2
+  = node_beep_mel_grp: 0 -> 2
+console B:
+  out| START CHECK:ONE:<--beep melody group 2>
+  save_settings()
+  out| beep melody group:2
+  = node_beep_mel_grp: 0 -> 2
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody group 2>
+  out| commandAction [--beep melody group 2] ble:1
+  save_settings()
+  out| beep melody group:2
+  = node_beep_mel_grp: 0 -> 2
+### --beep melody alarm 3
+console A:
+  save_settings()
+  out| beep melody alarm:3
+  = node_beep_mel_alm: 0 -> 3
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 3>
+  save_settings()
+  out| beep melody alarm:3
+  = node_beep_mel_alm: 0 -> 3
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 3>
+  out| commandAction [--beep melody alarm 3] ble:1
+  save_settings()
+  out| beep melody alarm:3
+  = node_beep_mel_alm: 0 -> 3
+### --beep melody alarm 0
+console A:
+  save_settings()
+  out| beep melody alarm:0
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 0>
+  save_settings()
+  out| beep melody alarm:0
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 0>
+  out| commandAction [--beep melody alarm 0] ble:1
+  save_settings()
+  out| beep melody alarm:0
+### --beep melody alarm 4
+console A:
+  out| beep melody 4 out of range (0..3), ignored
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 4>
+  out| beep melody 4 out of range (0..3), ignored
+phone A:
+  out| beep melody 4 out of range (0..3), ignored
+  phone| beep melody 4 out of range (0..3), ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 4>
+  out| commandAction [--beep melody alarm 4] ble:1
+  out| beep melody 4 out of range (0..3), ignored
+  phone| beep melody 4 out of range (0..3), ignored\
+### --beep melody dm -1
+console A:
+  out| beep melody -1 out of range (0..3), ignored
+console B:
+  out| START CHECK:ONE:<--beep melody dm -1>
+  out| beep melody -1 out of range (0..3), ignored
+phone A:
+  out| beep melody -1 out of range (0..3), ignored
+  phone| beep melody -1 out of range (0..3), ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody dm -1>
+  out| commandAction [--beep melody dm -1] ble:1
+  out| beep melody -1 out of range (0..3), ignored
+  phone| beep melody -1 out of range (0..3), ignored\
+### --beep melody dm x
+console A:
+  out| beep melody: <x> is not a number
+console B:
+  out| START CHECK:ONE:<--beep melody dm x>
+  out| beep melody: <x> is not a number
+phone A:
+  out| beep melody: <x> is not a number
+  phone| beep melody: <x> is not a number\
+phone B:
+  out| START CHECK:ONE:<--beep melody dm x>
+  out| commandAction [--beep melody dm x] ble:1
+  out| beep melody: <x> is not a number
+  phone| beep melody: <x> is not a number\
+### --beep melody pos 1
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody pos 1>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody pos 1>
+  out| commandAction [--beep melody pos 1] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep test 2
+console A:
+  beepAlarmTest(2)
+  out| --beep test
+console B:
+  out| START CHECK:ONE:<--beep test 2>
+  beepAlarmTest(2)
+  out| --beep test
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep test 2>
+  out| commandAction [--beep test 2] ble:1
+  beepAlarmTest(2)
+  out| --beep test
+### --beep test 0
+console A:
+  beepAlarmTest(0)
+  out| --beep test
+console B:
+  out| START CHECK:ONE:<--beep test 0>
+  beepAlarmTest(0)
+  out| --beep test
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep test 0>
+  out| commandAction [--beep test 0] ble:1
+  beepAlarmTest(0)
+  out| --beep test
+### --beep test 4
+console A:
+  out| beep test 4 out of range (0..3), ignored
+console B:
+  out| START CHECK:ONE:<--beep test 4>
+  out| beep test 4 out of range (0..3), ignored
+phone A:
+  out| beep test 4 out of range (0..3), ignored
+  phone| beep test 4 out of range (0..3), ignored\
+phone B:
+  out| START CHECK:ONE:<--beep test 4>
+  out| commandAction [--beep test 4] ble:1
+  out| beep test 4 out of range (0..3), ignored
+  phone| beep test 4 out of range (0..3), ignored\
+### --beep test x
+console A:
+  out| beep test: <x> is not a number
+console B:
+  out| START CHECK:ONE:<--beep test x>
+  out| beep test: <x> is not a number
+phone A:
+  out| beep test: <x> is not a number
+  phone| beep test: <x> is not a number\
+phone B:
+  out| START CHECK:ONE:<--beep test x>
+  out| commandAction [--beep test x] ble:1
+  out| beep test: <x> is not a number
+  phone| beep test: <x> is not a number\
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 console A:
   sensorRefreshNow(1000000)
@@ -16294,13 +16576,16 @@ phone B:
   phone| Wrong BT Code only >= 100000 and <= 999999\
 ### --btcode 100000
 console A:
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 100000
 console B:
   out| START CHECK:ONE:<--btcode 100000>
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 100000
 phone A:
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":100000}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16308,6 +16593,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--btcode 100000>
   out| commandAction [--btcode 100000] ble:1
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":100000}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16315,13 +16601,16 @@ phone B:
   = bt_code: 0 -> 100000
 ### --btcode 100001
 console A:
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 100001
 console B:
   out| START CHECK:ONE:<--btcode 100001>
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 100001
 phone A:
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":100001}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16329,6 +16618,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--btcode 100001>
   out| commandAction [--btcode 100001] ble:1
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":100001}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16336,13 +16626,16 @@ phone B:
   = bt_code: 0 -> 100001
 ### --btcode 999998
 console A:
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 999998
 console B:
   out| START CHECK:ONE:<--btcode 999998>
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 999998
 phone A:
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":999998}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16350,6 +16643,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--btcode 999998>
   out| commandAction [--btcode 999998] ble:1
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":999998}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16357,13 +16651,16 @@ phone B:
   = bt_code: 0 -> 999998
 ### --btcode 999999
 console A:
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 999999
 console B:
   out| START CHECK:ONE:<--btcode 999999>
+  phoneGwCodeChanged()
   save_settings()
   = bt_code: 0 -> 999999
 phone A:
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"short","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":false,"BPIN":999999}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -16371,6 +16668,7 @@ phone A:
 phone B:
   out| START CHECK:ONE:<--btcode 999999>
   out| commandAction [--btcode 999999] ble:1
+  phoneGwCodeChanged()
   save_settings()
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.24,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":999999}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
@@ -26463,37 +26761,37 @@ phone B:
   out| ...wrong command --battprobex
 ### --beep
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep>
   out| commandAction [--beep] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep 1
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep 1>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep 1>
   out| commandAction [--beep 1] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep abc
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep abc>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep abc>
   out| commandAction [--beep abc] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beepx
 console A:
   out| 
@@ -26565,15 +26863,15 @@ phone B:
   out| --beep alarm off
 ### --beep alarm offx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep alarm offx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep alarm offx>
   out| commandAction [--beep alarm offx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep alarm on
 console A:
   save_settings()
@@ -26627,15 +26925,15 @@ phone B:
   = node_beep_alarm: 0 -> 1
 ### --beep alarm onx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep alarm onx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep alarm onx>
   out| commandAction [--beep alarm onx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep clear
 console A:
   beepAlarmClear()
@@ -26680,26 +26978,261 @@ phone B:
   out| --beep clear: alarm ended
 ### --beep clearx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep clearx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep clearx>
   out| commandAction [--beep clearx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+### --beep dm 
+console A:
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+console B:
+  out| START CHECK:ONE:<--beep dm >
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm >
+  out| commandAction [--beep dm] ble:1
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+### --beep dm 0
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 0>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 0>
+  out| commandAction [--beep dm 0] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 1
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 1>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 1>
+  out| commandAction [--beep dm 1] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 5
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 5>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 5>
+  out| commandAction [--beep dm 5] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 12
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 12>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 12>
+  out| commandAction [--beep dm 12] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 300
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 300>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 300>
+  out| commandAction [--beep dm 300] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm -1
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm -1>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm -1>
+  out| commandAction [--beep dm -1] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 99999999
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 99999999>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 99999999>
+  out| commandAction [--beep dm 99999999] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm abc
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm abc>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm abc>
+  out| commandAction [--beep dm abc] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 7x
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 7x>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 7x>
+  out| commandAction [--beep dm 7x] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 1.5
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 1.5>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 1.5>
+  out| commandAction [--beep dm 1.5] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 433.175
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 433.175>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 433.175>
+  out| commandAction [--beep dm 433.175] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm none
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm none>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm none>
+  out| commandAction [--beep dm none] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm auto
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm auto>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm auto>
+  out| commandAction [--beep dm auto] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm DK5EN-90
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm DK5EN-90>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm DK5EN-90>
+  out| commandAction [--beep dm DK5EN-90] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm 192.168.68.1
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm 192.168.68.1>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm 192.168.68.1>
+  out| commandAction [--beep dm 192.168.68.1] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+### --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep dm on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep dm on|off, ignored
+phone A:
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep dm on|off, ignored
+  phone| --beep dm on|off, ignored\
 ### --beep emgrp 
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep emgrp >
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep emgrp >
   out| commandAction [--beep emgrp] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep emgrp 0
 console A:
   save_settings()
@@ -27000,17 +27533,238 @@ phone B:
   out| commandAction [--beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| beep emgrp: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
   phone| beep emgrp: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+### --beep group 
+console A:
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+console B:
+  out| START CHECK:ONE:<--beep group >
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group >
+  out| commandAction [--beep group] ble:1
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+### --beep group 0
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 0>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 0>
+  out| commandAction [--beep group 0] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 5
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 5>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 5>
+  out| commandAction [--beep group 5] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 12
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 12>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 12>
+  out| commandAction [--beep group 12] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 300
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 300>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 300>
+  out| commandAction [--beep group 300] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group -1
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group -1>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group -1>
+  out| commandAction [--beep group -1] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 99999999
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 99999999>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 99999999>
+  out| commandAction [--beep group 99999999] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group abc
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group abc>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group abc>
+  out| commandAction [--beep group abc] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 7x
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 7x>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 7x>
+  out| commandAction [--beep group 7x] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 1.5
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 1.5>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 1.5>
+  out| commandAction [--beep group 1.5] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 433.175
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 433.175>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 433.175>
+  out| commandAction [--beep group 433.175] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group none
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group none>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group none>
+  out| commandAction [--beep group none] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group auto
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group auto>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group auto>
+  out| commandAction [--beep group auto] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group DK5EN-90
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group DK5EN-90>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group DK5EN-90>
+  out| commandAction [--beep group DK5EN-90] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group 192.168.68.1
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group 192.168.68.1>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group 192.168.68.1>
+  out| commandAction [--beep group 192.168.68.1] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+### --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep group on|off, ignored
+console B:
+  out| START CHECK:ONE:<--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep group on|off, ignored
+phone A:
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep group on|off, ignored
+  phone| --beep group on|off, ignored\
 ### --beep led 
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep led >
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led >
   out| commandAction [--beep led] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep led 0
 console A:
   save_settings()
@@ -27269,6 +28023,269 @@ phone B:
   out| commandAction [--beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| beep led: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
   phone| beep led: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+### --beep melody 
+console A:
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+console B:
+  out| START CHECK:ONE:<--beep melody >
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody >
+  out| commandAction [--beep melody] ble:1
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
+### --beep melody 0
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 0>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 0>
+  out| commandAction [--beep melody 0] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 1
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 1>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 1>
+  out| commandAction [--beep melody 1] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 5
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 5>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 5>
+  out| commandAction [--beep melody 5] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 12
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 12>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 12>
+  out| commandAction [--beep melody 12] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 300
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 300>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 300>
+  out| commandAction [--beep melody 300] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody -1
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody -1>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody -1>
+  out| commandAction [--beep melody -1] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 99999999
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 99999999>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 99999999>
+  out| commandAction [--beep melody 99999999] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody abc
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody abc>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody abc>
+  out| commandAction [--beep melody abc] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 7x
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 7x>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 7x>
+  out| commandAction [--beep melody 7x] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 1.5
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 1.5>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 1.5>
+  out| commandAction [--beep melody 1.5] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 433.175
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 433.175>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 433.175>
+  out| commandAction [--beep melody 433.175] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody on
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody on>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody on>
+  out| commandAction [--beep melody on] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody off
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody off>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody off>
+  out| commandAction [--beep melody off] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody none
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody none>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody none>
+  out| commandAction [--beep melody none] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody auto
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody auto>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody auto>
+  out| commandAction [--beep melody auto] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody DK5EN-90
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody DK5EN-90>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody DK5EN-90>
+  out| commandAction [--beep melody DK5EN-90] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody 192.168.68.1
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody 192.168.68.1>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody 192.168.68.1>
+  out| commandAction [--beep melody 192.168.68.1] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+### --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+console B:
+  out| START CHECK:ONE:<--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep melody dm|group|alarm <0..3>, ignored
+phone A:
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
+phone B:
+  out| START CHECK:ONE:<--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep melody dm|group|alarm <0..3>, ignored
+  phone| --beep melody dm|group|alarm <0..3>, ignored\
 ### --beep off
 console A:
   save_settings()
@@ -27397,15 +28414,15 @@ phone B:
   = node_sf: 0 -> 11
 ### --beep offx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep offx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep offx>
   out| commandAction [--beep offx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep on
 console A:
   save_settings()
@@ -27546,26 +28563,26 @@ phone B:
   = node_sf: 0 -> 11
 ### --beep onx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep onx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep onx>
   out| commandAction [--beep onx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep pin 
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep pin >
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pin >
   out| commandAction [--beep pin] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep pin 1
 console A:
   out| beep pin gpio 1 refused: forbidden
@@ -27809,15 +28826,15 @@ phone B:
   phone| beep pin: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
 ### --beep pol 
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep pol >
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pol >
   out| commandAction [--beep pol] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep pol 0
 console A:
   out| --beep pol high|low
@@ -28018,68 +29035,68 @@ phone B:
   out| --beep pol high|low
 ### --beep test
 console A:
-  beepAlarmTest()
+  beepAlarmTest(-1)
   out| --beep test
 console B:
   out| START CHECK:ONE:<--beep test>
-  beepAlarmTest()
+  beepAlarmTest(-1)
   out| --beep test
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep test>
   out| commandAction [--beep test] ble:1
-  beepAlarmTest()
+  beepAlarmTest(-1)
   out| --beep test
 ### --beep test 1
 console A:
-  beepAlarmTest()
+  beepAlarmTest(1)
   out| --beep test
 console B:
   out| START CHECK:ONE:<--beep test 1>
-  beepAlarmTest()
+  beepAlarmTest(1)
   out| --beep test
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep test 1>
   out| commandAction [--beep test 1] ble:1
-  beepAlarmTest()
+  beepAlarmTest(1)
   out| --beep test
 ### --beep test abc
 console A:
-  beepAlarmTest()
-  out| --beep test
+  out| beep test: <abc> is not a number
 console B:
   out| START CHECK:ONE:<--beep test abc>
-  beepAlarmTest()
-  out| --beep test
-phone A: as console A
+  out| beep test: <abc> is not a number
+phone A:
+  out| beep test: <abc> is not a number
+  phone| beep test: <abc> is not a number\
 phone B:
   out| START CHECK:ONE:<--beep test abc>
   out| commandAction [--beep test abc] ble:1
-  beepAlarmTest()
-  out| --beep test
+  out| beep test: <abc> is not a number
+  phone| beep test: <abc> is not a number\
 ### --beep testx
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep testx>
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep testx>
   out| commandAction [--beep testx] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep time 
 console A:
-  out| ...BEEP off / alarm off / time 60 s / emgrp 0
+  out| ...BEEP off / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 console B:
   out| START CHECK:ONE:<--beep time >
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep time >
   out| commandAction [--beep time] ble:1
-  out| ...BEEP on / alarm off / time 60 s / emgrp 0
+  out| ...BEEP on / alarm off / time 60 s / emgrp 0 / dm on / group on / melody dm 0 group 0 alarm 0
 ### --beep time 0
 console A:
   out| beep time 0 out of range (10..3600 s), ignored
@@ -40242,6 +41259,169 @@ phone B:
   phone| --wrong command --gpsfilter onx
   out| 
   out| ...wrong command --gpsfilter onx
+### --gwphone
+console A:
+  out| ...gateway over the phone is off, relay closed
+console B:
+  out| START CHECK:ONE:<--gwphone>
+  out| ...gateway over the phone is off, relay closed
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone>
+  out| commandAction [--gwphone] ble:1
+  out| ...gateway over the phone is off, relay closed
+### --gwphone 1
+console A:
+  out| ...gateway over the phone is off, relay closed
+console B:
+  out| START CHECK:ONE:<--gwphone 1>
+  out| ...gateway over the phone is off, relay closed
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone 1>
+  out| commandAction [--gwphone 1] ble:1
+  out| ...gateway over the phone is off, relay closed
+### --gwphone abc
+console A:
+  out| ...gateway over the phone is off, relay closed
+console B:
+  out| START CHECK:ONE:<--gwphone abc>
+  out| ...gateway over the phone is off, relay closed
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone abc>
+  out| commandAction [--gwphone abc] ble:1
+  out| ...gateway over the phone is off, relay closed
+### --gwphonex
+console A:
+  out| 
+  out| ...wrong command --gwphonex
+console B:
+  out| START CHECK:ONE:<--gwphonex>
+  out| 
+  out| ...wrong command --gwphonex
+phone A:
+  phone| --wrong command --gwphonex
+  out| 
+  out| ...wrong command --gwphonex
+phone B:
+  out| START CHECK:ONE:<--gwphonex>
+  out| commandAction [--gwphonex] ble:1
+  phone| --wrong command --gwphonex
+  out| 
+  out| ...wrong command --gwphonex
+### --gwphone off
+console A:
+  save_settings()
+  out| ...gateway over the phone off
+console B:
+  out| START CHECK:ONE:<--gwphone off>
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone off>
+  out| commandAction [--gwphone off] ble:1
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+### --gwphone off 1
+console A:
+  save_settings()
+  out| ...gateway over the phone off
+console B:
+  out| START CHECK:ONE:<--gwphone off 1>
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone off 1>
+  out| commandAction [--gwphone off 1] ble:1
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+### --gwphone off abc
+console A:
+  save_settings()
+  out| ...gateway over the phone off
+console B:
+  out| START CHECK:ONE:<--gwphone off abc>
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone off abc>
+  out| commandAction [--gwphone off abc] ble:1
+  save_settings()
+  out| ...gateway over the phone off
+  = node_gwphone: true -> false
+### --gwphone offx
+console A:
+  out| ...gateway over the phone is off, relay closed
+console B:
+  out| START CHECK:ONE:<--gwphone offx>
+  out| ...gateway over the phone is off, relay closed
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone offx>
+  out| commandAction [--gwphone offx] ble:1
+  out| ...gateway over the phone is off, relay closed
+### --gwphone on
+console A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+console B:
+  out| START CHECK:ONE:<--gwphone on>
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+phone A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+phone B:
+  out| START CHECK:ONE:<--gwphone on>
+  out| commandAction [--gwphone on] ble:1
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+### --gwphone on 1
+console A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+console B:
+  out| START CHECK:ONE:<--gwphone on 1>
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+phone A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+phone B:
+  out| START CHECK:ONE:<--gwphone on 1>
+  out| commandAction [--gwphone on 1] ble:1
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+### --gwphone on abc
+console A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+console B:
+  out| START CHECK:ONE:<--gwphone on abc>
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+phone A:
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+phone B:
+  out| START CHECK:ONE:<--gwphone on abc>
+  out| commandAction [--gwphone on abc] ble:1
+  out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
+  phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
+### --gwphone onx
+console A:
+  out| ...gateway over the phone is off, relay closed
+console B:
+  out| START CHECK:ONE:<--gwphone onx>
+  out| ...gateway over the phone is off, relay closed
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--gwphone onx>
+  out| commandAction [--gwphone onx] ble:1
+  out| ...gateway over the phone is off, relay closed
 ### --heap
 console A:
   out| 
@@ -42101,6 +43281,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -42182,6 +43363,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -42367,6 +43552,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -42448,6 +43634,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -42635,6 +43825,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -42716,6 +43907,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -42901,6 +44096,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -42982,6 +44178,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -43167,6 +44367,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -43248,6 +44449,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -43435,6 +44640,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -43516,6 +44722,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -43701,6 +44911,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -43782,6 +44993,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -43967,6 +45182,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -44048,6 +45264,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -44235,6 +45455,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -44316,6 +45537,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -58640,6 +59865,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -58654,6 +59880,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -58670,6 +59897,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -58684,6 +59912,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -58698,6 +59927,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -58714,6 +59944,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -58728,6 +59959,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -58742,6 +59974,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -58758,6 +59991,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1

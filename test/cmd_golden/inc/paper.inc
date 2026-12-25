@@ -265,7 +265,10 @@ void aprsIsAbort() { rigCall("aprsIsAbort"); }
 void aprsWxRearm() { rigCall("aprsWxRearm"); }
 void baroBaseClear() { rigCall("baroBaseClear"); }
 void baroBaseRelatch(float a0) { rigCall("baroBaseRelatch", a0); }
-void beepAlarmTest() { rigCall("beepAlarmTest"); }
+void beepAlarmTest(int a0) { rigCall("beepAlarmTest", a0); }
+void beepDmAlarmEnd() { rigCall("beepDmAlarmEnd"); }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }
 void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepSleep() { rigCall("beepSleep"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }

@@ -3753,6 +3753,42 @@ as heltec
 as heltec
 ### --beep emgrp 9999
 as heltec
+### --beep dm off
+as heltec
+### --beep dm on
+as heltec
+### --beep dm maybe
+as heltec
+### --beep group off
+as heltec
+### --beep group on
+as heltec
+### --beep group 1
+as heltec
+### --beep melody dm 1
+as heltec
+### --beep melody group 2
+as heltec
+### --beep melody alarm 3
+as heltec
+### --beep melody alarm 0
+as heltec
+### --beep melody alarm 4
+as heltec
+### --beep melody dm -1
+as heltec
+### --beep melody dm x
+as heltec
+### --beep melody pos 1
+as heltec
+### --beep test 2
+as heltec
+### --beep test 0
+as heltec
+### --beep test 4
+as heltec
+### --beep test x
+as heltec
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 as heltec
 ### [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
@@ -10272,6 +10308,40 @@ as heltec
 as heltec
 ### --beep clearx
 as heltec
+### --beep dm 
+as heltec
+### --beep dm 0
+as heltec
+### --beep dm 1
+as heltec
+### --beep dm 5
+as heltec
+### --beep dm 12
+as heltec
+### --beep dm 300
+as heltec
+### --beep dm -1
+as heltec
+### --beep dm 99999999
+as heltec
+### --beep dm abc
+as heltec
+### --beep dm 7x
+as heltec
+### --beep dm 1.5
+as heltec
+### --beep dm 433.175
+as heltec
+### --beep dm none
+as heltec
+### --beep dm auto
+as heltec
+### --beep dm DK5EN-90
+as heltec
+### --beep dm 192.168.68.1
+as heltec
+### --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as heltec
 ### --beep emgrp 
 as heltec
 ### --beep emgrp 0
@@ -10309,6 +10379,38 @@ as heltec
 ### --beep emgrp 192.168.68.1
 as heltec
 ### --beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as heltec
+### --beep group 
+as heltec
+### --beep group 0
+as heltec
+### --beep group 5
+as heltec
+### --beep group 12
+as heltec
+### --beep group 300
+as heltec
+### --beep group -1
+as heltec
+### --beep group 99999999
+as heltec
+### --beep group abc
+as heltec
+### --beep group 7x
+as heltec
+### --beep group 1.5
+as heltec
+### --beep group 433.175
+as heltec
+### --beep group none
+as heltec
+### --beep group auto
+as heltec
+### --beep group DK5EN-90
+as heltec
+### --beep group 192.168.68.1
+as heltec
+### --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
 ### --beep led 
 as heltec
@@ -10392,6 +10494,44 @@ as heltec
 ### --beep led 192.168.68.1
 as heltec
 ### --beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as heltec
+### --beep melody 
+as heltec
+### --beep melody 0
+as heltec
+### --beep melody 1
+as heltec
+### --beep melody 5
+as heltec
+### --beep melody 12
+as heltec
+### --beep melody 300
+as heltec
+### --beep melody -1
+as heltec
+### --beep melody 99999999
+as heltec
+### --beep melody abc
+as heltec
+### --beep melody 7x
+as heltec
+### --beep melody 1.5
+as heltec
+### --beep melody 433.175
+as heltec
+### --beep melody on
+as heltec
+### --beep melody off
+as heltec
+### --beep melody none
+as heltec
+### --beep melody auto
+as heltec
+### --beep melody DK5EN-90
+as heltec
+### --beep melody 192.168.68.1
+as heltec
+### --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
 ### --beep off
 console A: as heltec
@@ -13794,6 +13934,30 @@ as heltec
 as heltec
 ### --gpsfilter onx
 as heltec
+### --gwphone
+as heltec
+### --gwphone 1
+as heltec
+### --gwphone abc
+as heltec
+### --gwphonex
+as heltec
+### --gwphone off
+as heltec
+### --gwphone off 1
+as heltec
+### --gwphone off abc
+as heltec
+### --gwphone offx
+as heltec
+### --gwphone on
+as heltec
+### --gwphone on 1
+as heltec
+### --gwphone on abc
+as heltec
+### --gwphone onx
+as heltec
 ### --heap
 as heltec
 ### --heap 1
@@ -14135,6 +14299,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14221,6 +14386,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -14407,6 +14576,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14493,6 +14663,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -14681,6 +14855,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -14767,6 +14942,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -14953,6 +15132,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15039,6 +15219,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -15225,6 +15409,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15311,6 +15496,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -15499,6 +15688,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15585,6 +15775,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -15771,6 +15965,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -15857,6 +16052,10 @@ console A:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -16043,6 +16242,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16129,6 +16329,10 @@ console B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
@@ -16317,6 +16521,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16403,6 +16608,10 @@ phone B:
   out| --beep emgrp <n>       emergency group (0 = none)
   out| --beep test|clear      test alarm / end the alarm
   out| --beeptest <Hz> [ms]  test tone
+  out| --beep dm on/off       off: no DM tone and no DM alarm
+  out| --beep group on/off    off: no group tone; the emergency alarm only follows --beep alarm
+  out| --beep melody dm|group|alarm 0..3  0 = built-in tone; with the alarm on a DM uses "alarm"
+  out| --beep test <0..3>     hear one melody
   out| --beep pin <gpio>      beeper pin (0 = none)
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity

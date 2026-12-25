@@ -512,6 +512,25 @@
 --beep clear 1
 --beep clear abc
 --beep clearx
+--beep dm 
+--beep dm 0
+--beep dm 1
+--beep dm 5
+--beep dm 12
+--beep dm 300
+--beep dm -1
+--beep dm 99999999
+--beep dm abc
+--beep dm 7x
+--beep dm 1.5
+--beep dm 433.175
+--beep dm on
+--beep dm off
+--beep dm none
+--beep dm auto
+--beep dm DK5EN-90
+--beep dm 192.168.68.1
+--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 --beep emgrp 
 --beep emgrp 0
 --beep emgrp 1
@@ -531,6 +550,25 @@
 --beep emgrp DK5EN-90
 --beep emgrp 192.168.68.1
 --beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--beep group 
+--beep group 0
+--beep group 1
+--beep group 5
+--beep group 12
+--beep group 300
+--beep group -1
+--beep group 99999999
+--beep group abc
+--beep group 7x
+--beep group 1.5
+--beep group 433.175
+--beep group on
+--beep group off
+--beep group none
+--beep group auto
+--beep group DK5EN-90
+--beep group 192.168.68.1
+--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 --beep led 
 --beep led 0
 --beep led 1
@@ -550,6 +588,25 @@
 --beep led DK5EN-90
 --beep led 192.168.68.1
 --beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--beep melody 
+--beep melody 0
+--beep melody 1
+--beep melody 5
+--beep melody 12
+--beep melody 300
+--beep melody -1
+--beep melody 99999999
+--beep melody abc
+--beep melody 7x
+--beep melody 1.5
+--beep melody 433.175
+--beep melody on
+--beep melody off
+--beep melody none
+--beep melody auto
+--beep melody DK5EN-90
+--beep melody 192.168.68.1
+--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 --beep off
 --beep off 1
 --beep off abc
@@ -1271,6 +1328,18 @@
 --gpsfilter on 1
 --gpsfilter on abc
 --gpsfilter onx
+--gwphone
+--gwphone 1
+--gwphone abc
+--gwphonex
+--gwphone off
+--gwphone off 1
+--gwphone off abc
+--gwphone offx
+--gwphone on
+--gwphone on 1
+--gwphone on abc
+--gwphone onx
 --heap
 --heap 1
 --heap abc

@@ -93,6 +93,23 @@ static void test_no_outage_releases_without_replay(void)
     TEST_ASSERT_EQUAL_UINT8(0, h.takeEvents());
 }
 
+// The queue was emptied before the frame left (change of the way, new login): no silent release at the next sign of life.
+static void test_mark_unsent_replays_without_an_outage(void)
+{
+    for (int mark = 0; mark < 2; mark++)
+    {
+        setUp();
+        h.signOfLife(0);
+        pushId(1, 1000);
+        if (mark) h.markUnsent();
+        h.signOfLife(20000);
+        h.signOfLife(32000);
+        TEST_ASSERT_EQUAL(mark ? 0 : 1, h.released());
+        TEST_ASSERT_EQUAL(mark ? 1 : 0, h.held());
+        TEST_ASSERT_EQUAL(mark ? true : false, h.replaying());
+    }
+}
+
 static void test_outage_then_recovery_replays_oldest_first_paced(void)
 {
     h.signOfLife(0);
@@ -837,6 +854,7 @@ int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_no_outage_releases_without_replay);
+    RUN_TEST(test_mark_unsent_replays_without_an_outage);
     RUN_TEST(test_outage_then_recovery_replays_oldest_first_paced);
     RUN_TEST(test_replay_sends_identical_bytes);
     RUN_TEST(test_single_sign_does_not_replay_and_new_outage_keeps_frames);

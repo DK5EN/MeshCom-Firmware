@@ -812,12 +812,12 @@ The power supply of the GPS receiver was switched.
 
 ### `gps.reject`
 
-A GPS position was rejected.
+A GPS position was rejected, or with why=date only its date and time (once per boot, always written).
 
 - Level: W
 - Core: no
 - Switch: `--gpsdebug on`
-- Values: `why` word, `lat` float, `lon` float, `date` word, `n` int
+- Values: `why` word, `lat` float, `lon` float, `date` word, `n` int, `pos` word
 
 ```text
 ~1 3812.407 60 W gps.reject why=range lat=48.0 lon=11.0 n=3
@@ -871,7 +871,7 @@ Traffic with the gateway server failed or was rejected.
 - Level: W
 - Core: no
 - Switch: none, always written
-- Values: `why` word, `ip` word, `size` int, `call` word, `host` word
+- Values: `why` word, `ip` word, `size` int, `call` word, `host` word, `len` int
 
 ```text
 ~1 3812.407 64 W gw.fail why=source ip=192.0.2.10 host=example.org
@@ -944,12 +944,12 @@ Which gateway server the node uses.
 
 ### `gw.state`
 
-The gateway state of the node changed.
+The gateway state of the node changed; way=phone is the gateway over the phone.
 
 - Level: I
 - Core: yes
 - Switch: none, always written
-- Values: `role` word, `port` int, `res` word, `to` word
+- Values: `role` word, `port` int, `res` word, `to` word, `way` word, `op` word, `session` int, `host` word, `code` int, `reason` int, `ip` word
 
 ```text
 ~1 3812.407 70 I gw.state port=1234 to=up

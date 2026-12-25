@@ -9,6 +9,7 @@
 #include <loop_functions_extern.h>
 #include <phone_commands.h>
 #include "phone_link.h"
+#include "phone_gw.h"    // gateway over the phone: the 0x47 frames
 #include "applink.h"
 #include "mc5_radio.h"   // MC5_RADIO: the 0x4D frames of the MeshCom 5 app (MC5-APP-01)
 #if MC5_PHONE
@@ -120,6 +121,10 @@ static void blePhoneDrainReport(const char *ring, BlePhoneDrain r, const BlePhon
 	}
 }
 
+#if HAS_PHONE_GW
+uint16_t phoneBleMtu() { return blePhoneMtu(); }
+#endif
+
 /** AppLink sink: one phone frame as one WebSocket binary message (mtu 0 = no clamp). */
 static BlePhoneSend applinkPhoneSink(void *, const uint8_t *buf, uint16_t len)
 {
@@ -224,12 +229,32 @@ void sendToPhone()
 
 #if MC5_PHONE
     // MC5-APP-01: the window goes to the 0x4D frame or to the ring in turns; the frame leaves the place only when the link took it
-    if(drainOk && blePhoneSlotTurn(&s_mc5Slot, !bf_empty(&phoneRing)))
+    // (a waiting 0x47 frame counts like a ring frame here)
+    if(drainOk && blePhoneSlotTurn(&s_mc5Slot, !bf_empty(&phoneRing) || phoneGwOutPending()))
     {
         if(blePhoneSlotDrain(&s_mc5Slot, sinkFn, NULL, sinkMtu) == BLE_DRAIN_SENT)
             bLED_BLUE = true;
         ble_busy_flag = false;
         return;
+    }
+#endif
+#if HAS_PHONE_GW
+    // the 0x47 frame of the gateway over the phone, in turns with the ring; Bluetooth only
+    if(drainOk && g_phoneLink.owner == PL_BLE)
+    {
+        const BlePhoneDrain g = phoneGwWindow(sinkFn, NULL, sinkMtu, !bf_empty(&phoneRing));
+        if(g != BLE_DRAIN_EMPTY)
+        {
+            if(g == BLE_DRAIN_SENT)
+            {
+                bLED_BLUE = true;
+#if MC5_PHONE
+                blePhoneSlotRingSent(&s_mc5Slot);
+#endif
+            }
+            ble_busy_flag = false;
+            return;
+        }
     }
 #endif
 
@@ -256,6 +281,12 @@ void sendToPhone()
 #if MC5_PHONE
 		if(r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
 			blePhoneSlotRingRefused(&s_mc5Slot);
+#endif
+#if HAS_PHONE_GW
+		if(r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
+			phoneGwRingRefused();
+		if(r == BLE_DRAIN_SENT)
+			phoneGwRingSent();
 #endif
 
 		if(r == BLE_DRAIN_SENT)
@@ -379,6 +410,9 @@ void phoneSessionEnded(PhoneLinkOwner who)
 #if MC5_PHONE
 		mc5PhoneGone();
 #endif
+#if HAS_PHONE_GW
+		phoneGwSessionEnd();
+#endif
 	}
 }
 
@@ -402,14 +436,29 @@ static void mc5PhoneFrameIn(const uint8_t *conf_data, size_t len, PhoneLinkOwner
 	mc5AppPhoneIn(conf_data, n, millis());
 }
 
+#endif
+
+#if MC5_PHONE || HAS_PHONE_GW
 static void readPhoneCommandStd(const uint8_t *conf_data, size_t len, PhoneLinkOwner src);
 
 void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 {
+#if HAS_PHONE_GW
+	// gateway over the phone, ahead of the decoder like 0x4D; its own gate (logged-in BLE session with a proven code)
+	if(len >= 2 && conf_data[1] == PHONE_TYPE_GW)
+	{
+		phoneGwFrameIn(conf_data, len, src);
+		return;
+	}
+#endif
+#if MC5_PHONE
 	if(len >= 2 && conf_data[1] == PHONE_TYPE_MC5)
+	{
 		mc5PhoneFrameIn(conf_data, len, src);
-	else
-		readPhoneCommandStd(conf_data, len, src);
+		return;
+	}
+#endif
+	readPhoneCommandStd(conf_data, len, src);
 }
 
 static void readPhoneCommandStd(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
@@ -556,6 +605,11 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 					// Every accepted hello starts a session: another owner, the same one starting over (phoneLinkClaim() says PL_NONE for
 					// it), or the first one. The app sends QUERY again; nothing of the old session goes to it. Nothing to lose when it is clean.
 					mc5PhoneGone();
+#endif
+#if HAS_PHONE_GW
+					// The code counts as proven only for a Bluetooth session that sent its hash (checked above).
+					phoneGwSessionStart(src == PL_BLE && meshcom_settings.bt_code > 0 && meshcom_settings.bt_code <= 999999
+					                    ? meshcom_settings.bt_code : 0);
 #endif
 
 					s_bleGateLogged = false;

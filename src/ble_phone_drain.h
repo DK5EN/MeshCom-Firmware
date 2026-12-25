@@ -36,7 +36,7 @@
 
 #include "byte_fifo.h"
 #include "ble_phone_frame.h"
-#include "phone_frame.h"      // phoneMc5OutOk() for the slot
+#include "phone_frame.h"      // phoneMc5OutOk(), phoneGwOutOk() for the slot
 
 // Failed retries after the first failed attempt before the frame is dropped.
 // One retry per drain window (300/400 ms): 5 retries tolerate 1.5-2 s of a
@@ -378,6 +378,21 @@ static inline bool blePhoneSlotPut(BlePhoneSlot *s, const uint8_t *frame, size_t
     if (s->len != 0)
         return false;
     if (frame == NULL || len == 0 || len > BLE_PHONE_SLOT_MAX || !phoneMc5OutOk(frame, len))
+    {
+        s->bad++;
+        return true;
+    }
+    memcpy(s->buf, frame, len);
+    s->len = (uint8_t)len;
+    return true;
+}
+
+// The same place for a 0x47 frame of the gateway over the phone (its own instance, src/phone_gw.cpp).
+static inline bool blePhoneSlotPutGw(BlePhoneSlot *s, const uint8_t *frame, size_t len)
+{
+    if (s->len != 0)
+        return false;
+    if (frame == NULL || len > BLE_PHONE_SLOT_MAX || !phoneGwOutOk(frame, len))
     {
         s->bad++;
         return true;

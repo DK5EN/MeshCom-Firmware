@@ -30,9 +30,9 @@
         "src/txring_functions.cpp::txRingFinishTx": "9a01e156b335cc77",
         "src/txring_functions.cpp::txRingSweep": "0aaf8407644d0bdb",
         "src/lora_functions.cpp::findAndStopRingSlotImpl": "3af82b0d24888855",
-        "src/lora_functions.cpp::doTX": "f9e854d6be21294f"
+        "src/lora_functions.cpp::doTX": "8ad3b169b873ede8"
       },
-      "reviewed": "2026-12-24",
+      "reviewed": "2026-12-25",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {
@@ -131,11 +131,11 @@
         "src/byte_fifo.cpp::bf_pop": "03c620629285202a",
         "src/byte_fifo.cpp::bf_iter_begin": "4ce18cc757b29ebf",
         "src/byte_fifo.cpp::bf_iter_next": "e33cd57fd029b46c",
-        "src/udp_drain.cpp::*": "463a11bb0fbb046f",
+        "src/udp_drain.cpp::*": "229b7996e9cc01fa",
         "src/esp32/udp_drain_esp32.cpp::*": "208e2926797b9b5b",
         "src/nrf52/udp_drain_nrf52.cpp::*": "385b034438007e4a"
       },
-      "reviewed": "2026-12-24",
+      "reviewed": "2026-12-25",
       "review_depth": "baseline only: anchors checked, model not re-derived from the code"
     },
     {

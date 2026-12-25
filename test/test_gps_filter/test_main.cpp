@@ -113,46 +113,63 @@ static void seriesRms(const float *series, int n, int kConvStart,
 static void test_plausible_akzeptiert_echten_fix(void)
 {
     // OE5HWN-14, 2026-09-01 (doc bug-GPS-uart-overflow-20260901.md)
-    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 2026, 9, 1));
+    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 9, 1));
 }
 
 static void test_plausible_verwirft_nullinsel_und_kalender(void)
 {
     // lon == 0.0 (der gespleisste Sample aus gpsdebug.txt, GPSDEBUG_CORRUPT_*)
     TEST_ASSERT_FALSE(gpsSamplePlausible(GPSDEBUG_CORRUPT_LAT, GPSDEBUG_CORRUPT_LON, 280.0,
-                                          GPSDEBUG_CORRUPT_YEAR, GPSDEBUG_CORRUPT_MONTH,
+                                          GPSDEBUG_CORRUPT_MONTH,
                                           GPSDEBUG_CORRUPT_DAY));
 
     // lat == 0.0
-    TEST_ASSERT_FALSE(gpsSamplePlausible(0.0, 14.2577, 280.0, 2026, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(0.0, 14.2577, 280.0, 9, 1));
 
     // Monat 14
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 2026, 14, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 14, 1));
 
     // Tag 0
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 2026, 9, 0));
-
-    // Jahr 2015 (vor der erlaubten Untergrenze)
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 2015, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 280.0, 9, 0));
 
     // Breite ausserhalb +-90
-    TEST_ASSERT_FALSE(gpsSamplePlausible(91.0, 14.2577, 280.0, 2026, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(91.0, 14.2577, 280.0, 9, 1));
 
     // Laenge ausserhalb +-180
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, -181.0, 280.0, 2026, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, -181.0, 280.0, 9, 1));
 }
 
 // F5: eine Muellhoehe darf node_alt nicht seeden (der Filter heilt sich zwar in
 // sechzig Stichproben, aber der erste Wert geht sofort in die Konfiguration).
 static void test_plausible_verwirft_hoehen_ausserhalb_des_bereichs(void)
 {
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, -501.0, 2026, 9, 1));
-    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 10001.0, 2026, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, -501.0, 9, 1));
+    TEST_ASSERT_FALSE(gpsSamplePlausible(48.2479, 14.2577, 10001.0, 9, 1));
 
     // Die Raender selbst bleiben gueltig (Totes Meer / Hoehenballon-Grenzfall).
-    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, GPS_ALT_MIN_M, 2026, 9, 1));
-    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, GPS_ALT_MAX_M, 2026, 9, 1));
-    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, 0.0, 2026, 9, 1));
+    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, GPS_ALT_MIN_M, 9, 1));
+    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, GPS_ALT_MAX_M, 9, 1));
+    TEST_ASSERT_TRUE(gpsSamplePlausible(48.2479, 14.2577, 0.0, 9, 1));
+}
+
+// #1451: the receiver of IZ5DIY has a week rollover. Position and time of day are right, the date is
+// 2007-05-09 instead of 2026-12-23. The position counts, date and time never set the clock.
+static void test_week_rollover_position_ja_uhr_nein(void)
+{
+    TEST_ASSERT_TRUE(gpsSamplePlausible(43.5, 10.5, 20.0, 5, 9));
+    TEST_ASSERT_FALSE(gpsClockUsable(2026, true, 2007, 5, 9, 17, 42, 45));
+    TEST_ASSERT_FALSE(gpsClockUsable(0, true, 2007, 5, 9, 17, 42, 45));   // build date did not parse
+}
+
+static void test_uhr_nur_mit_ganzem_datum_und_zeit(void)
+{
+    TEST_ASSERT_TRUE(gpsClockUsable(2026, true, 2026, 12, 23, 17, 42, 45));
+    TEST_ASSERT_TRUE(gpsClockUsable(2026, true, 2027, 1, 1, 0, 0, 0));
+
+    TEST_ASSERT_FALSE(gpsClockUsable(2026, false, 2026, 12, 23, 17, 42, 45));   // parser has no date or time
+    TEST_ASSERT_FALSE(gpsClockUsable(2026, true, 2025, 12, 23, 17, 42, 45));    // before the build year
+    TEST_ASSERT_FALSE(gpsClockUsable(2026, true, 2026, 13, 23, 17, 42, 45));
+    TEST_ASSERT_FALSE(gpsClockUsable(2026, true, 2026, 12, 23, 99, 42, 45));
 }
 
 static void test_datum_plausibilitaet(void)
@@ -563,6 +580,8 @@ int main(int, char **)
     RUN_TEST(test_plausible_akzeptiert_echten_fix);
     RUN_TEST(test_plausible_verwirft_nullinsel_und_kalender);
     RUN_TEST(test_plausible_verwirft_hoehen_ausserhalb_des_bereichs);
+    RUN_TEST(test_week_rollover_position_ja_uhr_nein);
+    RUN_TEST(test_uhr_nur_mit_ganzem_datum_und_zeit);
     RUN_TEST(test_datum_plausibilitaet);
     RUN_TEST(test_zeit_plausibilitaet);
     RUN_TEST(test_steady_state_haelt_rauschen_klein);

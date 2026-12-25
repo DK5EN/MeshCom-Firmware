@@ -18,6 +18,11 @@ struct StubSettings
     int  node_beep_alarm;
     int  node_beep_time;
     int  node_beep_emgrp;
+    uint8_t node_beep_dm_off;
+    uint8_t node_beep_grp_off;
+    uint8_t node_beep_mel_dm;
+    uint8_t node_beep_mel_grp;
+    uint8_t node_beep_mel_alm;
     char node_call[10];
 };
 extern StubSettings meshcom_settings;

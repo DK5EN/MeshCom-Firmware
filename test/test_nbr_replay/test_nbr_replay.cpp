@@ -279,9 +279,7 @@ namespace dense
 #undef NBR_DENSE_REFERENCE_TU
 #pragma pop_macro("NBR_MAX_ROWS")
 
-#ifndef NBR_MATRIX_SRC
-#define NBR_MATRIX_SRC "../../src/nbr_matrix.cpp"
-#endif
+// Literal paths below: pio does not follow an include through a macro and would not rebuild after a change.
 
 // Compat replay = frozen old rules against the dense reference and the capture:
 // the dense code never lets a gateway flag lapse, so the edge pool runs here
@@ -295,7 +293,7 @@ namespace dense
 
 namespace edge
 {
-#include NBR_MATRIX_SRC
+#include "../../src/nbr_matrix.cpp"
 }
 
 #ifndef NBR_REPLAY_PRODUCTION
@@ -306,7 +304,7 @@ namespace edge
 #define NBR_DEFER_LOG 1
 namespace edge_deferred
 {
-#include NBR_MATRIX_SRC
+#include "../../src/nbr_matrix.cpp"
 }
 #undef NBR_DEFER_LOG
 #undef NBR_GEN_BUMP
@@ -321,13 +319,13 @@ namespace edge_deferred
 #define NBR_GW_HOLD_MIN 0
 namespace edge_noexp // production rules, but the gateway flag never lapses
 {
-#include NBR_MATRIX_SRC
+#include "../../src/nbr_matrix.cpp"
 }
 #undef NBR_SHARE_PCT
 #define NBR_SHARE_PCT 0
 namespace edge_noshare
 {
-#include NBR_MATRIX_SRC
+#include "../../src/nbr_matrix.cpp"
 }
 #undef NBR_CNT_HALVE_MIN
 #define NBR_CNT_HALVE_MIN 0
@@ -335,7 +333,7 @@ namespace edge_noshare
 #define NBR_SNR_AVG_N 1
 namespace edge_norules
 {
-#include NBR_MATRIX_SRC
+#include "../../src/nbr_matrix.cpp"
 }
 #pragma pop_macro("NBR_GW_HOLD_MIN")
 #pragma pop_macro("NBR_SNR_AVG_N")

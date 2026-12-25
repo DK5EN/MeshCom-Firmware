@@ -65,7 +65,7 @@ PROFILES = {
         *_ESP32, "-DCONFIG_IDF_TARGET_ESP32S3=1", '-DBOARD_WIRELESS_PAPER="paper"'], u8g2=0),
     "t114": Profile("heltec_t114", [  # nRF52 without Ethernet, TFT
         "-DNRF52_SERIES=1", "-DNRF52840_XXAA=1", '-DBOARD_RAK4630="RAK4630"', '-DBOARD_HELTEC_T114="T114"',
-        "-DDISABLE_NET_CONSOLE", "-DHAS_NRF_ETH=0", "-Isrc/nrf52"], u8g2=0, base="rak4631"),
+        "-DDISABLE_NET_CONSOLE", "-DHAS_NRF_ETH=0", "-DHAS_PHONE_GW=1", "-Isrc/nrf52"], u8g2=0, base="rak4631"),
     "heltec_instr": Profile("heltec_wifi_lora_32_V3", [*_HELTEC, "-DINSTRUMENT_ENABLED=1"]),
     "rak4631_instr": Profile("wiscore_rak4631", [*_RAK, "-DINSTRUMENT_ENABLED=1"], base="rak4631"),
     "tdeck_instr": Profile("t_deck_plus", [*_TDECK, "-DINSTRUMENT_ENABLED=1"], u8g2=0, base="tdeck"),

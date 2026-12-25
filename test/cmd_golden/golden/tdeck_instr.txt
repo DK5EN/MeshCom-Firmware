@@ -904,6 +904,42 @@ as tdeck
 as tdeck
 ### --beep emgrp 9999
 as tdeck
+### --beep dm off
+as tdeck
+### --beep dm on
+as tdeck
+### --beep dm maybe
+as tdeck
+### --beep group off
+as tdeck
+### --beep group on
+as tdeck
+### --beep group 1
+as tdeck
+### --beep melody dm 1
+as tdeck
+### --beep melody group 2
+as tdeck
+### --beep melody alarm 3
+as tdeck
+### --beep melody alarm 0
+as tdeck
+### --beep melody alarm 4
+as tdeck
+### --beep melody dm -1
+as tdeck
+### --beep melody dm x
+as tdeck
+### --beep melody pos 1
+as tdeck
+### --beep test 2
+as tdeck
+### --beep test 0
+as tdeck
+### --beep test 4
+as tdeck
+### --beep test x
+as tdeck
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 as tdeck
 ### [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
@@ -4070,6 +4106,40 @@ as tdeck
 as tdeck
 ### --beep clearx
 as tdeck
+### --beep dm 
+as tdeck
+### --beep dm 0
+as tdeck
+### --beep dm 1
+as tdeck
+### --beep dm 5
+as tdeck
+### --beep dm 12
+as tdeck
+### --beep dm 300
+as tdeck
+### --beep dm -1
+as tdeck
+### --beep dm 99999999
+as tdeck
+### --beep dm abc
+as tdeck
+### --beep dm 7x
+as tdeck
+### --beep dm 1.5
+as tdeck
+### --beep dm 433.175
+as tdeck
+### --beep dm none
+as tdeck
+### --beep dm auto
+as tdeck
+### --beep dm DK5EN-90
+as tdeck
+### --beep dm 192.168.68.1
+as tdeck
+### --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as tdeck
 ### --beep emgrp 
 as tdeck
 ### --beep emgrp 0
@@ -4108,6 +4178,38 @@ as tdeck
 as tdeck
 ### --beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as tdeck
+### --beep group 
+as tdeck
+### --beep group 0
+as tdeck
+### --beep group 5
+as tdeck
+### --beep group 12
+as tdeck
+### --beep group 300
+as tdeck
+### --beep group -1
+as tdeck
+### --beep group 99999999
+as tdeck
+### --beep group abc
+as tdeck
+### --beep group 7x
+as tdeck
+### --beep group 1.5
+as tdeck
+### --beep group 433.175
+as tdeck
+### --beep group none
+as tdeck
+### --beep group auto
+as tdeck
+### --beep group DK5EN-90
+as tdeck
+### --beep group 192.168.68.1
+as tdeck
+### --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as tdeck
 ### --beep led 
 as tdeck
 ### --beep led 0
@@ -4145,6 +4247,44 @@ as tdeck
 ### --beep led 192.168.68.1
 as tdeck
 ### --beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+as tdeck
+### --beep melody 
+as tdeck
+### --beep melody 0
+as tdeck
+### --beep melody 1
+as tdeck
+### --beep melody 5
+as tdeck
+### --beep melody 12
+as tdeck
+### --beep melody 300
+as tdeck
+### --beep melody -1
+as tdeck
+### --beep melody 99999999
+as tdeck
+### --beep melody abc
+as tdeck
+### --beep melody 7x
+as tdeck
+### --beep melody 1.5
+as tdeck
+### --beep melody 433.175
+as tdeck
+### --beep melody on
+as tdeck
+### --beep melody off
+as tdeck
+### --beep melody none
+as tdeck
+### --beep melody auto
+as tdeck
+### --beep melody DK5EN-90
+as tdeck
+### --beep melody 192.168.68.1
+as tdeck
+### --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as tdeck
 ### --beep off
 as tdeck
@@ -6677,6 +6817,30 @@ as tdeck
 as tdeck
 ### --gpsfilter onx
 as tdeck
+### --gwphone
+as tdeck
+### --gwphone 1
+as tdeck
+### --gwphone abc
+as tdeck
+### --gwphonex
+as tdeck
+### --gwphone off
+as tdeck
+### --gwphone off 1
+as tdeck
+### --gwphone off abc
+as tdeck
+### --gwphone offx
+as tdeck
+### --gwphone on
+as tdeck
+### --gwphone on 1
+as tdeck
+### --gwphone on abc
+as tdeck
+### --gwphone onx
+as tdeck
 ### --heap
 console A:
   instrument_report_heap("-")
@@ -7826,6 +7990,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8114,6 +8279,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8404,6 +8570,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8692,6 +8859,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -8980,6 +9148,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -9270,6 +9439,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -9558,6 +9728,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -9846,6 +10017,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -10136,6 +10308,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames

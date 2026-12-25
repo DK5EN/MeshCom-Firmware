@@ -1,6 +1,6 @@
 # Gateway over the phone: interface between node and app
 
-State 2026-12-25: **draft 3, before code; the findings of two independent reviews are worked in, two decisions of the operator are open (section 7).** Campaign RM-PORT-01, wave 3 (`docs/campaign-rm-port.md`).
+State 2026-12-25: **draft 3, built in the firmware and tested on a Heltec V3 with a Python relay. The app side is open: [phone-gateway-app.md](phone-gateway-app.md).** Campaign RM-PORT-01, wave 3 (`docs/campaign-rm-port.md`).
 
 **A node without its own network uses the internet connection of the phone. The phone is a plain relay: it carries finished UDP
 datagrams between the node and the MeshCom server and never looks inside.**
@@ -21,7 +21,8 @@ datagrams between the node and the MeshCom server and never looks inside.**
 - Only one way sends KEEP at a time, the own network or the relay. Two at once would compete for the same call sign.
 - Clock time does not come over the relay. The node takes it from the phone (frame `0x20`), as today, and ignores `{CET}` texts from
   the relay.
-- The server needs no change, by its source. Not confirmed yet on a running server; the bench test against server TT decides it.
+- The server needs no change: tested 2026-12-25 against a running server (Heltec V3, WiFi off). It answered 60 s after the change of the
+  address.
 
 ## 2. When it runs
 
@@ -35,9 +36,11 @@ All of these must hold, otherwise the node sends nothing of this:
 4. The app has announced that it can relay (HELLO below). An app that does not know this never sees a new frame.
 5. The node has no living way of its own:
    - No address of its own (WiFi off or not joined, no cable, no such hardware): OPEN at once.
-   - Address, but no server frame over it for 3 min: the node stops the KEEP there and sends OPEN.
+   - Address, but no server frame over it for 3 min: OPEN.
 
-**Way back:** while the relay is open and the node has an address of its own, it asks a time server (NTP) there every 10 min. An
+The own way goes on until the app reports STATE 0. A server frame over it before that ends the attempt with CLOSE.
+
+**Way back:** while the relay is open and the node has an address of its own, it asks a time server (NTP) there every 10 min, for the first time 10 min after STATE 0. An
 answer proves that this way reaches the internet; the node then sends CLOSE and uses its own way again. If the server stays silent
 there for another 3 min, the relay opens again and the pause until the next check doubles, up to 60 min.
 
@@ -59,7 +62,7 @@ endian. A frame is at most 244 bytes and never longer than MTU minus 3.
 | Op     | Name  | Fields                                                    | When                                            |
 | ------ | ----- | --------------------------------------------------------- | ----------------------------------------------- |
 | `0x01` | HELLO | version u8 = 1                                            | after login, then every 60 s until OPEN arrives |
-| `0x02` | STATE | session u8, state u8, server IPv4 4 bytes (network order) | after OPEN, and on every change                 |
+| `0x02` | STATE | session u8, state u8, server IPv4 4 bytes (network order) | after OPEN, and on every change, never repeated |
 | `0x03` | DOWN  | session u8, number u8, part u8, data                      | for each datagram from the server               |
 | `0x04` | BYE   | none                                                      | the user switched the relay off in the app      |
 
@@ -75,7 +78,7 @@ A HELLO while a relay is open changes nothing. Every accepted login clears HELLO
 | `0x82` | CLOSE | session u8, reason u8                                     | relay ends: 0 = switched off, 1 = own network, 2 = reset |
 | `0x83` | UP    | session u8, number u8, part u8, data                      | for each datagram to the server                          |
 
-- `session` starts at a random value and goes up by one with every OPEN, 1 to 255, never 0. A new OPEN replaces the old session.
+- `session` starts at a random value and goes up by one with every OPEN, 1 to 255, never 0. A new OPEN replaces the old session. It can come without a CLOSE before it.
 - `name` can be a host name or a dotted IPv4 address.
 - The node waits 10 s for STATE, counted from the moment the Bluetooth link took OPEN, then sends a new OPEN; the wait doubles up
   to 5 min. After a state other than 0 the app reports again by itself when the connection works.
@@ -85,8 +88,10 @@ A HELLO while a relay is open changes nothing. Every accepted login clears HELLO
   port. OPEN, CLOSE and a lost connection discard all parts on both sides; `number` starts at 0 again. After STATE 0 the node sends a
   new OPEN after 3 min without a server frame, then after 6, 12 and at most every 15 min. This replaces the
   port change and the new name lookup of today's WiFi path.
-- At the first OPEN after a login the node empties its queue of unsent frames, so that no old position goes out late. Texts are kept
-  on boards with the hold buffer; T114 and T-Echo have none and lose them. A repeated OPEN leaves the queue alone.
+- At the first STATE 0 after a login the node empties its queue of unsent frames, so that no old position goes out late. Texts are kept
+  on boards with the hold buffer; T114 and T-Echo have none and lose them. A later STATE 0 leaves the queue alone.
+- T114, T-Echo and FakeTec have no own way to the server. While the relay is not open they queue nothing for it, and telemetry goes out
+  over LoRa instead.
 
 ## 4. Splitting a datagram
 
@@ -137,6 +142,8 @@ node on iOS has to be measured in the app.
   only dropped: it never resets the UDP socket, WiFi or DHCP of the node.
 - At most 5 datagrams per second from the app, with a burst of 5; more are dropped and counted.
 - The node names the destination. The app has no frame that could change it.
+- The gateway registration state is never changed over the relay: such a reply is ignored there and nothing is stored (operator
+  decision 2026-12-25). Over WiFi and Ethernet nothing changes, and a state stored earlier stays in force.
 - Server frames that change the node (CONF: new name, restart; `{SET}` texts: hop limit) are ignored over the relay. A phone is easier to take over than the
   way to the server.
 - Someone who knows the Bluetooth code, or has recorded one login, can bring frames onto the air this way. They can do that today with
@@ -147,10 +154,7 @@ node on iOS has to be measured in the app.
 
 ## 7. Open
 
-- **Operator decision:** how the gateway registration state is treated over the relay. No code for this part before the answer.
-- **Operator decision after a size probe:** whether the RAK4631 gets the relay. It has 2,952 bytes left. Cut there first: the way back
-  (relay only without a network cable), the server address in STATE, the reasons in CLOSE.
-- Not confirmed: how fast the real servers accept a new address.
-
+- **Boards:** all ESP32 boards, T114, T-Echo and FakeTec. **Not on the RAK4631:** the relay needs about 5.2 KB of flash there and would
+  exceed the 95 % limit (95.4 %). T114, T-Echo and FakeTec are built, not tested on a device.
 - Measured on the bench with a Python relay in place of the app. The real app, and iOS in the background, are not tested.
 - The transport to the server is not encrypted, as today over WiFi and Ethernet.

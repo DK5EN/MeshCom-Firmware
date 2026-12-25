@@ -283,8 +283,10 @@ void queueKiss(uint8_t *buffer, uint16_t buflen, int16_t rssi, int8_t snr)
 
 // gw_reg_runtime.cpp drags Arduino/save_settings; its hooks are stubbed to "not a
 // registration reply" / no-op, so the frame handlers run their normal path here.
+static int g_reg_calls = 0;
 bool gwRegOnDatagram(uint32_t, const uint8_t *, size_t, uint32_t)
 {
+    g_reg_calls++;
     return false;
 }
 void gwRegOnServerRename(const char *)
@@ -1360,6 +1362,81 @@ static void test_regression_dm_dedup_reacks_without_redisplay_on_both(void)
         snprintf(msg, sizeof(msg), "%s: second ack has the wrong NNN", name);
         TEST_ASSERT_EQUAL_UINT32_MESSAGE(7, g_ack_ids[1], msg);
     }
+}
+
+// RM-PORT-01: the datagram came over the gateway relay of the phone (viaPhone, docs/phone-gateway-api.md section 6).
+static void test_via_phone_conf_is_ignored(void)
+{
+    uint8_t buf[BUF_CAP];
+    for (int side = 0; side < 2; side++)
+    {
+        recorder_reset();
+        g_udp_hook_side = side;
+        memset(buf, 0, sizeof(buf));
+        uint16_t len = build_conf_datagram(buf, "DK5EN-7");
+        gwLinkResetForTest();
+        // from the server's own address, so the CONF source guard would let it through
+        TEST_ASSERT_EQUAL(0, handleUdpFrame(buf, len, udpPlatformServerAddr(), true));
+        TEST_ASSERT_EQUAL(0, g_save_settings_calls);
+        TEST_ASSERT_EQUAL(0, gwLinkRxCount());
+        TEST_ASSERT_TRUE(strcmp(meshcom_settings.node_call, "DK5EN-7") != 0);
+    }
+}
+
+// A registration reply changes the node over the own way only; over the phone it is not even looked at.
+static void test_via_phone_registration_reply_is_ignored(void)
+{
+    uint8_t buf[BUF_CAP];
+    for (int side = 0; side < 2; side++)
+    {
+        recorder_reset();
+        g_udp_hook_side = side;
+        for (int phone = 0; phone < 2; phone++)
+        {
+            memset(buf, 0, sizeof(buf));
+            memcpy(buf, "NOPE1234", 8);
+            g_reg_calls = 0;
+            handleUdpFrame(buf, 8, udpPlatformServerAddr(), phone == 1);
+            TEST_ASSERT_EQUAL(phone ? 0 : 1, g_reg_calls);
+        }
+    }
+}
+
+static void test_via_phone_has_its_own_stamp(void)
+{
+    uint8_t buf[BUF_CAP];
+    for (int side = 0; side < 2; side++)
+    {
+        recorder_reset();
+        gwLinkResetForTest();
+        g_udp_hook_side = side;
+        hb_warn_logged = true;
+        memset(buf, 0, sizeof(buf));
+        uint16_t len = build_beat_datagram(buf);
+        handleUdpFrame(buf, len, IPAddress(0, 0, 0, 0), true);
+        TEST_ASSERT_EQUAL(0, gwLinkRxCount());
+        TEST_ASSERT_EQUAL(1, gwLinkPhoneRxCount());
+        TEST_ASSERT_TRUE(hb_warn_logged);   // the own way's warn latch is not touched
+    }
+}
+
+static void test_via_phone_set_and_cet_texts_are_ignored(void)
+{
+    const char *texts[] = {"{SET}hop;2;2", "{CET}2026-12-25 12:00:00"};
+    uint8_t buf[BUF_CAP];
+    for (int side = 0; side < 2; side++)
+        for (const char *text : texts)
+        {
+            recorder_reset();
+            g_udp_hook_side = side;
+            memset(buf, 0, sizeof(buf));
+            uint16_t len = build_gate_datagram(buf, "DK5EN-2", "*", ':', text, 0x2002);
+            const int depth = txRingDepth();
+            handleUdpFrame(buf, len, IPAddress(0, 0, 0, 0), true);
+            TEST_ASSERT_EQUAL(0, g_sendDisplayText_calls);
+            TEST_ASSERT_EQUAL(0, (int)g_ble.size());
+            TEST_ASSERT_EQUAL(depth, txRingDepth());
+        }
 }
 
 static void test_agreement_max_zeros_rejected_by_both(void)
@@ -4136,6 +4213,10 @@ int main(int, char **)
     RUN_TEST(test_agreement_blk01_blocked_frame_has_no_effect_on_both);
     RUN_TEST(test_agreement_blk01_undecodable_frame_still_reaches_extudp_on_both);
     RUN_TEST(test_agreement_max_zeros_rejected_by_both);
+    RUN_TEST(test_via_phone_conf_is_ignored);
+    RUN_TEST(test_via_phone_registration_reply_is_ignored);
+    RUN_TEST(test_via_phone_has_its_own_stamp);
+    RUN_TEST(test_via_phone_set_and_cet_texts_are_ignored);
     RUN_TEST(test_agreement_indicator_dispatch_prints_matching_gw_rx_type_lines);
     RUN_TEST(test_agreement_live_traffic_clears_the_heartbeat_warn_latch);
     RUN_TEST(test_regression_other_frame_does_not_refresh_hb_watchdog_on_both);

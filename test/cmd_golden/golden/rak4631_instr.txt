@@ -3817,6 +3817,186 @@ phone B:
   phone| --wrong command --beep emgrp 9999
   out| 
   out| ...wrong command --beep emgrp 9999
+### --beep dm off
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm off>
+  out| commandAction [--beep dm off] ble:1
+  phone| --wrong command --beep dm off
+  out| 
+  out| ...wrong command --beep dm off
+### --beep dm on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm on>
+  out| commandAction [--beep dm on] ble:1
+  phone| --wrong command --beep dm on
+  out| 
+  out| ...wrong command --beep dm on
+### --beep dm maybe
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm maybe>
+  out| commandAction [--beep dm maybe] ble:1
+  phone| --wrong command --beep dm maybe
+  out| 
+  out| ...wrong command --beep dm maybe
+### --beep group off
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group off>
+  out| commandAction [--beep group off] ble:1
+  phone| --wrong command --beep group off
+  out| 
+  out| ...wrong command --beep group off
+### --beep group on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group on>
+  out| commandAction [--beep group on] ble:1
+  phone| --wrong command --beep group on
+  out| 
+  out| ...wrong command --beep group on
+### --beep group 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 1>
+  out| commandAction [--beep group 1] ble:1
+  phone| --wrong command --beep group 1
+  out| 
+  out| ...wrong command --beep group 1
+### --beep melody dm 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody dm 1>
+  out| commandAction [--beep melody dm 1] ble:1
+  phone| --wrong command --beep melody dm 1
+  out| 
+  out| ...wrong command --beep melody dm 1
+### --beep melody group 2
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody group 2>
+  out| commandAction [--beep melody group 2] ble:1
+  phone| --wrong command --beep melody group 2
+  out| 
+  out| ...wrong command --beep melody group 2
+### --beep melody alarm 3
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 3>
+  out| commandAction [--beep melody alarm 3] ble:1
+  phone| --wrong command --beep melody alarm 3
+  out| 
+  out| ...wrong command --beep melody alarm 3
+### --beep melody alarm 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 0>
+  out| commandAction [--beep melody alarm 0] ble:1
+  phone| --wrong command --beep melody alarm 0
+  out| 
+  out| ...wrong command --beep melody alarm 0
+### --beep melody alarm 4
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 4>
+  out| commandAction [--beep melody alarm 4] ble:1
+  phone| --wrong command --beep melody alarm 4
+  out| 
+  out| ...wrong command --beep melody alarm 4
+### --beep melody dm -1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody dm -1>
+  out| commandAction [--beep melody dm -1] ble:1
+  phone| --wrong command --beep melody dm -1
+  out| 
+  out| ...wrong command --beep melody dm -1
+### --beep melody dm x
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody dm x>
+  out| commandAction [--beep melody dm x] ble:1
+  phone| --wrong command --beep melody dm x
+  out| 
+  out| ...wrong command --beep melody dm x
+### --beep melody pos 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody pos 1>
+  out| commandAction [--beep melody pos 1] ble:1
+  phone| --wrong command --beep melody pos 1
+  out| 
+  out| ...wrong command --beep melody pos 1
+### --beep test 2
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep test 2>
+  out| commandAction [--beep test 2] ble:1
+  phone| --wrong command --beep test 2
+  out| 
+  out| ...wrong command --beep test 2
+### --beep test 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep test 0>
+  out| commandAction [--beep test 0] ble:1
+  phone| --wrong command --beep test 0
+  out| 
+  out| ...wrong command --beep test 0
+### --beep test 4
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep test 4>
+  out| commandAction [--beep test 4] ble:1
+  phone| --wrong command --beep test 4
+  out| 
+  out| ...wrong command --beep test 4
+### --beep test x
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep test x>
+  out| commandAction [--beep test x] ble:1
+  phone| --wrong command --beep test x
+  out| 
+  out| ...wrong command --beep test x
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 console A: as rak4631
 console B: as rak4631
@@ -13196,6 +13376,176 @@ phone B:
   phone| --wrong command --beep clearx
   out| 
   out| ...wrong command --beep clearx
+### --beep dm 
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm >
+  out| commandAction [--beep dm] ble:1
+  phone| --wrong command --beep dm
+  out| 
+  out| ...wrong command --beep dm
+### --beep dm 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 0>
+  out| commandAction [--beep dm 0] ble:1
+  phone| --wrong command --beep dm 0
+  out| 
+  out| ...wrong command --beep dm 0
+### --beep dm 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 1>
+  out| commandAction [--beep dm 1] ble:1
+  phone| --wrong command --beep dm 1
+  out| 
+  out| ...wrong command --beep dm 1
+### --beep dm 5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 5>
+  out| commandAction [--beep dm 5] ble:1
+  phone| --wrong command --beep dm 5
+  out| 
+  out| ...wrong command --beep dm 5
+### --beep dm 12
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 12>
+  out| commandAction [--beep dm 12] ble:1
+  phone| --wrong command --beep dm 12
+  out| 
+  out| ...wrong command --beep dm 12
+### --beep dm 300
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 300>
+  out| commandAction [--beep dm 300] ble:1
+  phone| --wrong command --beep dm 300
+  out| 
+  out| ...wrong command --beep dm 300
+### --beep dm -1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm -1>
+  out| commandAction [--beep dm -1] ble:1
+  phone| --wrong command --beep dm -1
+  out| 
+  out| ...wrong command --beep dm -1
+### --beep dm 99999999
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 99999999>
+  out| commandAction [--beep dm 99999999] ble:1
+  phone| --wrong command --beep dm 99999999
+  out| 
+  out| ...wrong command --beep dm 99999999
+### --beep dm abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm abc>
+  out| commandAction [--beep dm abc] ble:1
+  phone| --wrong command --beep dm abc
+  out| 
+  out| ...wrong command --beep dm abc
+### --beep dm 7x
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 7x>
+  out| commandAction [--beep dm 7x] ble:1
+  phone| --wrong command --beep dm 7x
+  out| 
+  out| ...wrong command --beep dm 7x
+### --beep dm 1.5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 1.5>
+  out| commandAction [--beep dm 1.5] ble:1
+  phone| --wrong command --beep dm 1.5
+  out| 
+  out| ...wrong command --beep dm 1.5
+### --beep dm 433.175
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 433.175>
+  out| commandAction [--beep dm 433.175] ble:1
+  phone| --wrong command --beep dm 433.175
+  out| 
+  out| ...wrong command --beep dm 433.175
+### --beep dm none
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm none>
+  out| commandAction [--beep dm none] ble:1
+  phone| --wrong command --beep dm none
+  out| 
+  out| ...wrong command --beep dm none
+### --beep dm auto
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm auto>
+  out| commandAction [--beep dm auto] ble:1
+  phone| --wrong command --beep dm auto
+  out| 
+  out| ...wrong command --beep dm auto
+### --beep dm DK5EN-90
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm DK5EN-90>
+  out| commandAction [--beep dm DK5EN-90] ble:1
+  phone| --wrong command --beep dm DK5EN-90
+  out| 
+  out| ...wrong command --beep dm DK5EN-90
+### --beep dm 192.168.68.1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm 192.168.68.1>
+  out| commandAction [--beep dm 192.168.68.1] ble:1
+  phone| --wrong command --beep dm 192.168.68.1
+  out| 
+  out| ...wrong command --beep dm 192.168.68.1
+### --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  phone| --wrong command --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  out| 
+  out| ...wrong command --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### --beep emgrp 
 console A: as rak4631
 console B: as rak4631
@@ -13386,6 +13736,166 @@ phone B:
   phone| --wrong command --beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   out| 
   out| ...wrong command --beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+### --beep group 
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group >
+  out| commandAction [--beep group] ble:1
+  phone| --wrong command --beep group
+  out| 
+  out| ...wrong command --beep group
+### --beep group 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 0>
+  out| commandAction [--beep group 0] ble:1
+  phone| --wrong command --beep group 0
+  out| 
+  out| ...wrong command --beep group 0
+### --beep group 5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 5>
+  out| commandAction [--beep group 5] ble:1
+  phone| --wrong command --beep group 5
+  out| 
+  out| ...wrong command --beep group 5
+### --beep group 12
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 12>
+  out| commandAction [--beep group 12] ble:1
+  phone| --wrong command --beep group 12
+  out| 
+  out| ...wrong command --beep group 12
+### --beep group 300
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 300>
+  out| commandAction [--beep group 300] ble:1
+  phone| --wrong command --beep group 300
+  out| 
+  out| ...wrong command --beep group 300
+### --beep group -1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group -1>
+  out| commandAction [--beep group -1] ble:1
+  phone| --wrong command --beep group -1
+  out| 
+  out| ...wrong command --beep group -1
+### --beep group 99999999
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 99999999>
+  out| commandAction [--beep group 99999999] ble:1
+  phone| --wrong command --beep group 99999999
+  out| 
+  out| ...wrong command --beep group 99999999
+### --beep group abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group abc>
+  out| commandAction [--beep group abc] ble:1
+  phone| --wrong command --beep group abc
+  out| 
+  out| ...wrong command --beep group abc
+### --beep group 7x
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 7x>
+  out| commandAction [--beep group 7x] ble:1
+  phone| --wrong command --beep group 7x
+  out| 
+  out| ...wrong command --beep group 7x
+### --beep group 1.5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 1.5>
+  out| commandAction [--beep group 1.5] ble:1
+  phone| --wrong command --beep group 1.5
+  out| 
+  out| ...wrong command --beep group 1.5
+### --beep group 433.175
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 433.175>
+  out| commandAction [--beep group 433.175] ble:1
+  phone| --wrong command --beep group 433.175
+  out| 
+  out| ...wrong command --beep group 433.175
+### --beep group none
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group none>
+  out| commandAction [--beep group none] ble:1
+  phone| --wrong command --beep group none
+  out| 
+  out| ...wrong command --beep group none
+### --beep group auto
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group auto>
+  out| commandAction [--beep group auto] ble:1
+  phone| --wrong command --beep group auto
+  out| 
+  out| ...wrong command --beep group auto
+### --beep group DK5EN-90
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group DK5EN-90>
+  out| commandAction [--beep group DK5EN-90] ble:1
+  phone| --wrong command --beep group DK5EN-90
+  out| 
+  out| ...wrong command --beep group DK5EN-90
+### --beep group 192.168.68.1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group 192.168.68.1>
+  out| commandAction [--beep group 192.168.68.1] ble:1
+  phone| --wrong command --beep group 192.168.68.1
+  out| 
+  out| ...wrong command --beep group 192.168.68.1
+### --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  phone| --wrong command --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  out| 
+  out| ...wrong command --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### --beep led 
 console A: as rak4631
 console B: as rak4631
@@ -13576,6 +14086,196 @@ phone B:
   phone| --wrong command --beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   out| 
   out| ...wrong command --beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+### --beep melody 
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody >
+  out| commandAction [--beep melody] ble:1
+  phone| --wrong command --beep melody
+  out| 
+  out| ...wrong command --beep melody
+### --beep melody 0
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 0>
+  out| commandAction [--beep melody 0] ble:1
+  phone| --wrong command --beep melody 0
+  out| 
+  out| ...wrong command --beep melody 0
+### --beep melody 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 1>
+  out| commandAction [--beep melody 1] ble:1
+  phone| --wrong command --beep melody 1
+  out| 
+  out| ...wrong command --beep melody 1
+### --beep melody 5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 5>
+  out| commandAction [--beep melody 5] ble:1
+  phone| --wrong command --beep melody 5
+  out| 
+  out| ...wrong command --beep melody 5
+### --beep melody 12
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 12>
+  out| commandAction [--beep melody 12] ble:1
+  phone| --wrong command --beep melody 12
+  out| 
+  out| ...wrong command --beep melody 12
+### --beep melody 300
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 300>
+  out| commandAction [--beep melody 300] ble:1
+  phone| --wrong command --beep melody 300
+  out| 
+  out| ...wrong command --beep melody 300
+### --beep melody -1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody -1>
+  out| commandAction [--beep melody -1] ble:1
+  phone| --wrong command --beep melody -1
+  out| 
+  out| ...wrong command --beep melody -1
+### --beep melody 99999999
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 99999999>
+  out| commandAction [--beep melody 99999999] ble:1
+  phone| --wrong command --beep melody 99999999
+  out| 
+  out| ...wrong command --beep melody 99999999
+### --beep melody abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody abc>
+  out| commandAction [--beep melody abc] ble:1
+  phone| --wrong command --beep melody abc
+  out| 
+  out| ...wrong command --beep melody abc
+### --beep melody 7x
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 7x>
+  out| commandAction [--beep melody 7x] ble:1
+  phone| --wrong command --beep melody 7x
+  out| 
+  out| ...wrong command --beep melody 7x
+### --beep melody 1.5
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 1.5>
+  out| commandAction [--beep melody 1.5] ble:1
+  phone| --wrong command --beep melody 1.5
+  out| 
+  out| ...wrong command --beep melody 1.5
+### --beep melody 433.175
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 433.175>
+  out| commandAction [--beep melody 433.175] ble:1
+  phone| --wrong command --beep melody 433.175
+  out| 
+  out| ...wrong command --beep melody 433.175
+### --beep melody on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody on>
+  out| commandAction [--beep melody on] ble:1
+  phone| --wrong command --beep melody on
+  out| 
+  out| ...wrong command --beep melody on
+### --beep melody off
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody off>
+  out| commandAction [--beep melody off] ble:1
+  phone| --wrong command --beep melody off
+  out| 
+  out| ...wrong command --beep melody off
+### --beep melody none
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody none>
+  out| commandAction [--beep melody none] ble:1
+  phone| --wrong command --beep melody none
+  out| 
+  out| ...wrong command --beep melody none
+### --beep melody auto
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody auto>
+  out| commandAction [--beep melody auto] ble:1
+  phone| --wrong command --beep melody auto
+  out| 
+  out| ...wrong command --beep melody auto
+### --beep melody DK5EN-90
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody DK5EN-90>
+  out| commandAction [--beep melody DK5EN-90] ble:1
+  phone| --wrong command --beep melody DK5EN-90
+  out| 
+  out| ...wrong command --beep melody DK5EN-90
+### --beep melody 192.168.68.1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody 192.168.68.1>
+  out| commandAction [--beep melody 192.168.68.1] ble:1
+  phone| --wrong command --beep melody 192.168.68.1
+  out| 
+  out| ...wrong command --beep melody 192.168.68.1
+### --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  phone| --wrong command --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  out| 
+  out| ...wrong command --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### --beep off
 console A: as rak4631
 console B: as rak4631
@@ -21418,6 +22118,126 @@ phone B:
   phone| --wrong command --gpsfilter onx
   out| 
   out| ...wrong command --gpsfilter onx
+### --gwphone
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone>
+  out| commandAction [--gwphone] ble:1
+  phone| --wrong command --gwphone
+  out| 
+  out| ...wrong command --gwphone
+### --gwphone 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone 1>
+  out| commandAction [--gwphone 1] ble:1
+  phone| --wrong command --gwphone 1
+  out| 
+  out| ...wrong command --gwphone 1
+### --gwphone abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone abc>
+  out| commandAction [--gwphone abc] ble:1
+  phone| --wrong command --gwphone abc
+  out| 
+  out| ...wrong command --gwphone abc
+### --gwphonex
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphonex>
+  out| commandAction [--gwphonex] ble:1
+  phone| --wrong command --gwphonex
+  out| 
+  out| ...wrong command --gwphonex
+### --gwphone off
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone off>
+  out| commandAction [--gwphone off] ble:1
+  phone| --wrong command --gwphone off
+  out| 
+  out| ...wrong command --gwphone off
+### --gwphone off 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone off 1>
+  out| commandAction [--gwphone off 1] ble:1
+  phone| --wrong command --gwphone off 1
+  out| 
+  out| ...wrong command --gwphone off 1
+### --gwphone off abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone off abc>
+  out| commandAction [--gwphone off abc] ble:1
+  phone| --wrong command --gwphone off abc
+  out| 
+  out| ...wrong command --gwphone off abc
+### --gwphone offx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone offx>
+  out| commandAction [--gwphone offx] ble:1
+  phone| --wrong command --gwphone offx
+  out| 
+  out| ...wrong command --gwphone offx
+### --gwphone on
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone on>
+  out| commandAction [--gwphone on] ble:1
+  phone| --wrong command --gwphone on
+  out| 
+  out| ...wrong command --gwphone on
+### --gwphone on 1
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone on 1>
+  out| commandAction [--gwphone on 1] ble:1
+  phone| --wrong command --gwphone on 1
+  out| 
+  out| ...wrong command --gwphone on 1
+### --gwphone on abc
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone on abc>
+  out| commandAction [--gwphone on abc] ble:1
+  phone| --wrong command --gwphone on abc
+  out| 
+  out| ...wrong command --gwphone on abc
+### --gwphone onx
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--gwphone onx>
+  out| commandAction [--gwphone onx] ble:1
+  phone| --wrong command --gwphone onx
+  out| 
+  out| ...wrong command --gwphone onx
 ### --heap
 console A:
   instrument_report_heap("-")
@@ -32623,6 +33443,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
   ser| [PERSIST];ble;bleon;1
@@ -32640,6 +33461,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
   ser| [PERSIST];ble;bleon;1
@@ -32657,6 +33479,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
   ser| [PERSIST];ble;bleon;1

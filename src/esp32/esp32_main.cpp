@@ -177,6 +177,7 @@ Arduino_GFX *gfx = new Arduino_ST7796(
 #include <command_functions.h>
 #include "nbr_matrix.h"    // --nbrdebug: nbrLogSnapshot()/nbrMatrix fuer den 15-Minuten-Takt
 #include <phone_commands.h>
+#include "phone_gw.h"      // gateway over the phone
 #include "phone_link.h"
 #include "applink.h"
 #include "ble_phone_drain.h"   // BLE-N1/N2: BlePhoneSend, g_blePhoneStats
@@ -1596,6 +1597,7 @@ bool is_new_packet(uint8_t compBuffer[4]);     // switch if we have a packet rec
 #include "loop_beacons.h"   // position beacon, HEY and ping of the loop
 #include "reboot_defer.h"   // rebootDeferService(): deferred reboot of the config import (B9)
 #include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
+#include "tx_status_page.h"
 
 bool g_meshcom_initialized;
 bool init_flash_done=false;
@@ -5184,14 +5186,14 @@ void esp32loop()
     #endif
     (void)bClkGated;   // boards without RTC / normal builds do not read it
 
-    // !posinfo_fix && !bNTPDateTimeValid
+    // !gpsFixHasTime() && !bNTPDateTimeValid
     // Time NTP
     // NTP-01 Nachtrag (Bench-Regression): mit GPS-Fix lief dieser Block nie,
     // ein manuelles --ntpsync setzte also nur _nextDueMs und nichts sendete.
     // isPending() haelt den Pump offen, bis der manuelle Request ok/timeout
     // gemeldet hat; danach schliesst das GPS-Gate wieder wie gehabt.
     extern NtpAsync timeClient;
-    if(meshcom_settings.node_hasIPaddress && (!posinfo_fix || timeClient.isPending()))
+    if(meshcom_settings.node_hasIPaddress && (!gpsFixHasTime() || timeClient.isPending()))
     {
         strTime = "none";
 
@@ -5250,7 +5252,7 @@ void esp32loop()
         // chip without a valid time (empty battery): the node clock runs on its own
         bMyClock = !rtcTimeValid();
 
-        if(posinfo_fix) // GPS hat Vorang zur RTC und setzt RTC
+        if(gpsFixHasTime()) // GPS hat Vorang zur RTC und setzt RTC
         {
             if(!bClkGated && mcClockYearValid(meshcom_settings.node_date_year, mcBuildYear(__DATE__)) && rtcRefreshDue(millis(), rtc_refresh_timer))
             {
@@ -5734,10 +5736,10 @@ void esp32loop()
                     // Kommando-Ring leer: naechste Portion der MHeard-Liste nachlegen
                     mhPhoneListStep();
                 }
-                else if (PHONE_OUT_PENDING())
+                else if (PHONE_OUT_PENDING() || phoneGwOutPending())
                 {
                     // wait for each message to send to phone
-                    if ((uint32_t)(millis() - ble_wait) >= PHONE_PACE_MS(400))
+                    if ((uint32_t)(millis() - ble_wait) >= phoneGwPaceMs(PHONE_PACE_MS(400)))
                     {
                         sendToPhone();
 
@@ -5928,6 +5930,7 @@ void esp32loop()
 
     // CLK-PING-01: clock tick always; the clock line skips itself while a held frame is shown.
     { INSTR_SECTION("display_tick"); LOOP_SECTION(LSEC_DISPLAY); mainStartTimeLoop(); }
+    txStatusPageLoop();   // no-op without HAS_TX_STATUS_PAGE
 
     displayOffTick();
 
@@ -6132,6 +6135,8 @@ void esp32loop()
     }
     #endif
     
+    phoneGwLoop();
+
     // C4 carve-out: the gateway service block lives in gateway_service_esp32.cpp
     { LOOP_SECTION(LSEC_GATEWAY); gatewayService_esp32(); }
 

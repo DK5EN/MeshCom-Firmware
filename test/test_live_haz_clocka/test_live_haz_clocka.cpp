@@ -69,8 +69,13 @@ static void check_file(const char *rel, const char *pol)
 void test_esp32_main() { check_file("src/esp32/esp32_main.cpp", "pppnpp"); }
 void test_nrf52_main() { check_file("src/nrf52/nrf52_main.cpp", "ppppnp"); /* RTC-06 adds one year-valid gate */ }
 void test_clock() { check_file("src/clock.cpp", "ppn"); /* LOG-FORMAT-01: sys.clock waits for a valid year */ }
-void test_gps_functions() { check_file("src/gps_functions.cpp", "ppp"); }
-void test_tdeck_pro() { check_file("src/t-deck-pro/tdeck_pro.cpp", "p"); }
+// #1451: one gate for the GPS clock, gpsClockUsable() in gps_filter.cpp
+void test_gps_functions()
+{
+    check_file("src/gps_functions.cpp", "");
+    TEST_ASSERT_EQUAL_STRING("p", polarity(strip_comments(repo_slurp("src/gps_filter.cpp"))).c_str());
+}
+void test_tdeck_pro() { check_file("src/t-deck-pro/tdeck_pro.cpp", "pp"); }
 void test_phone_commands() { check_file("src/phone_commands.cpp", "dd"); }
 // every command file: --settime (two gates with mcDtValid) is in cmd_system.cpp, one plain gate in cmd_mesh.cpp, none elsewhere
 void test_command_code()

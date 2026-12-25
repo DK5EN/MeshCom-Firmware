@@ -482,3 +482,5 @@ static void rigStateGenerated()
     RIG_STATE(wx_wind_gust);
     RIG_STATE(wx_wind_mean);
 }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }

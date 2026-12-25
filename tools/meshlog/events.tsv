@@ -59,17 +59,17 @@ gps.debug	D	iGPSDEBUG	raw_lat:float raw_lon:float kf_lat:float kf_lon:float lat:
 gps.fail	E	always	why:word what:word n:int took_ms:int text:text	The GPS receiver does not answer or is unknown.	-
 gps.fix	D	iGPSDEBUG	fix:word sats:int hdop:float lat:float lon:float alt:float speed:float utc:word date:word pos:word vsat:word spd:word what:word	Position and time from the GPS receiver.	core
 gps.power	I	always	rail:word on:int to:word how:word	The power supply of the GPS receiver was switched.	-
-gps.reject	W	iGPSDEBUG	why:word lat:float lon:float date:word n:int	A GPS position was rejected.	-
+gps.reject	W	iGPSDEBUG	why:word lat:float lon:float date:word n:int pos:word	A GPS position was rejected, or with why=date only its date and time (once per boot, always written).	-
 gps.state	D	iGPSDEBUG	what:word	Whether the GPS receiver has a fix.	-
 gw.conf	I	always	call:word short:word	The gateway server set the callsign of the node.	-
 gw.debug	D	--debug	dir:word path:list len:int type:word text:text	More detail about a frame that gw.pkt reports.	-
-gw.fail	W	always	why:word ip:word size:int call:word host:word	Traffic with the gateway server failed or was rejected.	-
+gw.fail	W	always	why:word ip:word size:int call:word host:word len:int	Traffic with the gateway server failed or was rejected.	-
 gw.hold	I	always	why:word what:word res:word cap:int held:int dur_s:int drop_full:int drop_age:int n:int replayed:int total:int text:text	The gateway holds a message back.	-
 gw.keep	D	bLORADEBUG	ok:int text:text	The keep alive message to the gateway server was sent.	-
 gw.pkt	I	bDisplayInfo	dir:word msg:hex type:word hop:hex why:word src:word text:text	The gateway's own note about a frame passing between radio and server; the frame itself is rx.pkt or tx.pkt with via=udp.	core
 gw.rx	I	--debug	kind:word len:int	A packet arrived from the gateway server.	-
 gw.server	I	always	server:word ip:word host:word net:word what:word why:word ntp:word text:text	Which gateway server the node uses.	-
-gw.state	I	always	role:word port:int res:word to:word	The gateway state of the node changed.	core
+gw.state	I	always	role:word port:int res:word to:word way:word op:word session:int host:word code:int reason:int ip:word	The gateway state of the node changed; way=phone is the gateway over the phone.	core
 hey.shot	I	always	state:word since_ms:int min_ms:int suppressed:int	A HEY beacon outside the normal schedule was held back or sent.	-
 hey.trickle	D	bLORADEBUG	neighbors:int old_neighbors:int consistent:int k:int interval_ms:int action:word	Decision of the scheduler for HEY beacons.	-
 instr.clock_set	I	INSTRUMENT	src:word delta_ms:int old_s:int new_s:int	Bench build only: the clock was set.	-

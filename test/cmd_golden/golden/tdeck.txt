@@ -4398,6 +4398,204 @@ phone B:
   out| START CHECK:ONE:<--beep emgrp 9999>
   out| commandAction [--beep emgrp 9999] ble:1
   out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm off
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm off>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep dm off>
+  out| commandAction [--beep dm off] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm on
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm on>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep dm on>
+  out| commandAction [--beep dm on] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm maybe
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm maybe>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm maybe>
+  out| commandAction [--beep dm maybe] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group off
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group off>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep group off>
+  out| commandAction [--beep group off] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group on
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group on>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep group on>
+  out| commandAction [--beep group on] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 1>
+  out| commandAction [--beep group 1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody dm 1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody dm 1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep melody dm 1>
+  out| commandAction [--beep melody dm 1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody group 2
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody group 2>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep melody group 2>
+  out| commandAction [--beep melody group 2] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody alarm 3
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 3>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 3>
+  out| commandAction [--beep melody alarm 3] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody alarm 0
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 0>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 0>
+  out| commandAction [--beep melody alarm 0] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody alarm 4
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody alarm 4>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody alarm 4>
+  out| commandAction [--beep melody alarm 4] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody dm -1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody dm -1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody dm -1>
+  out| commandAction [--beep melody dm -1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody dm x
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody dm x>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody dm x>
+  out| commandAction [--beep melody dm x] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody pos 1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody pos 1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody pos 1>
+  out| commandAction [--beep melody pos 1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep test 2
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep test 2>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep test 2>
+  out| commandAction [--beep test 2] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep test 0
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep test 0>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep test 0>
+  out| commandAction [--beep test 0] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep test 4
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep test 4>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep test 4>
+  out| commandAction [--beep test 4] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep test x
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep test x>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep test x>
+  out| commandAction [--beep test x] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 as heltec
 ### [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
@@ -10470,6 +10668,193 @@ phone B:
   out| START CHECK:ONE:<--beep clearx>
   out| commandAction [--beep clearx] ble:1
   out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm >
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep dm >
+  out| commandAction [--beep dm] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 0
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 0>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 0>
+  out| commandAction [--beep dm 0] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 1>
+  out| commandAction [--beep dm 1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 5>
+  out| commandAction [--beep dm 5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 12
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 12>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 12>
+  out| commandAction [--beep dm 12] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 300
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 300>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 300>
+  out| commandAction [--beep dm 300] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm -1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm -1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm -1>
+  out| commandAction [--beep dm -1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 99999999
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 99999999>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 99999999>
+  out| commandAction [--beep dm 99999999] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm abc
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm abc>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm abc>
+  out| commandAction [--beep dm abc] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 7x
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 7x>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 7x>
+  out| commandAction [--beep dm 7x] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 1.5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 1.5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 1.5>
+  out| commandAction [--beep dm 1.5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 433.175
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 433.175>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 433.175>
+  out| commandAction [--beep dm 433.175] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm none
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm none>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm none>
+  out| commandAction [--beep dm none] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm auto
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm auto>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm auto>
+  out| commandAction [--beep dm auto] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm DK5EN-90
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm DK5EN-90>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm DK5EN-90>
+  out| commandAction [--beep dm DK5EN-90] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm 192.168.68.1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm 192.168.68.1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm 192.168.68.1>
+  out| commandAction [--beep dm 192.168.68.1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep dm xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
 ### --beep emgrp 
 console A:
   out| --beep: the T-Deck plays its sound file, use --mute
@@ -10679,6 +11064,182 @@ phone B:
   out| START CHECK:ONE:<--beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--beep emgrp xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group >
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep group >
+  out| commandAction [--beep group] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 0
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 0>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 0>
+  out| commandAction [--beep group 0] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 5>
+  out| commandAction [--beep group 5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 12
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 12>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 12>
+  out| commandAction [--beep group 12] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 300
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 300>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 300>
+  out| commandAction [--beep group 300] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group -1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group -1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group -1>
+  out| commandAction [--beep group -1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 99999999
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 99999999>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 99999999>
+  out| commandAction [--beep group 99999999] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group abc
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group abc>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group abc>
+  out| commandAction [--beep group abc] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 7x
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 7x>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 7x>
+  out| commandAction [--beep group 7x] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 1.5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 1.5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 1.5>
+  out| commandAction [--beep group 1.5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 433.175
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 433.175>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 433.175>
+  out| commandAction [--beep group 433.175] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group none
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group none>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group none>
+  out| commandAction [--beep group none] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group auto
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group auto>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group auto>
+  out| commandAction [--beep group auto] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group DK5EN-90
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group DK5EN-90>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group DK5EN-90>
+  out| commandAction [--beep group DK5EN-90] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group 192.168.68.1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group 192.168.68.1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group 192.168.68.1>
+  out| commandAction [--beep group 192.168.68.1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep group xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
 ### --beep led 
 console A:
   out| --beep: the T-Deck plays its sound file, use --mute
@@ -10887,6 +11448,215 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--beep led xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody >
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--beep melody >
+  out| commandAction [--beep melody] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 0
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 0>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 0>
+  out| commandAction [--beep melody 0] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 1>
+  out| commandAction [--beep melody 1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 5>
+  out| commandAction [--beep melody 5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 12
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 12>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 12>
+  out| commandAction [--beep melody 12] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 300
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 300>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 300>
+  out| commandAction [--beep melody 300] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody -1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody -1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody -1>
+  out| commandAction [--beep melody -1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 99999999
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 99999999>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 99999999>
+  out| commandAction [--beep melody 99999999] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody abc
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody abc>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody abc>
+  out| commandAction [--beep melody abc] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 7x
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 7x>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 7x>
+  out| commandAction [--beep melody 7x] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 1.5
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 1.5>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 1.5>
+  out| commandAction [--beep melody 1.5] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 433.175
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 433.175>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 433.175>
+  out| commandAction [--beep melody 433.175] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody on
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody on>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody on>
+  out| commandAction [--beep melody on] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody off
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody off>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody off>
+  out| commandAction [--beep melody off] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody none
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody none>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody none>
+  out| commandAction [--beep melody none] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody auto
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody auto>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody auto>
+  out| commandAction [--beep melody auto] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody DK5EN-90
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody DK5EN-90>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody DK5EN-90>
+  out| commandAction [--beep melody DK5EN-90] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody 192.168.68.1
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody 192.168.68.1>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody 192.168.68.1>
+  out| commandAction [--beep melody 192.168.68.1] ble:1
+  out| --beep: the T-Deck plays its sound file, use --mute
+### --beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+console A:
+  out| --beep: the T-Deck plays its sound file, use --mute
+console B:
+  out| START CHECK:ONE:<--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| --beep: the T-Deck plays its sound file, use --mute
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--beep melody xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| --beep: the T-Deck plays its sound file, use --mute
 ### --beep off
 console A:
@@ -11411,7 +12181,7 @@ console A:
 console B:
   out| START CHECK:ONE:<--beep test abc>
   out| --beep: the T-Deck plays its sound file, use --mute
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep test abc>
   out| commandAction [--beep test abc] ble:1
@@ -16048,6 +16818,30 @@ as heltec
 as heltec
 ### --gpsfilter onx
 as heltec
+### --gwphone
+as heltec
+### --gwphone 1
+as heltec
+### --gwphone abc
+as heltec
+### --gwphonex
+as heltec
+### --gwphone off
+as heltec
+### --gwphone off 1
+as heltec
+### --gwphone off abc
+as heltec
+### --gwphone offx
+as heltec
+### --gwphone on
+as heltec
+### --gwphone on 1
+as heltec
+### --gwphone on abc
+as heltec
+### --gwphone onx
+as heltec
 ### --heap
 as heltec
 ### --heap 1
@@ -16386,6 +17180,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16656,6 +17451,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -16928,6 +17724,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17198,6 +17995,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17468,6 +18266,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -17740,6 +18539,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -18010,6 +18810,7 @@ console A:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -18280,6 +19081,7 @@ console B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -18552,6 +19354,7 @@ phone B:
   out| --webtimer 0            reset web session timer
   out| --netconsole on/off     console on TCP 2323
   out| --passwd <pwd>/none     node password: net console, remote management, AppLink, KISS auth
+  out| --gwphone on/off        gateway over the phone (needs --btcode)
   out| --kiss on/off           KISS/TCP port 8001
   out| --kiss tx on/off        KISS may transmit
   out| --kiss meta on/off      KISS metadata frames
@@ -23911,6 +24714,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -23927,6 +24731,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -23945,6 +24750,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -23961,6 +24767,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -23977,6 +24784,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -23995,6 +24803,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -24011,6 +24820,7 @@ console A:
   ser| [PERSIST];fwage;node_rtctrust;0
   ser| [PERSIST];sound;beep;0
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;0
@@ -24027,6 +24837,7 @@ console B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1
@@ -24045,6 +24856,7 @@ phone B:
   ser| [PERSIST];fwage;node_rtctrust;1
   ser| [PERSIST];sound;beep;1
   ser| [PERSIST];sound;beepalarm;0;beeptime;60;beepemg;0
+  ser| [PERSIST];sound;beepdmoff;0;beepgrpoff;0;beepmeldm;0;beepmelgrp;0;beepmelalm;0
   ser| [PERSIST];sound;beeppin;0;beepled;0;beeppol;0
   ser| [PERSIST];gw;gwrf;0;gwrc;;gwlab;
   ser| [PERSIST];radio;rxamp;1;gpssleep;1

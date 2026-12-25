@@ -1903,7 +1903,8 @@
    "-D CONFIG_NFCT_PINS_AS_GPIOS",
    "-D DISABLE_NET_CONSOLE",
    "-Os",
-   "-D HAS_NRF_ETH=0"
+   "-D HAS_NRF_ETH=0",
+   "-D HAS_PHONE_GW=1"
   ],
   "build_src_filter": [
    "+<*>",
@@ -2079,7 +2080,8 @@
    "-D USE_HSPI_PORT",
    "-D MONITOR_SPEED=115200",
    "-D DISABLE_NET_CONSOLE",
-   "-D HAS_NRF_ETH=0"
+   "-D HAS_NRF_ETH=0",
+   "-D HAS_PHONE_GW=1"
   ],
   "build_src_filter": [
    "+<*>",
@@ -2606,6 +2608,7 @@
    "-DRADIOLIB_EXCLUDE_SX128X=1",
    "-Wl,--print-memory-usage",
    "-D BOARD_STICK_V3=\"heltec_stick\"",
+   "-D TX_STATUS_PAGE_NARROW=1",
    "-I variants/heltec_wireless_stick"
   ],
   "build_src_flags": [
@@ -4898,6 +4901,7 @@
  "env:native_gateway_twin": {
   "build_flags": [
    "-std=gnu++17",
+   "-D HAS_PHONE_GW=0",
    "-D NATIVE_BUILD=1",
    "-D UNIT_TEST=1",
    "-I test/test_gateway_service_twin/stubs",
@@ -7271,6 +7275,73 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_phone_gw_core": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-I test/support",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<byte_fifo.cpp>",
+   "+<gw_link_status.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_phone_gw_core"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_phone_gw_glue": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I test/test_phone_gw_glue/stubs",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<byte_fifo.cpp>",
+   "+<udp_drain.cpp>",
+   "+<gw_link_status.cpp>",
+   "+<gw_servers.cpp>"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_phone_gw_glue"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_phone_link": {
   "build_flags": [
    "-std=gnu++17",
@@ -7672,6 +7743,7 @@
  "env:native_retx_status": {
   "build_flags": [
    "-std=gnu++17",
+   "-D HAS_PHONE_GW=0",
    "-D NATIVE_BUILD=1",
    "-D UNIT_TEST=1",
    "-D MC5_ENABLED=1",
@@ -8625,6 +8697,36 @@
   "test_build_src": "True",
   "test_filter": [
    "test_topo_shadow"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_tx_status_page": {
+  "build_flags": [
+   "-std=gnu++11",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*> +<own_msg_status.cpp> +<text_fold.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_tx_status_page"
   ],
   "test_framework": "unity"
  },
@@ -9810,7 +9912,8 @@
    "-D BOARD_T_ECHO=\"T_ECHO\"",
    "-D SERIAL_BUFFER_SIZE=250",
    "-D DISABLE_NET_CONSOLE",
-   "-D HAS_NRF_ETH=0"
+   "-D HAS_NRF_ETH=0",
+   "-D HAS_PHONE_GW=1"
   ],
   "build_src_filter": [
    "+<*>",
@@ -11201,6 +11304,7 @@
    "-I variants/wiscore_rak4631",
    "-D DISABLE_NET_CONSOLE",
    "-D HAS_NRF_ETH=1",
+   "-D HAS_TX_STATUS_PAGE=0",
    "-include src/nrf52/no_cc310.h",
    "-Os"
   ],

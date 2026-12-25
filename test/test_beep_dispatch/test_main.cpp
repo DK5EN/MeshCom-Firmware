@@ -6,6 +6,7 @@
 #include <unity.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
 #include <vector>
 
 #include "beep_dispatch_env.h"
@@ -275,6 +276,193 @@ static void test_emc_alarm_uses_same_time_bound()
     TEST_ASSERT_FALSE(beepAlarmClear());
 }
 
+// ---- switches and melodies per kind ------------------------------------------------------
+
+// expected output of one sequence built by hand: start at the first step, then every change
+static Log refSteps(const BeepStep *e, size_t n)
+{
+    Log v;
+    for(size_t i = 0; i < n; i++)
+        v.push_back(e[i].hz);
+    v.push_back(0);
+    return v;
+}
+#define STEPS(a) refSteps(a, sizeof(a) / sizeof(a[0]))
+
+// every kind x dm x group x alarm x master switch
+static void test_kind_times_switch_table()
+{
+    enum { PLAIN, GROUP, DM, EMC, KINDS };
+    for(int kind = 0; kind < KINDS; kind++)
+        for(int bits = 0; bits < 16; bits++)
+        {
+            setUp();
+            const bool master = bits & 1, dm = bits & 2, grp = bits & 4, alarm = bits & 8;
+            meshcom_settings.node_beep = master;
+            meshcom_settings.node_beep_dm_off = dm ? 0 : 1;
+            meshcom_settings.node_beep_grp_off = grp ? 0 : 1;
+            meshcom_settings.node_beep_alarm = alarm;
+            meshcom_settings.node_beep_emgrp = 112;
+
+            const char *dest = kind == PLAIN ? "*" : kind == GROUP ? "262" : kind == DM ? OWN : "112";
+            aprsMessage m = msg(dest, "DL1ABC");
+            beepOnText(m, kind == GROUP ? 262 : kind == EMC ? 112 : 0);
+
+            Log want;
+            bool want_alarm = false;
+            if(master)
+            {
+                if(kind == PLAIN)
+                    want = refPattern(BEEP_PAT_MSG, NULL);
+                else if(kind == GROUP && grp)
+                    want = refPattern(BEEP_PAT_GROUP, NULL);
+                else if(kind == DM && dm)
+                {
+                    want = alarm ? refAlarm(BEEP_ALARM_DM, "DL1ABC", 60000) : refPattern(BEEP_PAT_MORSE, "DL1ABC");
+                    want_alarm = alarm;
+                }
+                else if(kind == EMC && alarm)
+                {
+                    want = refAlarm(BEEP_ALARM_EMC, "DL1ABC", 60000);
+                    want_alarm = true;
+                }
+                else if(kind == EMC && grp)
+                    want = refPattern(BEEP_PAT_GROUP, NULL);
+            }
+            char what[64];
+            snprintf(what, sizeof(what), "kind %d bits %d", kind, bits);
+            TEST_ASSERT_TRUE_MESSAGE(driveReal() == want, what);
+            TEST_ASSERT_EQUAL_MESSAGE(want_alarm, beepAlarmClear(), what);
+        }
+}
+
+static void test_single_tone_melody_is_per_kind()
+{
+    meshcom_settings.node_beep_mel_dm = 1;
+    meshcom_settings.node_beep_mel_grp = 2;
+    meshcom_settings.node_beep_mel_alm = 3;   // alarm off: must not be heard
+
+    aprsMessage d = msg(OWN, "DL1ABC");
+    beepOnText(d, 0);
+    TEST_ASSERT_TRUE(driveReal() == STEPS(kBeepMelodyRise));
+
+    setUp();
+    meshcom_settings.node_beep_mel_dm = 1;
+    meshcom_settings.node_beep_mel_grp = 2;
+    aprsMessage g = msg("262", "DL1ABC");
+    beepOnText(g, 262);
+    TEST_ASSERT_TRUE(driveReal() == STEPS(kBeepMelodyKnock));
+
+    setUp();
+    meshcom_settings.node_beep_mel_dm = 1;
+    meshcom_settings.node_beep_mel_grp = 2;
+    aprsMessage b = msg("*", "DL1ABC");
+    beepOnText(b, 0);
+    TEST_ASSERT_TRUE(driveReal() == refPattern(BEEP_PAT_MSG, NULL));   // no switch for broadcasts
+}
+
+static void test_dm_and_emergency_alarm_use_the_alarm_melody()
+{
+    for(int emc = 0; emc < 2; emc++)
+    {
+        setUp();
+        meshcom_settings.node_beep_alarm = 1;
+        meshcom_settings.node_beep_emgrp = 112;
+        meshcom_settings.node_beep_mel_dm = 1;    // the alarm is governed by the alarm melody only
+        meshcom_settings.node_beep_mel_alm = 3;
+        aprsMessage m = msg(emc ? "112" : OWN, "DL1ABC");
+        beepOnText(m, emc ? 112 : 0);
+        const Log got = driveReal();
+        const Log one = STEPS(kBeepMelodySwing);
+        TEST_ASSERT_TRUE(got.size() > one.size());
+        for(size_t i = 0; i + 1 < one.size(); i++)
+            TEST_ASSERT_EQUAL_INT(one[i], got[i]);
+        TEST_ASSERT_TRUE(beepAlarmClear());
+    }
+}
+
+static void test_unknown_melody_values_play_the_built_in_tones()
+{
+    meshcom_settings.node_beep_mel_dm = BEEP_MELODIES + 1;
+    meshcom_settings.node_beep_mel_grp = 255;
+    meshcom_settings.node_beep_dm_off = 7;    // unknown flag value = on
+    aprsMessage d = msg(OWN, "DL1ABC");
+    beepOnText(d, 0);
+    TEST_ASSERT_TRUE(driveReal() == refPattern(BEEP_PAT_MORSE, "DL1ABC"));
+
+    g_stub_now = T0;
+    g_out_log.clear();
+    aprsMessage g = msg("262", "DL1ABC");
+    beepOnText(g, 262);
+    TEST_ASSERT_TRUE(driveReal() == refPattern(BEEP_PAT_GROUP, NULL));
+}
+
+static void test_boot_resets_unknown_stored_values()
+{
+    meshcom_settings.node_beep_dm_off = 2;
+    meshcom_settings.node_beep_grp_off = 255;
+    meshcom_settings.node_beep_mel_dm = BEEP_MELODIES + 1;
+    meshcom_settings.node_beep_mel_grp = 200;
+    meshcom_settings.node_beep_mel_alm = BEEP_MELODIES;
+    beepOutputApply();
+    TEST_ASSERT_EQUAL_UINT8(0, meshcom_settings.node_beep_dm_off);
+    TEST_ASSERT_EQUAL_UINT8(0, meshcom_settings.node_beep_grp_off);
+    TEST_ASSERT_EQUAL_UINT8(0, meshcom_settings.node_beep_mel_dm);
+    TEST_ASSERT_EQUAL_UINT8(0, meshcom_settings.node_beep_mel_grp);
+    TEST_ASSERT_EQUAL_UINT8(BEEP_MELODIES, meshcom_settings.node_beep_mel_alm);
+}
+
+static void test_dm_off_ends_a_dm_alarm_but_not_an_emergency_alarm()
+{
+    meshcom_settings.node_beep_alarm = 1;
+    aprsMessage d = msg(OWN, "DL1ABC");
+    beepOnText(d, 0);
+    g_out_log.clear();
+    beepDmAlarmEnd();
+    TEST_ASSERT_TRUE(g_out_log == Log(1, 0));
+    TEST_ASSERT_FALSE(beepBusy());
+
+    meshcom_settings.node_beep_emgrp = 112;
+    aprsMessage e = msg("112", "DL1ABC");
+    beepOnText(e, 112);
+    beepDmAlarmEnd();
+    TEST_ASSERT_TRUE(beepAlarmClear());
+}
+
+// --beep test <n> plays that melody once, -1 what is configured, 0 the built-in sequence; switches do not matter
+static void test_beep_test_variants()
+{
+    meshcom_settings.node_beep = false;
+    meshcom_settings.node_beep_dm_off = 1;
+    beepAlarmTest(2);
+    TEST_ASSERT_TRUE(driveReal() == STEPS(kBeepMelodyKnock));
+
+    meshcom_settings.node_beep_mel_dm = 1;
+    BeepSeq s = {};
+    beepBuildTest(s, OWN);
+    Log builtin;
+    for(uint8_t i = 0; i < s.n; i++)
+        builtin.push_back(beepSeqStep(s, i).hz);
+    builtin.push_back(0);
+    g_stub_now = T0;
+    g_out_log.clear();
+    beepAlarmTest(0);
+    for(uint32_t t = T0 + 1; t <= T0 + 2 * DRIVE_MS; t++)   // the built-in test is longer than one drive
+    {
+        g_stub_now = t;
+        beepTick();
+    }
+    TEST_ASSERT_TRUE(g_out_log == builtin);
+    TEST_ASSERT_FALSE(beepBusy());
+
+    g_stub_now = T0;
+    g_out_log.clear();
+    beepAlarmTest();
+    const Log got = driveReal();
+    TEST_ASSERT_TRUE(got != builtin);
+    TEST_ASSERT_EQUAL_INT(2600, got[0]);   // configured DM melody comes first
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -293,5 +481,12 @@ int main(int, char **)
     RUN_TEST(test_alarm_repeat_with_same_msg_id_is_dropped_but_id_zero_is_not);
     RUN_TEST(test_alarm_time_bound_table);
     RUN_TEST(test_emc_alarm_uses_same_time_bound);
+    RUN_TEST(test_kind_times_switch_table);
+    RUN_TEST(test_single_tone_melody_is_per_kind);
+    RUN_TEST(test_dm_and_emergency_alarm_use_the_alarm_melody);
+    RUN_TEST(test_unknown_melody_values_play_the_built_in_tones);
+    RUN_TEST(test_boot_resets_unknown_stored_values);
+    RUN_TEST(test_dm_off_ends_a_dm_alarm_but_not_an_emergency_alarm);
+    RUN_TEST(test_beep_test_variants);
     return UNITY_END();
 }

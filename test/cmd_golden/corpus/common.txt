@@ -303,6 +303,24 @@ volt on
 --beep time 30
 --beep time 9
 --beep emgrp 9999
+--beep dm off
+--beep dm on
+--beep dm maybe
+--beep group off
+--beep group on
+--beep group 1
+--beep melody dm 1
+--beep melody group 2
+--beep melody alarm 3
+--beep melody alarm 0
+--beep melody alarm 4
+--beep melody dm -1
+--beep melody dm x
+--beep melody pos 1
+--beep test 2
+--beep test 0
+--beep test 4
+--beep test x
 [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
 [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
 --tempoff in 1.5

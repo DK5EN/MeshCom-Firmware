@@ -58,8 +58,8 @@ gps.detect	why	connected fix found init_ok retry setup swapped test_ok
 gps.fail	what	detect l76k nmea_stop ublox_stop wiring
 gps.fail	why	connect no_answer no_nmea timeout unknown
 gps.fix	what	date date_time location sats speed time
-gps.reject	why	range
-gw.fail	why	bad_call bad_size malformed server_table source
+gps.reject	why	date range
+gw.fail	why	bad_call bad_size malformed phone_conf phone_no_memory phone_server phone_split server_table source
 gw.pkt	why	own_echo too_long
 gw.server	what	dest srvip
 gw.server	why	lb_bad

@@ -208,7 +208,10 @@ void WZ_GPS_AltSeed(float a0) { rigCall("WZ_GPS_AltSeed", a0); }
 void WZ_GPS_Deactivate() { rigCall("WZ_GPS_Deactivate"); }
 void WZ_GPS_Reset() { rigCall("WZ_GPS_Reset"); }
 void baroBaseClear() { rigCall("baroBaseClear"); }
-void beepAlarmTest() { rigCall("beepAlarmTest"); }
+void beepAlarmTest(int a0) { rigCall("beepAlarmTest", a0); }
+void beepDmAlarmEnd() { rigCall("beepDmAlarmEnd"); }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }
 void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }

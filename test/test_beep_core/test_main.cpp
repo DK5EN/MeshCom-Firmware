@@ -1039,6 +1039,110 @@ void test_pin_build_test_keeps_no_temporary_sequence()
     TEST_ASSERT_TRUE_MESSAGE(body.find("BeepSeq ", body.find('{')) == std::string::npos, "beepBuildTest must append to s, no ~524 B BeepSeq on the stack");
 }
 
+// ---- switches and melodies per kind ------------------------------------------------------
+
+void test_melodies_are_listed_pairs_short_and_passive_piezo_pitches()
+{
+    for(uint8_t m = 1; m <= BEEP_MELODIES; m++)
+    {
+        BeepSeq s = {};
+        beepBuildMelody(s, m);
+        expectTableCodes(s);                        // an unlisted pair would be a custom code or dropped
+        const size_t n = m == 1 ? sizeof(kBeepMelodyRise) / sizeof(BeepStep)
+                       : m == 2 ? sizeof(kBeepMelodyKnock) / sizeof(BeepStep)
+                                : sizeof(kBeepMelodySwing) / sizeof(BeepStep);
+        TEST_ASSERT_EQUAL_UINT(n, s.n);
+        TEST_ASSERT_TRUE(totalMs(s) <= 1500);
+        bool gap = false;
+        for(uint8_t i = 0; i < s.n; i++)
+        {
+            const uint16_t hz = beepSeqStep(s, i).hz;
+            TEST_ASSERT_TRUE(hz == 0 || (hz >= 2000 && hz <= 4000));
+            gap |= hz == 0;
+        }
+        TEST_ASSERT_TRUE(gap);                      // a pattern on the LED, not one long light
+    }
+}
+
+void test_melody_out_of_range_builds_nothing()
+{
+    BeepSeq s = {};
+    beepBuildMelody(s, 0);                 TEST_ASSERT_EQUAL_UINT(0, s.n);
+    beepBuildMelody(s, BEEP_MELODIES + 1); TEST_ASSERT_EQUAL_UINT(0, s.n);
+    beepBuildMelody(s, 255);               TEST_ASSERT_EQUAL_UINT(0, s.n);
+}
+
+void test_classify_switches()
+{
+    const char *own = "DK5EN-9";
+    // dm off silences the DM with and without alarm, and leaves no id in the ring
+    BeepIdRing ring = {};
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify(own, "DL1ABC", own, 0, 112, 5, false, &ring, false, true));
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify(own, "DL1ABC", own, 0, 112, 5, true, &ring, false, true));
+    TEST_ASSERT_EQUAL_UINT8(0, ring.count);
+    // group off silences groups, not the emergency alarm; with the alarm off the emergency group is a group
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify("262", "DL1ABC", own, 262, 112, 1, false, &ring, true, false));
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify("112", "DL1ABC", own, 112, 112, 2, false, &ring, true, false));
+    TEST_ASSERT_EQUAL_INT(BEEP_K_EMC_ALARM, beepClassify("112", "DL1ABC", own, 112, 112, 3, true, &ring, false, false));
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify("112", "DL1ABC", own, 112, 112, 3, true, &ring, false, false));   // ring
+    TEST_ASSERT_EQUAL_INT(BEEP_K_NONE, beepClassify("112", own, own, 112, 112, 4, true, &ring, false, false));        // own echo
+    TEST_ASSERT_EQUAL_INT(BEEP_K_MSG, beepClassify("*", "DL1ABC", own, 0, 112, 6, false, &ring, false, false));
+}
+
+void test_alarm_with_melody_repeats_with_pause_until_timeout()
+{
+    for(int emc = 0; emc < 2; emc++)
+    {
+        const BeepAlarmKind kind = emc ? BEEP_ALARM_EMC : BEEP_ALARM_DM;
+        const uint32_t pause = emc ? 400 : BEEP_ALARM_DM_PAUSE_MS;
+        BeepSeq ref = {};
+        beepBuildMelody(ref, 1);
+        const uint32_t cycle = totalMs(ref) + pause;
+
+        BeepCore c = {};
+        BeepOut o = beepAlarmTrigger(c, kind, "DL1ABC", 10000, 0, 1);
+        TEST_ASSERT_EQUAL_UINT16(2600, o.hz);
+        TEST_ASSERT_EQUAL_UINT(ref.n + 1, c.seq.n);
+        TEST_ASSERT_EQUAL_UINT16(pause, beepSeqStep(c.seq, ref.n).ms);
+        uint32_t starts = 1;
+        for(uint32_t t = 1; t < 10000; t++)
+        {
+            o = beepCoreTick(c, t);
+            if(o.change && o.hz == 2600)
+            {
+                TEST_ASSERT_EQUAL_UINT32(starts * cycle, t);
+                starts++;
+            }
+        }
+        TEST_ASSERT_EQUAL_UINT32((10000 - 1) / cycle + 1, starts);
+        o = beepCoreTick(c, 10000);
+        TEST_ASSERT_TRUE(o.change);
+        TEST_ASSERT_EQUAL_UINT16(0, o.hz);
+        TEST_ASSERT_FALSE(beepAlarmActive(c));
+    }
+}
+
+void test_configured_test_with_defaults_equals_builtin_test_byte_for_byte()
+{
+    const uint8_t unknown[] = { 0, BEEP_MELODIES + 1, 255 };
+    for(size_t u = 0; u < sizeof(unknown); u++)
+    {
+        BeepSeq a = {}, b = {};
+        beepBuildTest(a, "DK5EN-9");
+        beepBuildTestConfigured(b, "DK5EN-9", unknown[u], unknown[u], unknown[u]);
+        TEST_ASSERT_EQUAL_UINT(a.n, b.n);
+        TEST_ASSERT_EQUAL_MEMORY(a.code, b.code, a.n);
+    }
+}
+
+void test_configured_test_longest_case_fits()
+{
+    BeepSeq s = {};
+    beepBuildTestConfigured(s, "000000000", 0, 2, 2);
+    TEST_ASSERT_TRUE(s.n < BEEP_MAX_STEPS);
+    TEST_ASSERT_EQUAL_UINT16(400, beepSeqStep(s, s.n - 1).ms);   // the last pause made it in
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -1117,5 +1221,11 @@ int main(int, char **)
     RUN_TEST(test_every_builder_uses_table_codes_only);
     RUN_TEST(test_custom_tone_plays_exactly_after_previous_sequence);
     RUN_TEST(test_second_different_custom_pair_is_dropped);
+    RUN_TEST(test_melodies_are_listed_pairs_short_and_passive_piezo_pitches);
+    RUN_TEST(test_melody_out_of_range_builds_nothing);
+    RUN_TEST(test_classify_switches);
+    RUN_TEST(test_alarm_with_melody_repeats_with_pause_until_timeout);
+    RUN_TEST(test_configured_test_with_defaults_equals_builtin_test_byte_for_byte);
+    RUN_TEST(test_configured_test_longest_case_fits);
     return UNITY_END();
 }

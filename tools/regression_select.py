@@ -75,6 +75,8 @@ PYTEST_FIRMWARE = (
     "tools/tests/test_scan_num.py",
     "tools/tests/test_mc5_radio_sites.py",
     "tools/tests/test_settings_dump_lint.py", "tools/tests/test_deckpro_ui.py",
+    "tools/tests/test_gps_fix_vs_clock.py", "tools/tests/test_idf_unused.py",
+    "tools/tests/test_phone_gw_nrf52_wiring.py",
 )
 
 FULL_GATE = (

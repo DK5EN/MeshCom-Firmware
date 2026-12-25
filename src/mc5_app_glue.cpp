@@ -70,8 +70,8 @@ static bool ioLiveTime(uint64_t &utcMs, uint8_t &source)
 {
     uint32_t setS = 0;
     const bool clockSet = cetNowUtc(&setS);
-    const int rk = bNTPDateTimeValid ? (int)TR_NTP : (posinfo_fix ? (int)TR_GPS : (int)TR_NONE);
-    if (!cetRestampAllowed(rk, posinfo_fix, clockSet) || !liveUtcMs(rk, &utcMs))
+    const int rk = bNTPDateTimeValid ? (int)TR_NTP : (gpsFixHasTime() ? (int)TR_GPS : (int)TR_NONE);
+    if (!cetRestampAllowed(rk, gpsFixHasTime(), clockSet) || !liveUtcMs(rk, &utcMs))
         return false;
     source = rk == (int)TR_NTP ? (uint8_t)MC5_TIME_NTP : (uint8_t)MC5_TIME_GPS;
     return true;

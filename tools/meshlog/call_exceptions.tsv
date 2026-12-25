@@ -748,3 +748,12 @@ src/nrf52/nrf52_ble.cpp	wording	ble.state to=off why=user	new event (POWER-SAVE-
 src/nrf52/nrf52_ble.cpp	wording	ble.state enabled=0 why=boot	new event (POWER-SAVE-01): --ble off within the boot window
 src/esp32/esp32_main.cpp	row	L0391	gone: the stack always starts at boot (POWER-SAVE-01)
 src/esp32/esp32_main.cpp	row	L0506	gone: one place stops the stack now (POWER-SAVE-01)
+src/phone_gw.cpp	wording	gw.fail why=phone_split len=%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.fail why=phone_no_memory	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=close session=%u reason=%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.fail why=phone_server	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=open session=%u host=%s:%u	new line, no old line said this (RM-PORT-01, #1451)
+src/phone_gw.cpp	wording	gw.state way=phone op=state code=%u ip=%u.%u.%u.%u	new line, no old line said this (RM-PORT-01, #1451)
+src/udp_frame.cpp	wording	gw.fail why=phone_conf len=%d	new line, no old line said this (RM-PORT-01, #1451)
+src/gps_functions.cpp	wording	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, no old line said this (RM-PORT-01, #1451)
+src/gps_functions.cpp	gate	gps.reject why=date date=%04d.%02d.%02d pos=used	new line, once per boot and always written: the user has to see why the clock does not come from the GPS (#1451)
