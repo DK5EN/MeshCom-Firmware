@@ -19,6 +19,7 @@ Open-source MeshCom Firmware. We contribute via PRs against the **upstream DEV b
 - Sync upstream by cherry-pick; never merge fork history into upstream.
 - Fork debug code goes into the instrumentation files (`src/instrument.*`, `src/test_inject.*`, `src/t-deck/tdeck_debug.*`) with one-line hooks in the regular sources.
 - After icssw-org squash-merges a PR of ours, **merge** `upstream/dev` (not rebase) to re-sync.
+- License: the fork is GPL-3.0 (`LICENSE`), MeshCom itself MIT (`LICENSE-MIT`); parts by others in `THIRD-PARTY-LICENSES.md`. An upstream PR never carries these files or the README license section, and only code DK5EN may give away under MIT. On an upstream sync keep our `LICENSE`. A new library gets a row in the list.
 - All PRs target upstream `dev`, with the description in German. DK5EN never merges upstream himself; the maintainers review and merge.
 
 ## Releases
