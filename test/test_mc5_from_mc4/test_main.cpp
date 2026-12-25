@@ -150,6 +150,34 @@ static void test_golden_pairs(void)
     }
 }
 
+// MC5-ROUTE-02: what mc5_route.cpp storeDelivery() looks at in the copy of a store node delivery (glueDeliver(): max_hop 0, path
+// "sender,store node", the counter of the sender in the id and as "{NNN").
+static void test_store_node_delivery_keeps_hop_0_and_one_relay(void)
+{
+    const uint32_t id = (5000000u << 10) | 303;
+    const char *body = "DK5EN-92,DK5EN-1>DK5EN-14:hello{303";
+    Bytes m = {':', (uint8_t)id, (uint8_t)(id >> 8), (uint8_t)(id >> 16), (uint8_t)(id >> 24), 0};
+    m.insert(m.end(), body, body + strlen(body) + 1);
+    m.push_back(43), m.push_back(0x88);
+    unsigned fcs = 0;
+    for (uint8_t b : m)
+        fcs += b;
+    for (uint8_t b : {(uint8_t)(fcs >> 8), (uint8_t)fcs, (uint8_t)41, (uint8_t)43, (uint8_t)'a', (uint8_t)0x7E})
+        m.push_back(b);
+    uint8_t out[256];
+    const int n = mc5FromMc4(m.data(), m.size(), true, out, sizeof out);
+    TEST_ASSERT_TRUE_MESSAGE(n > 0, mc5SkipName(n));
+    Mc5Frame f;
+    TEST_ASSERT_EQUAL_INT(0, mc5Decode(out, (size_t)n, f));
+    TEST_ASSERT_EQUAL_UINT8(MC5_TEXT, f.type);
+    TEST_ASSERT_EQUAL_STRING("DK5EN", f.call);
+    TEST_ASSERT_EQUAL_UINT8(92, f.ssid);
+    TEST_ASSERT_EQUAL_UINT8(0, f.hop);
+    TEST_ASSERT_EQUAL_UINT8(1, f.relayCount);
+    TEST_ASSERT_FALSE(f.targeted);
+    TEST_ASSERT_TRUE(f.ackRequest);
+}
+
 static void test_names_and_codes(void)
 {
     TEST_ASSERT_EQUAL_STRING("?", mc5SkipName(0));
@@ -769,6 +797,7 @@ int main(int, char **)
 {
     UNITY_BEGIN();
     RUN_TEST(test_golden_pairs);
+    RUN_TEST(test_store_node_delivery_keeps_hop_0_and_one_relay);
     RUN_TEST(test_names_and_codes);
     RUN_TEST(test_truncation_every_length);
     RUN_TEST(test_mutated_frames);

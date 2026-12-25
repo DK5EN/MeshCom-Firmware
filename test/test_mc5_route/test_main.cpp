@@ -477,6 +477,61 @@ static void test_own_ack_is_targeted_only_for_a_targeted_message(void)
     TEST_ASSERT_FALSE(ack4.f.targeted);
 }
 
+// MC5-ROUTE-02: a store node delivers with the call and the counter of the sender, hop 0 and itself as the only relay. That is not the way
+// from the sender: no path ACK names it, and it is not handed to the sender as its way back.
+static void test_store_node_delivery_teaches_no_path(void)
+{
+    uint8_t body[MC5_TEXT_MAX];
+    St t;
+    Fr d, ack;
+    fill(d, MC5_TEXT, PA, OWN, 0x50009, Hs{77}, 0, false);
+    TEST_ASSERT_EQUAL_INT(MC5_RR_NORMAL, t.rx(d));   // display and ACK as always
+    fill(ack, MC5_TEXT_ACK, OWN, PA, 0x40001, Hs{}, 7, false, Hs(), 9);
+    TEST_ASSERT_FALSE(t.copy(ack, body));   // plain flooded ACK
+    TEST_ASSERT_EQUAL_UINT8(MC5_TEXT_ACK, ack.f.type);
+    // the same delivery again, back over the server and a gateway (hop count and path start anew, seen on the bench): teaches nothing either
+    Fr g, ackg;
+    fill(g, MC5_TEXT, PA, OWN, 0x50009, Hs{98}, 4, false);
+    t.rx(g, true, true);
+    fill(ackg, MC5_TEXT_ACK, OWN, PA, 0x40002, Hs{}, 7, false, Hs(), 9);
+    TEST_ASSERT_FALSE(t.copy(ackg, body));
+    // the way of the sender's own frame stays, also when the delivery of the same message comes after it
+    St u;
+    Fr m, d2, ack2;
+    fill(m, MC5_TEXT, PA, OWN, 0x20009, Hs{1, 2}, 3, false);
+    u.rx(m);
+    fill(d2, MC5_TEXT, PA, OWN, 0x50009, Hs{77}, 0, false);
+    u.rx(d2);
+    fill(ack2, MC5_TEXT_ACK, OWN, PA, 0x40001, Hs{}, 7, false, Hs(), 9);
+    TEST_ASSERT_TRUE(u.copy(ack2, body));
+    Mc5PathAck pa;
+    TEST_ASSERT_EQUAL_INT(0, mc5T16Decode(ack2.f.text, ack2.f.textLen, pa));
+    TEST_ASSERT_EQUAL_UINT8(2, pa.path.count);
+    TEST_ASSERT_EQUAL_UINT16(1, pa.path.hash[0]);
+    // an own message over a known path: no way back (type 17) that names the store node
+    St w;
+    Fr d3, x;
+    fill(d3, MC5_TEXT, PA, OWN, 0x5000A, Hs{77}, 0, false);
+    learnPath(w, PA, Hs{5, 6}, Hs{8, 9});
+    w.rx(d3);
+    TEST_ASSERT_EQUAL_UINT8(MC5_T_TEXT_PATH, sendOwn(w, 0x20030, x, body));
+    Mc5TextPath tp;
+    TEST_ASSERT_EQUAL_INT(0, mc5T17Decode(x.f.text, x.f.textLen, tp));
+    TEST_ASSERT_EQUAL_UINT8(2, tp.back.count);
+    TEST_ASSERT_EQUAL_UINT16(8, tp.back.hash[0]);
+    // not a delivery: hops left, two relays, heard directly, or targeted (hop 0 is the normal end of a path)
+    const struct { Hs rel; uint8_t hop; bool tg; } no[] = {{Hs{77}, 1, false}, {Hs{77, 78}, 0, false}, {Hs{}, 0, false}, {Hs{77}, 0, true}};
+    for (const auto &n : no)
+    {
+        St v;
+        Fr f;
+        fill(f, MC5_TEXT, PA, OWN, 0x20009, n.rel, n.hop, n.tg);
+        v.rx(f);
+        TEST_ASSERT_NOT_NULL(peerOf(v.s, PA));
+        TEST_ASSERT_EQUAL_UINT16(9, peerOf(v.s, PA)->fromNo);
+    }
+}
+
 // Item 5: the server flag does not stop learning (every gateway sets it when it relays); the track flag does.
 static void test_server_flag_teaches_and_track_flag_does_not(void)
 {
@@ -2336,6 +2391,7 @@ int main(int, char **)
     RUN_TEST(test_life_of_48_hours_is_refreshed_by_an_ack);
     RUN_TEST(test_empty_path_is_a_valid_neighbour);
     RUN_TEST(test_own_ack_is_targeted_only_for_a_targeted_message);
+    RUN_TEST(test_store_node_delivery_teaches_no_path);
     RUN_TEST(test_server_flag_teaches_and_track_flag_does_not);
     RUN_TEST(test_17_peers_longest_unused_goes);
     RUN_TEST(test_targeted_turn_rule);

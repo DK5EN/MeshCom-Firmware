@@ -62,6 +62,9 @@ direction now uses a path that a frame has really travelled in that direction. N
   On a repeat B also forgets its path to A, because its ACK may not have arrived.
 - **How often A adds the return path:** until an ACK from B arrives targeted. If B has restarted and floods a path ACK again, A adds it again.
   If it does not fit into the frame, the message goes without it.
+- **Store node:** its delivery carries the call and the counter of the sender, hop 0 and the store node as the only relay. B learns nothing from
+  it (MC5-ROUTE-02), or its path ACK would name the store node as the way from A. A sender with `--maxhop 1` looks the same after one relay; its
+  messages flood.
 - **Why not in a frame of its own:** it would have no MeshCom 4 twin (rule 7). Inside the next message it has one and costs no extra frame.
 - A path ACK whose id is already known is still read for its path, because a plain ACK copy built by a relay may arrive first.
 - An empty path is valid: direct neighbour, no relay transmits.

@@ -302,6 +302,10 @@ void learnAck(Mc5RouteState &s, const Mc5Frame &f, const Info &i, uint16_t me, u
     q->flags &= ~F_BACK;
 }
 
+// The delivery of a store node (msgstore_glue.cpp glueDeliver()): call and counter of the sender, sent with hop 0 and the store node as the
+// only relay. A frame of a sender with --maxhop 1 looks the same after one relay; its ACK then floods without a path.
+bool storeDelivery(const Mc5Frame &f) { return f.type == MC5_TEXT && !f.targeted && f.hop == 0 && f.relayCount == 1; }
+
 // A message (0 or 17) for this node: its path back, and with type 17 the path to the sender.
 void learnMsg(Mc5RouteState &s, const Mc5Frame &f, const Info &i, uint16_t me, uint32_t now)
 {
@@ -314,6 +318,8 @@ void learnMsg(Mc5RouteState &s, const Mc5Frame &f, const Info &i, uint16_t me, u
     if ((q->flags & F_LAST) && q->lastId == f.id)   // the first copy of an id counts
         return;
     q->flags |= F_LAST, q->lastId = f.id;
+    if (storeDelivery(f))   // MC5-ROUTE-02: not the way the sender's frames take. Its id is noted: a copy can come back over a gateway
+        return;
     learnFrom(*q, f, (uint16_t)(f.id & 0x3FF), me);
     if (f.type == MC5_T_TEXT_PATH)
         learnTo(s, *q, i.path, me, now);

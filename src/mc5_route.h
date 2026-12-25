@@ -66,6 +66,7 @@ bool mc5RouteHandles(const Mc5Frame &f);
 // - Own frame (sender = own): SILENT when targeted, else NORMAL, nothing stored.
 // - The server flag does not stop learning: every gateway sets it when it relays ("uploaded already"). A path that only existed over the
 //   server fails twice and is paused. From a station with the track flag nothing is learned.
+// - The delivery of a store node (flooded, hop 0, one relay) teaches nothing: its only relay is the store node, not the way of the sender.
 // - Flooded and known: no carry entry, the MeshCom 4 relay drops it as a duplicate.
 // - Targeted, this node's turn: FORWARD, recorded as forwarded at once, also when a flooded copy of the id was heard before and not relayed.
 //   While a flooded relay of the same id waits for its copy: SILENT, that one goes out.
