@@ -31,6 +31,8 @@
 #include <time.h>
 #include <nrf52_functions.h>
 #include <nrf52_radio.h>
+#include "mc5_radio.h"     // MC5-PIGGY-01: MeshCom 5 copy after every MeshCom 4 frame (MC5_ENABLED, RAK4631)
+#include "mc5_app_glue.h"  // MC5-APP-01 wave 3: mc5AppBoot(), PHONE_OUT_PENDING(), PHONE_PACE_MS() (the old expressions without MC5_RADIO)
 #include "lora_syncword.h"     // one-byte -> SX126x two-byte sync word
 #include <settings_sanitize.h> // #1132: resolve_tx_power sentinel normalization
 #include <extudp_functions.h>
@@ -347,6 +349,36 @@ unsigned long cad_start_time = 0;
 // Both are written under the same critical sections as the flags above.
 volatile uint32_t g_cad_done_us = 0;
 bool cad_recheck_used = false;
+#if MC5_NRF
+// MC5-PIGGY-01: listening for 5 scans twice before a send, MeshCom 4 then MeshCom 5 (order and why: mc5_seq.h). Profile of the scan
+// running or just finished; written in the loop task only.
+static uint8_t s_cadProf = MC5_SCAN_FIRST;
+static inline void mc5NrfCadProfile(uint8_t prof)
+{
+    if(mc5Listen5())
+        mc5NrfScanProfile(prof);
+    else
+        mc5NrfEnterMc4();   // the scan and the send behind it are MeshCom 4
+}
+
+// MC5-APP-01 wave 3: the CAD cycle that runs (or starts now) is for an own frame of types 16 to 31 (mc5_app.h): the chip stays in the
+// MeshCom 5 profile, one scan, then mc5NrfAppSend() instead of doTX(). Decided when a cycle starts, kept until it ends; a normal message
+// that arrives meanwhile waits for the end of our send. Loop task only.
+static bool s_appCycle = false;
+static bool mc5NrfAppCycle(void)
+{
+    if(cad_in_progress || cad_done_flag)
+        return s_appCycle;
+    s_appCycle = false;
+    if(!mc5AppWants())
+        return false;
+    const Mc5AppGate g = mc5AppGateNow(is_receiving);
+    if(g == MC5AG_TX_OFF)
+        mc5AppTxOff();
+    s_appCycle = (g == MC5AG_GO);
+    return s_appCycle;
+}
+#endif
 
 bool g_meshcom_initialized;
 bool init_flash_done=false;
@@ -520,6 +552,7 @@ void blinkLED2();                                    // blink RED
 #include "settings_flags.h"
 #include "loop_beacons.h"   // position beacon, HEY and ping of the loop
 #include "reboot_defer.h"   // rebootDeferService(): deferred reboot of the config import (B9)
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 #include "tx_status_page.h"
 
 
@@ -757,6 +790,9 @@ void nrf52setup()
     snprintf(meshcom_settings.node_fwversion, sizeof(meshcom_settings.node_fwversion), "%-4.4s%-1.1s", SOURCE_VERSION, SOURCE_VERSION_SUB);
     gwRegBoot();
 
+#if MC5_RADIO
+    mc5AppBoot();       // MC5-APP-01 wave 3: after the settings are loaded
+#endif
 
 #if defined(ENABLE_MSGSTORE)
     // S3: store node -- glue first (installs the MsgStoreEnv), then the persisted
@@ -1375,11 +1411,20 @@ void nrf52setup()
 // OnRxDone runs in the LORA task.
 static void nrf52LoraTxStep(void)
 {
+    #if MC5_NRF
+    // MC5-PIGGY-01: while the MeshCom 5 phase runs nothing else may touch the chip (no TX gate, no receive restart)
+    if(mc5NrfService())
+        return;
+    #endif
 
     if(iReceiveTimeOutTime > 0)
     {
         INSTR_SECTION("lora_rx_timeout");
+        #if MC5_RADIO
+        const unsigned long csma_wait = mc5AppWaitNow(iReceiveTimeOutTime, is_receiving);   // MC5-APP-01: the hold of an own frame of types 16 to 31, else (also while a reception runs) csma_timeout
+        #else
         const unsigned long csma_wait = csma_timeout;
+        #endif
         if((uint32_t)(millis() - iReceiveTimeOutTime) >= (uint32_t)csma_wait)
         {
             if(bLORADEBUG)
@@ -1440,7 +1485,12 @@ static void nrf52LoraTxStep(void)
         // CAD is async over several passes; the sendable slot may vanish in
         // between, e.g. TTL sweep or ACK): otherwise a stale "channel free"
         // result would be reused for the next frame without a fresh CAD.
-        if (getNextTxSlot() >= 0 || cad_in_progress || cad_done_flag)
+        #if MC5_NRF
+        const bool mc5AppGo = mc5NrfAppCycle();     // MC5-APP-01: an own frame of types 16 to 31 may go (normal messages first, mc5AppGate)
+        #else
+        constexpr bool mc5AppGo = false;
+        #endif
+        if (mc5AppGo || getNextTxSlot() >= 0 || cad_in_progress || cad_done_flag)
         {
             // RACE-05 fix: snapshot CAD flags under critical section,
             // then act on snapshot values outside the lock
@@ -1471,6 +1521,10 @@ static void nrf52LoraTxStep(void)
                 cad_start_time = millis();
                 taskEXIT_CRITICAL();
                 taskENTER_CRITICAL();
+                #if MC5_NRF
+                s_cadProf = s_appCycle ? MC5_SCAN_LAST : MC5_SCAN_FIRST;   // MC5-PIGGY-01: the first scan is MeshCom 4, also when listening for 5; an own frame: the MeshCom 5 scan only
+                mc5NrfCadProfile(s_cadProf);
+                #endif
                 Radio.Standby();
                 Radio.StartCad();
 #if INSTRUMENT_ENABLED
@@ -1495,6 +1549,31 @@ static void nrf52LoraTxStep(void)
                 // gap (radio in standby, nothing listens): run one fresh CAD and decide on that.
                 // A busy fresh result takes the existing double-check/back-off path.
                 uint32_t _cad_age_us = csmaCadResultAgeUs(g_cad_done_us, micros());
+                #if MC5_NRF
+                if(bLORADEBUG && mc5Listen5())
+                    mlog('D', "radio.cad res=profile prof=%u", (unsigned)s_cadProf);
+                if(!_cad_cb && mc5Listen5() && mc5ScanNext(s_cadProf, false) == MC5SN_SCAN_5)
+                {
+                    // MC5-PIGGY-01: MeshCom 4 scan free, now the MeshCom 5 scan (the last one before the send); a fresh scan has its own recheck
+                    taskENTER_CRITICAL();
+                    s_cadProf = MC5_SCAN_LAST;
+                    cad_recheck_used = false;
+                    cad_in_progress = true;
+                    cad_done_flag = false;
+                    cad_start_time = millis();
+                    taskEXIT_CRITICAL();
+                    taskENTER_CRITICAL();
+                    mc5NrfCadProfile(s_cadProf);
+                    Radio.Standby();
+                    Radio.StartCad();
+#if INSTRUMENT_ENABLED
+                    g_csma04_cad_t0 = micros();   // CSMA-04 fork-only
+#endif
+                    taskEXIT_CRITICAL();
+                    g_rxs.noteAction(RXS_BY_CAD, millis());
+                }
+                else
+                #endif
                 if(!_cad_cb && csmaCadFreeNeedsRecheck(_cad_age_us, cad_recheck_used))
                 {
                     if(bLORADEBUG)
@@ -1506,6 +1585,9 @@ static void nrf52LoraTxStep(void)
                     cad_start_time = millis();
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
+                    #if MC5_NRF
+                    mc5NrfCadProfile(s_cadProf);    // MC5-PIGGY-01: the same scan again (listening for 5: the MeshCom 5 one)
+                    #endif
                     Radio.Standby();
                     Radio.StartCad();
 #if INSTRUMENT_ENABLED
@@ -1534,12 +1616,31 @@ static void nrf52LoraTxStep(void)
 
                     tx_cad_attempt = cad_attempt; // honest cad= in the TX log (csma_reset zeroes it)
                     csma_reset();
+                    #if MC5_NRF
+                    if(!s_appCycle)
+                    {
+                        taskENTER_CRITICAL();
+                        mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 5, the MeshCom 5 scan was the last: the send is MeshCom 4 (no-op otherwise)
+                        taskEXIT_CRITICAL();
+                    }
+                    #endif
                     bool _tx_ok;
+                    #if MC5_NRF
+                    if(s_appCycle)
+                    {
+                        mc5AppScanFree();
+                        _tx_ok = mc5NrfAppSend();   // MC5-APP-01: the chip is in the MeshCom 5 profile, no profile switch, not doTX()
+                    }
+                    else
+                    #endif
                     { INSTR_SECTION("lora_tx"); _tx_ok = doTX(); }
                     if(_tx_ok)
                     {
                         g_rxs.noteAction(RXS_BY_TX, millis());
                         ch_util_tx_start = millis();
+                        #if MC5_NRF
+                        mc5NrfConvert();    // MC5-PIGGY-01: the copy is made while the frame is on air (shallow stack: not inside doTX())
+                        #endif
                         if(bLORADEBUG)
                         {
                             // BP-02: qlen ist txRingDepth() (belegte Slots), nicht der
@@ -1560,7 +1661,11 @@ static void nrf52LoraTxStep(void)
                         iReceiveTimeOutTime = millis();
                     }
                 }
+                #if MC5_NRF
+                else if(!_cad_dc && !mc5Listen5())      // listening for 5: a detection is busy at once (mc5_seq.h: why)
+                #else
                 else if(!_cad_dc)
+                #endif
                 {
                     // First scan busy — double-check
                     if(bLORADEBUG)
@@ -1573,6 +1678,9 @@ static void nrf52LoraTxStep(void)
                     cad_start_time = millis();
                     taskEXIT_CRITICAL();
                     taskENTER_CRITICAL();
+                    #if MC5_NRF
+                    mc5NrfEnterMc4();   // MC5-PIGGY-01: listening for 4 only (listening for 5 never double-checks): MeshCom 4
+                    #endif
                     Radio.Standby();
                     Radio.StartCad();
 #if INSTRUMENT_ENABLED
@@ -1584,7 +1692,15 @@ static void nrf52LoraTxStep(void)
                 else
                 {
                     // Double-check confirmed busy — backoff
+                    #if MC5_NRF
+                    if(s_appCycle)
+                        mc5AppScanBusy();       // MC5-APP-01: busy for too long: the frame goes back to its queue. cad_attempt and csma_timeout belong to the normal messages
+                    else
+                    #endif
                     {
+                        #if MC5_NRF
+                        if(!mc5AppWants())
+                        #endif
                         cad_attempt++;
                         csma_timeout = csma_compute_timeout_nofloor(cad_attempt); // CAD_BUSY: no age floor
                     }
@@ -2041,6 +2157,10 @@ void nrf52loop()
         }
     }
 
+    #if MC5_RADIO
+    mc5AppStep((uint32_t)millis());   // MC5-APP-01 wave 3: the MeshCom 5 functions for the apps, once per pass, before the TX gate sees what they queued
+    mc5AppRadioTick();
+    #endif
     nrf52LoraTxStep();
 
     #if defined(ENABLE_GPS)
@@ -2127,7 +2247,7 @@ void nrf52loop()
             // BP-01: tag the origin so the back-pressure notice goes back to
             // the phone that just typed, and never over the air.
             setMsgOrigin(ORIGIN_BLE);
-            (void)sendMessage(textbuff_phone, txt_msg_len_phone);
+            (void)sendLongText(textbuff_phone, txt_msg_len_phone);
             setMsgOrigin(ORIGIN_NONE);
         }
 
@@ -2289,7 +2409,7 @@ void nrf52loop()
                     // Kommando-Ring leer: naechste Portion der MHeard-Liste nachlegen
                     mhPhoneListStep();
                 }
-                else if (!bf_empty(&phoneRing) || phoneGwOutPending())
+                else if (PHONE_OUT_PENDING() || phoneGwOutPending())
                 {
                     sendToPhone();
                 }
@@ -2757,6 +2877,12 @@ void nrf52loop()
         bool _dl_df = cad_done_flag;
         taskEXIT_CRITICAL();
         unsigned long _dl_ms = csmaLoopDelayMs(_dl_ip, _dl_df);
+        #if MC5_NRF
+        // MC5-PIGGY-01: from the MeshCom 4 send to the end of its copy poll fast. The normal 100 ms would start the copy up to
+        // 100 ms after the send, and the receiver as late after the copy.
+        if(g_mc5NrfState != MC5N_IDLE && _dl_ms > 5UL)
+            _dl_ms = 5UL;
+        #endif
         // The loop body is cheap (measured: ~0 ms), so this delay IS the loop period. With the button
         // enabled, sleep in steps of at most 10 ms and poll it: OneButton needs two equal reads 50 ms
         // apart, so one 100 ms sleep loses short clicks (upstream #1265). Without it keep the one long

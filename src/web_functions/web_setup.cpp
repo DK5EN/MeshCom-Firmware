@@ -30,6 +30,7 @@ This file contains all web-based setup functions
 #include "ipv4_check.h"  // CMD-06: the four address fields
 #include "web_int_clamp.h" // POS-CFG-01 w5: webIntMatches (postime/ptime: a value the setter clamped is OK)
 #include "lowpower_profile.h" // MC_LP_SUPPORTED (the "lowpower" row)
+#include "mc5_radio.h" // MC5-PIGGY-01: the "listen" row (MC5_ENABLED builds)
 #include "gpio_control.h" // GPIO-01 Part B: gpioCtlCommand (ESP32 only)
 #include <string>
 #if defined(ESP32)
@@ -145,6 +146,9 @@ static constexpr WsParam wsParams[] = {
     WSP_INT   ("mtu", "mtu", meshcom_settings.node_ethmtu),
     // CS-02: hop limit for text messages, through commandAction() like everything else here (HL-01/HL-03)
     WSP_INT   ("maxhop", "maxhop", meshcom_settings.max_hop_text),
+    #if MC5_RADIO
+    WSP_INT   ("listen", "listen", g_mc5.listen),   // MC5-PIGGY-01: 4 or 5, RAM only
+    #endif
     WSP_FLOAT ("utcoffset", "utcoff", 1, meshcom_settings.node_utcoff),
     WSP_FLOAT ("maxv", "maxv", 3, meshcom_settings.node_maxv),
     WSP_ONOFF ("volt", "volt", bDisplayVolt),

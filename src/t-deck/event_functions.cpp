@@ -44,6 +44,7 @@ extern TFT_eSPI tft;
 
 #include <gps_functions.h>
 
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 #ifdef GPS_L76K
 #include "gps_l76k.h"
 #endif 

@@ -81,6 +81,31 @@ NbrMask  ringAlone[MAX_RING] = {};
 uint8_t  ringKind[MAX_RING]  = {0};
 bool     ringRxRelay[MAX_RING] = {false};   // RELAY-ORDER-01 W2
 
+// MC5-FORMAT-01: EMCOM rank (emcom_rank.h). Order and eviction use the order key, the back-off uses the
+// timing class; ringPriority[] stays the class for counters, TTL and displays.
+#if EMCOM_RANK_ENABLED
+uint8_t ringRank[MAX_RING] = {0};
+static EmcomTable s_emcomTable;
+#endif
+
+uint8_t txRingTimingPrio(int slot)
+{
+    return emcomTimingPrio(EMCOM_RANK_ENABLED, txRingRank(slot), ringPriority[slot]);
+}
+
+// Order key of a queued slot (smaller = sent first, evicted last).
+static uint8_t slotOrderKey(int slot)
+{
+    const uint8_t prio = ringPriority[slot];
+#if EMCOM_RANK_ENABLED
+    const bool isAck = prio == MSG_PRIO_CRITICAL && ringBuffer[slot][1] != RING_STATUS_EXT_PENDING &&
+                       txRingFrameIsAck(ringBuffer[slot] + 2, ringBuffer[slot][0]);
+    return emcomOrderKey(true, ringRank[slot], prio, isAck);
+#else
+    return prio;
+#endif
+}
+
 // RELAY-ORDER-01: default penalty source; the radio glue overrides it (strong definition).
 __attribute__((weak)) uint32_t relayNoiseCurrentPenaltyMs(void) { return 0; }
 
@@ -253,7 +278,7 @@ int getNextTxSlot(void)
         if(ringBuffer[pos][0] > 0 &&
            (ringBuffer[pos][1] == RING_STATUS_READY || ringBuffer[pos][1] == RING_STATUS_DONE))
         {
-            uint8_t prio = ringPriority[pos];
+            uint8_t prio = slotOrderKey(pos);
             if(txringInCaseBHold(pos, now_ms))
             {
                 if(prio < best_held_prio ||
@@ -437,7 +462,7 @@ unsigned long txringCaseBackoffSlot(int slot, int attempt, uint32_t now_ms)
     uint32_t waited = (uint32_t)(now_ms - ringEnqueueTime[slot]); // F8-Stil, rollover-sicher
 
     unsigned long base_b;
-    switch(ringPriority[slot]) {
+    switch(txRingTimingPrio(slot)) {   // MC5-FORMAT-01: a relayed EMCOM text is timed as class 2
         case MSG_PRIO_CRITICAL:   base_b = CSMA_PRIO_BASE_1; break;
         case MSG_PRIO_HIGH:       base_b = CSMA_PRIO_BASE_2; break;
         case MSG_PRIO_NORMAL:     base_b = CSMA_PRIO_BASE_3; break;
@@ -1002,6 +1027,29 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
     // KISS-RATE-01 W2: a KISS-injected frame gets the KISS class, except an ACK (stays prio 1)
     if(txRingSourceIsKiss(source) && !txRingFrameIsAck(frame, len))
         prio = MSG_PRIO_KISS;
+#if EMCOM_RANK_ENABLED
+    // MC5-FORMAT-01: EMCOM rank for a text frame (not KISS, not an ACK), within the per-sender cap.
+    uint8_t rank = EMCOM_RANK_NONE;
+    if(prio != MSG_PRIO_KISS)
+    {
+        EmcomFrameInfo ef;
+        if(emcomParseFrame(frame, len, &ef))
+        {
+            bool capHit = false;
+            const bool ok = emcomCapAdmit(&s_emcomTable, ef.call, ef.callLen, ef.key, (uint32_t)millis(), &capHit);
+            if(ok)
+                rank = ef.marker == LT_MARK_EMCOM_URGENT ? EMCOM_RANK_URGENT : EMCOM_RANK_EMCOM;
+            else if(capHit)
+                mlog('W', "msg.emc_cap why=cap src=%s", ef.call);
+        }
+    }
+    // Eviction only, no send order here: an ACK evicts what it did before (classes 2 and up), never a waiting DM or EMCOM text.
+    const uint8_t newKey = emcomOrderKey(true, rank, prio, false);
+    const uint8_t timingPrio = emcomTimingPrio(true, rank, prio);
+#else
+    const uint8_t newKey = prio;
+    const uint8_t timingPrio = prio;
+#endif
     msgType = frame[0];
     mid = ((uint32_t)frame[4] << 24) | ((uint32_t)frame[3] << 16) |
           ((uint32_t)frame[2] << 8)  |  (uint32_t)frame[1];
@@ -1115,11 +1163,12 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
             uint8_t st = ringBuffer[i][1];
             if(st == RING_STATUS_EXT_PENDING || st == RING_STATUS_INFLIGHT)
                 continue;
-            if(ringPriority[i] > worst_prio ||
-               (ringPriority[i] == worst_prio && worst_slot >= 0 &&
+            const uint8_t key_i = slotOrderKey(i);   // MC5-FORMAT-01: equals ringPriority[i] without EMCOM rank
+            if(key_i > worst_prio ||
+               (key_i == worst_prio && worst_slot >= 0 &&
                 (int32_t)(ringEnqueueTime[i] - ringEnqueueTime[worst_slot]) < 0))
             {
-                worst_prio = ringPriority[i];
+                worst_prio = key_i;
                 worst_slot = i;
             }
         }
@@ -1127,7 +1176,7 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
         // RM-LOSTREPLY-01 (D2): an own RM reply may take the oldest queued ACK
         // when nothing of lower priority can be evicted.
         int victim = -1;
-        if(worst_slot >= 0 && prio < worst_prio)
+        if(worst_slot >= 0 && newKey < worst_prio)
             victim = worst_slot;
         else if(evictAck && prio == MSG_PRIO_CRITICAL)
             victim = oldestQueuedAckSlot();
@@ -1188,6 +1237,9 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
 
         // Assign priority and enqueue timestamp
         ringPriority[w] = prio;
+#if EMCOM_RANK_ENABLED
+        ringRank[w] = rank;
+#endif
         ringEnqueueTime[w] = millis();
         // SL-03/SL-06: Herkunft aus dem `source`-Label festhalten, solange es im
         // Scope ist -- die TX-Zeile in doTX() sieht spaeter nur noch den Slot.
@@ -1216,7 +1268,7 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
     {
         // RELAY-ORDER-01 W2: an RF relay keeps its noise penalty on a shortened wait
         uint32_t extra = txRingSourceIsRxRelay(source) ? relayNoiseCurrentPenaltyMs() : 0;
-        csmaRearmOnEnqueue(prio, extra);   // CSMA-01
+        csmaRearmOnEnqueue(timingPrio, extra);   // CSMA-01
     }
 
     if(supKeepNew)
@@ -1251,8 +1303,13 @@ static int addTxRingEntryCore(const uint8_t* frame, uint16_t len,
     // ---- nur noch Debug-Ausgabe ----
     if(bLORADEBUG)
     {
+#if EMCOM_RANK_ENABLED
+        mlog('D', "ring.add slot=%d type=%c status=%02X len=%d msg=%08lX queued=%d size=%d prio=%d rank=%d timing_prio=%d src=%s",
+             w, msgType, store_status, (int)len, (unsigned long)mid, queued, (int)MAX_RING, (int)prio, (int)rank, (int)timingPrio, source);
+#else
         mlog('D', "ring.add slot=%d type=%c status=%02X len=%d msg=%08lX queued=%d size=%d prio=%d src=%s",
              w, msgType, store_status, (int)len, (unsigned long)mid, queued, (int)MAX_RING, (int)prio, source);
+#endif
 
         if(supSlot >= 0)
             mlog('W', "ring.drop why=supersede slot=%d prio=%d old_msg=%08lX new_msg=%08lX",
@@ -1349,7 +1406,7 @@ bool txRingRearmRetry(int slot, const uint8_t *frame, uint16_t len, uint8_t expe
     // CSMA-05: the slot is READY again, like a fresh enqueue. After an idle re-anchor the wait is
     // the ceiling (armed prio 0xFF); pull it down to this entry's class (shorten-only).
     if(ok)
-        csmaRearmOnEnqueue(ringPriority[slot], ringRxRelay[slot] ? relayNoiseCurrentPenaltyMs() : 0);
+        csmaRearmOnEnqueue(txRingTimingPrio(slot), ringRxRelay[slot] ? relayNoiseCurrentPenaltyMs() : 0);
 
     if(ok)
     {

@@ -5,6 +5,7 @@
 #include "gps_functions.h"   // nodeAltNow()
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
+#include "mc5_radio.h"   // MC5-PIGGY-01: counters and last frames (MC5_ENABLED builds)
 #include "pos_precision.h"   // WEB-UI-02 D2: precision name and rounding
 #include "pos_values.h"   // POSFRAME-BUILDER: posValsToKw
 #include "aprs_is_format.h"   // MCFW-WX1: aprsIsWxCall (the WX call as the reports use it)
@@ -539,6 +540,7 @@ void sub_page_info()
         blkshow.replace(",", ", ");
         web_client.printf("<tr><td>Blocked callsigns</td><td>%s (dropped %lu)</td></tr>\n", htmlEscape(blkshow).c_str(), (unsigned long)blockListDrops());
     }
+
 
     #if defined(ESP32) && (defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO))
     web_client.print("<tr><td>Persistence</td><td>");

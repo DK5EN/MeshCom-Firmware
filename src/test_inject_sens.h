@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "mc5_extra.h"
 #include "wx_avg.h"
 
 enum TiSensId : uint8_t
@@ -218,4 +219,49 @@ static inline void tiSensPosArgs(const TiSensState *st, float *press, float *hum
     *qnh = tiSensOr(st, TI_QNH, *qnh);
     if(tiSensHas(st, TI_QFE))
         *qfe = (int)lroundf(st->v[TI_QFE]);
+}
+
+// The collection point of the MeshCom 5 further values (mc5AddOwnExtra()): an injected value counts as "sensor enabled and
+// delivered", also a 0. Wind and gust go through the real window code of wx_avg.h (mean of one sample, best of three).
+static inline void tiSensExtra(const TiSensState *st, Mc5ExtraIn *in)
+{
+    if(st->mask == 0)
+        return;
+    if(tiSensHas(st, TI_WIND))
+    {
+        wx_mean_t m;
+        wxMeanReset(&m);
+        wxMeanAdd(&m, st->v[TI_WIND]);
+        in->windOk = wxMeanGet(&m, &in->windKmh);
+    }
+    if(tiSensHas(st, TI_GUST))
+    {
+        wx_gust_t g;
+        wxGustReset(&g);
+        for(int i = 0; i < 3; i++)
+            wxGustAdd(&g, st->v[TI_GUST]);
+        float x = 0.0f;
+        in->gustOk = wxGustGet(&g, &x);
+        in->gustKmh = x;
+    }
+    if(tiSensHas(st, TI_POWER))
+    {
+        in->powerOk = true;
+        in->powerMw = st->v[TI_POWER];
+    }
+    if(tiSensHas(st, TI_SHUNT))
+    {
+        in->shuntOk = true;
+        in->shuntMv = st->v[TI_SHUNT];
+    }
+    if(tiSensHas(st, TI_NTC))
+    {
+        in->ntcOk = true;
+        in->ntcC = st->v[TI_NTC];
+    }
+    if(tiSensHas(st, TI_ANALOG))
+    {
+        in->analogOk = true;
+        in->analogV = st->v[TI_ANALOG];
+    }
 }

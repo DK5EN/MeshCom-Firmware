@@ -3,6 +3,7 @@
 #include "ui_form.h"
 #include "backpressure.h"
 #include "command_functions.h"
+#include "long_text_send.h"
 #include "loop_functions.h"
 #include "loop_functions_extern.h"
 #include "mesh_log.h"
@@ -90,7 +91,7 @@ int uiFormSend(const char *dest, const char *text)
         return BP_SEND_INVALID;
 
     // ":" marks a text: without it a text that starts with "-" would run as a command
-    char msg[200];
+    char msg[LT_SEND_MAX > 160 ? LT_SEND_MAX + 16 : 200];
     if(dest[0] == '\0')
         snprintf(msg, sizeof(msg), ":%.*s", (int)keep, text);
     else
@@ -98,7 +99,7 @@ int uiFormSend(const char *dest, const char *text)
 
     // BP-01: a QRS/QRT/QTA/QRV is shown where received texts appear
     setMsgOrigin(ORIGIN_GUI);
-    const int rc = sendMessage(msg, strlen(msg));
+    const int rc = sendLongText(msg, strlen(msg));
     setMsgOrigin(ORIGIN_NONE);
     return rc;
 }

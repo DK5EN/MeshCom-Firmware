@@ -33,6 +33,9 @@
 #include "test_inject.h"
 #include "hex_digit.h"
 #include <mesh_log.h>
+#if defined(MC5_ENABLED) && MC5_ENABLED
+#include "mc5_codec.h"
+#endif
 
 #if MC_INJECT_HOOKS
 
@@ -469,6 +472,27 @@ bool test_inject_rxdrop(const char *last_hop)
     return injCallEq(gInjRxDrop, last_hop);
 }
 
+#if defined(MC5_ENABLED) && MC5_ENABLED
+// Last hop of a MeshCom 5 frame: flooded the last relay of the list; targeted the relay before the one whose turn it is; none: the sender.
+bool test_inject_mc5_rxdrop(const uint8_t *frame, size_t len)
+{
+    Mc5Frame f;
+    char base[10];
+    uint8_t ssid;
+    if(gInjRxDrop[0] == 0 || !mc5CallParse(gInjRxDrop, base, ssid) || mc5Decode(frame, len, f) != 0)
+        return false;
+    const uint8_t done = !f.targeted ? f.relayCount : f.hop < f.relayCount ? (uint8_t)(f.relayCount - f.hop) : 0;
+    if(done == 0)
+        return f.ssid == ssid && strcmp(f.call, base) == 0;
+    return f.relay[done - 1] == mc5CallHash(base, ssid, 0);
+}
+#else
+bool test_inject_mc5_rxdrop(const uint8_t *, size_t)
+{
+    return false;
+}
+#endif
+
 void test_inject_fakegw_set(const char *call)
 {
     injCopyCall(gInjFakeGw, call);
@@ -526,6 +550,11 @@ float test_inject_sens_or(int id, float real)
 void test_inject_pos_args(float *press, float *hum, float *temp, float *temp2, float *gas, float *co2, int *qfe, float *qnh)
 {
     tiSensPosArgs(&gTiSens, press, hum, temp, temp2, gas, co2, qfe, qnh);
+}
+
+void test_inject_mc5_extra(Mc5ExtraIn *in)
+{
+    tiSensExtra(&gTiSens, in);
 }
 
 #endif // MC_INJECT_SENS

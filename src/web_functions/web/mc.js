@@ -51,11 +51,13 @@ function autorefresh() {if(cpage=='messages')updateMessages();if(cpage=='wx'&&!m
 // bar puts the selected group into #sendcall, and clearing it after every
 // send silently turned the next quick message into a broadcast to '*'
 // (DJ8MEH, 2026-09-11). A DM call sign is still cleared as before.
-function sendMessage() {var xhttp=new XMLHttpRequest();xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage ok")>=0){var sc=document.getElementById("sendcall");if(!/^[0-9]+$/.test(sc.value))sc.value=""; document.getElementById("messagetext").value=""; updateCharsLeft();}else if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage expired")>=0){mcAlert("Not sent","Not sent: this firmware has expired. Please update the firmware.",null,1);}};xhttp.open("GET","/?sendmessage&tocall="+encodeURIComponent(document.getElementById("sendcall").value)+"&message="+encodeURIComponent(document.getElementById("messagetext").value),true);xhttp.send();}
+// MC5-FORMAT-01: the request line of the node is 1023 bytes at most (WEB_HEAD_MAX), so a long text goes as POST /sendmessage with the same "&tocall=..&message=.." in the body; short ones stay GET as before (900 = safe share of the line)
+function sendMessage() {var xhttp=new XMLHttpRequest();xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage ok")>=0){var sc=document.getElementById("sendcall");if(!/^[0-9]+$/.test(sc.value))sc.value=""; document.getElementById("messagetext").value=""; updateCharsLeft();}else if(this.readyState==4 && this.status==200 && this.responseText.indexOf("sendmessage expired")>=0){mcAlert("Not sent","Not sent: this firmware has expired. Please update the firmware.",null,1);}};var tc=encodeURIComponent(document.getElementById("sendcall").value),tx=encodeURIComponent(document.getElementById("messagetext").value),u="/?sendmessage&tocall="+tc+"&message="+tx;if(u.length<=900){xhttp.open("GET",u,true);xhttp.send();}else{xhttp.open("POST","/sendmessage",true);xhttp.setRequestHeader("Content-Type","application/x-www-form-urlencoded");xhttp.send("&tocall="+tc+"&message="+tx);}}
 // counts what is left of the node's 150-byte message limit (send_message() adds ":" or ":{call}").
 // #1173: count UTF-8 bytes, not characters -- "ą" costs 2, an emoji 4 -- and cut an over-long
 // text between characters (for..of walks code points, so no surrogate pair is split).
-var mcEnc=new TextEncoder();function updateCharsLeft() {let maxlength=149;let call=document.getElementById("sendcall").value;if(call.length>0) {maxlength-=mcEnc.encode(call).length+2;}let t=document.getElementById("messagetext");let msglength=mcEnc.encode(t.value).length;if(msglength>maxlength){let out="";msglength=0;for(const ch of t.value){let b=mcEnc.encode(ch).length;if(msglength+b>maxlength)break;out+=ch;msglength+=b;}t.value=out;}document.getElementById("indicator_charsleft").innerHTML=maxlength-msglength;}
+// MC5-FORMAT-01: data-max of the textarea is what the node takes (LT_SEND_MAX bytes with long text, 149 otherwise). Above 149 the text is split by the node: the destination and ":" count as today (data-max = LT_SEND_MAX-1 bytes of text), and the counter says how many messages it will be (mcLT.est)
+var mcEnc=new TextEncoder();function updateCharsLeft() {let t=document.getElementById("messagetext");let mx=(t.getAttribute&&parseInt(t.getAttribute("data-max")))||149;let maxlength=mx;let call=document.getElementById("sendcall").value;if(call.length>0) {maxlength-=mcEnc.encode(call).length+2;}let msglength=mcEnc.encode(t.value).length;if(msglength>maxlength){let out="";msglength=0;for(const ch of t.value){let b=mcEnc.encode(ch).length;if(msglength+b>maxlength)break;out+=ch;msglength+=b;}t.value=out;}document.getElementById("indicator_charsleft").innerHTML=maxlength-msglength;let pe=document.getElementById("indicator_parts");if(pe)pe.textContent=(mx>149&&typeof mcLT!="undefined")?mcLT.note(t.value,call):"";}
 // MC-msg-history: BLEtoPhoneBuff/MAX_RING is only 20 slots and is shared
 // with positions and acks, so a handful of new messages can push an old
 // message out of the node's own ring within minutes. The browser tab
@@ -67,6 +69,8 @@ var mcEnc=new TextEncoder();function updateCharsLeft() {let maxlength=149;let ca
 // deferred (not implemented in this round).
 var mcSeen={};
 var mcHistory=[];
+// mcHv counts changes of mcHistory; mcUnits = mcLT.join(mcHistory) as of mcUv (the joined long texts, rebuilt only after a change)
+var mcHv=0,mcUv=-1,mcUnits=[],mcPaintPanel=null,mcPaintSig='';
 var MC_HIST_MAX=200;
 // MC-msg-tabs: this and the rest of the mcTab* functions live in the
 // scaffold rather than sub_page_messages() because sub-pages are
@@ -92,9 +96,36 @@ var mcReadIds={};
 var mcWm={};
 try{var mcWmStored=localStorage.getItem('mcWm');if(mcWmStored!=null)mcWm=JSON.parse(mcWmStored);}catch(e){}if(typeof mcWm!=='object' || mcWm===null)mcWm={};
 function mcSaveWm(){try{localStorage.setItem('mcWm',JSON.stringify(mcWm));}catch(e){}}
+// MC5-FORMAT-01 long text, receiving side: pure logic (no DOM), loaded by tools/tests/test_webgui_longtext.mjs. Same rules as the header of src/long_text.h
+// parse(): [marker] "(" part "/" total ") " piece, decimal without leading zero, total 2..16, part 1..total, at least one byte of piece; else null (ordinary text)
+// key of a part: sender, destination, total, (counter - (part-1)) mod 1000, counter = low 10 bits of the message id
+// join(list): list = entries {id,src,to,txt,ts,rx,st} oldest first; parts with one key, first part and the others within 15 minutes (ts in seconds), make ONE unit
+// a part number that is already there is a duplicate and ignored; pieces are concatenated with nothing in between, not trimmed; a missing part is named in place
+// est(): about how many messages the node makes of a text (the node cuts at spaces; one budget of 149 bytes per message, prefix 6 bytes, marker repeated): an estimate, not the node's plan
+var mcLT=(function(){
+var WIN=900,R=[0,1,4,3,2];
+function mark(t){if(t.indexOf('[EMCOM!] ')===0)return{m:2,skip:9};if(t.indexOf('[EMCOM] ')===0)return{m:1,skip:8};return{m:0,skip:0};}
+function num(s,p){var c=s.charCodeAt(p);if(!(c>=49&&c<=57))return null;var v=c-48;p++;c=s.charCodeAt(p);if(c>=48&&c<=57){v=v*10+c-48;p++;c=s.charCodeAt(p);if(c>=48&&c<=57)return null;}return{v:v,p:p};}
+function parse(t){var k=mark(t),p=k.skip;if(t.charAt(p)!=='(')return null;var a=num(t,p+1);if(!a||t.charAt(a.p)!=='/')return null;var b=num(t,a.p+1);if(!b||t.charAt(b.p)!==')'||t.charAt(b.p+1)!==' ')return null;var q=b.p+2;if(q>=t.length||b.v<2||b.v>16||a.v<1||a.v>b.v)return null;return{m:k.m,part:a.v,total:b.v,piece:t.substring(q)};}
+function gk(c,part){return (c%1000+1000-((part-1)%1000))%1000;}
+function join(list){var us=[],open={};for(var i=0;i<list.length;i++){var e=list[i],pr=parse(e.txt);
+if(!pr){var k=mark(e.txt),st=k.m>0&&e.txt.length>k.skip;us.push({long:false,e:e,m:st?k.m:0,text:st?e.txt.substring(k.skip):e.txt,members:[e],uniq:[e]});continue;}
+var key=e.src+'\n'+e.to+'\n'+pr.total+'\n'+gk(e.id&1023,pr.part),u=open[key];
+if(u&&Math.abs(e.ts-u.ts0)<=WIN){u.members.push(e);if(u.pieces[pr.part]===undefined){u.pieces[pr.part]=pr.piece;u.uniq.push(e);}if(pr.m>u.m)u.m=pr.m;}
+else{u={long:true,e:e,total:pr.total,pieces:{},members:[e],uniq:[e],m:pr.m,ts0:e.ts};u.pieces[pr.part]=pr.piece;open[key]=u;us.push(u);}}
+for(var j=0;j<us.length;j++){var x=us[j];if(x.long){x.segs=segs(x);x.text=x.segs.map(function(s){return s.s;}).join('');x.got=Object.keys(x.pieces).length;}else x.segs=[{t:'t',s:x.text}];}
+return us;}
+function segs(u){var o=[],i=1;while(i<=u.total){if(u.pieces[i]!==undefined){o.push({t:'t',s:u.pieces[i]});i++;}else{var j=i;while(j+1<=u.total&&u.pieces[j+1]===undefined)j++;o.push({t:'g',s:j>i?'[parts '+i+'-'+j+' missing]':'[part '+i+' missing]'});i=j+1;}}return o;}
+function weakest(u){var w=0,first=true;for(var i=0;i<u.uniq.length;i++){var s=u.uniq[i].st||0;if(s==3)return 3;if(first||R[s]<R[w]){w=s;first=false;}}return w;}
+function bytes(s){return new TextEncoder().encode(s).length;}
+function est(t,call){var b=bytes(t),cap=149-(call?bytes(call)+2:0);if(b<=cap)return 1;var m=mark(t).skip,room=cap-6-m;if(room<4)return 0;return Math.ceil((b-m)/room);}
+function note(t,call){var n=est(t,call);return n>1?', '+n+' messages':'';}
+return{mark:mark,parse:parse,gk:gk,join:join,weakest:weakest,est:est,note:note,WIN:WIN};})();
 function mcTabMatchKey(key,dst){if(key=='all')return true;if(key=='*')return dst=='*';if(key=='dm')return dst!='*' && !/^[0-9]+$/.test(dst);return dst==key;}
 function mcTabMatch(dst){return mcTabMatchKey(mcTabSel,dst);}
-function mcUnreadCount(key){var wm=mcWm[key]||0;var n=0;for(var i=0;i<mcHistory.length;i++){var m=mcHistory[i];if(m.rx && mcTabMatchKey(key,m.dst) && !mcReadIds[m.id] && m.ts>wm)n++;}return n;}
+function mcUnitsGet(){if(mcUv!==mcHv){mcUnits=mcLT.join(mcHistory);mcUv=mcHv;}return mcUnits;}
+// MC5-FORMAT-01: a long text counts once: unread when any of its parts is unread (rx, tab, not read, newer than the watermark)
+function mcUnreadCount(key){var wm=mcWm[key]||0;var n=0;var us=mcUnitsGet();for(var i=0;i<us.length;i++){var u=us[i];if(!u.e.rx||!mcTabMatchKey(key,u.e.dst))continue;for(var k=0;k<u.uniq.length;k++){var m=u.uniq[k];if(m.rx && !mcReadIds[m.id] && m.ts>wm){n++;break;}}}return n;}
 // seeds the watermark of any tab key that has never had one (first visit
 // to this browser, or a group number just added in setup) to the newest
 // ts already known, so first load never shows a wall of unread badges
@@ -113,14 +144,23 @@ document.addEventListener('visibilitychange',function(){if(cpage=='messages')mcA
 function mcHistIndex(id){for(var i=0;i<mcHistory.length;i++){if(mcHistory[i].id==id)return i;}return -1;}
 // a tick is rank-monotone: the server's status ring is shared and churned and drops the tick of an old message, so a ranked-higher tick of the remembered entry survives (rank = index 0,1,4,3,2: heard < held < failed < ACK)
 function mcTickKeep(h,el){if(!el.classList.contains('message-send'))return;var t=document.createElement('template');t.innerHTML=h;var o=t.content.querySelector('.mctick');if(!o)return;var n=el.querySelector('.mctick');var R=[0,1,4,3,2];if(n&&R[n.getAttribute('data-st')]>=R[o.getAttribute('data-st')])return;if(n)n.replaceWith(o);else{var p=el.querySelector('p');if(p)p.insertBefore(o,p.firstChild);}}
-function mcMergeEntry(el){var id=el.getAttribute('data-id');var idx=mcHistIndex(id);if(idx>=0)mcTickKeep(mcHistory[idx].html,el);var html=el.outerHTML;var dst=el.getAttribute('data-dst')||'';var ts=parseInt(el.getAttribute('data-ts'))||0;var rx=el.classList.contains('message-received');if(idx<0){mcHistory.push({id:id,html:html,dst:dst,ts:ts,rx:rx});mcSeen[id]=true;if(mcHistory.length>MC_HIST_MAX){var dropped=mcHistory.shift();delete mcSeen[dropped.id];}}else{mcHistory[idx].html=html;mcHistory[idx].dst=dst;mcHistory[idx].ts=ts;mcHistory[idx].rx=rx;}}
-function mcRemovePlaceholder(panel){var kids=panel.children;for(var i=kids.length-1;i>=0;i--){if(kids[i].tagName=='P')panel.removeChild(kids[i]);}}
+function mcMergeEntry(el){var id=el.getAttribute('data-id');var idx=mcHistIndex(id);if(idx>=0)mcTickKeep(mcHistory[idx].html,el);var html=el.outerHTML;var dst=el.getAttribute('data-dst')||'';var ts=parseInt(el.getAttribute('data-ts'))||0;var rx=el.classList.contains('message-received');var tp=el.querySelector('p.font-normal'),tk=el.querySelector('.mctick');var f={id:id,html:html,dst:dst,ts:ts,rx:rx,src:el.getAttribute('data-src')||'',to:el.getAttribute('data-to')||'',txt:tp?tp.textContent:'',st:tk?(parseInt(tk.getAttribute('data-st'))||0):0,tk:tk?tk.outerHTML:''};mcHv++;if(idx<0){mcHistory.push(f);mcSeen[id]=true;if(mcHistory.length>MC_HIST_MAX){var dropped=mcHistory.shift();delete mcSeen[dropped.id];}}else{mcHistory[idx]=f;}}
+// MC5-FORMAT-01: one entry per joined unit. Text comes from text nodes only (it is from the air: never markup); the badge, the gap text and "N parts" are added here.
+// The tick of a long own text is the weakest of its parts (mcLT.weakest); time and path are those of the first part received
+function mcUnitEl(u){var t=document.createElement('template');t.innerHTML=u.e.html;var el=t.content.firstElementChild;var ps=el.querySelectorAll('p'),tp=ps[ps.length-1],tm=ps[ps.length-2];
+if(u.long||u.m>0){tp.textContent='';if(u.m>0){var b=document.createElement('span');b.className=u.m==2?'mcemcom mcemcom-urgent':'mcemcom';b.textContent=u.m==2?'EMCOM urgent':'EMCOM';tp.appendChild(b);tp.appendChild(document.createTextNode(' '));}
+for(var i=0;i<u.segs.length;i++){var s=u.segs[i];if(s.t=='g'){var g=document.createElement('span');g.className='mcgap';g.textContent=s.s;tp.appendChild(g);}else tp.appendChild(document.createTextNode(s.s));}}
+if(u.long){el.setAttribute('data-parts',u.total);if(tm)tm.appendChild(document.createTextNode(' \u00b7 '+(u.got<u.total?u.got+' of '+u.total:u.total)+' parts'));
+if(el.classList.contains('message-send')){var w=mcLT.weakest(u),old=el.querySelector('.mctick'),nw=null;for(var k=0;k<u.uniq.length;k++){if((u.uniq[k].st||0)==w&&u.uniq[k].tk){var h=document.createElement('template');h.innerHTML=u.uniq[k].tk;nw=h.content.firstElementChild;break;}}
+if(old){if(nw)old.replaceWith(nw);else old.remove();}else if(nw&&ps[0])ps[0].insertBefore(nw,ps[0].firstChild);}}
+return el;}
+function mcPaint(panel){var us=mcUnitsGet(),box=document.createElement('div');for(var i=0;i<us.length;i++)box.appendChild(mcUnitEl(us[i]));var sig=box.innerHTML;if(!(panel===mcPaintPanel&&sig===mcPaintSig)){mcPaintPanel=panel;mcPaintSig=sig;panel.innerHTML=sig.length>0?sig:'<p>No messages available.</p>';}if(typeof mcApplyTab==='function')mcApplyTab();}
 // this function is an ayncronous loader that is used to update the received messages without re-loading the whole page, it will re-call itself after a timeout as long as the message-page is displayed
 // it merges the response into mcHistory/mcSeen instead of overwriting the panel outright, so a message already on screen keeps its DOM position when only its ack mark changed
-function mcProcessMessages(text,panel){var tmpl=document.createElement('template');tmpl.innerHTML=text;var els=tmpl.content.querySelectorAll('.message[data-id]');for(var i=0;i<els.length;i++){var el=els[i];var id=el.getAttribute('data-id');var existed=mcSeen.hasOwnProperty(id);mcMergeEntry(el);if(existed){var old=panel.querySelector('.message[data-id="'+id+'"]');if(old)old.replaceWith(el);}else{panel.appendChild(el);}}mcRemovePlaceholder(panel);if(mcHistory.length==0)panel.innerHTML='<p>No messages available.</p>';if(typeof mcApplyTab==='function')mcApplyTab();}
+function mcProcessMessages(text,panel){var tmpl=document.createElement('template');tmpl.innerHTML=text;var els=tmpl.content.querySelectorAll('.message[data-id]');for(var i=0;i<els.length;i++)mcMergeEntry(els[i]);mcPaint(panel);}
 function updateMessages() {var xhttp=new XMLHttpRequest();xhttp.onreadystatechange=function(){if(this.readyState==4 && this.status==200){var panel=document.getElementById('messages_panel');if(panel!=null)mcProcessMessages(this.responseText,panel);}};setTimeout(function(){xhttp.open('GET','/?getmessages',true);xhttp.send();},1000);}
 // rebuilds #messages_panel from mcHistory when the messages page is (re-)injected by loadPage(); first merges the server-rendered entries already sitting in the panel into mcHistory (same dedupe as mcProcessMessages) so nothing the server just sent is lost, then renders the full remembered history in order
-function mcRenderHistory(){var panel=document.getElementById('messages_panel');if(!panel)return;var els=panel.querySelectorAll('.message[data-id]');for(var i=0;i<els.length;i++){mcMergeEntry(els[i]);}var html='';for(var j=0;j<mcHistory.length;j++){html+=mcHistory[j].html;}panel.innerHTML=html.length>0?html:'<p>No messages available.</p>';if(typeof mcApplyTab==='function')mcApplyTab();}
+function mcRenderHistory(){var panel=document.getElementById('messages_panel');if(!panel)return;var els=panel.querySelectorAll('.message[data-id]');for(var i=0;i<els.length;i++){mcMergeEntry(els[i]);}mcPaintPanel=null;mcPaint(panel);}
 // this function sends a parameter:value request to the backend
 // TRK-01: bei Erfolg (returncode==0, die Seite wird hier NICHT neu geladen) den Warnhinweis
 // "<id>_warn" live ein-/ausblenden -- generisch ueber param, damit kuenftige Switches denselben Mechanismus erben

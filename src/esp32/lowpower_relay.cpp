@@ -49,6 +49,7 @@
 #include "lora_rx_park.h"           // rxParkCount()
 #include "txring_functions.h"       // txRingDepth()
 #include "esp32_sleep.h"            // esp32SleepConsoleDrain()
+#include "mc5_radio.h"              // MC5_RADIO, mc5AppWants()
 
 // Radio state, all defined in esp32_main.cpp (radio block, lines 1245-1265).
 extern std::atomic<bool> receiveFlag;               // radio IRQ fired, packet not read yet
@@ -97,6 +98,9 @@ static void lpFillState(LpState &s, uint32_t now)
     s.rxParked = rxParkCount() > 0;
     s.rxPinHigh = digitalRead(LP_RADIO_RX_IRQ_PIN) == HIGH;
     s.txRingBusy = txRingDepth() > 0
+#if MC5_RADIO
+                   || mc5AppWants()   // MC5-APP-01: a relayed or own frame of types 16 to 31 waits in its own queue, not in the ring
+#endif
         ;
     s.csmaGatePending = iReceiveTimeOutTime == 0 && !bEnableInterruptTransmit;
     s.serialInput = Serial.available() > 0;

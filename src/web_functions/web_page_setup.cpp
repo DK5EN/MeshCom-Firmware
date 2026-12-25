@@ -2,6 +2,7 @@
 #include "settings_sanitize.h"   // txPowerAllowed(), txPowerClamp()
 #include "web_page_common.h"
 #include "gps_functions.h"   // nodeAltNow()
+#include "mc5_radio.h"   // MC5-PIGGY-01: the "Listen for" select (MC5_ENABLED builds)
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
 #include "lowpower_profile.h"   // MC_LP_SUPPORTED (the "Low power" switch)

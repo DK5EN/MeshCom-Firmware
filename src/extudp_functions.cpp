@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include "ext_queue_core.h"
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText(), LT_SEND_MAX
 
 #include <extudp_functions.h>
 #include "command_functions.h"   // commandAction(): register query
@@ -91,7 +92,16 @@ IPAddress apip;
 #endif // !EXT_NO_SOCKET
 #endif // !NATIVE_BUILD
 
-unsigned char incomingExtPacket[UDP_TX_BUF_SIZE];  // buffer for incoming packets
+// MC5-FORMAT-01: a long text arrives as one JSON datagram: LT_SEND_MAX bytes of text plus the keys ("type", "dst", "ref"
+// and the quotes take up to about 120 bytes). Release builds keep the 255 byte buffer.
+#if MC5_ENABLED
+#define EXT_RX_BUF (LT_SEND_MAX + 128)
+#define EXT_MSG_MAX LT_SEND_MAX
+#else
+#define EXT_RX_BUF UDP_TX_BUF_SIZE
+#define EXT_MSG_MAX 150
+#endif
+unsigned char incomingExtPacket[EXT_RX_BUF];  // buffer for incoming packets
 int packetExtSize=0;
 
 // Deferred sendExtern ringbuffer — queued from OnRxDone, flushed in main loop
@@ -593,7 +603,13 @@ void getExtern(unsigned char incoming[], int len)
   // ":{" + Zielpfad + "}" + Nutzlast + NUL. Mit festen Feldbreiten kann GCC
   // das nachrechnen -- und mit den alten 163 Byte widersprach es der
   // Zusicherung unten. Jetzt stimmt die Zusicherung wieder.
+#if MC5_ENABLED
+  // Up to LT_SEND_MAX bytes of text do not fit aprsmsg.msg_payload (255): the frame is built from the JSON values.
+  // BSS, not stack: the nRF52 loop task has 4 KB and sendMessage() runs below this (UDP-01); loop task only.
+  static char val[2 + 9 + 1 + LT_SEND_MAX + 1];
+#else
   char val[2 + MC_PATH_LEN + 1 + MC_PAYLOAD_LEN + 1] = {0};
+#endif
   struct aprsMessage aprsmsg;
 
   // Decode
@@ -665,7 +681,7 @@ void getExtern(unsigned char incoming[], int len)
     mlog('W', "ext.fail why=nul");
     return;
   }
-  if(strlen(dst) < 1 || strlen(dst) > 9 || strlen(msg) < 1 || strlen(msg) > 150) {
+  if(strlen(dst) < 1 || strlen(dst) > 9 || strlen(msg) < 1 || strlen(msg) > EXT_MSG_MAX) {
     mlog('W', "ext.fail why=bad_len dst_len=%i len=%i", (int)strlen(dst), (int)strlen(msg));
     return;
   }
@@ -677,7 +693,11 @@ void getExtern(unsigned char incoming[], int len)
   // val is sized for the largest frame the checks above can let through, and
   // snprintf() is bounded by that size -- no truncation is possible here any
   // more (PT-01 finding 5).
+#if MC5_ENABLED
+  snprintf(val, sizeof(val), ":{%s}%s", dst, msg);   // dst <= 9 and msg <= LT_SEND_MAX, checked above
+#else
   snprintf(val, sizeof(val), ":{%s}%s", aprsmsg.msg_destination_path, aprsmsg.msg_payload);
+#endif
 
   // BP-01: tag the origin so a QRS/QRT/QTA goes back on this socket and
   // nowhere else. Cleared right after -- everything that does not set this
@@ -689,7 +709,7 @@ void getExtern(unsigned char incoming[], int len)
   setMsgOrigin(ORIGIN_EXTUDP);
 #endif
   unsigned int newMsgId = 0;
-  int sendRc = sendMessage(val, strlen(val), nullptr, &newMsgId);
+  int sendRc = sendLongText(val, strlen(val), &newMsgId);   // newMsgId = id of the first part
 #ifndef NATIVE_BUILD
   setMsgOrigin(ORIGIN_NONE);
 #endif
@@ -809,7 +829,7 @@ void getExternUDP()
 
     if (packetExtSize > 0)
     {
-      { INSTR_SECTION("extudp_read"); len = UdpExtern.read(incomingExtPacket, UDP_TX_BUF_SIZE - 1); }
+      { INSTR_SECTION("extudp_read"); len = UdpExtern.read(incomingExtPacket, EXT_RX_BUF - 1); }
 
       // UDP-02 (docs/bench-extudp-regression.md §6): we read at most
       // UDP_TX_BUF_SIZE-1 = 254 bytes, so a datagram of 255 bytes or more

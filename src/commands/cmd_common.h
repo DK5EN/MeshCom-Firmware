@@ -61,6 +61,11 @@
 #include "pos_precision.h"  // WEB-UI-02 D2: --posprec
 #include "pos_values.h"     // POSFRAME-BUILDER: --posvalues, value table and byte budget
 #include "serial_command.h"   // serialLoraTxBusy()
+#include "mc5_radio.h"   // MC5-PIGGY-01: --listen, --mc5tx, --mc5gap, --mc5 (MC5_ENABLED builds)
+#if MC5_RADIO
+#include "mc5_app.h"        // MC5-APP-01: the app is told when the listen mode changes
+#include "mc5_app_glue.h"
+#endif
 #include "radio_units.h"   // RF-01..RF-03 unit conversions
 #include "web_functions/web_auth.h" // WEB-AUTH-01: webAuthReset()
 #include "extudp_functions.h"
@@ -250,6 +255,9 @@ void sendConfigFinish();
 
 // cmd_shared.cpp
 #if defined(ESP32)
+void rxRestartNow(void);
+#endif
+#if !defined(ESP32) && (MC5_NRF)
 void rxRestartNow(void);
 #endif
 void sendBleJsonRegister(JsonDocument &doc);

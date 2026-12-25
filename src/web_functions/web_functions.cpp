@@ -14,6 +14,21 @@
 #include "web_page_cards.h"    // webTelemetryCard() (Position page, POSFRAME-BUILDER D15)
 #include "web_sym_top.h"      // WEB_SYM_TOP: the 32 symbol pairs of aprs-sym-top.png (tools/build_sym_assets.py)
 #include "web_assets.h"        // gzip blobs of the GUI's CSS/JS (tools/gen_web_assets.py); include here only
+// MC5-FORMAT-01: the web page sends one text of up to WEB_SEND_TEXT_MAX bytes (+ ":" and the optional "{call}", which count
+// for LT_SEND_MAX like they count for the 150 of today). MC5_ENABLED builds: LT_SEND_MAX - 1 (long text, sendLongText() cuts it
+// into parts). Other builds: the 149 bytes of today.
+#include "long_text_send.h"   // LT_SEND_MAX, sendLongText(); includes mc5_radio.h (MC5_ENABLED is 0 or 1)
+#if MC5_ENABLED
+#define WEB_SEND_TEXT_MAX ((size_t)(LT_SEND_MAX - 1))
+#else
+#define WEB_SEND_TEXT_MAX ((size_t)149)
+#endif
+// Largest POST body of /sendmessage: "&tocall=" + a destination of at most 9 bytes + "&message=" + the text, every byte
+// percent-encoded to 3 bytes (a 700-byte text of non-ASCII or punctuation is 2100 bytes), plus slack. The GET form
+// ("/?sendmessage&tocall=..&message=..") is bounded by the request line, WEB_HEAD_MAX = 1023 bytes (web_request.h:81),
+// about 940 bytes of encoded text: enough for 149 bytes, not for 700. The page sends the long ones as POST.
+#define WEB_SEND_BODY_MAX ((size_t)(WEB_SEND_TEXT_MAX * 3 + 9 * 3 + 32))
+
 // RM GUI W1c: set per request in work_webpage() (webGuardCorsAllowed). No CORS headers are emitted any more
 // (the GUI is same-origin and there is no documented cross-origin consumer); kept for the request plumbing.
 bool web_cors_ok = true;
@@ -938,6 +953,9 @@ void work_webpage(void)
                         case WR_SENDMESSAGE: // user requested to send a message to the mesh
                                 send_http_header(200, RESPONSE_TYPE_TEXT);
                                 send_message(web_verdict.req);
+                                break;
+                        case WR_SENDMESSAGE_POST: // MC5-FORMAT-01: the long text of the web page, in the body (the request line is too short)
+                                send_message_post(web_content_length);
                                 break;
                         case WR_GETMESSAGES: // user requested to retrieve the stored messages
                                 send_http_header(200, RESPONSE_TYPE_TEXT);
@@ -2530,8 +2548,9 @@ void sub_page_messages()
     web_client.println("<td><label for=\"sendcall\" class=\"font-small font-bold\">DM Call (or empty):</label></td>");
     web_client.println("<td><input type=\"text\" id=\"sendcall\" name=\"sendcall\" maxlength=\"9\" size=\"9\" oninput=\"updateCharsLeft()\";></td>");
     web_client.println("</tr><tr>");
-    web_client.println("<td><label for=\"messagetext\" class=\"font-small font-bold\">Message:</label><p class=\"font-small\"><span id=\"indicator_charsleft\">149</span> bytes left</p></td>");
-    web_client.println("<td><textarea id=\"messagetext\" name=\"messagetext\" maxlength=\"149\" rows=\"5\" cols=\"40\" oninput=\"updateCharsLeft()\";></textarea></td>");
+    // MC5-FORMAT-01: data-max = bytes the text may have (LT_SEND_MAX with long text, else 149 as today); the page JS reads it
+    web_client.printf("<td><label for=\"messagetext\" class=\"font-small font-bold\">Message:</label><p class=\"font-small\"><span id=\"indicator_charsleft\">%u</span> bytes left<span id=\"indicator_parts\"></span></p></td>\n", (unsigned)WEB_SEND_TEXT_MAX);
+    web_client.printf("<td><textarea id=\"messagetext\" name=\"messagetext\" maxlength=\"%u\" data-max=\"%u\" rows=\"5\" cols=\"40\" oninput=\"updateCharsLeft()\";></textarea></td>\n", (unsigned)WEB_SEND_TEXT_MAX, (unsigned)WEB_SEND_TEXT_MAX);
     web_client.println("</tr><tr>");
     web_client.println("<td><button onclick=\"updateMessages()\"><i class=\"btnrefresh\"></i>Update</button></td></td><td><button id=\"sendmessage\" onclick=\"sendMessage(); updateCharsLeft(); updateMessages();\"><i class=\"btncheckmark\"></i>Send</button></td>");
     web_client.println("</tr></tbody></table>");
@@ -2612,6 +2631,9 @@ void sub_content_messages()
                     String msgtxt_esc = htmlEscape(msgtxt);
                     String msg_source_path_esc = htmlEscape(aprsmsg.msg_source_path);
                     String msg_destination_path_esc = htmlEscape(aprsmsg.msg_destination_path);
+                    // MC5-FORMAT-01: sender and destination call as attributes, the page joins long text parts by them (mc.js mcLT)
+                    String src_call_esc = htmlEscape(aprsmsg.msg_source_call);
+                    String to_call_esc = htmlEscape(aprsmsg.msg_destination_call);
 
                     // own messages (source == us): the browser's DM tab keys on the destination call
                     if (is_equ(meshcom_settings.node_call, aprsmsg.msg_source_call))
@@ -2645,7 +2667,7 @@ void sub_content_messages()
                             ccheck = "<span class=\"mctick\" data-st=\"4\" title=\"" + holdtitle + "\">&#x2709;&nbsp;</span>";
                         }
 
-                        web_client.printf("<div class=\"message message-send\" data-id=\"%u\" data-dst=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, dst_esc.c_str(), unix_time);
+                        web_client.printf("<div class=\"message message-send\" data-id=\"%u\" data-dst=\"%s\" data-src=\"%s\" data-to=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, dst_esc.c_str(), src_call_esc.c_str(), to_call_esc.c_str(), unix_time);
 
                         web_client.printf("<p class=\"font-small font-bold\">%s", ccheck.c_str());
                         web_client.printf("<a target=\"_blank\" href=\"https://aprs.fi/?call=%s\">%s</a>", msg_source_path_esc.c_str(), msg_source_path_esc.c_str());
@@ -2674,7 +2696,7 @@ void sub_content_messages()
                         }
                         String dst_esc = htmlEscape(isGroupDst ? aprsmsg.msg_destination_call : aprsmsg.msg_source_call);
 
-                        web_client.printf("<div class=\"message message-received\" data-id=\"%u\" data-dst=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, dst_esc.c_str(), unix_time);
+                        web_client.printf("<div class=\"message message-received\" data-id=\"%u\" data-dst=\"%s\" data-src=\"%s\" data-to=\"%s\" data-ts=\"%lu\"><div>", aprsmsg.msg_id, dst_esc.c_str(), src_call_esc.c_str(), to_call_esc.c_str(), unix_time);
 
                         // no delivery tick on received frames: a gateway keeps server-forwarded foreign frames in own_msg_id and they showed a false tick (Finding 2)
                         web_client.printf("<p class=\"font-small font-bold\">");
@@ -2923,6 +2945,15 @@ void send_message(const WebReq &wr)
             else
                 message = ":" + message;
             // snprintf(message_text, sizeof(message_text), ":%s", message.c_str());
+#if MC5_ENABLED
+            // MC5-FORMAT-01: no silent cut. ":" or ":{call}" plus the text longer than LT_SEND_MAX bytes is refused.
+            const bool lt_too_long = message.length() > (size_t)LT_SEND_MAX;
+            // sendLongText() takes the text as is: a String owns the buffer, no stack copy
+            const char *message_text = message.c_str();
+            int iml = lt_too_long ? 0 : (int)message.length();
+            if (lt_too_long)
+                bp_result_text = "sendmessage invalid";
+#else
             // force whole Message to have a maximum length of 150 chars including a destination callsign
             // #1173: cut on a UTF-8 character boundary, never inside a multi-byte sequence
             if (message.length() > 150)
@@ -2935,6 +2966,7 @@ void send_message(const WebReq &wr)
             strncpy(message_text, message.c_str(), sizeof(message_text)); // c_str() automagically adds a NULL-character to the end
 
             int iml = strlen(message_text);
+#endif
             // new massage has to be different from previous message
             if (iml > 0)
             {
@@ -2943,7 +2975,11 @@ void send_message(const WebReq &wr)
                 const bool prevMsgFromPhone = hasMsgFromPhone;
                 hasMsgFromPhone = true;
                 setMsgOrigin(ORIGIN_WEB);   // BP-01: notice goes back to the web GUI
+#if MC5_ENABLED
+                int bp_rc = sendLongText(message_text, (size_t)iml);   // MC5-FORMAT-01: one message or numbered parts
+#else
                 int bp_rc = sendMessage(message_text, iml);
+#endif
                 setMsgOrigin(ORIGIN_NONE);
                 hasMsgFromPhone = prevMsgFromPhone;
                 // Serial.print("Message send: ");
@@ -2969,6 +3005,49 @@ void send_message(const WebReq &wr)
     }
     web_client.println(); // The HTTP response ends with another blank line
 }
+
+/**
+ * POST /sendmessage: the same "&tocall=..&message=.." text as the GET query, in the body (heap buffer, never on the stack).
+ */
+void send_message_post(long content_length)
+{
+    const size_t cap = WEB_SEND_BODY_MAX + 1;
+    char *buf = (char *)malloc(cap);
+    if (buf == NULL)
+    {
+        send_http_header(200, RESPONSE_TYPE_TEXT);
+        web_client.println("sendmessage failed");
+        web_client.println();
+        return;
+    }
+    const int n = webReadBody(buf, cap, content_length, WEB_TIMEOUT_TIME, 4000);
+    if (n < 0)
+    {
+        rm_wipe(buf, cap);
+        free(buf);
+        if (n == WB_SHORT)
+        {
+            send_http_header(408, RESPONSE_TYPE_TEXT);   // B10: a stalled body
+            web_client.println("sendmessage failed");
+        }
+        else
+        {
+            send_http_header(200, RESPONSE_TYPE_TEXT);   // too large or no length given: refused as too long
+            web_client.println("sendmessage invalid");
+        }
+        web_client.println();
+        return;
+    }
+    send_http_header(200, RESPONSE_TYPE_TEXT);
+    WebReq wr;
+    memset(&wr, 0, sizeof(wr));
+    wr.query.p = buf;   // the body has the shape of the query: "&tocall=..&message=.."
+    wr.query.n = (uint16_t)n;
+    send_message(wr);
+    rm_wipe(buf, cap);
+    free(buf);
+}
+
 
 #if defined(ESP32)
 /**

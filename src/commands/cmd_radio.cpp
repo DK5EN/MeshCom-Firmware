@@ -5,6 +5,17 @@
 // Radio commands: write the chip now. Not during a send, the end of every send applies the settings.
 static void applyRadioSettings(void)
 {
+#if MC5_NRF
+    // RAK4631: serialLoraTxBusy() is not there; the loop applies the settings when the send (and its copy) is over
+    if(tx_is_active || mc5PhaseActive())
+    {
+        g_mc5NrfDirty = true;
+        return;
+    }
+#elif MC5_RADIO
+    if(serialLoraTxBusy() || mc5PhaseActive())
+        return;
+#endif
     lora_setchip_meshcom();
 #ifdef ESP32
     rxRestartNow();     // nRF52: lora_setchip_meshcom() ends in receive

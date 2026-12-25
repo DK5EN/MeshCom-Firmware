@@ -373,6 +373,21 @@ static inline void blePhoneSlotClear(BlePhoneSlot *s)
 
 // true = taken (also a frame that is no 0x47 frame: it is dropped and counted, "try again" would never end).
 // false = the place is taken, call again later.
+static inline bool blePhoneSlotPut(BlePhoneSlot *s, const uint8_t *frame, size_t len)
+{
+    if (s->len != 0)
+        return false;
+    if (frame == NULL || len == 0 || len > BLE_PHONE_SLOT_MAX || !phoneMc5OutOk(frame, len))
+    {
+        s->bad++;
+        return true;
+    }
+    memcpy(s->buf, frame, len);
+    s->len = (uint8_t)len;
+    return true;
+}
+
+// The same place for a 0x47 frame of the gateway over the phone (its own instance, src/phone_gw.cpp).
 static inline bool blePhoneSlotPutGw(BlePhoneSlot *s, const uint8_t *frame, size_t len)
 {
     if (s->len != 0)

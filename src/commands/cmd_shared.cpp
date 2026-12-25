@@ -13,6 +13,13 @@ void rxRestartNow(void)
 }
 #endif
 
+#if !defined(ESP32) && (MC5_NRF)
+void rxRestartNow(void)
+{
+    const unsigned long t = millis() - csma_timeout;
+    iReceiveTimeOutTime = t ? t : 1;
+}
+#endif
 
 // JSN-01: shared sender for the BLE "register" builders below (TM/W/IO/I/SE/
 // S1/SW/S2/G/SN/AN/SA/CONFFIN). All thirteen call sites used to

@@ -16,6 +16,8 @@
 //   0xA0 text        [2..msg_len) text
 //   0x55 wifi        [2] ssid_len, [3..) ssid, pwd_len, pwd (the three lengths are checked against msg_len)
 //   0xF0 save+reboot
+//   0x4D MeshCom 5 app frame (MC5-APP-01, the app API sheet): no case here (default = ignored, as before; a case would change the
+//        compiled switch); MC5_ENABLED builds take it before the decoder, phoneMc5InLen() / phoneMc5OutOk() below
 //
 // Rules:
 //   - len < 2 or len > PHONE_FRAME_MAX: the frame is dropped;
@@ -246,7 +248,33 @@ static inline void phoneFrameDecode(const uint8_t *buf, size_t len, PhoneFrame *
     out->status = PF_TRUNCATED;
 }
 
-// ---- RM-PORT-01: the 0x47 frames of the gateway over the phone. Same shape and direction rules. ----
+// ---- MC5-APP-01: the 0x4D frames of the apps (the app API sheet). Pure, so the host suite pins them. ----
+#define PHONE_TYPE_MC5 0x4Du
+#define PHONE_MC5_MAX 244u // longest frame in both directions
+
+// App to node: [length][0x4D][op]..., op 0x01..0x7F. Returns the frame length (the length byte; bytes behind it are filler
+// and ignored), or 0 when this is no usable 0x4D frame: shorter than 3, length byte below 3 or above 244, claims more than
+// was received, operation outside 0x01..0x7F. Reads only buf[0..len).
+static inline size_t phoneMc5InLen(const uint8_t *buf, size_t len)
+{
+    if (len < 3 || buf[1] != PHONE_TYPE_MC5)
+        return 0;
+    const size_t n = buf[0];
+    if (n < 3 || n > PHONE_MC5_MAX || n > len)
+        return 0;
+    if (buf[2] < 0x01 || buf[2] > 0x7F)
+        return 0;
+    return n;
+}
+
+// Node to app: [0x4D][length][op]..., op 0x81..0xFF, length = the whole frame, 3..244. It goes out byte for byte: no 0x40,
+// no time tag, no pad.
+static inline bool phoneMc5OutOk(const uint8_t *frame, size_t len)
+{
+    return frame != NULL && len >= 3 && len <= PHONE_MC5_MAX && frame[0] == PHONE_TYPE_MC5 && frame[1] == len && frame[2] >= 0x81;
+}
+
+// ---- RM-PORT-01: the 0x47 frames of the gateway over the phone (docs/phone-gateway-api.md). Same shape and direction rules. ----
 #define PHONE_TYPE_GW 0x47u
 #define PHONE_GW_MAX 244u
 

@@ -20,6 +20,7 @@
 #include "clock_valid.h"
 #include <esp32/esp32_main.h>   // TD-32: esp32SetBleEnabled
 #include "tdeck_pro_gps_sky.h"   // GPS-SKY W4
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 #include "mesh_log.h"
 
 #define SETTING_PAGE_MAX_ITEM 7
@@ -1897,7 +1898,7 @@ static void create7(lv_obj_t *parent)
     lv_obj_set_style_text_font(input_keypad, FONT_BOLD_SIZE_14, LV_PART_MAIN);
     lv_obj_set_style_radius(input_keypad, 5, LV_PART_MAIN);
     lv_obj_clear_state(input_keypad, LV_STATE_FOCUSED);
-    lv_textarea_set_max_length(input_keypad, 300);  // TD-25: LVGL cap stays above the byte budget; input_budget_cb() clamps
+    lv_textarea_set_max_length(input_keypad, LT_SEND_MAX > 280 ? LT_SEND_MAX + 20 : 300);  // TD-25: LVGL cap stays above the byte budget; input_budget_cb() clamps
     lv_obj_add_style(input_keypad, &ta_style, LV_PART_MAIN);
     lv_obj_add_event_cb(input_keypad, check_active_input, LV_EVENT_ALL, NULL);
     lv_obj_add_event_cb(input_keypad, input_budget_cb, LV_EVENT_VALUE_CHANGED, NULL);

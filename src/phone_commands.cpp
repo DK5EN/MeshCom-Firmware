@@ -11,6 +11,10 @@
 #include "phone_link.h"
 #include "phone_gw.h"    // gateway over the phone: the 0x47 frames
 #include "applink.h"
+#include "mc5_radio.h"   // MC5_RADIO: the 0x4D frames of the MeshCom 5 app (MC5-APP-01)
+#if MC5_PHONE
+#include "mc5_app.h"
+#endif
 #include <regex_functions.h>
 #include <debugconf.h>
 #include <mesh_log.h>
@@ -133,6 +137,63 @@ static BlePhoneSend applinkPhoneSeqSink(void *, const uint8_t *buf, uint16_t len
     return applinkSendFrameSeq(buf, len, seq);
 }
 
+#if MC5_PHONE
+// MC5-APP-01: the one-place buffer of the 0x4D frames (src/ble_phone_drain.h). Loop task only, like the rings' consumer.
+static BlePhoneSlot s_mc5Slot = {0, 0, 1, {0}, 0, 0, 0, 0};
+
+const BlePhoneSlot &mc5PhoneSlot() { return s_mc5Slot; }
+
+// Longest frame the link of the session owner carries, 0 = no logged-in app (or an MTU too small to say).
+size_t mc5PhoneMax()
+{
+	if(isPhoneReady != 1)
+		return 0;
+	switch(g_phoneLink.owner)
+	{
+		case PL_BLE:
+		{
+			if(!g_ble_uart_is_connected)
+				return 0;
+			const uint16_t mtu = blePhoneMtu();
+			if(mtu <= 3)
+				return 0;   // 0 = unknown: no frame is better than a cut one
+			return (size_t)(mtu - 3) < PHONE_MC5_MAX ? (size_t)(mtu - 3) : PHONE_MC5_MAX;
+		}
+		case PL_NET:
+			return applinkSessionUp() ? PHONE_MC5_MAX : 0;   // one WebSocket message, 257 fits
+		default:
+			return 0;
+	}
+}
+
+// false = the place is taken, try again. A frame for a session that is gone is dropped (the app asks again).
+bool mc5PhoneOut(const uint8_t *frame, size_t len)
+{
+	if(s_mc5Slot.len == 0 && mc5PhoneMax() == 0)
+	{
+		s_mc5Slot.dropped++;
+		return true;
+	}
+	return blePhoneSlotPut(&s_mc5Slot, frame, len);
+}
+
+bool mc5PhoneOutPending() { return s_mc5Slot.len != 0; }
+
+// Pause between two windows of the caller. While a 0x4D frame waits and the link took the last one, no pause: the link says
+// "full" itself (NimBLE out of mbufs, Bluefruit TX buffers; AppLink: the socket), and a refusal brings the normal pause back.
+// What still limits it: one window per 4 passes of the main loop, and the connection interval of the link.
+uint32_t mc5PhonePaceMs(uint32_t normalMs)
+{
+	return (s_mc5Slot.len != 0 && s_mc5Slot.lastOk) ? 0 : normalMs;
+}
+
+// The session ended or changed owner: the frame belongs to it, the app has to send QUERY again.
+static void mc5PhoneGone()
+{
+	blePhoneSlotClear(&s_mc5Slot);
+	mc5AppPhoneGone();
+}
+#endif
 
 /**
  * @brief Method to send incoming LoRa messages to BLE connected device
@@ -166,6 +227,17 @@ void sendToPhone()
             break;
     }
 
+#if MC5_PHONE
+    // MC5-APP-01: the window goes to the 0x4D frame or to the ring in turns; the frame leaves the place only when the link took it
+    // (a waiting 0x47 frame counts like a ring frame here)
+    if(drainOk && blePhoneSlotTurn(&s_mc5Slot, !bf_empty(&phoneRing) || phoneGwOutPending()))
+    {
+        if(blePhoneSlotDrain(&s_mc5Slot, sinkFn, NULL, sinkMtu) == BLE_DRAIN_SENT)
+            bLED_BLUE = true;
+        ble_busy_flag = false;
+        return;
+    }
+#endif
 #if HAS_PHONE_GW
     // the 0x47 frame of the gateway over the phone, in turns with the ring; Bluetooth only
     if(drainOk && g_phoneLink.owner == PL_BLE)
@@ -176,6 +248,9 @@ void sendToPhone()
             if(g == BLE_DRAIN_SENT)
             {
                 bLED_BLUE = true;
+#if MC5_PHONE
+                blePhoneSlotRingSent(&s_mc5Slot);
+#endif
             }
             ble_busy_flag = false;
             return;
@@ -203,6 +278,10 @@ void sendToPhone()
 		                       toPhoneBuff, sizeof(toPhoneBuff), &info);
 
 		blePhoneDrainReport("msg", r, info);
+#if MC5_PHONE
+		if(r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
+			blePhoneSlotRingRefused(&s_mc5Slot);
+#endif
 #if HAS_PHONE_GW
 		if(r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
 			phoneGwRingRefused();
@@ -213,6 +292,9 @@ void sendToPhone()
 		if(r == BLE_DRAIN_SENT)
 		{
 			bLED_BLUE = true;
+#if MC5_PHONE
+			blePhoneSlotRingSent(&s_mc5Slot);
+#endif
 
 			if(DBG_BLE)
 			{
@@ -272,6 +354,10 @@ void sendComToPhone()
 		                                   ComToPhoneBuff, sizeof(ComToPhoneBuff), &info);
 
 		blePhoneDrainReport("com", r, info);
+#if MC5_PHONE
+		if(r == BLE_DRAIN_RETRY || r == BLE_DRAIN_DOWN)
+			blePhoneSlotRingRefused(&s_mc5Slot);
+#endif
 
 		if(r == BLE_DRAIN_SENT)
 		{
@@ -321,6 +407,9 @@ void phoneSessionEnded(PhoneLinkOwner who)
 		config_to_phone_prepare = false;
 		conffin_sent = false;
 		bAckInfo = false;
+#if MC5_PHONE
+		mc5PhoneGone();
+#endif
 #if HAS_PHONE_GW
 		phoneGwSessionEnd();
 #endif
@@ -332,8 +421,24 @@ static_assert(PHONE_FRAME_SSID_CAP >= sizeof(meshcom_settings.node_ssid) && PHON
 
 static bool s_bleGateLogged = false;	// gate log line: once per unauthenticated stretch, cleared by an accepted hello
 
+#if MC5_PHONE
+// MC5-APP-01: a 0x4D frame of the app. Own function and before the decoder: the decoder's PhoneFrame (330 B) must not sit on the
+// 4 KB stack of the nRF52 loop below mc5AppPhoneIn() -> sendText() -> sendMessage().
+static void mc5PhoneFrameIn(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
+{
+	// Like every frame but the hello: only from the logged-in owner of the session (the BLE gate of readPhoneCommand, and the
+	// same for AppLink: the app sends QUERY after its hello).
+	if(isPhoneReady != 1 || !phoneLinkOwnedBy(&g_phoneLink, src))
+		return;
+	const size_t n = phoneMc5InLen(conf_data, len);
+	if(n == 0)
+		return;
+	mc5AppPhoneIn(conf_data, n, millis());
+}
 
-#if HAS_PHONE_GW
+#endif
+
+#if MC5_PHONE || HAS_PHONE_GW
 static void readPhoneCommandStd(const uint8_t *conf_data, size_t len, PhoneLinkOwner src);
 
 void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
@@ -343,6 +448,13 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 	if(len >= 2 && conf_data[1] == PHONE_TYPE_GW)
 	{
 		phoneGwFrameIn(conf_data, len, src);
+		return;
+	}
+#endif
+#if MC5_PHONE
+	if(len >= 2 && conf_data[1] == PHONE_TYPE_MC5)
+	{
+		mc5PhoneFrameIn(conf_data, len, src);
 		return;
 	}
 #endif
@@ -489,6 +601,11 @@ void readPhoneCommand(const uint8_t *conf_data, size_t len, PhoneLinkOwner src)
 					PhoneLinkOwner prev = phoneLinkClaim(&g_phoneLink, src);
 					if(prev == PL_BLE)
 						ble_disconnect_requested = true;   // drop the BLE central
+#if MC5_PHONE
+					// Every accepted hello starts a session: another owner, the same one starting over (phoneLinkClaim() says PL_NONE for
+					// it), or the first one. The app sends QUERY again; nothing of the old session goes to it. Nothing to lose when it is clean.
+					mc5PhoneGone();
+#endif
 #if HAS_PHONE_GW
 					// The code counts as proven only for a Bluetooth session that sent its hash (checked above).
 					phoneGwSessionStart(src == PL_BLE && meshcom_settings.bt_code > 0 && meshcom_settings.bt_code <= 999999

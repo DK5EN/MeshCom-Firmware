@@ -4,6 +4,7 @@
 #include "printfdeb_functions.h"
 #include "command_functions.h"
 #include "serial_line_guard.h"
+#include "long_text_send.h"   // MC5-FORMAT-01: sendLongText()
 #include "debug_gate.h"  // DBG_GEN: debug lines compiled out on normal nRF52
 
 // The one serial command reader for ESP32 and nRF52 (see serial_command.h).
@@ -177,7 +178,7 @@ void checkSerialCommand(void)
             {
                 // BP-01: origin serial -- the notice comes back on the console.
                 setMsgOrigin(ORIGIN_SERIAL);
-                (void)sendMessage(msg_buffer, inext);
+                (void)sendLongText(msg_buffer, inext);
                 setMsgOrigin(ORIGIN_NONE);
             }
             else

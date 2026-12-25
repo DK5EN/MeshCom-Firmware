@@ -5,6 +5,138 @@
 #include <WiFi.h>
 #endif
 
+#if MC5_RADIO
+// MC5-PIGGY-01 bench switches, RAM only (a reboot returns to listen 4, copies on, gap 30). Argument forms end in a
+// space; the bare "mc5" is an exact token, so "mc5tx " and "mc5gap " do not collide with it.
+static CmdEnd cmdListen(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 9;
+    if(strcmp(a, "4") != 0 && strcmp(a, "5") != 0)
+    {
+        Serial.printf("[MC5];listen;refused;use 4 or 5\n");
+        return CMD_DONE;
+    }
+    if(mc5PhaseActive() || tx_is_active)
+    {
+        Serial.printf("[MC5];listen;refused;sending\n");
+        return CMD_DONE;
+    }
+    if(a[0] == '5' && mc5SfFor5(meshcom_settings.node_sf) == 0)
+    {
+        Serial.printf("[MC5];listen;refused;no MeshCom 5 profile for this spreading factor\n");
+        return CMD_DONE;
+    }
+    const int before = g_mc5.listen;
+    g_mc5.listen = a[0] - '0';
+    if(!lora_setchip_meshcom())     // applies the idle profile; the chip is in standby after it
+    {
+        g_mc5.listen = before;
+        lora_setchip_meshcom();
+        rxRestartNow();
+        Serial.printf("[MC5];listen;refused;radio error\n");
+        return CMD_DONE;
+    }
+    rxRestartNow();
+    Serial.printf("[MC5];listen;%d\n", g_mc5.listen);
+    mc5AppListenChanged();     // MC5-APP-01: transfers end when it went to 4, STATE goes to the app
+    return CMD_DONE;
+}
+
+static CmdEnd cmdMc5tx(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 8;
+    if(strcmp(a, "on") != 0 && strcmp(a, "off") != 0)
+    {
+        Serial.printf("[MC5];mc5tx;refused;use on or off\n");
+        return CMD_DONE;
+    }
+    g_mc5.copies = strcmp(a, "on") == 0;
+    Serial.printf("[MC5];mc5tx;%s\n", g_mc5.copies ? "on" : "off");
+    return CMD_DONE;
+}
+
+// --mc5time on|off: send and take the time as a MeshCom 5 frame (MC5-TIME-01), RAM only
+static CmdEnd cmdMc5time(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 10;
+    if(strcmp(a, "on") != 0 && strcmp(a, "off") != 0)
+    {
+        Serial.printf("[MC5];mc5time;refused;use on or off\n");
+        return CMD_DONE;
+    }
+    mc5AppTimeSwitch(strcmp(a, "on") == 0, (uint32_t)millis(), (uint32_t)micros() ^ (uint32_t)_GW_ID);
+    Serial.printf("[MC5];mc5time;%s\n", mc5AppTimeOn() ? "on" : "off");
+    return CMD_DONE;
+}
+
+// --mc5route on|off: own personal messages go over the learned path first (MC5-ROUTE-01), RAM only
+static CmdEnd cmdMc5route(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 11;
+    if(strcmp(a, "on") != 0 && strcmp(a, "off") != 0)
+    {
+        Serial.printf("[MC5];mc5route;refused;use on or off\n");
+        return CMD_DONE;
+    }
+    g_mc5.route = strcmp(a, "on") == 0;
+    Serial.printf("[MC5];mc5route;%s\n", g_mc5.route ? "on" : "off");
+    return CMD_DONE;
+}
+
+// --mc5ignore CALL[,CALL[,CALL]]|off: bench, do not hear these stations in MeshCom 5 (a chain on one desk), RAM only
+static CmdEnd cmdMc5ignore(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 12;
+    Serial.printf("[MC5];mc5ignore;%s\n", mc5IgnoreSet(a) ? a : "refused;use up to 3 callsigns or off");
+    return CMD_DONE;
+}
+
+// --mc5sync 67|73|55|56: sync word of the MeshCom 5 profile, RAM only. Every node of a test needs the same one.
+static CmdEnd cmdMc5sync(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 10;
+    if(strcmp(a, "67") != 0 && strcmp(a, "73") != 0 && strcmp(a, "55") != 0 && strcmp(a, "56") != 0)
+    {
+        Serial.printf("[MC5];mc5sync;refused;use 67, 73, 55 or 56\n");
+        return CMD_DONE;
+    }
+    if(mc5PhaseActive() || tx_is_active)
+    {
+        Serial.printf("[MC5];mc5sync;refused;sending\n");
+        return CMD_DONE;
+    }
+    g_mc5.sync = (uint8_t)strtoul(a, NULL, 16);
+    if(mc5Listen5())
+    {
+        lora_setchip_meshcom();     // listen with the new word
+        rxRestartNow();
+    }
+    Serial.printf("[MC5];mc5sync;%02X\n", (unsigned)g_mc5.sync);
+    return CMD_DONE;
+}
+
+static CmdEnd cmdMc5gap(CmdCtx &ctx)
+{
+    const char *a = ctx.msg + 9;
+    char *end = NULL;
+    long v = strtol(a, &end, 10);
+    if(end == a || *end != 0 || v < 0 || v > (long)MC5_GAP_MAX_MS)
+    {
+        Serial.printf("[MC5];mc5gap;refused;use 0..%u\n", (unsigned)MC5_GAP_MAX_MS);
+        return CMD_DONE;
+    }
+    g_mc5.gap = (uint16_t)v;
+    Serial.printf("[MC5];mc5gap;%u\n", (unsigned)g_mc5.gap);
+    return CMD_DONE;
+}
+
+static CmdEnd cmdMc5(CmdCtx &ctx)
+{
+    mc5PrintState();
+    mc5AppPrintAll();          // MC5-APP-01: the block of the app functions
+    return CMD_DONE;
+}
+#endif
 
 #if INSTRUMENT_ENABLED && defined(ESP32)
 //
@@ -778,6 +910,16 @@ static CmdEnd cmdInstr(CmdCtx &ctx)
 #endif
 
 extern const CmdRow CMD_ROWS_BENCH[] = {
+#if MC5_RADIO
+    {"listen ", cmdListen},
+    {"mc5tx ", cmdMc5tx},
+    {"mc5time ", cmdMc5time},
+    {"mc5route ", cmdMc5route},
+    {"mc5ignore ", cmdMc5ignore},
+    {"mc5sync ", cmdMc5sync},
+    {"mc5gap ", cmdMc5gap},
+    {"mc5", cmdMc5},
+#endif
 #if INSTRUMENT_ENABLED && defined(ESP32)
     {"autest ", cmdAutest},
     {"autest", cmdAutestShow},
