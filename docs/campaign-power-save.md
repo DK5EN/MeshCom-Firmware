@@ -193,7 +193,18 @@ modules differ.
 - **Light sleep, first 15 minutes after a restart, WiFi, Bluetooth and GPS off:** Heltec V3 630 sleeps, 597 s asleep, 25 wakes by
   the radio. T-Beam v1.2 (SX1276) 562 sleeps, 530 s asleep, 32 wakes by the radio, clock 80 MHz after the restart. What kept
   them awake was mostly the boot phase and the 5-minute Bluetooth window. Five of five direct messages arrived on each board
-  while it slept, no restart. A two-hour run follows.
+  while it slept, no restart.
+- **Light sleep over two hours (2026-12-25, WiFi, Bluetooth and GPS off):** no restart on either board. All 24 direct messages
+  (12 per board, one every 10 minutes) arrived while the boards slept.
+
+  | Board              | Asleep in 7,206 s | Per 15 minutes after the first | Sleeps | Woken by the radio |
+  | ------------------ | ----------------- | ------------------------------ | ------ | ------------------ |
+  | Heltec V3          | 6,098 s (85 %)    | 83 to 90 %                     | 6,370  | 96                 |
+  | T-Beam v1.2 SX1276 | 6,497 s (90 %)    | 94 to 95 %                     | 6,869  | 135                |
+
+  In the first 15 minutes the boot phase (Heltec V3) and the 5-minute Bluetooth window (T-Beam) hold the sleep off: 69 % and
+  62 %. After that receiving is what keeps the Heltec V3 awake (7 to 13 %).
+
 - **Not checked:** touch wake on the T-Deck Plus, button on a device, Heltec V4, T-Deck Pro, Wireless Stick V3, T-LoRa V2.1, the
   E22 boards with S3, the T-Beams with SX126x, all e-paper boards, any current.
 

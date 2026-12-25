@@ -1,6 +1,6 @@
 # Release Notes -- MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261221`, `FLASH_STRUCT_VERSION 20260724`
+Firmware `4.41a`, `FLASH_VERSION 20261225`, `FLASH_STRUCT_VERSION 20260724`
 (`src/configuration_global.h`).
 Aeltere Eintraege bis einschliesslich 2026-03-22 stehen im Archiv
 [`docs/archive/release_lora_trx.md`](archive/release_lora_trx.md).
@@ -9,7 +9,9 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ---
 
-## Noch nicht veröffentlicht (Stand 2026-12-24)
+## Release v4.41a.12.25 (Freitag, 2026-12-25)
+
+Testversion, geschnitten auf `fork-dev`. Gebaut wird von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.25`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`). Basis ist das offizielle `v4.41a.12.24`. Ablauf ohne Update am 2027-03-25.
 
 **Neu gegenüber `v4.41a.12.21`: viele Befehle lehnen falsche Eingaben jetzt ab statt sie still zu übernehmen, und mehrere Fehler bei Funk, Werksreset und Zeit sind behoben.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
 
@@ -141,6 +143,9 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ### Was für dieses Release auf Hardware geprüft wurde
 
+- Lichtschlaf über zwei Stunden, 25.12.2026, WLAN, Bluetooth und GPS aus: Der Heltec V3 schlief 85 %, der T-Beam 90 % der Zeit. Alle 24 Direktnachrichten kamen im Schlaf an, kein Neustart.
+- Bluetooth-Schalter an Heltec V3, T-Beam und RAK4631: 5 Minuten nach dem Neustart aus dem Scan verschwunden, mit `--ble on` wieder da. Ohne anderen Zugang lehnen die ESP32-Boards `--ble off` ohne `confirm` ab.
+- `--gps off`: Der T-Beam trennt die Versorgung. Heltec V3 und RAK4631 melden, dass das Modul weiterläuft.
 - Heltec V3 als Gateway: mit Server zwei Quittungen auf eine Gruppennachricht, ohne Server keine. Das Weiterleiten an `WLNK-1` und `APRS2SOTA` ist nur im Host-Test geprüft.
 - Fernwartung Heltec V3 an RAK4631: `ok sent` und `err wait`, auch von einem Absender mit altem Stand. Nach zwei unbeantworteten Befehlen gleicht der Absender erst den Zähler ab. Bleibt der Abgleich stumm, geht der Befehl nach 171 s trotzdem hinaus.
 - Netzkonsole am Heltec V3: sieben falsche Anmeldungen abgelehnt, drei richtige angenommen.
@@ -160,6 +165,9 @@ Wurzelverzeichnis ist wieder die Datei von upstream und wird nicht angefasst.
 
 ### Was ausdrücklich NICHT geprüft wurde
 
+- Stromverbrauch: auf keinem Board gemessen.
+- Lichtschlaf auf Wireless Stick V3, Wireless Paper, E22, T-LoRa V2.1 und den T-Beams mit SX126x. Verstärker des Heltec V4.3.
+- T-Deck Plus: ob das GPS-Modul bei `--gps off` wirklich schläft.
 - T-Deck Pro und T5 E-Paper: kein Test am Gerät.
 - Der 5-Minuten-Abstand der Position bei Track: nur Host-Test.
 - Der fehlgeschlagene Frequenzwechsel.
