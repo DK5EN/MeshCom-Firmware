@@ -1,6 +1,9 @@
 // Console commands: MeshCom 5 radio, heap and power probes, test injection; most of it only in INSTRUMENT builds. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
 #include "cmd_net.h"
+#if defined(ESP32)
+#include <WiFi.h>
+#endif
 
 #if MC5_RADIO
 // MC5-PIGGY-01 bench switches, RAM only (a reboot returns to listen 4, copies on, gap 30). Argument forms end in a
