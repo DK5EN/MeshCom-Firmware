@@ -347,7 +347,7 @@ entscheidet.
 
 ---
 
-## 13. Audit-Methode (aus `../software-audit.md`)
+## 13. Audit-Methode (aus `software-audit.md`)
 
 Die Audit-Checkliste (`software-audit.md`, liegt außerhalb des Repos) bleibt das Nachschlagewerk
 für Voll-Audits. Für PR-Reviews gilt daraus:
