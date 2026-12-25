@@ -42,7 +42,7 @@ details > h3:first-of-type{margin-top:.4rem}
 <li>Stand: 20.12.2026, PR-Zahlen aus der GitHub-API (<code>gh pr list -R icssw-org/MeshCom-Firmware --author DK5EN --state all</code>)</li>
 <li>Zeitraum: 22.02.2026 bis 20.12.2026, letzter Merge ist #1440 (20.12.2026)</li>
 <li>Zeilenanteil in der Firmware: <code>git blame</code> auf dem offiziellen 4.41a (upstream <code>dev</code> 96a1b99e), Stand 06.12.2026</li>
-<li>Fork-Release: <code>v4.41a.12.21</code> (gebaut am 20.12.2026); letztes offizielles Release: <code>v4.41a.12.20</code> (20.12.2026)</li>
+<li>Fork-Release: <code>v4.41a.12.25</code> (gebaut am 25.12.2026); letztes offizielles Release: <code>v4.41a.12.24</code> (24.12.2026)</li>
 </ul>
 
 <div class="bluf">
@@ -608,14 +608,16 @@ Zusammen sind das +203.936 und −67.729 Zeilen in 2.110 Dateiänderungen. Runde
 </details>
 
 <h2 id="fork">Was der Fork darüber hinaus liefert</h2>
-<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">v4.41a.12.21</a>, gebaut am 20.12.2026. Es ist ein früher Entwicklungsstand zum Testen und nicht für den Alltag gedacht.</strong> Basis ist das offizielle v4.41a.12.20.</p>
-<p><strong>Gegenüber dem offiziellen v4.41a.12.20 bringt der Fork zusätzlich mit:</strong></p>
+<p><strong>Das aktuelle Fork-Release ist <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.25">v4.41a.12.25</a>, gebaut am 25.12.2026. Es ist ein Test-Release; wer einen Knoten zuverlässig betreiben muss, nimmt das offizielle Release.</strong> Basis ist das offizielle v4.41a.12.24.</p>
+<p><strong>Gegenüber dem offiziellen v4.41a.12.24 bringt der Fork zusätzlich mit:</strong></p>
 <ul>
-<li><strong>Vorbereitung der nächsten MeshCom-Schritte:</strong> nach jeder Aussendung folgt eine zweite, kurze, die andere Knoten nicht beachten. Getestet wird, ob das den normalen Betrieb stört.</li>
-<li><strong>Korrekturen:</strong> nRF52-Boards erscheinen auf dem iPhone unter ihrem Rufzeichen (BLE-IOS-RAK-01), und ein fehlgeschlagener Sensorwert überschreibt keinen guten mehr (APP-SENS-01).</li>
+<li><strong>Strom sparen:</strong> WLAN, Bluetooth, GPS und Display haben je einen eigenen Schalter. <code>--lowpower on</code> senkt nur noch den Prozessortakt und erlaubt leichten Schlaf (POWER-SAVE-01).</li>
+<li><strong>Falsche Eingaben:</strong> Der Knoten lehnt sie mit Begründung ab, statt sie zu speichern.</li>
+<li><strong>Log:</strong> Alle Zeilen haben ein einheitliches Format (LOG-FORMAT-01).</li>
+<li><strong>Zweite Aussendung:</strong> Nach jeder Aussendung folgt eine kurze zweite, die andere Firmware nicht beachtet. Sie gehört zu einem Test.</li>
 <li><strong>Update-Kanal <code>dev</code>:</strong> der Code steht auch in upstream, eingeschaltet ist er nur in Fork-Builds. Daran hängt der Ablauf der Fork-Firmware nach 90 Tagen.</li>
 </ul>
-<p>Upstream hat 4.40a am 02.10.2026, 4.40a.hbserver am 13.10.2026 und 4.40a.spserver am 22.10.2026 veröffentlicht. Der Fork stellte aus dem Quelltext von 4.40a das Release v4.40a.10.02 bereit. Seit dem 19.10. kamen im Fork achtundzwanzig Releases mit wichtigen Fehlerkorrekturen. Die Firmware bis v4.40a.10.25 kam mit #1238 nach upstream und steht seit 28.10.2026 im offiziellen Release 4.40a.10.28.</p>
+<p>Upstream hat 4.40a am 02.10.2026, 4.40a.hbserver am 13.10.2026 und 4.40a.spserver am 22.10.2026 veröffentlicht. Der Fork stellte aus dem Quelltext von 4.40a das Release v4.40a.10.02 bereit. Seit dem 19.10. kamen im Fork 31 Releases mit wichtigen Fehlerkorrekturen. Die Firmware bis v4.40a.10.25 kam mit #1238 nach upstream und steht seit 28.10.2026 im offiziellen Release 4.40a.10.28.</p>
 <div class="table-wrap"><table><thead><tr><th>Release</th><th>Datum</th><th>Was es behebt oder bringt</th></tr></thead><tbody>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.19">v4.40a.10.19</a></td><td>19.10.2026</td><td><b>Volle LoRa-Sendewarteschlange:</b> ein Knoten mit eigenen und weitergeleiteten Paketen hängt nicht mehr minutenlang hinter seinen Nachbarn. Dazu feste Werte für zehn Protokoll-Einstellungen in Release-Builds, Auto Update im Web-GUI nur noch als Hinweis, mehr freier Heap für die Update-Prüfung auf klassischen ESP32, die Board-LED auf nRF52 und ein Watchdog-Fix für die Nachbarseite.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.20">v4.40a.10.20</a></td><td>19.10.2026</td><td><b>Webserver startet den Knoten nicht mehr über den Watchdog neu:</b> jede Seite läuft durch einen begrenzten Sendepuffer, ein langsamer oder hängender Browser beendet nur die Seite. Dazu Ende der „WEBServer stopped“-Logflut ohne IP-Adresse, NVS-Diagnose für die Fernsteuerung und der Fix für die T-Beam 1W, die nach einem Auto Update im Safeboot blieb (AU-16).</td></tr>
@@ -646,6 +648,7 @@ Zusammen sind das +203.936 und −67.729 Zeilen in 2.110 Dateiänderungen. Runde
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.17">v4.41a.12.17</a></td><td>17.12.2026</td><td><b>/V= zurück, HN von jedem Knoten, Gateway mit Abmeldung:</b> INA226- und Gas-Telemetrie erreicht APRS-IS wieder, Gruppe 9 läuft an Gateways vorbei, ein Gateway hinter hängender NAT verbindet sich auf neuem Port neu, <code>--gps off</code> schaltet die GPS-Versorgung auf fünf weiteren Boards ab. Mit <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1417">#1417</a> in upstream. Kein Handlungsbedarf.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.19">v4.41a.12.19</a></td><td>18.12.2026</td><td><b>Sparsames Relais, frische Sensorwerte, T-Deck-Karte:</b> <code>--lowpower on</code> auf Heltec V3 und RAK4631, Wetteransichten lesen beim Öffnen, die Karte behält den Zoom. Mit <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1440">#1440</a> in upstream. Handlungsbedarf: Fork-Firmware läuft 90 Tage nach dem Bau ab.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">v4.41a.12.21</a></td><td>20.12.2026</td><td><b>Früher Entwicklungsstand zum Testen:</b> zweite kurze Aussendung nach jeder normalen, Rufzeichen auf dem iPhone bei nRF52-Boards, Länder-Server als Auswahlliste. Nicht für den Alltag.</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.25">v4.41a.12.25</a></td><td>25.12.2026</td><td><b>Strom sparen mit einem Schalter je Verbraucher:</b> dazu Ablehnung falscher Eingaben mit Begründung, ein einheitliches Log-Format und viele Korrekturen an Funk, Uhr und Werksreset. Test-Release. Handlungsbedarf: Knoten mit <code>--lowpower on</code>, T-Beam und T-LoRa V2.1 nach dem Update prüfen.</td></tr>
 <tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.28">v4.40a.11.28</a></td><td>28.11.2026</td><td><b>Spektrum-Scan endet wieder mit einem Ergebnis:</b> die Statusabfrage direkt nach dem Start hielt den Scan des SX1262 an, jetzt wartet die Firmware 10 ms vor jeder Abfrage (SPECTRUM-TDECKPLUS-01). Sonst gleicher Inhalt wie v4.40a.11.27.</td></tr>
 </tbody></table></div>
 
