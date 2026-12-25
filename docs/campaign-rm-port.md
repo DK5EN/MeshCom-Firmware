@@ -1,6 +1,6 @@
 # Campaign RM-PORT-01: five ideas from the RM mod
 
-State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: wiki text drafted, not published. Wave 3a: interface draft 2.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
+State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: wiki text published 2026-12-25, hint on the setup page open. Wave 3a: interface draft 2.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
 
 | Idea                   | Decision 2026-12-25                                                                    | Wave |
 | ---------------------- | -------------------------------------------------------------------------------------- | ---- |
