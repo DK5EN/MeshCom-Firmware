@@ -361,7 +361,7 @@ table.wide { min-width: 640px; }
 <tbody>
 <tr><td>Verbreitung von <code>--shortpath on</code> im Feld</td><td>Ein Nachbar mit kurzem Pfad lässt Zwischenhops fehlen; das Paar Absender–Relais zählt dann als direkt. Eigene Knoten haben es fest aus.</td><td>offen, Feldkorpora noch nicht geprüft</td></tr>
 <tr><td>Persistenz der Matrix</td><td>Bis zu 12 Stunden Anlaufzeit nach jedem Neustart</td><td>nur T-Deck und T-Deck Pro mit SD (<code>/topo.dat</code>); andere Boards haben nur Flash mit Schreibzyklen</td></tr>
-<tr><td>Zeilenzahl auf dem klassischen ESP32</td><td>DRAM ist dort der Engpass</td><td><span class="tag ok">entschieden</span> 64 Zeilen statt der im Konzept geplanten 13, möglich durch Kantenpool und Masken; RAM-Rechnung in <code>docs/meshcom5-topologie/</code> 4.10, hier nicht neu gerechnet</td></tr>
+<tr><td>Zeilenzahl auf dem klassischen ESP32</td><td>DRAM ist dort der Engpass</td><td><span class="tag ok">entschieden</span> 64 Zeilen statt der im Konzept geplanten 13, möglich durch Kantenpool und Masken; RAM-Bedarf hier nicht neu gerechnet</td></tr>
 <tr><td>Anzeige in der App</td><td>Betreiber wollte die Seite im Knoten, nicht in der App</td><td>Seite im Knoten ist da; der BLE-MHeard-Rahmen trägt zusätzlich sieben neue Schlüssel (AGE, HM, ROLE, EX, NB, GW, VIA)</td></tr>
 </tbody>
 </table>
@@ -486,7 +486,7 @@ table.wide { min-width: 640px; }
 </ul>
 
 <div class="foot">
-<p>Quellen: <code>docs/nbr-stage2-campaign.md</code>, <code>docs/nbr-wichtigkeit-konzept.md</code>, <code>docs/production-locked-settings.md</code>, <code>docs/meshcom5-topologie/</code>, PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1186">icssw-org/MeshCom-Firmware#1186</a> · <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a> · <a href="index.html">Startseite</a></p>
+<p>Quellen: <code>docs/nbr-stage2-campaign.md</code>, <code>docs/nbr-wichtigkeit-konzept.md</code>, <code>docs/production-locked-settings.md</code>, PR <a href="https://github.com/icssw-org/MeshCom-Firmware/pull/1186">icssw-org/MeshCom-Firmware#1186</a> · <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a> · <a href="index.html">Startseite</a></p>
 <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
 </div>
 
