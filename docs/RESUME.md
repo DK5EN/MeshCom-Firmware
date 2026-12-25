@@ -5,12 +5,14 @@
 - **Checked:** full host gate (6,353 Unity cases), all 35 boards built, two-hour run with light sleep on Heltec V3 (85 % asleep) and T-Beam (90 %), 24 of 24 direct messages received ([campaign](campaign-power-save.md)).
 - **Auto Update** from `v4.41a.12.21` to this release worked on a T-LoRa V2.1 (2026-12-25).
 - **Not checked:** current consumption, and the boards that are not on our bench.
-- **Tight:** T-Beam SX1262 and SX1268 have 8 KB left in the update area (AU-SLOT-02 in [BACKLOG](BACKLOG.md)). Free flash there before adding code.
+- **Tight:** T-Beam SX1262 and SX1268 have 8 KB left in the update area in this release, about 30 KB on fork-dev since 2026-12-25 (AU-SLOT-02 in [BACKLOG](BACKLOG.md)).
 - **Next:** testers for Heltec V4.3, Stick V3, Wireless Paper and E22 light sleep; long run for P-0551 on the T-LoRa V2.1 (DK5EN-91), logged until 2027-01-01 08:24, do not touch the node.
 
 **Sync (2026-12-25): upstream PR [#1453](https://github.com/icssw-org/MeshCom-Firmware/pull/1453) is merged unchanged (`0732adbc`, upstream tag `v4.41a.12.24`) and synced into fork-dev (`647beefd`).** Upstream had nothing else new, the merge changed no file. The PR carried the fork's firmware since #1440: fixes, power saving, log format, command table, shared code. Not in it: the Safeboot images (source only), tests, docs. New on fork-dev, not upstream: the E22 hint on the setup page. Host gate: 6,399 cases, 0 failed; the six E22 boards build.
 
-**RM-PORT-01 (2026-12-25), running:** five ideas from another fork, written anew. Wave 1 is done: in update mode the node no longer slows its own network down by searching for the home network, and a phone opens a portal page by itself. The Safeboot images in the repo are still the old ones; an upload from a phone comes first. State: [campaign](campaign-rm-port.md).
+**RM-PORT-01 (2026-12-25), firmware done on fork-dev, not released:** five ideas from another fork, written anew ([campaign](campaign-rm-port.md)): update mode with its own network and a portal page, a hint on E22 power, the gateway over the phone (`--gwphone`, off by default, not on the RAK4631), the send state on the OLED, a switch and melody per kind for the beeper. Open: the app side ([for the app maintainer](phone-gateway-app.md)), T114, T-Echo and FakeTec on a device, wiki text for the new commands. The Safeboot images in the repo are still the old ones.
+
+**GPS date (2026-12-25), issue #1451:** a receiver with a wrong date (week counter overflow) now delivers its position; its date and time are still ignored (operator decision). No answer posted on the issue yet.
 
 **2026-12-24, evening: robustness campaign finished in code, four waves on fork-dev, plus the field reports P-0404, P-0469, P-0489, P-0516, P-0546, P-0547, P-0549 and P-0550.** Everything users notice is in the top section of the [release journal](release-journal.md); open points are in [BACKLOG](BACKLOG.md), section "Reports from the Italian group". Full host gate green (6,259 Unity cases). Not on hardware: T-Deck Pro, T5 e-paper, T-ETH Elite. Shipped in `v4.41a.12.25`; the pages are published. Still open: public FAQ on ping and TRACK mode, `T-ETH Elite` pin fix with a tester. A long run for P-0551 is on DK5EN-91 since 2026-12-24 16:06: do not open its USB port before the result is read.
 

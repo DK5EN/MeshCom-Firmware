@@ -1,6 +1,6 @@
 # Campaign RM-PORT-01: five ideas from the RM mod
 
-State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: done (wiki text published 2026-12-25, hint on the setup page). Wave 3a: interface draft 3 after a second review, two operator decisions open.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
+State 2026-12-25: **approved by the operator. Wave 1: done, two phone checks open (see there). Wave 2: done (wiki text published 2026-12-25, hint on the setup page). Wave 3a: interface draft 3 after a second review, registration state over the relay decided 2026-12-25. Waves 3 to 5: built, reviewed and bench-tested together, results below; the app side of wave 3 is open.** Local commits on `fork-dev` and flashing of DK5EN-1, -90 and -92 are covered; push, release, wiki and upstream PRs are not. Base `21dc33f4b`.
 
 | Idea                   | Decision 2026-12-25                                                                    | Wave |
 | ---------------------- | -------------------------------------------------------------------------------------- | ---- |
@@ -134,6 +134,19 @@ Assumption to confirm in step 3a against the server source: no server change nee
 - **Not provable here:** behaviour of the real app, above all whether iOS keeps the relay alive in the background. T114, T-Echo
   and FakeTec are not on the bench and are marked "not tested on hardware".
 
+**Result, 2026-12-25.** Code in `src/phone_gw_core.h` and `src/phone_gw.{h,cpp}`, contract in `docs/phone-gateway-api.md`, text for the app
+maintainer in `docs/phone-gateway-app.md`, relay in `tools/bench/phone_gw_relay.py`.
+
+- **Boards:** all ESP32 boards, T114, T-Echo, FakeTec. **Left out on the RAK4631:** 95.4 % flash with it, the limit is 95 %.
+- **Heltec V3 (DK5EN-1), WiFi off, Python relay, server TT:** group text and direct messages arrived in both directions, no restart.
+- **T-Beam (DK5EN-92), ordinary WiFi gateway:** KEEP, BEAT and texts both ways as before.
+- **Two independent reviews**, all blocking findings fixed. The second one found that the loop call was missing on the boards without
+  Ethernet; `tools/tests/test_phone_gw_nrf52_wiring.py` holds that now.
+- **Registration state:** not taken over the relay (operator).
+- **Not tested:** the real app, iOS in the background, T114, T-Echo and FakeTec on a device, the way back from the relay to WiFi on a
+  device (host test only), phone away for 5 minutes on a device.
+- **Known limit:** a replayed text is lost for the server when Bluetooth drops twice in a row while it is on its way.
+
 ### Wave 4: state of the own message on the OLED
 
 - After sending a text: recipient, text, state. DMs up to ACK, failed or held; groups end at "heard".
@@ -144,6 +157,10 @@ Assumption to confirm in step 3a against the server source: no server change nee
 - **Accepted when:** Heltec V3 and T-Beam: DM to DK5EN-90 shows sent, heard, ACK; DM to an own call that is switched off
   shows no ACK; `--display off` stays dark.
 
+**Result, 2026-12-25.** `src/tx_status_page.{h,cpp}`, switch `HAS_TX_STATUS_PAGE`, off on the RAK4631. Heltec V3: sent, ACK, main page
+again after 8 s; a dark display stays dark. A message or ping that arrives before the ACK replaces the page. Not run: a DM to a
+switched-off call on a device.
+
 ### Wave 5: notification per kind
 
 - One switch each for DM, group and alarm, and a choice of melody, as an extension of `--beep`. Defaults keep today's
@@ -152,6 +169,9 @@ Assumption to confirm in step 3a against the server source: no server change nee
 - Not for the T-Deck family, which has its own sound settings.
 - **Accepted when:** Heltec V3 with an LED on a free pin, each kind on and off; old settings behave as before. Melody on a
   T114 by a tester.
+
+**Result, 2026-12-25.** `--beep dm|group|alarm on|off` and a melody per kind, also on the web page. While the alarm is on, a DM uses the
+alarm melody. The settings are not in the JSON export. Commands checked on Heltec V3 and T-Beam, the sound itself was not.
 
 ## Files and owners
 
@@ -173,6 +193,9 @@ Writers deliver changes to shared files as a listed patch. Rework goes to a fres
 ## Budgets
 
 - RAK4631 never above 95 %. T-Beam SX1262/SX1268: at least 6 KB stay free in the update area after wave 5.
+- **Result 2026-12-25:** the three features need 21 KB of the update area on the T-Beam SX1262, 13 KB more than was free. Leaving unused
+  parts of the ESP-IDF libraries out (`src/esp32/idf_override/idf_unused.c`) gave 44 KB back: SX1262 31 KB free, SX1268 30, T-Beam 47,
+  E22_XML 52. Static RAM is about 6 KB lower. A panic still prints its backtrace and restarts the node (Heltec V3).
 - Static RAM: at most 512 bytes per board for waves 1, 4 and 5 together. Wave 3 allocates its buffers on first use only.
 - What does not fit is left out on that board and named.
 
