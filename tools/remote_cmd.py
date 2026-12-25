@@ -97,7 +97,7 @@ BLOCKED_CMDS = frozenset(
     {
         "cleanflash", "ota-update", "dfu", "deepsleep", "setcall", "passwd",
         "webpwd", "btcode", "setssid", "setpwd", "wifiset", "updrepo",
-        "updchan", "autoupdate", "rm", "remotemgmt", "stor", "rmstrictsecurity",
+        "updchan", "autoupdate", "rm", "remotemgmt", "rmstrictsecurity",
     }
 )
 BLOCKED_CHARS = ("--", ";", "{", "%")

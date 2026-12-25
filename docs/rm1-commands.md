@@ -93,7 +93,7 @@ Nach "keine Antwort" senden Sie einen neueren Befehl (höherer Zähler als der u
 Die Erlaubnisliste ist geschlossen und im Knoten fest eingebaut: genau die 28 Befehle unten. Alles andere
 antwortet (bei gültigem Tag) `err blocked`, auch diese Konsolenbefehle: `cleanflash`, `ota-update`, `dfu`,
 `deepsleep`, `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`,
-`autoupdate`, `rm`, `stor`. Jedes Argument (und jeder Befehlsname), das `;`, `{`, `%` oder `--` enthält, wird
+`autoupdate`, `rm`. Jedes Argument (und jeder Befehlsname), das `;`, `{`, `%` oder `--` enthält, wird
 ebenfalls mit `err blocked` abgelehnt, egal bei welchem Befehl.
 
 ## 2. Fehler-Token
@@ -518,7 +518,7 @@ After "no answer", send any newer command (with a higher counter than the unansw
 The allowlist is closed and compiled in: exactly the 28 commands below. Everything else (with a valid tag)
 answers `err blocked`, including these console commands: `cleanflash`, `ota-update`, `dfu`, `deepsleep`,
 `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`, `autoupdate`,
-`rm`, `stor`. Any argument (or command name) containing `;`, `{`, `%` or `--` is refused with `err blocked`
+`rm`. Any argument (or command name) containing `;`, `{`, `%` or `--` is refused with `err blocked`
 as well, whatever the command.
 
 ## 2. Error tokens

@@ -380,8 +380,6 @@ volt on
 --storetime 0
 --storeslots 20
 --storeslots 500
---stor on
---stor off
 --storenotice off
 --mbox
 --autoupdate notify

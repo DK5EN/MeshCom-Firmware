@@ -1203,7 +1203,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -1277,7 +1277,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -3008,7 +3008,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:0 Max:0 Count:0
   out| 
@@ -3084,7 +3084,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4728,7 +4728,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -4805,7 +4805,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4902,7 +4902,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -4981,7 +4981,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5865,7 +5865,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -5946,7 +5946,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6373,7 +6373,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -6447,7 +6447,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6982,7 +6982,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 7 factor 1.0000 slope 1.0000 offset 0
   out| ...Value 0.00 V
@@ -7059,7 +7059,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -8943,7 +8943,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -9017,7 +9017,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -9732,34 +9732,6 @@ phone B:
   out| commandAction [--storeslots 500] ble:1
   ser| [ERR];storeslots;500 not between 1 and 50
   phone| storeslots 500 not between 1 and 50\
-### --stor on
-console A:
-  ser| [ERR];locked;stor
-console B:
-  out| START CHECK:ONE:<--stor on>
-  ser| [ERR];locked;stor
-phone A:
-  ser| [ERR];locked;stor
-  phone| [ERR];locked;stor
-phone B:
-  out| START CHECK:ONE:<--stor on>
-  out| commandAction [--stor on] ble:1
-  ser| [ERR];locked;stor
-  phone| [ERR];locked;stor
-### --stor off
-console A:
-  save_settings()
-  ser| [STOR];off
-console B:
-  out| START CHECK:ONE:<--stor off>
-  save_settings()
-  ser| [STOR];off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor off>
-  out| commandAction [--stor off] ble:1
-  save_settings()
-  ser| [STOR];off
 ### --storenotice off
 console A:
   msgstoreSettingsSave()
@@ -10552,7 +10524,7 @@ console A:
   out| ...AU avail=v<VER>.12.30 staged=v<VER>.12.30
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -10626,7 +10598,7 @@ console B:
   out| ...AU avail=v<VER>.12.30 staged=v<VER>.12.30
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -11242,7 +11214,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -11316,7 +11288,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -11476,7 +11448,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -11550,7 +11522,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -11647,7 +11619,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -11721,7 +11693,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -11996,7 +11968,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...SS RX    7
   out| ...SS TX    6
@@ -12074,7 +12046,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -12175,7 +12147,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:60 Max:0 Count:0
   out| 
@@ -12251,7 +12223,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -13498,7 +13470,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 0 factor 1.0000 slope 1.0000 offset 0 (GPIO not set, measurement paused)
   out| ...Value 0.00 V
@@ -13575,7 +13547,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -13672,7 +13644,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 99 factor 1.0000 slope 1.0000 offset 0 (GPIO not set, measurement paused)
   out| ...Value 0.00 V
@@ -13749,7 +13721,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -13846,7 +13818,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -13932,7 +13904,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -14029,7 +14001,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -14108,7 +14080,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -43478,7 +43450,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -43750,7 +43721,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -44024,7 +43994,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -44296,7 +44265,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -44568,7 +44536,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -44842,7 +44809,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -45114,7 +45080,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -45386,7 +45351,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -45660,7 +45624,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -46797,7 +46760,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -46871,7 +46834,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -46968,7 +46931,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -47042,7 +47005,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -47139,7 +47102,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...BATTERY PIN 1 multiplier 4.1800
   out| 
@@ -47213,7 +47176,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -78966,222 +78929,6 @@ phone B:
   phone| --wrong command --srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
   out| 
   out| ...wrong command --srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-### --stor
-console A:
-  ser| [STOR];off
-console B:
-  out| START CHECK:ONE:<--stor>
-  ser| [STOR];off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor>
-  out| commandAction [--stor] ble:1
-  ser| [STOR];off
-### --stor 1
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 1>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 1>
-  out| commandAction [--stor 1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor abc
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor abc>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor abc>
-  out| commandAction [--stor abc] ble:1
-  ser| [ERR];stor;must be on or off
-### --storx
-console A:
-  out| 
-  out| ...wrong command --storx
-console B:
-  out| START CHECK:ONE:<--storx>
-  out| 
-  out| ...wrong command --storx
-phone A:
-  phone| --wrong command --storx
-  out| 
-  out| ...wrong command --storx
-phone B:
-  out| START CHECK:ONE:<--storx>
-  out| commandAction [--storx] ble:1
-  phone| --wrong command --storx
-  out| 
-  out| ...wrong command --storx
-### --stor 
-console A:
-  ser| [STOR];off
-console B:
-  out| START CHECK:ONE:<--stor >
-  ser| [STOR];off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor >
-  out| commandAction [--stor] ble:1
-  ser| [STOR];off
-### --stor 0
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 0>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 0>
-  out| commandAction [--stor 0] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 5
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 5>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 5>
-  out| commandAction [--stor 5] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 12
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 12>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 12>
-  out| commandAction [--stor 12] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 300
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 300>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 300>
-  out| commandAction [--stor 300] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor -1
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor -1>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor -1>
-  out| commandAction [--stor -1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 99999999
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 99999999>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 99999999>
-  out| commandAction [--stor 99999999] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 7x
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 7x>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 7x>
-  out| commandAction [--stor 7x] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 1.5
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 1.5>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 1.5>
-  out| commandAction [--stor 1.5] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 433.175
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 433.175>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 433.175>
-  out| commandAction [--stor 433.175] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor none
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor none>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor none>
-  out| commandAction [--stor none] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor auto
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor auto>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor auto>
-  out| commandAction [--stor auto] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor DK5EN-90
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor DK5EN-90>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor DK5EN-90>
-  out| commandAction [--stor DK5EN-90] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 192.168.68.1
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor 192.168.68.1>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor 192.168.68.1>
-  out| commandAction [--stor 192.168.68.1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-console A:
-  ser| [ERR];stor;must be on or off
-console B:
-  out| START CHECK:ONE:<--stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  ser| [ERR];stor;must be on or off
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  out| commandAction [--stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  ser| [ERR];stor;must be on or off
 ### --store
 console A:
   ser| [STORE];mode;off;slots;50;time;24;notice;on

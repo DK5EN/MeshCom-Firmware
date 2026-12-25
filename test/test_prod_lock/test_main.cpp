@@ -21,7 +21,6 @@ struct FakeSettings
     int max_hop_pos;
     int node_postime;
     int node_parm_time;
-    int node_stor;
     int node_autoupd;
     int node_updchan;
 };
@@ -39,7 +38,6 @@ static FakeSettings broken(void)
     s.max_hop_pos = 7;
     s.node_postime = 1;
     s.node_parm_time = 1800;
-    s.node_stor = 1;
     s.node_autoupd = 2;
     return s;
 }
@@ -67,7 +65,7 @@ static void test_gate_leaves_other_commands(void)
 {
     static const char *const cmds[] = {
         "nbrdebug on", "nbrreset", "maxhop 3", "pingcall DK5EN-1", "postime 600", "ptime 15",
-        "txpower 2", "stor off", "stor", "autoupdate notify", "autoupdate", "pingtimeout 5", "spectrum", "info"
+        "txpower 2", "autoupdate notify", "autoupdate", "pingtimeout 5", "spectrum", "info"
     };
     for (size_t i = 0; i < sizeof(cmds) / sizeof(cmds[0]); ++i)
     {
@@ -82,14 +80,6 @@ static void test_autoupdate_auto_refused_in_all_builds(void)
     TEST_ASSERT_EQUAL_STRING("autoupdate", prodLockRefuses("autoupdate auto", true));
     TEST_ASSERT_EQUAL_STRING("autoupdate", prodLockRefuses("autoupdate  AUTO ", true));
     TEST_ASSERT_NULL(prodLockRefuses("autoupdate notify", true));
-}
-
-static void test_stor_on_refused_in_production_only(void)
-{
-    TEST_ASSERT_EQUAL_STRING("stor", prodLockRefuses("stor on", false));
-    TEST_ASSERT_EQUAL_STRING("stor", prodLockRefuses("stor  ON", false));
-    TEST_ASSERT_NULL(prodLockRefuses("stor on", true));
-    TEST_ASSERT_NULL(prodLockRefuses("stor off", false));
 }
 
 static void test_normalise_repairs_stored_garbage_in_production(void)
@@ -108,7 +98,6 @@ static void test_normalise_repairs_stored_garbage_in_production(void)
     TEST_ASSERT_EQUAL_INT(2, s.max_hop_pos);
     TEST_ASSERT_EQUAL_INT(300, s.node_postime);
     TEST_ASSERT_EQUAL_INT(120, s.node_parm_time);
-    TEST_ASSERT_EQUAL_INT(0, s.node_stor);
     TEST_ASSERT_EQUAL_INT(1, s.node_autoupd);
     TEST_ASSERT_EQUAL_INT(0, prodLockNormalise(s, false));  /* idempotent */
     s.node_pingmax = 0;
@@ -133,7 +122,6 @@ static void test_normalise_instrument_keeps_tuning_but_repairs_ranges(void)
     TEST_ASSERT_EQUAL_FLOAT(863.0f, s.node_specstart);
     TEST_ASSERT_EQUAL_INT(600, s.node_specsamples);
     TEST_ASSERT_EQUAL_INT(7, s.max_hop_pos);
-    TEST_ASSERT_EQUAL_INT(1, s.node_stor);                 /* bench keeps the mailbox announcement */
     /* range repairs and the auto mode apply everywhere */
     TEST_ASSERT_EQUAL_INT(1, s.node_autoupd);
     TEST_ASSERT_EQUAL_INT(300, s.node_postime);
@@ -276,7 +264,6 @@ int main(int, char **)
     RUN_TEST(test_gate_refuses_locked_names_in_production);
     RUN_TEST(test_gate_leaves_other_commands);
     RUN_TEST(test_autoupdate_auto_refused_in_all_builds);
-    RUN_TEST(test_stor_on_refused_in_production_only);
     RUN_TEST(test_normalise_repairs_stored_garbage_in_production);
     RUN_TEST(test_normalise_pingtime_follows_pingcall);
     RUN_TEST(test_normalise_instrument_keeps_tuning_but_repairs_ranges);

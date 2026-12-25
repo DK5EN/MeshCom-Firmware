@@ -51,7 +51,7 @@ byte_fifo_t udpOutRing = BYTE_FIFO_INIT(udpOutStore);
 uint8_t err_cnt_udp_tx = 0;
 
 static uint16_t g_mtu;
-static int g_keeps, g_storTicks, g_dnsRetries, g_ntpRequests, g_ntpLoops;
+static int g_keeps, g_dnsRetries, g_ntpRequests, g_ntpLoops;
 static bool g_ntpPending;
 typedef std::vector<uint8_t> Bytes;
 struct Down
@@ -71,7 +71,6 @@ bool mcRandomFill(uint8_t *out, size_t n)
 }
 bool gwRegBlocked(void) { return false; }
 void sendKEEP() { g_keeps++; }
-void storTick() { g_storTicks++; }
 void udpHoldEnsure(uint32_t) {}
 void wifiDnsRetryNtp() { g_dnsRetries++; }
 int handleUdpFrame(unsigned char *buf, int packetSize, IPAddress, bool viaPhone)
@@ -260,7 +259,7 @@ void setUp(void)
     udpHoldAttach(g_holdStore, sizeof(g_holdStore), holdSink, nullptr, nullptr);
     gwLinkResetForTest();
     g_mtu = 247;
-    g_keeps = g_storTicks = g_dnsRetries = g_ntpRequests = g_ntpLoops = 0;
+    g_keeps = g_dnsRetries = g_ntpRequests = g_ntpLoops = 0;
     g_ntpPending = false;
     g_down.clear();
     g_replayed.clear();
@@ -390,7 +389,6 @@ static void test_own_way_keeps_queue_until_state_0(void)
     pass();   // the first STATE 0 after a login empties the queue
     TEST_ASSERT_TRUE(bf_empty(&udpOutRing));
     TEST_ASSERT_EQUAL(1, g_keeps);
-    TEST_ASSERT_EQUAL(1, g_storTicks);
 
     g_mtu = 100;
     queueFrame(a);
@@ -613,7 +611,6 @@ static void expectNothing()
     TEST_ASSERT_EQUAL(BLE_DRAIN_EMPTY, window());
     TEST_ASSERT_EQUAL_UINT32(0, g_air.size());
     TEST_ASSERT_EQUAL(0, g_keeps);
-    TEST_ASSERT_EQUAL(0, g_storTicks);
     TEST_ASSERT_EQUAL_UINT32(0, g_down.size());
     TEST_ASSERT_FALSE(bf_empty(&udpOutRing));
     TEST_ASSERT_TRUE(phoneGwOwnWay());

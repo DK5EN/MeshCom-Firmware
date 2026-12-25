@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="f795d8290140d010626475f3326b3878bb04e22efc7fdb20d81e9c8bae37d733">
+<meta name="source-sha256" content="6172b142d41d143b9321a5db328252f9c95f40e2ef4dc3d8c0bbff03592beaec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -96,7 +96,7 @@ li{margin:4px 0}
 <a class="toc-2" href="#2-server-udp-protocol-port-1990">2. Server UDP protocol (port 1990)</a>
 <a class="toc-3" href="#2-1-node-server">2.1 Node → server</a>
 <a class="toc-3" href="#2-2-server-node">2.2 Server → node</a>
-<a class="toc-3" href="#2-3-sto-and-the-store-node-stor-datagram">2.3 :sto and the store node / STOR datagram</a>
+<a class="toc-3" href="#2-3-sto-and-the-store-node">2.3 :sto and the store node</a>
 <a class="toc-2" href="#3-extudp-json-sideband-port-1799">3. EXTUDP JSON sideband (port 1799)</a>
 <a class="toc-2" href="#4-ble-phone-protocol">4. BLE phone protocol</a>
 <a class="toc-3" href="#4-1-hello-handshake-and-app-layer-pin">4.1 Hello handshake and app-layer PIN</a>
@@ -636,7 +636,7 @@ case). A reply keeps the command roles (managed node, sender). <code>node_passwd
 <p>Commands, arguments, reply texts and error tokens: <a href="../rm1-commands.md"><code>rm1-commands.md</code></a>. Everything
 not listed there is refused. Hard-blocked: <code>cleanflash</code>, <code>ota-update</code>, <code>dfu</code>, <code>deepsleep</code>, <code>setcall</code>,
 <code>passwd</code>, <code>webpwd</code>, <code>btcode</code>, <code>setssid</code>, <code>setpwd</code>, <code>wifiset</code>, <code>updrepo</code>, <code>updchan</code>, <code>autoupdate</code>, <code>rm</code>,
-<code>stor</code>, and any argument containing <code>--</code>, <code>;</code>, <code>{</code> or <code>%</code>.</p>
+and any argument containing <code>--</code>, <code>;</code>, <code>{</code> or <code>%</code>.</p>
 <p><strong>Refused, not rejected.</strong> The target checks the tag before the allowlist. A validly tagged command that
 is off the allowlist, has bad arguments or asks for a <code>txpower</code> out of range is answered (<code>err blocked</code>,
 or <code>err range &lt;min&gt;..&lt;max&gt;</code>), counts no strike and consumes the counter like an executed one. A <code>sync</code>
@@ -860,11 +860,11 @@ every <code>KEEP</code> with one <code>BEAT</code>; <code>tools/mock/meshcom_ser
 </ul>
 <p>A datagram whose <strong>trailing</strong> run of zero bytes, counted in aligned pairs, exceeds <code>MAX_ZEROS</code> = 6 is
 discarded (<code>src/udp_frame_parse.h</code>). Zero runs in the middle pass. The mock server is stricter (any run).</p>
-<h3 id="2-3-sto-and-the-store-node-stor-datagram">2.3 :sto and the store node / STOR datagram</h3>
+<h3 id="2-3-sto-and-the-store-node">2.3 :sto and the store node</h3>
 <p>A store node (<code>--store own|list|heard</code>, builds with <code>ENABLE_MSGSTORE</code>: ESP32-S3 and RAK4631) holds DMs
 for stations it cannot reach and delivers them when the destination is heard directly. Commands:
-<a href="../commands-store-node.md"><code>commands-store-node.md</code></a>. Two wire elements belong to it.</p>
-<h4 id="2-3-1-the-sto-custody-notice">2.3.1 The <code>:sto</code> custody notice</h4>
+<a href="../commands-store-node.md"><code>commands-store-node.md</code></a>. One wire element belongs to it, the
+<code>:sto</code> custody notice.</p>
 <p>On taking a DM into custody the store node tells the original sender with an ordinary text frame
 (<code>stoNoticeBuild()</code>, <code>src/sto_notice.cpp</code>), payload <code>&quot;%-9.9s:sto%03u %s&quot;</code>:</p>
 <pre><code>&lt;sender call, space padded to exactly 9&gt;:sto&lt;NNN&gt; &lt;held destination call&gt;
@@ -877,57 +877,6 @@ ladder decides about repeats. A gateway with an IP address also uploads the fram
 <p>A DM that the server delivers to a gateway store node for another call goes through the same store
 decision as one heard on LoRa, and a server-side <code>:ackNNN</code> purges the held slot. The sender keeps a
 16-entry holder table to show <code>held by &lt;call&gt;</code>.</p>
-<h4 id="2-3-2-the-stor-datagram">2.3.2 The <code>STOR</code> datagram</h4>
-<p>Gateway-to-server announcement of the calls this node holds a mailbox for. Same header as <code>KEEP</code>,
-NUL-terminated, one chunk per datagram:</p>
-<pre><code>&quot;STOR&quot; + %08X gateway_id + %-9.9s gateway call + %-4.4s version + %-1.1s sub
-       + &lt;hold_h&gt; + &quot;;&quot; + &lt;seq&gt; + &quot;/&quot; + &lt;total&gt; + &quot;;&quot; + CALL1 + &quot;;&quot; + CALL2 + &quot;;&quot; ... + 0x00
-
-STOR48A4690DDK5EN-90 4.40a24;1/1;DK5EN-1;DK5EN-92;DK5EN-98;      (3 calls)
-STOR48A4690DDK5EN-90 4.40a24;1/1;                                (empty set: withdraws everything)
-</code></pre>
-<div class="tbl"><table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>gateway_id</code></td>
-<td>node id of the store node, as in <code>KEEP</code>/<code>DATA</code></td>
-</tr>
-<tr>
-<td><code>hold_h</code></td>
-<td><code>--storetime</code> in hours (0..999); how long custody lasts</td>
-</tr>
-<tr>
-<td><code>seq/total</code></td>
-<td>chunk counter, 1-based</td>
-</tr>
-<tr>
-<td><code>CALLn</code></td>
-<td>the announce set, each call followed by <code>;</code></td>
-</tr>
-</tbody>
-</table></div>
-<ul>
-<li><strong>Announce set:</strong> calls the <code>--store</code> mode accepts that were heard directly on LoRa within 12 h
-(<code>NBR_WINDOW_MIN</code>). The exact own call is never listed, another SSID of the own base call is. Sorted by
-<code>strcmp</code>, de-duplicated, at most 64; a call that is empty, longer than 9 or contains <code>;</code> is dropped,
-never cut.</li>
-<li><strong>Chunking:</strong> at most 255 bytes including the NUL, about 20 calls per datagram.</li>
-<li><strong>Snapshots:</strong> every send is the full set. The server side expires one not refreshed for 45 min;
-switching the feature off sends no withdrawal.</li>
-<li><strong>Timer</strong> (<code>storTick()</code>, <code>src/udp_functions.cpp</code>): with every <code>KEEP</code> on a gateway; first send, then every
-15 min, and once when the set changed and stayed stable for 60 s.</li>
-<li><strong>Off by default</strong> (<code>--stor on|off</code>, gateway and <code>ENABLE_MSGSTORE</code> builds only). <strong>The server operator
-has not approved the datagram:</strong> nothing may be sent to the real server until they do. Test traffic
-goes to <code>tools/mock</code>.</li>
-<li><strong>Expected server behaviour (not implemented):</strong> a PM for a listed call goes to this gateway in
-addition to the normal delivery, never instead of it.</li>
-</ul>
 <hr />
 <h2 id="3-extudp-json-sideband-port-1799">3. EXTUDP JSON sideband (port 1799)</h2>
 <p>A local JSON-over-UDP interface for consumers on the LAN. Port <code>EXTERN_PORT</code> = 1799, implementation

@@ -1050,25 +1050,6 @@ as tdeck
 as tdeck
 ### --storeslots 500
 as tdeck
-### --stor on
-console A:
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-console B:
-  out| START CHECK:ONE:<--stor on>
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor on>
-  out| commandAction [--stor on] ble:1
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-### --stor off
-as tdeck
 ### --storenotice off
 as tdeck
 ### --mbox
@@ -7955,7 +7936,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8245,7 +8225,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8537,7 +8516,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8827,7 +8805,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9117,7 +9094,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9409,7 +9385,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9699,7 +9674,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9989,7 +9963,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -10281,7 +10254,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -18205,44 +18177,6 @@ phone B:
   out| START CHECK:ONE:<--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   ser| [SRVIP];err;usage --srvip a.b.c.d\x0d
-### --stor
-as tdeck
-### --stor 1
-as tdeck
-### --stor abc
-as tdeck
-### --storx
-as tdeck
-### --stor 
-as tdeck
-### --stor 0
-as tdeck
-### --stor 5
-as tdeck
-### --stor 12
-as tdeck
-### --stor 300
-as tdeck
-### --stor -1
-as tdeck
-### --stor 99999999
-as tdeck
-### --stor 7x
-as tdeck
-### --stor 1.5
-as tdeck
-### --stor 433.175
-as tdeck
-### --stor none
-as tdeck
-### --stor auto
-as tdeck
-### --stor DK5EN-90
-as tdeck
-### --stor 192.168.68.1
-as tdeck
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as tdeck
 ### --store
 as tdeck
 ### --store 1

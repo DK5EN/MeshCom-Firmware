@@ -830,7 +830,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -891,7 +891,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -1586,7 +1586,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:0 Max:0 Count:0
   out| 
@@ -1649,7 +1649,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2290,7 +2290,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -2354,7 +2354,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2431,7 +2431,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...OWNIP  address: 192.168.68.50
@@ -2497,7 +2497,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2934,7 +2934,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway on 
   out| ...NETWORK Mode:none
@@ -3002,7 +3002,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -3153,7 +3153,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -3214,7 +3214,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -3465,7 +3465,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 7 factor 1.0000 slope 0.0000 offset 0
   out| ...Value 0.00 V
@@ -3529,7 +3529,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4234,7 +4234,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -4295,7 +4295,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4432,10 +4432,6 @@ as rak4631
 ### --storeslots 20
 as rak4631
 ### --storeslots 500
-as rak4631
-### --stor on
-as rak4631
-### --stor off
 as rak4631
 ### --storenotice off
 as rak4631
@@ -4574,7 +4570,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -4635,7 +4631,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4824,7 +4820,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -4885,7 +4881,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4970,7 +4966,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -5031,7 +5027,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5108,7 +5104,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -5169,7 +5165,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5282,7 +5278,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...SS RX    7
   out| ...SS TX    6
@@ -5347,7 +5343,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5428,7 +5424,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:60 Max:0 Count:0
   out| 
@@ -5491,7 +5487,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5908,7 +5904,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 0 factor 1.0000 slope 0.0000 offset 0 (GPIO not set, measurement paused)
   out| ...Value 0.00 V
@@ -5972,7 +5968,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6049,7 +6045,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...ANALOG PIN 99 factor 1.0000 slope 0.0000 offset 0 (GPIO not set, measurement paused)
   out| ...Value 0.00 V
@@ -6113,7 +6109,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6190,7 +6186,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway on 
   out| ...OWNIP  address: 1.1.1.1
@@ -6263,7 +6259,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6340,7 +6336,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  on / Webpwd <> / Gateway off 
   out| ...OWNIP  address: 1.1.1.1
@@ -6406,7 +6402,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -15210,7 +15206,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15436,7 +15431,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15664,7 +15658,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15890,7 +15883,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16118,7 +16110,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16344,7 +16335,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -17107,7 +17097,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -17168,7 +17158,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -17245,7 +17235,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -17306,7 +17296,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -17383,7 +17373,7 @@ console A:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...Webserver  off / Webpwd <> / Gateway off 
   out| ...NETWORK Mode:none
@@ -17444,7 +17434,7 @@ console B:
   out| ...RXSIL: silences=0 longest=0s total=0s
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -24483,44 +24473,6 @@ as rak4631
 ### --srvip 192.168.68.1
 as rak4631
 ### --srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as rak4631
-### --stor
-as rak4631
-### --stor 1
-as rak4631
-### --stor abc
-as rak4631
-### --storx
-as rak4631
-### --stor 
-as rak4631
-### --stor 0
-as rak4631
-### --stor 5
-as rak4631
-### --stor 12
-as rak4631
-### --stor 300
-as rak4631
-### --stor -1
-as rak4631
-### --stor 99999999
-as rak4631
-### --stor 7x
-as rak4631
-### --stor 1.5
-as rak4631
-### --stor 433.175
-as rak4631
-### --stor none
-as rak4631
-### --stor auto
-as rak4631
-### --stor DK5EN-90
-as rak4631
-### --stor 192.168.68.1
-as rak4631
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as rak4631
 ### --store
 as rak4631

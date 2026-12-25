@@ -240,11 +240,11 @@ den Wert 1 (Hamnet). Vor einem Rückschritt deshalb auf 0 oder 1 stellen. Eine S
 | `node_pingmax`  | `node_pingmax`  | int         | 0..100         | beim Laden höchstens 5                                                                                                                                       |
 | `node_ethmtu`   | `node_ethmtu`   | int         | 1280..1500     | MTU auf allen Boards, Default 1280 (`--mtu`, Alias `--ethmtu`; RAK: W5100S-MSS = MTU − 40, Issues #1183/#1190); ESP32 und Safeboot: lwIP-netif-MTU (NMTU-01) |
 
-### X2. Store-Node: STOR-Ankündigung
+### X2. Store-Node: unbenutzter Platzhalter
 
-| Key         | Member      | Typ (Größe) | Import-Bereich | Hinweis                                                                               |
-| ----------- | ----------- | ----------- | -------------- | ------------------------------------------------------------------------------------- |
-| `node_stor` | `node_stor` | int         | 0..1           | `--stor on/off`, Default 0; in Produktions-Builds nur abschaltbar (`src/prod_lock.h`) |
+| Key         | Member      | Typ (Größe) | Import-Bereich | Hinweis                                                                     |
+| ----------- | ----------- | ----------- | -------------- | --------------------------------------------------------------------------- |
+| `node_stor` | `node_stor` | int         | 0..1           | ohne Wirkung; bleibt, damit sich die gespeicherte Struktur nicht verschiebt |
 
 ### X3. Remote-Management (RM1)
 

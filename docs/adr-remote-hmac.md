@@ -79,7 +79,7 @@ write restore the stored mode, and the BLE `CHGLED` key keeps reporting the stor
 without it). The extended read and write commands (`radio`, `sens`, `txq`, `mbox`, `maxhop`, `mh`, `name`, `atxt`, `pos`)
 and the rest are described in the command reference, `docs/rm1-commands.md`. Never reachable, whatever the tag: `cleanflash`, `ota-update`, `dfu`, `deepsleep`,
 `setcall`, `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`,
-`autoupdate`, `rm`, `stor`, and any argument containing `--`, `;`, `{` or `%`. `updchan` is refused
+`autoupdate`, `rm`, and any argument containing `--`, `;`, `{` or `%`. `updchan` is refused
 as a command name; builds with `MC_AU_DEV_CHANNEL` (the fork releases) set the update channel with
 `upd chan prod|dev`.
 

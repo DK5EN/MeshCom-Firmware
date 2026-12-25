@@ -696,6 +696,7 @@ src/esp32/fw_update_net.cpp	word	au.heap step=%s ifree=%u iblk=%u min=%u res=%s	
 src/esp32/fw_update_net.cpp	word	au.fail what=refuse why=%s	refuse(): the callers pass literals of words.tsv (and layoutReason(), a fixed set)
 src/esp32/fw_update_net.cpp	word	au.fail what=verify_boot why=%s ifree=%u iblk=%u	why= is one of the reasons set above the call or returned by stageDryRun()
 src/udp_functions.cpp	row	L2196	the sink is gone: the gw.hold lines are written in udp_hold.h, which has rows of its own
+src/udp_functions.cpp	row	L2198	the announcement of mailbox calls to the server was removed (2026-12-25)
 src/rm_runtime.cpp	level	rm.chain dst=%s res=sent	success and failure were one print (level W); the success is I
 src/rm_runtime.cpp	word	rm.chain dst=%s res=%s	the error word sendKeyImpl() wrote with setErr(), a fixed set
 src/nrf52/nrf_eth.cpp	level	eth.state what=dhcp rc=%d	one print for every maintain result (level W); renew and rebind success are I

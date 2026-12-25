@@ -304,7 +304,7 @@ FIELD_CLASSIFICATION: Dict[str, str] = {
     "node_ownms": PERSIST,
     "node_ownntp": PERSIST,
     "node_tz": PERSIST,  # added 2026-10-04, TZ-01 (after the triage snapshot)
-    "node_stor": PERSIST,  # added 2026-10-04, SNF-D7 / #1188 (after the triage snapshot)
+    "node_stor": PERSIST,  # added 2026-10-04, SNF-D7 / #1188; unused since 2026-12-25, keeps its slot
     "node_rm": PERSIST,  # added 2026-10-05, RM-06 / #1189 (after the triage snapshot)
     "node_rmstrict": PERSIST,  # added 2026-10-10, BF-01 (after the triage snapshot)
     "node_autoupd": PERSIST,  # added 2026-10-05, AU-03 / #1187 (after the triage snapshot)

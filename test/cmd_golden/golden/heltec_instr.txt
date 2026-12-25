@@ -1047,25 +1047,6 @@ as heltec
 as heltec
 ### --storeslots 500
 as heltec
-### --stor on
-console A:
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-console B:
-  out| START CHECK:ONE:<--stor on>
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor on>
-  out| commandAction [--stor on] ble:1
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-### --stor off
-as heltec
 ### --storenotice off
 as heltec
 ### --mbox
@@ -7194,7 +7175,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -7483,7 +7463,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -7774,7 +7753,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8063,7 +8041,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8352,7 +8329,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8643,7 +8619,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -8932,7 +8907,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9221,7 +9195,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -9512,7 +9485,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16690,44 +16662,6 @@ phone B:
   out| START CHECK:ONE:<--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   ser| [SRVIP];err;usage --srvip a.b.c.d\x0d
-### --stor
-as heltec
-### --stor 1
-as heltec
-### --stor abc
-as heltec
-### --storx
-as heltec
-### --stor 
-as heltec
-### --stor 0
-as heltec
-### --stor 5
-as heltec
-### --stor 12
-as heltec
-### --stor 300
-as heltec
-### --stor -1
-as heltec
-### --stor 99999999
-as heltec
-### --stor 7x
-as heltec
-### --stor 1.5
-as heltec
-### --stor 433.175
-as heltec
-### --stor none
-as heltec
-### --stor auto
-as heltec
-### --stor DK5EN-90
-as heltec
-### --stor 192.168.68.1
-as heltec
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
 ### --store
 as heltec
 ### --store 1

@@ -397,7 +397,7 @@ case). A reply keeps the command roles (managed node, sender). `node_passwd` is 
 Commands, arguments, reply texts and error tokens: [`rm1-commands.md`](../rm1-commands.md). Everything
 not listed there is refused. Hard-blocked: `cleanflash`, `ota-update`, `dfu`, `deepsleep`, `setcall`,
 `passwd`, `webpwd`, `btcode`, `setssid`, `setpwd`, `wifiset`, `updrepo`, `updchan`, `autoupdate`, `rm`,
-`stor`, and any argument containing `--`, `;`, `{` or `%`.
+and any argument containing `--`, `;`, `{` or `%`.
 
 **Refused, not rejected.** The target checks the tag before the allowlist. A validly tagged command that
 is off the allowlist, has bad arguments or asks for a `txpower` out of range is answered (`err blocked`,
@@ -573,13 +573,12 @@ The first 4 bytes are an indicator:
 A datagram whose **trailing** run of zero bytes, counted in aligned pairs, exceeds `MAX_ZEROS` = 6 is
 discarded (`src/udp_frame_parse.h`). Zero runs in the middle pass. The mock server is stricter (any run).
 
-### 2.3 :sto and the store node / STOR datagram
+### 2.3 :sto and the store node
 
 A store node (`--store own|list|heard`, builds with `ENABLE_MSGSTORE`: ESP32-S3 and RAK4631) holds DMs
 for stations it cannot reach and delivers them when the destination is heard directly. Commands:
-[`commands-store-node.md`](../commands-store-node.md). Two wire elements belong to it.
-
-#### 2.3.1 The `:sto` custody notice
+[`commands-store-node.md`](../commands-store-node.md). One wire element belongs to it, the
+`:sto` custody notice.
 
 On taking a DM into custody the store node tells the original sender with an ordinary text frame
 (`stoNoticeBuild()`, `src/sto_notice.cpp`), payload `"%-9.9s:sto%03u %s"`:
@@ -597,41 +596,6 @@ ladder decides about repeats. A gateway with an IP address also uploads the fram
 A DM that the server delivers to a gateway store node for another call goes through the same store
 decision as one heard on LoRa, and a server-side `:ackNNN` purges the held slot. The sender keeps a
 16-entry holder table to show `held by <call>`.
-
-#### 2.3.2 The `STOR` datagram
-
-Gateway-to-server announcement of the calls this node holds a mailbox for. Same header as `KEEP`,
-NUL-terminated, one chunk per datagram:
-
-```
-"STOR" + %08X gateway_id + %-9.9s gateway call + %-4.4s version + %-1.1s sub
-       + <hold_h> + ";" + <seq> + "/" + <total> + ";" + CALL1 + ";" + CALL2 + ";" ... + 0x00
-
-STOR48A4690DDK5EN-90 4.40a24;1/1;DK5EN-1;DK5EN-92;DK5EN-98;      (3 calls)
-STOR48A4690DDK5EN-90 4.40a24;1/1;                                (empty set: withdraws everything)
-```
-
-| Field        | Meaning                                                 |
-| ------------ | ------------------------------------------------------- |
-| `gateway_id` | node id of the store node, as in `KEEP`/`DATA`          |
-| `hold_h`     | `--storetime` in hours (0..999); how long custody lasts |
-| `seq/total`  | chunk counter, 1-based                                  |
-| `CALLn`      | the announce set, each call followed by `;`             |
-
-- **Announce set:** calls the `--store` mode accepts that were heard directly on LoRa within 12 h
-  (`NBR_WINDOW_MIN`). The exact own call is never listed, another SSID of the own base call is. Sorted by
-  `strcmp`, de-duplicated, at most 64; a call that is empty, longer than 9 or contains `;` is dropped,
-  never cut.
-- **Chunking:** at most 255 bytes including the NUL, about 20 calls per datagram.
-- **Snapshots:** every send is the full set. The server side expires one not refreshed for 45 min;
-  switching the feature off sends no withdrawal.
-- **Timer** (`storTick()`, `src/udp_functions.cpp`): with every `KEEP` on a gateway; first send, then every
-  15 min, and once when the set changed and stayed stable for 60 s.
-- **Off by default** (`--stor on|off`, gateway and `ENABLE_MSGSTORE` builds only). **The server operator
-  has not approved the datagram:** nothing may be sent to the real server until they do. Test traffic
-  goes to `tools/mock`.
-- **Expected server behaviour (not implemented):** a PM for a listed call goes to this gateway in
-  addition to the normal delivery, never instead of it.
 
 ---
 

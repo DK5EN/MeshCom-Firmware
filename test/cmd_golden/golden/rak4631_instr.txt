@@ -4495,32 +4495,6 @@ phone B:
   out| commandAction [--storeslots 500] ble:1
   ser| [ERR];storeslots;500 not between 1 and 50
   phone| storeslots 500 not between 1 and 50\
-### --stor on
-console A:
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-console B:
-  out| START CHECK:ONE:<--stor on>
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--stor on>
-  out| commandAction [--stor on] ble:1
-  save_settings()
-  ser| [STOR];on
-  = node_stor: 0 -> 1
-### --stor off
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor off>
-  out| commandAction [--stor off] ble:1
-  save_settings()
-  ser| [STOR];off
 ### --storenotice off
 console A: as rak4631
 console B: as rak4631
@@ -23530,7 +23504,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -23776,7 +23749,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -24024,7 +23996,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -24270,7 +24241,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -24516,7 +24486,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -24764,7 +24733,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -25010,7 +24978,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -25256,7 +25223,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -25504,7 +25470,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -45129,160 +45094,6 @@ phone B:
   out| START CHECK:ONE:<--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   ser| [SRVIP];err;usage --srvip a.b.c.d\x0d
-### --stor
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor>
-  out| commandAction [--stor] ble:1
-  ser| [STOR];off
-### --stor 1
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 1>
-  out| commandAction [--stor 1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor abc
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor abc>
-  out| commandAction [--stor abc] ble:1
-  ser| [ERR];stor;must be on or off
-### --storx
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--storx>
-  out| commandAction [--storx] ble:1
-  phone| --wrong command --storx
-  out| 
-  out| ...wrong command --storx
-### --stor 
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor >
-  out| commandAction [--stor] ble:1
-  ser| [STOR];off
-### --stor 0
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 0>
-  out| commandAction [--stor 0] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 5
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 5>
-  out| commandAction [--stor 5] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 12
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 12>
-  out| commandAction [--stor 12] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 300
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 300>
-  out| commandAction [--stor 300] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor -1
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor -1>
-  out| commandAction [--stor -1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 99999999
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 99999999>
-  out| commandAction [--stor 99999999] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 7x
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 7x>
-  out| commandAction [--stor 7x] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 1.5
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 1.5>
-  out| commandAction [--stor 1.5] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 433.175
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 433.175>
-  out| commandAction [--stor 433.175] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor none
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor none>
-  out| commandAction [--stor none] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor auto
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor auto>
-  out| commandAction [--stor auto] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor DK5EN-90
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor DK5EN-90>
-  out| commandAction [--stor DK5EN-90] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor 192.168.68.1
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor 192.168.68.1>
-  out| commandAction [--stor 192.168.68.1] ble:1
-  ser| [ERR];stor;must be on or off
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-console A: as rak4631
-console B: as rak4631
-phone A: as rak4631
-phone B:
-  out| START CHECK:ONE:<--stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
-  out| commandAction [--stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
-  ser| [ERR];stor;must be on or off
 ### --store
 console A: as rak4631
 console B: as rak4631

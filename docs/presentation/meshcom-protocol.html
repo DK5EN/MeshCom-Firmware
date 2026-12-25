@@ -2345,7 +2345,6 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <p><strong>Das Postfach ist praktisch aus.</strong></p>
       <ul>
         <li><strong>Einschalten:</strong> Ein Store-Knoten hält PNs für abwesende Empfänger nur nach <code>--store own|list|heard</code>, auf ESP32-S3 und RAK4631, mit Dauerstrom. Standard ist aus.</li>
-        <li><strong>Server-Weg gesperrt:</strong> Dass ein Gateway dem Server seine Postfach-Rufzeichen meldet (<code>--stor on</code>), lehnen Release-Builds ab. Ohne diese Meldung kennt der Server die Postfach-Rufzeichen des Gateways nicht.</li>
         <li><strong>Folge:</strong> Ein Knoten hält PNs nur, wenn sein Betreiber <code>--store</code> eingeschaltet hat. Wie viele das im Feld tun, ist nicht bekannt.</li>
       </ul>
     </div>
@@ -2377,7 +2376,6 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
     <ul>
       <li><strong>Befehle:</strong> <code>--store off|own|list|heard</code>, <code>--storecall</code> (bis 16 Rufzeichen), <code>--storetime 1-168</code> (Stunden), <code>--storeslots</code> (höchstens 50), <code>--storenotice on|off</code>. Dienststationen WLNK-1 und APRS2SOTA werden nie gehalten.</li>
       <li><strong>Konstanten:</strong> <code>MSGSTORE_*</code> in <code>src/msgstore_api.h</code>, Aktionen nur bei Kanalauslastung unter 25 % (5 Minuten).</li>
-      <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> und <code>prodLockNormalise()</code> in <code>src/prod_lock.h</code> setzen <code>node_stor</code> auf 0, das Senden der Meldung hängt an <code>storTick()</code> in <code>src/udp_functions.cpp</code>.</li>
       <li><strong>Doku:</strong> <code>docs/commands-store-node.md</code>, <code>docs/production-locked-settings.md</code>, <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/archive/fork-dev-20261225/docs/fork-dev-vs-upstream-20261018.md"><code>docs/fork-dev-vs-upstream-20261018.md</code></a>.</li>
     </ul>
   </details>

@@ -171,7 +171,7 @@ static void fill_settings(void)
     snprintf(meshcom_settings.node_pingcall, sizeof(meshcom_settings.node_pingcall), "OE1XAR-1");
     meshcom_settings.node_pingmax = 5;
     meshcom_settings.node_ethmtu = 1400;
-    meshcom_settings.node_stor = 1; /* SNF-D7: default is 0, so 1 proves the round trip */
+    meshcom_settings.node_stor = 1; /* retired, still a schema row: default is 0, so 1 proves the round trip */
     meshcom_settings.node_rm = 1;   /* RM-06: default is 0, so 1 proves the round trip */
     meshcom_settings.node_rmstrict = 1; /* BF-01: default is 0, so 1 proves the round trip */
     meshcom_settings.node_autoupd = 1; /* AU-03: default is 0, so 1 proves the round trip (2 = auto is refused) */
@@ -242,7 +242,7 @@ static void test_roundtrip_restores_every_field(void)
     TEST_ASSERT_TRUE(meshcom_settings.node_lon == 16.40922749);
     /* TZ-01: POSIX TZ string, byte-exact (commas, slashes, digits) */
     TEST_ASSERT_EQUAL_STRING("CET-1CEST,M3.5.0,M10.5.0/3", meshcom_settings.node_tz);
-    /* SNF-D7 (#1188): STOR switch, default 0 -- the fill value 1 must survive */
+    /* node_stor (retired, unused), default 0 -- the fill value 1 must survive */
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_stor);
     /* RM-06 (#1189): RM1 switch, default 0 -- the fill value 1 must survive */
     TEST_ASSERT_EQUAL_INT(1, meshcom_settings.node_rm);
@@ -579,7 +579,7 @@ static void test_honly_mode_range(void)
     TEST_ASSERT_EQUAL_MEMORY(&before, &meshcom_settings, sizeof(before));
 }
 
-/* SNF-D7 (#1188): node_stor has the schema bounds 0..1 -- an import outside
+/* node_stor (retired, unused) has the schema bounds 0..1 -- an import outside
  * (2 and -1) refuses the whole file and leaves the value untouched. */
 static void test_stor_out_of_range_is_refused(void)
 {
@@ -630,7 +630,7 @@ static void test_dht_type_is_not_part_of_the_json_config(void)
     TEST_ASSERT_EQUAL_INT(22, meshcom_settings.node_dht_type);
 }
 
-/* SNF-D7: a file WITHOUT node_stor (export of an older firmware) stays
+/* A file WITHOUT node_stor (export of an older firmware) stays
  * importable -- the CRC covers present keys only -- and leaves the node's own
  * node_stor unchanged, in both states (hand-built document, same shape as
  * test_import_without_node_tz_keeps_current_value). */

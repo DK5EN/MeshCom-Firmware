@@ -23,4 +23,3 @@
 'aprswx' (src/commands/cmd_aprs.cpp:529) shadows 'aprswxint ' (src/commands/cmd_aprs.cpp:534)
 'aprswx' (src/commands/cmd_aprs.cpp:529) shadows 'aprswxcall ' (src/commands/cmd_aprs.cpp:535)
 'aprswx' (src/commands/cmd_aprs.cpp:529) shadows 'aprswxfields' (src/commands/cmd_aprs.cpp:536)
-'stor' (src/commands/cmd_manage.cpp:1069) shadows 'store' (src/commands/cmd_manage.cpp:1072)

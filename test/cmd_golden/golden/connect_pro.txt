@@ -776,7 +776,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -850,7 +850,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -1437,7 +1437,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:0 Max:0 Count:0
   out| 
@@ -1513,7 +1513,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -1923,7 +1923,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -2000,7 +2000,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2090,7 +2090,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -2169,7 +2169,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2554,7 +2554,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -2635,7 +2635,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -2881,7 +2881,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -2955,7 +2955,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -3239,7 +3239,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -3316,7 +3316,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -3866,7 +3866,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -3940,7 +3940,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4088,10 +4088,6 @@ as heltec
 as heltec
 ### --storeslots 500
 as heltec
-### --stor on
-as heltec
-### --stor off
-as heltec
 ### --storenotice off
 as heltec
 ### --mbox
@@ -4235,7 +4231,7 @@ console A:
   out| ...AU avail=v<VER>.12.30 staged=v<VER>.12.30
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -4309,7 +4305,7 @@ console B:
   out| ...AU avail=v<VER>.12.30 staged=v<VER>.12.30
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4477,7 +4473,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -4551,7 +4547,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4675,7 +4671,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -4749,7 +4745,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -4839,7 +4835,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -4913,7 +4909,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5027,7 +5023,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -5105,7 +5101,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5199,7 +5195,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...PING  CALL DK5EN-14 Time:60 Max:0 Count:0
   out| 
@@ -5275,7 +5271,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5631,7 +5627,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -5708,7 +5704,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5798,7 +5794,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -5875,7 +5871,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -5965,7 +5961,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -6051,7 +6047,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -6141,7 +6137,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -6220,7 +6216,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -14296,7 +14292,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -14574,7 +14569,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -14854,7 +14848,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15132,7 +15125,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15410,7 +15402,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15690,7 +15681,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -15968,7 +15958,6 @@ console A:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16246,7 +16235,6 @@ console B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16526,7 +16514,6 @@ phone B:
   out| --storetime 1-168       store-node hold hours (no value: show)
   out| --storeslots 1-50       store-node mailbox slots (no value: show)
   out| --storenotice on/off    sender-visible custody notice
-  out| --stor on/off           announce mailbox calls to the server (STOR, default off)
   out| --mbox                  store-node mailbox contents
   out| --mesh on/off           relay foreign frames
   out| --blockcall <list>/none  blocked calls, dropped and not relayed (CALL = all SSIDs)
@@ -16884,7 +16871,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -16958,7 +16945,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -17048,7 +17035,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -17122,7 +17109,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -17212,7 +17199,7 @@ console A:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...RELAY off
   out| 
@@ -17286,7 +17273,7 @@ console B:
   out| ...AU avail=none staged=none
   out| ...MAXHOP text 0 / pos 0
   out| ...POSPRE exact
-  out| ...STORE mode=off used=0/50 time=24h notice=on stor=off
+  out| ...STORE mode=off used=0/50 time=24h notice=on
   out| 
   out| ...VIA on <>
   out| 
@@ -23398,44 +23385,6 @@ as heltec
 ### --srvip 192.168.68.1
 as heltec
 ### --srvip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
-### --stor
-as heltec
-### --stor 1
-as heltec
-### --stor abc
-as heltec
-### --storx
-as heltec
-### --stor 
-as heltec
-### --stor 0
-as heltec
-### --stor 5
-as heltec
-### --stor 12
-as heltec
-### --stor 300
-as heltec
-### --stor -1
-as heltec
-### --stor 99999999
-as heltec
-### --stor 7x
-as heltec
-### --stor 1.5
-as heltec
-### --stor 433.175
-as heltec
-### --stor none
-as heltec
-### --stor auto
-as heltec
-### --stor DK5EN-90
-as heltec
-### --stor 192.168.68.1
-as heltec
-### --stor xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
 ### --store
 as heltec
