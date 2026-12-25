@@ -183,13 +183,13 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 ## Verification for this release
 
-- **Host tests:** 6,353 cases, all passed, plus 5,939 tool tests.
+- **Host tests:** 6,353 cases, all passed, plus 5,941 tool tests.
 - **Bench:**
   - **Light sleep, two hours (2026-12-25):** with WiFi, Bluetooth and GPS off, the Heltec V3 slept 85 % and the T-Beam 90 % of the time. All 24 direct messages arrived while they slept, no restart.
   - **Bluetooth off:** Heltec V3, T-Beam and RAK4631 disappear from a scan 5 minutes after the restart and come back with `--ble on`.
   - **Update and back on the Heltec V3 (2026-12-24):** `v4.41a.12.21`, then the new state. Settings, web page, console, Bluetooth and remote control passed.
   - **Long uploads:** 230 and 249 bytes arrived at the server uncut.
-- **Free memory on the T-Beam at idle:** 56,932 bytes, 1,724 less than `v4.41a.12.21` and within our limit of 3,072 (2026-12-25).
+- **Free memory on the T-Beam at idle:** 56,408 and 58,584 bytes in two runs, at most 2,248 less than `v4.41a.12.21` and within our limit of 3,072 (2026-12-25).
 
 ### Still pending
 
