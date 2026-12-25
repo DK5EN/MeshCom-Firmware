@@ -6,7 +6,8 @@ State 2026-12-25. One page; finished work is not kept here. History up to this d
 
 ## Releases
 
-- **Being published:** `v4.41a.12.26`, the first release from `2027-dev`. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
+- **Current:** `v4.41a.12.26`, published 2026-12-25, the first release from `2027-dev`. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
+- **Runs on:** DK5EN-1, -14, -90, -92 and the production gateway DK5EN-98 since 2026-12-25. DK5EN-91 still runs `v4.41a.12.25` until its long run ends.
 - **Before:** `v4.41a.12.25` (test release, power saving with one switch per consumer).
 - **Fork firmware expires 90 days after the build.**
 
