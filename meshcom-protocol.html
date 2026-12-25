@@ -1744,7 +1744,7 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
       <li><strong>Seite:</strong> <code>sub_page_path()</code> in <code>src/web_functions/web_functions.cpp</code>, Matrix über <code>nbrDirectMask()</code> und <code>nbrRouteGet()</code>.</li>
       <li><strong>Entscheidung:</strong> <code>nbrRelayNeed()</code> in <code>src/lora_functions.cpp</code> vor dem Einreihen des Relays; Fall A (ich bin einziger Versorger) sendet mit 3,5 s Basis und Jitter 0 bis 2 Slots, Fall B (alles Erreichbare hat ein anderer) wartet nachrangig. Konstanten <code>NBR_RELAY_CASE_*</code> in <code>src/configuration_global.h</code>.</li>
       <li><strong>Bis 4.35</strong> stand auf der Path-Seite das Protokoll einer einzelnen HEY-Reise, und keine Zeile der Sende- oder Weiterleitungslogik las es.</li>
-      <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> in <code>src/prod_lock.h</code> lehnt <code>--nbrrelay off</code> mit <code>[ERR];locked;nbrrelay</code> ab. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/production-locked-settings.md">docs/production-locked-settings.md</a>.</li>
+      <li><strong>Sperre:</strong> <code>prodLockRefuses()</code> in <code>src/prod_lock.h</code> lehnt <code>--nbrrelay off</code> mit <code>[ERR];locked;nbrrelay</code> ab. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/production-locked-settings.md">docs/production-locked-settings.md</a>.</li>
     </ul>
   </details>
 </div></section>
@@ -2423,9 +2423,9 @@ ul.plain li.yes::before{content:'✓';color:var(--ok)}
   <details class="dev">
     <summary>Weiterlesen</summary>
     <ul>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/pn-zustellung-dedup.md">Konzeptpapier: Zustellung und Dedup</a></li>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/pn-retry-xor-impl-plan.md">Umsetzungsplan Firmware</a></li>
-      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/pn-retry-server.md">Änderungen am Server</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-zustellung-dedup.md">Konzeptpapier: Zustellung und Dedup</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-retry-xor-impl-plan.md">Umsetzungsplan Firmware</a></li>
+      <li><a href="https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/pn-retry-server.md">Änderungen am Server</a></li>
     </ul>
   </details>
 </div></section>
