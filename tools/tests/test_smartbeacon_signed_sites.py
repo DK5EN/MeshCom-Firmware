@@ -105,11 +105,12 @@ OWN_POS_READERS = {
     COMMANDS: ("gps.distanceBetween(v.lat, v.lon,",),
     "web_functions/web_functions.cpp": ("gps.distanceBetween(v.lat, v.lon,",),
     "mh_phone.cpp": ("mhJsonBuild(v, mhNodeEpoch(),",),
-    "lora_functions.cpp": ("nbrNotePos(nbrMatrix, meshcom_settings.node_call,",),
+    "loop_beacons.cpp": ("nbrLogPos(uptimeMin16(), meshcom_settings.node_call,",),
+    "lora_functions.cpp": ("nbrOwnRow(nbrMatrix, meshcom_settings.node_call,",),
 }
 # number of statements per file each anchor must find (a vanished site must fail, not pass)
 OWN_POS_COUNT = {"loop_functions.cpp": 2, COMMANDS: 1,
-                 "web_functions/web_functions.cpp": 1, "mh_phone.cpp": 2, "lora_functions.cpp": 2}
+                 "web_functions/web_functions.cpp": 1, "mh_phone.cpp": 2, "lora_functions.cpp": 1, "loop_beacons.cpp": 1}
 
 
 def _statements(rel, anchor):

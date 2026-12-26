@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="6172b142d41d143b9321a5db328252f9c95f40e2ef4dc3d8c0bbff03592beaec">
+<meta name="source-sha256" content="e9efbe55119c8c8b307f1af42f500a337f1f82c9191ad1b459b0eb445272e56f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -203,7 +203,11 @@ hop. Nothing is appended beyond <code>HEY_PATH_PAYLOAD_MAX</code>.</li>
 the frame already came through a server. It never uploads its own HEY as sent; it does upload the
 <strong>echo</strong> of its own HEY heard back from a relay, unchanged (<code>src/hey_echo_upload.h</code>).</li>
 <li><code>HN</code> is the neighbour report (<code>sendNbrReport()</code>): hop budget 0, never relayed, sent by every node
-5 min after boot and then every 15 min (plus jitter). <code>HN</code> is only valid on a <code>0x40</code> frame.</li>
+5 min after boot and then every 15 min (plus jitter). <code>HN</code> is only valid on a <code>0x40</code> frame.
+Payload <code>R&lt;n&gt;;N&lt;k&gt;[+];&lt;CALL&gt;,&lt;snr&gt;;...</code>: <code>R</code> is the number of two-way neighbours (not the list length), <code>k</code> = 0..8
+entries, <code>+</code> = the list is incomplete. A gateway with a live server link uploads a <strong>received</strong> <code>HN</code>
+unchanged, without its own report and call (<code>src/hn_upload.h</code>); its own <code>HN</code> stays on LoRa. An <code>HN</code> that comes
+from the server is dropped (<code>src/udp_frame.cpp</code>).</li>
 </ul>
 <h3 id="1-5-acknowledgements">1.5 Acknowledgements</h3>
 <ul>

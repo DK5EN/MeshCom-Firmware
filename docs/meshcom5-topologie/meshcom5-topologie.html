@@ -1922,7 +1922,7 @@ gueltig, wenn geeignet, N2 erreicht, jedes schwache Mitglied einen Zubringer hat
 <tr><td>M2 benannte Nachbarschaft</td><td>Route neighborhood mit 1-Hop- und 2-Hop-Mengen aus link_signal_1h, 2-Hop als Intervall zwischen benannter Menge und Summe der Nachbarzähler, Abdeckung daneben</td><td>Abdeckung heute Median 0,36; die Ansicht zeigt sie, damit eine dünne Graphsicht nicht als kleine Nachbarschaft gelesen wird</td></tr>
 <tr><td>M3 Rollen</td><td>Tabelle gateway_direct_1d, Route neighborhood/roles; exklusives Blatt, kritisches Relais, Supernode</td><td>exklusives Blatt: genau ein Erstempfänger, nie direkt an einem Gateway, selbst nie Relais; 99 an einem Tag bei 84 Stationen; Supernode im obersten Zehntel der 2-Hop-Menge</td></tr>
 </table>
-<p>Verbindung zur Firmware: der NCNT eines MeshCom-5-Knotens zählt Zwei-Wege-Nachbarn und ist nicht mehr bei 30 oder 80 gekappt; M1 muss ihn anhand einer Firmware-Kennung von 4.35 trennen. Ein Gateway, das empfangene HN-Berichte hochlädt, würde mcmap die benannten Nachbarlisten der Blätter liefern; das steht als eigener Punkt im Firmware-Backlog und ist zurückgestellt, Auslöser ist mcmap MC-319.</p>
+<p>Verbindung zur Firmware: der NCNT eines MeshCom-5-Knotens zählt Zwei-Wege-Nachbarn und ist nicht mehr bei 30 oder 80 gekappt; M1 muss ihn anhand einer Firmware-Kennung von 4.35 trennen. Seit 2026-12-26 lädt ein Gateway empfangene HN-Berichte zum Server hoch; mcmap bekommt damit die benannten Nachbarlisten der Blätter.</p>
 
 <h2 id="s5">5. Fehlerszenarien</h2>
 <table>

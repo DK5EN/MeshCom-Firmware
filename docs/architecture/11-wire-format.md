@@ -117,6 +117,10 @@ HW and MOD bytes, stored big-endian (`aprsFcsSum()`). Frames failing the check a
   **echo** of its own HEY heard back from a relay, unchanged (`src/hey_echo_upload.h`).
 - `HN` is the neighbour report (`sendNbrReport()`): hop budget 0, never relayed, sent by every node
   5 min after boot and then every 15 min (plus jitter). `HN` is only valid on a `0x40` frame.
+  Payload `R<n>;N<k>[+];<CALL>,<snr>;...`: `R` is the number of two-way neighbours (not the list length), `k` = 0..8
+  entries, `+` = the list is incomplete. A gateway with a live server link uploads a **received** `HN`
+  unchanged, without its own report and call (`src/hn_upload.h`); its own `HN` stays on LoRa. An `HN` that comes
+  from the server is dropped (`src/udp_frame.cpp`).
 
 ### 1.5 Acknowledgements
 

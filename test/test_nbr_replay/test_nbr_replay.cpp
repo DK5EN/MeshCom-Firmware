@@ -21,9 +21,10 @@
 //      active) that this harness owns; see RingEntry below. This is not a
 //      TX-ring simulation (src/txring_functions.cpp is out of the file set
 //      and not needed) -- only the four bits nbrCoverMask()'s caller reads.
-//   2. Lazy nbrInit()/GW-flag (lora_functions.cpp:994-1005) -- skipped for
-//      the one-time own-position branch (nbrNotePos() for the own call with
-//      hw=0), see ASSUMPTION 2 below.
+//   2. Lazy nbrInit()/GW-flag. The firmware of the capture wrote the own
+//      position from its echo; today nbrOwnRow() takes it from the settings.
+//      The harness feeds nbrOwnRow() with the echo's values, see
+//      ASSUMPTION 2 below (it describes the captured firmware).
 //   3. Stufe 1 (nbrNoteFrame() + nbrNotePos() for '!' frames,
 //      lora_functions.cpp:1011-1039).
 //   4. Relay decision (nbrRelayNeed(), lora_functions.cpp:1856-1947) --
@@ -664,6 +665,13 @@ struct NeedRes
         static bool own_is(const Mat &m, const char *c) { return NS::nbrOwnCallIs(m, c); }                \
         static void init(Mat &m, const char *c, uint16_t t) { NS::nbrInit(m, c, t); }                     \
         static void set_gw0(Mat &m) { NS::nbrRowSetFlag(m, 0, NBR_FLAG_GW); }                             \
+        static void own_row(Mat &m, const char *c, float lat, float lon, bool mesh, bool gw, uint16_t t)  \
+        {                                                                                                 \
+            const bool on = NS::nbrLogOn;                                                                 \
+            NS::nbrLogOn = false;                                                                         \
+            NS::nbrOwnRow(m, c, true, lat, lon, mesh, gw, t);                                             \
+            NS::nbrLogOn = on;                                                                            \
+        }                                                                                                 \
         static void sweep(Mat &m, uint16_t t) { NS::nbrSweep(m, t); }                                     \
         static void note_frame(Mat &m, const LogFrame &fr, bool dest_gw)                                  \
         {                                                                                                 \
@@ -933,7 +941,22 @@ static void run_replay(const std::string &fixture_path, ReplayResult &out, const
             {
                 DecodedPos d = decode_pos_payload(fr.payload);
                 if (d.ok)
-                    A::note_pos(m, token_first(fr.path).c_str(), d.lat, d.lon, fr.mesh, fr.hw, fr.now_min);
+                {
+                    const std::string src = token_first(fr.path);
+                    if (src == OWN_CALL)
+                    {
+                        // Row 0 comes from the settings today (nbrOwnRow()); the capture shows them only in the echo.
+                        // The captured firmware logged every echo as a POS line, today's logs a change only: the old
+                        // line is written here, so that the comparison and its pinned sums stay as they were.
+                        A::own_row(m, OWN_CALL, d.lat, d.lon, fr.mesh, BGATEWAY, fr.now_min);
+                        char buf[96];
+                        snprintf(buf, sizeof(buf), "[NBR]|POS|%u|%s|%.5f|%.5f|%X|%u", (unsigned)fr.now_min, OWN_CALL,
+                                 (double)d.lat, (double)d.lon, fr.mesh ? 1u : 0u, (unsigned)fr.hw);
+                        cur->actual.push_back(buf);
+                    }
+                    else
+                        A::note_pos(m, src.c_str(), d.lat, d.lon, fr.mesh, fr.hw, fr.now_min);
+                }
             }
 
             cur->act_idx_to_call = A::idx_to_call(m);

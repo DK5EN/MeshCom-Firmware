@@ -19,6 +19,9 @@
 // als eigenes Kompilat (siehe test/test_mheard_record fuer dasselbe Muster,
 // dort ueber ein reines Header).
 
+#include <string>
+#include "../support/repo_file.h"
+#include "../support/src_pin.h"
 #include <unity.h>
 #include <string.h>
 #include <math.h>
@@ -202,7 +205,7 @@ void test_hey_signal_report_groups_set_snr_per_pair(void)
     TEST_ASSERT_EQUAL_INT8(7, esnr(m, 0, iaaa));      // AAA hoert mich mit SNR 7 dB
     TEST_ASSERT_EQUAL_INT8(-10, esnr(m, iaaa, ibbb)); // BBB hoert AAA mit SNR -10 dB
     TEST_ASSERT_EQUAL_INT8(5, esnr(m, ibbb, 0));      // ich hoere BBB: ME-Schritt speichert snr_here
-    TEST_ASSERT_TRUE(rflags(m, 0) & NBR_FLAG_GW);
+    TEST_ASSERT_FALSE(rflags(m, 0) & NBR_FLAG_GW);     // eigenes Echo: Zeile 0 folgt den Settings
 }
 
 void test_hey_group_parses_negative_snr_field(void)
@@ -642,7 +645,7 @@ void test_reach_haversine_distance_and_partner(void)
 {
     NbrMatrix m;
     nbrInit(m, "DK5EN-93", 0);
-    nbrNotePos(m, "DK5EN-93", 48.40f, 11.75f, false, 0, 5);   // Freising, Zeile 0 existiert immer
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, false, false, 5);   // Freising, Zeile 0 existiert immer
     // nbrNotePos() legt keine Zeile mehr an -- OE1AAA-1 erst per
     // nbrNoteFrame() erzeugen, dann die Position draufschreiben.
     nbrNoteFrame(m, "OE1AAA-1", ':', NULL, false, -80, 5, 5);
@@ -758,6 +761,64 @@ void test_rule3_edge_between_two_existing_rows_creates_no_new_row(void)
 
     TEST_ASSERT_EQUAL_INT(rows_before + 2, rows_after);   // nur C und D sind neu
     TEST_ASSERT_EQUAL_UINT8(1, ecnt(m, iaaa, ibbb));   // A->B trotzdem eingetragen
+}
+
+// NBR-OWNROW-01: row 0 is this node. Its mesh flag showed "Y" with mesh off, because the own position relayed back
+// carries the mesh bit of the relay, and later changes of the settings did not arrive.
+void test_own_row_ignores_own_position_relayed_back(void)
+{
+    NbrMatrix m;
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, false, false, 5);
+    NbrRowView before, after;
+    TEST_ASSERT_TRUE(nbrRowGet(m, 0, &before));
+    nbrNoteFrame(m, "DK5EN-93,OE1AAA-1", '!', NULL, false, -80, 5, 6);
+    nbrNotePos(m, "DK5EN-93", 10.0f, 20.0f, true, 7, 6);   // the relay runs mesh
+    TEST_ASSERT_TRUE(nbrRowGet(m, 0, &after));
+    nbrNoteFrameGw(m, "DK5EN-93,OE1AAA-1", '@', "R1;", NBR_GW_YES, -80, 5, 6);   // own HEY to "HG", gateway off by now
+    TEST_ASSERT_FALSE(rflags(m, 0) & NBR_FLAG_GW);
+    TEST_ASSERT_FALSE(rflags(m, 0) & NBR_FLAG_MESH);
+    TEST_ASSERT_EQUAL_FLOAT(before.lat, after.lat);
+    TEST_ASSERT_EQUAL_FLOAT(before.lon, after.lon);
+    TEST_ASSERT_EQUAL_UINT8(before.hw, after.hw);
+}
+
+void test_own_row_follows_the_settings(void)
+{
+    NbrMatrix m;
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, true, false, 5);
+    nbrNoteFrame(m, "OE1AAA-1", ':', NULL, false, -80, 5, 5);
+    nbrNotePos(m, "OE1AAA-1", 48.14f, 11.58f, true, 3, 5);
+    const int other = nbrFind(m, "OE1AAA-1");
+    const uint8_t other_flags = rflags(m, other);
+    TEST_ASSERT_EQUAL_HEX8(NBR_FLAG_USED | NBR_FLAG_POS | NBR_FLAG_MESH, rflags(m, 0));
+
+    nbrOwnRow(m, "DK5EN-93", true, 47.00f, 13.00f, false, true, 6);   // mesh off, gateway on, moved
+    TEST_ASSERT_EQUAL_HEX8(NBR_FLAG_USED | NBR_FLAG_POS | NBR_FLAG_GW, rflags(m, 0));
+    NbrRowView v;
+    TEST_ASSERT_TRUE(nbrRowGet(m, 0, &v));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 47.00f, v.lat);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 13.00f, v.lon);
+
+    nbrOwnRow(m, "DK5EN-93", true, 47.00f, 13.00f, true, false, 7);   // and back
+    TEST_ASSERT_EQUAL_HEX8(NBR_FLAG_USED | NBR_FLAG_POS | NBR_FLAG_MESH, rflags(m, 0));
+    nbrOwnRow(m, "DK5EN-93", false, 0.0f, 0.0f, true, false, 8);      // position removed
+    TEST_ASSERT_EQUAL_HEX8(NBR_FLAG_USED | NBR_FLAG_MESH, rflags(m, 0));
+
+    TEST_ASSERT_EQUAL_INT(other, nbrFind(m, "OE1AAA-1"));             // no restart of the matrix
+    TEST_ASSERT_EQUAL_HEX8(other_flags, rflags(m, other));
+    nbrOwnRow(m, "DK5EN-94", false, 0.0f, 0.0f, false, false, 9);     // --setcall starts over
+    TEST_ASSERT_TRUE(nbrOwnCallIs(m, "DK5EN-94"));
+    TEST_ASSERT_EQUAL_INT(-1, nbrFind(m, "OE1AAA-1"));
+}
+
+// No native env builds lora_functions.cpp: both ways into the matrix refresh row 0 before they note the frame.
+void test_own_row_is_refreshed_on_both_rx_ways(void)
+{
+    const std::string code = src_strip_comments(repo_slurp("src/lora_functions.cpp"));
+    const char *hn[] = {"nbrOwnRowFromSettings(now_min_hn);", "nbrNoteFrameGw(nbrMatrix,",
+                        "nbrOwnRowFromSettings(now_min);", "nbrNoteFrameGw(nbrMatrix,"};
+    TEST_ASSERT_TRUE(src_in_order(code, hn, 4));
+    TEST_ASSERT_EQUAL_INT(2, src_count(code, "nbrNoteFrameGw(nbrMatrix,"));
 }
 
 // --- 11: nbrNotePos() legt keine Zeile mehr an -------------------------------
@@ -2785,6 +2846,23 @@ void test_gw_lapse_is_wraparound_safe(void)
     }
 }
 
+// Called for every frame, so it logs a change only; the echo of the own position logs nothing.
+void test_own_row_logs_a_change_once(void)
+{
+    NbrMatrix m;
+    test_log_reset();
+    test_log_on();
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, false, false, 5);
+    TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|POS|5|DK5EN-93|48.40000|11.75000|0|0\n"));
+    test_log_reset();
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, false, false, 6);
+    nbrNotePos(m, "DK5EN-93", 48.40f, 11.75f, true, 7, 6);
+    TEST_ASSERT_NULL(strstr(g_log_buf, "|POS|"));
+    nbrOwnRow(m, "DK5EN-93", true, 48.40f, 11.75f, true, false, 7);
+    TEST_ASSERT_NOT_NULL(strstr(g_log_buf, "[NBR]|POS|7|DK5EN-93|48.40000|11.75000|1|0\n"));
+    test_log_off();
+}
+
 void test_gw_changes_of_foreign_rows_are_logged(void)
 {
     NbrMatrix m;
@@ -2812,10 +2890,10 @@ void test_gw_changes_of_foreign_rows_are_logged(void)
     const char *exp_line = strstr(g_log_buf, "[NBR]|GW|210|OE1GGG-1|0|EXP\n");
     TEST_ASSERT_NOT_NULL(exp_line);
     TEST_ASSERT_NULL(strstr(exp_line + strlen("[NBR]|GW|210|OE1GGG-1|0|EXP\n"), "|GW|"));   // genau eine Zeile
-    // Zeile 0 wird nicht geloggt.
+    // Eigenes Echo: Zeile 0 bleibt unberuehrt, nichts geloggt.
     test_log_reset();
     nbrNoteFrameGw(m, "DK5EN-93,OE1AAA-1", '@', "R0;", NBR_GW_YES, -80, 5, 170);
-    TEST_ASSERT_TRUE(gw_of(m, 0));
+    TEST_ASSERT_FALSE(gw_of(m, 0));
     TEST_ASSERT_NULL(strstr(g_log_buf, "|GW|"));
     test_log_off();
 }
@@ -3040,6 +3118,10 @@ int main(int, char **)
     RUN_TEST(test_exclusive_rows_per_concept_43_example);
     RUN_TEST(test_mesh_need_answers_the_opposite_question_from_exclusive);
     RUN_TEST(test_reach_haversine_distance_and_partner);
+    RUN_TEST(test_own_row_ignores_own_position_relayed_back);
+    RUN_TEST(test_own_row_follows_the_settings);
+    RUN_TEST(test_own_row_logs_a_change_once);
+    RUN_TEST(test_own_row_is_refreshed_on_both_rx_ways);
     RUN_TEST(test_format_row_contains_callsign_and_hearers);
     RUN_TEST(test_two_hop_window_only_creates_rows_for_last_two_tokens);
     RUN_TEST(test_two_token_path_is_unaffected_by_the_window);

@@ -104,7 +104,7 @@ deren Aussendung.
 - `count` ändert kein Funkverhalten; `on` schaltet Abbruch und Backoff je Fall.
 - Das eigene Rufzeichen als Ziel eines Pfadpaars zählt nicht als "ich habe gehört": nur ein echter
   Empfang schreibt das. Sonst würden Gateways Absender vom Server als direkte Nachbarn führen.
-- Der HN-Bericht sendet fest im Modus `auto` (nur bei Mesh und Gateway aus, siehe
+- Den HN-Bericht sendet seit 2026-12-17 jeder Knoten, auch Relay und Gateway (siehe
   [nbr-logformat.md](nbr-logformat.md)).
 - Tabellengrößen sind je Chipfamilie eine Konstante unter `#ifndef`
   (`src/configuration_global.h`): Zeilen und Kanten 128/512 (große Familie), 64/256 (klassischer

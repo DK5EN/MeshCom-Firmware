@@ -24,7 +24,8 @@ BMESH_ALLOWLIST = {
     "loop_functions.cpp": 2,  # 3 -> 2: --nbrreport comment removed (BL-01, 2026-11-07)
     "loop_functions.h": 1,
     "loop_functions_extern.h": 1,
-    "lora_functions.cpp": 3,
+    "loop_beacons.cpp": 1,  # --nbrdebug: own POS line of the snapshot, log only
+    "lora_functions.cpp": 2,  # 3 -> 2: row 0 of the neighbour matrix (display) is written in one place (NBR-OWNROW-01)
     "mc5_app_glue.cpp": 1,  # --mesh off also gates relaying of MeshCom 5 types 16-31
     "mc5_radio.cpp": 1,  # MC5-ROUTE-01: through meshTxAllowed(MESH_TX_FOREIGN_RELAY), targeted frames
     "rm_runtime.cpp": 1,
@@ -99,11 +100,11 @@ def _function_body(text, signature):
 
 
 def test_gateway_acks_not_mesh_gated():
-    # Delimiter: from the last `if(bGATEWAY)` before the label to the label. Both labels sit in
-    # the same bGATEWAY block; the block's condition and every nested condition are inside.
+    # Delimiter: from the definition of bGwServer (gateway with a live server) to the label. Both labels
+    # sit in an `if(bGwServer)` block behind it; its condition and every nested condition are inside.
     lora = _read("lora_functions.cpp")
     for label in ("rx_dm_ack_gw", "rx_dm_ack_new"):
-        region = _region_before_label(lora, label, "if(bGATEWAY)")
+        region = _region_before_label(lora, label, "const bool bGwServer = ")
         assert not MESH_TOKENS.search(region), f"{label} must be sent regardless of mesh, see {DOC}"
 
 

@@ -48,7 +48,7 @@ Zahl, weil `0` dB eine gueltige SNR ist.
 | `kind=CUT up ntok kept path`                              | Pfad war laenger als das 2-Hop-Fenster; `ntok` minus `kept` Token verworfen.                                                                                                                                                                                                                      |
 | `kind=DROP up why path`                                   | Frame komplett verworfen. `why`: `TOK`, `LOOP`, `FULL`, `TYPE`, `RPT` (fehlerhafter HN-Bericht, siehe Stufe 3 unten -- dort steht statt `path` nur `src`, der Absender).                                                                                                                          |
 | `kind=EVICT up idx old new`                               | Zeile `idx` verdraengt, `old` war das Opfer.                                                                                                                                                                                                                                                      |
-| `kind=POS up call lat lon mesh hw`                        | Positionscache gefuellt (`mesh` 0/1, `lat`/`lon` mit 5 Nachkommastellen).                                                                                                                                                                                                                         |
+| `kind=POS up call lat lon mesh hw`                        | Positionscache gefuellt (`mesh` 0/1, `lat`/`lon` mit 5 Nachkommastellen). Eigenes Rufzeichen: aus den Settings, `hw=0`, bei Aenderung und mit jedem 15-Minuten-Abzug.                                                                                                                             |
 | `kind=SNAP up call rows maxrows cells`                    | Alle 15 min, eroeffnet einen Snapshot-Block.                                                                                                                                                                                                                                                      |
 | `kind=ROW up idx call flags age hearers verdict meshneed` | Eine Zeile je belegter Matrixzeile, direkt nach `SNAP`.                                                                                                                                                                                                                                           |
 | `kind=ENDSNAP up`                                         | Schliesst den Snapshot-Block.                                                                                                                                                                                                                                                                     |
@@ -219,7 +219,7 @@ zeigt, wie sehr sich die Stufe-2-Relay-Entscheidung auf den Fallback statt auf B
 stuetzt. Die Rolle `VETO` (siehe unten) zaehlt dort NICHT mit -- sie ist das Gegenteil einer
 angewendeten Annahme und gehoert zum HN-Bericht.
 
-## Stufe 3: HN-Nachbarschaftsmeldung (fest `auto`)
+## Stufe 3: HN-Nachbarschaftsmeldung
 
 ### Warum ein eigener Frame
 
@@ -233,13 +233,14 @@ als eigener Frame entstand:
   unten) ein Vielfaches.
 - **Huckepack auf dem regulaeren HEY** waere billiger gewesen, haette aber die
   Relayer-eigenen `NCT,RSSI,SNR`-Positionsgruppen im selben Frame verschoben (Format-Bruch fuer
-  aeltere Firmware), waere netzweit relayt worden (die Meldung ist aber nur fuer die direkten
-  Hoerer gedacht) und waere der Trickle-Unterdrueckung unterworfen gewesen -- ein Knoten, dessen
+  aeltere Firmware), waere netzweit relayt worden (auf der Luft ist die Meldung aber nur fuer die
+  direkten Hoerer gedacht) und waere der Trickle-Unterdrueckung unterworfen gewesen -- ein Knoten, dessen
   HEY laengst von genuegend Nachbarn gehoert und deshalb unterdrueckt wird, haette dann auch nie
   eine HN-Meldung gesendet.
 
 Der eigene Frame umgeht alle drei Punkte: eigener Typ mit fester Ziel-Kennung `HN`, `max_hop 0`
-(nie relayt, nur der direkte Hoererkreis empfaengt ihn), fester Takt ausserhalb der
+(nie relayt, nur der direkte Hoererkreis empfaengt ihn; ein Gateway darunter laedt ihn seit 2026-12-26
+unveraendert zum Server hoch, `src/hn_upload.h`), fester Takt ausserhalb der
 Trickle-Unterdrueckung.
 
 ### Frame
@@ -291,11 +292,10 @@ Alle `NBR_REPORT_INTERVAL_S` (== `TRICKLE_IMAX_S`, 15 min), erste Meldung `NBR_R
 Meldung unterliegt zu keinem Zeitpunkt der Trickle-Unterdrueckung -- die eigene Hoerliste ist je
 Knoten einmalig und nie redundant zu einem anderen Sender.
 
-### Modus (fest `auto`)
+### Modus
 
-Der Schalter `--nbrreport off|auto|on` wurde entfernt (BL-01, 2026-11-07); das Verhalten ist
-dauerhaft `auto`: Die Meldung wird nur gesendet, wenn Mesh AUS UND Gateway AUS sind -- genau die
-Situation, in der der Knoten sonst unsichtbar bliebe. Die frueheren Bits `0x0100`/`0x0200` in
+Der Schalter `--nbrreport off|auto|on` wurde entfernt (BL-01, 2026-11-07). Seit 2026-12-17 (HN-RELAY-01) sendet
+jeder Knoten die Meldung, auch Mesh-Relay und Gateway (`src/nbr_report_policy.h`). Die frueheren Bits `0x0100`/`0x0200` in
 `node_sset4` sind ausser Dienst (retired) und werden nicht mehr gelesen; ein dort gespeicherter Wert bleibt ohne Wirkung.
 
 ### Empfaenger: gelistete Eintraege werden zu Kanten
