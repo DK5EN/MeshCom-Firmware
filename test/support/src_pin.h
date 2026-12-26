@@ -15,6 +15,29 @@ static inline std::string src_fn_body(const std::string &src, const char *sig)
     return src.substr(a, b - a);
 }
 
+// The text without comments, so that a comment can neither satisfy nor break a pin. Does not know string literals:
+// "//" inside a string is cut too.
+static inline std::string src_strip_comments(const std::string &s)
+{
+    std::string out;
+    for (size_t i = 0; i < s.size();)
+    {
+        if (s.compare(i, 2, "//") == 0)
+        {
+            while (i < s.size() && s[i] != '\n')
+                i++;
+        }
+        else if (s.compare(i, 2, "/*") == 0)
+        {
+            const size_t e = s.find("*/", i + 2);
+            i = (e == std::string::npos) ? s.size() : e + 2;
+        }
+        else
+            out += s[i++];
+    }
+    return out;
+}
+
 static inline bool src_has(const std::string &s, const char *needle) { return s.find(needle) != std::string::npos; }
 
 static inline int src_count(const std::string &s, const char *needle)

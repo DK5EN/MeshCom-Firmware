@@ -203,6 +203,85 @@ static void test_hn_sendet_von_jedem_knoten(void)
 #endif
 }
 
+// Shared HN contract (firmware, reflector, MeshMap): vectors V1 to V5, read by a
+// matrix whose own call is the uploader OE1ABC-98 and which hears the sender.
+struct VecEntry { const char *call; int snr; };
+
+static void check_vector(const char *payload, const VecEntry *want, int k, bool cut, int weakest)
+{
+    nbrInit(m, "OE1ABC-98", 0);
+    add_direct("OE1ABC-14", 6);                         // the sender's row
+    for (int i = 0; i < k; i++)
+        if (strcmp(want[i].call, "OE1ABC-98") != 0)     // that one is row 0
+            add_direct(want[i].call, 3);
+    const int s = nbrFind(m, "OE1ABC-14");
+    TEST_ASSERT_TRUE(s > 0);
+    if (cut)                                            // a '+' must clear a set flag
+    {
+        TEST_ASSERT_EQUAL_INT(0, nbrNoteReport(m, "OE1ABC-14", "R0;N0;", 10));
+        TEST_ASSERT_TRUE(nbrRowHasFlag(m, s, NBR_FLAG_RPT));
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(k, nbrNoteReport(m, "OE1ABC-14", payload, 11), payload);
+    for (int i = 0; i < k; i++)
+    {
+        const int t = nbrFind(m, want[i].call);
+        TEST_ASSERT_TRUE_MESSAGE(t >= 0, want[i].call);
+        const int e = nbrIEdgeFind(m, t, s);            // "the sender hears t"
+        TEST_ASSERT_TRUE_MESSAGE(e >= 0, want[i].call);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(want[i].snr, m.edge[e].snr, want[i].call);
+    }
+    TEST_ASSERT_EQUAL(!cut, nbrRowHasFlag(m, s, NBR_FLAG_RPT));
+    TEST_ASSERT_EQUAL_UINT8(cut ? weakest + 128 : 0, m.rpt_snr[s]);
+}
+
+void test_contract_v1_normal_with_zero_snr(void)
+{
+    const VecEntry w[] = {{"OE1ABC-91", 11}, {"OE1ABC-1", 0}, {"OE1ABC-98", -4}};
+    check_vector("R5;N3;OE1ABC-91,11;OE1ABC-1,0;OE1ABC-98,-4;", w, 3, false, 0);
+}
+
+void test_contract_v2_cut_list_with_eight_entries(void)
+{
+    const VecEntry w[] = {{"OE1ABC-21", 12}, {"OE1ABC-22", 11}, {"OE1ABC-23", 9},  {"OE1ABC-24", 5},
+                          {"OE1ABC-25", 0},  {"OE1ABC-26", -3}, {"OE1ABC-27", -9}, {"OE1ABC-28", -16}};
+    check_vector("R12;N8+;OE1ABC-21,12;OE1ABC-22,11;OE1ABC-23,9;OE1ABC-24,5;OE1ABC-25,0;OE1ABC-26,-3;"
+                 "OE1ABC-27,-9;OE1ABC-28,-16;", w, 8, true, -16);
+}
+
+void test_contract_v3_empty_list(void)
+{
+    check_vector("R0;N0;", NULL, 0, false, 0);
+}
+
+void test_contract_v4_heard_smaller_than_entries(void)
+{
+    const VecEntry w[] = {{"OE1ABC-21", 12}, {"OE1ABC-22", 11}, {"OE1ABC-23", 9}, {"OE1ABC-24", 5}};
+    check_vector("R2;N4;OE1ABC-21,12;OE1ABC-22,11;OE1ABC-23,9;OE1ABC-24,5;", w, 4, false, 0);
+}
+
+void test_contract_v5_cut_list_below_eight_entries(void)
+{
+    const VecEntry w[] = {{"OE1ABC-21", 7}, {"OE1ABC-22", -5}};
+    check_vector("R9;N2+;OE1ABC-21,7;OE1ABC-22,-5;", w, 2, true, -5);
+}
+
+void test_contract_invalid_payloads_are_refused(void)
+{
+    static const char *const bad[] = {
+        "R5;N2;OE1ABC-91,11;",                      // fewer entries than N
+        "R5;N1;OE1ABC-91,11;OE1ABC-1,6;",           // more entries than N
+        "R5;N1;OE1ABC-91,11;5,90,7;",               // HEY signal group appended
+        "R9;N9;OE1ABC-21,1;OE1ABC-22,1;OE1ABC-23,1;OE1ABC-24,1;OE1ABC-25,1;OE1ABC-26,1;OE1ABC-27,1;"
+        "OE1ABC-28,1;OE1ABC-29,1;",                 // more than 8 entries
+        "R5;N1;OE1ABC-91,x;",                       // SNR not an integer
+        "R5;N1;,11;",                               // empty call
+    };
+    nbrInit(m, "OE1ABC-98", 0);
+    add_direct("OE1ABC-14", 6);
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
+        TEST_ASSERT_EQUAL_INT_MESSAGE(-1, nbrNoteReport(m, "OE1ABC-14", bad[i], 11), bad[i]);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -213,5 +292,11 @@ int main(int, char **)
     RUN_TEST(test_malformed_report_changes_no_truncated_state);
     RUN_TEST(test_full_edge_pool_evicts_oldest_edge_not_touching_row_zero);
     RUN_TEST(test_hn_sendet_von_jedem_knoten);
+    RUN_TEST(test_contract_v1_normal_with_zero_snr);
+    RUN_TEST(test_contract_v2_cut_list_with_eight_entries);
+    RUN_TEST(test_contract_v3_empty_list);
+    RUN_TEST(test_contract_v4_heard_smaller_than_entries);
+    RUN_TEST(test_contract_v5_cut_list_below_eight_entries);
+    RUN_TEST(test_contract_invalid_payloads_are_refused);
     return UNITY_END();
 }

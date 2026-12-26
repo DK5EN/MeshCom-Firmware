@@ -30,6 +30,7 @@ State 2026-12-25. One page; finished work is not kept here. History up to this d
 
 ## Running and next
 
+- **HN upload (DEF-HN), running since 2026-12-26:** plan, decisions and wave status in `~/Desktop/HN-fix-plan-firmware.md`. Re-read the skill `orchestrate-waves` after a compaction.
 - **DK5EN-91 (T-LoRa V2.1), long run for P-0551:** ran on `v4.41a.12.25` from 2026-12-25 08:25 without a restart and was ended after 9.5 h for the update to `v4.41a.12.26` (new start 17:52). The 24 h run from 2026-12-26 on continues the check with the new release.
 - **2026-12-26, 12:00:** MeshCom 4 reception with and without the MeshCom 5 copy in alternating blocks, then a 24-hour run with copies on (`tools/bench/mc5_piggyback.py`). Heltec V3, T-Beam, T-LoRa and T-Deck Plus on external power over the network console, RAK4631 on USB.
 - **Testers wanted:** light sleep on Heltec V4.3, Stick V3, Wireless Paper and E22; the pin fix of the T-ETH Elite.

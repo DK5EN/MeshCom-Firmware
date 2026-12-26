@@ -2450,6 +2450,48 @@ static void test_agreement_blk01_blocked_frame_has_no_effect_on_both(void)
     }
 }
 
+// HN-UPLOAD-01: a neighbour report (HN) speaks for the station that sent it and is never relayed. Out of the server it
+// must not reach the air or any other sink, and its id must stay new for the copy this node may still hear itself.
+// Case 0: HN from the server. Control: a normal HEY to "HG" is still relayed.
+static void test_server_hn_report_has_no_effect_on_both(void)
+{
+    const char *dests[2] = {"HN", "HG"};
+    const char *payloads[2] = {"R5;N3;OE1ABC-91,11;OE1ABC-1,0;OE1ABC-98,-4;", "R5;"};
+    for (int c = 0; c < 2; c++)
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        const uint32_t id = 0x6300 + (uint32_t)(c * 2 + side);
+        uint8_t tmpl[BUF_CAP];
+        memset(tmpl, 0, sizeof(tmpl));
+        uint16_t len = build_gate_datagram(tmpl, "OE1ABC-14", dests[c], '@', payloads[c], id);
+        recorder_reset();
+        bEXTUDP = true;
+        hasExternIPaddress = true;
+        bKISS = true;
+        const uint32_t rx0 = gwLinkRxCount();
+        int depth0 = txRingDepth();
+        uint8_t buf[BUF_CAP];
+        copy_into(buf, tmpl, len);
+        if (side) handleUdpFrame_nrf52(buf, len, IPAddress(1, 2, 3, 4));
+        else      handleUdpFrame_esp32(buf, len, IPAddress(1, 2, 3, 4));
+        uint8_t mid[4] = {(uint8_t)id, (uint8_t)(id >> 8), (uint8_t)(id >> 16), (uint8_t)(id >> 24)};
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(rx0 + 1, gwLinkRxCount(), name);   // still a sign of life of the server
+        if (c == 0)
+        {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(depth0, txRingDepth(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_extern.size(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_sink_log.size(), name);
+            TEST_ASSERT_TRUE_MESSAGE(is_new_packet(mid), name);
+        }
+        else
+        {
+            TEST_ASSERT_TRUE_MESSAGE(txRingDepth() > depth0, name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_extern.size(), name);
+        }
+    }
+}
+
 // BLK-01: a frame decodeAPRS() rejects is still forwarded to EXTUDP (the tap
 // stays independent of the block check), even with a non-empty block list.
 static void test_agreement_blk01_undecodable_frame_still_reaches_extudp_on_both(void)
@@ -4475,6 +4517,7 @@ int main(int, char **)
     RUN_TEST(test_regression_dm_dedup_reacks_without_redisplay_on_both);
     RUN_TEST(test_agreement_blk01_blocked_call_not_relayed_on_both);
     RUN_TEST(test_agreement_blk01_blocked_frame_has_no_effect_on_both);
+    RUN_TEST(test_server_hn_report_has_no_effect_on_both);
     RUN_TEST(test_agreement_blk01_undecodable_frame_still_reaches_extudp_on_both);
     RUN_TEST(test_agreement_max_zeros_rejected_by_both);
     RUN_TEST(test_via_phone_conf_is_ignored);

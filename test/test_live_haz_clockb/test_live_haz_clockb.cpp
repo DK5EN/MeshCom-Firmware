@@ -4,6 +4,7 @@
 #include <regex>
 #include <string>
 #include "repo_file.h"
+#include "src_pin.h"
 #include "clock_valid.h"
 
 void setUp(void) {}
@@ -15,28 +16,6 @@ static int countOf(const std::string &s, const char *n)
     for (size_t p = s.find(n); p != std::string::npos; p = s.find(n, p + 1))
         c++;
     return c;
-}
-
-// code without // and /* */ comments: a pin must not be satisfied (or hidden) by a comment
-static std::string stripComments(const std::string &s)
-{
-    std::string out;
-    for (size_t i = 0; i < s.size();)
-    {
-        if (s.compare(i, 2, "//") == 0)
-        {
-            while (i < s.size() && s[i] != '\n')
-                i++;
-        }
-        else if (s.compare(i, 2, "/*") == 0)
-        {
-            const size_t e = s.find("*/", i + 2);
-            i = (e == std::string::npos) ? s.size() : e + 2;
-        }
-        else
-            out += s[i++];
-    }
-    return out;
 }
 
 // polarity of every mcClockYearValid( call in source order: 'p' plain, 'n' negated with a directly preceding '!'.
@@ -54,7 +33,7 @@ static std::string polarityOf(const std::string &code)
 // call; pol = expected polarity string, one letter per call.
 static void checkFile(const char *rel, const char *pol)
 {
-    const std::string code = stripComments(repo_slurp(rel));
+    const std::string code = src_strip_comments(repo_slurp(rel));
     const std::regex lit("(node_date_year|Year\\(\\)|Year|gpsData\\.year|year|tm_year\\s*\\+\\s*1900)\\s*(>=|<=|>|<)\\s*20[0-9][0-9](?![0-9])");
     for (std::sregex_iterator it(code.begin(), code.end(), lit), end; it != end; ++it)
         if (it->str(0).find("2100") == std::string::npos)
