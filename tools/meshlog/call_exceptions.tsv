@@ -762,3 +762,4 @@ src/commands/cmd_getset.cpp	wording	app.drop why=reg_cut len=%u	new line, no old
 src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=busy text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)
 src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=open text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)
 src/t-deck/lv_obj_functions.cpp	wording	sd.fail what=pos_dat why=short text="positions are not saved until the next start"	new line, no old line said this (TD-POSDAT-01)
+src/udp_frame.cpp	wording	gw.pkt dir=down why=mailbox msg=%08X	new line, no old line said this (server mailbox)

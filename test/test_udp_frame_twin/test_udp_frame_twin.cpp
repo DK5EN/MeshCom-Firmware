@@ -1227,6 +1227,187 @@ static void test_regression_txp02_udp_own_call_dm_enters_dedup_ring_on_both(void
     }
 }
 
+// Server mailbox repeat of a PM: our own call first, a second call behind it
+// (`BEN,MBX>ANNA`). The own gateway puts it on LoRa as a plain server frame.
+static const char *MBX_PATH = "DK5EN-1,DK5EN-99";
+static const char *MBX_TEXT = "[25.12. 09:00] Hallo{017";
+
+static void feed_side(int side, const uint8_t *tmpl, uint16_t len)
+{
+    uint8_t buf[BUF_CAP];
+    copy_into(buf, tmpl, len);
+    if (side) handleUdpFrame_nrf52(buf, len, IPAddress(1, 2, 3, 4));
+    else      handleUdpFrame_esp32(buf, len, IPAddress(1, 2, 3, 4));
+}
+
+static int dedup_entries(uint32_t id)
+{
+    int entries = 0;
+    for (int i = 0; i < MAX_DEDUP_RING; i++)
+    {
+        uint32_t rid = (uint32_t)ringBufferLoraRX[i][0] | ((uint32_t)ringBufferLoraRX[i][1] << 8) |
+                       ((uint32_t)ringBufferLoraRX[i][2] << 16) | ((uint32_t)ringBufferLoraRX[i][3] << 24);
+        if (rid == id) entries++;
+    }
+    return entries;
+}
+
+static void test_mailbox_own_echo_queued_as_plain_server_frame_on_both(void)
+{
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, MBX_PATH, "DK5EN-2", ':', MBX_TEXT, 0x4001);
+
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        bDisplayLog = true;
+        int depth0 = txRingDepth();
+        feed_side(side, tmpl, len);
+
+        TEST_ASSERT_EQUAL_INT_MESSAGE(depth0 + 1, txRingDepth(), name);
+        int slot = find_udp_rx_slot();
+        TEST_ASSERT_TRUE_MESSAGE(slot >= 0, name);
+        TEST_ASSERT_EQUAL_HEX8_MESSAGE(RING_STATUS_DONE, ringBuffer[slot][1], name);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(RING_KIND_OTHER, ringKind[slot] & 0x7F, name);
+
+        uint8_t frame[UDP_TX_BUF_SIZE] = {0};
+        memcpy(frame, ringBuffer[slot] + 2, ringBuffer[slot][0]);
+        struct aprsMessage m;
+        TEST_ASSERT_EQUAL_HEX16_MESSAGE(':', decodeAPRS(frame, ringBuffer[slot][0], m, false), name);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("DK5EN-1,DK5EN-99,DK5EN-1", m.msg_source_path, name);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("DK5EN-2", m.msg_destination_call, name);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(MBX_TEXT, m.msg_payload, name);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(0x4001, m.msg_id, name);
+        TEST_ASSERT_TRUE_MESSAGE(m.msg_server, name);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(Serial.captured().c_str(), " I gw.pkt dir=down why=mailbox msg=00004001"), name);
+        TEST_ASSERT_NULL_MESSAGE(strstr(Serial.captured().c_str(), "why=own_echo"), name);
+    }
+}
+
+static void test_mailbox_repeat_has_no_local_effect_and_one_dedup_entry_on_both(void)
+{
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, MBX_PATH, "DK5EN-2", ':', MBX_TEXT, 0x4002);
+
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        int depth0 = txRingDepth();
+        for (int pass = 0; pass < 2; pass++)
+        {
+            feed_side(side, tmpl, len);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(depth0 + 1, txRingDepth(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, g_sendDisplayText_calls, name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_ble.size(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_insert_calls.size(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_ack_ids.size(), name);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(1, dedup_entries(0x4002), name);
+            TEST_ASSERT_EQUAL_UINT32_MESSAGE(1, stat_newid.load(), name);
+        }
+    }
+}
+
+static void test_mailbox_own_echo_still_refused_otherwise_on_both(void)
+{
+    const uint32_t own_id = (((_GW_ID >> 2) & 0xFFFFFu) << 12) | 0x17u;
+    const std::string too_long = std::string(205, 'x') + "{017";   // fits as received, not with the own call appended
+    const struct { const char *what, *src, *dest; char type; const char *payload; uint32_t id; } c[] = {
+        {"one call",       "DK5EN-1",                   "DK5EN-2", ':', MBX_TEXT, 0x4100},
+        {"own call twice", "DK5EN-1,DK5EN-1",           "DK5EN-2", ':', MBX_TEXT, 0x4101},
+        {"lowercase (decoder refuses)", "DK5EN-1,dk5en-1", "DK5EN-2", ':', MBX_TEXT, 0x410B},
+        {"too long for LoRa", MBX_PATH,                 "DK5EN-2", ':', too_long.c_str(), 0x410C},
+        {"three calls",    "DK5EN-1,DK5EN-98,DK5EN-99", "DK5EN-2", ':', MBX_TEXT, 0x4102},
+        {"last call *",    "DK5EN-1,*",                 "DK5EN-2", ':', MBX_TEXT, 0x4103},
+        {"group",          MBX_PATH,                    "9",       ':', MBX_TEXT, 0x4104},
+        {"broadcast",      MBX_PATH,                    "*",       ':', MBX_TEXT, 0x4105},
+        {"to own call",    MBX_PATH,                    "DK5EN-1", ':', MBX_TEXT, 0x4106},
+        {"position",       MBX_PATH,                    "DK5EN-2", '!', MBX_TEXT, 0x4107},
+        {"HEY",            MBX_PATH,                    "DK5EN-2", '@', MBX_TEXT, 0x4108},
+        {"no {NNN",        MBX_PATH,                    "DK5EN-2", ':', "Hallo",  0x4109},
+        {"own node id",    MBX_PATH,                    "DK5EN-2", ':', MBX_TEXT, own_id},
+    };
+
+    for (size_t i = 0; i < sizeof(c) / sizeof(c[0]); i++)
+    for (int side = 0; side < 2; side++)
+    {
+        uint8_t tmpl[BUF_CAP];
+        memset(tmpl, 0, sizeof(tmpl));
+        uint16_t len = build_gate_datagram(tmpl, c[i].src, c[i].dest, c[i].type, c[i].payload, c[i].id);
+        recorder_reset();
+        int depth0 = txRingDepth();
+        feed_side(side, tmpl, len);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(depth0, txRingDepth(), c[i].what);
+    }
+
+    // UDP-to-LoRa off: an unconfigured source. The TX ring refuses an
+    // unconfigured node on its own, so the log line is the witness.
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, "XX0XXX-00,DK5EN-99", "DK5EN-2", ':', MBX_TEXT, 0x410A);
+    for (int side = 0; side < 2; side++)
+    {
+        recorder_reset();
+        snprintf(meshcom_settings.node_call, sizeof(meshcom_settings.node_call), "XX0XXX-00");
+        bDisplayLog = true;
+        int depth0 = txRingDepth();
+        feed_side(side, tmpl, len);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(depth0, txRingDepth(), "UDP-to-LoRa off");
+        TEST_ASSERT_NULL_MESSAGE(strstr(Serial.captured().c_str(), "why=mailbox"), "UDP-to-LoRa off");
+    }
+}
+
+static void test_mailbox_repeat_does_not_ask_neighbour_matrix_on_both(void)
+{
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, MBX_PATH, "DK5EN-2", ':', MBX_TEXT, 0x4003);
+
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        bNBRRELAY = true;
+        g_nbr_need_calls = 0;
+        feed_side(side, tmpl, len);
+        bNBRRELAY = false;
+
+        int slot = find_udp_rx_slot();
+        TEST_ASSERT_TRUE_MESSAGE(slot >= 0, name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, g_nbr_need_calls, name);
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(RING_KIND_OTHER, ringKind[slot] & 0x7F, name);
+    }
+}
+
+// A full ring pushes the queued repeat out again: it must not be reported as a
+// failed message of ours (FNK-01).
+static void test_mailbox_repeat_evicted_is_not_reported_as_own_on_both(void)
+{
+    uint8_t tmpl[BUF_CAP];
+    memset(tmpl, 0, sizeof(tmpl));
+    uint16_t len = build_gate_datagram(tmpl, MBX_PATH, "DK5EN-2", ':', MBX_TEXT, 0x4004);
+    const uint8_t ack[12] = {MSG_TYPE_ACK, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0};
+
+    for (int side = 0; side < 2; side++)
+    {
+        const char *name = side ? "nrf52" : "esp32";
+        recorder_reset();
+        TxEvictedOwn ev;
+        while (txRingTakeEvictedOwn(&ev)) {}
+        feed_side(side, tmpl, len);
+        TEST_ASSERT_TRUE_MESSAGE(find_udp_rx_slot() >= 0, name);
+
+        for (int i = 0; i < MAX_RING; i++)   // the last one evicts the repeat
+            addTxRingEntry(ack, sizeof(ack), RING_STATUS_DONE, "test", 0);
+
+        TEST_ASSERT_EQUAL_INT_MESSAGE(-1, find_udp_rx_slot(), name);
+        TEST_ASSERT_FALSE_MESSAGE(txRingTakeEvictedOwn(&ev), name);
+    }
+}
+
 static void test_agreement_dedup_blocks_repeat_relay_on_both(void)
 {
     uint8_t tmpl[BUF_CAP];
@@ -4283,6 +4464,11 @@ int main(int, char **)
     RUN_TEST(test_gwrx01_server_text_queues_as_nbr_relay_on_both);
     RUN_TEST(test_agreement_dedup_blocks_repeat_relay_on_both);
     RUN_TEST(test_regression_txp02_udp_own_call_dm_enters_dedup_ring_on_both);
+    RUN_TEST(test_mailbox_own_echo_queued_as_plain_server_frame_on_both);
+    RUN_TEST(test_mailbox_repeat_has_no_local_effect_and_one_dedup_entry_on_both);
+    RUN_TEST(test_mailbox_own_echo_still_refused_otherwise_on_both);
+    RUN_TEST(test_mailbox_repeat_does_not_ask_neighbour_matrix_on_both);
+    RUN_TEST(test_mailbox_repeat_evicted_is_not_reported_as_own_on_both);
     RUN_TEST(test_regression_udp04_duplicate_server_position_no_second_ring_slot_on_both);
     RUN_TEST(test_regression_d2_server_position_enters_dedup_ring_on_receipt_on_both);
     RUN_TEST(test_agreement_extudp_forward_ahead_of_dedup_gate_on_both);
