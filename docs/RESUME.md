@@ -13,6 +13,9 @@ State 2026-12-25. One page; finished work is not kept here. History up to this d
 
 ## In `2027-dev`, not released yet
 
+- **Auto Update finds releases again on boards without PSRAM (AU-CA-01).** `api.github.com` moved from Sectigo to Let's Encrypt
+  on 2026-12-26; the check ended in `tls -9984` on DK5EN-1 (Heltec V3). Both roots are now in the first try. Every release up to
+  `v4.41a.12.26` and upstream `v4.41a.12.24` has the defect; affected nodes need this update by hand. Upstream PR is open work.
 - **`--ina226 off` survives a restart** (INA226-01). Whoever switched it off before has to do it once more after the update. A chip that was only detected stays on.
 - **T-Deck:** saved positions are kept after an incomplete load (TD-POSDAT-01), the symbol menu shows "Car" (TD-SYM-01).
 - **Gateway:** own telemetry goes out over LoRa while the server is silent (GW-TELE-01).
