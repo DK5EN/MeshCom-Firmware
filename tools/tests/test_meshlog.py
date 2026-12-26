@@ -76,8 +76,8 @@ def test_events_cover_exactly_the_sorting_list() -> None:
     with open(ROOT / "docs" / "log-format-sorting.tsv", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE))
     wanted = {r["new_event"] for r in rows if r["verdict"] in ("keep", "merge")}
-    # the two events the sorting list does not have: the wall clock and frames the node sends
-    assert set(EVENTS) == wanted | {"sys.clock", "tx.pkt", "rx.debug", "tx.debug"}
+    # events the sorting list (the old lines) does not have; disp.rotate came with upstream #1458
+    assert set(EVENTS) == wanted | {"sys.clock", "tx.pkt", "rx.debug", "tx.debug", "disp.rotate"}
     for event in EVENTS.values():
         assert event.level in ("E", "W", "I", "D")
         assert event.meaning.endswith(".")

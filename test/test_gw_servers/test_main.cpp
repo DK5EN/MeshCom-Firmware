@@ -67,8 +67,11 @@ static void test_offered_countries_always_test_server_only_in_dev_builds_or_when
 
 static void test_hamnet_only_is_a_row_without_internet_address(void)
 {
-    for (int i = 0; i < NALL; i++)
-        TEST_ASSERT_EQUAL_MESSAGE(strcmp(ALL[i], "PA") == 0, gwHamnetOnly(gwFind(ALL[i])), ALL[i]);
+    for (int i = 0; i < NALL; i++) TEST_ASSERT_FALSE_MESSAGE(gwHamnetOnly(gwFind(ALL[i])), ALL[i]);
+    // No row of the table is HAMNET only since upstream #1459 gave PA an Internet address: a row made for the test.
+    GwServer row = *gwFind("PA");
+    row.side[GW_NET_INET].srv = { nullptr, {0, 0, 0, 0} };
+    TEST_ASSERT_TRUE(gwHamnetOnly(&row));
     TEST_ASSERT_FALSE(gwHamnetOnly(nullptr));
 }
 
@@ -94,7 +97,6 @@ static void test_all_rows_both_nets_resolve_one_step_to_direct(void)
         for (int n = 0; n < 2; n++) {
             GwTarget t;
             TEST_ASSERT_TRUE_MESSAGE(gwResolve(ALL[i], (GwNet)n, nullptr, true, &t), ALL[i]);
-            if (strcmp(ALL[i], "PA") == 0 && n == 0) continue;   // GW-PA-01: no Internet address upstream, out with the fix
             TEST_ASSERT_TRUE(nonZero(t.srv_ip));
             TEST_ASSERT_TRUE(nonZero(t.ntp_ip));
             TEST_ASSERT_TRUE(t.ntp_host == nullptr || strlen(t.ntp_host) > 0);
@@ -169,7 +171,7 @@ static void test_table_values_every_cell(void)
     static const uint8_t hbI[4] = {157, 143, 4, 44}, hbH[4] = {44, 142, 42, 59}, hbN[4] = {44, 142, 163, 2};
     static const uint8_t spI[4] = {146, 59, 232, 234};
     static const uint8_t ttI[4] = {89, 185, 97, 35}, ttH[4] = {44, 143, 8, 141}, ttN[4] = {44, 143, 0, 9};
-    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123}, none[4] = {0, 0, 0, 0};
+    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123};
 
     expectTarget("OE", GW_NET_INET, "meshcom.oevsv.at", oeI, "pool.ntp.org", pool);
     expectTarget("OE", GW_NET_HAMNET, nullptr, oeH, nullptr, oeN);
@@ -185,9 +187,8 @@ static void test_table_values_every_cell(void)
     expectTarget("SP", GW_NET_HAMNET, "sp.meshcom.pl", spI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_INET, nullptr, ttI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_HAMNET, nullptr, ttH, nullptr, ttN);
-    // GW-PA-01: as upstream #1439 has it. HAMNET only, but the Internet side says DIRECT with no address: such a node gets
-    // 0.0.0.0 for server and time. Left as it is until the PA server is settled (operator 2026-12-19, docs/RESUME.md).
-    expectTarget("PA", GW_NET_INET, nullptr, none, nullptr, none);
+    // GW-PA-01, fixed by upstream #1459: the same 44.x addresses on both sides, the PA operator bridges them with NAT.
+    expectTarget("PA", GW_NET_INET, nullptr, paH, nullptr, paN);
     expectTarget("PA", GW_NET_HAMNET, nullptr, paH, nullptr, paN);
 
     // table structure
@@ -303,7 +304,7 @@ static void test_select_net(void)
 
 static void test_resolve_node_mode_and_address(void)
 {
-    const uint8_t ham[4] = {44, 143, 1, 1}, inet[4] = {192, 168, 1, 5};
+    const uint8_t ham[4] = {44, 143, 1, 1}, inet[4] = {192, 168, 1, 5}, none[4] = {0, 0, 0, 0};
     GwTarget t;
     TEST_ASSERT_TRUE(gwResolveNode("OE", 0, ham, nullptr, true, &t));
     TEST_ASSERT_EQUAL_STRING("inet", t.path);
@@ -331,7 +332,7 @@ static void test_resolve_node_end_to_end(void)
     static const uint8_t hbI[4] = {157, 143, 4, 44}, hbH[4] = {44, 142, 42, 59}, hbN[4] = {44, 142, 163, 2};
     static const uint8_t spI[4] = {146, 59, 232, 234};
     static const uint8_t ttI[4] = {89, 185, 97, 35}, ttH[4] = {44, 143, 8, 141}, ttN[4] = {44, 143, 0, 9};
-    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123}, none[4] = {0, 0, 0, 0};
+    static const uint8_t paH[4] = {44, 137, 42, 40}, paN[4] = {44, 148, 224, 123};
     const uint8_t ip[4] = {10, 0, 0, 1};
     struct C { const char *code; uint8_t mode; const char *path, *sh; const uint8_t *sip; const char *nh; const uint8_t *nip; };
     const C cs[] = {
@@ -349,7 +350,7 @@ static void test_resolve_node_end_to_end(void)
         {"SP", 1, "inet", "sp.meshcom.pl", spI, "pool.ntp.org", pool},
         {"TT", 0, "inet", nullptr, ttI, "pool.ntp.org", pool},
         {"TT", 1, "hamnet", nullptr, ttH, nullptr, ttN},
-        {"PA", 0, "inet", nullptr, none, nullptr, none},   // GW-PA-01
+        {"PA", 0, "inet", nullptr, paH, nullptr, paN},   // GW-PA-01: both sides the same
         {"PA", 1, "hamnet", nullptr, paH, nullptr, paN},
     };
     for (const C &c : cs) {

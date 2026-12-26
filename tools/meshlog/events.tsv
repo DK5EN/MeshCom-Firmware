@@ -34,6 +34,7 @@ disp.backlight	I	always	to:word why:word level:int auto:int mode:word elev:word 
 disp.fail	E	always	why:word what:word	The display failed to start.	-
 disp.frame	D	bOledLog	us:int n:int page:int last:int lines:int crc:hex skipped:int skip:word	Timing of one display redraw.	-
 disp.init	I	always	panel:word sda:int scl:int clock:int busy:int idle:word id:hex what:word buf:word acked:int res:word bytes:int free:int blk:int	The display was detected and started.	-
+disp.rotate	W	always	why:word offset:int	The stored display rotation is not 0, 90, 180 or 270 and was ignored.	-
 disp.state	I	always	to:word why:word was_sleeping:int idle_ms:int	The display state changed.	-
 eth.fail	E	always	why:word what:word mode:word	The Ethernet connection failed.	-
 eth.debug	I	always	what:word ip:word	More detail about a change that eth.state reports.	-

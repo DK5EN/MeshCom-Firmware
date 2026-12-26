@@ -36,6 +36,7 @@ clock.skip	why	format
 disp.fail	what	buffer1 buffer2 decodebuf drawbuf
 disp.fail	why	no_memory no_psram not_found
 disp.init	what	drawbuf sprite
+disp.rotate	why	bad_value
 disp.state	why	idle off
 eth.fail	what	dhcp drop
 eth.fail	why	config fail link_off no_cable no_hw no_ip timeout

@@ -12236,7 +12236,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -12499,7 +12499,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -12764,7 +12764,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -13027,7 +13027,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -13290,7 +13290,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -13555,7 +13555,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -13818,7 +13818,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -14081,7 +14081,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
@@ -14346,7 +14346,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
-  out| --rotate 0/90/180/270   e-ink rotation
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   delay(100)
