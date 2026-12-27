@@ -244,7 +244,8 @@ class Net(softnode.Case):
                     server.sendto(question[:2] + b"\x83\x80" + question[4:], resolver)  # "truncated"
                     connection = longer.accept()[0]
                     self.addCleanup(connection.close)
-                    self.assertTrue(connection.recv(512))  # the same question once more
+                    size = int.from_bytes(connection.recv(2, socket.MSG_WAITALL), "big")  # the same question again
+                    self.assertEqual(len(connection.recv(size, socket.MSG_WAITALL)), size)
                 asked = time.monotonic()
                 self.say(node, name, seconds=60)
                 self.assertLess(time.monotonic() - asked, 6, "a silent name server holds the node too long")
