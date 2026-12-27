@@ -381,6 +381,15 @@ class TheirCheckout(unittest.TestCase):
                 for pid in pids.read_text().split():
                     os.kill(int(pid), signal.SIGKILL)
 
+    def test_git_is_started_with_the_limit_that_ends_it_at_a_silent_server(self):
+        with tempfile.TemporaryDirectory() as folder:
+            stand_in, got = Path(folder) / "git", Path(folder) / "got"
+            stand_in.write_text(f'#!/bin/sh\necho "$GIT_HTTP_LOW_SPEED_LIMIT $GIT_HTTP_LOW_SPEED_TIME" > {got}\n')
+            stand_in.chmod(0o755)
+            with unittest.mock.patch.dict(os.environ, {"PATH": f"{folder}:{os.environ['PATH']}"}):
+                self.assertIsNone(check.their_tree(Path(folder) / "firmware", self.repo, "0" * 40))
+            self.assertEqual(got.read_text(), "1 120\n")
+
     def test_a_folder_that_is_not_the_checks_own_or_has_a_check_running_is_refused_unchanged(self):
         def started(work):
             done = subprocess.run([sys.executable, TOOLS / "check", "quick", "--work", work, "--firmware",

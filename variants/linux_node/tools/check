@@ -40,6 +40,8 @@ for _name in subprocess.run(["git", "rev-parse", "--local-env-vars"], check=True
                             text=True).stdout.split():
     os.environ.pop(_name, None)
 os.environ["GIT_TERMINAL_PROMPT"] = "0"  # an address that wants a login: git does not ask at the terminal
+os.environ["GIT_HTTP_LOW_SPEED_LIMIT"], os.environ["GIT_HTTP_LOW_SPEED_TIME"] = "1", "120"  # bytes/s, seconds:
+# git gives up on a server that has stopped answering, where it would wait and hold the lock of claimed()
 
 FOLDER = Path(__file__).resolve().parents[1]  # variants/linux_node
 REPO = FOLDER.parents[1]
