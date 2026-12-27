@@ -169,42 +169,52 @@ the same time. Options of the start itself can also stand in
 
 ## 10. Running for long
 Five nodes in a chain, with the simulated air of part 6 in real time, run on one PC for seven days: started
-24 Dec 2026 from the build of that day, without a real radio, in a network of their own with no way out.
-Every full hour each node is read and one message goes from the first node to the fifth, over four hops.
-The numbers are the reading after 24 hours; the run goes on to Thursday 31 Dec 2026. Changes made to the
-node after 24 Dec are not in that build.
+24 Dec 2026, without a real radio, in a network of their own with no way out. Every full hour each node is
+read and one message goes from the first node to the fifth, over four hops. The numbers are the readings
+after 24 and after 72 hours; the run goes on to Thursday 31 Dec 2026.
 
-| After 24 hours | |
-|---|---|
-| Nodes that ended, restarts | 0, 0 |
-| Hourly messages over four hops | 24 of 24 received |
-| Time of such a message | 3.6 to 3.8 s as a rule, 4.5 s the slowest |
-| Slowest start page | 0.06 s |
-| Share of one core per node | 1.1 to 1.2 % |
-| Memory per node (VmRSS) | 6.5 to 6.7 MB in the first hour, 5.1 to 5.3 MB in the last |
-| Output per node and day | 138 kB |
+This run is on version b3f05e6, an earlier one than this guide describes. A second run of seven days, on
+732314f, the version of this guide, started on 26 Dec 2026 and is under way; there is no number from it yet.
 
-The lower memory number of the last hour is no saving: VmRSS also counts pages of the program and its
-libraries, and Linux drops them and loads them again as it needs them. The node's own memory, the swapped
-part included, was 0.43 MB in each node after the 24 hours. The slowest message came in an hour when other
-work loaded the PC heavily, the slowest page did not; the cause of neither was measured.
+| | After 24 hours | After 72 hours |
+|---|---|---|
+| Nodes that ended, restarts | 0, 0 | 0, 0 |
+| Hourly messages over four hops | 24 of 24 received | 72 of 72 received |
+| Time of such a message | 3.6 to 3.8 s as a rule, 4.5 s the slowest | 3.6 to 4.5 s for 71 of them, 44.6 s for one |
+| Slowest start page | 0.06 s | 0.06 s |
+| Share of one core per node | 1.1 to 1.2 % | 1.1 to 1.2 % |
+| Memory per node (VmRSS), middle value of the last day | 5.3 to 5.5 MB | 4.6 to 4.7 MB |
+| The node's own memory, swapped part included | 0.43 MB | 0.43 MB |
+| Output per node and day | 138 kB | 141 kB |
+
+The lower memory number after 72 hours is no saving: VmRSS also counts pages of the program and its
+libraries, and Linux drops them and loads them again as it needs them. The node's own memory is the number
+that would show growth: in each node it was the same after 72 hours as after 24, to the kilobyte.
+
+One message took 44.6 s. On the air its relay met a frame of another node, so the next node heard neither;
+the first node sent the message again after 40.6 s, and it arrived 4 s later. That is MeshCom's own repeat,
+and frames that meet are part of radio. The cause of the slower start pages (0.04 to 0.06 s, five in the
+three days) was not measured.
 
 **Logs.** The node's log is its console output; whoever starts the node decides where it goes. In this run
-it went to one file per node, and that file was all that grew in the node's folder: 138 kB a day, about 50
-MB a year, with one message an hour. Nothing limits that file. Do not leave the output in a pipe that
-nobody reads: when the pipe is full the node waits, and the hang guard ends it.
+it went to one file per node, and that file was all that grew in the node's folder: 138 to 141 kB a day,
+about 51 MB a year, with one message an hour. Nothing limits that file. Do not leave the output in a pipe
+that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
 
 **The hang guard.** A node whose running task has not let go, nor fed MeshCom's watchdog, for 60 seconds in
 a row writes `node: task <name> has not let go for <n> s` and ends with exit code 70 (`--hang_s=<n>` sets
 the seconds, 0 switches the guard off; a node on the simulated clock has no guard). The line is left out
 when the node's error output is a full pipe. The node is not started again by itself: a node that has to
 run for long is started by something that restarts it, such as systemd with `Restart=`; that was not run
-for this guide. In the 24 hours the guard ended no node.
+for this guide. In the 72 hours the guard ended no node.
 
 **After 49.7 days** the 32-bit millisecond clock of the firmware would start again at 0. One hour before
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not
-make this restart. The run does not reach it. It also does not show a Raspberry Pi, a real radio, a gateway
-node over days and a mesh with more traffic.
+make this restart. The run does not reach it.
+
+**Not proven.** 72 hours do not show growth that starts only after many days; the reading after seven days
+is for that. The run also does not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
+with more traffic.
 
 ## 11. Differences to a board
 | What | On Linux | What it costs |
