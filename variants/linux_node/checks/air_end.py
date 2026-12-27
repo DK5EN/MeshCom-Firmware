@@ -125,5 +125,15 @@ class End(softnode.Case):
         b.tell(b.SEND, b"from B..", number=1)
         self.seen("cable.out", " b>a SENT len=8", 10)
 
+    def test_a_time_to_run_that_does_not_fit_is_refused(self):
+        (self.work / "air.mesh").write_text("node A\n")
+        # 2**61 ms are 0 us in 64 bits: that would be a run without an end. Taken are 15 digits.
+        for until, code in ((str(2**61), 2), ("0" * 15 + "1", 2), ("0" * 14 + "1", 0)):
+            with self.subTest(until):
+                call = [AIR, "--mesh", "air.mesh", "--dir", ".", "--until", until]
+                done = subprocess.run(call, capture_output=True, text=True, timeout=10, cwd=self.work, check=False)
+                self.assertEqual(done.returncode, code, done.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

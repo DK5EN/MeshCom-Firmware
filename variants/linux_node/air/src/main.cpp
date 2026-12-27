@@ -396,7 +396,7 @@ int main(int argc, char** argv) {
         else if (a == "--dir") dir = v;
         else if (a == "--log") log_path = v;
         else if (a == "--clock" && (v == "real" || v == "sim")) clock = v;
-        else if (a == "--until" && !v.empty() && v.find_first_not_of("0123456789") == std::string::npos)
+        else if (a == "--until" && !v.empty() && v.size() < 16 && v.find_first_not_of("0123456789") == v.npos)
             until_ms = std::strtoull(v.c_str(), nullptr, 10);
         else return usage();
     }
