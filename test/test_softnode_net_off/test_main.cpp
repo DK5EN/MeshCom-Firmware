@@ -49,6 +49,7 @@ static void test_a_bind_to_an_internet_address_is_refused() {
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     address.sin_port = htons(18080);
     int fd = socket(AF_INET, SOCK_STREAM, 0);
+    TEST_ASSERT_TRUE(fd >= 0);
     errno = 0;
     TEST_ASSERT_EQUAL(-1, bind(fd, (sockaddr *)&address, sizeof(address)));
     TEST_ASSERT_EQUAL(ENETDOWN, errno);
