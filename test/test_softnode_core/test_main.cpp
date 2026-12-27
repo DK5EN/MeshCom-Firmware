@@ -192,6 +192,12 @@ static int mac_scene() {
     return 0;
 }
 
+// Opens Serial1 (--serial1=<path>) at --baud=<n>.
+static int line_scene() {
+    Serial1.begin(port_conf_int("baud", 0));
+    return 0;
+}
+
 // --err_full=1: the node's error output becomes a pipe that is full and that nobody reads.
 static void fill_stderr() {
     int ends[2];
@@ -298,7 +304,7 @@ static int shutdown_scene() {
 // The node of a check: spin = one task never waits; turns = two tasks only hand the baton to each other;
 // sleep = every task sleeps. It ends with 0 after --for_s real seconds, unless the guard ends it before.
 // console = console_scene(), restart = restart_scene(), clock = clock_scene(), readings = readings_scene(),
-// mac = mac_scene(), pipe = pipe_scene(),
+// mac = mac_scene(), line = line_scene(), pipe = pipe_scene(),
 // tasks = tasks_scene(), delete = delete_scene(), shutdown = shutdown_scene().
 // known = the node names its options as the real node's main() does, with a short list, and ends with 0.
 static int scene(int argc, char **argv) {
@@ -314,6 +320,7 @@ static int scene(int argc, char **argv) {
     if (name == "clock") _exit(clock_scene());
     if (name == "readings") _exit(readings_scene());
     if (name == "mac") _exit(mac_scene());
+    if (name == "line") _exit(line_scene());
     if (name == "pipe") _exit(pipe_scene());
     if (port_conf_int("err_full", 0)) fill_stderr();
     if (name == "tasks") _exit(tasks_scene());
@@ -672,6 +679,21 @@ static void test_a_clock_of_no_listed_form_ends_the_start() {
         assert_start_ends_naming("clk6", clock, "--clock is real, sim or sim:unix:<path>");
 }
 
+// Controls: a speed that has a name, and a file, which has no speed.
+static void test_a_serial_line_that_does_not_take_the_speed_is_named() {
+    int side = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
+    TEST_ASSERT_TRUE(side >= 0 && grantpt(side) == 0 && unlockpt(side) == 0);
+    const std::string option = "--serial1=" + std::string(ptsname(side));
+    TEST_ASSERT_EQUAL(0, node("line1", {"--scene=line", option, "--baud=1234"}));
+    TEST_ASSERT_EQUAL_STRING(("node: " + option.substr(2) + ": cannot be set to 1234 baud\n").c_str(),
+                             file_of("line1", "err").c_str());
+    TEST_ASSERT_EQUAL(0, node("line2", {"--scene=line", option, "--baud=9600"}));
+    TEST_ASSERT_EQUAL_STRING("", file_of("line2", "err").c_str());
+    close(side);
+    TEST_ASSERT_EQUAL(0, node("line3", {"--scene=line", "--serial1=/dev/null", "--baud=1234"}));
+    TEST_ASSERT_EQUAL_STRING("", file_of("line3", "err").c_str());
+}
+
 // ---- the hardware address in <folder>/mac (core/src/instance.cpp port_mac()) ------------------------
 static bool has_mac(const std::string &folder, const std::string &bytes) {
     return std::filesystem::exists(g_dir / folder / "mac") && file_of(folder.c_str(), "mac") == bytes;
@@ -875,6 +897,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_a_line_of_node_conf_of_no_listed_name_ends_the_start_with_the_name);
     RUN_TEST(test_a_line_of_node_conf_that_is_too_long_ends_the_start);
     RUN_TEST(test_listed_names_and_a_listed_name_with_a_number_start);
+    RUN_TEST(test_a_serial_line_that_does_not_take_the_speed_is_named);
     RUN_TEST(test_a_name_with_a_number_needs_its_number_and_nothing_else);
     RUN_TEST(test_a_name_with_a_blank_or_a_number_sign_is_no_name);
     RUN_TEST(test_a_char_is_unsigned_in_the_unit_checks_as_in_the_node);

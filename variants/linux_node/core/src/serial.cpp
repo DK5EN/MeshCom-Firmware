@@ -14,18 +14,19 @@ HardwareSerial Serial1(1);
 HardwareSerial Serial2(2);
 
 // A real serial line (a GPS receiver on /dev/ttyUSB0) carries bytes as they are, at the speed begin() names.
-// Without this the terminal driver would echo them back and change line ends. A speed Linux has no name
-// for here leaves the line's speed as it is.
-static void raw_line(int fd, unsigned long baud) {
+// Without this the terminal driver would echo them back and change line ends. False when the line did not
+// take that, or for a speed that has no name here.
+static bool raw_line(int fd, unsigned long baud) {
     static const struct { unsigned long baud; speed_t speed; } speeds[] = {
         {4800, B4800}, {9600, B9600}, {19200, B19200}, {38400, B38400},
         {57600, B57600}, {115200, B115200}, {230400, B230400}, {460800, B460800}};
     termios line;
-    if (tcgetattr(fd, &line) != 0) return;  // not a terminal: a file, a fifo
+    if (tcgetattr(fd, &line) != 0) return true;  // not a terminal: a file, a fifo
     cfmakeraw(&line);
+    bool known = false;
     for (const auto &s : speeds)
-        if (s.baud == baud) cfsetspeed(&line, s.speed);
-    tcsetattr(fd, TCSANOW, &line);
+        if (s.baud == baud) known = cfsetspeed(&line, s.speed) == 0;
+    return tcsetattr(fd, TCSANOW, &line) == 0 && known;
 }
 
 void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, unsigned long, uint8_t) {
@@ -43,8 +44,8 @@ void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, u
     bool line = stat(path, &st) == 0 && S_ISCHR(st.st_mode);
     _in = open(path, (line ? O_RDWR : O_RDONLY) | O_NONBLOCK | O_NOCTTY);
     if (line) _out = _in;
-    if (_in >= 0) raw_line(_in, baud);
-    else fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path, strerror(errno));  // the node goes on without it
+    if (_in < 0) fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path, strerror(errno));  // the node goes on without it
+    else if (!raw_line(_in, baud)) fprintf(stderr, "node: serial%d=%s: cannot be set to %lu baud\n", _nr, path, baud);
 }
 
 void HardwareSerial::end(bool) {
