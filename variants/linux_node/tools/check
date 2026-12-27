@@ -93,10 +93,11 @@ def foreign_paths(files):
 
 
 def missing_theirs(repo, their_files):
-    """Files of MeshCom at the pin that a checkout of MeshCom with our two places lacks. A repository with
-    none of them is our own: it lacks nothing."""
-    missing = [name for name in their_files if not (repo / name).exists()]
-    return [f"{name}: this file of MeshCom is missing" for name in missing] if len(missing) < len(their_files) else []
+    """Files of MeshCom at the pin that a checkout of MeshCom with our two places lacks. A repository whose
+    last commit holds none of them is our own: it lacks nothing."""
+    if not set(their_files) & set(git(repo, "ls-tree", "-rz", "--name-only", "HEAD").split("\0")):
+        return []
+    return [f"{name}: this file of MeshCom is missing" for name in their_files if not (repo / name).exists()]
 
 
 def taken_paths(their_files):

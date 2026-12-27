@@ -247,7 +247,14 @@ class TheirCheckout(unittest.TestCase):
             self.assertEqual(check.missing_theirs(joined, theirs), [])
             (joined / ".gitignore").unlink()
             self.assertEqual(check.missing_theirs(joined, theirs), [".gitignore: this file of MeshCom is missing"])
-            self.assertEqual(check.missing_theirs(Path(work) / "ours alone", theirs), [])
+            (joined / "platformio.ini").unlink()  # with every file of theirs gone it is still a checkout of MeshCom
+            self.assertEqual(len(check.missing_theirs(joined, theirs)), 2)
+            alone = Path(work) / "ours alone"
+            shutil.copytree(joined / "variants", alone / "variants")
+            for words in (["init", "--quiet"], ["add", "."],
+                          ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "ours"]):
+                subprocess.run(["git", "-C", str(alone), *words], check=True)
+            self.assertEqual(check.missing_theirs(alone, theirs), [])
 
     def test_a_file_deleted_and_not_committed_yet_is_not_ours(self):
         self.write("variants/linux_node/kept")
