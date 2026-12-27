@@ -159,9 +159,22 @@ class Runner(Mesh):
                 log.parent.mkdir(parents=True)
                 log.write_text("the user's\n", encoding="utf-8")
                 code, said = self.run_mesh(REAL2, "--replay", folder=name)
-                self.assertEqual((code, said), (1, f"FAIL {log.parent} holds no run_mesh.made (no earlier run, "
-                                                   "or its removal was cut off): give another --dir\n"))
+                self.assertEqual((code, said), (1, f"FAIL {log.parent} is no folder with run_mesh.made (no earlier "
+                                                   "run, or its removal was cut off): give another --dir\n"))
                 self.assertEqual(log.read_text(encoding="utf-8"), "the user's\n")
+
+    def test_an_earlier_run_stays_when_a_file_or_a_link_is_in_the_other_place(self):
+        for ours, other in (("run", "first"), ("first", "run")):
+            for kind in ("file", "link"):
+                with self.subTest(kind, place=other):
+                    base = self.work / f"{other}-{kind}"
+                    (base / ours).mkdir(parents=True)
+                    (base / ours / "run_mesh.made").touch()
+                    (base / other).symlink_to(ours) if kind == "link" else (base / other).write_text("the user's")
+                    self.assertEqual(self.run_mesh(REAL2, "--replay", folder=base.name), (
+                        1, f"FAIL {base / other} is no folder with run_mesh.made (no earlier run, or its removal was "
+                           "cut off): give another --dir\n"))
+                    self.assertTrue((base / ours / "run_mesh.made").exists())
 
     def test_a_folder_where_an_air_still_runs_is_refused_unchanged(self):
         # Whichever of the two folders the air has, the other one stays too.

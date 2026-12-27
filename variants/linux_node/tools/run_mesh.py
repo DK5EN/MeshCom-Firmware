@@ -122,11 +122,11 @@ def lock(folder, held):
 
 
 def take_away(folders):
-    """What earlier runs left goes. A folder without MADE, or where an air still runs, ends this run before one goes."""
-    folders = [folder for folder in folders if os.path.isdir(folder)]
+    """What earlier runs left goes. Anything but a folder with MADE, or an air running in one, ends this run before one goes."""
+    folders = [folder for folder in folders if os.path.lexists(folder)]
     for folder in folders:
-        if not os.path.exists(os.path.join(folder, MADE)):
-            sys.exit(f"FAIL {folder} holds no {MADE} (no earlier run, or its removal was cut off): give another --dir")
+        if os.path.islink(folder) or not os.path.isfile(os.path.join(folder, MADE)):
+            sys.exit(f"FAIL {folder} is no folder with {MADE} (no earlier run, or its removal was cut off): give another --dir")
         lock(folder, f"an air still runs in {folder}")
     for folder in folders:
         shutil.rmtree(folder)
