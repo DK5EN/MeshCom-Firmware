@@ -62,17 +62,21 @@ class Gps(softnode.Case):
         return node, feed
 
     def feed(self, to):
-        """Write one pair a second to `to`, for a minute or until the test ends. A feed that breaks shows as
-        the fix its test then waits for in vain."""
+        """Write one pair a second to `to`, for a minute or until the test ends. A feed that breaks fails its test."""
         if not isinstance(to, int):
             to = self.open_feed(to)
             self.addCleanup(os.close, to)
         stop = threading.Event()
+        broken = []
 
         def write():
             for second in range(60):
-                os.write(to, pair(second))
-                if stop.wait(1):
+                try:
+                    if os.write(to, pair(second)) != len(pair(second)):
+                        broken.append(f"second {second}: written in part")
+                except OSError as why:
+                    broken.append(f"second {second}: {why}")
+                if broken or stop.wait(1):
                     return
         thread = threading.Thread(target=write, daemon=True)
         thread.start()
@@ -80,6 +84,8 @@ class Gps(softnode.Case):
         def end():  # before `to` is closed: the thread no longer writes to it
             stop.set()
             thread.join(5)
+            self.assertFalse(thread.is_alive(), "the feed hangs in a write")
+            self.assertEqual(broken, [])
         self.addCleanup(end)
 
     def no_gps_yet(self, node, name):
