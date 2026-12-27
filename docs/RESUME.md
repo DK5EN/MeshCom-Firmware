@@ -18,7 +18,8 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
   on 2026-12-26; the check ended in `tls -9984` on DK5EN-1 (Heltec V3). Both roots are now in the first try. Every release up to
   `v4.41a.12.26` and upstream `v4.41a.12.24` has the defect; affected nodes need this update by hand. Upstream since #1460.
 - **EoRa-S3-400TB detects its radio oscillator** at every start, crystal or TCXO (EORA-TX-01). `--radioosc` shows the result and
-  switches the mode until the next restart. Built and host-tested only; the test on the boards of SQ9APP and IW1QNQ is open
+  switches the mode until the next restart. On the board of IW1QNQ it picks crystal mode, but long packets still
+  arrive damaged: most likely a hardware fault there. The test on the board of SQ9APP is open
   ([RCA](rca-eora-tx-01-20261226.md)).
 - **`--ina226 off` survives a restart** (INA226-01). Whoever switched it off before has to do it once more after the update. A chip that was only detected stays on.
 - **T-Deck:** saved positions are kept after an incomplete load (TD-POSDAT-01), the symbol menu shows "Car" (TD-SYM-01).
@@ -51,8 +52,8 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
 
 ## Running and next
 
-- **EoRa-S3-400TB (EORA-TX-01):** test instructions are written, not sent: `~/Desktop/EoRa-S3-400TB-test-instructions.md`. SQ9APP first,
-  IW1QNQ after that board is confirmed.
+- **EoRa-S3-400TB (EORA-TX-01):** IW1QNQ has tested v4.41a.12.27, no cure (2026-12-27). Waiting for his module marking and a test with
+  another supply or board, and for the test by SQ9APP: `~/Desktop/EoRa-S3-400TB-test-instructions.md`. No firmware work planned.
 - **HN upload (DEF-HN):** code and docs are done, switched off for the release, the bench proof is open (wave 4). Plan and wave status: `~/Desktop/HN-fix-plan-firmware.md`.
 - **DK5EN-91 (T-LoRa V2.1), long run for P-0551:** ran on `v4.41a.12.25` from 2026-12-25 08:25 without a restart and was ended after 9.5 h for the update to `v4.41a.12.26` (new start 17:52). The 24 h run from 2026-12-26 on continues the check with the new release.
 - **2026-12-26, 12:00:** MeshCom 4 reception with and without the MeshCom 5 copy in alternating blocks, then a 24-hour run with copies on (`tools/bench/mc5_piggyback.py`). Heltec V3, T-Beam, T-LoRa and T-Deck Plus on external power over the network console, RAK4631 on USB.
