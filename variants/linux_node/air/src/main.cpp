@@ -210,8 +210,8 @@ private:
     bool make_port(Port& p, const std::string& path, std::string& err) {
         uint16_t port = 0;
         std::error_code none;
-        if (std::string old; is_regular_file(std::filesystem::symlink_status(path, none)) &&
-                             std::getline(std::ifstream(path), old) && old.rfind("127.0.0.1:", 0) == 0)
+        if (char old[11] = ""; is_regular_file(std::filesystem::symlink_status(path, none)) &&
+                               std::ifstream(path).get(old, sizeof(old)) && !std::strcmp(old, "127.0.0.1:"))
             ::unlink(path.c_str());
         const bool listens = (p.radio_listen[1] = listen_tcp(port)) >= 0;
         FILE* file = listens ? std::fopen(path.c_str(), "wx") : nullptr;  // x: only a new file, through no link
