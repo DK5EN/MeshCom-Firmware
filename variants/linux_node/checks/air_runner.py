@@ -178,58 +178,60 @@ class Runner(Mesh):
                 self.assertEqual(said, (1, f"FAIL an air still runs in {file.parent}\n"))
                 self.assertEqual([file.exists() for file in made], [True, True])
 
+    def gone(self, pid):
+        """Back when the program with that process id is no more; fails after 10 s."""
+        end = time.monotonic() + 10
+        with self.assertRaises(ProcessLookupError, msg=f"process {pid} goes on"):
+            while time.monotonic() < end:
+                os.kill(pid, 0)
+                time.sleep(0.02)
+
     def test_a_runner_ended_by_a_signal_leaves_no_air_and_no_node(self):
         (self.work / "test.mesh").write_text(REAL2, encoding="utf-8")
         node = self.wrapper("echo $$ > pid", '"$@"')
+        air = self.program("air", f"echo $$ > pid; exec '{softnode.AIR}/meshcom-air' \"$@\"")
         cases = (  # the run's folder, the signal sent, whether the runner was started ignoring it, its exit code
             ("term", signal.SIGTERM, False, 128 + signal.SIGTERM),
             ("hup", signal.SIGHUP, False, 128 + signal.SIGHUP),
+            ("kill", signal.SIGKILL, False, -signal.SIGKILL),  # the runner itself can end nothing any more
             ("nohup", signal.SIGHUP, True, 0))  # as under `nohup`: the run goes on to its end and passes
         for folder, number, ignored, code in cases:
             with self.subTest(folder):
                 runner = subprocess.Popen(
                     [sys.executable, OURS / "tools/run_mesh.py", self.work / "test.mesh", "--dir", self.work / folder,
-                     "-D", f"bin={softnode.AIR}", "-D", f"node_bin={node}", "-D", "seed=1", "--limit", "120"],
+                     "-D", f"air={air}", "-D", f"node_bin={node}", "-D", "seed=1", "--limit", "120"],
                     stdout=subprocess.DEVNULL,
                     preexec_fn=(lambda: signal.signal(number, signal.SIG_IGN)) if ignored else None)
                 self.started.append(runner)
                 self.seen(f"{folder}/run/air.log", " UP B", 30)
                 runner.send_signal(number)
                 self.assertEqual(runner.wait(timeout=150), code)
-                air = os.open(self.work / folder / "run", os.O_RDONLY)
-                self.addCleanup(os.close, air)
-                fcntl.flock(air, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises while an air runs there
-                for name in "AB":
-                    with self.assertRaises(ProcessLookupError):
-                        os.kill(int((self.work / folder / "run" / name / "pid").read_text()), 0)
+                for file in ("pid", "A/pid", "B/pid"):  # the air's and the nodes'
+                    self.gone(int((self.work / folder / "run" / file).read_text()))
 
     def test_a_signal_while_the_runner_ends_its_nodes_leaves_none(self):
         # The air is over at once, the node goes on: the runner waits 5 s for it when the signal comes.
         node = self.program("goes-on", "echo $$ > pid; exec sleep 600")
         (self.work / "test.mesh").write_text("seed 1\nnode A\nuntil 100\nrun {node_bin}\n", encoding="utf-8")
-        air = self.program("air", "touch A.radio; echo air ready; sleep 1; echo air done")
+        air = self.program("air", "echo $$ > pid; touch A.radio; echo air ready; sleep 1; echo air done")
         runner = subprocess.Popen(
             [sys.executable, OURS / "tools/run_mesh.py", self.work / "test.mesh", "--dir", self.work / "mesh",
              "-D", f"air={air}", "-D", f"node_bin={node}"], stdout=subprocess.DEVNULL)
         self.started.append(runner)
         self.seen("mesh/run/air.out", "air done", 30)
-        time.sleep(1)  # the air has ended, and the runner has seen it (it looks every half second)
+        self.gone(int((self.work / "mesh/run/pid").read_text()))  # the runner has seen the air's end and waits for the node
         pid = int((self.work / "mesh/run/A/pid").read_text())
         os.kill(pid, 0)  # raises when the node is gone already: then this shows nothing
         runner.send_signal(signal.SIGTERM)
         self.assertEqual(runner.wait(timeout=30), 128 + signal.SIGTERM)
-        end = time.monotonic() + 10
-        with self.assertRaises(ProcessLookupError, msg="the node goes on without its runner"):
-            while time.monotonic() < end:
-                os.kill(pid, 0)
-                time.sleep(0.05)
+        self.gone(pid)
 
     def test_a_run_that_ended_too_early_fails(self):
         # The air of this check says nothing wrong. A node that ends in the last moment, by a crash or as if all
         # were well, and an air that ends before it says that the run is over. Control: the same air and a node
         # that ends as nodes do when the air's clock is gone.
         text = "seed 1\nnode A\nuntil 100\nrun {node_bin}\n"
-        done, short = "echo air ready; sleep 0.3; echo air done", "echo air ready; sleep 0.3"
+        done, short = "echo air ready; echo air done", "echo air ready"
         for name, air, code, words in (("good", done, 69, None), ("crash", done, 42, "node A ended with exit code 42"),
                                        ("zero", done, 0, "node A ended with exit code 0"),
                                        ("short", short, 69, "the air ended without its line 'air done'")):
