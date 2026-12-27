@@ -287,27 +287,27 @@ void test_radios_up_to_a_quarter_of_the_bandwidth_apart_hear_each_other() {
 void test_no_frame_is_shorter_than_the_shortest_frame() {
     World w("node A\nnode B\nlink A B\n");
     const uint64_t shortest = w.air.shortest_frame_us();
-    TEST_ASSERT_TRUE(shortest == air::time_on_air_us(meshcom(), 0));
     TEST_ASSERT_TRUE(w.send("A", 1000, 1));  // the shortest frame a node can ask for
     TEST_ASSERT_TRUE(w.air.next_event_us() >= 1000 + shortest);
     extradio::RadioConfig fast = meshcom();
     fast.sf = 7;
     w.air.node_up(1, fast, 2000);  // one faster radio shortens it for all
-    TEST_ASSERT_TRUE(w.air.shortest_frame_us() == air::time_on_air_us(fast, 0) && w.air.shortest_frame_us() < shortest);
+    TEST_ASSERT_TRUE(w.air.shortest_frame_us() < shortest);
     w.air.node_down(0, 3000);
     w.air.node_down(1, 3000);
     TEST_ASSERT_TRUE(w.air.shortest_frame_us() == air::kNever);  // nobody up: nobody can send
-    // A radio that comes up later with a lower coding rate (--txcr): MeshCom's shortest frame, an ACK of 12
-    // bytes, is still longer than what the others were promised, at every setting MeshCom takes.
-    for (uint32_t bw : {125000, 250000})
-        for (int sf = 6; sf <= 12; ++sf) {
-            extradio::RadioConfig up = meshcom(), late = meshcom();
-            up.bw_hz = late.bw_hz = bw;
-            up.sf = late.sf = sf;
-            up.cr_denom = 8;
-            late.cr_denom = 5;
-            TEST_ASSERT_TRUE(air::time_on_air_us(late, 12) > air::time_on_air_us(up, 0));
-        }
+    // A radio that comes up later on the same bandwidth and spreading factor, with no preamble, the lowest
+    // coding rate and no checksum: its frame is no shorter than what the others were promised before.
+    for (int sf = 6; sf <= 12; ++sf) {
+        extradio::RadioConfig up = meshcom(), late = meshcom();
+        up.sf = late.sf = sf;
+        up.cr_denom = 8;
+        late.preamble = 0;
+        late.cr_denom = 5;
+        late.crc = 0;
+        w.air.node_up(0, up, 4000);
+        TEST_ASSERT_TRUE(w.air.shortest_frame_us() <= air::time_on_air_us(late, 1));
+    }
 }
 
 void test_a_node_that_is_down_neither_receives_nor_sends() {

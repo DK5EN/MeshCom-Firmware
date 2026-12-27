@@ -66,7 +66,8 @@ public:
 
     // Time of the next frame end or arrival, kNever if the air is silent.
     uint64_t next_event_us() const;
-    // Shortest time a frame of any node that is up stays on the air; kNever if no node is up.
+    // Shortest time any frame lasts on the bandwidth and spreading factor of a node that is up,
+    // whatever else its sender has set; kNever if no node is up.
     // A frame that starts now reaches nobody earlier than this.
     uint64_t shortest_frame_us() const;
     // Deliver everything due up to now_us to the sink, in time order.

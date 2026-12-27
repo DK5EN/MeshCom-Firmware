@@ -141,8 +141,14 @@ uint64_t Air::next_event_us() const {
 
 uint64_t Air::shortest_frame_us() const {
     uint64_t shortest = kNever;
-    for (const Node& n : nodes_)
-        if (n.up) shortest = std::min(shortest, time_on_air_us(n.cfg, 0));
+    for (const Node& n : nodes_) {
+        if (!n.up) continue;
+        extradio::RadioConfig least = n.cfg;
+        least.preamble = 0;  // less than any radio sends
+        least.cr_denom = 5;
+        least.crc = 0;
+        shortest = std::min(shortest, time_on_air_us(least, 0));
+    }
     return shortest;
 }
 
