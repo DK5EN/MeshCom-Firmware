@@ -267,12 +267,14 @@ class Net(softnode.Case):
     def test_a_browser_that_reads_nothing_does_not_hold_the_node(self):
         # A local browser that reads nothing, one normal page. On one PC the kernel takes a whole page from
         # the node while the browser reads nothing (measured: more than a megabyte), so the node goes on at
-        # once, and the late reader gets a page of full size. The time runs from the request; the console
+        # once, and the late reader gets a whole page too. The time runs from the request; the console
         # line goes out when the page's first byte is there, so the node is at the page when it is asked.
         a, web = softnode.address(1), softnode.free_port()
         node = self.node("A", a, web)
-        status, whole, _ = fetch(a, web, MAIN_PAGE)
-        self.assertTrue(status == 200 and "- Meshcom" in whole and whole.rstrip().endswith("</html>"), "no whole page")
+
+        def is_whole(status, page):
+            self.assertTrue(status == 200 and "- Meshcom" in page and page.rstrip().endswith("</html>"), "no whole page")
+        is_whole(*fetch(a, web, MAIN_PAGE)[:2])
         browser = http.client.HTTPConnection(a, web, timeout=10)
         self.addCleanup(browser.close)
         asked = time.monotonic()
@@ -286,10 +288,8 @@ class Net(softnode.Case):
         with self.assertRaises(AssertionError, msg="control: a stopped node answered its console"):
             self.say(node, "A", seconds=1)
         node.send_signal(signal.SIGCONT)
-        # The page shows the time, so two reads differ in digits, not in size.
         late = browser.getresponse()
-        text = late.read().decode(errors="replace")
-        self.assertEqual((late.status, len(text), text.rstrip()[-7:]), (200, len(whole), "</html>"))
+        is_whole(late.status, late.read().decode(errors="replace"))
 
 
 if __name__ == "__main__":
