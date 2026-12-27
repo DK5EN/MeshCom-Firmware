@@ -1,10 +1,13 @@
-"""Proofs of how the air ends: a log that cannot be written ends the run at once.
+"""Proofs of how the air ends: at --until nothing that was due by then is missing, and a log that cannot
+be written ends the run at once.
 
 The mesh's nodes are stand-ins here (Radio below): the air alone is proven, and a frame is sent when the
 proof wants it."""
+import signal
 import socket
 import struct
 import subprocess
+import time
 import unittest
 from pathlib import Path
 
@@ -47,6 +50,20 @@ class End(softnode.Case):
         radio = Radio(self.work / f"air/{name}.port")
         self.addCleanup(radio.line.close)
         return radio
+
+    def test_a_frame_due_before_the_end_arrives_however_late_the_air_wakes_up(self):
+        started = time.monotonic()
+        air = self.start_air("node A\nnode B\nlink A B delay=4000\n", "--until", "8000")
+        a, _ = self.radio("A"), self.radio("B")
+        self.seen("air/air.log", " UP B ", 5)
+        a.tell(a.SEND, b"x" * 20, number=1)
+        self.seen("air/air.log", " TX A #1 ", 5)
+        air.send_signal(signal.SIGSTOP)  # the PC is busy or asleep from before the arrival to after the end
+        self.assertNotIn(" RX B ", (self.work / "air/air.log").read_text(), "stopped too late to prove anything")
+        time.sleep(max(0, started + 9 - time.monotonic()))
+        air.send_signal(signal.SIGCONT)
+        self.assertEqual(air.wait(10), 0)
+        self.assertIn(" RX B #1 from=A ", (self.work / "air/air.log").read_text())
 
     def test_a_log_that_cannot_be_written_ends_a_run_without_an_end(self):
         air = self.start_air("node A\n", "--log", "/dev/full")

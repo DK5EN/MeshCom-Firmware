@@ -134,8 +134,8 @@ struct Port {
 
 class AirProgram final : public air::Air::Sink {
 public:
-    AirProgram(const air::Layout& layout, const std::string& dir, bool sim, std::ostream* log)
-        : layout_(layout), dir_(dir), sim_(sim), log_(log), air_(layout, log), ports_(layout.size()) {
+    AirProgram(const air::Layout& layout, const std::string& dir, bool sim, uint64_t stop, std::ostream* log)
+        : layout_(layout), dir_(dir), sim_(sim), log_(log), stop_us_(stop), air_(layout, log), ports_(layout.size()) {
         air_.set_sink(this);
     }
     ~AirProgram() override {
@@ -180,13 +180,13 @@ public:
     }
 
     // --clock real. Returns the exit code.
-    int run_real(uint64_t stop_us) {
+    int run_real() {
         const uint64_t start = monotonic_us();
         while (!g_stop) {
-            clock_.now_us = monotonic_us() - start;
-            if (stop_us && clock_.now_us >= stop_us) break;
-            settle();
+            clock_.now_us = std::min(monotonic_us() - start, stop_us_);
+            settle();  // at --until too: however late it wakes up, what was due by then still arrives
             if (!log_->flush()) return 2;  // a full disk: main() says so
+            if (clock_.now_us == stop_us_) break;
             std::vector<pollfd> fds;
             for (Port& p : ports_) {
                 for (int fd : p.radio_listen) fds.push_back({fd, POLLIN, 0});
@@ -203,8 +203,7 @@ public:
     }
 
     // --clock sim. Returns the exit code.
-    int run_sim(uint64_t stop_us) {
-        stop_us_ = stop_us ? stop_us : air::kNever;
+    int run_sim() {
         for (;;) {
             if (!gather()) return 3;  // now every node is blocked in its WAIT
             if (g_stop) return 0;
@@ -371,8 +370,8 @@ private:
     const std::string dir_;
     const bool sim_;
     std::ostream* log_;
+    const uint64_t stop_us_;  // --until, or kNever
     air::AirClock clock_;
-    uint64_t stop_us_ = air::kNever;  // clock sim: --until
     air::Air air_;
     std::vector<Port> ports_;
     bool promise_broken_ = false;  // set by keep_promise()
@@ -434,7 +433,7 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
 
     const bool sim = clock == "sim";
-    AirProgram program(layout, dir, sim, &log);
+    AirProgram program(layout, dir, sim, until_ms ? until_ms * 1000 : air::kNever, &log);
     if (!program.open(err)) {
         std::fprintf(stderr, "air: %s\n", err.c_str());
         return 2;
@@ -442,7 +441,7 @@ int main(int argc, char** argv) {
     std::printf("air ready clock=%s nodes=%d seed=%llu\n", clock.c_str(), layout.size(),
                 static_cast<unsigned long long>(layout.seed));
     std::fflush(stdout);
-    int rc = sim ? program.run_sim(until_ms * 1000) : program.run_real(until_ms * 1000);
+    int rc = sim ? program.run_sim() : program.run_real();
     if (rc == 0 && g_stop && until_ms) {
         std::fprintf(stderr, "air: stopped by a signal before --until was reached\n");
         rc = 4;  // a run that was cut short must not pass for a whole one
