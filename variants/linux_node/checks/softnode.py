@@ -3,7 +3,7 @@
 tools/check runs every checks/*.py as a unittest file and says where things are, in the environment:
   SOFTNODE_NODE    the built meshcom-node
   SOFTNODE_AIR     the folder with meshcom-air and meshcom-air-cable
-  SOFTNODE_WORK    a folder for this run; each proof file gets its own folder below it
+  SOFTNODE_WORK    a folder for this run alone; each proof file gets its own folder below it
   SOFTNODE_BRIDGE  a meshcom-loraham-bridge binary: `check full --bridge <binary>`
   SOFTNODE_LHPC    a loraham-pi-control checkout: `check full --lhpc <checkout>`
   SOFTNODE_SET     quick or full: a long proof runs in full only (@unittest.skipUnless(softnode.FULL, ...))
@@ -64,7 +64,7 @@ class Case(unittest.TestCase):
 
     def setUp(self):
         base = Path(os.environ.get("SOFTNODE_WORK") or self.skipTest("SOFTNODE_WORK is not set: run tools/check"))
-        self.work = base / Path(sys.modules[type(self).__module__].__file__).stem / self._testMethodName
+        self.work = base.resolve() / Path(sys.modules[type(self).__module__].__file__).stem / self._testMethodName
         shutil.rmtree(self.work, ignore_errors=True)
         self.work.mkdir(parents=True)
         self.started = []
