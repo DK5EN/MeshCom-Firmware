@@ -235,7 +235,7 @@ static QueueHandle_t g_queue;
 static SemaphoreHandle_t g_mutex;
 static int g_shared = 0, g_through = 0;
 
-static void sender(void *) {  // the queue is full when this task starts: each send waits for room
+static void sender(void *) {  // starts at the empty queue: two sends find room, the third waits for it
     for (int item = 3; item <= 5; item++) xQueueSend(g_queue, &item, portMAX_DELAY);
     vTaskDelete(NULL);
 }

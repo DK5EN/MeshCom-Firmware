@@ -1,8 +1,8 @@
 // The node's tasks and its one clock.
 //
 // Every task is a thread, but only one runs at a time (the one holding the baton, g_current) and it is
-// switched only where it waits. So the order of everything a node does depends on its clock and its code
-// alone: with a simulated clock a run repeats exactly. The idle task runs when nobody else can: it moves
+// switched only where it waits. So the order of everything a node does depends on its clock, its code and its
+// input alone: with a simulated clock a run repeats exactly. The idle task runs when nobody else can: it moves
 // the clock to the next waker (simulated time: as far as the grant allows; real time: it sleeps).
 #include "port.h"
 
