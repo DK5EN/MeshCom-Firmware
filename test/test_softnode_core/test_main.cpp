@@ -13,8 +13,10 @@
 #include <fstream>
 #include <iterator>
 #include <poll.h>
+#include <signal.h>
 #include <sstream>
 #include <string>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <sys/un.h>
@@ -174,8 +176,14 @@ static int readings_scene() {
     return 0;
 }
 
-// Writes the hardware address the firmware gets into <folder>/got, as 12 hex digits.
+// Writes the hardware address the firmware gets into <folder>/got, as 12 hex digits. With --room=<n> the
+// disk takes only n bytes of a file.
 static int mac_scene() {
+    if (rlim_t room = (rlim_t)port_conf_int("room", 0)) {
+        signal(SIGXFSZ, SIG_IGN);  // the write fails, as on a full disk
+        rlimit limit{room, room};
+        if (setrlimit(RLIMIT_FSIZE, &limit) != 0) return 1;
+    }
     uint8_t mac[6];
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
     char hex[13];
@@ -668,8 +676,9 @@ static void test_a_kept_hardware_address_stays_whatever_the_seed() {
     TEST_ASSERT_TRUE(first != file_of("mac2", "got"));
 }
 
-static void test_an_empty_address_file_gets_an_address() {  // what a first start that was cut off can leave
-    put_mac("mac3", "");
+static void test_an_address_that_is_written_in_part_is_not_kept_and_the_next_start_makes_it() {
+    TEST_ASSERT_EQUAL(73, node("mac3", {"--scene=mac", "--clock=sim", "--room=3"}));
+    TEST_ASSERT_FALSE(std::filesystem::exists(g_dir / "mac3/mac"));
     TEST_ASSERT_EQUAL(0, node("mac3", {"--scene=mac", "--clock=sim"}));
     TEST_ASSERT_EQUAL(6, file_of("mac3", "mac").size());
 }
@@ -681,6 +690,18 @@ static void assert_the_address_file_ends_the_node_and_stays(const std::string &b
     TEST_ASSERT_EQUAL_STRING(bytes.c_str(), file_of(folder.c_str(), "mac").c_str());
     std::string said = file_of(folder.c_str(), "err");
     TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), "no hardware address can be read"), said.c_str());
+}
+
+static void test_an_empty_address_file_ends_the_node_and_stays_as_it_is() {
+    assert_the_address_file_ends_the_node_and_stays("");
+}
+
+// A link that points to itself opens for nobody, whoever runs the check.
+static void test_an_address_file_that_does_not_open_ends_the_node_and_stays() {
+    std::filesystem::create_directories(g_dir / "mac4");
+    std::filesystem::create_symlink("mac", g_dir / "mac4/mac");
+    TEST_ASSERT_EQUAL(73, node("mac4", {"--scene=mac", "--clock=sim"}));
+    TEST_ASSERT_TRUE(std::filesystem::is_symlink(g_dir / "mac4/mac"));
 }
 
 static void test_an_address_file_of_fewer_than_6_bytes_ends_the_node_and_stays_as_it_is() {
@@ -795,7 +816,9 @@ int main(int argc, char **args) {
     RUN_TEST(test_an_answer_of_the_air_before_the_nodes_start_ends_the_node);
     RUN_TEST(test_a_clock_start_ms_below_zero_is_refused);
     RUN_TEST(test_a_kept_hardware_address_stays_whatever_the_seed);
-    RUN_TEST(test_an_empty_address_file_gets_an_address);
+    RUN_TEST(test_an_address_that_is_written_in_part_is_not_kept_and_the_next_start_makes_it);
+    RUN_TEST(test_an_empty_address_file_ends_the_node_and_stays_as_it_is);
+    RUN_TEST(test_an_address_file_that_does_not_open_ends_the_node_and_stays);
     RUN_TEST(test_an_address_file_of_fewer_than_6_bytes_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_an_address_file_of_more_than_6_bytes_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_a_loop_step_below_zero_ends_the_start);

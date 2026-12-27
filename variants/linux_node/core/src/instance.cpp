@@ -149,14 +149,13 @@ void port_random_bytes(void *buf, size_t len) {
 }
 
 void port_mac(uint8_t mac[6]) {
-    std::string path = g_dir + "/mac";
+    const std::string path = g_dir + "/mac", made = path + ".new";
     uint8_t kept[7];  // one byte more than an address has: a longer file is none
     int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
-    // No file, or an empty one (a first start that was cut off before the sync): the node makes its address.
-    ssize_t n = fd >= 0 ? read(fd, kept, sizeof kept) : errno == ENOENT ? 0 : -1;
-    if (fd >= 0) close(fd);
-    if (n == 6) return (void)memcpy(mac, kept, 6);
-    if (n != 0) {
+    if (fd >= 0 || errno != ENOENT) {  // only where there is no file the node makes its address
+        ssize_t n = read(fd, kept, sizeof kept);  // of a file that did not open nothing can be read either
+        if (fd >= 0) close(fd);
+        if (n == 6) return (void)memcpy(mac, kept, 6);
         fprintf(stderr, "node: %s: no hardware address can be read from it\n", path.c_str());
         exit(73);
     }
@@ -165,12 +164,16 @@ void port_mac(uint8_t mac[6]) {
     uint64_t x = g_seed ^ 0x6d61636164647265ULL, bits = splitmix64(x);
     memcpy(mac, &bits, 6);
     mac[0] = (uint8_t)((mac[0] & 0xfe) | 0x02);  // a locally administered, single-station address
-    FILE *f = fopen(path.c_str(), "wb");
-    // An address that is not kept makes the node another board to the mesh at its next start.
-    if (!f || fwrite(mac, 1, 6, f) != 6 || fflush(f) != 0 || fsync(fileno(f)) != 0 || fclose(f) != 0) {
+    // An address that is not kept makes the node another board to the mesh at its next start. It gets its
+    // name when it is whole on the disk: a start that is cut off leaves no file "mac", never half of one.
+    int out = open(made.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+    int dir = open(g_dir.c_str(), O_RDONLY | O_CLOEXEC);  // the name itself is on the disk when this is synced
+    if (out < 0 || write(out, mac, 6) != 6 || fsync(out) != 0 || rename(made.c_str(), path.c_str()) != 0 ||
+        fsync(dir) != 0) {
         fprintf(stderr, "node: cannot write %s: %s\n", path.c_str(), strerror(errno));
         exit(73);
     }
+    for (int done : {out, dir}) close(done);
 }
 
 void port_restart(void) {

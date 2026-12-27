@@ -241,7 +241,7 @@ The node says why in one line and ends. The most common lines:
 | `[RADIO] radio=tcp: needs the real clock; with --clock=sim use radio=unix:<path>; not starting` | 64 | a `tcp:` radio with a simulated clock (`--clock=sim`) |
 | `[RADIO] cannot open radio_password_file; not starting` | 64 | the file named by `--radio_password_file` is missing or unreadable |
 | `node: <folder> is in use by another node (or cannot be written)` | 73 | two nodes on one folder |
-| `node: <folder>/mac: no hardware address can be read from it` | 73 | the file `mac` cannot be read or does not hold 6 bytes; the node leaves it as it is. Without the file, or with an empty one, the node makes a new address |
+| `node: <folder>/mac: no hardware address can be read from it` | 73 | the file `mac` cannot be read or does not hold 6 bytes; the node leaves it as it is. Without the file the node makes a new address |
 | `saved settings: <file> line <n>: the end line does not match the number of keys. The node does not start and changed nothing; repair or remove that file.` | 78 | a settings file edited by hand whose `end` line does not fit (part 9) |
 
 These lines come while the node runs on:

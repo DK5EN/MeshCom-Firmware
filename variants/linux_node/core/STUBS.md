@@ -19,8 +19,8 @@ MeshCom that uses one more name fails the build with that name; the answer is on
 - GPS: with the PC's clock, from a live feed on `serial1=<path>` (as `gpspipe -r > fifo` gives it).
 - `ESP.restart()`, `esp_restart()`: shutdown handlers run, then the program starts again with the same
   arguments and its clock at 0 (a `--clock_start_ms` is not handed on).
-- The hardware address: made once from the seed, kept in `<folder>/mac` (6 bytes). A missing or empty `mac`
-  is made new; one that cannot be read or holds another number of bytes ends the node with exit 73
+- The hardware address: made once from the seed, kept in `<folder>/mac` (6 bytes). A missing `mac` is
+  made new; one that cannot be read or holds another number of bytes ends the node with exit 73
   (`node: <folder>/mac: no hardware address can be read from it`) and stays as it is.
 
 ## Different from the board
