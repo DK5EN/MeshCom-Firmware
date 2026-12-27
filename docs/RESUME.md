@@ -6,12 +6,13 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
 
 ## Releases
 
-- **Current:** `v4.41a.12.26`, published 2026-12-25, the first release from `2027-dev`. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
-- **Runs on:** all own nodes since 2026-12-25: DK5EN-1, -14, -90, -91, -92 and the production gateway DK5EN-98.
-- **Before:** `v4.41a.12.25` (test release, power saving with one switch per consumer).
+- **Current:** `v4.41a.12.27`, published 2026-12-27, with web flasher, Pages and wiki. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
+- **Runs on:** no own node yet. On `v4.41a.12.26` or a test build: DK5EN-1, -14, -90, -91, -92 and the production gateway DK5EN-98.
+- **Before:** `v4.41a.12.26` (2026-12-25, the first release from `2027-dev`).
+- **Skipped for `v4.41a.12.27`:** the idle-heap check on the T-Beam (operator decision).
 - **Fork firmware expires 90 days after the build.**
 
-## In `2027-dev`, not released yet
+## New in `v4.41a.12.27`
 
 - **Auto Update finds releases again on boards without PSRAM (AU-CA-01).** `api.github.com` moved from Sectigo to Let's Encrypt
   on 2026-12-26; the check ended in `tls -9984` on DK5EN-1 (Heltec V3). Both roots are now in the first try. Every release up to
