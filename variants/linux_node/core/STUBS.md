@@ -14,9 +14,9 @@ MeshCom that uses one more name fails the build with that name; the answer is on
 - `Serial`: the console on stdin and stdout. `Serial1`, `Serial2`: a device, FIFO or file named by
   `serial1=<path>` / `serial2=<path>`; a real line is set to raw bytes at the firmware's speed and is
   written to as well, a FIFO or file is only read. A path that cannot be opened is named on stderr
-  (`node: serial1=<path>: <reason>`) and the node goes on without it; a line that does not take the speed is
-  named too (`node: serial1=<path>: cannot be set to <speed> baud`) and read as it is. A line that goes away while the
-  node runs (a USB receiver pulled) is not opened again by itself.
+  (`node: serial1=<path>: <reason>`) and the node goes on without it; a speed that the line refuses, or that
+  has no name here, is named too (`node: serial1=<path>: cannot be set to <speed> baud`), and the line is read
+  as it is. A line that goes away while the node runs (a USB receiver pulled) is not opened again by itself.
 - GPS: with the PC's clock, from a live feed on `serial1=<path>` (as `gpspipe -r > fifo` gives it).
 - `ESP.restart()`, `esp_restart()`: shutdown handlers run, then the program starts again with the same
   arguments and its clock at 0 (a `--clock_start_ms` is not handed on).
