@@ -155,9 +155,9 @@ public:
 
     // --clock real. Returns the exit code.
     int run_real() {
-        const uint64_t start = monotonic_us();
+        start_us_ = monotonic_us();
         while (!g_stop) {
-            clock_.now_us = std::min(monotonic_us() - start, stop_us_);
+            clock_.now_us = std::min(monotonic_us() - start_us_, stop_us_);
             settle();  // at --until too: however late it wakes up, what was due by then still arrives
             if (!log_->flush()) return 2;  // a full disk: main() says so
             if (clock_.now_us == stop_us_) break;
@@ -250,9 +250,9 @@ private:
     }
 
     // clock sim: a node's radio socket is read only at the node's own time. What a node that waits at
-    // a later time has written belongs to that later time. clock real: not at --until, that is too late.
+    // a later time has written belongs to that later time. clock real: not from --until on, by the PC's clock.
     void serve_radio(Port& p) {
-        const bool at_now = sim_ ? p.until_us == clock_.now_us : clock_.now_us < stop_us_;
+        const bool at_now = sim_ ? p.until_us == clock_.now_us : monotonic_us() - start_us_ < stop_us_;
         if (p.conn) {
             if (at_now) p.conn->service_read();
             p.conn->pump_backend();
@@ -368,6 +368,7 @@ private:
     const bool sim_;
     std::ostream* log_;
     const uint64_t stop_us_;  // --until, or kNever
+    uint64_t start_us_ = 0;   // clock real: the PC's clock at the start of the run
     air::AirClock clock_;
     air::Air air_;
     std::vector<Port> ports_;

@@ -19,11 +19,19 @@ AIR = Path(softnode.AIR) / "meshcom-air"
 # MeshCom's usual setting as the radio protocol carries it (lib/external_radio_protocol, RadioConfig).
 SETTING = struct.pack(">IIBBHHbBB", 433175000, 250000, 11, 6, 0x2B, 8, 10, 1, 0)
 
-# The clock of a program goes on 24.9 days when the file "jump" is there.
+# The clock of a program goes on 24.9 days when the file "jump" is there; it stops itself when it has read "stop!".
 JUMP = """#define _GNU_SOURCE
 #include <dlfcn.h>
+#include <signal.h>
+#include <string.h>
+#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
+ssize_t recv(int fd, void *to, size_t size, int flags) {
+    ssize_t n = ((ssize_t (*)(int, void *, size_t, int))dlsym(RTLD_NEXT, "recv"))(fd, to, size, flags);
+    if (n > 0 && memmem(to, n, "stop!", 5)) raise(SIGSTOP);
+    return n;
+}
 int clock_gettime(clockid_t id, struct timespec *t) {
     int rc = ((int (*)(clockid_t, struct timespec *))dlsym(RTLD_NEXT, "clock_gettime"))(id, t);
     if (access("jump", F_OK) == 0) t->tv_sec += 2147484;
@@ -49,16 +57,22 @@ class Radio:
 
 
 class End(softnode.Case):
+    def jump(self):
+        """The environment that gives a program the clock of JUMP."""
+        (self.work / "jump.c").write_text(JUMP)
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", "jump.so", "jump.c"], cwd=self.work, check=True)
+        return dict(os.environ, LD_PRELOAD=str(self.work / "jump.so"))
+
     def stands(self, air):
         self.assertTrue(os.WIFSTOPPED(os.waitpid(air.pid, os.WUNTRACED)[1]), "the air ended")
 
-    def start_air(self, mesh, *options):
+    def start_air(self, mesh, *options, env=None):
         """The air on the PC's clock in self.work/air; back when it is ready."""
         (self.work / "air").mkdir(exist_ok=True)
         (self.work / "air.mesh").write_text(mesh)
         with open(self.work / "air.out", "wb") as out:
             air = subprocess.Popen([AIR, "--mesh", "air.mesh", "--dir", "air", *options], stdout=out,
-                                   stderr=subprocess.STDOUT, cwd=self.work)
+                                   stderr=subprocess.STDOUT, cwd=self.work, env=env)
         self.started.append(air)
         self.seen("air.out", "air ready", 10)
         return air
@@ -88,6 +102,19 @@ class End(softnode.Case):
         self.assertRegex(log, " RX B #[12] from=A ")
         self.assertNotIn(" RX A ", log, "due after the end")
         self.assertNotIn(" TX C ", log, "sent after the end")
+
+    def test_a_frame_sent_after_the_end_is_not_taken_when_the_air_stood_still_between_two_radios(self):
+        air = self.start_air("node A\nnode B\n", "--until", "60000", env=self.jump())
+        a, b = self.radio("A"), self.radio("B")
+        a.tell(a.SEND, b"stop!", number=1)
+        self.stands(air)  # A's line is read, B's comes next
+        (self.work / "jump").touch()  # the end has passed
+        b.tell(b.SEND, b"late", number=1)
+        air.send_signal(signal.SIGCONT)
+        self.assertEqual(air.wait(10), 0)
+        log = (self.work / "air/air.log").read_text()
+        self.assertIn(" TX A ", log)
+        self.assertNotIn(" TX B ", log, "sent after the end")
 
     def test_a_log_that_cannot_be_written_ends_a_run_without_an_end(self):
         air = self.start_air("node A\n", "--log", "/dev/full")
@@ -151,15 +178,13 @@ class End(softnode.Case):
     def test_a_cable_that_was_never_busy_still_carries_after_25_days(self):
         # The cable's clock jumps while it runs, past half of the milliseconds that a uint32_t holds: a retry
         # time that was never set must not count then.
-        (self.work / "jump.c").write_text(JUMP)
-        subprocess.run(["cc", "-shared", "-fPIC", "-o", "jump.so", "jump.c"], cwd=self.work, check=True)
         self.start_air("node A\nnode X\nnode Y\nnode B\nlink A X\nlink Y B\n")
         a, b = self.radio("A"), self.radio("B")
         sides = [(self.work / f"air/{name}.port").read_text().strip() for name in "XY"]
         with open(self.work / "cable.out", "wb") as out:
             self.started.append(subprocess.Popen(
                 [Path(softnode.AIR) / "meshcom-air-cable", "--a", sides[0], "--b", sides[1]], cwd=self.work,
-                stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, LD_PRELOAD=str(self.work / "jump.so"))))
+                stdout=out, stderr=subprocess.STDOUT, env=self.jump()))
         for side in "ab":
             self.seen("cable.out", f" {side} UP", 10)
         (self.work / "jump").touch()
