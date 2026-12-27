@@ -101,18 +101,21 @@ class End(softnode.Case):
         self.assertEqual(done.returncode, 2)
         self.assertEqual({path.name: path.read_text() for path in air.iterdir()}, users | {"air.log": ""})
 
-    @unittest.skipIf(os.geteuid() == 0, "root writes every file")
-    def test_a_port_file_that_the_air_cannot_write_stays_as_it_is(self):
-        air = self.work / "air"
-        air.mkdir()
-        (air / "A.port").write_text("the user's A.port")
-        (air / "A.port").chmod(0o444)
+    def test_a_file_or_link_of_the_user_at_the_place_of_a_port_file_stays(self):
         (self.work / "air.mesh").write_text("node A\n")
-        call = [AIR, "--mesh", "air.mesh", "--dir", "air", "--until", "1"]
-        done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
-        self.assertEqual((done.stderr, done.returncode), ("air: cannot write air/A.port\n", 2))
-        self.assertEqual({path.name: path.read_text() for path in air.iterdir()},
-                         {"A.port": "the user's A.port", "air.log": ""})
+        for kind in ("file", "link", "dead-link"):
+            with self.subTest(kind):
+                port, target = self.work / kind / "A.port", self.work / f"{kind}.txt"
+                port.parent.mkdir()
+                if kind != "dead-link":
+                    (port if kind == "file" else target).write_text("the user's")
+                if kind != "file":
+                    port.symlink_to(target)
+                call = [AIR, "--mesh", "air.mesh", "--dir", kind, "--until", "1"]
+                done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
+                self.assertEqual((done.stderr, done.returncode), (f"air: cannot write {kind}/A.port: File exists\n", 2))
+                self.assertEqual(sorted(path.name for path in port.parent.iterdir()), ["A.port", "air.log"])
+                self.assertEqual(port.read_text() if port.exists() else None, None if kind == "dead-link" else "the user's")
 
     def test_a_socket_that_a_killed_air_left_is_taken_over_and_removed_at_the_end(self):
         self.start_air("node A\n").kill()

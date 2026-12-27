@@ -4,7 +4,7 @@
 //
 // FILE is a mesh file (top of layout.h). For every `node X` of it the air makes, in DIR:
 //   X.radio   unix socket; the node connects here with MeshCom's external-radio protocol
-//   X.port    text "127.0.0.1:<port>": the same over TCP (clock real only); an earlier file of that name is overwritten
+//   X.port    text "127.0.0.1:<port>": the same over TCP (clock real only)
 //   X.clock   unix socket of the one clock (clock sim only)
 // and writes one line per event to DIR/air.log. On stdout: "air ready ..." = the sockets are
 // there; "air at N s" = the simulated clock has reached a new second (clock sim only; a jump
@@ -95,15 +95,6 @@ int listen_unix(const std::string& path) {
     return fd;
 }
 
-// The error text for a listen_unix() that just failed. A path that is too long gets its own words: the
-// way out is to start the air in that folder with --dir . (as tools/run_mesh.py does).
-std::string no_socket(const std::string& path) {
-    const size_t most = sizeof(sockaddr_un{}.sun_path) - 1;
-    return "cannot make the socket " + path + ": " +
-           (errno == ENAMETOOLONG ? "its path is longer than " + std::to_string(most) + " characters"
-                                  : std::string(std::strerror(errno)));
-}
-
 int listen_tcp(uint16_t& port) {  // 127.0.0.1, a free port
     const int fd = ::socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     if (fd < 0) return -1;
@@ -142,11 +133,10 @@ public:
     ~AirProgram() override {
         for (Port& p : ports_) {
             p.conn.reset();
-            if (p.clock_fd >= 0) ::close(p.clock_fd);
-            for (auto [fd, ext] : {std::pair(p.radio_listen[0], ".radio"), std::pair(p.radio_listen[1], ".port"),
-                                   std::pair(p.clock_listen, ".clock")})  // only what open() made
-                if (fd >= 0 && ::close(fd) == 0) ::unlink((dir_ + "/" + p.name + ext).c_str());
+            for (int fd : {p.radio_listen[0], p.radio_listen[1], p.clock_listen, p.clock_fd})
+                if (fd >= 0) ::close(fd);
         }
+        for (const std::string& path : made_) ::unlink(path.c_str());
     }
 
     bool open(std::string& err) {
@@ -155,27 +145,9 @@ public:
             p.name = layout_.nodes[i];
             p.backend = std::make_unique<air::SimBackend>(air_, i, clock_);
             const std::string base = dir_ + "/" + p.name;
-            if ((p.radio_listen[0] = listen_unix(base + ".radio")) < 0) {
-                err = no_socket(base + ".radio");
-                return false;
-            }
-            if (sim_) {
-                if ((p.clock_listen = listen_unix(base + ".clock")) < 0) {
-                    err = no_socket(base + ".clock");
-                    return false;
-                }
-            } else {
-                uint16_t port = 0;
-                std::ofstream file(base + ".port");  // first: a file that does not open leaves no listener
-                if (file && (p.radio_listen[1] = listen_tcp(port)) < 0) {
-                    err = "cannot listen on 127.0.0.1 for " + p.name;
-                    return false;
-                }
-                if (!(file << "127.0.0.1:" << port << std::endl)) {
-                    err = "cannot write " + base + ".port";
-                    return false;
-                }
-            }
+            if ((p.radio_listen[0] = make_socket(base + ".radio", err)) < 0) return false;
+            if (sim_ && (p.clock_listen = make_socket(base + ".clock", err)) < 0) return false;
+            if (!sim_ && !make_port(p, base + ".port", err)) return false;
         }
         return true;
     }
@@ -225,6 +197,28 @@ public:
     }
 
 private:
+    // Both take over what a killed air left; anything else under that name is the user's and ends the start.
+    // A path that is too long for a socket gets its own words: the way out is --dir . (as tools/run_mesh.py does).
+    int make_socket(const std::string& path, std::string& err) {
+        const int fd = listen_unix(path);
+        if (fd >= 0) made_.push_back(path);
+        else err = "cannot make the socket " + path + ": " + (errno != ENAMETOOLONG ? std::strerror(errno) :
+                   "its path is longer than " + std::to_string(sizeof(sockaddr_un{}.sun_path) - 1) + " characters");
+        return fd;
+    }
+    bool make_port(Port& p, const std::string& path, std::string& err) {
+        uint16_t port = 0;
+        std::error_code none;
+        if (std::string old; std::filesystem::is_regular_file(path, none) && std::getline(std::ifstream(path), old) &&
+                             old.rfind("127.0.0.1:", 0) == 0) ::unlink(path.c_str());
+        const bool listens = (p.radio_listen[1] = listen_tcp(port)) >= 0;
+        FILE* file = listens ? std::fopen(path.c_str(), "wx") : nullptr;  // x: only a new file, through no link
+        if (file) made_.push_back(path);
+        if (file && std::fprintf(file, "127.0.0.1:%u\n", port) > 0 && std::fclose(file) == 0) return true;
+        err = (listens ? "cannot write " + path : "cannot listen on 127.0.0.1 for " + p.name) + ": " + std::strerror(errno);
+        return false;
+    }
+
     // The clock's promise, checked where it could break: nothing reaches a node's radio
     // socket before the free time of its last GO. A broken promise ends the run (exit code 5).
     void keep_promise(int node, const char* what) {
@@ -375,6 +369,7 @@ private:
     air::AirClock clock_;
     air::Air air_;
     std::vector<Port> ports_;
+    std::vector<std::string> made_;  // sockets and port files of this air: they go with it
     bool promise_broken_ = false;  // set by keep_promise()
 };
 
