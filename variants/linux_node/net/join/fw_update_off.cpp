@@ -5,7 +5,8 @@
 // partitions; none of that exists on a PC, where the node is updated like any PC program. MeshCom has
 // no build switch for the module, so every public name of fw_update_net.h and of the ESP32 blocks
 // of fw_update.h that lives in that file gets the answer "nothing known, nothing staged, cannot
-// start" here. Signatures come from MeshCom's own headers: a changed one fails this build.
+// start" here. MeshCom's own headers are included: a changed name or signature that the program uses fails
+// the build, at the compiler or at the linker.
 //
 // Built as part of the joined program (it needs MeshCom's include paths), not of port_net.
 #include <Arduino.h>
