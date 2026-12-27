@@ -60,6 +60,12 @@ void set_pair(const std::string &pair, bool overwrite) {
     std::string key = pair.substr(0, eq);
     if (overwrite || !g_conf.count(key)) g_conf[key] = pair.substr(eq + 1);
 }
+
+// After a failed open(): nothing has this name. A link whose file is gone is there and cannot be read.
+bool absent(const std::string &path) {
+    struct stat st;
+    return errno == ENOENT && lstat(path.c_str(), &st) != 0;
+}
 }  // namespace
 
 extern "C" {
@@ -97,7 +103,7 @@ void port_init(int argc, char **argv) {
         s.erase(s.find_last_not_of(" \t\r\n") + 1);
         if (!s.empty() && s[0] != '#') set_pair(s, false);
     }
-    if (f ? ferror(f) : errno != ENOENT) usage(("cannot read " + g_dir + "/node.conf: " + strerror(errno)).c_str());
+    if (f ? ferror(f) : !absent(g_dir + "/node.conf")) usage(("cannot read " + g_dir + "/node.conf: " + strerror(errno)).c_str());
     if (f) fclose(f);
 
     std::string clock = port_conf("clock", "real");
@@ -152,7 +158,7 @@ void port_mac(uint8_t mac[6]) {
     const std::string path = g_dir + "/mac", made = path + ".new";
     uint8_t kept[7];  // one byte more than an address has: a longer file is none
     int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC);
-    if (fd >= 0 || errno != ENOENT) {  // only where there is no file the node makes its address
+    if (fd >= 0 || !absent(path)) {  // only where there is no file the node makes its address
         ssize_t n = read(fd, kept, sizeof kept);  // of a file that did not open nothing can be read either
         if (fd >= 0) close(fd);
         if (n == 6) return (void)memcpy(mac, kept, 6);

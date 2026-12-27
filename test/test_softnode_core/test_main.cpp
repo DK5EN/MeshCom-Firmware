@@ -715,6 +715,18 @@ static void test_an_address_file_that_does_not_open_ends_the_node_and_stays() {
     TEST_ASSERT_TRUE(std::filesystem::is_symlink(g_dir / "mac4/mac"));
 }
 
+static void test_a_link_whose_file_is_gone_is_no_missing_file() {
+    for (std::string name : {"mac", "node.conf"}) {
+        std::filesystem::path link = g_dir / ("link-" + name) / name;
+        std::filesystem::create_directories(link.parent_path());
+        std::filesystem::create_symlink("gone", link);
+        TEST_ASSERT_EQUAL_MESSAGE(name == "mac" ? 73 : 64,
+                                  node(("link-" + name).c_str(), {"--scene=mac", "--clock=sim"}), name.c_str());
+        TEST_ASSERT_TRUE_MESSAGE(std::filesystem::is_symlink(link), name.c_str());
+        TEST_ASSERT_NOT_NULL(strstr(file_of(("link-" + name).c_str(), "err").c_str(), link.c_str()));
+    }
+}
+
 static void test_an_address_file_of_fewer_than_6_bytes_ends_the_node_and_stays_as_it_is() {
     assert_the_address_file_ends_the_node_and_stays("abc");
 }
@@ -846,6 +858,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_an_address_that_is_written_in_part_is_not_kept_and_the_next_start_makes_it);
     RUN_TEST(test_an_empty_address_file_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_an_address_file_that_does_not_open_ends_the_node_and_stays);
+    RUN_TEST(test_a_link_whose_file_is_gone_is_no_missing_file);
     RUN_TEST(test_an_address_file_of_fewer_than_6_bytes_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_an_address_file_of_more_than_6_bytes_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_a_time_that_is_not_from_0_to_32_bits_ends_the_start);
