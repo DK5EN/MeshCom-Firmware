@@ -34,7 +34,7 @@ const char* const kWhy[] = {"none", "connect-failed", "timeout", "protocol", "re
 volatile std::sig_atomic_t g_stop = 0;
 void on_signal(int) { g_stop = 1; }
 
-uint32_t now_ms() {
+uint32_t now_ms() {  // from 0, as a node's millis(): past 2^31 ms MeshCom's client makes no first connection
     static const time_t t0 = [] { timespec ts{}; clock_gettime(CLOCK_MONOTONIC, &ts); return ts.tv_sec; }();
     timespec ts{};
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -50,7 +50,7 @@ struct Side {
     std::deque<std::vector<uint8_t>> waiting;  // frames from the other side, oldest first
     bool in_flight = false;
     int tries = 0;
-    uint32_t next_try_ms = 0;
+    uint32_t next_try_ms = 0;  // counts only while tries > 0
     bool up = false;
     extradio::TransportError said = extradio::TERR_NONE;  // the reason of the last NOT UP line
 
@@ -97,7 +97,7 @@ void serve(Side& s) {
         s.said = s.transport.lastError();
         std::printf("%u %c NOT UP why=%s\n", now, s.name, kWhy[s.said]);
     }
-    if (s.up && !s.in_flight && !s.waiting.empty() && static_cast<int32_t>(now - s.next_try_ms) >= 0)
+    if (s.up && !s.in_flight && !s.waiting.empty() && (!s.tries || static_cast<int32_t>(now - s.next_try_ms) >= 0))
         s.in_flight = s.transport.requestTx(s.waiting.front().data(),
                                             static_cast<uint16_t>(s.waiting.front().size()), now);
 }

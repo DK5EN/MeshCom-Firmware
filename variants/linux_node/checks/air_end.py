@@ -3,6 +3,7 @@ be written ends the run at once.
 
 The mesh's nodes are stand-ins here (Radio below): the air alone is proven, and a frame is sent when the
 proof wants it."""
+import os
 import signal
 import socket
 import struct
@@ -16,6 +17,18 @@ import softnode
 AIR = Path(softnode.AIR) / "meshcom-air"
 # MeshCom's usual setting as the radio protocol carries it (lib/external_radio_protocol, RadioConfig).
 SETTING = struct.pack(">IIBBHHbBB", 433175000, 250000, 11, 6, 0x2B, 8, 10, 1, 0)
+
+# The clock of a program goes on 24.9 days when the file "jump" is there.
+JUMP = """#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <time.h>
+#include <unistd.h>
+int clock_gettime(clockid_t id, struct timespec *t) {
+    int rc = ((int (*)(clockid_t, struct timespec *))dlsym(RTLD_NEXT, "clock_gettime"))(id, t);
+    if (access("jump", F_OK) == 0) t->tv_sec += 2147484;
+    return rc;
+}
+"""
 
 
 class Radio:
@@ -70,6 +83,26 @@ class End(softnode.Case):
         self.radio("A")  # its setting makes the first line of the log
         self.assertEqual(air.wait(10), 2)
         self.assertIn("air: cannot write the log\n", (self.work / "air.out").read_text())
+
+    def test_a_cable_that_was_never_busy_still_carries_after_25_days(self):
+        # The cable's clock jumps while it runs, past half of the milliseconds that a uint32_t holds: a retry
+        # time that was never set must not count then.
+        (self.work / "jump.c").write_text(JUMP)
+        subprocess.run(["cc", "-shared", "-fPIC", "-o", "jump.so", "jump.c"], cwd=self.work, check=True)
+        self.start_air("node A\nnode X\nnode Y\nnode B\nlink A X\nlink Y B\n")
+        a, b = self.radio("A"), self.radio("B")
+        sides = [(self.work / f"air/{name}.port").read_text().strip() for name in "XY"]
+        with open(self.work / "cable.out", "wb") as out:
+            self.started.append(subprocess.Popen(
+                [Path(softnode.AIR) / "meshcom-air-cable", "--a", sides[0], "--b", sides[1]], cwd=self.work,
+                stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, LD_PRELOAD=str(self.work / "jump.so"))))
+        for side in "ab":
+            self.seen("cable.out", f" {side} UP", 10)
+        (self.work / "jump").touch()
+        a.tell(a.SEND, b"from A", number=1)
+        self.assertRegex(self.seen("cable.out", " a>b SENT len=6", 10), "^2147[0-9]{6} ", "the clock did not jump")
+        b.tell(b.SEND, b"from B..", number=1)
+        self.seen("cable.out", " b>a SENT len=8", 10)
 
 if __name__ == "__main__":
     unittest.main()
