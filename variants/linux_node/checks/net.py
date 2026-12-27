@@ -255,6 +255,13 @@ class Net(softnode.Case):
                         connection.recv(512)
                 node.kill()
                 node.wait()
+        # The same folder with the network off asks for no name. Control: with it on, it did above.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server:
+            server.bind((NAME_SERVER, 53))
+            self.say(self.node("off", a, web, "--net_off=1", folder="silent", page=False), "off")
+            server.setblocking(False)
+            with self.assertRaises(BlockingIOError, msg="a node with the network off asked for a name"):
+                server.recvfrom(512)
 
     @unittest.skipUnless(softnode.FULL, "full set only")
     def test_a_browser_that_reads_nothing_does_not_hold_the_node(self):
