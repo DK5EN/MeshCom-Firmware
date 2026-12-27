@@ -438,7 +438,7 @@ sys.exit(69)  # as a node does when the air's clock is gone
         # run, which has another time zone: air.log stays the same.
         for first_line, where in (("echo $$", "A.out line 1"),
                                   ('[ "$TZ" != "<+14>-14" ] || echo > ../C.out', "C.out: missing in one of the runs")):
-            with self.subTest(first_line):
+            with self.subTest(first_line), unittest.mock.patch.dict(os.environ, TZ="UTC0"):
                 code, said = self.run_mesh(changed("until 300000", "until 20000"), "--replay",
                                            node=self.wrapper(first_line, '"$@"'))
                 self.assertEqual(code, 1, said)
