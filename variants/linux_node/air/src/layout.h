@@ -5,7 +5,7 @@
 //   node B start=7000                        this node is switched on 7 s after the air's start
 //   node X cable                             a cable's end (meshcom-air-cable): a bridge, a board
 //   link A B loss=0.1 delay=20 rssi=-95 snr=7.5     both directions
-//   link A > B rssi=-110                            one direction only
+//   link A > X rssi=-110                            one direction only
 //
 // loss is a share 0..1, delay and start are in ms, rssi in dBm, snr in dB. start works with
 // --clock sim only: the node's own clock begins at that time of the air. A cable's end
