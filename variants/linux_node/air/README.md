@@ -12,7 +12,7 @@ Build: `pio run -e linux_air`. Rule checks: `pio test -e native_softnode -f test
 (`test/test_softnode_air`): the rules alone, no sockets, no firmware; each rule next to its control.
 What happens in the same microsecond happens in the order it was made: frames in the order they were sent,
 receivers of one frame in the order of their `node` lines. So a run on the simulated clock repeats exactly
-with the same mesh file, seed and node programs.
+with the same mesh file, seed, inputs and deterministic node execution.
 
 Run a mesh: `tools/run_mesh.py meshes/real2.mesh --dir <run folder> -D bin=<dir of meshcom-air>
 -D node_bin=<path of meshcom-node> -D seed=1 [--replay]` starts the air and one node per `node` line, waits for

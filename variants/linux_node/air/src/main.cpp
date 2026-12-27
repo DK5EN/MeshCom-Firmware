@@ -18,8 +18,8 @@
 //
 // --clock real: the PC's clock runs the air. For a user's node, a bridge, an emulator.
 // --clock sim:  the air keeps one virtual time and every node's clock follows it, so the
-//   same mesh file, seed and node programs give the same air.log every time, as fast as the nodes
-//   compute. Lines on X.clock, all times in microseconds of the air's time:
+//   same mesh file, seed, inputs and deterministic node execution give the same air.log every time, as fast
+//   as the nodes compute. Lines on X.clock, all times in microseconds of the air's time:
 //     air:  GO <now> <free>   when the node connects, and when the time it waits for is reached
 //     node: WAIT <until>      the node is at <until> (or sleeps until then) and blocks for GO
 //   After GO the node may move its own clock up to, not including, <free> without asking:
