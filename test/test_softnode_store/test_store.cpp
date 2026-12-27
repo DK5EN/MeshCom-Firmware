@@ -446,19 +446,18 @@ static void test_same_values_write_nothing() {
 
 // ---- S6: a kill at any moment of a save -----------------------------------------------------------
 // The writer of the kill rounds: generation after generation, each finished save reported through the pipe.
-// It ends by itself after 2,000 generations; the kill comes long before.
+// It ends at the kill, or when nobody reads the pipe any more.
 static int saveOnAndOn(int report) {
     Preferences p;
     if (!p.begin("Gen", true)) return 2;
     uint32_t gen = p.getUInt("gen", 0);
     p.end();
-    for (int n = 0; n < 2000; n++) {
+    for (;;) {
         p.begin("Gen", false);
         putGen(p, ++gen);
         p.end();
         if (write(report, &gen, sizeof gen) != (ssize_t)sizeof gen) return 1;
     }
-    return 0;
 }
 // The control's writer: what a save without the temporary file does. It reports the generation that is
 // on the disk, cuts the file itself to half, and waits for the kill.
