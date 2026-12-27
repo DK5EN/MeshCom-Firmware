@@ -135,6 +135,27 @@ class Runner(Mesh):
         self.assertEqual(self.run_mesh(REAL2), (1, "FAIL another run uses this --dir\n"))
         self.assertEqual((self.work / "mesh/run/air.log").read_text(encoding="utf-8"), "the first run's\n")
 
+    def test_a_folder_that_no_run_left_is_refused_unchanged(self):
+        for name in ("run", "first"):
+            with self.subTest(name):
+                note = self.work / name / name / "note.txt"  # the user's own DIR/run or DIR/first
+                note.parent.mkdir(parents=True)
+                note.write_text("the user's\n", encoding="utf-8")
+                code, said = self.run_mesh(REAL2, "--replay", folder=name)
+                self.assertEqual((code, said), (1, f"FAIL {note.parent} is not from an earlier run "
+                                                   "(it holds no air.err): give another --dir\n"))
+                self.assertEqual(note.read_text(encoding="utf-8"), "the user's\n")
+
+    def test_a_folder_where_an_air_still_runs_is_refused_unchanged(self):
+        run = self.work / "mesh/run"
+        run.mkdir(parents=True)
+        (run / "air.err").write_text("", encoding="utf-8")
+        air = os.open(run, os.O_RDONLY)  # an air holds its folder so
+        self.addCleanup(os.close, air)
+        fcntl.flock(air, fcntl.LOCK_EX)
+        self.assertEqual(self.run_mesh(REAL2), (1, f"FAIL an air still runs in {run}\n"))
+        self.assertTrue((run / "air.err").exists())
+
     def test_a_wrong_line_fails_the_run_and_names_file_and_line(self):
         wrong = (  # the good line, what stands there instead (its last line is the wrong one), who refuses it, how
             ("expect 2 air.log UP A", "expekt 2 air.log UP A", "air", "unknown word 'expekt'"),

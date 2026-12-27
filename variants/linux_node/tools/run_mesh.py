@@ -24,9 +24,10 @@ know. So every line has one strict reader:
   expect 1 air.log RX B from=A   that many lines of that file in the run folder hold all
   expect 0 air.log RX C from=A   these words (whole words, any order); "2+" = at least 2
 
-The run folder is DIR/run, made new each time. Per node X it gets X.in (the input lines),
-X.out and X.err (the node's output) and the folder X/ (the node's working folder), beside
-what the air writes there (air.log, air.out, air.err, X.radio, X.clock). The air starts in the run folder and
+The run folder is DIR/run, made new each time; a DIR/run that no run left is not touched and ends
+this one. Per node X it gets X.in (the input lines), X.out and X.err (the node's output) and the
+folder X/ (the node's working folder), beside what the air writes there (air.log, air.out, air.err,
+X.radio, X.clock). The air starts in the run folder and
 a node in its folder X/, and both name the sockets by relative paths: the path of a Unix
 socket holds only 107 characters, and so a long path of DIR does no harm. The nodes are
 those of the file's node lines. A node must not end before the air; when the air has ended,
@@ -109,6 +110,24 @@ def read_test(path):
     return test
 
 
+def lock(folder, held):
+    """Takes the folder's lock to the end of the runner; ends it with `held` when another program has it."""
+    try:
+        fcntl.flock(os.open(folder, os.O_RDONLY), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("FAIL " + held)
+
+
+def take_away(folder):
+    """A folder an earlier run left goes. One without a run's air.err, or where an air still runs, ends this run."""
+    if not os.path.isdir(folder):
+        return
+    if not os.path.exists(os.path.join(folder, "air.err")):
+        sys.exit(f"FAIL {folder} is not from an earlier run (it holds no air.err): give another --dir")
+    lock(folder, f"an air still runs in {folder}")
+    shutil.rmtree(folder)
+
+
 def air_lines(run_dir):
     """The lines the air has said so far. A line without its end does not count, so nothing waits for one."""
     with open(os.path.join(run_dir, "air.out"), encoding="utf-8", errors="replace") as out:
@@ -117,7 +136,7 @@ def air_lines(run_dir):
 
 def run_once(test, air, run_dir, names, limit_s):
     """One run in a new run_dir. Returns the list of failures (texts); empty = it ran."""
-    shutil.rmtree(run_dir, ignore_errors=True)
+    take_away(run_dir)
     os.makedirs(run_dir)
     failures, nodes = [], {}
     with open(os.path.join(run_dir, "air.err"), "wb") as err, open(os.path.join(run_dir, "air.out"), "wb") as out:
@@ -260,15 +279,13 @@ def main():
         return 2
     base = os.path.abspath(args.dir)
     os.makedirs(base, exist_ok=True)
-    try:  # held to the end: one runner in DIR
-        fcntl.flock(os.open(base, os.O_RDONLY), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        sys.exit("FAIL another run uses this --dir")
+    lock(base, "another run uses this --dir")
     run_dir, first_dir = os.path.join(base, "run"), os.path.join(base, "first")
+    if args.replay:
+        take_away(first_dir)
     bad = 0
     for attempt in range(2 if args.replay else 1):
         if attempt == 1:
-            shutil.rmtree(first_dir, ignore_errors=True)
             os.rename(run_dir, first_dir)
             os.environ["TZ"] = "<+14>-14"  # 14 hours ahead of UTC, in a form that needs no zone files
             os.sched_setaffinity(0, {random.choice(list(os.sched_getaffinity(0)))})  # and one core, any
