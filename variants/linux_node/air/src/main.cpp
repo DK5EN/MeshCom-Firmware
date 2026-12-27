@@ -47,6 +47,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <memory>
 #include <string>
@@ -82,7 +83,7 @@ int listen_unix(const std::string& path) {
         return -1;
     }
     std::strcpy(addr.sun_path, path.c_str());
-    ::unlink(path.c_str());
+    if (std::error_code none; std::filesystem::is_socket(path, none)) ::unlink(path.c_str());  // a killed air's
     const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 || ::listen(fd, 4) != 0) {
@@ -141,10 +142,10 @@ public:
     ~AirProgram() override {
         for (Port& p : ports_) {
             p.conn.reset();
-            for (int fd : {p.radio_listen[0], p.radio_listen[1], p.clock_listen, p.clock_fd})
-                if (fd >= 0) ::close(fd);
-            for (const char* ext : {".radio", ".port", ".clock"})
-                ::unlink((dir_ + "/" + p.name + ext).c_str());
+            if (p.clock_fd >= 0) ::close(p.clock_fd);
+            for (auto [fd, ext] : {std::pair(p.radio_listen[0], ".radio"), std::pair(p.radio_listen[1], ".port"),
+                                   std::pair(p.clock_listen, ".clock")})  // only what open() made
+                if (fd >= 0 && ::close(fd) == 0) ::unlink((dir_ + "/" + p.name + ext).c_str());
         }
     }
 

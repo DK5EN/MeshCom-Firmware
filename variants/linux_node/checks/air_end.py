@@ -1,5 +1,5 @@
-"""Proofs of how the air ends: at --until nothing that was due by then is missing, and a log that cannot
-be written ends the run at once.
+"""Proofs of how the air ends: at --until nothing that was due by then is missing, a log that cannot be
+written ends the run at once, and only the files the air made go with it.
 
 The mesh's nodes are stand-ins here (Radio below): the air alone is proven, and a frame is sent when the
 proof wants it."""
@@ -83,6 +83,27 @@ class End(softnode.Case):
         self.radio("A")  # its setting makes the first line of the log
         self.assertEqual(air.wait(10), 2)
         self.assertIn("air: cannot write the log\n", (self.work / "air.out").read_text())
+
+    def test_only_what_the_air_made_goes_with_it(self):
+        # A start that fails at the second node; the files beside it are the user's.
+        air = self.work / "air"
+        air.mkdir()
+        users = {name: f"the user's {name}" for name in (".radio", ".port", ".clock", "A.clock", "B.radio", "C.radio")}
+        for name, text in users.items():
+            (air / name).write_text(text)
+        (self.work / "air.mesh").write_text("node A\nnode B\nnode C\n")
+        call = [AIR, "--mesh", "air.mesh", "--dir", "air", "--until", "1"]
+        done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
+        self.assertEqual(done.stderr, "air: cannot make the socket air/B.radio: Address already in use\n")
+        self.assertEqual(done.returncode, 2)
+        self.assertEqual({path.name: path.read_text() for path in air.iterdir()}, users | {"air.log": ""})
+
+    def test_a_socket_that_a_killed_air_left_is_taken_over_and_removed_at_the_end(self):
+        self.start_air("node A\n").kill()
+        self.started[-1].wait()
+        self.assertTrue((self.work / "air/A.radio").is_socket())
+        self.assertEqual(self.start_air("node A\n", "--until", "1").wait(10), 0)
+        self.assertEqual([path.name for path in (self.work / "air").iterdir()], ["air.log"])
 
     def test_a_cable_that_was_never_busy_still_carries_after_25_days(self):
         # The cable's clock jumps while it runs, past half of the milliseconds that a uint32_t holds: a retry
