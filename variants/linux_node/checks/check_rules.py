@@ -368,11 +368,12 @@ class TheirCheckout(unittest.TestCase):
             work.mkdir()
             check.claimed(work).close()
             lock = check.claimed(work)  # control: a check that ended leaves the folder free
-            stand_in.write_text(f"#!/bin/sh\nsleep 60 >/dev/null 2>&1 &\necho $! >> {pids}\n")  # goes on writing
+            stand_in.write_text(f"#!/bin/sh\nsleep 60 >/dev/null 2>&1 &\necho $! >> {pids}\n")  # lives on
             stand_in.chmod(0o755)
-            with unittest.mock.patch.dict(os.environ, {"PATH": f"{folder}:{os.environ['PATH']}"}):
-                self.assertIsNone(check.their_tree(work / "firmware", self.repo, "0" * 40))
+            pids.write_text("")
             try:
+                with unittest.mock.patch.dict(os.environ, {"PATH": f"{folder}:{os.environ['PATH']}"}):
+                    self.assertIsNone(check.their_tree(work / "firmware", self.repo, "0" * 40))
                 lock.close()
                 with self.assertRaisesRegex(SystemExit, "another check runs"):
                     check.claimed(work)
