@@ -102,6 +102,7 @@ class Fetch(softnode.Case):
                 self.assertEqual(code, 1, said)
                 self.assertTrue(said.startswith("setup failed: ") and said.count("\n") == 1, said)
                 self.assertIn(words, said)
+                self.assertFalse((self.work / folder / "a.txt").exists(), "a file after a failed call")
                 self.assertEqual(self.fetch(self.source, self.tip, folder), (0, ""), "the good call after it")
                 self.assertEqual((self.work / folder / "a.txt").read_text(encoding="utf-8"), "two")
 

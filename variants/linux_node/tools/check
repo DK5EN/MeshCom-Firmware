@@ -51,11 +51,11 @@ LOCK = "softnode-check.lock"  # in DIR: marks the folder as the check's own, loc
 # Rule of port.h: time and randomness of a node come from the core alone.
 NODE_PARTS_OUTSIDE_CORE = ("net", "store", "radio")
 PC_CLOCK_OR_RANDOM = (r"clock_gettime|timespec_get|std::chrono|random_device|getrandom|urandom|arc4random"
-                      r"|\brandom\(\)")  # the C library's random(); Arduino's takes a number and is the core's
+                      r"|\b(?:clock|random)\s*\(\s*\)")  # the C library's; Arduino's random(n) is the core's
 # The node's options are one list, in core/src/main.cpp. A part reads an option by its name in quotes.
 # The lines that name port_conf without one, and the listed name two of them stand for. port_init() takes
 # the folder itself.
-OPTION_READ = r"\bport_conf(?:_int)?\(\s*"
+OPTION_READ = r"\bport_conf(?:_int)?\s*\(\s*"
 OPTION_LINES = (
     ("core/include/port.h", "ports and paths only from port_conf();", None),
     ("core/include/port.h", "const char *port_conf(const char *key, const char *dflt);", None),
@@ -77,6 +77,11 @@ def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
 
 
+def files_in(repo, commit):
+    """The paths of a commit. -z: names as they are, also with a letter git would quote."""
+    return git(repo, "ls-tree", "-rz", "--name-only", commit).split("\0")[:-1]
+
+
 def our_files(repo, firmware):
     """Tracked and new files of our repository (not the ignored ones), as paths from its top. In a checkout
     of MeshCom that holds our two places its files lie beside them: outside our places a file that is the
@@ -87,7 +92,8 @@ def our_files(repo, firmware):
              if (repo / name).exists()]
     return [name for name in names if name.startswith(OURS) or not (firmware / name).is_file()
             or not filecmp.cmp(repo / name, firmware / name, shallow=False)
-            or os.access(repo / name, os.X_OK) != os.access(firmware / name, os.X_OK)]
+            or os.access(repo / name, os.X_OK) != os.access(firmware / name, os.X_OK)
+            or (repo / name).is_symlink() != (firmware / name).is_symlink()]
 
 
 def foreign_paths(files):
@@ -98,7 +104,7 @@ def foreign_paths(files):
 def missing_theirs(repo, their_files):
     """Files of MeshCom at the pin that a checkout of MeshCom with our two places lacks. A repository whose
     last commit holds none of them is our own: it lacks nothing."""
-    if not set(their_files) & set(git(repo, "ls-tree", "-rz", "--name-only", "HEAD").split("\0")):
+    if not set(their_files) & set(files_in(repo, "HEAD")):
         return []
     return [f"{name}: this file of MeshCom is missing" for name in their_files if not (repo / name).exists()]
 
@@ -156,7 +162,7 @@ def option_faults(folder):
     faults += [f"core/src/main.cpp: the list names {name}, which no part reads" for name in sorted(listed - set(read))]
     readme = (folder / "README.md").read_text()
     return faults + [f"README.md: no line for --{name}" for name in sorted(listed)
-                     if f"`--{name}=".replace("#=", "<") not in readme]
+                     if f"\n| `--{name}=".replace("#=", "<") not in readme]
 
 
 def their_tree(firmware, address, pin):
@@ -212,9 +218,11 @@ def unpatched_copies(copy):
 
 
 def overlay(repo, firmware, files):
-    """Our paths in MeshCom's checkout become exactly our files."""
+    """Our paths in MeshCom's checkout become exactly our files. A folder that cannot be taken away ends the
+    check: an old source in it would be built with the new ones."""
     for old in [firmware / "variants/linux_node", *(firmware / "test").glob("test_softnode_*")]:
-        shutil.rmtree(old, ignore_errors=True)
+        if old.exists():
+            shutil.rmtree(old)
     for name in files:
         (firmware / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(repo / name, firmware / name)
@@ -293,7 +301,7 @@ def main():
           f"{' + uncommitted changes' if git(REPO, 'status', '--porcelain') else ''}, MeshCom at {pin[:8]}")
 
     # 1. What needs no build.
-    their_files = git(firmware, "ls-tree", "-r", "--name-only", pin).splitlines()
+    their_files = files_in(firmware, pin)
     their_inis = [git(firmware, "show", f"{pin}:{name}") for name in their_files
                   if name == "platformio.ini" or re.fullmatch(r"variants/[^/]+/platformio\.ini", name)]
     run.step("our repository holds only variants/linux_node and test/test_softnode_*",
@@ -303,7 +311,8 @@ def main():
              section_faults((FOLDER / "platformio.ini").read_text(), their_inis))
     run.step("MeshCom's checkout is unchanged before the run", changed_theirs(firmware))
     run.command("size ceilings", [sys.executable, FOLDER / "tools/size.py"])
-    run.command("the rules above fail on a broken setup", [sys.executable, FOLDER / "checks/check_rules.py"])
+    run.command("the rules above fail on a broken setup", proofs_command(FOLDER / "checks/check_rules.py"),
+                cwd=FOLDER / "checks")
     run.step("no part but the core reads the PC's clock or random source", clock_faults(FOLDER))
     run.step("the node's list of options names what the parts read, and the README each of them", option_faults(FOLDER))
     if run.failed:

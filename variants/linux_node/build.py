@@ -47,6 +47,8 @@ def copy_framework_files(env):
     patches = {path: patch for _, path, patch in board.PATCHES}
     copy = Path(env.subst("$BUILD_DIR")) / "arduino-esp32"
     copy.mkdir(parents=True, exist_ok=True)
+    for old in set(filter(Path.is_file, copy.iterdir())) - {copy / name for name in sum(FRAMEWORK_FILES.values(), [])}:
+        old.unlink()  # copied for an earlier list: it would still be built
     for folder, names in FRAMEWORK_FILES.items():
         for name in names:
             text = patches.get(f"{folder}/{name}", str)((package / folder / name).read_text())  # str: no patch for it

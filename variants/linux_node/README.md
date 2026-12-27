@@ -57,7 +57,7 @@ is on its network already: an online node that finds no WiFi name in its setting
 folder, `--setssid none`, or the second start after `--cleanflash`) stores the name `linux` and switches
 the web server on, so the page is there without a line typed. The name is a placeholder. `--webserver
 off` switches the page off, and it stays off as long as a WiFi name is stored. A node kept offline
-(`net_off`) stores nothing: it has no page.
+(`net_off`) stores no name and switches no web server on: it has no page.
 
 With the WiFi name MeshCom treats the node as a board in a WiFi. It sends the first beacon of such a
 node about 30 s after the start, not at the start as on an offline node: it does so on a board whose

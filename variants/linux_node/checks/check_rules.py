@@ -3,6 +3,7 @@ fail on a deliberately broken setup.
 
   python3 variants/linux_node/checks/check_rules.py
 """
+import ast
 import contextlib
 import fcntl
 import importlib.machinery
@@ -71,6 +72,30 @@ class FrameworkCopies(unittest.TestCase):
 
 def running_in(folder):
     return [p.name for p in Path("/proc").glob("[0-9]*") if os.path.realpath(p / "cwd") == folder]
+
+
+class BuildScript(unittest.TestCase):
+    def test_a_framework_file_that_is_no_longer_copied_is_not_built(self):
+        """build.py as PlatformIO runs it for the node, with stand-ins for PlatformIO and the package."""
+        text = (TOOLS.parent / "build.py").read_text()
+        lists = next(node.value for node in ast.parse(text).body
+                     if isinstance(node, ast.Assign) and node.targets[0].id == "FRAMEWORK_FILES")
+        with tempfile.TemporaryDirectory() as folder:
+            project, build, package = (Path(folder) / name for name in ("project", "build", "package"))
+            copy = build / "arduino-esp32"
+            for path in [project / "tools/arduino_esp32_patch.py", copy / "Gone.cpp", copy / "build/Gone.cpp.o",
+                         *(package / part / name for part, names in ast.literal_eval(lists).items() for name in names)]:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("PATCHES = []\n")
+            env = unittest.mock.MagicMock()
+            env.__getitem__.return_value = "linux_node"
+            env.PioPlatform().get_package_dir.return_value = package
+            env.subst.side_effect = lambda words: words.replace("$PROJECT_DIR", str(project)).replace(
+                "$BUILD_DIR", str(build))
+            exec(compile(text, "build.py", "exec"), {"env": env, "Import": lambda _: None})
+            self.assertTrue((copy / "WString.cpp").exists())
+            self.assertFalse((copy / "Gone.cpp").exists())
+            self.assertTrue((copy / "build/Gone.cpp.o").exists(), "the folder of the object files stays")
 
 
 class Limit(unittest.TestCase):
@@ -230,6 +255,17 @@ class TheirCheckout(unittest.TestCase):
             self.assertFalse((self.repo / "test/test_softnode_old").exists())
             self.assertTrue((self.repo / "platformio.ini").exists())
 
+    def test_an_old_path_of_ours_that_cannot_be_taken_away_ends_the_check(self):
+        self.write("elsewhere/old.cpp")
+        (self.repo / "test").mkdir()
+        (self.repo / "test/test_softnode_old").symlink_to(self.repo / "elsewhere")  # rmtree() takes no link
+        with self.assertRaises(OSError):
+            check.overlay(self.repo, self.repo, [])
+
+    def test_a_name_with_a_letter_git_quotes_is_a_file_that_is_there(self):
+        self.write("na\u00efve.cpp")
+        self.assertEqual(check.missing_theirs(self.repo, check.files_in(self.repo, self.commit("theirs"))), [])
+
     def test_in_a_checkout_of_meshcom_its_files_are_ours_only_where_they_differ(self):
         # The published form: MeshCom's files and our two places in one checkout.
         with tempfile.TemporaryDirectory() as work:
@@ -256,12 +292,17 @@ class TheirCheckout(unittest.TestCase):
                 subprocess.run(["git", "-C", str(alone), *words], check=True)
             self.assertEqual(check.missing_theirs(alone, theirs), [])
 
-    def test_a_file_of_theirs_that_became_executable_is_named(self):
+    def test_a_file_of_theirs_that_became_executable_or_a_link_is_named(self):
         with tempfile.TemporaryDirectory() as work:
             joined = Path(work) / "joined"
             subprocess.run(["git", "clone", "--quiet", str(self.repo), str(joined)], check=True)
             self.assertEqual(check.our_files(joined, self.repo), [])
             (joined / "platformio.ini").chmod(0o755)
+            self.assertEqual(check.foreign_paths(check.our_files(joined, self.repo)), ["platformio.ini"])
+            (joined / "platformio.ini").chmod(0o644)
+            (joined / "variants/linux_node").mkdir(parents=True)
+            (joined / "platformio.ini").rename(joined / "variants/linux_node/same")
+            (joined / "platformio.ini").symlink_to("variants/linux_node/same")
             self.assertEqual(check.foreign_paths(check.our_files(joined, self.repo)), ["platformio.ini"])
 
     def test_a_file_deleted_and_not_committed_yet_is_not_ours(self):
@@ -440,9 +481,11 @@ class ClockAndRandom(unittest.TestCase):
             (folder / "store/bad.cpp").write_text("int a;\nint fd = open(\"/dev/urandom\", 0);\n")
             self.assertEqual(check.clock_faults(folder), ['store/bad.cpp:2: int fd = open("/dev/urandom", 0);'])
             (folder / "radio/bad.cpp").write_text("timespec_get(&now, TIME_UTC);\nlong a = random();\n"
-                                                  "long b = random(10);\nlong c = my_random();\n")
-            self.assertEqual(check.clock_faults(folder)[1:], ["radio/bad.cpp:1: timespec_get(&now, TIME_UTC);",
-                                                              "radio/bad.cpp:2: long a = random();"])
+                                                  "long b = random(10);\nlong c = my_random();\n"
+                                                  "long d = random ();\nlong e = clock();\nlong f = a_clock();\n")
+            self.assertEqual(check.clock_faults(folder)[1:], [
+                "radio/bad.cpp:1: timespec_get(&now, TIME_UTC);", "radio/bad.cpp:2: long a = random();",
+                "radio/bad.cpp:5: long d = random ();", "radio/bad.cpp:6: long e = clock();"])
 
 
 class Options(unittest.TestCase):
@@ -453,7 +496,8 @@ class Options(unittest.TestCase):
         self.write("core/src/main.cpp", 'port_conf_known("dir seed serial# "\n                "net_off");\n')
         self.write("core/src/instance.cpp", 'long seed = port_conf_int("seed", 1), off = port_conf_int( "net_off", 0);\n')
         self.write("core/src/serial.cpp", 'open(port_conf(("serial" + std::to_string(_nr)).c_str(), ""));\n')
-        self.write("README.md", "`--dir=<folder>` `--seed=<n>` `--serial<n>=<path>` `--net_off=<0 or 1>`\n")
+        self.write("README.md", "|---|\n| `--dir=<folder>` |\n| `--seed=<n>` |\n| `--serial<n>=<path>` |\n"
+                                "| `--net_off=<0 or 1>` |\n")
 
     def tearDown(self):
         shutil.rmtree(self.folder)
@@ -467,9 +511,10 @@ class Options(unittest.TestCase):
         self.assertEqual(check.option_faults(self.folder), [])
 
     def test_an_option_a_part_reads_and_the_list_does_not_name_is_named(self):
-        self.write("store/new.cpp", 'int a;\nconst char *v = port_conf("new_key", "");\n')
-        self.assertEqual(check.option_faults(self.folder),
-                         ["store/new.cpp: reads new_key, which the list in core/src/main.cpp does not name"])
+        for call in ('port_conf("new_key", "")', 'port_conf ( "new_key", "")'):
+            self.write("store/new.cpp", f"int a;\nconst char *v = {call};\n")
+            self.assertEqual(check.option_faults(self.folder),
+                             ["store/new.cpp: reads new_key, which the list in core/src/main.cpp does not name"], call)
 
     def test_an_option_read_through_a_variable_is_named_with_its_line(self):
         # The line is the one the rule lets pass in net/src/net_node.cpp: it passes there and nowhere else.
@@ -486,9 +531,10 @@ class Options(unittest.TestCase):
             "core/src/main.cpp: the list names serial#, which no part reads"])
 
     def test_a_listed_name_without_a_line_in_the_readme_is_named(self):
-        self.write("README.md", "`--dir=<folder>` `--seeds=<n>` `--serial1=<path>` `--net_off=<0 or 1>`\n")
-        self.assertEqual(check.option_faults(self.folder),
-                         ["README.md: no line for --seed", "README.md: no line for --serial#"])
+        self.write("README.md", "|---|\n| `--dir=<folder>` |\n| `--seeds=<n>` |\n| `--serial1=<path>` |\n"
+                                "A node kept offline (`--net_off=1`) has no page.\n")
+        self.assertEqual(check.option_faults(self.folder), [
+            "README.md: no line for --net_off", "README.md: no line for --seed", "README.md: no line for --serial#"])
 
 
 class Size(unittest.TestCase):
