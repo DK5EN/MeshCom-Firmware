@@ -419,11 +419,6 @@ int main(int argc, char** argv) {
                      folder >= 0 && errno == EWOULDBLOCK ? "another air runs in this folder" : std::strerror(errno));
         return 2;
     }
-    std::ofstream log(log_path.empty() ? dir + "/air.log" : log_path, std::ios::trunc);
-    if (!log) {
-        std::fprintf(stderr, "air: cannot write the log in %s\n", dir.c_str());
-        return 2;
-    }
 
     struct sigaction sa{};
     sa.sa_handler = on_signal;
@@ -432,9 +427,15 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
 
     const bool sim = clock == "sim";
+    std::ofstream log;
     AirProgram program(layout, dir, sim, until_ms ? until_ms * 1000 : air::kNever, &log);
     if (!program.open(err)) {
         std::fprintf(stderr, "air: %s\n", err.c_str());
+        return 2;
+    }
+    log.open(log_path.empty() ? dir + "/air.log" : log_path);  // last: a refused start leaves the log of the run before
+    if (!log) {
+        std::fprintf(stderr, "air: cannot write the log in %s\n", dir.c_str());
         return 2;
     }
     std::printf("air ready clock=%s nodes=%d seed=%llu\n", clock.c_str(), layout.size(),

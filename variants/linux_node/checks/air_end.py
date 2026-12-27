@@ -122,11 +122,12 @@ class End(softnode.Case):
         self.assertEqual(air.wait(10), 2)
         self.assertIn("air: cannot write the log\n", (self.work / "air.out").read_text())
 
-    def test_only_what_the_air_made_goes_with_it(self):
-        # A start that fails at the second node; the files beside it are the user's.
+    def test_a_refused_start_leaves_the_users_files_and_the_log_of_the_run_before(self):
+        # It fails at the second node.
         air = self.work / "air"
         air.mkdir()
-        users = {name: f"the user's {name}" for name in (".radio", ".port", ".clock", "A.clock", "B.radio", "C.radio")}
+        users = {name: f"the user's {name}" for name in
+                 (".radio", ".port", ".clock", "A.clock", "B.radio", "C.radio", "air.log")}
         for name, text in users.items():
             (air / name).write_text(text)
         (self.work / "air.mesh").write_text("node A\nnode B\nnode C\n")
@@ -134,7 +135,7 @@ class End(softnode.Case):
         done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
         self.assertEqual(done.stderr, "air: cannot make the socket air/B.radio: Address already in use\n")
         self.assertEqual(done.returncode, 2)
-        self.assertEqual({path.name: path.read_text() for path in air.iterdir()}, users | {"air.log": ""})
+        self.assertEqual({path.name: path.read_text() for path in air.iterdir()}, users)
 
     def test_a_file_or_link_of_the_user_at_the_place_of_a_port_file_stays(self):
         (self.work / "air.mesh").write_text("node A\n")
@@ -150,7 +151,7 @@ class End(softnode.Case):
                 call = [AIR, "--mesh", "air.mesh", "--dir", kind, "--until", "1"]
                 done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
                 self.assertEqual((done.stderr, done.returncode), (f"air: cannot write {kind}/A.port: File exists\n", 2))
-                self.assertEqual(sorted(path.name for path in port.parent.iterdir()), ["A.port", "air.log"])
+                self.assertEqual(sorted(path.name for path in port.parent.iterdir()), ["A.port"])
                 if kind != "file":
                     self.assertEqual(os.readlink(port), str(target))
                 if kind != "dead-link":
