@@ -28,7 +28,8 @@ ROWS = {
     # product code. It does not rise again without cutting first.
     "build": (260, ("platformio.ini", "build.py")),
     "air and cable": (1350, ("air/",)),
-    # 320 since the runner takes away no folder it did not make and never waits for the end of a line.
+    # 320 since the runner takes away no folder it did not make, ends its programs at SIGTERM and never
+    # waits for the end of a line.
     "runner": (320, ("tools/run_mesh.py",)),
     "fetch helper": (40, ("tools/fetch_pin.py",)),
     "check tools": (None, ("tools/check", "tools/size.py")),

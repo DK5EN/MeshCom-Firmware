@@ -53,6 +53,7 @@ import random
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -277,6 +278,9 @@ def main():
     if not os.path.isfile(air):
         print(f"no air program at '{air}': give -D bin=DIR or -D air=PATH", file=sys.stderr)
         return 2
+    for number in (signal.SIGTERM, signal.SIGHUP):  # `timeout`, `kill`: end as Ctrl-C does, with air and nodes
+        if signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, lambda got, _: sys.exit(128 + got))
     base = os.path.abspath(args.dir)
     os.makedirs(base, exist_ok=True)
     lock(base, "another run uses this --dir")

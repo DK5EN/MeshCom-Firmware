@@ -4,6 +4,7 @@ A check starts nothing but the runner, which ends a run whose clock stands still
 import fcntl
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -155,6 +156,31 @@ class Runner(Mesh):
         fcntl.flock(air, fcntl.LOCK_EX)
         self.assertEqual(self.run_mesh(REAL2), (1, f"FAIL an air still runs in {run}\n"))
         self.assertTrue((run / "air.err").exists())
+
+    def test_a_runner_ended_by_a_signal_leaves_no_air_and_no_node(self):
+        (self.work / "test.mesh").write_text(REAL2, encoding="utf-8")
+        node = self.wrapper("echo $$ > pid", '"$@"')
+        cases = (  # the run's folder, the signal sent, whether the runner was started ignoring it, its exit code
+            ("term", signal.SIGTERM, False, 128 + signal.SIGTERM),
+            ("hup", signal.SIGHUP, False, 128 + signal.SIGHUP),
+            ("nohup", signal.SIGHUP, True, 0))  # as under `nohup`: the run goes on to its end and passes
+        for folder, number, ignored, code in cases:
+            with self.subTest(folder):
+                runner = subprocess.Popen(
+                    [sys.executable, OURS / "tools/run_mesh.py", self.work / "test.mesh", "--dir", self.work / folder,
+                     "-D", f"bin={softnode.AIR}", "-D", f"node_bin={node}", "-D", "seed=1", "--limit", "120"],
+                    stdout=subprocess.DEVNULL,
+                    preexec_fn=(lambda: signal.signal(number, signal.SIG_IGN)) if ignored else None)
+                self.started.append(runner)
+                self.seen(f"{folder}/run/air.log", " UP B", 30)
+                runner.send_signal(number)
+                self.assertEqual(runner.wait(timeout=150), code)
+                air = os.open(self.work / folder / "run", os.O_RDONLY)
+                self.addCleanup(os.close, air)
+                fcntl.flock(air, fcntl.LOCK_EX | fcntl.LOCK_NB)  # raises while an air runs there
+                for name in "AB":
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(int((self.work / folder / "run" / name / "pid").read_text()), 0)
 
     def test_a_wrong_line_fails_the_run_and_names_file_and_line(self):
         wrong = (  # the good line, what stands there instead (its last line is the wrong one), who refuses it, how
