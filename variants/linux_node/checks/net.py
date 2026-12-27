@@ -264,21 +264,25 @@ class Net(softnode.Case):
         # line goes out when the page's first byte is there, so the node is at the page when it is asked.
         a, web = softnode.address(1), softnode.free_port()
         node = self.node("A", a, web)
-        whole = fetch(a, web, MAIN_PAGE)[1]
+        status, whole, _ = fetch(a, web, MAIN_PAGE)
+        self.assertTrue(status == 200 and "- Meshcom" in whole and whole.rstrip().endswith("</html>"), "no whole page")
         browser = http.client.HTTPConnection(a, web, timeout=10)
         self.addCleanup(browser.close)
         asked = time.monotonic()
         browser.request("GET", MAIN_PAGE)
         browser.sock.recv(1, socket.MSG_PEEK)  # looked at, not taken: the browser still has read nothing
         self.say(node, "A")
-        self.assertLess(time.monotonic() - asked, 1, "the node waited for a browser that reads nothing")
-        # Control: a node that does stand still (stopped by a signal) gives no answer in that second.
+        # MeshCom's own send holds a node for 3 s at least when a page does not go out.
+        self.assertLess(time.monotonic() - asked, 2.5, "the node waited for a browser that reads nothing")
+        # Control: a node that does stand still (stopped by a signal) gives no answer in a second.
         node.send_signal(signal.SIGSTOP)
         with self.assertRaises(AssertionError, msg="control: a stopped node answered its console"):
             self.say(node, "A", seconds=1)
         node.send_signal(signal.SIGCONT)
         # The page shows the time, so two reads differ in digits, not in size.
-        self.assertEqual(len(browser.getresponse().read().decode(errors="replace")), len(whole))
+        late = browser.getresponse()
+        text = late.read().decode(errors="replace")
+        self.assertEqual((late.status, len(text), text.rstrip()[-7:]), (200, len(whole), "</html>"))
 
 
 if __name__ == "__main__":
