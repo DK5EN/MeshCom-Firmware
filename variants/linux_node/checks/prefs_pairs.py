@@ -58,7 +58,7 @@ def scan(lines, names):
     open_at = {}  # object -> line of its begin() that has seen no end() yet
     guard_until = {}  # object -> last line of the statement or block after "if (!x.begin("
     begins = {name: re.compile(rf"\b{name}\s*\.\s*begin\s*\(") for name in names}
-    guards = {name: re.compile(rf"if\s*\(\s*!\s*{name}\s*\.\s*begin\s*\(") for name in names}
+    guards = {name: re.compile(rf"if\s*\(\s*!\s*{name}\s*\.\s*begin\s*\([^()]*\)\s*\)") for name in names}
     ends = {name: re.compile(rf"\b{name}\s*\.\s*end\s*\(") for name in names}
 
     def close_function():
@@ -134,6 +134,9 @@ class Pairs(softnode.Case):
             "the return of a failed begin(), a block": (
                 ["void f() {", "    if (!b.begin(\"x\", false)) {", "        log();", "        return;", "    }",
                  "    b.end();", "}"], []),
+            "a condition that asks more than begin()": (
+                ["void f() {", "    if (!b.begin(\"x\", false) || bad) return;", "    b.end();", "}"],
+                [("RETURN", 4, "b")]),
             "a return after that block": (
                 ["void f() {", "    if (!b.begin(\"x\", false)) {", "        return;", "    }", "    return;",
                  "    b.end();", "}"], [("RETURN", 7, "b")]),

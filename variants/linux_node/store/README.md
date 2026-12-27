@@ -66,8 +66,8 @@ A person or LHPC can read and write these files while the node is stopped.
   used, a second folder has its own settings, a damaged file stops the node at the firmware's first read of
   its settings and stays untouched. The firmware prints its answer before it saves: a cut between the two
   keeps the old settings, complete.
-- `checks/prefs_pairs.py` (about 4 s): a line scan of the sources the node is built from; every `begin()`
-  has its `end()` in the same function.
+- `checks/prefs_pairs.py` (about 4 s): a line scan of the sources the node is built from finds no `begin()`
+  without its `end()` in the same function. It is no parser; its first lines say what it does not see.
 
 A kill is not a pulled plug: that the file itself is synced before the rename shows only on a PC that
 loses power.
