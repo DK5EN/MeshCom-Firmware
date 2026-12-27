@@ -258,9 +258,12 @@ while go := lines.readline():
 
     @unittest.skipUnless(softnode.FULL, "full set only: waits the 10 s the runner gives an air to start")
     def test_an_air_that_hangs_and_takes_no_sigterm_is_ended_by_the_runner(self):
-        # A stand-in air that hangs before its "air ready" line, and one that hangs after it.
+        # A stand-in air that hangs before its "air ready" line, in it, after it and in a later line.
+        stood_still = "FAIL the simulated clock stood still for 3 real seconds"
         for first, words in (("", "FAIL the air did not start: it said nothing"),
-                             ("echo air ready", "FAIL the simulated clock stood still for 3 real seconds")):
+                             ("printf 'air ready'", "FAIL the air did not start: it said nothing"),
+                             ("echo air ready", stood_still),
+                             ("echo air ready; printf half", stood_still)):
             with self.subTest(first):
                 air = self.work / "stand-in-air"
                 air.write_text(f"#!/bin/sh\ntrap '' TERM\n{first}\nexec sleep 600\n", encoding="utf-8")

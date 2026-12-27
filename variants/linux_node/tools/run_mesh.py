@@ -26,7 +26,7 @@ know. So every line has one strict reader:
 
 The run folder is DIR/run, made new each time. Per node X it gets X.in (the input lines),
 X.out and X.err (the node's output) and the folder X/ (the node's working folder), beside
-what the air writes there (air.log, X.radio, X.clock). The air starts in the run folder and
+what the air writes there (air.log, air.out, air.err, X.radio, X.clock). The air starts in the run folder and
 a node in its folder X/, and both name the sockets by relative paths: the path of a Unix
 socket holds only 107 characters, and so a long path of DIR does no harm. The nodes are
 those of the file's node lines. A node must not end before the air; when the air has ended,
@@ -50,7 +50,6 @@ import fcntl
 import os
 import random
 import re
-import select
 import shlex
 import shutil
 import subprocess
@@ -110,20 +109,27 @@ def read_test(path):
     return test
 
 
+def air_lines(run_dir):
+    """The lines the air has said so far. A line without its end does not count, so nothing waits for one."""
+    with open(os.path.join(run_dir, "air.out"), encoding="utf-8", errors="replace") as out:
+        return out.read().split("\n")[:-1]
+
+
 def run_once(test, air, run_dir, names, limit_s):
     """One run in a new run_dir. Returns the list of failures (texts); empty = it ran."""
     shutil.rmtree(run_dir, ignore_errors=True)
     os.makedirs(run_dir)
     failures, nodes = [], {}
-    with open(os.path.join(run_dir, "air.err"), "wb") as air_err:
+    with open(os.path.join(run_dir, "air.err"), "wb") as err, open(os.path.join(run_dir, "air.out"), "wb") as out:
         air_proc = subprocess.Popen(
             [air, "--mesh", test["mesh"], "--dir", ".", "--clock", "sim", "--until", str(test["until"])],
-            cwd=run_dir, stdout=subprocess.PIPE, stderr=air_err,
-            bufsize=0)  # unbuffered: _read_line looks at the pipe itself
+            cwd=run_dir, stdout=out, stderr=err)
     try:
         # The air prints "air ready ..." when its sockets are there, or ends with an error.
-        ready = _read_line(air_proc, AIR_START_S)
-        if not ready.startswith("air ready"):
+        deadline = time.monotonic() + AIR_START_S
+        while not air_lines(run_dir) and air_proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        if not "".join(air_lines(run_dir)[:1]).startswith("air ready"):
             air_proc.kill()  # ended already, or hangs without a word
             air_proc.wait()
             with open(os.path.join(run_dir, "air.err"), encoding="utf-8", errors="replace") as said:
@@ -151,7 +157,7 @@ def run_once(test, air, run_dir, names, limit_s):
                     return [f"node {name}: cannot start {command[0]}: {error.strerror}"]
         # Wait for the air; a node that ends while the air still runs ends the run at once.
         moved = time.monotonic()  # when the air last said a line: its clock went on
-        code, air_done = None, False
+        code, lines = None, []
         while code is None:
             try:
                 code = air_proc.wait(timeout=0.5)
@@ -159,9 +165,9 @@ def run_once(test, air, run_dir, names, limit_s):
                 ended = [name for name, proc in nodes.items() if proc.poll() is not None]
                 # The air prints "air done" before it closes a socket, so a node that ended
                 # without that line on the air's output did not end because the run was over.
-                while line := _read_line(air_proc, 0):
-                    moved, air_done = time.monotonic(), air_done or line.startswith("air done")
-                if ended and not air_done:
+                if len(now := air_lines(run_dir)) > len(lines):
+                    moved, lines = time.monotonic(), now
+                if ended and "air done" not in lines:
                     return [f"node {ended[0]} ended before the air (see {run_dir}/{ended[0]}.err)"]
                 if time.monotonic() - moved > limit_s:
                     return [f"the simulated clock stood still for {limit_s} real seconds"]
@@ -171,7 +177,6 @@ def run_once(test, air, run_dir, names, limit_s):
     finally:
         air_proc.kill()  # does nothing when it has ended
         air_proc.wait()
-        air_proc.stdout.close()
         # A node may end by itself when the air is gone; one that goes on is ended here.
         deadline = time.monotonic() + NODE_END_S
         for proc in nodes.values():
@@ -184,13 +189,6 @@ def run_once(test, air, run_dir, names, limit_s):
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait()
-
-
-def _read_line(proc, limit_s):
-    """First stdout line of proc, '' if it ends or says nothing within limit_s. The air writes each line whole:
-    one printf, one fflush. A program in its place that stops in the middle of a line is waited for without limit."""
-    said = select.select([proc.stdout], [], [], limit_s)[0]
-    return proc.stdout.readline().decode("utf-8", "replace") if said else ""
 
 
 def check_expectations(test, run_dir):
@@ -223,7 +221,7 @@ def nodes_on_the_network(run_dir):
 def first_difference(first_dir, second_dir):
     """Text naming the first line that differs in air.log or a node's output, or None."""
     names = ["air.log"] + sorted(f for f in os.listdir(first_dir)
-                                  if f.endswith((".out", ".err")) and f != "air.err")
+                                  if f.endswith((".out", ".err")) and not f.startswith("air."))
     for name in names:
         try:
             with open(os.path.join(first_dir, name), "rb") as a, open(os.path.join(second_dir, name), "rb") as b:
