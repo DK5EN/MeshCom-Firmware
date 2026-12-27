@@ -12,6 +12,7 @@
 #ifdef __cplusplus
 
 extern "C" void port_radio_init(void);   // main(): once, after port_init() and before setup()
+extern "C" void port_radio_loop(void);   // main(): after each pass of loop()
 const char* port_radio_password();      // "" = open mode (no password)
 
 #define EXTERNAL_RADIO_HOST     "0.0.0.1"   // the placeholder: never a real destination

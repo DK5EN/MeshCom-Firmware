@@ -84,6 +84,8 @@ A node started without `--radio=`, as in part 3, has no radio at all and says
 `[RADIO] no radio= given: this node has no radio, frames for the radio are dropped`. What MeshCom makes for
 the radio is dropped; a gateway (part 8) still passes texts between its user and MeshCom's server. A direct
 message that nobody answers is then not sent again and not marked as failed.
+Leave `--radio=` out when there is no bridge: with it and nothing answering there the frames wait, and
+while 16 or more wait the node refuses its user's texts.
 
 ## 5. Many nodes on one PC
 One folder and one address each. Addresses 127.0.0.1, 127.0.0.2 and so on need no setup:

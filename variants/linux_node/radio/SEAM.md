@@ -15,7 +15,7 @@ delay are made by the air, not by the transport.
 
 ## What the node side is
 - Their `src/esp32/external_radio_glue.cpp` and `lib/external_radio_{protocol,tcp,txq}`: compiled unchanged.
-- Ours, `port_radio` (about 150 lines): where this node's air or bridge is.
+- Ours, `port_radio` (about 170 lines): where this node's air or bridge is.
   - `radio=unix:<path>`: the air for replay. A write to a Unix socket is in the peer's queue when send()
     returns, so the air sees every frame of a step before it moves the clock. (Tried first: TCP plus
     "wait until the send queue is empty". air measured 40-90 ms real time per write on loopback, delayed
@@ -72,6 +72,10 @@ write (or the write itself behind a weak function) would remove the wrap of send
 `test/test_softnode_radio` (unit check, no node): the forms of `radio=` that are taken and refused, the password
 file's rule, that only the glue's connection goes to the bridge, and that the air's clock is told after a write
 to the air and not after a write to another socket that is open beside it.
+
+`checks/gateway.py` (full set), a node with no `radio=`: its user's 20 texts in a row all reach the server
+and none is refused, while the control with a radio address where nothing answers is refused; and with texts
+from the server waiting as well the node still takes its own and gets the answer to a direct message.
 
 `checks/radio.py`, all on the built node, no radio used:
 - always (`tools/check quick`): a `radio=` value of the wrong form ends the node with 64, a missing Unix
