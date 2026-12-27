@@ -3,6 +3,7 @@
 One program, `meshcom-air`: every node connects to it with MeshCom's own external-radio protocol (the seam
 of `../radio/SEAM.md`); a plain text mesh file says which node hears which.
 Usage, files in the run folder and the clock lines: top of `src/main.cpp`. Mesh file: top of `src/layout.h`.
+Do not replace `X.radio`, `X.port` or `X.clock` while the air runs: it removes what lies there when it ends.
 The rules of the air (overlap and capture, time on air, busy, loss by seed): top of `src/air.h`.
 Capture has one constant (`kCaptureCdb`, 6 dB) and no setting. It compares the first frame with each frame that
 overlaps it alone, not with their sum. Not modelled: a real receiver can still change to a much stronger frame
