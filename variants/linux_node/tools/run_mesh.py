@@ -134,7 +134,8 @@ def take_away(folders):
 
 def start(command, folder, **files):
     """Starts the air or a node. The kernel ends it when this runner is gone, however it went (1 = PR_SET_PDEATHSIG)."""
-    return subprocess.Popen(command, cwd=folder, preexec_fn=lambda: ctypes.CDLL(None).prctl(1, signal.SIGKILL), **files)
+    return subprocess.Popen(command, cwd=folder, preexec_fn=lambda runner=os.getpid(): (
+        ctypes.CDLL(None).prctl(1, signal.SIGKILL) == 0 and os.getppid() == runner or os._exit(1)), **files)
 
 
 def said(run_dir, file_name="air.out"):

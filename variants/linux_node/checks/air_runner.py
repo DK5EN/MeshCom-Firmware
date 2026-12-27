@@ -239,6 +239,16 @@ class Runner(Mesh):
         self.assertEqual(runner.wait(timeout=30), 128 + signal.SIGTERM)
         self.gone(pid)
 
+    def test_a_program_whose_runner_is_gone_at_its_start_does_not_run(self):
+        # The kernel ends a program with its runner from the moment the program asks for that. A runner that went
+        # before that moment is played here by another process id for the runner. Control: the same call as it is.
+        with unittest.mock.patch.object(sys, "path", [str(OURS / "tools"), *sys.path]):
+            import run_mesh
+        with unittest.mock.patch("os.getpid", return_value=1):
+            self.assertEqual(run_mesh.start(["touch", "orphan"], self.work).wait(10), 1)
+        self.assertEqual(run_mesh.start(["touch", "child"], self.work).wait(10), 0)
+        self.assertEqual([(self.work / name).exists() for name in ("orphan", "child")], [False, True])
+
     def test_a_run_that_ended_too_early_fails(self):
         # The air of this check says nothing wrong. A node that ends in the last moment, by a crash or as if all
         # were well, and an air that ends before it says that the run is over. Control: the same air and a node
