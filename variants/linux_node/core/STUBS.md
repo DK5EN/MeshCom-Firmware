@@ -31,7 +31,7 @@ MeshCom that uses one more name fails the build with that name; the answer is on
 - Critical sections and `vTaskSuspendAll` do nothing: with one task running at a time nothing can get in.
 - A mutex has no owner and no priority inheritance: any task can give it, and the task that holds it is
   not moved ahead while a task of higher priority waits for it.
-- With the simulated clock, time moves only when all tasks wait; a clock reading costs 1 us, a `loop()` pass
+- With the simulated clock, time moves when all tasks wait, and 1 us per clock reading; a `loop()` pass costs
   `loop_step_us` (1000). Cost: none for a user (`--clock=real` is the PC's clock).
 - Deep sleep: the node waits for the timer and starts again; without a timer it ends (exit 0). Light sleep:
   a plain wait. Wake-up by a pin does not exist.
