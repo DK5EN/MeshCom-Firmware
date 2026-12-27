@@ -124,13 +124,19 @@ class Radio(Bridges):
 
     def test_a_new_node_links_with_the_power_of_its_settings(self):
         port = self.bridge("bridge")
-        self.node("new", 1, port)
-        linked = self.seen("bridge.out", LINKED, 30)
+        node = self.node("new", 1, port)
+        default = int(re.search(r"power (\d+) dBm", self.seen("bridge.out", LINKED, 30)).group(1))
         self.seen("new.out", f"[RADIO] air or bridge at tcp:127.0.0.1:{port}, no password", 5)
-        # Control: the power in that line is the node's own. A bridge that allows one dBm less refuses
-        # this node and names both values.
-        power = int(re.search(r"power (\d+) dBm", linked).group(1))
-        self.node("low", 2, self.bridge("strict", ceiling=power - 1))
+        # The power that this test sets, and no other, reaches the bridge.
+        power = 9
+        self.assertNotEqual(power, default)
+        self.say(node, "new", f"--txpower {power}")
+        self.seen("bridge.out", f"{LINKED} {power} dBm", 20)
+        node.kill()
+        node.wait()
+        # The same node again, at a bridge that allows one dBm less: it is refused, and both values are named.
+        self.start("low", f"--radio=tcp:127.0.0.1:{self.bridge('strict', ceiling=power - 1)}",
+                   f"--net_addr={softnode.address(1)}", folder="new")
         self.seen("strict.out", f"XR CONFIGURE refused: power {power} dBm is above --max-power {power - 1} dBm", 30)
         self.assertEqual(self.count("strict.out", LINKED), 0)
 

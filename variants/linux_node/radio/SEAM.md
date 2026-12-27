@@ -75,7 +75,8 @@ to the air and not after a write to another socket that is open beside it.
 - always (`tools/check quick`): a `radio=` value of the wrong form ends the node with 64, a missing Unix
   socket or a bridge that is not there does not.
 - with the bridge binary (`tools/check full --bridge <binary>`, bridge 609fcabca = v0.4.0, its fake radio): a
-  new node links with the power of its settings and a bridge that allows less refuses it; a position report
+  new node links, a power set on it (9 dBm, not its default) reaches the bridge, and one that allows less
+  refuses it; a position report
   and a text go out and the bridge's answer reaches the firmware ("RF-sent"), nothing goes out without a call
   sign and no answer comes at a bridge that refused the node; a node that started before its bridge links when
   the bridge comes, and again after the bridge was started again; the keepalive cases above; the password

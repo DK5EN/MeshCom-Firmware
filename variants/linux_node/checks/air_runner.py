@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import softnode
@@ -45,8 +46,12 @@ class Mesh(softnode.Case):
 class Runner(Mesh):
     def wrapper(self, first_lines, arguments):
         """A program that does `first_lines` (shell) and then becomes the node with `arguments`."""
-        path = self.work / "node-wrapper"
-        path.write_text(f"#!/bin/sh\n{first_lines}\nexec '{softnode.NODE}' {arguments}\n", encoding="utf-8")
+        return self.program("node-wrapper", f"{first_lines}\nexec '{softnode.NODE}' {arguments}")
+
+    def program(self, name, lines):
+        """A shell program with these lines."""
+        path = self.work / name
+        path.write_text(f"#!/bin/sh\n{lines}\n", encoding="utf-8")
         path.chmod(0o755)
         return path
 
@@ -55,6 +60,16 @@ class Runner(Mesh):
         self.assertEqual(code, 0, said)
         self.assertIn("ok   replay: both runs gave the same air.log and node output", said)
         self.assertEqual(said.count(" simulated seconds in "), 2, said)  # each run says how long it took
+
+    def test_a_node_that_restarts_before_the_clock_wrap_comes_back_into_the_mesh(self):
+        # Node A starts 10 s before the time at which a node restarts by itself (checks/core.py): in the air's
+        # time it goes on, its own clock starts at 0. Its radio comes up after that only: MeshCom's client
+        # takes a first start with millis() above 2^31 for one that has to wait.
+        text = changed("expect 2 air.log UP A\n", "expect 1 air.log UP A\n"
+                       "expect 1 A.err node: restart before the 32-bit clock wrap\n",
+                       changed("--seed={seed}01", f"--seed={{seed}}01 --clock_start_ms={2**32 - 3610 * 1000}"))
+        code, said = self.run_mesh(text, "--replay")
+        self.assertEqual(code, 0, said)
 
     def test_a_run_folder_with_a_long_path_passes(self):
         folder = "/".join(["a-folder-with-a-long-name-0123456789"] * 4)
@@ -137,25 +152,31 @@ class Runner(Mesh):
         self.assertEqual((self.work / "mesh/run/air.log").read_text(encoding="utf-8"), "the first run's\n")
 
     def test_a_folder_that_no_run_left_is_refused_unchanged(self):
+        # The user's own DIR/run or DIR/first; it may hold the log of an air that was started by hand.
         for name in ("run", "first"):
             with self.subTest(name):
-                note = self.work / name / name / "note.txt"  # the user's own DIR/run or DIR/first
-                note.parent.mkdir(parents=True)
-                note.write_text("the user's\n", encoding="utf-8")
+                log = self.work / name / name / "air.err"
+                log.parent.mkdir(parents=True)
+                log.write_text("the user's\n", encoding="utf-8")
                 code, said = self.run_mesh(REAL2, "--replay", folder=name)
-                self.assertEqual((code, said), (1, f"FAIL {note.parent} is not from an earlier run "
-                                                   "(it holds no air.err): give another --dir\n"))
-                self.assertEqual(note.read_text(encoding="utf-8"), "the user's\n")
+                self.assertEqual((code, said), (1, f"FAIL {log.parent} is not from an earlier run "
+                                                   "(it holds no run_mesh.made): give another --dir\n"))
+                self.assertEqual(log.read_text(encoding="utf-8"), "the user's\n")
 
     def test_a_folder_where_an_air_still_runs_is_refused_unchanged(self):
-        run = self.work / "mesh/run"
-        run.mkdir(parents=True)
-        (run / "air.err").write_text("", encoding="utf-8")
-        air = os.open(run, os.O_RDONLY)  # an air holds its folder so
-        self.addCleanup(os.close, air)
-        fcntl.flock(air, fcntl.LOCK_EX)
-        self.assertEqual(self.run_mesh(REAL2), (1, f"FAIL an air still runs in {run}\n"))
-        self.assertTrue((run / "air.err").exists())
+        # Whichever of the two folders the air has, the other one stays too.
+        made = [self.work / "mesh" / name / "run_mesh.made" for name in ("run", "first")]
+        for file in made:
+            file.parent.mkdir(parents=True)
+            file.touch()
+        for file in made:
+            with self.subTest(file.parent.name):
+                air = os.open(file.parent, os.O_RDONLY)  # an air holds its folder so
+                fcntl.flock(air, fcntl.LOCK_EX)
+                said = self.run_mesh(REAL2, "--replay")
+                os.close(air)
+                self.assertEqual(said, (1, f"FAIL an air still runs in {file.parent}\n"))
+                self.assertEqual([file.exists() for file in made], [True, True])
 
     def test_a_runner_ended_by_a_signal_leaves_no_air_and_no_node(self):
         (self.work / "test.mesh").write_text(REAL2, encoding="utf-8")
@@ -181,6 +202,42 @@ class Runner(Mesh):
                 for name in "AB":
                     with self.assertRaises(ProcessLookupError):
                         os.kill(int((self.work / folder / "run" / name / "pid").read_text()), 0)
+
+    def test_a_signal_while_the_runner_ends_its_nodes_leaves_none(self):
+        # The air is over at once, the node goes on: the runner waits 5 s for it when the signal comes.
+        node = self.program("goes-on", "echo $$ > pid; exec sleep 600")
+        (self.work / "test.mesh").write_text("seed 1\nnode A\nuntil 100\nrun {node_bin}\n", encoding="utf-8")
+        air = self.program("air", "touch A.radio; echo air ready; sleep 1; echo air done")
+        runner = subprocess.Popen(
+            [sys.executable, OURS / "tools/run_mesh.py", self.work / "test.mesh", "--dir", self.work / "mesh",
+             "-D", f"air={air}", "-D", f"node_bin={node}"], stdout=subprocess.DEVNULL)
+        self.started.append(runner)
+        self.seen("mesh/run/air.out", "air done", 30)
+        time.sleep(1)  # the air has ended, and the runner has seen it (it looks every half second)
+        pid = int((self.work / "mesh/run/A/pid").read_text())
+        os.kill(pid, 0)  # raises when the node is gone already: then this shows nothing
+        runner.send_signal(signal.SIGTERM)
+        self.assertEqual(runner.wait(timeout=30), 128 + signal.SIGTERM)
+        end = time.monotonic() + 10
+        with self.assertRaises(ProcessLookupError, msg="the node goes on without its runner"):
+            while time.monotonic() < end:
+                os.kill(pid, 0)
+                time.sleep(0.05)
+
+    def test_a_run_that_ended_too_early_fails(self):
+        # The air of this check says nothing wrong. A node that ends in the last moment, by a crash or as if all
+        # were well, and an air that ends before it says that the run is over. Control: the same air and a node
+        # that ends as nodes do when the air's clock is gone.
+        text = "seed 1\nnode A\nuntil 100\nrun {node_bin}\n"
+        done, short = "echo air ready; sleep 0.3; echo air done", "echo air ready; sleep 0.3"
+        for name, air, code, words in (("good", done, 69, None), ("crash", done, 42, "node A ended with exit code 42"),
+                                       ("zero", done, 0, "node A ended with exit code 0"),
+                                       ("short", short, 69, "the air ended without its line 'air done'")):
+            with self.subTest(name):
+                got, said = self.run_mesh(text, "-D", f"air={self.program('air', 'touch A.radio; ' + air)}",
+                                          node=self.program("node", f"exit {code}"), folder=name)
+                self.assertEqual(got, 1 if words else 0, said)
+                self.assertIn(f"FAIL {words}" if words else "PASS", said)
 
     def test_a_wrong_line_fails_the_run_and_names_file_and_line(self):
         wrong = (  # the good line, what stands there instead (its last line is the wrong one), who refuses it, how
@@ -283,6 +340,7 @@ while go := lines.readline():
     time.sleep({pause_s})
     lines.write("WAIT %d\\n" % (int(go.split()[1]) + {step_us}))
     lines.flush()
+sys.exit(69)  # as a node does when the air's clock is gone
 """, encoding="utf-8")
         node.chmod(0o755)
         return self.run_mesh("seed 1\nnode A\nuntil 20000\nrun {node_bin} {dir}/{node}.clock\n", "--limit", "3",
@@ -351,21 +409,27 @@ while go := lines.readline():
         self.assertNotEqual(sent[0], sent[1], "the frames and their times must differ, not only a printed seed")
 
     def test_a_difference_in_a_nodes_output_alone_fails_the_replay(self):
-        # The wrapper prints its process id on the node's standard output: air.log stays the same.
-        node = self.wrapper("echo $$", '"$@"')
-        code, said = self.run_mesh(changed("until 300000", "until 20000"), "--replay", node=node)
-        self.assertEqual(code, 1, said)
-        self.assertIn("FAIL replay: the two runs differ at A.out line 1", said)
+        # The wrapper prints its process id on the node's standard output, or it writes a file more in the second
+        # run, which has another time zone: air.log stays the same.
+        for first_line, where in (("echo $$", "A.out line 1"),
+                                  ('[ "$TZ" != "<+14>-14" ] || echo > ../C.out', "C.out: missing in one of the runs")):
+            with self.subTest(first_line):
+                code, said = self.run_mesh(changed("until 300000", "until 20000"), "--replay",
+                                           node=self.wrapper(first_line, '"$@"'))
+                self.assertEqual(code, 1, said)
+                self.assertIn(f"FAIL replay: the two runs differ at {where}", said)
 
     def test_the_second_run_of_a_replay_has_another_time_zone_and_one_core(self):
         # Each wrapper prints one of the two on one of the node's outputs; the last one shows that a
-        # node's error output is compared too.
-        for first_line, file in (("date +%Z", "A.out"), ("nproc", "A.out"), ("date +%Z >&2", "A.err")):
+        # node's error output is compared too. The first run is in UTC, whatever the PC's zone.
+        cores = "grep Cpus_allowed: /proc/self/status"  # nproc also follows OpenMP's settings
+        for first_line, file in (("date +%Z", "A.out"), (cores, "A.out"), ("date +%Z >&2", "A.err")):
             with self.subTest(first_line):
-                if first_line == "nproc" and len(os.sched_getaffinity(0)) == 1:
+                if first_line == cores and len(os.sched_getaffinity(0)) == 1:
                     self.skipTest("this process may use one core only: both runs have one")
-                code, said = self.run_mesh(changed("until 300000", "until 20000"), "--replay",
-                                           node=self.wrapper(first_line, '"$@"'))
+                with unittest.mock.patch.dict(os.environ, TZ="UTC0"):
+                    code, said = self.run_mesh(changed("until 300000", "until 20000"), "--replay",
+                                               node=self.wrapper(first_line, '"$@"'))
                 self.assertEqual(code, 1, said)
                 self.assertIn(f"FAIL replay: the two runs differ at {file} line 1", said)
 

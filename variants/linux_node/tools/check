@@ -329,6 +329,7 @@ def main():
         run.step("the node's copies of the framework files carry MeshCom's board patches",
                  unpatched_copies(node.parent / "arduino-esp32"))
         for nodes in (2, 20):
+            shutil.rmtree(work / f"mesh{nodes}", ignore_errors=True)  # the runner takes away only what it knows as its own
             run.command(f"replay of {nodes} nodes", [
                 sys.executable, ours / "tools/run_mesh.py", ours / f"meshes/real{nodes}.mesh", "--dir",
                 work / f"mesh{nodes}", "-D", f"bin={air}", "-D", f"node_bin={node}", "-D", "seed=1", "--replay"],

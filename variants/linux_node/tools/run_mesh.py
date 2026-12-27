@@ -24,14 +24,14 @@ know. So every line has one strict reader:
   expect 1 air.log RX B from=A   that many lines of that file in the run folder hold all
   expect 0 air.log RX C from=A   these words (whole words, any order); "2+" = at least 2
 
-The run folder is DIR/run, made new each time; a DIR/run that no run left is not touched and ends
-this one. Per node X it gets X.in (the input lines), X.out and X.err (the node's output) and the
-folder X/ (the node's working folder), beside what the air writes there (air.log, air.out, air.err,
-X.radio, X.clock). The air starts in the run folder and
+The run folder is DIR/run, made new each time; the runner marks it with the file run_mesh.made, and a
+DIR/run without that file is not touched and ends this run. Per node X it gets X.in (the input lines),
+X.out and X.err (the node's output) and the folder X/ (the node's working folder), beside what the air
+writes there (air.log, air.out, air.err, X.radio, X.clock). The air starts in the run folder and
 a node in its folder X/, and both name the sockets by relative paths: the path of a Unix
 socket holds only 107 characters, and so a long path of DIR does no harm. The nodes are
-those of the file's node lines. A node must not end before the air; when the air has ended,
-a node that still runs is ended, and its exit code is not looked at.
+those of the file's node lines. A node must not end before the air; when the air has ended, a node
+ends by itself with exit code 69 (its clock is gone) or is ended, and any other exit code fails the run.
 
 --replay runs the mesh twice in the same folder (the first run is kept as DIR/first, in place
 of an older one) and also fails when air.log or any node's output differs between the two
@@ -47,6 +47,7 @@ at each new simulated second. The run as a whole has no limit: its real time dep
 Exit code: 0 = all held, 1 = a check failed or a program failed, 2 = bad call or file.
 """
 import argparse
+import ctypes
 import fcntl
 import os
 import random
@@ -60,6 +61,7 @@ import time
 
 AIR_START_S = 10    # real seconds the air may take to make its sockets
 NODE_END_S = 5      # real seconds a node gets to end by itself after the air ended
+MADE = "run_mesh.made"  # an empty file in every folder of a run: only such a folder is ever taken away
 NETWORK_ON = "[NET ]...network on"  # a node's word that it uses the PC's network
 # First words of the runner's lines in a mesh file; the air skips these lines (kRunnerWords, air/src/layout.cpp).
 WORDS = ("until", "run", "args", "input", "expect")
@@ -119,41 +121,45 @@ def lock(folder, held):
         sys.exit("FAIL " + held)
 
 
-def take_away(folder):
-    """A folder an earlier run left goes. One without a run's air.err, or where an air still runs, ends this run."""
-    if not os.path.isdir(folder):
-        return
-    if not os.path.exists(os.path.join(folder, "air.err")):
-        sys.exit(f"FAIL {folder} is not from an earlier run (it holds no air.err): give another --dir")
-    lock(folder, f"an air still runs in {folder}")
-    shutil.rmtree(folder)
+def take_away(folders):
+    """What earlier runs left goes. A folder without MADE, or where an air still runs, ends this run before one goes."""
+    folders = [folder for folder in folders if os.path.isdir(folder)]
+    for folder in folders:
+        if not os.path.exists(os.path.join(folder, MADE)):
+            sys.exit(f"FAIL {folder} is not from an earlier run (it holds no {MADE}): give another --dir")
+        lock(folder, f"an air still runs in {folder}")
+    for folder in folders:
+        shutil.rmtree(folder)
 
 
-def air_lines(run_dir):
-    """The lines the air has said so far. A line without its end does not count, so nothing waits for one."""
-    with open(os.path.join(run_dir, "air.out"), encoding="utf-8", errors="replace") as out:
+def start(command, folder, **files):
+    """Starts the air or a node. The kernel ends it when this runner is gone, however it went (1 = PR_SET_PDEATHSIG)."""
+    return subprocess.Popen(command, cwd=folder, preexec_fn=lambda: ctypes.CDLL(None).prctl(1, signal.SIGKILL), **files)
+
+
+def said(run_dir, file_name="air.out"):
+    """The lines in that file so far. A line without its end does not count, so nothing waits for one."""
+    with open(os.path.join(run_dir, file_name), encoding="utf-8", errors="replace") as out:
         return out.read().split("\n")[:-1]
 
 
 def run_once(test, air, run_dir, names, limit_s):
     """One run in a new run_dir. Returns the list of failures (texts); empty = it ran."""
-    take_away(run_dir)
     os.makedirs(run_dir)
+    open(os.path.join(run_dir, MADE), "x").close()
     failures, nodes = [], {}
     with open(os.path.join(run_dir, "air.err"), "wb") as err, open(os.path.join(run_dir, "air.out"), "wb") as out:
-        air_proc = subprocess.Popen(
-            [air, "--mesh", test["mesh"], "--dir", ".", "--clock", "sim", "--until", str(test["until"])],
-            cwd=run_dir, stdout=out, stderr=err)
+        air_proc = start([air, "--mesh", test["mesh"], "--dir", ".", "--clock", "sim", "--until", str(test["until"])],
+                         run_dir, stdout=out, stderr=err)
     try:
         # The air prints "air ready ..." when its sockets are there, or ends with an error.
         deadline = time.monotonic() + AIR_START_S
-        while not air_lines(run_dir) and air_proc.poll() is None and time.monotonic() < deadline:
+        while not said(run_dir) and air_proc.poll() is None and time.monotonic() < deadline:
             time.sleep(0.02)
-        if not "".join(air_lines(run_dir)[:1]).startswith("air ready"):
+        if not "".join(said(run_dir)[:1]).startswith("air ready"):
             air_proc.kill()  # ended already, or hangs without a word
             air_proc.wait()
-            with open(os.path.join(run_dir, "air.err"), encoding="utf-8", errors="replace") as said:
-                return [f"the air did not start: {said.read().strip() or 'it said nothing'}"]
+            return [f"the air did not start: {' '.join(said(run_dir, 'air.err')) or 'it said nothing'}"]
         node_names = sorted(f[:-len(".radio")] for f in os.listdir(run_dir) if f.endswith(".radio"))
         unknown = [n for n in list(test["args"]) + list(test["input"]) if n not in node_names]
         if unknown:
@@ -171,8 +177,7 @@ def run_once(test, air, run_dir, names, limit_s):
                     open(os.path.join(run_dir, name + ".out"), "wb") as out, \
                     open(os.path.join(run_dir, name + ".err"), "wb") as err:
                 try:
-                    nodes[name] = subprocess.Popen(command, cwd=os.path.join(run_dir, name),
-                                                   stdin=lines, stdout=out, stderr=err)
+                    nodes[name] = start(command, os.path.join(run_dir, name), stdin=lines, stdout=out, stderr=err)
                 except OSError as error:
                     return [f"node {name}: cannot start {command[0]}: {error.strerror}"]
         # Wait for the air; a node that ends while the air still runs ends the run at once.
@@ -185,7 +190,7 @@ def run_once(test, air, run_dir, names, limit_s):
                 ended = [name for name, proc in nodes.items() if proc.poll() is not None]
                 # The air prints "air done" before it closes a socket, so a node that ended
                 # without that line on the air's output did not end because the run was over.
-                if len(now := air_lines(run_dir)) > len(lines):
+                if len(now := said(run_dir)) > len(lines):
                     moved, lines = time.monotonic(), now
                 if ended and "air done" not in lines:
                     return [f"node {ended[0]} ended before the air (see {run_dir}/{ended[0]}.err)"]
@@ -193,22 +198,22 @@ def run_once(test, air, run_dir, names, limit_s):
                     return [f"the simulated clock stood still for {limit_s} real seconds"]
         if code != 0:
             failures.append(f"the air ended with exit code {code} (see {run_dir}/air.err)")
+        elif "air done" not in said(run_dir):
+            failures.append(f"the air ended without its line 'air done' (see {run_dir}/air.out)")
         return failures
     finally:
         air_proc.kill()  # does nothing when it has ended
         air_proc.wait()
         # A node may end by itself when the air is gone; one that goes on is ended here.
         deadline = time.monotonic() + NODE_END_S
-        for proc in nodes.values():
+        for name, proc in nodes.items():
             try:
-                proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+                code = proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+                if code != 69:  # 69 = the air's clock is gone (core/src/clock_client.cpp); into the list returned above
+                    failures.append(f"node {name} ended with exit code {code} (see {run_dir}/{name}.err)")
             except subprocess.TimeoutExpired:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=NODE_END_S)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
+                proc.kill()
+                proc.wait()
 
 
 def check_expectations(test, run_dir):
@@ -230,24 +235,20 @@ def check_expectations(test, run_dir):
 
 def nodes_on_the_network(run_dir):
     """Names of the nodes whose X.err holds the line NETWORK_ON."""
-    names = []
-    for file_name in sorted(f for f in os.listdir(run_dir) if f.endswith(".err")):
-        with open(os.path.join(run_dir, file_name), encoding="utf-8", errors="replace") as handle:
-            if any(line.rstrip("\n") == NETWORK_ON for line in handle):
-                names.append(file_name[:-len(".err")])
-    return names
+    return [file_name[:-len(".err")] for file_name in sorted(os.listdir(run_dir))
+            if file_name.endswith(".err") and NETWORK_ON in said(run_dir, file_name)]
 
 
 def first_difference(first_dir, second_dir):
     """Text naming the first line that differs in air.log or a node's output, or None."""
-    names = ["air.log"] + sorted(f for f in os.listdir(first_dir)
+    names = ["air.log"] + sorted(f for f in {*os.listdir(first_dir), *os.listdir(second_dir)}
                                   if f.endswith((".out", ".err")) and not f.startswith("air."))
     for name in names:
         try:
             with open(os.path.join(first_dir, name), "rb") as a, open(os.path.join(second_dir, name), "rb") as b:
                 lines_a, lines_b = a.read().split(b"\n"), b.read().split(b"\n")
         except OSError:
-            return f"{name}: missing in the second run"
+            return f"{name}: missing in one of the runs"
         if lines_a != lines_b:
             number = next((i for i, (x, y) in enumerate(zip(lines_a, lines_b)) if x != y),
                           min(len(lines_a), len(lines_b)))
@@ -285,8 +286,7 @@ def main():
     os.makedirs(base, exist_ok=True)
     lock(base, "another run uses this --dir")
     run_dir, first_dir = os.path.join(base, "run"), os.path.join(base, "first")
-    if args.replay:
-        take_away(first_dir)
+    take_away([run_dir, first_dir] if args.replay else [run_dir])
     bad = 0
     for attempt in range(2 if args.replay else 1):
         if attempt == 1:
