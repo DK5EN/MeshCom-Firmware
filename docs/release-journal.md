@@ -1,9 +1,63 @@
 # Release Journal: MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261226`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
+Firmware `4.41a`, `FLASH_VERSION 20261227`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
 Ältere Einträge bis `v4.41a.12.20` stehen im Archivzweig
 [`fork-dev`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-journal.md).
 Das `release.md` im Wurzelverzeichnis gehört upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.27 (Sonntag, 2026-12-27)
+
+Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.27`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`) aus `2027-dev`. Basis ist das offizielle `v4.41a.12.24` plus `upstream/dev` bis `dbd8d0656` mit unserem PR #1460. Ablauf ohne Update am 2027-03-27.
+
+**Neu gegenüber `v4.41a.12.26`: Auto Update findet auf Boards ohne PSRAM wieder neue Versionen, und der EoRa-S3-400TB erkennt den Oszillator seines Funkmoduls.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+### Vor dem Update beachten
+
+- **`tls -9984` auf der Info-Seite (AU-CA-01):** Betroffene Knoten brauchen dieses Update einmal von Hand, mit dem Web-Flasher oder über „Reboot into OTA Updater“.
+- **EoRa-S3-400TB (EORA-TX-01):** Nach dem Update Senden und Empfang prüfen. `--radioosc tcxo` stellt bis zum nächsten Neustart den alten Modus ein, dauerhaft hilft `v4.41a.12.26`.
+- **INA226:** Wer `--ina226 off` gesetzt hatte, setzt den Befehl einmal neu.
+
+### Auto Update
+
+- **Neues Zertifikat von GitHub (AU-CA-01):** `api.github.com` wechselte am 2026-12-26 von Sectigo zu Let's Encrypt. Beide Wurzeln gelten jetzt schon im ersten Versuch.
+
+### Funk und Nachrichten
+
+- **EoRa-S3-400TB erkennt Quarz oder TCXO bei jedem Start (EORA-TX-01).** Neue Log-Zeilen `radio.osc`, neuer Befehl `--radioosc`. Ob der falsche Modus die beschädigten Pakete von IW1QNQ-11 verursacht, ist nicht bewiesen. Hintergrund: [rca-eora-tx-01-20261226.md](rca-eora-tx-01-20261226.md).
+- **Lange Texte von einem Postfach-Knoten erscheinen wieder als ein Text (LT-STORE-01),** im Web und auf dem T-Deck, auch mit älteren Postfach-Knoten.
+- **Ein Gateway sendet die Wiederholung eines Server-Postfachs auf LoRa,** auch wenn die Nachricht vom eigenen Rufzeichen stammt.
+- **Zweite Aussendung:** Aus der Zustellung eines Postfach-Knotens wird kein Weg mehr gelernt (MC5-ROUTE-02).
+- **`--stor` entfällt.** Der Server hat die Ankündigung nie ausgewertet. Das Feld `node_stor` bleibt ohne Funktion in den Einstellungen.
+
+### Gateway und Nachbarschaft
+
+- **Eigene Telemetrie geht über LoRa, solange der Server schweigt (GW-TELE-01).**
+- **Server in den Niederlanden:** Die Einstellung für das Internet hat jetzt Adressen (#1459).
+- **Ein abgelaufener Nachbarschaftsbericht bleibt nach 45 Tagen Laufzeit abgelaufen (NBR-WRAP-01).**
+- **Die eigene Zeile der Nachbarschaftsseite folgt den Einstellungen (NBR-OWNROW-01).**
+- **Zurückgehalten:** Der Upload empfangener Nachbarschaftsberichte (`HN`) zum Server ist gebaut, aber ausgeschaltet (`HN_UPLOAD` 0, DEF-HN). Es fehlen der Test am Prüfstand und neue Server.
+
+### Anzeige, Boards und Schnittstellen
+
+- **`--rotate` dreht das OLED** auf T-Beam, T-Beam SX1262 und SX1268, T-Beam Supreme und T3-S3 (#1458, #1461). Auf diesen Boards läuft der Bus zum Display jetzt mit 100 statt 400 kHz.
+- **T-Deck:** gespeicherte Positionen überstehen ein unvollständiges Laden (TD-POSDAT-01), das Symbolmenü zeigt „Car“ (TD-SYM-01).
+- **`--ina226 off` übersteht einen Neustart (INA226-01).**
+- **EXTUDP rundet Positionen auf 4 Nachkommastellen (EXTUDP-ROUND-01).**
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Heltec V3: Die Update-Prüfung schlägt mit der alten Firmware fehl und findet mit der neuen das Release (2026-12-26).
+- Heltec V3 und T-Deck Plus: kein falscher Weg nach der Zustellung durch einen Postfach-Knoten (2026-12-25).
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Die Oszillator-Erkennung auf einem EoRa-S3-400TB.
+- `--rotate` auf den OLED-Boards.
+- Der freie Speicher im Leerlauf auf dem T-Beam, für dieses Release ausgelassen.
+- Die Adressen des niederländischen Servers von einem Anschluss ohne HAMNET.
+- Alle Boards, die nicht auf unserer Bank liegen, und der Stromverbrauch.
 
 ---
 

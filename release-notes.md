@@ -3,11 +3,26 @@
 
 ## What this release is
 
-**`v4.41a.12.26` brings back 20 dBm on T-Beam and T-LoRa V2.1, lets a phone carry the traffic of a gateway without its own network, and shows on the OLED what happened to your message.** If you come from `v4.41a.12.25`, nothing needs to be done.
+**`v4.41a.12.27` makes Auto Update find new releases again on boards without PSRAM, and detects the radio oscillator on the EoRa-S3-400TB.** Affected boards need this update once by hand.
 
 Your configuration survives the update.
 
 ### Action needed
+
+> [!WARNING]
+> **"No connection to GitHub [tls -9984]" on the info page: update once by hand** (AU-CA-01).
+>
+> - It affects ESP32 boards without PSRAM, for example the Heltec V3. Every release up to `v4.41a.12.26` has the fault, also the official `v4.41a.12.24`.
+> - Use the web flasher or "Reboot into OTA Updater". A restart does not help. Later updates come over Auto Update again.
+
+> [!WARNING]
+> **EoRa-S3-400TB: the radio may start in a different mode, not tested on this board** (EORA-TX-01).
+>
+> - Check after the update that the node sends and receives. `--radioosc` shows what was detected.
+> - Problems: `--radioosc tcxo` brings back the old mode until the next restart. For good: flash `v4.41a.12.26`.
+
+> [!NOTE]
+> **You had switched off an INA226 with `--ina226 off`?** Send the command once more after the update. From now on it survives a restart (INA226-01).
 
 **Only if you come from a version before `v4.41a.12.25`:**
 
@@ -30,21 +45,60 @@ Your configuration survives the update.
 > **Log lines have a new format since `v4.41a.12.25`** (LOG-FORMAT-01). If you read logs with your own tools, adapt them. MCProxy reads old and new lines since `v2.2.4`. Background: [`docs/log-format.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/log-format.md).
 
 > [!NOTE]
-> **Fork firmware expires 90 days after it was built** (IDEE-08). This release was built on 2026-12-25: without an update the node stops LoRa transmission and reception on 2027-03-25. Updating still works after that.
+> **Fork firmware expires 90 days after it was built** (IDEE-08). This release was built on 2026-12-27: without an update the node stops LoRa transmission and reception on 2027-03-27. Updating still works after that.
 
 ### Key facts
 
-- **Base:** the official `v4.41a.12.24` as rebuilt on 2026-12-25. It already contains the changes listed under "New in" below; this fork adds the second transmission, the `dev` update channel and the 90-day limit. The images are not byte-identical to the official ones.
-- **Official `v4.41a.12.24` installed earlier?** That release was rebuilt under the same name on 2026-12-25. An older copy lacks some or all of these changes.
+- **Base:** the official `v4.41a.12.24` as rebuilt on 2026-12-25, plus the changes that the ICSSW team merged up to 2026-12-27 and has not released yet. This fork adds the second transmission, the `dev` update channel, the 90-day limit and the items marked (fork) below. The images are not byte-identical to the official ones.
 - **Test release:** if your node has to be reliable, for example at a remote site, use the official release.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.26` and `FLASH_VERSION 20261226`; `--id` ends in `:v4.41a.12.26`.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.27` and `FLASH_VERSION 20261227`; `--id` ends in `:v4.41a.12.27`.
 - **Second transmission:** as in `v4.41a.12.21`, every transmission is followed by a short one that other firmware ignores. The T-ETH Elite does not send it.
 - **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept.
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
 - **Assets (75):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and nine support files.
 
-## New in `v4.41a.12.26`
+## New in `v4.41a.12.27`
+
+**Auto Update**
+
+- **The update check accepts GitHub's new certificate** (AU-CA-01).
+  - Cause: `api.github.com` changed its certificate issuer on 2026-12-26. Boards without PSRAM could not recover from the failed first try.
+  - Now: both issuers are accepted in the first try.
+
+**Radio**
+
+- **EoRa-S3-400TB: the node finds out at every start whether its radio module has a plain crystal or a temperature-compensated oscillator (TCXO)** (EORA-TX-01, fork).
+  - Cause: the radio always started in TCXO mode, but Ebyte lists a crystal module for this board. One owner reports that the packets of the node arrive damaged. It is not proven that the mode is the cause.
+  - Now: the node tries both modes, picks one and logs the reason. `--radioosc xtal|tcxo|tcxo22|auto` switches until the next restart.
+  - Background: [`docs/rca-eora-tx-01-20261226.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/rca-eora-tx-01-20261226.md).
+
+**Messages**
+
+- **Long texts from a store node show as one text again** on the web page and the T-Deck (LT-STORE-01, fork). Before, the parts stood alone with "[part n missing]".
+- **A gateway sends a personal message that the server repeats on LoRa,** also when the message came from the gateway's own operator (fork).
+- **`--stor` is removed** (fork). The server never used the announcement of mailbox calls. The store node (`--store`) is unchanged.
+- **The second transmission learns no wrong path** from a message that a store node delivered (MC5-ROUTE-02, fork).
+
+**Gateway and neighbours**
+
+- **Own telemetry goes out over LoRa while the server is silent** (GW-TELE-01).
+- **Dutch server:** the Internet setting now has addresses; before, that entry was empty (#1459).
+- **An expired neighbour report stays expired** after 45 days of uptime (NBR-WRAP-01).
+- **The own row on the neighbour page follows the settings** (NBR-OWNROW-01).
+
+**Display and boards**
+
+- **`--rotate 0/90/180/270` turns the OLED** on the T-Beam Supreme, the other T-Beams except the 1W, and the T3-S3 (#1458, #1461). Not checked on a device.
+- **T-Deck:** saved positions are kept after an incomplete load (TD-POSDAT-01), and the symbol menu shows "Car" again (TD-SYM-01).
+- **`--ina226 off` survives a restart** (INA226-01).
+
+**External UDP**
+
+- **Positions are rounded to 4 decimals** instead of cut, which moved them by up to 11 m (EXTUDP-ROUND-01).
+
+<details>
+<summary><b>New in <code>v4.41a.12.26</code></b>: 20 dBm on T-Beam and T-LoRa V2.1, gateway through a phone, message state on the OLED</summary>
 
 **Radio**
 
@@ -82,6 +136,8 @@ Your configuration survives the update.
 **Size**
 
 - **ESP32 images are about 28 KB smaller and leave 6 KB more memory free.** T-Beam SX1262 and SX1268 have more room for Auto Update again.
+
+</details>
 
 <details>
 <summary><b>New in <code>v4.41a.12.25</code></b>: power saving, refused wrong input, many fixes</summary>
@@ -212,19 +268,25 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 ## What changes on the air
 
 - **Track mode:** more airtime, one additional position in the mesh at least every 5 minutes.
-- **Gateway whose server is silent:** relays like any other node, up to about 32 % more relayed frames (calculated from four days of logs).
-- **SX127x boards:** nodes on the default send with 20 dBm again, 3 dB more than with `v4.41a.12.25`.
+- **Gateway whose server is silent:** sends its own telemetry over LoRa. It also relays like any other node, up to about 32 % more relayed frames (calculated from four days of logs).
+- **EoRa-S3-400TB:** the carrier frequency can shift slightly if the oscillator mode changes.
 - The MeshCom frames are unchanged.
+- **Coming from `v4.41a.12.25`:** SX127x boards on the default send with 20 dBm again, 3 dB more.
 
 ## Supported hardware
 
-- **Bench-tested for the new features:** Heltec V3, T-Beam and RAK4631 (2026-12-25). T-Deck Plus and in parts T-LoRa V2.1 ran `v4.41a.12.25` (2026-12-24).
+- **Bench-tested in parts for this release:** Heltec V3 and T-Deck Plus, see below. The full set ran with `v4.41a.12.26` and `v4.41a.12.25` (2026-12-24, 2026-12-25).
+- **Not on any bench:** the oscillator detection of the EoRa-S3-400TB.
 - **Built and shipped, not on our bench for this release:** every other board, among them T-Deck Pro, T5 e-paper, Heltec V4, Wireless Stick V3, Wireless Paper, the E22 boards, T-ETH Elite, T114 and T-Echo.
 
 ## Verification for this release
 
-- **Host tests:** 6,475 cases, all passed, plus 5,546 tool tests.
-- **Bench, new in this release (2026-12-25):**
+- **Host tests:** 6,511 cases, all passed, plus 5,525 tool tests.
+- **Build:** all 35 release boards, with the size and memory checks of our build server.
+- **Bench, new in this release:**
+  - **Update check:** on a Heltec V3 the old firmware fails, also after a restart, and the new one finds the release (2026-12-26).
+  - **Store node delivery and the second transmission:** Heltec V3 to T-Deck Plus, no wrong path any more (2026-12-25).
+- **Bench, with `v4.41a.12.26` (2026-12-25):**
   - **Transmit power:** T-Beam at 2, 17 and 20 dBm.
   - **`--getset`:** over Bluetooth on a Heltec V3.
   - **Update over the home network with the new update mode:** Heltec V3 37 s, T-Beam 43 s. The update page opens on an iPhone.
@@ -237,8 +299,10 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 ### Still pending
 
+- **Oscillator detection on a real EoRa-S3-400TB:** open, we look for feedback from owners of this board.
+- **Free memory at idle:** our check on the T-Beam was skipped for this release.
 - **Power consumption:** no current has been measured on any board.
-- **Auto Update from `v4.41a.12.25` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
+- **Auto Update from `v4.41a.12.26` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
 - **Update mode:** upload from a phone with the new version, and Android.
 - **Phone gateway:** waits for the app.
 
@@ -252,12 +316,16 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 **Not on the bench**
 
+- **EoRa-S3-400TB:** the detection relies on how the radio chip behaves without a powered oscillator. That is confirmed on another Ebyte module, not on this one.
+- **`--rotate` on the OLED boards.** These boards now also write to the display more slowly, 100 instead of 400 kHz.
+- **The Internet addresses of the Dutch server:** whether they answer from a line without HAMNET.
 - **Light sleep** on Wireless Stick V3, Wireless Paper, E22, T-LoRa V2.1 and the T-Beams with SX126x.
 - **The amplifier pins of the Heltec V4.3.**
 - **All changes on T-Deck Pro and T5 e-paper.**
 
 **Open defects**
 
+- **EoRa-S3-400TB:** the packets of one node arrive damaged, cause not proven (EORA-TX-01).
 - **T-ETH Elite:** the LoRa chip is not found according to a report (P-0469); one possible cause is removed, untested. External UDP does not start there without WiFi (ETH-EXTUDP-01).
 - **Expired firmware:** phone app, T-Deck, console and external UDP do not say that nothing goes out over LoRa (EXPIRY-SEND-01).
 - **The T-Deck gets slow** while its web pages are used (TDECK-LAG-01).
@@ -268,7 +336,7 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 - **Classic ESP32 boards are close to the Auto Update size limit** (T-Beam, T-Beam SX1262 and SX1268, E22_XML).
 - **Going back to an official build** removes the fork fixes, the second transmission and the 90-day limit. Flash it by hand.
 
-Everything else is the official `v4.41a.12.24`: its open points are in the [issue list](https://github.com/icssw-org/MeshCom-Firmware/issues) there.
+For everything else: the open points of the official firmware are in its [issue list](https://github.com/icssw-org/MeshCom-Firmware/issues).
 
 ## Installing
 
@@ -279,8 +347,10 @@ Everything else is the official `v4.41a.12.24`: its open points are in the [issu
 
 ## Upstream
 
-- **In the official `v4.41a.12.24`:** 103 pull requests of this fork. The last two are [#1453](https://github.com/icssw-org/MeshCom-Firmware/pull/1453) with the work of `v4.41a.12.25` and [#1454](https://github.com/icssw-org/MeshCom-Firmware/pull/1454) with the changes of this release.
-- **Open:** nothing.
+- **In the official `v4.41a.12.24`:** 103 pull requests of this fork. The last two are [#1453](https://github.com/icssw-org/MeshCom-Firmware/pull/1453) with the work of `v4.41a.12.25` and [#1454](https://github.com/icssw-org/MeshCom-Firmware/pull/1454) with the work of `v4.41a.12.26`.
+- **Merged, not in an official release yet:** [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and seven small fixes of this release.
+- **Not submitted yet:** the items marked (fork) under "New in".
+- **Open pull requests:** none. All of them: [history of our pull requests](https://dk5en.github.io/MeshCom-Firmware/pr-history.html) (German).
 - **Fork-only by design:** the second transmission, the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`), the 90-day limit tied to it, and the INSTRUMENT bench diagnostics (not in release images).
 
 ## Earlier fork releases
