@@ -383,7 +383,7 @@ std::string got_at_c(const char* loss_b) {
     std::string got;
     for (int i = 0; i < 200; ++i) {
         const int before = w.got.count(2);
-        w.send("A", i * 1000000ULL);
+        TEST_ASSERT_TRUE(w.send("A", i * 1000000ULL));
         w.run();
         got += w.got.count(2) > before ? '1' : '0';
     }
