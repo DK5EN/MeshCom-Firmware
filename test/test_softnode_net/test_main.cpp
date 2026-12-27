@@ -168,6 +168,20 @@ int getaddrinfo(const char *name, const char *service, const addrinfo *hints, ad
     return real(name, service, hints, found);
 }
 
+// The checks' own pthread_create(): with g_no_thread the PC has no thread left.
+static bool g_no_thread = false;
+int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*run)(void *), void *arg) {
+    static const auto real = (decltype(&pthread_create))dlsym(RTLD_NEXT, "pthread_create");
+    return g_no_thread ? EAGAIN : real(thread, attr, run, arg);
+}
+
+static void test_without_a_thread_a_name_is_not_found_and_the_next_lookup_tries_again() {
+    g_no_thread = true;
+    TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup("next.test"));
+    g_no_thread = false;
+    TEST_ASSERT_EQUAL_HEX32(inet_addr("192.0.2.2"), net_node_lookup("next.test"));
+}
+
 static void test_an_answer_that_comes_late_is_given_to_no_other_name() {
     TEST_ASSERT_EQUAL(0, pipe(s_late));
     TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup("late.test"));  // after 3 s
@@ -212,6 +226,7 @@ int main() {
     RUN_TEST(test_the_network_is_on_and_a_socket_is_an_internet_socket);
     RUN_TEST(test_a_read_of_no_bytes_tells_an_open_connection_from_a_closed_one);
     RUN_TEST(test_a_name_is_looked_up_and_an_unknown_one_gives_nothing);
+    RUN_TEST(test_without_a_thread_a_name_is_not_found_and_the_next_lookup_tries_again);
     RUN_TEST(test_an_answer_that_comes_late_is_given_to_no_other_name);
     RUN_TEST(test_the_lwip_names_give_the_same_answers);
     int failed = UNITY_END();
