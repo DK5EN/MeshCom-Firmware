@@ -64,7 +64,7 @@ void set_pair(const std::string &pair, bool overwrite) {
 // After a failed open(): nothing has this name. A link whose file is gone is there and cannot be read.
 bool absent(const std::string &path) {
     struct stat st;
-    return errno == ENOENT && lstat(path.c_str(), &st) != 0;
+    return errno == ENOENT && lstat(path.c_str(), &st) != 0 && errno == ENOENT;
 }
 }  // namespace
 
