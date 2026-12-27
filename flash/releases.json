@@ -1,9 +1,9 @@
 {
   "releases": [
     {
-      "version": "v4.41a.12.26",
-      "date": "2026-12-25",
-      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.26",
+      "version": "v4.41a.12.27",
+      "date": "2026-12-27",
+      "notes": "https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.27",
       "boards": [
         {
           "env": "E22-DevKitC",
