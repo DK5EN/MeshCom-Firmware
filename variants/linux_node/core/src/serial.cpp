@@ -21,7 +21,7 @@ static bool raw_line(int fd, unsigned long baud) {
         {4800, B4800}, {9600, B9600}, {19200, B19200}, {38400, B38400},
         {57600, B57600}, {115200, B115200}, {230400, B230400}, {460800, B460800}};
     termios line;
-    if (tcgetattr(fd, &line) != 0) return true;  // not a terminal: a file, a fifo
+    if (tcgetattr(fd, &line) != 0) return errno == ENOTTY;  // not a terminal: a file, a fifo
     cfmakeraw(&line);
     bool known = false;
     for (const auto &s : speeds)
