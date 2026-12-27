@@ -37,7 +37,7 @@ uint16_t net_node_port(uint16_t port);
 int net_node_off(void);
 // IPv4 address of a host name through the PC's resolver, network byte order; 0 = not found.
 // While it waits the whole node waits, as the board's main loop does, for 3 s at most. A lookup that takes
-// longer goes on beside the node, and until it ends every other name is "not found" at once.
+// longer goes on beside the node, and until it ends every name is "not found" at once.
 uint32_t net_node_lookup(const char *host);
 #ifdef __cplusplus
 }
