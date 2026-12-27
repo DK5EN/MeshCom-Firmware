@@ -8,7 +8,6 @@
 
 namespace {
 const uint32_t kFreeHeap = 8u * 1024 * 1024;  // fixed: MeshCom's low-memory guards never trip on a PC
-uint64_t g_sleep_timer_us = 0;
 
 size_t heap_or_none(uint32_t caps) { return (caps & MALLOC_CAP_SPIRAM) ? 0 : kFreeHeap; }
 }
@@ -54,14 +53,7 @@ void heap_caps_get_info(multi_heap_info_t *info, uint32_t caps) {
     info->total_free_bytes = info->largest_free_block = info->minimum_free_bytes = heap_or_none(caps);
 }
 
-esp_err_t esp_sleep_enable_timer_wakeup(uint64_t time_in_us) { g_sleep_timer_us = time_in_us; return ESP_OK; }
-esp_err_t esp_light_sleep_start(void) { port_sleep_us(g_sleep_timer_us); return ESP_OK; }
-void esp_deep_sleep_start(void) {
-    if (g_sleep_timer_us == 0) exit(0);
-    port_sleep_us(g_sleep_timer_us);
-    port_restart();
-    __builtin_unreachable();
-}
+void esp_deep_sleep_start(void) { exit(0); }
 
 const char *esp_err_to_name(esp_err_t code) { return code == ESP_OK ? "ESP_OK" : "ESP_FAIL"; }
 

@@ -33,8 +33,8 @@ MeshCom that uses one more name fails the build with that name; the answer is on
   not moved ahead while a task of higher priority waits for it.
 - With the simulated clock, time moves when all tasks wait, and 1 us per clock reading; a `loop()` pass costs
   `loop_step_us` (1000). Cost: none for a user (`--clock=real` is the PC's clock).
-- Deep sleep: the node waits for the timer and starts again; without a timer it ends (exit 0). Light sleep:
-  a plain wait. Wake-up by a pin does not exist.
+- Deep sleep (`--deepsleep`) ends the node (exit 0): wake-up by a pin does not exist. Light sleep and wake-up by
+  a timer are not there: MeshCom uses them only on boards with a battery guard or a sleeping relay.
 - `millis()` has 32 bits as on the board, but the firmware keeps such values in `unsigned long`, 64 bits
   here. So one hour before `millis()` would start again at 0 (after 49.7 days) the node writes
   `node: restart before the 32-bit clock wrap` and restarts through the firmware's own restart. Cost: a
