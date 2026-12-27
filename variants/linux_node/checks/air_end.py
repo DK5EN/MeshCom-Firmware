@@ -66,17 +66,20 @@ class End(softnode.Case):
 
     def test_a_frame_due_before_the_end_arrives_however_late_the_air_wakes_up(self):
         started = time.monotonic()
-        air = self.start_air("node A\nnode B\nlink A B delay=4000\n", "--until", "8000")
-        a, _ = self.radio("A"), self.radio("B")
+        air = self.start_air("node A\nnode B\nlink A > B delay=4000\nlink B > A delay=8000\n", "--until", "8000")
+        a, b = self.radio("A"), self.radio("B")
         self.seen("air/air.log", " UP B ", 5)
-        a.tell(a.SEND, b"x" * 20, number=1)
-        self.seen("air/air.log", " TX A #1 ", 5)
+        for radio in (a, b):
+            radio.tell(radio.SEND, b"x" * 20, number=1)
+        self.seen("air/air.log", " TX B #", 5)
         air.send_signal(signal.SIGSTOP)  # the PC is busy or asleep from before the arrival to after the end
         self.assertNotIn(" RX B ", (self.work / "air/air.log").read_text(), "stopped too late to prove anything")
         time.sleep(max(0, started + 9 - time.monotonic()))
         air.send_signal(signal.SIGCONT)
         self.assertEqual(air.wait(10), 0)
-        self.assertIn(" RX B #1 from=A ", (self.work / "air/air.log").read_text())
+        log = (self.work / "air/air.log").read_text()
+        self.assertRegex(log, " RX B #[12] from=A ")
+        self.assertNotIn(" RX A ", log, "due after the end")
 
     def test_a_log_that_cannot_be_written_ends_a_run_without_an_end(self):
         air = self.start_air("node A\n", "--log", "/dev/full")
