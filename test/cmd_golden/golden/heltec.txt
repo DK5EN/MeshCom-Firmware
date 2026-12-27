@@ -62915,6 +62915,78 @@ phone B:
   out| commandAction [--ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| ptime: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
   phone| ptime: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+### --radioosc
+console A:
+  out| 
+  out| ...wrong command --radioosc
+console B:
+  out| START CHECK:ONE:<--radioosc>
+  out| 
+  out| ...wrong command --radioosc
+phone A:
+  phone| --wrong command --radioosc
+  out| 
+  out| ...wrong command --radioosc
+phone B:
+  out| START CHECK:ONE:<--radioosc>
+  out| commandAction [--radioosc] ble:1
+  phone| --wrong command --radioosc
+  out| 
+  out| ...wrong command --radioosc
+### --radioosc 1
+console A:
+  out| 
+  out| ...wrong command --radioosc 1
+console B:
+  out| START CHECK:ONE:<--radioosc 1>
+  out| 
+  out| ...wrong command --radioosc 1
+phone A:
+  phone| --wrong command --radioosc 1
+  out| 
+  out| ...wrong command --radioosc 1
+phone B:
+  out| START CHECK:ONE:<--radioosc 1>
+  out| commandAction [--radioosc 1] ble:1
+  phone| --wrong command --radioosc 1
+  out| 
+  out| ...wrong command --radioosc 1
+### --radioosc abc
+console A:
+  out| 
+  out| ...wrong command --radioosc abc
+console B:
+  out| START CHECK:ONE:<--radioosc abc>
+  out| 
+  out| ...wrong command --radioosc abc
+phone A:
+  phone| --wrong command --radioosc abc
+  out| 
+  out| ...wrong command --radioosc abc
+phone B:
+  out| START CHECK:ONE:<--radioosc abc>
+  out| commandAction [--radioosc abc] ble:1
+  phone| --wrong command --radioosc abc
+  out| 
+  out| ...wrong command --radioosc abc
+### --radiooscx
+console A:
+  out| 
+  out| ...wrong command --radiooscx
+console B:
+  out| START CHECK:ONE:<--radiooscx>
+  out| 
+  out| ...wrong command --radiooscx
+phone A:
+  phone| --wrong command --radiooscx
+  out| 
+  out| ...wrong command --radiooscx
+phone B:
+  out| START CHECK:ONE:<--radiooscx>
+  out| commandAction [--radiooscx] ble:1
+  phone| --wrong command --radiooscx
+  out| 
+  out| ...wrong command --radiooscx
 ### --reboot
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)

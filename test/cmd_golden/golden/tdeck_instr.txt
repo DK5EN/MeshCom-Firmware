@@ -14634,6 +14634,14 @@ as tdeck
 as tdeck
 ### --ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as tdeck
+### --radioosc
+as tdeck
+### --radioosc 1
+as tdeck
+### --radioosc abc
+as tdeck
+### --radiooscx
+as tdeck
 ### --reboot
 as tdeck
 ### --reboot 1

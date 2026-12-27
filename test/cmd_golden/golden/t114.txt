@@ -21043,6 +21043,14 @@ as rak4631
 as rak4631
 ### --ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as rak4631
+### --radioosc
+as rak4631
+### --radioosc 1
+as rak4631
+### --radioosc abc
+as rak4631
+### --radiooscx
+as rak4631
 ### --reboot
 console A:
   delay(3000)

@@ -130,6 +130,9 @@ radio.cad	D	bLORADEBUG	rc:int prof:int app:word attempt:int next_ms:int age_us:i
 radio.config	D	always	chip:word freq:float bw:float sf:int cr:int power:float preamble:int boost:int sync:word set_dbm:float out_dbm:float v:float mode:word	The settings of the radio chip.	-
 radio.config_fail	E	always	what:word value:word rc:int action:word why:word step:word	The radio chip refused a setting.	-
 radio.csma	D	bLORADEBUG	slot:int age:int stage:int hold:int est:int pen:int what:word is_ack:int	Waiting times before a transmission.	-
+radio.osc	I	always	what:word rc:int ver:word n:int mode:word mv:float err:int cal_us:int res:word by:word why:word	Which oscillator the radio module has, and how the radio was started (EoRa-S3-400TB).	-
+radio.osc_fail	E	always	what:word mode:word mv:float by:word why:word step:word rc:int	The oscillator detection found no working mode, or a step of it failed (EoRa-S3-400TB).	-
+radio.osc_tx	D	bLORADEBUG	mode:word mv:float len:int dbm:int err:int temp:float vbat:float	After a transmission: oscillator mode and the device errors since the last such line (EoRa-S3-400TB).	-
 radio.state	D	bLORADEBUG	from:word to:word why:word rc:int mode_before:word what:word listen:word text:text	The radio changed between receiving and sending.	-
 radio.util	D	bLORADEBUG	rx_ms:int tx_ms:int util:int onrx_max_ms:int warn:int limit_ms:int	How busy the radio channel is.	-
 relay.queue	D	bDisplayLog	msg:hex type:word hop:hex res:word prio:int slot:int src:word nomark:int	What happens with a heard packet that may be repeated; res: tx, or why not (loop, pathfull, toolong, gwcap, hop, ...); nomark=1 is written by the converter only.	core

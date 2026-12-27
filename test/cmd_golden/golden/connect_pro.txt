@@ -21403,6 +21403,14 @@ as heltec
 as heltec
 ### --ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as heltec
+### --radioosc
+as heltec
+### --radioosc 1
+as heltec
+### --radioosc abc
+as heltec
+### --radiooscx
+as heltec
 ### --reboot
 as heltec
 ### --reboot 1

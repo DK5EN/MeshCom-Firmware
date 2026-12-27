@@ -2363,6 +2363,10 @@
 --ptime DK5EN-90
 --ptime 192.168.68.1
 --ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+--radioosc
+--radioosc 1
+--radioosc abc
+--radiooscx
 --reboot
 --reboot 1
 --reboot abc

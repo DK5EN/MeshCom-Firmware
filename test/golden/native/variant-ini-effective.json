@@ -726,6 +726,7 @@
    "-DARDUINO_USB_CDC_ON_BOOT=1",
    "-D MONITOR_SPEED=115200",
    "-D BOARD_EORA_S3_400TB=\"eora_s3_400tb\"",
+   "-D RADIOLIB_LOW_LEVEL=1",
    "-I variants/EoRa-S3-400TB"
   ],
   "build_src_flags": [
@@ -7707,6 +7708,29 @@
   "test_build_src": "False",
   "test_filter": [
    "test_prod_lock"
+  ],
+  "test_framework": "unity"
+ },
+ "env:native_radio_osc": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-I src",
+   "-Wall",
+   "-Wextra"
+  ],
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py"
+  ],
+  "platform": "native",
+  "test_build_src": "False",
+  "test_filter": [
+   "test_radio_osc"
   ],
   "test_framework": "unity"
  },

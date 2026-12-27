@@ -106,6 +106,11 @@ radio.cad	res	busy busy_first false_positive free free_no_tx profile recheck sca
 radio.config_fail	what	boosted_gain bw cr crc current_limit dio2 extradio freq gain init power preamble sf spectrum sync tcxo
 radio.config_fail	why	config init invalid no_host out_of_band reapply set_failed unavailable unmappable
 radio.csma	what	aged noise
+radio.osc	res	busy fail ok
+radio.osc	what	chip init probe select set
+radio.osc	why	command xtal_fail xtal_ok
+radio.osc_fail	what	select set step
+radio.osc_fail	why	begin_fail both_fail no_chip
 radio.state	what	cad_abort_rx extradio irq mc5_listen receive
 radio.state	why	after_crc after_error after_read after_tx restart sf timeout
 relay.queue	res	aprs blocked cet full gwcap gwfilter hop0 loop nomesh pathfull ping self targeted toolong tx unconf

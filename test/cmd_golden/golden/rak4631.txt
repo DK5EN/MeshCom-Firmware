@@ -39162,6 +39162,42 @@ phone B:
   out| START CHECK:ONE:<--ptime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| ptime: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
   phone| ptime: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+### --radioosc
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--radioosc>
+  phone| --wrong command --radioosc
+  out| 
+  out| ...wrong command --radioosc
+### --radioosc 1
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--radioosc 1>
+  phone| --wrong command --radioosc 1
+  out| 
+  out| ...wrong command --radioosc 1
+### --radioosc abc
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--radioosc abc>
+  phone| --wrong command --radioosc abc
+  out| 
+  out| ...wrong command --radioosc abc
+### --radiooscx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--radiooscx>
+  phone| --wrong command --radiooscx
+  out| 
+  out| ...wrong command --radiooscx
 ### --reboot
 console A:
   applinkCloseEx(1001, "reboot", 15, NULL, NULL)
