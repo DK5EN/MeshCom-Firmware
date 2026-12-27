@@ -92,9 +92,11 @@ static void spinner(void *) {
     _exit(0);
 }
 
-static void taker_of_turns(void *) {
-    while (!scene_over()) port_yield();
-    _exit(0);
+// Two of them: 0 only when both had a turn.
+static bool g_had_turn[2];
+static void taker_of_turns(void *mine) {
+    for (*(bool *)mine = true; !scene_over();) port_yield();
+    _exit(g_had_turn[0] && g_had_turn[1] ? 0 : 1);
 }
 
 static std::string typed() {  // what the console gives now
@@ -328,8 +330,8 @@ static int scene(int argc, char **argv) {
     if (name == "shutdown") _exit(shutdown_scene());
     if (name == "spin") port_task_create(spinner, nullptr, "spinner", 2);
     if (name == "turns") {
-        port_task_create(taker_of_turns, nullptr, "other", 1);
-        taker_of_turns(nullptr);
+        port_task_create(taker_of_turns, &g_had_turn[1], "other", 1);
+        taker_of_turns(&g_had_turn[0]);
     }
     port_sleep_us((uint64_t)port_conf_int("for_s", 0) * 1000000);  // spin: the spinner never lets this end
     _exit(0);
