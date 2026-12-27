@@ -108,9 +108,9 @@ static std::string typed() {  // what the console gives now
 // times, then the microseconds the scene took: its sleeps and the 1 us of the reading that asks, so a
 // console that waits for a line's time has cost no simulated time. Without --at: "<ms>=<line>;" once,
 // the first whole line and the node time of its first byte; with --tell=<fd> it first looks once, must
-// find nothing, and writes one byte to <fd>. With --early=1 it prints (nothing) before Serial.begin().
+// find nothing, and writes one byte to <fd>. With --early=1 it prints a line end before Serial.begin().
 static int console_scene() {
-    if (port_conf_int("early", 0)) Serial.print("");
+    if (port_conf_int("early", 0)) Serial.print("\n");
     Serial.begin(115200);
     std::ofstream got(std::filesystem::path(port_dir()) / "got");
     std::string at = port_conf("at", "");
@@ -167,8 +167,8 @@ static int clock_scene() {
     return 0;
 }
 
-// Writes into <folder>/got the node times of three readings. With --wrote=1 the radio part has written to
-// its socket before the first one.
+// Writes into <folder>/got the node times of three readings. With --wrote=1 the clock is told before the
+// first one what the radio part tells it after a write to its socket; nothing is written here.
 static int readings_scene() {
     if (port_conf_int("wrote", 0)) port_clock_radio_wrote();
     std::ofstream got(std::filesystem::path(port_dir()) / "got");
