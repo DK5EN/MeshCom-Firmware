@@ -778,7 +778,7 @@ Erreicht die Nachricht B über Gateway G1, Server und Gateway G2, besteht der We
 - **Stand 25.12.2026:** Der HN-Bericht ist als Typ 3 im Format. Wege aus der Nachbartabelle zu rechnen ist nicht gebaut; Wege kommen nur aus Nachrichten und Quittungen (`src/mc5_route.cpp`).
 - **Nutzen nicht gerechnet:** Wie viele persönliche Nachrichten an Ziele im Nahbereich gehen, ist nicht ausgewertet. Der Mitschnitt hat Absender und Ziel und lässt sich darauf auswerten (Abschnitt 8).
 - **Schwellen:** SNR-Reserve und Höchstalter in Schritt 3 sind Vorschläge, nicht gemessen.
-- **Server:** Seit 2026-12-26 lädt ein Gateway mit Serververbindung empfangene HN unverändert hoch, damit die Karte zeigt, wen eine Station hört. Der Server braucht das für diese Wegquelle nicht. Käme ein HN vom Server, verwirft es das Gateway.
+- **Server:** Ein Gateway mit Serververbindung kann empfangene HN unverändert hochladen, damit die Karte zeigt, wen eine Station hört. Der Upload ist gebaut, aber zurückgehalten (`HN_UPLOAD` 0). Der Server braucht das für diese Wegquelle nicht. Käme ein HN vom Server, verwirft es das Gateway.
 
 ### 4.11 Auslastung der Knoten an Server und Karte melden
 

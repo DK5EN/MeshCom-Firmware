@@ -239,8 +239,8 @@ als eigener Frame entstand:
   eine HN-Meldung gesendet.
 
 Der eigene Frame umgeht alle drei Punkte: eigener Typ mit fester Ziel-Kennung `HN`, `max_hop 0`
-(nie relayt, nur der direkte Hoererkreis empfaengt ihn; ein Gateway darunter laedt ihn seit 2026-12-26
-unveraendert zum Server hoch, `src/hn_upload.h`), fester Takt ausserhalb der
+(nie relayt, nur der direkte Hoererkreis empfaengt ihn; ein Gateway darunter kann ihn
+unveraendert zum Server hochladen, `src/hn_upload.h`; zurueckgehalten mit `HN_UPLOAD` 0), fester Takt ausserhalb der
 Trickle-Unterdrueckung.
 
 ### Frame
