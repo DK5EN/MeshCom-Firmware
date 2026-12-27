@@ -8,6 +8,9 @@ struct PortNvsSpace;   // one namespace, shared by every Preferences object that
 
 class Preferences {
   public:
+    Preferences() = default;
+    Preferences(const Preferences &) = delete;   // a copy would close the namespace of the object it came from
+    Preferences &operator=(const Preferences &) = delete;
     ~Preferences() { end(); }
     // readOnly on a namespace that does not exist yet fails, as on the board.
     bool begin(const char *name, bool readOnly = false, const char *partition_label = nullptr);

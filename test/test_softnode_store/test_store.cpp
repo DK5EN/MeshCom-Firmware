@@ -30,6 +30,9 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+static_assert(!std::is_copy_constructible_v<Preferences> && !std::is_copy_assignable_v<Preferences>,
+              "a copy would close the namespace of the object it came from");
+
 // ---- files ---------------------------------------------------------------------------------------
 static std::string g_work;   // scratch of this run in the system's temporary folder (TMPDIR), made new for each check
 static std::string g_shm;    // scratch in memory, made by the one check that needs it
