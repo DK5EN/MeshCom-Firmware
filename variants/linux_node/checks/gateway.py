@@ -170,6 +170,7 @@ class Gateway(softnode.Case):
         beside = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.addCleanup(beside.close)
         beside.bind((s, 1799))
+        servers.radio.clear()  # what comes from here on is of a connection after the node's own restart
         until(self, lambda: beside.sendto(TELE, (a, 1799)) and self.wait_line("A.out", "[EXT] tele accepted", 1),
               30, "A did not take the weather values")
         self.say(nodes["A"], "A", "--sendaprswx")
@@ -177,7 +178,7 @@ class Gateway(softnode.Case):
               and re.search(rb"XX1AAA-13>APRS\S*t071h55\r\n", servers.aprs), 30,  # TELE: 21.5 C are 71 F, 55 %
               "the APRS-IS stand-in did not get A's login and a whole report with the values sent")
         self.assertNotIn(b"user ", servers.radio, "the APRS-IS login went to the radio's listener")
-        self.assertTrue(servers.radio.startswith(b"XR"), "control: A never reached its radio listener")
+        until(self, lambda: b"XR" in servers.radio, 30, "A does not come to its radio beside APRS-IS")
 
     @unittest.skipUnless(softnode.FULL, "takes about half a minute: in the full set only")
     def test_gateway_passes_on_between_radio_and_server(self):
