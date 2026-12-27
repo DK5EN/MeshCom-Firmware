@@ -49,6 +49,9 @@ class Radio:
 
 
 class End(softnode.Case):
+    def stands(self, air):
+        self.assertTrue(os.WIFSTOPPED(os.waitpid(air.pid, os.WUNTRACED)[1]), "the air ended")
+
     def start_air(self, mesh, *options):
         """The air on the PC's clock in self.work/air; back when it is ready."""
         (self.work / "air").mkdir(exist_ok=True)
@@ -75,7 +78,7 @@ class End(softnode.Case):
         for name in "AB":
             self.seen("air/air.log", f" TX {name} #", 5)
         air.send_signal(signal.SIGSTOP)  # the PC is busy or asleep from before the arrival to after the end
-        os.waitpid(air.pid, os.WUNTRACED)  # back when it stands
+        self.stands(air)
         self.assertNotIn(" RX B ", (self.work / "air/air.log").read_text(), "stopped too late to prove anything")
         time.sleep(max(0, started + 9 - time.monotonic()))
         c.tell(c.SEND, b"late", number=1)
@@ -121,7 +124,10 @@ class End(softnode.Case):
                 done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
                 self.assertEqual((done.stderr, done.returncode), (f"air: cannot write {kind}/A.port: File exists\n", 2))
                 self.assertEqual(sorted(path.name for path in port.parent.iterdir()), ["A.port", "air.log"])
-                self.assertEqual(port.read_text() if port.exists() else None, None if kind == "dead-link" else text)
+                if kind != "file":
+                    self.assertEqual(os.readlink(port), str(target))
+                if kind != "dead-link":
+                    self.assertEqual(port.read_text(), text)
 
     def test_a_link_of_the_user_to_another_socket_stays(self):
         (self.work / "air").mkdir()
@@ -133,7 +139,7 @@ class End(softnode.Case):
             done = subprocess.run(call, capture_output=True, text=True, timeout=60, check=False)
         self.assertEqual((done.stderr, done.returncode),
                          ("air: cannot make the socket air/A.radio: Address already in use\n", 2))
-        self.assertTrue((self.work / "air/A.radio").is_symlink())
+        self.assertEqual(os.readlink(self.work / "air/A.radio"), "../other")
 
     def test_a_socket_that_a_killed_air_left_is_taken_over_and_removed_at_the_end(self):
         self.start_air("node A\n").kill()
