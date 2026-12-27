@@ -92,6 +92,7 @@ void port_init(int argc, char **argv) {
     FILE *f = fopen((g_dir + "/node.conf").c_str(), "r");
     char line[1024];
     while (f && fgets(line, sizeof line, f)) {
+        if (!strchr(line, '\n') && !feof(f)) usage("a line of node.conf is too long");  // its rest is no line
         std::string s(line);
         s.erase(s.find_last_not_of(" \t\r\n") + 1);
         if (!s.empty() && s[0] != '#') set_pair(s, false);

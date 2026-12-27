@@ -749,6 +749,15 @@ static void test_a_line_of_node_conf_of_no_listed_name_ends_the_start_with_the_n
     assert_start_ends_naming("opt2", "--serial1=/dev/null", "unknown option: sead (");
 }
 
+// The rest of a long comment is no setting. Control: a long comment that fits, and a last line without its end.
+static void test_a_line_of_node_conf_that_is_too_long_ends_the_start() {
+    std::filesystem::create_directories(g_dir / "long");
+    std::ofstream(g_dir / "long/node.conf") << "#" << std::string(1022, 'x') << "serial1=/dev/null\n";
+    assert_start_ends_naming("long", "--seed=5", "a line of node.conf is too long");
+    std::ofstream(g_dir / "long/node.conf") << "#" << std::string(1021, 'x') << "\nserial1=/dev/null";
+    TEST_ASSERT_EQUAL(0, node("long", {"--scene=known"}));
+}
+
 static void test_listed_names_and_a_listed_name_with_a_number_start() {
     TEST_ASSERT_EQUAL(0, node("opt3", {"--scene=known", "--serial1=/dev/null", "--net_port_80=8080"}));
 }
@@ -843,6 +852,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_a_number_too_large_to_hold_ends_the_start);
     RUN_TEST(test_an_argument_of_no_listed_name_ends_the_start_with_the_name);
     RUN_TEST(test_a_line_of_node_conf_of_no_listed_name_ends_the_start_with_the_name);
+    RUN_TEST(test_a_line_of_node_conf_that_is_too_long_ends_the_start);
     RUN_TEST(test_listed_names_and_a_listed_name_with_a_number_start);
     RUN_TEST(test_a_name_with_a_number_needs_its_number_and_nothing_else);
     RUN_TEST(test_a_name_with_a_blank_or_a_number_sign_is_no_name);
