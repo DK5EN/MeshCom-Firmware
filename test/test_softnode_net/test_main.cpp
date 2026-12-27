@@ -5,7 +5,11 @@
 
 #include <arpa/inet.h>
 #include <cerrno>
+#include <chrono>
+#include <cstring>
+#include <dlfcn.h>
 #include <filesystem>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <string>
@@ -154,6 +158,29 @@ static void test_a_name_is_looked_up_and_an_unknown_one_gives_nothing() {
     TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup(NULL));
 }
 
+// The checks' own getaddrinfo(): "late.test" gets its answer when the check writes into s_late.
+static int s_late[2];
+int getaddrinfo(const char *name, const char *service, const addrinfo *hints, addrinfo **found) {
+    static const auto real = (decltype(&getaddrinfo))dlsym(RTLD_NEXT, "getaddrinfo");
+    char go;
+    if (!strcmp(name, "late.test")) name = read(s_late[0], &go, 1) == 1 ? "192.0.2.1" : "";
+    if (!strcmp(name, "next.test")) name = "192.0.2.2";
+    return real(name, service, hints, found);
+}
+
+static void test_an_answer_that_comes_late_is_given_to_no_other_name() {
+    TEST_ASSERT_EQUAL(0, pipe(s_late));
+    TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup("late.test"));  // after 3 s
+    TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup("next.test"));  // the first lookup is still out: at once
+    TEST_ASSERT_EQUAL_HEX32(inet_addr("192.0.2.3"), net_node_lookup("192.0.2.3"));  // an address needs none
+    TEST_ASSERT_EQUAL(1, write(s_late[1], "!", 1));
+    uint32_t got = 0;
+    for (auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+         got == 0 && std::chrono::steady_clock::now() < end; usleep(1000))
+        got = net_node_lookup("next.test");
+    TEST_ASSERT_EQUAL_HEX32(inet_addr("192.0.2.2"), got);
+}
+
 static void test_the_lwip_names_give_the_same_answers() {
     ip_addr_t found = {};
     ip4_addr_t literal = {};
@@ -185,6 +212,7 @@ int main() {
     RUN_TEST(test_the_network_is_on_and_a_socket_is_an_internet_socket);
     RUN_TEST(test_a_read_of_no_bytes_tells_an_open_connection_from_a_closed_one);
     RUN_TEST(test_a_name_is_looked_up_and_an_unknown_one_gives_nothing);
+    RUN_TEST(test_an_answer_that_comes_late_is_given_to_no_other_name);
     RUN_TEST(test_the_lwip_names_give_the_same_answers);
     int failed = UNITY_END();
     std::filesystem::remove_all(s_dir);
