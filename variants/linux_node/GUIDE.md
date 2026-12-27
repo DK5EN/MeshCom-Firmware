@@ -180,8 +180,8 @@ Five nodes in a chain, with the simulated air of part 6 in real time, run on one
 read and one message goes from the first node to the fifth, over four hops. The numbers are the readings
 after 24 and after 72 hours; the run goes on to Thursday 31 Dec 2026.
 
-This run is on version b3f05e6, an earlier one than this guide describes. A second run of seven days, on
-732314f, started on 26 Dec 2026 and is under way; there is no number from it yet.
+This run is on the version of 24 Dec 2026, an earlier one than this guide describes. A second run of seven
+days, on the version of 26 Dec 2026, started on that day and is under way; there is no number from it yet.
 
 | | After 24 hours | After 72 hours |
 |---|---|---|
