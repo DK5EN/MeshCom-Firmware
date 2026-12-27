@@ -1,8 +1,8 @@
 """A stalled network does not hold the radio: two real nodes that hear each other (meshes/real2.mesh),
 the air on the real clock, and a name server that takes a question and never answers.
 
-MeshCom asks for a name from its main loop, and while the PC's resolver waits a frame from the radio
-waits too. The net part limits the resolver's wait unless the user set one (RES_OPTIONS, net/src/net_node.cpp).
+MeshCom asks for a name from its main loop, and while the node waits for it a frame from the radio
+waits too. The net part limits that wait, whatever the resolver does (net/src/net_node.cpp).
 Here node A asks, node B sends its position at that moment, and the time is taken from B's frame on the
 air until A prints it (`--setinfo on`: MeshCom's line for a frame it has taken from its radio)."""
 import os
@@ -19,11 +19,11 @@ from net import NAME_SERVER, in_own_namespace
 from page import READY
 
 SECONDS = 6  # a node prints a frame within this time while its name server is silent
-# A user's own, longer wait for a name: 8 s. The air's link to a node waits 10 s for an answer.
+# A user's own, longer wait for a name: 8 s. A net part without its limit holds the node that long.
 USERS_LIMIT = {"RES_OPTIONS": "timeout:4 attempts:2"}
 
 
-@unittest.skipUnless(softnode.FULL, "full set only: about 25 s, the control up to 50 s")
+@unittest.skipUnless(softnode.FULL, "full set only: about a minute for the two cases")
 class Stall(softnode.Case):
     def air_lines(self, text):
         return [line for line in (self.work / "air/air.log").read_text().splitlines() if text in line]
@@ -91,11 +91,11 @@ class Stall(softnode.Case):
             return
         self.assertLess(self.seconds_until_a_prints_the_frame({}), SECONDS, "seconds until A printed B's frame")
 
-    def test_control_under_a_users_longer_wait_the_frame_is_not_printed_in_that_time(self):
+    def test_a_users_longer_wait_for_a_name_does_not_hold_it_either(self):
         if not in_own_namespace(self):
             return
-        self.assertGreater(self.seconds_until_a_prints_the_frame(USERS_LIMIT), SECONDS,
-                           "control: seconds until A printed the frame while it waited under the user's limit")
+        self.assertLess(self.seconds_until_a_prints_the_frame(USERS_LIMIT), SECONDS,
+                        "seconds until A printed B's frame")
 
 
 if __name__ == "__main__":

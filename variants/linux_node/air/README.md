@@ -31,8 +31,8 @@ real node and a cable's end, read by `checks/air_cable.py`.
 The run folder may lie anywhere. Under `/dev/shm` all that the nodes write stays in memory; the result is the
 same as on disk (`real20`: the same `air.log`).
 `checks/air_stall.py` (full set) runs `real2` under `--clock real` beside a name server that never answers: node
-A, held by its question for a name, prints B's frame (`--setinfo on`) within 6 seconds of the frame; started
-under a user's own longer wait for a name (`RES_OPTIONS`) it does not, which is the check's control.
+A, held by its question for a name, prints B's frame (`--setinfo on`) within 6 seconds of the frame, also when it
+is started under a user's own longer wait for a name (`RES_OPTIONS`, 8 seconds).
 
 A real board in the simulated mesh: `meshcom-air-cable --a <socket of a mesh node> --b <our bridge>` (top
 of `src/cable.cpp`). The mesh file calls that node a cable's end (`node X cable`, as in `meshes/cable2.mesh`). A
