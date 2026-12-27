@@ -496,10 +496,11 @@ static void test_a_line_without_a_time_is_read_from_a_pipe_under_a_simulated_clo
 
 // The check is the air of one node: its first line is "GO <first>" (the air time of the node's start, and the
 // free time when it gives one), and every WAIT is granted as asked or, when `answer` is given, answered with
-// that air time. Returns the node's exit code; `asked` gets its WAITs. A node that still asks after 60 real
+// that air time; with `cut` the air is gone before the line end of its answer. Returns the node's exit
+// code; `asked` gets its WAITs. A node that still asks after 60 real
 // seconds fails the check (tearDown() ends it): one that asks for ever keeps the limit below from running out.
 static int node_with_air(const char *folder, std::vector<std::string> args, int in, const char *first,
-                         std::string *asked = nullptr, unsigned long long answer = 0) {
+                         std::string *asked = nullptr, unsigned long long answer = 0, bool cut = false) {
     std::string path = (g_dir / (std::string(folder) + ".air")).string();
     sockaddr_un addr{};
     addr.sun_family = AF_UNIX;
@@ -523,7 +524,8 @@ static int node_with_air(const char *folder, std::vector<std::string> args, int 
     for (unsigned long long until; (in_time = std::chrono::steady_clock::now() < end) &&
                                    fgets(line, sizeof line, from_node) && sscanf(line, "WAIT %llu", &until) == 1;) {
         if (asked) *asked += std::to_string(until) + " ";
-        dprintf(air, "GO %llu\n", answer ? answer : until);
+        dprintf(air, "GO %llu%s", answer ? answer : until, cut ? "" : "\n");
+        if (cut) break;
     }
     fclose(from_node);
     TEST_ASSERT_TRUE_MESSAGE(in_time, "the node still asked the air after 60 real seconds");
@@ -647,6 +649,11 @@ static void test_an_answer_of_the_air_before_the_nodes_start_ends_the_node() {
     TEST_ASSERT_EQUAL(69, node_with_air("clk4", {"--scene=clock", "--clock_start_ms=5000"}, -1, "1000", nullptr, 999));
     std::string said = file_of("clk4", "err");
     TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), "no valid GO line from the air"), said.c_str());
+}
+
+static void test_an_answer_the_air_did_not_finish_ends_the_node() {
+    TEST_ASSERT_EQUAL(69, node_with_air("clk7", {"--scene=clock"}, -1, "1000", nullptr, 0, true));
+    TEST_ASSERT_EQUAL_STRING("node: clock: the air is gone\n", file_of("clk7", "err").c_str());
 }
 
 static void test_a_clock_start_ms_below_zero_is_refused() {
@@ -852,6 +859,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_a_node_whose_air_is_not_there_ends_with_69_and_says_so);
     RUN_TEST(test_with_an_air_and_clock_start_ms_a_console_line_counts_in_the_airs_clock);
     RUN_TEST(test_an_answer_of_the_air_before_the_nodes_start_ends_the_node);
+    RUN_TEST(test_an_answer_the_air_did_not_finish_ends_the_node);
     RUN_TEST(test_a_clock_start_ms_below_zero_is_refused);
     RUN_TEST(test_a_clock_of_no_listed_form_ends_the_start);
     RUN_TEST(test_a_kept_hardware_address_stays_whatever_the_seed);

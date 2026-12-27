@@ -31,7 +31,7 @@ uint64_t read_go() {
     uint64_t air_us = 0;
     char line[64];
     g_free_us = 0;
-    if (!fgets(line, sizeof line, g_in)) lost("the air is gone");
+    if (!fgets(line, sizeof line, g_in) || !strchr(line, '\n')) lost("the air is gone");
     if (sscanf(line, "GO %" SCNu64 " %" SCNu64, &air_us, &g_free_us) < 1 || air_us < g_base_us)
         lost("no valid GO line from the air");
     return air_us;
