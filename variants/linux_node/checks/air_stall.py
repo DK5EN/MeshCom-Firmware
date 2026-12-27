@@ -75,13 +75,14 @@ class Stall(softnode.Case):
             except TimeoutError:
                 self.fail("A did not ask for a name within 20 s")
             sent_before = len(self.air_lines(" TX B "))
-            printed_before = (self.work / "A.out").read_text(errors="replace").count("RX-LoRa2")
             b.stdin.write(b"--sendpos\n")
             b.stdin.flush()
-            self.assertTrue(self.wait_line("air/air.log", " TX B ", 15, count=sent_before + 1), "B did not send")
+            frame = self.wait_line("air/air.log", " TX B ", 15, count=sent_before + 1)
             sent = time.monotonic()
-            self.assertTrue(self.wait_line("A.out", "RX-LoRa2", 30, count=printed_before + 1),
-                            "A did not print B's frame within 30 s")
+            self.assertTrue(frame, "B did not send")
+            # Bytes 1 to 4 of a frame are its number, lowest first; A prints it as "x<number>".
+            number = bytes.fromhex(frame.split(" hex=")[1])[4:0:-1].hex().upper()
+            self.assertTrue(self.wait_line("A.out", f" x{number} ", 30), f"A did not print frame {number} within 30 s")
             waited = time.monotonic() - sent
             self.assertEqual(len(self.air_lines(" DOWN A")), links_lost, "A lost the link to its radio")
             return waited
