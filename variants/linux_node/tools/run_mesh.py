@@ -126,7 +126,7 @@ def take_away(folders):
     folders = [folder for folder in folders if os.path.isdir(folder)]
     for folder in folders:
         if not os.path.exists(os.path.join(folder, MADE)):
-            sys.exit(f"FAIL {folder} is not from an earlier run (it holds no {MADE}): give another --dir")
+            sys.exit(f"FAIL {folder} holds no {MADE} (no earlier run, or its removal was cut off): give another --dir")
         lock(folder, f"an air still runs in {folder}")
     for folder in folders:
         shutil.rmtree(folder)

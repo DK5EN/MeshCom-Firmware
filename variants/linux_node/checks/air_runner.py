@@ -159,8 +159,8 @@ class Runner(Mesh):
                 log.parent.mkdir(parents=True)
                 log.write_text("the user's\n", encoding="utf-8")
                 code, said = self.run_mesh(REAL2, "--replay", folder=name)
-                self.assertEqual((code, said), (1, f"FAIL {log.parent} is not from an earlier run "
-                                                   "(it holds no run_mesh.made): give another --dir\n"))
+                self.assertEqual((code, said), (1, f"FAIL {log.parent} holds no run_mesh.made (no earlier run, "
+                                                   "or its removal was cut off): give another --dir\n"))
                 self.assertEqual(log.read_text(encoding="utf-8"), "the user's\n")
 
     def test_a_folder_where_an_air_still_runs_is_refused_unchanged(self):
