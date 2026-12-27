@@ -287,6 +287,8 @@ static void test_damaged_file_stops_the_node_and_stays_untouched() {
         TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), file.c_str()), bad.why);
         TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), bad.line), bad.why);
         TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), bad.why), said.c_str());
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), "changed nothing; repair or remove that file"),
+                                     said.c_str());
         TEST_ASSERT_TRUE_MESSAGE(readFile(file) == bad.text, bad.why);
         // control: the same file repaired by hand reads
         writeFile(file, "u8 a 1\nend 1\n");
@@ -326,10 +328,35 @@ static void test_folder_that_cannot_be_listed_stops_the_node_and_stays_untouched
     writeFile(file, text);
     TEST_ASSERT_EQUAL_INT(78, run(dir, savesWhileTheListingFails));
     std::string said = readFile(g_work + "/stderr.txt");
-    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), (dir + "/nvs: " + strerror(EIO)).c_str()), said.c_str());
+    const std::string fault =
+        dir + "/nvs: " + strerror(EIO) + ". The node does not start; check the permissions and the disk.";
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), fault.c_str()), said.c_str());
     TEST_ASSERT_TRUE(readFile(file) == text);
     // control: the same folder, listed by the C library, reads
     TEST_ASSERT_EQUAL_INT(0, run(dir, findsA));
+}
+
+// ---- a new settings folder that did not reach the disk ----------------------------------------------
+// The checks' own fsync(), as readdir() above: a child that sets g_syncFails has a disk that fails.
+static bool g_syncFails = false;
+int fsync(int fd) {
+    static const auto real = (int (*)(int))dlsym(RTLD_NEXT, "fsync");
+    if (!g_syncFails) return real(fd);
+    errno = EIO;
+    return -1;
+}
+
+static void test_new_folder_that_is_not_synced_stops_every_start_until_it_is() {
+    const std::string dir = nodeDir(g_work, "unsynced");
+    TEST_ASSERT_EQUAL_INT(0, rmdir((dir + "/nvs").c_str()));
+    for (int start = 1; start <= 2; start++) {   // the second one finds the folder that the first one made
+        TEST_ASSERT_EQUAL_INT(78, run(dir, [] { g_syncFails = true; return saveGen(1); }));
+        TEST_ASSERT_EQUAL_STRING(("saved settings: " + dir + "/nvs: " + strerror(EIO) +
+                                  ". The node does not start; check the permissions and the disk.\n").c_str(),
+                                 readFile(g_work + "/stderr.txt").c_str());
+    }
+    TEST_ASSERT_EQUAL_INT(0, run(dir, [] { return saveGen(1); }));   // control: the disk works again
+    TEST_ASSERT_EQUAL_INT(0, run(dir, [] { return findsGen(1); }));
 }
 
 // ---- S3, S5, S7: restart, power cut before the save, leftover of a cut save -----------------------
@@ -659,6 +686,7 @@ int main(int, char **) {
     RUN_TEST(test_every_type_comes_back_bit_for_bit);
     RUN_TEST(test_damaged_file_stops_the_node_and_stays_untouched);
     RUN_TEST(test_folder_that_cannot_be_listed_stops_the_node_and_stays_untouched);
+    RUN_TEST(test_new_folder_that_is_not_synced_stops_every_start_until_it_is);
     RUN_TEST(test_values_survive_a_restart);
     RUN_TEST(test_power_cut_before_the_save_keeps_the_old_file_whole);
     RUN_TEST(test_leftover_of_a_cut_save_is_removed_at_the_next_start);

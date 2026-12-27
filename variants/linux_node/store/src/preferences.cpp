@@ -164,23 +164,25 @@ static std::string folder() { return std::string(port_dir()) + "/nvs"; }
 
 // A file we cannot trust stops the node. Starting with factory settings instead would put a node with the
 // wrong callsign on the air, and the next save would destroy what is left of the file.
-[[noreturn]] static void refuse(const std::string &path, size_t line, const char *why) {
+static const char kNoAccess[] = "; check the permissions and the disk";
+[[noreturn]] static void refuse(const std::string &path, size_t line, const char *why,
+                                const char *cure = " and changed nothing; repair or remove that file") {
     fprintf(stderr, "saved settings: %s", path.c_str());
     if (line) fprintf(stderr, " line %zu", line);
-    fprintf(stderr, ": %s. The node does not start and changed nothing; repair or remove that file.\n", why);
+    fprintf(stderr, ": %s. The node does not start%s.\n", why, cure);
     exit(78);
 }
 
 static void loadFile(const std::string &path, PortNvsSpace &space) {
     FILE *f = fopen(path.c_str(), "rb");
-    if (!f) refuse(path, 0, strerror(errno));
+    if (!f) refuse(path, 0, strerror(errno), kNoAccess);
     std::string text;
     char buf[4096];
     size_t n;
     while ((n = fread(buf, 1, sizeof buf, f)) > 0) text.append(buf, n);
     bool readError = ferror(f);
     fclose(f);
-    if (readError) refuse(path, 0, "cannot be read");
+    if (readError) refuse(path, 0, "cannot be read", kNoAccess);
 
     bool ended = false;
     size_t line = 0;
@@ -230,9 +232,11 @@ static Store &store() {
     if (loaded) return all;
     loaded = true;
     std::string dir = folder();
-    if (mkdir(dir.c_str(), 0700) == 0 ? !syncFolder(port_dir()) : errno != EEXIST) refuse(dir, 0, strerror(errno));
+    // Synced at every start: one that ended here may have left the folder's name only in memory.
+    if ((mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) || !syncFolder(port_dir()))
+        refuse(dir, 0, strerror(errno), kNoAccess);
     DIR *d = opendir(dir.c_str());
-    if (!d) refuse(dir, 0, strerror(errno));
+    if (!d) refuse(dir, 0, strerror(errno), kNoAccess);
     std::vector<std::string> cut;   // <namespace>.txt.tmp: saves that a power cut interrupted
     for (;;) {
         errno = 0;   // readdir() answers NULL after the last entry and at an error; errno tells them apart
@@ -248,7 +252,7 @@ static Store &store() {
         if (!goodSpaceName(name)) refuse(dir + "/" + file, 0, "the file name is not a namespace name");
         loadFile(dir + "/" + file, all[name]);
     }
-    if (errno) refuse(dir, 0, strerror(errno));   // a folder read in part is no empty folder
+    if (errno) refuse(dir, 0, strerror(errno), kNoAccess);   // a folder read in part is no empty folder
     closedir(d);
     for (const std::string &file : cut) unlink(file.c_str());   // only here: a refused start changes nothing
     return all;
