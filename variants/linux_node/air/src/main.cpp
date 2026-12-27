@@ -247,10 +247,10 @@ private:
         }
     }
 
-    // clock sim: a node's radio socket is read only at the node's own time. What a node that
-    // waits at a later time has written belongs to that later time.
+    // clock sim: a node's radio socket is read only at the node's own time. What a node that waits at
+    // a later time has written belongs to that later time. clock real: not at --until, that is too late.
     void serve_radio(Port& p) {
-        const bool at_now = !sim_ || p.until_us == clock_.now_us;
+        const bool at_now = sim_ ? p.until_us == clock_.now_us : clock_.now_us < stop_us_;
         if (p.conn) {
             if (at_now) p.conn->service_read();
             p.conn->pump_backend();
