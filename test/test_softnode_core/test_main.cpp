@@ -497,7 +497,7 @@ static void test_a_line_without_a_time_is_read_from_a_pipe_under_a_simulated_clo
 // The check is the air of one node: its first line is "GO <first>" (the air time of the node's start, and the
 // free time when it gives one), and every WAIT is granted as asked or, when `answer` is given, answered with
 // that air time. Returns the node's exit code; `asked` gets its WAITs. A node that still asks after 60 real
-// seconds fails the check: one that asks for ever keeps the limit below from running out.
+// seconds fails the check (tearDown() ends it): one that asks for ever keeps the limit below from running out.
 static int node_with_air(const char *folder, std::vector<std::string> args, int in, const char *first,
                          std::string *asked = nullptr, unsigned long long answer = 0) {
     std::string path = (g_dir / (std::string(folder) + ".air")).string();
