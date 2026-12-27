@@ -83,7 +83,8 @@ int listen_unix(const std::string& path) {
         return -1;
     }
     std::strcpy(addr.sun_path, path.c_str());
-    if (std::error_code none; std::filesystem::is_socket(path, none)) ::unlink(path.c_str());  // a killed air's
+    std::error_code none;
+    if (is_socket(std::filesystem::symlink_status(path, none))) ::unlink(path.c_str());  // a killed air's, no link
     const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     if (fd < 0) return -1;
     if (::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 || ::listen(fd, 4) != 0) {
@@ -209,8 +210,9 @@ private:
     bool make_port(Port& p, const std::string& path, std::string& err) {
         uint16_t port = 0;
         std::error_code none;
-        if (std::string old; std::filesystem::is_regular_file(path, none) && std::getline(std::ifstream(path), old) &&
-                             old.rfind("127.0.0.1:", 0) == 0) ::unlink(path.c_str());
+        if (std::string old; is_regular_file(std::filesystem::symlink_status(path, none)) &&
+                             std::getline(std::ifstream(path), old) && old.rfind("127.0.0.1:", 0) == 0)
+            ::unlink(path.c_str());
         const bool listens = (p.radio_listen[1] = listen_tcp(port)) >= 0;
         FILE* file = listens ? std::fopen(path.c_str(), "wx") : nullptr;  // x: only a new file, through no link
         if (file) made_.push_back(path);

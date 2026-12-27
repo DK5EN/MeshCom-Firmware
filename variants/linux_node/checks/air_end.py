@@ -3,6 +3,7 @@ written ends the run at once, and only the files the air made go with it.
 
 The mesh's nodes are stand-ins here (Radio below): the air alone is proven, and a frame is sent when the
 proof wants it."""
+import contextlib
 import os
 import signal
 import socket
@@ -111,15 +112,28 @@ class End(softnode.Case):
             with self.subTest(kind):
                 port, target = self.work / kind / "A.port", self.work / f"{kind}.txt"
                 port.parent.mkdir()
+                text = "the user's" if kind == "file" else "127.0.0.1:1\n"  # a link may lead to another air's file
                 if kind != "dead-link":
-                    (port if kind == "file" else target).write_text("the user's")
+                    (port if kind == "file" else target).write_text(text)
                 if kind != "file":
                     port.symlink_to(target)
                 call = [AIR, "--mesh", "air.mesh", "--dir", kind, "--until", "1"]
                 done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
                 self.assertEqual((done.stderr, done.returncode), (f"air: cannot write {kind}/A.port: File exists\n", 2))
                 self.assertEqual(sorted(path.name for path in port.parent.iterdir()), ["A.port", "air.log"])
-                self.assertEqual(port.read_text() if port.exists() else None, None if kind == "dead-link" else "the user's")
+                self.assertEqual(port.read_text() if port.exists() else None, None if kind == "dead-link" else text)
+
+    def test_a_link_of_the_user_to_another_socket_stays(self):
+        (self.work / "air").mkdir()
+        (self.work / "air/A.radio").symlink_to("../other")
+        (self.work / "air.mesh").write_text("node A\n")
+        call = [AIR, "--mesh", "air.mesh", "--dir", "air", "--until", "1"]
+        with contextlib.chdir(self.work), socket.socket(socket.AF_UNIX) as other:
+            other.bind("other")
+            done = subprocess.run(call, capture_output=True, text=True, timeout=60, check=False)
+        self.assertEqual((done.stderr, done.returncode),
+                         ("air: cannot make the socket air/A.radio: Address already in use\n", 2))
+        self.assertTrue((self.work / "air/A.radio").is_symlink())
 
     def test_a_socket_that_a_killed_air_left_is_taken_over_and_removed_at_the_end(self):
         self.start_air("node A\n").kill()
