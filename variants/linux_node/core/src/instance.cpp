@@ -100,18 +100,17 @@ void port_init(int argc, char **argv) {
     if (f) fclose(f);
 
     std::string clock = port_conf("clock", "real");
-    bool sim = clock.rfind("sim", 0) == 0;
+    bool air = clock.rfind("sim:unix:", 0) == 0, sim = air || clock == "sim";
     if (!sim && clock != "real") usage("--clock is real, sim or sim:unix:<path>");
     // Simulated runs repeat: the seed defaults to 1 and wall time starts at --epoch (2026-01-01T00:00:00Z).
     uint64_t seed = (uint64_t)port_conf_int("seed", 1);
     if (!sim && !g_conf.count("seed") && getrandom(&seed, sizeof seed, 0) != sizeof seed) usage("no random seed");
     g_seed = seed;
     for (uint64_t &word : g_rng) word = splitmix64(seed);
-    long start_ms = port_conf_int("clock_start_ms", 0);
-    if (start_ms < 0 || port_conf_int("loop_step_us", 0) < 0) usage("--clock_start_ms, --loop_step_us: 0 or more");
-    port_clock_setup(sim, port_conf_int("epoch", 1767225600L) * 1000000LL, (uint64_t)start_ms * 1000);
-    if (clock.rfind("sim:unix:", 0) == 0) port_clock_client_start(clock.c_str() + 9);
-    else if (sim && clock != "sim") usage("--clock is real, sim or sim:unix:<path>");
+    for (long v : {port_conf_int("epoch", 0), port_conf_int("clock_start_ms", 0), port_conf_int("loop_step_us", 0)})
+        if (v < 0 || v > UINT32_MAX) usage("--epoch, --clock_start_ms, --loop_step_us: 0 to 4294967295");
+    port_clock_setup(sim, port_conf_int("epoch", 1767225600L) * 1000000LL, port_conf_int("clock_start_ms", 0) * 1000ULL);
+    if (air) port_clock_client_start(clock.c_str() + 9);
 }
 
 const char *port_conf(const char *key, const char *dflt) {

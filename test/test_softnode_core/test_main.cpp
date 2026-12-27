@@ -659,6 +659,12 @@ static void assert_start_ends_naming(const char *folder, const char *option, con
     TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), named), said.c_str());
 }
 
+// --clock takes its three forms and nothing that only begins like one.
+static void test_a_clock_of_no_listed_form_ends_the_start() {
+    for (const char *clock : {"--clock=simx", "--clock=sim:tcp:1", "--clock=fake"})
+        assert_start_ends_naming("clk6", clock, "--clock is real, sim or sim:unix:<path>");
+}
+
 // ---- the hardware address in <folder>/mac (core/src/instance.cpp port_mac()) ------------------------
 static void put_mac(const std::string &folder, const std::string &bytes) {
     std::filesystem::create_directories(g_dir / folder);
@@ -712,8 +718,14 @@ static void test_an_address_file_of_more_than_6_bytes_ends_the_node_and_stays_as
     assert_the_address_file_ends_the_node_and_stays("abcdefg");
 }
 
-static void test_a_loop_step_below_zero_ends_the_start() {
-    assert_start_ends_naming("num1", "--loop_step_us=-5", "--loop_step_us: 0 or more");
+// Their microseconds are counted in 64 bits, where a far too large number came out as another time.
+static void test_a_time_that_is_not_from_0_to_32_bits_ends_the_start() {
+    for (std::string name : {"epoch", "clock_start_ms", "loop_step_us"}) {
+        for (const char *value : {"-5", "4294967296"})
+            assert_start_ends_naming("num1", ("--" + name + "=" + value).c_str(),
+                                     "--epoch, --clock_start_ms, --loop_step_us: 0 to 4294967295");
+        TEST_ASSERT_EQUAL(0, node("num1", {"--scene=mac", "--clock=sim", "--" + name + "=4294967295"}));
+    }
 }
 
 static void test_a_number_too_large_to_hold_ends_the_start() {
@@ -815,13 +827,14 @@ int main(int argc, char **args) {
     RUN_TEST(test_with_an_air_and_clock_start_ms_a_console_line_counts_in_the_airs_clock);
     RUN_TEST(test_an_answer_of_the_air_before_the_nodes_start_ends_the_node);
     RUN_TEST(test_a_clock_start_ms_below_zero_is_refused);
+    RUN_TEST(test_a_clock_of_no_listed_form_ends_the_start);
     RUN_TEST(test_a_kept_hardware_address_stays_whatever_the_seed);
     RUN_TEST(test_an_address_that_is_written_in_part_is_not_kept_and_the_next_start_makes_it);
     RUN_TEST(test_an_empty_address_file_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_an_address_file_that_does_not_open_ends_the_node_and_stays);
     RUN_TEST(test_an_address_file_of_fewer_than_6_bytes_ends_the_node_and_stays_as_it_is);
     RUN_TEST(test_an_address_file_of_more_than_6_bytes_ends_the_node_and_stays_as_it_is);
-    RUN_TEST(test_a_loop_step_below_zero_ends_the_start);
+    RUN_TEST(test_a_time_that_is_not_from_0_to_32_bits_ends_the_start);
     RUN_TEST(test_a_number_too_large_to_hold_ends_the_start);
     RUN_TEST(test_an_argument_of_no_listed_name_ends_the_start_with_the_name);
     RUN_TEST(test_a_line_of_node_conf_of_no_listed_name_ends_the_start_with_the_name);
