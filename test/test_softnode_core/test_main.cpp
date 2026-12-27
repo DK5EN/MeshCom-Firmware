@@ -666,9 +666,14 @@ static void test_a_clock_of_no_listed_form_ends_the_start() {
 }
 
 // ---- the hardware address in <folder>/mac (core/src/instance.cpp port_mac()) ------------------------
+static bool has_mac(const std::string &folder, const std::string &bytes) {
+    return std::filesystem::exists(g_dir / folder / "mac") && file_of(folder.c_str(), "mac") == bytes;
+}
+
 static void put_mac(const std::string &folder, const std::string &bytes) {
     std::filesystem::create_directories(g_dir / folder);
     std::ofstream(g_dir / folder / "mac", std::ios::binary) << bytes;
+    TEST_ASSERT_TRUE_MESSAGE(has_mac(folder, bytes), "the check could not make its file");
 }
 
 static void test_a_kept_hardware_address_stays_whatever_the_seed() {
@@ -693,7 +698,7 @@ static void assert_the_address_file_ends_the_node_and_stays(const std::string &b
     std::string folder = "mac-" + bytes;
     put_mac(folder, bytes);
     TEST_ASSERT_EQUAL(73, node(folder.c_str(), {"--scene=mac", "--clock=sim"}));
-    TEST_ASSERT_EQUAL_STRING(bytes.c_str(), file_of(folder.c_str(), "mac").c_str());
+    TEST_ASSERT_TRUE(has_mac(folder, bytes));
     std::string said = file_of(folder.c_str(), "err");
     TEST_ASSERT_NOT_NULL_MESSAGE(strstr(said.c_str(), "no hardware address can be read"), said.c_str());
 }
