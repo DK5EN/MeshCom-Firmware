@@ -278,6 +278,15 @@ class Run:
         return self.step(name, [] if end == "exit 0" else [f"{end}, see {log}"])
 
 
+def replay(run, nodes, work, firmware):
+    """A mesh of the built nodes, twice. Its folders are tools/run_mesh.py's: only that takes an old one away."""
+    ours, built = firmware / "variants/linux_node", firmware / ".pio/build"
+    return run.command(f"replay of {nodes} nodes", [
+        sys.executable, ours / "tools/run_mesh.py", ours / f"meshes/real{nodes}.mesh", "--dir", work / f"replay{nodes}",
+        "-D", f"bin={built / 'linux_air'}", "-D", f"node_bin={built / 'linux_node/meshcom-node'}", "-D", "seed=1",
+        "--replay"], limit=REPLAY_LIMIT)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("set", choices=("quick", "full"))
@@ -338,10 +347,7 @@ def main():
         run.step("the node's copies of the framework files carry MeshCom's board patches",
                  unpatched_copies(node.parent / "arduino-esp32"))
         for nodes in (2, 20):
-            run.command(f"replay of {nodes} nodes", [
-                sys.executable, ours / "tools/run_mesh.py", ours / f"meshes/real{nodes}.mesh", "--dir",
-                work / f"replay{nodes}", "-D", f"bin={air}", "-D", f"node_bin={node}", "-D", "seed=1", "--replay"],
-                limit=REPLAY_LIMIT)
+            replay(run, nodes, work, firmware)
         # Every checks/*.py is a unittest file of one part (checks/softnode.py says what it gets).
         env = dict(os.environ, SOFTNODE_NODE=str(node), SOFTNODE_AIR=str(air), SOFTNODE_WORK=str(work),
                    SOFTNODE_SET=args.set, PYTHONDONTWRITEBYTECODE="1")

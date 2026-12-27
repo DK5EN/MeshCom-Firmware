@@ -146,6 +146,26 @@ class Limit(unittest.TestCase):
         self.assertEqual(signal.getsignal(signal.SIGHUP), signal.SIG_IGN, "the check put back another handler")
 
 
+class Replay(unittest.TestCase):
+    def test_a_replay_leaves_the_folder_where_an_air_still_runs(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            work, firmware = Path(folder), Path(folder) / "firmware"
+            (firmware / ".pio/build/linux_air").mkdir(parents=True)
+            (firmware / ".pio/build/linux_air/meshcom-air").touch()
+            (firmware / "variants").mkdir()
+            (firmware / "variants/linux_node").symlink_to(TOOLS.parent)
+            held = work / "replay2/run"
+            held.mkdir(parents=True)
+            (held / "run_mesh.made").touch()
+            (held / "air.log").touch()  # of the run before; the runner would make the mark again, not this
+            lock = os.open(held, os.O_RDONLY)  # as a running air holds it
+            self.addCleanup(os.close, lock)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertFalse(check.replay(check.Run(work), 2, work, firmware))
+            self.assertTrue((held / "air.log").exists())
+            self.assertIn("an air still runs in", "".join(path.read_text() for path in work.glob("*.log")))
+
+
 class NothingToRun(unittest.TestCase):
     def test_a_program_that_is_not_on_this_pc_fails_its_step_in_one_line(self):
         handlers = [signal.getsignal(number) for number in (signal.SIGTERM, signal.SIGHUP)]
