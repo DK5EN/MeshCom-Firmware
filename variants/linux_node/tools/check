@@ -84,7 +84,8 @@ def our_files(repo, firmware):
     names = [name for name in git(repo, "ls-files", "-coz", "--exclude-standard").split("\0")[:-1]
              if (repo / name).exists()]
     return [name for name in names if name.startswith(OURS) or not (firmware / name).is_file()
-            or not filecmp.cmp(repo / name, firmware / name, shallow=False)]
+            or not filecmp.cmp(repo / name, firmware / name, shallow=False)
+            or os.access(repo / name, os.X_OK) != os.access(firmware / name, os.X_OK)]
 
 
 def foreign_paths(files):

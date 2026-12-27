@@ -256,6 +256,14 @@ class TheirCheckout(unittest.TestCase):
                 subprocess.run(["git", "-C", str(alone), *words], check=True)
             self.assertEqual(check.missing_theirs(alone, theirs), [])
 
+    def test_a_file_of_theirs_that_became_executable_is_named(self):
+        with tempfile.TemporaryDirectory() as work:
+            joined = Path(work) / "joined"
+            subprocess.run(["git", "clone", "--quiet", str(self.repo), str(joined)], check=True)
+            self.assertEqual(check.our_files(joined, self.repo), [])
+            (joined / "platformio.ini").chmod(0o755)
+            self.assertEqual(check.foreign_paths(check.our_files(joined, self.repo)), ["platformio.ini"])
+
     def test_a_file_deleted_and_not_committed_yet_is_not_ours(self):
         self.write("variants/linux_node/kept")
         self.write("variants/linux_node/na\u00efve")
