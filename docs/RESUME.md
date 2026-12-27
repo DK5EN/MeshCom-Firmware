@@ -45,10 +45,14 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
   unknown. Table and `--help` now use `ROTATE_OLED`, and `disp.rotate` follows the log format.
 - #1454 was merged on 2026-12-25 and is in the official `v4.41a.12.24`, which was rebuilt that day under the same name.
 - **Issue #1451** stays open until the reporter confirms.
+- **Next upstream PR is a rollup, after the FakeTec results are in** (operator decision, 2026-12-27). It carries at least the `--rotate`
+  fix above (`c413da0aa`); upstream `dev` still refuses the command on T-Beam and T3-S3. Candidates: LT-STORE-01, removal of `--stor`.
 - **MeshCom 5 has no PR** until the MeshCom team has agreed.
 
 ## Running and next
 
+- **EoRa-S3-400TB (EORA-TX-01):** test instructions are written, not sent: `~/Desktop/EoRa-S3-400TB-test-instructions.md`. SQ9APP first,
+  IW1QNQ after that board is confirmed.
 - **HN upload (DEF-HN):** code and docs are done, switched off for the release, the bench proof is open (wave 4). Plan and wave status: `~/Desktop/HN-fix-plan-firmware.md`.
 - **DK5EN-91 (T-LoRa V2.1), long run for P-0551:** ran on `v4.41a.12.25` from 2026-12-25 08:25 without a restart and was ended after 9.5 h for the update to `v4.41a.12.26` (new start 17:52). The 24 h run from 2026-12-26 on continues the check with the new release.
 - **2026-12-26, 12:00:** MeshCom 4 reception with and without the MeshCom 5 copy in alternating blocks, then a 24-hour run with copies on (`tools/bench/mc5_piggyback.py`). Heltec V3, T-Beam, T-LoRa and T-Deck Plus on external power over the network console, RAK4631 on USB.
