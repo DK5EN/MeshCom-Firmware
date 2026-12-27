@@ -173,6 +173,7 @@ float fposinfo_hdop{};
 float global_batt{};
 int BOARD_HARDWARE{};
 int console_txbuf_ok{};
+int g_dispRotOffset{};
 int global_proz{};
 int iGPSDEBUG{};
 int pageHold{};
@@ -280,6 +281,7 @@ void analogSetAttenuation(adc_attenuation_t a0) { rigCall("analogSetAttenuation"
 void applinkApplySetting() { rigCall("applinkApplySetting"); }
 void applinkCloseEx(uint16_t a0, const char * a1, uint16_t a2, const char * a3, const char * a4) { rigCall("applinkCloseEx", a0, a1, a2, a3, a4); }
 void applinkSetPassword(const char * a0) { rigCall("applinkSetPassword", a0); }
+void applyDisplayRotation() { rigCall("applyDisplayRotation"); }
 void aprsIsAbort() { rigCall("aprsIsAbort"); }
 void aprsWxRearm() { rigCall("aprsWxRearm"); }
 void baroBaseClear() { rigCall("baroBaseClear"); }
@@ -447,6 +449,7 @@ static void rigStateGenerated()
     RIG_STATE(fposinfo_hdop);
     RIG_STATE(g_blePhoneStats);
     RIG_STATE(g_bleStats);
+    RIG_STATE(g_dispRotOffset);
     RIG_STATE(g_loopCrumb);
     RIG_STATE(g_mc5);
     RIG_STATE(g_phoneLink);

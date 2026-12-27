@@ -228,7 +228,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         #if defined(HAS_TFT_114)
         printhelp("--theme auto|dark|light  display theme (auto = light)\n");
         #endif
-        #if defined(WP_DISP) || defined(BOARD_E290) || defined(BOARD_TBEAM_V3)
+        #if defined(WP_DISP) || defined(BOARD_E290) || defined(ROTATE_OLED)
         printhelp("--rotate 0/90/180/270\tdisplay rotation\n");
         #endif
         #if defined BOARD_T5_EPAPER

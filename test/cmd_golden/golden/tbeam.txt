@@ -4140,9 +4140,40 @@ as heltec
 ### --deepsleep 60
 as heltec
 ### --rotate 90
-as heltec
+console A:
+  save_settings()
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 90
+  = node_disp_rot: 0 -> 90
+console B:
+  out| START CHECK:ONE:<--rotate 90>
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 90 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 90
+  = node_disp_rot: 0 -> 90
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 90>
+  out| commandAction [--rotate 90] ble:1
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 90 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 90
+  = node_disp_rot: 0 -> 90
 ### --rotate 45
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 45>
+  out| [COMMAND]rotate: ungueltiger Wert 45 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 45>
+  out| commandAction [--rotate 45] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 45 (erlaubt: 0/90/180/270)
 ### [aprsWxRefuseNow()=1] --aprswx on
 as heltec
 ### --aprswx on
@@ -7165,21 +7196,115 @@ as heltec
 ### --settz 0
 as heltec
 ### --rotate 89
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 89>
+  out| [COMMAND]rotate: ungueltiger Wert 89 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 89>
+  out| commandAction [--rotate 89] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 89 (erlaubt: 0/90/180/270)
 ### --rotate 91
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 91>
+  out| [COMMAND]rotate: ungueltiger Wert 91 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 91>
+  out| commandAction [--rotate 91] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 91 (erlaubt: 0/90/180/270)
 ### --rotate 179
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 179>
+  out| [COMMAND]rotate: ungueltiger Wert 179 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 179>
+  out| commandAction [--rotate 179] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 179 (erlaubt: 0/90/180/270)
 ### --rotate 180
-as heltec
+console A:
+  save_settings()
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 180
+  = node_disp_rot: 0 -> 180
+console B:
+  out| START CHECK:ONE:<--rotate 180>
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 180 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 180
+  = node_disp_rot: 0 -> 180
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 180>
+  out| commandAction [--rotate 180] ble:1
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 180 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 180
+  = node_disp_rot: 0 -> 180
 ### --rotate 181
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 181>
+  out| [COMMAND]rotate: ungueltiger Wert 181 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 181>
+  out| commandAction [--rotate 181] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 181 (erlaubt: 0/90/180/270)
 ### --rotate 269
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 269>
+  out| [COMMAND]rotate: ungueltiger Wert 269 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 269>
+  out| commandAction [--rotate 269] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 269 (erlaubt: 0/90/180/270)
 ### --rotate 270
-as heltec
+console A:
+  save_settings()
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 270
+  = node_disp_rot: 0 -> 270
+console B:
+  out| START CHECK:ONE:<--rotate 270>
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 270 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 270
+  = node_disp_rot: 0 -> 270
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 270>
+  out| commandAction [--rotate 270] ble:1
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 270 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+  = g_dispRotOffset: 0 -> 270
+  = node_disp_rot: 0 -> 270
 ### --rotate 271
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 271>
+  out| [COMMAND]rotate: ungueltiger Wert 271 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 271>
+  out| commandAction [--rotate 271] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 271 (erlaubt: 0/90/180/270)
 ### --maxv -0.1
 as heltec
 ### --maxv 0
@@ -15239,6 +15364,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -15512,6 +15638,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -15787,6 +15914,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -16060,6 +16188,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -16333,6 +16462,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -16608,6 +16738,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -16881,6 +17012,7 @@ console A:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -17154,6 +17286,7 @@ console B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -17429,6 +17562,7 @@ phone B:
   out| --beep led <gpio>      beep LED pin (0 = none)
   out| --beep pol high|low   output polarity
   out| --relaynoise on/off    relay hold grows with the own receiver noise
+  out| --rotate 0/90/180/270   display rotation
   out| --persiststat           NVS-only values
   out| --board led off|on|steady  board LED: off, flash (on) or steady
   out| --charge led on/off     charge indicator LED
@@ -22392,41 +22526,194 @@ as heltec
 ### --rotate 
 as heltec
 ### --rotate 0
-as heltec
+console A:
+  save_settings()
+  applyDisplayRotation()
+  sendDisplayHead(true)
+console B:
+  out| START CHECK:ONE:<--rotate 0>
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 0 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 0>
+  out| commandAction [--rotate 0] ble:1
+  save_settings()
+  out| [COMMAND]rotate: display offset -> 0 deg
+  applyDisplayRotation()
+  sendDisplayHead(true)
 ### --rotate 1
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 1>
+  out| [COMMAND]rotate: ungueltiger Wert 1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 1>
+  out| commandAction [--rotate 1] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 1 (erlaubt: 0/90/180/270)
 ### --rotate 5
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 5>
+  out| [COMMAND]rotate: ungueltiger Wert 5 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 5>
+  out| commandAction [--rotate 5] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 5 (erlaubt: 0/90/180/270)
 ### --rotate 12
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 12>
+  out| [COMMAND]rotate: ungueltiger Wert 12 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 12>
+  out| commandAction [--rotate 12] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 12 (erlaubt: 0/90/180/270)
 ### --rotate 300
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 300>
+  out| [COMMAND]rotate: ungueltiger Wert 300 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 300>
+  out| commandAction [--rotate 300] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 300 (erlaubt: 0/90/180/270)
 ### --rotate -1
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate -1>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate -1>
+  out| commandAction [--rotate -1] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate 99999999
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 99999999>
+  out| [COMMAND]rotate: ungueltiger Wert 99999999 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 99999999>
+  out| commandAction [--rotate 99999999] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 99999999 (erlaubt: 0/90/180/270)
 ### --rotate abc
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate abc>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate abc>
+  out| commandAction [--rotate abc] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate 7x
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 7x>
+  out| [COMMAND]rotate: ungueltiger Wert 7 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 7x>
+  out| commandAction [--rotate 7x] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 7 (erlaubt: 0/90/180/270)
 ### --rotate 1.5
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 1.5>
+  out| [COMMAND]rotate: ungueltiger Wert 1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 1.5>
+  out| commandAction [--rotate 1.5] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 1 (erlaubt: 0/90/180/270)
 ### --rotate 433.175
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 433.175>
+  out| [COMMAND]rotate: ungueltiger Wert 433 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 433.175>
+  out| commandAction [--rotate 433.175] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 433 (erlaubt: 0/90/180/270)
 ### --rotate on
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate on>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate on>
+  out| commandAction [--rotate on] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate off
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate off>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate off>
+  out| commandAction [--rotate off] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate none
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate none>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate none>
+  out| commandAction [--rotate none] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate auto
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate auto>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate auto>
+  out| commandAction [--rotate auto] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate DK5EN-90
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate DK5EN-90>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate DK5EN-90>
+  out| commandAction [--rotate DK5EN-90] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rotate 192.168.68.1
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate 192.168.68.1>
+  out| [COMMAND]rotate: ungueltiger Wert 192 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate 192.168.68.1>
+  out| commandAction [--rotate 192.168.68.1] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert 192 (erlaubt: 0/90/180/270)
 ### --rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
+console A:
+console B:
+  out| START CHECK:ONE:<--rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
+phone A: as console A
+phone B:
+  out| START CHECK:ONE:<--rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--rotate xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| [COMMAND]rotate: ungueltiger Wert -1 (erlaubt: 0/90/180/270)
 ### --rxamp 1
 as heltec
 ### --rxamp abc
