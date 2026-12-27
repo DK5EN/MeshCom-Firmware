@@ -210,6 +210,26 @@ static void fill_stderr() {
     fcntl(ends[1], F_SETFL, 0);  // a write waits again, as on the pipe of a shell
 }
 
+// Sets the wall time an hour ahead and then an hour back while a task sleeps for 3000 us. Writes into
+// <folder>/got the node times at which that task and this one wake, and how far the wall time is from its start.
+static uint64_t g_woke_us = 0;
+static int wall_scene() {
+    const int64_t hour = 3600000000LL, wall = port_wall_us();
+    port_task_create([](void *) {
+        port_sleep_us(3000);
+        g_woke_us = port_peek_us();
+        port_sleep_us(1000000);
+    }, nullptr, "sleeper", 1);
+    std::ofstream got(std::filesystem::path(port_dir()) / "got");
+    for (int64_t shift : {hour, -hour}) {
+        port_wall_set_us(wall + shift);
+        port_sleep_us(2000);
+        got << port_peek_us() << " " << port_wall_us() - wall << ";";
+    }
+    got << g_woke_us;
+    return 0;
+}
+
 // ---- tasks, a queue and semaphores as the firmware uses them (core/src/freertos.cpp) --------------
 static QueueHandle_t g_queue;
 static SemaphoreHandle_t g_mutex;
@@ -306,7 +326,7 @@ static int shutdown_scene() {
 // The node of a check: spin = one task never waits; turns = two tasks only hand the baton to each other;
 // sleep = every task sleeps. It ends with 0 after --for_s real seconds, unless the guard ends it before.
 // console = console_scene(), restart = restart_scene(), clock = clock_scene(), readings = readings_scene(),
-// mac = mac_scene(), line = line_scene(), pipe = pipe_scene(),
+// mac = mac_scene(), line = line_scene(), pipe = pipe_scene(), wall = wall_scene(),
 // tasks = tasks_scene(), delete = delete_scene(), shutdown = shutdown_scene().
 // known = the node names its options as the real node's main() does, with a short list, and ends with 0.
 static int scene(int argc, char **argv) {
@@ -325,6 +345,7 @@ static int scene(int argc, char **argv) {
     if (name == "line") _exit(line_scene());
     if (name == "pipe") _exit(pipe_scene());
     if (port_conf_int("err_full", 0)) fill_stderr();
+    if (name == "wall") _exit(wall_scene());
     if (name == "tasks") _exit(tasks_scene());
     if (name == "delete") _exit(delete_scene());
     if (name == "shutdown") _exit(shutdown_scene());
@@ -585,6 +606,11 @@ static void test_the_simulated_clock_and_its_wall_time_start_at_clock_start_ms()
     TEST_ASSERT_EQUAL_STRING("5000000 1767225605000000;5002000", file_of("clk1", "got").c_str());
     TEST_ASSERT_EQUAL(0, node("clk0", {"--scene=clock", "--clock=sim"}));
     TEST_ASSERT_EQUAL_STRING("0 1767225600000000;2000", file_of("clk0", "got").c_str());
+}
+
+static void test_a_new_wall_time_moves_neither_the_nodes_clock_nor_a_sleep() {
+    TEST_ASSERT_EQUAL(0, node("wall", {"--scene=wall", "--clock=sim"}));
+    TEST_ASSERT_EQUAL_STRING("2000 3600002000;4000 -3599998000;3000", file_of("wall", "got").c_str());
 }
 
 static void test_the_real_clock_starts_at_clock_start_ms() {
@@ -873,6 +899,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_an_at_sign_without_digits_and_a_blank_or_inside_a_line_is_no_time);
     RUN_TEST(test_a_timed_line_that_comes_in_pieces_is_collected);
     RUN_TEST(test_the_simulated_clock_and_its_wall_time_start_at_clock_start_ms);
+    RUN_TEST(test_a_new_wall_time_moves_neither_the_nodes_clock_nor_a_sleep);
     RUN_TEST(test_the_real_clock_starts_at_clock_start_ms);
     RUN_TEST(test_with_an_air_clock_start_ms_moves_the_nodes_time_and_not_the_airs);
     RUN_TEST(test_with_clock_start_ms_the_airs_free_time_is_used_without_asking);
