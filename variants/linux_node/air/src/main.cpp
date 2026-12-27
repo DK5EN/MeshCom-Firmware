@@ -4,7 +4,7 @@
 //
 // FILE is a mesh file (top of layout.h). For every `node X` of it the air makes, in DIR:
 //   X.radio   unix socket; the node connects here with MeshCom's external-radio protocol
-//   X.port    text "127.0.0.1:<port>": the same over TCP (clock real only)
+//   X.port    text "127.0.0.1:<port>": the same over TCP (clock real only); an earlier file of that name is overwritten
 //   X.clock   unix socket of the one clock (clock sim only)
 // and writes one line per event to DIR/air.log. On stdout: "air ready ..." = the sockets are
 // there; "air at N s" = the simulated clock has reached a new second (clock sim only; a jump
@@ -166,11 +166,11 @@ public:
                 }
             } else {
                 uint16_t port = 0;
-                if ((p.radio_listen[1] = listen_tcp(port)) < 0) {
+                std::ofstream file(base + ".port");  // first: a file that does not open leaves no listener
+                if (file && (p.radio_listen[1] = listen_tcp(port)) < 0) {
                     err = "cannot listen on 127.0.0.1 for " + p.name;
                     return false;
                 }
-                std::ofstream file(base + ".port");
                 if (!(file << "127.0.0.1:" << port << std::endl)) {
                     err = "cannot write " + base + ".port";
                     return false;

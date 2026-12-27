@@ -101,6 +101,19 @@ class End(softnode.Case):
         self.assertEqual(done.returncode, 2)
         self.assertEqual({path.name: path.read_text() for path in air.iterdir()}, users | {"air.log": ""})
 
+    @unittest.skipIf(os.geteuid() == 0, "root writes every file")
+    def test_a_port_file_that_the_air_cannot_write_stays_as_it_is(self):
+        air = self.work / "air"
+        air.mkdir()
+        (air / "A.port").write_text("the user's A.port")
+        (air / "A.port").chmod(0o444)
+        (self.work / "air.mesh").write_text("node A\n")
+        call = [AIR, "--mesh", "air.mesh", "--dir", "air", "--until", "1"]
+        done = subprocess.run(call, capture_output=True, text=True, timeout=60, cwd=self.work, check=False)
+        self.assertEqual((done.stderr, done.returncode), ("air: cannot write air/A.port\n", 2))
+        self.assertEqual({path.name: path.read_text() for path in air.iterdir()},
+                         {"A.port": "the user's A.port", "air.log": ""})
+
     def test_a_socket_that_a_killed_air_left_is_taken_over_and_removed_at_the_end(self):
         self.start_air("node A\n").kill()
         self.started[-1].wait()
