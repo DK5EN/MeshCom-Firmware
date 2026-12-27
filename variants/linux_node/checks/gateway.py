@@ -65,9 +65,11 @@ class StandIns:
             try:
                 with connection:
                     connection.sendall(banner)
+                    came = b""
                     while data := connection.recv(2000):
                         kept.extend(data)
-                        if banner and data.startswith(b"user "):
+                        logged_in, came = b"\n" in came, came + data
+                        if banner and not logged_in and b"\n" in came:  # the login is the first line
                             connection.sendall(b"# logresp XX1AAA-13 verified, server STAND-IN\r\n")
             except OSError:  # the node was ended
                 pass
