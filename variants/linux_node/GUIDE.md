@@ -138,8 +138,8 @@ On the simulated clock there is no GPS.
 ## 8. Gateway
 With `--gateway on` the node contacts what a board contacts: MeshCom's server (UDP port 1990) and a time server
 (NTP), both found by name through the PC's name server, and an APRS-IS server when one is set. While a name
-server does not answer, the whole node waits. A gateway needs an address that reaches the network: start it
-without `--net_addr`, or with the PC's own address.
+server does not answer, the whole node waits, 3 s at most per try. A gateway needs an address that reaches the
+network: start it without `--net_addr`, or with the PC's own address.
 
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its
 own, from which no packet reaches a real server, and lets a text go from the radio to the server and back.

@@ -216,33 +216,45 @@ class Net(softnode.Case):
 
     @unittest.skipUnless(softnode.FULL, "full set only: waits of about a minute")
     def test_a_silent_name_server_holds_the_node_for_seconds_only(self):
-        # A node with a call sign, a WiFi name and the web server on looks up MeshCom's server and the
-        # time server. It asks the PC's resolver, and while that waits for a name server the whole node
-        # waits. The net part limits the resolver's wait unless the user set one (RES_OPTIONS,
-        # net_node.cpp). Here the name server takes the node's question and never answers; from that
-        # moment a console line is timed.
+        # A node with a call sign, a WiFi name and the web server on looks up MeshCom's server, then the
+        # time server, through the PC's resolver, and the whole node waits for it, 3 s at most (net_node.cpp).
+        # Here the name server takes the node's question and never answers ("silent"), or it says that the
+        # answer is too long for a datagram and then nothing on the connection that the C library makes for
+        # it ("long"): no option of the library limits that wait.
         if not in_own_namespace(self):
             return
-        waited = {}
-        for name, environment in (("limit", {}), ("users", {"RES_OPTIONS": "timeout:5 attempts:2"})):
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server:
+        a, web = softnode.address(1), softnode.free_port()
+        for name in ("silent", "long"):
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server, \
+                    socket.create_server((NAME_SERVER, 53)) as longer:
                 server.bind((NAME_SERVER, 53))
                 server.settimeout(60)
+                longer.settimeout(5)
                 with unittest.mock.patch.dict(os.environ):
                     os.environ.pop("RES_OPTIONS", None)  # the one of whoever runs this check
-                    os.environ.update(environment)
-                    node = self.node(name, softnode.address(1), softnode.free_port())
+                    node = self.node(name, a, web)
                 # MeshCom restarts the node by itself after the WiFi settings; then it asks.
                 self.say(node, name, "--setcall XX1AAA-1", "--setssid linux", "--setpwd linux", "--webserver on")
-                server.recvfrom(512)
+                question, resolver = server.recvfrom(512)
+                if name == "silent":
+                    # One second per name server and no second try: the next question is for the next name.
+                    server.settimeout(4)
+                    self.assertNotEqual(server.recvfrom(512)[0][12:], question[12:], "the same name again")
+                else:
+                    server.sendto(question[:2] + b"\x83\x80" + question[4:], resolver)  # "truncated"
+                    connection = longer.accept()[0]
+                    self.addCleanup(connection.close)
+                    self.assertTrue(connection.recv(512))  # the same question once more
                 asked = time.monotonic()
                 self.say(node, name, seconds=60)
-                waited[name] = time.monotonic() - asked
+                self.assertLess(time.monotonic() - asked, 6, "a silent name server holds the node too long")
+                if name == "long":
+                    # Control: the lookup is not over, the C library still waits on its connection.
+                    connection.setblocking(False)
+                    with self.assertRaises(BlockingIOError):
+                        connection.recv(512)
                 node.kill()
                 node.wait()
-        self.assertLess(waited["limit"], 6, "a silent name server holds the node too long")
-        # Control: the user's own, longer limit is kept, and with it this check fails.
-        self.assertGreater(waited["users"], 6, "control: the user's RES_OPTIONS did not count")
 
     @unittest.skipUnless(softnode.FULL, "full set only")
     def test_a_browser_that_reads_nothing_does_not_hold_the_node(self):

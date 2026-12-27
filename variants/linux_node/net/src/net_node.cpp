@@ -7,9 +7,13 @@
 #include <netdb.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
+#include <sys/eventfd.h>
+#include <thread>
 
 extern "C" int __real_bind(int fd, const struct sockaddr *addr, socklen_t len);
 extern "C" ssize_t __real_recv(int fd, void *buf, size_t len, int flags);
@@ -57,26 +61,45 @@ int net_node_off(void)
                             "not starting\n");
             exit(64);
         }
-        // While the C library waits for a name server the whole node waits, by default 5 s and once
-        // more per name. One second, once, unless the user set RES_OPTIONS. The library reads it at
-        // its first lookup, and net_node_lookup() comes through here before that.
+        // The C library waits 5 s for a name server before it asks the next one: too long for LOOKUP_MS.
+        // One second, once, unless the user set RES_OPTIONS. The library reads it at its first lookup,
+        // and net_node_lookup() comes through here before that.
         setenv("RES_OPTIONS", "timeout:1 attempts:1", 0);
     }
     return off;
 }
 
-uint32_t net_node_lookup(const char *host)
+// The lookup in a thread of its own, which calls nothing of the node: no option of the C library limits every
+// wait in it. `answer` gets the address, with a bit above it: "not found" is an answer too.
+static void look_up(std::string host, int answer)
 {
     struct addrinfo hints = {}, *res = NULL;
+    uint32_t addr = 0;
     hints.ai_family = AF_INET;
+    if (getaddrinfo(host.c_str(), NULL, &hints, &res) == 0 && res != NULL) {
+        addr = ((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr;
+        freeaddrinfo(res);
+    }
+    eventfd_write(answer, (1ULL << 32) | addr);
+}
+
+uint32_t net_node_lookup(const char *host)
+{
+    static const int LOOKUP_MS = 3000;
+    static struct pollfd answer = {eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK), POLLIN, 0};
+    static bool out = false;              // a lookup did not answer in time and may still wait
+    eventfd_t found = 0;
+    struct in_addr a;
     if (host == NULL || net_node_off())
         return 0;
-    int r = getaddrinfo(host, NULL, &hints, &res);
-    if (r != 0 || res == NULL)
-        return 0;
-    uint32_t addr = ((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr;
-    freeaddrinfo(res);
-    return addr;
+    if (inet_pton(AF_INET, host, &a) == 1)
+        return a.s_addr;
+    if (out && eventfd_read(answer.fd, &found) != 0)
+        return 0;                         // one at a time; an answer that came late is not used
+    std::thread(look_up, std::string(host), answer.fd).detach();
+    poll(&answer, 1, LOOKUP_MS);
+    out = eventfd_read(answer.fd, &found) != 0;
+    return out ? 0 : (uint32_t)found;
 }
 
 // Target of -Wl,--wrap=bind: every bind() of the program lands here, the firmware's own (net console,
