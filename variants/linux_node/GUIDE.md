@@ -80,12 +80,13 @@ With a password, the same file on both sides (the password is never on a command
 With a real radio the bridge is started with `--backend loraham` and reaches the radio through the LoRaHAM
 daemon on the same PC. Not run by us with a real radio yet.
 
-A node started without `--radio=`, as in part 3, has no radio at all and says
+A node without a radio address, neither as `--radio=` nor as a line `radio=` in its `node.conf`, has no radio
+at all, as in part 3, and says
 `[RADIO] no radio= given: this node has no radio, frames for the radio are dropped`. What MeshCom makes for
 the radio is dropped; a gateway (part 8) still passes texts between its user and MeshCom's server. A direct
 message that nobody answers is then not sent again and not marked as failed.
-Leave `--radio=` out when there is no bridge: with it and nothing answering there the frames wait, and
-while 16 or more wait the node refuses its user's texts.
+Give no radio address when there is no bridge: with one and nothing answering there the frames wait, and
+once a text of the user leaves 16 or more waiting, MeshCom refuses his next texts until fewer than 16 wait.
 
 ## 5. Many nodes on one PC
 One folder and one address each. Addresses 127.0.0.1, 127.0.0.2 and so on need no setup:
@@ -187,7 +188,7 @@ days, on the version of 26 Dec 2026, started on that day and is under way; there
 |---|---|---|
 | Nodes that ended, restarts | 0, 0 | 0, 0 |
 | Hourly messages over four hops | 24 of 24 received | 72 of 72 received |
-| Time of such a message | 3.6 to 3.8 s as a rule, 4.5 s the slowest | 3.6 to 4.5 s for 71 of them, 44.6 s for one |
+| Time of such a message | 3.7 s the middle value, 4.5 s the slowest | 3.6 to 4.5 s for 71 of them, 44.6 s for one |
 | Slowest start page | 0.06 s | 0.06 s |
 | Share of one core per node | 1.1 to 1.2 % | 1.1 to 1.2 % |
 | Memory per node (VmRSS), middle value of the last day | 5.3 to 5.5 MB | 4.6 to 4.7 MB |
@@ -226,7 +227,7 @@ with more traffic.
 ## 11. Differences to a board
 | What | On Linux | What it costs |
 |---|---|---|
-| Radio | none in the node; frames go to the air or the bridge, without `--radio=` they are dropped | the firmware's own channel check is not run; without a radio an unanswered direct message is not marked as failed |
+| Radio | none in the node; frames go to the air or the bridge, without a radio address they are dropped | the firmware's own channel check is not run; without a radio an unanswered direct message is not marked as failed |
 | WiFi, access point, static IP | accepted, set up no network; the stored WiFi name is a placeholder (part 3) | the WiFi fields connect nothing; signal values read 0 |
 | `<call>.local` | not announced | the node is reached by address or by the PC's name |
 | Firmware update | not there | the update commands refuse; the page still shows its update part, its button "Check now" is answered "failed" |

@@ -252,9 +252,10 @@ class Gateway(softnode.Case):
 
     @unittest.skipUnless(softnode.FULL, "takes about half a minute: in the full set only")
     def test_node_without_a_radio_keeps_taking_its_own_texts(self):
-        """MeshCom keeps each frame for the radio in a queue and refuses the user's texts while 16 or more
-        wait there; a refused text does not go to the server either. N has no radio. Control D: a radio
-        address is given where nothing answers, so D's frames wait and its user is refused."""
+        """MeshCom keeps each frame for the radio in a queue; once a text of the user leaves 16 or more
+        waiting there it refuses his next texts, and a refused text does not go to the server either. N has
+        no radio. Control D: a radio address is given where nothing answers, so D's frames wait and its
+        user is refused."""
         if not in_own_namespace(self):
             return
         servers = StandIns(self, softnode.address(9), int(time.time()))
@@ -265,24 +266,29 @@ class Gateway(softnode.Case):
         self.say(nodes["D"], "D", *(f"::held {n:02d}" for n in range(1, 21)), seconds=60)
         self.assertGreater(self.count("D.out", "[BP];refuse"), 0, "control: D refused none of 20 texts")
 
-    @unittest.skipUnless(softnode.FULL, "takes about half a minute: in the full set only")
+    @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
     def test_node_without_a_radio_takes_texts_from_the_server(self):
         """A and C are gateways without a radio; the server passes the texts of each on to the other, and
-        MeshCom queues those for the radio as well. 14 texts of C and three of A's own are 17 frames at A,
-        more than may wait there. Then A writes to C alone: C's answer comes over the server."""
+        MeshCom queues those for the radio as well. 20 texts of C are as many frames at A as its queue
+        holds. Then A writes to C alone: C's answer comes over the server."""
         if not in_own_namespace(self):
             return
         servers = StandIns(self, softnode.address(9), int(time.time()))
         nodes = self.gateways(servers, A=(), C=())
-        for n in range(1, 15):
+        for n in range(1, 21):
             self.own_texts(servers, nodes["C"], "C", [f"from the server {n:02d}"])
             self.seen("A.out", f"from the server {n:02d}", 20)
         self.own_texts(servers, nodes["A"], "A", [f"own after them {n}" for n in range(1, 4)])
         self.assertEqual(self.count("A.out", "[BP];refuse"), 0, "A refused a text of its user")
         # MeshCom tells the program beside A what became of a message: status 1 is "heard", status 2 the
-        # answer of the one it was for. Control: nobody has the first message's call sign, so one answer comes.
-        self.say(nodes["A"], "A", "::{XX1ZZZ-9}to nobody", "::{XX1CCC-1}to C alone")
+        # answer of the one it was for. Control: nobody has the first message's call sign. Both reach the
+        # server, and 10 s after C's answer that one is still the only answer.
+        for to, text in (("XX1ZZZ-9", "to nobody"), ("XX1CCC-1", "to C alone")):
+            self.say(nodes["A"], "A", f"::{{{to}}}{text}")
+            until(self, lambda: any(d.startswith(b"DATA") and text.encode() in d for d in servers.server), 20,
+                  f"A's message '{text}' did not reach the server")
         self.seen("A.out", '"status":2,"from":"XX1CCC-1"', 30)
+        time.sleep(10)
         self.assertEqual(self.count("A.out", '"status":2'), 1, "control: more than C's one answer")
 
 

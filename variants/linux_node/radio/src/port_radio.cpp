@@ -90,7 +90,7 @@ extern "C" void port_radio_init(void) {
     std::fflush(stdout);
 }
 
-// A node without a radio: MeshCom still queues its frames for one and refuses the user's texts while 16 wait.
+// A node without a radio: MeshCom still queues its frames for one; an own text that leaves 16 waiting stops the next.
 // So after each pass of loop() the next waiting frame goes back to MeshCom as not sent, which frees its place.
 extern "C" void port_radio_loop(void) {
     uint8_t  frame[256];
