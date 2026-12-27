@@ -198,7 +198,7 @@ class Net(softnode.Case):
     def test_a_net_addr_that_is_no_address_ends_the_start_with_its_name(self):
         # Such a text counted as "not set": the page listened on every address of the PC, without a word.
         # Control: every other node of this file starts with an address.
-        for name, text in (("name", "localhost"), ("short", "127.0.0")):
+        for name, text in (("name", "localhost"), ("short", "127.0.0"), ("empty", "")):
             node = self.start(name, f"--net_addr={text}", f"--net_port_80={softnode.free_port()}")
             self.assertEqual(node.wait(timeout=30), 64, text)
             self.assertEqual(net_lines(self, name), ["[NET ]...network on", f"[NET ]...net_addr={text}: "
