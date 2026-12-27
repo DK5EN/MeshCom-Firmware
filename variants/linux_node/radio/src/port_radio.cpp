@@ -14,6 +14,11 @@
 
 #include "port.h"
 
+// MeshCom's own (src/lora_functions.h): take the next frame that waits for the radio, and end it as not sent.
+// Weak, because the unit checks link this file without MeshCom.
+uint32_t externalTxMarkPendingNext(uint8_t* out, uint16_t out_cap, uint16_t* out_len) __attribute__((weak));
+bool externalTxResolveUncertain(uint32_t token) __attribute__((weak));
+
 namespace {
 
 enum class Kind { None, Tcp, Unix };
@@ -71,7 +76,7 @@ void readPassword(const char* file) {
 extern "C" void port_radio_init(void) {
     const std::string target = port_conf("radio", "");
     if (target.empty()) {
-        std::printf("[RADIO] no radio= given: this node has no radio\n");
+        std::printf("[RADIO] no radio= given: this node has no radio, frames for the radio are dropped\n");
         std::fflush(stdout);   // the firmware's console writes past stdio: keep our line in its place
         return;
     }
@@ -83,6 +88,15 @@ extern "C" void port_radio_init(void) {
     if (*file) readPassword(file);
     std::printf("[RADIO] air or bridge at %s, %s\n", target.c_str(), *file ? "with password" : "no password");
     std::fflush(stdout);
+}
+
+// A node without a radio: MeshCom still queues its frames for one and refuses the user's texts while 16 wait.
+// So after each pass of loop() the next waiting frame goes back to MeshCom as not sent, which frees its place.
+extern "C" void port_radio_loop(void) {
+    uint8_t  frame[256];
+    uint16_t len = 0;
+    if (g_kind != Kind::None) return;
+    if (const uint32_t token = externalTxMarkPendingNext(frame, sizeof frame, &len)) externalTxResolveUncertain(token);
 }
 
 const char* port_radio_password() { return g_password; }

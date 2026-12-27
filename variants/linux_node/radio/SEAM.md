@@ -23,7 +23,9 @@ delay are made by the air, not by the transport.
   - `radio=tcp:<ipv4>:<port>`: the bridge, or the air in real time, or another host. Refused with a simulated
     clock (`--clock=sim`, exit 64): a real radio may be there, and simulated time runs ahead of real time.
   - `radio_password_file=<path>`: optional, the bridge's own file rule.
-  - no `radio=`: the node runs without a radio (their glue retries quietly).
+  - no `radio=`: the node has no radio. MeshCom still makes each frame for one and lets it wait; after each
+    pass of `loop()` `port_radio_loop()` gives the next waiting frame back to MeshCom as not sent, so it is
+    dropped and its place is free. (Their glue retries its connection quietly.)
 - How, without changing their file: the glue has host and port fixed at build time and opens a TCP socket.
   `port_radio.h` (force-included) gives it a placeholder address, 0.0.0.1 port 1; the program is linked with
   `-Wl,--wrap=connect` and `port_radio.cpp` sends that one connection to the node's real target. Every other

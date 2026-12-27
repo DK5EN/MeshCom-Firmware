@@ -3,8 +3,9 @@
 #include "Preferences.h"
 #include "esp_system.h"
 
-// A part that must read its settings before setup() runs brings this function; without it nothing is called.
+// The radio part's, called when the program has it: init reads its settings before setup(), loop follows loop().
 extern "C" void port_radio_init(void) __attribute__((weak));
+extern "C" void port_radio_loop(void) __attribute__((weak));
 // The net part's: 1 = the node is kept offline. A program without that part has no page to switch on.
 extern "C" int net_node_off(void) __attribute__((weak));
 
@@ -41,6 +42,7 @@ int main(int argc, char **argv) {
     setup();
     for (;;) {
         loop();
+        if (port_radio_loop) port_radio_loop();
         port_sleep_us(step_us);
     }
 }

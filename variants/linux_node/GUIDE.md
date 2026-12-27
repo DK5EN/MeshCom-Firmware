@@ -80,6 +80,11 @@ With a password, the same file on both sides (the password is never on a command
 With a real radio the bridge is started with `--backend loraham` and reaches the radio through the LoRaHAM
 daemon on the same PC. Not run by us with a real radio yet.
 
+A node started without `--radio=`, as in part 3, has no radio at all and says
+`[RADIO] no radio= given: this node has no radio, frames for the radio are dropped`. What MeshCom makes for
+the radio is dropped; a gateway (part 8) still passes texts between its user and MeshCom's server. A direct
+message that nobody answers is then not sent again and not marked as failed.
+
 ## 5. Many nodes on one PC
 One folder and one address each. Addresses 127.0.0.1, 127.0.0.2 and so on need no setup:
 
@@ -142,8 +147,8 @@ server does not answer, the whole node waits, 3 s at most per try. A gateway nee
 network: start it without `--net_addr`, or with the PC's own address.
 
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its
-own, from which no packet reaches a real server, and lets a text go from the radio to the server and back.
-In the checkout's folder, about 70 s:
+own, from which no packet reaches a real server, lets a text go from the radio to the server and back, and
+has a gateway without a radio take 20 texts in a row. In the checkout's folder, about 2 minutes:
 
     SOFTNODE_NODE=$PWD/.pio/build/linux_node/meshcom-node SOFTNODE_AIR=$PWD/.pio/build/linux_air SOFTNODE_SET=full SOFTNODE_WORK=$PWD/gateway-try python3 variants/linux_node/checks/gateway.py
 
@@ -174,7 +179,7 @@ read and one message goes from the first node to the fifth, over four hops. The 
 after 24 and after 72 hours; the run goes on to Thursday 31 Dec 2026.
 
 This run is on version b3f05e6, an earlier one than this guide describes. A second run of seven days, on
-732314f, the version of this guide, started on 26 Dec 2026 and is under way; there is no number from it yet.
+732314f, started on 26 Dec 2026 and is under way; there is no number from it yet.
 
 | | After 24 hours | After 72 hours |
 |---|---|---|
@@ -219,7 +224,7 @@ with more traffic.
 ## 11. Differences to a board
 | What | On Linux | What it costs |
 |---|---|---|
-| Radio | none in the node; frames go to the air or the bridge | the firmware's own channel check is not run |
+| Radio | none in the node; frames go to the air or the bridge, without `--radio=` they are dropped | the firmware's own channel check is not run; without a radio an unanswered direct message is not marked as failed |
 | WiFi, access point, static IP | accepted, set up no network; the stored WiFi name is a placeholder (part 3) | the WiFi fields connect nothing; signal values read 0 |
 | `<call>.local` | not announced | the node is reached by address or by the PC's name |
 | Firmware update | not there | the update commands refuse; the page still shows its update part, its button "Check now" is answered "failed" |

@@ -227,6 +227,64 @@ class Gateway(softnode.Case):
         self.assertEqual(self.count("R.out", "kept by the server"), 0, "control: R shows a text the server kept")
         self.assertTrue(self.heard("R", b"passed on to the radio"), "R did not hear B's text on the air")
 
+    def gateways(self, servers, **arguments):
+        """Gateway nodes, each named by one letter: started with its arguments, given a call sign, back
+        after MeshCom's own restart and heard by the server stand-in. With the EXT port on, a node prints
+        the texts it gets and what it tells a program beside it."""
+        web = softnode.free_port()
+        nodes = {name: self.start(name, f"--net_addr={softnode.address(n)}", f"--net_port_80={web}", *more)
+                 for n, (name, more) in enumerate(arguments.items(), 1)}
+        for name in nodes:
+            self.seen(f"{name}.out", READY, 30)
+            self.say(nodes[name], name, f"--setcall XX1{name * 3}-1", "--gateway on", "--setssid linux",
+                     "--setpwd linux", f"--extudpip {servers.address}", "--extudp on")
+        for name in nodes:
+            self.seen(f"{name}.out", READY, 60, count=2)
+        until(self, lambda: len(servers.nodes) == len(nodes), 60, "the server stand-in did not hear every gateway")
+        return nodes
+
+    def own_texts(self, servers, node, name, texts):
+        """The node's user types the texts, each when the one before is at the server."""
+        for text in texts:
+            self.say(node, name, f"::{text}")
+            until(self, lambda: any(d.startswith(b"DATA") and text.encode() in d for d in servers.server), 20,
+                  f"{name}'s text '{text}' did not reach the server")
+
+    @unittest.skipUnless(softnode.FULL, "takes about a minute: in the full set only")
+    def test_node_without_a_radio_keeps_taking_its_own_texts(self):
+        """MeshCom keeps each frame for the radio in a queue and refuses the user's texts while 16 or more
+        wait there; a refused text does not go to the server either. N has no radio. Control D: a radio
+        address is given where nothing answers, so D's frames wait and its user is refused."""
+        if not in_own_namespace(self):
+            return
+        servers = StandIns(self, softnode.address(9), int(time.time()))
+        servers.relay = False
+        nodes = self.gateways(servers, N=(), D=("--radio=unix:air/D.radio",))
+        self.own_texts(servers, nodes["N"], "N", [f"kept free {n:02d}" for n in range(1, 21)])
+        self.assertEqual(self.count("N.out", "[BP];refuse"), 0, "N refused a text of its user")
+        self.say(nodes["D"], "D", *(f"::held {n:02d}" for n in range(1, 21)), seconds=60)
+        self.assertGreater(self.count("D.out", "[BP];refuse"), 0, "control: D refused none of 20 texts")
+
+    @unittest.skipUnless(softnode.FULL, "takes about a minute: in the full set only")
+    def test_node_without_a_radio_takes_texts_from_the_server(self):
+        """A and C are gateways without a radio; the server passes the texts of each on to the other, and
+        MeshCom queues those for the radio as well. 14 texts of C and three of A's own are 17 frames at A,
+        more than may wait there. Then A writes to C alone: C's answer comes over the server."""
+        if not in_own_namespace(self):
+            return
+        servers = StandIns(self, softnode.address(9), int(time.time()))
+        nodes = self.gateways(servers, A=(), C=())
+        for n in range(1, 15):
+            self.own_texts(servers, nodes["C"], "C", [f"from the server {n:02d}"])
+            self.seen("A.out", f"from the server {n:02d}", 20)
+        self.own_texts(servers, nodes["A"], "A", [f"own after them {n}" for n in range(1, 4)])
+        self.assertEqual(self.count("A.out", "[BP];refuse"), 0, "A refused a text of its user")
+        # MeshCom tells the program beside A what became of a message: status 1 is "heard", status 2 the
+        # answer of the one it was for. Control: nobody has the first message's call sign, so one answer comes.
+        self.say(nodes["A"], "A", "::{XX1ZZZ-9}to nobody", "::{XX1CCC-1}to C alone")
+        self.seen("A.out", '"status":2,"from":"XX1CCC-1"', 30)
+        self.assertEqual(self.count("A.out", '"status":2'), 1, "control: more than C's one answer")
+
 
 if __name__ == "__main__":
     unittest.main()
