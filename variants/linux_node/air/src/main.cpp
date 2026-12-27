@@ -186,7 +186,7 @@ public:
             clock_.now_us = monotonic_us() - start;
             if (stop_us && clock_.now_us >= stop_us) break;
             settle();
-            if (log_) log_->flush();
+            if (!log_->flush()) return 2;  // a full disk: main() says so
             std::vector<pollfd> fds;
             for (Port& p : ports_) {
                 for (int fd : p.radio_listen) fds.push_back({fd, POLLIN, 0});
@@ -218,7 +218,7 @@ public:
             clock_.now_us = next;
             settle();  // frames that end now first, then what the nodes at this time ask for
             if (promise_broken_) return 5;
-            if (log_) log_->flush();
+            if (!log_->flush()) return 2;
             for (Port& p : ports_)
                 if (p.until_us <= clock_.now_us) go(p);
         }
