@@ -67,7 +67,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -128,7 +129,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:E22_1262-DevKitC": {
@@ -199,7 +200,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -260,7 +262,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:E22_1262_S3-DevKitC-1-N16R8": {
@@ -335,7 +337,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -397,7 +400,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:E22_1268_S3-DevKitC-1-N16R8": {
@@ -472,7 +475,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -534,7 +538,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:E22_XML-DevKitC": {
@@ -609,7 +613,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -669,7 +674,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:EoRa-S3-400TB": {
@@ -746,7 +751,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -805,7 +811,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:LilyGo_T-Beam-1W": {
@@ -879,7 +885,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -937,7 +944,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:LilyGo_T3_S3_V1_3": {
@@ -1011,7 +1018,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1072,7 +1080,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:LilyGo_T_Connect_Pro": {
@@ -1172,7 +1180,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1232,7 +1241,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool",
   "upload_speed": "921600"
  },
@@ -1309,7 +1318,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1372,7 +1382,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:esp32-S3-safeboot": {
@@ -1494,7 +1504,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1608,7 +1619,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1669,7 +1681,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:esp32-loraprs-ra01": {
@@ -1740,7 +1752,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -1801,7 +1814,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:esp32-safeboot": {
@@ -1941,7 +1954,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2118,7 +2132,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2235,7 +2250,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2292,7 +2308,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:heltec_wifi_lora_32_V3": {
@@ -2365,7 +2381,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2421,7 +2438,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:heltec_wifi_lora_32_V4": {
@@ -2500,7 +2517,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2556,7 +2574,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:heltec_wireless_stick": {
@@ -2629,7 +2647,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2685,7 +2704,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:heltec_wireless_tracker": {
@@ -2781,7 +2800,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -2836,7 +2856,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:native": {
@@ -2879,7 +2899,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -2985,7 +3006,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -3007,7 +3029,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3044,7 +3067,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -3082,7 +3106,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -3141,7 +3166,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -3176,7 +3202,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3211,7 +3238,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3244,7 +3272,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3284,7 +3313,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3331,7 +3361,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3358,7 +3389,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3385,7 +3417,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -3412,7 +3445,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3440,7 +3474,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3474,7 +3509,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3497,7 +3533,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3524,7 +3561,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3547,7 +3585,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3570,7 +3609,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3595,7 +3635,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3618,7 +3659,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3641,7 +3683,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3673,7 +3716,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -3696,7 +3740,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -3719,7 +3764,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3774,7 +3820,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3797,7 +3844,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3821,7 +3869,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -3848,7 +3897,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3880,7 +3930,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -3903,7 +3954,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3927,7 +3979,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3950,7 +4003,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3974,7 +4028,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -3997,7 +4052,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4025,7 +4081,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4048,7 +4105,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4072,7 +4130,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4096,7 +4155,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4128,7 +4188,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4166,7 +4227,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -4192,7 +4254,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4220,7 +4283,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4249,7 +4313,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4272,7 +4337,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4295,7 +4361,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4327,7 +4394,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4354,7 +4422,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4377,7 +4446,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4402,7 +4472,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4442,7 +4513,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4472,7 +4544,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_ignore": [
    "lvgl"
@@ -4518,7 +4591,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4557,7 +4631,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4580,7 +4655,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4607,7 +4683,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -4630,7 +4707,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4653,7 +4731,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -4686,7 +4765,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -4708,7 +4788,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -4734,7 +4815,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4757,7 +4839,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4782,7 +4865,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4807,7 +4891,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4831,7 +4916,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4854,7 +4940,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4878,7 +4965,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4901,7 +4989,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4924,7 +5013,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4947,7 +5037,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -4970,7 +5061,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5001,7 +5093,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5027,7 +5120,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5050,7 +5144,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -5072,7 +5167,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5099,7 +5195,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5122,7 +5219,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5145,7 +5243,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5173,7 +5272,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5196,7 +5296,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5219,7 +5320,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5246,7 +5348,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5270,7 +5373,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5293,7 +5397,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5319,7 +5424,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5342,7 +5448,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5370,7 +5477,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5393,7 +5501,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5421,7 +5530,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5445,7 +5555,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -5476,7 +5587,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5504,7 +5616,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5532,7 +5645,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5560,7 +5674,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5588,7 +5703,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5616,7 +5732,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5644,7 +5761,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5672,7 +5790,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5700,7 +5819,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5728,7 +5848,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5756,7 +5877,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5788,7 +5910,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5817,7 +5940,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5844,7 +5968,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -5868,7 +5993,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -5895,7 +6021,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5918,7 +6045,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -5956,7 +6084,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6003,7 +6132,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6051,7 +6181,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6083,7 +6214,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6115,7 +6247,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6149,7 +6282,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6181,7 +6315,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6219,7 +6354,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6260,7 +6396,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6291,7 +6428,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6323,7 +6461,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6355,7 +6494,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6387,7 +6527,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6419,7 +6560,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6451,7 +6593,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6483,7 +6626,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6515,7 +6659,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6547,7 +6692,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6579,7 +6725,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6614,7 +6761,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6650,7 +6798,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6693,7 +6842,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6728,7 +6878,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6756,7 +6907,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6779,7 +6931,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6802,7 +6955,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6830,7 +6984,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -6859,7 +7014,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -6882,7 +7038,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6907,7 +7064,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6936,7 +7094,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6963,7 +7122,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -6990,7 +7150,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7015,7 +7176,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7043,7 +7205,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7073,7 +7236,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7096,7 +7260,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7119,7 +7284,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7142,7 +7308,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7206,7 +7373,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7229,7 +7397,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -7258,7 +7427,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7281,7 +7451,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7318,7 +7489,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -7348,7 +7520,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -7380,7 +7553,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7414,7 +7588,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7442,7 +7617,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7470,7 +7646,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7493,7 +7670,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -7515,7 +7693,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -7537,7 +7716,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7560,7 +7740,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7583,7 +7764,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7606,7 +7788,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7629,7 +7812,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7652,7 +7836,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7679,7 +7864,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7702,7 +7888,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7725,7 +7912,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7753,7 +7941,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7776,7 +7965,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7804,7 +7994,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7834,7 +8025,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7878,7 +8070,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7901,7 +8094,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7929,7 +8123,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -7952,7 +8147,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -7975,7 +8171,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8003,7 +8200,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8026,7 +8224,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8049,7 +8248,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8076,7 +8276,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8099,7 +8300,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8122,7 +8324,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_ldf_mode": "chain+",
   "platform": "native",
@@ -8149,7 +8352,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -8172,7 +8376,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -8201,7 +8406,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8232,7 +8438,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8267,7 +8474,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8301,7 +8509,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8336,7 +8545,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8396,7 +8606,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8425,7 +8636,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8448,7 +8660,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8476,7 +8689,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8499,7 +8713,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8522,7 +8737,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8545,7 +8761,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8568,7 +8785,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8591,7 +8809,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8617,7 +8836,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8640,7 +8860,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8663,7 +8884,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -8702,7 +8924,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8728,7 +8951,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8759,7 +8983,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8786,7 +9011,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8813,7 +9039,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8862,7 +9089,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8888,7 +9116,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_filter": [
@@ -8923,7 +9152,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8952,7 +9182,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "True",
@@ -8981,7 +9212,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9004,7 +9236,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9044,7 +9277,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "bblanchon/ArduinoJson@^7.4.3"
@@ -9070,7 +9304,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9099,7 +9334,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9128,7 +9364,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9157,7 +9394,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9180,7 +9418,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9208,7 +9447,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9231,7 +9471,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9259,7 +9500,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9287,7 +9529,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "platform": "native",
   "test_build_src": "False",
@@ -9321,7 +9564,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "lib_deps": [
    "https://github.com/leethomason/tinyxml2"
@@ -9382,7 +9626,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -9514,7 +9759,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -9571,7 +9817,7 @@
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:t_deck_plus": {
@@ -9665,7 +9911,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -9722,7 +9969,7 @@
    "-<t-deck-pro/*>",
    "-<t5-epaper/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:t_deck_pro": {
@@ -9786,7 +10033,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -9939,7 +10187,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10056,7 +10305,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10114,7 +10364,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:ttgo_tbeam": {
@@ -10188,7 +10438,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10246,7 +10497,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:ttgo_tbeam_SX1262": {
@@ -10320,7 +10571,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10378,7 +10630,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:ttgo_tbeam_SX1268": {
@@ -10452,7 +10704,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10510,7 +10763,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x1000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:ttgo_tbeam_supreme": {
@@ -10584,7 +10837,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10643,7 +10897,7 @@
    "-<ui_common/*>",
    "-<lvgl/*>"
   ],
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 $BUILD_DIR/bootloader.bin 0xE000 otadata.bin 0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 $BUILD_DIR/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:vision-master-e213": {
@@ -10716,7 +10970,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10764,7 +11019,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.6.0",
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e213/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e213/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e213/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e213/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e213/partitions.bin 0x10000 <PROJECT_DIR>/.pio/build/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e213/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:vision-master-e213-preview": {
@@ -10840,7 +11095,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -10888,7 +11144,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.6.0",
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/partitions.bin 0x10000 <PROJECT_DIR>/.pio/build/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e213-preview/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:vision-master-e290": {
@@ -10960,7 +11216,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -11007,7 +11264,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.6.0",
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e290/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e290/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e290/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e290/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e290/partitions.bin 0x10000 <PROJECT_DIR>/.pio/build/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e290/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:vision-master-e290-otp": {
@@ -11083,7 +11340,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -11130,7 +11388,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.6.0",
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/partitions.bin 0x10000 <PROJECT_DIR>/.pio/build/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/vision-master-e290-otp/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:wireless-paper": {
@@ -11201,7 +11459,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"
@@ -11249,7 +11508,7 @@
   ],
   "monitor_speed": "115200",
   "platform": "espressif32@^6.6.0",
-  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/wireless-paper/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/wireless-paper/partitions.bin 0x10000 safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/wireless-paper/firmware.bin",
+  "upload_command": "pio pkg exec -p \"tool-esptoolpy\" -- esptool --port \"$UPLOAD_PORT\" -b 921600 write_flash 0x0000 <PROJECT_DIR>/.pio/build/wireless-paper/bootloader.bin 0xE000 otadata.bin 0x8000 <PROJECT_DIR>/.pio/build/wireless-paper/partitions.bin 0x10000 <PROJECT_DIR>/.pio/build/esp32-S3-safeboot/safeboot-s3.bin 0xC0000 <PROJECT_DIR>/.pio/build/wireless-paper/firmware.bin",
   "upload_protocol": "esptool"
  },
  "env:wiscore_rak4631": {
@@ -11331,7 +11590,8 @@
    "pre:tools/nimble_patch.py",
    "pre:tools/w5100s_patch.py",
    "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py"
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
   ],
   "framework": [
    "arduino"

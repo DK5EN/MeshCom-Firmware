@@ -407,6 +407,7 @@ def resolve_token(token: str, env: str, repo: Path, build_dir: Path) -> Path:
     """Map an upload_command file token onto a file in the tree."""
     t = token.replace("${platformio.build_dir}", str(build_dir))
     t = t.replace("${this.__env__}", env)
+    t = t.replace("$PROJECT_BUILD_DIR", str(build_dir))
     t = t.replace("$BUILD_DIR", str(build_dir / env))
     p = Path(t)
     return p if p.is_absolute() else repo / p
@@ -539,10 +540,10 @@ def esp_parts(cfg, env: str, family: str, repo: Path, build_dir: Path):
         # t_deck_pro keeps its upload_command commented out. Fall back to the
         # family default, which is what the commented line says anyway.
         boot = "0x0000" if family != "ESP32" else "0x1000"
-        sb = "safeboot-s3.bin" if family != "ESP32" else "safeboot.bin"
+        sb = "esp32-S3-safeboot/safeboot-s3.bin" if family != "ESP32" else "esp32-safeboot/safeboot.bin"
         cmd = (
             f"write_flash {boot} $BUILD_DIR/bootloader.bin 0xE000 otadata.bin "
-            f"0x8000 $BUILD_DIR/partitions.bin 0x10000 {sb} "
+            f"0x8000 $BUILD_DIR/partitions.bin 0x10000 $PROJECT_BUILD_DIR/{sb} "
             f"0xC0000 $BUILD_DIR/firmware.bin"
         )
     out = []
@@ -579,7 +580,18 @@ def release_asset(release_dir: Path, env: str, ext: str) -> Path:
 
 def release_app_image(release_dir: Path, env: str) -> Path:
     """The ESP32 app image of the release; must be an ESP image (magic 0xE9)."""
-    p = release_asset(release_dir, env, "bin")
+    return _esp_image(env, release_asset(release_dir, env, "bin"))
+
+
+def release_safeboot(release_dir: Path, env: str, name: str) -> Path:
+    """safeboot.bin or safeboot-s3.bin of the release; must be an ESP image."""
+    p = release_dir / name
+    if not p.is_file():
+        raise SystemExit(f"{env}: release asset {p} missing -- never ship a partial board")
+    return _esp_image(env, p)
+
+
+def _esp_image(env: str, p: Path) -> Path:
     with p.open("rb") as f:
         first = f.read(1)
     if first != b"\xe9":
@@ -664,8 +676,8 @@ def stage_board(cfg, env: str, version: str, dest: Path, repo: Path, build_dir: 
                 release_dir: Path | None = None) -> dict:
     """Write one board folder. Returns its releases.json entry.
 
-    With release_dir the app image (ESP32 firmware.bin, nRF52 uf2 and zip)
-    comes from the CI release assets; everything else from the local build.
+    With release_dir the app image (ESP32 firmware.bin, nRF52 uf2 and zip) and
+    Safeboot come from the CI release assets; everything else from the local build.
     """
     family = chip_family(cfg, env, repo)
     radio = CHIP_LABEL[radio_chip(cfg, env, family, repo)]
@@ -706,6 +718,8 @@ def stage_board(cfg, env: str, version: str, dest: Path, repo: Path, build_dir: 
         for offset, src, name_out in esp_parts(cfg, env, family, repo, build_dir):
             if release_dir is not None and name_out == "firmware.bin":
                 src = release_app_image(release_dir, env)
+            elif release_dir is not None and name_out.startswith("safeboot"):
+                src = release_safeboot(release_dir, env, name_out)
             if not src.is_file():
                 raise SystemExit(f"{env}: {src} missing -- build it, never ship a partial board")
             if name_out == "firmware.bin":
@@ -920,6 +934,8 @@ def cmd_check(args) -> int:
                     local = (build_dir / env / "firmware.zip").read_bytes()
             elif release_dir is not None and part["path"] == "firmware.bin":
                 local = release_app_image(release_dir, env).read_bytes()
+            elif release_dir is not None and part["path"].startswith("safeboot"):
+                local = release_safeboot(release_dir, env, part["path"]).read_bytes()
             else:
                 fam = manifest["builds"][0]["chipFamily"]
                 srcs = {n: s for _, s, n in esp_parts(cfg, env, fam, REPO, build_dir)}
@@ -942,7 +958,7 @@ def main(argv=None) -> int:
 
     common.add_argument("--from-release", metavar="DIR", default=None,
                         help="directory of downloaded CI release assets; app images come "
-                        "from there, bootloader/partitions/otadata/safeboot from the local build")
+                        "and Safeboot from there, bootloader/partitions/otadata from the local build")
 
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)

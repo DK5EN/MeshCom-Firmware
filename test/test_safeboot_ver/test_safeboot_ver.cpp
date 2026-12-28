@@ -137,33 +137,6 @@ static FILE *openRel(const char *rel) {
     return repo_fopen(rel, "rb");
 }
 
-static void scanRepoImage(const char *rel, int *outVersion) {
-    FILE *f = openRel(rel);
-    TEST_ASSERT_NOT_NULL_MESSAGE(f, rel);
-    SafebootVerScan sc;
-    uint8_t buf[4096];
-    size_t total = 0, n;
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        sc.feed(buf, n);
-        total += n;
-    }
-    fclose(f);
-    TEST_ASSERT_GREATER_THAN_size_t_MESSAGE(0, total, rel);
-    *outVersion = sc.version();
-}
-
-static void test_repo_safeboot_bin_is_au_capable(void) {
-    int v = -1;
-    scanRepoImage("safeboot.bin", &v);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(SAFEBOOT_VERSION, v, "committed Safeboot image is not rebuilt for SAFEBOOT_VERSION");
-}
-
-static void test_repo_safeboot_s3_bin_is_au_capable(void) {
-    int v = -1;
-    scanRepoImage("safeboot-s3.bin", &v);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(SAFEBOOT_VERSION, v, "committed Safeboot image is not rebuilt for SAFEBOOT_VERSION");
-}
-
 static size_t countOccurrences(const std::string &hay, const char *needle) {
     size_t cnt = 0, nl = strlen(needle), pos = 0;
     while ((pos = hay.find(needle, pos)) != std::string::npos) {
@@ -205,11 +178,10 @@ static size_t bytesUntilSettled(const std::string &s, int &ver) {
 
 static void test_scan_settles_at_the_marker(void) {
     int v = -1;
-    for (const char *f : {"safeboot.bin", "safeboot-s3.bin"}) {
-        const std::string img = repo_slurp(f);
-        TEST_ASSERT_LESS_OR_EQUAL_UINT32_MESSAGE(32 * 1024, bytesUntilSettled(img, v), f);
-        TEST_ASSERT_EQUAL_INT_MESSAGE(scanWhole(img), v, f);
-    }
+    // The built images are not in git: tools/safeboot.py checks each one for the marker and its place (first 32 KB).
+    const std::string img = std::string(20000, 'x') + SAFEBOOT_MARKER + std::string(600000, 'y');
+    TEST_ASSERT_LESS_OR_EQUAL_UINT32(32 * 1024, bytesUntilSettled(img, v));
+    TEST_ASSERT_EQUAL_INT(SAFEBOOT_VERSION, v);
     // marker across two reads; no marker (old Safeboot): everything is read and the legacy rule decides
     TEST_ASSERT_EQUAL_UINT32(512, bytesUntilSettled(std::string(250, 'x') + "MCSB;ver;007" + std::string(5000, 'y'), v));
     TEST_ASSERT_EQUAL_INT(7, v);
@@ -245,8 +217,6 @@ int main(int argc, char **argv) {
     RUN_TEST(test_reset_clears_state);
     RUN_TEST(test_macro_marker_parses_to_safeboot_version);
     RUN_TEST(test_min_not_above_current);
-    RUN_TEST(test_repo_safeboot_bin_is_au_capable);
-    RUN_TEST(test_repo_safeboot_s3_bin_is_au_capable);
     RUN_TEST(test_scan_settles_at_the_marker);
     RUN_TEST(test_version_lookup_stops_when_settled);
     RUN_TEST(test_main_cpp_marker_comes_only_from_macro);

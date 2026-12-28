@@ -50,6 +50,9 @@ def fake_file(env: str, name: str) -> bytes:
     return data
 
 
+SAFEBOOT_DIRS = {"safeboot.bin": "esp32-safeboot", "safeboot-s3.bin": "esp32-S3-safeboot"}
+
+
 def fake_build(tmp_path: Path, envs) -> Path:
     """A .pio/build stand-in whose every file carries its own identity."""
     build = tmp_path / "build"
@@ -58,6 +61,9 @@ def fake_build(tmp_path: Path, envs) -> Path:
         d.mkdir(parents=True)
         for name in ("bootloader.bin", "partitions.bin", "firmware.bin"):
             (d / name).write_bytes(fake_file(env, name))
+    for name, d in SAFEBOOT_DIRS.items():
+        (build / d).mkdir(exist_ok=True)
+        (build / d / name).write_bytes(b"\xe9local-" + name.encode())
     return build
 
 
@@ -98,7 +104,20 @@ def test_resolve_token_forms(tmp_path):
                   "${platformio.build_dir}/${this.__env__}/firmware.bin"):
         got = pf.resolve_token(token, "t_deck", REPO, build)
         assert got == build / "t_deck" / "firmware.bin"
-    assert pf.resolve_token("safeboot.bin", "t_deck", REPO, build) == REPO / "safeboot.bin"
+    assert pf.resolve_token("otadata.bin", "t_deck", REPO, build) == REPO / "otadata.bin"
+    assert (pf.resolve_token("$PROJECT_BUILD_DIR/esp32-safeboot/safeboot.bin", "t_deck", REPO, build)
+            == build / "esp32-safeboot" / "safeboot.bin")
+
+
+def test_every_board_takes_safeboot_from_the_build_folder(cfg, tmp_path):
+    """The images are not in git: a path into the repository would ship a stale leftover or nothing."""
+    for env in pf.RELEASE_ENVS:
+        family = pf.chip_family(cfg, env, REPO)
+        if family == "NRF52":
+            continue
+        name = "safeboot.bin" if family == "ESP32" else "safeboot-s3.bin"
+        got = [src for _, src, n in pf.esp_parts(cfg, env, family, REPO, tmp_path) if n.startswith("safeboot")]
+        assert got == [tmp_path / SAFEBOOT_DIRS[name] / name], env
 
 
 # --------------------------------------------------------------------------
@@ -450,6 +469,8 @@ def test_check_compares_the_dfu_package_by_sha(tmp_path, monkeypatch, capsys):
 def fake_release(tmp_path: Path, assets: dict) -> Path:
     d = tmp_path / "release"
     d.mkdir()
+    for name in SAFEBOOT_DIRS:
+        (d / name).write_bytes(b"\xe9CI-" + name.encode())
     for name, data in assets.items():
         (d / name).write_bytes(data)
     return d
@@ -461,8 +482,12 @@ def test_release_app_comes_from_release_support_from_build(cfg, tmp_path):
     out = tmp_path / "out"
     pf.stage_board(cfg, "t_deck", "v1", out, REPO, build, rel)
     assert (out / "firmware.bin").read_bytes() == marker_image("t_deck", b"CI-app")
+    assert (out / "safeboot-s3.bin").read_bytes() == b"\xe9CI-safeboot-s3.bin"
     assert (out / "bootloader.bin").read_bytes() == boot_image("t_deck")
     assert (out / "partitions.bin").read_bytes() == b"t_deck/partitions.bin"
+    (rel / "safeboot-s3.bin").unlink()
+    with pytest.raises(SystemExit, match="safeboot-s3.bin missing"):
+        pf.stage_board(cfg, "t_deck", "v1", tmp_path / "out2", REPO, build, rel)
 
 
 @pytest.mark.parametrize(
@@ -533,10 +558,12 @@ def test_check_from_release_compares_against_release_bytes(tmp_path, monkeypatch
         "releases.json": json.dumps({"releases": [{"version": "v1", "boards": [{"env": env}]}]}),
         f"v1/{env}/manifest.json": json.dumps(
             {"builds": [{"chipFamily": "ESP32-S3",
-                         "parts": [{"path": "bootloader.bin"}, {"path": "firmware.bin"}]}]}
+                         "parts": [{"path": "bootloader.bin"}, {"path": "firmware.bin"},
+                                   {"path": "safeboot-s3.bin"}]}]}
         ),
         f"v1/{env}/bootloader.bin": fake_file(env, "bootloader.bin"),
         f"v1/{env}/firmware.bin": b"\xe9CI-app",
+        f"v1/{env}/safeboot-s3.bin": b"\xe9CI-safeboot-s3.bin",
     }
     monkeypatch.setattr(pf, "REPO", tmp_path)
     (tmp_path / ".pio").mkdir()

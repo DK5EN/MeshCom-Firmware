@@ -56,6 +56,8 @@ State 2026-12-28. One page; finished work is not kept here. History up to this d
   notify, removal of `--stor`, deletion of `v435p_updates/`. It replaces the plan to wait for the FakeTec results. The receiving half of
   LT-STORE-01 (joining parts on the web page and the T-Deck) stays here: upstream has no joining, it belongs to MeshCom 5.
 - **The servers accept HN** only after icssw-org/MeshCom-Reflector#44 is merged and installed.
+- **Safeboot images are out of git** (2026-12-28): a USB upload builds them when missing or outdated (`tools/ensure_safeboot.py`). Upstream
+  still has them, dated 2026-12-22, older than their source. Propose the change upstream after a USB flash from a fresh clone on a bench node.
 - **MeshCom 5 has no PR** until the MeshCom team has agreed.
 
 ## Running and next

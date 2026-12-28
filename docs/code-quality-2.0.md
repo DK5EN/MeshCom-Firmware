@@ -1297,7 +1297,7 @@ artefacts; workflow files exist and look live.
 - Tagged commit flashed to at least one ESP32 and one nRF52 node; `--info` build string matches.
 - `ls .pio/build/*/firmware.bin | wc -l` equals 27, plus 3 nRF52 `.hex`, plus both safeboot outputs;
   anything less means rebuild.
-- `git log --oneline <tag>..HEAD -- src/safeboot safeboot*.bin` non-empty means the published
+- `git log --oneline <tag>..HEAD -- src/safeboot` non-empty means the published
   release ships a different safeboot than HEAD.
 - `gh api repos/DK5EN/MeshCom-Firmware/actions/workflows --jq '.workflows[]|"\(.name)\t\(.state)"'`
   at the start of any release task.

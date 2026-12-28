@@ -1,34 +1,40 @@
 # SPDX-License-Identifier: MIT
-"""Ensure the safeboot binary exists before flashing composite images."""
+"""PlatformIO post-script: a USB upload that writes a Safeboot image has a current one.
 
-Import("env")
+The Safeboot images are build output and not in git. Before "upload" this builds the one the env's upload_command names,
+if it is missing or its sources changed (tools/safeboot_inputs.py). Builds without an upload, and envs that write no
+Safeboot (nRF52, host tests), are not touched.
+"""
+
+Import("env")  # noqa: F821  (SCons builtin)
+
 import subprocess
 import sys
 from pathlib import Path
 
-SAFEBOOT_ENV = "esp32-S3-safeboot"
-SAFEBOOT_FILENAME = "safeboot.bin"
+sys.path.insert(0, str(Path(env.subst("$PROJECT_DIR")) / "tools"))  # noqa: F821
+import safeboot_inputs as sbi  # noqa: E402
+
+_wanted = sbi.image_of(env.GetProjectOption("upload_command", ""))  # noqa: F821
 
 
-def _build_safeboot(target, source, env):
-    project_build_dir = Path(env.subst("$PROJECT_BUILD_DIR"))
-    safeboot_path = project_build_dir / SAFEBOOT_ENV / SAFEBOOT_FILENAME
-
-    if safeboot_path.exists():
+def _ensure(source, target, env):
+    sb_env, image = _wanted
+    project = Path(env.subst("$PROJECT_DIR"))
+    build_dir = Path(env.subst("$PROJECT_BUILD_DIR"))
+    if sbi.is_current(project, build_dir, sb_env, image):
         return
-
-    python_exe = env.get("PYTHONEXE", sys.executable)
-    cmd = [python_exe, "-m", "platformio", "run", "-e", SAFEBOOT_ENV]
-    print(f"Building {SAFEBOOT_ENV} to create {SAFEBOOT_FILENAME}...")
-    result = subprocess.run(cmd, cwd=env["PROJECT_DIR"], check=False)
-    if result.returncode != 0:
-        raise SystemExit(f"Failed to build {SAFEBOOT_ENV} (exit code {result.returncode}).")
-
-    if not safeboot_path.exists():
-        raise SystemExit(f"{SAFEBOOT_FILENAME} not found at {safeboot_path} after building {SAFEBOOT_ENV}.")
-
-    print(f"Found {SAFEBOOT_FILENAME} at {safeboot_path}.")
+    print(f"ensure_safeboot: {image} is missing or older than its sources, building {sb_env}")
+    digest = sbi.input_hash(project, sb_env)
+    # A process of its own: the Tasmota platform changes the CA settings of its process (tools/build_envs.py).
+    cmd = [env.get("PYTHONEXE", sys.executable), "-m", "platformio", "run", "-e", sb_env]
+    if subprocess.run(cmd, cwd=project, check=False).returncode != 0:
+        raise SystemExit(f"ensure_safeboot: building {sb_env} failed, nothing was flashed")
+    path = build_dir / sb_env / image
+    if not path.is_file():
+        raise SystemExit(f"ensure_safeboot: {path} is still missing, nothing was flashed")
+    (path.parent / sbi.STAMP).write_text(digest + "\n")  # pio skips safeboot.py when the image did not change
 
 
-# Run before building the firmware so the upload command always has the binary ready.
-env.AddPreAction("$BUILD_DIR/${PROGNAME}.bin", _build_safeboot)
+if _wanted:
+    env.AddPreAction("upload", _ensure)  # noqa: F821
