@@ -239,8 +239,8 @@ als eigener Frame entstand:
   eine HN-Meldung gesendet.
 
 Der eigene Frame umgeht alle drei Punkte: eigener Typ mit fester Ziel-Kennung `HN`, `max_hop 0`
-(nie relayt, nur der direkte Hoererkreis empfaengt ihn; ein Gateway darunter kann ihn
-unveraendert zum Server hochladen, `src/hn_upload.h`; zurueckgehalten mit `HN_UPLOAD` 0), fester Takt ausserhalb der
+(nie relayt, nur der direkte Hoererkreis empfaengt ihn; ein Gateway darunter laedt ihn
+unveraendert zum Server hoch, `src/hn_upload.h`, eingeschaltet seit 2026-12-28), fester Takt ausserhalb der
 Trickle-Unterdrueckung.
 
 ### Frame
@@ -248,8 +248,13 @@ Trickle-Unterdrueckung.
 HEY-Rahmen (Typ `@`), Ziel `HN`, `max_hop 0`. Payload:
 
 ```
-R<heard>;N<k>[+];<CALL>,<snr>;<CALL>,<snr>;...;
+R<heard>;N<k>[+];<CALL>,<rssi>,<snr>;<CALL>,<rssi>,<snr>;...;
 ```
+
+`<rssi>` steht wie in der HEY-Gruppe positiv (109 = -109 dBm) und stammt vom letzten direkt gehoerten
+Rahmen, `<snr>` ist das gleitende Mittel. Ist kein RSSI bekannt, lautet der Eintrag `<CALL>,<snr>`.
+Firmware bis 4.41a.12.27 sendet nur diese kurze Form und verwirft einen Bericht mit RSSI ganz
+(`DROP why=RPT`); neuere Firmware liest beide Formen, auch gemischt.
 
 `<heard>` ist dieselbe Zahl wie im `R<n>` des regulaeren HEY: seit MeshCom 5 (Welle 4) das
 symmetrische NCNT des Senders, `nbrNcntAir()` (`src/nbr_views.h`, Konzept 4.8): direkt gehoerte
@@ -267,7 +272,7 @@ fehlt, ist der Beleg, dass der Sender sie nicht mit >= -16 dB hoert. `<heard>` -
 Beispiel, vollstaendig (kein `+`, obwohl `<heard>` groesser ist):
 
 ```
-R12;N5;DL2JA-2,7;DB0ISM-1,5;DK5EN-98,-8;DB0ED-99,-11;DL2UD-1,-12;
+R12;N5;DL2JA-2,95,7;DB0ISM-1,99,5;DK5EN-98,110,-8;DB0ED-99,113,-11;DL2UD-1,-12;
 ```
 
 Beispiel, gekuerzt (mehr als 8 qualifiziert, `N8+`):
@@ -300,8 +305,8 @@ jeder Knoten die Meldung, auch Mesh-Relay und Gateway (`src/nbr_report_policy.h`
 
 ### Empfaenger: gelistete Eintraege werden zu Kanten
 
-Jeder gelistete Eintrag `<CALL>,<snr>` eines empfangenen `HN`-Berichts von `<x>` wird als
-beobachtungsgleiche Kante "`<x>` hat `<CALL>` gehoert" mit dieser SNR eingetragen -- dieselbe
+Jeder gelistete Eintrag (`<CALL>,<rssi>,<snr>` oder `<CALL>,<snr>`) eines empfangenen `HN`-Berichts von `<x>` wird als
+beobachtungsgleiche Kante "`<x>` hat `<CALL>` gehoert" mit dieser SNR eingetragen (der RSSI wird nicht gespeichert) -- dieselbe
 Semantik wie eine `EDGE` aus einem relayten Pfad, nur direkt aus dem Bericht statt aus einem
 Pfad-Token. Ein vollstaendiger (kein `+`), frischer (innerhalb der letzten 45 min empfangener)
 Bericht von `<x>` **verwirft** (veto) die `--nbrsym`-Symmetrie-Annahme fuer `<x>`, sobald diese

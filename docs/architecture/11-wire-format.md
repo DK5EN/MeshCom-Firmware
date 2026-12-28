@@ -117,10 +117,15 @@ HW and MOD bytes, stored big-endian (`aprsFcsSum()`). Frames failing the check a
   **echo** of its own HEY heard back from a relay, unchanged (`src/hey_echo_upload.h`).
 - `HN` is the neighbour report (`sendNbrReport()`): hop budget 0, never relayed, sent by every node
   5 min after boot and then every 15 min (plus jitter). `HN` is only valid on a `0x40` frame.
-  Payload `R<n>;N<k>[+];<CALL>,<snr>;...`: `R` is the number of two-way neighbours (not the list length), `k` = 0..8
-  entries, `+` = the list is incomplete. A gateway with a live server link can upload a **received** `HN`
-  unchanged, without its own report and call (`src/hn_upload.h`); this is held back (`HN_UPLOAD` 0). Its own `HN` stays on LoRa. An `HN` that comes
+  Payload `R<n>;N<k>[+];<CALL>,<rssi>,<snr>;...`: `R` is the number of two-way neighbours (not the list length), `k` = 0..8
+  entries, `+` = the list is incomplete. A gateway with a live server link uploads a **received** `HN`
+  unchanged, without its own report and call (`src/hn_upload.h`, on since 2026-12-28). Its own `HN` stays on LoRa. An `HN` that comes
   from the server is dropped (`src/udp_frame.cpp`).
+- `HN` entries: `<rssi>` is positive like in a HEY group and comes from the last frame heard directly, `<snr>` is a
+  running mean. A sender keeps to RSSI -10 to -160 dBm and SNR up to 20 dB, because the server refuses the whole report
+  otherwise (its SNR range is -30 to 20). Without a usable RSSI the entry is `<CALL>,<snr>`; firmware up to 4.41a.12.27 sends only that form and
+  drops a report with an RSSI as a whole. Newer firmware reads both forms, also mixed. A gateway receiving on MeshCom 5
+  uploads a rebuilt report without RSSI, because the MeshCom 5 report has no field for it.
 
 ### 1.5 Acknowledgements
 

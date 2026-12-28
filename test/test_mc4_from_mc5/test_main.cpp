@@ -152,6 +152,22 @@ static uint16_t dec(const uint8_t *b, size_t n, struct aprsMessage &a)
     return decodeAPRS(buf, (uint16_t)n, a);
 }
 
+// The MeshCom 5 neighbour report has no RSSI: "call,rssi,snr;" comes back as "call,snr;"
+static std::string hnWithoutRssi(const std::string &pl)
+{
+    std::string out;
+    for (size_t at = 0; at < pl.size();)
+    {
+        size_t end = pl.find(';', at);
+        end = end == std::string::npos ? pl.size() : end + 1;
+        const std::string item = pl.substr(at, end - at);
+        const std::vector<std::string> f = splitComma(item);
+        out += f.size() == 3 ? f[0] + "," + f[2] : item;
+        at = end;
+    }
+    return out;
+}
+
 static int g_cmpDiffPayload[256]; // payload text differences by type, accepted ones, for the report
 static int g_cmpCompared;
 
@@ -192,6 +208,8 @@ static std::string compareFrames(const Bytes &orig, const uint8_t *rb, size_t rn
         pa.erase(std::remove(pa.begin(), pa.end(), ' '), pa.end());
         pb.erase(std::remove(pb.begin(), pb.end(), ' '), pb.end());
     }
+    if (a.payload_type == '@' && !strcmp(a.msg_destination_call, "HN"))
+        pa = hnWithoutRssi(pa); // only the original side: the rebuilt one must not carry an RSSI
     if (pa != pb)
     {
         g_cmpDiffPayload[(uint8_t)a.payload_type]++;
@@ -211,7 +229,7 @@ static void knowPath(const Bytes &mc4)
     if (dec(mc4.data(), mc4.size(), a))
     {
         calls = splitComma(a.msg_source_path);
-        if (a.payload_type == '@' && !strcmp(a.msg_destination_call, "HN")) // the stations an HN report lists: "R9;N2;call,snr;..."
+        if (a.payload_type == '@' && !strcmp(a.msg_destination_call, "HN")) // the stations an HN report lists: "R9;N2;call,[rssi,]snr;..."
         {
             std::string pl = a.msg_payload;
             size_t at = pl.find(";N");

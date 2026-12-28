@@ -8,10 +8,10 @@
 
 #include <string.h>
 
-// DEF-HN: held back since v4.41a.12.27. Not tested on the bench, and an older server drops every report with two log
-// lines. Back on with -D HN_UPLOAD=1, or 1 here once the bench proof is done and the servers are updated.
+// DEF-HN: held back in v4.41a.12.27, on since 2026-12-28 (operator decision). A server that does not know the report
+// drops it and writes log lines. Off with -D HN_UPLOAD=0.
 #ifndef HN_UPLOAD
-#define HN_UPLOAD 0
+#define HN_UPLOAD 1
 #endif
 
 // true = this received HN report is fit to be passed on to the server.

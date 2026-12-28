@@ -30,11 +30,14 @@ static void test_each_guard_blocks(void)
     TEST_ASSERT_FALSE(hnUploadable(true, false, nullptr));
 }
 
-// DEF-HN: the upload is held back; this test goes red on purpose when it is switched on again.
-static void test_upload_is_held_back(void)
+// DEF-HN: the default build uploads; the guards still hold.
+static void test_upload_is_on(void)
 {
-    TEST_ASSERT_EQUAL_INT(0, HN_UPLOAD);
-    TEST_ASSERT_FALSE(hnShouldUpload(true, false, "OE1ABC-14"));
+    TEST_ASSERT_EQUAL_INT(1, HN_UPLOAD);
+    TEST_ASSERT_TRUE(hnShouldUpload(true, false, "OE1ABC-14"));
+    TEST_ASSERT_FALSE(hnShouldUpload(false, false, "OE1ABC-14"));
+    TEST_ASSERT_FALSE(hnShouldUpload(true, true, "OE1ABC-14"));
+    TEST_ASSERT_FALSE(hnShouldUpload(true, false, "OE1ABC-14,OE1ABC-98"));
 }
 
 // Position of the bracket that closes the one at `open`.
@@ -106,7 +109,7 @@ int main(int, char **)
     UNITY_BEGIN();
     RUN_TEST(test_live_link_configured_direct_source_uploads);
     RUN_TEST(test_each_guard_blocks);
-    RUN_TEST(test_upload_is_held_back);
+    RUN_TEST(test_upload_is_on);
     RUN_TEST(test_rx_hn_branch_uploads_the_received_frame_behind_the_predicate);
     return UNITY_END();
 }

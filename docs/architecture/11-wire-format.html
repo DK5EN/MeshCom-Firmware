@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeshCom Wire Format</title>
-<meta name="source-sha256" content="9f406d283e3cd6ccd655f3b95bc5522fb240f06fce1c3a72e069fea24e5a238b">
+<meta name="source-sha256" content="f07c104e76056b094a39de904e53a9053df98a34817899b0169e2e5c0ea0fe97">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -204,10 +204,15 @@ the frame already came through a server. It never uploads its own HEY as sent; i
 <strong>echo</strong> of its own HEY heard back from a relay, unchanged (<code>src/hey_echo_upload.h</code>).</li>
 <li><code>HN</code> is the neighbour report (<code>sendNbrReport()</code>): hop budget 0, never relayed, sent by every node
 5 min after boot and then every 15 min (plus jitter). <code>HN</code> is only valid on a <code>0x40</code> frame.
-Payload <code>R&lt;n&gt;;N&lt;k&gt;[+];&lt;CALL&gt;,&lt;snr&gt;;...</code>: <code>R</code> is the number of two-way neighbours (not the list length), <code>k</code> = 0..8
-entries, <code>+</code> = the list is incomplete. A gateway with a live server link can upload a <strong>received</strong> <code>HN</code>
-unchanged, without its own report and call (<code>src/hn_upload.h</code>); this is held back (<code>HN_UPLOAD</code> 0). Its own <code>HN</code> stays on LoRa. An <code>HN</code> that comes
+Payload <code>R&lt;n&gt;;N&lt;k&gt;[+];&lt;CALL&gt;,&lt;rssi&gt;,&lt;snr&gt;;...</code>: <code>R</code> is the number of two-way neighbours (not the list length), <code>k</code> = 0..8
+entries, <code>+</code> = the list is incomplete. A gateway with a live server link uploads a <strong>received</strong> <code>HN</code>
+unchanged, without its own report and call (<code>src/hn_upload.h</code>, on since 2026-12-28). Its own <code>HN</code> stays on LoRa. An <code>HN</code> that comes
 from the server is dropped (<code>src/udp_frame.cpp</code>).</li>
+<li><code>HN</code> entries: <code>&lt;rssi&gt;</code> is positive like in a HEY group and comes from the last frame heard directly, <code>&lt;snr&gt;</code> is a
+running mean. A sender keeps to RSSI -10 to -160 dBm and SNR up to 20 dB, because the server refuses the whole report
+otherwise (its SNR range is -30 to 20). Without a usable RSSI the entry is <code>&lt;CALL&gt;,&lt;snr&gt;</code>; firmware up to 4.41a.12.27 sends only that form and
+drops a report with an RSSI as a whole. Newer firmware reads both forms, also mixed. A gateway receiving on MeshCom 5
+uploads a rebuilt report without RSSI, because the MeshCom 5 report has no field for it.</li>
 </ul>
 <h3 id="1-5-acknowledgements">1.5 Acknowledgements</h3>
 <ul>

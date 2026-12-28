@@ -10,6 +10,8 @@
 #include <nbr_log_capture.h>   // before the matrix source
 #include "../../src/nbr_matrix.cpp"
 #include "../../src/nbr_report_policy.h"
+#include "../support/repo_file.h"
+#include "../support/src_pin.h"
 
 static NbrMatrix m;
 
@@ -275,11 +277,107 @@ void test_contract_invalid_payloads_are_refused(void)
         "OE1ABC-28,1;OE1ABC-29,1;",                 // more than 8 entries
         "R5;N1;OE1ABC-91,x;",                       // SNR not an integer
         "R5;N1;,11;",                               // empty call
+        "R5;N1;OE1ABC-91,-98,11;",                  // RSSI with a sign
+        "R5;N1;OE1ABC-91,256,11;",                  // RSSI out of range
+        "R5;N1;OE1ABC-91,0098,11;",                 // RSSI with more than 3 digits
+        "R5;N1;OE1ABC-91,,11;",                     // empty RSSI
+        "R5;N1;OE1ABC-91,98,;",                     // empty SNR
+        "R5;N1;OE1ABC-91,3,98,11;",                 // one field too many
+        "R5;N1;OE1ABC-91,98,11;5,90,7;",            // HEY signal group appended to the new form
     };
     nbrInit(m, "OE1ABC-98", 0);
     add_direct("OE1ABC-14", 6);
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
         TEST_ASSERT_EQUAL_INT_MESSAGE(-1, nbrNoteReport(m, "OE1ABC-14", bad[i], 11), bad[i]);
+}
+
+// --- RSSI in the entries: "CALL,rssi,snr" ----------------------------------------------
+
+static void add_direct_rssi(const char *call, int rssi, int snr)
+{
+    add_direct(call, snr);
+    NbrDirectInfo info;
+    memset(&info, 0, sizeof(info));
+    info.plt = ':';
+    info.rssi = (int16_t)rssi;
+    info.own_frame = true;
+    nbrNoteDirect(m, call, info, 10);
+}
+
+void test_report_entries_carry_rssi_like_a_hey_group(void)
+{
+    add_direct_rssi("DA1AA-1", -98, 11);
+    add_direct_rssi("DA1AB-1", -116, -15);
+    add_direct("DA1AC-1", 3);                   // no direct slot: no RSSI, nothing invented
+    add_direct_rssi("DA1AD-1", 0, 2);           // 0 dBm is no measurement
+    char out[NBR_REPORT_BUF];
+    TEST_ASSERT_TRUE(nbrBuildReport(m, 11, 4, out, sizeof(out)) > 0);
+    TEST_ASSERT_EQUAL_STRING("R4;N4;DA1AA-1,98,11;DA1AC-1,3;DA1AD-1,2;DA1AB-1,116,-15;", out);
+}
+
+// The server refuses the whole report for one value outside RSSI -10..-160 dBm or SNR -30..20 dB.
+void test_report_stays_inside_the_server_limits(void)
+{
+    add_direct_rssi("DA1AA-1", -9, 20);
+    add_direct_rssi("DA1AB-1", -10, 19);
+    add_direct_rssi("DA1AC-1", -159, 18);
+    add_direct_rssi("DA1AD-1", -60, 31);
+    char out[NBR_REPORT_BUF];
+    TEST_ASSERT_TRUE(nbrBuildReport(m, 11, 4, out, sizeof(out)) > 0);
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, ";DA1AA-1,20;"), out);
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, ";DA1AB-1,10,19;"), out);
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, ";DA1AC-1,159,18;"), out);
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, ";DA1AD-1,60,20;"), out);
+}
+
+void test_report_rssi_is_the_last_frame(void)
+{
+    add_direct_rssi("DA1AA-1", -98, 5);
+    add_direct_rssi("DA1AA-1", -103, 5);
+    char out[NBR_REPORT_BUF];
+    TEST_ASSERT_TRUE(nbrBuildReport(m, 11, 1, out, sizeof(out)) > 0);
+    TEST_ASSERT_EQUAL_STRING("R1;N1;DA1AA-1,103,5;", out);
+}
+
+void test_longest_report_fits_the_send_buffer(void)
+{
+    char call[NBR_CALL_LEN];
+    for (int i = 0; i < 9; i++)
+    {
+        snprintf(call, sizeof(call), "DA1AA%c-%d", 'A' + i, 10 + i);   // 9 characters
+        add_direct_rssi(call, -140, -16);
+    }
+    char out[NBR_REPORT_BUF];
+    const int n = nbrBuildReport(m, 11, NBR_NCNT_AIR_MAX, out, sizeof(out));
+    TEST_ASSERT_EQUAL_INT(8 + 8 * 18, n);       // "R99;N8+;" + 8 x "CCCCCC-SS,140,-16;"
+    TEST_ASSERT_NOT_NULL(strstr(out, "R99;N8+;DA1AAA-10,140,-16;"));
+}
+
+void test_report_with_rssi_round_trip(void)
+{
+    add_direct_rssi("DA1AA-1", -98, 11);
+    add_direct_rssi("DA1AB-1", -116, -15);
+    add_direct("DA1AC-1", 3);
+    char out[NBR_REPORT_BUF];
+    TEST_ASSERT_TRUE(nbrBuildReport(m, 11, 3, out, sizeof(out)) > 0);
+    const VecEntry w[] = {{"DA1AA-1", 11}, {"DA1AC-1", 3}, {"DA1AB-1", -15}};
+    check_vector(out, w, 3, false, 0);
+}
+
+void test_contract_v6_rssi_and_v7_mixed_and_cut(void)
+{
+    const VecEntry w[] = {{"OE1ABC-91", 11}, {"OE1ABC-98", -4}};
+    check_vector("R5;N2;OE1ABC-91,98,11;OE1ABC-98,112,-4;", w, 2, false, 0);
+    check_vector("R5;N2;OE1ABC-91,98,11;OE1ABC-98,-4;", w, 2, false, 0);
+    check_vector("R5;N2+;OE1ABC-91,11;OE1ABC-98,112,-4;", w, 2, true, -4);
+}
+
+// sendNbrReport() is in no native env: a smaller buffer there would silently send no report at all.
+void test_sender_uses_the_report_buffer_size(void)
+{
+    const std::string code = src_strip_comments(repo_slurp("src/loop_functions.cpp"));
+    TEST_ASSERT_EQUAL_INT(1, src_count(code, "char nbr_payload[NBR_REPORT_BUF];"));
+    TEST_ASSERT_TRUE(src_has(code, "nbr_payload, sizeof(nbr_payload))"));
 }
 
 int main(int, char **)
@@ -298,5 +396,12 @@ int main(int, char **)
     RUN_TEST(test_contract_v4_heard_smaller_than_entries);
     RUN_TEST(test_contract_v5_cut_list_below_eight_entries);
     RUN_TEST(test_contract_invalid_payloads_are_refused);
+    RUN_TEST(test_report_entries_carry_rssi_like_a_hey_group);
+    RUN_TEST(test_report_stays_inside_the_server_limits);
+    RUN_TEST(test_report_rssi_is_the_last_frame);
+    RUN_TEST(test_longest_report_fits_the_send_buffer);
+    RUN_TEST(test_report_with_rssi_round_trip);
+    RUN_TEST(test_sender_uses_the_report_buffer_size);
+    RUN_TEST(test_contract_v6_rssi_and_v7_mixed_and_cut);
     return UNITY_END();
 }

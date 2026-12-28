@@ -26,7 +26,7 @@ enum Mc5Skip : int
     MC5_SKIP_POS_REV,     // "#" with an empty name: MeshCom 5 cannot tell it from no name
     MC5_SKIP_HEY_FORM,    // HEY payload not exactly "R[n;]{[cnt,]rssi,snr;}", canonical numbers, in range
     MC5_SKIP_HEY_DEV,     // HEY without trailer or with a firmware sub-version outside 0x21..0x7E
-    MC5_SKIP_HN_FORM,     // neighbour report not "R<heard>;N<n>[+];{call,snr;}", counts do not agree, over 8 entries
+    MC5_SKIP_HN_FORM,     // neighbour report not "R<heard>;N<n>[+];{call,[rssi,]snr;}", counts do not agree, over 8 entries
     MC5_SKIP_HN_RELAYED,  // neighbour report with hop above 0 or relays
     MC5_SKIP_HN_CALL,     // callsign in a neighbour report has no MeshCom 5 form
     MC5_SKIP_AT_OTHER,    // '@' frame that is not HEY, HG or HN

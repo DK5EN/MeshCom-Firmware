@@ -549,7 +549,7 @@ class NotConvertible(Exception):
 
 
 _TXTACK_RE = re.compile(r"(.{9}):(ack|rej)(\d{3})", re.S)
-_HN_RE = re.compile(r"R(\d+);N(\d+)(\+?);((?:[^,;]+,-?\d+;)*)", re.S)
+_HN_RE = re.compile(r"R(\d+);N(\d+)(\+?);((?:[^,;]+,(?:\d{1,3},)?-?\d+;)*)", re.S)
 _UV_RE = re.compile(r"/S=([^/]*)")
 _HEY_BLANKS_RE = re.compile(r"(?<=[R;,]) +(?=[-\d])")
 _V_CODE = {"2": 1, "3": 2, "5": 3}
@@ -772,8 +772,10 @@ def _convert_hn(f: Frame) -> M.Frame:
         raise NotConvertible("hn_form")
     if f.hop != 0 or len(f.path) != 1:
         raise NotConvertible("hn_relayed")
+    if any(len(it) == 3 and int(it[1]) > 255 for it in items):
+        raise NotConvertible("hn_form")
     entries = []
-    for call, snr in items:
+    for call, *_, snr in items:  # "call,rssi,snr" or "call,snr"; MC5 has no RSSI here
         entries.append((M.call_hash(*_call(call, "hn_call")), int(snr)))
     hashes = Counter(h for h, _ in entries)
     return _header_of(f, 3) | {

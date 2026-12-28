@@ -540,7 +540,7 @@ int hey(Mc5Frame &f, const Fr &x)
     return header(f, MC5_HEY, x);
 }
 
-// One item "call,snr;" at s.
+// One item "call,rssi,snr;" or "call,snr;" at s. The MC5 report has no RSSI: checked like nbrParseReport(), then left out.
 bool hnItem(P &s, P e, P &call, size_t &cn, int32_t &snr)
 {
     call = s;
@@ -549,6 +549,14 @@ bool hnItem(P &s, P e, P &call, size_t &cn, int32_t &snr)
     cn = (size_t)(s - call);
     if (!cn || s >= e || *s++ != ',')
         return false;
+    P t = s;
+    int32_t rssi;
+    if (dig(t, e, rssi) && t < e && *t == ',')
+    {
+        if (t - s > 3 || rssi > 255)   // 1 to 3 digits
+            return false;
+        s = t + 1;
+    }
     bool neg = s < e && *s == '-';
     s += neg;
     if (!dig(s, e, snr) || s >= e || *s++ != ';')

@@ -327,8 +327,11 @@ def test_convert_position_hey_and_hn() -> None:
     hn = _mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3+;Q0ABC,-14;Q1XYZ,6;Q0ABC-1,2;", hop=0)
     n = V.convert(hn)
     assert n["heard"] == 20 and n["trunc"] == 1 and [e[1] for e in n["entries"]] == [-14, 6, 2]
-    with pytest.raises(V.NotConvertible):
-        V.convert(_mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3;Q0ABC,-14;", hop=0))
+    rssi = _mc4(KIND_AT_OTHER, "@", dest="HN", payload="R20;N3+;Q0ABC,116,-14;Q1XYZ,98,6;Q0ABC-1,2;", hop=0)
+    assert V.convert(rssi)["entries"] == n["entries"]  # MC5 has no RSSI in a neighbour report
+    for bad in ("R20;N3;Q0ABC,-14;", "R20;N1;Q0ABC,-98,5;", "R20;N1;Q0ABC,256,5;"):
+        with pytest.raises(V.NotConvertible):
+            V.convert(_mc4(KIND_AT_OTHER, "@", dest="HN", payload=bad, hop=0))
 
 
 # ---------------------------------------------------------------- priority, long text, further values
