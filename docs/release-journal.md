@@ -1,9 +1,50 @@
 # Release Journal: MeshCom Firmware v4.41a
 
-Firmware `4.41a`, `FLASH_VERSION 20261227`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
+Firmware `4.41a`, `FLASH_VERSION 20261228`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
 Ältere Einträge bis `v4.41a.12.20` stehen im Archivzweig
 [`fork-dev`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-journal.md).
 Das `release.md` im Wurzelverzeichnis gehört upstream und wird nicht angefasst.
+
+---
+
+## Release v4.41a.12.28 (Montag, 2026-12-28)
+
+Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.41a.12.28`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`) aus `2027-dev`. Basis ist das offizielle `v4.41a.12.24` plus `upstream/dev` bis `dbd8d0656`, unverändert gegenüber `v4.41a.12.27`. Ablauf ohne Update am 2027-03-28.
+
+**Neu gegenüber `v4.41a.12.27`: Nachbarberichte (`HN`) tragen RSSI und SNR, und Gateways laden empfangene Berichte zum Server hoch.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+### Vor dem Update beachten
+
+- **Ältere Knoten:** Firmware bis `v4.41a.12.27` verwirft einen Bericht mit RSSI als Ganzes. Nachrichten, Positionen und Weiterleitung sind nicht betroffen.
+- **Server:** Sie geben die Berichte erst weiter, wenn MeshCom-Reflector #44 gemergt und installiert ist.
+
+### Nachbarberichte (DEF-HN)
+
+- **Format:** Ein Eintrag ist jetzt `CALL,rssi,snr`, der RSSI ohne Minuszeichen. Ohne bekannten RSSI bleibt es bei `CALL,snr`. Gelesen werden beide Formen.
+- **Grenzen:** Lauter als -10 dBm geht der Eintrag ohne RSSI hinaus, ein SNR über 20 als 20. Sonst würde der Server den ganzen Bericht ablehnen.
+- **Upload:** Ein Gateway mit lebender Serververbindung gibt empfangene Berichte unverändert weiter. In `v4.41a.12.27` war das noch abgeschaltet.
+- **Länge:** 3 bis 4 Byte mehr je Eintrag, höchstens 32 je Bericht.
+- **MeshCom 5:** Die Kopie hat kein Feld für den RSSI und lässt ihn weg.
+
+### Web-Seite
+
+- **Geplante Installation:** Auf „notify“ sind Plan und Hinweis auf Einstellungen und Info-Seite ausgeblendet.
+
+### Upstream
+
+- **PR #1462** ist gemergt (2026-12-28), noch in keinem offiziellen Release. Er enthält neun Punkte, darunter beide Themen dieses Releases.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Nichts Neues auf unserem Bench.
+- Die Oszillator-Erkennung des EoRa-S3-400TB lief mit `v4.41a.12.27` auf dem Board eines Besitzers und wählte den Quarz (2026-12-27). Lange Pakete dieses Boards kommen weiter beschädigt an, wahrscheinlich ein Defekt des Boards.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Nachbarberichte mit RSSI zwischen zwei Knoten und ihr Weg über Gateway und Server bis MeshMap.
+- Die Seiten auf „notify“ auf einem Gerät.
+- Freier Speicher im Leerlauf auf dem T-Beam.
+- Auto Update von `v4.41a.12.27` auf dieses Release.
 
 ---
 
