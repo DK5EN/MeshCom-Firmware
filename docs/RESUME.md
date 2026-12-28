@@ -1,16 +1,22 @@
 # RESUME: pick up here
 
-State 2026-12-27. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
+State 2026-12-28. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
 **`2027-dev` is the active branch:** `upstream/dev` (`dbd8d0656`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
-- **Current:** `v4.41a.12.27`, published 2026-12-27, with web flasher, Pages and wiki. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
-- **Runs on:** no own node yet. On `v4.41a.12.26` or a test build: DK5EN-1, -14, -90, -91, -92 and the production gateway DK5EN-98.
-- **Before:** `v4.41a.12.26` (2026-12-25, the first release from `2027-dev`).
-- **Skipped for `v4.41a.12.27`:** the idle-heap check on the T-Beam (operator decision).
+- **Current:** `v4.41a.12.28`, published 2026-12-28, with web flasher and Pages. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
+- **Runs on:** the production gateway DK5EN-98 (Heltec V3, OTA on 2026-12-28, local build of the release commit). The bench nodes were not updated.
+- **Before:** `v4.41a.12.27` (2026-12-27), `v4.41a.12.26` (2026-12-25, the first release from `2027-dev`).
+- **Skipped for `v4.41a.12.28`:** the idle-heap check on the T-Beam and any bench test of the neighbour reports with RSSI.
 - **Fork firmware expires 90 days after the build.**
+
+## New in `v4.41a.12.28`
+
+- **Neighbour reports (`HN`) carry RSSI and SNR** (`CALL,rssi,snr`). Firmware up to `v4.41a.12.27` drops such a report as a whole.
+- **Gateways upload received `HN` reports** (DEF-HN). The servers discard them until icssw-org/MeshCom-Reflector#44 is merged and installed.
+- **The planned install is hidden while Auto Update is on "notify"**, on the Setup page and the Info page.
 
 ## New in `v4.41a.12.27`
 
@@ -28,7 +34,7 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
 - **Long texts from a store node** show as one text again on the web page and the T-Deck (LT-STORE-01). The receiver keeps the `{NNN` counter (`src/dm_counter.h`), which also works with old store nodes; a store node now puts it into the id of its delivery (`src/msgstore_msgid.h`). Upstream has the same defect; a PR is planned for later.
 - **MeshCom 5:** a node learns no path from a store node delivery (MC5-ROUTE-02).
 - **`--stor` is removed.** The announcement of mailbox calls to the server was never used by the server. `node_stor` stays in the saved settings without a function; the store node (`--store`) is unchanged. Upstream still has it; a PR is open work.
-- **Held back in this release:** the upload of received `HN` neighbour reports to the server (DEF-HN); switched on in `2027-dev` afterwards, see below.
+- **Held back in this release:** the upload of received `HN` neighbour reports to the server (DEF-HN); on since `v4.41a.12.28`.
 - **Neighbour page:** the own row follows the settings; "Mesh" no longer shows the flag of a relay (NBR-OWNROW-01).
 - **EXTUDP** rounds positions to 4 decimals (EXTUDP-ROUND-01); `tools/loganalyse.sh` uses the real airtime (LOGAIR-01).
 
@@ -56,7 +62,7 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
 
 - **EoRa-S3-400TB (EORA-TX-01):** IW1QNQ has tested v4.41a.12.27, no cure (2026-12-27). The MeshCom 5 copy is
   ruled out as the cause (2026-12-28). Waiting for an SDR recording by IW1QNQ and for the test by SQ9APP: `~/Desktop/EoRa-S3-400TB-test-instructions.md`. No firmware work planned.
-- **HN upload (DEF-HN):** on in `2027-dev` since 2026-12-28, after `v4.41a.12.27`; HN entries now carry RSSI and SNR (`CALL,rssi,snr`), firmware up to `v4.41a.12.27` drops such a report. Open: bench proof, and the rollout of MeshCom-Reflector and MeshMap with the same format.
+- **HN upload (DEF-HN):** shipped in `v4.41a.12.28`. Open: bench proof, and the rollout of MeshCom-Reflector and MeshMap with the same format.
 - **DK5EN-91 (T-LoRa V2.1), long run for P-0551:** ran on `v4.41a.12.25` from 2026-12-25 08:25 without a restart and was ended after 9.5 h for the update to `v4.41a.12.26` (new start 17:52). The 24 h run from 2026-12-26 on continues the check with the new release.
 - **2026-12-26, 12:00:** MeshCom 4 reception with and without the MeshCom 5 copy in alternating blocks, then a 24-hour run with copies on (`tools/bench/mc5_piggyback.py`). Heltec V3, T-Beam, T-LoRa and T-Deck Plus on external power over the network console, RAK4631 on USB.
 - **Testers wanted:** light sleep on Heltec V4.3, Stick V3, Wireless Paper and E22; the pin fix of the T-ETH Elite.
