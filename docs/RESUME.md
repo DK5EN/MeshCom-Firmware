@@ -2,7 +2,7 @@
 
 State 2026-12-28. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
-**`2027-dev` is the active branch:** `upstream/dev` (`dbd8d0656`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
+**`2027-dev` is the active branch:** `upstream/dev` (`e5052efe8`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
@@ -40,14 +40,14 @@ State 2026-12-28. One page; finished work is not kept here. History up to this d
 
 ## Upstream
 
-- **Synced on 2026-12-27 up to `dbd8d0656`** (#1461), nothing skipped. No PR of ours is open.
+- **Synced on 2026-12-28 up to `e5052efe8`** (#1462), nothing skipped. No PR of ours is open.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
 - **New from Kurt:** `--rotate` for the T-Beam Supreme (#1458, not seen on a device) and an Internet address for the PA
   server (#1459, closes GW-PA-01). The Internet side uses the HAMNET addresses; that they answer from a line without HAMNET
   is not checked.
 - **#1461 brings `--rotate` to T-Beam, T-Beam SX1262/SX1268, T-Beam Supreme and T3-S3**, not seen on a device. The display bus on these boards drops
   from 400 to 100 kHz.
-- **Ours on top of #1458 and #1461, not upstream yet:** the command table still had the old guard, so these boards rejected `--rotate` as
+- **Ours on top of #1458 and #1461, upstream since #1462:** the command table still had the old guard, so these boards rejected `--rotate` as
   unknown. Table and `--help` now use `ROTATE_OLED`, and `disp.rotate` follows the log format.
 - #1454 was merged on 2026-12-25 and is in the official `v4.41a.12.24`, which was rebuilt that day under the same name.
 - **Issue #1451** stays open until the reporter confirms.
