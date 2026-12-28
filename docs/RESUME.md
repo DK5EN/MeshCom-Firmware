@@ -45,8 +45,11 @@ State 2026-12-27. One page; finished work is not kept here. History up to this d
   unknown. Table and `--help` now use `ROTATE_OLED`, and `disp.rotate` follows the log format.
 - #1454 was merged on 2026-12-25 and is in the official `v4.41a.12.24`, which was rebuilt that day under the same name.
 - **Issue #1451** stays open until the reporter confirms.
-- **Next upstream PR is a rollup, after the FakeTec results are in** (operator decision, 2026-12-27). It carries at least the `--rotate`
-  fix above (`c413da0aa`); upstream `dev` still refuses the command on T-Beam and T3-S3. Candidates: LT-STORE-01, removal of `--stor`.
+- **Upstream PR #1462 is open (2026-12-28), a rollup of nine items:** HN with RSSI and SNR, HN upload by gateways, oscillator
+  detection of the EoRa-S3-400TB, server mailbox repeat (`5715d1f95`), `--rotate`, the store node's message id, planned install hidden on
+  notify, removal of `--stor`, deletion of `v435p_updates/`. It replaces the plan to wait for the FakeTec results. The receiving half of
+  LT-STORE-01 (joining parts on the web page and the T-Deck) stays here: upstream has no joining, it belongs to MeshCom 5.
+- **The servers accept HN** only after icssw-org/MeshCom-Reflector#44 is merged and installed.
 - **MeshCom 5 has no PR** until the MeshCom team has agreed.
 
 ## Running and next
