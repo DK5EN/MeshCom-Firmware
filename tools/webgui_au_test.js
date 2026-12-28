@@ -749,6 +749,24 @@ async function mkPage(node, opts) {
     check('/austatus appends "sched" outside auStatusJson (goldens unchanged)', /auAppendSched\(buf, cap, n, sv\.text\)/.test(auWebCpp) && !/w\.key\("sched"\)[\s\S]{0,40}in\./.test(fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'au_ui_state.h'), 'utf8').split('auAppendSched')[0]));
     check('Setup has the delay field, the weekday select and the time field next to aumode', ['"audelay"', 'id=\\"auday\\"', '"autime"'].every((pat) => cpp.indexOf(pat) > cpp.indexOf('id=\\"aumode\\"') && cpp.indexOf(pat) > 0) && /setvalue\('auday',this\.value,true\)/.test(cpp));
     check('Setup says that automatic install is not active and names Download or Install', /Automatic install is not active in this firmware: the node does not install by itself, use Download or Install on the Info page/.test(cpp));
+    { // the install plan rows and their hint are sent only when the mode is auto (2); on notify they mean nothing
+      const at = cpp.search(/if \(au_mode == 2\)[^\n]*\n\s*\{/);
+      const end = at < 0 ? -1 : cpp.indexOf('\n        }\n', at);   // closing brace of the guarded block (8 spaces)
+      const inside = (pat) => { const i = cpp.indexOf(pat); return i > at && i < end; };
+      check('Setup shows the install plan rows and their hint only in mode auto, not on notify', at > 0 && ['"audelay", "Planned', 'id=\\"auday\\"', '"autime", "Planned', 'The plan is shown on the Info page.'].every(inside), at + '..' + end);
+      check('Setup keeps the mode select and Reboot into OTA Updater outside the plan guard', at > 0 && ['id=\\"aumode\\"', '<span>Reboot into OTA Updater</span>'].every((pat) => cpp.indexOf(pat) > 0 && !inside(pat)));
+      check('changing the mode reloads the page, so the rows follow the select', /setvalue\('aumode',this\.value,true\)/.test(cpp));
+    }
+    { // Info page: no plan line and no countdown notice on notify either
+      const info = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_page_info.cpp'), 'utf8');
+      const guarded = (src, close, pats) => {
+        const at = src.search(/if \(meshcom_settings\.node_autoupd == 2\)[^\n]*\n\s*\{/);
+        const end = at < 0 ? -1 : src.indexOf(close, at);
+        return at > 0 && pats.every((p) => src.split(p).length === 2 && src.indexOf(p) > at && src.indexOf(p) < end);
+      };
+      check('Info shows the plan line only in mode auto, not on notify', guarded(info, '\n        }\n', ['"<br>plan: %s', '"<br>plan: %d']));
+      check('/austatus carries the plan notice only in mode auto, not on notify', guarded(auWebCpp, '\n    }\n', ['auAppendSched(buf, cap, n, sv.text)']));
+    }
     const guardH = fs.readFileSync(path.join(ROOT, 'src', 'web_functions', 'web_guard.h'), 'utf8');
     const updParam = (guardH.match(/inline bool webGuardIsUpdParam[\s\S]*?\n\}/) || [''])[0];
     check('the three setter names are listed in webGuardIsUpdParam and setparam() has no side path (X-MC no longer required, WEB-GUARD-OFF-01)', ['audelay', 'auday', 'autime'].every((n) => updParam.indexOf('strcmp(name, "' + n + '") == 0') >= 0) && !/auSchedParam/.test(cpp) && /!webGuardSetparamAllowed\(param_name\.c_str\(\), param_value\.c_str\(\), full_header\.c_str\(\), full_header\.length\(\)\)\)/.test(cpp));
