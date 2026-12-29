@@ -7,7 +7,8 @@
 #
 # UI_SKY_PRO=<file>  compile this tdeck_pro_gps_sky.cpp instead (compare the
 #                    dump against another state of the page).
-set -eu
+set -Eeu
+trap 'rc=$?; echo "$0: stopped at line $LINENO (exit $rc): $BASH_COMMAND" >&2' ERR
 T=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$T/../.." && pwd)
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/ui_sky.XXXXXX")

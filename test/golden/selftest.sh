@@ -11,12 +11,16 @@
 set -e
 cd "$(dirname "$0")/../.."
 
-# Counts every gate command so the closing line reports a real number. set -e
-# still applies: a failing command makes run() return non-zero and aborts.
+# Counts every gate command so the closing line reports a real number. A failing
+# command is named on stderr and ends the script with its exit code.
 RUN_COUNT=0
 run() {
     RUN_COUNT=$((RUN_COUNT + 1))
-    "$@"
+    "$@" || {
+        rc=$?
+        echo "selftest: FAILED at command $RUN_COUNT (exit $rc): $*" >&2
+        exit "$rc"
+    }
 }
 
 run python3 test/golden/mc_frame.py

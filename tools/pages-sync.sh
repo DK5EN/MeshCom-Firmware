@@ -14,7 +14,8 @@
 #
 # Usage: tools/pages-sync.sh [-m "commit message"] [--push]
 #        tools/pages-sync.sh --self-test
-set -euo pipefail
+set -Eeuo pipefail
+trap 'rc=$?; echo "$0: stopped at line $LINENO (exit $rc): $BASH_COMMAND" >&2' ERR
 
 KEEP=(flash)
 

@@ -10,7 +10,8 @@
 #        A pure bandwidth limit is weak on macOS (bursts); the delay is what pins the node's send window.
 #   sudo tools/bench/web_throttle.sh off
 #   sudo tools/bench/web_throttle.sh status
-set -euo pipefail
+set -Eeuo pipefail
+trap 'rc=$?; echo "$0: stopped at line $LINENO (exit $rc): $BASH_COMMAND" >&2' ERR
 
 ANCHOR=com.apple/webwdt
 PIPE=4711

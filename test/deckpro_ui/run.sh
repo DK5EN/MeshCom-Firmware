@@ -8,7 +8,8 @@
 # DECKPRO_SRC=<dir>  take ui_deckpro.cpp, scr_mgr.c, peri_keypad.cpp, tdeck_pro_refresh.cpp, display_sleep.cpp
 #                    from <dir>, <dir>/t-deck-pro and <dir>/ui_common where present
 #                    (to run the cases against another state of the sources).
-set -eu
+set -Eeu
+trap 'rc=$?; echo "$0: stopped at line $LINENO (exit $rc): $BASH_COMMAND" >&2' ERR
 T=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$T/../.." && pwd)
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/deckpro_ui.XXXXXX")
