@@ -1,8 +1,8 @@
 # RESUME: pick up here
 
-State 2026-12-28. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
+State 2026-12-31. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
-**`2027-dev` is the active branch:** `upstream/dev` (`e5052efe8`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
+**`2027-dev` is the active branch:** `upstream/dev` (`c009a4303`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
@@ -40,7 +40,7 @@ State 2026-12-28. One page; finished work is not kept here. History up to this d
 
 ## Upstream
 
-- **Synced on 2026-12-28 up to `e5052efe8`** (#1462), nothing skipped. No PR of ours is open.
+- **Synced on 2026-12-31 up to `c009a4303`** (#1466), nothing skipped. New since #1462: only the user manual (German, English) and its chapters in `docs/handbuch/`. No PR of ours is open.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
 - **New from Kurt:** `--rotate` for the T-Beam Supreme (#1458, not seen on a device) and an Internet address for the PA
   server (#1459, closes GW-PA-01). The Internet side uses the HAMNET addresses; that they answer from a line without HAMNET
