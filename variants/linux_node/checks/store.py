@@ -91,7 +91,7 @@ class Settings(softnode.Case):
 
     def test_a_damaged_file_stops_the_node_and_stays_untouched(self):
         good = self.node("good", "node")
-        self.assertTrue(self.wait_line("good.out", RADIO, 10))
+        self.assertTrue(self.wait_line("good.out", RADIO + ' text="enabled,', 10))  # not its "config-error"
         self.hard_stop(good)
         file = self.work / "node" / SETTINGS
         whole = file.read_bytes()

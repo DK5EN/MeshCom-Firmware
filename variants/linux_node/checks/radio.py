@@ -144,6 +144,7 @@ class Radio(Bridges):
     def test_position_and_text_go_out_and_the_radio_answer_comes_back(self):
         port = self.bridge("bridge")
         new = self.node("new", 1, port)
+        self.seen("bridge.out", LINKED, 30)  # a node that is not at its bridge would be silent as well
         # Control first: without a call sign the firmware sends nothing. It says so, and with the lines on
         # (as on A below) it shows a text of its user as a frame and no frame given to the bridge.
         self.seen("new.out", "tx.fail what=refuse why=unconfigured", 30)
