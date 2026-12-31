@@ -258,12 +258,15 @@ hours the guard ended no node.
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not
 make this restart. The run does not reach it.
 
-**After 365 days** MeshCom stops receiving and sending on the radio; the page and the network go on. The
-days count from the day the program was built to the date the node got from a time server or from GPS; a
-node that gets its date from neither does not expire. In the last 30 days `--info` and the page's info part
-say `FW expires in <n> d - update`, after them `FW expired - update`. What to do: build the node again, from
-this source or a newer one; the days start again with the build. The rule is MeshCom's (`src/fw_expiry.h`
-there; 90 days for a build made with `MC_AU_DEV_CHANNEL=1` in its environment). Not run for this guide.
+**After 365 days** MeshCom stops receiving and sending on the radio; the page and the network go on, but the
+page takes no new message, also none for MeshCom's server. The days count from the day the program was built
+to the date the node got from a time server or from GPS; a node that gets its date from neither does not
+expire. In the last 30 days `--info` and the page's info part say `FW expires in <n> d - update`, after them
+`FW expired - update`. What to do: build the node anew, from this source or a newer one:
+`pio run -e linux_node -t clean`, then the build of part 2; the days start again with that build. Without
+the clean step a second build compiles nothing and keeps the old day. The rule is MeshCom's
+(`src/fw_expiry.h` there; 90 days for a build made with `MC_AU_DEV_CHANNEL=1` in its environment). The stop
+itself was not run for this guide.
 
 **Not proven.** 72 hours do not show growth that starts only after many days; the reading after seven days
 is for that. The run also does not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
