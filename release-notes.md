@@ -56,7 +56,7 @@ Your configuration survives the update.
 
 ### Key facts
 
-- **Base:** the official `v4.42a` of 2026-12-31. This fork adds the second transmission, the `dev` update channel, the 90-day limit and joining long texts from a store node. The images are not byte-identical to the official ones.
+- **Base:** the official `v4.42a` of 2026-12-31. This fork adds the second transmission, the `dev` update channel, the 90-day limit, long texts in up to 5 numbered messages and priority for texts that start with `[EMCOM]`. The images are not byte-identical to the official ones.
 - **Test release:** if your node has to be reliable, for example at a remote site, use the official release.
 - **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.42a.01.01` and `FLASH_VERSION 20270101`; `--id` ends in `:v4.42a.01.01`.
 - **Second transmission:** as in `v4.41a.12.21`, every transmission is followed by a short one that other firmware ignores. The T-ETH Elite does not send it.
@@ -391,7 +391,7 @@ For everything else: the open points of the official firmware are in its [issue 
 ## Upstream
 
 - **In the official `v4.42a`:** all 106 merged pull requests of this fork. New since `v4.41a.12.24` are [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and small fixes, [#1462](https://github.com/icssw-org/MeshCom-Firmware/pull/1462) with the neighbour reports, and [#1467](https://github.com/icssw-org/MeshCom-Firmware/pull/1467) with the manuals.
-- **Not submitted:** everything that belongs to the second transmission, and joining long texts on the web page and the T-Deck.
+- **Not submitted:** the second transmission, long texts in numbered messages with their display as one text, and the priority for `[EMCOM]` texts.
 - **All pull requests:** [history of our pull requests](https://dk5en.github.io/MeshCom-Firmware/pr-history.html) (German).
 - **Fork-only by design:** the second transmission, the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`), the 90-day limit tied to it, and the INSTRUMENT bench diagnostics (not in release images).
 

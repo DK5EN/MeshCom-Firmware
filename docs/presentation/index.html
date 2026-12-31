@@ -84,10 +84,27 @@
       </ul>
       <details>
         <summary>Was seit v4.40a.10.16 dazukam</summary>
+        <h4>v4.41a.12.28</h4>
+        <ul>
+          <li><strong>Nachbarberichte mit RSSI und SNR:</strong> Knoten melden, wie gut sie ihre Nachbarn hören, Gateways geben die Berichte an den Server weiter (DEF-HN).</li>
+          <li><strong>Web-Seite:</strong> Steht Auto Update auf „notify“, ist die geplante Installation ausgeblendet. Beides mit #1462 in upstream.</li>
+        </ul>
+        <h4>v4.41a.12.27</h4>
+        <ul>
+          <li><strong>Auto Update</strong> nimmt das neue Zertifikat von GitHub an. Boards ohne PSRAM fanden vorher kein Release mehr (AU-CA-01).</li>
+          <li><strong>EoRa-S3-400TB</strong> erkennt den Oszillator seines Funkmoduls bei jedem Start (EORA-TX-01).</li>
+          <li><strong>Außerdem:</strong> <code>--ina226 off</code> übersteht einen Neustart, <code>--rotate</code> dreht das OLED auf T-Beam und T3-S3, <code>--stor</code> ist entfallen. Mit #1460 und #1462 in upstream.</li>
+        </ul>
         <h4>v4.41a.12.26</h4>
         <ul>
           <li><strong>Funk und Anzeige:</strong> T-Beam und T-LoRa V2.1 senden wieder mit bis zu 20 dBm, das OLED zeigt, was aus der eigenen Nachricht wurde.</li>
           <li><strong>Gateway über das Telefon:</strong> Ein Telefon kann den Serververkehr übernehmen, ab Werk aus. Alles mit #1454 in upstream.</li>
+        </ul>
+        <h4>v4.41a.12.25</h4>
+        <ul>
+          <li><strong>Strom sparen:</strong> ein Schalter je Verbraucher, <code>--lowpower on</code> auf allen ESP32-Boards, leichter Schlaf auf neun Board-Typen.</li>
+          <li><strong>Eingaben und Log:</strong> Der Knoten lehnt falsche Werte mit Begründung ab, und jede Log-Zeile hat dasselbe Format (LOG-FORMAT-01).</li>
+          <li><strong>Lange Nachrichten</strong> erreichen den Server vollständig (WIRE-07). Alles mit #1453 in upstream.</li>
         </ul>
         <h4>v4.41a.12.21</h4>
         <ul>
