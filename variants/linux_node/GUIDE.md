@@ -258,15 +258,18 @@ hours the guard ended no node.
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not
 make this restart. The run does not reach it.
 
-**After 365 days** MeshCom stops receiving and sending on the radio; the page and the network go on, but the
-page takes no new message, also none for MeshCom's server. The days count from the day the program was built
-to the date the node got from a time server or from GPS; a node that gets its date from neither does not
-expire. In the last 30 days `--info` and the page's info part say `FW expires in <n> d - update`, after them
-`FW expired - update`. What to do: build the node anew, from this source or a newer one:
-`pio run -e linux_node -t clean`, then the build of part 2; the days start again with that build. Without
-the clean step a second build compiles nothing and keeps the old day. The rule is MeshCom's
-(`src/fw_expiry.h` there; 90 days for a build made with `MC_AU_DEV_CHANNEL=1` in its environment). The stop
-itself was not run for this guide.
+**After 365 days** MeshCom stops receiving on the radio. By MeshCom's source a board stops sending too. This
+node does not: it sends through an external radio, and MeshCom's stop for sending is not on that path. A text
+typed on the console and the node's own beacons still go out, and a gateway (part 8) passes a typed text to
+MeshCom's server. The page and the network go on, but the page takes no new message, also none for MeshCom's
+server. The days count from the day the program was built to the date the node got from a time server or from
+GPS; a node that gets its date from neither does not expire. With fewer than 30 days left `--info` and the
+page's info part say `FW expires in <n> d - update`, after the 365 days `FW expired - update`. What to do: build
+the node anew, from this source or a newer one: `pio run -e linux_node -t clean`, then the build of part 2; the
+days start again with that build. Without the clean step a second build compiles nothing and keeps the old day.
+The rule is MeshCom's (`src/fw_expiry.h` there; 90 days for a build made with `MC_AU_DEV_CHANNEL=1` in its
+environment). Run with two nodes on the simulated air and the date stored in one node's settings moved forward
+by hand: by 0, 340 and 365 days. Not run: a node that reaches the day while it runs.
 
 **Not proven.** 72 hours do not show growth that starts only after many days; the reading after seven days
 is for that. The run also does not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
@@ -276,7 +279,7 @@ with more traffic.
 | What | On Linux | What it costs |
 |---|---|---|
 | Radio | none in the node; frames go to the air or the bridge, without a radio address they are dropped | the firmware's own channel check is not run; without a radio an unanswered direct message is not marked as failed |
-| WiFi, access point, static IP | accepted, set up no network; the stored WiFi name is a placeholder (part 3) | the WiFi fields connect nothing; signal values read 0 |
+| WiFi, access point, static IP | accepted, set up no network; the stored WiFi name is a placeholder (part 3) | the WiFi fields connect nothing; signal values read 0. MeshCom's WiFi switch off (setup page or `--wifi off`) takes the node's page away, also after a restart; the radio goes on, `--wifi on` on the console brings the page back |
 | `<call>.local` | not announced | the node is reached by address or by the PC's name |
 | Firmware update | not there | the update commands refuse; the page still shows its update part, its button "Check now" is answered "failed" |
 | Display, sensors, pins, battery | answer "not there" | no display, no button, battery shows 0 |
