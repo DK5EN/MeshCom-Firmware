@@ -245,9 +245,10 @@ slowest 0.07 s; the cause was not measured.
 
 **Logs.** The node's log is its console output; whoever starts the node decides where it goes. In this run
 it went to one file per node, and that file was all that grew in the node's folder: 138 to 141 kB a day,
-1.0 MB in the seven days, about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes its log lines in another
-form; how much that is a day was not measured yet. Nothing limits that file. Do not leave the output in a
-pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
+1.0 MB in the seven days, about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes
+its log lines in another form; how much that is a day was not measured yet. Nothing limits that file. Do not
+leave the output in a pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends
+it.
 
 **The hang guard.** A node whose running task has not let go, nor fed MeshCom's watchdog, for 60 seconds in
 a row writes `node: task <name> has not let go for <n> s` and ends with exit code 70 (`--hang_s=<n>` sets
@@ -260,7 +261,8 @@ days the guard ended no node.
 
 **After 49.7 days** the 32-bit millisecond clock of the firmware would start again at 0. One hour before
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not
-make this restart. No run reaches it.
+make this restart. The long runs do not reach it; `checks/core.py` does, with a clock that starts ten seconds
+before the restart.
 
 **After 365 days** MeshCom stops receiving on the radio. By MeshCom's source a board stops sending too. This
 node does not: it sends through an external radio, and MeshCom's stop for sending is not on that path. A text
