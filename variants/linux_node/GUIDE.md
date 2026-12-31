@@ -211,37 +211,41 @@ the same time. Options of the start itself can also stand in
 `<folder>/node.conf`, one `<option>=<value>` per line.
 
 ## 10. Running for long
-Five nodes in a chain, with the simulated air of part 6 in real time, run on one PC for seven days: started
-24 Dec 2026, without a real radio, in a network of their own with no way out. Every full hour each node is
-read and one message goes from the first node to the fifth, over four hops. The numbers are the readings
-after 24 and after 72 hours; the run goes on to Thursday 31 Dec 2026.
+Five nodes in a chain, with the simulated air of part 6 in real time, ran on one PC for seven days, from
+24 to 31 Dec 2026, without a real radio, in a network of their own with no way out. Every full hour each node
+was read and one message went from the first node to the fifth, over four hops. The numbers are the readings
+after 24 hours, after 72 hours and after the seven days.
 
-This run is on the version of 24 Dec 2026, an earlier one than this guide describes. A second run of seven
-days, on the version of 26 Dec 2026, started on that day and is under way; there is no number from it yet.
+This run was on the version of 24 Dec 2026, an earlier one than this guide describes. A second run of seven
+days, on the version of 26 Dec 2026, also an earlier one, ends on 2 Jan 2027. After its first 72 hours no
+node had ended, all 72 hourly messages were received (one took 43.3 s, the others 3.6 to 4.2 s) and each
+node's own memory was the same in all 72 readings. A third run, on MeshCom as it is pinned now, started on
+31 Dec 2026; there is no number from it yet.
 
-| | After 24 hours | After 72 hours |
-|---|---|---|
-| Nodes that ended, restarts | 0, 0 | 0, 0 |
-| Hourly messages over four hops | 24 of 24 received | 72 of 72 received |
-| Time of such a message | 3.7 s the middle value, 4.5 s the slowest | 3.6 to 4.5 s for 71 of them, 44.6 s for one |
-| Slowest start page | 0.06 s | 0.06 s |
-| Share of one core per node | 1.1 to 1.2 % | 1.1 to 1.2 % |
-| Memory per node (VmRSS), middle value of the last day | 5.3 to 5.5 MB | 4.6 to 4.7 MB |
-| The node's own memory, swapped part included | 0.43 MB | 0.43 MB |
-| Output per node and day | 138 kB | 141 kB |
+| | After 24 hours | After 72 hours | After 7 days |
+|---|---|---|---|
+| Nodes that ended, restarts | 0, 0 | 0, 0 | 0, 0 |
+| Hourly messages over four hops | 24 of 24 received | 72 of 72 received | 168 of 168 received |
+| Time of such a message | 3.7 s the middle value, 4.5 s the slowest | 3.6 to 4.5 s for 71 of them, 44.6 s for one | at most 4.5 s for 167 of them, 44.6 s for one |
+| Slowest start page | 0.06 s | 0.06 s | 0.07 s |
+| Share of one core per node, on the last day | 1.1 to 1.2 % | 1.1 % | 1.0 % |
+| Memory per node (VmRSS), middle value of the last day | 5.4 to 5.6 MB | 4.6 to 4.7 MB | 4.4 to 4.6 MB |
+| The node's own memory, swapped part included | 0.43 MB | 0.43 MB | 0.43 MB |
+| Output per node and day | 138 kB | 141 kB | 141 kB |
 
-The lower memory number after 72 hours is no saving: VmRSS also counts pages of the program and its
-libraries, and Linux drops them and loads them again as it needs them. The node's own memory is the number
-that would show growth: in each node it was the same after 72 hours as after 24, to the kilobyte.
+The lower memory numbers after 72 hours and after seven days are no saving: VmRSS also counts pages of the
+program and its libraries, and Linux drops them and loads them again as it needs them. The node's own memory
+is the number that would show growth: in each node it was the same after 24 hours, after 72 hours and after
+seven days, to the kilobyte.
 
 One message took 44.6 s. On the air its relay met a frame of another node, so the next node heard neither;
 the first node sent the message again after 40.6 s, and it arrived 4 s later. That is MeshCom's own repeat,
-and frames that meet are part of radio. The cause of the slower start pages (0.04 to 0.06 s, five in the
-three days) was not measured.
+and frames that meet are part of radio. Seven start pages in the seven days took longer than 0.02 s, the
+slowest 0.07 s; the cause was not measured.
 
 **Logs.** The node's log is its console output; whoever starts the node decides where it goes. In this run
 it went to one file per node, and that file was all that grew in the node's folder: 138 to 141 kB a day,
-about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes its log lines in another
+1.0 MB in the seven days, about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes its log lines in another
 form; how much that is a day was not measured yet. Nothing limits that file. Do not leave the output in a
 pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
 
@@ -251,12 +255,12 @@ the seconds, 0 switches the guard off; a node on the simulated clock has no guar
 when the node's error output is a full pipe. The node is not started again by itself: a node that has to
 run for long is started by something that restarts it, such as systemd with `Restart=`; that was not run
 for this guide. A unit with `RestrictAddressFamilies=` has to name `AF_NETLINK` there, too: otherwise a node
-without `--net_addr` takes 127.0.0.1 for its own address, even on a PC with a network. In the 72
-hours the guard ended no node.
+without `--net_addr` takes 127.0.0.1 for its own address, even on a PC with a network. In the seven
+days the guard ended no node.
 
 **After 49.7 days** the 32-bit millisecond clock of the firmware would start again at 0. One hour before
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not
-make this restart. The run does not reach it.
+make this restart. No run reaches it.
 
 **After 365 days** MeshCom stops receiving on the radio. By MeshCom's source a board stops sending too. This
 node does not: it sends through an external radio, and MeshCom's stop for sending is not on that path. A text
@@ -271,8 +275,8 @@ The rule is MeshCom's (`src/fw_expiry.h` there; 90 days for a build made with `M
 environment). Run with two nodes on the simulated air and the date stored in one node's settings moved forward
 by hand: by 0, 340 and 365 days. Not run: a node that reaches the day while it runs.
 
-**Not proven.** 72 hours do not show growth that starts only after many days; the reading after seven days
-is for that. The run also does not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
+**Not proven.** Seven days do not show growth that starts later, nor anything that happens less than once
+in seven days. The runs also do not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
 with more traffic.
 
 ## 11. Differences to a board
