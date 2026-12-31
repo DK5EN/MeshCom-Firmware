@@ -139,8 +139,9 @@ arrive in time; a recording that lies whole in a file gives no fix and has to be
     while true; do cat rec.nmea; sleep 1; done > gps.fifo
 
 `rec.nmea` held one GGA and one RMC sentence. With `--gps on` and `--gpsdebug on` typed on the console the node
-said `fix:yes sat:7 hdop:1.2`, and `--pos` showed the position. The same worked with a file that grows
-(`--serial1=gps.log`, the loop with `>> gps.log`). A device (`--serial1=/dev/ttyUSB0`): not run for this guide.
+said `gps.fix fix=yes sats=7 hdop=1.2` in a line of its log, and `--pos` showed the position. The same worked
+with a file that grows (`--serial1=gps.log`, the loop with `>> gps.log`). A device (`--serial1=/dev/ttyUSB0`):
+not run for this guide.
 On the simulated clock there is no GPS.
 
 ## 8. Gateway
@@ -240,8 +241,9 @@ three days) was not measured.
 
 **Logs.** The node's log is its console output; whoever starts the node decides where it goes. In this run
 it went to one file per node, and that file was all that grew in the node's folder: 138 to 141 kB a day,
-about 51 MB a year, with one message an hour. Nothing limits that file. Do not leave the output in a pipe
-that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
+about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes its log lines in another
+form; how much that is a day was not measured yet. Nothing limits that file. Do not leave the output in a
+pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
 
 **The hang guard.** A node whose running task has not let go, nor fed MeshCom's watchdog, for 60 seconds in
 a row writes `node: task <name> has not let go for <n> s` and ends with exit code 70 (`--hang_s=<n>` sets
@@ -281,7 +283,10 @@ The whole lists: `core/STUBS.md`, `net/STUBS.md`, `radio/STUBS.md`, `store/STUBS
 The file `PIN` names the commit of MeshCom this folder was checked with. A newer MeshCom that uses an ESP32
 name this folder does not have yet fails the build with that name; the answer is one line. One trial move to
 MeshCom's newest commit of that day (two commits on) broke nothing, needed no new line and took about 20
-minutes; that is the routine alone, a usual move spans more (MeshCom moved 203 commits in the 30 days before).
+minutes; that is the routine alone. The first real move, 83 commits and eight days on, met a MeshCom that
+writes every line of its log in a new form: it needed one such line, one line in the list of files that are
+built, and the new log lines in the proofs and mesh files of this folder that quote MeshCom's log. A node
+folder of the older build was started by the newer one and back: call sign and settings stayed.
 The steps are in `README.md`.
 
 ## 13. When it does not start

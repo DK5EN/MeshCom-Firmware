@@ -311,16 +311,17 @@ class Runner(Mesh):
     def test_a_text_crosses_two_hops_and_its_ack_comes_back(self):
         # meshes/real5.mesh, a line of five: N1's text to N3 goes over N2 and N3's ACK comes back over N2.
         text = (OURS / "meshes/real5.mesh").read_text(encoding="utf-8")
-        over_n2 = ("expect 1 N3.out RX-LoRa2 XX0AA-1,XX0AB-1>XX0AC-1:hello over two",
-                   "expect 1 N1.out RX-LoRa2 XX0AC-1,XX0AB-1>XX0AA-1:XX0AA-1")
+        over_n2 = ('expect 1 N3.out rx.pkt via=rf2 src=XX0AA-1 path=XX0AB-1 dst=XX0AC-1 text="hello over two',
+                   'expect 1 N1.out rx.pkt via=rf2 src=XX0AC-1 path=XX0AB-1 dst=XX0AA-1 text="XX0AA-1')
         code, said = self.run_mesh(text)
         self.assertEqual(code, 0, said)
         for line in over_n2:
             self.assertIn(f"ok   {line}   (found 1)", said)
         # The answer is the ACK of this very text: it names the number that N1 gave the text.
         shown = {node: (self.work / f"mesh/run/{node}.out").read_text(errors="replace") for node in ("N1", "N3")}
-        number = re.search(r"RX-LoRa2 .*XX0AA-1,XX0AB-1>XX0AC-1:hello over two hops\{(\d+) ", shown["N3"]).group(1)
-        answers = re.findall(r"RX-LoRa2 .*XX0AC-1,XX0AB-1>XX0AA-1:XX0AA-1 +:(\S+)", shown["N1"])
+        over = r'rx\.pkt via=rf2 .* src={} path=XX0AB-1 dst={} .* text="{}"'
+        number = re.search(over.format("XX0AA-1", "XX0AC-1", r"hello over two hops\{(\d+)"), shown["N3"]).group(1)
+        answers = re.findall(over.format("XX0AC-1", "XX0AA-1", r"XX0AA-1 +:(\w+)"), shown["N1"])
         self.assertEqual(answers, [f"ack{number}"])
         # Control: without the link between N2 and N3 neither line is there.
         code, said = self.run_mesh(changed("link N2 N3 rssi=-95 snr=5\n", "", text))

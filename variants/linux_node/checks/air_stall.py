@@ -80,9 +80,10 @@ class Stall(softnode.Case):
             frame = self.wait_line("air/air.log", " TX B ", 15, count=sent_before + 1)
             sent = time.monotonic()
             self.assertTrue(frame, "B did not send")
-            # Bytes 1 to 4 of a frame are its number, lowest first; A prints it as "x<number>".
+            # Bytes 1 to 4 of a frame are its number, lowest first; A prints it as "msg=<number>".
             number = bytes.fromhex(frame.split(" hex=")[1])[4:0:-1].hex().upper()
-            self.assertTrue(self.wait_line("A.out", f" x{number} ", 30), f"A did not print frame {number} within 30 s")
+            self.assertTrue(self.wait_line("A.out", f" msg={number} ", 30),
+                            f"A did not print frame {number} within 30 s")
             waited = time.monotonic() - sent
             self.assertEqual(len(self.air_lines(" DOWN A")), links_lost, "A lost the link to its radio")
             return waited

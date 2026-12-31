@@ -17,8 +17,9 @@ from pathlib import Path
 import softnode
 from page import fetch
 
-READY = "[BOOT];ready"  # the firmware's line when setup() is through
+READY = "sys.ready has_ip="  # the firmware's line when its start is through
 LINKED = "XR configured: power"  # the bridge's line when a node's radio setting is accepted
+FROM_A = " src=XX0AAA-1 path= dst=* "  # in the firmware's line on a frame: made by A, passed on by nobody, to all
 LHPC = os.environ.get("SOFTNODE_LHPC", "")
 # A position report as MeshCom puts it on the air: XX0AAA-1 at 10.0 N 20.0 E (sent by a node of this build).
 FRAME_OF_A = "21c990fcd9525858304141412d313e2a21313030302e30304e2f30323030302e303045232f4e310027880b3c29a7617e"
@@ -143,17 +144,24 @@ class Radio(Bridges):
     def test_position_and_text_go_out_and_the_radio_answer_comes_back(self):
         port = self.bridge("bridge")
         new = self.node("new", 1, port)
-        # Control first: without a call sign the firmware sends nothing.
-        self.seen("new.out", "[TX];refuse;unconfigured", 30)
-        self.assertEqual(self.count("new.out", "ext-TX RF-sent"), 0)
+        # Control first: without a call sign the firmware sends nothing. It says so, and with the lines on
+        # (as on A below) it shows a text of its user as a frame and no frame given to the bridge.
+        self.seen("new.out", "tx.fail what=refuse why=unconfigured", 30)
+        self.say(new, "new", "--loradebug on", "::hello without a call")
+        self.seen("new.out", 'text="hello without a call"', 10)
+        self.assertIsNone(self.wait_line("new.out", "tx.ext state=", 10), "a node without a call sign sent")
         new.kill()
         node = self.named("A", 2, self.bridge("bridgeA"), "bridgeA", "XX0AAA-1")  # linked twice: once per start
-        for line, shown in (("--sendpos", "!1000.00N/02000.00E"), ("::hello from linux", ":hello from linux")):
+        # The firmware's lines on a frame it gave the bridge (tx.ext): "pending" when it went there, then
+        # "done" for a position, which is sent once, and "sent" for a text, which it keeps to send again.
+        for line, shown, state in (("--sendpos", "1000.00N/02000.00E", "done"),
+                                   ("::hello from linux", "hello from linux", "sent")):
             self.say(node, "A", line)
             # The answer to this very frame, by its id and number: the node's own first frames get answers too.
-            frame = re.search(r" x([0-9A-F]{8}) ", self.seen("A.out", f"XX0AAA-1>*{shown}", 10)).group(1)
-            given = re.search(r"(retid:\d+) .*(token:\d+)", self.seen("A.out", f" msg-id:{frame} token:", 10))
-            self.seen("A.out", "ext-TX RF-sent {} {} ".format(*given.groups()), 15)
+            made = self.seen("A.out", f'text="{shown}', 10)
+            frame = re.search(r"tx\.pkt .* msg=([0-9A-F]{8}) .* src=XX0AAA-1 path= dst=\* ", made).group(1)
+            given = re.search(r"(slot=\d+) .*(token=\d+)", self.seen("A.out", f" msg={frame} token=", 10))
+            self.seen("A.out", "tx.ext state={} {} {}".format(state, *given.groups()), 15)
         # Control: the same node at a bridge that allows one dBm less than its power still makes its
         # frame, and no answer comes for it: nothing went to a radio.
         power = int(re.search(r"power (\d+) dBm", self.seen("bridgeA.out", LINKED, 1)).group(1))
@@ -163,8 +171,8 @@ class Radio(Bridges):
         low = self.start("low", f"--net_addr={softnode.address(2)}", f"--radio=tcp:127.0.0.1:{strict}", folder="A")
         self.seen("strict.out", "XR CONFIGURE refused", 40)
         self.say(low, "low", "--loradebug on", "::hello to nobody")
-        self.seen("low.out", "XX0AAA-1>*:hello to nobody", 10)
-        self.assertIsNone(self.wait_line("low.out", "ext-TX RF-sent", 10), "a refused node got a radio answer")
+        self.assertIn(FROM_A, self.seen("low.out", 'text="hello to nobody"', 10))
+        self.assertIsNone(self.wait_line("low.out", "tx.ext state=", 10), "a refused node got a radio answer")
         self.assertEqual(self.count("strict.out", LINKED), 0)
 
     def test_a_node_without_bridge_runs_and_links_when_the_bridge_comes(self):
@@ -268,7 +276,7 @@ class Radio(Bridges):
 
         def message_id(line):
             """The id of a frame the daemon printed, as the firmware prints it."""
-            return "x" + bytes.fromhex(line.split()[2][2:10])[::-1].hex().upper()
+            return "msg=" + bytes.fromhex(line.split()[2][2:10])[::-1].hex().upper()
 
         def heard(count):
             """B's heard list entry of A, the `count`-th time it is asked for."""
@@ -282,7 +290,7 @@ class Radio(Bridges):
         lost = self.seen("daemons.out", "tx A 21", 15, count=before + 1)
         wire("-77 4")
         self.say(a, "A", "::hello from A")
-        self.seen("B.out", "XX0AAA-1>*:hello from A", 20)
+        self.assertIn(FROM_A, self.seen("B.out", 'text="hello from A"', 20))
         self.seen("B.out", "rssi=-77 snr=4 hex=3A", 5)
         self.assertIn("rssi=-77dBm", heard(1))
         shown = (self.work / "B.out").read_text(errors="replace")
@@ -291,7 +299,7 @@ class Radio(Bridges):
         # Control: the figures are the daemon's, not constants: the next frame comes with other ones.
         wire("-101 -3")
         self.say(a, "A", "::again from A")
-        self.seen("B.out", "XX0AAA-1>*:again from A", 20)
+        self.assertIn(FROM_A, self.seen("B.out", 'text="again from A"', 20))
         self.seen("B.out", "rssi=-101 snr=-3 hex=3A", 5)
         self.assertIn("rssi=-101dBm", heard(2))  # the heard list keeps an SNR of its own making
 

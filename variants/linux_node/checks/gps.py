@@ -16,6 +16,8 @@ import page
 import softnode
 
 QUESTION = b"$PCAS06,0*1B\r\n"  # what the firmware asks a GPS module at its start, to learn its type
+NO_FIX = "gps.fix fix=no"  # the firmware's line after `--gpsdebug on` while it has no fix
+FIX = "gps.fix fix=yes sats=8 hdop=0.9"  # the same line with the fix that feed() gives
 
 
 def sentence(text, wrong=0):
@@ -89,13 +91,13 @@ class Gps(softnode.Case):
         self.addCleanup(end)
 
     def no_gps_yet(self, node, name):
-        """The node says "fix:no" twice more, has never had a fix, and its position page has neither a place
+        """The node says "fix=no" twice more, has never had a fix, and its position page has neither a place
         nor a GPS date."""
-        self.seen(f"{name}.out", "fix:no", 30, count=self.count(f"{name}.out", "fix:no") + 2)
+        self.seen(f"{name}.out", NO_FIX, 30, count=self.count(f"{name}.out", NO_FIX) + 2)
         self.say(node, name, "--pos")
         self.assertIn("[CPU]", self.seen(f"{name}.out", "...DATE: ", 10))  # the date line names its source
         self.assertEqual(self.count(f"{name}.out", "...LAT: 0.0000 N"), 1)
-        self.assertEqual(self.count(f"{name}.out", "fix:yes"), 0)
+        self.assertEqual(self.count(f"{name}.out", "gps.fix fix=yes"), 0)
 
     def test_a_fix_from_a_pty_a_fifo_and_a_file_that_is_appended_to(self):
         kinds = ("pty", "fifo", "file")
@@ -107,8 +109,8 @@ class Gps(softnode.Case):
             self.feed(feed)
         for kind, (node, _) in nodes.items():
             with self.subTest(kind):
-                self.seen(f"{kind}.out", "fix:yes sat:8 hdop:0.9", 30)
-                self.seen(f"{kind}.out", "position  : lat:52.520000 lon:13.410000 alt:35.0", 30)
+                self.seen(f"{kind}.out", FIX, 30)
+                self.seen(f"{kind}.out", " lat=52.520000 lon=13.410000 alt=35.0", 30)
                 self.say(node, kind, "--pos")
                 self.seen(f"{kind}.out", "...LAT: 52.5200 N", 10)
                 date = self.seen(f"{kind}.out", "...DATE: ", 10, count=2)  # the first is the control's
@@ -122,7 +124,7 @@ class Gps(softnode.Case):
         self.assertEqual(os.read(side, 4096) if select.select([side], [], [], 0)[0] else b"", QUESTION)
         # A FIFO is a feed to read only: opened for writing too it would hand the node its own question
         # back, and the firmware's line of what it read as the answer would show it.
-        self.assertNotIn("$PCAS06", self.seen("fifo.out", "[GPS ]<<<", 10))
+        self.assertNotIn("$PCAS06", self.seen("fifo.out", "gps.fail why=unknown text=", 10))
 
     def test_a_port_that_cannot_be_opened_is_named(self):
         # Nobody looked at the result of the open: the console had only the firmware's line on an unknown
@@ -147,7 +149,7 @@ class Gps(softnode.Case):
         self.no_gps_yet(node, "node")
         # Control: the same sentences with the right checksum, on the same node.
         self.feed(feed)
-        self.seen("node.out", "fix:yes sat:8 hdop:0.9", 30)
+        self.seen("node.out", FIX, 30)
 
 
 if __name__ == "__main__":

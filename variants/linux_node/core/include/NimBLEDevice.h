@@ -40,6 +40,7 @@ public:
     uint16_t getHandle() const { return 0; }
     size_t getLength() const { return 0; }
     NimBLEAttValue getValue() const { return {}; }
+    bool setValue(const uint8_t *, size_t) { return false; }
     void setCallbacks(NimBLECharacteristicCallbacks *) {}
 };
 class NimBLEServer;

@@ -8,7 +8,7 @@ import unittest
 import softnode
 from page import fetch
 
-READY = "[BOOT];ready"  # the firmware's line when setup() is through
+READY = "sys.ready has_ip="  # the firmware's line when its start is through
 
 
 class Folder(softnode.Case):
@@ -183,14 +183,16 @@ class ConsoleFromAFile(softnode.Case):
 
 class RestartBeforeTheWrap(softnode.Case):
     """One hour before millis() would start again at 0 the node restarts itself (core/src/main.cpp).
-    --clock_start_ms puts a node close to that time; the firmware's ready line shows its millis()."""
+    --clock_start_ms puts a node close to that time; the second word of the firmware's ready line is its
+    uptime in seconds, read from the clock millis() counts on (core/src/esp.cpp, core/src/arduino.cpp)."""
     RESTART_MS = 2**32 - 3600 * 1000
     RESTARTS = "node: restart before the 32-bit clock wrap"
 
     def ready_ms(self, name, count):
         line = self.wait_line(f"{name}.out", READY, 60, count)
         self.assertIsNotNone(line, f"{name}: no ready line number {count}")
-        return int(line.split(";")[3])
+        seconds, thousandths = line.split()[1].split(".")
+        return int(seconds) * 1000 + int(thousandths)
 
     def test_a_node_ten_seconds_before_that_time_restarts_once_and_its_clock_starts_at_0(self):
         start = self.RESTART_MS - 10000

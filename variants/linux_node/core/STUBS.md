@@ -36,7 +36,8 @@ MeshCom that uses one more name fails the build with that name; the answer is on
 - With the simulated clock, time moves when all tasks wait, and 1 us per clock reading; a `loop()` pass costs
   `loop_step_us` (1000). Cost: none for a user (`--clock=real` is the PC's clock).
 - Deep sleep (`--deepsleep`) ends the node (exit 0): wake-up by a pin does not exist. Light sleep and wake-up by
-  a timer are not there: MeshCom uses them only on boards with a battery guard or a sleeping relay.
+  a timer are not there: MeshCom uses them only in builds with a battery guard (`BAT_UVLO_SUPPORT`) or for a
+  board of its light sleep list (`MC_LP_LIGHT_SLEEP`, `src/lowpower_profile.h`); this build is neither.
 - `millis()` has 32 bits as on the board, but the firmware keeps such values in `unsigned long`, 64 bits
   here. So one hour before `millis()` would start again at 0 (after 49.7 days) the node writes
   `node: restart before the 32-bit clock wrap` and restarts through the firmware's own restart. Cost: a
@@ -45,7 +46,7 @@ MeshCom that uses one more name fails the build with that name; the answer is on
 - `vTaskDelete` of another task takes it out of the schedule; its thread stays parked until the node ends.
 - GPS from a recording: a recording that lies whole in a file gave no fix, neither with the PC's clock (300
   and 3,000 sentence pairs, 40 s each) nor with the simulated clock (3,000 pairs, 120 simulated seconds,
-  every report "fix:no"). With the simulated clock nothing feeds the port at simulated times, so there is
+  every report without a fix). With the simulated clock nothing feeds the port at simulated times, so there is
   no GPS. Cost: a mesh run on the simulated clock has no position or date from GPS.
 
 ## Answers "not there"

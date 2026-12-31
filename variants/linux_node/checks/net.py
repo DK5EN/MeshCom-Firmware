@@ -126,14 +126,14 @@ class Net(softnode.Case):
 
     def test_a_node_with_the_network_off_shows_no_address_of_the_pc(self):
         # Without --net_addr a node takes the PC's address as its own, and the firmware prints it at the
-        # start. With the network off the node does not ask the PC: the line holds 127.0.0.1 (as the
-        # firmware prints it, one number), so a replay's output is the same on every PC. Without that
-        # rule this is red on a PC that has a network.
+        # start. With the network off the node does not ask the PC: the line holds 127.0.0.1, so a
+        # replay's output is the same on every PC. Without that rule this is red on a PC that has a
+        # network.
         for name, arguments in (("replay", ["--clock=sim"]), ("real-off", ["--net_off=1"])):
             self.start(name, *arguments)
-            line = self.wait_line(f"{name}.out", "node_ip", 30)
+            line = self.wait_line(f"{name}.out", "wifi.state to=ap ip=", 30)
             self.assertIsNotNone(line, f"node {name}: the firmware's line with the node's address is missing")
-            self.assertEqual(line.split()[-1], str(int.from_bytes(socket.inet_aton("127.0.0.1"), "little")), name)
+            self.assertEqual(line.split("ip=")[-1], "127.0.0.1", name)
 
     def test_a_replay_node_opens_no_connection(self):
         # One folder, started twice under a simulated clock. First with net_off=0, the control: the node

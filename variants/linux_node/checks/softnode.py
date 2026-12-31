@@ -16,7 +16,7 @@ A proof file uses it like this:
     class Page(softnode.Case):
         def test_the_page_answers(self):
             node = self.start("A", f"--net_addr={softnode.address(1)}")
-            self.assertTrue(self.wait_line("A.out", "[BOOT];ready", 30))
+            self.assertTrue(self.wait_line("A.out", "sys.ready has_ip=", 30))
 
 Every program a test starts is ended when the test ends, whatever happened in it.
 """

@@ -53,11 +53,11 @@ class ProofHelper(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             case = softnode.Case()
             case.work = Path(folder)
-            (case.work / "node.out").write_text("first line\n[BOOT];ready;12")
+            (case.work / "node.out").write_text("first line\nsys.heap free=12")
             self.assertEqual(case.wait_line("node.out", "first", 0), "first line")
-            self.assertIsNone(case.wait_line("node.out", "[BOOT];ready", 0), "the number may get more digits")
-            (case.work / "node.out").write_text("first line\n[BOOT];ready;1234\n")
-            self.assertEqual(case.wait_line("node.out", "[BOOT];ready", 0), "[BOOT];ready;1234")
+            self.assertIsNone(case.wait_line("node.out", "sys.heap", 0), "the number may get more digits")
+            (case.work / "node.out").write_text("first line\nsys.heap free=1234\n")
+            self.assertEqual(case.wait_line("node.out", "sys.heap", 0), "sys.heap free=1234")
 
 
 class FrameworkCopies(unittest.TestCase):

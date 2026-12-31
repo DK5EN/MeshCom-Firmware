@@ -105,5 +105,8 @@ runs. Without it the proof is skipped and its line still starts with "ok"; the r
 ## Moving the pin
 New commit in `PIN`, build, add a stand-in for each new ESP32 name MeshCom uses (with its cost in the part's
 `STUBS.md`), compare `lib_deps` in `platformio.ini` with MeshCom's `[libs]` and `[esp32libs]`, then
-`tools/check full`. When a row of MeshCom's own copies (M1 to M3 in `checks/once.py`) turns red there, its message
+`tools/check full`. A proof or a mesh file that quotes a line of MeshCom's log fails when MeshCom changed that
+line: give it the new text. A proof that a line does not come passes with a text MeshCom no longer writes:
+look at each of those by hand.
+When a row of MeshCom's own copies (M1 to M3 in `checks/once.py`) turns red there, its message
 says what to change.

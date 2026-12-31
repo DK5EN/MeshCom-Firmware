@@ -7,8 +7,8 @@ import unittest
 
 import softnode
 
-READY = "[BOOT];ready"  # the firmware's line when setup() is through
-RADIO = "[EXTRADIO] enabled"  # the firmware's line when its radio is set up, after the settings are read
+READY = "sys.ready has_ip="  # the firmware's line when its start is through
+RADIO = "radio.state what=extradio"  # the firmware's line when its radio is set up, after the settings are read
 SETTINGS = "nvs/Credentials.txt"  # the namespace MeshCom keeps its settings in
 FACTORY = "XX0XXX-00"  # MeshCom's call of a node nobody has set up
 

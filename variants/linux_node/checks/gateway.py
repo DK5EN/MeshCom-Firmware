@@ -19,6 +19,7 @@ NAMES = {"meshcom.oevsv.at", "pool.ntp.org"}  # MeshCom's server and time server
 NTP_TO_UNIX = 2208988800  # NTP counts seconds from 1900
 DATA_HEAD = 36  # a node's DATA datagram: this head, then the frame; the server passes it on as GATE + frame
 TELE = b'{"type":"tele","temp":21.5,"hum":55,"press":1013.2}'  # MeshCom's external UDP: values for a report
+REFUSED = "ring.bp state=refuse"  # the firmware's line when it refuses a text of its user
 
 
 def until(case, sign, seconds, why):
@@ -130,14 +131,15 @@ class Gateway(softnode.Case):
         # G4: the node's date is the time server's. Control first: while the time server says nothing the
         # node says so and shows another date; MeshCom asks again by itself, and then gets its answer.
         date = time.strftime("%Y-%m-%d", time.gmtime(day))
-        self.assertTrue(self.wait_line("B.out", "[NTP];timeout", 30), "control: no word about a silent time server")
+        self.assertTrue(self.wait_line("B.out", "clock.fail what=ntp why=timeout", 30),
+                        "control: no word about a silent time server")
         status, before, _ = fetch(b, web, "/")
         self.assertTrue(status == 200 and "</html>" in before, "control: B's page does not answer")
         self.assertNotIn(date, before, "control: B shows the time server's date before its answer")
         servers.ntp = True
-        said = self.wait_line("B.out", "[NTP];ok;epoch;", 90)
+        said = self.wait_line("B.out", "clock.ntp res=ok epoch=", 90)
         self.assertTrue(said, "B got no time")
-        self.assertLess(abs(int(said.split(";")[3]) - day), 60)
+        self.assertLess(abs(int(said.split("epoch=")[1].split()[0]) - day), 60)
         self.assertIn(date, fetch(b, web, "/")[1], "B's page does not show the time server's date")
 
         def at_server(kind, text):
@@ -171,7 +173,7 @@ class Gateway(softnode.Case):
         self.addCleanup(beside.close)
         beside.bind((s, 1799))
         servers.radio.clear()  # what comes from here on is of a connection after the node's own restart
-        until(self, lambda: beside.sendto(TELE, (a, 1799)) and self.wait_line("A.out", "[EXT] tele accepted", 1),
+        until(self, lambda: beside.sendto(TELE, (a, 1799)) and self.wait_line("A.out", "ext.tele temp=", 1),
               30, "A did not take the weather values")
         self.say(nodes["A"], "A", "--sendaprswx")
         until(self, lambda: b"user XX1AAA-13 pass 12345" in servers.aprs
@@ -262,9 +264,9 @@ class Gateway(softnode.Case):
         servers.relay = False
         nodes = self.gateways(servers, N=(), D=("--radio=unix:air/D.radio",))
         self.own_texts(servers, nodes["N"], "N", [f"kept free {n:02d}" for n in range(1, 21)])
-        self.assertEqual(self.count("N.out", "[BP];refuse"), 0, "N refused a text of its user")
+        self.assertEqual(self.count("N.out", REFUSED), 0, "N refused a text of its user")
         self.say(nodes["D"], "D", *(f"::held {n:02d}" for n in range(1, 21)), seconds=60)
-        self.assertGreater(self.count("D.out", "[BP];refuse"), 0, "control: D refused none of 20 texts")
+        self.assertGreater(self.count("D.out", REFUSED), 0, "control: D refused none of 20 texts")
 
     @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
     def test_node_without_a_radio_takes_texts_from_the_server(self):
@@ -279,7 +281,7 @@ class Gateway(softnode.Case):
             self.own_texts(servers, nodes["C"], "C", [f"from the server {n:02d}"])
             self.seen("A.out", f"from the server {n:02d}", 20)
         self.own_texts(servers, nodes["A"], "A", [f"own after them {n}" for n in range(1, 4)])
-        self.assertEqual(self.count("A.out", "[BP];refuse"), 0, "A refused a text of its user")
+        self.assertEqual(self.count("A.out", REFUSED), 0, "A refused a text of its user")
         # MeshCom tells the program beside A what became of a message: status 1 is "heard", status 2 the
         # answer of the one it was for. Control: nobody has the first message's call sign. Both reach the
         # server, and 10 s after C's answer that one is still the only answer.
@@ -287,9 +289,10 @@ class Gateway(softnode.Case):
             self.say(nodes["A"], "A", f"::{{{to}}}{text}")
             until(self, lambda: any(d.startswith(b"DATA") and text.encode() in d for d in servers.server), 20,
                   f"A's message '{text}' did not reach the server")
-        self.seen("A.out", '"status":2,"from":"XX1CCC-1"', 30)
+        # The firmware's log line holds what it sent to that program, with a backslash before each quote.
+        self.seen("A.out", r'\"status\":2,\"from\":\"XX1CCC-1\"', 30)
         time.sleep(10)
-        self.assertEqual(self.count("A.out", '"status":2'), 1, "control: more than C's one answer")
+        self.assertEqual(self.count("A.out", r'\"status\":2'), 1, "control: more than C's one answer")
 
 
 if __name__ == "__main__":

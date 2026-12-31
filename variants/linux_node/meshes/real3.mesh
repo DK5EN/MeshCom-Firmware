@@ -30,5 +30,5 @@ expect 6 air.log UP
 expect 1+ air.log RX B from=A
 expect 1+ air.log RX C from=B
 expect 0 air.log RX C from=A
-expect 1+ B.out RX-LoRa2
-expect 1+ C.out RX-LoRa2
+expect 1+ B.out rx.pkt via=rf2
+expect 1+ C.out rx.pkt via=rf2

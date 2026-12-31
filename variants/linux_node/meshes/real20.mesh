@@ -135,6 +135,6 @@ expect 40 air.log UP
 expect 100+ air.log TX
 expect 100+ air.log RX
 # Nodes in the middle and in a corner show received frames on their console.
-expect 1+ N07.out RX-LoRa2
-expect 1+ N14.out RX-LoRa2
-expect 1+ N20.out RX-LoRa2
+expect 1+ N07.out rx.pkt via=rf2
+expect 1+ N14.out rx.pkt via=rf2
+expect 1+ N20.out rx.pkt via=rf2

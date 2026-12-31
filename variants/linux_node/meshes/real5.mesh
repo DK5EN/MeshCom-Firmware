@@ -45,9 +45,9 @@ expect 0 air.log RX N3 from=N1
 expect 1+ air.log RX N2 from=N1
 expect 1+ air.log RX N3 from=N2
 # ... but N3's console shows a frame of N1 (XX0AA-1) that N2 (XX0AB-1) sent on: the firmware's mesh.
-expect 1+ N3.out RX-LoRa2 XX0AA-1,XX0AB-1>H@R0;1,95,5;
+expect 1+ N3.out rx.pkt via=rf2 src=XX0AA-1 path=XX0AB-1 dst=H 'text="R0;1,95,5;"'
 # After the restart that --setcall makes, a node prints no such lines: N1 and N3 ask for them again at 100 s.
 # At 120 s N1 sends a text to N3. N3 gets it over N2, and N3's answer (the firmware's ACK, "XX0AA-1  :ack"
 # and the number of the text) comes back to N1 over N2.
-expect 1 N3.out RX-LoRa2 XX0AA-1,XX0AB-1>XX0AC-1:hello over two
-expect 1 N1.out RX-LoRa2 XX0AC-1,XX0AB-1>XX0AA-1:XX0AA-1
+expect 1 N3.out rx.pkt via=rf2 src=XX0AA-1 path=XX0AB-1 dst=XX0AC-1 'text="hello' over two
+expect 1 N1.out rx.pkt via=rf2 src=XX0AC-1 path=XX0AB-1 dst=XX0AA-1 'text="XX0AA-1'

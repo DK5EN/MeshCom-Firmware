@@ -25,7 +25,7 @@ expect 2 air.log UP B
 # Each hears beacons of the other.
 expect 3+ air.log RX A from=B
 expect 3+ air.log RX B from=A
-expect 1+ B.out RX-LoRa2
+expect 1+ B.out rx.pkt via=rf2
 # Each start of a node says that its network is off (the runner knows the "on" line).
 expect 2 A.err [NET ]...network off
 expect 2 B.err [NET ]...network off
