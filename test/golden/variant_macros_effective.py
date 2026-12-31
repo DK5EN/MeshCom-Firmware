@@ -156,6 +156,28 @@ def probe_argv(db: List[dict], root: Path = ROOT) -> List[str]:
     return out
 
 
+def drop_flags(argv: List[str], flags: Tuple[str, ...]) -> List[str]:
+    """`argv` without the given flags and their values.
+
+    `-include FILE` and `-isystem DIR` may carry their value as a separate
+    argument. Dropping only the flag leaves FILE behind as a second input,
+    which broke every nRF52 env (they force-include src/nrf52/no_cc310.h).
+    """
+    out: List[str] = []
+    skip = False
+    for a in argv:
+        if skip:
+            skip = False
+            continue
+        if a in flags:
+            skip = True
+            continue
+        if a.startswith(flags):
+            continue
+        out.append(a)
+    return out
+
+
 def macros_for(argv: List[str], source: Path) -> Dict[str, str]:
     r = subprocess.run(argv + ["-dM", "-E", str(source)],
                        capture_output=True, text=True)
@@ -240,10 +262,12 @@ def effective(env: str, root: Path = ROOT,
         real = Path(td) / "probe.cpp"
         real.write_text('#include "configuration.h"\n')
 
-        bare = [a for a in argv
-                if not a.startswith(("-I", "-D", "-include", "-isystem"))]
+        bare = drop_flags(argv, ("-I", "-D", "-include", "-isystem"))
+        # A forced include is no -D flag: with it, the ~11 000 macros of nrf.h
+        # would count as "from platformio.ini" on two nRF52 envs.
+        flags_only = drop_flags(argv, ("-include",))
         builtin = macros_for(bare, empty)      # compiler predefines only
-        cmdline = macros_for(argv, empty)      # + the -D flags
+        cmdline = macros_for(flags_only, empty)  # + the -D flags
         full = macros_for(argv, real)          # + configuration.h's chain
 
     out: Dict[str, str] = {}
@@ -300,6 +324,15 @@ def self_test() -> int:
                        "/x/y/src/loop_functions.cpp"}]
     report("argv drops dependency generation, so probes leave no .d files",
            probe_argv(db2) == ["g++", "-DA=1"])
+
+    forced = ["g++", "-include", "src/nrf52/no_cc310.h", "-isystem", "/s",
+              "-DA=1", "-I/inc", "-mthumb"]
+    report("dropping flags removes a forced include together with its file",
+           drop_flags(forced, ("-I", "-D", "-include", "-isystem"))
+           == ["g++", "-mthumb"])
+    report("dropping only -include keeps the -D flags and include paths",
+           drop_flags(forced, ("-include",))
+           == ["g++", "-isystem", "/s", "-DA=1", "-I/inc", "-mthumb"])
 
     try:
         probe_argv([{"file": "/x/other.cpp", "command": "g++ -c /x/other.cpp"}])

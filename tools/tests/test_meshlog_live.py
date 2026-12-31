@@ -394,7 +394,8 @@ def test_heap_idle_capture(tmp_path: Path) -> None:
     def run(lines: list[str], name: str):
         pieces = _chunks(_bytes(lines))
         source = heap_idle._read_lines(
-            lambda _: pieces.pop(0) if pieces else b"", 1.0, 0.2, boot_timeout_s=0.5
+            # wide limits: a stall of over 1 s on a loaded machine used to end the capture without a sample
+            lambda _: pieces.pop(0) if pieces else b"", 30.0, 1.0, boot_timeout_s=20.0
         )
         return heap_idle.run_capture(source, tmp_path / name)
 

@@ -499,7 +499,7 @@ volt on
 --injectpos DK5EN-90 48.1 11.5
 --injectmsg DK5EN-90 9999 hello
 --injectraw 3a01
---update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+--update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
 --update heapgate 30000
 --update drynomem
 --update bleguardcycle 3

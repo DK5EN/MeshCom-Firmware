@@ -314,8 +314,8 @@ void fwNetGetStatus(FwNetStatus &s)
 {
     memset((void *)&s, 0, sizeof(s));
     if (ret("fw.busy", 0) != 0) s.state = FWS_BUSY;
-    if (ret("fw.newer", 0) != 0) { snprintf(s.availTag, sizeof(s.availTag), "v4.41a.12.30"); s.availNewer = true; s.installable = ret("fw.noasset", 0) == 0; s.ilen = 1900000; s.zlen = 1200000; }
-    if (ret("fw.staged", 0) != 0) { snprintf(s.stagedTag, sizeof(s.stagedTag), "v4.41a.12.30"); s.staged = true; }
+    if (ret("fw.newer", 0) != 0) { snprintf(s.availTag, sizeof(s.availTag), "v" SOURCE_VERSION SOURCE_VERSION_SUB ".12.30"); s.availNewer = true; s.installable = ret("fw.noasset", 0) == 0; s.ilen = 1900000; s.zlen = 1200000; }
+    if (ret("fw.staged", 0) != 0) { snprintf(s.stagedTag, sizeof(s.stagedTag), "v" SOURCE_VERSION SOURCE_VERSION_SUB ".12.30"); s.staged = true; }
 }
 #endif
 

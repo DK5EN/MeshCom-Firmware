@@ -5687,7 +5687,7 @@ as rak4631
 as rak4631
 ### --injectraw 3a01
 as rak4631
-### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
 as rak4631
 ### --update heapgate 30000
 as rak4631

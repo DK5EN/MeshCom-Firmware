@@ -1351,7 +1351,7 @@ phone B:
   out| START CHECK:ONE:<--injectraw 3a01>
   out| commandAction [--injectraw 3a01] ble:1
   test_inject_raw("3a01")
-### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
 console A:
   fwNetStartLan("http://192.168.68.9:8000/a.autoupdate", 1900000, "v<VER>.12.30")
   ser| [ERR];update;stagelan not started (url not private http, bad ilen/tag, busy or no WiFi)

@@ -5488,7 +5488,7 @@ as heltec
 as heltec
 ### --injectraw 3a01
 as heltec
-### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
 as heltec
 ### --update heapgate 30000
 as heltec

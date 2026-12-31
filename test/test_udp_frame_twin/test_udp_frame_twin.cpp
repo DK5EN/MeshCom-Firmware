@@ -3615,7 +3615,9 @@ static void test_random_every_length_on_both(void)
         }
     }
     TEST_ASSERT_GREATER_THAN_INT(100, with_effect);
-    TEST_ASSERT_EQUAL_HEX32(0xD1B61C87, sum);
+    // The sum covers SOURCE_VERSION (a frame without version bytes is handled with our own version), so a version
+    // bump changes it. 4.41 -> 4.42: 0xD1B61C87 -> 0x812B558F, with no other change in src/.
+    TEST_ASSERT_EQUAL_HEX32(0x812B558F, sum);
 }
 
 // ADVISOR-BEFUND W6b (F4): buildExternAckJson() hatte NULL Abdeckung. Der

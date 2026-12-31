@@ -8955,7 +8955,7 @@ phone B:
   phone| --wrong command --injectraw 3a01
   out| 
   out| ...wrong command --injectraw 3a01
-### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v4.41a.12.30
+### --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
 console A:
   out| 
   out| ...wrong command --update stagelan http://192.168.68.9:8000/a.autoupdate 1900000 v<VER>.12.30
