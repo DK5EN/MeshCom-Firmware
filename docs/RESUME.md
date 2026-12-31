@@ -15,7 +15,7 @@ State 2026-12-28. One page; finished work is not kept here. History up to this d
 ## New in `v4.41a.12.28`
 
 - **Neighbour reports (`HN`) carry RSSI and SNR** (`CALL,rssi,snr`). Firmware up to `v4.41a.12.27` drops such a report as a whole.
-- **Gateways upload received `HN` reports** (DEF-HN). The servers discard them until icssw-org/MeshCom-Reflector#44 is merged and installed.
+- **Gateways upload received `HN` reports** (DEF-HN). The servers accept them since icssw-org/MeshCom-Reflector#44 (merged 2026-12-28, installed).
 - **The planned install is hidden while Auto Update is on "notify"**, on the Setup page and the Info page.
 
 ## New in `v4.41a.12.27`
@@ -55,7 +55,7 @@ State 2026-12-28. One page; finished work is not kept here. History up to this d
   detection of the EoRa-S3-400TB, server mailbox repeat (`5715d1f95`), `--rotate`, the store node's message id, planned install hidden on
   notify, removal of `--stor`, deletion of `v435p_updates/`. It replaces the plan to wait for the FakeTec results. The receiving half of
   LT-STORE-01 (joining parts on the web page and the T-Deck) stays here: upstream has no joining, it belongs to MeshCom 5.
-- **The servers accept HN** only after icssw-org/MeshCom-Reflector#44 is merged and installed.
+- **The servers accept HN:** icssw-org/MeshCom-Reflector#44 is merged (2026-12-28) and installed.
 - **Safeboot images are out of git** (2026-12-28): a USB upload builds them when missing or outdated (`tools/ensure_safeboot.py`). Upstream
   still has them, dated 2026-12-22, older than their source. Propose the change upstream after a USB flash from a fresh clone on a bench node.
 - **MeshCom 5 has no PR** until the MeshCom team has agreed.
