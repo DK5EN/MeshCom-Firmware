@@ -325,6 +325,7 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 - **Host tests:** 6,516 cases, all passed, plus 5,540 tool tests.
 - **Build:** all 35 release boards, with the size and memory checks of our build server.
+- **T-Connect Pro:** the display library, version 1.6.0, now comes from its author's GitHub repository, because the PlatformIO registry no longer has this version. The library source is the same.
 - **Bench, with the code of `v4.41a.12.27`:**
   - **Update check:** on a Heltec V3 the old firmware fails, also after a restart, and the new one finds the release (2026-12-26).
   - **Store node delivery and the second transmission:** Heltec V3 to T-Deck Plus, no wrong path any more (2026-12-25).
