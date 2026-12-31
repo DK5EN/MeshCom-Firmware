@@ -1,9 +1,43 @@
-# Release Journal: MeshCom Firmware v4.41a
+# Release Journal: MeshCom Firmware v4.42a
 
-Firmware `4.41a`, `FLASH_VERSION 20261228`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
+Firmware `4.42a`, `FLASH_VERSION 20270101`, `FLASH_STRUCT_VERSION 20260724` (`src/configuration_global.h`).
 Ältere Einträge bis `v4.41a.12.20` stehen im Archivzweig
 [`fork-dev`](https://github.com/DK5EN/MeshCom-Firmware/blob/fork-dev/docs/release-journal.md).
 Das `release.md` im Wurzelverzeichnis gehört upstream und wird nicht angefasst.
+
+---
+
+## Release v4.42a.01.01 (Freitag, 2027-01-01)
+
+Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.42a.01.01`, `MC_BUILD_TAG`, `MC_AU_DEV_CHANNEL`) aus `2027-dev`. Basis ist das offizielle `v4.42a` vom 2026-12-31 (`ed33c6181`). Der Bau lief um den Jahreswechsel, Ablauf ohne Update deshalb je nach Board am 2027-03-31 oder 2027-04-01.
+
+**Der Fork zieht auf die offizielle Version 4.42a nach. Die Firmware arbeitet wie `v4.41a.12.28`, neu sind nur Versionsnummer und Handbücher.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
+
+### Vor dem Update beachten
+
+- **Gateways:** Zeigt der Knoten länger als 10 Minuten „no response yet“, nimmt sein Server die Version 4.42 eventuell noch nicht an. Dann beim MeshCom-Team melden oder vorerst `v4.41a.12.28` nutzen.
+
+### Neu
+
+- **Version:** Startbild, Web-Seite und Funkrahmen nennen 4.42a. Auto Update ordnet sie über jedem 4.41-Release ein, auch über den Jahreswechsel.
+- **Handbücher (#1467):** gegen den Code korrigiert, mit Antworten auf häufige Fragen. Die Kapitel zur Vertiefung gibt es jetzt auch auf Englisch in `docs/handbook/`.
+- **Safeboot-Images** liegen nicht mehr im Git, sie entstehen bei jedem Bau (`8f24be535`).
+- **Werkzeug:** `variant_macros_effective.py` erfasst die nRF52-Boards wieder. Es ließ bei `-include` den Dateinamen im Aufruf stehen.
+
+### Upstream
+
+- **Alle 106 gemergten PRs** stehen im offiziellen `v4.42a`, zuletzt #1460, #1462 und #1467.
+
+### Was für dieses Release auf Hardware geprüft wurde
+
+- Nichts.
+
+### Was ausdrücklich NICHT geprüft wurde
+
+- Freier Speicher im Leerlauf auf dem T-Beam, wie schon bei `v4.41a.12.28`.
+- Nachbarberichte mit RSSI zwischen zwei Knoten und ihr Weg über Gateway und Server bis MeshMap.
+- Auto Update von `v4.41a.12.28` auf dieses Release.
+- Die Anmeldung eines Gateways mit 4.42a an den Servern.
 
 ---
 

@@ -3,17 +3,19 @@
 
 ## What this release is
 
-**`v4.41a.12.28` lets every node report how well it hears its neighbours, with signal strength (RSSI) and SNR, and gateways pass these reports on to the server.** Update as usual, nothing to set.
+**`v4.42a.01.01` moves this fork to the new official version 4.42a. The firmware works as in `v4.41a.12.28`; only the version number and the manuals are new.** Update as usual, nothing to set.
 
 Your configuration survives the update.
 
 ### Action needed
 
 > [!NOTE]
-> **Neighbour reports need the new version on both sides** (DEF-HN).
->
-> - A node with `v4.41a.12.27` or older ignores the new reports. Its neighbour page then misses what the updated nodes hear. Messages, positions and relaying are not affected.
-> - The servers pass the reports to MeshMap only after their own update ([MeshCom-Reflector #44](https://github.com/icssw-org/MeshCom-Reflector/pull/44)).
+> **Gateways: check the server connection after the update.** If the node shows "no response yet" for more than 10 minutes, its server may not accept version 4.42 yet. Tell the MeshCom team, or go back to `v4.41a.12.28` until then. The LoRa side keeps working.
+
+**Only if you come from a version before `v4.41a.12.28`:**
+
+> [!NOTE]
+> **Neighbour reports need `v4.41a.12.28` or newer on both sides** (DEF-HN). An older node ignores the new reports, so its neighbour page misses what the updated nodes hear. Messages, positions and relaying are not affected.
 
 **Only if you come from a version before `v4.41a.12.27`:**
 
@@ -50,20 +52,36 @@ Your configuration survives the update.
 > **Log lines have a new format since `v4.41a.12.25`** (LOG-FORMAT-01). If you read logs with your own tools, adapt them. MCProxy reads old and new lines since `v2.2.4`. Background: [`docs/log-format.md`](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/log-format.md).
 
 > [!NOTE]
-> **Fork firmware expires 90 days after it was built** (IDEE-08). This release was built on 2026-12-28: without an update the node stops LoRa transmission and reception on 2027-03-28. Updating still works after that.
+> **Fork firmware expires 90 days after it was built** (IDEE-08). This release was built around midnight on New Year's Eve: without an update the node stops LoRa transmission and reception on 2027-03-31 or 2027-04-01, depending on the board. Updating still works after that.
 
 ### Key facts
 
-- **Base:** the official `v4.41a.12.24` as rebuilt on 2026-12-25, plus the changes that the ICSSW team merged up to 2026-12-27 and has not released yet. This fork adds the second transmission, the `dev` update channel, the 90-day limit and the items marked (fork) below. The images are not byte-identical to the official ones.
+- **Base:** the official `v4.42a` of 2026-12-31. This fork adds the second transmission, the `dev` update channel, the 90-day limit and joining long texts from a store node. The images are not byte-identical to the official ones.
 - **Test release:** if your node has to be reliable, for example at a remote site, use the official release.
-- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.41a.12.28` and `FLASH_VERSION 20261228`; `--id` ends in `:v4.41a.12.28`.
+- **How to tell builds apart:** `--info` prints `...AU env=<board> tag=v4.42a.01.01` and `FLASH_VERSION 20270101`; `--id` ends in `:v4.42a.01.01`.
 - **Second transmission:** as in `v4.41a.12.21`, every transmission is followed by a short one that other firmware ignores. The T-ETH Elite does not send it.
 - **Configuration:** `FLASH_STRUCT_VERSION` stays at `20260724`, so settings are kept.
 - **Safeboot** stays at capability v3.
 - **Auto Update channels:** `prod` reads the latest icssw-org release, `dev` (`--updchan dev`) the Latest release of this fork. Mode always `notify`.
 - **Assets (75):** 29 ESP32 application `.bin` plus 29 `.autoupdate` files, the four nRF52 boards as `.uf2` and DFU `.zip`, and nine support files.
 
-## New in `v4.41a.12.28`
+## New in `v4.42a.01.01`
+
+**Version**
+
+- **The node reports 4.42a** on the start screen, on the web page and over the air. Auto Update ranks it above every 4.41 release.
+
+**Manuals**
+
+- **The user manual is corrected against the code and answers the questions asked most** ([#1467](https://github.com/icssw-org/MeshCom-Firmware/pull/1467)). Read it in [English](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/USER_MANUAL.md) or [German](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/BENUTZERHANDBUCH.md).
+- **The in-depth chapters are now also in English:** [`docs/handbook`](https://github.com/DK5EN/MeshCom-Firmware/blob/2027-dev/docs/handbook/README.md).
+
+**Build**
+
+- **The Safeboot images are built with every release** instead of being stored in the source code. Their function is unchanged.
+
+<details>
+<summary><b>New in <code>v4.41a.12.28</code></b>: neighbour reports with signal strength, passed on to the server</summary>
 
 **Neighbour reports**
 
@@ -79,6 +97,8 @@ Your configuration survives the update.
 **Second transmission**
 
 - **It leaves out the RSSI of a neighbour report** (fork), its format has no field for it.
+
+</details>
 
 <details>
 <summary><b>New in <code>v4.41a.12.27</code></b>: Auto Update accepts GitHub's new certificate, oscillator detection on the EoRa-S3-400TB</summary>
@@ -292,9 +312,8 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 ## What changes on the air
 
-- **Neighbour report:** 3 to 4 bytes more per station, at most 32 bytes per report. Interval and range stay as they are: 5 minutes after the start, then every 15 minutes, never relayed.
-- Everything else is as in `v4.41a.12.27`.
-- **Coming from an older version:** see the sections "New in" above. Track mode sends one additional position at least every 5 minutes since `v4.41a.12.25`, and a gateway whose server is silent sends its own telemetry over LoRa since `v4.41a.12.27`.
+- **Nothing changes against `v4.41a.12.28`,** apart from the version number that every frame carries.
+- **Coming from an older version:** see the sections "New in" above. A neighbour report is 3 to 4 bytes longer per station since `v4.41a.12.28`, at most 32 bytes per report. Track mode sends one additional position at least every 5 minutes since `v4.41a.12.25`, and a gateway whose server is silent sends its own telemetry over LoRa since `v4.41a.12.27`.
 
 ## Supported hardware
 
@@ -304,7 +323,7 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 ## Verification for this release
 
-- **Host tests:** 6,518 cases, all passed, plus 5,527 tool tests.
+- **Host tests:** 6,516 cases, all passed, plus 5,540 tool tests.
 - **Build:** all 35 release boards, with the size and memory checks of our build server.
 - **Bench, with the code of `v4.41a.12.27`:**
   - **Update check:** on a Heltec V3 the old firmware fails, also after a restart, and the new one finds the release (2026-12-26).
@@ -322,10 +341,11 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 
 ### Still pending
 
-- **Neighbour reports with RSSI and their way to the server:** not run on a device, only in host tests.
-- **Free memory at idle:** our check on the T-Beam was skipped for this release.
+- **Neighbour reports with RSSI and their way to the server:** not run on our bench, only in host tests.
+- **Free memory at idle:** our check on the T-Beam was skipped for this release and for `v4.41a.12.28`.
 - **Power consumption:** no current has been measured on any board.
-- **Auto Update from `v4.41a.12.27` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
+- **Gateway login with version 4.42a:** not run on our bench.
+- **Auto Update from `v4.41a.12.28` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
 - **Update mode:** upload from a phone with the new version, and Android.
 - **Phone gateway:** waits for the app.
 
@@ -370,9 +390,7 @@ For everything else: the open points of the official firmware are in its [issue 
 
 ## Upstream
 
-- **In the official `v4.41a.12.24`:** 103 pull requests of this fork. The last two are [#1453](https://github.com/icssw-org/MeshCom-Firmware/pull/1453) with the work of `v4.41a.12.25` and [#1454](https://github.com/icssw-org/MeshCom-Firmware/pull/1454) with the work of `v4.41a.12.26`.
-- **Merged, not in an official release yet:** [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and seven small fixes of `v4.41a.12.27`.
-- **Merged on 2026-12-28, not in an official release yet:** [#1462](https://github.com/icssw-org/MeshCom-Firmware/pull/1462) with the neighbour reports, the hidden plan and most items marked (fork) under `v4.41a.12.27`.
+- **In the official `v4.42a`:** all 106 merged pull requests of this fork. New since `v4.41a.12.24` are [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and small fixes, [#1462](https://github.com/icssw-org/MeshCom-Firmware/pull/1462) with the neighbour reports, and [#1467](https://github.com/icssw-org/MeshCom-Firmware/pull/1467) with the manuals.
 - **Not submitted:** everything that belongs to the second transmission, and joining long texts on the web page and the T-Deck.
 - **All pull requests:** [history of our pull requests](https://dk5en.github.io/MeshCom-Firmware/pr-history.html) (German).
 - **Fork-only by design:** the second transmission, the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`), the 90-day limit tied to it, and the INSTRUMENT bench diagnostics (not in release images).

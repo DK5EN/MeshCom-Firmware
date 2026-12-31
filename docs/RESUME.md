@@ -1,15 +1,17 @@
 # RESUME: pick up here
 
-State 2026-12-31. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
+State 2027-01-01. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
-**`2027-dev` is the active branch:** `upstream/dev` (`c009a4303`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
+**`2027-dev` is the active branch:** `upstream/dev` (`ed33c6181`, the official `v4.42a`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
-- **Current:** `v4.41a.12.28`, published 2026-12-28, with web flasher and Pages. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
-- **Runs on:** the production gateway DK5EN-98 (Heltec V3, OTA on 2026-12-28, local build of the release commit). The bench nodes were not updated.
-- **Before:** `v4.41a.12.27` (2026-12-27), `v4.41a.12.26` (2026-12-25, the first release from `2027-dev`).
-- **Skipped for `v4.41a.12.28`:** the idle-heap check on the T-Beam and any bench test of the neighbour reports with RSSI.
+- **Current:** `v4.42a.01.01`, with web flasher and Pages. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
+- **Content:** the official `v4.42a` merged; the firmware code is that of `v4.41a.12.28` apart from the version number.
+- **Servers:** the operator confirmed on 2026-12-31 that they accept 4.42. A gateway login with 4.42a is not proven on our bench.
+- **Runs on:** no own node yet. The production gateway DK5EN-98 (Heltec V3) has `v4.41a.12.28` (OTA on 2026-12-28).
+- **Before:** `v4.41a.12.28` (2026-12-28), `v4.41a.12.27` (2026-12-27).
+- **Skipped for both releases:** the idle-heap check on the T-Beam and any bench test of the neighbour reports with RSSI.
 - **Fork firmware expires 90 days after the build.**
 
 ## New in `v4.41a.12.28`
@@ -40,8 +42,9 @@ State 2026-12-31. One page; finished work is not kept here. History up to this d
 
 ## Upstream
 
-- **Synced on 2026-12-31 up to `c009a4303`** (#1466), nothing skipped. New since #1462: only the user manual (German, English) and its chapters in `docs/handbuch/`.
-- **Open upstream PR: #1467** (2026-12-31, branch `pr/handbuch-korrekturen`), documentation only: corrected manuals and chapters, answers to
+- **Synced on 2026-12-31 up to `ed33c6181`** (#1468, the official `v4.42a`), nothing skipped. New since #1466: our manuals (#1467) and the version number.
+- **The official release `v4.42a` had no firmware files attached** when we synced (2026-12-31).
+- **No open upstream PR.** #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
   common questions, English chapters in `docs/handbook/`. Findings and open firmware points F1 to F20: `docs/doc-audit-20261231.md`.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
 - **New from Kurt:** `--rotate` for the T-Beam Supreme (#1458, not seen on a device) and an Internet address for the PA
