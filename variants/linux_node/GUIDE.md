@@ -149,9 +149,31 @@ With `--gateway on` the node contacts what a board contacts: MeshCom's server (U
 server does not answer, the whole node waits, 3 s at most per try. A gateway needs an address that reaches the
 network: start it without `--net_addr`, or with the PC's own address.
 
+**A program beside the node.** With `--extudpip <address>` and then `--extudp on`, both typed on the node's
+console, MeshCom tells one program what it gets, as JSON, and takes texts from it, and from any other sender that
+reaches the port, as the user's own; both use UDP port 1799. A program on another machine needs nothing else. A
+node started without `--net_addr` has the port on all addresses of its PC, and then no program there can open it.
+So for a program on the node's own PC start the node with another port:
+
+    meshcom-node --dir=n1 --net_port_80=8080 --net_port_1799=1800
+
+and type `--extudpip 127.0.0.1` and `--extudp on` on its console. The program listens on port 1799 and sends to
+127.0.0.1, port 1800. If it can send to port 1799 only, start the node with `--net_addr=<the PC's own address>`
+instead: the program then listens on 127.0.0.1, not on all addresses, and sends to the node's address.
+
+On a PC without a network 127.0.0.1 is the node's own address, and MeshCom refuses it as the target. There start
+the node with `--net_addr=127.0.0.2` instead of `--net_port_1799`: the program listens on 127.0.0.1, port 1799,
+and sends to 127.0.0.2, port 1799.
+
+With neither option the one that starts first has the port. If it is the node, the program cannot open it, and
+what the node sends to this PC is dropped. If it is the program, the node says `cannot open port 1799` and tells
+the program nothing. An older build does not drop what it sends to this PC: it takes the texts back in and sends
+them out as the user's own, again and again, until `--extudp off` is typed.
+
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its
 own, from which no packet reaches a real server, lets a text go from the radio to the server and back, and
-has a gateway without a radio take 20 texts in a row. In the checkout's folder, about 2 minutes:
+has a gateway without a radio take 20 texts in a row and a program beside the node. In the checkout's folder,
+about 3 minutes:
 
     SOFTNODE_NODE=$PWD/.pio/build/linux_node/meshcom-node SOFTNODE_AIR=$PWD/.pio/build/linux_air SOFTNODE_SET=full SOFTNODE_WORK=$PWD/gateway-try python3 variants/linux_node/checks/gateway.py
 
@@ -214,7 +236,9 @@ a row writes `node: task <name> has not let go for <n> s` and ends with exit cod
 the seconds, 0 switches the guard off; a node on the simulated clock has no guard). The line is left out
 when the node's error output is a full pipe. The node is not started again by itself: a node that has to
 run for long is started by something that restarts it, such as systemd with `Restart=`; that was not run
-for this guide. In the 72 hours the guard ended no node.
+for this guide. A unit with `RestrictAddressFamilies=` has to name `AF_NETLINK` there, too: otherwise a node
+without `--net_addr` takes 127.0.0.1 for its own address, even on a PC with a network. In the 72
+hours the guard ended no node.
 
 **After 49.7 days** the 32-bit millisecond clock of the firmware would start again at 0. One hour before
 that the node writes `node: restart before the 32-bit clock wrap` and restarts by itself; a board does not

@@ -4,8 +4,10 @@
 #include "port.h"
 
 #include <arpa/inet.h>
+#include <linux/filter.h>
 #include <netdb.h>
 #include <errno.h>
+#include <net/if.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -101,6 +103,25 @@ uint32_t net_node_lookup(const char *host)
     return answer.wait_for(3s) == std::future_status::ready ? answer.get() : 0;
 }
 
+// MeshCom's external UDP sends from the port it listens on; a socket on all addresses gets that back from a target on
+// this PC, and MeshCom would send it on as the user's text, without end. No other program can have the port, so what
+// comes over loopback from this port is the node's own: the kernel drops it.
+int net_drop_own(int fd, uint16_t port)
+{
+    unsigned loopback = if_nametoindex("lo");
+    if (loopback == 0)
+        return -1;
+    struct sock_filter rule[] = {
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, (uint32_t)(SKF_AD_OFF + SKF_AD_IFINDEX)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, loopback, 0, 2),
+        BPF_STMT(BPF_LD | BPF_H | BPF_ABS, 0),               // the sender's port
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, port, 1, 0),
+        BPF_STMT(BPF_RET | BPF_K, 0xffffffff),
+        BPF_STMT(BPF_RET | BPF_K, 0)};
+    struct sock_fprog program = {sizeof(rule) / sizeof(rule[0]), rule};
+    return setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &program, sizeof(program));
+}
+
 // Target of -Wl,--wrap=bind: every bind() of the program lands here, the firmware's own (net console,
 // KISS) as well as WiFiServer's and WiFiUDP's. An IPv4 bind gets the node's port and address settings.
 extern "C" int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
@@ -124,7 +145,10 @@ extern "C" int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
     socklen_t size = sizeof(type);
     if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM)
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    int r = __real_bind(fd, (const struct sockaddr *)&a, sizeof(a));
+    bool ext = ((const struct sockaddr_in *)addr)->sin_port == htons(1799) && a.sin_addr.s_addr == htonl(INADDR_ANY);
+    int r = ext ? net_drop_own(fd, ntohs(a.sin_port)) : 0;  // without it the port stays closed
+    if (r == 0)
+        r = __real_bind(fd, (const struct sockaddr *)&a, sizeof(a));
     if (r != 0) {
         // Nobody above looks at the result, so say it here: a page that never answers must name
         // its reason (port taken by another node, or a port below 1024 without the right).

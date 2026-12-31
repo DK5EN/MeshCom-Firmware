@@ -158,6 +158,47 @@ static void test_a_name_is_looked_up_and_an_unknown_one_gives_nothing() {
     TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup(NULL));
 }
 
+extern "C" int __real_bind(int fd, const sockaddr *address, socklen_t size);
+
+// A UDP socket at `address`, bound past the node's settings; port 0 = a free one. The port it got is in `port`.
+static int udp_at(const char *address, int &port) {
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    sockaddr_in at = any_address(port);
+    socklen_t size = sizeof(at);
+    inet_pton(AF_INET, address, &at.sin_addr);
+    TEST_ASSERT_EQUAL(0, __real_bind(fd, (sockaddr *)&at, sizeof(at)));
+    getsockname(fd, (sockaddr *)&at, &size);
+    port = ntohs(at.sin_port);
+    return fd;
+}
+
+static void send_letter(int fd, char letter, const std::string &address, int port) {
+    sockaddr_in to = any_address(port);
+    inet_pton(AF_INET, address.c_str(), &to.sin_addr);
+    TEST_ASSERT_EQUAL(1, sendto(fd, &letter, 1, 0, (sockaddr *)&to, sizeof(to)));
+}
+
+// The next datagram's letter.
+static char next_letter(int fd) {
+    pollfd arrives = {fd, POLLIN, 0};
+    char letter = 0;
+    TEST_ASSERT_EQUAL(1, poll(&arrives, 1, 5000));
+    TEST_ASSERT_EQUAL(1, read(fd, &letter, 1));
+    return letter;
+}
+
+static void test_the_external_udp_socket_does_not_get_its_own_datagrams() {
+    int port = 0, other = 0, node = udp_at("0.0.0.0", port), program = udp_at("127.0.0.1", other);
+    TEST_ASSERT_EQUAL(0, net_drop_own(node, port));
+    for (const char *address : {"127.0.0.1", "127.0.0.5"}) {
+        send_letter(node, 'n', address, port);
+        send_letter(program, 'p', address, port);
+        TEST_ASSERT_EQUAL('p', next_letter(node));  // its own never comes, a program's from another port does
+    }
+    close(node);
+    close(program);
+}
+
 // The checks' own getaddrinfo(): "late.test" gets its answer when the check writes into s_late.
 static int s_late[2];
 int getaddrinfo(const char *name, const char *service, const addrinfo *hints, addrinfo **found) {
@@ -225,6 +266,7 @@ int main() {
     RUN_TEST(test_a_unix_socket_is_bound_as_asked);
     RUN_TEST(test_the_network_is_on_and_a_socket_is_an_internet_socket);
     RUN_TEST(test_a_read_of_no_bytes_tells_an_open_connection_from_a_closed_one);
+    RUN_TEST(test_the_external_udp_socket_does_not_get_its_own_datagrams);
     RUN_TEST(test_a_name_is_looked_up_and_an_unknown_one_gives_nothing);
     RUN_TEST(test_without_a_thread_a_name_is_not_found_and_the_next_lookup_tries_again);
     RUN_TEST(test_an_answer_that_comes_late_is_given_to_no_other_name);

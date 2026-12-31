@@ -18,10 +18,11 @@ LEFT_OUT = ("checks", "meshes")
 ROWS = {
     # 1855 and the node layer's 3600 since the page settings an online node stores at its start (13
     # lines) did not fit 1850 and 3500; 1858 since a serial port that cannot be opened is named (1 line)
-    # and the hardware address is written checked and synced (2 lines).
+    # and the hardware address is written checked and synced (2 lines). The net part's 825 and the node
+    # layer's 3623 since the node drops what it sent to itself (26 lines did not fit 800 and 3600).
     # All are limits, not targets.
     "core": (1858, ("core/", "configuration.h")),
-    "net": (800, ("net/",)),
+    "net": (825, ("net/",)),
     "store": (550, ("store/",)),
     "radio": (205, ("radio/",)),
     # 260 since the unit checks of air, store and net name their files and flags in native_softnode: no
@@ -34,7 +35,7 @@ ROWS = {
     "fetch helper": (40, ("tools/fetch_pin.py",)),
     "check tools": (None, ("tools/check", "tools/size.py")),
 }
-NODE_LAYER = (3600, ("core", "net", "store", "radio", "build"))
+NODE_LAYER = (3623, ("core", "net", "store", "radio", "build"))
 
 
 def count(folder):

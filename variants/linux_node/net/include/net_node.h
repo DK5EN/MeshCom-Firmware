@@ -39,6 +39,8 @@ int net_node_off(void);
 // While it waits the whole node waits, as the board's main loop does, for 3 s at most. A lookup that takes
 // longer goes on beside the node, and until it ends every name is "not found" at once.
 uint32_t net_node_lookup(const char *host);
+// The kernel drops what this socket, open at `port` on all addresses, sent to itself; 0 = done.
+int net_drop_own(int fd, uint16_t port);
 #ifdef __cplusplus
 }
 #endif
