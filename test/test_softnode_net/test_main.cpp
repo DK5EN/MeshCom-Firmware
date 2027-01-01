@@ -8,7 +8,9 @@
 #include <chrono>
 #include <cstring>
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <filesystem>
+#include <fstream>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
@@ -27,6 +29,8 @@ static const int WEB = 18080;  // where this node listens when the firmware asks
 
 void setUp() {}
 void tearDown() {}
+
+extern "C" int __real_bind(int fd, const sockaddr *address, socklen_t size);
 
 static sockaddr_in any_address(int port) {
     sockaddr_in address = {};
@@ -94,6 +98,54 @@ static void test_a_second_udp_socket_does_not_share_the_port() {
     close(elsewhere);
 }
 
+// `calls` with the lines for stderr written to `file`.
+template <typename Calls> static void with_stderr_to(const std::string &file, Calls calls) {
+    int old = dup(STDERR_FILENO), to = open(file.c_str(), O_CREAT | O_TRUNC | O_WRONLY, 0600);
+    dup2(to, STDERR_FILENO);
+    calls();
+    dup2(old, STDERR_FILENO);
+    close(old);
+    close(to);
+}
+
+// How often `what` stands in the lines that `calls` writes to stderr.
+template <typename Calls> static int lines_with(const char *what, Calls calls) {
+    with_stderr_to((s_dir / "stderr").string(), calls);
+    std::ifstream lines(s_dir / "stderr");
+    int count = 0;
+    for (std::string line; std::getline(lines, line);)
+        count += line.find(what) != std::string::npos;
+    return count;
+}
+
+static void test_a_port_that_stays_taken_is_said_once() {
+    // MeshCom tries its external UDP port at every pass. Nobody else in this process asks for these ports.
+    const int PORT = WEB + 10, OTHER = WEB + 11, THIRD = WEB + 12;
+    auto refused_three_times = [](int port) {
+        int holder = socket(AF_INET, SOCK_DGRAM, 0), fd = socket(AF_INET, SOCK_DGRAM, 0);
+        sockaddr_in at = any_address(port);
+        inet_pton(AF_INET, s_address.c_str(), &at.sin_addr);
+        TEST_ASSERT_EQUAL(0, __real_bind(holder, (sockaddr *)&at, sizeof(at)));
+        for (int i = 0; i < 3; i++) {
+            errno = 0;
+            TEST_ASSERT_EQUAL(-1, bind_any(fd, port));
+            TEST_ASSERT_EQUAL(EADDRINUSE, errno);
+        }
+        close(holder);
+        close(fd);
+    };
+    auto opened = [] {
+        int fd = socket(AF_INET, SOCK_DGRAM, 0);
+        TEST_ASSERT_EQUAL(0, bind_any(fd, PORT));
+        close(fd);
+    };
+    TEST_ASSERT_EQUAL(1, lines_with("cannot open port", [&] { refused_three_times(PORT); }));
+    TEST_ASSERT_EQUAL(1, lines_with("cannot open port", [&] { refused_three_times(OTHER); }));
+    TEST_ASSERT_EQUAL(1, lines_with("opened port", [&] { opened(); opened(); }));
+    TEST_ASSERT_EQUAL(1, lines_with("cannot open port", [&] { refused_three_times(PORT); }));
+    with_stderr_to("/dev/full", [&] { refused_three_times(THIRD); });  // a line that fails does not change the reason
+}
+
 static void test_a_unix_socket_is_bound_as_asked() {
     sockaddr_un address = {};
     address.sun_family = AF_UNIX;
@@ -157,8 +209,6 @@ static void test_a_name_is_looked_up_and_an_unknown_one_gives_nothing() {
     TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup("no-such-host.invalid"));
     TEST_ASSERT_EQUAL_HEX32(0, net_node_lookup(NULL));
 }
-
-extern "C" int __real_bind(int fd, const sockaddr *address, socklen_t size);
 
 // A UDP socket at `address`, bound past the node's settings; port 0 = a free one. The port it got is in `port`.
 static int udp_at(const char *address, int &port) {
@@ -263,6 +313,7 @@ int main() {
     RUN_TEST(test_a_bind_lands_on_the_nodes_address_and_port_setting);
     RUN_TEST(test_a_second_bind_to_the_same_place_is_refused);
     RUN_TEST(test_a_second_udp_socket_does_not_share_the_port);
+    RUN_TEST(test_a_port_that_stays_taken_is_said_once);
     RUN_TEST(test_a_unix_socket_is_bound_as_asked);
     RUN_TEST(test_the_network_is_on_and_a_socket_is_an_internet_socket);
     RUN_TEST(test_a_read_of_no_bytes_tells_an_open_connection_from_a_closed_one);

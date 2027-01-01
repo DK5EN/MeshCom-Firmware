@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <future>
+#include <set>
 #include <string>
 #include <thread>
 
@@ -134,31 +135,29 @@ extern "C" int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
         return -1;
     }
     struct sockaddr_in a = *(const struct sockaddr_in *)addr;
-    if (a.sin_port != 0)
-        a.sin_port = htons(net_node_port(ntohs(a.sin_port)));
+    uint16_t asked = ntohs(a.sin_port);
+    if (asked != 0)
+        a.sin_port = htons(net_node_port(asked));
     if (a.sin_addr.s_addr == htonl(INADDR_ANY) && net_node_addr() != 0)
         a.sin_addr.s_addr = net_node_addr();
-    // The framework's WiFiUDP asks for address reuse. Linux then lets a second node bind the same UDP
-    // port without an error. A datagram socket needs no reuse to come back after a restart, so the
-    // option goes and the second node gets the line below.
+    // WiFiUDP asks for address reuse, and Linux then lets a second node bind the same UDP port without an error. A
+    // datagram socket needs no reuse after a restart: the option goes, and the second node gets the line below.
     int type = 0, reuse = 0;
     socklen_t size = sizeof(type);
     if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM)
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    bool ext = ((const struct sockaddr_in *)addr)->sin_port == htons(1799) && a.sin_addr.s_addr == htonl(INADDR_ANY);
+    bool ext = asked == 1799 && a.sin_addr.s_addr == htonl(INADDR_ANY);
     int r = ext ? net_drop_own(fd, ntohs(a.sin_port)) : 0;  // without it the port stays closed
     if (r == 0)
         r = __real_bind(fd, (const struct sockaddr *)&a, sizeof(a));
-    if (r != 0) {
-        // Nobody above looks at the result, so say it here: a page that never answers must name
-        // its reason (port taken by another node, or a port below 1024 without the right).
-        int e = errno;
-        char ip[INET_ADDRSTRLEN];
-        fprintf(stderr, "[NET ]...cannot open port %u (asked %u) on %s: %s\n", (unsigned)ntohs(a.sin_port),
-                (unsigned)ntohs(((const struct sockaddr_in *)addr)->sin_port),
-                inet_ntop(AF_INET, &a.sin_addr, ip, sizeof(ip)), strerror(e));
-        errno = e;
-    }
+    // Nobody above looks at the result, so say it here: a page that never answers must name its reason (port taken
+    // by another node, or below 1024 without the right). Once: MeshCom tries its external UDP port at every pass.
+    static std::set<uint16_t> shut;
+    int e = errno;
+    if (r == 0 ? shut.erase(asked) != 0 : shut.insert(asked).second)
+        fprintf(stderr, "[NET ]...%s port %u (asked %u) on %s: %s\n", r == 0 ? "opened" : "cannot open",
+                ntohs(a.sin_port), asked, inet_ntoa(a.sin_addr), r == 0 ? "free again" : strerror(e));
+    errno = e;
     return r;
 }
 
