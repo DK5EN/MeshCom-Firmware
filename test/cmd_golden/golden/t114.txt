@@ -2856,7 +2856,35 @@ phone B:
   = node_sf: 0 -> 11
   = rebootAuto: 0 -> 1005000
 ### --gateway srv XX
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv XX>
+  out| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### [bGATEWAY=1] --gateway srv DL
 console A: as rak4631
 console B: as rak4631
@@ -3580,6 +3608,40 @@ phone B:
   phone| --wrong command --onewire gpio 7
   out| 
   out| ...wrong command --onewire gpio 7
+### --onewire gpio 19
+console A:
+  out| 
+  out| ...wrong command --onewire gpio 19
+console B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  out| 
+  out| ...wrong command --onewire gpio 19
+phone A:
+  phone| --wrong command --onewire gpio 19
+  out| 
+  out| ...wrong command --onewire gpio 19
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  phone| --wrong command --onewire gpio 19
+  out| 
+  out| ...wrong command --onewire gpio 19
+### --onewire gpio 26
+console A:
+  out| 
+  out| ...wrong command --onewire gpio 26
+console B:
+  out| START CHECK:ONE:<--onewire gpio 26>
+  out| 
+  out| ...wrong command --onewire gpio 26
+phone A:
+  phone| --wrong command --onewire gpio 26
+  out| 
+  out| ...wrong command --onewire gpio 26
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 26>
+  phone| --wrong command --onewire gpio 26
+  out| 
+  out| ...wrong command --onewire gpio 26
 ### --onewire gpio 47
 console A:
   out| 
@@ -4168,7 +4230,33 @@ phone B:
   out| beep test: <x> is not a number
   phone| beep test: <x> is not a number\
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--wx>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 21.5 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 55.0 %rH
+  out| ...QFE: 950.0 hPa
+  out| ...QNH: 1013.2 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
 as rak4631
 ### --tempoff in 1.5
@@ -7118,9 +7206,33 @@ console B:
 phone A: as console A
 phone B: as console B
 ### --button gpio 98
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| button gpio 98 refused: forbidden
+  phone| button gpio 98 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 98>
+  out| button gpio 98 refused: forbidden
+  phone| button gpio 98 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 100
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 100>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --analog gpio 98
 as rak4631
 ### --analog gpio 99
@@ -12241,7 +12353,19 @@ phone B:
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
   json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)
+  phone| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 1>
+  out| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)
+  phone| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 5
 console A: as rak4631
 console B: as rak4631
@@ -12259,13 +12383,61 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true}\
   = node_button_pin: 0 -> 5
 ### --button gpio 300
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 300>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio -1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio -1>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 99999999
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 99999999>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio abc
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio abc>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 7x
 console A: as rak4631
 console B: as rak4631
@@ -12283,23 +12455,131 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true}\
   = node_button_pin: 0 -> 7
 ### --button gpio 1.5
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)
+  phone| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 1.5>
+  out| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)
+  phone| BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 433.175
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 433.175>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio on
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio on>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio off
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio off>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio none
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio none>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio auto
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio auto>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio DK5EN-90
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio DK5EN-90>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio 192.168.68.1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 192.168.68.1>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":0,"OWF":false,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false}\
+phone B:
+  out| START CHECK:ONE:<--button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":0,"OWF":true,"USERPIN":42}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true}\
 ### --button off
 console A: as rak4631
 console B: as rak4631
@@ -14097,41 +14377,545 @@ as rak4631
 ### --gateway srv 
 as rak4631
 ### --gateway srv 0
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 0>
+  out| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 1>
+  out| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 5
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 5>
+  out| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 12
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 12>
+  out| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 300
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 300>
+  out| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv -1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv -1>
+  out| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 99999999
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 99999999>
+  out| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv abc
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv abc>
+  out| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 7x
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 7x>
+  out| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 1.5
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 1.5>
+  out| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 433.175
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 433.175>
+  out| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv on
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv on>
+  out| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv off
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv off>
+  out| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv none
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv none>
+  out| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv auto
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv auto>
+  out| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv DK5EN-90
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv DK5EN-90>
+  out| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv 192.168.68.1
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 192.168.68.1>
+  out| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as rak4631
+console A: as rak4631
+console B: as rak4631
+phone A:
+  out| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"BEEP":false,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":0,"TXP":22,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"BEEP":true,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 1
+  = node_cr: 0 -> 2
+  = node_power: -20 -> 22
+  = node_sf: 0 -> 11
 ### --getset 1
 as rak4631
 ### --getset abc
@@ -26693,11 +27477,89 @@ phone B:
 ### --volt onx
 as rak4631
 ### --weather
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--weather>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --weather 1
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--weather 1>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --weather abc
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--weather abc>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --weatherx
 as rak4631
 ### --webpwd 
@@ -27219,11 +28081,89 @@ as rak4631
 ### --windpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 as rak4631
 ### --wx
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--wx>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --wx 1
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--wx 1>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --wx abc
-as rak4631
+console A: as rak4631
+console B:
+  out| START CHECK:ONE:<--wx abc>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...ONEWIRE: on (0) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as rak4631
+phone B: as rak4631
 ### --wxx
 as rak4631
 ### --wxdebug off

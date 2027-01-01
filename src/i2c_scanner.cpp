@@ -4,6 +4,7 @@
 
 #include <Wire.h>
 #include "i2c_bus.h"
+#include "ina226_functions.h"
 
 // I2C Scanner Function
 String scanI2C()
@@ -70,7 +71,8 @@ String scanI2C()
             if (error == 0)
             {
 
-                String strDev="";
+                const char *strDev = "";
+                char olabel[32];
                 if(address == 0x1C)strDev="QMC6310 MAG";
                 if(address == 0x20)strDev="MCP23017/0";
                 if(address == 0x21)strDev="MCP23017/1";
@@ -80,15 +82,24 @@ String scanI2C()
                     uint8_t buffer[1] = {0};
 
                     // failed probe: keep the plain "OLED" label, do not guess a controller from stale data
-                    char olabel[32];
                     bool rok = i2cReadReg(*w, address, (uint8_t)0x00, buffer, 1);
                     i2cOledLabel(rok, buffer[0], olabel, sizeof(olabel));
                     strDev = olabel;
                 }
 
                 if(address == 0x38)strDev="AHT20";
-                if(address == 0x40)strDev="INA226/T-DECK";
-                if(address == 0x44)strDev="SHT21";
+                if(address >= ina226det::kFirstAddr && address <= ina226det::kLastAddr)
+                {
+                    strDev = "INA226/other";
+                    if(address == 0x40)strDev="INA226/SHT21/T-DECK";
+                    if(address == 0x44 || address == 0x45)strDev="INA226/SHT3x/SHT4x";
+
+                    #if defined(ENABLE_INA226)
+                    // named by chip ID; reads only. The driver knows the first bus only.
+                    if(w == &Wire && ina226Probe(address) == ina226det::CHIP_INA226)
+                        strDev = "INA226";
+                    #endif
+                }
                 if(address == 0x51)strDev="RTC PCF8563";
                 if(address == 0x55)strDev="T-DECK KEYBOARD";
                 if(address == 0x57)strDev="[RTC DS3231 EPROM]";
@@ -99,7 +110,7 @@ String scanI2C()
                 if(address == 0x71)strDev="TCA9548A/1";
                 if(address == 0x76)strDev="BME280/BMP280/BME680";
                 if(address == 0x77)strDev="BME280/BMP280/BME680/BMP390";
-                snprintf(cInfo, sizeof(cInfo), "[I2C-%i]...0x%02X %s\n", i2, address, strDev.c_str());
+                snprintf(cInfo, sizeof(cInfo), "[I2C-%i]...0x%02X %s\n", i2, address, strDev);
                 strInfo.concat(cInfo);
 
                 nDevices++;

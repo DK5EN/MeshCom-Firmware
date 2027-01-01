@@ -2477,7 +2477,36 @@ phone B:
   = node_sf: 0 -> 11
   = rebootAuto: 0 -> 1005000
 ### --gateway srv XX
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv XX>
+  out| commandAction [--gateway srv XX] ble:1
+  out| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### [bGATEWAY=1] --gateway srv DL
 console A: as heltec
 console B: as heltec
@@ -3383,6 +3412,42 @@ phone B:
   phone| --wrong command --onewire gpio 7
   out| 
   out| ...wrong command --onewire gpio 7
+### --onewire gpio 19
+console A:
+  out| 
+  out| ...wrong command --onewire gpio 19
+console B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  out| 
+  out| ...wrong command --onewire gpio 19
+phone A:
+  phone| --wrong command --onewire gpio 19
+  out| 
+  out| ...wrong command --onewire gpio 19
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  out| commandAction [--onewire gpio 19] ble:1
+  phone| --wrong command --onewire gpio 19
+  out| 
+  out| ...wrong command --onewire gpio 19
+### --onewire gpio 26
+console A:
+  out| 
+  out| ...wrong command --onewire gpio 26
+console B:
+  out| START CHECK:ONE:<--onewire gpio 26>
+  out| 
+  out| ...wrong command --onewire gpio 26
+phone A:
+  phone| --wrong command --onewire gpio 26
+  out| 
+  out| ...wrong command --onewire gpio 26
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 26>
+  out| commandAction [--onewire gpio 26] ble:1
+  phone| --wrong command --onewire gpio 26
+  out| 
+  out| ...wrong command --onewire gpio 26
 ### --onewire gpio 47
 console A:
   out| 
@@ -5339,6 +5404,8 @@ phone B:
   out| START CHECK:ONE:<--analog gpio 36>
   out| commandAction [--analog gpio 36] ble:1
   out| analog gpio 36 refused: claimed
+  phone| analog gpio 36 refused: claimed\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 4
 console A:
   save_settings()
@@ -6406,22 +6473,36 @@ console A:
 console B:
   out| START CHECK:ONE:<--button gpio 38>
   out| button gpio 38 refused: forbidden
-phone A: as console A
+phone A:
+  out| button gpio 38 refused: forbidden
+  phone| button gpio 38 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
 phone B:
   out| START CHECK:ONE:<--button gpio 38>
   out| commandAction [--button gpio 38] ble:1
   out| button gpio 38 refused: forbidden
+  phone| button gpio 38 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 4
 console A:
   out| button gpio 4 refused: forbidden
 console B:
   out| START CHECK:ONE:<--button gpio 4>
   out| button gpio 4 refused: forbidden
-phone A: as console A
+phone A:
+  out| button gpio 4 refused: forbidden
+  phone| button gpio 4 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
 phone B:
   out| START CHECK:ONE:<--button gpio 4>
   out| commandAction [--button gpio 4] ble:1
   out| button gpio 4 refused: forbidden
+  phone| button gpio 4 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### [posSendDone()=1] --sendpos
 as heltec
 ### [posSendDone()=0] --sendpos
@@ -6840,11 +6921,16 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 98>
   out| analog gpio 98 refused: forbidden
-phone A: as console A
+phone A:
+  out| analog gpio 98 refused: forbidden
+  phone| analog gpio 98 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 98>
   out| commandAction [--analog gpio 98] ble:1
   out| analog gpio 98 refused: forbidden
+  phone| analog gpio 98 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 99
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -6854,11 +6940,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99>
   out| commandAction [--analog gpio 99] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 100
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -6868,11 +6956,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 100>
   out| commandAction [--analog gpio 100] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog slope 9
 console A:
   save_settings()
@@ -8438,33 +8528,45 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 0>
   out| commandAction [--analog gpio 0] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 5
 console A:
   out| analog gpio 5 refused: forbidden
 console B:
   out| START CHECK:ONE:<--analog gpio 5>
   out| analog gpio 5 refused: forbidden
-phone A: as console A
+phone A:
+  out| analog gpio 5 refused: forbidden
+  phone| analog gpio 5 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 5>
   out| commandAction [--analog gpio 5] ble:1
   out| analog gpio 5 refused: forbidden
+  phone| analog gpio 5 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 12
 console A:
   out| analog gpio 12 refused: forbidden
 console B:
   out| START CHECK:ONE:<--analog gpio 12>
   out| analog gpio 12 refused: forbidden
-phone A: as console A
+phone A:
+  out| analog gpio 12 refused: forbidden
+  phone| analog gpio 12 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 12>
   out| commandAction [--analog gpio 12] ble:1
   out| analog gpio 12 refused: forbidden
+  phone| analog gpio 12 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 300
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8474,11 +8576,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 300>
   out| commandAction [--analog gpio 300] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio -1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8488,11 +8592,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio -1>
   out| commandAction [--analog gpio -1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 99999999
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8502,11 +8608,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99999999>
   out| commandAction [--analog gpio 99999999] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio abc
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8516,11 +8624,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio abc>
   out| commandAction [--analog gpio abc] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 7x
 console A:
   save_settings()
@@ -8574,11 +8684,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 433.175>
   out| commandAction [--analog gpio 433.175] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio on
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8588,11 +8700,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio on>
   out| commandAction [--analog gpio on] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio off
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8602,11 +8716,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio off>
   out| commandAction [--analog gpio off] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio none
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8616,11 +8732,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio none>
   out| commandAction [--analog gpio none] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio auto
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8630,11 +8748,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio auto>
   out| commandAction [--analog gpio auto] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio DK5EN-90
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8644,11 +8764,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio DK5EN-90>
   out| commandAction [--analog gpio DK5EN-90] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 192.168.68.1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8658,11 +8780,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 192.168.68.1>
   out| commandAction [--analog gpio 192.168.68.1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -8672,11 +8796,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog offset 
 as heltec
 ### --analog offset 0
@@ -10501,7 +10627,7 @@ console B:
   beepOutputApply()
   out| beep led:1
   = node_beep_led: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led 1>
   out| commandAction [--beep led 1] ble:1
@@ -10515,11 +10641,16 @@ console A:
 console B:
   out| START CHECK:ONE:<--beep led 5>
   out| beep led gpio 5 refused: forbidden
-phone A: as heltec
+phone A:
+  out| beep led gpio 5 refused: forbidden
+  phone| beep led gpio 5 refused: forbidden\
+  json| D{"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
 phone B:
   out| START CHECK:ONE:<--beep led 5>
   out| commandAction [--beep led 5] ble:1
   out| beep led gpio 5 refused: forbidden
+  phone| beep led gpio 5 refused: forbidden\
+  json| D{"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
 ### --beep led 12
 as heltec
 ### --beep led 300
@@ -10544,7 +10675,7 @@ console B:
   beepOutputApply()
   out| beep led:1
   = node_beep_led: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led 1.5>
   out| commandAction [--beep led 1.5] ble:1
@@ -10834,7 +10965,7 @@ console B:
   beepOutputApply()
   out| beep pin:1
   = node_beep_pin: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pin 1>
   out| commandAction [--beep pin 1] ble:1
@@ -10848,11 +10979,16 @@ console A:
 console B:
   out| START CHECK:ONE:<--beep pin 5>
   out| beep pin gpio 5 refused: forbidden
-phone A: as heltec
+phone A:
+  out| beep pin gpio 5 refused: forbidden
+  phone| beep pin gpio 5 refused: forbidden\
+  json| D{"TYP":"BP","ON":false,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
 phone B:
   out| START CHECK:ONE:<--beep pin 5>
   out| commandAction [--beep pin 5] ble:1
   out| beep pin gpio 5 refused: forbidden
+  phone| beep pin gpio 5 refused: forbidden\
+  json| D{"TYP":"BP","ON":true,"ALARM":false,"TIME":60,"EMGRP":0,"DM":true,"GRP":true,"MDM":0,"MGRP":0,"MALM":0,"PIN":0,"LED":0,"POL":0}\
 ### --beep pin 12
 as heltec
 ### --beep pin 300
@@ -10877,7 +11013,7 @@ console B:
   beepOutputApply()
   out| beep pin:1
   = node_beep_pin: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pin 1.5>
   out| commandAction [--beep pin 1.5] ble:1
@@ -11547,11 +11683,18 @@ console A:
 console B:
   out| START CHECK:ONE:<--button gpio 5>
   out| button gpio 5 refused: forbidden
-phone A: as console A
+phone A:
+  out| button gpio 5 refused: forbidden
+  phone| button gpio 5 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
 phone B:
   out| START CHECK:ONE:<--button gpio 5>
   out| commandAction [--button gpio 5] ble:1
   out| button gpio 5 refused: forbidden
+  phone| button gpio 5 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 300
 as heltec
 ### --button gpio -1
@@ -13372,41 +13515,563 @@ as heltec
 ### --gateway srv 
 as heltec
 ### --gateway srv 0
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 0>
+  out| commandAction [--gateway srv 0] ble:1
+  out| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <0> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 1>
+  out| commandAction [--gateway srv 1] ble:1
+  out| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 5
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 5>
+  out| commandAction [--gateway srv 5] ble:1
+  out| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 12
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 12>
+  out| commandAction [--gateway srv 12] ble:1
+  out| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <12> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 300
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 300>
+  out| commandAction [--gateway srv 300] ble:1
+  out| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <300> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv -1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv -1>
+  out| commandAction [--gateway srv -1] ble:1
+  out| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <-1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 99999999
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 99999999>
+  out| commandAction [--gateway srv 99999999] ble:1
+  out| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <99999999> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv abc
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv abc>
+  out| commandAction [--gateway srv abc] ble:1
+  out| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ABC> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 7x
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 7x>
+  out| commandAction [--gateway srv 7x] ble:1
+  out| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <7X> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 1.5
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 1.5>
+  out| commandAction [--gateway srv 1.5] ble:1
+  out| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <1.5> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 433.175
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 433.175>
+  out| commandAction [--gateway srv 433.175] ble:1
+  out| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <433.175> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv on
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv on>
+  out| commandAction [--gateway srv on] ble:1
+  out| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <ON> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv off
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv off>
+  out| commandAction [--gateway srv off] ble:1
+  out| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <OFF> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv none
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv none>
+  out| commandAction [--gateway srv none] ble:1
+  out| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <NONE> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv auto
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv auto>
+  out| commandAction [--gateway srv auto] ble:1
+  out| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <AUTO> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv DK5EN-90
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv DK5EN-90>
+  out| commandAction [--gateway srv DK5EN-90] ble:1
+  out| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <DK5EN-90> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv 192.168.68.1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv 192.168.68.1>
+  out| commandAction [--gateway srv 192.168.68.1] ble:1
+  out| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <192.168.68.1> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":false,"WS":false,"DISP":false,"BTN":false,"MSH":false,"GPS":false,"TRACK":false,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":false,"NOALL":false,"NOPMOTHER":false,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":false,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
+phone B:
+  out| START CHECK:ONE:<--gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--gateway srv xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA
+  phone| Gateway-Server fault <XXXXXXXXXXXXXXXXXXXX> please only OE,DL,IT,HC,HB,SP,TT,PA\
+  getCR()
+  getBW()
+  ledFittedNow()
+  json| D{"TYP":"SN","GW":true,"WS":true,"DISP":true,"BTN":true,"MSH":true,"GPS":true,"TRACK":true,"UTCOF":2,"TXP":8,"MQRG":433.175,"MSF":11,"MCR":0,"MBW":0,"GWNPOS":true,"NOALL":true,"NOPMOTHER":true,"GWS":""}\
+  json| D{"TYP":"SN1","VIA":true,"VIACALL":"","WSPWD":"","ASYM":true,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":true,"NCON":true,"KISS":15,"LEDNF":"BLED,CHGLED"}\
+  json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":true,"KISS":15,"BEEP":true,"POSPRE":0}\
+  = node_bw: 0 -> 250
+  = node_cr: 0 -> 6
+  = node_power: 0 -> 8
+  = node_sf: 0 -> 11
 ### --getset 1
 as heltec
 ### --getset abc
@@ -26133,11 +26798,18 @@ console A:
 console B:
   out| START CHECK:ONE:<--windpin 5>
   out| windpin gpio 5 refused: forbidden
-phone A: as console A
+phone A:
+  out| windpin gpio 5 refused: forbidden
+  phone| windpin gpio 5 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":false,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":false,"SHTF":false,"226":false,"226F":false,"226TX":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
 phone B:
   out| START CHECK:ONE:<--windpin 5>
   out| commandAction [--windpin 5] ble:1
   out| windpin gpio 5 refused: forbidden
+  phone| windpin gpio 5 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","INA226":true,"SHUNT":0.002,"IMAX":20,"SAMP":7,"SHT":true,"SHTF":true,"226":true,"226F":true,"226TX":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 12
 as heltec
 ### --windpin 300

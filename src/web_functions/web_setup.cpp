@@ -399,10 +399,13 @@ void webSetup_setParam(setupStruct *setupData){
     const WsParam *wsRow = wsFindParam(setupData->paramName);
     if(wsRow && wsRow->settable) {
         snprintf(message_text, sizeof(message_text), "--%s %s", wsRow->cmd, setupData->paramValue.c_str());
+        cmdRefusalClear();
         commandAction(message_text, bPhoneReady);
         // beepOutputApply() is the console setter's job, on success only (a refused pin must not end a running alarm)
         setupData->returnCode = wsMatches(*wsRow, setupData->paramValue)?WS_RETURNCODE_OKAY:WS_RETURNCODE_FAIL;
         setupData->returnValue = wsReadback(*wsRow);
+        if(setupData->returnCode == WS_RETURNCODE_FAIL)
+            setupData->why = cmdRefusalText();   // WEB-WHY-01: the page shows "Value could not be set: <why>"
         return;
     }
 

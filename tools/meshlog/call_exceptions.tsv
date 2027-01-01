@@ -788,3 +788,5 @@ src/t-deck/lv_obj_functions.cpp	wording	store.config op=load what=messages n=%u	
 src/t-deck/msg_store_sd.cpp	wording	store.drop what=messages why=flash_gone	F17: new line
 src/extudp_functions.cpp	wording	ext.fail what=tele why=bad_value text="%s"	new line, the old format had none
 src/extudp_functions.cpp	wording	ext.tele wind=%.1f gust=%.1f wdir=%.1f rain1h=%.1f rain24h=%.1f	new line, the old format had none
+src/udp_functions.cpp	wording	gw.server why=unknown_code server=OE text="%.2s"	new line (P-0657), the old format had none
+src/nrf52/nrf_eth.cpp	wording	gw.server why=unknown_code server=OE text="%.2s"	new line (P-0657), the old format had none

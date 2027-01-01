@@ -27,6 +27,7 @@ static void safebootLog(char, const char *fmt, ...)
 #include <instrument.h>  // INSTRUMENT_ENABLED
 #include <fw_schedule.h>  // fwSchedSanitize(): install schedule settings after a load (pure, header-only)
 #if !defined(NATIVE_BUILD)
+#include "pin_repair_note.h"
 #include "pin_board.h"   // GPIO-01: pinRepairLoaded() with the board context (after the variant includes via lora_setchip.h)
 #endif
 #else
@@ -348,14 +349,14 @@ bool sanitize_loaded_settings(void)
     // GPIO-01: a stored pin the policy forbids (flash, console, USB, radio, ...) goes back to 0 = board default,
     // like the nRF52 sanitizer. Strapping, claimed, unreviewed and input-only pins stay: working setups keep working.
     {
-        struct PinRepair { const char *name; int *field; PinFunc fn; };
+        struct PinRepair { const char *name; int *field; PinFunc fn; const char *label; };
         PinRepair reps[] = {
-            { "node_owgpio", &meshcom_settings.node_owgpio, PIN_FN_ONEWIRE },
-            { "node_button_pin", &meshcom_settings.node_button_pin, PIN_FN_BUTTON },
-            { "node_analog_pin", &meshcom_settings.node_analog_pin, PIN_FN_ANALOG },
-            { "node_wind_pin", &meshcom_settings.node_wind_pin, PIN_FN_WIND },
-            { "node_beep_pin", &meshcom_settings.node_beep_pin, PIN_FN_BUZZER },
-            { "node_beep_led", &meshcom_settings.node_beep_led, PIN_FN_BEEPLED },
+            { "node_owgpio", &meshcom_settings.node_owgpio, PIN_FN_ONEWIRE, "onewire" },
+            { "node_button_pin", &meshcom_settings.node_button_pin, PIN_FN_BUTTON, "button" },
+            { "node_analog_pin", &meshcom_settings.node_analog_pin, PIN_FN_ANALOG, "analog" },
+            { "node_wind_pin", &meshcom_settings.node_wind_pin, PIN_FN_WIND, "windpin" },
+            { "node_beep_pin", &meshcom_settings.node_beep_pin, PIN_FN_BUZZER, "beep pin" },
+            { "node_beep_led", &meshcom_settings.node_beep_led, PIN_FN_BEEPLED, "beep led" },
         };
         for(const PinRepair &r : reps)
         {
@@ -369,6 +370,7 @@ bool sanitize_loaded_settings(void)
             {
                 *r.field = now;
                 mlog('W', "flash.fix field=gpio name=%s gpio=%d", r.name, was);
+                pinRepairNote(r.label, was);
                 fixed++;
             }
         }

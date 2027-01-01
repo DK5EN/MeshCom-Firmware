@@ -239,8 +239,11 @@ static CmdEnd cmdGatewaySrv(CmdCtx &ctx)
     {
         char _gwl[24];
         gwCodesList(_gwl, sizeof(_gwl), ',');
-        printfdeb("\nGateway-Server fault <%s> please only %s\n", strCtry.c_str(), _gwl);
-        return CMD_DONE;
+        // GW-REFUSE-01: the phone gets the reason and the settings, so the app shows the server that is really stored
+        cmdRefuse("Gateway-Server fault <%.20s> please only %s\n", strCtry.c_str(), _gwl);
+        ctx.handled = true;
+        ctx.wantNode = ctx.ble;
+        return CMD_TAIL;
     }
 
     snprintf(meshcom_settings.node_gwsrv, sizeof(meshcom_settings.node_gwsrv), "%s", strCtry.c_str());

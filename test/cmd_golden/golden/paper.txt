@@ -1705,7 +1705,20 @@ as heltec
 ### --srvip 192.168.68.9
 as heltec
 ### --button gpio 12
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| button gpio 12 refused: forbidden
+  phone| button gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 12>
+  out| commandAction [--button gpio 12] ble:1
+  out| button gpio 12 refused: forbidden
+  phone| button gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 99
 console A: as heltec
 console B: as heltec
@@ -1724,7 +1737,20 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_button_pin: 0 -> 99
 ### --button gpio 8
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| button gpio 8 refused: forbidden
+  phone| button gpio 8 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 8>
+  out| commandAction [--button gpio 8] ble:1
+  out| button gpio 8 refused: forbidden
+  phone| button gpio 8 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --analog gpio 7
 console A:
   save_settings()
@@ -2051,8 +2077,54 @@ phone B:
   json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":7,"OWF":true,"USERPIN":0}\
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_owgpio: 36 -> 7
+### --onewire gpio 19
+console A:
+  out| onewire gpio 19 refused: forbidden
+console B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  out| onewire gpio 19 refused: forbidden
+phone A:
+  out| onewire gpio 19 refused: forbidden
+  phone| onewire gpio 19 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 19>
+  out| commandAction [--onewire gpio 19] ble:1
+  out| onewire gpio 19 refused: forbidden
+  phone| onewire gpio 19 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
+### --onewire gpio 26
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 26 refused: forbidden
+  phone| onewire gpio 26 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 26>
+  out| commandAction [--onewire gpio 26] ble:1
+  out| onewire gpio 26 refused: forbidden
+  phone| onewire gpio 26 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 47
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 47 refused: forbidden
+  phone| onewire gpio 47 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 47>
+  out| commandAction [--onewire gpio 47] ble:1
+  out| onewire gpio 47 refused: forbidden
+  phone| onewire gpio 47 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire on
 console A: as heltec
 console B: as heltec
@@ -2178,7 +2250,20 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":7,"WINDC":2.4}\
   = node_wind_pin: 0 -> 7
 ### --windpin 47
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin gpio 47 refused: forbidden
+  phone| windpin gpio 47 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 47>
+  out| commandAction [--windpin 47] ble:1
+  out| windpin gpio 47 refused: forbidden
+  phone| windpin gpio 47 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 0
 console A: as heltec
 console B: as heltec
@@ -2395,9 +2480,65 @@ as heltec
 ### --beep test x
 as heltec
 ### [bBMEON=1 bmx_found=1 node_temp=21.5 node_hum=55 node_press=950 node_press_asl=1013.2] --wx
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--wx>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 21.5 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 55.0 %rH
+  out| ...QFE: 950.0 hPa
+  out| ...QNH: 1013.2 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### [bUVON=1 bWINDON=1 node_wind_pin=7] --wx
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--wx>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 7, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --tempoff in 1.5
 as heltec
 ### --tempoff out -2
@@ -3961,6 +4102,8 @@ phone B:
   out| START CHECK:ONE:<--analog gpio 36>
   out| commandAction [--analog gpio 36] ble:1
   out| analog gpio 36 refused: claimed
+  phone| analog gpio 36 refused: claimed\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 4
 console A:
   save_settings()
@@ -4006,7 +4149,20 @@ phone B:
   json| D{"TYP":"AN","APN":34,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
   = node_analog_pin: 99 -> 34
 ### --windpin 13
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin gpio 13 refused: forbidden
+  phone| windpin gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 13>
+  out| commandAction [--windpin 13] ble:1
+  out| windpin gpio 13 refused: forbidden
+  phone| windpin gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 34
 console A: as heltec
 console B: as heltec
@@ -4029,11 +4185,50 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":34,"WINDC":2.4}\
   = node_wind_pin: 0 -> 34
 ### --onewire gpio 13
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 13 refused: forbidden
+  phone| onewire gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 13>
+  out| commandAction [--onewire gpio 13] ble:1
+  out| onewire gpio 13 refused: forbidden
+  phone| onewire gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 32
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 32 refused: forbidden
+  phone| onewire gpio 32 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 32>
+  out| commandAction [--onewire gpio 32] ble:1
+  out| onewire gpio 32 refused: forbidden
+  phone| onewire gpio 32 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 13
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| button gpio 13 refused: forbidden
+  phone| button gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 13>
+  out| commandAction [--button gpio 13] ble:1
+  out| button gpio 13 refused: forbidden
+  phone| button gpio 13 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --beep pin 13
 as heltec
 ### --beep led 13
@@ -5515,20 +5710,51 @@ phone B:
   out| commandAction [--contrast 256] ble:1
   out| [DISP]...Contrast not supported on this display\
 ### --button gpio 98
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| button gpio 98 refused: forbidden
+  phone| button gpio 98 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 98>
+  out| commandAction [--button gpio 98] ble:1
+  out| button gpio 98 refused: forbidden
+  phone| button gpio 98 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 100
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 100>
+  out| commandAction [--button gpio 100] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --analog gpio 98
 console A:
   out| analog gpio 98 refused: forbidden
 console B:
   out| START CHECK:ONE:<--analog gpio 98>
   out| analog gpio 98 refused: forbidden
-phone A: as console A
+phone A:
+  out| analog gpio 98 refused: forbidden
+  phone| analog gpio 98 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 98>
   out| commandAction [--analog gpio 98] ble:1
   out| analog gpio 98 refused: forbidden
+  phone| analog gpio 98 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 99
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -5538,11 +5764,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99>
   out| commandAction [--analog gpio 99] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 100
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -5552,11 +5780,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 100>
   out| commandAction [--analog gpio 100] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog slope 9
 console A:
   save_settings()
@@ -5773,7 +6003,20 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_owgpio: 36 -> 2
 ### --onewire gpio 3
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 3 refused: strapping
+  phone| onewire gpio 3 refused: strapping\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 3>
+  out| commandAction [--onewire gpio 3] ble:1
+  out| onewire gpio 3 refused: strapping
+  phone| onewire gpio 3 refused: strapping\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --softser baud 999999
 as heltec
 ### --softser baud 1000000
@@ -7664,11 +7907,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 0>
   out| commandAction [--analog gpio 0] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 5
 console A:
   save_settings()
@@ -7697,11 +7942,16 @@ console A:
 console B:
   out| START CHECK:ONE:<--analog gpio 12>
   out| analog gpio 12 refused: forbidden
-phone A: as console A
+phone A:
+  out| analog gpio 12 refused: forbidden
+  phone| analog gpio 12 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 12>
   out| commandAction [--analog gpio 12] ble:1
   out| analog gpio 12 refused: forbidden
+  phone| analog gpio 12 refused: forbidden\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 300
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7711,11 +7961,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 300>
   out| commandAction [--analog gpio 300] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio -1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7725,11 +7977,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio -1>
   out| commandAction [--analog gpio -1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 99999999
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7739,11 +7993,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 99999999>
   out| commandAction [--analog gpio 99999999] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio abc
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7753,11 +8009,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio abc>
   out| commandAction [--analog gpio abc] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 7x
 console A:
   save_settings()
@@ -7811,11 +8069,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 433.175>
   out| commandAction [--analog gpio 433.175] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio on
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7825,11 +8085,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio on>
   out| commandAction [--analog gpio on] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio off
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7839,11 +8101,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio off>
   out| commandAction [--analog gpio off] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio none
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7853,11 +8117,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio none>
   out| commandAction [--analog gpio none] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio auto
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7867,11 +8133,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio auto>
   out| commandAction [--analog gpio auto] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio DK5EN-90
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7881,11 +8149,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio DK5EN-90>
   out| commandAction [--analog gpio DK5EN-90] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio 192.168.68.1
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7895,11 +8165,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio 192.168.68.1>
   out| commandAction [--analog gpio 192.168.68.1] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
@@ -7909,11 +8181,13 @@ console B:
 phone A:
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":false,"ACK":false,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 phone B:
   out| START CHECK:ONE:<--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--analog gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   out| Wrong ANALOG GPIO PIN only > 0 and < 99\
   phone| Wrong ANALOG GPIO PIN only > 0 and < 99\
+  json| D{"TYP":"AN","APN":99,"AFC":1,"AK":0,"AFL":true,"ACK":true,"ADC":0,"ADCRAW":0,"ADCE1":0,"ADCE2":0,"ADCSL":1,"ADCOF":0,"ADCAT":0}\
 ### --analog offset 
 as heltec
 ### --analog offset 0
@@ -9224,7 +9498,7 @@ console B:
   beepOutputApply()
   out| beep led:1
   = node_beep_led: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led 1>
   out| commandAction [--beep led 1] ble:1
@@ -9258,7 +9532,7 @@ console B:
   beepOutputApply()
   out| beep led:1
   = node_beep_led: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep led 1.5>
   out| commandAction [--beep led 1.5] ble:1
@@ -9350,7 +9624,7 @@ console B:
   beepOutputApply()
   out| beep pin:1
   = node_beep_pin: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pin 1>
   out| commandAction [--beep pin 1] ble:1
@@ -9384,7 +9658,7 @@ console B:
   beepOutputApply()
   out| beep pin:1
   = node_beep_pin: 0 -> 1
-phone A: as heltec
+phone A: as console A
 phone B:
   out| START CHECK:ONE:<--beep pin 1.5>
   out| commandAction [--beep pin 1.5] ble:1
@@ -10250,13 +10524,65 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_button_pin: 0 -> 5
 ### --button gpio 300
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 300>
+  out| commandAction [--button gpio 300] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio -1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio -1>
+  out| commandAction [--button gpio -1] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 99999999
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 99999999>
+  out| commandAction [--button gpio 99999999] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio abc
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio abc>
+  out| commandAction [--button gpio abc] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 7x
 console A: as heltec
 console B: as heltec
@@ -10299,21 +10625,125 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_button_pin: 0 -> 1
 ### --button gpio 433.175
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 433.175>
+  out| commandAction [--button gpio 433.175] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio on
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio on>
+  out| commandAction [--button gpio on] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio off
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio off>
+  out| commandAction [--button gpio off] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio none
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio none>
+  out| commandAction [--button gpio none] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio auto
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio auto>
+  out| commandAction [--button gpio auto] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio DK5EN-90
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio DK5EN-90>
+  out| commandAction [--button gpio DK5EN-90] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio 192.168.68.1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio 192.168.68.1>
+  out| commandAction [--button gpio 192.168.68.1] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--button gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| Wrong BUTTON GPIO PIN only >= 0 and <= 99
+  phone| Wrong BUTTON GPIO PIN only >= 0 and <= 99\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --button off
 as heltec
 ### --button off 1
@@ -16990,15 +17420,80 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_owgpio: 36 -> 5
 ### --onewire gpio 12
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 12 refused: forbidden
+  phone| onewire gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 12>
+  out| commandAction [--onewire gpio 12] ble:1
+  out| onewire gpio 12 refused: forbidden
+  phone| onewire gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 300
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 300 out of range (0..99), ignored
+  phone| onewire gpio 300 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 300>
+  out| commandAction [--onewire gpio 300] ble:1
+  out| onewire gpio 300 out of range (0..99), ignored
+  phone| onewire gpio 300 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio -1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio -1 out of range (0..99), ignored
+  phone| onewire gpio -1 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio -1>
+  out| commandAction [--onewire gpio -1] ble:1
+  out| onewire gpio -1 out of range (0..99), ignored
+  phone| onewire gpio -1 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 99999999
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 99999999 out of range (0..99), ignored
+  phone| onewire gpio 99999999 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 99999999>
+  out| commandAction [--onewire gpio 99999999] ble:1
+  out| onewire gpio 99999999 out of range (0..99), ignored
+  phone| onewire gpio 99999999 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio abc
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <abc> is not a number
+  phone| onewire gpio: <abc> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio abc>
+  out| commandAction [--onewire gpio abc] ble:1
+  out| onewire gpio: <abc> is not a number
+  phone| onewire gpio: <abc> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 7x
 console A: as heltec
 console B: as heltec
@@ -17053,21 +17548,125 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
   = node_owgpio: 36 -> 1
 ### --onewire gpio 433.175
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 433 out of range (0..99), ignored
+  phone| onewire gpio 433 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 433.175>
+  out| commandAction [--onewire gpio 433.175] ble:1
+  out| onewire gpio 433 out of range (0..99), ignored
+  phone| onewire gpio 433 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio on
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <on> is not a number
+  phone| onewire gpio: <on> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio on>
+  out| commandAction [--onewire gpio on] ble:1
+  out| onewire gpio: <on> is not a number
+  phone| onewire gpio: <on> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio off
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <off> is not a number
+  phone| onewire gpio: <off> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio off>
+  out| commandAction [--onewire gpio off] ble:1
+  out| onewire gpio: <off> is not a number
+  phone| onewire gpio: <off> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio none
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <none> is not a number
+  phone| onewire gpio: <none> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio none>
+  out| commandAction [--onewire gpio none] ble:1
+  out| onewire gpio: <none> is not a number
+  phone| onewire gpio: <none> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio auto
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <auto> is not a number
+  phone| onewire gpio: <auto> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio auto>
+  out| commandAction [--onewire gpio auto] ble:1
+  out| onewire gpio: <auto> is not a number
+  phone| onewire gpio: <auto> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio DK5EN-90
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <DK5EN-90> is not a number
+  phone| onewire gpio: <DK5EN-90> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio DK5EN-90>
+  out| commandAction [--onewire gpio DK5EN-90] ble:1
+  out| onewire gpio: <DK5EN-90> is not a number
+  phone| onewire gpio: <DK5EN-90> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio 192.168.68.1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio 192 out of range (0..99), ignored
+  phone| onewire gpio 192 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio 192.168.68.1>
+  out| commandAction [--onewire gpio 192.168.68.1] ble:1
+  out| onewire gpio 192 out of range (0..99), ignored
+  phone| onewire gpio 192 out of range (0..99), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| onewire gpio: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
+  phone| onewire gpio: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--onewire gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--onewire gpio xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| onewire gpio: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
+  phone| onewire gpio: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --onewire off
 console A: as heltec
 console B: as heltec
@@ -22124,11 +22723,95 @@ as heltec
 ### --volt onx
 as heltec
 ### --weather
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--weather>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --weather 1
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--weather 1>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --weather abc
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--weather abc>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --weatherx
 as heltec
 ### --webpwd 
@@ -22604,15 +23287,80 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":5,"WINDC":2.4}\
   = node_wind_pin: 0 -> 5
 ### --windpin 12
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin gpio 12 refused: forbidden
+  phone| windpin gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 12>
+  out| commandAction [--windpin 12] ble:1
+  out| windpin gpio 12 refused: forbidden
+  phone| windpin gpio 12 refused: forbidden\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 300
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin 300 out of range (0..48), ignored
+  phone| windpin 300 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 300>
+  out| commandAction [--windpin 300] ble:1
+  out| windpin 300 out of range (0..48), ignored
+  phone| windpin 300 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin -1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin -1 out of range (0..48), ignored
+  phone| windpin -1 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin -1>
+  out| commandAction [--windpin -1] ble:1
+  out| windpin -1 out of range (0..48), ignored
+  phone| windpin -1 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 99999999
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin 99999999 out of range (0..48), ignored
+  phone| windpin 99999999 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 99999999>
+  out| commandAction [--windpin 99999999] ble:1
+  out| windpin 99999999 out of range (0..48), ignored
+  phone| windpin 99999999 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin abc
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <abc> is not a number
+  phone| windpin: <abc> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin abc>
+  out| commandAction [--windpin abc] ble:1
+  out| windpin: <abc> is not a number
+  phone| windpin: <abc> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 7x
 console A: as heltec
 console B: as heltec
@@ -22667,27 +23415,215 @@ phone B:
   json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":1,"WINDC":2.4}\
   = node_wind_pin: 0 -> 1
 ### --windpin 433.175
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin 433 out of range (0..48), ignored
+  phone| windpin 433 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 433.175>
+  out| commandAction [--windpin 433.175] ble:1
+  out| windpin 433 out of range (0..48), ignored
+  phone| windpin 433 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin on
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <on> is not a number
+  phone| windpin: <on> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin on>
+  out| commandAction [--windpin on] ble:1
+  out| windpin: <on> is not a number
+  phone| windpin: <on> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin off
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <off> is not a number
+  phone| windpin: <off> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin off>
+  out| commandAction [--windpin off] ble:1
+  out| windpin: <off> is not a number
+  phone| windpin: <off> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin none
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <none> is not a number
+  phone| windpin: <none> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin none>
+  out| commandAction [--windpin none] ble:1
+  out| windpin: <none> is not a number
+  phone| windpin: <none> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin auto
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <auto> is not a number
+  phone| windpin: <auto> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin auto>
+  out| commandAction [--windpin auto] ble:1
+  out| windpin: <auto> is not a number
+  phone| windpin: <auto> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin DK5EN-90
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <DK5EN-90> is not a number
+  phone| windpin: <DK5EN-90> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin DK5EN-90>
+  out| commandAction [--windpin DK5EN-90] ble:1
+  out| windpin: <DK5EN-90> is not a number
+  phone| windpin: <DK5EN-90> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin 192.168.68.1
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin 192 out of range (0..48), ignored
+  phone| windpin 192 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin 192.168.68.1>
+  out| commandAction [--windpin 192.168.68.1] ble:1
+  out| windpin 192 out of range (0..48), ignored
+  phone| windpin 192 out of range (0..48), ignored\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --windpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-as heltec
+console A: as heltec
+console B: as heltec
+phone A:
+  out| windpin: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
+  phone| windpin: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+  json| D{"TYP":"SE","BME":false,"BMP":false,"BMP3":false,"BMP3F":false,"AHT":false,"AHTF":false,"BMXF":false,"680":false,"680F":false,"811":false,"811F":false,"SS":false,"LPS33":false,"OW":false,"OWPIN":36,"OWF":false,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":false,"SHTF":false,"UV":false,"UVF":false,"WIND":false,"WINDP":0,"WINDC":2.4}\
+phone B:
+  out| START CHECK:ONE:<--windpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
+  out| commandAction [--windpin xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
+  out| windpin: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
+  phone| windpin: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number\
+  json| D{"TYP":"SE","BME":true,"BMP":true,"BMP3":true,"BMP3F":true,"AHT":true,"AHTF":true,"BMXF":true,"680":true,"680F":true,"811":true,"811F":true,"SS":true,"LPS33":true,"OW":true,"OWPIN":36,"OWF":true,"USERPIN":0}\
+  json| D{"TYP":"S1","SHT":true,"SHTF":true,"UV":true,"UVF":true,"WIND":true,"WINDP":0,"WINDC":2.4}\
 ### --wx
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--wx>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --wx 1
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--wx 1>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --wx abc
-as heltec
+console A: as heltec
+console B:
+  out| START CHECK:ONE:<--wx abc>
+  sensorRefreshNow(1000000)
+  out| 
+  out| 
+  out| MeshCom <VER>
+  out| ...BMP280: on / BME280: on (found)
+  out| ...BMP390: on (found)
+  out| ...BME680: on (found)
+  out| ...MCU811: on (found)
+  out| ...AHT20: on (found)
+  out| ...SHT21: on (found)
+  out| ...INA226: on
+  out| ...LPS33: on (RAK)
+  out| ...LTR390: on (found)
+  out| ...WIND: on (pin 0, cal 2.40)
+  out| ...ONEWIRE: on (36) DS18 (found) DHT11 (found)
+  out| ...TSWAP: off
+  out| ...TEMP: 0.0 \xc2\xb0C off 0.000
+  out| ...TOUT: 0.0 \xc2\xb0C off 0.000
+  out| ...HUM: 0.0 %rH
+  out| ...QFE: 0.0 hPa
+  out| ...QNH: 0.0 hPa
+  out| ...ALT asl: 0 m
+  out| ...GAS: 0.0 k\xce\xa9
+  out| ...eCO2: 0 ppm
+phone A: as heltec
+phone B: as heltec
 ### --wxx
 as heltec
 ### --wxdebug off

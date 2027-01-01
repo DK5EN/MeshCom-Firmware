@@ -1,6 +1,19 @@
 // Console commands: button, analog input, battery divider, GPIO control, relay, MCP23017. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
 
+// A refused pin: the stored pin stays, the phone gets the status that holds it (want) so the app shows it.
+static inline CmdEnd pinKept(CmdCtx &ctx, bool &want)
+{
+    if(ctx.ble)
+        want = true;
+    ctx.handled = true;
+    return CMD_TAIL;
+}
+
+#if defined(NRF52_SERIES)
+#define NRF_PIN_REFUSED "%s GPIO refused: reserved on nRF52 (32 kHz crystal or reset)\n"
+#endif
+
 #if !defined(BOARD_T_DECK_PRO)
 // Only an RTC GPIO can wake an ESP32 from deep sleep (ext1); any other button still works while the node is awake.
 static bool buttonCannotWake(int pin)
@@ -29,17 +42,17 @@ static CmdEnd cmdButtonGpio(CmdCtx &ctx)
         
         meshcom_settings.node_button_pin = ibt;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantSens);
     }
 
     #if defined(NRF52_SERIES)
     if(meshcom_settings.node_button_pin != 0 && mcPinReservedNrf52840(meshcom_settings.node_button_pin))
     {
-        printlndeb("BUTTON GPIO refused: reserved on nRF52 (32 kHz crystal or reset)");
+        cmdRefuse(NRF_PIN_REFUSED, "BUTTON");
 
         meshcom_settings.node_button_pin = ibt;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantSens);
     }
     #endif
 
@@ -47,7 +60,7 @@ static CmdEnd cmdButtonGpio(CmdCtx &ctx)
     {
         meshcom_settings.node_button_pin = ibt;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantSens);
     }
 
     gpioFnWins(PIN_FN_BUTTON);
@@ -92,17 +105,17 @@ static CmdEnd cmdAnalogGpio(CmdCtx &ctx)
         
         meshcom_settings.node_analog_pin = iap;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantAnalog);
     }
 
     #if defined(NRF52_SERIES)
     if(mcPinReservedNrf52840(meshcom_settings.node_analog_pin))
     {
-        printfdeb("ANALOG GPIO refused: reserved on nRF52 (32 kHz crystal or reset)");
+        cmdRefuse(NRF_PIN_REFUSED, "ANALOG");
 
         meshcom_settings.node_analog_pin = iap;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantAnalog);
     }
     #endif
 
@@ -110,7 +123,7 @@ static CmdEnd cmdAnalogGpio(CmdCtx &ctx)
     {
         meshcom_settings.node_analog_pin = iap;
 
-        return CMD_DONE;
+        return pinKept(ctx, ctx.wantAnalog);
     }
 
     gpioFnWins(PIN_FN_ANALOG);

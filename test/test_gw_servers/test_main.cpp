@@ -90,6 +90,18 @@ static void test_find_unknown_empty_null_is_oe(void)
     eqIp(o.srv_ip, e.srv_ip);
 }
 
+// GW-REFUSE-01: gwFind() falls back to OE without a word; gwKnown() lets --info and the web page say so
+static void test_known_tells_a_fallback_from_oe(void)
+{
+    for (int i = 0; i < NALL; i++) TEST_ASSERT_TRUE_MESSAGE(gwKnown(ALL[i]), ALL[i]);
+    TEST_ASSERT_TRUE(gwKnown(nullptr));
+    TEST_ASSERT_TRUE(gwKnown(""));     // not set: OE is the default
+    TEST_ASSERT_TRUE(gwKnown("LB"));   // lab server, not in the table
+    TEST_ASSERT_FALSE(gwKnown("ZZ"));
+    TEST_ASSERT_FALSE(gwKnown("FR"));
+    TEST_ASSERT_FALSE(gwKnown("D"));
+}
+
 static void test_all_rows_both_nets_resolve_one_step_to_direct(void)
 {
     for (int i = 0; i < NALL; i++) {
@@ -456,5 +468,6 @@ int main(int, char **)
     RUN_TEST(test_lab_resolve_host_and_ip);
     RUN_TEST(test_lab_resolve_nrf52_and_fallbacks);
     RUN_TEST(test_lab_not_in_codes);
+    RUN_TEST(test_known_tells_a_fallback_from_oe);
     return UNITY_END();
 }

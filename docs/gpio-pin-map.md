@@ -44,6 +44,12 @@ Families used by any env: classic ESP32 (10 envs), ESP32-S3 (21 envs, quad or oc
 
 **Console routing by env (`-DARDUINO_USB_CDC_ON_BOOT`, repo):** CDC on (UART0 pins 43/44 are free of the console): V4, Tracker, T-ETH-ELITE, T3 S3, T-Beam-1W, T-Connect-Pro, Supreme, T-Deck, T-Deck Plus, T-Deck Pro, T5, E290, E213. CDC off or unset (console on UART0 43/44, a CP210x or CH340 bridge): Heltec V3, Wireless Stick, Wireless Paper, E22 S3 (explicit `=0`). Classic boards: always UART0 1/3.
 
+**19/20 exception:** on the Heltec V3 and Wireless Stick V3 the USB socket goes to the CP2102 bridge and the links to GPIO 19/20 (R3, R29) are not fitted (Heltec schematics V3, V3.1, V3.2), so both are free header pins. Their `configuration.h` sets `PIN_USB_GPIO_FREE`, which lifts the chip ban: usable for a sensor (`unreviewed`), not for free switching. Every other S3 board keeps the ban. Not derived from `ARDUINO_USB_CDC_ON_BOOT`: the E22 S3 DevKits have a second USB socket on 19/20.
+
+**Heltec V4:** the transmit amplifier pins 2, 5, 7, 46 (`P_LORA_PA_*`) are HARD reserved: refused when set, a stored one is reset at boot.
+
+**OneWire above GPIO 33:** the OneWire library (2.3.8, `util/OneWire_direct_gpio.h`) cannot set pins above 33 to output, so a DS18B20 does not work there. The pin policy does not refuse them: the DHT library uses the same setting and works on those pins.
+
 ### nRF52840
 
 `P0.00`/`P0.01` carry the 32 kHz crystal and `P0.18` is nRESET: repo comment `src/settings_sanitize.h:80-83` (the failure it describes, a hung FreeRTOS tick, was seen on hardware per that comment); the chip pin functions themselves are data sheet, not checked here. `P0.09`/`P0.10` are the NFC pads: data sheet, not checked here, not reserved today. Arduino pin = absolute port pin on all three envs (identity `g_ADigitalPinMap`, P1.xx = 32 + xx): repo `variants/wiscore_rak4631/variant.cpp:31-41`, identical in `heltec_t114` and `t_echo`; all three envs compile the RAK `variant.cpp` (`platformio.ini:98-104`).
@@ -242,7 +248,7 @@ A pin is listed only if it is **not** used by any class above for that board, is
 
 ### Heltec WiFi LoRa 32 V3 (heltec_wifi_lora_32_V3)
 
-**Free: 2, 4, 5, 6.** GPIO 7 was dropped after review (2026-11-07): `init_batt()` in `src/batt_function_old.cpp` (the `#else` branch, `ADC_CHANNEL_6` on ADC1) configures it as an analog input at boot and again on `--batt factor`, which would undo a user output.
+**Free: 2, 4, 5, 6.** GPIO 7 is not in the list: `init_batt()` in `src/batt_function_old.cpp` (the `#else` branch, `ADC_CHANNEL_6` on ADC1) sets it up as an analog input once at boot. It is never read and is not the battery (GPIO 1). It is accepted for OneWire (`unreviewed`) and in use that way.
 
 | Class                 | Pins                                                                 | Note                                                                                                                                                |
 | --------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -250,10 +256,11 @@ A pin is listed only if it is **not** used by any class above for that board, is
 | I2C                   | 17, 18 (OLED), 41, 42 (sensors)                                      |                                                                                                                                                     |
 | Display / power / ADC | 21 (OLED reset), 36 (`Vext`), 37 (`ADC_CTRL_PIN`), 1 (`BATTERY_PIN`) | 36 and 37 are written by literal number in the code                                                                                                 |
 | LED, button           | 35, 0                                                                |                                                                                                                                                     |
-| Console, USB          | 43, 44, 19, 20                                                       | Console is UART0 on V3 (no CDC on boot)                                                                                                             |
+| Console               | 43, 44                                                               | UART0 to the CP2102 (no CDC on boot)                                                                                                                |
 | Flash                 | 26-32                                                                | S3FN8 in-package flash (data sheet); also forbidden by the chip rule                                                                                |
 | Strapping             | 0, 3, 45, 46                                                         | 3 is therefore not offered although it is an ADC pin                                                                                                |
 | GPS (compile-time)    | 47, 48                                                               | `GPS_RX_PIN`/`GPS_TX_PIN`; the firmware may configure them for a GPS probe, so they are not free                                                    |
+| Header, not reviewed  | 7, 19, 20                                                            | Sensor input allowed, no free output. 19/20 see section 1                                                                                           |
 | **Unsure, left out**  | 15, 16, 33, 34, 38, 39, 40                                           | No repo use, but no evidence they are brought out (15/16 may carry a 32.768 kHz crystal, 39/40 are default JTAG pins): data sheet, not checked here |
 
 ### T-Deck Plus (t_deck_plus)

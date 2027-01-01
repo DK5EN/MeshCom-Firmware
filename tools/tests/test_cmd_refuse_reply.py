@@ -73,3 +73,20 @@ def test_store_refusals_keep_the_log_line_and_answer_the_phone() -> None:
     for key in ("storetime", "storeslots"):
         i = src.index(f'Serial.printf("[ERR];{key};%d not between')
         assert "cmdRefusePhone(why);" in src[i : i + 400], key
+
+
+def test_an_unknown_gateway_server_answers_the_phone_with_reason_and_settings() -> None:
+    # GW-REFUSE-01 (P-0657): the refusal was printed on the console only, the app said "saved" and kept showing the code
+    block = command_source.handler("gateway srv ")
+    refusal = block[block.index("if(!_gwok)") : block.index("node_gwsrv, sizeof")]
+    assert 'cmdRefuse("Gateway-Server fault' in refusal and "printfdeb" not in refusal
+    assert "ctx.wantNode = ctx.ble;" in refusal and "return CMD_TAIL;" in refusal
+
+
+def test_web_setup_shows_the_refusal_text() -> None:
+    # WEB-WHY-01 (P-0659): "Value could not be set." without a reason
+    web = (ROOT / "src/web_functions/web_setup.cpp").read_text()
+    row = web[web.index("const WsParam *wsRow = wsFindParam(setupData->paramName);") :][:1200]
+    assert row.index("cmdRefusalClear();") < row.index("commandAction(message_text") < row.index("setupData->why = cmdRefusalText();")
+    helper = _src()[_src().index("void cmdRefuse(const char *fmt, ...)\n{") :][:400]
+    assert "s_cmdLastRefusal" in helper

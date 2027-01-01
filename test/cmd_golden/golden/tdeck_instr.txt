@@ -802,6 +802,10 @@ as tdeck
 as tdeck
 ### --onewire gpio 7
 as tdeck
+### --onewire gpio 19
+as tdeck
+### --onewire gpio 26
+as tdeck
 ### --onewire gpio 47
 as tdeck
 ### --onewire on

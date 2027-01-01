@@ -1,5 +1,6 @@
 // Console commands: display, beeper, T-Deck backlight, theme and font. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
+#include "app_registers.h"   // appRegBeep(): the reply after a refused beeper pin
 #include "display_sleep.h"
 #include "beep_core.h"   // BEEP_MELODIES
 
@@ -253,6 +254,18 @@ static CmdEnd cmdBeepOff(CmdCtx &ctx)
 #endif
 
 #if (defined(BOARD_HELTEC_T114) || (defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS))) && defined(ESP32)
+// A refused beeper pin: the stored pin stays, the phone gets the beep register (--getset beep) so the app shows it.
+static CmdEnd beepPinKept(CmdCtx &ctx)
+{
+    if(ctx.ble)
+    {
+        JsonDocument doc;
+        appRegBeep(doc);
+        sendBleJsonRegister(doc);
+    }
+    return CMD_DONE;
+}
+
 static CmdEnd cmdBeepPin(CmdCtx &ctx)
 {
     int iVar = 0;
@@ -260,16 +273,16 @@ static CmdEnd cmdBeepPin(CmdCtx &ctx)
     int newPin = meshcom_settings.node_beep_pin;
     CmdSetResult setres = cmdStoreInt(ctx.msg+11, &newPin, 0.0, 48.0, &iVar);
 
-    if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep pin", ctx.msg+11); return CMD_DONE; }
+    if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep pin", ctx.msg+11); return beepPinKept(ctx); }
 
     if(setres == CMD_SET_RANGE)
     {
         cmdRefuse("beep pin %i out of range (0..48), ignored\n", iVar);
-        return CMD_DONE;
+        return beepPinKept(ctx);
     }
 
     if(pinSetterRefuses(PIN_FN_BUZZER, "beep pin", newPin))
-        return CMD_DONE;
+        return beepPinKept(ctx);
 
     gpioFnWins(PIN_FN_BUZZER);
 
@@ -287,16 +300,16 @@ static CmdEnd cmdBeepLed(CmdCtx &ctx)
     int newPin = meshcom_settings.node_beep_led;
     CmdSetResult setres = cmdStoreInt(ctx.msg+11, &newPin, 0.0, 48.0, &iVar);
 
-    if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep led", ctx.msg+11); return CMD_DONE; }
+    if(setres == CMD_SET_NAN) { cmdArgNotNumber("beep led", ctx.msg+11); return beepPinKept(ctx); }
 
     if(setres == CMD_SET_RANGE)
     {
         cmdRefuse("beep led %i out of range (0..48), ignored\n", iVar);
-        return CMD_DONE;
+        return beepPinKept(ctx);
     }
 
     if(pinSetterRefuses(PIN_FN_BEEPLED, "beep led", newPin))
-        return CMD_DONE;
+        return beepPinKept(ctx);
 
     gpioFnWins(PIN_FN_BEEPLED);
 

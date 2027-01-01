@@ -170,13 +170,19 @@ bool pinSetterRefuses(PinFunc f, const char *fn, int pin)
 {
     if(f == PIN_FN_BUTTON && pin == 99) return false;
     if(pinCanAssign(pinBoardContext(f), f, pin, pinBoardDefaultLegacy(f))) return false;
-    printfdeb("%s gpio %i refused: %s\n", fn, pin, pinClassName(pinClassify(pinBoardContext(f), pin)));
+    cmdRefuse("%s gpio %i refused: %s\n", fn, pin, pinClassName(pinClassify(pinBoardContext(f), pin)));
     return true;
 }
 
 // CMD-REFUSE-01: true while commandAction() runs a command that came over the phone link (BLE or App Link).
 // printfdeb() reaches serial and the net console only, so without this a phone never learns why a value was refused.
 bool s_cmdFromPhone = false;
+
+// WEB-WHY-01: the last refusal text, for the web setup page ("Value could not be set: <why>"). Loop task only.
+static char s_cmdLastRefusal[96] = "";
+
+void cmdRefusalClear() { s_cmdLastRefusal[0] = '\0'; }
+const char *cmdRefusalText() { return s_cmdLastRefusal; }
 
 // Phone half of a refusal: the text as a "response" frame; trailing newline dropped in place (no second buffer
 // on the deep commandAction stack).
@@ -198,6 +204,8 @@ void cmdRefuse(const char *fmt, ...)
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
+
+    snprintf(s_cmdLastRefusal, sizeof(s_cmdLastRefusal), "%.*s", (int)strcspn(buf, "\r\n"), buf);
 
     printfdeb("%s", buf);
     cmdRefusePhone(buf);

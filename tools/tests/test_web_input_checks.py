@@ -67,6 +67,8 @@ def _setparam_source() -> str:
             "enum CmdEnd { CMD_TAIL };",
             "static void save_settings() {}",
             _cut("src/commands/cmd_mesh.cpp", "static CmdEnd cmdSetgrc", "\n}\n", True),
+            'static void cmdRefusalClear() {}',
+            'static const char *cmdRefusalText() { return ""; }',
             "static void commandAction(char *m, bool) {",
             "  ++sent;",
             # as cmdOwnAddrSet(): the real check refuses; as the matcher: a command without its argument is unknown

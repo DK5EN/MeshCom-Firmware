@@ -235,6 +235,7 @@ bool relayNoiseInfo(int16_t * a0, uint8_t * a1, uint32_t * a2) { rigCall("relayN
 bool sendHeyShot() { rigCall("sendHeyShot"); return rigReturn<bool>("sendHeyShot"); }
 bool sensorRefreshNow(uint32_t a0) { rigCall("sensorRefreshNow", a0); return rigReturn<bool>("sensorRefreshNow"); }
 bool serialLoraTxBusy() { rigCall("serialLoraTxBusy"); return rigReturn<bool>("serialLoraTxBusy"); }
+uint8_t ina226Address() { rigCall("ina226Address"); return rigReturn<uint8_t>("ina226Address"); }
 bool setupINA226() { rigCall("setupINA226"); return rigReturn<bool>("setupINA226"); }
 bool setupMCU811() { rigCall("setupMCU811"); return rigReturn<bool>("setupMCU811"); }
 bool tzApplyNow() { rigCall("tzApplyNow"); return rigReturn<bool>("tzApplyNow"); }

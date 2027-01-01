@@ -12,6 +12,15 @@ bool wxWindPinOk(int pin)
 }
 #endif
 
+// A refused pin: the stored pin stays, the phone gets the sensor status so the app shows it.
+static inline CmdEnd pinKept(CmdCtx &ctx)
+{
+    if(ctx.ble)
+        ctx.wantSens = true;
+    ctx.handled = true;
+    return CMD_TAIL;
+}
+
 #if defined(ENABLE_INA226)
 static CmdEnd cmdShunt(CmdCtx &ctx)
 {
@@ -301,16 +310,16 @@ static CmdEnd cmdWindpin(CmdCtx &ctx)
     int newPin = meshcom_settings.node_wind_pin;
     CmdSetResult setres = cmdStoreInt(ctx.msg+10, &newPin, 0.0, 48.0, &iVar);
 
-    if(setres == CMD_SET_NAN) { cmdArgNotNumber("windpin", ctx.msg+10); return CMD_DONE; }
+    if(setres == CMD_SET_NAN) { cmdArgNotNumber("windpin", ctx.msg+10); return pinKept(ctx); }
 
     if(setres == CMD_SET_RANGE)
     {
         cmdRefuse("windpin %i out of range (0..48), ignored\n", iVar);
-        return CMD_DONE;
+        return pinKept(ctx);
     }
 
     if(pinSetterRefuses(PIN_FN_WIND, "windpin", newPin))
-        return CMD_DONE;
+        return pinKept(ctx);
 
     meshcom_settings.node_wind_pin = newPin;
 
@@ -433,6 +442,10 @@ static CmdEnd cmdOnewireOn(CmdCtx &ctx)
 
     save_settings();
 
+    // the switch is stored, but without a pin nothing starts
+    if(meshcom_settings.node_owgpio <= 0 && pinBoardDefault(PIN_FN_ONEWIRE) < 0)
+        cmdRefuse("onewire: no pin set, use --onewire gpio <n>\n");
+
     if(bONEWIRE)
     {
         init_onewire_ds18();
@@ -468,28 +481,28 @@ static CmdEnd cmdOnewireGpio(CmdCtx &ctx)
     const int iowold = meshcom_settings.node_owgpio;
     CmdSetResult setres = cmdStoreInt(ctx.msg+15, &meshcom_settings.node_owgpio, 0.0, 99.0, &iVar);
 
-    if(setres == CMD_SET_NAN) { cmdArgNotNumber("onewire gpio", ctx.msg+15); return CMD_DONE; }
+    if(setres == CMD_SET_NAN) { cmdArgNotNumber("onewire gpio", ctx.msg+15); return pinKept(ctx); }
 
     if(setres == CMD_SET_RANGE)
     {
         cmdRefuse("onewire gpio %i out of range (0..99), ignored\n", iVar);
-        return CMD_DONE;
+        return pinKept(ctx);
     }
 
     // Pin 2 is used for powering peripherals on RAK4630
     #ifdef BOARD_RAK4630
     if(meshcom_settings.node_owgpio <= 2)
     {
-        printfdeb("GPIO 0-2 not supported on RAK4630 (reserved)");
+        cmdRefuse("GPIO 0-2 not supported on RAK4630 (reserved)\n");
         meshcom_settings.node_owgpio = iowold;
-        return CMD_DONE;
+        return pinKept(ctx);
     }
     #endif
 
     if(pinSetterRefuses(PIN_FN_ONEWIRE, "onewire", meshcom_settings.node_owgpio))
     {
         meshcom_settings.node_owgpio = iowold;
-        return CMD_DONE;
+        return pinKept(ctx);
     }
 
     gpioFnWins(PIN_FN_ONEWIRE);

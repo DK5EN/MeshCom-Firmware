@@ -2,9 +2,11 @@
 #include <unity.h>
 #include <string.h>
 #include <string>
+#include <stdlib.h>
 #include "../support/repo_file.h"
 #include "../../src/pin_policy.h"
 #include "../../src/gpio_control.h"
+#include "../../src/pin_repair_note.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -299,6 +301,163 @@ static void test_nrf52_load_keeps_free_pins(void)
         TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(c, pin, 17));
 }
 
+// GPIO-19-01: Heltec V3 / Wireless Stick V3 do not wire 19/20 to the USB socket (R3, R29 not fitted)
+static PinContext heltecV3()
+{
+    PinContext c = ctx(PIN_CHIP_ESP32S3, false, pinBoardFor("heltec_wifi_lora_32_V3"));
+    c.usbFree = true;
+    return c;
+}
+
+static void test_v3_usb_pins_usable_for_a_sensor(void)
+{
+    const PinContext c = heltecV3();
+    for (int pin : {19, 20})
+    {
+        TEST_ASSERT_EQUAL(PIN_UNREVIEWED, pinClassify(c, pin));
+        TEST_ASSERT_TRUE(pinCanAssign(c, PIN_FN_ONEWIRE, pin, 0));
+        TEST_ASSERT_EQUAL_INT(pin, pinRepairLoaded(c, pin, 0));
+        TEST_ASSERT_FALSE(pinCanOutput(c, pin));
+    }
+    TEST_ASSERT_TRUE(pinCanAssign(c, PIN_FN_ONEWIRE, 7, 0));   // operators use GPIO 7 for OneWire
+    TEST_ASSERT_FALSE(pinCanOutput(c, 7));
+    TEST_ASSERT_FALSE(pinCanAssign(c, PIN_FN_ONEWIRE, 43, 0)); // the console stays forbidden
+    TEST_ASSERT_FALSE(pinCanAssign(c, PIN_FN_ONEWIRE, 26, 0)); // flash too
+}
+
+static void test_s3_without_define_keeps_usb_ban(void)
+{
+    const PinContext c = ctx(PIN_CHIP_ESP32S3, false, NULL);
+    for (int pin : {19, 20})
+    {
+        TEST_ASSERT_FALSE(pinCanAssign(c, PIN_FN_ONEWIRE, pin, 0));
+        TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(c, pin, 0));
+    }
+}
+
+static bool hasText(const char *path, const char *text) { return repo_slurp(path).find(text) != std::string::npos; }
+
+static void test_usb_free_define_per_board(void)
+{
+    const char *def = "#define PIN_USB_GPIO_FREE";
+    TEST_ASSERT_TRUE(hasText("variants/heltec_wifi_lora_32_V3/configuration.h", def));
+    TEST_ASSERT_TRUE(hasText("variants/heltec_wireless_stick/configuration.h", def));
+    TEST_ASSERT_FALSE(hasText("variants/heltec_wifi_lora_32_V4/configuration.h", def));
+    TEST_ASSERT_FALSE(hasText("variants/E22_1262_S3-DevKitC-1-N16R8/configuration.h", def));
+    TEST_ASSERT_FALSE(hasText("variants/E22_1268_S3-DevKitC-1-N16R8/configuration.h", def));
+    TEST_ASSERT_TRUE(hasText("src/pin_board.cpp", "#if defined(PIN_USB_GPIO_FREE)\n    c.usbFree = true;"));
+}
+
+// Heltec V4: the transmit amplifier pins are HARD reserved (refused when set, repaired at load)
+static void test_v4_amplifier_pins_reserved(void)
+{
+    const std::string ini = repo_slurp("variants/heltec_wifi_lora_32_V4/platformio.ini");
+    const std::string pb = repo_slurp("src/pin_board.cpp");
+    const size_t h = pb.find("constexpr int kHard[]"), s = pb.find("constexpr int kSoft[]");
+    TEST_ASSERT_TRUE(h != std::string::npos && s != std::string::npos && h < s);
+    const std::string hard = pb.substr(h, s - h);
+    uint64_t res = 0;
+    for (const char *m : {"P_LORA_PA_POWER", "P_LORA_PA_EN", "P_LORA_PA_TX_EN", "P_LORA_PA_CTX"})
+    {
+        const size_t d = ini.find(std::string("-D ") + m + "=");
+        TEST_ASSERT_TRUE_MESSAGE(d != std::string::npos, m);
+        res |= B(atoi(ini.c_str() + d + strlen(m) + 4));
+        TEST_ASSERT_TRUE_MESSAGE(hard.find(std::string("WX_RES(") + m + ")") != std::string::npos, m);
+    }
+    TEST_ASSERT_TRUE(res == (B(2) | B(5) | B(7) | B(46)));
+    const PinContext c = ctx(PIN_CHIP_ESP32S3, false, NULL, res);
+    for (int pin : {2, 5, 7, 46})
+    {
+        TEST_ASSERT_FALSE(pinCanAssign(c, PIN_FN_ONEWIRE, pin, 0));
+        TEST_ASSERT_EQUAL_INT(0, pinRepairLoaded(c, pin, 0));
+    }
+}
+
+// boot repair notice: nothing, then several pins, then a short buffer, then a full note
+static void test_pin_repair_note(void)
+{
+    char out[160] = "x";
+    TEST_ASSERT_FALSE(pinRepairText(out, sizeof(out)));
+    pinRepairNote("onewire", 26);
+    pinRepairNote("button", 30);
+    TEST_ASSERT_TRUE(pinRepairText(out, sizeof(out)));
+    TEST_ASSERT_EQUAL_STRING("onewire gpio 26, button gpio 30", out);
+    char small[10];
+    TEST_ASSERT_TRUE(pinRepairText(small, sizeof(small)));
+    TEST_ASSERT_EQUAL_STRING("onewire g", small);
+    for (int i = 0; i < 20; i++)
+        pinRepairNote("beep led", -2147483647);
+    TEST_ASSERT_TRUE(pinRepairText(out, sizeof(out)));
+    const std::string full(out);
+    TEST_ASSERT_TRUE(full.size() < PIN_REPAIR_NOTE_MAX);
+    TEST_ASSERT_EQUAL_STRING("-2147483647", full.substr(full.size() - 11).c_str()); // no half entry
+}
+
+static void test_boot_repair_notes_every_dropped_pin(void)
+{
+    const std::string es = repo_slurp("src/esp32/esp32_flash.cpp");
+    TEST_ASSERT_TRUE(es.find("pinRepairNote(r.label, was);") != std::string::npos);
+    const std::string nrf = repo_slurp("src/nrf52/nrf52_flash.cpp");
+    for (const char *call : {"drop_pin(meshcom_settings.node_button_pin, 0, \"node_button_pin\", \"button\", \"reserved\");",
+                             "drop_pin(meshcom_settings.node_analog_pin, 99, \"node_analog_pin\", \"analog\", \"reserved\");",
+                             "drop_pin(meshcom_settings.node_owgpio, 0, \"node_owgpio\", \"onewire\", \"reserved\");"})
+        TEST_ASSERT_TRUE_MESSAGE(nrf.find(call) != std::string::npos, call);
+}
+
+// body of one command handler in src/commands/
+static std::string handler(const char *file, const char *name)
+{
+    const std::string s = repo_slurp(file);
+    const size_t a = s.find(std::string("static CmdEnd ") + name + "(CmdCtx &ctx)\n{");
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos, name);
+    const size_t b = s.find("\n}\n", a);
+    TEST_ASSERT_TRUE(b != std::string::npos);
+    return s.substr(a, b - a);
+}
+
+static int count(const std::string &s, const char *what)
+{
+    int n = 0;
+    for (size_t p = s.find(what); p != std::string::npos; p = s.find(what, p + 1))
+        n++;
+    return n;
+}
+
+// every refusal of a pin setter answers the phone with the register that holds the pin
+static void test_refused_pin_setters_send_the_status(void)
+{
+    struct Row { const char *file, *name, *refused; int refusals, plainDone; };
+    const Row rows[] = {
+        // plainDone: the "return CMD_DONE" that are no refusal (windpin: not in this build; beep: success)
+        {"src/commands/cmd_sensors.cpp", "cmdOnewireGpio", "return pinKept(ctx);", 4, 0},
+        {"src/commands/cmd_sensors.cpp", "cmdWindpin", "return pinKept(ctx);", 3, 1},
+        {"src/commands/cmd_io.cpp", "cmdButtonGpio", "return pinKept(ctx, ctx.wantSens);", 3, 0},
+        {"src/commands/cmd_io.cpp", "cmdAnalogGpio", "return pinKept(ctx, ctx.wantAnalog);", 3, 0},
+        {"src/commands/cmd_display.cpp", "cmdBeepPin", "return beepPinKept(ctx);", 3, 1},
+        {"src/commands/cmd_display.cpp", "cmdBeepLed", "return beepPinKept(ctx);", 3, 1},
+    };
+    for (const Row &r : rows)
+    {
+        const std::string body = handler(r.file, r.name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(r.refusals, count(body, r.refused), r.name);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(r.plainDone, count(body, "return CMD_DONE;"), r.name);
+    }
+    // the reserved-pin messages of the nRF52 / RAK guards reach the phone too
+    TEST_ASSERT_TRUE(handler("src/commands/cmd_sensors.cpp", "cmdOnewireGpio").find("cmdRefuse(\"GPIO 0-2") != std::string::npos);
+    TEST_ASSERT_TRUE(handler("src/commands/cmd_io.cpp", "cmdButtonGpio").find("cmdRefuse(NRF_PIN_REFUSED, \"BUTTON\")") != std::string::npos);
+    TEST_ASSERT_TRUE(handler("src/commands/cmd_io.cpp", "cmdAnalogGpio").find("cmdRefuse(NRF_PIN_REFUSED, \"ANALOG\")") != std::string::npos);
+}
+
+// --onewire on without any pin says so, after the switch is stored, and still answers with the status
+static void test_onewire_on_without_pin_says_so(void)
+{
+    const std::string body = handler("src/commands/cmd_sensors.cpp", "cmdOnewireOn");
+    const size_t save = body.find("save_settings()");
+    const size_t say = body.find("if(meshcom_settings.node_owgpio <= 0 && pinBoardDefault(PIN_FN_ONEWIRE) < 0)\n        cmdRefuse(\"onewire: no pin set, use --onewire gpio <n>\\n\");");
+    TEST_ASSERT_TRUE(save != std::string::npos && say != std::string::npos && save < say);
+    TEST_ASSERT_EQUAL_INT(0, count(body, "return CMD_DONE;"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -321,5 +480,13 @@ int main(int, char **)
     RUN_TEST(test_beeper_pin_refused_by_gpio_when_claimed);
     RUN_TEST(test_beeper_board_plumbing_in_source);
     RUN_TEST(test_nrf52_load_keeps_free_pins);
+    RUN_TEST(test_v3_usb_pins_usable_for_a_sensor);
+    RUN_TEST(test_s3_without_define_keeps_usb_ban);
+    RUN_TEST(test_usb_free_define_per_board);
+    RUN_TEST(test_v4_amplifier_pins_reserved);
+    RUN_TEST(test_pin_repair_note);
+    RUN_TEST(test_boot_repair_notes_every_dropped_pin);
+    RUN_TEST(test_refused_pin_setters_send_the_status);
+    RUN_TEST(test_onewire_on_without_pin_says_so);
     return UNITY_END();
 }

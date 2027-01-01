@@ -604,6 +604,13 @@ void sub_page_setup()
         web_client.println("<select id=\"gwsrv\" name=\"gwsrv\">");
         if (lab)   // --gateway lab <host>: shown, never offered
             web_client.println("\t<option value=\"\" selected disabled>Lab server</option>");
+        const bool known = gwKnown(meshcom_settings.node_gwsrv);
+        if (!known)   // stored by a newer firmware or an import: gwFind() uses OE, the stored code stays
+        {
+            const char *c = meshcom_settings.node_gwsrv;   // an import stores any text: no markup into the page
+            web_client.printf("\t<option value=\"\" selected disabled>%.2s unknown, OE is used</option>\n",
+                              (isalnum((unsigned char)c[0]) && isalnum((unsigned char)c[1])) ? c : "??");
+        }
         for (int i = 0; i < n; i++)
         {
             if (!gwOffered(codes[i], meshcom_settings.node_gwsrv, devBuild))
@@ -611,7 +618,7 @@ void sub_page_setup()
             const GwServer *row = gwFind(codes[i]);
             char lbl[64];
             snprintf(lbl, sizeof(lbl), "%s%s", row->label, gwHamnetOnly(row) ? ", HAMNET only" : "");
-            setupOption(codes[i], lbl, !lab && row == cur);
+            setupOption(codes[i], lbl, !lab && known && row == cur);
         }
         web_client.println("</select>");
         setupSelButton("gwsrv", "gwsrv", "Country server");

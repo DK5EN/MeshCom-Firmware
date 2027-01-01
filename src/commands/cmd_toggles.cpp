@@ -1,5 +1,6 @@
 // The on/off switches as a table (command_toggles.h) and what each one does besides storing its flag.
 #include "cmd_common.h"
+#include "ina226_detect.h"   // kSset3On
 
 static void tg_post_setlog_off() { memset(LogCallsign, 0x00, sizeof(LogCallsign)); }
 
@@ -40,9 +41,23 @@ static void tg_post_analog_check_on() { gpioFnWins(PIN_FN_ANALOG); initAnalogPin
 #endif
 
 #if defined(ENABLE_INA226)
-static void tg_post_ina226_on() { setupINA226(); }
+// INA226-ADDR-01: "on" given by the user, the boot then searches all addresses (ina226_detect.h)
+static void ina226StoreOn(bool on)
+{
+    const int was = meshcom_settings.node_sset3;
+    meshcom_settings.node_sset3 = on ? (was | ina226det::kSset3On) : (was & ~ina226det::kSset3On);
+    if(meshcom_settings.node_sset3 != was)
+        save_settings();
+}
 
-static void tg_post_ina226_off() { ina226_found = false; }
+static void tg_post_ina226_on()
+{
+    ina226StoreOn(true);
+    if(!setupINA226())
+        cmdRefuse("no INA226 found on the I2C bus (addresses 0x40 to 0x4F)\n");
+}
+
+static void tg_post_ina226_off() { ina226_found = false; ina226StoreOn(false); }
 #endif
 
 #if defined(XPOWERS_CHIP_AXP192) || defined(XPOWERS_CHIP_AXP2101)
@@ -260,7 +275,7 @@ extern const ToggleRow COMMAND_TOGGLES[] =
     { "--analog check off",   &bAnalogCheck,         &meshcom_settings.node_sset3,    0xFFFFFFF7,   0x00000000,   nullptr,                       TG_DIRTY_ANALOG, TG_SAVE | TG_BRETURN },
 #endif
 #if defined (ENABLE_INA226)
-    // INA226-01: stored as "switched off by the user"; node_sset3 0x0800 (was: on) has no reader any more
+    // INA226-01: stored as "switched off by the user"; node_sset3 0x0800 = "on" given (tg_post_ina226_on)
     { "--ina226 on",          &bINA226ON,            &meshcom_settings.node_ina226off, 0x00000000,  0x00000000,   tg_post_ina226_on,             TG_DIRTY_SENS,   TG_SAVE | TG_BRETURN | TG_FLAG_TRUE },
     { "--ina226 off",         &bINA226ON,            &meshcom_settings.node_ina226off, 0x00000000,  0x0001,       tg_post_ina226_off,            TG_DIRTY_SENS,   TG_SAVE | TG_BRETURN },
 #endif

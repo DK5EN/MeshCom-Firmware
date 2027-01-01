@@ -73,6 +73,14 @@ const GwServer *gwFind(const char *code)
     return &GW_SERVERS[0];
 }
 
+bool gwKnown(const char *code)
+{
+    if (code == nullptr || code[0] == '\0') return true;
+    if (strncmp(code, GW_LAB_CODE, 2) == 0) return true;
+    const GwServer *row = gwFind(code);
+    return row->code[0] == code[0] && row->code[1] == code[1];
+}
+
 // Strict dotted IPv4 literal: four decimal fields 0..255, no other characters.
 static bool parseIpv4(const char *s, uint8_t out[4])
 {

@@ -63,7 +63,7 @@ gps.reject	why	date range
 gw.fail	why	bad_call bad_size malformed phone_conf phone_no_memory phone_server phone_split server_table source
 gw.pkt	why	hn_down mailbox own_echo too_long
 gw.server	what	dest srvip
-gw.server	why	lb_bad
+gw.server	why	lb_bad unknown_code
 gw.state	res	cleared fail
 hey.shot	state	resumed suppressed
 instr.frame	why	dropped

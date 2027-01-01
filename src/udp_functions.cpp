@@ -1398,6 +1398,8 @@ void startMeshComUDP()
       // host is not chosen yet, so there is nothing to log.
       mlog('I', "gw.server server=%.2s host=%s net=%s ntp=%s", meshcom_settings.node_gwsrv, srv_host, srv_path,
            ntp_host ? ntp_host : "literal");
+      if(!gwKnown(meshcom_settings.node_gwsrv))   // GW-REFUSE-01
+        mlog('W', "gw.server why=unknown_code server=OE text=\"%.2s\"", meshcom_settings.node_gwsrv);
       gwLinkSetDest(srv_path, srv_host);
 
       wifiDnsStart(&s_dnsSrv, srv_host);

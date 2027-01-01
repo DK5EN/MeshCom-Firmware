@@ -230,6 +230,19 @@ constexpr int kHard[] = {
     #if defined(E22_SCK)
     WX_RES(E22_SCK)
     #endif
+    // Heltec V4 transmit amplifier (variant platformio.ini; src/esp32/pa_control.cpp drives them)
+    #if defined(P_LORA_PA_POWER)
+    WX_RES(P_LORA_PA_POWER)
+    #endif
+    #if defined(P_LORA_PA_EN)
+    WX_RES(P_LORA_PA_EN)
+    #endif
+    #if defined(P_LORA_PA_TX_EN)
+    WX_RES(P_LORA_PA_TX_EN)
+    #endif
+    #if defined(P_LORA_PA_CTX)
+    WX_RES(P_LORA_PA_CTX)
+    #endif
     #if defined(ETH_CS_PIN)
     WX_RES(ETH_CS_PIN)
     #endif
@@ -500,6 +513,8 @@ static_assert((kHardMask & ((1ULL << TDECK_KEYBOARD_INT) | (1ULL << BOARD_GPS_EN
 static_assert(GPS_RX_PIN == 39 && GPS_TX_PIN == 38, "Heltec V4: GNSS RX must be 39 (GNSS TX) and TX 38 (GNSS RX), not swapped");
 static_assert(HV4_GPS_EN_PIN == 34 && HV4_GPS_RST_PIN == 42, "Heltec V4: GNSS enable must be 34 and reset 42");
 static_assert(I2C_SDA != 41 && I2C_SDA != 42 && I2C_SCL != 41 && I2C_SCL != 42, "Heltec V4: I2C must not use 41/42 (GNSS PPS / reset)");
+static_assert((kHardMask & ((1ULL << 2) | (1ULL << 5) | (1ULL << 7) | (1ULL << 46))) == ((1ULL << 2) | (1ULL << 5) | (1ULL << 7) | (1ULL << 46)),
+              "Heltec V4: transmit amplifier pins 2, 5, 7, 46 are not reserved HARD");
 #endif
 
 uint64_t pinBoardReservedHard() { return kHardMask; }
@@ -639,6 +654,9 @@ PinContext pinBoardContext(PinFunc except)
     c.soft = pinBoardReservedSoft();
     c.claimed = pinBoardClaimed(except);
     c.table = pinBoardFor(MC_ENV_NAME);
+#if defined(PIN_USB_GPIO_FREE)
+    c.usbFree = true;
+#endif
     return c;
 }
 

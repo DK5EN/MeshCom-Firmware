@@ -33,8 +33,9 @@ struct PinContext
                                   // refused when a user SETS a pin, never repaired at load (convention while the function is off)
     uint64_t claimed;             // pins of other enabled functions (without the asker's own pin)
     const PinBoardTable *table;   // NULL: no table, no output pin
+    bool usbFree;                 // S3: 19/20 are free header pins on this board, not USB (PIN_USB_GPIO_FREE)
     // every field defined, so `PinContext c;` (src/wx_pins.h, firmware, tests) never leaves `soft` uninitialised
-    PinContext() : chip(PIN_CHIP_NONE), octal(false), reserved(0), soft(0), claimed(0), table(NULL) {}
+    PinContext() : chip(PIN_CHIP_NONE), octal(false), reserved(0), soft(0), claimed(0), table(NULL), usbFree(false) {}
 };
 
 inline uint64_t pinBit(int pin) { return (pin < 0 || pin > 63) ? 0ULL : (1ULL << pin); }
@@ -60,13 +61,14 @@ inline bool pinChipExists(PinChip c, int pin)
     return true;
 }
 
-inline bool pinChipForbidden(PinChip c, bool octal, int pin)
+// usbFree: the board does not wire the S3 USB pins 19/20 to its USB socket
+inline bool pinChipForbidden(PinChip c, bool octal, int pin, bool usbFree = false)
 {
     switch (c)
     {
     case PIN_CHIP_ESP32: return (pin >= 6 && pin <= 11) || pin == 1 || pin == 3; // SPI flash, console UART0
     case PIN_CHIP_ESP32S3:
-        return (pin >= 26 && pin <= 32) || (octal && pin >= 33 && pin <= 37) || pin == 19 || pin == 20 ||
+        return (pin >= 26 && pin <= 32) || (octal && pin >= 33 && pin <= 37) || (!usbFree && (pin == 19 || pin == 20)) ||
                pin == 43 || pin == 44; // flash/PSRAM, octal, USB, console UART0
     case PIN_CHIP_NRF52840: return mcPinReservedNrf52840(pin);
     default: return false;
@@ -95,9 +97,12 @@ inline const PinBoardTable *pinBoardAt(size_t i, size_t *count)
                                       PIN_B(2) | PIN_B(15) | PIN_B(4) | PIN_B(36) | PIN_B(38);
     static const uint64_t tbeamFree = PIN_B(13) | PIN_B(25);
     // Heltec WiFi LoRa 32 V3, source: docs/gpio-pin-map.md section 4. used: radio 8-14, I2C 17/18/41/42, OLED reset 21,
-    // Vext 36, ADC_CTRL 37, battery 1, LED 35, button 0, console/USB 43/44/19/20, flash 26-32, strapping 3/45/46, GPS 47/48, ADC1 ch6 = GPIO7 (batt_function_old.cpp init_batt, re-armed on --batt factor).
+    // Vext 36, ADC_CTRL 37, battery 1, LED 35, button 0, console UART0 43/44 (CP2102), flash 26-32, strapping 3/45/46, GPS 47/48.
+    // 19/20: header pins, the USB socket links (R3, R29) are not fitted; not reviewed as output.
+    // 7: not the battery (that is GPIO 1). init_batt() (batt_function_old.cpp) sets up ADC1 ch6 = GPIO7 once at boot and never
+    // reads it; 1-Wire takes the pin later. Not reviewed as output.
     static const uint64_t hvUsed = PIN_B(8) | PIN_B(9) | PIN_B(10) | PIN_B(11) | PIN_B(12) | PIN_B(13) | PIN_B(14) | PIN_B(17) | PIN_B(18) | PIN_B(41) | PIN_B(42) |
-                                   PIN_B(21) | PIN_B(36) | PIN_B(37) | PIN_B(1) | PIN_B(35) | PIN_B(0) | PIN_B(43) | PIN_B(44) | PIN_B(19) | PIN_B(20) | PIN_B(26) |
+                                   PIN_B(21) | PIN_B(36) | PIN_B(37) | PIN_B(1) | PIN_B(35) | PIN_B(0) | PIN_B(43) | PIN_B(44) | PIN_B(26) |
                                    PIN_B(27) | PIN_B(28) | PIN_B(29) | PIN_B(30) | PIN_B(31) | PIN_B(32) | PIN_B(3) | PIN_B(45) | PIN_B(46) | PIN_B(47) | PIN_B(48) | PIN_B(7);
     static const uint64_t hvFree = PIN_B(2) | PIN_B(4) | PIN_B(5) | PIN_B(6);
     static const PinBoardTable t[] = {
@@ -127,7 +132,7 @@ inline const PinBoardTable *pinBoardFor(const char *env)
 inline PinClass pinClassify(const PinContext &c, int pin)
 {
     uint64_t bit = pinBit(pin);
-    if (pin < 0 || pin > pinChipMax(c.chip) || !pinChipExists(c.chip, pin) || pinChipForbidden(c.chip, c.octal, pin) ||
+    if (pin < 0 || pin > pinChipMax(c.chip) || !pinChipExists(c.chip, pin) || pinChipForbidden(c.chip, c.octal, pin, c.usbFree) ||
         (c.reserved & bit) || (c.soft & bit))
         return PIN_FORBIDDEN;
     if (pinChipStrapping(c.chip, pin)) return PIN_STRAPPING;
@@ -159,7 +164,7 @@ inline bool pinCanAssign(const PinContext &c, PinFunc f, int pin, int boardDefau
 inline int pinRepairLoaded(const PinContext &c, int pin, int boardDefault)
 {
     if (pin == 0 || pin == boardDefault) return pin;
-    if (pin < 0 || pin > pinChipMax(c.chip) || !pinChipExists(c.chip, pin) || pinChipForbidden(c.chip, c.octal, pin) ||
+    if (pin < 0 || pin > pinChipMax(c.chip) || !pinChipExists(c.chip, pin) || pinChipForbidden(c.chip, c.octal, pin, c.usbFree) ||
         (c.reserved & pinBit(pin)))
         return 0;
     return pin;

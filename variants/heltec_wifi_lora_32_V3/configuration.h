@@ -86,6 +86,10 @@ definitions for HELTEC_V3
 // Funktionsentfernung, keine Bereinigung.
 #define OneWire_GPIO -1
 
+// GPIO 19/20 are free header pins: the USB socket goes to the CP2102 (links R3, R29 not fitted), no native USB.
+// Lifts the ESP32-S3 USB ban of src/pin_policy.h for this board.
+#define PIN_USB_GPIO_FREE 1
+
 // White user LED, GPIO35, active HIGH: `--board led` heartbeat (off by default) and RM "led on|off".
 // REMOTE_LED_PIN derives from BOARD_LED (loop_functions_extern.h).
 #define BOARD_LED 35

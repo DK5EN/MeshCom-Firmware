@@ -7,6 +7,8 @@
 #include <mask_secret.h>
 
 void commandAction(char *msg_text, bool ble);
+void cmdRefusalClear();           // WEB-WHY-01: forget the last refusal text
+const char *cmdRefusalText();     // the last text of cmdRefuse(), one line, empty = none
 const char *applinkStateLabel(void);  // APPLINK-STATE-01: "off", "on", "on, stopped: no password" (web Info)
 const char *applinkOnRefusal(void);   // "--applink on" refusal text, NULL = it goes through (console and web "why")
 void nodePasswdApply(const char *pw);   // the one place that changes node_passwd ("none"/empty clears), see command_functions.cpp

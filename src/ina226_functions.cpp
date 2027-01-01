@@ -10,12 +10,14 @@
 
 #include "INA226.h"
 #include "ina226_cal.h"
+#include "ina226_detect.h"
 #include <mesh_log.h>
 
 
 unsigned long INA226TimeWait = 0;
 
-INA226 INA0(0x40);
+INA226 INA0(ina226det::kFirstAddr);   // moved to the found address by ina226Setup()
+static uint8_t ina226_addr = 0;
 
 float vBUS=0.0;
 float vSHUNT=0.0;
@@ -23,12 +25,30 @@ float vCURRENT=0.0;
 float vPOWER=0.0;
 static bool ina226_read_ok = false;   // last loopINA226() read without a bus error
 
-bool setupINA226()
+ina226det::Chip ina226Probe(uint8_t addr)
+{
+    INA226 dev(addr);
+    if(!dev.begin())   // address not acknowledged
+        return ina226det::CHIP_NONE;
+
+    return ina226det::identify(addr, [&dev](uint8_t reg, uint16_t &val) {
+        val = dev.getRegister(reg);
+        return dev.getLastError() == 0;
+    });
+}
+
+// full = search 0x40..0x4F, else 0x40 only
+static bool ina226Setup(bool full)
 {
     ina226_found = false;
 
-    if (!INA0.begin() )
+    ina226_addr = ina226det::find(full, ina226Probe);
+    if (ina226_addr != 0)
+        INA0 = INA226(ina226_addr);
+
+    if (ina226_addr == 0 || !INA0.begin())
     {
+        ina226_addr = 0;
         bINA226ON = false;
         mlog('W', "wx.fail chip=ina226 why=not_found");
         meshcom_settings.node_vbus=0;
@@ -60,7 +80,7 @@ bool setupINA226()
     INA0.setShuntVoltageConversionTime(7);
     INA0.setBusVoltageConversionTime(7);
 
-    mlog('I', "wx.sensor chip=ina226 shunt=%.3f max_a=%.3f samples=%i", shunt, imax, meshcom_settings.node_isamp);
+    mlog('I', "wx.sensor chip=ina226 i2c=%02X shunt=%.3f max_a=%.3f samples=%i", ina226_addr, shunt, imax, meshcom_settings.node_isamp);
 
     bINA226ON = true;
 
@@ -70,8 +90,20 @@ bool setupINA226()
 }
 
 
-// INA226-01: the setup call of the boot. A chip that answers is used without "--ina226 on" (auto detection), except when
-// the user switched it off.
+bool setupINA226()
+{
+    return ina226Setup(true);
+}
+
+
+uint8_t ina226Address()
+{
+    return ina226_found ? ina226_addr : 0;
+}
+
+
+// INA226-01: the setup call of the boot. A chip at 0x40 is used without "--ina226 on" (auto detection), except when
+// the user switched it off. The other addresses are searched only with a stored "on" (INA226-ADDR-01).
 void bootINA226()
 {
     if(meshcom_settings.node_ina226off)
@@ -81,7 +113,7 @@ void bootINA226()
         return;
     }
 
-    setupINA226();
+    ina226Setup((meshcom_settings.node_sset3 & ina226det::kSset3On) != 0);
 }
 
 

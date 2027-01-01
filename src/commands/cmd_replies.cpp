@@ -1,6 +1,7 @@
 // What a command answers after its handler: the status blocks for the console and the JSON registers for the phone.
 #include "cmd_common.h"
 #include "ble_policy.h"
+#include "pin_repair_note.h"
 
 // Not merged into cmdReply(): its stack frame would then hold the locals of all replies, on top of replyInfo().
 static void replyTelemetry(CmdCtx &ctx) __attribute__((noinline));
@@ -137,6 +138,12 @@ static void replyWeather(CmdCtx &ctx)
         if(bSHT21ON)
             snprintf(cSHT21, sizeof(cSHT21), " (%s)",  (sht21_found?"found":"error"));
 
+        char cina[20]={0};
+        #if defined(ENABLE_INA226)
+        if(bINA226ON && ina226_found)
+            snprintf(cina, sizeof(cina), " (found 0x%02X)", ina226Address());
+        #endif
+
         char cone[10]={0};
         char cdht[16]={0};
         if(bONEWIRE)
@@ -145,8 +152,8 @@ static void replyWeather(CmdCtx &ctx)
             snprintf(cdht, sizeof(cdht), " (%s)",  dht_status_word(dht_found, dht_ok, dht_probe_left));
         }
 
-        printfdeb("\n\nMeshCom %-4.4s%-1.1s\n...BMP280: %s / BME280: %s%s\n...BMP390: %s%s\n...BME680: %s%s\n...MCU811: %s%s\n...AHT20: %s%s\n...SHT21: %s%s\n...INA226: %s\n...LPS33: %s (RAK)\n", SOURCE_VERSION, SOURCE_VERSION_SUB,
-        (bBMPON?"on":"off"), (bBMEON?"on":"off"), cbme, (bBMP3ON?"on":"off"), cbmp3, (bBME680ON?"on":"off"), c680, (bMCU811ON?"on":"off"), c811, (bAHT20ON?"on":"off"), cAHT20, (bSHT21ON?"on":"off"), cSHT21, (bINA226ON?"on":"off"), (bLPS33?"on":"off"));
+        printfdeb("\n\nMeshCom %-4.4s%-1.1s\n...BMP280: %s / BME280: %s%s\n...BMP390: %s%s\n...BME680: %s%s\n...MCU811: %s%s\n...AHT20: %s%s\n...SHT21: %s%s\n...INA226: %s%s\n...LPS33: %s (RAK)\n", SOURCE_VERSION, SOURCE_VERSION_SUB,
+        (bBMPON?"on":"off"), (bBMEON?"on":"off"), cbme, (bBMP3ON?"on":"off"), cbmp3, (bBME680ON?"on":"off"), c680, (bMCU811ON?"on":"off"), c811, (bAHT20ON?"on":"off"), cAHT20, (bSHT21ON?"on":"off"), cSHT21, (bINA226ON?"on":"off"), cina, (bLPS33?"on":"off"));
 
         #if defined(ENABLE_LTR390)
         printfdeb("...LTR390: %s%s\n", (bUVON?"on":"off"), bUVON ? (ltr390_found ? " (found)" : " (error)") : "");
@@ -518,6 +525,13 @@ static void replyInfo(CmdCtx &ctx)
         }
         #endif
 
+        // GPIO-19-01: stored pins this boot had to drop
+        {
+            char pinLost[PIN_REPAIR_NOTE_MAX];
+            if(pinRepairText(pinLost, sizeof(pinLost)))
+                printfdeb("...PINS dropped, not possible on this board: %s\n", pinLost);
+        }
+
         #if defined(ESP32)
         // AU-03 (#1187): firmware auto update mode and channel.
         printfdeb("...AU: %s chan=%s\n", meshcom_settings.node_autoupd == 2 ? "auto" : "notify",
@@ -704,7 +718,7 @@ static void replyInfo(CmdCtx &ctx)
                     if(strncmp(meshcom_settings.node_gwsrv, GW_LAB_CODE, 2) == 0)
                         printfdeb("...GW server    : LB %s\n", meshcom_settings.node_gwlab);
                     else
-                        printfdeb("...GW server    : %s\n", meshcom_settings.node_gwsrv);
+                        printfdeb("...GW server    : %s%s\n", meshcom_settings.node_gwsrv, gwKnown(meshcom_settings.node_gwsrv) ? "" : " (unknown to this firmware, OE is used)");
                 }
 
                 if(bGATEWAY || bWEBSERVER)

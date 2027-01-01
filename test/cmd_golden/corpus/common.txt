@@ -252,6 +252,8 @@ volt on
 --analog atten 3
 [node_analog_pin=7 bAnalogCheck=1] --info
 --onewire gpio 7
+--onewire gpio 19
+--onewire gpio 26
 --onewire gpio 47
 --onewire on
 [node_owgpio=7] --onewire on

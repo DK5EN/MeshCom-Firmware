@@ -94,6 +94,10 @@ definitions for HELTEC_V3
 // Funktionsentfernung, keine Bereinigung.
 #define OneWire_GPIO -1
 
+// GPIO 19/20 are free header pins: the USB socket goes to the CP2102 (links R3, R29 not fitted), no native USB.
+// Lifts the ESP32-S3 USB ban of src/pin_policy.h for this board.
+#define PIN_USB_GPIO_FREE 1
+
 #define GPS_RX_PIN 47
 #define GPS_TX_PIN 48
 

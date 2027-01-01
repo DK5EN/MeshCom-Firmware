@@ -24,6 +24,7 @@
 
 #include "WisBlock-API.h"
 #include <alt_qnh.h> // altMigrateLegacyZero() (ALT-QNH wave 6)
+#include "pin_repair_note.h"
 #include "pin_board.h"	  // pinRepairLoaded() with the board context
 #include "settings_store_nrf52.h" // settingsStoreLoad()/settingsStoreSave()/writeFileAtomic(), the keyed store (W3/C1 cutover)
 #include "ble_settings_v1.h"	  // s_ble_settings_v1, bleSettingsFromV1()/bleSettingsToV1() -- the frozen legacy blob layout
@@ -405,6 +406,14 @@ static void sanitize_log(const char *field, const char *oldv, const char *newv)
 	mlog('W', "flash.fix why=string field=%s old=%s new=%s", field, oldv, newv);
 }
 
+// A stored pin that cannot work here: replaced, logged, and named in --info until the next start.
+static void drop_pin(int &pin, int repl, const char *field, const char *label, const char *why)
+{
+	sanitize_log(field, why, repl ? "99" : "0");
+	pinRepairNote(label, pin);
+	pin = repl;
+}
+
 // SENS-05: values the keyed store's decode() replaced (allowed-value set, e.g. node_dht 15 -> 11).
 // Set by init_flash() before the call so the correction is logged and written back like any other.
 static unsigned s_store_substituted = 0;
@@ -427,29 +436,17 @@ void sanitize_loaded_settings(void)
 
 	// A stored crystal or reset pin hangs the node before the console is up.
 	if(meshcom_settings.node_button_pin != 0 && mcPinReservedNrf52840(meshcom_settings.node_button_pin))
-	{
-		sanitize_log("node_button_pin", "reserved", "0");
-		meshcom_settings.node_button_pin = 0;
-	}
+		drop_pin(meshcom_settings.node_button_pin, 0, "node_button_pin", "button", "reserved");
 	if(mcPinReservedNrf52840(meshcom_settings.node_analog_pin))
-	{
-		sanitize_log("node_analog_pin", "reserved", "99");
-		meshcom_settings.node_analog_pin = 99;
-	}
+		drop_pin(meshcom_settings.node_analog_pin, 99, "node_analog_pin", "analog", "reserved");
 	if(meshcom_settings.node_owgpio != 0 && mcPinReservedNrf52840(meshcom_settings.node_owgpio))
-	{
-		sanitize_log("node_owgpio", "reserved", "0");
-		meshcom_settings.node_owgpio = 0;
-	}
+		drop_pin(meshcom_settings.node_owgpio, 0, "node_owgpio", "onewire", "reserved");
 	#if !defined(NATIVE_BUILD)   // the repair rule is host-tested in test_pin_policy
 	// OW-PIN-01: a pin of the radio, or one the chip does not have, becomes 0 = the pin of the board, as on ESP32
 	{
 		const int bd = pinBoardDefault(PIN_FN_ONEWIRE);
 		if(pinRepairLoaded(pinBoardContext(PIN_FN_ONEWIRE), meshcom_settings.node_owgpio, bd < 0 ? 0 : bd) != meshcom_settings.node_owgpio)
-		{
-			sanitize_log("node_owgpio", "radio pin or invalid", "0");
-			meshcom_settings.node_owgpio = 0;
-		}
+			drop_pin(meshcom_settings.node_owgpio, 0, "node_owgpio", "onewire", "radio pin or invalid");
 	}
 	#endif
 

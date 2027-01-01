@@ -81,6 +81,9 @@ GwNet gwSelectNet(uint8_t mode, const uint8_t ownIp[4]);
 // Compares 2 chars. nullptr, empty or unknown -> row 0 (OE).
 const GwServer *gwFind(const char *code);
 
+// false: gwFind() falls back to OE for this stored code (written by a newer firmware or an import). Empty is OE, "LB" the lab server.
+bool gwKnown(const char *code);
+
 // Resolves code on net. ownNtp (node_ownntp) is used only when strlen >= 7:
 // an IPv4 literal replaces the NTP ip (ntp_host = nullptr); otherwise, with
 // hasResolver, ntp_host = ownNtp; otherwise ownntp_ignored = true and the

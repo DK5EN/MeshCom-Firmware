@@ -799,6 +799,10 @@ as heltec
 as heltec
 ### --onewire gpio 7
 as heltec
+### --onewire gpio 19
+as heltec
+### --onewire gpio 26
+as heltec
 ### --onewire gpio 47
 as heltec
 ### --onewire on

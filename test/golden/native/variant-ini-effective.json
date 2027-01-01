@@ -5404,6 +5404,43 @@
   ],
   "test_framework": "unity"
  },
+ "env:native_ina226_detect": {
+  "build_flags": [
+   "-std=gnu++17",
+   "-D NATIVE_BUILD=1",
+   "-D UNIT_TEST=1",
+   "-D ENABLE_INA226",
+   "-I test/test_ina226_detect",
+   "-I test/support/sensor_stubs",
+   "-I test/support",
+   "-I src",
+   "-Wall",
+   "-Wextra",
+   "-g",
+   "-fsanitize=address,undefined",
+   "-fno-omit-frame-pointer"
+  ],
+  "build_src_filter": [
+   "-<*>",
+   "+<ina226_functions.cpp>",
+   "+<i2c_scanner.cpp>"
+  ],
+  "build_type": "debug",
+  "extra_scripts": [
+   "pre:tools/mc_build_defines.py",
+   "pre:tools/nimble_patch.py",
+   "pre:tools/w5100s_patch.py",
+   "pre:tools/arduino_esp32_patch.py",
+   "pre:tools/lwip_wrap.py",
+   "post:tools/ensure_safeboot.py"
+  ],
+  "platform": "native",
+  "test_build_src": "True",
+  "test_filter": [
+   "test_ina226_detect"
+  ],
+  "test_framework": "unity"
+ },
  "env:native_ip_change_notify": {
   "build_flags": [
    "-std=gnu++17",

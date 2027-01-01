@@ -2,6 +2,8 @@
 #include "web_page_common.h"
 #include "../phone_gw_core.h"   // HAS_PHONE_GW
 #include "ble_policy.h"
+#include "pin_board.h"        // pinBoardDefault()
+#include "pin_repair_note.h"
 #include "gps_functions.h"   // nodeAltNow()
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
@@ -467,8 +469,16 @@ void sub_page_info()
         char dht[24];
         snprintf(dht, sizeof(dht), "DHT%i", meshcom_settings.node_dht_type);
         infoOnOff("1-Wire (DS18B20, DHT11, DHT22)", bONEWIRE, bONEWIRE ? dht : NULL);
+        // GPIO-19-01: a red sensor without a reason
+        if(bONEWIRE && meshcom_settings.node_owgpio <= 0 && pinBoardDefault(PIN_FN_ONEWIRE) < 0)
+            web_client.print("1-Wire: no pin set<br>");
     }
     #endif
+    {
+        char pinLost[PIN_REPAIR_NOTE_MAX];   // GPIO-19-01: all pin settings, also on boards without 1-Wire
+        if(pinRepairText(pinLost, sizeof(pinLost)))
+            web_client.printf("Pins dropped, not possible on this board: %s<br>", pinLost);
+    }
     infoOnOff("Swap indoor/outdoor temp", meshcom_settings.node_temp_swap != 0);   // TEMP-SWAP-01
     web_client.printf("Temp Offset: indoor %.1f, outdoor %.1f<br>", meshcom_settings.node_tempi_off, meshcom_settings.node_tempo_off);
     #if defined(ANALOG_PIN)

@@ -1050,6 +1050,8 @@ static void nrfPublishServerLink(const char *srv_path)
   // for IT/DL and only falls back to a literal for the else-case).
   mlog('I', "gw.server server=%.2s host=%s net=%s",
                  meshcom_settings.node_gwsrv, s_node_hostip.c_str(), srv_path);
+  if(!gwKnown(meshcom_settings.node_gwsrv))   // GW-REFUSE-01
+    mlog('W', "gw.server why=unknown_code server=OE text=\"%.2s\"", meshcom_settings.node_gwsrv);
   gwLinkSetDest(srv_path, sn);   // sn = dotted-quad of udp_dest_addr, same host as the line above
 }
 
