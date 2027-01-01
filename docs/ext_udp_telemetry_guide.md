@@ -20,11 +20,8 @@ sensor data** to any monitor/dashboard.
 - The node and the computer running the client application are on **the
   same WiFi/LAN**.
 - UDP port `1799` is not blocked by a firewall between the two.
-- The node has **no real sensor hardware installed** (BME280/BMP3xx/AHT20/
-  SHT21) — if it does, the node deliberately ignores the external values to
-  avoid disturbing the real sensor hardware. A BME680, CCS811,
-  DS18B20 or DHT does not trigger this check: its readings and the external
-  values overwrite each other.
+- A value that a detected sensor of the node measures itself is refused; the others are taken
+  (see [`ext_udp_telemetry.md`, section 3](ext_udp_telemetry.md#3-limitations-please-note-in-client-implementations)).
 
 ---
 
@@ -96,17 +93,20 @@ as strings (`"temp":"23.3"`) — ArduinoJson on the node side does not
 automatically convert strings to numbers; a string value would silently
 become `0.0`.
 
-### Quick test with a plain script (PowerShell)
+### Ready-made scripts
 
-```powershell
-$client = New-Object System.Net.Sockets.UdpClient
-$json = '{"type":"tele","temp":23.3,"hum":60,"press":1018.5}'
-$bytes = [System.Text.Encoding]::ASCII.GetBytes($json)
-$client.Send($bytes, $bytes.Length, "<node-IP>", 1799) | Out-Null
-$client.Close()
+Both take the values as parameters, check them and build the datagram. A decimal comma works too; in PowerShell put it in quotes (`"23,3"`).
+
+- `tools/extudp_send.py`: Python 3.9 or newer, one file, no packages to install
+- `tools/extudp_send.ps1`: Windows PowerShell 5.1 or PowerShell 7
+
+```
+python3 extudp_send.py --host 192.168.1.50 --temp 23.3 --hum 60 --press 1018.5
+.\extudp_send.ps1 -NodeHost 192.168.1.50 -Temp 23.3 -Hum 60 -Press 1018.5
 ```
 
-Replace `<node-IP>` with the node's actual IP address.
+`--dry-run` / `-DryRun` shows the datagram without sending it. For tests the Python script repeats
+the datagram: `--repeat 5 --interval 120` (at least 60 s, each one makes the node transmit).
 
 ### Example in C#
 
@@ -140,7 +140,7 @@ If instead this message appears in the log, see
 [`ext_udp_telemetry.md`, section 4](ext_udp_telemetry.md#4-error-cases-log-messages-on-the-node)
 for the exact cause:
 
-- `ext.fail what=tele why=real_sensor`
+- `ext.fail what=tele why=real_sensor text="temp,hum"` (the named values were refused, the others were taken)
 - `ext.fail what=tele why=no_field`
 
 ---
@@ -155,7 +155,7 @@ for the exact cause:
    immediately sends a position beacon with the new values.
 4. The values stay set permanently (not just once) and flow into every
    subsequent beacon until overwritten or the node restarts.
-5. Does not work while a BME280, BMP280, BMP390, AHT20 or SHT21 is switched on and detected on the node.
+5. A value that a detected sensor of the node measures itself is refused; all other values are taken.
 
 ---
 

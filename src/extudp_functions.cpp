@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include "ext_queue_core.h"
+#include "sens_valid.h"       // F21: own sensor reads (tele injection)
 #include "long_text_send.h"   // MC5-FORMAT-01: sendLongText(), LT_SEND_MAX
 
 #include <extudp_functions.h>
@@ -404,6 +405,21 @@ void startExternUDP()
 
 
 
+// Quantities (SENSQ_* bits) an own detected sensor delivers: the read stamps of sens_valid.h, written only after a good
+// read, so a switched-on but missing sensor blocks nothing, and one that stopped answering frees its values.
+// The SHTC3 stamps no TOUT (nrf52 getTEMP()), so its found flag decides.
+static uint16_t ownSensorMask()
+{
+  const uint32_t now = (uint32_t)millis();
+  uint16_t mask = 0;
+  for(unsigned q = 0; q < SENSQ_N; q++)
+    if(sensStampFresh(sensStamps()[q], now))
+      mask |= SENS_BIT(q);
+  if(shtc3_found)
+    mask |= SENS_BIT(SENSQ_TOUT) | SENS_BIT(SENSQ_HUM);
+  return mask;
+}
+
 // {"type":"tele","temp":23.3,"hum":60,"press":1018.5,"temp2":..,"qnh":..,"gasres":..,"co2":..}
 // Writes externally supplied values directly into the node's own sensor
 // variables (meshcom_settings.node_temp/node_hum/...) so the next position
@@ -413,58 +429,63 @@ void startExternUDP()
 // in the message are applied. See docs/ext_udp_telemetry.md for details.
 static void handleExternTelemetry(JsonDocument &inputJson)
 {
-  // Never touch a node that has real, physically detected sensor hardware -
-  // that hardware's own read loop owns these variables and must keep
-  // working exactly as before.
-  if(bmx_found || bmp3_found || aht20_found || sht21_found)
-  {
-    mlog('W', "ext.fail what=tele why=real_sensor");
-    return;
-  }
-
+  // Value by value: what an own sensor measures belongs to its read loop and is refused, the rest is accepted.
+  const uint16_t own = ownSensorMask();
+  char refused[48] = {0};
   bool bAny = false;
+  auto take = [&](const char *name, SensQ q, uint16_t bits = 0) -> bool   // bits: more quantities that block it
+  {
+    if(inputJson[name].isNull())
+      return false;
+    if(own & (bits | SENS_BIT(q)))
+    {
+      const size_t n = strlen(refused);
+      snprintf(refused + n, sizeof(refused) - n, "%s%s", n ? "," : "", name);
+      return false;
+    }
+    *sensExternal() |= SENS_BIT(q);   // no failing own sensor wipes it
+    bAny = true;
+    return true;
+  };
 
-  if(!inputJson["temp"].isNull())
+  if(take("temp", SENSQ_TEMP))
   {
     meshcom_settings.node_temp = inputJson["temp"].as<float>();
     node_temp_ok = inputJson["temp"].is<float>();   // concept B.8: a numeric injected value is a reading (0.0 included)
-    bAny = true;
   }
-  if(!inputJson["hum"].isNull())
+  if(take("hum", SENSQ_HUM))
   {
     meshcom_settings.node_hum = inputJson["hum"].as<float>();
-    bAny = true;
   }
-  if(!inputJson["press"].isNull())
+  if(take("press", SENSQ_PRES))
   {
     meshcom_settings.node_press = inputJson["press"].as<float>();
-    bAny = true;
   }
-  if(!inputJson["temp2"].isNull())
+  if(take("temp2", SENSQ_TOUT))
   {
     meshcom_settings.node_temp2 = inputJson["temp2"].as<float>();
     node_temp2_ok = inputJson["temp2"].is<float>();   // concept B.8: numeric only
-    bAny = true;
   }
-  if(!inputJson["qnh"].isNull())
+  if(take("qnh", SENSQ_QNH, SENS_BIT(SENSQ_PRES)))
   {
     meshcom_settings.node_press_asl = inputJson["qnh"].as<float>();
-    bAny = true;
   }
-  if(!inputJson["gasres"].isNull())
+  if(take("gasres", SENSQ_GAS))
   {
     meshcom_settings.node_gas_res = inputJson["gasres"].as<float>();
-    bAny = true;
   }
-  if(!inputJson["co2"].isNull())
+  if(take("co2", SENSQ_CO2))
   {
     meshcom_settings.node_co2 = inputJson["co2"].as<float>();
-    bAny = true;
   }
+
+  if(refused[0])
+    mlog('W', "ext.fail what=tele why=real_sensor text=\"%s\"", refused);
 
   if(!bAny)
   {
-    mlog('W', "ext.fail what=tele why=no_field");
+    if(!refused[0])
+      mlog('W', "ext.fail what=tele why=no_field");
     return;
   }
 

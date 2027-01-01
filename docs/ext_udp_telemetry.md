@@ -2,8 +2,8 @@
 
 Extends the existing JSON UDP interface (port `1799`, `src/extudp_functions.cpp`)
 with a new incoming message type `"tele"`, which lets an external client
-supply sensor values for a node that has **no physical sensor hardware of
-its own**. The values are written directly into the node's
+supply sensor values the node has **no physical sensor of its own** for
+(see §3). The values are written directly into the node's
 sensor variables (`meshcom_settings.node_temp`, `node_hum`, `node_press`, ...)
 and therefore flow automatically into the next position beacon — exactly like
 a node with real sensor hardware (e.g. `/T=23.9/H=34.3/Q=1013.6` in the APRS
@@ -83,19 +83,20 @@ remain unchanged (no value in the JSON = no change to that variable).
 
 ## 3. Limitations (please note in client implementations)
 
-- **Protects real sensor hardware.** If the node detects physically installed
-  sensor hardware (`bmx_found`/`bmp3_found`/`aht20_found`/`sht21_found` —
-  BME280/BMP3xx/AHT20/SHT21), the external message is **completely ignored**
-  and logged (`ext.fail what=tele why=real_sensor`).
-  This prevents an injection from colliding with the values of real, onboard
-  sensor hardware — on a node with no sensor hardware at all (the intended
-  use case for this extension), this guard does not trigger. A BME680, CCS811,
-  DS18B20 or DHT does not trigger this check: its readings and the external
-  values overwrite each other.
+- **Protects real sensor hardware, value by value.** A value that one of the node's own
+  detected sensors measures is refused; every other value of the same datagram is accepted.
+  Refused names are logged in one line (`ext.fail what=tele why=real_sensor text="temp,hum"`).
+  If nothing is accepted, no position beacon is sent.
+  - "Measures" means: the own sensor delivered a good reading of that quantity within the last
+    3 minutes. A sensor that is switched on but missing blocks nothing. The SHTC3 (RAK4631) is the
+    exception: once detected it always blocks `temp2` and `hum`.
+  - `qnh` is also refused when an own sensor measures pressure (the node derives QNH from it).
+  - Right after the start, before a sensor's first reading, its values are still accepted; the
+    sensor overwrites them with its first reading.
 - **No acknowledgement for `tele`.** A `tele` datagram is "fire and forget" —
   there is no response on port 1799. Success or rejection is only visible in
   the node's serial log (`ext.tele temp=23.3 hum=60.0 …` resp.
-  `ext.fail what=tele why=real_sensor` / `ext.fail what=tele why=no_field`).
+  `ext.fail what=tele why=real_sensor text="…"` / `ext.fail what=tele why=no_field`).
   A `msg` datagram, in contrast, is answered since `v4.40a.12.05`: one
   `msgid` datagram on acceptance, then `ack` datagrams with the delivery
   status 0..4 (EXTUDP-STATUS-01, see §7 and
@@ -113,10 +114,10 @@ remain unchanged (no value in the JSON = no change to that variable).
 
 ## 4. Error cases (log messages on the node)
 
-| Log message                          | Cause                                                             |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `ext.fail what=tele why=real_sensor` | Node detected real sensor hardware — external values are rejected |
-| `ext.fail what=tele why=no_field`    | None of the known fields were present in the JSON                 |
+| Log message                                      | Cause                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| `ext.fail what=tele why=real_sensor text="temp"` | Own sensors measure the named values; the other values are still applied |
+| `ext.fail what=tele why=no_field`                | None of the known fields were present in the JSON                        |
 
 ---
 

@@ -28,6 +28,7 @@
 #include <extudp_functions.h>
 #include <udp_frame.h>   // N2: externAckMirror()
 #include "repo_file.h"
+#include <sens_valid.h>   // F21: an own sensor's good read is a stamp
 #include <nrf52/WisBlock-API.h>   // Shim aus test/test_getextern/stubs (Obermenge von test/support)
 
 // ---- Stubs fuer die Link-Abhaengigkeiten von aprs_functions.cpp -----------
@@ -50,6 +51,7 @@ bool bmx_found = false;
 bool bmp3_found = false;
 bool aht20_found = false;
 bool sht21_found = false;
+bool shtc3_found = false;
 bool node_temp_ok = false;    // concept B.8 presence flags (loop_functions.cpp)
 bool node_temp2_ok = false;
 
@@ -150,7 +152,8 @@ void setUp(void)
     g_have_own_tx = false;
     g_own_tx = 0;
     mc_test_set_millis(1000000UL);   // well past boot: the 60 s gate is open
-    bmx_found = bmp3_found = aht20_found = sht21_found = false;
+    bmx_found = bmp3_found = aht20_found = sht21_found = shtc3_found = false;
+    sensStampsClear();
     node_temp_ok = node_temp2_ok = false;
     meshcom_settings = s_meshcom_settings{};
     Serial.clear();
@@ -271,13 +274,80 @@ static void test_sendposition_einmal_pro_tele_datagramm(void)
     TEST_ASSERT_FALSE(posinfo_shot);
 }
 
+static bool serialContains(const char *needle);
+
+// F21: value by value. A value an own sensor delivers is refused, every other one is accepted.
+static void ownRead(SensQ q) { sensStamp(q, (uint32_t)millis()); }
+
+#define TELE_ALL R"({"type":"tele","temp":23.3,"hum":60,"press":1018.5,"temp2":5.5,"qnh":1020.1,"gasres":123.4,"co2":456})"
+
 static void test_echte_sensorhardware_ueberspringt_extern_telemetrie(void)
 {
     bmx_found = true;
+    ownRead(SENSQ_TEMP);
     callGetExtern(R"({"type":"tele","temp":99.0})");
 
     TEST_ASSERT_EQUAL_INT(0, g_sendPosition_calls);
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_temp);
+    TEST_ASSERT_FALSE(node_temp_ok);
+    TEST_ASSERT_TRUE(serialContains("ext.fail what=tele why=real_sensor text=\"temp\""));
+}
+
+static void test_f21_bme680_refused_by_value_rest_accepted(void)
+{
+    ownRead(SENSQ_TEMP);
+    ownRead(SENSQ_HUM);
+    ownRead(SENSQ_PRES);
+    ownRead(SENSQ_GAS);
+    callGetExtern(TELE_ALL);
+
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_temp);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_hum);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_press);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_press_asl);   // QNH is reduced from that pressure
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_gas_res);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 5.5f, meshcom_settings.node_temp2);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 456.0f, meshcom_settings.node_co2);
+    TEST_ASSERT_EQUAL_INT(1, g_sendPosition_calls);
+    TEST_ASSERT_TRUE(serialContains("ext.fail what=tele why=real_sensor text=\"temp,hum,press,qnh,gasres\""));
+    TEST_ASSERT_TRUE(serialContains(" ext.tele "));
+    TEST_ASSERT_EQUAL_HEX16(SENS_BIT(SENSQ_TOUT) | SENS_BIT(SENSQ_CO2), *sensExternal());   // only the accepted ones
+}
+
+static void test_f21_bmp280_has_no_humidity_and_mcu811_co2(void)
+{
+    ownRead(SENSQ_TEMP);
+    ownRead(SENSQ_PRES);
+    ownRead(SENSQ_CO2);
+    callGetExtern(TELE_ALL);
+
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, meshcom_settings.node_hum);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_co2);
+    TEST_ASSERT_TRUE(serialContains("text=\"temp,press,qnh,co2\""));
+}
+
+// The SHTC3 read (nrf52 getTEMP()) writes temp2 and hum and stamps no TOUT: the found flag decides.
+static void test_f21_shtc3_found_blocks_temp2_and_hum(void)
+{
+    shtc3_found = true;
+    callGetExtern(TELE_ALL);
+
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_temp2);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_hum);
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 23.3f, meshcom_settings.node_temp);
+    TEST_ASSERT_TRUE(serialContains("text=\"hum,temp2\""));
+}
+
+// Nothing was ever read (a configured but missing sensor, or an old read): nothing is blocked.
+static void test_f21_missing_or_stale_sensor_does_not_block(void)
+{
+    ownRead(SENSQ_TEMP);
+    mc_test_advance_millis(SENS_VALID_MS + 1);
+    callGetExtern(TELE_ALL);
+
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 23.3f, meshcom_settings.node_temp);
+    TEST_ASSERT_FALSE(serialContains(" ext.fail "));
+    TEST_ASSERT_EQUAL_INT(1, g_sendPosition_calls);
 }
 
 // --------------------------------------------------------- Routing-Grenzen
@@ -789,6 +859,10 @@ int main(int argc, char **argv)
     RUN_TEST(test_tele_partiell_aktualisiert_nur_vorhandene_felder);
     RUN_TEST(test_sendposition_einmal_pro_tele_datagramm);
     RUN_TEST(test_echte_sensorhardware_ueberspringt_extern_telemetrie);
+    RUN_TEST(test_f21_bme680_refused_by_value_rest_accepted);
+    RUN_TEST(test_f21_bmp280_has_no_humidity_and_mcu811_co2);
+    RUN_TEST(test_f21_shtc3_found_blocks_temp2_and_hum);
+    RUN_TEST(test_f21_missing_or_stale_sensor_does_not_block);
 
     RUN_TEST(test_unbekannter_type_mit_dst_und_msg_wird_trotzdem_gesendet);
     RUN_TEST(test_fehlendes_type_feld_mit_dst_und_msg_wird_trotzdem_gesendet);
