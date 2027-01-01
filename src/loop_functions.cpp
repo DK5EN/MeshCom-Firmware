@@ -5216,13 +5216,13 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
 
     String strDestinationCall = "*";
     
-    if(strMsg.length() < 1 || strMsg.length() > 160)
+    if(strMsg.length() < 1 || strMsg.length() > MSG_TEXT_TOTAL_MAX)
     {
         mlog('W', "msg.send_fail why=bad_len len=%u", strMsg.length());
-        if(strMsg.length() > 160)
+        if(strMsg.length() > MSG_TEXT_TOTAL_MAX)
         {
-            mlog('W', "msg.send_fail why=too_long len=%d max=160", (int)strMsg.length());
-            textTooLongNotice(160, "*");
+            mlog('W', "msg.send_fail why=too_long len=%d max=%d", (int)strMsg.length(), MSG_TEXT_TOTAL_MAX);
+            textTooLongNotice(MSG_TEXT_TOTAL_MAX, "*");
         }
         return BP_SEND_INVALID;
     }
@@ -5394,8 +5394,8 @@ int sendMessage(char *msg_text, int len, const char *src_override, unsigned int 
         {
             int iBase = 6 + (int)strlen(aprsmsg.msg_source_path) + 1 + (int)strlen(aprsmsg.msg_destination_path) + 1;
             int iMax = (UDP_TX_BUF_SIZE - 10) - (int)uReserve - iBase;
-            if(iMax > 160)
-                iMax = 160;
+            if(iMax > MSG_TEXT_TOTAL_MAX)
+                iMax = MSG_TEXT_TOTAL_MAX;
             mlog('W', "msg.send_fail why=too_long hops=%d frame=%d reserve=%d max=%d",
                  iHops, iBase + (int)strlen(aprsmsg.msg_payload), (int)uReserve, UDP_TX_BUF_SIZE - 10);
             textTooLongNotice(iMax, bp_origin_dst);

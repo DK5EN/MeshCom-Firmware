@@ -172,7 +172,7 @@ class FakeNode:
                 self.command(tr, text.decode())
             else:
                 # the firmware prepends one colon: `:{9}x` becomes `::{9}x`;
-                # sendMessage() drops a `{dst}text` over 160 characters
+                # sendMessage() drops a `{dst}text` over 161 characters
                 if len(text) - 1 <= bs.TEXT_MAX_CHARS:
                     self.texts.append(b":" + text)
                     if self.broadcast_frame is not None:

@@ -157,7 +157,7 @@ OP_SAVE = 0xF0
 FORBIDDEN_OPS = frozenset({0x50, 0x55, 0x70, 0x80, 0x90})
 
 BLE_JSON_PAYLOAD_MAX = 244  # configuration_global.h:570
-TEXT_MAX_CHARS = 160  # sendMessage(): `{dst}text` longer than this is dropped
+TEXT_MAX_CHARS = 161  # sendMessage(): `{dst}text` longer than this is dropped
 OVERSIZE_CHARS = 170  # payload characters of the deliberately oversized 0xA0
 FLOOD_MAX = 200
 DRAIN_PER_FRAME = 0.4  # seconds; the command ring drains one frame per 300 ms

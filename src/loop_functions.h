@@ -7,6 +7,7 @@
 #include <debugconf.h>
 #include <aprs_functions.h>
 #include "pos_text_budget.h"   // PosTextFit (PositionToAPRS out parameter)
+#include "msg_limits.h"        // MSG_TEXT_TOTAL_MAX (sendMessage())
 
 #ifdef ESP32
     #include <esp32/esp32_flash.h>

@@ -73,7 +73,7 @@ static inline size_t ltEscapeLen(const char *s, size_t len, size_t pos)
     return pos + n > len ? len - pos : n;
 }
 
-// Bytes sendMessage() makes of s[0..len) (what it checks against its 160). No escape: len.
+// Bytes sendMessage() makes of s[0..len) (what it checks against MSG_TEXT_TOTAL_MAX). No escape: len.
 static inline size_t ltDecodedLen(const char *s, size_t len)
 {
     size_t out = 0;
@@ -283,7 +283,7 @@ static inline unsigned ltGroupKey(unsigned counter, unsigned part)
 // limit, reserve = hops * MC_HOP_PATH_RESERVE (+4 for a DM's "{NNN"), path = [via ","] dest. ltPartBudget() is that
 // sum solved for the payload, so a part within it is never refused for its length.
 #define LT_SEND_PARTS 5    // at most this many parts per long text (ring slots, air time)
-#define LT_WIRE_MAX   160  // sendMessage(): whole string incl. {DEST}
+#define LT_WIRE_MAX   160  // whole string incl. {DEST}; sendMessage() itself takes MSG_TEXT_TOTAL_MAX
 #define LT_RAW_MAX    199  // sendMessage(): bytes it reads before the %-decode (msg_text_check)
 
 struct LtBudgetIn

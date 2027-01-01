@@ -6,7 +6,8 @@
 #include <stdint.h>
 #include "mc5_radio.h"   // MC5_ENABLED
 
-// Most bytes of text sendLongText() takes (the {DEST} counts). Without MC5_ENABLED it is just sendMessage(): 160.
+// Most bytes of text sendLongText() takes (the {DEST} counts). Without MC5_ENABLED it is just sendMessage(),
+// which checks the whole string against MSG_TEXT_TOTAL_MAX itself.
 #if MC5_ENABLED
 #define LT_SEND_MAX 700
 #else

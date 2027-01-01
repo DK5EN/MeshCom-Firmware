@@ -18,6 +18,7 @@
 #include <Arduino.h>
 #include <aprs_functions.h>
 #include <maxhop.h>
+#include "../../src/msg_limits.h"
 #include <nrf52/WisBlock-API.h>
 
 #include "repo_file.h"
@@ -261,22 +262,50 @@ static void test_source_pins(void)
 }
 
 // WIRE-02 sender half: aprsFrameFits(msg, reserve) keeps room for the path growth of every hop.
-// 6 + (9 + 1) + (9 + 1) + 160 = 186 before the trailer: reserve 59 still fits (245), 60 does not.
+// 6 + (9 + 1) + (9 + 1) + 161 = 187 before the trailer: reserve 58 still fits (245), 59 does not.
 static void test_fits_with_hop_reserve_boundary(void)
 {
     struct aprsMessage m;
-    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(160, 'x'));
-    TEST_ASSERT_EQUAL_UINT32(186, unclampedPre(m));
+    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(MSG_TEXT_TOTAL_MAX, 'x'));
+    TEST_ASSERT_EQUAL_UINT32(187, unclampedPre(m));
     TEST_ASSERT_TRUE(aprsFrameFits(m));       // reserve 0 == wave 1a behaviour
     TEST_ASSERT_TRUE(aprsFrameFits(m, 0));
-    TEST_ASSERT_TRUE(aprsFrameFits(m, 59));
-    TEST_ASSERT_FALSE(aprsFrameFits(m, 60));
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 58));
+    TEST_ASSERT_FALSE(aprsFrameFits(m, 59));
     TEST_ASSERT_TRUE(aprsFrameFits(m, 4 * MC_HOP_PATH_RESERVE));
     TEST_ASSERT_FALSE(aprsFrameFits(m, 6 * MC_HOP_PATH_RESERVE));
     // a frame that does not fit without reserve never fits with one
-    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(160 + 60, 'x'));
+    fillMsg(m, "DL0ABC-12", "DK5EN-123", std::string(MSG_TEXT_TOTAL_MAX + 60, 'x'));
     TEST_ASSERT_FALSE(aprsFrameFits(m));
     TEST_ASSERT_FALSE(aprsFrameFits(m, 1));
+}
+
+// F13: extudp takes 150 bytes of text and a 9 character destination; "{DEST}" + text must pass sendMessage().
+static void test_f13_full_extudp_text_to_9_char_dest_fits(void)
+{
+    const std::string dst = "DB0ABC-99", text(150, 'x');
+    const std::string wire = "{" + dst + "}" + text;
+    TEST_ASSERT_EQUAL_UINT32(161, wire.size());
+    TEST_ASSERT_LESS_OR_EQUAL_UINT32_MESSAGE(MSG_TEXT_TOTAL_MAX, wire.size(), "F13: sendMessage() refuses it as too_long");
+
+    // The DM on the air: 9 character source, the brace part in the path, "{NNN" appended, reserve as sendMessage()
+    // computes it (hops * MC_HOP_PATH_RESERVE + 4, checked before the suffix): 6 hops, the --maxhop maximum, fit.
+    struct aprsMessage m;
+    fillMsg(m, "DL0ABC-12", dst.c_str(), text);
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 6 * MC_HOP_PATH_RESERVE + 4));
+    fillMsg(m, "DL0ABC-12", dst.c_str(), text + "{999");
+    TEST_ASSERT_EQUAL_UINT32(180, unclampedPre(m));
+    uint8_t buf[UDP_TX_BUF_SIZE];
+    memset(buf, 0, sizeof(buf));
+    const uint16_t n = encodeAPRS(buf, m);
+    struct aprsMessage d;
+    initAPRS(d, ':');
+    decodeAPRS(buf, n, d);
+    TEST_ASSERT_EQUAL_STRING(m.msg_payload, d.msg_payload);
+
+    // without {DEST} the whole limit is payload, path "*": 6 + 10 + 2 + 161 = 179
+    fillMsg(m, "DL0ABC-12", "*", std::string(MSG_TEXT_TOTAL_MAX, 'x'));
+    TEST_ASSERT_TRUE(aprsFrameFits(m, 6 * MC_HOP_PATH_RESERVE));
 }
 
 // sendMessage() is not built natively: pin the order and the visible failure branch in the source.
@@ -285,13 +314,13 @@ static void test_send_budget_source_pins(void)
     std::string src = repo_slurp("src/loop_functions.cpp");
     size_t sm = src.find("int sendMessage(char *msg_text");
     TEST_ASSERT_TRUE_MESSAGE(sm != std::string::npos, "sendMessage not found");
-    size_t gate = src.find("strMsg.length() > 160", sm);
-    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos, "160 gate not found");
+    size_t gate = src.find("strMsg.length() > MSG_TEXT_TOTAL_MAX", sm);
+    TEST_ASSERT_TRUE_MESSAGE(gate != std::string::npos, "length gate not found");
     size_t gret = src.find("return BP_SEND_INVALID;", gate);
-    TEST_ASSERT_TRUE_MESSAGE(gret != std::string::npos, "160 gate: no return");
+    TEST_ASSERT_TRUE_MESSAGE(gret != std::string::npos, "length gate: no return");
     std::string gb = src.substr(gate, gret - gate);
-    TEST_ASSERT_TRUE_MESSAGE(gb.find("msg.send_fail why=too_long") != std::string::npos, "160 gate: no log line");
-    TEST_ASSERT_TRUE_MESSAGE(gb.find("textTooLongNotice(") != std::string::npos, "160 gate: no phone notice");
+    TEST_ASSERT_TRUE_MESSAGE(gb.find("msg.send_fail why=too_long") != std::string::npos, "length gate: no log line");
+    TEST_ASSERT_TRUE_MESSAGE(gb.find("textTooLongNotice(") != std::string::npos, "length gate: no phone notice");
 
     size_t fits = src.find("aprsFrameFits(aprsmsg, ", sm);
     TEST_ASSERT_TRUE_MESSAGE(fits != std::string::npos, "sendMessage: no aprsFrameFits(aprsmsg, reserve)");
@@ -323,6 +352,7 @@ int main(int, char **)
     RUN_TEST(test_fits_counts_filtered_payload);
     RUN_TEST(test_source_pins);
     RUN_TEST(test_fits_with_hop_reserve_boundary);
+    RUN_TEST(test_f13_full_extudp_text_to_9_char_dest_fits);
     RUN_TEST(test_send_budget_source_pins);
     return UNITY_END();
 }

@@ -767,3 +767,5 @@ src/udp_frame.cpp	wording	gw.pkt dir=down why=mailbox msg=%08X	new line, no old 
 src/esp32/radio_osc.cpp	word	radio.osc what=select mode=%s mv=%d by=%s why=%s rc=%d	radioOscWhyWord(): literals of words.tsv, env:native_radio_osc tests them
 src/esp32/radio_osc.cpp	word	radio.osc_fail what=select mode=%s mv=%d by=%s why=%s rc=%d	radioOscWhyWord(): literals of words.tsv, env:native_radio_osc tests them
 src/onebutton_functions.cpp	wording	sys.sleep why=button board=heltec_stick_v3	F6: new line, this board had no sleep on a long press
+src/loop_functions.cpp	wording	msg.send_fail why=too_long len=%d max=%d	F13: the limit is MSG_TEXT_TOTAL_MAX (161), the old line said 160
+src/loop_functions.cpp	row	L0874	F13: same line, the limit is a value now
