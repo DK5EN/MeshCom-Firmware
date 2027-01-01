@@ -135,7 +135,7 @@ def test_value_rows_show_only_with_a_delivering_sensor() -> None:
     Gas and eCO2 read 0.0. Each value row is printed only when a sensor that delivers it is on."""
     body = _body()
     for label, cond in (("Temperature (I2C)", "if (wxTemp)"), ("Tout (1-Wire)", "if (bONEWIRE)"),
-                        ("Humidity", "if (wxHum)"), ("Gas", "if (bBME680ON)"), ("eCO2", "if (bMCU811ON)")):
+                        ("Humidity", "if (wxHum)"), ("Gas", "if (bBME680ON || sensExtAir(SENSQ_GAS, meshcom_settings.node_gas_res))"), ("eCO2", "if (bMCU811ON || sensExtAir(SENSQ_CO2, meshcom_settings.node_co2))")):
         row = body.index(f"<tr><td>{label}</td>")
         assert body.rindex(cond, 0, row) > body.rindex(";", 0, body.rindex(cond, 0, row)) - 200, label
         assert row - body.rindex(cond, 0, row) < 120, f"{label} row is not directly under {cond}"

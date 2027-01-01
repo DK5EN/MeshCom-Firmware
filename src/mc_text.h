@@ -29,7 +29,7 @@
  * angehaengtes Rufzeichen waere ein FALSCHES Rufzeichen auf der Leitung,
  * waehrend ein nicht angehaengtes nur ein fehlender Hop ist.
  */
-static inline bool mcAppend(char *dst, size_t dstsz, const char *src)
+inline bool mcAppend(char *dst, size_t dstsz, const char *src)
 {
     if (dst == 0 || src == 0 || dstsz == 0)
         return false;

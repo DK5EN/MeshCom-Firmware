@@ -58,7 +58,7 @@ static inline bool ackTextIsCall(const char *call)
            pingTargetIsCallShape(call);
 }
 
-static inline AckText ackTextParse(const char *payload)
+inline AckText ackTextParse(const char *payload)
 {
     const AckText none = { ACK_TEXT_NONE, 0, 0 };
     if (payload == 0)

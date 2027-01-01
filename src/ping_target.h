@@ -30,7 +30,7 @@ inline bool pingTargetClass(char cls, char c)
     }
 }
 
-inline bool pingTargetShape(const char *s, const PingTargetItem *it, int n)
+inline __attribute__((noinline)) bool pingTargetShape(const char *s, const PingTargetItem *it, int n)
 {
     if (n == 0)
         return *s == 0;

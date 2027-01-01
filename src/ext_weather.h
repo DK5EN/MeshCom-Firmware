@@ -18,10 +18,11 @@ enum ExtWx : uint8_t
     EXTWX_N
 };
 
+#define EXTWX_SHARED inline __attribute__((noinline))   // one copy for all callers (RAK4631 flash)
 #define EXTWX_VALID_MS 7200000u   // a value expires 2 h after it was last received
 
 // name = the "tele" field and the --values keyword
-static inline const char *extWxName(ExtWx f)
+EXTWX_SHARED const char *extWxName(ExtWx f)
 {
     static const char *const names[EXTWX_N] = {"wind", "gust", "wdir", "rain1h", "rain24h"};
     return names[f];
@@ -45,7 +46,7 @@ static inline void extWxClear(ExtWx f) { extWxSlots()[f].set = false; }
 static inline void extWxClearAll(void) { memset(extWxSlots(), 0, sizeof(ExtWxSlot) * EXTWX_N); }
 
 // false = out of range or NaN, the old value stays. 0 is a reading.
-static inline bool extWxSet(ExtWx f, float value, uint32_t now_ms)
+EXTWX_SHARED bool extWxSet(ExtWx f, float value, uint32_t now_ms)
 {
     static const uint16_t max[EXTWX_N] = {400, 400, 360, 500, 2000};
     if (!(value >= 0.0f && value <= (float)max[f]))
@@ -55,7 +56,7 @@ static inline bool extWxSet(ExtWx f, float value, uint32_t now_ms)
 }
 
 // Wrap safe (unsigned difference). An expired slot is cleared, so a millis() wrap cannot bring it back.
-static inline bool extWxGet(ExtWx f, uint32_t now_ms, float *value)
+EXTWX_SHARED bool extWxGet(ExtWx f, uint32_t now_ms, float *value)
 {
     ExtWxSlot &s = extWxSlots()[f];
     if (s.set && (uint32_t)(now_ms - s.at) > EXTWX_VALID_MS)
@@ -67,7 +68,7 @@ static inline bool extWxGet(ExtWx f, uint32_t now_ms, float *value)
 }
 
 // Telemetry value text for a keyword: false (buf "") for another keyword or without a value.
-static inline bool extWxText(const char *name, uint32_t now_ms, char *buf, size_t n)
+EXTWX_SHARED bool extWxText(const char *name, uint32_t now_ms, char *buf, size_t n)
 {
     buf[0] = 0;
     for (int i = 0; i < EXTWX_N; i++)

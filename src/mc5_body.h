@@ -8,7 +8,7 @@
 
 #include "mc5_frames.h"
 
-static inline bool mc5StationOk(const Mc5Station &s)
+inline bool mc5StationOk(const Mc5Station &s)
 {
     size_t n = 0;
     while (n < sizeof s.call && s.call[n])

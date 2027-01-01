@@ -137,7 +137,7 @@ static inline bool posValPresent(char letter, float v)
 
 // "/X=value" of the clamped value; "" and 0 when !posValPresent (NaN, 0 for the >0 letters), for an unknown letter,
 // 'D' (see posValTagDigital) or when the tag does not fit cap (never cut).
-static inline int posValTag(char *out, size_t cap, char letter, float v, bool tswap)
+inline int posValTag(char *out, size_t cap, char letter, float v, bool tswap)
 {
     if(out == NULL || cap == 0)
         return 0;
@@ -278,7 +278,7 @@ static inline bool posValsParse(const char *list, char *letters, size_t cap, cha
 
 // letters -> "press,hum"; "-" -> "none"; "" -> "off". Unknown letters are skipped. Returns the length written. When the
 // whole list would not fit cap, out is "" and 0 is returned (never a cut list); POS_VALS_KW_MAX always suffices.
-static inline size_t posValsToKw(const char *letters, char *out, size_t cap)
+inline size_t posValsToKw(const char *letters, char *out, size_t cap)
 {
     if(out == NULL || cap == 0)
         return 0;

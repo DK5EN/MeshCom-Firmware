@@ -28858,7 +28858,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -29088,7 +29088,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -29320,7 +29320,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -29550,7 +29550,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -29782,7 +29782,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -30012,7 +30012,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
+  out| --values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)

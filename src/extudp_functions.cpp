@@ -421,6 +421,15 @@ static uint16_t ownSensorMask()
   return mask;
 }
 
+// plain decimal number as text: "23.5", "-4"
+static bool extUdpIsNumber(const char *t)
+{
+  if(*t == '-')
+    t++;
+  const size_t n = strspn(t, "0123456789.");
+  return n > 0 && n < 12 && t[n] == 0 && t[0] != '.' && strchr(t, '.') == strrchr(t, '.');
+}
+
 // {"type":"tele","temp":23.3,"hum":60,"press":1018.5,"temp2":..,"qnh":..,"gasres":..,"co2":..,
 //  "wind":..,"gust":..,"wdir":..,"rain1h":..,"rain24h":..}
 // Writes externally supplied values directly into the node's own sensor
@@ -457,14 +466,8 @@ static void handleExternTelemetry(JsonDocument &inputJson)
     float x = NAN;
     if(j.is<float>())
       x = j.as<float>();
-    else if(j.is<const char *>())
-    {
-      const char *text = j.as<const char *>();
-      char *end = NULL;
-      x = strtof(text, &end);
-      if(end == text || *end != 0)
-        x = NAN;
-    }
+    else if(j.is<const char *>() && extUdpIsNumber(j.as<const char *>()))
+      x = j.as<float>();
     if(!(x == 0.0f || (x >= lo && x <= hi)))
     {
       note(bad, sizeof(bad), name);
@@ -525,11 +528,11 @@ static void handleExternTelemetry(JsonDocument &inputJson)
                   meshcom_settings.node_gas_res, meshcom_settings.node_co2);
   if(bWx)
   {
-    char v[EXTWX_N][8];
+    float v[EXTWX_N];   // -1 = no value
     for(int i = 0; i < EXTWX_N; i++)
-      if(!extWxText(extWxName((ExtWx)i), now, v[i], sizeof(v[i])))
-        strcpy(v[i], "-");
-    mlog('I', "ext.tele wind=%s gust=%s wdir=%s rain1h=%s rain24h=%s",
+      if(!extWxGet((ExtWx)i, now, &v[i]))
+        v[i] = -1.0f;
+    mlog('I', "ext.tele wind=%.1f gust=%.1f wdir=%.1f rain1h=%.1f rain24h=%.1f",
                   v[EXTWX_WIND], v[EXTWX_GUST], v[EXTWX_WDIR], v[EXTWX_RAIN1H], v[EXTWX_RAIN24H]);
   }
   if(!bAny)

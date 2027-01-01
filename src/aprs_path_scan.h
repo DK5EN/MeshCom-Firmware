@@ -37,7 +37,7 @@ struct AprsPathField
 
 // Scan one path field of buf[0..rsize) from start. rsize is the frame length (decodeAPRS caps it at
 // MAX_APRS_FRAME_SIZE); start may be >= rsize, then the field is empty.
-static inline AprsPathField aprsPathScan(const uint8_t *buf, uint16_t start, uint16_t rsize, uint8_t term)
+inline AprsPathField aprsPathScan(const uint8_t *buf, uint16_t start, uint16_t rsize, uint8_t term)
 {
     AprsPathField f;
     f.start = start;

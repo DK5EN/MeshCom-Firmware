@@ -3398,6 +3398,7 @@
    "test_aprs_wx_format",
    "test_aprs_is_format",
    "test_aprs_wx_fields",
+   "test_ext_weather",
    "test_alt_qnh",
    "test_alt_store_pins"
   ],
@@ -4125,13 +4126,9 @@
    "-Wall",
    "-Wextra"
   ],
+  "custom_test_src_depends": "\ntest/test_command_setters/test_wifi_creds.o src/commands/cmd_network.cpp",
   "extra_scripts": [
-   "pre:tools/mc_build_defines.py",
-   "pre:tools/nimble_patch.py",
-   "pre:tools/w5100s_patch.py",
-   "pre:tools/arduino_esp32_patch.py",
-   "pre:tools/lwip_wrap.py",
-   "post:tools/ensure_safeboot.py"
+   "post:tools/test_src_depends.py"
   ],
   "platform": "native",
   "test_build_src": "False",

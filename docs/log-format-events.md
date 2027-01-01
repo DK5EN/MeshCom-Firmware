@@ -657,7 +657,7 @@ Telemetry values were received from an external program.
 - Level: D
 - Core: no
 - Switch: none, always written
-- Values: `temp` float, `hum` float, `press` float, `temp2` float, `qnh` float, `gasres` float, `co2` float, `wind` word, `gust` word, `wdir` word, `rain1h` word, `rain24h` word, `beacon` word, `text` text
+- Values: `temp` float, `hum` float, `press` float, `temp2` float, `qnh` float, `gasres` float, `co2` float, `wind` float, `gust` float, `wdir` float, `rain1h` float, `rain24h` float, `beacon` word, `text` text
 
 ```text
 ~1 3812.407 48 D ext.tele beacon=deferred

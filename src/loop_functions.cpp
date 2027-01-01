@@ -7147,93 +7147,47 @@ static bool telemetryBuildFrame(int ID, bool dryRun, char *msg_text, size_t msg_
 
                     strValue.trim();
 
-                    if(strValue == "press")
+                    // no reading: the slot stays empty (0 = QNH unknown, no altitude)
+                    auto put = [&](bool ok, double v, int decimals)
                     {
-                        if(meshcom_settings.node_press > 0.0f)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_press);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        if(!ok)
+                            return;
+                        snprintf(cv, sizeof(cv), "%.*f", decimals, v);
+                        strTelemetry.concat(cv);
+                    };
+
+                    if(strValue == "press")
+                        put(meshcom_settings.node_press > 0.0f, meshcom_settings.node_press, 1);
                     else
                     if(strValue == "hum")
-                    {
-                        if(meshcom_settings.node_hum > 0.0f)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_hum);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(meshcom_settings.node_hum > 0.0f, meshcom_settings.node_hum, 1);
                     else
                     if(strValue == "temp")
-                    {
-                        if(node_temp_ok)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(node_temp_ok, meshcom_settings.node_temp, 1);
                     else
                     if(strValue == "onewire")
-                    {
-                        if(node_temp2_ok)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp2);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(node_temp2_ok, meshcom_settings.node_temp2, 1);
                     else
                     if(strValue == "gasres")
-                    {
-                        if(meshcom_settings.node_gas_res > 0.0f)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_gas_res);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(meshcom_settings.node_gas_res > 0.0f, meshcom_settings.node_gas_res, 1);
                     else
                     if(strValue == "co2")
-                    {
-                        if(meshcom_settings.node_co2 > 0.0f)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_co2);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(meshcom_settings.node_co2 > 0.0f, meshcom_settings.node_co2, 1);
                     else
                     if(strValue == "batt")
-                    {
-                        snprintf(cv, sizeof(cv), "%.2f", global_batt/1000.);
-                        strTelemetry.concat(cv);
-                    }
+                        put(true, global_batt/1000., 2);
                     else
                     if(strValue == "proz")
-                    {
-                        snprintf(cv, sizeof(cv), "%i", global_proz);
-                        strTelemetry.concat(cv);
-                    }
+                        put(true, global_proz, 0);
                     else
                     if(strValue == "vbus")
-                    {
-                        snprintf(cv, sizeof(cv), "%.2f", meshcom_settings.node_vbus);
-                        strTelemetry.concat(cv);
-                    }
+                        put(true, meshcom_settings.node_vbus, 2);
                     else
                     if(strValue == "vcurrent")
-                    {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_vcurrent);
-                        strTelemetry.concat(cv);
-                    }
+                        put(true, meshcom_settings.node_vcurrent, 1);
                     else
                     if(strValue == "qnh")
-                    {
-                        // 0 = QNH unknown (no altitude): empty slot, like the other missing values
-                        if(meshcom_settings.node_press_asl > 0.0f)
-                        {
-                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_press_asl);
-                            strTelemetry.concat(cv);
-                        }
-                    }
+                        put(meshcom_settings.node_press_asl > 0.0f, meshcom_settings.node_press_asl, 1);
 #if defined(ENABLE_LTR390) || defined(ENABLE_WIND)
                     // WX-01 (upstream #999): window means; empty slot without a value
                     else

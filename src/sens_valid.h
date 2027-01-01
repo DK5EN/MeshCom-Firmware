@@ -39,6 +39,9 @@ enum SensQ : uint8_t
 #define SENS_READ_INTERVAL_MS 60000u                        // the slowest regular read interval
 #define SENS_VALID_MS (3u * SENS_READ_INTERVAL_MS)          // a good read is current for three of them
 
+// One copy for all callers (RAK4631 flash), still header-only.
+#define SENS_SHARED inline __attribute__((noinline))
+
 // One stamp per quantity; 0 = never stamped. The function-local static is shared by every translation unit.
 inline uint32_t *sensStamps(void)
 {
@@ -62,20 +65,20 @@ inline uint16_t *sensExternal(void)
 }
 
 // A gas / CO2 value from outside goes into the beacon although the node's sensor is switched off; 0 = no value.
-static inline bool sensExtAir(SensQ q, float value)
+SENS_SHARED bool sensExtAir(SensQ q, float value)
 {
     return (*sensExternal() & SENS_BIT(q)) && value > 0.0f;
 }
 
 // Call after a GOOD read was copied into the settings. A real 0 ms is stored as 1 (0 means never).
-static inline void sensStamp(SensQ q, uint32_t now_ms)
+SENS_SHARED void sensStamp(SensQ q, uint32_t now_ms)
 {
     sensStamps()[q] = now_ms ? now_ms : 1u;
     *sensDropped() &= (uint16_t)~SENS_BIT(q);
     *sensExternal() &= (uint16_t)~SENS_BIT(q);
 }
 
-static inline void sensStampsClear(void)
+SENS_SHARED void sensStampsClear(void)
 {
     memset(sensStamps(), 0, sizeof(uint32_t) * SENSQ_N);
     *sensDropped() = 0;
@@ -93,7 +96,7 @@ static inline bool sensStampFresh(uint32_t stamp, uint32_t now_ms)
 // bad read: `if (sensMayWrite(q, good, now)) { value = ...; }`, and stamp after a good write. Intended consequence for a
 // single failing sensor: its last good value stays (and keeps its node_temp_ok) until the stamp is older than the limit;
 // then the fallback is written as before. An external value (sensExternal) gives way to a good read only. One missed read no longer sends a 0. Two healthy sensors: the last writer wins.
-static inline bool sensMayWrite(SensQ q, bool good, uint32_t now_ms)
+SENS_SHARED bool sensMayWrite(SensQ q, bool good, uint32_t now_ms)
 {
     return good || (!(*sensExternal() & SENS_BIT(q)) && !sensStampFresh(sensStamps()[q], now_ms));
 }

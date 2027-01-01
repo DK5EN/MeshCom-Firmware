@@ -345,7 +345,7 @@ static inline bool pnFrameIsOwnPn(const uint8_t *frame, uint16_t len,
 // and echo handling as an own PN (copy 1 + 3 repeats on the 40 s ladder), but
 // NO binary-ACK / :ack stop: only the RM layer stops it, on a verified reply,
 // via findAndStopRingSlot(original msg_id).
-static inline bool pnFrameIsOwnRm1Cmd(const uint8_t *frame, uint16_t len,
+inline bool pnFrameIsOwnRm1Cmd(const uint8_t *frame, uint16_t len,
                                       uint32_t gw_id, const char *own_call)
 {
     return pnFrameIsRm1Cmd(frame, len) &&

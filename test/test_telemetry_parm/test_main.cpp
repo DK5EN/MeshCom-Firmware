@@ -648,9 +648,9 @@ void test_empty_slots_and_external_values(void)
     const size_t fn = src.find("static bool telemetryBuildFrame(int ID, bool dryRun");
     TEST_ASSERT_TRUE(fn != std::string::npos);
     const std::string body = src.substr(fn, src.find("\nvoid ", fn + 10) - fn);
-    const char *const guards[] = {"if(node_temp_ok)", "if(node_temp2_ok)", "if(meshcom_settings.node_press > 0.0f)",
-                                  "if(meshcom_settings.node_hum > 0.0f)", "if(meshcom_settings.node_gas_res > 0.0f)",
-                                  "if(meshcom_settings.node_co2 > 0.0f)", "if(own || extWxText(strValue.c_str()",
+    const char *const guards[] = {"put(node_temp_ok, ", "put(node_temp2_ok, ", "put(meshcom_settings.node_press > 0.0f, ",
+                                  "put(meshcom_settings.node_hum > 0.0f, ", "put(meshcom_settings.node_gas_res > 0.0f, ",
+                                  "put(meshcom_settings.node_co2 > 0.0f, ", "if(own || extWxText(strValue.c_str()",
                                   "own = wxTelemetryValue(strValue.c_str()"};
     for (const char *g : guards)
         TEST_ASSERT_TRUE_MESSAGE(body.find(g) != std::string::npos, g);

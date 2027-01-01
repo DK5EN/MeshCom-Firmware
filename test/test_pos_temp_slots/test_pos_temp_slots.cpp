@@ -220,13 +220,8 @@ static void test_pin_nrf52_shtc3_and_lps22_set_flags(void)
 static void test_pin_extudp_injection_sets_flags(void)
 {
     const std::string b = fnBody(repo_slurp("src/extudp_functions.cpp"), "static void handleExternTelemetry(");
-    const size_t t = b.find("node_temp = inputJson[\"temp\"]");
-    const size_t t2 = b.find("node_temp2 = inputJson[\"temp2\"]");
-    TEST_ASSERT_TRUE(t != std::string::npos && t2 != std::string::npos);
-    const size_t f1 = b.find("node_temp_ok = inputJson[\"temp\"].is<float>();", t);
-    const size_t f2 = b.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();", t2);
-    TEST_ASSERT_TRUE_MESSAGE(f1 != std::string::npos && f1 - t < 100, "injected temp does not set node_temp_ok");
-    TEST_ASSERT_TRUE_MESSAGE(f2 != std::string::npos && f2 - t2 < 100, "injected temp2 does not set node_temp2_ok");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("&meshcom_settings.node_temp))\n    node_temp_ok = true;") != std::string::npos, "injected temp does not set node_temp_ok");
+    TEST_ASSERT_TRUE_MESSAGE(b.find("&meshcom_settings.node_temp2))\n    node_temp2_ok = true;") != std::string::npos, "injected temp2 does not set node_temp2_ok");
 }
 
 static void test_pin_other_writers_set_flag(void)
@@ -253,9 +248,6 @@ static void test_pin_failed_reads_never_flag_a_reading(void)
     // property: a failed read clears the flag unless another sensor's good reading of the quantity is still fresh
     TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)   // failed read\n        sensDropStale(SENS_BIT(SENSQ_TEMP) | SENS_BIT(SENSQ_HUM), now);") != std::string::npos);
     TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)   // failed read\n        sensDropStale(SENS_BIT(SENSQ_TOUT) | SENS_BIT(SENSQ_HUM), now);") != std::string::npos);
-    const std::string x = repo_slurp("src/extudp_functions.cpp");
-    TEST_ASSERT_TRUE(x.find("node_temp_ok = inputJson[\"temp\"].is<float>();") != std::string::npos);
-    TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);
 }
 
 // TEMP-DISP-01: the displays (OLED, T114 WX page, web WX page, --wx) show "--" instead of a stale value.

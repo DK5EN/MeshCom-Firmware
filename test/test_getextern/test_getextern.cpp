@@ -314,7 +314,7 @@ static void test_ext_wind_rain_stored_without_beacon(void)
     TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN24H, 12.0f));
     TEST_ASSERT_EQUAL_INT(0, g_sendPosition_calls);
     TEST_ASSERT_FALSE(posinfo_shot);
-    TEST_ASSERT_TRUE(serialContains("ext.tele wind=0.0 gust=21.5 wdir=270 rain1h=1.5 rain24h=12.0"));
+    TEST_ASSERT_TRUE(serialContains("ext.tele wind=0.0 gust=21.5 wdir=270.0 rain1h=1.5 rain24h=12.0"));
     TEST_ASSERT_FALSE(serialContains("why=no_field"));
     TEST_ASSERT_FALSE(serialContains(" temp="));
 }
@@ -341,7 +341,7 @@ static void test_ext_null_clears_absent_keeps(void)
     float v;
     TEST_ASSERT_FALSE(extWxGet(EXTWX_WIND, (uint32_t)millis(), &v));
     TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN1H, 2.0f));
-    TEST_ASSERT_TRUE(serialContains("ext.tele wind=- gust=- wdir=- rain1h=2.0 rain24h=-"));
+    TEST_ASSERT_TRUE(serialContains("ext.tele wind=-1.0 gust=-1.0 wdir=-1.0 rain1h=2.0 rain24h=-1.0"));
     TEST_ASSERT_FALSE(serialContains("why=no_field"));
 }
 

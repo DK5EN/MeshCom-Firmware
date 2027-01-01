@@ -206,7 +206,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         printhelp("--setio a0-b7 in/out\tMCP IO pin mode\n--setio clear\tclear MCP IO config\n--setout a0-b7 on/off\tMCP output\n");
         delay(100);
 
-        printhelp("\n== Telemetry ==\n--parm tm1,..,tm5\tvalue names (unused: blank)\n--unit tm1,..,tm5\tunits (unused: blank)\n--format 1,1,1,1,1\tdecimals (unused: 0)\n--eqns 0,1,0,...\tequations, 15 values\n--values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex\n--ptime 5..120\ttelemetry interval min\n--posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours\n--uvtag on/off         UV index /S= in the position frame (LTR390; default off)\n");
+        printhelp("\n== Telemetry ==\n--parm tm1,..,tm5\tvalue names (unused: blank)\n--unit tm1,..,tm5\tunits (unused: blank)\n--format 1,1,1,1,1\tdecimals (unused: 0)\n--eqns 0,1,0,...\tequations, 15 values\n--values press,hum,temp,onewire,co2  value sources, also wind,gust,wdir,rain1h,rain24h\n--ptime 5..120\ttelemetry interval min\n--posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours\n--uvtag on/off         UV index /S= in the position frame (LTR390; default off)\n");
         delay(100);
 
         printhelp("\n== Display ==\n--display on/off\tdisplay\n--nomsgall on/off\thide '*' messages\n--contrast 1-255\tOLED contrast\n--msgwake on/off\tmessage wakes an off display\n");
