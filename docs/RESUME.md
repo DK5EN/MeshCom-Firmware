@@ -67,7 +67,7 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 - **The fork keeps the English manuals** (operator decision, 2027-01-01). Do not take over that deletion at a sync. The wiki links to our copies, so
   changes to the German manuals have to be translated here.
 - **No open upstream PR** (107 merged). #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
-  common questions, English chapters in `docs/handbook/`. Findings and open firmware points F1 to F21: `docs/doc-audit-20261231.md`.
+  common questions, English chapters in `docs/handbook/`. Findings and open firmware points F1 to F21 (all confirmed 2027-01-01, none fixed): `docs/doc-audit-20261231.md`.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
 - **New from Kurt:** `--rotate` for the T-Beam Supreme (#1458, not seen on a device) and an Internet address for the PA
   server (#1459, closes GW-PA-01). The Internet side uses the HAMNET addresses; that they answer from a line without HAMNET
