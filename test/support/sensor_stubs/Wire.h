@@ -11,6 +11,8 @@
 inline bool mc_test_i2c_ack[128] = {};   // false = the address NACKs (no device, or the device failed)
 inline bool mc_test_ltr_ready = true;    // LTR390 MAIN_STATUS data-ready bit
 inline uint32_t mc_test_ltr_raw = 0;     // LTR390 20-bit UVS counts
+inline uint8_t mc_test_i2c_id[128] = {};  // chip id register 0xD0 (BMx280 / BME680) per address
+inline int mc_test_i2c_writes[128] = {};  // data bytes written per address (a register pointer alone is no write)
 
 inline uint8_t mc_test_i2c_reg(uint8_t addr, uint8_t reg)
 {
@@ -26,7 +28,7 @@ inline uint8_t mc_test_i2c_reg(uint8_t addr, uint8_t reg)
         default: return 0;
         }
     }
-    return 0;
+    return reg == 0xD0 ? mc_test_i2c_id[addr] : 0;
 }
 
 class TwoWire
@@ -43,6 +45,8 @@ public:
     {
         if (nwr_ == 0)
             reg_ = b;
+        else if (addr_ < 128)
+            mc_test_i2c_writes[addr_]++;
         nwr_++;
         return 1;
     }

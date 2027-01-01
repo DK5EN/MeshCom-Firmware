@@ -13,6 +13,9 @@ inline bool mc_test_bmx_has_value = true;   // hasValue() reports a finished con
 inline float mc_test_bmx_temp = 0.0f;
 inline float mc_test_bmx_press_pa = 0.0f;
 inline float mc_test_bmx_hum = 0.0f;
+// true: begin() reads the chip id (register 0xD0) over the bus and rejects anything but BMP280 (0x58) / BME280
+// (0x60) before any write, as BMx280MI::begin() does; present / is_bme above are then ignored.
+inline bool mc_test_bmx_by_id = false;
 
 class BMx280MI
 {
@@ -22,12 +25,20 @@ public:
     enum Bmx280_osrs_t_t { OSRS_T_x16 = 0b101 };
 
     virtual ~BMx280MI() {}
-    bool begin() { return beginInterface() && mc_test_bmx_present; }
-    void resetToDefaults() {}
+    bool begin()
+    {
+        if (!beginInterface())
+            return false;
+        if (!mc_test_bmx_by_id)
+            return mc_test_bmx_present;
+        id_ = readRegister(0xD0);
+        return id_ == 0x58 || id_ == 0x60;
+    }
+    void resetToDefaults() { writeRegister(0xE0, 0xB6); }
     void writeOversamplingPressure(Bmx280_osrs_p_t) {}
     void writeOversamplingTemperature(Bmx280_osrs_t_t) {}
     void writeOversamplingHumidity(Bmx280_osrs_h_t) {}
-    bool isBME280() { return mc_test_bmx_is_bme; }
+    bool isBME280() { return mc_test_bmx_by_id ? id_ == 0x60 : mc_test_bmx_is_bme; }
     bool measure()
     {
         writeRegister(0xF4, 0x25);
@@ -43,6 +54,7 @@ public:
     float getHumidity() { return mc_test_bmx_hum; }
 
 private:
+    uint8_t id_ = 0;
     virtual bool beginInterface() = 0;
     virtual uint8_t readRegister(uint8_t reg) = 0;
     virtual uint32_t readRegisterBurst(uint8_t reg, uint8_t length) = 0;

@@ -171,6 +171,7 @@ void setupBMX280(bool bNewStart)
 
 
 	bmx280.address_ = bmx_i2c_address;	//initialize the BMx280Wire classes private member address_ to the i2c address provided
+	const uint8_t firstAddress = bmx_i2c_address;
 
 
 	bmx_found = false;
@@ -187,10 +188,19 @@ void setupBMX280(bool bNewStart)
 
 	//begin() checks the Interface, reads the sensor ID (to differentiate between BMP280 and BME280)
 	//and reads compensation parameters.
+	//Both commands drive both chip types and modules use either address, so try the other one too (0x76 <-> 0x77).
+	//begin() writes nothing before the chip id matched, a BME680 or BMP390 sitting there stays untouched.
 	if (!bmx280.begin())
 	{
-		mlog('E', "wx.fail chip=bmx280 why=init");
-		return;
+		bmx_i2c_address = firstAddress ^ 1;
+		bmx280.address_ = bmx_i2c_address;
+
+		if (!bmx280.begin())
+		{
+			mlog('E', "wx.fail chip=bmx280 why=init i2c=%02X", firstAddress);
+			mlog('E', "wx.fail chip=bmx280 why=init i2c=%02X", bmx_i2c_address);
+			return;
+		}
 	}
 
 	//reset sensor to default parameters.
