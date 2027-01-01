@@ -16,7 +16,7 @@ Vertiefung zum Abschnitt [Position und Track-Modus](../BENUTZERHANDBUCH.md#posit
 
 `--pos` zeigt den Zustand, zum Beispiel `SAT: 7 - fix - HDOP 1.4`: Zahl der Satelliten, Empfang (`fix` oder `nofix`, also noch keine brauchbare Position) und Genauigkeit (HDOP, kleiner ist besser).
 
-- Eine Position gilt erst mit mindestens 6 Satelliten und HDOP unter 6. RAK4631 und Faketec verlangen mindestens 5 Satelliten und HDOP unter 3. Der T-Deck Pro hat diese Grenzen nicht und nimmt jeden gültigen Fix. Diese drei zeigen HDOP mal 100, 140 heißt also 1,4.
+- Eine Position gilt erst mit mindestens 6 Satelliten und HDOP unter 6. RAK4631 und Faketec verlangen mindestens 5 Satelliten und HDOP unter 3. Diese beiden und die GPS-Seite des T-Deck Pro zeigen HDOP mal 100, 140 heißt also 1,4.
 - Den ersten Empfang im Freien abwarten, das kann einige Minuten dauern.
 - Ohne GPS-Empfänger: `--gps off` und die Position mit `--setlat`, `--setlon` und `--setalt` eintragen. EoRa-S3, Wireless Paper und T5 E-Paper haben kein GPS in der Firmware.
 - Zur Fehlersuche `--gpsdebug on`, danach wieder `--gpsdebug off`.

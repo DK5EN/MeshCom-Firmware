@@ -590,7 +590,7 @@ Some protocol values are fixed in release versions and cannot be changed, for ex
 | WiFi without IP address | 2.4 GHz, name and password, WPA2, see [WiFi](#wifi-and-web-interface-esp32) |
 | Web interface not reachable | `--webserver on`, WiFi credentials, restart, IP address with `--wifiset` |
 | Gateway not in the dashboard | `--gateway on`, server and `--setnet`, UDP port 1990 in the firewall, `Server:` line in `--info`, see [gateway](#setting-up-a-gateway) |
-| GPS finds no position | `--pos` shows for example `SAT: 7 - fix - HDOP 1.4`; `nofix` means no usable position yet. It counts only with more than 5 satellites and HDOP below 6 (RAK4631 and Faketec: more than 4, below 3; there and on the T-Deck Pro HDOP is shown times 100, so 140 means 1.4). Wait several minutes under open sky |
+| GPS finds no position | `--pos` shows for example `SAT: 7 - fix - HDOP 1.4`; `nofix` means no usable position yet. It counts only with more than 5 satellites and HDOP below 6 (RAK4631 and Faketec: more than 4, below 3; there and on the GPS page of the T-Deck Pro HDOP is shown times 100, so 140 means 1.4). Wait several minutes under open sky |
 | App does not pair | connect inside the app, delete the old pairing, Bluetooth code, `--ble on`, only one app, see [Connecting the app](#connecting-the-app) |
 | Display dark or unreadable | `--display on`; on OLED `--contrast 1-255`; ghosting on the E290 usually means the [wrong file](handbook/08-devices-and-power-saving.md#e-paper-boards); characters the font lacks (such as Polish letters) are replaced |
 | Command is refused or has no effect | start with two hyphens `--` without a space between them and end with Enter; repeat commands dropped during transmission; `--help` lists the commands of the board |
