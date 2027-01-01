@@ -74,6 +74,8 @@ async function load(seedStorage) {
       if (seedStorage) for (const k of Object.keys(seedStorage)) window.localStorage.setItem(k, seedStorage[k]);
     },
   });
+  // the node serves the page script slowly right after an OTA: wait for it, not for a fixed time
+  for (let i = 0; i < 150 && typeof dom.window.loadPage !== 'function'; i++) await sleep(100);
   await sleep(500);
   return dom;
 }

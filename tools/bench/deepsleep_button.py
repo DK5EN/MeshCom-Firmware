@@ -105,6 +105,8 @@ def run_cycle(
     regression_delay_ms: int | None = None
     quiet_lines: list[str] = []
     for _, t_mono, line in s.records_since(idx):
+        if t_mono < t_go:
+            continue   # the tail of an --info reply has a "...BOOT RESET_REASON" line too
         if BOOT_SIGNATURE.search(line):
             if regression_line is None:
                 regression_line = line
@@ -267,13 +269,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise HarnessError(f"could not open session: {e}") from e
 
         if args.node and not args.no_identity_guard:
-            guard_idx = s.send("--info")
-            s.wait_for(r"\.\.\.Call:", 8.0, since=guard_idx)
-            info_text = "\n".join(l for _, _, l in s.records_since(guard_idx))
-            try:
-                require(info_text, args.node)
-            except IdentityError as e:
-                raise HarnessError(str(e)) from e
+            # Opening the port restarts the node: WiFi and clock need some seconds, and the reply is only complete
+            # with its HEAP line. Ask again until the guard is content or the time is up.
+            guard_end = time.monotonic() + 40.0
+            while True:
+                guard_idx = s.send("--info")
+                s.wait_for(r"\.\.\.HEAP", 8.0, since=guard_idx)
+                info_text = "\n".join(l for _, _, l in s.records_since(guard_idx))
+                try:
+                    require(info_text, args.node)
+                    break
+                except IdentityError as e:
+                    if time.monotonic() >= guard_end:
+                        raise HarnessError(str(e)) from e
+                    time.sleep(2.0)
 
         info_idx = s.send("--info")
         m = s.wait_for(r"BUTTON \(0\) (on|off)", 5.0, since=info_idx)

@@ -132,6 +132,10 @@ def is_out_datagram(dg: Datagram) -> bool:
 # ------------------------------------------------------- rejection vectors
 
 
+# Longest text the node takes over external UDP (src/long_text_send.h); 150 on builds without long texts.
+LT_SEND_MAX = 700
+
+
 def rejection_vectors() -> List[Tuple[str, bytes]]:
     """The six malformed inbound datagrams TM-43 requires the node to survive.
 
@@ -147,14 +151,15 @@ def rejection_vectors() -> List[Tuple[str, bytes]]:
     reported as "never seen" for a reason that has nothing to do with itself.
     """
     full = b'{"type":"msg","dst":"9999","msg":"truncated case"}'
-    filler = b"F" * (UDP_TX_BUF_SIZE - len(b'{"type":"msg","dst":"9999","msg":""}'))
-    max_dgram = b'{"type":"msg","dst":"9999","msg":"' + filler + b'"}'
+    filler = b"F" * (UDP_TX_BUF_SIZE - len(b'{"type":"msg","msg":""}'))
+    # No dst: a complete message of this size is valid since the long texts (MC5-FORMAT-01) and would go on the air.
+    max_dgram = b'{"type":"msg","msg":"' + filler + b'"}'
     return [
         ("broken_json", b'{"type":"msg","dst":"9999","msg":'),
         ("missing_dst", b'{"type":"msg","msg":"kein dst"}'),
         ("missing_msg", b'{"type":"msg","dst":"9999"}'),
         ("dst_too_long", b'{"type":"msg","dst":"1234567890","msg":"dst 10 chars"}'),
-        ("msg_too_long", b'{"type":"msg","dst":"9999","msg":"' + b"M" * 151 + b'"}'),
+        ("msg_too_long", b'{"type":"msg","dst":"9999","msg":"' + b"M" * (LT_SEND_MAX + 1) + b'"}'),
         ("truncated_mid_json", full[: len(full) // 2]),
         ("full_255_byte_datagram", max_dgram),
     ]

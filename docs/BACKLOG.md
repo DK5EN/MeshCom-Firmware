@@ -125,6 +125,8 @@ The single list of open work. A finished row is deleted. State 2027-01-01.
 | UPSTREAM-TDP-GPS | The German manual (GPS row in the troubleshooting table) and chapter 6 upstream say that the T-Deck Pro takes every valid fix and shows HDOP times 100 in `--pos`. Both are wrong; came in with #1467, corrected here on 2027-01-01.                                           | upstream `docs/BENUTZERHANDBUCH.md`, `docs/handbuch/06-position-gps-track.md` | Take both sentences into the collected upstream PR.                                                    |
 | P-0551           | Second long run on DK5EN-91 for the restart report: 9.5 h without a restart on 12.25, then updated to 12.26; the 24 h run from 2026-12-26 on continues it.                                                                                                                     | [RESUME](RESUME.md)                                                           | Evaluate the log.                                                                                      |
 | REG-NET-01       | Stage 3 of the regression finds bench nodes only by USB serial number. A node that is only on WiFi is reported as "not attached" and not tested.                                                                                                                               | `tools/bench/bench_suite.py`                                                  | Find nodes over the net console (2323) too; keep the identity guard first. Only the RAK4631 needs USB. |
+| APRSWX-NOW-01    | Web page, "Send weather report now": while weather reports are off, the node refuses ("aprswx is off" on the console only) and the page shows nothing. `web_nodefunctioncalls.cpp` checks `aprsWxRefuseNow()`, which does not know the switch.                                 |                                                                               |                                                                                                        |
+| WEBFLASH-ENV-01  | `tools/webflash.py` knows three boards only; for every other `--env` it expects a Heltec V3 and refuses. Workaround: `--expect-hw <name the node reports>`.                                                                                                                    |                                                                               |                                                                                                        |
 | LIVE-FU-03       | No build warns on undefined guard macros (`-Wundef`), and only some native suites run with UBSan.                                                                                                                                                                              | `platformio.ini`                                                              | Run a `-Wundef` census, then widen UBSan.                                                              |
 | LOG-LIVE-01      | The live readers of the new log format were proven with fed-in bytes, not on a node (not verified).                                                                                                                                                                            | `tools/meshlog_input.py` and its users                                        | One bench pass with the tools.                                                                         |
 | RX-SX127X-01     | It is not known whether the receive-timeout restart loses frames on SX127x (T-Beam). The SX1262 soak found no evidence either way.                                                                                                                                             | receive restart, `src/esp32/esp32_main.cpp`                                   | T-Beam with `--loradebug on`, joined with the sender's TX times, at least 24 h.                        |
@@ -189,8 +191,20 @@ Ethernet; T-Deck Pro and T5 keep the radio off on their WiFi screens.
 and panel; `--display on` and the button bring the last page back; with `--msgwake on` a message wakes it for 30 s, with `off`
 it stays dark; a long press with the display off goes to deep sleep.
 
-**D. Fixes F1 to F21 of the [documentation audit](doc-audit-20261231.md).** Tested on the host and built, none on a board yet.
+**D. Fixes F1 to F21 of the [documentation audit](doc-audit-20261231.md).** Tested on the host and built.
 Bench nodes only.
+
+**Passed on hardware, 2027-01-01** (images of `6ea9dccf7`; the rows below stay for what is not listed here):
+
+- F1: `--postime 600` with GPS on, with a fix (T-Beam) and on the RAK4631, also with GPS off; track on shows 1800, track off 600 again.
+  Not yet: a moving node, the track bit at a second node.
+- F3: T-Beam (answer after about 7 s) and RAK4631 (700 characters take about 42 s, it reads one character per loop round).
+- F17: T-Deck Plus: group and direct message, umlauts, quotes and backslash, restart with written and with waiting messages, delete and
+  restart. Not yet: full or pulled card, 10 messages / 5 minutes, more than 50 messages, 24 h.
+- F21: T-Beam and Heltec V3: CO2, wind and rain arrive; a wrong value is refused by name, the others count; wind, direction and rain are right in
+  the APRS weather line (preview). Not yet: on aprs.fi, the 2 h expiry, telemetry on the RAK4631.
+- F16: HDOP 1.2 on the T-Beam. Deep sleep by long press on the Heltec V3 (2 of 2).
+- APRS-IS weather of DK5EN-1 arrived on aprs.fi (own BME280 values).
 
 | Fix | Board                                                            | Do                                                                                          | Expect                                                                                                              |
 | --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

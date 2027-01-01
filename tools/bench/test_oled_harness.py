@@ -1,5 +1,7 @@
 """Unit tests for the pure parts of oled_harness.py -- no hardware, no serial port."""
 import sys
+import threading
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -67,3 +69,35 @@ def test_run5_three_frames_no_skip():
 
 def test_empty_burst():
     assert not oh.burst_has_skip([])
+
+class TestResendWhenDropped(unittest.TestCase):
+    """The ESP32 drops serial input while LoRa transmits and asks for it again."""
+
+    def _session(self, replies):
+        s = oh.OledSession.__new__(oh.OledSession)
+        s.lines, s._lock, s.sent = [], threading.RLock(), []
+
+        class Ser:
+            def write(self, data):
+                s.sent.append(data.decode().strip())
+                s.lines.append((0, 0.0, replies.pop(0)))
+
+            def flush(self):
+                pass
+
+        s.ser = Ser()
+        s._write_raw_log = lambda _t: None
+        return s
+
+    def test_a_dropped_command_is_sent_again(self) -> None:
+        drop = "...command dropped while LoRa was transmitting (12 byte(s)), please send it again"
+        s = self._session([drop, "[OLEDSTAT];hold;0"])
+        m = s.wait_for(r"\[OLEDSTAT\];(.*)", 1.0, since=s.send("--oledstat"))
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), "hold;0")
+        self.assertEqual(s.sent, ["--oledstat"] * 2)
+
+    def test_an_answered_command_is_sent_once(self) -> None:
+        s = self._session(["[OLEDSTAT];hold;0"])
+        self.assertIsNotNone(s.wait_for(r"\[OLEDSTAT\]", 1.0, since=s.send("--oledstat")))
+        self.assertEqual(s.sent, ["--oledstat"])

@@ -45,6 +45,9 @@ BURST_GAP_S = 0.12
 BURST_TRIES = 3
 
 
+CMD_DROPPED = r"command dropped while LoRa was transmitting"
+
+
 class OledSession(TDeckSession):
     def __init__(self, port: str, boot_timeout: float, ready_timeout: float) -> None:
         super().__init__(port=port, boot_timeout=boot_timeout, ready_timeout=ready_timeout,
@@ -52,6 +55,24 @@ class OledSession(TDeckSession):
         self.probe_cmd = "--oledstat"
         self.probe_pattern = r"\[OLEDSTAT\]"
         self.wake_cmd = None
+
+    def send(self, cmd: str) -> int:
+        self._last_cmd = cmd
+        return super().send(cmd)
+
+    def wait_for(self, pattern: str, timeout: float, since: Optional[int] = None) -> Optional["re.Match[str]"]:
+        """Like the base class, but repeats the last command when the node says it dropped it: the ESP32 throws
+        serial input away while LoRa transmits and asks to send it again."""
+        cmd = getattr(self, "_last_cmd", None)
+        if since is None or cmd is None:
+            return super().wait_for(pattern, timeout, since=since)
+        for _ in range(3):
+            m = super().wait_for(pattern + "|" + CMD_DROPPED, timeout, since=since)
+            if m is None or not re.search(CMD_DROPPED, m.string):
+                return m
+            time.sleep(0.5)
+            since = super().send(cmd)
+        return super().wait_for(pattern, timeout, since=since)
 
 
 def oledstat(s: OledSession) -> Optional[Dict[str, int]]:
@@ -320,7 +341,8 @@ def scenario_track(s: OledSession, args: argparse.Namespace) -> Dict[str, Any]:
 def scenario_timing(s: OledSession, args: argparse.Namespace) -> Dict[str, Any]:
     """Frame push cost and loop stalls over a window with one injected message
     per 5 s: [INSTR-FLUSH] avg/max (the OLED push) and [INSTR-LOOP] max."""
-    idx = s.send("--instreset"); s.wait_for(r"\[INSTR", 2.0, since=idx)
+    # The track scenario switches GPS back on; the module search that follows blocks the loop for about 3 s.
+    idx = s.send("--instreset"); s.wait_for(r"\[INSTR\];reset", 10.0, since=idx)
     t_end = time.time() + args.timing_seconds
     i = 0
     while time.time() < t_end:
@@ -415,7 +437,8 @@ SCENARIOS = {
     "display": scenario_display, "track": scenario_track, "timing": scenario_timing,
     "dirty": scenario_dirty, "depth": scenario_depth, "display_after_click": scenario_display_after_click,
 }
-ORDER = ["boot", "pos", "inject", "pages", "depth", "display", "display_after_click", "track", "timing", "dirty"]
+# depth counts the stored messages from an empty ring, so it runs before everything that injects one.
+ORDER = ["boot", "depth", "pos", "inject", "pages", "display", "display_after_click", "track", "timing", "dirty"]
 HELP = {
     "boot": "boot log, display init (Wire1 ack), ready time, crash markers",
     "pages": "button clicks through the message ring, a frame per click",

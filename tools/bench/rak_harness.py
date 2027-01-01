@@ -383,6 +383,7 @@ def _info(s: RakSession, timeout: float = 8.0) -> Dict[str, Any]:
         "ext_ip": ext.group(2) if ext else None,
         "gateway": grp(r"Gateway (on|off)"),
         "debug": grp(r"\.\.\.DEBUG (on|off) \.\.\.LORADEBUG"),
+        "applink": grp(r"\.\.\.AppLink (on|off)"),
         "build": grp(r"--MeshCom \S+ \(build: ([^)]+)\)"),
     }
 
@@ -522,6 +523,10 @@ def scenario_extudp(s: RakSession, args: argparse.Namespace) -> Dict[str, Any]:
         # ---- bring the socket up ------------------------------------
         s.send("--debug on")
         s.pump(0.5)
+        # The RAK has 4 Ethernet sockets: "--extudp on" is refused while App Link is on. Restored below.
+        if pre.get("applink") == "on" and not pre.get("extudp"):
+            s.send("--applink off")
+            s.pump(1.5)
         start_pidx = peer.mark()
         cfg_idx = s.send(f"--extudpip {host_ip}")
         s.pump(1.0)
@@ -707,12 +712,15 @@ def scenario_extudp(s: RakSession, args: argparse.Namespace) -> Dict[str, Any]:
             got = got + got2
         accepted = any("tele accepted" in l for l in got)
         refused = any("tele ignored: real sensor hardware" in l for l in got)
+        # Automatic beacons keep 60 s from the last position; inside that window the node says "deferred".
+        deferred = any("position beacon deferred" in l for l in got)
         recv.append({
             "case": "tele",
             "accepted": accepted, "refused_real_sensors": refused,
             "line": next((l.strip()[:140] for l in got if "[EXT] tele" in l), None),
             "beacon_datagram": (beacon.text[:160] if beacon else None),
             "beacon_suppressed_by_fl01": suppressed,
+            "beacon_deferred": deferred,
             "beacon_inapplicable_no_position": not pos.get("has_position"),
             # A refusal is a pass in its own right (documented behaviour on a
             # node with real sensor hardware). Where the values ARE taken, the
@@ -721,7 +729,7 @@ def scenario_extudp(s: RakSession, args: argparse.Namespace) -> Dict[str, Any]:
             # without a position there is no beacon to see at all (see _pos());
             # the accepted line with the values echoed back is then the whole
             # of what the firmware offers.
-            "ok": refused or (accepted and (beacon is not None or suppressed
+            "ok": refused or (accepted and (beacon is not None or suppressed or deferred
                                             or not pos.get("has_position"))),
         })
         res["receive"] = recv
@@ -837,6 +845,9 @@ def scenario_extudp(s: RakSession, args: argparse.Namespace) -> Dict[str, Any]:
             s.pump(1.0)
             s.send("--extudp on" if pre.get("extudp") else "--extudp off")
             s.pump(1.0)
+            if pre.get("applink") == "on" and not pre.get("extudp"):
+                s.send("--applink on")
+                s.pump(1.5)
             if pre.get("debug") in ("on", "off"):
                 s.send(f"--debug {pre['debug']}")
                 s.pump(0.5)
@@ -854,8 +865,9 @@ def scenario_extudp(s: RakSession, args: argparse.Namespace) -> Dict[str, Any]:
 
             same_ip = norm(back.get("ext_ip")) == norm(pre.get("ext_ip"))
             restore = {"extudp": back.get("extudp"), "ext_ip": back.get("ext_ip"),
-                       "debug": back.get("debug"),
-                       "matches_pre": back.get("extudp") == pre.get("extudp") and same_ip}
+                       "debug": back.get("debug"), "applink": back.get("applink"),
+                       "matches_pre": (back.get("extudp") == pre.get("extudp") and same_ip
+                                       and back.get("applink") == pre.get("applink"))}
         except Exception as e:  # noqa: BLE001
             restore = {"error": str(e), "matches_pre": False}
         res["restore"] = restore

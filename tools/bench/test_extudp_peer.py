@@ -128,7 +128,19 @@ class TestRejectionVectors(unittest.TestCase):
     def test_length_vectors_sit_one_past_the_firmware_limits(self) -> None:
         vecs = dict(ep.rejection_vectors())
         self.assertIn(b'"dst":"1234567890"', vecs["dst_too_long"])   # 10 > 9
-        self.assertIn(b"M" * 151, vecs["msg_too_long"])              # 151 > 150
+        self.assertIn(b"M" * (ep.LT_SEND_MAX + 1), vecs["msg_too_long"])
+        src = (Path(__file__).resolve().parents[2] / "src/long_text_send.h").read_text()
+        self.assertIn(f"#define LT_SEND_MAX {ep.LT_SEND_MAX}\n", src)
+
+    def test_no_vector_is_a_message_the_node_would_send(self) -> None:
+        # A text of up to LT_SEND_MAX bytes with a valid dst goes on the air.
+        for name, vec in ep.rejection_vectors():
+            try:
+                obj = json.loads(vec)
+            except ValueError:
+                continue
+            valid = (1 <= len(obj.get("dst", "")) <= 9 and 1 <= len(obj.get("msg", "")) <= ep.LT_SEND_MAX)
+            self.assertFalse(valid, name)
 
     def test_full_datagram_vector_is_sent_last(self) -> None:
         # On ESP32 the 255-byte datagram wedges the inbound path for good
