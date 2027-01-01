@@ -223,11 +223,12 @@ Five nodes in a chain, with the simulated air of part 6 in real time, ran on one
 was read and one message went from the first node to the fifth, over four hops. The numbers are the readings
 after 24 hours, after 72 hours and after the seven days.
 
-This run was on the version of 24 Dec 2026, an earlier one than this guide describes. A second run of seven
-days, on the version of 26 Dec 2026, also an earlier one, ends on 2 Jan 2027. After its first 72 hours no
-node had ended, all 72 hourly messages were received (one took 43.3 s, the others 3.6 to 4.2 s) and each
-node's own memory was the same in all 72 readings. A third run, on MeshCom as it is pinned now, started on
-31 Dec 2026; there is no number from it yet.
+This run was on the version of 24 Dec 2026, an earlier one than this guide describes. A second run, on
+the version of 26 Dec 2026, also an earlier one, was stopped by us on 31 Dec 2026, after almost five days. Until
+then no node had ended, all 118 hourly messages were received (two took 43.3 and 44.0 s, the others 3.6 to
+4.2 s) and each node's own memory was the same in all 118 readings. A third run started on 31 Dec 2026, with
+MeshCom of that day (c009a430). In its first 24 hours no node ended, all 24 hourly messages were received (each
+in 3.6 to 3.7 s), and a sixth node, one without a radio, took all 480 texts typed on its console.
 
 | | After 24 hours | After 72 hours | After 7 days |
 |---|---|---|---|
@@ -253,9 +254,8 @@ slowest 0.07 s; the cause was not measured.
 **Logs.** The node's log is its console output; whoever starts the node decides where it goes. In this run
 it went to one file per node, and that file was all that grew in the node's folder: 138 to 141 kB a day,
 1.0 MB in the seven days, about 51 MB a year, with one message an hour. MeshCom as it is pinned now writes
-its log lines in another form; how much that is a day was not measured yet. Nothing limits that file. Do not
-leave the output in a pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends
-it.
+its log lines in another form: 165 kB a day for each node of the third run. Nothing limits that file. Do not leave
+the output in a pipe that nobody reads: when the pipe is full the node waits, and the hang guard ends it.
 
 **The hang guard.** A node whose running task has not let go, nor fed MeshCom's watchdog, for 60 seconds in
 a row writes `node: task <name> has not let go for <n> s` and ends with exit code 70 (`--hang_s=<n>` sets
