@@ -83,6 +83,14 @@ python3 tools/hmac_connect.py <IP address> --ask
 --applink on
 ```
 
+**Nell'app** (4.31 o più recente, firmware v4.41a o più recente; nodo e telefono nella stessa rete):
+
+1. Collegati via Bluetooth, inserisci il WiFi nelle impostazioni del nodo e apri il tab "Connect".
+2. Nel riquadro "Use over LAN" inserisci la password del nodo. Se il nodo non ne ha ancora una, l'app imposta questa.
+3. Tocca "Use over LAN". L'app attiva AppLink e passa al WiFi.
+
+Da quel momento scegli "LAN" invece di "Bluetooth" in alto nel tab. Può essere collegata una sola app alla volta.
+
 Senza `--passwd` AppLink resta fermo; `--applink` segnala allora `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). I nodi ESP32 compaiono da soli nella ricerca LAN dell'app. In caso di problemi di accesso, `--applinkdebug on` mostra il motivo sulla console USB. Sul RAK4631 AppLink e UDP esterno si escludono a vicenda: prima di attivare uno, disattiva l'altro con `--extudp off` o `--applink off`.
 
 ## UDP esterno
@@ -105,7 +113,13 @@ Esempi:
 - Inviare messaggi. Dalla [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244) compaiono anche nella chat web del nodo.
 - Chiedere lo stato di consegna: [ack-status-extudp.html](../../../ack-status-extudp.html).
 
-Su ESP32 la destinazione può essere un nome. Gli indirizzi di broadcast vengono rifiutati ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**Nessun dato dopo l'aggiornamento?** Dalla v4.41a il nodo rifiuta di proposito gli indirizzi di broadcast come `255.255.255.255` o `192.168.1.255` ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Anche un indirizzo salvato in precedenza non funziona più: inserisci l'indirizzo del computer.
+
+- Motivo: molti nodi mandavano in questo modo tutto ciò che sentivano all'intera rete, provocando dei loop.
+- Vengono rifiutati anche gli indirizzi multicast, `0.0.0.0` e l'indirizzo del nodo stesso.
+- Assegna al computer un indirizzo fisso nel router, così la destinazione resta quella giusta.
+
+Su ESP32 la destinazione può essere un nome.
 
 ## KISS
 

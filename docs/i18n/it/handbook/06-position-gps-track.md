@@ -78,6 +78,8 @@ In modalità track il nodo trasmette in base al movimento e alle curve sulla fre
 - Mentre il nodo trasmette sulla frequenza APRS, non sente MeshCom. Usa questa modalità solo in movimento.
 - Quando termini la modalità con il pulsante, il GPS si spegne solo se era stato il pulsante ad accenderlo per la modalità track ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**L'icona del veicolo non ruota sulla mappa?** Non è un guasto: MeshCom non invia né direzione né velocità. Se ti servono entrambe sulla mappa, usa per il veicolo un tracker LoRa APRS dedicato.
+
 `--gps autosymbol` sceglie il simbolo APRS in base alla velocità, `--gps fixsymbol` mantiene quello configurato.
 
 ## Perché non sono sulla mappa?

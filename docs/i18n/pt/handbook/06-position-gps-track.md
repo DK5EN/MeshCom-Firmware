@@ -78,6 +78,8 @@ No modo track, o nó emite conforme o movimento e as mudanças de direção, na 
 - Enquanto emite na frequência APRS, o nó não ouve o MeshCom. Use o modo só em movimento.
 - Ao terminar o modo com o botão, o GPS só se desliga se tiver sido o botão a ligá-lo para o modo track ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**O ícone do veículo não roda no mapa?** Não é uma avaria: o MeshCom não envia a direção nem a velocidade. Se precisar de ambas no mapa, use um tracker LoRa APRS dedicado para o veículo.
+
 `--gps autosymbol` escolhe o símbolo APRS conforme a velocidade, `--gps fixsymbol` mantém o configurado.
 
 ## Porque não apareço no mapa?

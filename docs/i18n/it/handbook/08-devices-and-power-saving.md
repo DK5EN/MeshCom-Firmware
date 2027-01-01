@@ -88,6 +88,8 @@ Una batteria sul connettore della batteria e un cavo USB insieme vanno bene, è 
 
 I tasti funzionano in ogni tab, tranne mentre scrivi un messaggio e nel tab Setup. Il T-Deck Pro usa ALT+K per il blocco tastiera e ALT+L per la luce.
 
+- **Schermo:** si spegne da solo dopo 30 secondi, a meno che la luce permanente non sia accesa. L'icona a forma di occhio in alto sullo schermo accende o spegne la luce permanente, l'icona della tastiera accanto la luce della tastiera.
+- **Messaggi:** ogni tab della chat ne conserva fino a 50, fino al riavvio successivo.
 - **Rispondere:** La freccia ↵ accanto a un messaggio imposta il mittente come destinazione ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Vale anche per i messaggi diretti; un tocco sul mittente nella riga di intestazione del messaggio fa lo stesso.
 - **Scheda SD:** inseriscila prima di accendere; viene riconosciuta solo all'avvio, i messaggi di avvio mostrano `SDCard: OK` o `ERROR`. Il pulsante "to SD" nel tab Setup salva sulla SD l'elenco delle posizioni, non i messaggi.
 - **Suoni tuoi:** metti i file MP3 sulla scheda SD e inserisci il percorso in "Starttone" (suono di avvio) e "Msg.Tone" (suono dei messaggi) nel tab Setup (il nodo aggiunge la `/` iniziale e `.mp3`). Se manca il file o la scheda SD, suona un segnale Morse.

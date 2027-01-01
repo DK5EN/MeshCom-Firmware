@@ -88,6 +88,8 @@ Une batterie sur le connecteur de batterie et un câble USB en même temps ne po
 
 Les touches fonctionnent dans tous les onglets, sauf pendant la rédaction d'un message et dans l'onglet Setup. Le T-Deck Pro utilise ALT+K pour le verrouillage du clavier et ALT+L pour l'éclairage.
 
+- **Écran :** il s'éteint de lui-même après 30 secondes, sauf si l'éclairage permanent est activé. L'icône en forme d'œil en haut de l'écran active ou désactive l'éclairage permanent, l'icône de clavier à côté l'éclairage du clavier.
+- **Messages :** chaque onglet de discussion en garde jusqu'à 50, jusqu'au prochain redémarrage.
 - **Répondre :** La flèche ↵ à côté d'un message reprend l'expéditeur comme destinataire ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Cela vaut aussi pour les messages directs ; toucher l'expéditeur dans l'en-tête du message a le même effet.
 - **Carte SD :** insérez-la avant la mise sous tension ; elle n'est détectée qu'au démarrage, les messages de démarrage affichent `SDCard: OK` ou `ERROR`. Le bouton « to SD » de l'onglet Setup enregistre la liste des positions sur la carte, pas les messages.
 - **Vos propres sons :** placez des fichiers MP3 sur la carte SD et saisissez le chemin sous « Starttone » et « Msg.Tone » dans l'onglet Setup (le nœud ajoute un `/` au début et `.mp3`). Si le fichier ou la carte manque, un signal morse retentit.

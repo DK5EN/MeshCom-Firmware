@@ -56,7 +56,7 @@ Sull'**E290** decide la scritta sul cavo piatto: `15-22243` richiede `vision-mas
 
 ### Quale file va bene per la mia scheda?
 
-Guarda che cosa è stampato sulla scheda o sul chip radio; il nome del file indica la scheda. Sul T-Beam decide il chip radio (SX1276/SX1278, SX1262 o SX1268).
+Guarda che cosa è stampato sulla scheda o sul chip radio; il nome del file indica la scheda. Sul T-Beam decide il chip radio (SX1276/SX1278, SX1262 o SX1268). "T-Beam V1.2" e "AXP2101" non ti dicono quale dei tre è: leggi l'etichetta sul coperchio metallico del modulo radio.
 
 | Scheda | File |
 | --- | --- |
@@ -229,7 +229,7 @@ Dopo aver impostato nominativo o Paese, il nodo si riavvia dopo circa 15 secondi
 
 La banda è fissata dall'hardware: un modulo a 868 MHz non trasmette quasi nulla a 433 MHz e viceversa. Le reti a 433 e a 868 MHz non si sentono via radio; comunicano solo attraverso i gateway. Se dopo un riavvio il Paese torna a `EU8`, il firmware è più vecchio della 4.40a.11.14.
 
-Tutti i nodi di una rete devono usare gli stessi parametri. Il coding rate è 4/6 ovunque.
+Tutti i nodi di una rete devono usare gli stessi parametri. Il coding rate è 4/6 ovunque. I nodi `PL` ed `EU8` quindi si sentono tra loro; i 434,855 MHz che l'app mostra per `PL` servono solo al LoRa APRS in [modalità track](#posizione-e-modalità-track).
 
 | Codice | Frequenza (MHz) | Larghezza di banda (kHz) | SF |
 | --- | --- | --- | --- |
@@ -268,6 +268,10 @@ Nell'app e nell'interfaccia web la destinazione va nel campo per il messaggio di
 | Messaggio diretto | `::{OE0XXX-1}Hello` |
 
 Il campo di testo dell'interfaccia web accetta 149 byte, un po' meno per i messaggi diretti e di gruppo. Una lettera accentata vale 2 byte, un'emoji di solito 4.
+
+- **L'SSID conta:** un messaggio diretto va a un solo nodo. Un messaggio a `OE0XXX-10` non arriva a `OE0XXX-13`.
+- **Rispondere nell'app:** tieni premuto il messaggio. "Direct Message" risponde direttamente al mittente; "Reply To" in un gruppo risponde a tutto il gruppo.
+- **Emoji:** usa la tastiera emoji del telefono. Molti display dei nodi non le sanno mostrare, per esempio sul T-Deck; il messaggio arriva comunque invariato.
 
 ### Stato di consegna nell'interfaccia web
 
@@ -319,17 +323,27 @@ Se non inserisci nulla, il nodo mostra tutti i gruppi. I messaggi a tutti e i me
 | 262 | Germania |
 | da 26200 a 26299 | gruppi regionali in Germania |
 
+Il **gruppo 9** resta in radio: ricevono il messaggio solo le stazioni raggiunte direttamente o tramite altri nodi, di fabbrica fino a 4 hop. Non serve un gateway. La nuvola con segno di spunta nell'app, o ☑ nell'interfaccia web, qui significa soltanto che un gateway ha sentito il messaggio via radio.
+
+**"(via BOT)"** alla fine di un messaggio, che si vede nei gruppi italiani che iniziano con 222 o 292: è stato scritto in Telegram e passato avanti da un programma. Anche le risposte via radio compaiono lì (situazione 1 gennaio 2027).
+
 L'elenco completo è sulla [pagina dei gruppi ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### Per quanto tempo restano i messaggi?
 
-Solo per poco: il nodo tiene in memoria un breve elenco, dal quale anche posizioni e conferme scalzano i messaggi più vecchi. Un riavvio lo svuota. L'interfaccia web conserva fino a 200 messaggi finché la pagina resta aperta nel browser. Un [nodo di deposito](#nodo-di-deposito) conserva messaggi diretti per altri, ma non è un archivio.
+**Solo per poco, e non si può allungare: il limite è dato dalla memoria della scheda. Un nodo è pensato per essere usato con un'app, ed è l'app che conserva i messaggi.**
+
+Il nodo tiene in memoria un breve elenco, dal quale anche posizioni e conferme scalzano i messaggi più vecchi. Un riavvio lo svuota. L'interfaccia web legge lo stesso elenco, quindi i messaggi più vecchi e i loro simboli di consegna spariscono da lì. Conserva fino a 200 messaggi finché la pagina resta aperta nel browser. Un [nodo di deposito](#nodo-di-deposito) conserva messaggi diretti per altri, ma non è un archivio.
+
+### Da che via è passato il mio messaggio?
+
+Non si può vedere. Un messaggio viaggia per più vie contemporaneamente, e il percorso mostrato è solo una di queste, vedi [Perché il percorso mostra una sola via](handbook/04-radio-and-mesh.md#perché-il-percorso-mostra-una-sola-via).
 
 ### Messaggi da e verso APRS
 
 Questo lo fa il server, non il firmware (situazione 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **Da MeshCom ad APRS:** un messaggio diretto al nominativo APRS, con il testo che inizia con `APRS:`, per esempio `APRS:Hello`.
+- **Da MeshCom ad APRS:** un messaggio diretto al nominativo APRS, con il testo che inizia con `APRS:`, per esempio `APRS:Hello`. Una risposta funziona anche senza `APRS:` se la stazione APRS ha scritto a una stazione dello stesso server nelle ultime 24 ore.
 - **Da APRS a MeshCom:** un messaggio al nominativo completo di SSID; il nodo deve risultare online nella dashboard del server. Con i gruppi non funziona.
 
 ### Pulsante sul dispositivo
@@ -403,7 +417,11 @@ Quello che altri chiamano "iGate" in MeshCom è un gateway. L'inoltro via radio 
 
 **PA con v4.41a.12.24:** questa versione conosce per PA solo l'indirizzo HAMNET. In una normale rete domestica imposta anche `--setnet hamnet`, altrimenti il nodo mostra 0.0.0.0 come indirizzo del server. Inserisci `--setnet auto` prima di passare a un altro server.
 
-Nell'app, dopo aver scelto il server, tocca il segno di spunta verde, altrimenti l'app invia `OE` qualunque cosa mostri l'elenco (app 4.31, situazione 12/2026).
+**Il nodo torna a `OE`?** Se nell'app tocchi il segno di spunta verde senza prima scegliere una voce diversa, l'app invia `OE`, qualunque cosa mostri l'elenco (app 4.31, situazione 1 gennaio 2027).
+
+- Se il tuo server è già mostrato, toccarlo di nuovo non ha effetto. Scegli prima una voce diversa, poi il tuo server, quindi tocca il segno di spunta verde. Il risultato si vede nella pagina Info dell'interfaccia web.
+- Senza app: `--gateway srv SP` con il codice del tuo server, oppure "Country server" nella pagina Setup.
+- I firmware più vecchi non conoscono tutti i server: per `IT` serve la v4.35s, per `HC`, `HB` e `SP` la v4.41a.
 
 **Il server è fuori servizio?** `--info` mostra nella riga `Server:` se ha risposto negli ultimi 65 secondi. Se non lo ha fatto, controlla prima il tuo collegamento a Internet o HAMNET, poi la dashboard del server. Il traffico radio prosegue; il nodo riprova da solo e non passa a un altro server, vedi [Quando un gateway risulta connesso?](handbook/05-network-and-gateway.md#quando-un-gateway-risulta-connesso).
 
@@ -429,7 +447,7 @@ Sono valori di esempio per una rete domestica. In HAMNET usa gli indirizzi asseg
 | AppLink | TCP 8002 | prima `--passwd <password>`, poi `--applink on` | app via LAN invece che via Bluetooth |
 | UDP esterno | UDP 1799 | `--extudpip <IP>`, poi `--extudp on` | messaggi e valori misurati in formato JSON |
 
-Non tutte le schede hanno tutti i servizi. Sul RAK4631 AppLink e UDP esterno si escludono a vicenda. Senza `--passwd` la console di rete è aperta a chiunque e AppLink non si può attivare.
+Non tutte le schede hanno tutti i servizi. Sul RAK4631 AppLink e UDP esterno si escludono a vicenda. UDP esterno accetta solo l'indirizzo di un computer, non `255.255.255.255`, vedi [UDP esterno](handbook/05-network-and-gateway.md#udp-esterno). Senza `--passwd` la console di rete è aperta a chiunque e AppLink non si può attivare.
 
 Una volta impostato `--passwd`, un semplice programma telnet non riesce più ad accedere alla console di rete; usa `python3 tools/hmac_connect.py <IP address> --ask` dal repository del firmware.
 
@@ -480,7 +498,7 @@ I pin SDA e SCL di ogni scheda, e quali sensori mancano nel suo firmware: [tabel
 2. Attiva il sensore con il suo comando.
 3. `--wx` mostra `found` o `error` dopo il sensore; per l'INA226 solo `on` o `off`, dove `off` subito dopo l'attivazione significa non trovato.
 
-Indirizzi: BME280 a 0x76 (T-Echo: 0x77), BMP280 a 0x77, BME680 a 0x76 o 0x77, BMP390 a 0x77, AHT20 a 0x38, INA226 a 0x40. Se un BME280 o un BMP280 è sull'altro indirizzo, usa l'altro comando: `--bme on` cerca a 0x76, `--bmp on` a 0x77; il nodo riconosce da solo il tipo di sensore. Un BME680 non si può usare insieme a un BME280 o a un BMP280.
+Indirizzi: BME280 a 0x76 (T-Echo: 0x77), BMP280 a 0x77, BME680 a 0x76 o 0x77, BMP390 a 0x77, AHT20 a 0x38, INA226 a 0x40 (altri indirizzi: [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). Se un BME280 o un BMP280 è sull'altro indirizzo, usa l'altro comando: `--bme on` cerca a 0x76, `--bmp on` a 0x77; il nodo riconosce da solo il tipo di sensore. Un BME680 non si può usare insieme a un BME280 o a un BMP280.
 
 ### Stazione meteo su APRS-IS (ESP32)
 
@@ -501,7 +519,7 @@ Un nodo di deposito (store node) conserva messaggi diretti per le stazioni al mo
 
 - `--lowpower on` abbassa il clock della CPU a 80 MHz (ESP32, non T-Deck e T-Deck Plus), sulle schede più vecchie dopo un riavvio. Heltec V3, Wireless Stick V3, Wireless Paper, E22 con ESP32-S3, LoRa32 V2.1 e T-Beam (SX1278, SX1262, SX1268) inoltre dormono tra un pacchetto e l'altro finché WiFi e GPS sono spenti; LoRa32 e T-Beam solo se è spento anche il Bluetooth.
 - `--ble off` e `--wifi off` spengono singole parti radio. Il Bluetooth resta comunque attivo per 5 minuti dopo ogni riavvio e quindi rimane disponibile come via di accesso. Se non restasse nessun'altra via di accesso, il nodo rifiuta; `--ble off confirm` o `--wifi off confirm` spegne lo stesso.
-- `--display off` spegne il display. I messaggi in arrivo lo riaccendono, a meno che non sia impostato `--msgwake off`.
+- `--display off` spegne il display, `--display on` lo riaccende. Un pulsante o un messaggio in arrivo lo riaccende per poco tempo, i messaggi non con `--msgwake off`. Sull'Heltec Wireless Tracker serve la v4.40a o una più recente. Icone e tasti del T-Deck: [T-Deck e T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-e-t-deck-plus).
 - `--maxv 4.12` imposta la tensione che vale come 100 %.
 
 Sul **T-Beam 1W** il firmware limita la potenza di trasmissione impostata in base all'alimentazione: 19 dBm con una batteria a 7,2 V o più, 18 dBm al di sotto, 16 dBm senza batteria. L'amplificatore viene dopo, quindi la potenza di uscita è più alta in proporzione (misurati circa 32 dBm con impostazione 19).

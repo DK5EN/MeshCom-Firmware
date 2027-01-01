@@ -11,6 +11,16 @@ Mais pormenores sobre o [capítulo 4, Utilização](../USER_MANUAL.md#4-utiliza�
 - Um retransmissor com um recetor muito ruidoso espera mais tempo antes de retransmitir. Assim, os nós mais bem situados são os primeiros a retransmitir (`--relaynoise`, ligado por predefinição, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Um retransmissor fica calado se todos os seus vizinhos já tiverem a mensagem. Esta decisão está integrada e é fixa ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Porque o percurso mostra apenas um caminho
+
+**O MeshCom não tem rotas fixas. O percurso mostrado pertence a uma cópia da mensagem, e a mensagem seguinte pode seguir outro caminho.**
+
+- Cada estação que ouve uma mensagem e a pode retransmitir, pode passá-la adiante. A mesma mensagem segue vários caminhos ao mesmo tempo.
+- Um nó que já tem a mensagem descarta todas as cópias seguintes. Só é mostrado o percurso da primeira cópia; outras podem ter seguido um caminho mais curto ou melhor.
+- Muda de cada vez: depende de quem ouve o remetente nesse momento e de quem encontra primeiro o canal livre.
+
+Por isso, o percurso não diz qual é a melhor ligação, nem que uma estação nele seja necessária. Para testar uma ligação direta, use o [Ping](03-messages-and-store-node.md#ping).
+
 ## Balizas e respetivos intervalos
 
 | Baliza | Conteúdo | Intervalo |
@@ -81,7 +91,7 @@ A antena deve ficar na vertical, alta e, se possível, no exterior, ser para a b
 
 ## Filtro de banda
 
-Um filtro de banda só compensa com um emissor forte nas proximidades, como uma estação base de rede móvel ou um emissor de radiodifusão. Primeiro, [meça o ruído de fundo](#espectro).
+Um filtro de banda só compensa com um emissor forte nas proximidades, como uma estação base de rede móvel ou um emissor de radiodifusão. Primeiro, [meça o ruído de fundo](#espectro). O emissor também pode estar numa frequência bem diferente: o amplificador de receção de um utilizador era sobrecarregado por uma estação DAB perto dos 217 MHz, e um filtro stub (um troço de cabo coaxial) para essa frequência baixou o ruído de fundo em 22 dB.
 
 - O próprio sinal de emissão também passa pelo filtro. Verifique a potência admissível na folha de dados: muitos filtros SAW pequenos suportam no máximo 20 dBm, enquanto a maioria das placas emite por predefinição com 22 dBm. Ajuste a potência alguns dB abaixo do limite do filtro, por exemplo `--txpower 17` para um filtro de 20 dBm.
 - Depois de um amplificador de potência, um filtro SAW pequeno não serve. O mesmo se aplica a placas com amplificador integrado, como o T-Beam 1W: aí conta a potência de saída, não o valor de `--txpower`.

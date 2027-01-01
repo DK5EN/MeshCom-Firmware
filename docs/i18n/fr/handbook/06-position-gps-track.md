@@ -78,6 +78,8 @@ En mode suivi, le nœud émet en fonction du déplacement et des virages sur la 
 - Pendant que le nœud émet sur la fréquence APRS, il n'entend pas MeshCom. N'utilisez ce mode qu'en déplacement.
 - Lorsque vous quittez le mode avec le bouton, le GPS ne s'éteint que si le bouton l'avait activé pour le mode suivi ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**L'icône du véhicule ne tourne pas sur la carte ?** Ce n'est pas un défaut : MeshCom n'envoie ni la direction ni la vitesse. Si vous avez besoin des deux sur la carte, utilisez un traceur LoRa APRS dédié pour le véhicule.
+
 `--gps autosymbol` choisit le symbole APRS selon la vitesse, `--gps fixsymbol` garde celui qui est configuré.
 
 ## Pourquoi ne suis-je pas sur la carte MeshCom ?

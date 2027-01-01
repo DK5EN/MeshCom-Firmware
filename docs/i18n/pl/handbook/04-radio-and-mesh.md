@@ -11,6 +11,16 @@ Więcej szczegółów do [rozdziału 4, Obsługa](../USER_MANUAL.md#4-obsługa) 
 - Węzeł pośredni z bardzo zaszumionym odbiornikiem czeka dłużej, zanim przekaże wiadomość. Dzięki temu najpierw robią to lepiej położone węzły (`--relaynoise`, domyślnie włączone, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Węzeł pośredni milczy, jeśli wszyscy jego sąsiedzi mają już wiadomość. Ta decyzja jest wbudowana na stałe ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Dlaczego ścieżka pokazuje tylko jedną drogę
+
+**MeshCom nie ma stałej trasy. Pokazana ścieżka należy do jednej kopii wiadomości, a następna wiadomość może pójść inną drogą.**
+
+- Każda stacja, która słyszy wiadomość i może ją przekazywać, może wysłać ją dalej. Ta sama wiadomość idzie kilkoma drogami naraz.
+- Węzeł, który ma już wiadomość, odrzuca wszystkie kolejne kopie. Pokazywana jest tylko ścieżka pierwszej kopii; inne mogły pójść krótszą lub lepszą drogą.
+- Za każdym razem jest inaczej: zależy to od tego, kto w danej chwili słyszy nadawcę i kto pierwszy zastanie wolny kanał.
+
+Ścieżka nie mówi więc, które łącze jest najlepsze, ani że któraś z widocznych w niej stacji jest potrzebna. Do sprawdzenia jednego bezpośredniego łącza służy [Ping](03-messages-and-store-node.md#ping).
+
 ## Beacony i ich odstępy
 
 | Beacon | Zawartość | Odstęp |
@@ -81,7 +91,7 @@ Antena powinna stać pionowo, wysoko i w miarę możliwości na zewnątrz, być 
 
 ## Filtr pasmowy
 
-Filtr pasmowy opłaca się tylko przy silnym nadajniku w pobliżu, takim jak stacja bazowa telefonii komórkowej albo nadajnik radiofoniczny. Najpierw [zmierz poziom szumów](#widmo).
+Filtr pasmowy opłaca się tylko przy silnym nadajniku w pobliżu, takim jak stacja bazowa telefonii komórkowej albo nadajnik radiofoniczny. Najpierw [zmierz poziom szumów](#widmo). Nadajnik może pracować także na zupełnie innej częstotliwości: u jednego z użytkowników stacja DAB w okolicy 217 MHz przesterowała wzmacniacz odbiorczy, a filtr zaporowy z kabla (stub) na tę stację obniżył poziom szumów o 22 dB.
 
 - Przez filtr przechodzi też twój własny sygnał nadawany. Sprawdź dopuszczalną moc w karcie katalogowej: wiele małych filtrów SAW wytrzymuje najwyżej 20 dBm, a większość płytek nadaje domyślnie z mocą 22 dBm. Ustaw moc kilka dB poniżej granicy filtra, na przykład `--txpower 17` dla filtra na 20 dBm.
 - Za wzmacniaczem mocy mały filtr SAW się nie nadaje. Dotyczy to też płytek z wbudowanym wzmacniaczem, takich jak T-Beam 1W: liczy się tam moc wyjściowa, a nie wartość `--txpower`.

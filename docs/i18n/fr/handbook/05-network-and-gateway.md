@@ -83,6 +83,14 @@ Seule l'identification est protégée, le reste du trafic circule en clair. Une 
 --applink on
 ```
 
+**Dans l'application** (4.31 ou plus récente, firmware v4.41a ou plus récent ; nœud et téléphone sur le même réseau) :
+
+1. Connectez-vous par Bluetooth, saisissez le Wi-Fi dans les réglages du nœud et ouvrez l'onglet « Connect ».
+2. Dans l'encadré « Use over LAN », saisissez le mot de passe du nœud. Si le nœud n'en a pas encore, l'application définit celui-ci.
+3. Touchez « Use over LAN ». L'application active AppLink et passe au Wi-Fi.
+
+Ensuite, choisissez « LAN » au lieu de « Bluetooth » en haut de l'onglet. Une seule application peut être connectée à la fois.
+
 Sans `--passwd`, AppLink reste arrêté ; `--applink` signale alors `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). Les nœuds ESP32 apparaissent d'eux-mêmes dans la recherche réseau de l'application. En cas de problème de connexion, `--applinkdebug on` en indique la raison sur la console USB. Sur le RAK4631, AppLink et l'UDP externe s'excluent mutuellement : avant d'activer l'un, désactivez l'autre avec `--extudp off` ou `--applink off`.
 
 ## UDP externe
@@ -105,7 +113,13 @@ Exemples :
 - Envoyer des messages. Depuis [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244), ils apparaissent aussi dans le chat web du nœud.
 - Interroger l'état de remise : [ack-status-extudp.html](../../../ack-status-extudp.html).
 
-Sur ESP32, la destination peut être un nom. Les adresses de diffusion (broadcast) sont refusées ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**Plus de données depuis la mise à jour ?** Depuis v4.41a, le nœud refuse volontairement les adresses de diffusion (broadcast) comme `255.255.255.255` ou `192.168.1.255` ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Une adresse enregistrée auparavant ne fonctionne plus non plus : saisissez l'adresse de l'ordinateur.
+
+- Raison : beaucoup de nœuds envoyaient ainsi à tout le réseau tout ce qu'ils entendaient, ce qui provoquait des boucles.
+- Les adresses multicast, `0.0.0.0` et l'adresse du nœud lui-même sont aussi refusées.
+- Attribuez à l'ordinateur une adresse fixe dans le routeur, pour que la destination reste juste.
+
+Sur ESP32, la destination peut être un nom.
 
 ## KISS
 

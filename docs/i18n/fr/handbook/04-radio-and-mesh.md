@@ -11,6 +11,16 @@ Compléments au [chapitre 4, Utilisation](../USER_MANUAL.md#4-utilisation) et à
 - Un relais dont le récepteur est très bruité attend plus longtemps avant de relayer. Ainsi, les nœuds mieux placés passent d'abord (`--relaynoise`, activé par défaut, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Un relais se tait si tous ses voisins ont déjà le message. Cette décision est intégrée et non réglable ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Pourquoi le chemin ne montre qu'une seule voie
+
+**MeshCom n'a pas d'itinéraire fixe. Le chemin affiché appartient à une seule copie du message, et le message suivant peut passer ailleurs.**
+
+- Chaque station qui entend un message et qui a le droit de le relayer peut le retransmettre. Le même message emprunte plusieurs chemins à la fois.
+- Un nœud qui a déjà le message ignore toutes les copies suivantes. Seul le chemin de la première copie est affiché ; d'autres ont pu emprunter un chemin plus court ou meilleur.
+- Cela change à chaque fois : tout dépend de qui entend l'émetteur à ce moment-là et de qui trouve le canal libre en premier.
+
+Le chemin ne vous dit donc pas quelle liaison est la meilleure, ni qu'une station qui y figure est nécessaire. Pour tester une liaison directe, utilisez le [ping](03-messages-and-store-node.md#ping).
+
 ## Les balises et leur cadence
 
 | Balise | Contenu | Intervalle |
@@ -81,7 +91,7 @@ L'antenne doit être verticale, en hauteur et si possible en extérieur, prévue
 
 ## Filtre de bande
 
-Un filtre de bande n'a d'intérêt qu'à proximité d'un émetteur puissant, comme une antenne-relais de téléphonie mobile ou un émetteur de radiodiffusion. [Mesurez d'abord le plancher de bruit](#spectre).
+Un filtre de bande n'a d'intérêt qu'à proximité d'un émetteur puissant, comme une antenne-relais de téléphonie mobile ou un émetteur de radiodiffusion. [Mesurez d'abord le plancher de bruit](#spectre). L'émetteur peut aussi se trouver sur une fréquence tout à fait différente : l'amplificateur de réception d'un utilisateur était saturé par un émetteur DAB vers 217 MHz, et un filtre à tronçon coaxial (stub) contre celui-ci a abaissé le plancher de bruit de 22 dB.
 
 - Votre propre signal d'émission traverse aussi le filtre. Vérifiez la puissance admissible dans la fiche technique : beaucoup de petits filtres SAW supportent au plus 20 dBm, alors que la plupart des cartes émettent par défaut à 22 dBm. Réglez la puissance quelques dB sous la limite du filtre, par exemple `--txpower 17` pour un filtre de 20 dBm.
 - Derrière un amplificateur de puissance, un petit filtre SAW ne convient pas. Cela vaut aussi pour les cartes à amplificateur intégré comme le T-Beam 1W : c'est alors la puissance de sortie qui compte, pas la valeur de `--txpower`.

@@ -79,9 +79,19 @@ DHTとDS18B20は、T-Beam 1W、T3 S3、T-Connect Pro、T-Deck Pro、T114、T-Ech
 
 `--weather` の `ONEWIRE` の行で、`found`、`read error`、`probing`、`not found` の状態がわかります([#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316))。[#1277](https://github.com/icssw-org/MeshCom-Firmware/pull/1277)によると、DHT22は実機では試していません。
 
+**Heltec V3: 更新のあと、センサーが認識されなくなったときは?** v4.41aからv4.42a.01.01までのバージョンは、GPIO 19を拒否し、保存されていた19を0に戻します。新しいバージョンでは再び使えますが、ピンをもう一度入力する必要があります。それまでは次のようにします。
+
+1. ノードの電源を切り、データ線をGPIO 4、5、6のいずれかに移します。
+2. `--onewire gpio 4`、次に `--onewire on` を入力します。
+3. 約1分後に `--weather` で確認します。DS18B20なら値が `TOUT` の行に、DHTなら `TEMP` と `HUM` に出ます。`DS18 (found)` だけでは、センサーがつながっている証明にはなりません。
+
+DS18B20には3.3 Vを供給し、データ線と3.3 Vの間に4.7 kOhmの抵抗を入れてください。
+
 ### INA226
 
 - Heltec V3、Wireless Stick、Wireless Trackerでは、[#1272](https://github.com/icssw-org/MeshCom-Firmware/pull/1272)から使えます。
+- **アドレス:** v4.42a.01.01までのバージョンは、0x40しか調べません。モジュールが0x44などの別のアドレスにあるときは、アドレスピンA0とA1をGNDにつないでください。多くのモジュールには、そのためのはんだ付け用のパッドがあります。新しいバージョンは0x40〜0x4Fを検索します。
+- `--showI2C` が知っているのはアドレスだけで、チップは知りません。0x44のモジュールは `SHT21` と表示されることがあります。
 - `--shunt` と `--imax` は、互いに合っている必要があります。シャント抵抗×最大電流が81.9 mV以下になるようにします。`--imax` が大きすぎると拒否されます([#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328))。
 - 値が位置情報に入るのは、`--ina226 tx on` のときだけです([#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417))。
 

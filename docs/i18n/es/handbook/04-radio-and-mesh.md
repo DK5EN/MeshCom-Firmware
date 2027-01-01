@@ -11,6 +11,16 @@ Más detalles sobre el [capítulo 4, Uso](../USER_MANUAL.md#4-uso) y la lista de
 - Un nodo retransmisor con mucho ruido en el receptor espera más antes de retransmitir. Así les toca primero a los nodos mejor situados (`--relaynoise`, activado de fábrica, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Un nodo retransmisor se calla si todos sus vecinos ya tienen el mensaje. Esta decisión está integrada y no se puede cambiar ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Por qué la ruta muestra solo un camino
+
+**MeshCom no tiene ninguna ruta fija. La ruta que se muestra pertenece a una sola copia del mensaje, y el siguiente mensaje puede seguir otro camino.**
+
+- Cualquier estación que oiga un mensaje y tenga permiso para retransmitirlo puede reenviarlo. El mismo mensaje viaja por varios caminos a la vez.
+- Un nodo que ya tiene el mensaje descarta todas las copias posteriores. Solo se muestra la ruta de la primera copia; otras pueden haber seguido un camino más corto o mejor.
+- Cambia cada vez: depende de quién oiga al remitente en ese momento y de quién encuentre antes el canal libre.
+
+Así que la ruta no te dice qué enlace es el mejor, ni que una estación que aparece en ella sea necesaria. Para probar un enlace directo, usa [Ping](03-messages-and-store-node.md#ping).
+
 ## Las balizas y sus intervalos
 
 | Baliza | Contenido | Intervalo |
@@ -81,7 +91,7 @@ La antena debe ir vertical, en alto y, si es posible, al aire libre, ser de la b
 
 ## Filtro de banda
 
-Un filtro de banda solo merece la pena con un transmisor potente cerca, como una estación base de telefonía móvil o una emisora de radiodifusión. Primero [mide el nivel de ruido](#espectro).
+Un filtro de banda solo merece la pena con un transmisor potente cerca, como una estación base de telefonía móvil o una emisora de radiodifusión. Primero [mide el nivel de ruido](#espectro). El transmisor también puede estar en una frecuencia muy distinta: el amplificador de recepción de un usuario quedaba saturado por una emisora DAB cercana a 217 MHz, y un stub (un trozo de coaxial usado como filtro de rechazo) para esa frecuencia redujo el nivel de ruido en 22 dB.
 
 - Tu propia señal de transmisión también pasa por el filtro. Comprueba en la hoja de datos la potencia permitida: muchos filtros SAW pequeños aguantan 20 dBm como máximo, mientras que la mayoría de las placas transmiten de fábrica con 22 dBm. Ajusta la potencia unos dB por debajo del límite del filtro, por ejemplo `--txpower 17` para un filtro de 20 dBm.
 - Detrás de un amplificador de potencia, un filtro SAW pequeño no es adecuado. Esto vale también para placas con amplificador incorporado, como la T-Beam 1W: en ellas cuenta la potencia de salida, no el valor de `--txpower`.

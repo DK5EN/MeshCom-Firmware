@@ -56,7 +56,7 @@ W przypadku **E290** decyduje oznaczenie na taśmie: `15-22243` wymaga `vision-m
 
 ### Który plik pasuje do mojej płytki?
 
-Kieruj się nadrukiem na płytce lub na układzie radiowym; nazwa pliku wskazuje płytkę. W T-Beamie decyduje układ radiowy (SX1276/SX1278, SX1262 lub SX1268).
+Kieruj się nadrukiem na płytce lub na układzie radiowym; nazwa pliku wskazuje płytkę. W T-Beamie decyduje układ radiowy (SX1276/SX1278, SX1262 lub SX1268). „T-Beam V1.2” i „AXP2101” nie mówią, który to z nich: odczytaj etykietę na metalowej osłonie modułu radiowego.
 
 | Płytka | Plik |
 | --- | --- |
@@ -229,7 +229,7 @@ Po ustawieniu znaku wywoławczego lub kraju węzeł po około 15 sekundach uruch
 
 Pasmo wynika ze sprzętu: moduł na 868 MHz prawie nie nadaje na 433 MHz i odwrotnie. Sieci na 433 i 868 MHz nie słyszą się przez radio; łączą je tylko bramki. Jeśli po ponownym uruchomieniu kraj wraca do `EU8`, firmware jest starszy niż 4.40a.11.14.
 
-Wszystkie węzły jednej sieci muszą używać tych samych parametrów. Współczynnik kodowania (CR) wynosi wszędzie 4/6.
+Wszystkie węzły jednej sieci muszą używać tych samych parametrów. Współczynnik kodowania (CR) wynosi wszędzie 4/6. Węzły `PL` i `EU8` słyszą się więc nawzajem; 434,855 MHz, które aplikacja pokazuje przy `PL`, dotyczy tylko LoRa APRS w [trybie track](#pozycja-i-tryb-track).
 
 | Kod | Częstotliwość (MHz) | Szerokość pasma (kHz) | SF |
 | --- | --- | --- | --- |
@@ -268,6 +268,10 @@ W aplikacji i w interfejsie WWW adresata wpisujesz w polu wiadomości bezpośred
 | Wiadomość bezpośrednia | `::{OE0XXX-1}Hello` |
 
 Pole tekstowe interfejsu WWW mieści 149 bajtów, przy wiadomościach bezpośrednich i grupowych nieco mniej. Litera ze znakiem diakrytycznym zajmuje 2 bajty, emoji zwykle 4.
+
+- **SSID ma znaczenie:** wiadomość bezpośrednia trafia dokładnie do jednego węzła. Wiadomość do `OE0XXX-10` nie dotrze do `OE0XXX-13`.
+- **Odpowiadanie w aplikacji:** naciśnij i przytrzymaj wiadomość. „Direct Message” odpowiada bezpośrednio nadawcy; „Reply To” w grupie odpowiada całej grupie.
+- **Emoji:** użyj klawiatury emoji w telefonie. Wiele wyświetlaczy węzłów nie potrafi ich pokazać, na przykład na T-Decku; wiadomość i tak dociera bez zmian.
 
 ### Stan doręczenia w interfejsie WWW
 
@@ -319,17 +323,27 @@ Bez wpisu węzeł pokazuje wszystkie grupy. Wiadomości do wszystkich i wiadomo�
 | 262 | Niemcy |
 | od 26200 do 26299 | grupy regionalne w Niemczech |
 
+**Grupa 9** zostaje na radiu: wiadomość dostają tylko stacje osiągnięte bezpośrednio lub przez inne węzły, domyślnie do 4 przeskoków. Bramka nie jest potrzebna. Chmurka z ptaszkiem w aplikacji lub ☑ w interfejsie WWW oznacza tu tylko, że bramka usłyszała wiadomość przez radio.
+
+**„(via BOT)”** na końcu wiadomości, spotykane we włoskich grupach zaczynających się od 222 lub 292: napisano ją w Telegramie i przekazał ją program. Odpowiedzi przez radio też się tam pojawiają (stan na 1 stycznia 2027).
+
 Pełna lista jest na [stronie grup ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### Jak długo przechowywane są wiadomości?
 
-Tylko krótko: węzeł trzyma w pamięci niewielką listę, z której także pozycje i potwierdzenia wypierają starsze wiadomości. Ponowne uruchomienie ją czyści. Interfejs WWW przechowuje do 200 wiadomości, dopóki strona jest otwarta w przeglądarce. [Węzeł magazynujący](#węzeł-magazynujący) przechowuje wiadomości bezpośrednie dla innych, nie jest archiwum.
+**Tylko krótko i nie da się tego wydłużyć: granicę wyznacza pamięć płytki. Węzeł jest przeznaczony do pracy z aplikacją i to aplikacja przechowuje wiadomości.**
+
+Węzeł trzyma w pamięci niewielką listę, z której także pozycje i potwierdzenia wypierają starsze wiadomości. Ponowne uruchomienie ją czyści. Interfejs WWW czyta tę samą listę, więc starsze wiadomości i ich symbole doręczenia tam znikają. Przechowuje do 200 wiadomości, dopóki strona jest otwarta w przeglądarce. [Węzeł magazynujący](#węzeł-magazynujący) przechowuje wiadomości bezpośrednie dla innych, nie jest archiwum.
+
+### Którędy poszła moja wiadomość?
+
+Tego nie da się zobaczyć. Wiadomość idzie kilkoma drogami naraz, a pokazana ścieżka to tylko jedna z nich, patrz [Dlaczego ścieżka pokazuje tylko jedną drogę](handbook/04-radio-and-mesh.md#dlaczego-ścieżka-pokazuje-tylko-jedną-drogę).
 
 ### Wiadomości z APRS i do APRS
 
 Robi to serwer, a nie firmware (stan na 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **Z MeshCom do APRS:** wiadomość bezpośrednia do znaku APRS, z tekstem zaczynającym się od `APRS:`, na przykład `APRS:Hello`.
+- **Z MeshCom do APRS:** wiadomość bezpośrednia do znaku APRS, z tekstem zaczynającym się od `APRS:`, na przykład `APRS:Hello`. Odpowiedź działa także bez `APRS:`, jeśli stacja APRS w ciągu ostatnich 24 godzin pisała do stacji na tym samym serwerze.
 - **Z APRS do MeshCom:** wiadomość na pełny znak z SSID; dashboard serwera musi pokazywać węzeł jako online. Nie działa to w przypadku grup.
 
 ### Przycisk na urządzeniu
@@ -403,7 +417,11 @@ To, co inni nazywają „iGate”, w MeshCom jest bramką (gateway). Przekazywan
 
 **PA z v4.41a.12.24:** ta wersja zna dla PA tylko adres HAMNET. W zwykłej sieci domowej ustaw dodatkowo `--setnet hamnet`, inaczej węzeł pokazuje adres serwera 0.0.0.0. Zanim przejdziesz na inny serwer, wpisz `--setnet auto`.
 
-W aplikacji po wybraniu serwera dotknij zielonego ptaszka, bo inaczej aplikacja wyśle `OE` niezależnie od tego, co pokazuje lista (aplikacja 4.31, stan na 12/2026).
+**Węzeł wraca na `OE`?** Jeśli dotkniesz w aplikacji zielonego ptaszka, nie wybrawszy najpierw innej pozycji, aplikacja wyśle `OE` niezależnie od tego, co pokazuje lista (aplikacja 4.31, stan na 1 stycznia 2027).
+
+- Jeśli twój serwer jest już wyświetlony, ponowne dotknięcie go nic nie daje. Wybierz najpierw inną pozycję, potem swój serwer, a następnie dotknij zielonego ptaszka. Wynik pokazuje strona Info w interfejsie WWW.
+- Bez aplikacji: `--gateway srv SP` z kodem swojego serwera albo „Country server” na stronie Setup.
+- Starszy firmware nie zna wszystkich serwerów: `IT` wymaga v4.35s, a `HC`, `HB` i `SP` wymagają v4.41a.
 
 **Serwer nie działa?** `--info` pokazuje w wierszu `Server:`, czy odpowiedział w ciągu ostatnich 65 sekund. Jeśli nie, sprawdź najpierw własne połączenie z Internetem lub siecią HAMNET, a potem dashboard serwera. Praca radiowa trwa dalej; węzeł sam ponawia próby i nie przełącza się na inny serwer, patrz [Kiedy bramka jest uznawana za połączoną?](handbook/05-network-and-gateway.md#kiedy-bramka-jest-uznawana-za-połączoną).
 
@@ -429,7 +447,7 @@ To przykładowe wartości dla sieci domowej. W sieci HAMNET użyj adresów przyd
 | AppLink | TCP 8002 | najpierw `--passwd <password>`, potem `--applink on` | aplikacja przez LAN zamiast Bluetooth |
 | Zewnętrzny UDP | UDP 1799 | `--extudpip <IP>`, potem `--extudp on` | wiadomości i wartości pomiarowe jako JSON |
 
-Nie każda płytka ma wszystkie usługi. Na RAK4631 AppLink i zewnętrzny UDP wykluczają się nawzajem. Bez `--passwd` konsola sieciowa jest otwarta dla każdego, a AppLinku nie da się włączyć.
+Nie każda płytka ma wszystkie usługi. Na RAK4631 AppLink i zewnętrzny UDP wykluczają się nawzajem. Zewnętrzny UDP przyjmuje tylko adres jednego komputera, nie `255.255.255.255`, patrz [Zewnętrzny UDP](handbook/05-network-and-gateway.md#zewnętrzny-udp). Bez `--passwd` konsola sieciowa jest otwarta dla każdego, a AppLinku nie da się włączyć.
 
 Gdy `--passwd` jest ustawione, zwykły program telnet nie zaloguje się do konsoli sieciowej; użyj `python3 tools/hmac_connect.py <IP address> --ask` z repozytorium firmware'u.
 
@@ -480,7 +498,7 @@ Piny SDA i SCL każdej płytki oraz czujniki, których brakuje w jej firmware: [
 2. Włącz czujnik jego poleceniem.
 3. `--wx` pokazuje za czujnikiem `found` lub `error`; przy INA226 tylko `on` lub `off`, przy czym `off` zaraz po włączeniu oznacza, że go nie znaleziono.
 
-Adresy: BME280 pod 0x76 (T-Echo: 0x77), BMP280 pod 0x77, BME680 pod 0x76 lub 0x77, BMP390 pod 0x77, AHT20 pod 0x38, INA226 pod 0x40. Jeśli BME280 lub BMP280 ma ten drugi adres, użyj drugiego polecenia: `--bme on` szuka pod 0x76, `--bmp on` pod 0x77; typ czujnika węzeł rozpoznaje sam. BME680 nie może pracować razem z BME280 ani BMP280.
+Adresy: BME280 pod 0x76 (T-Echo: 0x77), BMP280 pod 0x77, BME680 pod 0x76 lub 0x77, BMP390 pod 0x77, AHT20 pod 0x38, INA226 pod 0x40 (inne adresy: [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). Jeśli BME280 lub BMP280 ma ten drugi adres, użyj drugiego polecenia: `--bme on` szuka pod 0x76, `--bmp on` pod 0x77; typ czujnika węzeł rozpoznaje sam. BME680 nie może pracować razem z BME280 ani BMP280.
 
 ### Stacja pogodowa w APRS-IS (ESP32)
 
@@ -501,7 +519,7 @@ Węzeł magazynujący przechowuje wiadomości bezpośrednie dla stacji, które s
 
 - `--lowpower on` obniża zegar procesora do 80 MHz (ESP32, nie T-Deck i T-Deck Plus), na starszych płytkach po ponownym uruchomieniu. Heltec V3, Wireless Stick V3, Wireless Paper, E22 z ESP32-S3, LoRa32 V2.1 i T-Beam (SX1278, SX1262, SX1268) dodatkowo śpią między pakietami, gdy WiFi i GPS są wyłączone; LoRa32 i T-Beam tylko wtedy, gdy wyłączony jest też Bluetooth.
 - `--ble off` i `--wifi off` wyłączają części radiowe. Bluetooth działa jeszcze przez 5 minut po każdym uruchomieniu, więc pozostaje drogą dostępu do węzła. Jeśli nie zostałaby żadna droga dostępu, węzeł odmawia; `--ble off confirm` lub `--wifi off confirm` wyłącza mimo to.
-- `--display off` wyłącza wyświetlacz. Przychodzące wiadomości go wybudzają, chyba że ustawione jest `--msgwake off`.
+- `--display off` wyłącza wyświetlacz, `--display on` włącza go z powrotem. Naciśnięcie przycisku lub przychodząca wiadomość wybudza go na chwilę, wiadomości nie przy `--msgwake off`. Na Heltec Wireless Tracker wymaga to v4.40a lub nowszej. Ikony i klawisze T-Decka: [T-Deck i T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-i-t-deck-plus).
 - `--maxv 4.12` ustawia napięcie, które liczy się jako 100 %.
 
 W **T-Beam 1W** firmware ogranicza nastawę mocy nadawania zależnie od zasilania: 19 dBm przy akumulatorze o napięciu co najmniej 7,2 V, 18 dBm poniżej tej wartości, 16 dBm bez akumulatora. Za tym stoi jeszcze wzmacniacz, więc moc wyjściowa jest odpowiednio większa (zmierzono około 32 dBm przy nastawie 19).

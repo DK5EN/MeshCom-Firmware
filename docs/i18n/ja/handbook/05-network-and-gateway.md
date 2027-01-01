@@ -83,6 +83,14 @@ python3 tools/hmac_connect.py <IP address> --ask
 --applink on
 ```
 
+**アプリを使う場合** (4.31以降、ファームウェアv4.41a以降。ノードとスマートフォンは同じネットワークに置きます):
+
+1. Bluetoothで接続し、ノードの設定にWiFiを入力して、「Connect」タブを開きます。
+2. 「Use over LAN」のカードにノードのパスワードを入力します。ノードにパスワードがまだなければ、アプリがこれを設定します。
+3. 「Use over LAN」をタップします。アプリがAppLinkをオンにして、WiFiに切りかえます。
+
+そのあとは、タブの上部で「Bluetooth」の代わりに「LAN」を選びます。同時に接続できるアプリは1つだけです。
+
 `--passwd` がないと、AppLinkは止まったままです。このとき `--applink` は `no password` と表示します([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404))。ESP32のノードは、アプリのLAN検索に自動で出てきます。ログインがうまくいかないときは、`--applinkdebug on` でUSBコンソールに理由が出ます。RAK4631では、AppLinkと外部UDPを同時には使えません。一方をオンにする前に、もう一方を `--extudp off` または `--applink off` でオフにしてください。
 
 ## 外部UDP
@@ -105,7 +113,13 @@ LANにあるプログラムは、ポート1799を使って、ノードとJSONの
 - メッセージを送る。[#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244)からは、ノードのWebチャットにも表示されます。
 - 配信状況を調べる: [ack-status-extudp.html](../../../ack-status-extudp.html)
 
-ESP32では、あて先に名前も使えます。ブロードキャストアドレスは拒否されます([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207)、[#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349))。
+**更新のあと、データが来なくなったときは?** v4.41aから、ノードは `255.255.255.255` や `192.168.1.255` のようなブロードキャストアドレスを意図的に拒否します([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207)、[#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349))。以前に保存したアドレスも使えなくなります。コンピューターのアドレスを入力してください。
+
+- 理由: 多くのノードが、聞いたものすべてをこの方法でネットワーク全体に送り、ループが起きていました。
+- マルチキャストアドレス、`0.0.0.0`、ノード自身のアドレスも拒否されます。
+- あて先がずれないように、ルーターでコンピューターに固定のアドレスを割り当ててください。
+
+ESP32では、あて先に名前も使えます。
 
 ## KISS
 

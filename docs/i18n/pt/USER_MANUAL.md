@@ -56,7 +56,7 @@ No **E290** decide a marcação no cabo plano: `15-22243` precisa de `vision-mas
 
 ### Que ficheiro serve para a minha placa?
 
-Guie-se pelo que está impresso na placa ou no chip de rádio; o nome do ficheiro indica a placa. No T-Beam decide o chip de rádio (SX1276/SX1278, SX1262 ou SX1268).
+Guie-se pelo que está impresso na placa ou no chip de rádio; o nome do ficheiro indica a placa. No T-Beam decide o chip de rádio (SX1276/SX1278, SX1262 ou SX1268). "T-Beam V1.2" e "AXP2101" não dizem de qual se trata: leia a etiqueta na blindagem metálica do módulo de rádio.
 
 | Placa | Ficheiro |
 | --- | --- |
@@ -229,7 +229,7 @@ Depois de definir o indicativo ou o país, o nó reinicia ao fim de cerca de 15 
 
 É o hardware que determina a banda: um módulo de 868 MHz quase não emite em 433 MHz, e vice-versa. As redes de 433 e de 868 MHz não se ouvem via rádio; só comunicam entre si através de gateways. Se, após um reinício, o país voltar a `EU8`, o firmware é anterior à versão 4.40a.11.14.
 
-Todos os nós de uma rede têm de usar os mesmos parâmetros. A taxa de codificação é 4/6 em todo o lado.
+Todos os nós de uma rede têm de usar os mesmos parâmetros. A taxa de codificação é 4/6 em todo o lado. Por isso, os nós `PL` e `EU8` ouvem-se entre si; os 434,855 MHz que a app mostra para `PL` servem apenas para o LoRa APRS no [modo track](#posição-e-modo-track).
 
 | Código | Frequência (MHz) | Largura de banda (kHz) | SF |
 | --- | --- | --- | --- |
@@ -268,6 +268,10 @@ Na app e na interface web, o destino escreve-se no campo da mensagem direta (DM)
 | Mensagem direta | `::{OE0XXX-1}Hello` |
 
 O campo de texto da interface web aceita 149 bytes, um pouco menos nas mensagens diretas e de grupo. Uma letra acentuada conta 2 bytes, um emoji geralmente 4.
+
+- **O SSID conta:** uma mensagem direta vai para um único nó. Uma mensagem para `OE0XXX-10` não chega a `OE0XXX-13`.
+- **Responder na app:** prima sem soltar sobre a mensagem. "Direct Message" responde diretamente ao remetente; "Reply To" num grupo responde a todo o grupo.
+- **Emojis:** use o teclado de emojis do telemóvel. Muitos ecrãs de nós não os conseguem mostrar, por exemplo no T-Deck; a mensagem chega na mesma sem alterações.
 
 ### Estado de entrega na interface web
 
@@ -319,17 +323,27 @@ Sem nenhuma entrada, o nó mostra todos os grupos. As mensagens para todos e as 
 | 262 | Alemanha |
 | 26200 a 26299 | grupos regionais na Alemanha |
 
+**O grupo 9** fica no rádio: só as estações alcançadas diretamente ou através de outros nós recebem a mensagem, por predefinição com 4 saltos no máximo. Não é preciso um gateway. A nuvem com visto na app, ou o ☑ na interface web, significa aqui apenas que um gateway ouviu a mensagem via rádio.
+
+**"(via BOT)"** no fim de uma mensagem, visto nos grupos italianos que começam por 222 ou 292: a mensagem foi escrita no Telegram e passada adiante por um programa. As respostas via rádio também aparecem lá (situação em 1 de janeiro de 2027).
+
 A lista completa está na [página de grupos do ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### Durante quanto tempo ficam guardadas as mensagens?
 
-Apenas por pouco tempo: o nó mantém uma pequena lista em memória, na qual também as posições e as confirmações vão empurrando para fora as mensagens mais antigas. Um reinício limpa-a. A interface web mantém até 200 mensagens enquanto a página estiver aberta no navegador. Um [nó de armazenamento](#nó-de-armazenamento) guarda mensagens diretas para outros, não é um arquivo.
+**Apenas por pouco tempo, e isso não pode ser aumentado: é a memória da placa que fixa o limite. Um nó foi pensado para ser usado com uma app, e é a app que guarda as mensagens.**
+
+O nó mantém uma pequena lista em memória, na qual também as posições e as confirmações vão empurrando para fora as mensagens mais antigas. Um reinício limpa-a. A interface web lê a mesma lista, pelo que as mensagens mais antigas e os seus símbolos de entrega também desaparecem aí. Mantém até 200 mensagens enquanto a página estiver aberta no navegador. Um [nó de armazenamento](#nó-de-armazenamento) guarda mensagens diretas para outros, não é um arquivo.
+
+### Que caminho fez a minha mensagem?
+
+Não é possível saber. Uma mensagem segue vários caminhos ao mesmo tempo, e o percurso mostrado é apenas um deles, ver [Porque o percurso mostra apenas um caminho](handbook/04-radio-and-mesh.md#porque-o-percurso-mostra-apenas-um-caminho).
 
 ### Mensagens de e para o APRS
 
 Quem trata disto é o servidor, não o firmware (situação em 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **Do MeshCom para o APRS:** uma mensagem direta para o indicativo APRS, com o texto a começar por `APRS:`, por exemplo `APRS:Hello`.
+- **Do MeshCom para o APRS:** uma mensagem direta para o indicativo APRS, com o texto a começar por `APRS:`, por exemplo `APRS:Hello`. Uma resposta também funciona sem `APRS:` se a estação APRS tiver escrito a uma estação no mesmo servidor nas últimas 24 horas.
 - **Do APRS para o MeshCom:** uma mensagem para o indicativo completo com SSID; o nó tem de aparecer como online no dashboard do servidor. Isto não funciona com grupos.
 
 ### Botão do dispositivo
@@ -403,7 +417,11 @@ Aquilo a que outros chamam "iGate" é no MeshCom um gateway. A retransmissão vi
 
 **PA com a v4.41a.12.24:** esta versão só conhece o endereço HAMNET de PA. Numa rede doméstica normal, defina também `--setnet hamnet`, caso contrário o nó mostra o endereço de servidor 0.0.0.0. Introduza `--setnet auto` antes de mudar para outro servidor.
 
-Na app, toque no visto verde depois de escolher o servidor; caso contrário, a app envia `OE`, seja o que for que a lista mostre (app 4.31, situação em 12/2026).
+**O nó volta para `OE`?** Se tocar no visto verde na app sem antes escolher outra entrada, a app envia `OE`, seja o que for que a lista mostre (app 4.31, situação em 1 de janeiro de 2027).
+
+- Se o seu servidor já estiver a ser mostrado, voltar a tocar nele não tem efeito. Escolha primeiro outra entrada, depois o seu servidor, e toque então no visto verde. A página Info da interface web mostra o resultado.
+- Sem a app: `--gateway srv SP` com o código do seu servidor, ou "Country server" na página Setup.
+- O firmware mais antigo não conhece todos os servidores: `IT` precisa da v4.35s, `HC`, `HB` e `SP` precisam da v4.41a.
 
 **O servidor está em baixo?** `--info` mostra na linha `Server:` se ele respondeu nos últimos 65 segundos. Se não, verifique primeiro a própria ligação à Internet ou à HAMNET e depois o dashboard do servidor. A operação via rádio continua; o nó volta a tentar sozinho e não muda para outro servidor, ver [Quando é que um gateway conta como ligado?](handbook/05-network-and-gateway.md#quando-é-que-um-gateway-conta-como-ligado).
 
@@ -429,7 +447,7 @@ São valores de exemplo para uma rede doméstica. Na HAMNET, use os endereços a
 | AppLink | TCP 8002 | primeiro `--passwd <password>`, depois `--applink on` | app através da LAN em vez de Bluetooth |
 | UDP externo | UDP 1799 | `--extudpip <IP>`, depois `--extudp on` | mensagens e valores medidos em JSON |
 
-Nem todas as placas têm todos os serviços. No RAK4631, o AppLink e o UDP externo excluem-se mutuamente. Sem `--passwd`, a consola de rede está aberta a qualquer pessoa e o AppLink não pode ser ligado.
+Nem todas as placas têm todos os serviços. No RAK4631, o AppLink e o UDP externo excluem-se mutuamente. O UDP externo só aceita o endereço de um único computador, não `255.255.255.255`, ver [UDP externo](handbook/05-network-and-gateway.md#udp-externo). Sem `--passwd`, a consola de rede está aberta a qualquer pessoa e o AppLink não pode ser ligado.
 
 Com `--passwd` definido, um simples programa de telnet não consegue entrar na consola de rede; use `python3 tools/hmac_connect.py <IP address> --ask` do repositório do firmware.
 
@@ -480,7 +498,7 @@ Os pinos SDA e SCL de cada placa e os sensores que faltam no respetivo firmware:
 2. Ligue o sensor com o respetivo comando.
 3. `--wx` mostra `found` ou `error` a seguir ao sensor; no INA226 apenas `on` ou `off`, em que `off` logo após ligar significa não encontrado.
 
-Endereços: BME280 em 0x76 (T-Echo: 0x77), BMP280 em 0x77, BME680 em 0x76 ou 0x77, BMP390 em 0x77, AHT20 em 0x38, INA226 em 0x40. Se um BME280 ou BMP280 estiver no outro endereço, use o outro comando: `--bme on` procura em 0x76, `--bmp on` em 0x77; o nó reconhece sozinho o tipo de sensor. Um BME680 não pode ser usado em conjunto com um BME280 ou BMP280.
+Endereços: BME280 em 0x76 (T-Echo: 0x77), BMP280 em 0x77, BME680 em 0x76 ou 0x77, BMP390 em 0x77, AHT20 em 0x38, INA226 em 0x40 (outros endereços: [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). Se um BME280 ou BMP280 estiver no outro endereço, use o outro comando: `--bme on` procura em 0x76, `--bmp on` em 0x77; o nó reconhece sozinho o tipo de sensor. Um BME680 não pode ser usado em conjunto com um BME280 ou BMP280.
 
 ### Estação meteorológica no APRS-IS (ESP32)
 
@@ -501,7 +519,7 @@ Um nó de armazenamento guarda mensagens diretas para estações que de momento 
 
 - `--lowpower on` baixa o relógio do processador para 80 MHz (ESP32, exceto T-Deck e T-Deck Plus), em placas mais antigas após um reinício. O Heltec V3, Wireless Stick V3, Wireless Paper, E22 com ESP32-S3, LoRa32 V2.1 e T-Beam (SX1278, SX1262, SX1268) também adormecem entre pacotes enquanto o WiFi e o GPS estiverem desligados; o LoRa32 e o T-Beam só se o Bluetooth também estiver desligado.
 - `--ble off` e `--wifi off` desligam partes de rádio. O Bluetooth continua ativo durante 5 minutos após cada reinício e mantém-se assim como via de acesso. Se não restar nenhuma outra via de acesso, o nó recusa; `--ble off confirm` ou `--wifi off confirm` desliga mesmo assim.
-- `--display off` desliga o ecrã. As mensagens recebidas ativam-no, a não ser que `--msgwake off` esteja definido.
+- `--display off` desliga o ecrã, `--display on` volta a ligá-lo. Premir um botão ou receber uma mensagem ativa-o por pouco tempo; com `--msgwake off`, as mensagens não o fazem. No Heltec Wireless Tracker, isto requer a v4.40a ou mais recente. Ícones e teclas do T-Deck: [T-Deck e T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-e-t-deck-plus).
 - `--maxv 4.12` define a tensão que conta como 100 %.
 
 No **T-Beam 1W**, o firmware limita a potência de emissão configurada consoante a alimentação: 19 dBm com uma bateria a 7,2 V ou mais, 18 dBm abaixo disso, 16 dBm sem bateria. O amplificador vem a seguir, pelo que a potência de saída é correspondentemente maior (medidos cerca de 32 dBm com a configuração 19).

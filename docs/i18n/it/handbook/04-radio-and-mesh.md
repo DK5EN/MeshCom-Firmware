@@ -11,6 +11,16 @@ Altri dettagli sul [capitolo 4, Uso](../USER_MANUAL.md#4-uso) e sull'elenco dei 
 - Un relay con il ricevitore molto disturbato aspetta di più prima di inoltrare. Così i nodi in posizione migliore hanno la precedenza (`--relaynoise`, attivo di fabbrica, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Un relay tace se tutti i suoi vicini hanno già il messaggio. Questa decisione è integrata e non si può cambiare ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Perché il percorso mostra una sola via
+
+**MeshCom non ha una rotta fissa. Il percorso mostrato appartiene a una sola copia del messaggio, e il messaggio successivo può prendere un'altra via.**
+
+- Ogni stazione che sente un messaggio e ha il permesso di inoltrarlo può passarlo avanti. Lo stesso messaggio viaggia per più vie contemporaneamente.
+- Un nodo che ha già il messaggio scarta tutte le copie successive. Si vede solo il percorso della prima copia; altre possono aver fatto una via più breve o migliore.
+- Cambia ogni volta: dipende da chi sente il mittente in quel momento e da chi trova per primo il canale libero.
+
+Il percorso non ti dice quindi quale collegamento sia il migliore, né che una stazione presente nel percorso sia necessaria. Per provare un collegamento diretto usa il [Ping](03-messages-and-store-node.md#ping).
+
 ## I beacon e i loro tempi
 
 | Beacon | Contenuto | Intervallo |
@@ -81,7 +91,7 @@ L'antenna va montata verticale, in alto e possibilmente all'aperto, per la banda
 
 ## Filtro di banda
 
-Un filtro di banda conviene solo se c'è un trasmettitore forte nelle vicinanze, come una stazione radio base della rete cellulare o un trasmettitore radiotelevisivo. Prima [misura il rumore di fondo](#spettro).
+Un filtro di banda conviene solo se c'è un trasmettitore forte nelle vicinanze, come una stazione radio base della rete cellulare o un trasmettitore radiotelevisivo. Prima [misura il rumore di fondo](#spettro). Il trasmettitore può anche essere su una frequenza del tutto diversa: l'amplificatore di ricezione di un utente era sovraccaricato da una stazione DAB vicino a 217 MHz, e uno stub coassiale usato come filtro notch ha abbassato il rumore di fondo di 22 dB.
 
 - Anche il tuo segnale di trasmissione passa attraverso il filtro. Controlla nel datasheet la potenza ammessa: molti piccoli filtri SAW sopportano al massimo 20 dBm, mentre la maggior parte delle schede trasmette di fabbrica con 22 dBm. Imposta la potenza qualche dB sotto il limite del filtro, per esempio `--txpower 17` per un filtro da 20 dBm.
 - Dopo un amplificatore di potenza un piccolo filtro SAW non è adatto. Vale anche per le schede con amplificatore integrato come il T-Beam 1W: lì conta la potenza di uscita, non il valore di `--txpower`.

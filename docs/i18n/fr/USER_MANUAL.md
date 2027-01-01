@@ -56,7 +56,7 @@ Sur l'**E290**, c'est le marquage de la nappe qui décide : `15-22243` demande 
 
 ### Quel fichier pour ma carte ?
 
-Fiez-vous à ce qui est imprimé sur la carte ou sur la puce radio ; le nom du fichier indique la carte. Sur le T-Beam, c'est la puce radio qui décide (SX1276/SX1278, SX1262 ou SX1268).
+Fiez-vous à ce qui est imprimé sur la carte ou sur la puce radio ; le nom du fichier indique la carte. Sur le T-Beam, c'est la puce radio qui décide (SX1276/SX1278, SX1262 ou SX1268). « T-Beam V1.2 » et « AXP2101 » ne permettent pas de savoir de laquelle il s'agit : lisez l'étiquette sur le capot métallique du module radio.
 
 | Carte | Fichier |
 | --- | --- |
@@ -229,7 +229,7 @@ Après le réglage de l'indicatif ou du pays, le nœud redémarre au bout d'envi
 
 Le matériel impose la bande : un module 868 MHz n'émet presque rien sur 433 MHz, et inversement. Les réseaux 433 et 868 MHz ne s'entendent pas par radio ; ils ne communiquent que par les passerelles. Si le pays revient à `EU8` après un redémarrage, le firmware est antérieur à 4.40a.11.14.
 
-Tous les nœuds d'un réseau doivent utiliser les mêmes paramètres. Le taux de codage (CR) est partout de 4/6.
+Tous les nœuds d'un réseau doivent utiliser les mêmes paramètres. Le taux de codage (CR) est partout de 4/6. Les nœuds `PL` et `EU8` s'entendent donc ; la fréquence 434,855 MHz que l'application affiche pour `PL` ne sert qu'au LoRa APRS en [mode suivi](#position-et-mode-suivi).
 
 | Code | Fréquence (MHz) | Largeur de bande (kHz) | SF |
 | --- | --- | --- | --- |
@@ -268,6 +268,10 @@ Dans l'application et l'interface web, le destinataire s'indique dans le champ d
 | Message direct | `::{OE0XXX-1}Hello` |
 
 Le champ de texte de l'interface web accepte 149 octets, un peu moins pour les messages directs et de groupe. Une lettre accentuée compte pour 2 octets, un emoji le plus souvent pour 4.
+
+- **Le SSID compte :** un message direct va à un seul nœud. Un message à `OE0XXX-10` n'arrive pas à `OE0XXX-13`.
+- **Répondre dans l'application :** faites un appui long sur le message. « Direct Message » répond directement à l'expéditeur ; « Reply To » dans un groupe répond à tout le groupe.
+- **Emojis :** utilisez le clavier à emojis du téléphone. Beaucoup d'écrans de nœuds ne savent pas les afficher, par exemple sur le T-Deck ; le message arrive tout de même inchangé.
 
 ### État de remise dans l'interface web
 
@@ -319,17 +323,27 @@ Sans saisie, le nœud affiche tous les groupes. Les messages à tous et les mess
 | 262 | Allemagne |
 | 26200 à 26299 | groupes régionaux en Allemagne |
 
+**Le groupe 9** reste sur la radio : seules les stations atteintes directement ou par d'autres nœuds reçoivent le message, par défaut en 4 sauts au maximum. Aucune passerelle n'est nécessaire. Le nuage avec coche dans l'application, ou ☑ dans l'interface web, signifie ici seulement qu'une passerelle a entendu le message par radio.
+
+**« (via BOT) »** à la fin d'un message, vu dans les groupes italiens commençant par 222 ou 292 : il a été écrit sur Telegram et relayé par un programme. Les réponses par radio y apparaissent aussi (état au 1er janvier 2027).
+
 La liste complète se trouve sur la [page des groupes de l'ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### Combien de temps les messages sont-ils conservés ?
 
-Peu de temps : le nœud garde une petite liste en mémoire, où les positions et les accusés de réception chassent aussi les messages plus anciens. Un redémarrage la vide. L'interface web garde jusqu'à 200 messages tant que la page reste ouverte dans le navigateur. Un [nœud de stockage](#nœud-de-stockage) garde des messages directs pour d'autres stations, ce n'est pas une archive.
+**Peu de temps, et cette durée ne peut pas être prolongée : la mémoire de la carte fixe la limite. Un nœud est prévu pour être utilisé avec une application, et c'est l'application qui conserve les messages.**
+
+Le nœud garde une petite liste en mémoire, où les positions et les accusés de réception chassent aussi les messages plus anciens. Un redémarrage la vide. L'interface web lit la même liste : les messages plus anciens et leurs symboles de remise y disparaissent donc. Elle garde jusqu'à 200 messages tant que la page reste ouverte dans le navigateur. Un [nœud de stockage](#nœud-de-stockage) garde des messages directs pour d'autres stations, ce n'est pas une archive.
+
+### Par quel chemin mon message est-il passé ?
+
+Cela ne se voit pas. Un message emprunte plusieurs chemins à la fois, et le chemin affiché n'en est qu'un, voir [Pourquoi le chemin ne montre qu'une seule voie](handbook/04-radio-and-mesh.md#pourquoi-le-chemin-ne-montre-quune-seule-voie).
 
 ### Messages depuis et vers APRS
 
 C'est le serveur qui s'en charge, pas le firmware (état 12/2026, [ICSSW : Unified Messaging](https://icssw.org/en/unified-messaging/)) :
 
-- **De MeshCom vers APRS :** un message direct à l'indicatif APRS, dont le texte commence par `APRS:`, par exemple `APRS:Hello`.
+- **De MeshCom vers APRS :** un message direct à l'indicatif APRS, dont le texte commence par `APRS:`, par exemple `APRS:Hello`. Une réponse fonctionne aussi sans `APRS:` si la station APRS a écrit à une station du même serveur au cours des dernières 24 heures.
 - **D'APRS vers MeshCom :** un message à l'indicatif complet avec SSID ; le nœud doit être affiché comme en ligne dans le tableau de bord du serveur. Cela ne fonctionne pas pour les groupes.
 
 ### Bouton de l'appareil
@@ -403,7 +417,11 @@ Ce que d'autres appellent un « iGate » est une passerelle (gateway) dans Mes
 
 **PA avec v4.41a.12.24 :** cette version ne connaît que l'adresse HAMNET pour PA. Sur un réseau domestique normal, réglez aussi `--setnet hamnet`, sinon le nœud affiche l'adresse de serveur 0.0.0.0. Entrez `--setnet auto` avant de passer à un autre serveur.
 
-Dans l'application, touchez la coche verte après avoir choisi le serveur, sinon l'application envoie `OE` quoi qu'affiche la liste (application 4.31, état 12/2026).
+**Le nœud revient à `OE` ?** Si vous touchez la coche verte dans l'application sans avoir d'abord choisi une autre entrée, l'application envoie `OE`, quoi qu'affiche la liste (application 4.31, état au 1er janvier 2027).
+
+- Si votre serveur est déjà affiché, le toucher de nouveau n'a aucun effet. Choisissez d'abord une autre entrée, puis votre serveur, puis touchez la coche verte. La page Info de l'interface web montre le résultat.
+- Sans l'application : `--gateway srv SP` avec le code de votre serveur, ou « Country server » sur la page Setup.
+- Les firmwares plus anciens ne connaissent pas tous les serveurs : `IT` demande v4.35s, `HC`, `HB` et `SP` demandent v4.41a.
 
 **Le serveur est-il en panne ?** `--info` indique dans la ligne `Server:` s'il a répondu au cours des 65 dernières secondes. Si ce n'est pas le cas, vérifiez d'abord votre propre connexion Internet ou HAMNET, puis le tableau de bord du serveur. Le fonctionnement radio continue ; le nœud réessaie de lui-même et ne passe pas à un autre serveur, voir [Quand une passerelle est-elle considérée comme connectée ?](handbook/05-network-and-gateway.md#quand-une-passerelle-est-elle-considérée-comme-connectée).
 
@@ -429,7 +447,7 @@ Ce sont des valeurs d'exemple pour un réseau domestique. Dans HAMNET, utilisez 
 | AppLink | TCP 8002 | d'abord `--passwd <password>`, puis `--applink on` | application par le réseau local au lieu du Bluetooth |
 | UDP externe | UDP 1799 | `--extudpip <IP>`, puis `--extudp on` | messages et mesures en JSON |
 
-Toutes les cartes n'offrent pas tous les services. Sur le RAK4631, AppLink et l'UDP externe s'excluent mutuellement. Sans `--passwd`, la console réseau est ouverte à tous, et AppLink ne peut pas être activé.
+Toutes les cartes n'offrent pas tous les services. Sur le RAK4631, AppLink et l'UDP externe s'excluent mutuellement. L'UDP externe n'accepte que l'adresse d'un seul ordinateur, pas `255.255.255.255`, voir [UDP externe](handbook/05-network-and-gateway.md#udp-externe). Sans `--passwd`, la console réseau est ouverte à tous, et AppLink ne peut pas être activé.
 
 Une fois `--passwd` défini, un simple programme telnet ne peut plus se connecter à la console réseau ; utilisez `python3 tools/hmac_connect.py <IP address> --ask`, fourni dans le dépôt du firmware.
 
@@ -480,7 +498,7 @@ Les broches SDA et SCL de chaque carte, et les capteurs absents de son firmware�
 2. Activez le capteur avec sa commande.
 3. `--wx` affiche `found` ou `error` après le capteur ; pour l'INA226 seulement `on` ou `off`, où `off` juste après l'activation signifie non trouvé.
 
-Adresses : BME280 en 0x76 (T-Echo : 0x77), BMP280 en 0x77, BME680 en 0x76 ou 0x77, BMP390 en 0x77, AHT20 en 0x38, INA226 en 0x40. Si un BME280 ou un BMP280 se trouve à l'autre adresse, utilisez l'autre commande : `--bme on` cherche en 0x76, `--bmp on` en 0x77 ; le nœud reconnaît lui-même le type de capteur. Un BME680 ne peut pas être utilisé en même temps qu'un BME280 ou un BMP280.
+Adresses : BME280 en 0x76 (T-Echo : 0x77), BMP280 en 0x77, BME680 en 0x76 ou 0x77, BMP390 en 0x77, AHT20 en 0x38, INA226 en 0x40 (autres adresses : [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). Si un BME280 ou un BMP280 se trouve à l'autre adresse, utilisez l'autre commande : `--bme on` cherche en 0x76, `--bmp on` en 0x77 ; le nœud reconnaît lui-même le type de capteur. Un BME680 ne peut pas être utilisé en même temps qu'un BME280 ou un BMP280.
 
 ### Station météo sur APRS-IS (ESP32)
 
@@ -501,7 +519,7 @@ Un nœud de stockage (store node) garde les messages directs destinés à des st
 
 - `--lowpower on` abaisse la fréquence du processeur à 80 MHz (ESP32, sauf T-Deck et T-Deck Plus), sur les cartes plus anciennes après un redémarrage. Les Heltec V3, Wireless Stick V3, Wireless Paper, E22 avec ESP32-S3, LoRa32 V2.1 et T-Beam (SX1278, SX1262, SX1268) dorment en plus entre les paquets tant que le Wi-Fi et le GPS sont désactivés ; le LoRa32 et le T-Beam seulement si le Bluetooth l'est aussi.
 - `--ble off` et `--wifi off` coupent des parties radio. Le Bluetooth reste encore actif 5 minutes après chaque redémarrage et demeure ainsi disponible comme accès. S'il ne doit rester aucun autre accès, le nœud refuse ; `--ble off confirm` ou `--wifi off confirm` coupe malgré tout.
-- `--display off` éteint l'écran. Les messages entrants le rallument, sauf si `--msgwake off` est réglé.
+- `--display off` éteint l'écran, `--display on` le rallume. Un appui sur le bouton ou un message entrant le réveille pour un court moment, mais pas les messages avec `--msgwake off`. Sur le Heltec Wireless Tracker, il faut v4.40a ou une version plus récente. Icônes et touches du T-Deck : [T-Deck et T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-et-t-deck-plus).
 - `--maxv 4.12` règle la tension qui correspond à 100 %.
 
 Sur le **T-Beam 1W**, le firmware limite le réglage de la puissance d'émission selon l'alimentation : 19 dBm avec une batterie à 7,2 V ou plus, 18 dBm en dessous, 16 dBm sans batterie. L'amplificateur vient après, la puissance de sortie est donc d'autant plus élevée (environ 32 dBm mesurés avec le réglage 19).

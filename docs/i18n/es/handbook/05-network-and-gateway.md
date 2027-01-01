@@ -83,6 +83,14 @@ Solo está protegido el inicio de sesión; el resto del tráfico va en texto cla
 --applink on
 ```
 
+**En la app** (4.31 o más reciente, firmware v4.41a o más reciente; nodo y teléfono en la misma red):
+
+1. Conéctate por Bluetooth, introduce el WiFi en los ajustes del nodo y abre la pestaña "Connect".
+2. En la tarjeta "Use over LAN", introduce la contraseña del nodo. Si el nodo todavía no tiene ninguna, la app configura esta.
+3. Toca "Use over LAN". La app activa AppLink y pasa a WiFi.
+
+Después, elige "LAN" en lugar de "Bluetooth" en la parte superior de la pestaña. Solo puede haber una app conectada a la vez.
+
 Sin `--passwd`, AppLink permanece detenido; `--applink` muestra entonces `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). Los nodos ESP32 aparecen solos en la búsqueda de red local de la app. Si hay problemas al iniciar sesión, `--applinkdebug on` muestra el motivo en la consola USB. En la RAK4631, AppLink y el UDP externo se excluyen entre sí: antes de activar uno, desactiva el otro con `--extudp off` o `--applink off`.
 
 ## UDP externo
@@ -105,7 +113,13 @@ Ejemplos:
 - Enviar mensajes. Desde [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244) aparecen también en el chat web del nodo.
 - Consultar el estado de entrega: [ack-status-extudp.html](../../../ack-status-extudp.html).
 
-En ESP32, el destino puede ser un nombre. Las direcciones de difusión (broadcast) se rechazan ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**¿No llegan datos desde la actualización?** Desde la v4.41a, el nodo rechaza a propósito las direcciones de difusión (broadcast) como `255.255.255.255` o `192.168.1.255` ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Una dirección de este tipo guardada antes tampoco funciona ya: introduce la dirección del equipo.
+
+- Motivo: muchos nodos enviaban así todo lo que oían a toda la red, lo que provocaba bucles.
+- También se rechazan las direcciones de multidifusión (multicast), `0.0.0.0` y la propia dirección del nodo.
+- Asigna al equipo una dirección fija en el router para que el destino siga siendo correcto.
+
+En ESP32, el destino puede ser un nombre.
 
 ## KISS
 

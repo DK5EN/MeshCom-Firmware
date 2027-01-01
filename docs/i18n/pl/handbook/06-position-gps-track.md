@@ -78,6 +78,8 @@ W trybie track węzeł nadaje zależnie od ruchu i zakrętów, na częstotliwoś
 - Gdy węzeł nadaje na częstotliwości APRS, nie słyszy MeshCom. Używaj tego trybu tylko w drodze.
 - Gdy kończysz tryb przyciskiem, GPS wyłącza się tylko wtedy, gdy to przycisk włączył go dla trybu track ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**Ikona pojazdu na mapie się nie obraca?** To nie błąd: MeshCom nie wysyła ani kierunku, ani prędkości. Jeśli potrzebujesz obu na mapie, użyj w pojeździe osobnego trackera LoRa APRS.
+
 `--gps autosymbol` dobiera symbol APRS do prędkości, `--gps fixsymbol` zostawia ustawiony.
 
 ## Dlaczego nie ma mnie na mapie?

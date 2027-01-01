@@ -56,7 +56,7 @@ En la **E290** decide la marca del cable plano: `15-22243` necesita `vision-mast
 
 ### ¿Qué archivo corresponde a mi placa?
 
-Guíate por lo que está impreso en la placa o en el chip de radio; el nombre del archivo indica la placa. En la T-Beam decide el chip de radio (SX1276/SX1278, SX1262 o SX1268).
+Guíate por lo que está impreso en la placa o en el chip de radio; el nombre del archivo indica la placa. En la T-Beam decide el chip de radio (SX1276/SX1278, SX1262 o SX1268). "T-Beam V1.2" y "AXP2101" no indican cuál es: lee la etiqueta de la tapa metálica del módulo de radio.
 
 | Placa | Archivo |
 | --- | --- |
@@ -229,7 +229,7 @@ Después de cambiar el indicativo o el país, el nodo se reinicia al cabo de uno
 
 La banda la fija el hardware: un módulo de 868 MHz apenas transmite en 433 MHz, y al revés. Las redes de 433 y 868 MHz no se oyen por radio; solo se comunican a través de gateways. Si el país vuelve a `EU8` después de un reinicio, el firmware es anterior a 4.40a.11.14.
 
-Todos los nodos de una red deben usar los mismos parámetros. La tasa de codificación es 4/6 en todas partes.
+Todos los nodos de una red deben usar los mismos parámetros. La tasa de codificación es 4/6 en todas partes. Por eso los nodos `PL` y `EU8` se oyen entre sí; la frecuencia de 434.855 MHz que la app muestra para `PL` es solo para LoRa APRS en el [modo de seguimiento](#posición-y-modo-de-seguimiento).
 
 | Código | Frecuencia (MHz) | Ancho de banda (kHz) | SF |
 | --- | --- | --- | --- |
@@ -268,6 +268,10 @@ En la app y en la interfaz web, el destino va en el campo del mensaje directo (D
 | Mensaje directo | `::{OE0XXX-1}Hello` |
 
 En el campo de texto de la interfaz web caben 149 bytes, algo menos en los mensajes directos y de grupo. Una letra con tilde ocupa 2 bytes; un emoji, normalmente 4.
+
+- **El SSID cuenta:** un mensaje directo va exactamente a un nodo. Un mensaje a `OE0XXX-10` no llega a `OE0XXX-13`.
+- **Responder en la app:** mantén pulsado el mensaje. "Direct Message" responde directamente al remitente; "Reply To", en un grupo, responde a todo el grupo.
+- **Emojis:** usa el teclado de emojis del teléfono. Muchas pantallas de nodos no pueden mostrarlos, por ejemplo en la T-Deck; aun así, el mensaje llega sin cambios.
 
 ### Estado de entrega en la interfaz web
 
@@ -319,17 +323,27 @@ Si no configuras ninguno, el nodo muestra todos los grupos. Los mensajes a todos
 | 262 | Alemania |
 | 26200 a 26299 | grupos regionales de Alemania |
 
+**El grupo 9** se queda en la radio: solo reciben el mensaje las estaciones a las que se llega directamente o a través de otros nodos, de forma predeterminada en 4 saltos como máximo. No hace falta ningún gateway. La nube con marca de verificación en la app, o ☑ en la interfaz web, aquí solo significa que un gateway ha oído el mensaje por radio.
+
+**"(via BOT)"** al final de un mensaje, como se ve en los grupos italianos que empiezan por 222 o 292: se escribió en Telegram y un programa lo ha retransmitido. Las respuestas por radio también aparecen allí (a fecha de 1 de enero de 2027).
+
 La lista completa está en la [página de grupos de la ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### ¿Cuánto tiempo se conservan los mensajes?
 
-Muy poco: el nodo guarda en memoria una lista pequeña, en la que las posiciones y las confirmaciones también van desplazando a los mensajes más antiguos. Un reinicio la borra. La interfaz web conserva hasta 200 mensajes mientras la página siga abierta en el navegador. Un [nodo almacén](#nodo-almacén) guarda mensajes directos para otros, pero no es un archivo.
+**Muy poco tiempo, y esto no se puede ampliar: el límite lo pone la memoria de la placa. Un nodo está pensado para usarse con una app, y es la app la que guarda los mensajes.**
+
+El nodo guarda en memoria una lista pequeña, en la que las posiciones y las confirmaciones también van desplazando a los mensajes más antiguos. Un reinicio la borra. La interfaz web lee la misma lista, así que allí desaparecen los mensajes más antiguos y sus símbolos de entrega. Conserva hasta 200 mensajes mientras la página siga abierta en el navegador. Un [nodo almacén](#nodo-almacén) guarda mensajes directos para otros, pero no es un archivo.
+
+### ¿Qué camino ha seguido mi mensaje?
+
+No se puede saber. Un mensaje viaja por varios caminos a la vez, y la ruta que se muestra es solo uno de ellos, véase [Por qué la ruta muestra solo un camino](handbook/04-radio-and-mesh.md#por-qué-la-ruta-muestra-solo-un-camino).
 
 ### Mensajes desde y hacia APRS
 
 De esto se encarga el servidor, no el firmware (a fecha de 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **De MeshCom a APRS:** un mensaje directo al indicativo APRS, con un texto que empiece por `APRS:`, por ejemplo `APRS:Hello`.
+- **De MeshCom a APRS:** un mensaje directo al indicativo APRS, con un texto que empiece por `APRS:`, por ejemplo `APRS:Hello`. Una respuesta también funciona sin `APRS:` si la estación APRS escribió en las últimas 24 horas a una estación del mismo servidor.
 - **De APRS a MeshCom:** un mensaje al indicativo completo con SSID; el nodo tiene que aparecer en línea en el panel (dashboard) del servidor. Con grupos no funciona.
 
 ### Botón del dispositivo
@@ -403,7 +417,11 @@ Lo que otros llaman "iGate" es en MeshCom un gateway. La retransmisión por radi
 
 **PA con la v4.41a.12.24:** esta versión solo conoce la dirección HAMNET de PA. En una red doméstica normal, configura además `--setnet hamnet`; de lo contrario, el nodo muestra la dirección de servidor 0.0.0.0. Introduce `--setnet auto` antes de cambiar a otro servidor.
 
-En la app, toca la marca de verificación verde después de elegir el servidor; si no, la app envía `OE`, muestre lo que muestre la lista (app 4.31, a fecha de 12/2026).
+**¿El nodo vuelve a `OE`?** Si tocas la marca de verificación verde en la app sin haber elegido antes otra entrada de la lista, la app envía `OE`, muestre lo que muestre la lista (app 4.31, a fecha de 1 de enero de 2027).
+
+- Si ya se muestra tu servidor, volver a tocarlo no tiene ningún efecto. Elige primero otra entrada, después tu servidor, y entonces toca la marca de verificación verde. La página Info de la interfaz web muestra el resultado.
+- Sin la app: `--gateway srv SP` con el código de tu servidor, o "Country server" en la página Setup.
+- El firmware antiguo no conoce todos los servidores: `IT` necesita la v4.35s; `HC`, `HB` y `SP` necesitan la v4.41a.
 
 **¿Está caído el servidor?** `--info` muestra en la línea `Server:` si ha respondido en los últimos 65 segundos. Si no es así, comprueba primero tu propia conexión a Internet o HAMNET y después el panel del servidor. El funcionamiento por radio continúa; el nodo lo reintenta solo y no cambia a otro servidor, véase [¿Cuándo se considera conectado un gateway?](handbook/05-network-and-gateway.md#cuándo-se-considera-conectado-un-gateway).
 
@@ -429,7 +447,7 @@ Son valores de ejemplo para una red doméstica. En HAMNET, usa las direcciones q
 | AppLink | TCP 8002 | primero `--passwd <password>`, después `--applink on` | app por la red local en lugar de Bluetooth |
 | UDP externo | UDP 1799 | `--extudpip <IP>`, después `--extudp on` | mensajes y valores medidos en JSON |
 
-No todas las placas tienen todos los servicios. En la RAK4631, AppLink y el UDP externo se excluyen entre sí. Sin `--passwd`, la consola de red queda abierta a cualquiera y AppLink no se puede activar.
+No todas las placas tienen todos los servicios. En la RAK4631, AppLink y el UDP externo se excluyen entre sí. El UDP externo solo acepta la dirección de un equipo, no `255.255.255.255`, véase [UDP externo](handbook/05-network-and-gateway.md#udp-externo). Sin `--passwd`, la consola de red queda abierta a cualquiera y AppLink no se puede activar.
 
 Una vez configurado `--passwd`, un programa telnet corriente no puede iniciar sesión en la consola de red; usa `python3 tools/hmac_connect.py <IP address> --ask` del repositorio del firmware.
 
@@ -480,7 +498,7 @@ Los pines SDA y SCL de cada placa, y los sensores que faltan en su firmware: [ta
 2. Activa el sensor con su comando.
 3. `--wx` muestra `found` o `error` detrás del sensor; en el INA226, solo `on` u `off`, donde `off` justo después de activarlo significa que no se ha encontrado.
 
-Direcciones: BME280 en 0x76 (T-Echo: 0x77), BMP280 en 0x77, BME680 en 0x76 o 0x77, BMP390 en 0x77, AHT20 en 0x38, INA226 en 0x40. Si un BME280 o BMP280 está en la otra dirección, usa el otro comando: `--bme on` busca en 0x76 y `--bmp on` en 0x77; el nodo reconoce por sí mismo el tipo de sensor. Un BME680 no se puede usar junto con un BME280 o BMP280.
+Direcciones: BME280 en 0x76 (T-Echo: 0x77), BMP280 en 0x77, BME680 en 0x76 o 0x77, BMP390 en 0x77, AHT20 en 0x38, INA226 en 0x40 (otras direcciones: [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). Si un BME280 o BMP280 está en la otra dirección, usa el otro comando: `--bme on` busca en 0x76 y `--bmp on` en 0x77; el nodo reconoce por sí mismo el tipo de sensor. Un BME680 no se puede usar junto con un BME280 o BMP280.
 
 ### Estación meteorológica en APRS-IS (ESP32)
 
@@ -501,7 +519,7 @@ Un nodo almacén guarda mensajes directos para estaciones que en ese momento no 
 
 - `--lowpower on` baja el reloj de la CPU a 80 MHz (ESP32, no en T-Deck ni T-Deck Plus); en placas antiguas, después de un reinicio. La Heltec V3, Wireless Stick V3, Wireless Paper, E22 con ESP32-S3, LoRa32 V2.1 y T-Beam (SX1278, SX1262, SX1268) además duermen entre paquetes mientras el WiFi y el GPS estén apagados; la LoRa32 y la T-Beam, solo si también está apagado el Bluetooth.
 - `--ble off` y `--wifi off` apagan partes de la radio. El Bluetooth sigue activo 5 minutos después de cada reinicio, así que siempre queda como vía de acceso. Si no quedara ninguna otra vía de acceso, el nodo se niega; `--ble off confirm` o `--wifi off confirm` lo apagan de todos modos.
-- `--display off` apaga la pantalla. Los mensajes que llegan la encienden, salvo que esté configurado `--msgwake off`.
+- `--display off` apaga la pantalla y `--display on` vuelve a encenderla. Al pulsar un botón o al llegar un mensaje se enciende un momento; con `--msgwake off`, los mensajes no la encienden. En la Heltec Wireless Tracker esto necesita la v4.40a o más reciente. Iconos y teclas de la T-Deck: [T-Deck y T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-y-t-deck-plus).
 - `--maxv 4.12` fija la tensión que cuenta como 100 %.
 
 En la **T-Beam 1W**, el firmware limita el ajuste de potencia de transmisión según la alimentación: 19 dBm con una batería a 7.2 V o más, 18 dBm por debajo de eso y 16 dBm sin batería. El amplificador viene después, por lo que la potencia de salida es mayor (se han medido unos 32 dBm con el ajuste 19).

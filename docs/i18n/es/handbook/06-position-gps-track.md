@@ -78,6 +78,8 @@ En el modo de seguimiento, el nodo transmite según el movimiento y los giros en
 - Mientras el nodo transmite en la frecuencia de APRS, no oye MeshCom. Usa este modo solo en marcha.
 - Cuando sales del modo con el botón, el GPS solo se apaga si lo había encendido el botón para el modo de seguimiento ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**¿El icono del vehículo no gira en el mapa?** No es un fallo: MeshCom no envía ni la dirección ni la velocidad. Si necesitas ambas en el mapa, usa un rastreador (tracker) LoRa APRS específico para el vehículo.
+
 `--gps autosymbol` elige el símbolo APRS según la velocidad; `--gps fixsymbol` mantiene el configurado.
 
 ## ¿Por qué no aparezco en el mapa?

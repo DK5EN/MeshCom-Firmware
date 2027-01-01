@@ -83,6 +83,14 @@ Só o início de sessão está protegido, o resto do tráfego segue em texto sim
 --applink on
 ```
 
+**Na app** (4.31 ou mais recente, firmware v4.41a ou mais recente; nó e telemóvel na mesma rede):
+
+1. Ligue por Bluetooth, introduza o WiFi nas definições do nó e abra o separador "Connect".
+2. No cartão "Use over LAN", introduza a palavra-passe do nó. Se o nó ainda não tiver nenhuma, a app define esta.
+3. Toque em "Use over LAN". A app liga o AppLink e passa para o WiFi.
+
+Depois disso, escolha "LAN" em vez de "Bluetooth" no topo do separador. Só uma app de cada vez pode estar ligada.
+
 Sem `--passwd`, o AppLink fica parado; `--applink` comunica então `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). Os nós ESP32 aparecem sozinhos na pesquisa da app na LAN. Em caso de problemas ao iniciar sessão, `--applinkdebug on` mostra o motivo na consola USB. No RAK4631, o AppLink e o UDP externo excluem-se mutuamente: antes de ligar um, desligue o outro com `--extudp off` ou `--applink off`.
 
 ## UDP externo
@@ -105,7 +113,13 @@ Exemplos:
 - Enviar mensagens. Desde o [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244), aparecem também no chat web do nó.
 - Consultar o estado de entrega: [ack-status-extudp.html](../../../ack-status-extudp.html).
 
-No ESP32, o destino pode ser um nome. Os endereços de broadcast são rejeitados ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**Sem dados desde a atualização?** Desde a v4.41a, o nó recusa de propósito endereços de broadcast como `255.255.255.255` ou `192.168.1.255` ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Um endereço guardado anteriormente também deixa de funcionar: introduza o endereço do computador.
+
+- Motivo: muitos nós enviavam assim para a rede inteira tudo o que ouviam, o que provocava ciclos.
+- Os endereços multicast, `0.0.0.0` e o endereço do próprio nó também são recusados.
+- Atribua ao computador um endereço fixo no router, para que o destino se mantenha correto.
+
+No ESP32, o destino pode ser um nome.
 
 ## KISS
 

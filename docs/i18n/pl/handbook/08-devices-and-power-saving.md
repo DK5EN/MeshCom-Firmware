@@ -88,6 +88,8 @@ Akumulator na złączu akumulatora i jednocześnie kabel USB to żaden problem, 
 
 Klawisze działają w każdej zakładce oprócz pisania wiadomości i zakładki Setup. T-Deck Pro używa ALT+K do blokady klawiatury i ALT+L do podświetlenia.
 
+- **Ekran:** po 30 sekundach sam gaśnie, chyba że włączone jest stałe podświetlenie. Ikona oka u góry ekranu włącza lub wyłącza stałe podświetlenie, ikona klawiatury obok niej podświetlenie klawiatury.
+- **Wiadomości:** każda zakładka czatu przechowuje do 50 wiadomości, do następnego ponownego uruchomienia.
 - **Odpowiadanie:** Strzałka ↵ obok wiadomości ustawia nadawcę jako adresata ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Dotyczy to też wiadomości bezpośrednich; tak samo działa dotknięcie nadawcy w nagłówku wiadomości.
 - **Karta SD:** włóż ją przed włączeniem; jest wykrywana tylko przy starcie, komunikaty startowe pokazują `SDCard: OK` lub `ERROR`. Przycisk „to SD” w zakładce Setup zapisuje na kartę listę pozycji, a nie wiadomości.
 - **Własne dźwięki:** zapisz pliki MP3 na karcie SD i wpisz ścieżkę w „Starttone” i „Msg.Tone” w zakładce Setup (węzeł dodaje początkowe `/` i `.mp3`). Jeśli brakuje pliku lub karty, słychać sygnał Morse'a.

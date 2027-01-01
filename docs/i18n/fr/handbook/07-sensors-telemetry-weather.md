@@ -79,9 +79,19 @@ DHT et DS18B20 ne sont pas disponibles sur les T-Beam 1W, T3 S3, T-Connect Pro, 
 
 `--weather` distingue les états `found`, `read error`, `probing` et `not found` dans la ligne `ONEWIRE` ([#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316)). Selon [#1277](https://github.com/icssw-org/MeshCom-Firmware/pull/1277), le DHT22 n'a pas été testé sur du matériel.
 
+**Heltec V3 : capteur disparu après la mise à jour ?** Les versions v4.41a à v4.42a.01.01 refusent le GPIO 19 et remettent à 0 un 19 enregistré. Les versions plus récentes l'acceptent de nouveau, mais la broche doit être saisie une nouvelle fois. En attendant :
+
+1. Éteignez le nœud et déplacez le fil de données sur le GPIO 4, 5 ou 6.
+2. Entrez `--onewire gpio 4`, puis `--onewire on`.
+3. Vérifiez avec `--weather` après environ une minute : un DS18B20 affiche sa valeur dans la ligne `TOUT`, un DHT dans `TEMP` et `HUM`. `DS18 (found)` à lui seul ne prouve pas qu'un capteur est raccordé.
+
+Alimentez un DS18B20 en 3,3 V et placez une résistance de 4,7 kOhm entre le fil de données et le 3,3 V.
+
 ### INA226
 
 - Utilisable sur les Heltec V3, Wireless Stick et Wireless Tracker depuis [#1272](https://github.com/icssw-org/MeshCom-Firmware/pull/1272).
+- **Adresse :** les versions jusqu'à v4.42a.01.01 ne cherchent qu'en 0x40. Si le module est à une autre adresse, par exemple 0x44, reliez ses broches d'adresse A0 et A1 à GND ; beaucoup de modules ont des pastilles à souder pour cela. Les versions plus récentes cherchent de 0x40 à 0x4F.
+- `--showI2C` ne connaît que des adresses, pas des puces : il peut indiquer un module en 0x44 comme `SHT21`.
 - `--shunt` et `--imax` doivent être cohérents : shunt multiplié par courant maximal, 81,9 mV au plus. Un `--imax` trop grand est refusé ([#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328)).
 - Les valeurs n'apparaissent dans la position qu'avec `--ina226 tx on` ([#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417)).
 

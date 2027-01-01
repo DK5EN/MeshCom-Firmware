@@ -88,6 +88,8 @@ Uma bateria no conector de bateria e um cabo USB ao mesmo tempo não são proble
 
 As teclas funcionam em todos os separadores, exceto ao escrever uma mensagem e no separador Setup. O T-Deck Pro usa ALT+K para o bloqueio do teclado e ALT+L para a luz.
 
+- **Ecrã:** apaga-se sozinho ao fim de 30 segundos, a não ser que a luz permanente esteja ligada. O ícone do olho no topo do ecrã liga ou desliga a luz permanente, o ícone do teclado ao lado, a luz do teclado.
+- **Mensagens:** cada separador de chat guarda até 50, até ao reinício seguinte.
 - **Responder:** A seta ↵ junto a uma mensagem define o remetente como destino ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Isto aplica-se também a mensagens diretas; um toque no remetente, na linha de cabeçalho da mensagem, faz o mesmo.
 - **Cartão SD:** insira-o antes de ligar; só é detetado no arranque, e as mensagens de arranque mostram `SDCard: OK` ou `ERROR`. O botão "to SD" no separador Setup guarda no cartão a lista de posições, não as mensagens.
 - **Sons próprios:** coloque ficheiros MP3 no cartão SD e introduza o caminho em "Starttone" (som de arranque) e "Msg.Tone" (som de mensagem) no separador Setup (o nó acrescenta uma `/` no início e `.mp3`). Se faltar o ficheiro ou o cartão, soa um sinal Morse.

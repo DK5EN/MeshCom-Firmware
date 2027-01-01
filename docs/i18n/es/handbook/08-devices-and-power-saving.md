@@ -88,6 +88,8 @@ Una batería en el conector de batería y un cable USB al mismo tiempo no son pr
 
 Las teclas funcionan en todas las pestañas, salvo al escribir un mensaje y en la pestaña Setup. La T-Deck Pro usa ALT+K para bloquear el teclado y ALT+L para la luz.
 
+- **Pantalla:** se oscurece sola a los 30 segundos, salvo que la luz permanente esté encendida. El icono del ojo en la parte superior de la pantalla enciende o apaga la luz permanente; el icono del teclado que está al lado, la luz del teclado.
+- **Mensajes:** cada pestaña de chat guarda hasta 50, hasta el siguiente reinicio.
 - **Responder:** la flecha ↵ junto a un mensaje pone al remitente como destino ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Vale también para los mensajes directos; tocar el remitente en la cabecera del mensaje hace lo mismo.
 - **Tarjeta SD:** insértala antes de encender; solo se detecta al arrancar, y los mensajes de arranque muestran `SDCard: OK` o `ERROR`. El botón "to SD" de la pestaña Setup guarda en la tarjeta la lista de posiciones, no los mensajes.
 - **Tus propios sonidos:** pon archivos MP3 en la tarjeta SD e introduce la ruta en "Starttone" y "Msg.Tone", en la pestaña Setup (el nodo añade la `/` inicial y `.mp3`). Si falta el archivo o la tarjeta, suena una señal en Morse.

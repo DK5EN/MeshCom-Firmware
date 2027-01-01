@@ -83,6 +83,14 @@ Chronione jest tylko logowanie, reszta ruchu idzie otwartym tekstem. Nowe logowa
 --applink on
 ```
 
+**W aplikacji** (4.31 lub nowsza, firmware v4.41a lub nowszy; węzeł i telefon w tej samej sieci):
+
+1. Połącz się przez Bluetooth, wpisz dane WiFi w ustawieniach węzła i otwórz kartę „Connect”.
+2. Na karcie „Use over LAN” wpisz hasło węzła. Jeśli węzeł jeszcze go nie ma, aplikacja je ustawi.
+3. Dotknij „Use over LAN”. Aplikacja włącza AppLink i przechodzi na WiFi.
+
+Potem wybieraj u góry karty „LAN” zamiast „Bluetooth”. Jednocześnie może być połączona tylko jedna aplikacja.
+
 Bez `--passwd` AppLink pozostaje zatrzymany; `--applink` zgłasza wtedy `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). Węzły ESP32 same pojawiają się w wyszukiwaniu LAN aplikacji. Przy problemach z logowaniem `--applinkdebug on` pokazuje przyczynę na konsoli USB. Na RAK4631 AppLink i zewnętrzny UDP wykluczają się nawzajem: zanim włączysz jedno, wyłącz drugie przez `--extudp off` lub `--applink off`.
 
 ## Zewnętrzny UDP
@@ -105,7 +113,13 @@ Przykłady:
 - Wysyłanie wiadomości. Od [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244) pojawiają się one także w czacie WWW węzła.
 - Odczyt stanu doręczenia: [ack-status-extudp.html](../../../ack-status-extudp.html).
 
-Na ESP32 adres docelowy może być nazwą. Adresy rozgłoszeniowe są odrzucane ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**Brak danych po aktualizacji?** Od v4.41a węzeł celowo odrzuca adresy rozgłoszeniowe, takie jak `255.255.255.255` lub `192.168.1.255` ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Adres zapisany wcześniej też już nie działa: wpisz adres komputera.
+
+- Powód: wiele węzłów wysyłało w ten sposób wszystko, co słyszały, do całej sieci, co powodowało pętle.
+- Odrzucane są także adresy multicast, `0.0.0.0` i własny adres węzła.
+- Nadaj komputerowi w routerze stały adres, żeby adres docelowy pozostawał właściwy.
+
+Na ESP32 adres docelowy może być nazwą.
 
 ## KISS
 
