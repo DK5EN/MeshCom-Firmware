@@ -219,7 +219,6 @@ def main():
     rounds.sort()
     merged_measured = sum(r[3] for r in rounds)
     assert sum(r[4] for r in rounds) == DKPR, "round sums differ from the PR sum"
-    top = sorted(surv.items(), key=lambda kv: -kv[1]["lines"])[:10]
     big, fl, ar = S["big_files"], S["files"], S["areas"]
 
     def kept(f):
@@ -230,6 +229,8 @@ def main():
     if late:
         verb = "Sie wurden" if len(late) > 1 else "Er wurde"
         late_li = f"<li><strong>Nicht enthalten:</strong> {und([f'#{p}' for p in late])}. {verb} nach der Messung gemergt.</li>\n"
+    big_txt = ", ".join(f"<code>{name}</code> {kept(f)} %" for name, f in BIG[:-1])
+    big_txt += f" und <code>{BIG[-1][0]}</code> {kept(BIG[-1][1])} %"
     sec = f"""<h2 id="anteil">Wie viel vom Original steckt noch in {ver}?</h2>
 <p><strong>{pc(100 * ORIG / NOW)} % der heutigen Kernfirmware sind noch unverändert die von Februar, {pc(100 * (DKPR + DKX) / NOW)} % stammen aus Commits dieses Forks.</strong> Die Kernfirmware ist von {de(BASE)} Zeilen (vor dem ersten PR, {BASE_DATE}) auf {de(NOW)} Zeilen gewachsen. Stand der Messung: <code>git blame</code> auf {refh}, {stand}.</p>
 <div class="stats">
@@ -249,38 +250,13 @@ def main():
 {late_li}</ul>
 
 <details>
-<summary>Je Runde: wie viel der Runde heute noch steht</summary>
-<div class="table-wrap"><table class="sh"><thead><tr><th>Runde</th><th class="num">PRs</th><th class="num">Zeilen heute</th><th class="num">Anteil</th></tr></thead><tbody>
-"""
-    for n, per, thema, np_, sv in rounds:
-        sec += f'<tr><td><a href="#r{n}">Runde {n}</a> · {per}<div class="note small">{thema}</div></td><td class="num">{np_}</td><td class="num">{de(sv)}</td><td class="num">{pc(100 * sv / NOW)} %</td></tr>\n'
-    sec += f"""</tbody></table></div>
-<p>Gezählt werden nur Zeilen, die in den PRs der Runde entstanden und im Stand {stand} noch stehen. Spätere Umbauten nehmen sie der Runde wieder weg. Die Spalte „Zeilen“ in den Rundentabellen zeigt dagegen, was GitHub beim Merge gezählt hat.</p>
-</details>
-
-<details>
-<summary>Die zehn PRs mit dem größten Anteil in {ver}</summary>
-<div class="table-wrap"><table class="sh"><thead><tr><th>PR</th><th>Titel</th><th class="num">Zeilen heute</th><th class="num">Dateien</th></tr></thead><tbody>
-"""
-    for pr, v in top:
-        date, title = info[pr][:2]
-        sec += f'<tr><td><a href="{PR_URL}{pr}">#{pr}</a><div class="note small">{date}</div></td><td>{title}</td><td class="num">{de(v["lines"])}</td><td class="num">{v["files"]}</td></tr>\n'
-    rest = DKPR - sum(v["lines"] for _, v in top)
-    top_pr, top_v = top[0]
-    big_txt = ", ".join(f"<code>{name}</code> {kept(f)} %" for name, f in BIG[:-1])
-    big_txt += f" und <code>{BIG[-1][0]}</code> {kept(BIG[-1][1])} %"
-    sec += f"""</tbody></table></div>
-<p>Die übrigen {S["prs_with_lines"] - len(top)} PRs tragen zusammen {de(rest)} Zeilen bei, dazu kommen {de(DKX)} Zeilen aus Einzelcommits ohne PR. PR #{top_pr} allein stellt {de(top_v["lines"])} Zeilen, das sind {pc(100 * top_v["lines"] / NOW)} % der Kernfirmware.</p>
-</details>
-
-<details>
 <summary>Wo am meisten neu ist: Zeilen heute nach Bereich</summary>
 <div class="table-wrap"><table class="sh"><thead><tr><th>Bereich</th><th class="num">Zeilen heute</th><th class="num">davon Original</th></tr></thead><tbody>
 """
     for k in ORDER:
         sec += f'<tr><td>{k}</td><td class="num">{de(ar[k]["lines"])}</td><td class="num">{pc(100 * ar[k]["original"] / ar[k]["lines"])} %</td></tr>\n'
     sec += f"""</tbody></table></div>
-<p>Die großen Dateien sind gewachsen, aber ihre alten Zeilen blieben meist stehen: {big_txt} der Zeilen von Februar sind noch da. Die Befehle aus <code>command_functions.cpp</code> sind zu einer Tabelle in <code>src/commands/</code> umgebaut; dort stehen noch {kept("src/command_functions.cpp")} % der alten Zeilen. <code>git blame</code> rechnet auch verschobene Zeilen dem Umbau zu. Das Neue steht überwiegend in neuen Dateien, {fl["new"]} neue gegen {fl["baseline"]} Ausgangsdateien. Vollständig ersetzt wurde nur die MHeard-Liste (<code>mheard_functions.cpp</code>). Von {fl["baseline"]} Dateien aus Februar sind {fl["identical"]} byte-identisch, {fl["modified"]} verändert und {fl["deleted"]} entfallen.</p>
+<p>Die großen Dateien sind gewachsen, von ihren alten Zeilen steht unterschiedlich viel: {big_txt} der Zeilen von Februar sind noch da. Die Befehle aus <code>command_functions.cpp</code> sind zu einer Tabelle in <code>src/commands/</code> umgebaut; dort stehen noch {kept("src/command_functions.cpp")} % der alten Zeilen. <code>git blame</code> rechnet auch verschobene Zeilen dem Umbau zu. Das Neue steht überwiegend in neuen Dateien, {fl["new"]} neue gegen {fl["baseline"]} Ausgangsdateien. Von {fl["baseline"]} Dateien aus Februar sind {fl["identical"]} byte-identisch, {fl["modified"]} verändert und {fl["deleted"]} entfallen.</p>
 </details>
 
 """
@@ -310,8 +286,8 @@ def main():
 
     # 5. index card
     idx = (d / "index.html").read_text(encoding="utf-8")
-    new = f"Mit Zeilenbilanz je PR und je Runde: {pc(100 * ORIG / NOW)} % der heutigen Kernfirmware sind unverändert das Original von Februar (Stand {stand}).</p>"
-    idx, n_idx = re.subn(r"Mit Zeilenbilanz je PR und je Runde[^<]*</p>", lambda m: new, idx, count=1)
+    new = f"{pc(100 * (DKPR + DKX) / NOW)} % der Kernfirmware im offiziellen v{ver} stammen aus Commits dieses Forks, {pc(100 * ORIG / NOW)} % sind unverändert"
+    idx, n_idx = re.subn(r"[\d,]+ % der Kernfirmware im offiziellen v\S+ stammen aus Commits dieses Forks, [\d,]+ % sind unverändert", lambda m: new, idx, count=1)
     assert n_idx == 1, "index card sentence not found"
     (d / "index.html").write_text(idx, encoding="utf-8")
     print(
