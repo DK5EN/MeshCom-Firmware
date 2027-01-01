@@ -21,16 +21,16 @@
 // drivers refuse 999 MHz themselves (up to 960 and 810 MHz), the SX1276 would take up to
 // 1020 MHz, so lora_setchip_new() has its own limit. lora_setchip_aprs() then returns false
 // and doTX() drops that track frame. An EXTERNAL_RADIO board returns before rf_freq is used,
-// and nRF52 always uses LORA_APRS_FREQUENCY.
+// and nRF52 never reads it for the radio: countryLoraAprsRf() gives 868 LORA_APRS_FREQUENCY.
 
 // RF-09 (OPT-D14), fixed 2026-10-03: `track_freq` is split into esp32/nrf52
 // columns like `freq`, because the platforms store different units (ESP32 MHz,
 // nRF52 Hz). Poland (code 15) was the one row with a bare MHz literal, which
 // landed as 434.855 Hz in node_track_freq on the nRF52; it is now 434.855f /
-// 434855000.f. On air nothing changed for the nRF52 today: its track path
-// (lora_setchip_aprs(), RadioInit()) hardcodes LORA_APRS_FREQUENCY and never
-// reads node_track_freq, so the wrong value only showed in --info and the
-// config export. The ESP32 reads node_track_freq and was always correct.
+// 434855000.f. node_track_freq on the nRF52 only shows in --info and the config
+// export: lora_setchip_aprs() takes its LoRa-APRS parameters from
+// countryLoraAprsRf() below, because the float cannot hold the Hz values
+// exactly. The ESP32 reads node_track_freq.
 // Every other row keeps the per-platform LORA_APRS_FREQUENCY macro in both
 // columns.
 
@@ -95,6 +95,29 @@ static const CountryRfProfile kCountryRfProfileDefault = {
     0, (float)RF_FREQUENCY, (float)RF_FREQUENCY, 250.0f, 1.0f, 6, 2,
     LORA_SF, (float)LORA_APRS_FREQUENCY, (float)LORA_APRS_FREQUENCY, LORA_PREAMBLE_LENGTH
 };
+
+#if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+LoraAprsRf countryLoraAprsRf(int iCtry)
+{
+    LoraAprsRf rf = {LORA_APRS_FREQUENCY, LORA_APRS_SPREADING_FACTOR, LORA_APRS_CODINGRATE,
+                     LORA_APRS_SPREADING_FACTOR, LORA_APRS_CODINGRATE};
+
+    if (iCtry == 15)    // PL: own frequency, SF9 CR 4/7 both ways
+    {
+        rf.freq = 434855000;
+        rf.tx_sf = rf.rx_sf = 9;
+        rf.tx_cr = rf.rx_cr = 3;
+    }
+
+    if (iCtry == 10)    // US: sends SF7 CR 4/6, receives as everyone else (issue #902)
+    {
+        rf.tx_sf = 7;
+        rf.tx_cr = 2;
+    }
+
+    return rf;
+}
+#endif
 
 int countryCanonical(int iCtry)
 {

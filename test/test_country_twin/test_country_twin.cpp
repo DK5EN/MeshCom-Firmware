@@ -29,6 +29,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <string>
 
 #include <configuration.h>
 #include <country_profile.h>
@@ -223,6 +224,55 @@ static void test_track_freq_is_per_platform_unit(void)
     }
 }
 
+#if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+// F4: LoRa-APRS of the SX126x boards. Literal register values: only PL (15) has its own frequency,
+// SF and CR; every other code keeps 433775000 Hz SF12 CR 4/5, US (10) sends SF7 CR 4/6.
+static void test_lora_aprs_parameters_per_country(void)
+{
+    for (int i = 0; i < N_CODES; i++)
+    {
+        const int code = CODES[i];
+        const LoraAprsRf rf = countryLoraAprsRf(code);
+        char msg[64];
+        snprintf(msg, sizeof(msg), "code %d", code);
+        const bool pl = (code == 15);
+        const bool us = (code == 10);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(pl ? 434855000u : 433775000u, rf.freq, msg);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(pl ? 9 : (us ? 7 : 12), rf.tx_sf, msg);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(pl ? 3 : (us ? 2 : 1), rf.tx_cr, msg);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(pl ? 9 : 12, rf.rx_sf, msg);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(pl ? 3 : 1, rf.rx_cr, msg);
+    }
+}
+
+// F4: lora_setchip.cpp needs the radio driver and is not host-buildable, so the call site is pinned
+// in the source: the nRF52 half of lora_setchip_aprs() takes all five values from the function.
+static void test_lora_setchip_aprs_uses_the_country_parameters(void)
+{
+    const std::string src = repo_slurp("src/lora_setchip.cpp");
+    const size_t from = src.find("bool lora_setchip_aprs()");
+    TEST_ASSERT_TRUE(from != std::string::npos);
+    const size_t to = src.find("\n#else", from);
+    TEST_ASSERT_TRUE(to != std::string::npos);
+    const std::string body = src.substr(from, to - from);
+
+    const size_t rx = body.find("Radio.SetRxConfig(");
+    const size_t tx = body.find("Radio.SetTxConfig(");
+    TEST_ASSERT_TRUE(rx != std::string::npos && tx != std::string::npos && rx < tx);
+    const std::string rxCall = body.substr(rx, tx - rx);
+    const std::string txCall = body.substr(tx);
+
+    TEST_ASSERT_TRUE(body.find("countryLoraAprsRf(meshcom_settings.node_country)") != std::string::npos);
+    TEST_ASSERT_TRUE(body.find("Radio.SetChannel(aprs.freq)") != std::string::npos);
+    TEST_ASSERT_TRUE(rxCall.find("aprs.rx_sf") != std::string::npos);
+    TEST_ASSERT_TRUE(rxCall.find("aprs.rx_cr") != std::string::npos);
+    TEST_ASSERT_TRUE(txCall.find("aprs.tx_sf") != std::string::npos);
+    TEST_ASSERT_TRUE(txCall.find("aprs.tx_cr") != std::string::npos);
+    TEST_ASSERT_TRUE(body.find("LORA_APRS_SPREADING_FACTOR") == std::string::npos);
+    TEST_ASSERT_TRUE(body.find("(uint32_t)LORA_APRS_FREQUENCY") == std::string::npos);
+}
+#endif
+
 static void test_table_matches_the_committed_baseline(void)
 {
     printf("\n--- countryProfile(), " SIDE " side ---\n");
@@ -270,6 +320,10 @@ int main(int, char **)
     RUN_TEST(test_track_freq_is_per_platform_unit);
     RUN_TEST(test_only_868_has_no_track_frequency);
     RUN_TEST(test_tlora_v21_never_queues_lora_aprs);
+#if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+    RUN_TEST(test_lora_aprs_parameters_per_country);
+    RUN_TEST(test_lora_setchip_aprs_uses_the_country_parameters);
+#endif
     RUN_TEST(test_table_matches_the_committed_baseline);
     return UNITY_END();
 }

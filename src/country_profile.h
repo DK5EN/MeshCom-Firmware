@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 // C5 carve-out (DRY unification U6, audit row D3-05): the country table out of
 // lora_setcountry().
 //
@@ -45,6 +47,22 @@ struct CountryProfile
 // already stored rather than assigning literals, so it stays with the caller.
 // Unknown codes fall to the EU default and return true, as the switch did.
 bool countryProfile(int iCtry, CountryProfile &out);
+
+#if defined(BOARD_RAK4630) || defined(USE_HELTEC_T114) || defined(BOARD_T_ECHO)
+// LoRa-APRS radio parameters of the SX126x boards: frequency in Hz, spreading factor, coding rate as
+// index (1 = 4/5 ... 4 = 4/8). An integer frequency, because the float track_freq cannot hold these Hz
+// values exactly (433775000 would become 433775008).
+struct LoraAprsRf
+{
+    uint32_t freq;
+    int tx_sf;
+    int tx_cr;
+    int rx_sf;
+    int rx_cr;
+};
+
+LoraAprsRf countryLoraAprsRf(int iCtry);
+#endif
 
 // RF-EU-RETIRE-01 (2026-12-02): EU (0) is retired, every request for it runs
 // as EU8 (8). Returns the code a node really uses; all other codes pass

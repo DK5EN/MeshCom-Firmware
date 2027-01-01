@@ -440,18 +440,20 @@ bool lora_setchip_aprs()
     // explicitly so it does not depend on that reset and matches the ESP32 path below.
     Radio.SetCustomSyncWord(loraSyncWordSx126x(SYNC_WORD_LORA_APRS));
 
+    const LoraAprsRf aprs = countryLoraAprsRf(meshcom_settings.node_country);
+
     if(bLORADEBUG)
-        mlog('D', "radio.config freq=%.4f", meshcom_settings.node_track_freq/1000000.);
+        mlog('D', "radio.config freq=%.4f", aprs.freq/1000000.);
 
     //  Set the LoRa Frequency
-    Radio.SetChannel((uint32_t)LORA_APRS_FREQUENCY);
+    Radio.SetChannel(aprs.freq);
 
     //  Configure the LoRa Transceiver for receiving messages
     Radio.SetRxConfig(
         MODEM_LORA,
         LORA_APRS_BANDWIDTH,
-        LORA_APRS_SPREADING_FACTOR,
-        LORA_APRS_CODINGRATE,
+        aprs.rx_sf,
+        aprs.rx_cr,
         0, //  AFC bandwidth: Unused with LoRa
         LORA_APRS_PREAMBLE_LENGTH,
         LORA_SYMBOL_TIMEOUT,
@@ -468,42 +470,21 @@ bool lora_setchip_aprs()
     if(bLORADEBUG)
         mlog('D', "radio.config power=%d", getPower());
 
-    // issue #902
-    // "US" LoRa_APRS
-    if(meshcom_settings.node_country == 10)
-    {
-        Radio.SetTxConfig(
-            MODEM_LORA,
-            getPower(),
-            0, // fsk only
-            LORA_APRS_BANDWIDTH,
-            7,  // SF
-            2,  // CR
-            LORA_APRS_PREAMBLE_LENGTH,
-            LORA_FIX_LENGTH_PAYLOAD_ON,
-            true, // CRC ON
-            0,    // fsk only frequ hop
-            0,    // fsk only frequ hop period
-            LORA_IQ_INVERSION_ON,
-            TX_TIMEOUT_VALUE);
-    }
-    else
-    {
-        Radio.SetTxConfig(
-            MODEM_LORA,
-            getPower(),
-            0, // fsk only
-            LORA_APRS_BANDWIDTH,
-            LORA_APRS_SPREADING_FACTOR,
-            LORA_APRS_CODINGRATE,
-            LORA_APRS_PREAMBLE_LENGTH,
-            LORA_FIX_LENGTH_PAYLOAD_ON,
-            true, // CRC ON
-            0,    // fsk only frequ hop
-            0,    // fsk only frequ hop period
-            LORA_IQ_INVERSION_ON,
-            TX_TIMEOUT_VALUE);
-    }
+    // US (issue #902) and PL send with their own SF/CR, see countryLoraAprsRf()
+    Radio.SetTxConfig(
+        MODEM_LORA,
+        getPower(),
+        0, // fsk only
+        LORA_APRS_BANDWIDTH,
+        aprs.tx_sf,
+        aprs.tx_cr,
+        LORA_APRS_PREAMBLE_LENGTH,
+        LORA_FIX_LENGTH_PAYLOAD_ON,
+        true, // CRC ON
+        0,    // fsk only frequ hop
+        0,    // fsk only frequ hop period
+        LORA_IQ_INVERSION_ON,
+        TX_TIMEOUT_VALUE);
 
     //  Start receiving LoRa packets
     startRadioReceive();
