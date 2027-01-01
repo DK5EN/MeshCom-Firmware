@@ -19,6 +19,7 @@
 #include "beep.h"          // NOTIFY-01: unified beeper
 #include "ble_policy.h"   // when Bluetooth runs
 #include "gps_interval.h"     // #1327: --postime while GPS gives no position
+#include "tele_interval.h"    // F10: short first telemetry steps
 #include <atomic>
 #include <configuration.h>
 #include "capture_functions.h"
@@ -5913,6 +5914,9 @@ void esp32loop()
     
     akt_timer = akt_timer * 1000 * 60; // convert to minutes
 
+    static bool tele_stalled = false;   // the last attempt built no frame
+    akt_timer = telemetryStepMs(akt_timer, iNextTelemetry, tele_stalled);
+
     if(bSOFTSERON)
     {
         akt_timer = 20 * 1000; // 20 Seconds PARM, UNIT, EQNS and 1st T-Message
@@ -5929,7 +5933,9 @@ void esp32loop()
         bTeleFirst=false;
 
         // APP-ID , Header only flag
+        const int tele_step = iNextTelemetry;
         sendTelemetry(telemetryAppId(bSOFTSERON, SOFTSER_APP_ID));
+        tele_stalled = (iNextTelemetry == tele_step);
 
         telemetry_timer = millis();
     }
