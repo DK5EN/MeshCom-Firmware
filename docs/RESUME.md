@@ -16,9 +16,11 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 
 ## On `2027-dev`, not released yet
 
-- **Firmware fixes F1 to F21** of the [documentation audit](doc-audit-20261231.md): all 20 defects fixed, one commit each. Tested on the host and built, **none
-  tested on a board**. Bench cases: [BACKLOG.md](BACKLOG.md), "Bench checks open", D. Manual and wiki change with the release, list in the same file.
+- **Firmware fixes F1 to F21** of the [documentation audit](doc-audit-20261231.md): all 20 defects fixed, one commit each. Tested on the host and built; on a
+  board only a short check of F1 (`--postime` with GPS on) and F3 (over-long line) on DK5EN-1, 2027-01-01. Bench cases: [BACKLOG.md](BACKLOG.md), "Bench checks open", D. Manual and wiki change with the release, list in the same file.
   Most visible: `--postime` applies with GPS on while track is off; the T-Deck keeps messages on the SD card; a silent sensor loses its values after 3 minutes.
+- **DK5EN-98 is on the test server TT with 2 dBm since 2027-01-01** (operator decision, so that all test traffic stays there), with an image of `6ea9dccf7`. Before:
+  server OE, 22 dBm. Back with `--txpower 22` and `--gateway srv OE`. DK5EN-1 runs the same image.
 - **Values from outside over UDP:** new fields `wind`, `gust`, `wdir`, `rain1h`, `rain24h` for telemetry and the APRS-IS weather report; CO2 without `--811 on`;
   every value is checked for its range. Helper scripts: `tools/extudp_send.py` and `.ps1`, guide: [ext_udp_telemetry_guide.md](ext_udp_telemetry_guide.md).
 - **Setup page, position:** latitude, longitude and altitude are real values in the fields and can be edited. An unedited latitude or longitude is not sent, because
