@@ -1,5 +1,11 @@
 # Vertiefungen zum Benutzerhandbuch
 
+<!-- translation-note -->
+
+[English](../handbook/README.md) · **Deutsch** · [Español](../i18n/es/handbook/README.md) · [Italiano](../i18n/it/handbook/README.md) · [Français](../i18n/fr/handbook/README.md) · [Português](../i18n/pt/handbook/README.md) · [日本語](../i18n/ja/handbook/README.md)
+
+<!-- /translation-note -->
+
 [← Benutzerhandbuch](../BENUTZERHANDBUCH.md) · Stand: 31.12.2026 · Firmware 4.41a (`dev`)
 
 Das Benutzerhandbuch beschreibt Einrichtung und Alltag. Diese Dokumente ergänzen Einzelheiten aus den gemergten Pull Requests. Die Nummern wie #1453 führen zum jeweiligen PR.

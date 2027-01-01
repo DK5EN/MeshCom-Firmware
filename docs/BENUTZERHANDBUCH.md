@@ -1,5 +1,11 @@
 # MeshCom Firmware – Benutzerhandbuch
 
+<!-- translation-note -->
+
+[English](USER_MANUAL.md) · **Deutsch** · [Español](i18n/es/USER_MANUAL.md) · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
+
+<!-- /translation-note -->
+
 Stand: 31.12.2026 · Firmware 4.41a · [English version](USER_MANUAL.md)
 
 MeshCom überträgt kurze Textnachrichten, Positionen und Messwerte über LoRa-Funkmodule im 70-cm-Amateurfunkband, ohne Mobilfunk und auf Wunsch ohne Internet. Dieses Handbuch gilt für die Firmware 4.41a (Entwicklungszweig `dev`, Stand 28.12.2026). Es richtet sich an Funkamateure, die einen Knoten einrichten und betreiben.
@@ -372,7 +378,7 @@ Ohne WLAN in der Nähe öffnet `--wifiap on` einen eigenen Access Point mit dem 
 **Keine IP-Adresse, obwohl der WLAN-Name stimmt?**
 
 - Nur 2,4 GHz; die Boards können kein 5 GHz.
-- `--setssid` und `--setpwd` setzen (bei einem offenen WLAN nur `--setssid`), danach Neustart. Ohne Rufzeichen verbindet sich der Knoten nicht.
+- `--setssid` und `--setpwd` setzen (bei einem offenen WLAN `--setpwd none`), danach Neustart. Ohne Rufzeichen verbindet sich der Knoten nicht.
 - Der Router muss WPA2 erlauben; „nur WPA3“ oder vorgeschriebenes PMF sperren den Knoten aus.
 - Die Seite lässt sich ab 4.41a auch über einen DNS-Namen öffnen; die Versionen 4.40a.10.28 bis 4.40a.12.02 antworten darauf teils mit „403“.
 

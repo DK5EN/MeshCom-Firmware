@@ -69,7 +69,7 @@ Comment, name and all values share 100 bytes. What does not fit is left out.
 
 ## Track mode
 
-In track mode the node transmits according to movement and turns on the LoRa-APRS frequency 433.775 MHz. With country `PL` ESP32 boards use 434.855 MHz; RAK4631, T114, T-Echo and Faketec stay on 433.775 MHz. With country `868` and on the LoRa32 V2.1 there is no LoRa-APRS, the position then goes only into the MeshCom network.
+In track mode the node transmits according to movement and turns, on the LoRa-APRS frequency 433.775 MHz. With country `PL` ESP32 boards use 434.855 MHz; RAK4631, T114, T-Echo and Faketec stay on 433.775 MHz. With country `868` and on the LoRa32 V2.1 there is no LoRa-APRS, the position then goes only into the MeshCom network.
 
 - LoRa-APRS iGates on this frequency receive the beacon, MeshCom nodes do not.
 - The beacon carries the path `WIDE1-1`. Common LoRa-APRS digipeaters therefore pass it on ([#1179](https://github.com/icssw-org/MeshCom-Firmware/pull/1179)).

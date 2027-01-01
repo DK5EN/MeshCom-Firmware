@@ -1,5 +1,11 @@
 # In-depth chapters of the User Manual
 
+<!-- translation-note -->
+
+**English** · [Deutsch](../handbuch/README.md) · [Español](../i18n/es/handbook/README.md) · [Italiano](../i18n/it/handbook/README.md) · [Français](../i18n/fr/handbook/README.md) · [Português](../i18n/pt/handbook/README.md) · [日本語](../i18n/ja/handbook/README.md)
+
+<!-- /translation-note -->
+
 [← User Manual](../USER_MANUAL.md) · as of 31 Dec 2026 · Firmware 4.41a (`dev`)
 
 The User Manual describes setup and everyday use. These documents add details from the merged pull requests. Numbers such as #1453 lead to the respective PR.

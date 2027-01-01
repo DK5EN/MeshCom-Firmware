@@ -52,7 +52,7 @@ Der Knoten nimmt die Zeit aus mehreren Quellen. Die bessere Quelle hat Vorrang:
 
 - Die Datei enthält die Kennwörter für WLAN, Weboberfläche und Knoten und den Bluetooth-Code im Klartext. Sicher aufbewahren und nicht weitergeben.
 - **Nicht in der Datei** und nach dem Löschen neu zu setzen: Store-Knoten (`--store…`), Sperrliste, Signalton (`--beep…`), DHT-Typ, UV- und Windsensor, Wetterstation auf APRS-IS samt Passcode, `--gpiocontrol`, `--lowbattsleep`, `--lowpower`, `--wifi`, `--ble` sowie Anzeige und Töne des T-Deck. Diese Werte vorher notieren.
-- **Auf einen zweiten Knoten übertragen:** Die Datei enthält auch Rufzeichen, Name, Position und eine feste IP-Adresse. Den ersten Knoten ausgeschaltet lassen, bis der zweite ein eigenes Rufzeichen (`--setcall`) und gegebenenfalls eine eigene Adresse hat. Danach auch Name, Position und ein mit `--setudpcall` gesetztes Rufzeichen anpassen.
+- **Auf einen zweiten Knoten übertragen:** Die Datei enthält auch Rufzeichen, Name, Position und eine feste IP-Adresse. Den ersten Knoten ausgeschaltet lassen, bis der zweite ein eigenes Rufzeichen (`--setcall`) und gegebenenfalls eine eigene Adresse hat. Danach auch Name, Position und ein mit `--setudpcall` gesetztes Rufzeichen (das gegenüber dem Server) anpassen.
 - Am besten zwischen gleichen Boards mit gleicher Firmware übertragen. Passt der Aufbau der Datei nicht zur Firmware oder ein Wert nicht zum Board, lehnt der Knoten sie ab.
 - T114, T-Echo, Faketec und RAK4631 ohne Ethernet haben keine Weboberfläche. Dort die Einstellungen notieren.
 

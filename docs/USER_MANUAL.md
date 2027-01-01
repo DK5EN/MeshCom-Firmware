@@ -1,5 +1,11 @@
 # MeshCom Firmware – User Manual
 
+<!-- translation-note -->
+
+**English** · [Deutsch](BENUTZERHANDBUCH.md) · [Español](i18n/es/USER_MANUAL.md) · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
+
+<!-- /translation-note -->
+
 As of: 31 Dec 2026 · Firmware 4.41a · [Deutsche Fassung](BENUTZERHANDBUCH.md)
 
 MeshCom carries short text messages, positions and measured values over LoRa radio modules in the 70 cm amateur radio band, without a mobile network and, if you wish, without the Internet. This manual applies to firmware 4.41a (development branch `dev`, as of 28 Dec 2026). It is written for radio amateurs who set up and operate a node.
@@ -366,7 +372,7 @@ Where there is no WiFi, `--wifiap on` opens the node's own access point, named a
 **No IP address although the WiFi name is right?**
 
 - 2.4 GHz only; the boards cannot use 5 GHz.
-- Set `--setssid` and `--setpwd` (for an open network only `--setssid`), then restart. Without a callsign the node does not join.
+- Set `--setssid` and `--setpwd` (for an open network `--setpwd none`), then restart. Without a callsign the node does not join.
 - The router must allow WPA2; "WPA3 only" or required PMF locks the node out.
 - From 4.41a the page also opens by a DNS name; versions 4.40a.10.28 to 4.40a.12.02 may answer "403" to that.
 

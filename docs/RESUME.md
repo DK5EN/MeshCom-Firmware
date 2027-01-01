@@ -8,11 +8,21 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 
 - **Current:** `v4.42a.01.01`, with web flasher and Pages. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
 - **Content:** the official `v4.42a` merged; the firmware code is that of `v4.41a.12.28` apart from the version number.
-- **Servers:** the operator confirmed on 2026-12-31 that they accept 4.42. On 2027-01-01 the mesh map shows at least six gateways of other operators with 4.42a as active. Our own login with the fork image is not tested yet.
-- **Runs on:** no own node yet. The production gateway DK5EN-98 (Heltec V3) has `v4.41a.12.28` (OTA on 2026-12-28).
+- **Servers:** the operator confirmed on 2026-12-31 that they accept 4.42. On 2027-01-01 the mesh map shows at least six gateways of other operators with 4.42a as active. DK5EN-98 logs in with our image (2027-01-01).
+- **Runs on:** the production gateway DK5EN-98 (Heltec V3), by online update from `v4.41a.12.28` on 2027-01-01.
 - **Before:** `v4.41a.12.28` (2026-12-28), `v4.41a.12.27` (2026-12-27).
 - **Skipped for both releases:** the idle-heap check on the T-Beam and any bench test of the neighbour reports with RSSI.
 - **Fork firmware expires 90 days after the build.**
+
+## On `2027-dev`, not released yet
+
+- **Setup page, position:** latitude, longitude and altitude are real values in the fields and can be edited. An unedited latitude or longitude is not sent, because
+  the page shows 4 decimals and the node may store more. Not seen on a device yet.
+- **Setup page, NTP:** without an own server the field names the server in use, for example `pool.ntp.org (default)`, as the Info page does. Before it
+  showed the example `192.168.2.1`.
+- **Translations** of the user manual and the handbook in `docs/i18n/` (es, it, fr, pt, ja), made with AI. Check: `uv run tools/manual_i18n_check.py`.
+- **Display library of the T-Connect Pro stays at 1.6.0.** 1.6.1, 1.6.9 and 1.7.0 do not build with Arduino core 2.0.17 (tried 2027-01-01); 1.6.9 and
+  1.7.0 need core 3. The author supports the Arduino IDE only.
 
 ## New in `v4.41a.12.28`
 

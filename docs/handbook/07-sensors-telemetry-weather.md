@@ -63,7 +63,7 @@ On RAK4631, Faketec and T-Echo these are the pin numbers of the firmware; they d
 
 ## Indoor or outdoor
 
-The main sensor (BME280, DHT, AHT20 and others) counts as indoor temperature. The second sensor counts as outdoor temperature: a DS18B20 or an SHT21. If only an SHT21 is connected, display and web interface show `--` for the temperature; the value is in `--weather` under `TOUT`. If the main sensor hangs outdoors, `--tempswap on` swaps the two fields ([#1401](https://github.com/icssw-org/MeshCom-Firmware/pull/1401)). Display and telemetry do not change as a result.
+The main sensor (BME280, DHT, AHT20 and others) counts as indoor temperature. The second sensor counts as outdoor temperature: a DS18B20 or an SHT21. If only an SHT21 is connected, display and web interface show `--` for the temperature; the value is in `--weather` under `TOUT`. If the main sensor hangs outdoors, `--tempswap on` swaps the two fields in the position beacon ([#1401](https://github.com/icssw-org/MeshCom-Firmware/pull/1401)). Display and telemetry do not change as a result.
 
 ## Individual sensors
 

@@ -52,7 +52,7 @@ The node takes the time from several sources. The better source has priority:
 
 - The file contains the passwords for WiFi, web interface and node and the Bluetooth code in clear text. Keep it safe and do not pass it on.
 - **Not in the file** and to be set again after erasing: store node (`--store…`), block list, beeper (`--beep…`), DHT type, UV and wind sensor, weather station on APRS-IS including passcode, `--gpiocontrol`, `--lowbattsleep`, `--lowpower`, `--wifi`, `--ble` and display and sounds of the T-Deck. Note these values beforehand.
-- **Transferring to a second node:** the file also contains callsign, name, position and a fixed IP address. Leave the first node switched off until the second one has its own callsign (`--setcall`) and, if applicable, its own address. Then also adjust name, position and a callsign set with `--setudpcall`.
+- **Transferring to a second node:** the file also contains callsign, name, position and a fixed IP address. Leave the first node switched off until the second one has its own callsign (`--setcall`) and, if applicable, its own address. Then also adjust name, position and a callsign set with `--setudpcall` (the one used towards the server).
 - It is best to transfer between identical boards with identical firmware. If the structure of the file does not match the firmware, or a value does not match the board, the node rejects it.
 - T114, T-Echo, Faketec and RAK4631 without Ethernet have no web interface. Note down the settings there.
 
