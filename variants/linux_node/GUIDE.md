@@ -150,6 +150,11 @@ With `--gateway on` the node contacts what a board contacts: MeshCom's server (U
 server does not answer, the whole node waits, 3 s at most per try. A gateway needs an address that reaches the
 network: start it without `--net_addr`, or with the PC's own address.
 
+When MeshCom's server answers that the call sign is not registered, `--info` says `REGISTRATION: failed` until
+you give the node another call sign. By MeshCom's source a board's radio is then off. This node no longer takes
+a text from the radio, but it still sends: a text typed on the console or on the page goes out on its air or
+bridge. If that is not wanted, start it without `--radio` and without a line `radio=` in its `node.conf`.
+
 **A program beside the node.** With `--extudpip <address>` and then `--extudp on`, both typed on the node's
 console, MeshCom tells one program what it gets, as JSON, and takes texts from it, and from any other sender that
 reaches the port, as the user's own; both use UDP port 1799. A program on another machine needs nothing else. A
@@ -277,9 +282,9 @@ The rule is MeshCom's (`src/fw_expiry.h` there; 90 days for a build made with `M
 environment). Run with two nodes on the simulated air and the date stored in one node's settings moved forward
 by hand: by 0, 340 and 365 days. Not run: a node that reaches the day while it runs.
 
-**Not proven.** Seven days do not show growth that starts later, nor anything that happens less than once
-in seven days. The runs also do not show a Raspberry Pi, a real radio, a gateway node over days and a mesh
-with more traffic.
+**Not proven.** Seven days do not show growth that starts later, and can miss a fault that comes less often
+than once in seven days. The runs also do not show a Raspberry Pi, a real radio, a gateway node over days
+and a mesh with more traffic.
 
 ## 11. Differences to a board
 | What | On Linux | What it costs |
