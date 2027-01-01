@@ -3,10 +3,9 @@
 
 #include <Arduino.h>
 #include <new>
-#include "configuration.h"
+#include "radio_object.h"   // MC_HAS_SPECTRUM_SCAN
 
-#if defined(ESP32) && !defined(BOARD_T_DECK_PRO) && \
-    (defined(SX1262X) || defined(SX126X) || defined(SX1268_V3) || defined(SX1262_V3) || defined(SX1262_E290) || defined(USING_SX1262))
+#if defined(MC_HAS_SPECTRUM_SCAN)
 
 #include "spectral_scan.h"
 #include "lora_setchip.h"

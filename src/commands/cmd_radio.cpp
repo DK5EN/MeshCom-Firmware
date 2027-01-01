@@ -78,7 +78,7 @@ static CmdEnd cmdLoradebugOff(CmdCtx &ctx)
     return CMD_DONE;
 }
 
-#if defined(SX126X_V3) || defined(SX1262_E290) || defined(SX1262X) || defined(SX126X) || defined(SX1262_V3) || defined(USING_SX1262) || defined(BOARD_RAK4630)
+#if defined(MC_HAS_BOOSTED_GAIN)   // radio_object.h
 static CmdEnd cmdSetboostedgainOn(CmdCtx &ctx)
 {
     bBOOSTEDGAIN = true;
@@ -670,7 +670,7 @@ extern const CmdRow CMD_ROWS_RADIO[] = {
     {"spectrum", cmdSpectrum},
     {"loradebug on", cmdLoradebugOn},
     {"loradebug off", cmdLoradebugOff},
-#if defined(SX126X_V3) || defined(SX1262_E290) || defined(SX1262X) || defined(SX126X) || defined(SX1262_V3) || defined(USING_SX1262) || defined(BOARD_RAK4630)
+#if defined(MC_HAS_BOOSTED_GAIN)   // radio_object.h
     {"setboostedgain on", cmdSetboostedgainOn},
     {"setboostedgain off", cmdSetboostedgainOff},
 #endif

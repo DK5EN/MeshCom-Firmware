@@ -255,6 +255,11 @@ static int16_t oscDetect(void)
     return s_osc.rc;
 }
 
+float radioOscVolts(void)
+{
+    return s_osc.mv / 1000.0f;
+}
+
 int radioOscBegin(void)
 {
     if (s_detected)

@@ -8,6 +8,20 @@
 
 #include <configuration.h>
 
+// One list per radio feature, used by every file that offers it (F5: hand-kept copies drifted and left boards
+// out). MC_HAS_BOOSTED_GAIN: --setboostedgain (SX126x; nrf52_radio.cpp applies it on the RAK4630 family).
+// MC_HAS_SPECTRUM_SCAN: the sweep with the SX126x scan patch; T-Deck Pro (RadioLib 7.1.2) has none.
+#if defined(SX1262X) || defined(SX126X) || defined(SX1262_E22) || defined(SX1268_E22) || \
+    defined(SX1262_V3) || defined(SX1262_E290) || defined(SX1262_V4) || defined(USING_SX1262)
+    #define MC_HAS_BOOSTED_GAIN 1
+    #if defined(ESP32) && !defined(BOARD_T_DECK_PRO)
+        #define MC_HAS_SPECTRUM_SCAN 1
+    #endif
+#endif
+#if defined(BOARD_RAK4630)
+    #define MC_HAS_BOOSTED_GAIN 1
+#endif
+
 #ifdef SX127X
     #include <RadioLib.h>
     extern SX1276 radio;

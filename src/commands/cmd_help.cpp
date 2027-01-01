@@ -93,8 +93,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         #endif
         #endif
         printhelp("--shortpath on/off\tshort path\n--via on/off/<call>\tvia callsign\n");
-        #if defined(SX126X_V3) || defined(SX1262_E290) || defined(SX1262X) || defined(SX126X) || \
-            defined(SX1262_V3) || defined(USING_SX1262) || defined(BOARD_RAK4630)
+        #if defined(MC_HAS_BOOSTED_GAIN)   // radio_object.h
         printhelp("--setboostedgain on/off boosted RX gain\n");
         #endif
         printhelp("--rxamp on/off\treceive amplifier (Heltec V4.3)\n");

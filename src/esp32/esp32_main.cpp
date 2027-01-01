@@ -1485,7 +1485,7 @@ int loraApplyChipExtras(void)
     #endif
 
     // set boosted gain
-    #if defined(SX1262_V3) || defined(SX126x_V3) || defined(SX1262_E290) || defined(SX1262X) || defined(SX126X) || defined(USING_SX1262) || defined(SX1262_V4)
+    #if defined(MC_HAS_BOOSTED_GAIN)   // radio_object.h
     mlog('D', "radio.config boost=%d", (meshcom_settings.node_sset2 &  0x0800) == 0x0800);
     st = radio.setRxBoostedGainMode(bBOOSTEDGAIN);
     if(st != RADIOLIB_ERR_NONE) {

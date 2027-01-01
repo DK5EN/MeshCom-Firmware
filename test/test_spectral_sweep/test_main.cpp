@@ -4,7 +4,11 @@
 
 #include <unity.h>
 
+#include <cctype>
+#include <map>
+#include <set>
 #include <string>
+#include <vector>
 
 #include <spectral_sweep.h>
 
@@ -461,6 +465,273 @@ static void test_console_line_and_rc_names(void)
     TEST_ASSERT_EQUAL_STRING("unknown", specSweepRcName(-100));
 }
 
+// F5: which variants get --setboostedgain and the spectrum scan. The #if lists are read from the sources and
+// evaluated against the macros each variant really builds with, so a typo or a missing chip macro shows up
+// as a variant name, not as a text mismatch.
+typedef std::set<std::string> Macros;
+
+static const std::map<std::string, Macros> &variantMacros()
+{
+    static std::map<std::string, Macros> v;
+    if (v.empty())
+    {
+        const std::string all = repo_slurp("test/golden/native/variant-macros-effective.txt");
+        for (size_t a = 0, b; (b = all.find('\n', a)) != std::string::npos; a = b + 1)
+        {
+            const std::string line = all.substr(a, b - a);
+            const size_t sp = line.find(' ');
+            if (sp != std::string::npos)
+                v[line.substr(0, sp)].insert(line.substr(sp + 1, line.find('=', sp) - sp - 1));
+        }
+    }
+    return v;
+}
+
+static bool evalOr(const char *&p, const Macros &m);
+
+static void skipSpace(const char *&p)
+{
+    while (*p == ' ' || *p == '\t')
+        p++;
+}
+
+static std::string readIdent(const char *&p)
+{
+    skipSpace(p);
+    std::string id;
+    while (isalnum((unsigned char)*p) || *p == '_')
+        id += *p++;
+    return id;
+}
+
+static bool macroDefined(const std::string &name, const Macros &m);
+
+static bool evalUnary(const char *&p, const Macros &m)
+{
+    skipSpace(p);
+    if (*p == '!')
+    {
+        p++;
+        return !evalUnary(p, m);
+    }
+    if (*p == '(')
+    {
+        p++;
+        const bool v = evalOr(p, m);
+        skipSpace(p);
+        p++;   // ')'
+        return v;
+    }
+    const std::string word = readIdent(p);
+    if (word != "defined")   // "#if MC_DIAG" and the like: set or not, as the variant builds it
+        return macroDefined(word, m);
+    skipSpace(p);
+    const bool paren = *p == '(';
+    if (paren)
+        p++;
+    const std::string name = readIdent(p);
+    if (paren)
+    {
+        skipSpace(p);
+        p++;
+    }
+    return macroDefined(name, m);
+}
+
+static bool evalAnd(const char *&p, const Macros &m)
+{
+    bool v = evalUnary(p, m);
+    for (skipSpace(p); p[0] == '&' && p[1] == '&'; skipSpace(p))
+    {
+        p += 2;
+        const bool r = evalUnary(p, m);
+        v = v && r;
+    }
+    return v;
+}
+
+static bool evalOr(const char *&p, const Macros &m)
+{
+    bool v = evalAnd(p, m);
+    for (skipSpace(p); p[0] == '|' && p[1] == '|'; skipSpace(p))
+    {
+        p += 2;
+        const bool r = evalAnd(p, m);
+        v = v || r;
+    }
+    return v;
+}
+
+static bool evalCond(const std::string &c, const Macros &m)
+{
+    const char *p = c.c_str();
+    return evalOr(p, m);
+}
+
+// Is any line of file that contains anchor compiled for a build with the macros m?
+static bool compiledFor(const char *file, const char *anchor, const Macros &m)
+{
+    struct Level { bool active; bool taken; };
+    std::vector<Level> stack;
+    const std::string src = repo_slurp(file);
+    std::string line;
+    bool found = false;
+    for (size_t a = 0; a < src.size();)
+    {
+        size_t b = src.find('\n', a);
+        if (b == std::string::npos)
+            b = src.size();
+        std::string part = src.substr(a, b - a);
+        a = b + 1;
+        if (!part.empty() && part.back() == '\r')
+            part.pop_back();
+        if (!part.empty() && part.back() == '\\')
+        {
+            line += part.substr(0, part.size() - 1);
+            continue;
+        }
+        line += part;
+        const std::string full = line.substr(0, line.find("//"));
+        line.clear();
+
+        size_t h = full.find_first_not_of(" \t");
+        if (h != std::string::npos && full[h] == '#')
+        {
+            const char *p = full.c_str() + h + 1;
+            const std::string kw = readIdent(p);
+            if (kw == "if" || kw == "ifdef" || kw == "ifndef")
+            {
+                bool v;
+                if (kw == "if")
+                    v = evalCond(p, m);
+                else
+                    v = macroDefined(readIdent(p), m) == (kw == "ifdef");
+                stack.push_back({v, v});
+                continue;
+            }
+            if (kw == "elif" || kw == "else")
+            {
+                Level &l = stack.back();
+                l.active = !l.taken && (kw == "else" || evalCond(p, m));
+                l.taken = l.taken || l.active;
+                continue;
+            }
+            if (kw == "endif")
+            {
+                stack.pop_back();
+                continue;
+            }
+        }
+        if (full.find(anchor) != std::string::npos)
+        {
+            found = true;
+            bool active = true;
+            for (const Level &l : stack)
+                active = active && l.active;
+            if (active)
+                return true;
+        }
+    }
+    TEST_ASSERT_TRUE_MESSAGE(found, anchor);
+    return false;
+}
+
+// The two shared feature macros are defined in radio_object.h; every other name is a variant macro.
+static bool macroDefined(const std::string &name, const Macros &m)
+{
+    if (name != "MC_HAS_BOOSTED_GAIN" && name != "MC_HAS_SPECTRUM_SCAN")
+        return m.count(name) != 0;
+    const std::string def = "#define " + name;
+    return compiledFor("src/radio_object.h", def.c_str(), m);
+}
+
+static std::string variantsCompiling(const char *file, const char *anchor)
+{
+    std::string out;
+    for (const auto &v : variantMacros())
+        if (compiledFor(file, anchor, v.second))
+            out += v.first + "\n";
+    return out;
+}
+
+static std::string sortedLines(std::set<std::string> s)
+{
+    std::string out;
+    for (const std::string &n : s)
+        out += n + "\n";
+    return out;
+}
+
+// ESP32 boards with an SX126x radio object.
+static const std::set<std::string> kSx126xEsp32 = {
+    "E22-DevKitC", "E22_1262-DevKitC", "E22_1262_S3-DevKitC-1-N16R8", "E22_1268_S3-DevKitC-1-N16R8",
+    "E22_XML-DevKitC", "EoRa-S3-400TB", "LilyGo_T-Beam-1W", "LilyGo_T3_S3_V1_3", "LilyGo_T_Connect_Pro",
+    "T-ETH-ELITE_1262", "esp32-loraprs-e22", "heltec_wifi_lora_32_V3", "heltec_wifi_lora_32_V4",
+    "heltec_wireless_stick", "heltec_wireless_tracker", "t_deck", "t_deck_plus", "t_deck_pro",
+    "ttgo_tbeam_SX1262", "ttgo_tbeam_SX1268", "ttgo_tbeam_supreme", "vision-master-e213",
+    "vision-master-e213-preview", "vision-master-e290", "vision-master-e290-otp", "wireless-paper",
+};
+
+static void test_variants_with_boosted_gain(void)
+{
+    std::set<std::string> want = kSx126xEsp32;
+    want.insert({"faketec_v4", "heltec_t114", "t_echo", "wiscore_rak4631"});   // nRF52: nrf52_radio.cpp applies it
+    const std::string w = sortedLines(want);
+    const char *const cmd = "src/commands/cmd_radio.cpp";
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), variantsCompiling(cmd, "static CmdEnd cmdSetboostedgainOn").c_str());
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), variantsCompiling(cmd, "{\"setboostedgain on\"").c_str());
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), variantsCompiling("src/commands/cmd_help.cpp", "--setboostedgain on/off").c_str());
+}
+
+static void test_variants_with_spectrum_scan(void)
+{
+    std::set<std::string> want = kSx126xEsp32;
+    want.erase("t_deck_pro");   // no scan patch (RadioLib 7.1.2)
+    const std::string w = sortedLines(want);
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), variantsCompiling("src/spectral_sweep.cpp", "static SpecSweepResult *s_result").c_str());
+    TEST_ASSERT_EQUAL_STRING(w.c_str(), variantsCompiling("src/spectral_scan.cpp", "SX126x_patch_scan.h").c_str());
+}
+
+// The command stores the flag and restarts; it only takes effect where the boot applies it to the chip.
+static void test_boosted_gain_is_applied_where_the_command_exists(void)
+{
+    for (const auto &v : variantMacros())
+        if (v.second.count("ESP32") && compiledFor("src/commands/cmd_radio.cpp", "{\"setboostedgain on\"", v.second))
+            TEST_ASSERT_TRUE_MESSAGE(compiledFor("src/esp32/esp32_main.cpp", "setRxBoostedGainMode(bBOOSTEDGAIN)", v.second),
+                                     v.first.c_str());
+}
+
+// The E22 modules have an external RX/TX switch. RadioLib puts it to idle in standby() and the scan start
+// does not set it back, so the sweep has to select receive itself, before every step.
+static void test_pin_scan_selects_rx_on_external_rf_switch(void)
+{
+    const std::string scan = repo_slurp("src/spectral_scan.cpp");
+    const size_t rx = scan.find("digitalWrite(E22_RXEN, HIGH);");
+    const size_t tx = scan.find("digitalWrite(E22_TXEN, LOW);");
+    const size_t start = scan.find("radio.spectralScanStart(samples)");
+    TEST_ASSERT_TRUE(rx != std::string::npos && rx < start);
+    TEST_ASSERT_TRUE(tx != std::string::npos && tx < start);
+    TEST_ASSERT_TRUE(scan.find("radio.setFrequency(freq)") < rx);
+
+    const std::set<std::string> e22 = {"E22-DevKitC", "E22_1262-DevKitC", "E22_1262_S3-DevKitC-1-N16R8",
+                                       "E22_1268_S3-DevKitC-1-N16R8", "E22_XML-DevKitC"};
+    TEST_ASSERT_EQUAL_STRING(sortedLines(e22).c_str(),
+                             variantsCompiling("src/spectral_scan.cpp", "digitalWrite(E22_RXEN, HIGH);").c_str());
+}
+
+// Without this include the macro is unknown and every board silently gets the "unsupported" stub.
+static void test_pin_scan_files_include_the_feature_macro(void)
+{
+    for (const char *f : {"src/spectral_sweep.cpp", "src/spectral_scan.h"})
+        TEST_ASSERT_TRUE_MESSAGE(repo_slurp(f).find("#include \"radio_object.h\"") != std::string::npos, f);
+}
+
+// EoRa modules come with a crystal or a TCXO: the scan has to start with the mode detected at boot.
+static void test_scan_uses_the_detected_oscillator_on_eora(void)
+{
+    TEST_ASSERT_EQUAL_STRING("EoRa-S3-400TB\n", variantsCompiling("src/spectral_scan.cpp", "radioOscVolts())").c_str());
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -490,5 +761,11 @@ int main(int, char **)
     RUN_TEST(test_render_text_step_wider_than_filter_drops_overlap);
     RUN_TEST(test_pin_scan_filter_uses_shared_constant);
     RUN_TEST(test_console_line_and_rc_names);
+    RUN_TEST(test_variants_with_boosted_gain);
+    RUN_TEST(test_variants_with_spectrum_scan);
+    RUN_TEST(test_boosted_gain_is_applied_where_the_command_exists);
+    RUN_TEST(test_pin_scan_selects_rx_on_external_rf_switch);
+    RUN_TEST(test_pin_scan_files_include_the_feature_macro);
+    RUN_TEST(test_scan_uses_the_detected_oscillator_on_eora);
     return UNITY_END();
 }

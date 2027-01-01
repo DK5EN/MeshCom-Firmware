@@ -28,6 +28,8 @@ enum RadioOscRes : uint8_t
 // Begin of the RF chip, called by loraChipBegin(). First call: detect. Later calls: the mode in use, no probing.
 // Returns the RadioLib status of the final begin().
 int radioOscBegin(void);
+float radioOscVolts(void);   // tcxoVoltage of the mode in use, for another begin*() of RadioLib; 0 = crystal
+
 
 // --radioosc <mode>: switch now, until the next restart. Loop context only. Receives again when it returns.
 RadioOscRes radioOscSet(RadioOscReq req);

@@ -23,6 +23,7 @@
 #include "spectral_scan.h"
 #include "spectral_sweep.h"   // SPS_RX_BW_KHZ
 #include "lora_setchip.h"
+#include "radio_osc.h"
 #include "esp32/esp32_flash.h"
 #include "esp32/esp32_main.h"
 #include "watchdog_feed.h"
@@ -34,7 +35,7 @@
 
 #if defined(BOARD_T_DECK_PRO)
 //extern hardware
-#elif defined(SX1262X) || defined(SX126X) || defined(SX1268_V3) || defined(SX1262_V3) || defined(SX1262_E290) || defined(USING_SX1262)
+#elif defined(MC_HAS_SPECTRUM_SCAN)   // radio_object.h, included by spectral_scan.h
 
 #include <RadioLib.h>
 
@@ -61,7 +62,12 @@ using namespace std;
 int sx126x_spectral_init_scan(float freq)
 {
   // initialize SX1262 FSK modem at the initial frequency
+#if defined(BOARD_EORA_S3_400TB)
+  // crystal or TCXO as detected at boot; the other values are RadioLib's defaults
+  int state = radio.beginFSK(freq, 4.8f, 5.0f, 156.2f, 10, 16, radioOscVolts());
+#else
   int state = radio.beginFSK(freq);
+#endif
   if (state != RADIOLIB_ERR_NONE)
   {
     return state;
@@ -143,6 +149,12 @@ uint16_t *sx126x_spectral_scan_freq(float freq, uint16_t samples)
   uint16_t *results = new uint16_t[RADIOLIB_SX126X_SPECTRAL_SCAN_RES_SIZE](); // () value-initialises: zeros, we will return the array containing zeros if anything goes wrong
   if (radio.setFrequency(freq) == RADIOLIB_ERR_NONE)
   {
+#if (defined(BOARD_E22) || defined(BOARD_E22_S3)) && defined(E22_RXEN) && defined(E22_TXEN)
+    // External RX/TX switch of the E22 modules: standby() puts it to idle and the scan start, unlike
+    // startReceive(), does not select receive. The restore goes through startReceive() again.
+    digitalWrite(E22_RXEN, HIGH);
+    digitalWrite(E22_TXEN, LOW);
+#endif
     // start spectral scan
     if (radio.spectralScanStart(samples) == RADIOLIB_ERR_NONE)
     { // if scan started without an error, wait for spectral scan to finish
