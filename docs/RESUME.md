@@ -2,7 +2,7 @@
 
 State 2027-01-01. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
-**`2027-dev` is the active branch:** `upstream/dev` (`ed33c6181`, the official `v4.42a`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
+**`2027-dev` is the active branch:** `upstream/dev` up to `ed33c6181` (the firmware code of the official `v4.42a`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
@@ -43,12 +43,14 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 ## Upstream
 
 - **Synced on 2026-12-31 up to `ed33c6181`** (#1468, the official `v4.42a`), nothing skipped. New since #1466: our manuals (#1467) and the version number.
-- **The official release `v4.42a` has no firmware files** (2027-01-01). Both CI runs failed: the PlatformIO registry no longer has
-  `GFX Library for Arduino` 1.6.0 (T-Connect Pro). Fixed here in `29905df14`; upstream PR #1470 is open. After the merge upstream
-  has to set the tag again.
-- **Not synced yet:** #1469 (`a4f05a522`) deletes the English user manual and handbook. The official `v4.42a` tag now points there.
-  Decide at the next sync whether the fork keeps them.
-- **No open upstream PR.** #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
+- **The official release `v4.42a` is complete** (2027-01-01, tag on `b6bdc6744`): CI green, 75 files, Latest. Two runs before it had failed,
+  because the PlatformIO registry no longer has `GFX Library for Arduino` 1.6.0 (T-Connect Pro). Fix: `29905df14` here, #1470 upstream
+  (merged 2027-01-01).
+- **Not synced yet:** #1469 and #1470. #1470 is already in our tree. #1469 deletes the English user manual and handbook
+  (`docs/USER_MANUAL.md`, `docs/handbook/`).
+- **The fork keeps the English manuals** (operator decision, 2027-01-01). Do not take over that deletion at a sync. The wiki links to our copies, so
+  changes to the German manuals have to be translated here.
+- **No open upstream PR** (107 merged). #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
   common questions, English chapters in `docs/handbook/`. Findings and open firmware points F1 to F20: `docs/doc-audit-20261231.md`.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
 - **New from Kurt:** `--rotate` for the T-Beam Supreme (#1458, not seen on a device) and an Internet address for the PA
