@@ -35,3 +35,12 @@ static inline const char *tempReadingText(char *buf, size_t len, bool ok, float 
         snprintf(buf, len, "--");
     return buf;
 }
+
+// SHT21-TEMP-01: the SHT21 stores its value as the outdoor temperature (node_temp2). Where a display has one I2C temperature
+// row, a node with only an SHT21 shows that value there; any other I2C temperature sensor keeps the row.
+static inline const char *i2cTempText(char *buf, size_t len, bool otherI2cOn, bool sht21On, bool ok, float temp, bool ok2, float temp2)
+{
+    if (sht21On && !otherI2cOn)
+        return tempReadingText(buf, len, ok2, temp2);
+    return tempReadingText(buf, len, ok, temp);
+}

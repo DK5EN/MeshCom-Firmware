@@ -91,13 +91,14 @@ void sub_page_wx()
     wxB390 = bBMP3ON;
     #endif
     const bool wxPress = bBMPON || bBMEON || bBME680ON || wxB390 || bLPS33;
-    const bool wxTemp  = wxPress || wxSht || wxAht;
+    const bool wxOtherTemp = wxPress || wxAht;
+    const bool wxTemp  = wxOtherTemp || wxSht;
     const bool wxHum   = bBMEON || bBME680ON || wxSht || wxAht;
     // the air format carries one I2C and one 1-Wire temperature; the offsets are --tempoff in / out
     // TEMP-DISP-01: "--" after a failed read, not the stale value
     char ct[12], ct2[12];
     if (wxTemp)
-        web_client.printf("<tr><td>Temperature (I2C)</td><td>%s &deg;C</td></tr>\n", tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp));
+        web_client.printf("<tr><td>Temperature (I2C)</td><td>%s &deg;C</td></tr>\n", i2cTempText(ct, sizeof(ct), wxOtherTemp, wxSht, node_temp_ok, meshcom_settings.node_temp, node_temp2_ok, meshcom_settings.node_temp2));
     if (bONEWIRE)
         web_client.printf("<tr><td>Tout (1-Wire)</td><td>%s &deg;C</td></tr>\n", tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2));
     if (wxHum)

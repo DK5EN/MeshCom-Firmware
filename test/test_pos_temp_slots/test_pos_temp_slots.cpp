@@ -275,10 +275,21 @@ static void test_reading_text_no_reading(void)
     TEST_ASSERT_EQUAL_STRING("--", tempReadingText(tiny, sizeof(tiny), false, 1.0f));
 }
 
+// SHT21-TEMP-01: with only an SHT21 the I2C row shows its value, any other I2C sensor keeps the row
+static void test_i2c_row_sht21_only(void)
+{
+    char b[12];
+    TEST_ASSERT_EQUAL_STRING("21.5", i2cTempText(b, sizeof(b), false, true, false, 0.0f, true, 21.5f));
+    TEST_ASSERT_EQUAL_STRING("--", i2cTempText(b, sizeof(b), false, true, true, 9.0f, false, 21.5f));    // failed SHT21 read
+    TEST_ASSERT_EQUAL_STRING("19.0", i2cTempText(b, sizeof(b), true, true, true, 19.0f, true, 21.5f));   // BMx and SHT21
+    TEST_ASSERT_EQUAL_STRING("--", i2cTempText(b, sizeof(b), true, true, false, 19.0f, true, 21.5f));    // BMx failed: no mix-up
+    TEST_ASSERT_EQUAL_STRING("19.0", i2cTempText(b, sizeof(b), true, false, true, 19.0f, true, 3.0f));   // 1-Wire is not the I2C row
+}
+
 static void test_pin_displays_use_reading_text(void)
 {
     const std::string oled = fnBody(repo_slurp("src/loop_functions.cpp"), "void sendDisplayWX()");
-    TEST_ASSERT_TRUE_MESSAGE(oled.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "OLED");
+    TEST_ASSERT_TRUE_MESSAGE(oled.find("i2cTempText(ct, sizeof(ct), otherI2c, bSHT21ON, node_temp_ok, meshcom_settings.node_temp, node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "OLED");
     TEST_ASSERT_TRUE_MESSAGE(oled.find("TEMP : %.1f") == std::string::npos, "OLED prints node_temp raw");
     const std::string t114 = repo_slurp("src/nrf52/t114_wx_page.cpp");
     TEST_ASSERT_TRUE_MESSAGE(t114.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "T114 temp");
@@ -286,7 +297,7 @@ static void test_pin_displays_use_reading_text(void)
     TEST_ASSERT_TRUE_MESSAGE(t114.find("node_temp != 0.0f") == std::string::npos, "T114: 0.0 is a reading");
     TEST_ASSERT_TRUE_MESSAGE(t114.find("%.1f C\", meshcom_settings.node_temp") == std::string::npos, "T114 prints a temperature raw");
     const std::string web = repo_slurp("src/web_functions/web_page_wx.cpp");
-    TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct, sizeof(ct), node_temp_ok, meshcom_settings.node_temp)") != std::string::npos, "web temp");
+    TEST_ASSERT_TRUE_MESSAGE(web.find("i2cTempText(ct, sizeof(ct), wxOtherTemp, wxSht, node_temp_ok, meshcom_settings.node_temp, node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "web temp");
     TEST_ASSERT_TRUE_MESSAGE(web.find("tempReadingText(ct2, sizeof(ct2), node_temp2_ok, meshcom_settings.node_temp2)") != std::string::npos, "web temp2");
     TEST_ASSERT_TRUE_MESSAGE(web.find("&deg;C</td></tr>\\n\", meshcom_settings.node_temp") == std::string::npos, "web prints a temperature raw");
     const std::string cmd = command_source();
@@ -320,6 +331,7 @@ int main(int, char **)
     RUN_TEST(test_pin_failed_reads_never_flag_a_reading);
     RUN_TEST(test_reading_text_value);
     RUN_TEST(test_reading_text_no_reading);
+    RUN_TEST(test_i2c_row_sht21_only);
     RUN_TEST(test_pin_displays_use_reading_text);
     return UNITY_END();
 }
