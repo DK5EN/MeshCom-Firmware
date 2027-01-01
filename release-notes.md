@@ -9,9 +9,6 @@ Your configuration survives the update.
 
 ### Action needed
 
-> [!NOTE]
-> **Gateways: check the server connection after the update.** If the node shows "no response yet" for more than 10 minutes, its server may not accept version 4.42 yet. Tell the MeshCom team, or go back to `v4.41a.12.28` until then. The LoRa side keeps working.
-
 **Only if you come from a version before `v4.41a.12.28`:**
 
 > [!NOTE]
@@ -345,8 +342,7 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 - **Neighbour reports with RSSI and their way to the server:** not run on our bench, only in host tests.
 - **Free memory at idle:** our check on the T-Beam was skipped for this release and for `v4.41a.12.28`.
 - **Power consumption:** no current has been measured on any board.
-- **Gateway login with version 4.42a:** not run on our bench. On 2027-01-01 the mesh map showed at least six gateways of other operators with 4.42a as active at the server.
-- **Auto Update from `v4.41a.12.28` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
+- **Auto Update from `v4.41a.12.28` to this release:** worked on our Heltec V3 gateway on 2027-01-01, which then logged in to its server. Other boards not run. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
 - **Update mode:** upload from a phone with the new version, and Android.
 - **Phone gateway:** waits for the app.
 

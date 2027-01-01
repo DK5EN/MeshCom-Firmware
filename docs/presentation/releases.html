@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alle Releases des MeshCom-Forks von DK5EN</title>
+<meta name="description" content="Die vollständige Release-Historie des MeshCom-Forks von DK5EN: 99 Stände von Februar 2026 bis v4.42a.01.01.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg stroke='%23fff' stroke-width='2' fill='%23fff'%3E%3Cline x1='9' y1='11' x2='23' y2='21'/%3E%3Cline x1='23' y1='11' x2='9' y2='21'/%3E%3Ccircle cx='9' cy='11' r='3'/%3E%3Ccircle cx='23' cy='11' r='3'/%3E%3Ccircle cx='16' cy='22' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main>
+<nav class="nav-top"><a href="index.html">&larr; Startseite</a></nav>
+<div class="eyebrow">Historie · Fork DK5EN</div>
+<h1>Alle Releases des Forks</h1>
+<ul class="meta"><li>Stand: 01.01.2027</li><li>Quellen: GitHub-Releases, Git-Tags, Release-Journal</li></ul>
+<div class="bluf">
+<p class="lead">99 Stände seit Februar 2026, der neueste ist v4.42a.01.01. Zum Flashen gedacht ist nur dieser.</p>
+</div>
+<ul class="keyfacts">
+<li><strong>Seit Oktober 2026:</strong> 42 Releases, von v4.40a.10.02 bis v4.42a.01.01. Ein Klick öffnet, was neu war.</li>
+<li><strong>August und September 2026:</strong> 25 Stabilitäts- und Vorabstände auf Basis von 4.35.</li>
+<li><strong>Februar und März 2026:</strong> 32 Testbuilds.</li>
+<li><strong>Die Texte</strong> beschreiben den Stand des jeweiligen Tages. Späteres kann etwas davon geändert haben.</li>
+<li><strong>Was davon offiziell wurde,</strong> zeigt die <a href="pr-history.html">Historie der Pull Requests</a>.</li>
+</ul>
+<h2 id="v4.42a">Version 4.42a</h2>
+<details id="v4.42a.01.01">
+<summary><strong>v4.42a.01.01</strong> · 01.01.2027 · offizielle Version 4.42a, korrigierte Handbücher</summary>
+        <ul>
+          <li><strong>Version 4.42a wie das offizielle Release.</strong> Die Firmware arbeitet wie v4.41a.12.28.</li>
+          <li><strong>Handbücher</strong> gegen den Code korrigiert.</li>
+          <li><strong>T-Connect Pro:</strong> Die Display-Bibliothek kommt direkt vom Autor, weil die alte Fassung aus dem Paketverzeichnis verschwunden war (#1470).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.42a.01.01">Release-Text und Dateien v4.42a.01.01</a></p>
+</details>
+<h2 id="v4.41a">Version 4.41a: Dezember 2026</h2>
+<details id="v4.41a.12.28">
+<summary><strong>v4.41a.12.28</strong> · 28.12.2026 · Nachbarberichte mit Signalstärke</summary>
+        <ul>
+          <li><strong>Nachbarberichte mit RSSI und SNR:</strong> Knoten melden, wie gut sie ihre Nachbarn hören, Gateways geben die Berichte an den Server weiter (DEF-HN).</li>
+          <li><strong>Web-Seite:</strong> Steht Auto Update auf „notify“, ist die geplante Installation ausgeblendet. Beides mit #1462 in upstream.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.28">Release-Text und Dateien v4.41a.12.28</a></p>
+</details>
+<details id="v4.41a.12.27">
+<summary><strong>v4.41a.12.27</strong> · 27.12.2026 · Auto Update mit neuem GitHub-Zertifikat</summary>
+        <ul>
+          <li><strong>Auto Update</strong> nimmt das neue Zertifikat von GitHub an. Boards ohne PSRAM fanden vorher kein Release mehr (AU-CA-01).</li>
+          <li><strong>EoRa-S3-400TB</strong> erkennt den Oszillator seines Funkmoduls bei jedem Start (EORA-TX-01).</li>
+          <li><strong>Außerdem:</strong> <code>--ina226 off</code> übersteht einen Neustart, <code>--rotate</code> dreht das OLED auf T-Beam und T3-S3, <code>--stor</code> ist entfallen. Mit #1460 und #1462 in upstream.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.27">Release-Text und Dateien v4.41a.12.27</a></p>
+</details>
+<details id="v4.41a.12.26">
+<summary><strong>v4.41a.12.26</strong> · 26.12.2026 · 20 dBm auf T-Beam und T-LoRa, Gateway über das Telefon</summary>
+        <ul>
+          <li><strong>Funk und Anzeige:</strong> T-Beam und T-LoRa V2.1 senden wieder mit bis zu 20 dBm, das OLED zeigt, was aus der eigenen Nachricht wurde.</li>
+          <li><strong>Gateway über das Telefon:</strong> Ein Telefon kann den Serververkehr übernehmen, ab Werk aus. Alles mit #1454 in upstream.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.26">Release-Text und Dateien v4.41a.12.26</a></p>
+</details>
+<details id="v4.41a.12.25">
+<summary><strong>v4.41a.12.25</strong> · 25.12.2026 · Strom sparen, geprüfte Eingaben, neues Log-Format</summary>
+        <ul>
+          <li><strong>Strom sparen:</strong> ein Schalter je Verbraucher, <code>--lowpower on</code> auf allen ESP32-Boards, leichter Schlaf auf neun Board-Typen.</li>
+          <li><strong>Eingaben und Log:</strong> Der Knoten lehnt falsche Werte mit Begründung ab, und jede Log-Zeile hat dasselbe Format (LOG-FORMAT-01).</li>
+          <li><strong>Lange Nachrichten</strong> erreichen den Server vollständig (WIRE-07). Alles mit #1453 in upstream.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.25">Release-Text und Dateien v4.41a.12.25</a></p>
+</details>
+<details id="v4.41a.12.21">
+<summary><strong>v4.41a.12.21</strong> · 21.12.2026 · kurze zweite Aussendung zum Testen, iPhone mit nRF52</summary>
+        <ul>
+          <li><strong>Zweite, kurze Aussendung</strong> nach jeder normalen, zum Testen. Während dieser 0,25 bis 1,1 s hört der Knoten nichts.</li>
+          <li><strong>iPhone:</strong> nRF52-Boards erscheinen in der App unter ihrem Rufzeichen (BLE-IOS-RAK-01).</li>
+          <li><strong>Außerdem:</strong> Ein fehlgeschlagener Messwert überschreibt keinen guten mehr, der Länder-Server ist eine Auswahlliste, SX127x-Boards bleiben durchgehend auf Empfang (#1438).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.21">Release-Text und Dateien v4.41a.12.21</a></p>
+</details>
+<details id="v4.41a.12.19">
+<summary><strong>v4.41a.12.19</strong> · 19.12.2026 · Ablauf nach 90 Tagen, sparsames Relais</summary>
+        <ul>
+          <li><strong>Ablauf nach 90 Tagen:</strong> Fork-Firmware sendet und empfängt dann nicht mehr auf LoRa, bis sie aktualisiert wird. Es zählt nur ein Datum aus GPS, NTP oder einem daraus gestellten Uhrenbaustein.</li>
+          <li><strong>Sparsames Relais:</strong> <code>--lowpower on</code> auf Heltec V3 und RAK4631; der Knoten nennt im Klartext, was ihn wach hält.</li>
+          <li><strong>Wetter und Karte:</strong> Wetteransichten lesen die Sensoren beim Öffnen, die T-Deck-Karte behält ihren Zoom.</li>
+          <li><strong>App:</strong> Die Info-Seite öffnet wieder auf Knoten ohne QNH-Wert. Alles mit #1436 und #1440 in upstream.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.19">Release-Text und Dateien v4.41a.12.19</a></p>
+</details>
+<details id="v4.41a.12.17">
+<summary><strong>v4.41a.12.17</strong> · 17.12.2026 · Positionsbake, Nachbarschaft, GPS aus</summary>
+        <ul>
+          <li><strong>Positionsbake:</strong> <code>/V=</code> ist zurück, damit INA226- und Gas-Telemetrie APRS-IS erreicht.</li>
+          <li><strong>Nachbarschaft:</strong> Jeder Knoten sendet seinen Nachbarbericht HN, HEY höchstens alle 30 Minuten; Gruppe 9 läuft an Gateways vorbei.</li>
+          <li><strong>Gateway:</strong> Abmeldung nach 65 s ohne Server, neuer UDP-Port bei hängender NAT.</li>
+          <li><strong>GPS aus:</strong> <code>--gps off</code> schaltet die Versorgung auf fünf weiteren Boards ab (upstream PR #1417).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.17">Release-Text und Dateien v4.41a.12.17</a></p>
+</details>
+<details id="v4.41a.12.14">
+<summary><strong>v4.41a.12.14</strong> · 14.12.2026 · Baukasten für die Positionsbake</summary>
+        <ul>
+          <li><strong>Baukasten für die Positionsbake:</strong> Werte und Reihenfolge frei wählbar, Summe gegen 100 Byte (<code>--posvalues</code>); <code>/V=</code> entfiel hier, kommt mit v4.41a.12.17 zurück.</li>
+          <li><strong>Eine Höhe für alles:</strong> GPS-Höhe nach stabilem Fix, sonst die gespeicherte; sie speist QNH und <code>/A=</code>. Stationen ohne GPS tragen ihre Höhe ein (<code>--setalt</code>).</li>
+          <li><strong>Außerdem:</strong> 0,0 °C als Messwert, wählbare Felder im APRS-IS-Wetterbericht, Symbolauswahl auf allen Boards, eigene Dialoge statt Browser-Popups.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.14">Release-Text und Dateien v4.41a.12.14</a></p>
+</details>
+<details id="v4.41a.12.13">
+<summary><strong>v4.41a.12.13</strong> · 13.12.2026 · Web-Oberfläche neu geordnet</summary>
+        <ul>
+          <li><strong>Web-Oberfläche neu geordnet:</strong> Settings mit 18 Karten, jede Einstellung an einer Stelle (WEB-UI-02); Karte „Position frame“ mit Vorschau der Bake (POS-CFG-01).</li>
+          <li><strong>„INA226 transmit“ ab Werk aus</strong>; QNH bei schwachem GPS-Fix; T-Beam ohne Akku meldet USB; E-Paper-Boards erreichen den OTA-Updater wieder (#1405).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.13">Release-Text und Dateien v4.41a.12.13</a></p>
+</details>
+<details id="v4.41a.12.12">
+<summary><strong>v4.41a.12.12</strong> · 12.12.2026 · Rückmeldung an die App</summary>
+        <ul>
+          <li><strong>Abgelehnte Werte kommen bei der App an,</strong> die WLAN-Sendeleistung wird beim Import richtig umgerechnet, und App Link ohne Passwort sagt „on, stopped: no password“ (upstream PR #1404).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.12">Release-Text und Dateien v4.41a.12.12</a></p>
+</details>
+<details id="v4.41a.12.11">
+<summary><strong>v4.41a.12.11</strong> · 11.12.2026 · Auto Update auf dem T-Deck</summary>
+        <ul>
+          <li><strong>Auto Update auf dem T-Deck hat wieder genug RAM:</strong> der Audiotreiber läuft nur für die Dauer eines Tons, das Update pausiert Bluetooth auf jedem Board (upstream PR #1403). Ein T-Deck, das das Update ablehnt, braucht einmal ein Update von Hand.</li>
+          <li><strong>Neu:</strong> <code>--tempswap on/off</code> (upstream PR #1401) und das Board EBYTE EoRa-S3-400TB.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.11">Release-Text und Dateien v4.41a.12.11</a></p>
+</details>
+<details id="v4.41a.12.10">
+<summary><strong>v4.41a.12.10</strong> · 10.12.2026 · Konsole, Spectrum, App Link</summary>
+        <ul>
+          <li><strong>Konsole, Spectrum, App Link:</strong> Neustart-Hinweis mit echter Wartezeit, Meldung bei verworfenem Befehl, Spectrum-Seite nennt das 234-kHz-Filter, App-Link-Suche im LAN für jeden ESP32-Knoten mit Netz (upstream PR #1399).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.10">Release-Text und Dateien v4.41a.12.10</a></p>
+</details>
+<details id="v4.41a.12.07">
+<summary><strong>v4.41a.12.07</strong> · 07.12.2026 · Auto Update auf ESP32-S3 ohne PSRAM</summary>
+        <ul>
+          <li><strong>Auto Update auf ESP32-S3 ohne PSRAM</strong> mit Bluetooth-Pause und Prüfung nach dem Neustart, Start- und Speicherzeilen im Log, Titel „MeshCom 4.41“.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.07">Release-Text und Dateien v4.41a.12.07</a></p>
+</details>
+<details id="v4.41a.12.06">
+<summary><strong>v4.41a.12.06</strong> · 06.12.2026 · Version 4.41a, Board FakeTec v4</summary>
+        <ul>
+          <li><strong>Version 4.41a wie das offizielle Release</strong>, Board FakeTec v4, Spektrum-Scan auf dem eigenen Kanal (UK und andere Länder), Hardware-IDs 62 bis 64 und AppLink-Log auf der seriellen Konsole.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.41a.12.06">Release-Text und Dateien v4.41a.12.06</a></p>
+</details>
+<h2 id="v4.40a">Version 4.40a: Oktober bis Dezember 2026</h2>
+<details id="v4.40a.12.05">
+<summary><strong>v4.40a.12.05</strong> · 05.12.2026 · Summer mit Alarm, 19 Eingabe- und Uhr-Fehler</summary>
+        <ul>
+          <li><strong>Summer mit Alarm für alle Boards</strong>, alle Zustellzustände für EXTUDP-Clients, Drossel für KISS-Clients, Relais-Wartezeit nach eigenem Empfängerrauschen, E290-Wetterseite, BLE-Register SN2, AppLink-Vertrag v1.1 und 19 behobene Eingabe- und Uhr-Fehler (LIVE-HAZ-01).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.05">Release-Text und Dateien v4.40a.12.05</a></p>
+</details>
+<details id="v4.40a.12.03">
+<summary><strong>v4.40a.12.03</strong> · 03.12.2026 · Web-Schutz entfernt, T-Beam 1W geschützt</summary>
+        <ul>
+          <li><strong>Web-Schutz entfernt</strong> (Login mit Web-Passwort bleibt), T-Beam 1W mit PA-Grenze nach Versorgung und Tiefschlaf bei leerem Akku, CCS811 hält die Hauptschleife nicht mehr an, T114-Positionsliste und Piezo-Beeper von DH1FR.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.03">Release-Text und Dateien v4.40a.12.03</a></p>
+</details>
+<details id="v4.40a.12.02">
+<summary><strong>v4.40a.12.02</strong> · 02.12.2026 · Land EU läuft als EU8</summary>
+        <ul>
+          <li><strong>Land EU läuft als EU8</strong> mit 8 statt 32 Präambel-Symbolen, EA mit eigenem Profil, UK auf nRF52 mit Coderate 4/6. <code>{CET}</code>-Zeitbaken mit eigener NTP- oder GPS-Zeit, Relais kürzen keine Frames mehr (WIRE-FIX-01), Bluetooth-Rückmeldung für die App, Web-Oberfläche mit offenen Karten.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.12.02">Release-Text und Dateien v4.40a.12.02</a></p>
+</details>
+<details id="v4.40a.11.28">
+<summary><strong>v4.40a.11.28</strong> · 28.11.2026 · Spektrum-Scan auf SX1262</summary>
+        <ul>
+          <li><strong>Spektrum-Scan auf SX1262-Boards</strong> endet nach rund 2 s mit einem Ergebnis (SPECTRUM-TDECKPLUS-01). Webserver, Bluetooth und UDP-Empfang gehärtet (Kampagne FORMAL-02, aus v4.40a.11.27).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.28">Release-Text und Dateien v4.40a.11.28</a></p>
+</details>
+<details id="v4.40a.11.27">
+<summary><strong>v4.40a.11.27</strong> · 27.11.2026 · Webserver, Bluetooth und UDP gehärtet</summary>
+        <ul>
+          <li><strong>Webserver, Bluetooth und UDP-Empfang gehärtet</strong> (Kampagne FORMAL-02); der Inhalt steckt vollständig in v4.40a.11.28. Der Spektrum-Scan endete dort noch mit „The scan timed out“.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.27">Release-Text und Dateien v4.40a.11.27</a></p>
+</details>
+<details id="v4.40a.11.25">
+<summary><strong>v4.40a.11.25</strong> · 25.11.2026 · Auto Update ohne Speichermangel</summary>
+        <ul>
+          <li><strong>Auto Update ohne „Not enough free memory“</strong> auf ESP32 ohne PSRAM nach langer Laufzeit: Prüfung vor dem Download, sparsamer TLS-Client, ein Puffer je Lauf (OTA-LOWHEAP-01, nur im Fork).</li>
+          <li><strong>T-Beam:</strong> kein Watchdog-Neustart beim Löschen des Ablagebereichs (AU-29), zuverlässige Installation aus der Web-Oberfläche (AU-30).</li>
+          <li><strong>nRF52:</strong> Sync-Word <code>0x24B4</code> wie beim Heltec V3 (SYNC-NRF-01, upstream #1320). Dazu #1316 und #1321 aus upstream <code>dev</code> und die T-Deck-Fixes TD-35 und TD-36.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.25">Release-Text und Dateien v4.40a.11.25</a></p>
+</details>
+<details id="v4.40a.11.22">
+<summary><strong>v4.40a.11.22</strong> · 22.11.2026 · Ethernet-Gateway RAK4631, AppLink</summary>
+        <ul>
+          <li><strong>Ethernet-Gateway RAK4631:</strong> nach einem Hardware-Reset des Ethernet-Chips sendete der Knoten nichts mehr; jetzt werden die Sockets verworfen und neu geöffnet (ETH-06, nur im Fork).</li>
+          <li><strong>AppLink:</strong> das Telefon-Protokoll über das LAN auf TCP-Port 8002, ab Werk aus (APPLINK-01, nur im Fork).</li>
+          <li><strong>Kleinere Fixes:</strong> Befehle mit Gedankenstrich (CMD-DASH-01), Pong-ID ohne Vorzeichen (PONG-SIGN-01), Navigationsknöpfe der Web-GUI (WEB-NAV-02).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.22">Release-Text und Dateien v4.40a.11.22</a></p>
+</details>
+<details id="v4.40a.11.21">
+<summary><strong>v4.40a.11.21</strong> · 21.11.2026 · Auto Update nach Rückstufung, TRACK in W und S</summary>
+        <ul>
+          <li><strong>Auto Update nach einer Rückstufung:</strong> ein Knoten, den jemand per OTA-Flasher auf ein älteres Release zurückgesetzt hat, bekommt das neuere wieder angeboten (AU-27, nur im Fork).
+            <ul>
+              <li>Ursache: Auto Update merkt sich den zuletzt installierten Tag und bot ihn nie ein zweites Mal an. Nach Auto Update auf 11.20 und Rückstufung auf 11.08 meldete ein Heltec V3 „aktuell“.</li>
+              <li>Jetzt: die Sperre gilt nur noch für Builds ohne Datum in der Version, wo sie eine Endlosschleife verhindert. Installiert wird weiter nur auf Klick oder Befehl.</li>
+          </ul>
+        </li>
+          <li><strong>TRACK und eigene Position (upstream #1284, gemergt 21.11.2026):</strong> die Wendebake behält W und S (#1279), Kurs, Entfernung und Karte rechnen mit vorzeichenrichtigen Koordinaten, der RAK4631 speichert die eigene Position wie alle anderen Boards.</li>
+          <li><strong>APRS-IS-Wetter über WLAN (upstream #1269):</strong> ein Knoten mit Wettersensor meldet direkt an APRS-IS, ab Werk aus. Ein eigenes WX-Rufzeichen ist Pflicht, weil der MeshCom-Server das Knotenrufzeichen schon meldet. Nicht auf unserer Bench geprüft.</li>
+          <li><strong>Bekannt:</strong> unter Linux mit festem Scrollbalken wirken die Navigationsknöpfe seit v4.40a.11.20 fast doppelt so groß. 60 px ist die Sollgröße; vorher nahm der Scrollbalken 15 px weg (WEB-NAV-01).</li>
+          <li><strong>Basis:</strong> upstream <code>dev</code> vom 21.11.2026 mit #1280, #1281, #1269 und #1284, alles dort noch unveröffentlicht. Nicht byte-gleich mit einem offiziellen Release; der Flash-Stempel <code>FLASH_VERSION 20261121</code> in <code>--info</code> unterscheidet es.</li>
+          <li><strong>Einstellungen:</strong> der Flash-Strukturstand bleibt <code>20260724</code>. Die sechs neuen APRS-IS-Einstellungen starten mit ihren Vorgaben.</li>
+          <li><strong>Build:</strong> von GitHub CI aus dem getaggten Commit gebaut, 69 Dateien. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.21">Release-Text</a>.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.21">Release-Text und Dateien v4.40a.11.21</a></p>
+</details>
+<details id="v4.40a.11.20">
+<summary><strong>v4.40a.11.20</strong> · 20.11.2026 · Uhr, Ping, Web-Oberfläche</summary>
+        <ul>
+          <li><strong>Uhr:</strong> eine {CET}-Bake über LoRa darf die Uhr nur noch vorstellen (CET-SCATTER-01).
+            <ul>
+              <li>Ursache: Baken desselben Ursprungs kommen unterschiedlich alt an; ein T-Beam, der seine Zeit nur aus {CET} bezog, sprang um 2 bis 6 s hin und her (Nachtlauf 16.11.2026, 8 von 11 Baken).</li>
+              <li>Rangfolge der Zeitquellen: NTP, GPS, Telefon oder Befehl, RTC, zuletzt {CET}. Bench am 16.11.2026 auf <code>DK5EN-1</code> ohne WLAN und GPS, 60 min: eine Zeit gesetzt, vier Baken gehalten, die Uhr blieb 1,38 bis 1,71 s hinter dem Host.</li>
+            </ul>
+          </li>
+          <li><strong>Ping (upstream #1280, dort noch nicht veröffentlicht):</strong> der letzte Ping eines Laufs bekommt seine Fehlmeldung PONG FAILED (LAST-PONG-01), ein unbeantworteter Ping nur eine (PING-FAIL-REPEAT-01), und im TRACK-Modus ersetzt die Track-Seite das Ping-Bild nach 10 s (TRACK-PING-01).</li>
+          <li><strong>Web-GUI (upstream #1281, dort noch nicht veröffentlicht):</strong> CSS und JavaScript als gzip-Dateien, Dunkelmodus, Pins-Seite, <code>--gpiocontrol</code> und <code>--gpio</code>, Board-LED dauerhaft an. Die Seite lädt jetzt auch auf dem RAK4631 vollständig (WEB-LOAD-01), die Parametertabelle liegt im Flash statt im RAM (RAM-WSP-01, 880 B RAM weniger auf dem RAK4631).</li>
+          <li><strong>Funk:</strong> weitergeleitete ACKs verlassen einen belebten Knoten früher (ACK-AGE-01).
+            <ul>
+              <li>Vorher median 6,1 s und bis zu 24,8 s Wartezeit; jetzt auf <code>DK5EN-98</code> in 14,2 h median 3,3 s, höchstens 13,6 s.</li>
+              <li>Das war eine ruhige Nacht mit 1,9 % Kanalauslastung, also kein Beleg unter Last.</li>
+            </ul>
+          </li>
+          <li><strong>Fernwartung:</strong> eine RM-Antwort geht bei voller Sendewarteschlange nicht mehr verloren (RM-LOSTREPLY-01). Sie verdrängt dafür das älteste wartende ACK. Bench mit Testserver: <code>ok</code> nach 15,2 s statt <code>noanswer</code> nach 171 s.</li>
+          <li><strong>T-Deck:</strong> der Position-Reiter hat die Seitenreiter SKY und TEXT; die Himmelsansicht gibt es auch auf dem T-Deck Pro und dem T114. Das T-Deck Pro ist nicht auf Hardware geprüft, der T114 liegt nicht auf der Bench.</li>
+          <li><strong>Safeboot:</strong> ein Image, das keine Anwendung ist, wird abgelehnt (SB-06-DESC). Das neue Safeboot kommt nur über den Web-Flasher auf einen Knoten.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.20">Release-Text und Dateien v4.40a.11.20</a></p>
+</details>
+<details id="v4.40a.11.08">
+<summary><strong>v4.40a.11.08</strong> · 08.11.2026 · Uhr, T-Deck-Themen, Pins</summary>
+        <ul>
+          <li><strong>Uhr:</strong> eine {CET}-Bake, die mehr als 5 s hinterherhinkt, wird ignoriert (CET-AGE-01); die Uhr wird auf allen Uhrseiten jede Sekunde gezeichnet, ein eingestellter Ping friert sie nicht mehr ein.</li>
+          <li><strong>Ping:</strong> Ping- und Pong-Bilder stehen 10 s, danach kehrt die Uhr zurück (PING-HOLD-01). RAK4631, T114 und T-Echo pingen nur nach <code>--ping start</code> (PING-NRF-01).</li>
+          <li><strong>T-Deck:</strong> Thema Auto, Dunkel oder Hell (<code>--theme</code>), lesbarer Hell-Modus, Schriftgröße und Helligkeit auf der Einstellungsseite (TD-THEME-01, TD-CHAT-01, WEB-TD-01).</li>
+          <li><strong>Web-GUI und Pins:</strong> Einstellungsseite mit Beschriftung und Schalter in einer Zeile, Pins-Seite (GPIO-01), freie GPIO-Pins schaltbar mit <code>--gpiocontrol on</code>, nur auf T-Beam und Heltec V3.</li>
+          <li><strong>Heltec V4:</strong> I2C auf SDA 4 und SCL 3, GNSS-Pins korrigiert (GPSV4-01); nicht auf Hardware getestet.</li>
+          <li><strong>Entfernt:</strong> die Einstellung <code>--nbrreport</code>; der Nachbarschaftsbericht läuft automatisch (BL-01).</li>
+          <li><strong>Build:</strong> von GitHub CI, 68 Dateien, Basis das offizielle v4.40a.11.07. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.08">Release-Text</a>.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.08">Release-Text und Dateien v4.40a.11.08</a></p>
+</details>
+<details id="v4.40a.11.06">
+<summary><strong>v4.40a.11.06</strong> · 06.11.2026 · Landeszeichen, UV und Wind, Web-Passwort</summary>
+        <ul>
+          <li><strong>Landeszeichen auf allen Displays</strong> (fehlende Buchstaben werden umschrieben), <strong>UV-Sensor LTR390 und Reed-Windmesser</strong> auf ESP32 (standardmäßig aus), Ladezustand auf Boards mit PMU.</li>
+          <li><strong>Web-GUI:</strong> Web-Passwort auf der Setup-Seite setzen und löschen, Pins-Seite mit Live-Werten, Board-LED aus, blinkend oder an.</li>
+          <li><strong>Handlungsbedarf:</strong> Skripte mit <code>/callfunction/?otaupdate</code> oder <code>?reboot</code> senden den Header <code>X-MC: 1</code>, sonst 403. Von vor v4.40a.11.01: ein gespeichertes Ping-Ziel, das kein Rufzeichen ist, wird beim Start gelöscht. Von vor v4.40a.10.30: die Anmeldung mit <code>/?nodepassword=</code> antwortet 403; der Ablauf steht in <a href="https://github.com/DK5EN/MeshCom-Firmware/blob/v4.40a.11.06/src/web_functions/Web-API_documentation.txt">Web-API_documentation.txt</a>.</li>
+          <li><strong>Postfach-Knoten sendet nicht mehr endlos</strong> (ESP32-S3 und nRF52 mit Store and Forward): eine Kopie der eigenen Zustellung über ein anderes Gateway ändert Haltezeit und Pause nicht mehr (upstream #1257). Geprüft mit eingespeisten Kopien, nicht mit einem echten zweiten Gateway.</li>
+          <li><strong>Schutz vor Fehlbedienung:</strong> eine Pin-Einstellung kann einen RAK nicht mehr lahmlegen; das Web-Guard ist standardmäßig an.</li>
+          <li><strong>Server-Ausfall:</strong> Textnachrichten werden bis zu 20 Minuten gehalten und danach mit derselben ID nachgesendet. Nur ein simulierter Ausfall auf der Bench.</li>
+          <li><strong>T-Beam, offen:</strong> weniger freier Speicher im Leerlauf (64,0 KB statt 68,7 KB, 06.11.2026, vom Betreiber akzeptiert). Beim Auto-Update-Download gab es zwei Ablehnungen wegen Speichermangel und einen Watchdog-Neustart (DK5EN-92).</li>
+          <li><strong>Build:</strong> von GitHub CI, 68 Dateien, Flash-Strukturstand <code>20260724</code>. Hintergrund: <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.06">Release-Text</a>.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.06">Release-Text und Dateien v4.40a.11.06</a></p>
+</details>
+<details id="v4.40a.11.01">
+<summary><strong>v4.40a.11.01</strong> · 01.11.2026 · Ping nur an Rufzeichen, Update-Kanal per Funk</summary>
+        <ul>
+          <li><strong>Update-Kanal per Fernwartung:</strong> eine authentifizierte RM1-Nachricht <code>upd chan dev</code> oder <code>upd chan prod</code> stellt den Kanal um; dieselbe Funktion nutzen <code>--updchan</code> und die Fernwartungs-Webseite. Nur in Builds mit Kanal <code>dev</code>.</li>
+          <li><strong>Ping-Ziel:</strong> nur Rufzeichen. Ein Ping an eine Gruppe löste bei jedem Gateway eine Bestätigung aus; im Log vom 31.10.2026 hingen 97,9 % aller ACK-Weiterleitungen eines Clusters an solchen Pings.</li>
+          <li><strong>Eigene Baken:</strong> Position, Wetter und HEY haben Priorität 2 statt 4/5 und verhungern an einem ausgelasteten Knoten nicht mehr. Weitergeleitete Baken bleiben bei 4/5. Nur mit Host-Tests geprüft.</li>
+          <li><strong>Empfangs-Stille-Log:</strong> mit <code>--loradebug on</code> meldet ein Knoten nach 60 s ohne Empfang Chip-Zustand, Fehlerflags und Pegel und danach, was die Stille beendet hat. Ändert das Funkverhalten nicht; soll klären, ob ein Chip hängt oder der Kanal nur leer ist.</li>
+          <li><strong>Labor-Gateway:</strong> <code>--gateway lab &lt;Host[:Port]&gt;</code> verbindet ein Gateway mit einem Laborserver (nur für Entwickler, nicht im Web-Dropdown).</li>
+          <li><strong>Vision Master E290 (OTP):</strong> kein regelmäßiger Voll-Refresh mehr; auf Displays mit <code>FPC-7519revb</code> zeigte sich ohne ihn kein Geisterbild.</li>
+          <li><strong>Einstellungen:</strong> der Flash-Strukturstand bleibt <code>20260724</code>.</li>
+          <li><strong>Build:</strong> von GitHub CI aus dem getaggten Commit gebaut, 68 Dateien. Nicht byte-gleich mit einem offiziellen Release; drei der sechs Änderungen (Ping-Ziel, Baken-Priorität, Stille-Log) liegen als upstream-PR #1247 vor, die übrigen sind nur im Fork.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.11.01">Release-Text und Dateien v4.40a.11.01</a></p>
+</details>
+<details id="v4.40a.10.30">
+<summary><strong>v4.40a.10.30</strong> · 30.10.2026 · Web-Login ohne Klartext-Passwort</summary>
+        <ul>
+          <li><strong>Web-Login</strong> ohne Klartext-Passwort: Einmal-Challenge (HMAC-SHA256), Sitzung per Cookie, Enter schickt ab (upstream #1245).</li>
+          <li><strong>Web-Chat</strong> zeigt Nachrichten aus Extern-UDP (upstream #1244).</li>
+          <li><strong>HEY-Upload</strong> nennt das Gateway im Pfad (upstream #1243); zweites Image für Vision Master E290 mit Flexkabel <code>FPC-7519revb</code> (upstream #1240).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.30">Release-Text und Dateien v4.40a.10.30</a></p>
+</details>
+<details id="v4.40a.10.25">
+<summary><strong>v4.40a.10.25</strong> · 25.10.2026 · WLAN-Watchdog, eigene Gruppentexte</summary>
+        <ul>
+          <li><strong>Eigene Gruppentexte</strong> gehen mindestens einmal auf LoRa (TXP-01); am Gateway DK5EN-98 im 93-h-Lauf ohne einen verlorenen Frame.</li>
+          <li><strong>WLAN-Watchdog</strong> auf allen ESP32 holt eine angemeldete, aber tote Verbindung zurück (TD-21).</li>
+          <li><strong>Postfach</strong> liefert eine schon quittierte Direktnachricht nicht zweimal aus (SNF-ACK-01).</li>
+          <li><strong>T-Deck:</strong> Speicherfixes (TD-20, TD-22) und gespeicherte Helligkeit mit Tag/Nacht-Umschaltung (TD-23).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.25">Release-Text und Dateien v4.40a.10.25</a></p>
+</details>
+<details id="v4.40a.10.24">
+<summary><strong>v4.40a.10.24</strong> · 24.10.2026 · SP-Server, vier kleine Korrekturen</summary>
+        <ul>
+          <li><strong>SP-Server</strong> auf <code>sp.meshcom.pl</code> (upstream #1236).</li>
+          <li><strong>Heltec Wireless Tracker:</strong> Auto Update scheitert nicht mehr am Display-Puffer (AU-21).</li>
+          <li><strong>T-Beam:</strong> ein frisch gelöschter T-Beam startet mit GPS statt TRACK (TRK-03).</li>
+          <li><strong>Fernsteuerung:</strong> ein RM1-Befehl aus der App hört mit der Antwort auf zu wiederholen.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.24">Release-Text und Dateien v4.40a.10.24</a></p>
+</details>
+<details id="v4.40a.10.23">
+<summary><strong>v4.40a.10.23</strong> · 23.10.2026 · neue Sendewarteschlange, Rufzeichen-Sperrliste</summary>
+        <ul>
+          <li><strong>Neue LoRa-Sendewarteschlange:</strong> ein Slot-Pool mit Verfall je Priorität; Zeitbaken, die älter als 150 s sind, werden nicht gesendet.</li>
+          <li><strong>Rufzeichen-Sperrliste:</strong> <code>--blockcall</code> (BLK-01).</li>
+          <li><strong>Kein Absturz</strong> in der BLE-Pause des Update-Checks (AU-19) und acht weitere Stabilitätsfixes.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.23">Release-Text und Dateien v4.40a.10.23</a></p>
+</details>
+<details id="v4.40a.10.22">
+<summary><strong>v4.40a.10.22</strong> · 22.10.2026 · Server-Warnung, Server SP</summary>
+        <ul>
+          <li><strong>Server-Warnung:</strong> ein fremdes Datagramm am Gateway-Port hält die Warnung „Server antwortet nicht“ nicht mehr stumm (UDP-03, upstream #1233).</li>
+          <li><strong>Server-Zeile SP (Polen)</strong> aus upstream #1234.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.22">Release-Text und Dateien v4.40a.10.22</a></p>
+</details>
+<details id="v4.40a.10.21">
+<summary><strong>v4.40a.10.21</strong> · 21.10.2026 · Board-Kennung in jedem Image</summary>
+        <ul>
+          <li><strong>Board-Kennung</strong> in jedem Image (<code>--id</code>), eindeutige Auswahl im Web-Flasher, „Aus dem Flash lesen“, Safeboot v3.</li>
+          <li><strong>Partitionstabelle</strong> für das T-Deck Pro.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.21">Release-Text und Dateien v4.40a.10.21</a></p>
+</details>
+<details id="v4.40a.10.20">
+<summary><strong>v4.40a.10.20</strong> · 20.10.2026 · Webserver löst keinen Neustart mehr aus</summary>
+        <ul>
+          <li><strong>Kein Watchdog-Neustart durch langsame Browser:</strong> Web-Seiten laufen über einen begrenzten Sendepuffer; ein hängender Browser bekommt eine abgebrochene Seite.</li>
+          <li><strong>Ohne IP-Adresse</strong> flutet „WEBServer stopped“ nicht mehr das Log.</li>
+          <li><strong><code>--info</code></strong> zeigt die NVS-Belegung.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.20">Release-Text und Dateien v4.40a.10.20</a></p>
+</details>
+<details id="v4.40a.10.19">
+<summary><strong>v4.40a.10.19</strong> · 19.10.2026 · Entlastung der Sendewarteschlange</summary>
+        <ul>
+          <li><strong>Volle LoRa-Warteschlange blockiert nicht mehr minutenlang:</strong>
+            <ul>
+              <li>lange wartende Frames bekommen nach einem Empfang eine kurze Haltezeit</li>
+              <li>das Echo des eigenen Gruppentexts gibt dessen Kopie frei</li>
+              <li>vom Server gespiegelte eigene Frames gehen nicht noch einmal auf LoRa</li>
+              <li>QRT (Sendestopp bei voller Warteschlange) endet, sobald weniger als 16 Frames warten</li>
+            </ul>
+          </li>
+          <li><strong>Release-Builds halten zehn Protokoll-Einstellungen fest</strong>, darunter <code>--nbrrelay on</code>.</li>
+          <li><strong>Auto Update</strong> kennt nur noch <code>notify</code>; ein Knopf auf der Info-Seite läuft vom Prüfen bis zum Neustart mit.</li>
+          <li><strong>Weitere Änderungen:</strong> klassische ESP32 haben mehr Heap beim Update-Check, nRF52 bekommt die Board-LED, die Nachbarseite löst den Watchdog nicht mehr aus.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.19">Release-Text und Dateien v4.40a.10.19</a></p>
+</details>
+<details id="v4.40a.10.18">
+<summary><strong>v4.40a.10.18</strong> · 18.10.2026 · GPS-Positionsfilter</summary>
+        <ul>
+          <li><strong>GPS-Positionsfilter</strong> auf ESP32-GPS-Boards.</li>
+          <li><strong>Netzkonsole:</strong> Fixes.</li>
+          <li><strong>Fernsteuerung:</strong> <code>net</code> und <code>upd</code> per RM1.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.18">Release-Text und Dateien v4.40a.10.18</a></p>
+</details>
+<details id="v4.40a.10.16">
+<summary><strong>v4.40a.10.16 und .17</strong> · 16. und 17.10.2026 · zentrale Server-Tabelle</summary>
+        <ul>
+          <li><strong>Zentrale Server-Tabelle</strong> und <code>--setnet</code> (#1213), Antwort-Knopf auf der T-Deck (#1214).</li>
+          <li><strong>Upstream:</strong> beide gemergt und im offiziellen Tag v4.40a.spserver (22.10.2026).</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.16">Release-Text und Dateien v4.40a.10.16</a> · <a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.17">Release-Text und Dateien v4.40a.10.17</a></p>
+</details>
+<details id="v4.40a.10.11">
+<summary><strong>v4.40a.10.11</strong> · 11.10.2026 · erstes von GitHub gebautes Release</summary>
+        <ul>
+          <li><strong>Erstes Release, das GitHub selbst baut.</strong></li>
+          <li><strong>Fernsteuerung:</strong> Board-LED und Lade-LED schaltbar.</li>
+          <li><strong>Auto Update</strong> prüft auf klassischen ESP32 vor dem Start den freien Speicher.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.11">Quellcode-Stand v4.40a.10.11</a></p>
+</details>
+<details id="v4.40a.10.06">
+<summary><strong>v4.40a.10.06</strong> · 06.10.2026 · Web-Oberfläche für Auto Update</summary>
+        <ul>
+          <li><strong>Web-Oberfläche</strong> für Auto Update, MTU und Fernsteuerung.</li>
+          <li><strong>Umbenannt:</strong> <code>--rm</code> heißt jetzt <code>--remotemgmt</code>.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.06">Quellcode-Stand v4.40a.10.06</a></p>
+</details>
+<details id="v4.40a.10.05">
+<summary><strong>v4.40a.10.05</strong> · 05.10.2026 · Auto Update und Fernsteuerung</summary>
+        <ul>
+          <li><strong>Auto Update</strong> über GitHub, <strong>Fernsteuerung RM1</strong> und Speichern-und-Weiterleiten über den Server.</li>
+          <li><strong>Netz und Bluetooth:</strong> MTU 1280, robustere Wiederverbindung über Bluetooth.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.05">Quellcode-Stand v4.40a.10.05</a></p>
+</details>
+<details id="v4.40a.10.02">
+<summary><strong>v4.40a.10.02</strong> · 02.10.2026 · das offizielle v4.40a, im Fork gebaut</summary>
+        <ul>
+          <li><strong>Das offizielle v4.40a,</strong> unverändert aus dem Fork gebaut, mit eigenem Web-Flasher.</li>
+        </ul>
+<p class="note"><a href="https://github.com/DK5EN/MeshCom-Firmware/releases/tag/v4.40a.10.02">Release-Text und Dateien v4.40a.10.02</a></p>
+</details>
+<h2 id="v4.35">Version 4.35: Februar bis September 2026</h2>
+<details>
+<summary><strong>Stabilitäts- und Vorabstände</strong> · August und September 2026 · 25 Stände</summary>
+<div class="table-wrap"><table><thead><tr><th>Stand</th><th>Datum</th><th>Thema</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35v.09.29-neo"><code>v4.35v.09.29-neo</code></a></td><td>29.09.2026</td><td>Stand v4.35v, Bluetooth-Korrekturen, eine gemeinsame Akku-Messung</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35u.09.28.3-neo"><code>v4.35u.09.28.3-neo</code></a></td><td>28.09.2026</td><td>Umlaute und Emojis aus der Web-Oberfläche</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35u.09.28.2-neo"><code>v4.35u.09.28.2-neo</code></a></td><td>28.09.2026</td><td>zusammengesetzte Emojis</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35u.09.28-neo"><code>v4.35u.09.28-neo</code></a></td><td>28.09.2026</td><td>Ringpuffer und Quittungen persönlicher Nachrichten</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35t.09.28-neo"><code>v4.35t.09.28-neo</code></a></td><td>28.09.2026</td><td>Wiederholung persönlicher Nachrichten</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35t.09.27-neo"><code>v4.35t.09.27-neo</code></a></td><td>27.09.2026</td><td>erste Nachbarschaftsmatrix, Speichern-und-Weiterleiten</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35t.09.26-neo"><code>v4.35t.09.26-neo</code></a></td><td>26.09.2026</td><td>aufgeräumter Quellcode</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35t.09.12.2"><code>v4.35t.09.12.2</code></a></td><td>12.09.2026</td><td>APRS-Auswertung, drei Feldmeldungen</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35t.09.10"><code>v4.35t.09.10</code></a></td><td>10.09.2026</td><td>Stand 4.35t</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35s.09.09"><code>v4.35s.09.09</code></a></td><td>09.09.2026</td><td>Warnung bei TRACK, Zeichensatz CP1252</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35s.09.06.2"><code>v4.35s.09.06.2</code></a></td><td>06.09.2026</td><td>Höhe aus GPS und Luftdruck, MCP23017</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35s.09.06"><code>v4.35s.09.06</code></a></td><td>06.09.2026</td><td>Tiefschlaf auf allen Boards, Zähler für ungelesene Nachrichten</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35s.09.05"><code>v4.35s.09.05</code></a></td><td>05.09.2026</td><td>Sendeleistung des RAK4631, sicheres OTA, Nachrichten-Seite</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35s.09.03-stability"><code>v4.35s.09.03-stability</code></a></td><td>03.09.2026</td><td>Stand 4.35s, Korrektur für <code>--postime</code></td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.09.02-stability"><code>v4.35p.09.02-stability</code></a></td><td>02.09.2026</td><td>Höhe und QNH, Tastenwiederholung auf dem T-Deck</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.09.01.2-stability"><code>v4.35p.09.01.2-stability</code></a></td><td>01.09.2026</td><td>Akku-Messung auf dem Wireless Stick V3</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.09.01-stability"><code>v4.35p.09.01-stability</code></a></td><td>01.09.2026</td><td>Rückmeldung bei voller Sendewarteschlange</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.31.4-stability"><code>v4.35p.08.31.4-stability</code></a></td><td>31.08.2026</td><td>Schwellen für diese Rückmeldung</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.31.3-stability"><code>v4.35p.08.31.3-stability</code></a></td><td>31.08.2026</td><td>Korrekturen an dieser Rückmeldung</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.31.2-stability"><code>v4.35p.08.31.2-stability</code></a></td><td>31.08.2026</td><td>Safeboot erholt sich nach einem Abbruch</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.31-stability"><code>v4.35p.08.31-stability</code></a></td><td>31.08.2026</td><td>Ergebnisse aus dem Feldbetrieb</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.28-stability"><code>v4.35p.08.28-stability</code></a></td><td>28.08.2026</td><td>Größe der Bluetooth-Pakete</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.27.2-stability"><code>v4.35p.08.27.2-stability</code></a></td><td>27.08.2026</td><td>alle Änderungen in upstream</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.27-stability"><code>v4.35p.08.27-stability</code></a></td><td>27.08.2026</td><td>zweites Stabilitäts-Release</td></tr>
+<tr><td><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p.08.22-stability"><code>v4.35p.08.22-stability</code></a></td><td>22.08.2026</td><td>erstes Stabilitäts-Release</td></tr>
+</tbody></table></div>
+</details>
+<details>
+<summary><strong>Testbuilds</strong> · Februar und März 2026 · 32 Stände</summary>
+<p>Thema waren Empfangslöcher, doppelte Aussendungen und die Kanalprüfung vor dem Senden (CAD). Das Datum steht im Namen.</p>
+<ul>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260323_fix1"><code>v4.35p_20260323_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260323"><code>v4.35p_20260323</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_v20260322"><code>v4.35p_v20260322</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260322_fix2"><code>v4.35p_20260322_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260321_fix1"><code>v4.35p_20260321_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260321"><code>v4.35p_20260321</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260319_fix1"><code>v4.35n_20260319_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260319"><code>v4.35n_20260319</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35p_20260317_fix2"><code>v4.35p_20260317_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260317_fix3"><code>v4.35n_20260317_fix3</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260317_fix1"><code>v4.35n_20260317_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260316"><code>v4.35n_20260316</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_prio_v20260315_fix3"><code>v4.35n_prio_v20260315_fix3</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_prio_v20260315_fix2"><code>v4.35n_prio_v20260315_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_prio_v20260315_fix1"><code>v4.35n_prio_v20260315_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260315_fix2"><code>v4.35n_20260315_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260315_fix1"><code>v4.35n_20260315_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260315"><code>v4.35n_20260315</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260314_fix2"><code>v4.35n_20260314_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260313"><code>v4.35n_20260313</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260308"><code>v4.35n_20260308</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260307_fix4"><code>v4.35n_20260307_fix4</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260307_fix3"><code>v4.35n_20260307_fix3</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260307_fix2"><code>v4.35n_20260307_fix2</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260307_fix1"><code>v4.35n_20260307_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260307"><code>v4.35n_20260307</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260306"><code>v4.35n_20260306</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260305_fix1"><code>v4.35n_20260305_fix1</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260305"><code>v4.35n_20260305</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/v4.35n_20260304"><code>v4.35n_20260304</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/4.35m.02.23-DK5EN"><code>4.35m.02.23-DK5EN</code></a></li>
+<li><a href="https://github.com/DK5EN/MeshCom-Firmware/tree/4.35k.02.19-DK5EN"><code>4.35k.02.19-DK5EN</code></a></li>
+</ul>
+</details>
+<h2 id="grenzen">Was hier fehlt</h2>
+<ul>
+<li><strong>Offizielle Releases</strong> des ICSSW-Teams stehen auf <a href="https://github.com/icssw-org/MeshCom-Firmware/releases">GitHub</a>.</li>
+<li><strong>Dateien zum Flashen</strong> gibt es ab v4.40a.10.16 und für v4.40a.10.02. Von älteren Ständen ist der Quellcode erhalten.</li>
+</ul>
+  <div class="foot">
+    <p>Quellcode: <a href="https://github.com/DK5EN/MeshCom-Firmware">github.com/DK5EN/MeshCom-Firmware</a></p>
+    <p class="note">Dies ist nicht die offizielle MeshCom-Firmware. Die offizielle Firmware entwickelt und veröffentlicht das
+    ICSSW-Team unter <a href="https://github.com/icssw-org/MeshCom-Firmware">icssw-org/MeshCom-Firmware</a>.</p>
+  </div>
+</main>
+</body>
+</html>

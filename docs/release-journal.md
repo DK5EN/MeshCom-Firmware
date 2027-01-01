@@ -13,10 +13,6 @@ Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.42a.01.01`, `MC_BUILD_TAG`, `MC_AU_D
 
 **Der Fork zieht auf die offizielle Version 4.42a nach. Die Firmware arbeitet wie `v4.41a.12.28`, neu sind nur Versionsnummer und Handbücher.** `FLASH_STRUCT_VERSION` bleibt 20260724, die Einstellungen bleiben erhalten.
 
-### Vor dem Update beachten
-
-- **Gateways:** Zeigt der Knoten länger als 10 Minuten „no response yet“, nimmt sein Server die Version 4.42 eventuell noch nicht an. Dann beim MeshCom-Team melden oder vorerst `v4.41a.12.28` nutzen.
-
 ### Neu
 
 - **Version:** Startbild, Web-Seite und Funkrahmen nennen 4.42a. Auto Update ordnet sie über jedem 4.41-Release ein, auch über den Jahreswechsel.
@@ -30,14 +26,13 @@ Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.42a.01.01`, `MC_BUILD_TAG`, `MC_AU_D
 
 ### Was für dieses Release auf Hardware geprüft wurde
 
-- Nichts.
+- Heltec V3 (`DK5EN-98`), nach der Veröffentlichung am 2027-01-01: Online-Update auf dieses Release, danach am Server angemeldet.
 
 ### Was ausdrücklich NICHT geprüft wurde
 
 - Freier Speicher im Leerlauf auf dem T-Beam, wie schon bei `v4.41a.12.28`.
 - Nachbarberichte mit RSSI zwischen zwei Knoten und ihr Weg über Gateway und Server bis MeshMap.
-- Auto Update von `v4.41a.12.28` auf dieses Release.
-- Die Anmeldung eines eigenen Gateways mit 4.42a an den Servern. Auf der Karte waren am 2027-01-01 mindestens sechs fremde Gateways mit 4.42a am Server aktiv.
+- Auto Update auf dieses Release mit anderen Boards als dem Heltec V3.
 
 ---
 
