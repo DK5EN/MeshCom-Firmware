@@ -291,6 +291,8 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   phone| --volt on\
   save_settings()
   getCR()
@@ -310,6 +312,8 @@ phone B:
   out| START CHECK:MORE:<--setpwd ab -- cd >
   out| commandAction [--setpwd ab -- cd] ble:1
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   out| MORE:<--volt on>
   out| commandAction [--volt on] ble:1
   phone| --volt on\
@@ -534,6 +538,8 @@ phone A:
   json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"POSPRE":0}\
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   = bDisplayVolt: false -> true
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
@@ -555,6 +561,8 @@ phone B:
   out| MORE:<--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 22
@@ -2297,14 +2305,21 @@ as heltec
 ### --setssid none
 console A:
   save_settings()
+  out| WiFi setting saved, --reboot applies it
 console B:
   out| START CHECK:ONE:<--setssid none>
   save_settings()
-phone A: as heltec
+  out| WiFi setting saved, --reboot applies it
+phone A:
+  save_settings()
+  out| WiFi setting saved, --reboot applies it
+  phone| WiFi setting saved, --reboot applies it\
 phone B:
   out| START CHECK:ONE:<--setssid none>
   out| commandAction [--setssid none] ble:1
   save_settings()
+  out| WiFi setting saved, --reboot applies it
+  phone| WiFi setting saved, --reboot applies it\
 ### --setpwd secret123
 as heltec
 ### [node_ssid=MyNet node_pwd=x] --wifiap off
@@ -27277,14 +27292,21 @@ as heltec
 ### --setpwd none
 console A:
   save_settings()
+  out| WiFi setting saved, --reboot applies it
 console B:
   out| START CHECK:ONE:<--setpwd none>
   save_settings()
-phone A: as heltec
+  out| WiFi setting saved, --reboot applies it
+phone A:
+  save_settings()
+  out| WiFi setting saved, --reboot applies it
+  phone| WiFi setting saved, --reboot applies it\
 phone B:
   out| START CHECK:ONE:<--setpwd none>
   out| commandAction [--setpwd none] ble:1
   save_settings()
+  out| WiFi setting saved, --reboot applies it
+  phone| WiFi setting saved, --reboot applies it\
 ### --setpwd auto
 as heltec
 ### --setpwd DK5EN-90

@@ -210,6 +210,8 @@ console A: as heltec
 console B: as heltec
 phone A:
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   phone| --volt on\
   save_settings()
   getCR()
@@ -229,6 +231,8 @@ phone B:
   out| START CHECK:MORE:<--setpwd ab -- cd >
   out| commandAction [--setpwd ab -- cd] ble:1
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   out| MORE:<--volt on>
   out| commandAction [--volt on] ble:1
   phone| --volt on\
@@ -453,6 +457,8 @@ phone A:
   json| D{"TYP":"SN1","VIA":false,"VIACALL":"","WSPWD":"","ASYM":false,"TZ":"","MHOP":0,"MTU":1280,"VOLT":true,"MWAKE":false,"NCON":false,"KISS":0,"LEDNF":"BLED,CHGLED"}\
   json| D{"TYP":"SN2","GWS":"","LEDNF":"BLED,CHGLED","NCON":false,"KISS":0,"BEEP":false,"POSPRE":0}\
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   = bDisplayVolt: false -> true
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
@@ -474,6 +480,8 @@ phone B:
   out| MORE:<--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx>
   out| commandAction [--setpwd xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx] ble:1
   save_settings()
+  out| WiFi password setting saved, no name yet. Enter --setssid <name>
+  phone| WiFi password setting saved, no name yet. Enter --setssid <name>\
   = node_bw: 0 -> 250
   = node_cr: 0 -> 6
   = node_power: 0 -> 8

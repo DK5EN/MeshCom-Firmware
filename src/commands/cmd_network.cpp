@@ -64,16 +64,34 @@ static bool cmdOwnAddrSet(char *dst, size_t dstSize, const char *arg, bool mask,
     return true;
 }
 
-// Same for --setssid/--setpwd (inline: only referenced outside BOARD_RAK4630, avoids -Wunused-function there).
-inline void cmdWifiRebootCheck()
+// After --setssid/--setpwd: restart once the pair can be used or is cleared, else say what is missing. Never prints the
+// password. (inline: only referenced outside BOARD_RAK4630, avoids -Wunused-function there)
+inline void cmdWifiRebootCheck(bool pwdCommand)
 {
-    if((strlen(meshcom_settings.node_pwd) > 1 && strlen(meshcom_settings.node_ssid) > 1) ||
-       (strlen(meshcom_settings.node_pwd) == 0 && strlen(meshcom_settings.node_ssid) == 0))
+    const char *ssid = meshcom_settings.node_ssid;
+    const char *pwd = meshcom_settings.node_pwd;
+
+    // a new node stores the text "none" in both fields: nothing entered yet
+    const bool hasSsid = !wifiSsidMissingBlocksStart(false, ssid);
+    const bool hasPwd = pwd[0] != 0 && !is_equ(pwd, "none");
+    const bool open = pwdCommand && hasSsid && pwd[0] == 0;   // --setpwd none: open WiFi
+
+    if((hasSsid && hasPwd) || open || (ssid[0] == 0 && pwd[0] == 0))
     {
         #if !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
         armAutoReboot(15000, true);
+        #else
+        cmdTell("WiFi setting saved, --reboot applies it\n");
         #endif
     }
+    else if(hasSsid)   // no restart yet: on a new node the password is typed next
+        cmdTell("WiFi name saved. Enter --setpwd <password>, or --setpwd none for an open WiFi\n");
+    else if(pwdCommand)
+        cmdTell("WiFi password setting saved, no name yet. Enter --setssid <name>\n");
+    else if(hasPwd)
+        cmdTell("WiFi name cleared, password kept. --setpwd none clears it, or --reboot applies this\n");
+    else
+        cmdTell("WiFi name cleared, --reboot applies it\n");
 }
 
 // Copy a --setssid/--setpwd argument; "none" clears the field.
@@ -266,7 +284,7 @@ static CmdEnd cmdSetssid(CmdCtx &ctx)
 
     save_settings();
 
-    cmdWifiRebootCheck();
+    cmdWifiRebootCheck(false);
 
     return CMD_DONE;
 }
@@ -288,7 +306,7 @@ static CmdEnd cmdSetpwd(CmdCtx &ctx)
 
     save_settings();
 
-    cmdWifiRebootCheck();
+    cmdWifiRebootCheck(true);
 
     return CMD_DONE;
 }

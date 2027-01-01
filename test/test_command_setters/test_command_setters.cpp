@@ -31,6 +31,10 @@
 #include "batt_charge.h"    // BAT-04 C5: worst-case IS2 size from the real state names
 #include "esp32/fw_update_net.h" // fwLanUrlParse() (AU-08), the pure part outside the ESP32 guard
 
+// test_wifi_creds.cpp: --setssid/--setpwd, run as real code
+void test_wifi_credentials_restart_and_hints();
+void test_wifi_credentials_tdeck_never_restarts_and_says_so();
+
 static void test_a_plain_number_parses()
 {
     TEST_ASSERT_EQUAL_INT(42, (int)cmdArgLong("42"));
@@ -3292,5 +3296,7 @@ int main(int, char **)
     RUN_TEST(test_w1b_kiss_auth_never_on_without_password);
     RUN_TEST(test_w1b_posprec_setter_info_snkey_help);
     RUN_TEST(test_w1b_nopmother_wording);
+    RUN_TEST(test_wifi_credentials_restart_and_hints);
+    RUN_TEST(test_wifi_credentials_tdeck_never_restarts_and_says_so);
     return UNITY_END();
 }
