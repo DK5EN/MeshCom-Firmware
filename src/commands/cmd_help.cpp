@@ -108,7 +108,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         #if defined (ENABLE_GPS) or defined(BOARD_RAK4630) or defined(BOARD_HELTEC_T114) or defined(BOARD_T_ECHO)
         printhelp("--gps on/off\tGPS chip\n");
         #ifndef BOARD_T_DECK_PRO
-        printhelp("--gps reset\tGPS factory reset\n");
+        printhelp("--gps reset\trestart and re-detect the GPS module\n");
         #endif
         printhelp("--gps autosymbol/fixsymbol  symbol source\n");
         #endif

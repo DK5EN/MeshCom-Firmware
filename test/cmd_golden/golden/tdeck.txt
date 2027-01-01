@@ -17199,7 +17199,7 @@ console A:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -17470,7 +17470,7 @@ console B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -17743,7 +17743,7 @@ phone B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -18014,7 +18014,7 @@ console A:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -18285,7 +18285,7 @@ console B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -18558,7 +18558,7 @@ phone B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -18829,7 +18829,7 @@ console A:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -19100,7 +19100,7 @@ console B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
@@ -19373,7 +19373,7 @@ phone B:
   out| --aprsmc <call>         APRS destination call (default APRSMC)
   out| --track on/off          SmartBeaconing
   out| --gps on/off            GPS chip
-  out| --gps reset             GPS factory reset
+  out| --gps reset             restart and re-detect the GPS module
   out| --gps autosymbol/fixsymbol  symbol source
   out| --setlat 44.12345       latitude
   out| --setlon 016.12345      longitude
