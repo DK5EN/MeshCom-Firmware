@@ -187,8 +187,9 @@ static void test_table_values_every_cell(void)
     expectTarget("SP", GW_NET_HAMNET, "sp.meshcom.pl", spI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_INET, nullptr, ttI, "pool.ntp.org", pool);
     expectTarget("TT", GW_NET_HAMNET, nullptr, ttH, nullptr, ttN);
-    // GW-PA-01, fixed by upstream #1459: the same 44.x addresses on both sides, the PA operator bridges them with NAT.
-    expectTarget("PA", GW_NET_INET, nullptr, paH, nullptr, paN);
+    // GW-PA-01, fixed by upstream #1459: the same 44.x server on both sides, the PA operator bridges it with NAT.
+    // GW-PA-02: the time server is not part of that bridge, the Internet side asks the pool like every other country.
+    expectTarget("PA", GW_NET_INET, nullptr, paH, "pool.ntp.org", pool);
     expectTarget("PA", GW_NET_HAMNET, nullptr, paH, nullptr, paN);
 
     // table structure
@@ -350,7 +351,7 @@ static void test_resolve_node_end_to_end(void)
         {"SP", 1, "inet", "sp.meshcom.pl", spI, "pool.ntp.org", pool},
         {"TT", 0, "inet", nullptr, ttI, "pool.ntp.org", pool},
         {"TT", 1, "hamnet", nullptr, ttH, nullptr, ttN},
-        {"PA", 0, "inet", nullptr, paH, nullptr, paN},   // GW-PA-01: both sides the same
+        {"PA", 0, "inet", nullptr, paH, "pool.ntp.org", pool},   // GW-PA-01 same server, GW-PA-02 own time source
         {"PA", 1, "hamnet", nullptr, paH, nullptr, paN},
     };
     for (const C &c : cs) {
