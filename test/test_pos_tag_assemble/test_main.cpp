@@ -149,8 +149,9 @@ void test_pin_alt_qnh_sites()
     const std::string su = repo_slurp("src/web_functions/web_page_setup.cpp");
     // operator 2026-12-13: the Position card field shows the altitude in use (nodeAltNow: GPS with a fix, else stored)
     TEST_ASSERT_TRUE(su.find("const int altNow = nodeAltNow();") != std::string::npos);
-    TEST_ASSERT_TRUE(su.find("altKnown(altNow) ? String(altNow) : String(\"not set\")") != std::string::npos);
-    TEST_ASSERT_TRUE(su.find("Altitude in use: from GPS while it has a fix, else the stored one. Type a value to store it; -1 clears it.") != std::string::npos);
+    TEST_ASSERT_TRUE(su.find("altKnown(altNow) ? String(altNow) : String(\"\")") != std::string::npos);   // unknown: empty field, "not set" is the hint
+    TEST_ASSERT_TRUE(su.find("inputmode=\\\"numeric\\\" placeholder=\\\"not set\\\">") != std::string::npos);
+    TEST_ASSERT_TRUE(su.find("Altitude in use: from GPS while it has a fix, else the stored one. The check mark stores the value in the field; -1 clears it.") != std::string::npos);
     const std::string tj = repo_slurp("src/extern_tele_json.h");
     TEST_ASSERT_TRUE(tj.find("if(qnh > 0.0f)") != std::string::npos);
     const std::string t114 = repo_slurp("src/nrf52/t114_wx_page.cpp");

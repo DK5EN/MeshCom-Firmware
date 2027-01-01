@@ -65,31 +65,30 @@ static void setupPinsHint(const char *what)
     web_client.printf("<p class=\"hint\">%s: see page <a href=\"#\" onclick=\"var b=document.querySelector('.nav_button[title=Pins]');if(b)loadPage('pins',b,true);return false;\">Pins</a>.</p>\n", what);
 }
 
-// latitude / longitude: shown with 4 decimals (about 11 m) as text and placeholder only. The field starts EMPTY and
-// the check mark sends nothing while it is empty, so the shortened text is never written back over the stored
-// full-precision position.
+// latitude / longitude: the field holds the position with 4 decimals (about 11 m), ready to edit. setChanged() in mc.js
+// sends only an edited value, so the shortened text is never written back over the stored full-precision position.
 static void setupPosInput(const char *id, const char *label, double cur, const char *param)
 {
     char onclick[160];
     char caption[120];
-    snprintf(onclick, sizeof(onclick), "var v=document.getElementById('%s').value.trim();if(v)setvalue('%s',v,false)", id, param);
+    snprintf(onclick, sizeof(onclick), "setChanged('%s','%s')", id, param);
     _setup_check_caption(caption, sizeof(caption), label);
     const String now = String(cur, 4);
-    web_client.printf("<label for=\"%s\">%s:</label>\n", id, label);   // WEB-UI-02: the placeholder shows the stored value
-    web_client.printf("<input type=\"text\" name=\"%s\" id=\"%s\" value=\"\" maxlength=\"12\" size=\"10\" inputmode=\"decimal\" placeholder=\"%s\">\n", id, id, now.c_str());
+    web_client.printf("<label for=\"%s\">%s:</label>\n", id, label);
+    web_client.printf("<input type=\"text\" name=\"%s\" id=\"%s\" value=\"%s\" maxlength=\"12\" size=\"10\" inputmode=\"decimal\">\n", id, id, now.c_str());
     uic_button(&web_client, onclick, caption);
 }
 
-// like latitude and longitude, the altitude field starts empty and its placeholder shows the
-// altitude in use (nodeAltNow(): GPS while it has a fix, else the stored one); only a typed value is sent (--setalt)
+// the altitude field holds the altitude in use (nodeAltNow(): GPS while it has a fix, else the stored one). It is a whole
+// number, so sending it unedited loses nothing: with a GPS fix the check mark stores the altitude shown (--setalt).
 static void setupAltInput()
 {
     char caption[120];
     const int altNow = nodeAltNow();
-    const String now = altKnown(altNow) ? String(altNow) : String("not set");
+    const String now = altKnown(altNow) ? String(altNow) : String("");
     _setup_check_caption(caption, sizeof(caption), "Altitude (meter)");
     web_client.println("<label for=\"altitude\">Altitude (meter):</label>");
-    web_client.printf("<input type=\"text\" name=\"altitude\" id=\"altitude\" value=\"\" maxlength=\"5\" size=\"10\" inputmode=\"numeric\" placeholder=\"%s\">\n", now.c_str());
+    web_client.printf("<input type=\"text\" name=\"altitude\" id=\"altitude\" value=\"%s\" maxlength=\"5\" size=\"10\" inputmode=\"numeric\" placeholder=\"not set\">\n", now.c_str());
     char onclick[100];
     snprintf(onclick, sizeof(onclick), "var v=document.getElementById('altitude').value.trim();if(v)setvalue('setalt',v,false)");
     uic_button(&web_client, onclick, caption);
@@ -170,7 +169,7 @@ void webPositionCard()
     setupPosInput("latitude", "Latitude (+/-)", nodeSignedLat(meshcom_settings.node_lat, meshcom_settings.node_lat_c), "setlat");
     setupPosInput("longitude", "Longitude (+/-)", nodeSignedLon(meshcom_settings.node_lon, meshcom_settings.node_lon_c), "setlon");
     setupAltInput();
-    web_client.println("<p class=\"hint\">Altitude in use: from GPS while it has a fix, else the stored one. Type a value to store it; -1 clears it.</p>");
+    web_client.println("<p class=\"hint\">Altitude in use: from GPS while it has a fix, else the stored one. The check mark stores the value in the field; -1 clears it.</p>");
     { // WEB-UI-02 D2: position precision of the beacon, Track and APRS-IS (setparam posprec -> --posprec)
         static const char *const preLbl[POSPRE_COUNT] = {"exact", "0.01'", "0.1'", "1'", "10'"};
         web_client.println("<label for=\"posprec\">Position precision:</label>");
@@ -851,7 +850,7 @@ void sub_page_setup()
     _create_setup_textinput_element("ownsn", "Subnet Mask", String(meshcom_settings.node_subnet), "255.255.255.0", "setownms", 50, false, true);
     _create_setup_textinput_element("owngw", "Gateway", String(meshcom_settings.node_gw), "192.168.2.1", "setowngw", 50, false, true);
     _create_setup_textinput_element("owndns", "DNS", String(meshcom_settings.node_dns), "192.168.2.1", "setowndns", 50, false, true);
-    _create_setup_textinput_element("ownntp", "NTP", String(meshcom_settings.node_ownntp), "192.168.2.1", "setownntp", 50, false, true);
+    _create_setup_textinput_element("ownntp", "NTP", String(meshcom_settings.node_ownntp), getEffectiveNtpServer().c_str(), "setownntp", 50, false, true);
     #if defined(NRF52_SERIES)
     const char *const extLabel = "ext. UDP IP";   // no resolver
     #else

@@ -20,7 +20,7 @@
  * default selection udp_functions.cpp:1495-1536 applies when connecting. No clean read-only
  * extern exposes that resolved choice, so the selection is duplicated here (read-only mirror).
  */
-static String getEffectiveNtpServer()
+String getEffectiveNtpServer()
 {
     // nRF52 STATIC-IP node: the path uses the configured node_ownip and the legacy rule for the
     // stored mode 0 (44er -> Hamnet); gwEffectiveMode keeps this status equal to that path.
