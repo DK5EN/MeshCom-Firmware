@@ -25,7 +25,7 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
   - The 19 user pages of the wiki in eight languages (the same and German), protocol pages in English only.
     `uv run tools/wiki_i18n.py stale` lists pages whose English source changed; after an update run `check` and `link`.
 - **GitHub Pages:** the start page shows pull requests, web flasher and the current release; `releases.html` holds the full
-  release history (add each new release there). The two talks, the main loop analysis and the neighbour matrix page are
+  release history (add each new release there and, folded, in its round in `pr-history.html`). The two talks, the main loop analysis and the neighbour matrix page are
   in `docs/archive/presentation/` and no longer on the site.
 - **Updating over Ethernet only** is not possible on T-Connect Pro and T-ETH-Elite: download and update page need WiFi
   (`startJob()` in `src/esp32/fw_update_net.cpp`, Safeboot). The wiki says so now.
