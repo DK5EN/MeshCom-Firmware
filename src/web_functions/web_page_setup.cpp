@@ -1,10 +1,13 @@
 #if !defined(NRF52_SERIES) || HAS_NRF_ETH   // web GUI is reachable over Ethernet only on nRF52
+#include "settings_sanitize.h"   // txPowerAllowed(), txPowerClamp()
 #include "web_page_common.h"
 #include "gps_functions.h"   // nodeAltNow()
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
-#include "lowpower_profile.h"   // PWR-02: MC_LP_SUPPORTED (the "Low-power relay" switch)
+#include "lowpower_profile.h"   // MC_LP_SUPPORTED (the "Low power" switch)
+#include "esp32/pa_control.h"   // paHasRxBypass()
 #include "pos_precision.h"   // WEB-UI-02 D2: POSPRE_NAMES for the position precision select
+#include "../phone_gw_core.h"   // HAS_PHONE_GW
 #include "web_page_cards.h"   // webTelemetryCard(), webAprsWxCard()
 #include "aprs_wx_fields.h"   // aprsWxFieldsMaskOrDefault(): the effective APRS-IS field list for data-fields
 #include "pos_ina226_tx.h"   // POSFRAME-BUILDER: posTagSet(), why the classic frame left /B /A /N out
@@ -529,7 +532,7 @@ void sub_page_setup()
 
     { // TX power: dropdown TX_POWER_MIN..TX_POWER_MAX in 1 dB steps; a stored value outside the range stays visible, selected
         const int pw = meshcom_settings.node_power;
-        const bool inRange = (pw >= (int)TX_POWER_MIN && pw <= (int)TX_POWER_MAX);
+        const bool inRange = (txPowerAllowed(pw, TX_POWER_MIN, TX_POWER_MAX));
         web_client.println("<label for=\"txpower\">LoRa TX power:</label>");
         web_client.println("<select id=\"txpower\" name=\"txpower\">");
         if (!inRange)
@@ -540,6 +543,8 @@ void sub_page_setup()
         }
         for (int p = (int)TX_POWER_MIN; p <= (int)TX_POWER_MAX; p++)
         {
+            if (!txPowerAllowed(p, TX_POWER_MIN, TX_POWER_MAX))
+                continue;
             char lbl[16];
             snprintf(lbl, sizeof(lbl), "%i dBm", p);
             setupOption(String(p).c_str(), lbl, p == pw);
@@ -550,6 +555,10 @@ void sub_page_setup()
     #if defined(BOARD_TBEAM_1W)
     // TBEAM1W-PWR-02: chip power vs antenna port, current cap (hint only, range and stored value unchanged)
     web_client.printf("<div class=\"hint\">Chip power setting; about +14 dB at the antenna port. Current supply limit: setting %i</div>\n", (int)tbeam1wCurrentCap());
+    #endif
+    #if defined(LORA_MODULE_PA_HINT)
+    // the module cannot be detected, so this is a hint only: range and stored value unchanged
+    web_client.println("<div class=\"hint\">This drives the radio chip, not the antenna: E22 modules with 30S or 33S in the name amplify it. E22-900M33S: set 9 dBm (reported by users).</div>");
     #endif
 
     // CS-02: Max-Hop als Drop-down. Angeboten werden 4/3/2; hat --maxhop einen
@@ -573,6 +582,41 @@ void sub_page_setup()
     setupCardOpen("Mesh and gateway", "Open this for mesh forwarding and the gateway.", false, "grid2");
     _create_setup_switch_element("mesh", "Mesh", "enable mesh/forwarding of received LoRa messages", bMESH);
     _create_setup_switch_element("gateway", "Gateway", "HamNet/Internet gateway", bGATEWAY);
+    #if HAS_PHONE_GW
+    _create_setup_switch_element("gwphone", "Gateway over the phone", "Without an own network the app carries the server link. Needs a Bluetooth code.", meshcom_settings.node_gwphone);
+    #endif
+    setupGrid("grid3");
+    { // WEB-GWSRV-01: country server of the gateway, from the central table (gw_servers.cpp); setparam gwsrv -> --gateway srv
+        #if defined(MC_AU_DEV_CHANNEL)
+        const bool devBuild = true;
+        #else
+        const bool devBuild = false;
+        #endif
+        const bool lab = strncmp(meshcom_settings.node_gwsrv, GW_LAB_CODE, 2) == 0;
+        const GwServer *cur = gwFind(meshcom_settings.node_gwsrv);
+        char codes[16][3];
+        const int n = gwCodes(codes, 16);
+        web_client.println("<label for=\"gwsrv\">Country server:</label>");
+        web_client.println("<select id=\"gwsrv\" name=\"gwsrv\">");
+        if (lab)   // --gateway lab <host>: shown, never offered
+            web_client.println("\t<option value=\"\" selected disabled>Lab server</option>");
+        for (int i = 0; i < n; i++)
+        {
+            if (!gwOffered(codes[i], meshcom_settings.node_gwsrv, devBuild))
+                continue;
+            const GwServer *row = gwFind(codes[i]);
+            char lbl[64];
+            snprintf(lbl, sizeof(lbl), "%s%s", row->label, gwHamnetOnly(row) ? ", HAMNET only" : "");
+            setupOption(codes[i], lbl, !lab && row == cur);
+        }
+        web_client.println("</select>");
+        setupSelButton("gwsrv", "gwsrv", "Country server");
+        #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+        web_client.println("<p class=\"hint\">Used while the gateway is on. A change takes effect after a reboot.</p>");
+        #else
+        web_client.println("<p class=\"hint\">Used while the gateway is on. With the gateway on, the node reboots 5 seconds after a change.</p>");
+        #endif
+    }
     setupCardClose();
 
     // 3. Time
@@ -600,9 +644,14 @@ void sub_page_setup()
             setupPinsHint("Charge LED");
     }
     #if MC_LP_SUPPORTED
-    // PWR-02 (--lowpower): the switch is confirmed in mc.js setvalue() before "on" is posted
-    _create_setup_switch_element("lowpower", "Low-power relay", "no WiFi, display and GPS; takes effect after reboot", meshcom_settings.node_lowpower);
+    // --lowpower
+    _create_setup_switch_element("lowpower", "Low power", MC_LP_LIGHT_SLEEP && MC_LP_TWO_PLLS ? "cap CPU clock at 80 MHz after a reboot, light sleep (not while WiFi, GPS or Bluetooth is on)"
+        : MC_LP_LIGHT_SLEEP ? "cap CPU clock, light sleep (not while WiFi or GPS is on)"
+        : MC_LP_CPU_FIXED ? "no effect on the T-Deck yet"
+        : MC_LP_TWO_PLLS ? "cap CPU clock at 80 MHz after a reboot" : "cap CPU clock at 80 MHz", meshcom_settings.node_lowpower);
     #endif
+    if(paHasRxBypass())
+        _create_setup_switch_element("rxamp", "Receive amplifier", "Off saves about 8 mA, for solar nodes. The node then hears weak stations less well.", meshcom_settings.node_rxamp);
     #if defined(BAT_UVLO_SUPPORT) && defined(ESP32)
     // TBEAM1W-UVLO-01 (--lowbattsleep): deep sleep below the cut-off voltage, timer wake until the pack is recharged
     _create_setup_switch_element("lowbattsleep", "Low battery sleep", "deep sleep when the battery is low, wakes by itself once recharged", meshcom_settings.node_lowbattsleep == 1);
@@ -684,6 +733,7 @@ void sub_page_setup()
         web_client.printf("\t<option value=\"auto\" disabled %s>auto (coming soon)</option>\n", (au_mode == 2) ? "selected" : "");
         web_client.println("</select><span></span>");   // WEB-UI-02: field column like every other row (focus ring not clipped at the card edge)
         web_client.println("<p class=\"hint\">auto: coming soon -- for now the node notifies only. Install new firmware from the Info page.</p>");
+        if (au_mode == 2) // the plan only matters for "auto": hidden on notify; the select reloads the page on change
         { // install schedule: shown on the Info page, nothing installs by itself (src/fw_schedule.h)
             static const char *const dayVal[] = {"off", "mon", "tue", "wed", "thu", "fri", "sat", "sun"};
             static const char *const dayTxt[] = {"none (use the delay)", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
@@ -801,7 +851,12 @@ void sub_page_setup()
     _create_setup_textinput_element("owngw", "Gateway", String(meshcom_settings.node_gw), "192.168.2.1", "setowngw", 50, false, true);
     _create_setup_textinput_element("owndns", "DNS", String(meshcom_settings.node_dns), "192.168.2.1", "setowndns", 50, false, true);
     _create_setup_textinput_element("ownntp", "NTP", String(meshcom_settings.node_ownntp), "192.168.2.1", "setownntp", 50, false, true);
-    _create_setup_textinput_element("extudpip", "ext. UDP IP", String(meshcom_settings.node_extern), "192.168.100.100", "extudpip", 50, false, false);
+    #if defined(NRF52_SERIES)
+    const char *const extLabel = "ext. UDP IP";   // no resolver
+    #else
+    const char *const extLabel = "ext. UDP host (IP or name)";
+    #endif
+    _create_setup_textinput_element("extudpip", extLabel, String(meshcom_settings.node_extern), "192.168.100.100", "extudpip", sizeof(meshcom_settings.node_extern) - 1, false, false);
     // WEB-UI-02: MTU sits in the IP network card. NMTU-01 / #1190: applies on change through setparam mtu (--mtu, read-back node_ethmtu).
     // A stored value outside the three presets (console --mtu 1350) gets its own selected "custom" option so the page never lies.
     {
@@ -821,6 +876,11 @@ void sub_page_setup()
     #if defined(HAS_ETHERNET)
     _create_setup_switch_element("netmode", "Ethernet Mode", "switch between WiFi and Ethernet", meshcom_settings.node_netmode == 1);
     #endif
+    #if defined(ESP32)
+    // --wifi and --ble: switching off is confirmed in mc.js setvalue(), which then posts "off confirm"
+    _create_setup_switch_element("wifi", "WiFi", "off saves power; this page is then not reachable over WiFi", meshcom_settings.node_wifion);
+    #endif
+    _create_setup_switch_element("ble", "Bluetooth", "Off saves power. Bluetooth still runs for 5 minutes after every restart.", meshcom_settings.node_bleon);
     _create_setup_switch_element("extudp", "Enable external UDP", "", bEXTUDP);
     setupCardClose();
 
@@ -904,10 +964,17 @@ void sub_page_setup()
     #if defined(ESP32) && !defined(BOARD_T_DECK) && !defined(BOARD_T_DECK_PLUS)
     setupCardOpen("Alarm / beeper", "Open this for the beeper and the alarm.", false, "grid2");
     _create_setup_switch_element("beep", "Beeper", "tone for a new message, callsign in Morse for a DM", meshcom_settings.node_beep);
-    _create_setup_switch_element("beepalarm", "Beeper alarm", "repeat the DM pattern until a click or the time-out", meshcom_settings.node_beep_alarm != 0);
+    _create_setup_switch_element("beepalarm", "Beeper alarm", "repeat the alarm for a DM or the emergency group until a click or the time-out", meshcom_settings.node_beep_alarm != 0);
     setupGrid("grid3");
     _create_setup_textinput_element("beeptime", "Beeper alarm time (s)", String(meshcom_settings.node_beep_time), "60", "beeptime", 4, false, false);
     _create_setup_textinput_element("beepemgrp", "Beeper emergency group", String(meshcom_settings.node_beep_emgrp), "0", "beepemgrp", 6, false, false);
+    setupGrid("grid2");
+    _create_setup_switch_element("beepdm", "Beeper for DM", "off: no DM tone and no DM alarm", meshcom_settings.node_beep_dm_off != 1);
+    _create_setup_switch_element("beepgroup", "Beeper for groups", "off: no group tone; the emergency alarm stays with Beeper alarm", meshcom_settings.node_beep_grp_off != 1);
+    setupGrid("grid3");
+    _create_setup_textinput_element("beepmeldm", "Melody DM, alarm off (0-3)", String((int)meshcom_settings.node_beep_mel_dm), "0", "beepmeldm", 1, false, false);
+    _create_setup_textinput_element("beepmelgroup", "Melody group (0-3)", String((int)meshcom_settings.node_beep_mel_grp), "0", "beepmelgroup", 1, false, false);
+    _create_setup_textinput_element("beepmelalarm", "Melody alarm (0-3)", String((int)meshcom_settings.node_beep_mel_alm), "0", "beepmelalarm", 1, false, false);
     setupGrid("grid2");
     _create_setup_switch_element("beeppol", "Beeper active low", "buzzer module triggered by a low level", meshcom_settings.node_beep_pol != 0);
     setupPinsHint("Beeper GPIO and LED GPIO");
@@ -954,7 +1021,7 @@ void sub_page_setup()
     // rendering it. uploadconfig() lives in the scaffold's script block
     // (this page is injected with innerHTML, an inline <script> would not run).
     setupCardOpen("Config backup / restore", "Open this to save the whole node configuration to a file, or to restore it.", false, "grid2");
-    web_client.println("<span><b>The file contains secrets in clear text</b> &ndash; the WiFi password, the web password and the BT code. Keep it like a password store.</span><i></i>");
+    web_client.println("<span><b>The file contains secrets in clear text</b> &ndash; the WiFi password, the web password, the node password (console and remote management), the MeshCom server password and the BT code. Keep it like a password store.</span><i></i>");
     web_client.println("<span>Download the configuration as JSON</span>");
     web_client.println("<button onclick=\"window.location='/config.json';\">download</button>");
     web_client.println("<span>Restore a configuration file. The node checks the layout version and the checksum, applies all values at once and then reboots.</span><i></i>");

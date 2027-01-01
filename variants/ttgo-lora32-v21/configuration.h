@@ -33,8 +33,8 @@ definitions for TLORA_V2_1_1p6
   #define BAT_WIDTH               12
 #endif
 
-#define TX_POWER_MAX 20  // max 20dBm
-#define TX_POWER_MIN -4
+#define TX_POWER_MAX 20  // TXP-SX127-02: 2..17 and 20 (high power mode, at most 1 % duty cycle); 18 and 19 are refused, see txPowerAllowed()
+#define TX_POWER_MIN 2   // below 2 dBm RadioLib uses an output of the chip that has no antenna here
 
 #define BOARD_LED 25    // LED_BUILTIN
 

@@ -20,9 +20,11 @@ bool checkWifiPing();
 bool wifiHarvestGotIp();     // apply a driver-side got_ip (startMeshComUDP); true when UDP is ready
 bool wifiTrulyOffline();     // 5-min path may cycle the radio only when this is true
 void wifiRequestRestart();   // force the next 5-min evaluation to restart (resetMeshComUDP)
+void wifiRadioOff();         // WIFI-OFF-01: radio off, bring-up state cleared (--wifi off)
 void wifiDnsPoll();          // apply resolved server/NTP addresses
 // ESP32 only: re-resolve the server name on heartbeat timeout (rate-limited, QA-STAB-02)
 void wifiDnsRefreshServer();
+void wifiDnsRetryNtp();      // look the time server up again if the last lookup failed
 void wifiLinkHeartbeat();    // [WIFI];link every 60 s
 void wifiStat();             // --wifistat
 void wifiDrop();             // --wifidrop
@@ -63,7 +65,6 @@ void ntpHarvestUDP();
 void addNodeData(uint8_t msg_buffer[300], uint16_t size, int16_t rssi, int8_t snr);
 void addUdpOutBuffer(uint8_t *buffer, uint16_t len); // function adds outgoing udp messages in the udp_out_ringbuffer
 void sendKEEP();
-void storTick();   // SNF-GW W3: STOR announce, no-op unless --stor on and gateway
 void udpHoldEnsure(uint32_t now);   // gateway tick: lazy heap attach of the outage hold (no-op when UDP_HOLD_BYTES == 0)
 void udpHoldBenchCommand(const char *args);   // --udphold (INSTRUMENT builds only; src/udp_hold_bench.cpp)
 

@@ -1,5 +1,7 @@
 #if !defined(NRF52_SERIES) || HAS_NRF_ETH   // web GUI is reachable over Ethernet only on nRF52
 #include "web_page_common.h"
+#include "../phone_gw_core.h"   // HAS_PHONE_GW
+#include "ble_policy.h"
 #include "gps_functions.h"   // nodeAltNow()
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "tbeam1w_pa_cap.h"   // TBEAM1W-PWR-02: T-Beam 1W power text; lost in the page split (7eee254d)
@@ -7,7 +9,8 @@
 #include "pos_values.h"   // POSFRAME-BUILDER: posValsToKw
 #include "aprs_is_format.h"   // MCFW-WX1: aprsIsWxCall (the WX call as the reports use it)
 #include "fw_expiry_runtime.h"   // IDEE-08 firmware-age row
-#include "lowpower_profile.h"   // PWR-02: MC_LP_SUPPORTED, lowpowerActive()
+#include "lowpower_profile.h"   // MC_LP_SUPPORTED, lowpowerActive()
+#include "esp32/pa_control.h"   // paHasRxBypass()
 #include <fw_schedule.h>   // install plan defaults (FWSCHED_*)
 
 /**
@@ -168,6 +171,9 @@ void sub_page_info()
         char gwl[96];
         gwLinkFormat(gwl, sizeof(gwl), bGATEWAY, meshcom_settings.node_hasIPaddress, millis());
         infoOnOff("Gateway", bGATEWAY, bGATEWAY ? gwl : NULL);
+        #if HAS_PHONE_GW
+        infoOnOff("Gateway over the phone", meshcom_settings.node_gwphone);
+        #endif
     }
     // Neighbourhood: console-only --nbr* flags, no setup switch, but the relay-decision state
     web_client.printf("NBR: debug %s, relay %s, sym %s<br>", (bNBRDEBUG ? "on" : "off"), (bNBRCANCEL ? "on" : (bNBRRELAY ? "count" : "off")), (bNBRSYM ? "on" : "off"));
@@ -201,12 +207,12 @@ void sub_page_info()
     infoOnOff("Low battery sleep", meshcom_settings.node_lowbattsleep == 1);   // TBEAM1W-UVLO-01
     #endif
     #if MC_LP_SUPPORTED
-    // PWR-02: same wording as --info (stored setting vs. the profile latched at boot)
-    web_client.printf("Low-power relay: %s<br>", lowpowerActive() ? (meshcom_settings.node_lowpower ? "on (active)" : "off (active until reboot)")
-                                                                   : (meshcom_settings.node_lowpower ? "on (after reboot)" : "off"));
+    infoText("Low power", lpStatus(lowpowerActive(), MC_LP_CPU_FIXED, MC_LP_TWO_PLLS, lowpowerCpuMhz()));   // --lowpower, as --info
     if(lowpowerKeptReason()[0])
-        infoText("Low-power hint", lowpowerKeptReason());   // what the profile could not switch off
+        infoText("Low-power hint", lowpowerKeptReason());   // what holds the light sleep off
     #endif
+    if(paHasRxBypass())
+        infoOnOff("Receive amplifier", meshcom_settings.node_rxamp);
     web_client.print("</td></tr>\n");
 
     // IDEE-08: firmware age, a row only when the firmware is expired or has fewer than 30 days left
@@ -224,6 +230,7 @@ void sub_page_info()
             AU_BLE_PAUSE ? 1 : 0, // AU-31: forced pause (BLE guard) exists: classic ESP32 only; mcau.js shows the phone hint there
             meshcom_settings.node_autoupd == 2 ? "auto (notify only)" : "notify", auChan,
             MC_ENV_NAME[0] ? MC_ENV_NAME : "(unknown)", MC_BUILD_TAG[0] ? MC_BUILD_TAG : "local");
+        if (meshcom_settings.node_autoupd == 2) // no plan on notify, same rule as the Setup card
         {   // install plan of the Firmware update card: weekday replaces the delay (src/fw_schedule.h)
             static const char *const dayName[] = {"", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
             const int pDay = (meshcom_settings.node_auday >= 1 && meshcom_settings.node_auday <= 7) ? meshcom_settings.node_auday : 0;
@@ -257,7 +264,9 @@ void sub_page_info()
     infoOnOff("Ethernet Mode", meshcom_settings.node_netmode == 1);
     #endif
     #ifndef BOARD_RAK4630
-    if (meshcom_settings.node_netmode == 0)
+    if (!meshcom_settings.node_wifion)
+        web_client.print("WiFi: switched off<br>");   // WIFI-OFF-01, seen over Ethernet
+    else if (meshcom_settings.node_netmode == 0)
     {
         if (bWIFIAP)
             web_client.printf("WiFi: access point %s<br>", htmlEscape(String(cBLEName)).c_str());
@@ -275,6 +284,7 @@ void sub_page_info()
     }
     // NMTU-01 / #1190: configured MTU and the MSS derived from it (all boards); WEB-UI-02: in IP network as on setup
     web_client.printf("MTU: %i (MSS %i)<br>", (int)meshcom_settings.node_ethmtu, (int)meshcom_settings.node_ethmtu - 40);
+    infoText("Bluetooth", bleStateText(meshcom_settings.node_bleon, bleRadioRunning()));
     infoOnOff("External UDP", bEXTUDP, meshcom_settings.node_extern);   // switch and peer IP in one line
     #if defined(HAS_APPLINK)
     web_client.printf("App Link: %s<br>", applinkStateLabel());   // APPLINK-STATE-01
@@ -512,6 +522,9 @@ void sub_page_info()
     infoOnOff("Beeper alarm", meshcom_settings.node_beep_alarm != 0);
     web_client.printf("Alarm time: %i s, emergency group %i<br>", meshcom_settings.node_beep_time, meshcom_settings.node_beep_emgrp);
     infoOnOff("Beeper active low", meshcom_settings.node_beep_pol != 0);
+    infoOnOff("Beeper for DM", meshcom_settings.node_beep_dm_off != 1);
+    infoOnOff("Beeper for groups", meshcom_settings.node_beep_grp_off != 1);
+    web_client.printf("Melody DM %i, group %i, alarm %i<br>", meshcom_settings.node_beep_mel_dm, meshcom_settings.node_beep_mel_grp, meshcom_settings.node_beep_mel_alm);
     web_client.print("</td></tr>\n");
     #endif
 

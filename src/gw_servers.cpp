@@ -34,7 +34,7 @@ const GwServer GW_SERVERS[] = {
       { /*INET*/   { GWM_DIRECT, "", { nullptr, {89, 185, 97, 35} }, GW_NTP_POOL },
         /*HAMNET*/ { GWM_DIRECT, "", { nullptr, {44, 143, 8, 141} }, { nullptr, {44, 143, 0, 9} } } } },
     { "PA", "MeshCom PA (The Netherlands)",
-      { /*INET*/   { GWM_DIRECT, "", { nullptr, {0, 0, 0, 0} }, { nullptr, {0, 0, 0, 0} } },
+      { /*INET*/   { GWM_DIRECT, "", { nullptr, {44, 137, 42, 40} }, { nullptr, {44, 148, 224, 123} } },    // PA möchte das so haben und löesen das mit NAT
         /*HAMNET*/ { GWM_DIRECT, "", { nullptr, {44, 137, 42, 40} }, { nullptr, {44, 148, 224, 123} } } } },
     // FR and US: not enabled, no server addresses are known. To enable a row:
     // operator's server (host and/or IP), a reachable time server, and whether
@@ -222,6 +222,21 @@ int gwCodes(char out[][3], int max)
         n++;
     }
     return n;
+}
+
+bool gwOffered(const char *code, const char *stored, bool devBuild)
+{
+    if (code == nullptr) return false;
+    if (code[0] != 'T' || code[1] != 'T') return true;
+    return devBuild || (stored != nullptr && stored[0] == 'T' && stored[1] == 'T');
+}
+
+bool gwHamnetOnly(const GwServer *row)
+{
+    if (row == nullptr) return false;
+    const GwSide &s = row->side[GW_NET_INET];
+    return s.mode == GWM_DIRECT && s.srv.host == nullptr &&
+           (s.srv.ip[0] | s.srv.ip[1] | s.srv.ip[2] | s.srv.ip[3]) == 0;
 }
 
 bool gwResolveNode(const char *code, uint8_t mode, const uint8_t ownIp[4], const char *ownNtp,

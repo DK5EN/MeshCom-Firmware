@@ -4,6 +4,7 @@
 // 20230326: Version 4.00: START
 
 #include <Arduino.h>
+#include "mesh_log.h"
 #include <Wire.h>
 #include <configuration.h>
 
@@ -130,14 +131,12 @@ static bool detectEinkPanelIsE0213()
     delay(100);
 
     int busy = digitalRead(PIN_DISPLAY_BUSY);
-    printfdeb("[INIT]...2.13\" E-Ink BUSY-Probe: idle-Pegel=%s -> %s\n",
-              busy == HIGH ? "HIGH" : "LOW",
-              busy == LOW  ? "E0213A367" : "LCMEN2R13EFC1");
+    mlog('I', "disp.init busy=%d panel=%s", busy, busy == LOW ? "E0213A367" : "LCMEN2R13EFC1");
     return (busy == LOW);   // IDLE LOW = SSD1680/E0213A367 ; IDLE HIGH = LCMEN2R13EFC1
 }
 #endif
 
-#if defined(WP_DISP) or defined(BOARD_E290)
+#if defined(WP_DISP) or defined(BOARD_E290) or defined(ROTATE_OLED)
 // Persistenter Display-Dreh-Offset (Terminalkommando --rotate 0/90/180/270), in Grad.
 // Wird in initDisplay() aus meshcom_settings.node_disp_rot geladen und von applyDisplayRotation()
 // ADDITIV auf die Werks-Basisrotation aufaddiert. 0 = Werksausrichtung.
@@ -148,17 +147,35 @@ int g_dispRotOffset = 0;
 // GARANTIERT dieselbe Ausrichtung. setRotation() rechnet intern die Fenster-Bounds (setWindow) neu.
 void applyDisplayRotation()
 {
-    #if defined(BOARD_E213) or defined(BOARD_E290)
-    epaper_display.setRotation((90 + g_dispRotOffset) % 360);    // E213-Basis 90° (OE1KBC, ef998aa)
+    #if defined(ROTATE_OLED)
+    /*
+    Usually the display rotation is set initially, but it could be done later also
+    u8g2_cb can be U8G2_R0..U8G2_R3
+    */
+    if(g_dispRotOffset == 0)
+        u8g2->setDisplayRotation(U8G2_R0);
+    else if(g_dispRotOffset == 90)
+        u8g2->setDisplayRotation(U8G2_R3);
+    else if(g_dispRotOffset == 180)
+        u8g2->setDisplayRotation(U8G2_R2);
+    else if(g_dispRotOffset == 270)
+        u8g2->setDisplayRotation(U8G2_R1);
+    else
+        mlog('W', "disp.rotate: invalid offset %d", g_dispRotOffset);
+
+    #elif defined(BOARD_E213) or defined(BOARD_E290)
+    epaper_display.setRotation((90 + g_dispRotOffset) % 360);    // E213-Basis 90°
+
     #else  // BOARD_WIRELESS_PAPER  (WP_DISP = WP || E213)
     epaper_display.setRotation((270 + g_dispRotOffset) % 360);   // WP-Basis 270°
+
     #endif
 }
 #endif
 
 void initDisplay()
 {
-#if defined(BOARD_E290)
+#if defined(BOARD_E290) || defined(ROTATE_OLED)
     // Persistenten Display-Dreh-Offset (--rotate) aus den bereits geladenen Settings uebernehmen
     // (init_flash() lief in esp32setup() VOR initDisplay()). Greift in startDisplay() + Live-Handler.
     g_dispRotOffset = meshcom_settings.node_disp_rot;
@@ -183,12 +200,11 @@ void initDisplay()
         g_epaper_display = new EInkDisplay_WirelessPaperV1_1();   // LCMEN2R13EFC1 (V1.1)
         g_wp_panel_name  = "LCMEN2R13EFC1";
     }
-    printfdeb("[INIT]...2.13\" E-Ink Panel -> %s\n", g_wp_panel_name);
+    mlog('I', "disp.init panel=%s", g_wp_panel_name);
 #endif
 
 #if MC_HAS_U8G2   // GRD-01: war dieselbe Aussage ohne die nRF52-Boards
 
-    printlndeb("[INIT]...Auto detecting display:");
         
     int idtype = esp32_isSSD1306(0x3C);
 
@@ -214,7 +230,7 @@ void initDisplay()
         u8g2->setBusClock(400000);
     #endif
 
-    #if defined(BOARD_TBEAM_V3)
+    #if defined(ROTATE_OLED)
         // OLED auf demselben Wire-Bus wie PMU, RTC und BME280; der Sensorpfad
         // faehrt 100 kHz. u8g2 wuerde fuer den SH1106 sonst vor jedem Transfer
         // 400 kHz setzen (i2c_bus_clock_100kHz = 4). 100 kHz passend zum Rest
@@ -231,7 +247,7 @@ void initDisplay()
         // Boot-Diagnose: antwortet das Panel auf Wire1? (0 = ACK)
         Wire1.beginTransmission(0x3C);
         int ack = Wire1.endTransmission();
-        printfdeb("[INIT]...OLED on Wire1 SDA %d SCL %d: ack=%d clock=%lu\n", SDA_PIN, SCL_PIN, ack, (unsigned long)Wire1.getClock());
+        mlog('I', "disp.init sda=%d scl=%d acked=%d clock=%lu", SDA_PIN, SCL_PIN, ack, (unsigned long)Wire1.getClock());
     }
     #endif
 
@@ -343,6 +359,10 @@ void startDisplay(char line1[20], char line2[20], char line3[20])
     if(u8g2 == NULL)
         return;
 
+    #if defined(ROTATE_OLED)
+    applyDisplayRotation();
+    #endif
+
     u8g2->clearDisplay();
     oledInvalidate();
     u8g2->firstPage();
@@ -359,7 +379,7 @@ void startDisplay(char line1[20], char line2[20], char line3[20])
             u8g2->drawStr(36, 52, cvers);
             u8g2->drawStr(36, 62, "icssw.org");
         #else
-            u8g2->setFont(u8g2_font_10x20_mf);
+            u8g2->setFont(u8g2_font_10x20_mr);
             u8g2->drawStr(5, 16, MESHCOM_TITLE);
             u8g2->setFont(u8g2_font_6x10_mf);
             snprintf(cvers, sizeof(cvers), "FW %s/%s <%s>", SOURCE_VERSION, SOURCE_VERSION_SUB, getCountry(meshcom_settings.node_country).c_str());

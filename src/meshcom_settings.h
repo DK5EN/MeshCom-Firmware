@@ -101,7 +101,7 @@
     M(int, node_cr, 0)                                                                                   \
     A(char, node_atxt, [40], {0})                                                                        \
     M(int, node_sset2, 0x0000)                                                                           \
-    M(int, node_owgpio, MC_PLATFORM_DEFAULT(36, 16))                                                     \
+    M(int, node_owgpio, MC_PLATFORM_DEFAULT(36, 0))                                                      \
     M(int, node_dht_type, 11) /* SENS-04: one-wire DHT type, 11 (DHT11) or 22 (DHT22), --dht */          \
     M(int, node_temp_swap, 0) /* TEMP-SWAP-01: 1 = main sensor in /O=, temp2 in /T=, --tempswap */      \
     M(float, node_temp2, 0)                                                                              \
@@ -168,7 +168,10 @@
     A(char, node_fwversion, [8], {0})                                                                    \
     M(uint32_t, node_gpsbaud, 38400) /* CFG_U32 range 1200..921600 needs 32 bit */                       \
     M(uint32_t, node_fwtday, 0) /* IDEE-08: last trusted day (days since 2000-01-01), GPS/NTP/RTC only, forward only; persisted, not exported (src/fw_expiry.h) */ \
-    M(bool, node_lowpower, false) /* PWR-02: low-power relay profile (--lowpower on|off), read at boot, Heltec V3 and RAK4631 only */ \
+    M(bool, node_lowpower, false) /* --lowpower on|off: CPU cap on ESP32, light sleep where supported; takes effect at once */ \
+    M(bool, node_bleon, true) /* --ble on|off (header icon on the T-Decks) */                     \
+    M(bool, node_gpssleep, false) /* the last --gps off put a GPS module to sleep: do it again after a restart */ \
+    M(bool, node_rxamp, true) /* --rxamp on|off: receive amplifier of the Heltec V4.3 (src/esp32/pa_control.h) */ \
     M(bool, node_rtctrust, false) /* IDEE-08: RTC chip last written from GPS or NTP; persisted, not exported (src/fw_expiry_runtime.cpp) */ \
     M(int, node_cleanflash, 0)                                                                           \
     M(int, node_netmode, 0)  /* 0 WiFi, 1 Ethernet */                                                    \
@@ -186,8 +189,16 @@
     M(int, node_beep_alarm, 0)                                                                           \
     M(int, node_beep_time, 60)                                                                           \
     M(int, node_beep_emgrp, 0)                                                                           \
+    /* NOTIFY-01 per kind: dm/group switched off (0 = on), melody 0 = built-in tone, 1..BEEP_MELODIES */ \
+    M(uint8_t, node_beep_dm_off, 0)                                                                      \
+    M(uint8_t, node_beep_grp_off, 0)                                                                     \
+    M(uint8_t, node_beep_mel_dm, 0)                                                                      \
+    M(uint8_t, node_beep_mel_grp, 0)                                                                     \
+    M(uint8_t, node_beep_mel_alm, 0)                                                                     \
     /* EXTUDP-STATUS-01: transmit INA226 values in the position frame (--ina226 tx), exported; default off (was on) */          \
     M(bool, node_inatx, false)                                                                           \
+    /* INA226-01: 1 = switched off with --ina226 off; 0 = a chip found at boot is used (auto detection), exported */ \
+    M(int, node_ina226off, 0)                                                                            \
     /* POS-PARM-01: with --parm set the position frame keeps /B= /A= /N (--posparmkeep), exported; default off */ \
     M(bool, node_posparmk, false)                                                                        \
     /* POS-CFG-01 wave 3: UV index tag /S= in the position frame (--uvtag), exported; default off until upstream and the reflector know the tag */ \
@@ -223,8 +234,10 @@
     M(unsigned long, node_pingduration, 0)                                                               \
     /* POSIX TZ string; empty = fixed node_utcoff (TZ-01). Persisted + exported as "node_tz". */          \
     A(char, node_tz, [40], {0})                                                                          \
-    /* SNF-D7 (#1188): 1 = announce the mailbox calls to the server (STOR); default 0 until approved. Persisted. */ \
+    /* Unused since the STOR announcement was removed; stays so that the saved layout does not move. */ \
     M(int, node_stor, 0)                                                                                 \
+    /* RM-PORT-01: --gwphone on|off, relay the server link over the phone (src/phone_gw.h). */           \
+    M(bool, node_gwphone, false)                                                                         \
     /* RM-06 (#1189): 1 = act on authenticated RM1 remote-management DMs (needs node_passwd); default 0. Persisted. */ \
     M(int, node_rm, 0)                                                                                   \
     /* BF-01: 1 = RM brute-force protection (per-sender lockout, receiver rate limits, sender policy); default 0 = off. Persisted. */ \
@@ -273,6 +286,8 @@
         M(int, node_beep_pin, 0)                                                                     \
         M(int, node_beep_led, 0)                                                                     \
         M(int, node_beep_pol, 0)                                                                     \
+        /* WIFI-OFF-01: WiFi radio switch (--wifi on|off), every ESP32 board; persisted, not exported */ \
+        M(bool, node_wifion, true)                                                                   \
         /* runtime: the NTP host in use, recopied from node_ownntp on every connect */              \
         A(char, node_ntp, [40], {0})
 #else
@@ -299,9 +314,6 @@
         M(bool, node_persist_to_sd, false)                                                           \
         M(bool, node_immediate_save, false)                                                          \
         M(bool, node_kbl_sync, true)                                                                 \
-        M(bool, node_wifion, true)                                                                   \
-        /* TD-30: BLE advertising intent (header icon / ble on|off); stack stays initialised */    \
-        M(bool, node_bleon, true)                                                                    \
         /* TD-23 backlight: day and night level 1..16 (SYM+B), auto day/night switch */             \
         M(int, node_bl_day, 16)                                                                      \
         M(int, node_bl_night, 4)                                                                     \

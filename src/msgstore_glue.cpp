@@ -21,10 +21,12 @@
 #include "Arduino.h"
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
 #include "configuration.h"   // defines ENABLE_MSGSTORE -- must come BEFORE the guard
+#include <mesh_log.h>
 
 #if defined(ENABLE_MSGSTORE)
 
 #include "msgstore_api.h"
+#include "msgstore_msgid.h"
 #include "sto_notice.h"
 
 #include "aprs_functions.h"
@@ -35,6 +37,7 @@
 #include "loop_functions.h"        // addTxRingEntryOnce() with its default args, insertOwnTx()
 #include "dedup_functions.h"       // addLoraRxBuffer()
 #include "udp_functions.h"         // addNodeData()
+#include "phone_gw.h"              // gwHasWay()
 #include "udp_hold.h"              // udpHoldLoraHoldable()
 #include <loop_functions_extern.h> // ringBuffer[], bpCurrentState(), stat_last_window
 #include "printfdeb_functions.h"
@@ -101,7 +104,7 @@ static bool glueDeliver(const struct MsgStoreEntry *e)
     struct aprsMessage m;
     initAPRS(m, ':');
 
-    m.msg_id = millis();
+    m.msg_id = msgstoreDeliveryId(millis(), e->nnn);
     mcSet(m.msg_source_call, sizeof(m.msg_source_call), e->src);
     mcSet(m.msg_source_path, sizeof(m.msg_source_path), e->src);
     mcAppend(m.msg_source_path, sizeof(m.msg_source_path), ",");
@@ -152,7 +155,7 @@ static bool glueDeliver(const struct MsgStoreEntry *e)
 static void glueLog(const char *line)
 {
     if(bLORADEBUG)
-        printfdeb("%s\n", line);
+        mlog('D', "msg.store text=\"%s\"", line);
 }
 
 // Stage 4 (docs/dm-stage4-plan-20260914.md §5): builds and enqueues the
@@ -213,7 +216,7 @@ static bool glueNotify(const struct MsgStoreEntry *e)
     // and a notice has none. Runs in the loop task (msgstoreLoop), after the
     // store lock is released (msgstore.cpp calls notify() on a snapshot); no
     // printf of our own here, and none inside any lock.
-    const bool gw_up = bGATEWAY && meshcom_settings.node_hasIPaddress;
+    const bool gw_up = bGATEWAY && gwHasWay();
 
     insertOwnTx(m.msg_id);
     addLoraRxBuffer(m.msg_id, gw_up);
