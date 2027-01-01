@@ -10,6 +10,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "ble_session.h"
+#include "ble_resume_retry.h"
 
 BleStats g_bleStats;   // the platform defines it once; here the test does
 
@@ -501,6 +502,34 @@ static void test_hello_timeout_wired(void)
     TEST_ASSERT_TRUE(n.find("if(g_ble_uart_is_connected && bleHelloOverdue(true, isPhoneReady == 1 && phoneLinkOwnedBy(&g_phoneLink, PL_BLE)") != std::string::npos);
 }
 
+// BLE-RESUME-01: a Bluetooth restart that keeps failing is tried again without end (before: five times, then never)
+static void test_resume_retry_never_gives_up(void)
+{
+    uint8_t tries = 0;
+    uint32_t now = 0, last = 0, attempts = 0, atFast = 0;
+    for(; now < 24UL * 3600UL * 1000UL; now += 5000UL)   // the loop asks every 5 s, one day, every try fails
+        if(bleResumeRetryDue(tries, now - last))
+        {
+            last = now;
+            tries = bleResumeRetryCount(tries);
+            attempts++;
+            if(now <= 150000UL) atFast++;
+        }
+    TEST_ASSERT_EQUAL_UINT32(5, atFast);           // 30 s apart
+    TEST_ASSERT_EQUAL_UINT32(5 + 143, attempts);   // then every 10 minutes until the end of the day
+    for(int i = 0; i < 300; i++) tries = bleResumeRetryCount(tries);
+    TEST_ASSERT_FALSE(bleResumeRetryDue(tries, 30000UL));   // no wrap back into the fast phase
+}
+
+static void test_resume_retry_wired(void)
+{
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    TEST_ASSERT_TRUE(e.find("bleResumeRetryDue(s_bleRetries, (uint32_t)(millis() - s_bleRetryMs))") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("s_bleRetries = bleResumeRetryCount(s_bleRetries);") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("s_bleRetries < 5") == std::string::npos);
+    TEST_ASSERT_TRUE(e.find("_fst.state != FWS_BUSY && !serialLoraTxBusy() && !is_receiving && !receiveFlag && !loraPacketMidAir()") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -530,5 +559,7 @@ int main(int, char **)
     RUN_TEST(test_nocopy_and_overflow_counters);
     RUN_TEST(test_hello_timeout);
     RUN_TEST(test_hello_timeout_wired);
+    RUN_TEST(test_resume_retry_never_gives_up);
+    RUN_TEST(test_resume_retry_wired);
     return UNITY_END();
 }

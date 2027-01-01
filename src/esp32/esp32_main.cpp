@@ -184,6 +184,7 @@ Arduino_GFX *gfx = new Arduino_ST7796(
 #include "phone_link.h"
 #include "applink.h"
 #include "ble_phone_drain.h"   // BLE-N1/N2: BlePhoneSend, g_blePhoneStats
+#include "ble_resume_retry.h"  // BLE-RESUME-01
 #include "ble_session.h"       // BLC-01: per-session reset, disconnect classes, counters
 #include <aprs_functions.h>
 #include <batt_functions.h>
@@ -5579,19 +5580,20 @@ void esp32loop()
         {
             s_bleAdvChk = millis();
 
-            // AU-10: a resume that failed after an update job is retried here (30 s apart, 5 times;
+            // AU-10: a resume that failed after an update job is retried here (ble_resume_retry.h: 30 s apart, later 10 min;
             // blocks the loop for the NimBLE bring-up, about a second). Not while the job runs:
             // it retries itself three times.
             static uint32_t s_bleRetryMs = 0;
-            if(s_bleDown && s_bleResumeFailed && !s_bleGuard && s_bleRetries < 5 &&
-               (uint32_t)(millis() - s_bleRetryMs) >= 30000UL)
+            if(s_bleDown && s_bleResumeFailed && !s_bleGuard &&
+               bleResumeRetryDue(s_bleRetries, (uint32_t)(millis() - s_bleRetryMs)))
             {
                 FwNetStatus _fst;
                 fwNetGetStatus(_fst);
-                if(_fst.state != FWS_BUSY)
+                // a try blocks for about a second: not into a transmission or a packet on the air, the next pass asks again
+                if(_fst.state != FWS_BUSY && !serialLoraTxBusy() && !is_receiving && !receiveFlag && !loraPacketMidAir())
                 {
                     s_bleRetryMs = millis();
-                    s_bleRetries++;
+                    s_bleRetries = bleResumeRetryCount(s_bleRetries);
                     esp32BleResume();
                 }
             }
