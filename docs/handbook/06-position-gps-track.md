@@ -78,6 +78,8 @@ In track mode the node transmits according to movement and turns, on the LoRa-AP
 - While the node transmits on the APRS frequency, it does not hear MeshCom. Use the mode only on the move.
 - When you end the mode with the button, the GPS goes off only if the button had switched it on for track mode ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**The vehicle icon does not turn on the map?** This is not a fault: MeshCom sends neither direction nor speed. If you need both on the map, use a dedicated LoRa APRS tracker for the vehicle.
+
 `--gps autosymbol` selects the APRS symbol according to speed, `--gps fixsymbol` keeps the configured one.
 
 ## Why am I not on the map?

@@ -11,6 +11,16 @@ More detail on [chapter 4, Operation](../USER_MANUAL.md#4-operation) and on the 
 - A relay with a very noisy receiver waits longer before it relays. This way better placed nodes get their turn first (`--relaynoise`, on by default, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - A relay stays silent if all its neighbours already have the message. This decision is built in and fixed ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Why the path shows only one way
+
+**MeshCom has no fixed route. The path shown belongs to one copy of the message, and the next message can take another way.**
+
+- Every station that hears a message and is allowed to relay it can send it on. The same message travels several ways at once.
+- A node that already has the message drops all further copies. Only the path of the first copy is shown; others may have taken a shorter or better way.
+- It changes each time: it depends on who hears the sender at that moment and who finds the channel free first.
+
+So the path does not tell you which link is the best one, nor that a station in it is needed. To test one direct link, use [Ping](03-messages-and-store-node.md#ping).
+
 ## Beacons and their timing
 
 | Beacon | Content | Interval |
@@ -81,7 +91,7 @@ The antenna belongs vertical, high up and outdoors if possible, for the right ba
 
 ## Band filter
 
-A band filter is worthwhile only with a strong transmitter nearby, such as a mobile phone base station or a broadcast transmitter. First [measure the noise floor](#spectrum).
+A band filter is worthwhile only with a strong transmitter nearby, such as a mobile phone base station or a broadcast transmitter. First [measure the noise floor](#spectrum). The transmitter can also be on a quite different frequency: one user's receive amplifier was overloaded by a DAB station near 217 MHz, and a stub filter for it lowered the noise floor by 22 dB.
 
 - Your own transmit signal also passes through the filter. Check the permitted power in the data sheet: many small SAW filters take at most 20 dBm, while most boards transmit with 22 dBm by default. Set the power a few dB below the limit of the filter, for example `--txpower 17` for a 20 dBm filter.
 - Behind a power amplifier a small SAW filter is unsuitable. This also applies to boards with a built-in amplifier such as the T-Beam 1W: there the output power counts, not the value of `--txpower`.

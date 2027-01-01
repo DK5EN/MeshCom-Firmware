@@ -88,6 +88,8 @@ Akku am Akkuanschluss und USB-Kabel zugleich sind in Ordnung, so lädt der Akku.
 
 Die Tasten wirken in allen Reitern außer beim Schreiben einer Nachricht und im Setup-Reiter. Der T-Deck Pro nutzt ALT+K für die Tastensperre und ALT+L für das Licht.
 
+- **Bildschirm:** Er wird nach 30 Sekunden von selbst dunkel, außer bei eingeschaltetem Dauerlicht. Das Auge-Symbol oben am Bildschirm schaltet das Dauerlicht, das Tastatur-Symbol daneben die Tastaturbeleuchtung.
+- **Nachrichten:** Jeder Chat-Reiter behält bis zu 50, bis zum nächsten Neustart.
 - **Antworten:** Der Pfeil ↵ neben einer Nachricht setzt den Absender als Ziel ein ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). Das gilt auch für Direktnachrichten; ebenso reicht ein Tipp auf den Absender in der Kopfzeile der Nachricht.
 - **SD-Karte:** vor dem Einschalten einstecken; sie wird nur beim Start erkannt, die Startmeldungen zeigen `SDCard: OK` oder `ERROR`. Die Taste „to SD“ im Setup-Reiter sichert die Positionsliste auf die Karte, nicht die Nachrichten.
 - **Eigene Töne:** MP3-Dateien auf die SD-Karte legen und im Setup-Reiter bei „Starttone“ und „Msg.Tone“ den Pfad eintragen (führendes `/` und `.mp3` ergänzt der Knoten). Fehlt die Datei oder die Karte, ertönt ein Morsezeichen.

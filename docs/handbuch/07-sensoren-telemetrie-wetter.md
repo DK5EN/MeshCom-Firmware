@@ -79,9 +79,19 @@ DHT und DS18B20 gibt es nicht auf T-Beam 1W, T3 S3, T-Connect Pro, T-Deck Pro, T
 
 `--weather` unterscheidet in der Zeile `ONEWIRE` die Zustände `found`, `read error`, `probing` und `not found` ([#1316](https://github.com/icssw-org/MeshCom-Firmware/pull/1316)). Der DHT22 wurde laut [#1277](https://github.com/icssw-org/MeshCom-Firmware/pull/1277) nicht auf Hardware geprüft.
 
+**Heltec V3: Sensor nach dem Update verschwunden?** Die Versionen v4.41a bis v4.42a.01.01 lehnen GPIO 19 ab und setzen eine gespeicherte 19 auf 0 zurück. Neuere Versionen nehmen ihn wieder an, der Pin muss aber einmal neu eingegeben werden. Bis dahin:
+
+1. Knoten ausschalten und die Datenleitung an GPIO 4, 5 oder 6 legen.
+2. `--onewire gpio 4` eingeben, dann `--onewire on`.
+3. Nach etwa einer Minute mit `--weather` prüfen: Ein DS18B20 zeigt seinen Wert in der Zeile `TOUT`, ein DHT in `TEMP` und `HUM`. `DS18 (found)` allein beweist nicht, dass ein Sensor angeschlossen ist.
+
+Einen DS18B20 mit 3,3 V versorgen und einen Widerstand von 4,7 kOhm zwischen Datenleitung und 3,3 V setzen.
+
 ### INA226
 
 - Auf Heltec V3, Wireless Stick und Wireless Tracker seit [#1272](https://github.com/icssw-org/MeshCom-Firmware/pull/1272) nutzbar.
+- **Adresse:** Versionen bis v4.42a.01.01 suchen nur auf 0x40. Liegt das Modul auf einer anderen Adresse, etwa 0x44, seine Adresspins A0 und A1 mit GND verbinden; viele Module haben dafür Lötbrücken. Neuere Versionen suchen von 0x40 bis 0x4F.
+- `--showI2C` kennt nur Adressen, keine Chips: Ein Modul auf 0x44 kann dort als `SHT21` stehen.
 - `--shunt` und `--imax` müssen zusammenpassen: Shunt mal Maximalstrom höchstens 81,9 mV. Ein zu großes `--imax` wird abgelehnt ([#1328](https://github.com/icssw-org/MeshCom-Firmware/pull/1328)).
 - Werte in der Position erst mit `--ina226 tx on` ([#1417](https://github.com/icssw-org/MeshCom-Firmware/pull/1417)).
 

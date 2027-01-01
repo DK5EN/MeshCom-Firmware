@@ -88,6 +88,8 @@ A battery on the battery connector and a USB cable at the same time are fine, th
 
 The keys work in every tab except when writing a message and in the Setup tab. The T-Deck Pro uses ALT+K for the keyboard lock and ALT+L for the light.
 
+- **Screen:** it goes dark by itself after 30 seconds, unless permanent light is on. The eye icon at the top of the screen switches permanent light on or off, the keyboard icon next to it the keyboard light.
+- **Messages:** each chat tab keeps up to 50, until the next restart.
 - **Replying:** The arrow ↵ next to a message sets the sender as the destination ([#1214](https://github.com/icssw-org/MeshCom-Firmware/pull/1214)). This also applies to direct messages; a tap on the sender in the header line of the message does the same.
 - **SD card:** insert it before switching on; it is detected only at start, the start messages show `SDCard: OK` or `ERROR`. The "to SD" button in the Setup tab saves the position list to the card, not the messages.
 - **Your own sounds:** put MP3 files on the SD card and enter the path under "Starttone" and "Msg.Tone" in the Setup tab (the node adds a leading `/` and `.mp3`). If the file or the card is missing, a Morse signal sounds.

@@ -78,6 +78,8 @@ Im Track-Modus sendet der Knoten je nach Bewegung und Kurven auf der LoRa-APRS-F
 - Während der Knoten auf der APRS-Frequenz sendet, hört er MeshCom nicht. Den Modus nur unterwegs verwenden.
 - Beim Beenden mit der Taste geht das GPS nur aus, wenn die Taste es für den Track-Modus eingeschaltet hat ([#1350](https://github.com/icssw-org/MeshCom-Firmware/pull/1350)).
 
+**Das Fahrzeugsymbol dreht sich auf der Karte nicht?** Das ist kein Fehler: MeshCom sendet weder Richtung noch Geschwindigkeit. Wer beides auf der Karte braucht, nimmt für das Fahrzeug einen eigenen LoRa-APRS-Tracker.
+
 `--gps autosymbol` wählt das APRS-Symbol nach der Geschwindigkeit, `--gps fixsymbol` behält das eingestellte.
 
 ## Warum bin ich nicht auf der Karte?

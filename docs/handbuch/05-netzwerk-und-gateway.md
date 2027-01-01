@@ -83,6 +83,14 @@ Nur die Anmeldung ist geschützt, der weitere Verkehr läuft im Klartext. Eine n
 --applink on
 ```
 
+**In der App** (ab 4.31, Firmware ab v4.41a; Knoten und Telefon im selben Netz):
+
+1. Über Bluetooth verbinden, in den Einstellungen des Knotens das WLAN eintragen und den Reiter „Connect“ öffnen.
+2. In der Karte „Use over LAN“ das Kennwort des Knotens eingeben. Hat er noch keines, setzt die App dieses.
+3. „Use over LAN“ antippen. Die App schaltet AppLink ein und wechselt auf WLAN.
+
+Danach oben im Reiter „LAN“ statt „Bluetooth“ wählen. Es kann immer nur eine App verbunden sein.
+
 Ohne `--passwd` bleibt AppLink gestoppt; `--applink` meldet dann `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). ESP32-Knoten erscheinen in der LAN-Suche der App von selbst. Bei Anmeldeproblemen zeigt `--applinkdebug on` den Grund auf der USB-Konsole. Auf dem RAK4631 schließen sich AppLink und externes UDP aus: vor dem Einschalten des einen das andere mit `--extudp off` oder `--applink off` abschalten.
 
 ## Externes UDP
@@ -105,7 +113,13 @@ Beispiele:
 - Nachrichten senden. Sie erscheinen seit [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244) auch im Web-Chat des Knotens.
 - Zustellstatus abfragen: [ack-status-extudp.html](../ack-status-extudp.html).
 
-Das Ziel darf auf ESP32 ein Name sein. Rundsendeadressen werden abgelehnt ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**Keine Daten mehr seit dem Update?** Seit v4.41a lehnt der Knoten Rundsendeadressen wie `255.255.255.255` oder `192.168.1.255` mit Absicht ab ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). Auch eine früher gespeicherte wirkt nicht mehr: die Adresse des Rechners eintragen.
+
+- Grund: Viele Knoten schickten so alles Gehörte an das ganze Netzwerk, und dadurch entstanden Schleifen.
+- Multicast-Adressen, `0.0.0.0` und die eigene Adresse des Knotens werden ebenfalls abgelehnt.
+- Dem Rechner im Router eine feste Adresse geben, damit das Ziel richtig bleibt.
+
+Das Ziel darf auf ESP32 ein Name sein.
 
 ## KISS
 

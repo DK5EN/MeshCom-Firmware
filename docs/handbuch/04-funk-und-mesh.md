@@ -11,6 +11,16 @@ Vertiefung zu [Kapitel 4, Bedienung](../BENUTZERHANDBUCH.md#4-bedienung) und zur
 - Ein Relais mit stark verrauschtem Empfänger wartet länger, bevor es weiterleitet. So kommen besser gelegene Knoten zuerst an die Reihe (`--relaynoise`, Standard an, [#1386](https://github.com/icssw-org/MeshCom-Firmware/pull/1386)).
 - Ein Relais schweigt, wenn alle seine Nachbarn die Nachricht schon haben. Diese Entscheidung ist fest eingebaut ([#1238](https://github.com/icssw-org/MeshCom-Firmware/pull/1238)).
 
+## Warum der Pfad nur einen Weg zeigt
+
+**MeshCom kennt keinen festen Weg. Der angezeigte Pfad gehört zu einer einzelnen Kopie der Nachricht, und die nächste Nachricht kann anders laufen.**
+
+- Jede Station, die eine Nachricht hört und weiterleiten darf, kann sie weitersenden. Dieselbe Nachricht ist auf mehreren Wegen zugleich unterwegs.
+- Ein Knoten, der die Nachricht schon hat, verwirft alle weiteren Kopien. Angezeigt wird nur der Pfad der ersten; andere können einen kürzeren oder besseren Weg genommen haben.
+- Der Weg ändert sich jedes Mal: Er hängt davon ab, wer den Absender gerade hört und wer zuerst einen freien Kanal findet.
+
+Der Pfad sagt also nicht, welche Verbindung die beste ist, und auch nicht, dass eine Station darin gebraucht wird. Eine einzelne direkte Verbindung prüft man mit [Ping](03-nachrichten-und-store-knoten.md#ping).
+
 ## Baken und ihr Takt
 
 | Bake | Inhalt | Takt |
@@ -81,7 +91,7 @@ Die Antenne gehört senkrecht, hoch und möglichst ins Freie, für das richtige 
 
 ## Bandfilter
 
-Ein Bandfilter lohnt sich nur bei einem starken Sender in der Nähe, etwa Mobilfunk oder Rundfunk. Zuerst den [Störpegel messen](#spektrum).
+Ein Bandfilter lohnt sich nur bei einem starken Sender in der Nähe, etwa Mobilfunk oder Rundfunk. Zuerst den [Störpegel messen](#spektrum). Der Sender kann auch auf einer ganz anderen Frequenz liegen: Bei einem Nutzer übersteuerte ein DAB-Sender bei 217 MHz den Empfangsverstärker, ein Stichleitungsfilter dafür senkte das Grundrauschen um 22 dB.
 
 - Auch das eigene Sendesignal läuft durch den Filter. Die zulässige Leistung im Datenblatt prüfen: Viele kleine SAW-Filter vertragen höchstens 20 dBm, die meisten Boards senden ab Werk mit 22 dBm. Die Leistung einige dB unter den Grenzwert des Filters stellen, bei 20 dBm zum Beispiel `--txpower 17`.
 - Hinter einem Leistungsverstärker ist ein kleines SAW-Filter ungeeignet. Das gilt auch für Boards mit eingebautem Verstärker wie den T-Beam 1W: Dort zählt die Ausgangsleistung, nicht der Wert von `--txpower`.

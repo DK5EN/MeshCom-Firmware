@@ -54,7 +54,7 @@ On the **E290**, the marking on the flat cable decides: `15-22243` needs `vision
 
 ### Which file fits my board?
 
-Go by what is printed on the board or on the radio chip; the file name names the board. On the T-Beam the radio chip decides (SX1276/SX1278, SX1262 or SX1268).
+Go by what is printed on the board or on the radio chip; the file name names the board. On the T-Beam the radio chip decides (SX1276/SX1278, SX1262 or SX1268). "T-Beam V1.2" and "AXP2101" do not tell you which one it is: read the label on the metal cover of the radio module.
 
 | Board | File |
 | --- | --- |
@@ -227,7 +227,7 @@ After the callsign or country has been set, the node restarts after about 15 sec
 
 The hardware fixes the band: an 868 MHz module hardly transmits on 433 MHz and vice versa. 433 and 868 MHz networks do not hear each other by radio; they reach each other only through gateways. If the country falls back to `EU8` after a restart, the firmware is older than 4.40a.11.14.
 
-All nodes of a network must use the same parameters. The coding rate is 4/6 everywhere.
+All nodes of a network must use the same parameters. The coding rate is 4/6 everywhere. `PL` and `EU8` nodes therefore hear each other; the 434.855 MHz that the app shows for `PL` is only for LoRa APRS in [track mode](#position-and-track-mode).
 
 | Code | Frequency (MHz) | Bandwidth (kHz) | SF |
 | --- | --- | --- | --- |
@@ -266,6 +266,10 @@ In the app and the web interface, the destination goes into the field for the di
 | Direct message | `::{OE0XXX-1}Hello` |
 
 The text field of the web interface takes 149 bytes, slightly less for direct and group messages. An accented letter counts 2 bytes, an emoji usually 4.
+
+- **The SSID counts:** a direct message goes to exactly one node. A message to `OE0XXX-10` does not arrive at `OE0XXX-13`.
+- **Replying in the app:** press and hold the message. "Direct Message" answers the sender directly; "Reply To" in a group answers the whole group.
+- **Emojis:** use the emoji keyboard of the phone. Many node displays cannot show them, for example on the T-Deck; the message still arrives unchanged.
 
 ### Delivery status in the web interface
 
@@ -317,17 +321,27 @@ Without an entry, the node shows all groups. Messages to everyone and direct mes
 | 262 | Germany |
 | 26200 to 26299 | regional groups in Germany |
 
+**Group 9** stays on the radio: only stations reached directly or through other nodes get the message, by default over up to 4 hops. A gateway is not needed. The cloud with check mark in the app, or ☑ in the web interface, only means here that a gateway heard the message by radio.
+
+**"(via BOT)"** at the end of a message, seen in the Italian groups starting with 222 or 292: it was written in Telegram and passed on by a program. Replies by radio also appear there (as of 1 Jan 2027).
+
 The full list is on the [ICSSW group page](https://icssw.org/en/grc-gruppen-call).
 
 ### How long are messages kept?
 
-Only briefly: the node holds a small list in memory, in which positions and acknowledgements also push out older messages. A restart clears it. The web interface keeps up to 200 messages while the page stays open in the browser. A [store node](#store-node) keeps direct messages for others, it is not an archive.
+**Only briefly, and this cannot be extended: the memory of the board sets the limit. A node is meant to be used with an app, and the app keeps the messages.**
+
+The node holds a small list in memory, in which positions and acknowledgements also push out older messages. A restart clears it. The web interface reads the same list, so older messages and their delivery symbols disappear there. It keeps up to 200 messages while the page stays open in the browser. A [store node](#store-node) keeps direct messages for others, it is not an archive.
+
+### Which way did my message travel?
+
+That cannot be seen. A message travels several ways at once, and the path shown is only one of them, see [Why the path shows only one way](handbook/04-radio-and-mesh.md#why-the-path-shows-only-one-way).
 
 ### Messages from and to APRS
 
 The server does this, not the firmware (as of 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **MeshCom to APRS:** a direct message to the APRS callsign, with the text starting with `APRS:`, for example `APRS:Hello`.
+- **MeshCom to APRS:** a direct message to the APRS callsign, with the text starting with `APRS:`, for example `APRS:Hello`. A reply also works without `APRS:` if the APRS station wrote to a station on the same server in the last 24 hours.
 - **APRS to MeshCom:** a message to the full callsign with SSID; the node must be shown as online in the server's dashboard. This does not work for groups.
 
 ### Button on the device
@@ -401,7 +415,11 @@ What others call an "iGate" is a gateway in MeshCom. Relaying over radio (repeat
 
 **PA with v4.41a.12.24:** this version knows only the HAMNET address for PA. On a normal home network also set `--setnet hamnet`, otherwise the node shows the server address 0.0.0.0. Enter `--setnet auto` before you change to another server.
 
-In the app, tap the green check mark after choosing the server, otherwise the app sends `OE` whatever the list shows (app 4.31, as of 12/2026).
+**The node goes back to `OE`?** If you tap the green check mark in the app without picking a different entry first, the app sends `OE`, whatever the list shows (app 4.31, as of 1 Jan 2027).
+
+- If your server is already shown, tapping it again has no effect. Pick a different entry first, then your server, then tap the green check mark. The Info page of the web interface shows the result.
+- Without the app: `--gateway srv SP` with the code of your server, or "Country server" on the Setup page.
+- Older firmware does not know every server: `IT` needs v4.35s, `HC`, `HB` and `SP` need v4.41a.
 
 **Is the server down?** `--info` shows in the `Server:` line whether it has answered in the last 65 seconds. If not, check your own Internet or HAMNET connection first, then the server's dashboard. Radio operation goes on; the node retries by itself and does not switch to another server, see [When does a gateway count as connected?](handbook/05-network-and-gateway.md#when-does-a-gateway-count-as-connected).
 
@@ -427,7 +445,7 @@ These are example values for a home network. In HAMNET, use the addresses assign
 | AppLink | TCP 8002 | first `--passwd <password>`, then `--applink on` | app over the LAN instead of Bluetooth |
 | External UDP | UDP 1799 | `--extudpip <IP>`, then `--extudp on` | messages and measured values as JSON |
 
-Not every board has all services. On the RAK4631, AppLink and external UDP exclude each other. Without `--passwd` the net console is open to anyone, and AppLink cannot be switched on.
+Not every board has all services. On the RAK4631, AppLink and external UDP exclude each other. External UDP accepts only the address of one computer, not `255.255.255.255`, see [External UDP](handbook/05-network-and-gateway.md#external-udp). Without `--passwd` the net console is open to anyone, and AppLink cannot be switched on.
 
 Once `--passwd` is set, a plain telnet program cannot log in to the net console; use `python3 tools/hmac_connect.py <IP address> --ask` from the firmware repository.
 
@@ -478,7 +496,7 @@ The SDA and SCL pins of every board, and which sensors its firmware lacks: [pin 
 2. Switch the sensor on with its command.
 3. `--wx` shows `found` or `error` after the sensor; for the INA226 only `on` or `off`, where `off` right after switching it on means not found.
 
-Addresses: BME280 at 0x76 (T-Echo: 0x77), BMP280 at 0x77, BME680 at 0x76 or 0x77, BMP390 at 0x77, AHT20 at 0x38, INA226 at 0x40. If a BME280 or BMP280 is at the other address, use the other command: `--bme on` searches at 0x76, `--bmp on` at 0x77; the node recognises the sensor type itself. A BME680 cannot be used together with a BME280 or BMP280.
+Addresses: BME280 at 0x76 (T-Echo: 0x77), BMP280 at 0x77, BME680 at 0x76 or 0x77, BMP390 at 0x77, AHT20 at 0x38, INA226 at 0x40 (other addresses: [INA226](handbook/07-sensors-telemetry-weather.md#ina226)). If a BME280 or BMP280 is at the other address, use the other command: `--bme on` searches at 0x76, `--bmp on` at 0x77; the node recognises the sensor type itself. A BME680 cannot be used together with a BME280 or BMP280.
 
 ### Weather station on APRS-IS (ESP32)
 
@@ -499,7 +517,7 @@ A store node keeps direct messages for stations that cannot be reached at the mo
 
 - `--lowpower on` lowers the CPU clock to 80 MHz (ESP32, not T-Deck and T-Deck Plus), on older boards after a restart. Heltec V3, Wireless Stick V3, Wireless Paper, E22 with ESP32-S3, LoRa32 V2.1 and T-Beam (SX1278, SX1262, SX1268) also sleep between packets while WiFi and GPS are off; LoRa32 and T-Beam only if Bluetooth is off too.
 - `--ble off` and `--wifi off` switch off radio parts. Bluetooth still runs for 5 minutes after every restart and so remains available as a way in. If no other way in would remain, the node refuses; `--ble off confirm` or `--wifi off confirm` switches off anyway.
-- `--display off` switches the display off. Incoming messages wake it, unless `--msgwake off` is set.
+- `--display off` switches the display off, `--display on` switches it on again. A button press or an incoming message wakes it for a short time, messages not with `--msgwake off`. On the Heltec Wireless Tracker this needs v4.40a or newer. Icons and keys of the T-Deck: [T-Deck and T-Deck Plus](handbook/08-devices-and-power-saving.md#t-deck-and-t-deck-plus).
 - `--maxv 4.12` sets the voltage that counts as 100 %.
 
 On the **T-Beam 1W**, the firmware limits the transmit power setting according to the supply: 19 dBm with a battery at 7.2 V or more, 18 dBm below that, 16 dBm without a battery. The amplifier comes after that, so the output power is correspondingly higher (measured at about 32 dBm with setting 19).

@@ -83,6 +83,14 @@ Only the login is protected, the rest of the traffic runs in plain text. A new l
 --applink on
 ```
 
+**In the app** (4.31 or newer, firmware v4.41a or newer; node and phone in the same network):
+
+1. Connect over Bluetooth, enter the WiFi in the node's settings and open the "Connect" tab.
+2. In the card "Use over LAN" enter the node password. If the node has none yet, the app sets this one.
+3. Tap "Use over LAN". The app switches AppLink on and changes over to WiFi.
+
+After that, choose "LAN" instead of "Bluetooth" at the top of the tab. Only one app can be connected at a time.
+
 Without `--passwd` AppLink stays stopped; `--applink` then reports `no password` ([#1404](https://github.com/icssw-org/MeshCom-Firmware/pull/1404)). ESP32 nodes appear in the app's LAN search by themselves. In case of login problems, `--applinkdebug on` shows the reason on the USB console. On the RAK4631, AppLink and external UDP exclude each other: before you switch one on, switch the other off with `--extudp off` or `--applink off`.
 
 ## External UDP
@@ -105,7 +113,13 @@ Examples:
 - Sending messages. Since [#1244](https://github.com/icssw-org/MeshCom-Firmware/pull/1244) they also appear in the web chat of the node.
 - Querying the delivery status: [ack-status-extudp.html](../ack-status-extudp.html).
 
-On ESP32 the destination may be a name. Broadcast addresses are rejected ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)).
+**No data since the update?** Since v4.41a the node refuses broadcast addresses such as `255.255.255.255` or `192.168.1.255` on purpose ([#1207](https://github.com/icssw-org/MeshCom-Firmware/pull/1207), [#1349](https://github.com/icssw-org/MeshCom-Firmware/pull/1349)). An address stored earlier no longer works either: enter the address of the computer.
+
+- Reason: many nodes sent everything they heard to the whole network this way, which caused loops.
+- Multicast addresses, `0.0.0.0` and the node's own address are refused too.
+- Give the computer a fixed address in the router, so that the destination stays right.
+
+On ESP32 the destination may be a name.
 
 ## KISS
 

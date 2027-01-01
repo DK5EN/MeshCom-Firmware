@@ -54,7 +54,7 @@ Beim **E290** entscheidet die Beschriftung am Flachbandkabel: `15-22243` braucht
 
 ### Welche Datei passt zu meinem Board?
 
-Maßgeblich ist der Aufdruck auf Board oder Funkchip; der Dateiname nennt das Board. Beim T-Beam entscheidet der Funkchip (SX1276/SX1278, SX1262 oder SX1268).
+Maßgeblich ist der Aufdruck auf Board oder Funkchip; der Dateiname nennt das Board. Beim T-Beam entscheidet der Funkchip (SX1276/SX1278, SX1262 oder SX1268). „T-Beam V1.2“ und „AXP2101“ sagen darüber nichts aus: Es zählt die Aufschrift auf der Metallhaube des Funkmoduls.
 
 | Board | Datei |
 | --- | --- |
@@ -229,7 +229,7 @@ Nach dem Setzen von Rufzeichen oder Land startet der Knoten nach etwa 15 Sekunde
 
 Die Hardware legt das Band fest: Ein 868-MHz-Modul sendet auf 433 MHz kaum und umgekehrt. 433- und 868-MHz-Netze hören einander nicht über Funk, sie erreichen sich nur über Gateways. Springt das Land nach einem Neustart auf `EU8` zurück, ist die Firmware älter als 4.40a.11.14.
 
-Alle Knoten eines Netzes müssen dieselben Parameter verwenden. Die Coderate ist überall 4/6.
+Alle Knoten eines Netzes müssen dieselben Parameter verwenden. Die Coderate ist überall 4/6. Knoten mit `PL` und `EU8` hören einander daher; die 434,855 MHz, die die App bei `PL` zeigt, gelten nur für LoRa-APRS im [Track-Modus](#position-und-track-modus).
 
 | Code | Frequenz (MHz) | Bandbreite (kHz) | SF |
 | --- | --- | --- | --- |
@@ -270,6 +270,10 @@ In App und Weboberfläche kommt das Ziel in das Feld für die Direktnachricht (D
 | Direktnachricht | `::{OE0XXX-1}Hallo` |
 
 Das Textfeld der Weboberfläche nimmt 149 Byte auf, bei Direkt- und Gruppennachrichten etwas weniger. Ein Umlaut zählt 2 Byte, ein Emoji meist 4.
+
+- **Die SSID zählt:** Eine Direktnachricht geht an genau einen Knoten. Eine Nachricht an `OE0XXX-10` kommt bei `OE0XXX-13` nicht an.
+- **Antworten in der App:** Nachricht gedrückt halten. „Direct Message“ antwortet dem Absender direkt, „Reply To“ in einer Gruppe antwortet der ganzen Gruppe.
+- **Emojis:** die Emoji-Tastatur des Telefons verwenden. Viele Knoten können sie nicht anzeigen, etwa der T-Deck; die Nachricht kommt trotzdem unverändert an.
 
 ### Zustellstatus in der Weboberfläche
 
@@ -321,17 +325,27 @@ Ohne Eintrag zeigt der Knoten alle Gruppen. Nachrichten an alle und Direktnachri
 | 262 | Deutschland |
 | 26200 bis 26299 | Regionalgruppen in Deutschland |
 
+**Gruppe 9** bleibt auf dem Funk: Nur Stationen, die direkt oder über andere Knoten erreichbar sind, bekommen die Nachricht, standardmäßig über bis zu 4 Hops. Ein Gateway ist nicht nötig. Die Wolke mit Haken in der App oder ☑ in der Weboberfläche heißt hier nur, dass ein Gateway die Nachricht über Funk gehört hat.
+
+**„(via BOT)“** am Ende einer Nachricht, zu sehen in den italienischen Gruppen, die mit 222 oder 292 beginnen: Sie wurde in Telegram geschrieben und von einem Programm weitergegeben. Antworten über Funk erscheinen auch dort (Stand 01.01.2027).
+
 Die vollständige Liste steht auf der [Gruppenseite des ICSSW](https://icssw.org/en/grc-gruppen-call).
 
 ### Wie lange bleiben Nachrichten erhalten?
 
-Nur kurz: Der Knoten hält eine kleine Liste im Arbeitsspeicher, in der auch Positionen und Bestätigungen ältere Nachrichten verdrängen. Ein Neustart leert sie. Die Weboberfläche behält bis zu 200 Nachrichten, solange die Seite im Browser offen ist. Ein [Store-Knoten](#store-knoten) bewahrt Direktnachrichten für andere auf, er ist kein Archiv.
+**Nur kurz, und verlängern lässt es sich nicht: Der Speicher des Boards setzt die Grenze. Ein Knoten ist für den Betrieb mit einer App gedacht, und die App behält die Nachrichten.**
+
+Der Knoten hält eine kleine Liste im Arbeitsspeicher, in der auch Positionen und Bestätigungen ältere Nachrichten verdrängen. Ein Neustart leert sie. Die Weboberfläche liest dieselbe Liste, deshalb verschwinden dort ältere Nachrichten samt ihren Zustellzeichen. Sie behält bis zu 200 Nachrichten, solange die Seite im Browser offen ist. Ein [Store-Knoten](#store-knoten) bewahrt Direktnachrichten für andere auf, er ist kein Archiv.
+
+### Welchen Weg hat meine Nachricht genommen?
+
+Das lässt sich nicht sehen. Eine Nachricht ist auf mehreren Wegen zugleich unterwegs, und der angezeigte Pfad ist nur einer davon, siehe [Warum der Pfad nur einen Weg zeigt](handbuch/04-funk-und-mesh.md#warum-der-pfad-nur-einen-weg-zeigt).
 
 ### Nachrichten von und zu APRS
 
 Das übernimmt der Server, nicht die Firmware (Stand 12/2026, [ICSSW: Unified Messaging](https://icssw.org/en/unified-messaging/)):
 
-- **MeshCom an APRS:** Direktnachricht an das APRS-Rufzeichen, der Text beginnt mit `APRS:`, etwa `APRS:Hallo`.
+- **MeshCom an APRS:** Direktnachricht an das APRS-Rufzeichen, der Text beginnt mit `APRS:`, etwa `APRS:Hallo`. Eine Antwort geht auch ohne `APRS:`, wenn die APRS-Station in den letzten 24 Stunden an eine Station am selben Server geschrieben hat.
 - **APRS an MeshCom:** Nachricht an das volle Rufzeichen mit SSID; der Knoten muss im Dashboard des Servers als online erscheinen. An Gruppen geht das nicht.
 
 ### Taste am Gerät
@@ -407,7 +421,11 @@ Was anderswo „iGate“ heißt, heißt in MeshCom Gateway. Das Weiterleiten üb
 
 **PA mit v4.41a.12.24:** Diese Version kennt für PA nur die HAMNET-Adresse. Im normalen Heimnetz zusätzlich `--setnet hamnet` setzen, sonst zeigt der Knoten die Serveradresse 0.0.0.0. Vor dem Wechsel auf einen anderen Server `--setnet auto` eingeben.
 
-In der App nach der Wahl des Servers den grünen Haken antippen, sonst sendet die App `OE`, egal was die Liste zeigt (App 4.31, Stand 12/2026).
+**Der Knoten springt auf `OE` zurück?** Wer in der App den grünen Haken antippt, ohne vorher einen anderen Eintrag zu wählen, sendet `OE`, egal was die Liste zeigt (App 4.31, Stand 01.01.2027).
+
+- Steht der eigene Server schon dort, bleibt erneutes Antippen ohne Wirkung. Zuerst einen anderen Eintrag wählen, dann den eigenen Server, dann den grünen Haken antippen. Das Ergebnis zeigt die Info-Seite der Weboberfläche.
+- Ohne App: `--gateway srv SP` mit dem Code des eigenen Servers, oder „Country server“ auf der Setup-Seite.
+- Ältere Firmware kennt nicht jeden Server: `IT` braucht v4.35s, `HC`, `HB` und `SP` brauchen v4.41a.
 
 **Ist der Server ausgefallen?** `--info` zeigt in der Zeile `Server:`, ob er in den letzten 65 Sekunden geantwortet hat. Wenn nicht: erst die eigene Internet- oder HAMNET-Verbindung prüfen, dann das Dashboard des Servers. Der Funkbetrieb läuft weiter; der Knoten versucht es von selbst wieder und wechselt nicht auf einen anderen Server, siehe [Wann gilt ein Gateway als verbunden?](handbuch/05-netzwerk-und-gateway.md#wann-gilt-ein-gateway-als-verbunden)
 
@@ -433,7 +451,7 @@ Das sind Beispielwerte für ein Heimnetz. Im HAMNET gelten die Adressen des zust
 | AppLink | TCP 8002 | zuerst `--passwd <Passwort>`, dann `--applink on` | App über das LAN statt Bluetooth |
 | Externes UDP | UDP 1799 | `--extudpip <IP>`, dann `--extudp on` | Nachrichten und Messwerte als JSON |
 
-Nicht jedes Board enthält alle Dienste. Auf dem RAK4631 schließen sich AppLink und externes UDP aus. Ohne `--passwd` ist die Netzkonsole ohne Anmeldung offen, und AppLink lässt sich nicht einschalten.
+Nicht jedes Board enthält alle Dienste. Auf dem RAK4631 schließen sich AppLink und externes UDP aus. Externes UDP nimmt nur die Adresse eines einzelnen Rechners an, nicht `255.255.255.255`, siehe [Externes UDP](handbuch/05-netzwerk-und-gateway.md#externes-udp). Ohne `--passwd` ist die Netzkonsole ohne Anmeldung offen, und AppLink lässt sich nicht einschalten.
 
 Mit gesetztem `--passwd` klappt die Anmeldung an der Netzkonsole nicht mit einem einfachen Telnet-Programm, sondern mit `python3 tools/hmac_connect.py <IP-Adresse> --ask` aus dem Firmware-Repository.
 
@@ -486,7 +504,7 @@ Die Pins SDA und SCL jedes Boards und die Sensoren, die seiner Firmware fehlen: 
 2. Den Sensor mit seinem Befehl einschalten.
 3. `--wx` zeigt hinter dem Sensor `found` oder `error`; beim INA226 nur `on` oder `off`, `off` gleich nach dem Einschalten heißt nicht gefunden.
 
-Adressen: BME280 auf 0x76 (T-Echo: 0x77), BMP280 auf 0x77, BME680 auf 0x76 oder 0x77, BMP390 auf 0x77, AHT20 auf 0x38, INA226 auf 0x40. Liegt ein BME280 oder BMP280 auf der anderen Adresse, den jeweils anderen Befehl nehmen: `--bme on` sucht auf 0x76, `--bmp on` auf 0x77; den Sensortyp erkennt der Knoten selbst. Ein BME680 geht nicht zusammen mit BME280 oder BMP280.
+Adressen: BME280 auf 0x76 (T-Echo: 0x77), BMP280 auf 0x77, BME680 auf 0x76 oder 0x77, BMP390 auf 0x77, AHT20 auf 0x38, INA226 auf 0x40 (andere Adressen: [INA226](handbuch/07-sensoren-telemetrie-wetter.md#ina226)). Liegt ein BME280 oder BMP280 auf der anderen Adresse, den jeweils anderen Befehl nehmen: `--bme on` sucht auf 0x76, `--bmp on` auf 0x77; den Sensortyp erkennt der Knoten selbst. Ein BME680 geht nicht zusammen mit BME280 oder BMP280.
 
 ### Wetterstation auf APRS-IS (ESP32)
 
@@ -507,7 +525,7 @@ Ein Store-Knoten bewahrt Direktnachrichten für Stationen auf, die gerade nicht 
 
 - `--lowpower on` senkt den CPU-Takt auf 80 MHz (ESP32, nicht T-Deck und T-Deck Plus), auf älteren Boards nach einem Neustart. Heltec V3, Wireless Stick V3, Wireless Paper, E22 mit ESP32-S3, LoRa32 V2.1 und T-Beam (SX1278, SX1262, SX1268) schlafen zusätzlich zwischen den Paketen, wenn WLAN und GPS aus sind; LoRa32 und T-Beam nur, wenn auch Bluetooth aus ist.
 - `--ble off` und `--wifi off` schalten Funkteile ab. Bluetooth läuft nach jedem Neustart noch 5 Minuten und bleibt so als Zugang erhalten. Bliebe danach kein anderer Zugang übrig, lehnt der Knoten ab; `--ble off confirm` oder `--wifi off confirm` schaltet trotzdem ab.
-- `--display off` schaltet das Display ab. Eingehende Nachrichten wecken es, außer bei `--msgwake off`.
+- `--display off` schaltet das Display ab, `--display on` wieder ein. Ein Tastendruck oder eine eingehende Nachricht weckt es kurz, Nachrichten nicht bei `--msgwake off`. Auf dem Heltec Wireless Tracker geht das ab v4.40a. Symbole und Tasten des T-Deck: [T-Deck und T-Deck Plus](handbuch/08-geraete-und-stromsparen.md#t-deck-und-t-deck-plus).
 - `--maxv 4.12` setzt die Spannung, die als 100 % gilt.
 
 Beim **T-Beam 1W** begrenzt die Firmware die Einstellung der Sendeleistung nach Versorgung: 19 dBm mit Akku ab 7,2 V, 18 dBm darunter, 16 dBm ohne Akku. Der Verstärker folgt erst danach; die Ausgangsleistung ist entsprechend höher (gemessen rund 32 dBm bei Einstellung 19).
