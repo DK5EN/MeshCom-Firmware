@@ -829,14 +829,16 @@ function awxNone(){var m=awxQ('awx_missing');awxQ('awxline').textContent='Previe
 function awxNorm(l){return String(l||'').split(',').map(function(x){return x.trim();}).join(',');}
 function awxShow(j,sent){var l=awxQ('awxline'),m=awxQ('awx_missing'),la=j.last,f=typeof j.fields=='string'?j.fields:'';if(!awxK&&f){if(!awxDirty)awxSet(f);awxK=1;awxR();}
 if(j.line){l.textContent=String(j.line);awxQ('awxtext').textContent=String(j.text||'');}else{l.textContent=String(j.text||'No report possible.');awxQ('awxtext').textContent='';}
-awxQ('awxlast').textContent=la&&la.t?'Last attempt: '+la.t+' '+(la.result||''):'Last attempt: none';
+awxQ('awxlast').textContent=la&&(la.t||la.result)?('Last attempt: '+(la.t||'')+' '+(la.result||'')).replace('  ',' '):'Last attempt: none';
 // reports off: a missing setting is no warning (turning the switch on refuses with the reason)
 if(m){var ms=j.on&&j.missing;m.textContent=ms?'Not sent: '+j.missing:'';m.hidden=!ms;}
 if(sent!==undefined)awxSay(awxNorm(f)==sent?'Saved.':'Sent; the node has not confirmed the new list yet.');}
 function awxPrev(sent){if(!awxQ('awxcard'))return;fetch('/aprswxpreview').then(function(r){return r.json();}).then(function(j){if(!j||typeof j!='object')throw 0;if(awxQ('awxcard'))awxShow(j,sent);}).catch(function(){if(!awxQ('awxcard'))return;awxNone();if(sent!==undefined)awxSay('Sent; preview not available.');});}
 function awxPrevSoon(){setTimeout(function(){awxPrev();},1500);}
 // "Send weather report now": the node answers {"sendaprswx":"ok"} or, refusing, 422 {"sendaprswx":"failed","why":"..."}; the reason lands in #awx_sendst.
-function awxSendNow(){var s=awxQ('awx_sendst');if(s)s.textContent='';fetch('/callfunction/?sendaprswx=').then(function(r){return r.json();}).then(function(j){if(s)s.textContent=j&&j.sendaprswx=='failed'?(j.why?'Not sent: '+j.why:'The weather report could not be started.'):'';},function(){if(s)s.textContent='No answer from the node.';}).then(awxPrevSoon);}
+// "ok" only means the cycle was asked for: the result (sent, skipped, failed) is the "Last attempt" line, final after 15 s at most.
+function awxSendSay(t,bad){var s=awxQ('awx_sendst');if(s){s.textContent=t;s.style.color=bad?'var(--mcred)':'inherit';}}
+function awxSendNow(){awxSendSay('');fetch('/callfunction/?sendaprswx=').then(function(r){return r.json();}).then(function(j){var f=j&&j.sendaprswx=='failed';awxSendSay(f?(j.why?'Not sent: '+j.why:'The weather report could not be started.'):'Requested. The result appears under "Last attempt".',f);if(!f)setTimeout(function(){awxPrev();},16000);},function(){awxSendSay('No answer from the node.',1);}).then(awxPrevSoon);}
 function awxInit(){var c=awxQ('awxcard'),ch=document.querySelectorAll('#awxpool .telchip'),i,t,ro;if(!c||c.dataset.ai)return;c.dataset.ai=1;awxDirty=false;awxSet(c.dataset.fields);awxK=awxList().length?1:0;
 for(i=0;i<ch.length;i++)(function(e){var k=e.dataset.kw;e.textContent=AWX_LBL[k]+(e.dataset.off?' (sensor off)':'');e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',AWX_LBL[k]+(e.dataset.off?', sensor off':'')+', press Enter to place');
 e.draggable=true;e.addEventListener('dragstart',function(ev){awxD=k;if(ev.dataTransfer)ev.dataTransfer.setData('text/plain',k);});
@@ -848,7 +850,7 @@ ro.addEventListener('drop',function(ev){var r=ev.target.closest&&ev.target.close
 ro.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button'),r=b&&b.closest('.telrow');if(r){awxRm(r.dataset.r);awxFocus();}});
 awxQ('awxsave').addEventListener('click',awxSave);
 t=c.closest&&c.closest('.collapsablecard');t=t&&t.querySelector('.cardtoggle');if(t)t.addEventListener('click',function(){awxPrev();});
-var sw=awxQ('aprswx');if(sw)sw.addEventListener('change',awxPrevSoon);
+var sw=awxQ('aprswx');if(sw)sw.addEventListener('change',function(){awxSendSay('');awxPrevSoon();});
 awxR();if(c.closest&&c.closest('.cardopen'))awxPrev();}
 // APRSWX-JS-END
 // POS-CFG-01 w5: air time of the "Position frame" card (Semtech SX127x datasheet 4.1.1.7, explicit header, CRC on).

@@ -251,6 +251,8 @@ def test_aprs_is_weather_setparams_go_through_the_console_and_the_passcode_is_wr
     ret = setp[setp.index('paramName.equals("aprsispass")) {'):][:700]
     assert '"set" : "not set"' in ret and "returnValue = meshcom_settings.node_aprsispass;" not in ret
     assert '"sendaprswx"' in NODEFN.read_text(encoding="utf-8") and '"--sendaprswx"' in NODEFN.read_text(encoding="utf-8")
+    # APRSWX-NOW-01: with the reports off the button must get a reason, not "ok"
+    assert "aprsWxSendRefuseWhy(bAPRSWX, aprsWxRefuseNow())" in NODEFN.read_text(encoding="utf-8")
 
 
 def test_info_page_shows_the_aprs_is_weather_state_without_the_passcode() -> None:

@@ -33,14 +33,14 @@ if (MUT === 'gustfree') js = mutate(js, "if(r=='gust'&&!awxS.wind){awxSay('gust 
 if (MUT === 'nofit') js = mutate(js, 'if(awxRow(d)!=r){', 'if(0){');
 if (MUT === 'nokey') js = mutate(js, "if(ev.key=='Enter'||ev.key==' ')", "if(ev.key=='Enter')");
 if (MUT === 'nodata') js = mutate(js, 'awxSet(c.dataset.fields);', "awxSet('hum');");
-if (MUT === 'nomiss') js = mutate(js, "m.textContent=j.missing?'Not sent: '+j.missing:'';", "m.textContent='';");
+if (MUT === 'nomiss') js = mutate(js, "m.textContent=ms?'Not sent: '+j.missing:'';", "m.textContent='';");
 if (MUT === 'noenc') js = mutate(js, "setvalue('aprswxfields',v,false)", "setvalue('aprswxfields',v+'&x=1',false)");
 if (MUT === 'nodirty') js = mutate(js, "awxS[r]='';awxDirty=true;", "awxS[r]='';");
 if (MUT === 'nostatus') js = mutate(js, "'Saved.'", "''");
 if (MUT === 'nofocus') js = mutate(js, 'awxRm(r.dataset.r);awxFocus();', 'awxRm(r.dataset.r);');
 if (MUT === 'nogrey') js = mutate(js, 'if(!v&&!awxHave(r))', 'if(!r[2])');
 if (MUT === 'nowhy') js = mutate(js, "'Not sent: '+j.why", "''+j.why");
-if (MUT === 'noswitch') js = mutate(js, "if(sw)sw.addEventListener('change',awxPrevSoon);", '');
+if (MUT === 'noswitch') js = mutate(js, "if(sw)sw.addEventListener('change',function(){awxSendSay('');awxPrevSoon();});", '');
 if (MUT === 'nodis') js = mutate(js, "awxQ('awxsave').disabled=!awxK;", '');
 if (MUT === 'nooff') js = mutate(js, "e.textContent=AWX_LBL[k]+(e.dataset.off?' (sensor off)':'');", 'e.textContent=AWX_LBL[k];');
 
@@ -264,14 +264,25 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
   check('send now refused: the preview is refreshed', P.prevs() === p6 + 1, String(P.prevs()));
   P = await page(OK);
   P.sendst().textContent = 'old'; P.d.getElementById('aprswx_send').click(); await wait(20);
-  check('send now accepted: no reason shown', P.sendst().textContent === '', P.sendst().textContent);
+  check('send now accepted: the press is confirmed, not in red', P.sendst().textContent === 'Requested. The result appears under "Last attempt".' && P.sendst().style.color === 'inherit', P.sendst().textContent + '|' + P.sendst().style.color);
+  // an upload takes up to 15 s: the "Last attempt" line is read again after it
+  P = await page(OK);
+  const t6 = []; const st6 = P.w.setTimeout; P.w.setTimeout = (f, ms) => { t6.push([f, ms]); return 0; };
+  P.d.getElementById('aprswx_send').click(); await wait(20);
+  P.w.setTimeout = st6;
+  check('send now accepted: preview refreshed soon and after the upload', J(t6.map((x) => x[1]).sort((a, b) => a - b)) === '[1500,16000]', J(t6.map((x) => x[1])));
+  const q6 = P.prevs(); t6.forEach((x) => x[0]()); await wait(20);
+  check('both timers fetch the preview', P.prevs() === q6 + 2, String(P.prevs()));
+  P = await page({ ...OK, last: { t: '', result: 'skipped: no position' } });
+  check('last attempt without a clock: the result is shown', P.last() === 'Last attempt: skipped: no position', P.last());
   P = await page(OK, true, null, { call: { sendaprswx: 'failed' } });
   P.d.getElementById('aprswx_send').click(); await wait(20);
   check('send now refused without a reason: a plain line', /could not be started|refused/i.test(P.sendst().textContent), P.sendst().textContent);
 
   // SHOULD 7: switching aprswx refreshes the preview
   P = await page(OK);
-  const p7 = P.prevs(); const sw = P.d.getElementById('aprswx'); sw.checked = true; P.ev(sw, 'change');
+  const p7 = P.prevs(); const sw = P.d.getElementById('aprswx'); sw.checked = true; P.sendst().textContent = 'Not sent: Weather reports are off: switch them on first.'; P.ev(sw, 'change');
+  check('switching aprswx clears an old refusal', P.sendst().textContent === '', P.sendst().textContent);
   check('the switch still sends its setvalue', P.w.reqs.includes('/setparam/?aprswx=on'), J(P.w.reqs));
   await wait(1600);
   check('switching aprswx refreshes the preview (awx_missing)', P.prevs() === p7 + 1, String(P.prevs()));

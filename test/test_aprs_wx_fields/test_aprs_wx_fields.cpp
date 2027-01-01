@@ -176,6 +176,15 @@ static void test_refuse_order_is_table_order()
     TEST_ASSERT_NULL(aprsWxRefuseWhy(in));
 }
 
+// APRSWX-NOW-01: "Send weather report now" did nothing and said nothing while the reports were off
+void test_send_now_is_refused_while_reports_are_off(void)
+{
+    TEST_ASSERT_EQUAL_STRING("Weather reports are off: switch them on first.", aprsWxSendRefuseWhy(false, NULL));
+    TEST_ASSERT_EQUAL_STRING(APRSWX_REFUSE_OFF, aprsWxSendRefuseWhy(false, APRSWX_REFUSE_PASS));
+    TEST_ASSERT_EQUAL_STRING(APRSWX_REFUSE_PASS, aprsWxSendRefuseWhy(true, APRSWX_REFUSE_PASS));
+    TEST_ASSERT_NULL(aprsWxSendRefuseWhy(true, NULL));
+}
+
 static void test_refuse_any_one_value_is_enough()
 {
     AprsWxRefuseIn in = allOk();
@@ -226,6 +235,7 @@ int main(int, char **)
     RUN_TEST(test_to_string_small_buffer_never_overruns);
     RUN_TEST(test_refuse_each_row_exact_text);
     RUN_TEST(test_refuse_order_is_table_order);
+    RUN_TEST(test_send_now_is_refused_while_reports_are_off);
     RUN_TEST(test_refuse_any_one_value_is_enough);
     RUN_TEST(test_setting_key_and_default);
     RUN_TEST(test_effective_list_string_for_the_web);

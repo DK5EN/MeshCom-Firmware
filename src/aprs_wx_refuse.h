@@ -15,6 +15,7 @@ struct AprsWxRefuseIn
     uint8_t fields_mask;  // APRSWX_F_* of the selection
 };
 
+#define APRSWX_REFUSE_OFF    "Weather reports are off: switch them on first."
 #define APRSWX_REFUSE_WXCALL "Set a WX call first (CALL-SSID, not the node call)."
 #define APRSWX_REFUSE_PASS   "Set the APRS-IS passcode first."
 #define APRSWX_REFUSE_WIFI   "Set a Wi-Fi network first (Settings, IP network; AP mode off)."
@@ -31,4 +32,10 @@ static inline const char *aprsWxRefuseWhy(const AprsWxRefuseIn &in)
     if(!(in.fields_mask & APRSWX_F_VALUE_ANY))
         return APRSWX_WHY_NONE;
     return NULL;
+}
+
+// "Send weather report now": the switch comes first (turning it on then names a missing setting), then the check above.
+static inline const char *aprsWxSendRefuseWhy(bool on, const char *missing)
+{
+    return on ? missing : APRSWX_REFUSE_OFF;
 }
