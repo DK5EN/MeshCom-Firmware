@@ -195,7 +195,7 @@ static int web_read_body_live(long content_length)
     return webReadBody_live(web_cfg_buf, CONFIG_JSON_MAX + 1, content_length, WEB_TIMEOUT_TIME, 4000);
 }
 
-// ==== webMsgstoreCall (web_nodefunctioncalls.cpp) lines 32-65 (working tree) ====
+// ==== webMsgstoreCall (web_nodefunctioncalls.cpp) lines 33-66 (working tree) ====
 // Stage 3 store node operator actions (docs/dm-stage3-wave-plan-20260914.md), moved here from call_function_live() (FORMAL-02 9f):
 // the same WF_RETURNCODE_OKAY/FAIL convention, so the mailbox page's callfunction() calls need no special handling.
 // true = handled (returnCode set). Static: test/test_web_diff/live/extract_live.py cuts this function out by name.
