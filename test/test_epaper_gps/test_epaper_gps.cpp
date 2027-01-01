@@ -169,7 +169,7 @@ static void test_values_after_a_valid_fix_and_reset_after_an_invalid_one(void)
     gps.location.la = 48.25; gps.location.lo = 16.5; gps.altitude.v = 201.7;
     gps.date.y = 2026; gps.date.m = 12; gps.date.d = 24;
     gps.time.h = 13; gps.time.m = 14; gps.time.s = 15;
-    gps.satellites.v = 9; gps.hdop.v = 120; gps.speed.v = 4.5;
+    gps.satellites.v = 9; gps.hdop.v = 160; gps.speed.v = 4.5;
     iGPSDEBUG = 1;
     runTaskRound("$x\n");
     iGPSDEBUG = 0;
@@ -194,7 +194,7 @@ static void test_values_after_a_valid_fix_and_reset_after_an_invalid_one(void)
     TEST_ASSERT_EQUAL_UINT8(14, minute);
     TEST_ASSERT_EQUAL_UINT8(15, second);
     TEST_ASSERT_EQUAL_UINT32(9, vsat);
-    TEST_ASSERT_EQUAL_INT(120, hdop);
+    TEST_ASSERT_EQUAL_INT(2, hdop);
     TEST_ASSERT_TRUE(speed == 4.5);
     TEST_ASSERT_EQUAL_UINT8(1, fix);
 

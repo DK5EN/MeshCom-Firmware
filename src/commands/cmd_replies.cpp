@@ -949,7 +949,7 @@ void sendGpsJson()
     pdoc["ALT"] = nodeAltNow();   // -1 = not set (ALT_UNSET)
     pdoc["SAT"] = (int)posinfo_satcount;
     pdoc["SFIX"] = posinfo_fix;
-    pdoc["HDOP"] = (int)fposinfo_hdop;
+    pdoc["HDOP"] = (int)(fposinfo_hdop + 0.5f);
     pdoc["RATE"] = (int)posinfo_interval;
     pdoc["NEXT"] = posinfoNextSeconds(millis(), (uint32_t)posinfo_timer, (uint32_t)posinfo_interval);
     pdoc["DIST"] = posinfo_distance;

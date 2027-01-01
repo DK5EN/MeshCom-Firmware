@@ -186,7 +186,7 @@ void gps_values_update(void)
     if(gps.satellites.isValid())
     {
         gps_vsat = gps.satellites.value();
-        gps_hdop = gps.hdop.value();
+        gps_hdop = (int)((gps.hdop.value() + 50) / 100);   // value() is HDOP * 100; shown rounded
     }
     else
     {

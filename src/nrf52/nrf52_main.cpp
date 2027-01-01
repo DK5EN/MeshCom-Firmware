@@ -3327,12 +3327,12 @@ unsigned int getGPS(void)
     if(iGPSDEBUG > 1)
     {
         char sNmea[72];
-        snprintf(sNmea, sizeof(sNmea), "%i SAT:%d Fix:%d UPD:%d VAL:%d HDOP:%i", newData, (int)tinyGPSPlus.satellites.value(), (int)tinyGPSPlus.sentencesWithFix(), tinyGPSPlus.location.isUpdated(), tinyGPSPlus.location.isValid(), (int)tinyGPSPlus.hdop.value());
+        snprintf(sNmea, sizeof(sNmea), "%i SAT:%d Fix:%d UPD:%d VAL:%d HDOP:%.1f", newData, (int)tinyGPSPlus.satellites.value(), (int)tinyGPSPlus.sentencesWithFix(), tinyGPSPlus.location.isUpdated(), tinyGPSPlus.location.isValid(), tinyGPSPlus.hdop.hdop());
         mlog('D', "gps.debug text=\"%s\"", sNmea);
     }
 
     posinfo_satcount = tinyGPSPlus.satellites.value();
-    fposinfo_hdop = tinyGPSPlus.hdop.value();
+    fposinfo_hdop = tinyGPSPlus.hdop.hdop();
 
     bool has_gnss_location=false;
 

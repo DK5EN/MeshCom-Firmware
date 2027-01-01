@@ -71,7 +71,7 @@ void uiTrackText(char *out, size_t outlen, bool nextOwnLine)
         snprintf(out, outlen, "%s %s %i\n%s\nDATE :%s\nTIME :%s\nLAT  :%08.4lf %c\nLON  :%08.4lf %c\nALT  :%i m\nAGE  :%u\nSAT  :%u",
             bGPSON ? "GPS  :on" : "GPS  :off",
             posinfo_fix ? "fix" : "nofix",
-            (int)fposinfo_hdop,
+            (int)(fposinfo_hdop + 0.5f),
             bDisplayTrack ? "TRACK:on" : "TRACK:off",
             cDatum,
             cZeit,
@@ -109,7 +109,7 @@ void uiTrackText(char *out, size_t outlen, bool nextOwnLine)
 
     snprintf(out, outlen, "%s fix %i\nDATE :%s\nTIME :%s\nLAT  :%08.4lf %c\nLON  :%08.4lf %c\n%s\n%s\n%s",
         bDisplayTrack ? "TRACK:on" : "GPS  :on",
-        (int)fposinfo_hdop,
+        (int)(fposinfo_hdop + 0.5f),
         cDatum,
         cZeit,
         meshcom_settings.node_lat,
