@@ -23,6 +23,10 @@
 
 #include <ArduinoJson.h>
 
+// The frames below carry dates of 2026. mhJsonBuild() refuses a clock year before the build year, so the build date is
+// pinned: with the real one every case failed as soon as the suite was compiled in 2027.
+#undef __DATE__
+#define __DATE__ "Sep 25 2026"
 #include "../../src/nbr_matrix.cpp"
 #include "../../src/mh_phone.cpp"
 
