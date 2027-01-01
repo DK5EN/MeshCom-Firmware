@@ -2,7 +2,10 @@
 #include <unity.h>
 #include "wx_btn_page.h"
 #include "../support/repo_file.h"
+#include <set>
+#include <sstream>
 #include <string>
+#include <vector>
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -242,6 +245,61 @@ void test_stock_e290_boot_gate_is_open()
     TEST_ASSERT_TRUE_MESSAGE(init.find("wxBtnGateNow(true)") == std::string::npos, "boot gate must not force the analog check on");
 }
 
+// F6: PressLong() asked for a board macro no variant defines (BOARD_HELTEC_V2) and had no Stick V3 branch.
+// PressLong() builds on no native env, so compare its --deepsleep branches with the setup page hint.
+static void boardMacros(const std::string &line, std::set<std::string> &out)
+{
+    for (size_t at = line.find("defined("); at != std::string::npos; at = line.find("defined(", at + 1))
+        out.insert(line.substr(at + 8, line.find(')', at) - at - 8));
+}
+
+static std::set<std::string> pressLongSleepBoards()
+{
+    const std::string ob = repo_slurp("src/onebutton_functions.cpp");
+    const size_t a = ob.find("void PressLong()\n{");
+    TEST_ASSERT_TRUE(a != std::string::npos);
+    std::istringstream body(ob.substr(a, ob.find("\n}\n", a) - a));
+    std::vector<std::set<std::string>> open;   // one entry per open #if: the macros of its current branch
+    std::set<std::string> boards;
+    for (std::string line; std::getline(body, line);)
+    {
+        const std::string t = line.substr(std::min(line.find_first_not_of(" \t"), line.size()));
+        if (t.rfind("#if", 0) == 0) { open.push_back({}); boardMacros(t, open.back()); }
+        else if (t.rfind("#el", 0) == 0) { open.back().clear(); boardMacros(t, open.back()); }
+        else if (t.rfind("#endif", 0) == 0) open.pop_back();
+        else if (t.rfind("//", 0) != 0 && has(t, "\"--deepsleep\""))
+        {
+            TEST_ASSERT_FALSE(open.empty());
+            boards.insert(open.back().begin(), open.back().end());
+        }
+    }
+    return boards;
+}
+
+void test_long_press_sleep_boards_match_hint()
+{
+    const std::string web = repo_slurp("src/web_functions/web_page_setup.cpp");
+    const size_t h = web.find("const char *btnLong = \"deep sleep");
+    TEST_ASSERT_TRUE(h != std::string::npos);
+    const size_t i = web.rfind("#if ", h);
+    std::set<std::string> hint;
+    boardMacros(web.substr(i, web.find('\n', i) - i), hint);
+
+    std::set<std::string> code = pressLongSleepBoards();
+    // the golden file lists the effective build macros of every variant env ("<env> NAME=value")
+    const std::string variants = repo_slurp("test/golden/native/variant-macros-effective.txt");
+    for (const auto *set : {&code, &hint})
+        for (const std::string &m : *set)
+            TEST_ASSERT_TRUE_MESSAGE(has(variants, (" " + m + "=").c_str()) || has(variants, (" " + m + "\n").c_str()),
+                                     (m + " is defined by no variant").c_str());
+    for (const std::string &m : code)
+        TEST_ASSERT_TRUE_MESSAGE(hint.count(m), (m + " sleeps on long press, setup hint says otherwise").c_str());
+    for (const std::string &m : hint)
+        TEST_ASSERT_TRUE_MESSAGE(code.count(m), (m + " hint says deep sleep, PressLong() does not").c_str());
+    TEST_ASSERT_TRUE_MESSAGE(code.count("BOARD_HELTEC"), "Heltec V2 must deep sleep on long press");
+    TEST_ASSERT_TRUE_MESSAGE(code.count("BOARD_STICK_V3"), "Wireless Stick V3 must deep sleep on long press");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -265,5 +323,6 @@ int main(int, char **)
     RUN_TEST(test_analog_pin_in_use);
     RUN_TEST(test_glue_wiring_pinned);
     RUN_TEST(test_stock_e290_boot_gate_is_open);
+    RUN_TEST(test_long_press_sleep_boards_match_hint);
     return UNITY_END();
 }

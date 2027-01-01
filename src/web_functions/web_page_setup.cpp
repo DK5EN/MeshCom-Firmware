@@ -986,7 +986,7 @@ void sub_page_setup()
     _create_setup_switch_element("button", "Userbutton", "use the board's button (PRG/USER) or a button on the Userbutton GPIO", bButtonCheck);
     // WEB-UI-02: say what the button does. Mirrors src/onebutton_functions.cpp
     // (singleClick, doubleClick, tripleClick, PressLong); the long press depends on the board.
-    #if defined(WP_DISP) || defined(BOARD_TRACKER) || defined(BOARD_HELTEC_V2) || defined(BOARD_HELTEC_V3) || defined(BOARD_HELTEC_V4) || defined(BOARD_HELTEC_T114) || defined(BOARD_TLORA_OLV216)
+    #if defined(WP_DISP) || defined(BOARD_TRACKER) || defined(BOARD_HELTEC) || defined(BOARD_STICK_V3) || defined(BOARD_HELTEC_V3) || defined(BOARD_HELTEC_V4) || defined(BOARD_HELTEC_T114) || defined(BOARD_TLORA_OLV216)
     const char *btnLong = "deep sleep (press again to wake)";
     #elif defined(BOARD_T_ECHO)
     const char *btnLong = "power off";

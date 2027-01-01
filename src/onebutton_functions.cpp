@@ -479,11 +479,14 @@ void PressLong()
       #if defined(BOARD_TRACKER)
         mlog('I', "sys.sleep why=button board=tracker");
         commandAction((char*)"--deepsleep", isPhoneReady, false);
-      #elif defined(BOARD_HELTEC_V2)
+      #elif defined(BOARD_HELTEC)   // Heltec V2: its variant defines no _V2 suffix
         mlog('I', "sys.sleep why=button board=heltec_v2");
         commandAction((char*)"--deepsleep", isPhoneReady, false);
       #elif defined(BOARD_HELTEC_V3)
         mlog('I', "sys.sleep why=button board=heltec_v3");
+        commandAction((char*)"--deepsleep", isPhoneReady, false);
+      #elif defined(BOARD_STICK_V3)
+        mlog('I', "sys.sleep why=button board=heltec_stick_v3");
         commandAction((char*)"--deepsleep", isPhoneReady, false);
       #elif defined(BOARD_HELTEC_V4)
         mlog('I', "sys.sleep why=button board=heltec_v4");

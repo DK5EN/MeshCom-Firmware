@@ -766,3 +766,4 @@ src/udp_frame.cpp	wording	gw.pkt why=hn_down msg=%08X src=%s	new line, no old li
 src/udp_frame.cpp	wording	gw.pkt dir=down why=mailbox msg=%08X	new line, no old line said this (server mailbox)
 src/esp32/radio_osc.cpp	word	radio.osc what=select mode=%s mv=%d by=%s why=%s rc=%d	radioOscWhyWord(): literals of words.tsv, env:native_radio_osc tests them
 src/esp32/radio_osc.cpp	word	radio.osc_fail what=select mode=%s mv=%d by=%s why=%s rc=%d	radioOscWhyWord(): literals of words.tsv, env:native_radio_osc tests them
+src/onebutton_functions.cpp	wording	sys.sleep why=button board=heltec_stick_v3	F6: new line, this board had no sleep on a long press
