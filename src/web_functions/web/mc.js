@@ -805,7 +805,12 @@ var AWX_ROWS=[['wdir','Wind direction',0,'sent with wind (value from outside)'],
 var AWX_LBL={'wind':'wind','gust':'gust','t:main':'temp main','t:second':'temp second','rain':'rain','hum':'hum','b:qnh':'press QNH','b:station':'press station'};
 function awxQ(i){return document.getElementById(i);}
 function awxRow(k){for(var i=0;i<AWX_ROWS.length;i++){if(AWX_ROWS[i][2]&&AWX_ROWS[i][2].indexOf(k)>=0)return AWX_ROWS[i][0];}return '';}
-function awxSay(t,e){var s=awxQ('awxstat');if(!s)return;s.textContent=t;s.classList.toggle('telerr',!!e);}
+// The page redraws itself every 30 s: a message is kept here and awxInit() puts it back while it is younger than 60 s.
+// An error of the field editor is not kept (unsaved changes hold the redraw anyway).
+var awxMsg={};
+function awxKeep(i,t,e){awxMsg[i]=[t,e,Date.now()];}
+function awxBack(i,f){var m=awxMsg[i];if(m&&m[0]&&Date.now()-m[2]<60000){f(m[0],m[1]);awxMsg[i]=m;}}
+function awxSay(t,e){awxKeep('awxstat',e?'':t);var s=awxQ('awxstat');if(!s)return;s.textContent=t;s.classList.toggle('telerr',!!e);}
 function awxList(){var r=[],i,v;['wind','gust','temp','rain','hum','press'].forEach(function(k){v=awxS[k];if(v)r.push(v);});return r;}
 function awxSet(l){var i,k,r;awxS={wind:'',gust:'',temp:'',rain:'',hum:'',press:''};l=String(l||'').split(',');for(i=0;i<l.length;i++){k=l[i].trim();r=awxRow(k);if(r&&!(r=='gust'&&!awxS.wind))awxS[r]=k;}if(!awxS.wind)awxS.gust='';}
 function awxHave(r){var i;if(!r[2])return 0;for(i=0;i<r[2].length;i++)if(document.querySelector('#awxpool .telchip[data-kw="'+r[2][i]+'"]'))return 1;return 0;}
@@ -837,7 +842,7 @@ function awxPrev(sent){if(!awxQ('awxcard'))return;fetch('/aprswxpreview').then(f
 function awxPrevSoon(){setTimeout(function(){awxPrev();},1500);}
 // "Send weather report now": the node answers {"sendaprswx":"ok"} or, refusing, 422 {"sendaprswx":"failed","why":"..."}; the reason lands in #awx_sendst.
 // "ok" only means the cycle was asked for: the result (sent, skipped, failed) is the "Last attempt" line, final after 15 s at most.
-function awxSendSay(t,bad){var s=awxQ('awx_sendst');if(s){s.textContent=t;s.style.color=bad?'var(--mcred)':'inherit';}}
+function awxSendSay(t,bad){awxKeep('awx_sendst',t,bad);var s=awxQ('awx_sendst');if(s){s.textContent=t;s.style.color=bad?'var(--mcred)':'inherit';}}
 function awxSendNow(){awxSendSay('');fetch('/callfunction/?sendaprswx=').then(function(r){return r.json();}).then(function(j){var f=j&&j.sendaprswx=='failed';awxSendSay(f?(j.why?'Not sent: '+j.why:'The weather report could not be started.'):'Requested. The result appears under "Last attempt".',f);if(!f)setTimeout(function(){awxPrev();},16000);},function(){awxSendSay('No answer from the node.',1);}).then(awxPrevSoon);}
 function awxInit(){var c=awxQ('awxcard'),ch=document.querySelectorAll('#awxpool .telchip'),i,t,ro;if(!c||c.dataset.ai)return;c.dataset.ai=1;awxDirty=false;awxSet(c.dataset.fields);awxK=awxList().length?1:0;
 for(i=0;i<ch.length;i++)(function(e){var k=e.dataset.kw;e.textContent=AWX_LBL[k]+(e.dataset.off?' (sensor off)':'');e.tabIndex=0;e.setAttribute('role','button');e.setAttribute('aria-label',AWX_LBL[k]+(e.dataset.off?', sensor off':'')+', press Enter to place');
@@ -851,7 +856,7 @@ ro.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.clos
 awxQ('awxsave').addEventListener('click',awxSave);
 t=c.closest&&c.closest('.collapsablecard');t=t&&t.querySelector('.cardtoggle');if(t)t.addEventListener('click',function(){awxPrev();});
 var sw=awxQ('aprswx');if(sw)sw.addEventListener('change',function(){awxSendSay('');awxPrevSoon();});
-awxR();if(c.closest&&c.closest('.cardopen'))awxPrev();}
+awxR();awxBack('awxstat',awxSay);awxBack('awx_sendst',awxSendSay);if(c.closest&&c.closest('.cardopen'))awxPrev();}
 // APRSWX-JS-END
 // POS-CFG-01 w5: air time of the "Position frame" card (Semtech SX127x datasheet 4.1.1.7, explicit header, CRC on).
 // Server markup: #pfcard[data-sf|bw (Hz)|cr (4/x: 5..8)|pre|ovh (header + trailer bytes)|plen (payload bytes)|int (s)], #pfair.

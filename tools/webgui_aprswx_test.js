@@ -1,7 +1,7 @@
 // APRSWX-WEB: configurator and preview of the card "Weather to APRS-IS over Wi-Fi" (block APRSWX-JS of src/web_functions/web/mc.js),
 // offline jsdom test with a fake fetch on /aprswxpreview and /setparam. The fixture builds the markup contract web_page_setup.cpp renders.
 // Run:   NODE_PATH=$HOME/.cache/meshcom-jsdom/node_modules node tools/webgui_aprswx_test.js
-// Mutation check (must FAIL): APRSWX_MUTATE=norm|nochk|noorder|noreplace|gustfree|nofit|nokey|nodata|nomiss|noenc|nooff|nodirty|nostatus|nofocus|nogrey|nowhy|noswitch|nodis node tools/webgui_aprswx_test.js
+// Mutation check (must FAIL): APRSWX_MUTATE=norm|nochk|noorder|noreplace|gustfree|nofit|nokey|nodata|nomiss|noenc|nooff|nodirty|nostatus|nofocus|nogrey|nowhy|noswitch|nodis|nokeep|noage|renew node tools/webgui_aprswx_test.js
 const fs = require('fs');
 const path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -42,6 +42,9 @@ if (MUT === 'nogrey') js = mutate(js, 'if(!v&&!awxHave(r))', 'if(!r[2])');
 if (MUT === 'nowhy') js = mutate(js, "'Not sent: '+j.why", "''+j.why");
 if (MUT === 'noswitch') js = mutate(js, "if(sw)sw.addEventListener('change',function(){awxSendSay('');awxPrevSoon();});", '');
 if (MUT === 'nodis') js = mutate(js, "awxQ('awxsave').disabled=!awxK;", '');
+if (MUT === 'nokeep') js = mutate(js, "awxBack('awxstat',awxSay);awxBack('awx_sendst',awxSendSay);", '');
+if (MUT === 'noage') js = mutate(js, '&&Date.now()-m[2]<60000', '');
+if (MUT === 'renew') js = mutate(js, 'f(m[0],m[1]);awxMsg[i]=m;', 'f(m[0],m[1]);');
 if (MUT === 'nooff') js = mutate(js, "e.textContent=AWX_LBL[k]+(e.dataset.off?' (sensor off)':'');", 'e.textContent=AWX_LBL[k];');
 
 const CHIPS = [['wind', 'wind'], ['gust', 'gust'], ['t:main', 'temp main'], ['t:second', 'temp second', 1], ['rain', 'rain', 1], ['hum', 'hum'], ['b:qnh', 'press QNH'], ['b:station', 'press station']];
@@ -286,6 +289,27 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
   check('the switch still sends its setvalue', P.w.reqs.includes('/setparam/?aprswx=on'), J(P.w.reqs));
   await wait(1600);
   check('switching aprswx refreshes the preview (awx_missing)', P.prevs() === p7 + 1, String(P.prevs()));
+
+  // APRSWX-MSG-01: the redraw every 30 s builds the card anew; a message stays, but not for ever
+  const redraw = async (p) => { p.d.body.innerHTML = markup(true, { fields: OK.fields }); p.w.awxInit(); await wait(20); };
+  const clock = (p) => { const t = p.w.Date.now(); const c = { add: 0 }; p.w.Date.now = () => t + c.add; return c; };
+  P = await page(OK, true, null, { call: { sendaprswx: 'failed', why: 'X.' } });
+  let ck = clock(P);
+  P.d.getElementById('aprswx_send').click(); await wait(20);
+  ck.add = 30000; await redraw(P);
+  check('redraw: the refusal stays, in red', P.sendst().textContent === 'Not sent: X.' && P.sendst().style.color === 'var(--mcred)', P.sendst().textContent + '|' + P.sendst().style.color);
+  ck.add = 61000; await redraw(P);
+  check('redraw after 60 s: the old message is gone', P.sendst().textContent === '', P.sendst().textContent);
+  P = await page(OK);
+  P.d.getElementById('aprswx_send').click(); await wait(20); await redraw(P);
+  check('redraw: the confirmation stays, not in red', /^Requested\./.test(P.sendst().textContent) && P.sendst().style.color === 'inherit', P.sendst().textContent + '|' + P.sendst().style.color);
+  P.ev(P.d.getElementById('aprswx'), 'change'); await redraw(P);
+  check('redraw: a message cleared by the switch does not come back', P.sendst().textContent === '', P.sendst().textContent);
+  P = await page(OK);
+  P.save(); await wait(700);
+  check('save: "Saved." is shown', P.stat() === 'Saved.', P.stat());
+  await redraw(P);
+  check('redraw: "Saved." stays', P.stat() === 'Saved.', P.stat());
 
   // closed card: no fetch until opened
   P = await page(OK, false);
