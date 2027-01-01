@@ -31,6 +31,18 @@ How-the-Mesh-Works Power-and-Hardware Saving-Power Solar-Nodes Sensors-and-Alarm
 Display-and-T-Deck Command-Overview""".split()
 LANGS = {"de": "Deutsch", "it": "Italiano", "fr": "Français", "pl": "Polski", "es": "Español", "pt": "Português",
          "el": "Ελληνικά", "ja": "日本語"}
+# shown under the language row of a translated page; {en} is the English page
+NOTES = {
+    "de": "Mit KI aus dem Englischen übersetzt, noch nicht gegengelesen. Im Zweifel gilt die [englische Seite]({en}).",
+    "it": "Tradotto con l'IA dall'inglese, non ancora controllato da un madrelingua. In caso di dubbio vale la [pagina inglese]({en}).",
+    "fr": "Traduit de l'anglais par IA, pas encore relu par une personne de langue maternelle. En cas de doute, la [page anglaise]({en}) fait foi.",
+    "pl": "Przetłumaczone z angielskiego przez AI, jeszcze niesprawdzone przez rodzimego użytkownika języka. W razie wątpliwości obowiązuje [strona angielska]({en}).",
+    "es": "Traducido del inglés con IA, todavía sin revisar por un hablante nativo. En caso de duda vale la [página en inglés]({en}).",
+    "pt": "Traduzido do inglês com IA, ainda não revisto por um falante nativo. Em caso de dúvida, vale a [página em inglês]({en}).",
+    "el": "Μετάφραση από τα αγγλικά με τεχνητή νοημοσύνη, δεν έχει ελεγχθεί ακόμη από φυσικό ομιλητή. Σε περίπτωση αμφιβολίας ισχύει η [αγγλική σελίδα]({en}).",
+    "ja": "英語からAIで翻訳したもので、日本語を母語とする人の確認はまだ受けていません。疑問があるときは[英語のページ]({en})を正としてください。"
+    "周波数、出力、規則はヨーロッパを基準にしています。日本で送信する前に、ご自分の免許の内容とバンドプランを必ず確認してください。",
+}
 ROW = re.compile(r"<!-- languages -->.*?<!-- /languages -->\n*", re.S)
 SOURCE = re.compile(r"\n*<!-- source ([0-9a-f]+) -->\n*")
 LINK = re.compile(r"(\]\()([A-Za-z][\w-]*)?(#[^)\s]+)?(\))")
@@ -100,7 +112,8 @@ def check(w: Wiki, lang: str, pages: list[str]) -> int:
 def language_row(w: Wiki, lang: str, page: str) -> str:
     cells = ["**English**" if not lang else f"[English]({page})"]
     cells += [f"**{n}**" if x == lang else f"[{n}]({page}-{x})" for x, n in LANGS.items() if (x, page) in w.tr]
-    return f"<!-- languages -->\n\n{' · '.join(cells)}\n\n<!-- /languages -->\n\n"
+    note = f"> {NOTES[lang].format(en=page)}\n\n" if lang else ""
+    return f"<!-- languages -->\n\n{' · '.join(cells)}\n\n{note}<!-- /languages -->\n\n"
 
 
 def link(w: Wiki) -> None:

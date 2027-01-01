@@ -20,7 +20,12 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
   the page shows 4 decimals and the node may store more. Not seen on a device yet.
 - **Setup page, NTP:** without an own server the field names the server in use, for example `pool.ntp.org (default)`, as the Info page does. Before it
   showed the example `192.168.2.1`.
-- **Translations** of the user manual and the handbook in `docs/i18n/` (es, it, fr, pt, ja), made with AI. Check: `uv run tools/manual_i18n_check.py`.
+- **Translations**, made with AI and not checked by native speakers:
+  - User manual and handbook in `docs/i18n/` (it, fr, pl, es, pt, el, ja). Check: `uv run tools/manual_i18n_check.py`.
+  - The 19 user pages of the wiki in eight languages (the same and German), protocol pages in English only.
+    `uv run tools/wiki_i18n.py stale` lists pages whose English source changed; after an update run `check` and `link`.
+- **Updating over Ethernet only** is not possible on T-Connect Pro and T-ETH-Elite: download and update page need WiFi
+  (`startJob()` in `src/esp32/fw_update_net.cpp`, Safeboot). The wiki says so now.
 - **Display library of the T-Connect Pro stays at 1.6.0.** 1.6.1, 1.6.9 and 1.7.0 do not build with Arduino core 2.0.17 (tried 2027-01-01); 1.6.9 and
   1.7.0 need core 3. The author supports the Arduino IDE only.
 
