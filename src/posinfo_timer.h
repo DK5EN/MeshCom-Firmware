@@ -7,11 +7,50 @@
 // Pure, no Arduino dependency, uint32_t rollover-safe: tested by test/test_posinfo_timer.
 #include <stdint.h>
 
-// beacon is due: interval elapsed, first-fix window, or one-shot request
+// beacon is due: interval elapsed, first position, or one-shot request
 static inline bool posinfoDue(uint32_t now_ms, uint32_t timer_ms, uint32_t interval_s,
-                              bool first_window, bool shot)
+                              bool first, bool shot)
 {
-    return (uint32_t)(now_ms - timer_ms) >= (uint32_t)(interval_s * 1000u) || first_window || shot;
+    return (uint32_t)(now_ms - timer_ms) >= (uint32_t)(interval_s * 1000u) || first || shot;
+}
+
+// First position after boot: not before POSINFO_FIRST_MS uptime, no upper limit. It stays pending
+// until the caller saw it go out, so a node that gets its position late does not wait one interval.
+#define POSINFO_FIRST_MS  100000u
+#define POSINFO_STABLE_MS  60000u
+
+struct PosStable
+{
+    bool have;
+    double lat, lon;
+    char lat_c, lon_c;
+    uint32_t since_ms;
+};
+
+// Call on every pass. Both coordinates are required, and without a GPS fix they must have rested for
+// POSINFO_STABLE_MS: --setlat and --setlon store one after the other. The fix overrides the rest time,
+// a moving GPS node would never reach it.
+static inline bool posinfoFirstDue(PosStable &s, bool pending, uint32_t now_ms,
+                                   double lat, char lat_c, double lon, char lon_c, bool fix)
+{
+    if (!pending)
+        return false;
+
+    if (!s.have || lat != s.lat || lon != s.lon || lat_c != s.lat_c || lon_c != s.lon_c)
+    {
+        // found at the first pass = loaded from flash, unchanged since boot
+        s.since_ms = s.have ? now_ms : 0;
+        s.have = true;
+        s.lat = lat;
+        s.lon = lon;
+        s.lat_c = lat_c;
+        s.lon_c = lon_c;
+    }
+
+    if (now_ms <= POSINFO_FIRST_MS || lat == 0.0 || lon == 0.0)
+        return false;
+
+    return fix || (uint32_t)(now_ms - s.since_ms) >= POSINFO_STABLE_MS;
 }
 
 // minimum spacing min_ms since the stamp has elapsed

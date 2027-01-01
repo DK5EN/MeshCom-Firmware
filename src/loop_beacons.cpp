@@ -21,15 +21,20 @@
 
 extern bool bHeyFirst;   // esp32_main.cpp, nrf52_main.cpp
 
-static bool bPosFirst = true;
+static bool bPosFirst = true;     // first position still pending
+static PosStable s_posStable;
 static unsigned long resendPing = 0;
 
 // POSINFO-LAG-01: no position beacon on a neighbour count change. The beacon follows the configured
 // interval; neighbour count and signal go out in the HEY frames.
 void loopPositionBeacon(void)
 {
+    // without a callsign nothing goes on air: no retry every minute
+    const bool firstDue = posinfoFirstDue(s_posStable, bPosFirst && !isNodeUnconfigured(meshcom_settings.node_call), millis(), meshcom_settings.node_lat, meshcom_settings.node_lat_c,
+                                          meshcom_settings.node_lon, meshcom_settings.node_lon_c, posinfo_fix);
+
     // posinfo_interval in Seconds
-    if (posinfoDue(millis(), posinfo_timer, posinfo_interval, (millis() > 100000 && millis() < 130000 && bPosFirst), posinfo_shot))
+    if (posinfoDue(millis(), posinfo_timer, posinfo_interval, firstDue, posinfo_shot))
     {
         // automatic beacons: at least POSINFO_AUTO_MIN_MS after the last position TX of any kind (D6, aprs.fi)
         if(posinfoAutoSpacingOk(millis(), posinfo_timer_min, haveOwnPosTx(), lastOwnPosTxMs(), POSINFO_AUTO_MIN_MS))
@@ -38,8 +43,6 @@ void loopPositionBeacon(void)
             {
                 mlog('D', "pos.send initial=%i shot=%i", bPosFirst, posinfo_shot);
             }
-
-            bPosFirst = false;
 
             // posinfo_prev is SmartBeaconing's TRACK point; with TRACK off (or none yet) send the node position
             if(posinfo_shot && bDisplayTrack && (posinfo_prev_lat != 0.0 || posinfo_prev_lon != 0.0))
@@ -62,6 +65,11 @@ void loopPositionBeacon(void)
             {
                 { INSTR_SECTION("pos_tx"); sendPosition(posinfo_interval, meshcom_settings.node_lat, meshcom_settings.node_lat_c, meshcom_settings.node_lon, meshcom_settings.node_lon_c, nodeAltNow(), meshcom_settings.node_press, meshcom_settings.node_hum, meshcom_settings.node_temp, meshcom_settings.node_temp2, meshcom_settings.node_gas_res, meshcom_settings.node_co2, meshcom_settings.node_press_alt, meshcom_settings.node_press_asl); }
             }
+
+            // Nothing queued (no position, ring full): the first one stays pending, retried after the spacing. A beacon
+            // with only one coordinate set (between --setlat and --setlon) does not count as the first position.
+            if(posSendDone() && meshcom_settings.node_lat != 0.0 && meshcom_settings.node_lon != 0.0)
+                bPosFirst = false;
 
             posinfo_shot=false;
 
