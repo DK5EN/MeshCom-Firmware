@@ -33,16 +33,45 @@ const char *test_get_strText(void) { return strText; }
 int test_get_iTxtPos(void) { return iTxtPos; }
 #endif
 
+// Serial and net console share strText; one bit per input.
+enum : uint8_t { LINE_SRC_SERIAL = 1, LINE_SRC_NET = 2 };
+static uint8_t s_lineSrc = 0;      // inputs with characters in strText
+static uint8_t s_discardSrc = 0;   // inputs whose over-long line is dropped up to its line end
+
+static void clearLine(void)
+{
+    memset(strText, 0x00, sizeof(strText));
+    iTxtPos = 0;
+    s_lineSrc = 0;
+}
+
 // Check capacity before writing, not after: strText[599] must stay the
 // terminator once iTxtPos saturates there, or a 600-byte line with no
 // NUL/CR/LF overwrites it and strlen() runs into adjacent BSS.
-static void appendChar(char rd)
+static void appendChar(char rd, uint8_t src)
 {
-    if(iTxtPos < (int)sizeof(strText) - 1)
+    // Full without a line end: the line can never complete, so drop it for every input that built it.
+    // A character from the other input starts a new line instead.
+    if(!(s_discardSrc & src) && iTxtPos >= (int)sizeof(strText) - 1)
     {
-        strText[iTxtPos] = rd;
-        iTxtPos++;
+        s_discardSrc |= s_lineSrc;
+        clearLine();
     }
+
+    if(s_discardSrc & src)
+    {
+        if(rd == '\r' || rd == '\n')
+        {
+            s_discardSrc &= (uint8_t)~src;
+            // longest line: the buffer minus terminator and line end
+            printfdeb("\n...input dropped: line too long (max %d)\n", (int)sizeof(strText) - 2);
+        }
+        return;
+    }
+
+    strText[iTxtPos] = rd;
+    iTxtPos++;
+    s_lineSrc |= src;
 }
 
 void checkSerialCommand(void)
@@ -55,16 +84,22 @@ void checkSerialCommand(void)
     if(gate == SERIAL_TX_FLUSH && Serial)
     {
         int dropped = 0;
+        bool lineEnd = false;
         while(Serial.available() > 0 && dropped < 1024)
         {
-            (void)Serial.read();
+            const char rd = (char)Serial.read();
+            if(rd == '\r' || rd == '\n')
+                lineEnd = true;
             dropped++;
         }
         if(dropped > 0)
         {
             printfdeb("\n...command dropped while LoRa was transmitting (%d byte(s)), please send it again\n", dropped);
-            memset(strText, 0x00, sizeof(strText));
-            iTxtPos = 0;
+            clearLine();
+            // The flush ate the line end an over-long serial line was waiting for. Without one the line goes on:
+            // keep dropping, or its tail would run as a command.
+            if(lineEnd)
+                s_discardSrc &= (uint8_t)~LINE_SRC_SERIAL;
         }
     }
     const bool readSerial = (gate == SERIAL_TX_READ);
@@ -84,12 +119,14 @@ void checkSerialCommand(void)
             if(rd != 0x00)
             {
                 printdeb(rd);   // echo to USB + net console via MSerial
-                appendChar(rd);
+                appendChar(rd, LINE_SRC_SERIAL);
             }
         }
     }
     // Check net console input
     #if !SERIAL_CMD_NRF52 && !defined(DISABLE_NET_CONSOLE)
+    if(!isNetConsoleConnected())
+        s_discardSrc &= (uint8_t)~LINE_SRC_NET;   // the client left in the middle of a dropped line
     if(netConsoleAvailable())
     {
         char rd = (char)netConsoleRead();
@@ -103,7 +140,7 @@ void checkSerialCommand(void)
         else if(rd != '\r' && rd != 0x00)   // strip CR, keep LF; drop NUL (see above)
         {
             printdeb(rd);       // echo back via MSerial (server-side echo)
-            appendChar(rd);
+            appendChar(rd, LINE_SRC_NET);
         }
     }
     #endif
@@ -115,8 +152,8 @@ void checkSerialCommand(void)
     // processing forever (early return below never reaches the memset). Discard.
     if(iTxtLen != iTxtPos)
     {
-        memset(strText, 0x00, sizeof(strText));
-        iTxtPos = 0;
+        clearLine();
+        s_discardSrc = 0;
         return;
     }
 
@@ -132,8 +169,7 @@ void checkSerialCommand(void)
             if(!serialLineIsClean(strText, (size_t)iTxtLen))
             {
                 printfdeb("\n...input dropped: control or invalid bytes\n");
-                memset(strText, 0x00, sizeof(strText));
-                iTxtPos = 0;
+                clearLine();
                 return;
             }
 
@@ -187,8 +223,7 @@ void checkSerialCommand(void)
                 else
                     printfdeb("\n...wrong command %s\n", strText);
 
-            memset(strText, 0x00, sizeof(strText));
-            iTxtPos = 0;
+            clearLine();
         }
     }
     else
@@ -201,7 +236,6 @@ void checkSerialCommand(void)
             }
         }
 
-        memset(strText, 0x00, sizeof(strText));
-        iTxtPos = 0;
+        clearLine();
     }
 }

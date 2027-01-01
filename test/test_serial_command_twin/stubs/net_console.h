@@ -18,3 +18,4 @@
 // the test feeds explicitly -- the same shape as SerialStub's input side.
 int netConsoleRead();
 bool netConsoleAvailable();
+bool isNetConsoleConnected();

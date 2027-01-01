@@ -145,13 +145,15 @@ MsgOrigin getMsgOrigin(void) { return g_origin_calls.empty() ? ORIGIN_NONE : (Ms
 // Declared under #ifdef UNIT_TEST in serial_command.cpp (both
 // native test environments define UNIT_TEST; no firmware build does). Gives
 // this test direct read access to the otherwise file-static parser buffer,
-// for the overflow case below where inferring state from behavior alone
+// for the overflow cases below where inferring state from behavior alone
 // would leave the "still NUL-terminated" claim unproven.
 extern const char *test_get_strText(void);
 extern int test_get_iTxtPos(void);
 
 // net console (stubs/net_console.h): called by the ESP32 build only; on the
 // nRF52 side they are defined but never called (the dedicated test below pins that).
+static bool g_nc_connected = true;
+bool isNetConsoleConnected() { return g_nc_connected; }
 bool netConsoleAvailable() { return g_nc_pos < g_nc_bytes.size(); }
 int netConsoleRead()
 {
@@ -424,66 +426,6 @@ static void test_stale_buffer_content_does_not_leak_between_calls(void)
 }
 
 // ---------------------------------------------------------------------------
-// REGRESSION: the 600-byte overflow (write-before-check-order bug).
-//
-// strText[iTxtPos] used to be written BEFORE checking iTxtPos against
-// capacity, not after. iTxtPos saturates at 599 (sizeof(strText)-1), but
-// under the old order the write at index 599 kept happening on every byte
-// past the 599-byte boundary -- so a line of 600+ bytes with no NUL and no
-// CR/LF destroyed the array's only implicit terminator (strText[599], never
-// otherwise written). The very next statement, unconditional on every call,
-// is `iTxtLen = strlen(strText)`, which then ran past the 600-byte array
-// into adjacent BSS. That bogus length almost always disagreed with iTxtPos,
-// so the "self-healing" check a few lines down would silently memset the
-// buffer back to empty mid-overflow -- observable here as a command sent
-// right after the overflow executing as if the parser had never seen the
-// overflow at all. (capacity_boundary, above, exercises the SAFE 599-byte
-// boundary and was never able to reach this: it stops one byte short of the
-// bug on purpose.)
-static void test_overflow_line_stays_terminated_no_silent_reset(void)
-{
-    resetRecorders();
-
-    // Trigger-prefixed line, 702 bytes total, no NUL/CR/LF anywhere -- past
-    // both the 599-byte safe boundary and the 600-byte array itself, and
-    // with nothing in it that could ever complete the line.
-    std::string overflow = "--" + std::string(700, 'A');
-    feed_serial_and_pump(overflow);
-
-    TEST_ASSERT_EQUAL_INT_MESSAGE((int)overflow.size(), g_echo_count,
-                                  "every overflow byte should still be echoed even once storage is full");
-    TEST_ASSERT_TRUE_MESSAGE(g_sendMessage_calls.empty() && g_commandAction_calls.empty(),
-                             "an unterminated line must never fire a command");
-
-    // The direct check the brief calls for: NUL-terminated, strlen bounded.
-    const char *raw = test_get_strText();
-    size_t len = strlen(raw);   // the same read checkSerialCommand() itself performs;
-                                 // it stays in-bounds here only because the fix holds
-    TEST_ASSERT_TRUE_MESSAGE(len <= 599, "strlen(strText) ran past the 600-byte array");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(599, (int)len,
-                                  "buffer should be saturated at 599 bytes, terminator intact "
-                                  "at strText[599]");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(599, test_get_iTxtPos(),
-                                  "iTxtPos should stay saturated at 599, not corrupted or reset");
-
-    // Durability check: a fresh, complete command sent right after the
-    // overflow must be swallowed (the saturated buffer drops every further
-    // byte), not executed as if the overflow had silently reset the parser
-    // to empty -- which is exactly what the old bug did whenever the OOB
-    // strlen() happened to disagree with iTxtPos.
-    feed_serial_and_pump("--info\r");
-    TEST_ASSERT_TRUE_MESSAGE(g_commandAction_calls.empty(),
-                             "a command executed right after the overflow as if the buffer had "
-                             "been silently reset -- the terminator did not survive");
-
-    // strText/iTxtPos (file-static in the src .cpp, no accessor to reset them)
-    // are left saturated on purpose -- that saturation IS what this test
-    // proves durable. Nothing else in this binary can un-stick it (no stray
-    // NUL ever reaches strText; input NULs are filtered before storage), so
-    // this test must stay last in RUN_TEST order below.
-}
-
-// ---------------------------------------------------------------------------
 // DRIFT: the net console. ESP32 also reads it; nRF52 has none at all --
 // not "reads it and ignores it", literally no call to either function.
 // ---------------------------------------------------------------------------
@@ -554,6 +496,166 @@ static void test_line_dropped_during_lora_tx_asks_to_resend(void)
 #endif
 }
 
+// ---------------------------------------------------------------------------
+// REGRESSION: over-long lines. A ':', '-' or '{' line that filled strText left
+// no room for its own line end and blocked the console for good. Now the line
+// is dropped up to its end, reported once, and the next line is taken.
+// The 600-byte array must still stay NUL-terminated (older overflow bug).
+// ---------------------------------------------------------------------------
+
+#define MAX_LINE 598   // longest line that still fits together with its line end
+
+static int count_too_long(void)
+{
+    int n = 0;
+    for (auto &m : g_printfdeb_calls)
+        if (m.find("line too long (max 598)") != std::string::npos)
+            n++;
+    return n;
+}
+
+static bool line_was_handled(void)
+{
+    if (!g_sendMessage_calls.empty() || !g_commandAction_calls.empty())
+        return true;
+    for (auto &m : g_printfdeb_calls)
+        if (m.find("...wrong command") != std::string::npos)
+            return true;
+    return false;
+}
+
+static void assert_info_runs(const char *end, const char *msg)
+{
+    resetRecorders();
+    feed_serial_and_pump(std::string("--info") + end);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_commandAction_calls.size(), msg);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("--info", g_commandAction_calls[0].buf.c_str(), msg);
+}
+
+static void test_overlong_line_is_dropped_and_next_command_runs(void)
+{
+    const char *heads[] = {"::9 ", "--", "{"};
+    const int lengths[] = {MAX_LINE, MAX_LINE + 1, 600, 700, 2000};
+    for (const char *head : heads)
+    {
+        for (int len : lengths)
+        {
+            char msg[64];
+            snprintf(msg, sizeof(msg), "head %s, %d characters", head, len);
+            resetRecorders();
+            const std::string line = head + std::string(len - strlen(head), 'A');
+            feed_serial_and_pump(line);
+            TEST_ASSERT_FALSE_MESSAGE(line_was_handled(), msg);
+            TEST_ASSERT_TRUE_MESSAGE(strlen(test_get_strText()) <= 599, msg);
+            feed_serial_and_pump("\r");
+            TEST_ASSERT_EQUAL_INT_MESSAGE(len + 1, g_echo_count, msg);
+            TEST_ASSERT_EQUAL_MESSAGE(len <= MAX_LINE, line_was_handled(), msg);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(len <= MAX_LINE ? 0 : 1, count_too_long(), msg);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, test_get_iTxtPos(), msg);
+            assert_info_runs("\r", msg);
+        }
+    }
+}
+
+static void test_overlong_line_ending_with_crlf_or_lf(void)
+{
+    for (const char *end : {"\r\n", "\n"})
+    {
+        for (int len : {MAX_LINE, MAX_LINE + 1, 700})
+        {
+            resetRecorders();
+            feed_serial_and_pump("--" + std::string(len - 2, 'A') + end);
+            TEST_ASSERT_EQUAL_INT(len <= MAX_LINE ? 1 : 0, (int)g_commandAction_calls.size());
+            TEST_ASSERT_EQUAL_INT(len <= MAX_LINE ? 0 : 1, count_too_long());
+            assert_info_runs(end, "command after an over-long line was lost");
+        }
+    }
+}
+
+static void test_overlong_line_on_net_console(void)
+{
+#if HAS_NET_CONSOLE
+    resetRecorders();
+    const std::string in = "--" + std::string(700, 'A') + "\r\n--info\r\n";
+    nc_feed(in);
+    pump((int)in.size() + 2);
+    TEST_ASSERT_EQUAL_INT(1, count_too_long());
+    TEST_ASSERT_EQUAL_INT(1, (int)g_commandAction_calls.size());
+    TEST_ASSERT_EQUAL_STRING("--info", g_commandAction_calls[0].buf.c_str());
+
+    // A net console line being dropped does not swallow serial input.
+    resetRecorders();
+    nc_feed("--" + std::string(700, 'A'));
+    pump(705);
+    assert_info_runs("\r", "serial command swallowed by a net console drop");
+    resetRecorders();
+    nc_feed("--reboot\n--info\n");
+    pump(20);
+    TEST_ASSERT_EQUAL_INT(1, count_too_long());
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_commandAction_calls.size(), "tail of the long line ran");
+    TEST_ASSERT_EQUAL_STRING("--info", g_commandAction_calls[0].buf.c_str());
+
+    // The client leaves in the middle of a dropped line: the next client's first command runs.
+    resetRecorders();
+    nc_feed("--" + std::string(700, 'A'));
+    pump(705);
+    g_nc_connected = false;
+    pump(1);
+    g_nc_connected = true;
+    resetRecorders();
+    nc_feed("--info\n");
+    pump(10);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_commandAction_calls.size(), "first command of the next client lost");
+
+    // A serial line that filled the buffer and never ended: the net console
+    // command goes through, the rest of the serial line stays dropped.
+    resetRecorders();
+    feed_serial_and_pump("--" + std::string(597, 'A'));   // buffer exactly full
+    nc_feed("--info\n");
+    pump(10);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_commandAction_calls.size(), "net console command lost");
+    TEST_ASSERT_EQUAL_STRING("--info", g_commandAction_calls[0].buf.c_str());
+    resetRecorders();
+    feed_serial_and_pump("--reboot\r");
+    TEST_ASSERT_TRUE_MESSAGE(g_commandAction_calls.empty(), "tail of the serial long line ran");
+    TEST_ASSERT_EQUAL_INT(1, count_too_long());
+    assert_info_runs("\r", "serial command after the drop was lost");
+#else
+    TEST_PASS_MESSAGE("nRF52 has no net console");
+#endif
+}
+
+// The TX flush eats the dropped line's end, so it must end the drop too.
+static void test_overlong_line_drop_ends_with_lora_tx_flush(void)
+{
+#if HAS_NET_CONSOLE
+    resetRecorders();
+    feed_serial_and_pump("--" + std::string(700, 'A'));
+    g_tx_busy = true;
+    Serial.clearIn();
+    Serial.feed("AA\r", 3);
+    pump(2);
+    g_tx_busy = false;
+    pump(1);
+    assert_info_runs("\r", "command after the TX flush was lost");
+
+    // no line end in the flushed bytes: the line goes on, its tail must not run as a command
+    resetRecorders();
+    feed_serial_and_pump("--" + std::string(700, 'A'));
+    g_tx_busy = true;
+    Serial.clearIn();
+    Serial.feed("AAAA", 4);
+    pump(2);
+    g_tx_busy = false;
+    pump(1);
+    feed_serial_and_pump("AAA--reboot\r");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)g_commandAction_calls.size(), "tail of an over-long line ran as a command");
+    assert_info_runs("\r", "command after the dropped line was lost");
+#else
+    TEST_PASS_MESSAGE("nRF52 has no TX gate");
+#endif
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -563,6 +665,9 @@ int main(int, char **)
     RUN_TEST(test_stale_buffer_content_does_not_leak_between_calls);
     RUN_TEST(test_drift_net_console_esp32_only_nrf52_ignores_it);
     RUN_TEST(test_line_dropped_during_lora_tx_asks_to_resend);
-    RUN_TEST(test_overflow_line_stays_terminated_no_silent_reset);   // must stay last, see its comment
+    RUN_TEST(test_overlong_line_is_dropped_and_next_command_runs);
+    RUN_TEST(test_overlong_line_ending_with_crlf_or_lf);
+    RUN_TEST(test_overlong_line_on_net_console);
+    RUN_TEST(test_overlong_line_drop_ends_with_lora_tx_flush);
     return UNITY_END();
 }
