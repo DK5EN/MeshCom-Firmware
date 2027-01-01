@@ -769,3 +769,4 @@ src/esp32/radio_osc.cpp	word	radio.osc_fail what=select mode=%s mv=%d by=%s why=
 src/onebutton_functions.cpp	wording	sys.sleep why=button board=heltec_stick_v3	F6: new line, this board had no sleep on a long press
 src/loop_functions.cpp	wording	msg.send_fail why=too_long len=%d max=%d	F13: the limit is MSG_TEXT_TOTAL_MAX (161), the old line said 160
 src/loop_functions.cpp	row	L0874	F13: same line, the limit is a value now
+src/bme680.cpp	gate	wx.fail chip=bme680 why=read	F11: once per failure until the next good read, every time with the weather debug on

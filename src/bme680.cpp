@@ -123,13 +123,25 @@ void setupBME680()
 }
 
 
+static bool s_readFailed = false;   // one line per failure, until the next good read
+
+static void bme680ReadFailed()
+{
+  if(!s_readFailed || DBG_WX)
+    mlog('W', "wx.fail chip=bme680 why=read");
+  s_readFailed = true;
+}
+
 // get the time when the sensor reading will be completed
-int bme680_get_endTime()
+uint32_t bme680_get_endTime()
 {
   if(!bBME680ON || !bme680_found)
     return 0;
 
-  return bme.beginReading();
+  const uint32_t end = bme.beginReading();
+  if(end == 0)
+    bme680ReadFailed();
+  return end;
 }
 
 
@@ -141,9 +153,10 @@ void getBME680()
     return;
 
   if (!bme.endReading()) {
-    mlog('W', "wx.fail chip=bme680 why=read");
+    bme680ReadFailed();
     return;
   }
+  s_readFailed = false;
 
   // APP-SENS-01: endReading() succeeded, but a value can still be NaN or 0: a bad value never overwrites a quantity that a
   // good read of any sensor stamped within the limit (sensMayWrite), and only a good one stamps

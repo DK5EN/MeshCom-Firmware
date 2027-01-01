@@ -2,12 +2,13 @@
 #define _BME680_H_
 
 #include <Arduino.h>
+#include "bme680_delay.h"
 
 #if defined (ENABLE_BMX680)
 
 void setupBME680(void);
 
-int bme680_get_endTime();
+uint32_t bme680_get_endTime();   // 0 = no measurement started
 
 void getBME680();
 

@@ -6139,7 +6139,7 @@ void esp32loop()
                 }
 
                 // calculate delay
-                delay_bme680 = bme680_get_endTime() - millis();
+                delay_bme680 = bme680NextDelay(bme680_get_endTime(), millis());
             #endif
 
             bme680_timer = millis();
