@@ -22,7 +22,8 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 - **DK5EN-98 is on the test server TT with 2 dBm since 2027-01-01** (operator decision, so that all test traffic stays there), with an image of `a841d3656`. Before:
   server OE, 22 dBm. Back with `--txpower 22` and `--gateway srv OE`. All five bench nodes run the same state.
 - **"Send weather report now" says why nothing is sent** (APRSWX-NOW-01, 2027-01-01): with weather reports off the page names the reason, an accepted press is
-  confirmed and the result is read again after 16 s. On all five bench nodes and DK5EN-98 (image of `a841d3656`); the button was tested on DK5EN-1.
+  confirmed and the result is read again after 16 s. The message stays
+  for at least 60 s across the page redraw (`63dac2588`). Bench nodes run `63dac2588`, tested on DK5EN-1; DK5EN-98 runs `a841d3656`, without the last part.
 - **Map positions:** nodes without GPS stand apart on a line, about 130 m per step (operator decision): DK5EN-98 at 48.406 / 11.737, soft node DK5EN-8 at 48.413 / 11.744.
   Nodes with GPS keep their real position.
 - **DK5EN-1 sends weather reports as DK5EN-55** to APRS-IS every 10 minutes, and it stays that way (operator decision). aprs.fi showed wind, gusts, direction and rain
