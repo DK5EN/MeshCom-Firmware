@@ -8,7 +8,8 @@
 //   - a repeated part number is ignored; a late part fills its gap;
 //   - delivery state of the text = weakest of its parts, rank heard < held < failed < ACK, any failed part = failed
 //     (state numbers as own_msg_id[][4]: 0 pending, 1 heard, 2 ACK, 3 failed, 4 held);
-//   - the EMCOM marker is stripped from every text (single or long) and reported as marker 1 / 2.
+//   - the EMCOM marker is stripped from every text (single or long) and reported as marker 1 / 2;
+//   - a text whose bubble the user deleted is marked in its group: discarded() tells the caller to drop further parts.
 // The model keeps its bubble per text; at most LTJ_MAX_GROUPS open texts are remembered (oldest forgotten first), so
 // the RAM is bounded (16 pieces of <= 255 bytes each).
 #pragma once
@@ -44,6 +45,7 @@ struct LtjGroup
     uint32_t ts0 = 0;
     uint8_t total = 0;
     uint8_t marker = 0;
+    bool discarded = false;   // its bubble was deleted; goes with the group (window, eviction)
     LtjPart part[LT_MAX_PARTS + 1];   // 1-based
 };
 
@@ -139,16 +141,9 @@ public:
             r.text.assign(body + skip, len - skip);
             return r;
         }
-        const std::string key = scope + "\n" + std::to_string(info.total) + "\n" +
-                                std::to_string(ltGroupKey((unsigned)counter, info.part));
-        LtjGroup *g = nullptr;
-        for(size_t i = groups_.size(); i-- > 0;)
-            if(groups_[i].key == key)
-            {
-                const int32_t d = (int32_t)(ts - groups_[i].ts0);
-                if((d < 0 ? -(int64_t)d : (int64_t)d) <= (int64_t)LTJ_WINDOW_MS) g = &groups_[i];
-                break;   // only the newest text of a key can take parts
-            }
+        const std::string key = keyOf(scope, counter, info);
+        const int open = openIndex(key, ts);
+        LtjGroup *g = open < 0 ? nullptr : &groups_[open];
         r.kind = LTJ_MERGED;
         if(g == nullptr)
         {
@@ -177,6 +172,22 @@ public:
         return r;
     }
 
+    // The bubble of this text was deleted. 0 (not a long text) matches no group.
+    void discard(uint16_t gid)
+    {
+        for(LtjGroup &g : groups_)
+            if(g.gid == gid) g.discarded = true;
+    }
+
+    // true: a part of a deleted text. Ask before add(), and before anything is made for it.
+    bool discarded(const std::string &scope, int counter, uint32_t ts, const char *body, size_t len) const
+    {
+        LongTextInfo info;
+        if(counter < 0 || !ltParsePrefix(body, len, &info)) return false;
+        const int i = openIndex(keyOf(scope, counter, info), ts);
+        return i >= 0 && groups_[i].discarded;
+    }
+
     // Delivery state of a part changed: the group it belongs to (0 if none), result filled.
     uint16_t setStatus(uint32_t id, uint8_t status, LtjResult *r)
     {
@@ -200,6 +211,23 @@ public:
     }
 
 private:
+    static std::string keyOf(const std::string &scope, int counter, const LongTextInfo &info)
+    {
+        return scope + "\n" + std::to_string(info.total) + "\n" + std::to_string(ltGroupKey((unsigned)counter, info.part));
+    }
+
+    // The group that takes parts of `key` at time ts, -1 if none. Only the newest text of a key can take parts.
+    int openIndex(const std::string &key, uint32_t ts) const
+    {
+        for(size_t i = groups_.size(); i-- > 0;)
+            if(groups_[i].key == key)
+            {
+                const int32_t d = (int32_t)(ts - groups_[i].ts0);
+                return (d < 0 ? -(int64_t)d : (int64_t)d) <= (int64_t)LTJ_WINDOW_MS ? (int)i : -1;
+            }
+        return -1;
+    }
+
     static void fill(const LtjGroup &g, LtjResult &r)
     {
         r.gid = g.gid;

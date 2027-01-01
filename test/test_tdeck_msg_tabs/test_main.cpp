@@ -342,6 +342,70 @@ static void test_lt_group_cap_forgets_oldest(void)
 }
 
 
+// F17: the user deletes a long text while parts are still on their way
+static bool ltGone(const LtJoin &j, const char *scope, int ctr, uint32_t ts, const std::string &t)
+{
+    return j.discarded(scope, ctr, ts, t.data(), t.size());
+}
+
+static void test_lt_deleted_text_stays_deleted(void)
+{
+    LtJoin j;
+    ltAdd(j, "a", 10, 1000, "(1/3) one ");
+    TEST_ASSERT_FALSE(ltGone(j, "a", 11, 2000, "(2/3) two "));
+    const LtjResult r = ltAdd(j, "a", 11, 2000, "(2/3) two ");
+    TEST_ASSERT_FALSE(ltGone(j, "a", 12, 3000, "(3/3) three"));
+    j.discard(r.gid);
+    TEST_ASSERT_TRUE(ltGone(j, "a", 12, 3000, "(3/3) three"));
+    TEST_ASSERT_TRUE_MESSAGE(ltGone(j, "a", 11, 3000, "(2/3) two "), "a repeat of a shown part");
+    TEST_ASSERT_TRUE(ltGone(j, "a", 12, 1000 + LTJ_WINDOW_MS, "(3/3) three"));
+
+    // anything else is not touched
+    TEST_ASSERT_FALSE(ltGone(j, "b", 12, 3000, "(3/3) three"));                  // other sender
+    TEST_ASSERT_FALSE(ltGone(j, "a", 20, 3000, "(1/3) next text"));              // other counter
+    TEST_ASSERT_FALSE(ltGone(j, "a", 12, 3000, "(3/4) other length"));
+    TEST_ASSERT_FALSE(ltGone(j, "a", 12, 3000, "no part prefix"));
+    TEST_ASSERT_FALSE(ltGone(j, "a", -1, 3000, "(3/3) three"));                  // loaded text: never grouped
+    TEST_ASSERT_EQUAL(LTJ_NEW, ltAdd(j, "a", 20, 3000, "(1/3) next text").kind);
+    TEST_ASSERT_FALSE(ltGone(j, "a", 21, 4000, "(2/3) more"));
+    j.discard(0);
+    TEST_ASSERT_FALSE(ltGone(j, "a", 21, 4000, "(2/3) more"));
+}
+
+// the mark goes with its group: after the join window, or when newer texts push it out
+static void test_lt_discard_mark_does_not_leak(void)
+{
+    LtJoin j;
+    j.discard(ltAdd(j, "a", 10, 1000, "(1/2) x").gid);
+    TEST_ASSERT_FALSE(ltGone(j, "a", 10, 1001 + LTJ_WINDOW_MS, "(1/2) y"));
+    const LtjResult again = ltAdd(j, "a", 10, 1001 + LTJ_WINDOW_MS, "(1/2) y");
+    TEST_ASSERT_EQUAL(LTJ_NEW, again.kind);
+    TEST_ASSERT_FALSE_MESSAGE(ltGone(j, "a", 11, 1002 + LTJ_WINDOW_MS, "(2/2) z"), "the old mark hides the new text");
+
+    LtJoin k;
+    k.discard(ltAdd(k, "a", 10, 0, "(1/2) x").gid);
+    for(int i = 1; i <= LTJ_MAX_GROUPS; i++)
+        ltAdd(k, "a", 100 + 10 * i, i, "(1/2) other");
+    TEST_ASSERT_FALSE(ltGone(k, "a", 11, 20, "(2/2) y"));
+}
+
+// the delete marks the text, and a later part is dropped before a tab, a bubble or an alert comes of it
+static void test_lt_discard_is_wired(void)
+{
+    const std::string lv = repo_slurp("src/t-deck/lv_obj_functions.cpp");
+    const std::string del = tabs_func_body(lv, "static void bubble_delete_event_cb(lv_event_t * e)\n{");
+    const size_t mark = del.find("s_lt.discard(b.lt_gid)");
+    TEST_ASSERT_TRUE_MESSAGE(mark != std::string::npos, "delete does not mark the text");
+    TEST_ASSERT_TRUE_MESSAGE(mark < del.find("entry->bubbles.erase("), "b is gone after the erase");
+
+    const std::string add = tabs_func_body(lv, "static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)\n{");
+    const size_t gone = add.find("s_lt.discarded(");
+    TEST_ASSERT_TRUE_MESSAGE(gone != std::string::npos, "later parts are not dropped");
+    TEST_ASSERT_TRUE_MESSAGE(gone < add.find("msg_tabs_get_or_create_entry("), "dropped after its tab came back");
+    const size_t quiet = add.find("s_lt_merged = true;", gone);
+    TEST_ASSERT_TRUE_MESSAGE(quiet != std::string::npos && quiet < add.find("return;", gone), "a dropped part alerts");
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -378,5 +442,8 @@ int main(int, char **)
     RUN_TEST(test_lt_weakest_state);
     RUN_TEST(test_lt_emcom_long);
     RUN_TEST(test_lt_group_cap_forgets_oldest);
+    RUN_TEST(test_lt_deleted_text_stays_deleted);
+    RUN_TEST(test_lt_discard_mark_does_not_leak);
+    RUN_TEST(test_lt_discard_is_wired);
     return UNITY_END();
 }

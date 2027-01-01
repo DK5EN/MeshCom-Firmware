@@ -52,6 +52,7 @@
 #include "softser_functions.h"
 #include "spectral_sweep.h"
 #include "t-deck/lv_obj_functions.h"
+#include "t-deck/msg_store_sd.h"
 #include "t-deck/tdeck_debug.h"
 #include "t-deck/tdeck_helpers.h"
 #include "t-deck/tdeck_theme.h"
@@ -331,6 +332,8 @@ void startDisplay(char *a0, char *a1, char *a2) { rigCall("startDisplay", a0, a1
 void stopNetConsole() { rigCall("stopNetConsole"); }
 void syncNodeDateFromClock() { rigCall("syncNodeDateFromClock"); }
 void tdeck_chatfont_apply() { rigCall("tdeck_chatfont_apply"); }
+void tdeck_msg_store_flush() { rigCall("tdeck_msg_store_flush"); }
+void tdeck_msg_store_tick() { rigCall("tdeck_msg_store_tick"); }
 void tdeck_refresh_SET_view() { rigCall("tdeck_refresh_SET_view"); }
 void tdeck_theme_reapply() { rigCall("tdeck_theme_reapply"); }
 void tft_off() { rigCall("tft_off"); }

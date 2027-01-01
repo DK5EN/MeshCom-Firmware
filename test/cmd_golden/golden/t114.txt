@@ -20515,22 +20515,6 @@ as rak4631
 as rak4631
 ### --pathx
 as rak4631
-### --persistflash off
-as rak4631
-### --persistflash off 1
-as rak4631
-### --persistflash off abc
-as rak4631
-### --persistflash offx
-as rak4631
-### --persistflash on
-as rak4631
-### --persistflash on 1
-as rak4631
-### --persistflash on abc
-as rak4631
-### --persistflash onx
-as rak4631
 ### --persistsd off
 as rak4631
 ### --persistsd off 1

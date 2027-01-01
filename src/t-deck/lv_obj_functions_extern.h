@@ -82,7 +82,6 @@ extern lv_obj_t     *btn_gps;
 extern lv_obj_t     *btn_mesh;
 extern lv_obj_t     *btn_noallmsg;
 extern lv_obj_t     *btn_persist_immediate;
-extern lv_obj_t     *btn_persist_to_flash;
 extern lv_obj_t     *btn_persist_to_SD;
 extern lv_obj_t     *btn_soundon;
 extern lv_obj_t     *btn_track;

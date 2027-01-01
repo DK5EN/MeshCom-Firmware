@@ -1,6 +1,9 @@
 // Console commands: time, restart, power saving, saving, status queries, debug switches. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
 #include "ble_policy.h"   // bleRadioRunning()
+#if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+#include "t-deck/msg_store_sd.h"   // chat messages on the SD card
+#endif
 #if defined(ESP32)
 #include <WiFi.h>
 #endif
@@ -325,6 +328,10 @@ static CmdEnd cmdDeepsleep(CmdCtx &ctx)
     // has to fire on the WP_DISP (Vision Master E213) branch just below,
     // which is out of scope for this pass and must not change.
     applinkCloseEx(1001, "deepsleep", 0, NULL, NULL);   // AppLink: bye; wake is by button, no known duration
+
+    #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
+        tdeck_msg_store_flush();   // deep sleep runs no shutdown handler
+    #endif
 
     #if defined(GPS_SWITCH)
         digitalWrite(GPS_SWITCH, LOW);   // externes GPS im deepsleep ausschalten, Flashwerte aber für wakeup bestehen lassen
@@ -657,20 +664,12 @@ static CmdEnd cmdPersiststat(CmdCtx &ctx)
 }
 
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
-static CmdEnd cmdPersistflashOn(CmdCtx &ctx)
-{
-    // HL-04: bis 2026-08-30 nur ueber den T-Deck-Schalter erreichbar
-    meshcom_settings.node_persist_to_flash = (commandMatches(ctx.msg+2, "persistflash on"));
-    save_settings();
-    Serial.printf("[PERSIST];flash;%d\n", meshcom_settings.node_persist_to_flash ? 1 : 0);
-    return CMD_DONE;
-}
-
 static CmdEnd cmdPersistsdOn(CmdCtx &ctx)
 {
     // HL-04. Der GUI-Schalter laedt nach dem Umschalten die Persistenz neu;
     // das muss der serielle Weg genauso tun, sonst arbeitet der Knoten bis
     // zum naechsten Reset mit dem alten Bestand weiter.
+    tdeck_msg_store_flush();   // while "to SD" is still on
     meshcom_settings.node_persist_to_sd = (commandMatches(ctx.msg+2, "persistsd on"));
     save_settings();
     loadPosPersistence();
@@ -683,6 +682,7 @@ static CmdEnd cmdImmediatesaveOn(CmdCtx &ctx)
     // HL-04
     meshcom_settings.node_immediate_save = (commandMatches(ctx.msg+2, "immediatesave on"));
     save_settings();
+    tdeck_msg_store_tick();
     Serial.printf("[PERSIST];immediate;%d\n", meshcom_settings.node_immediate_save ? 1 : 0);
     return CMD_DONE;
 }
@@ -750,8 +750,6 @@ extern const CmdRow CMD_ROWS_SYSTEM[] = {
     {"lowpower", cmdLowpower},
     {"persiststat", cmdPersiststat},
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
-    {"persistflash on", cmdPersistflashOn},
-    {"persistflash off", cmdPersistflashOn},
     {"persistsd on", cmdPersistsdOn},
     {"persistsd off", cmdPersistsdOn},
     {"immediatesave on", cmdImmediatesaveOn},

@@ -2443,7 +2443,7 @@ Old content of a display tab was removed.
 - Level: I
 - Core: no
 - Switch: none, always written
-- Values: `what` word, `name` word, `bubbles` int, `n` int, `ifree` int
+- Values: `what` word, `name` word, `bubbles` int, `n` int, `ifree` int, `pfree` int
 
 ```text
 ~1 3812.407 182 I ui.tab_trim what=evict bubbles=3

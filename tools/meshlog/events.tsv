@@ -198,7 +198,7 @@ ui.map	I	always	what:word n:int name:word by:word zoom:int tiles:int missing:int
 ui.map_fail	W	always	why:word file:word what:word n:int zmin:int zmax:int err:int text:text	The map view failed.	-
 ui.pos_view	D	bDEBUG	what:word call:word row:int	The position view on the display.	-
 ui.reject	W	always	why:word what:word call:word text:text	An action on the device was refused.	-
-ui.tab_trim	I	always	what:word name:word bubbles:int n:int ifree:int	Old content of a display tab was removed.	-
+ui.tab_trim	I	always	what:word name:word bubbles:int n:int ifree:int pfree:int	Old content of a display tab was removed.	-
 ui.touch	D	bTDECKDEBUG	x:int y:int what:word	A touch on the screen.	-
 web.auth	I	--debug	res:word ip:word why:word	Login or logout at the web interface.	-
 web.client	D	--debug	what:word ip:word heap:int	A web browser connected or left.	-

@@ -12697,22 +12697,6 @@ as heltec
 as heltec
 ### --pathx
 as heltec
-### --persistflash off
-as heltec
-### --persistflash off 1
-as heltec
-### --persistflash off abc
-as heltec
-### --persistflash offx
-as heltec
-### --persistflash on
-as heltec
-### --persistflash on 1
-as heltec
-### --persistflash on abc
-as heltec
-### --persistflash onx
-as heltec
 ### --persistsd off
 as heltec
 ### --persistsd off 1

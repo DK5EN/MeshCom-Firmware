@@ -47,8 +47,10 @@ LV_IMG_DECLARE(mc_logo_img);
 #include <errno.h>
 #include <sys/stat.h>
 #include "aprs_sym_menu.h"
-#include "msg_persist_policy.h"
+#include "msg_store.h"
+#include "msg_store_sd.h"
 #include "msg_tab_policy.h"
+#include "msg_text.h"
 #include "mc5_radio.h"            // MC5_ENABLED
 #if MC5_ENABLED
 #include "msg_longtext_join.h"   // MC5-FORMAT-01: parts of a long text as one bubble, EMCOM marker
@@ -69,10 +71,6 @@ LV_IMG_DECLARE(mc_logo_img);
 extern TFT_eSPI tft;
 
 #include <esp32/esp32_flash.h>
-
-#ifdef T_DECK_SPIFFS
-#include <SPIFFS.h>
-#endif
 
 #include <msg_body.h>
 
@@ -156,7 +154,6 @@ lv_obj_t    *btn_gps;
 lv_obj_t    *btn_mesh;
 lv_obj_t    *btn_noallmsg;
 lv_obj_t    *btn_persist_immediate;
-lv_obj_t    *btn_persist_to_flash;
 lv_obj_t    *btn_persist_to_SD;
 lv_obj_t    *btn_soundon;
 lv_obj_t    *btn_track;
@@ -196,18 +193,19 @@ enum class MsgBubbleType
 struct MsgBubble
 {
     MsgBubbleType type;
-    String header;
-    String timestamp;
-    String body;
-    String gps;
+    MsgText header;
+    MsgText timestamp;
+    MsgText body;
+    MsgText gps;
     bool sd;
     bool wlan;
     // TD-11: send/delivery status of an own message. RAM only, never written to
-    // messages.json (after a reboot both are 0 = unknown, no glyph).
+    // the card (after a reboot both are 0 = unknown, no glyph).
     uint32_t msg_id = 0;   // 0 = unknown / not an own message
     uint8_t status = 0;    // own_msg_id[][4]: 0 pending, 1 heard, 2 ACK, 3 failed, 4 held
+    uint32_t rec_id = 0;   // its line on the SD card (msg_store.h), 0 = not stored
 #if MC5_ENABLED
-    // MC5-FORMAT-01, RAM only (messages.json unchanged): lt_ctr/lt_ts come with a received or sent text (counter 0..1023,
+    // MC5-FORMAT-01 (of these only marker, got, total go to the card): lt_ctr/lt_ts come with a received or sent text (counter 0..1023,
     // millis), the rest is set when the bubble holds a long text (lt_gid != 0) or an EMCOM marker (lt_marker 1 / 2).
     int16_t lt_ctr = -1;
     uint32_t lt_ts = 0;
@@ -217,11 +215,13 @@ struct MsgBubble
 #endif
 };
 
+typedef std::vector<MsgBubble, MsgPsAlloc<MsgBubble>> MsgBubbles;
+
 struct MsgTabEntry
 {
     String group;
     lv_obj_t *button;
-    std::vector<MsgBubble> bubbles;
+    MsgBubbles bubbles;
     uint32_t last_activity = 0; // monotonic counter stamp (msg_tab_stamp), not millis
 };
 
@@ -233,26 +233,12 @@ static uint32_t msg_tab_activity_counter = 0;
 static uint32_t msg_tab_stamp(void) { return ++msg_tab_activity_counter; }
 static const size_t MSG_TAB_MAX_MESSAGES = 50;
 
-// Persistence for recent messages (keeps insertion order, excludes System messages)
-// TD-20: RAM-only staging for /messages.json; without T_DECK_SPIFFS nothing reads it,
-// so msg_persist_stage() leaves it empty (it used to cost ~220 B internal heap per message).
-static std::vector<std::pair<String, MsgBubble>> persisted_msgs;
+// Chat messages are kept on the SD card (msg_store.h); the tabs are the only copy in RAM (TD-20).
 static bool loading_messages_from_file = false;
-static const size_t PERSISTED_MSG_LIMIT = 1000;
-#ifdef T_DECK_SPIFFS
-static const char *PERSISTED_MSG_FILE = "/messages.json";
-#endif
-static int unsaved_msgs_count = 0;
-static const int FLUSH_THRESHOLD = 10;
-static unsigned long last_flush_millis = 0;
-// Temporarily shorten flush interval for testing: 20 seconds
-// Default flush interval: 5 minutes. For longer tests we also immediately
-// flush each incoming message so persisted state is always on flash.
-static const unsigned long FLUSH_INTERVAL_MS = 5UL * 60UL * 1000UL; // 5 minutes
 
 #if INSTRUMENT_ENABLED
 /* TEMPORARY -- measurement accessors, see src/instrument.h. These live here
- * because msg_list, msg_tab_entries and persisted_msgs are file-local to this
+ * because msg_list and msg_tab_entries are file-local to this
  * translation unit. Removed together with the rest of the scaffolding. */
 uint32_t instrument_msg_list_children(void)
 {
@@ -261,7 +247,7 @@ uint32_t instrument_msg_list_children(void)
 
 uint32_t instrument_persisted_msg_count(void)
 {
-    return (uint32_t)persisted_msgs.size();
+    return (uint32_t)tdeck_msg_store_pending();   // lines not yet on the card, never more than 10
 }
 
 uint32_t instrument_tab_count(void)
@@ -290,11 +276,6 @@ static void msg_flush_timer_cb(lv_timer_t *t);
 static lv_timer_t *msg_flush_timer = NULL;
 static lv_timer_t *track_clear_timer = NULL;
 
-#ifdef T_DECK_SPIFFS
-static String unescape_json(const String &s);
-#endif
-
-static void save_persisted_messages(void);
 static void load_persisted_messages(void);
 
 static void tab_menu_button_event_cb(lv_event_t * e);
@@ -320,7 +301,7 @@ static void init_msg_tab_bar(lv_obj_t *parent);
 static void msg_tab_button_event_cb(lv_event_t * e);
 static void msg_tabs_update_hint(void);
 static void msg_tabs_select_index(int index);
-static void msg_tabs_trim_history(std::vector<MsgBubble> &bubbles);
+static void msg_tabs_trim_history(MsgBubbles &bubbles);
 static MsgTabEntry *msg_tabs_find_entry(const String &group, int *index_out);
 static MsgTabEntry *msg_tabs_get_or_create_entry(const String &group, int *index_out);
 static void msg_tabs_add_message(const String &group, const MsgBubble &bubble);
@@ -333,21 +314,21 @@ static void msg_list_trim_view(size_t target = MSG_TAB_MAX_MESSAGES);
 
 struct HeaderEventData
 {
-    String header;
+    MsgText header;
     bool is_sender;
 };
 
 struct DeleteEventData
 {
-    String group;
-    String timestamp;
-    String header;
-    String body;
+    MsgText group;
+    MsgText timestamp;
+    MsgText header;
+    MsgText body;
 };
 
 struct ReplyEventData
 {
-    String header;
+    MsgText header;
 };
 
 // Value the compose prefill wrote last; "" once an explicit writer (header
@@ -1725,25 +1706,10 @@ void setDisplayLayout(lv_obj_t *parent)
     lv_label_set_text(setup_save_label, "Save ... ");
     lv_obj_set_style_text_align(setup_save_label, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 
-    // to Flash
-    btn_persist_to_flash = lv_btn_create(setup_line_persist);
-    lv_obj_align_to(btn_persist_to_flash, setup_save_label, LV_ALIGN_OUT_RIGHT_TOP, 5, -2);
-    lv_obj_set_size(btn_persist_to_flash, 75, 35);
-
-    // Make the button checkable (like a toggle) 
-    lv_obj_add_flag(btn_persist_to_flash, LV_OBJ_FLAG_CHECKABLE);
-    lv_obj_add_style(btn_persist_to_flash, &tdeck_style_btn_off, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_add_style(btn_persist_to_flash, &tdeck_style_btn_on, LV_PART_MAIN | LV_STATE_CHECKED);
-    lv_obj_add_event_cb(btn_persist_to_flash, btn_event_handler_setup_btn, LV_EVENT_VALUE_CHANGED, NULL);
-
-    lv_obj_t * btn_persist_to_flash_label = lv_label_create(btn_persist_to_flash);
-    lv_label_set_text(btn_persist_to_flash_label, "to Flash");
-    lv_obj_center(btn_persist_to_flash_label);
-
-    // to SD
+    // to SD: positions, topology and chat messages
     btn_persist_to_SD = lv_btn_create(setup_line_persist);
-    lv_obj_align_to(btn_persist_to_SD, btn_persist_to_flash, LV_ALIGN_OUT_RIGHT_TOP, 5, 0);
-    lv_obj_set_size(btn_persist_to_SD, 75, 35);
+    lv_obj_align_to(btn_persist_to_SD, setup_save_label, LV_ALIGN_OUT_RIGHT_TOP, 5, -2);
+    lv_obj_set_size(btn_persist_to_SD, 155, 35);
 
     // Make the button checkable (like a toggle)
     lv_obj_add_flag(btn_persist_to_SD, LV_OBJ_FLAG_CHECKABLE);
@@ -1752,7 +1718,7 @@ void setDisplayLayout(lv_obj_t *parent)
     lv_obj_add_event_cb(btn_persist_to_SD, btn_event_handler_setup_btn, LV_EVENT_VALUE_CHANGED, NULL);
 
     lv_obj_t * btn_persist_to_SD_label = lv_label_create(btn_persist_to_SD);
-    lv_label_set_text(btn_persist_to_SD_label, "to SD");
+    lv_label_set_text(btn_persist_to_SD_label, "msg+pos to SD");
     lv_obj_center(btn_persist_to_SD_label);
 
     // IMMEDIATE
@@ -2866,18 +2832,12 @@ void tdeck_update_header_standby(void)
  */
 void tdeck_pause_lv_timers(void)
 {
-    if(msg_flush_timer != NULL)
-        lv_timer_pause(msg_flush_timer);
-
     if(track_clear_timer != NULL)
         lv_timer_pause(track_clear_timer);
 }
 
 void tdeck_resume_lv_timers(void)
 {
-    if(msg_flush_timer != NULL)
-        lv_timer_resume(msg_flush_timer);
-
     if(track_clear_timer != NULL)
         lv_timer_resume(track_clear_timer);
 }
@@ -3049,11 +3009,10 @@ static void init_msg_tab_bar(lv_obj_t *parent)
 
     msg_tab_entries.clear();
     msg_active_tab_index = -1;
-    // load persisted messages from filesystem (if any)
-    // load_persisted_messages(); // Moved to explicit call to save RAM for BLE init
+    // saved messages are loaded by tdeck_reset_msg_tabs(), after BLE init
 
-    // create a periodic timer to flush messages after a time interval
-    msg_flush_timer = lv_timer_create(msg_flush_timer_cb, 60 * 1000, NULL); // check every 60s
+    // writes buffered messages to the card once they are old enough
+    msg_flush_timer = lv_timer_create(msg_flush_timer_cb, 5 * 1000, NULL);
 
     msg_tabs_update_hint();
 }
@@ -3094,14 +3053,7 @@ static void msg_tabs_select_index(int index)
 static void msg_flush_timer_cb(lv_timer_t *t)
 {
     (void)t;
-    if(unsaved_msgs_count <= 0)
-        return;
-
-    unsigned long now = millis();
-    if(now - last_flush_millis >= FLUSH_INTERVAL_MS)
-    {
-        save_persisted_messages();
-    }
+    tdeck_msg_store_tick();
 }
 
 // TD-03 / H1: die Ansicht (msg_list) auf dieselbe Obergrenze wie das Modell
@@ -3131,7 +3083,7 @@ static void msg_list_trim_view(size_t target)
     }
 }
 
-static void msg_tabs_trim_history(std::vector<MsgBubble> &bubbles)
+static void msg_tabs_trim_history(MsgBubbles &bubbles)
 {
     if(bubbles.size() <= MSG_TAB_MAX_MESSAGES)
         return;
@@ -3158,8 +3110,8 @@ static MsgTabEntry *msg_tabs_find_entry(const String &group, int *index_out)
 // Remove tab k (button + entry) and fix the active index, the CHECKED state of the
 // remaining buttons and the hint. Does NOT render: callers that need the view
 // refreshed (bubble delete) do so themselves after their last read of event data;
-// eviction only removes inactive tabs, so the view stays valid. Does not touch
-// persisted_msgs (callers may be iterating it); only the user delete path prunes it.
+// eviction only removes inactive tabs, so the view stays valid. Writes no delete
+// line; only the user delete path does.
 static void msg_tabs_remove_index(size_t k)
 {
     if(k >= msg_tab_entries.size())
@@ -3177,23 +3129,19 @@ static void msg_tabs_remove_index(size_t k)
     msg_tabs_update_hint();
 }
 
-// TD-22: while internal free heap is below MSG_HEAP_FLOOR, drop the oldest bubble
+// TD-22: while free PSRAM is below MSG_PSRAM_FLOOR, drop the oldest bubble
 // of the least-recently-active tab. TD-35: a tab the trim empties stays (its
 // button and group cost no internal heap worth trimming); removing it made a
 // conversation vanish while a newer one stayed. Only the tab cap and the user's
 // delete remove tabs. Callers still treat entry pointers as stale. Never
 // renders: trimming the active tab deletes the same number of oldest view
-// children (view mirrors the active tab 1:1, see msg_list_trim_view). Skipped
-// while loading from file (callers iterate persisted_msgs and the view is not
-// kept in sync during a load).
+// children (view mirrors the active tab 1:1, see msg_list_trim_view). The load
+// from the card does not call this: it would drop what it has just loaded.
 static void msg_tabs_heap_trim(void)
 {
-    if(loading_messages_from_file)
-        return;
-
     int trimmed = 0;
     bool active_trimmed = false;
-    while(trimmed < 25 && heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < MSG_HEAP_FLOOR)
+    while(trimmed < 25 && heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < MSG_PSRAM_FLOOR)
     {
         size_t counts[32];
         uint32_t stamps[32];
@@ -3206,7 +3154,7 @@ static void msg_tabs_heap_trim(void)
         size_t k = msg_tab_pick_trim(counts, stamps, n, msg_active_tab_index, MSG_ACTIVE_MIN_KEEP);
         if(k == MSG_TAB_NPOS)
             break;
-        std::vector<MsgBubble> &b = msg_tab_entries[k].bubbles;
+        MsgBubbles &b = msg_tab_entries[k].bubbles;
         b.erase(b.begin());
         trimmed++;
         if((int)k == msg_active_tab_index)
@@ -3214,9 +3162,10 @@ static void msg_tabs_heap_trim(void)
     }
     if(trimmed > 0)
     {
-        mlog('I', "ui.tab_trim what=trim n=%d ifree=%u", trimmed,
-             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-        if(active_trimmed && msg_active_tab_index >= 0 && msg_active_tab_index < (int)msg_tab_entries.size())
+        mlog('I', "ui.tab_trim what=trim n=%d ifree=%u pfree=%u", trimmed,
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+        if(active_trimmed && !loading_messages_from_file && msg_active_tab_index >= 0 && msg_active_tab_index < (int)msg_tab_entries.size())
             msg_list_trim_view(msg_tab_entries[msg_active_tab_index].bubbles.size());
     }
 }
@@ -3298,33 +3247,6 @@ static MsgTabEntry *msg_tabs_get_or_create_entry(const String &group, int *index
     return &msg_tab_entries.back();
 }
 
-static void log_message_to_sd(const String &group, const MsgBubble &bubble, const char* filename = "/messages.json")
-{
-    #ifdef HEAP_TEST
-
-    if (!meshcom_settings.node_persist_to_sd)
-    {
-        return;
-    }
-
-    String type = "incoming";
-    if(bubble.type == MsgBubbleType::Outgoing) type = "outgoing";
-    else if(bubble.type == MsgBubbleType::System) type = "system";
-
-    String line = "{";
-    line += "\"group\":\"" + escape_json(group) + "\",";
-    line += "\"type\":\"" + type + "\",";
-    line += "\"timestamp\":\"" + escape_json(bubble.timestamp) + "\",";
-    line += "\"header\":\"" + escape_json(bubble.header) + "\",";
-    line += "\"body\":\"" + escape_json(bubble.body) + "\"";
-
-    line += "}";
-
-    log_json_to_sd(filename, line);
-
-    #endif
-}
-
 static lv_timer_t *sys_msg_save_timer = NULL;
 static String sys_msg_save_group;
 
@@ -3339,44 +3261,13 @@ static void sys_msg_save_timer_cb(lv_timer_t *timer)
         if(last.type == MsgBubbleType::System)
         {
              // Try to update timestamp if it looks invalid (00.00.00...)
-             if(last.timestamp.startsWith("00.00.00"))
+             if(strncmp(last.timestamp.c_str(), "00.00.00", 8) == 0)
              {
                  String new_ts = build_timestamp_string();
                  if(!new_ts.startsWith("00.00.00"))
                  {
                      last.timestamp = new_ts;
                  }
-             }
-
-             if(bSDDected)
-             {
-                #ifdef HEAP_TEST
-                const char* sys_filename = "/system_messages.json";
-                // Check size limit (approx 10000 messages * 100 bytes = 1MB)
-                // not held across log_message_to_sd(): log_json_to_sd() takes the bus itself
-                if(tdeck_sd_bus_take("system_messages rotation"))
-                {
-                    if(SD.exists(sys_filename))
-                    {
-                        File f = SD.open(sys_filename, FILE_READ);
-                        if(f)
-                        {
-                            if(f.size() > 1000000) // 1MB limit
-                            {
-                                f.close();
-                                SD.remove("/system_messages.json.bak");
-                                SD.rename(sys_filename, "/system_messages.json.bak");
-                            }
-                            else
-                            {
-                                f.close();
-                            }
-                        }
-                    }
-                    tdeck_sd_bus_give();
-                }
-                log_message_to_sd(sys_msg_save_group, last, sys_filename);
-                #endif
              }
         }
     }
@@ -3385,13 +3276,13 @@ static void sys_msg_save_timer_cb(lv_timer_t *timer)
 
 #if MC5_ENABLED
 // MC5-FORMAT-01: the open long texts (at most LTJ_MAX_GROUPS, pieces and states). The model keeps ONE bubble per text:
-// its body is the joined text, msg_id is the id of the first part seen. persisted_msgs and messages.json keep one raw
-// entry per part, as before; after a reboot (or tdeck_reset_msg_tabs) the parts show as single bubbles again.
+// its body is the joined text, msg_id is the id of the first part seen. The card stores that bubble, rewritten with each
+// part, so a reboot (or tdeck_reset_msg_tabs) brings back the joined text; a part arriving after that starts a new one.
 static LtJoin s_lt;
 static bool s_lt_merged = false;   // the last msg_tabs_add_message() folded a part into an existing bubble
 
-// Strips the EMCOM marker, joins parts. true: `shown` is not a new bubble, an existing one took the part.
-static bool msg_lt_apply(MsgTabEntry &entry, const String &group, MsgBubble &shown)
+// Strips the EMCOM marker, joins parts. true: `shown` is not a new bubble, the existing one in `merged` took the part.
+static bool msg_lt_apply(MsgTabEntry &entry, const String &group, MsgBubble &shown, MsgBubble **merged)
 {
     s_lt_merged = false;
     if(shown.type == MsgBubbleType::System)
@@ -3417,11 +3308,33 @@ static bool msg_lt_apply(MsgTabEntry &entry, const String &group, MsgBubble &sho
         b.lt_got = r.got;
         b.status = r.status;
         s_lt_merged = true;
+        *merged = &b;
         return true;
     }
     return false;   // the bubble of this text was trimmed away: the joined text so far is shown as a new bubble
 }
 #endif
+
+static void msg_store_bubble(const String &group, MsgBubble &b)
+{
+    if(!tdeck_msg_store_on() || b.type == MsgBubbleType::System)
+        return;
+    if(b.rec_id == 0)
+        b.rec_id = tdeck_msg_store_new_id();
+    MsgRecord r;
+    r.id = b.rec_id;
+    r.outgoing = b.type == MsgBubbleType::Outgoing;
+    r.group = group.c_str();
+    r.time = b.timestamp.c_str();
+    r.header = b.header.c_str();
+    r.body = b.body.c_str();
+#if MC5_ENABLED
+    r.marker = b.lt_marker;
+    r.got = b.lt_got;
+    r.total = b.lt_total;
+#endif
+    tdeck_msg_store_put(r);
+}
 
 static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
 {
@@ -3429,6 +3342,17 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
     normalized.trim();
     if(normalized.length() == 0)
         normalized = "MSG";
+
+#if MC5_ENABLED
+    // a further part of a long text the user deleted: no tab, no bubble, nothing stored
+    if(bubble.type != MsgBubbleType::System
+       && s_lt.discarded(ltjScope(normalized.c_str(), bubble.header.c_str()), bubble.lt_ctr, bubble.lt_ts,
+                         bubble.body.c_str(), bubble.body.length()))
+    {
+        s_lt_merged = true;   // as for a merged part: no alert
+        return;
+    }
+#endif
 
     int index = -1;
     MsgTabEntry *entry = msg_tabs_get_or_create_entry(normalized, &index);
@@ -3445,12 +3369,13 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
         if (last.type == MsgBubbleType::System)
         {
             // Merge bodies
-            last.body += "\n" + bubble.body;
+            String merged_body = last.body;
+            merged_body += "\n";
+            merged_body += bubble.body.c_str();
             // bound the merged body: keep the last MSG_SYSTEM_BODY_MAX characters
-            size_t keep_from = msg_utf8_align(last.body.c_str(), last.body.length(),
-                                              msg_system_body_keep_from(last.body.length()));
-            if(keep_from > 0)
-                last.body = last.body.substring(keep_from);
+            size_t keep_from = msg_utf8_align(merged_body.c_str(), merged_body.length(),
+                                              msg_system_body_keep_from(merged_body.length()));
+            last.body = merged_body.c_str() + keep_from;
             // Update status to latest
             last.gps = bubble.gps;
             last.sd = bubble.sd;
@@ -3493,7 +3418,8 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
 
 #if MC5_ENABLED
     MsgBubble shown = bubble;
-    const bool lt_joined = msg_lt_apply(*entry, normalized, shown);
+    MsgBubble *lt_target = NULL;
+    const bool lt_joined = msg_lt_apply(*entry, normalized, shown, &lt_target);
     const MsgBubble &vb = shown;
 #else
     const bool lt_joined = false;
@@ -3502,49 +3428,23 @@ static void msg_tabs_add_message(const String &group, const MsgBubble &bubble)
     if(!lt_joined)
     {
         entry->bubbles.push_back(vb);
+        msg_store_bubble(normalized, entry->bubbles.back());
         msg_tabs_trim_history(entry->bubbles);
     }
+#if MC5_ENABLED
+    else
+        msg_store_bubble(normalized, *lt_target);
+#endif
 
-    /* Persist messages */
-    if(!loading_messages_from_file)
+    if (bubble.type == MsgBubbleType::System && !loading_messages_from_file)
     {
-        if (bubble.type != MsgBubbleType::System)
-        {
-            // Log to SD card immediately (append)
-            log_message_to_sd(normalized, bubble);
-
-            // TD-20: stages only when T_DECK_SPIFFS gives it a reader (no String copies otherwise)
-            if(TDECK_MSG_PERSIST)
-                msg_persist_stage(persisted_msgs, std::make_pair(normalized, bubble),
-                                  PERSISTED_MSG_LIMIT, true);
-
-            // If configured to immediate save, write to flash now. Otherwise
-            // buffer in RAM and flush periodically to reduce flash wear.
-            if(meshcom_settings.node_immediate_save)
-            {
-                save_persisted_messages();
-                unsaved_msgs_count = 0;
-            }
-            else
-            {
-                unsaved_msgs_count++;
-                if(unsaved_msgs_count >= FLUSH_THRESHOLD)
-                {
-                    save_persisted_messages();
-                    unsaved_msgs_count = 0;
-                }
-            }
-        }
-        else
-        {
-            // System messages: Debounce save to SD
-            sys_msg_save_group = normalized;
-            if(sys_msg_save_timer) {
-                lv_timer_reset(sys_msg_save_timer);
-            } else {
-                sys_msg_save_timer = lv_timer_create(sys_msg_save_timer_cb, 2000, NULL);
-                lv_timer_set_repeat_count(sys_msg_save_timer, 1);
-            }
+        // System messages: debounced timestamp fix
+        sys_msg_save_group = normalized;
+        if(sys_msg_save_timer) {
+            lv_timer_reset(sys_msg_save_timer);
+        } else {
+            sys_msg_save_timer = lv_timer_create(sys_msg_save_timer_cb, 2000, NULL);
+            lv_timer_set_repeat_count(sys_msg_save_timer, 1);
         }
     }
 
@@ -3613,7 +3513,8 @@ static void boot_logo_sync(bool show)
 
 static void msg_render_active_tab(void)
 {
-    if(msg_list == NULL)
+    // a load adds hundreds of bubbles: render once, afterwards
+    if(msg_list == NULL || loading_messages_from_file)
         return;
 
     boot_logo_sync(msg_active_tab_index >= 0 && msg_active_tab_index < (int)msg_tab_entries.size() &&
@@ -4011,10 +3912,7 @@ static void bubble_delete_event_cb(lv_event_t * e)
     // Find the tab entry for the group
     int idx = -1;
     MsgTabEntry *entry = msg_tabs_find_entry(data->group, &idx);
-#if MC5_ENABLED
-    uint16_t del_gid = 0;      // long text deleted: all its raw parts go from persisted_msgs
-    uint8_t del_marker = 0;    // EMCOM single: persisted body still has the marker
-#endif
+    uint32_t del_id = 0;
     if(entry != NULL)
     {
         // find matching bubble
@@ -4023,9 +3921,9 @@ static void bubble_delete_event_cb(lv_event_t * e)
             const MsgBubble &b = entry->bubbles[i];
             if(b.timestamp == data->timestamp && b.header == data->header && b.body == data->body)
             {
+                del_id = b.rec_id;
 #if MC5_ENABLED
-                del_gid = b.lt_gid;
-                del_marker = b.lt_marker;
+                s_lt.discard(b.lt_gid);   // parts still on their way must not bring the text back
 #endif
                 entry->bubbles.erase(entry->bubbles.begin() + i);
 
@@ -4042,37 +3940,8 @@ static void bubble_delete_event_cb(lv_event_t * e)
         }
     }
 
-    // remove from persisted_msgs
-    for(auto it = persisted_msgs.begin(); it != persisted_msgs.end(); )
-    {
-        const String &g = it->first;
-        const MsgBubble &b = it->second;
-        bool hit = g.equalsIgnoreCase(data->group) && b.timestamp == data->timestamp && b.header == data->header && b.body == data->body;
-#if MC5_ENABLED
-        if(!hit && g.equalsIgnoreCase(data->group) && b.header == data->header)
-        {
-            // the persisted copy is raw: a part of the deleted long text, or the text with its EMCOM marker
-            const LtjGroup *lg = del_gid != 0 ? s_lt.find(del_gid) : NULL;
-            LongTextInfo li;
-            uint8_t skip = 0;
-            if(lg != NULL && ltParsePrefix(b.body.c_str(), b.body.length(), &li) && li.total == lg->total && lg->part[li.part].have &&
-               lg->part[li.part].piece == b.body.c_str() + li.prefix_len)
-                hit = true;
-            else if(del_gid == 0 && del_marker != 0 && b.timestamp == data->timestamp &&
-                    ltMarkerOf(b.body.c_str(), b.body.length(), &skip) == del_marker && data->body == (b.body.c_str() + skip))
-                hit = true;
-        }
-#endif
-        if(hit)
-        {
-            it = persisted_msgs.erase(it);
-        }
-        else
-            ++it;
-    }
-
-    // Save immediately to reflect deletion
-    save_persisted_messages();
+    // written at once, so a deleted message stays deleted after a restart
+    tdeck_msg_store_delete(del_id);
 
     // Re-render the active tab so the UI updates. Must stay the LAST statement:
     // it deletes this bubble's button, which frees `data` (LV_EVENT_DELETE).
@@ -4099,257 +3968,81 @@ static void msg_tabs_clear_all(void)
 
 // -- Persistence implementation -------------------------------------------------
 
-#ifdef T_DECK_SPIFFS
+// newest MSG_TAB_MAX_MESSAGES per chat, as many chats as there can be tabs
+typedef MsgSelect<MSG_TAB_MAX_TABS, MSG_TAB_MAX_MESSAGES> MsgLoadSelect;
 
-static String unescape_json(const String &s)
+static void msg_load_select_cb(const MsgRecord &r, void *ctx)
 {
-    String out;
-
-    out.reserve(s.length());
-    for(size_t i = 0; i < s.length(); ++i)
-    {
-        char c = s[i];
-        if(c == '\\' && i + 1 < s.length())
-        {
-            char n = s[i+1];
-            if(n == 'n') { out += '\n'; i++; }
-            else if(n == 'r') { out += '\r'; i++; }
-            else if(n == 't') { out += '\t'; i++; }
-            else if(n == '\\') { out += '\\'; i++; }
-            else if(n == '"') { out += '"'; i++; }
-            else { out += n; i++; }
-        }
-        else
-        {
-            out += c;
-        }
-    }
-
-
-    return out;
+    ((MsgLoadSelect *)ctx)->add(r);
 }
+
+// straight into the model: no alert, no unread marker, no second write
+static void msg_load_tab_cb(const MsgRecord &r, void *ctx)
+{
+    if(r.del || !((const MsgLoadSelect *)ctx)->has(r))
+        return;
+
+    int index = -1;
+    MsgTabEntry *entry = msg_tabs_get_or_create_entry(r.group, &index);
+    if(entry == NULL)
+        return;
+
+    MsgBubble b;
+    b.type = r.outgoing ? MsgBubbleType::Outgoing : MsgBubbleType::Incoming;
+    b.timestamp = r.time;
+    b.header = r.header;
+    b.body = r.body;
+    b.sd = true;
+    b.wlan = false;
+    b.rec_id = r.id;
+#if MC5_ENABLED
+    b.lt_marker = r.marker;
+    b.lt_got = r.got;
+    b.lt_total = r.total;
 #endif
 
-static void save_persisted_messages(void)
-{
-    #ifdef T_DECK_SPIFFS
-
-    if (! meshcom_settings.node_persist_to_flash)
+    bool replaced = false;
+    for(MsgBubble &old : entry->bubbles)
     {
-        return;
-    }
-
-    if(persisted_msgs.empty())
-        return;
-
-    // Attempt to initialize SPIFFS only once and cache the result to avoid
-    // flooding the serial console when no SPIFFS partition is present.
-    static bool spiffs_init_attempted = false;
-    static bool spiffs_available = false;
-    if (!spiffs_init_attempted)
-    {
-        spiffs_init_attempted = true;
-        if (SPIFFS.begin(true))
+        if(old.rec_id == r.id)
         {
-            spiffs_available = true;
-        }
-        else
-        {
-            spiffs_available = false;
-            mlog('E', "store.fail what=spiffs_save why=not_found");
+            old = b;
+            replaced = true;
+            break;
         }
     }
-    
-    if(!spiffs_available)
-        return;
-
-    const char *tmp = "/messages.json.tmp";
-    File f;
-    if (spiffs_available)
+    if(!replaced)
     {
-        f = SPIFFS.open(tmp, FILE_WRITE);
-        if (!f)
-        {
-            mlog('E', "store.fail what=messages why=open_write");
-        }
-        else
-        {
-            f.println("[");
-        }
+        entry->bubbles.push_back(b);
+        msg_tabs_trim_history(entry->bubbles);
     }
-
-    if(!f)
-        return;
-
-    size_t count = 0;
-    size_t total = persisted_msgs.size();
-
-    for(const auto &p : persisted_msgs)
-    {
-        count++;
-        const String &group = p.first;
-        const MsgBubble &b = p.second;
-        String type = "incoming";
-        if(b.type == MsgBubbleType::Outgoing) type = "outgoing";
-        else if(b.type == MsgBubbleType::System) type = "system";
-
-        String line = "{";
-        line += "\"group\":\"" + escape_json(group) + "\",";
-        line += "\"type\":\"" + type + "\",";
-        line += "\"timestamp\":\"" + escape_json(b.timestamp) + "\",";
-        line += "\"header\":\"" + escape_json(b.header) + "\",";
-        line += "\"body\":\"" + escape_json(b.body) + "\"}";
-
-        if(count < total)
-            line += ",";
-
-        if(f) f.println(line);
-    }
-
-    if(f)
-    {
-        f.println("]");
-        f.flush();
-        f.close();
-
-        // rename tmp -> final
-        if(SPIFFS.exists(PERSISTED_MSG_FILE))
-            SPIFFS.remove(PERSISTED_MSG_FILE);
-        SPIFFS.rename(tmp, PERSISTED_MSG_FILE);
-    }
-
-    // SPIFFS.end(); // Do not unmount
-    // update flush timestamp and reset unsaved counter
-    last_flush_millis = millis();
-    unsaved_msgs_count = 0;
-
-    #endif
+    entry->last_activity = msg_tab_stamp();
+    msg_active_tab_index = index;   // the most recent chat is not evicted
 }
 
+// Two passes over the card: choose the ids, then fill the tabs; nothing else is held in RAM.
 static void load_persisted_messages(void)
 {
-    #ifdef T_DECK_SPIFFS
+    if(!tdeck_msg_store_on())
+        return;
 
+    MsgLoadSelect *sel = (MsgLoadSelect *)ps_calloc(1, sizeof(MsgLoadSelect));
+    if(sel == NULL)
+    {
+        mlog('E', "store.fail what=messages why=no_mem");
+        return;
+    }
 
-    persisted_msgs.clear();
     loading_messages_from_file = true;
-
-    // Use the same one-time SPIFFS init logic as save_persisted_messages
-    static bool spiffs_init_attempted = false;
-    static bool spiffs_available = false;
-    if (!spiffs_init_attempted)
-    {
-        spiffs_init_attempted = true;
-        if (SPIFFS.begin(true))
-        {
-            spiffs_available = true;
-        }
-        else
-        {
-            spiffs_available = false;
-            mlog('E', "store.fail what=spiffs_load why=not_found");
-        }
-    }
-    if(!spiffs_available)
-    {
-        loading_messages_from_file = false;
-        return;
-    }
-
-    if(!SPIFFS.exists(PERSISTED_MSG_FILE))
-    {
-        // SPIFFS.end(); // Do not unmount
-        loading_messages_from_file = false;
-        return;
-    }
-
-    File f = SPIFFS.open(PERSISTED_MSG_FILE, FILE_READ);
-    if (!f)
-    {
-        mlog('E', "store.fail what=messages why=open_read");
-        // SPIFFS.end(); // Do not unmount
-        loading_messages_from_file = false;
-        return;
-    }
-
-    while(f.available())
-    {
-        String line = f.readStringUntil('\n');
-        line.trim();
-        if(line.length() == 0) continue;
-        if(line == "[" || line == "]") continue;
-        if(line.endsWith(",")) line.remove(line.length()-1);
-
-        // naive parse because we wrote a controlled JSON format
-        auto extract = [&](const char *key)->String{
-            String k = String("\"") + key + "\":";
-            int pos = line.indexOf(k);
-            if(pos == -1) return String();
-            pos += k.length();
-            // expect a quote
-            if(pos >= line.length() || line[pos] != '"') return String();
-            pos++;
-            String val;
-            while(pos < line.length())
-            {
-                char c = line[pos];
-                if(c == '"') break;
-                if(c == '\\' && pos + 1 < line.length())
-                {
-                    char n = line[pos+1];
-                    val += '\\';
-                    val += n;
-                    pos += 2;
-                    continue;
-                }
-                val += c;
-                pos++;
-            }
-            return unescape_json(val);
-        };
-
-        String group = extract("group");
-        String type = extract("type");
-        String timestamp = extract("timestamp");
-        String header = extract("header");
-        String body = extract("body");
-
-        MsgBubble b;
-        if(type.equalsIgnoreCase("outgoing")) b.type = MsgBubbleType::Outgoing;
-        else if(type.equalsIgnoreCase("system")) b.type = MsgBubbleType::System;
-        else b.type = MsgBubbleType::Incoming;
-
-        b.timestamp = timestamp;
-        b.header = header;
-        b.body = body;
-
-        persisted_msgs.push_back(std::make_pair(group, b));
-        if(persisted_msgs.size() >= PERSISTED_MSG_LIMIT)
-            break;
-    }
-
-    f.close();
-    // SPIFFS.end(); // Do not unmount
-
-    // populate msg_tab_entries with loaded messages
-    for(const auto &p : persisted_msgs)
-    {
-        const String &group = p.first;
-        const MsgBubble &b = p.second;
-        int idx = -1;
-        MsgTabEntry *entry = msg_tabs_get_or_create_entry(group, &idx);
-        if(entry != NULL)
-        {
-            entry->bubbles.push_back(b);
-            msg_tabs_trim_history(entry->bubbles);
-        }
-    }
-
+    tdeck_msg_store_scan(msg_load_select_cb, sel, true);
+    tdeck_msg_store_scan(msg_load_tab_cb, sel);
     loading_messages_from_file = false;
-    // set last flush timestamp so timer waits full interval before next auto-save
-    last_flush_millis = millis();
+    free(sel);
 
-    #endif
+    unsigned n = 0;
+    for(const MsgTabEntry &entry : msg_tab_entries)
+        n += (unsigned)entry.bubbles.size();
+    mlog('I', "store.config op=load what=messages n=%u", n);
 }
 
 // -----------------------------------------------------------------------------
@@ -4951,11 +4644,6 @@ void tdeck_refresh_SET_view()
         lv_obj_clear_state(btn_soundon, LV_STATE_CHECKED);
     else
         lv_obj_add_state(btn_soundon, LV_STATE_CHECKED);
-    // Save to Flash
-    if (meshcom_settings.node_persist_to_flash)
-        lv_obj_add_state(btn_persist_to_flash, LV_STATE_CHECKED);
-    else
-        lv_obj_clear_state(btn_persist_to_flash, LV_STATE_CHECKED);
     // Save to SD
     if (meshcom_settings.node_persist_to_sd)
         lv_obj_add_state(btn_persist_to_SD, LV_STATE_CHECKED);
@@ -5220,9 +4908,9 @@ void tdeck_add_MSG(String callsign, String path, String message, bool bWithAudio
 
     String header_source = path.length() > 0 ? path : (is_outgoing ? local_call : conversation);
     String header_dest = callsign.length() > 0 ? callsign : conversation;
-    bubble.header = header_source;
     if(header_dest.length() > 0)
-        bubble.header += " -> " + header_dest;
+        header_source += " -> " + header_dest;
+    bubble.header = header_source;
     bubble.body = tdeck_display_text(message);
 
     String tab_override = header_dest;
@@ -5242,9 +4930,8 @@ void tdeck_add_MSG(String callsign, String path, String message, bool bWithAudio
  * TD-11: record the send/delivery status of an own message (own_msg_id[][4]) and
  * refresh the glyph on its bubble.
  *
- * MsgBubble holds no LVGL object pointers: the model (msg_tab_entries and the
- * persisted_msgs copy that tdeck_reset_msg_tabs() rebuilds from) is updated by
- * msg_id, the live footer label is looked up in msg_list at call time. A bubble
+ * MsgBubble holds no LVGL object pointers: the model (msg_tab_entries) is
+ * updated by msg_id, the live footer label is looked up in msg_list at call time. A bubble
  * of an inactive tab, or one trimmed out of the view, has no live object and is
  * only updated in the model, so no stale pointer can exist.
  *
@@ -5289,12 +4976,6 @@ void tdeck_set_msg_status(uint32_t msg_id, uint8_t status)
             }
         }
 
-        for(auto &p : persisted_msgs)
-        {
-            if(p.second.type == MsgBubbleType::Outgoing && p.second.msg_id == msg_id)
-                p.second.status = status;
-        }
-
         if(found && msg_list != NULL)
         {
             String footer = msg_footer_text(match);
@@ -5325,39 +5006,21 @@ void tdeck_set_msg_status(uint32_t msg_id, uint8_t status)
 
 void tdeck_reset_msg_tabs(void)
 {
-    // Clear UI tabs (buttons and displayed bubbles), but preserve persisted messages
+    // buffered messages have to be on the card before it is read
+    tdeck_msg_store_flush();
     msg_tabs_clear_all();
+    load_persisted_messages();
 
-    // If persisted_msgs is empty, try loading from file (first run after boot)
-    if(persisted_msgs.empty())
-    {
-        load_persisted_messages();
-    }
-
-    // Re-populate UI from persisted messages without re-persisting them
-    bool prev_loading = loading_messages_from_file;
-    loading_messages_from_file = true;
-    
-    // Use a copy or index-based iteration if persisted_msgs is modified during iteration
-    // But here we just read.
-    // Add a small delay or yield if there are many messages to prevent WDT trigger
-    int count = 0;
-    for(const auto &p : persisted_msgs)
-    {
-        msg_tabs_add_message(p.first, p.second);
-        count++;
-        if (count % 5 == 0) {
-             // Yield to other tasks to prevent watchdog timeout
-             vTaskDelay(1);
-             // Feed watchdog explicitly if needed, but vTaskDelay usually allows IDLE task to run
-        }
-    }
-    loading_messages_from_file = prev_loading;
-
-    // Select first tab if available
+    // show the chat with the newest message
     if(!msg_tab_entries.empty())
-        msg_tabs_select_index(0);
-    
+    {
+        size_t newest = 0;
+        for(size_t i = 1; i < msg_tab_entries.size(); ++i)
+            if(msg_tab_entries[i].last_activity > msg_tab_entries[newest].last_activity)
+                newest = i;
+        msg_tabs_select_index((int)newest);
+    }
+
     // Force a screen refresh to ensure UI is updated
     lv_task_handler();
 }
@@ -5384,10 +5047,13 @@ static unsigned long parseTimestamp(String ts) {
 unsigned long getLatestMessageTimestamp()
 {
     unsigned long max_ts = 0;
-    for(const auto &pair : persisted_msgs)
+    for(const MsgTabEntry &entry : msg_tab_entries)
     {
-        unsigned long ts = parseTimestamp(pair.second.timestamp);
-        if(ts > max_ts) max_ts = ts;
+        for(const MsgBubble &b : entry.bubbles)
+        {
+            unsigned long ts = parseTimestamp(b.timestamp);
+            if(ts > max_ts) max_ts = ts;
+        }
     }
     return max_ts;
 }

@@ -237,7 +237,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         printhelp("--mute on/off\tno sound for a message (T-Deck Pro: no vibration)\n");
         #endif
         #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
-        printhelp("--persistflash on/off\tpositions to flash\n--persistsd on/off\tpositions to SD\n--immediatesave on/off\tsave at once\n");
+        printhelp("--persistsd on/off\tpositions+msgs to SD\n--immediatesave on/off\twrite msgs at once\n");
         #endif
         printhelp("--persiststat\tNVS-only values\n");
         #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)

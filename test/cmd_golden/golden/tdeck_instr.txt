@@ -8080,9 +8080,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -8369,9 +8368,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -8660,9 +8658,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -8949,9 +8946,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -9238,9 +9234,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -9529,9 +9524,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -9818,9 +9812,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -10107,9 +10100,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -10398,9 +10390,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -13635,22 +13626,6 @@ as tdeck
 ### --path abc
 as tdeck
 ### --pathx
-as tdeck
-### --persistflash off
-as tdeck
-### --persistflash off 1
-as tdeck
-### --persistflash off abc
-as tdeck
-### --persistflash offx
-as tdeck
-### --persistflash on
-as tdeck
-### --persistflash on 1
-as tdeck
-### --persistflash on abc
-as tdeck
-### --persistflash onx
 as tdeck
 ### --persistsd off
 as tdeck

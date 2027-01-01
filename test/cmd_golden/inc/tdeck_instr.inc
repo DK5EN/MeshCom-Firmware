@@ -58,6 +58,7 @@
 #include "softser_functions.h"
 #include "spectral_sweep.h"
 #include "t-deck/lv_obj_functions.h"
+#include "t-deck/msg_store_sd.h"
 #include "t-deck/tdeck_debug.h"
 #include "t-deck/tdeck_helpers.h"
 #include "t-deck/tdeck_theme.h"
@@ -406,6 +407,8 @@ void syncNodeDateFromClock() { rigCall("syncNodeDateFromClock"); }
 void tdeck_add_pos_point(String a0, double a1, char a2, double a3, char a4) { rigCall("tdeck_add_pos_point", a0, a1, a2, a3, a4); }
 void tdeck_add_to_pos_view(String a0, double a1, char a2, double a3, char a4, int a5) { rigCall("tdeck_add_to_pos_view", a0, a1, a2, a3, a4, a5); }
 void tdeck_chatfont_apply() { rigCall("tdeck_chatfont_apply"); }
+void tdeck_msg_store_flush() { rigCall("tdeck_msg_store_flush"); }
+void tdeck_msg_store_tick() { rigCall("tdeck_msg_store_tick"); }
 void tdeck_pattern_cmd(const char * a0) { rigCall("tdeck_pattern_cmd", a0); }
 void tdeck_refresh_SET_view() { rigCall("tdeck_refresh_SET_view"); }
 void tdeck_theme_reapply() { rigCall("tdeck_theme_reapply"); }

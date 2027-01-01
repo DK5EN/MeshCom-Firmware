@@ -546,7 +546,6 @@ void sub_page_info()
     #if defined(ESP32) && (defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS) || defined(BOARD_T_DECK_PRO))
     web_client.print("<tr><td>Persistence</td><td>");
     infoOnOff("SD", meshcom_settings.node_persist_to_sd);
-    infoOnOff("Flash", meshcom_settings.node_persist_to_flash);
     web_client.print("</td></tr>\n");
     #endif
 

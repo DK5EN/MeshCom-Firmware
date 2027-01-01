@@ -21,8 +21,6 @@
 --setrtc 999999
 --setrtc abc
 --persiststat
---persistflash on
---persistflash off
 --persistsd on
 --persistsd off
 --immediatesave on
@@ -205,6 +203,7 @@
 --specsamples 999999
 --specsamples abc
 --lora
+--radioosc
 --extudp on
 --mtu 1
 --mtu 999999

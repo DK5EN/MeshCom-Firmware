@@ -17,6 +17,7 @@
 #include "event_functions.h"
 #include "tdeck_extern.h"
 #include "tdeck_helpers.h"   // tdeck_sd_bus_take/give (LIVE-FU-03)
+#include "msg_store_sd.h"
 #include "aprs_sym_menu.h"   // APRS symbol menu <-> node_symcd
 #include "ui_common/ui_form.h"   // fields shared by all T-Decks
 #include "lv_obj_functions.h"
@@ -253,17 +254,10 @@ void btn_event_handler_setup_btn(lv_event_t * e)
         uiFormSwitch(UI_SW_MESH, lv_obj_has_state(btn_mesh, LV_STATE_CHECKED));
     else if (lv_event_get_target(e) == btn_noallmsg)
         uiFormSwitch(UI_SW_NOMSGALL, lv_obj_has_state(btn_noallmsg, LV_STATE_CHECKED));
-    else if (lv_event_get_target(e) == btn_persist_to_flash)
-    {
-
-        meshcom_settings.node_persist_to_flash = lv_obj_has_state(btn_persist_to_flash, LV_STATE_CHECKED);
-        save_settings();
-
-        return;
-    }
     else if (lv_event_get_target(e) == btn_persist_to_SD)
     {
 
+        tdeck_msg_store_flush();   // while "to SD" is still on
         meshcom_settings.node_persist_to_sd = lv_obj_has_state(btn_persist_to_SD, LV_STATE_CHECKED);
         save_settings();
 
@@ -276,6 +270,7 @@ void btn_event_handler_setup_btn(lv_event_t * e)
 
         meshcom_settings.node_immediate_save = lv_obj_has_state(btn_persist_immediate, LV_STATE_CHECKED);
         save_settings();
+        tdeck_msg_store_tick();
 
         return;
     }

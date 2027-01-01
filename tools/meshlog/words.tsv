@@ -142,11 +142,11 @@ rx.state	why	check header preamble receiving restart rx_flag timeout
 sd.fail	what	pos_dat sd_card sd_mmc
 sd.fail	why	busy init mount no_card open short
 sd.state	what	total type used
-store.config	what	normalised wifi_power
-store.drop	what	blocked topo
-store.drop	why	corrupt other_call
+store.config	what	messages normalised wifi_power
+store.drop	what	blocked messages topo
+store.drop	why	corrupt flash_gone other_call
 store.fail	what	directory map_nvs messages spiffs spiffs_load spiffs_save
-store.fail	why	mount not_dir not_found open open_read open_write write
+store.fail	why	dropped encode mount no_card no_mem no_shutdown_hook not_dir not_found open open_read open_write read rotate write
 sys.boot	what	boot_button bq25896 bq27220 dcdc gc1109 gyro kct8103l keyboard ltr553 meshcom setup start touch
 sys.boot	why	not_found
 sys.fail	what	dcdc json loopstack psram rxlog

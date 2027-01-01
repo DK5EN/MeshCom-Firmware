@@ -770,3 +770,19 @@ src/onebutton_functions.cpp	wording	sys.sleep why=button board=heltec_stick_v3	F
 src/loop_functions.cpp	wording	msg.send_fail why=too_long len=%d max=%d	F13: the limit is MSG_TEXT_TOTAL_MAX (161), the old line said 160
 src/loop_functions.cpp	row	L0874	F13: same line, the limit is a value now
 src/bme680.cpp	gate	wx.fail chip=bme680 why=read	F11: once per failure until the next good read, every time with the weather debug on
+src/t-deck/lv_obj_functions.cpp	row	L1775	F17: the SPIFFS message code is gone
+src/t-deck/lv_obj_functions.cpp	row	L1776	F17: the SPIFFS message code is gone
+src/t-deck/lv_obj_functions.cpp	row	L1777	F17: the SPIFFS message code is gone
+src/t-deck/lv_obj_functions.cpp	row	L1778	F17: the SPIFFS message code is gone
+src/t-deck/lv_obj_functions.cpp	wording	store.fail what=messages why=no_mem	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=no_card	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=no_mem	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=no_shutdown_hook	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=rotate	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=write	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=dropped	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=encode	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=open	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=read	F17: new line
+src/t-deck/lv_obj_functions.cpp	wording	store.config op=load what=messages n=%u	F17: new line
+src/t-deck/msg_store_sd.cpp	wording	store.drop what=messages why=flash_gone	F17: new line

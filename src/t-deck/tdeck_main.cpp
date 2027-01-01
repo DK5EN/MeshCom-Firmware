@@ -12,6 +12,7 @@
 #include <debugconf.h>
 #include "tdeck_main.h"
 #include "tdeck_extern.h"
+#include "msg_store_sd.h"
 #include "tdeck_helpers.h"
 #include "instrument.h"     // TEMPORARY -- measurement scaffolding, see src/instrument.h
 #include "instrument_heapmark.h"   // AU-33 heap marks, INSTRUMENT only (no-op otherwise)
@@ -267,6 +268,7 @@ void initTDeck()
 
     instrument_heapmark("td:sd-pre");
     bSDDected = setupSD();
+    tdeck_msg_store_boot_note();
     instrument_heapmark("td:sd-done");
 
     if(bSDDected)

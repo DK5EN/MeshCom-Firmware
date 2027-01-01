@@ -4918,7 +4918,22 @@ as heltec
 ### --lowbattsleep off
 as heltec
 ### --deepsleep 60
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 60>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 60>
+  out| commandAction [--deepsleep 60] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --rotate 90
 as heltec
 ### --rotate 45
@@ -8048,15 +8063,90 @@ as heltec
 ### --maxv 20
 as heltec
 ### --deepsleep -1
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep -1>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep -1>
+  out| commandAction [--deepsleep -1] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep 0
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 0>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 0>
+  out| commandAction [--deepsleep 0] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep 21
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 21>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 21>
+  out| commandAction [--deepsleep 21] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep 22
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 22>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 22>
+  out| commandAction [--deepsleep 22] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep 23
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 23>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 23>
+  out| commandAction [--deepsleep 23] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --contrast 254
 console A:
   out| [DISP]...Contrast not supported on this display\
@@ -15198,11 +15288,56 @@ as heltec
 ### --debug onx
 as heltec
 ### --deepsleep
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep>
+  out| commandAction [--deepsleep] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep 1
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep 1>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep 1>
+  out| commandAction [--deepsleep 1] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleep abc
-as heltec
+console A:
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+console B:
+  out| START CHECK:ONE:<--deepsleep abc>
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--deepsleep abc>
+  out| commandAction [--deepsleep abc] ble:1
+  applinkCloseEx(1001, "deepsleep", 0, NULL, NULL)
+  tdeck_msg_store_flush()
+  esp32EnterDeepSleep()
 ### --deepsleepx
 as heltec
 ### --dfu
@@ -17322,9 +17457,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -17593,9 +17727,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -17866,9 +17999,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -18137,9 +18269,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -18408,9 +18539,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -18681,9 +18811,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -18952,9 +19081,8 @@ console A:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -19223,9 +19351,8 @@ console B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -19496,9 +19623,8 @@ phone B:
   out| --beep                 T-Deck: the message sound is switched with "mute", see below
   out| --relaynoise on/off    relay hold grows with the own receiver noise
   out| --mute on/off           no sound for a message (T-Deck Pro: no vibration)
-  out| --persistflash on/off   positions to flash
-  out| --persistsd on/off      positions to SD
-  out| --immediatesave on/off  save at once
+  out| --persistsd on/off      positions+msgs to SD
+  out| --immediatesave on/off  write msgs at once
   out| --persiststat           NVS-only values
   out| --keylock on/off        SYM+K lock
   out| --bl                    backlight state
@@ -19895,10 +20021,12 @@ phone B:
 ### --immediatesave off
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
 console B:
   out| START CHECK:ONE:<--immediatesave off>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 phone A: as console A
@@ -19906,15 +20034,18 @@ phone B:
   out| START CHECK:ONE:<--immediatesave off>
   out| commandAction [--immediatesave off] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 ### --immediatesave off 1
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
 console B:
   out| START CHECK:ONE:<--immediatesave off 1>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 phone A: as console A
@@ -19922,15 +20053,18 @@ phone B:
   out| START CHECK:ONE:<--immediatesave off 1>
   out| commandAction [--immediatesave off 1] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 ### --immediatesave off abc
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
 console B:
   out| START CHECK:ONE:<--immediatesave off abc>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 phone A: as console A
@@ -19938,6 +20072,7 @@ phone B:
   out| START CHECK:ONE:<--immediatesave off abc>
   out| commandAction [--immediatesave off abc] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;0
   = node_immediate_save: true -> false
 ### --immediatesave offx
@@ -19945,47 +20080,56 @@ as heltec
 ### --immediatesave on
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
   = node_immediate_save: false -> true
 console B:
   out| START CHECK:ONE:<--immediatesave on>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--immediatesave on>
   out| commandAction [--immediatesave on] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 ### --immediatesave on 1
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
   = node_immediate_save: false -> true
 console B:
   out| START CHECK:ONE:<--immediatesave on 1>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--immediatesave on 1>
   out| commandAction [--immediatesave on 1] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 ### --immediatesave on abc
 console A:
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
   = node_immediate_save: false -> true
 console B:
   out| START CHECK:ONE:<--immediatesave on abc>
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--immediatesave on abc>
   out| commandAction [--immediatesave on abc] ble:1
   save_settings()
+  tdeck_msg_store_tick()
   ser| [PERSIST];immediate;1
 ### --immediatesave onx
 as heltec
@@ -24564,110 +24708,15 @@ as heltec
 as heltec
 ### --pathx
 as heltec
-### --persistflash off
-console A:
-  save_settings()
-  ser| [PERSIST];flash;0
-console B:
-  out| START CHECK:ONE:<--persistflash off>
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash off>
-  out| commandAction [--persistflash off] ble:1
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-### --persistflash off 1
-console A:
-  save_settings()
-  ser| [PERSIST];flash;0
-console B:
-  out| START CHECK:ONE:<--persistflash off 1>
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash off 1>
-  out| commandAction [--persistflash off 1] ble:1
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-### --persistflash off abc
-console A:
-  save_settings()
-  ser| [PERSIST];flash;0
-console B:
-  out| START CHECK:ONE:<--persistflash off abc>
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash off abc>
-  out| commandAction [--persistflash off abc] ble:1
-  save_settings()
-  ser| [PERSIST];flash;0
-  = node_persist_to_flash: true -> false
-### --persistflash offx
-as heltec
-### --persistflash on
-console A:
-  save_settings()
-  ser| [PERSIST];flash;1
-  = node_persist_to_flash: false -> true
-console B:
-  out| START CHECK:ONE:<--persistflash on>
-  save_settings()
-  ser| [PERSIST];flash;1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash on>
-  out| commandAction [--persistflash on] ble:1
-  save_settings()
-  ser| [PERSIST];flash;1
-### --persistflash on 1
-console A:
-  save_settings()
-  ser| [PERSIST];flash;1
-  = node_persist_to_flash: false -> true
-console B:
-  out| START CHECK:ONE:<--persistflash on 1>
-  save_settings()
-  ser| [PERSIST];flash;1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash on 1>
-  out| commandAction [--persistflash on 1] ble:1
-  save_settings()
-  ser| [PERSIST];flash;1
-### --persistflash on abc
-console A:
-  save_settings()
-  ser| [PERSIST];flash;1
-  = node_persist_to_flash: false -> true
-console B:
-  out| START CHECK:ONE:<--persistflash on abc>
-  save_settings()
-  ser| [PERSIST];flash;1
-phone A: as console A
-phone B:
-  out| START CHECK:ONE:<--persistflash on abc>
-  out| commandAction [--persistflash on abc] ble:1
-  save_settings()
-  ser| [PERSIST];flash;1
-### --persistflash onx
-as heltec
 ### --persistsd off
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
 console B:
   out| START CHECK:ONE:<--persistsd off>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
@@ -24676,17 +24725,20 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd off>
   out| commandAction [--persistsd off] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
   = node_persist_to_sd: true -> false
 ### --persistsd off 1
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
 console B:
   out| START CHECK:ONE:<--persistsd off 1>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
@@ -24695,17 +24747,20 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd off 1>
   out| commandAction [--persistsd off 1] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
   = node_persist_to_sd: true -> false
 ### --persistsd off abc
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
 console B:
   out| START CHECK:ONE:<--persistsd off abc>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
@@ -24714,6 +24769,7 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd off abc>
   out| commandAction [--persistsd off abc] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;0
@@ -24722,12 +24778,14 @@ phone B:
 as heltec
 ### --persistsd on
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
   = node_persist_to_sd: false -> true
 console B:
   out| START CHECK:ONE:<--persistsd on>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
@@ -24735,17 +24793,20 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd on>
   out| commandAction [--persistsd on] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
 ### --persistsd on 1
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
   = node_persist_to_sd: false -> true
 console B:
   out| START CHECK:ONE:<--persistsd on 1>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
@@ -24753,17 +24814,20 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd on 1>
   out| commandAction [--persistsd on 1] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
 ### --persistsd on abc
 console A:
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
   = node_persist_to_sd: false -> true
 console B:
   out| START CHECK:ONE:<--persistsd on abc>
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1
@@ -24771,6 +24835,7 @@ phone A: as console A
 phone B:
   out| START CHECK:ONE:<--persistsd on abc>
   out| commandAction [--persistsd on abc] ble:1
+  tdeck_msg_store_flush()
   save_settings()
   loadPosPersistence()
   ser| [PERSIST];sd;1

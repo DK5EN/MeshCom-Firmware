@@ -1,7 +1,7 @@
 // T-Deck message tab cap policy (TD-22). Header-only, std headers only.
 //
-// Each bubble costs ~650 B internal RAM and the tab count was uncapped, so many
-// groups could exhaust internal heap (which wedges WiFi, see TD-20/TD-21).
+// The tab count was uncapped, so many groups could exhaust the heap (which wedges
+// WiFi, see TD-20/TD-21). Bubbles are in PSRAM (msg_text.h).
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -32,9 +32,9 @@ inline int msg_tab_index_after_erase(int active, size_t k, size_t new_size)
     return active;
 }
 
-// Heap floor (TD-22): the tab cap alone does not bound memory, so when internal
-// free heap drops below MSG_HEAP_FLOOR the oldest bubbles are trimmed.
-constexpr uint32_t MSG_HEAP_FLOOR = 40 * 1024;
+// Heap floor (TD-22): the tab cap alone does not bound memory, so when free PSRAM,
+// where the bubbles are, drops below MSG_PSRAM_FLOOR the oldest bubbles are trimmed.
+constexpr uint32_t MSG_PSRAM_FLOOR = 512 * 1024;
 constexpr size_t MSG_ACTIVE_MIN_KEEP = 10;
 
 // Tab to trim ONE oldest bubble from: the least-recently-active inactive tab that
