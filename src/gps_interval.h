@@ -8,3 +8,16 @@ static inline unsigned int gpsNoFixInterval(int nodePostime, unsigned int defaul
 {
     return nodePostime > 0 ? (unsigned int)nodePostime : defaultInterval;
 }
+
+// TRACK off: --postime alone sets the interval, with or without a fix. TRACK on: smart sending, whose
+// idle value is the default interval. For every GPS path that has no smart rate to hand out.
+static inline unsigned int gpsIdleInterval(bool track, int nodePostime, unsigned int defaultInterval)
+{
+    return track ? defaultInterval : gpsNoFixInterval(nodePostime, defaultInterval);
+}
+
+// The track bit on air. A --postime other than the default does not make a beacon a track beacon.
+static inline bool posTrackBeacon(bool track, unsigned long interval, unsigned int defaultInterval)
+{
+    return track && interval != defaultInterval;
+}

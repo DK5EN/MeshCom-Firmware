@@ -47,7 +47,7 @@ MeshCom 4.0 verwendet für die Payload-Daten das AX.25 Protokoll, wie es für AP
 - Message ID – 32-bit LSB->MSB unique value
 - MAX-HOP – lower 4 bits (mask 0x0F), at most 7; default 4 for text messages (`--maxhop` 1 to 6) and 2 for positions
   - 0x80 – the message has passed through the server
-  - 0x40 – position sent outside the regular 30-minute interval (track mode, `--sendpos`, a different `--postime`)
+  - 0x40 – track beacon: position sent by smart sending (track mode on) outside the regular 30-minute interval
   - 0x20 – no app connected
   - 0x10 – the sending node relays messages (`--mesh on`)
 - Source Address — This field contains the callsign and SSID of the transmitting station
@@ -74,7 +74,7 @@ MeshCom 4.0 verwendet für die Payload-Daten das AX.25 Protokoll, wie es für AP
 - MMMMMMMM Message ID 32-bit LSB->MSB
 - HH MAX-HOP bit mask 0x0F
 - Message via server bit mask 0x80
-- Position outside the regular 30-minute interval (for example track mode) bit mask 0x40
+- Track beacon (track mode on, outside the regular 30-minute interval) bit mask 0x40
 - 4800.00 latitude degrees/decimal x 100
 - 01600.00 Longidude degrees/decimal x 100
 - N north / south char

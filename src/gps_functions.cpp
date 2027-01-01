@@ -37,6 +37,7 @@
 #endif
 
 #include "gps_filter.h"
+#include "gps_interval.h"   // gpsIdleInterval()
 #include "hex_digit.h"
 #include "alt_fusion.h"
 #include "alt_qnh.h"     // ALT_UNSET, altKnown, altStoreDue (ALT-QNH wave 6)
@@ -1336,7 +1337,7 @@ void WZ_GPS_Feed()
  */
 int WZ_GPS_Loop() {
 
-    int igps = POSINFO_INTERVAL;
+    int igps = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
 
     if (!gpsDetected) return igps;
@@ -1609,7 +1610,7 @@ int WZ_GPS_Loop() {
             posinfo_distance = 0;
             posinfo_age = 0;
 
-            igps = POSINFO_INTERVAL;
+            igps = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
         }
     }
 

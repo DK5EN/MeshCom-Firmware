@@ -31,6 +31,7 @@
 #include "dedup_functions.h"
 #include "id_table_find.h"
 #include "beacon_rate.h"
+#include "gps_interval.h"   // gpsNoFixInterval(), posTrackBeacon()
 #include "country_profile.h"   // countryHasTrackFreq()
 #include "counter_flush.h"   // deferred message-counter write
 #include "rtc_functions.h"    // rtcTimeValid()
@@ -6433,7 +6434,7 @@ void sendPosition(unsigned long uintervall, double lat, char lat_c, double lon, 
 
             // MSG ID not used in APP
 
-            if(intervall != POSINFO_INTERVAL)
+            if(posTrackBeacon(bDisplayTrack, intervall, POSINFO_INTERVAL))
                 aprsmsg.msg_track=true;
 
             mcSet(aprsmsg.msg_source_path, sizeof(aprsmsg.msg_source_path), meshcom_settings.node_call);
@@ -6492,7 +6493,7 @@ void sendPosition(unsigned long uintervall, double lat, char lat_c, double lon, 
         // [DK5EN] eigene PN (Text an Rufzeichen, endet auf {NNN), in updateRetransmissionStatus().
         aprsmsg.msg_id = ((_GW_ID & 0x3FFFFF) << 10) | (meshcom_settings.node_msgid & 0x3FF);
 
-        if(intervall != POSINFO_INTERVAL)
+        if(posTrackBeacon(bDisplayTrack, intervall, POSINFO_INTERVAL))
             aprsmsg.msg_track=true;
 
         mcSet(aprsmsg.msg_source_path, sizeof(aprsmsg.msg_source_path), meshcom_settings.node_call);
@@ -7420,9 +7421,9 @@ unsigned int setSMartBeaconing(double dlat, double dlon)
     if(!bDisplayTrack)
     {
         if(iGPSDEBUG > 0)
-            mlog('D', "pos.rate why=drift rate=%i", POSINFO_INTERVAL);
+            mlog('D', "pos.rate why=drift rate=%i", (int)gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL));
         
-        return POSINFO_INTERVAL;
+        return gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
     }
 
     unsigned int gps_send_rate = posinfo_last_rate;  // seconds

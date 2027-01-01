@@ -1,6 +1,7 @@
 // Console commands: own position, GPS, track mode, position frame content, map symbol. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
 #include "beacon_rate.h"   // TRACK_MESH_MS
+#include "gps_interval.h"  // gpsNoFixInterval(), gpsIdleInterval()
 
 // POSFRAME-BUILDER D10: the old on/off switches edit the builder list. add = letters to append (on) or remove (off);
 // only called while posValsInUse(node_posvals). Over budget: told, the list stays as it is, false.
@@ -122,10 +123,7 @@ static CmdEnd cmdPostime(CmdCtx &ctx)
     // to it silently on the next boot. One source for the bounds: prod_lock.h.
     meshcom_settings.node_postime = prodClampPostime(iVar);
 
-    if(meshcom_settings.node_postime > 0)
-        posinfo_interval = meshcom_settings.node_postime;
-    else
-        posinfo_interval = POSINFO_INTERVAL;
+    posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
     if(ctx.ble)
     {
@@ -140,6 +138,7 @@ static CmdEnd cmdPostime(CmdCtx &ctx)
 static CmdEnd cmdTrackOn(CmdCtx &ctx)
 {
     bDisplayTrack=true;
+    posinfo_interval = POSINFO_INTERVAL;   // until the GPS path hands out a smart rate
 
     // TRK-01: Warnhinweis bei jeder Bedienung ausgeben, auch wenn Track schon an war
     printfdeb(TRACK_WARNING_SERIAL "\n");
@@ -177,7 +176,7 @@ static CmdEnd cmdTrackOff(CmdCtx &ctx)
 
     ctx.handled = true;
 
-    posinfo_interval = POSINFO_INTERVAL;
+    posinfo_interval = gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
 
     save_settings();
 
@@ -213,7 +212,7 @@ static CmdEnd cmdGpsOff(CmdCtx &ctx)
 
     ctx.handled = true;
 
-    posinfo_interval = POSINFO_INTERVAL;
+    posinfo_interval = gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
 
     save_settings();
     return CMD_TAIL;

@@ -953,10 +953,7 @@ void nrf52setup()
 
     global_batt = 4125.0;
 
-    posinfo_interval = POSINFO_INTERVAL;
-
-    if(meshcom_settings.node_postime > 0)
-        posinfo_interval = meshcom_settings.node_postime;
+    posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
     if(meshcom_settings.node_maxv > 0)
     {
@@ -2295,7 +2292,7 @@ void nrf52loop()
                     no_gps_reset_counter++;
                     if(no_gps_reset_counter > 10)
                     {
-                        posinfo_interval = gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
+                        posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
                         no_gps_reset_counter = 0;
                     }
                 }
@@ -2313,7 +2310,7 @@ void nrf52loop()
             // gps refresh every sec
             if ((uint32_t)(millis() - gps_refresh_timer) >= 1000)
             {
-                unsigned int igps = POSINFO_INTERVAL;
+                unsigned int igps = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
                 if(gpsDetected)
                 {
@@ -2340,7 +2337,7 @@ void nrf52loop()
                     no_gps_reset_counter++;
                     if(no_gps_reset_counter > 10)
                     {
-                        posinfo_interval = gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
+                        posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
                         no_gps_reset_counter = 0;
                     }
                 }
@@ -2359,7 +2356,7 @@ void nrf52loop()
                 posinfo_fix = false;
                 posinfo_satcount = 0;
                 fposinfo_hdop = 0.0;
-                posinfo_interval = POSINFO_INTERVAL;
+                posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
             }
         }
         #endif
@@ -3390,7 +3387,7 @@ unsigned int getGPS(void)
         return setSMartBeaconing(dlat, dlon);
     }
 
-    return POSINFO_INTERVAL;   // no GPS
+    return gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);   // no GPS
 }
 #endif
 

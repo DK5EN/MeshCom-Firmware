@@ -2246,10 +2246,7 @@ void esp32setup()
 
     global_batt = 4200.0;
 
-    posinfo_interval = POSINFO_INTERVAL;
-
-    if(meshcom_settings.node_postime > 0)
-        posinfo_interval = meshcom_settings.node_postime;
+    posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
     meshcom_settings.node_press = 0.0;
     meshcom_settings.node_hum = 0.0;
@@ -5803,14 +5800,7 @@ void esp32loop()
             
         if(!bGPSON)
         {
-            if(meshcom_settings.node_postime > 0)
-            {
-                igps = (unsigned int)meshcom_settings.node_postime;
-            }
-            else
-            {
-                igps =  POSINFO_INTERVAL;
-            }
+            igps = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
 
             posinfo_fix = false;
             posinfo_satcount = 0;
@@ -5852,7 +5842,7 @@ void esp32loop()
             no_gps_reset_counter++;
             if(no_gps_reset_counter > 10)
             {
-                posinfo_interval = gpsNoFixInterval(meshcom_settings.node_postime, POSINFO_INTERVAL);
+                posinfo_interval = gpsIdleInterval(bDisplayTrack, meshcom_settings.node_postime, POSINFO_INTERVAL);
                 no_gps_reset_counter = 0;
             }
         }
