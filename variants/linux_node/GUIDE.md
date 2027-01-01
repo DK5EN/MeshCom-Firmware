@@ -166,9 +166,20 @@ the node with `--net_addr=127.0.0.2` instead of `--net_port_1799`: the program l
 and sends to 127.0.0.2, port 1799.
 
 With neither option the one that starts first has the port. If it is the node, the program cannot open it, and
-what the node sends to this PC is dropped. If it is the program, the node says `cannot open port 1799` and tells
-the program nothing. An older build does not drop what it sends to this PC: it takes the texts back in and sends
-them out as the user's own, again and again, until `--extudp off` is typed.
+what the node sends to this PC is dropped. If it is the program, the node says `cannot open port 1799` once and
+tells the program nothing; when the port is free again, it says `opened port 1799`. An older build does not drop
+what it sends to this PC: it takes the texts back in and sends them out as the user's own, again and again, until
+`--extudp off` is typed.
+
+**Do not send back what a node hands out.** A text that comes in on port 1799 is sent as the user's own, as on a
+board:
+- A program must not send back what it received, neither unchanged nor written anew: each text can go out again
+  under this node's call, and when the node's own texts come back too, again and again.
+- Do not give a MeshCom node as the `--extudpip` of another one, in either direction: the one that gets the texts
+  can send them on under its own call, once or without end. An older board whose target is 255.255.255.255 can reach
+  other nodes on the same network; give it the address of its program.
+- In a container that publishes port 1799, do not give the host's address as `--extudpip`: the node can get its
+  own texts back and send them again without end.
 
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its
 own, from which no packet reaches a real server, lets a text go from the radio to the server and back, and
@@ -297,3 +308,10 @@ These lines come while the node runs on:
 | `[NET ]...cannot open port 80 (asked 80) on <address>: Permission denied` | a normal user needs `--net_port_80=<port>` |
 | `[NET ]...cannot open port 8080 (asked 80) on 0.0.0.0: Address already in use` | another node has the port: give each node its `--net_addr` |
 | `node: serial1=<path>: cannot be set to <speed> baud` | the device at `--serial1` does not take the speed the firmware asks for; the node reads it at the speed it has |
+
+On the web page:
+
+| What you see | Meaning |
+|---|---|
+| a text stays in its field after Send | the login may be gone, for example because the node was restarted: if a page password is set, log in again |
+| `QRT NOT SENT` and the text in the message list | the queue for sending is full: wait a moment and send again. Do not give `--radio=` when nothing answers at that address |
