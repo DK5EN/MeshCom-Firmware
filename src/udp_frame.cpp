@@ -592,7 +592,9 @@ int handleUdpFrame(unsigned char *inc_udp_buffer, int packetSize, IPAddress src_
 
                 aprsmsg.msg_app_offline = prev_app_offline;
 
-                if(bDmDedupNew && !bStoConsumed && !bRmConsumed && bForNode) addBLEOutBuffer(tempRcvBuffer, tempsize);
+                // a receipt already went to the phone as a status frame, not again as chat text (as in OnRxDone)
+                if(ack.kind == ACK_TEXT_NONE && bDmDedupNew && !bStoConsumed && !bRmConsumed && bForNode)
+                    addBLEOutBuffer(tempRcvBuffer, tempsize);
 
                 bBLELoopOut=false;
 

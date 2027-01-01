@@ -4284,6 +4284,72 @@ static void test_agreement_gw_position_and_set_cet_still_reach_phone_on_both(voi
     }
 }
 
+// F12: a server receipt reaches the phone as the status frame only (0x41), never a second time as chat
+// text. As on the LoRa path this holds for :ack and :rej, for a known and an unknown own message.
+static void test_regression_f12_server_receipt_reaches_phone_as_status_only_on_both(void)
+{
+    struct Case { const char *dest; const char *payload; bool known; uint8_t status; };
+    static const Case cases[] = {
+        {"DK5EN-1", "DK5EN-1  :ack7",      true,  0x02},
+        {"DK5EN-1", "DK5EN-1  :ack7",      false, 0x01},
+        {"DK5EN-1", ":DK5EN-1  :ack7",     true,  0x02},   // server APRS-IS bridge form
+        {"DK5EN-1", "DK5EN-1  :ack7{012",  true,  0x02},
+        {"DK5EN-1", "DK5EN-1  :rej7",      true,  0x02},
+        {"DK5EN-1", "DK5EN-1  :rej7",      false, 0x01},
+        {"262",     "DK5EN-1  :ack7",      false, 0x01},   // own group
+    };
+    uint32_t id = 0x7C00;
+
+    for (const Case &c : cases)
+    {
+        for (int side = 0; side < 2; side++)
+        {
+            char msg[128];
+            recorder_reset();
+            meshcom_settings.node_gcb[0] = 262;
+            if (c.known)
+                g_own_tx_known.push_back(((_GW_ID & 0x3FFFFF) << 10) | 7);
+            feed_gw(side, c.dest, ':', c.payload, id++);
+
+            snprintf(msg, sizeof(msg), "%s '%s' to %s: phone frames", side ? "nrf52" : "esp32", c.payload, c.dest);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)g_ble.size(), msg);
+            TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x41, g_ble[0][0], msg);
+            TEST_ASSERT_EQUAL_HEX8_MESSAGE(c.status, g_ble[0][5], msg);
+        }
+    }
+    memset(meshcom_settings.node_gcb, 0, sizeof(meshcom_settings.node_gcb));
+}
+
+// F12 counterpart: a receipt for another node gives the phone nothing; a text that only mentions a
+// receipt, and a receipt-shaped text to "*", are chat texts and still arrive once.
+static void test_agreement_f12_other_dm_receipt_and_normal_texts_on_both(void)
+{
+    struct Case { const char *dest; const char *payload; int frames; };
+    static const Case cases[] = {
+        {"DK5EN-3", "DK5EN-3  :ack7",   0},
+        {"DK5EN-3", "DK5EN-3  :rej7",   0},
+        {"DK5EN-1", "saw :ack7 twice",  1},
+        {"DK5EN-1", "hello{013",        1},
+        {"*",       "DK5EN-1  :ack7",   1},
+    };
+    uint32_t id = 0x7D00;
+
+    for (const Case &c : cases)
+    {
+        for (int side = 0; side < 2; side++)
+        {
+            char msg[128];
+            recorder_reset();
+            feed_gw(side, c.dest, ':', c.payload, id++);
+
+            snprintf(msg, sizeof(msg), "%s '%s' to %s: phone frames", side ? "nrf52" : "esp32", c.payload, c.dest);
+            TEST_ASSERT_EQUAL_INT_MESSAGE(c.frames, (int)g_ble.size(), msg);
+            if (c.frames)
+                TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x3A, g_ble[0][0], msg);
+        }
+    }
+}
+
 // D4: the gateway keeps acking a foreign group (and relaying it); display and phone get nothing.
 static void test_agreement_gw_foreign_group_is_still_acked_and_relayed_on_both(void)
 {
@@ -4581,6 +4647,8 @@ int main(int, char **)
     RUN_TEST(test_regression_same_rm_frame_twice_is_queued_once_on_both);
     RUN_TEST(test_agreement_rm_command_for_another_node_is_relayed_not_queued_on_both);
 
+    RUN_TEST(test_regression_f12_server_receipt_reaches_phone_as_status_only_on_both);
+    RUN_TEST(test_agreement_f12_other_dm_receipt_and_normal_texts_on_both);
     RUN_TEST(test_agreement_gw_foreign_group_not_shown_nor_phoned_on_both);
     RUN_TEST(test_agreement_gw_foreign_group_is_still_acked_and_relayed_on_both);
     RUN_TEST(test_agreement_gw_no_group_set_shows_every_group_on_both);
