@@ -46,7 +46,7 @@
 
 // Strip the retry-variant bits, leaving the stable core of a msg_id
 // (same value for the original and for every retry copy).
-static inline uint32_t pnRetryCore(uint32_t id)
+inline uint32_t pnRetryCore(uint32_t id)
 {
     return id & PN_RETRY_CORE_MASK;
 }
@@ -57,7 +57,7 @@ static inline uint32_t pnRetryCore(uint32_t id)
 // bits 0-1). k = 1..3 flips those two bits by XOR against the ORIGINAL
 // bits, so applying this again to a retry copy still lands on the same
 // target -- no cycling through intermediate variants.
-static inline uint32_t pnRetryId(uint32_t any_copy_id, uint32_t gw_id, uint8_t k)
+inline uint32_t pnRetryId(uint32_t any_copy_id, uint32_t gw_id, uint8_t k)
 {
     uint32_t orig_bits = gw_id & 0x3u;
     uint32_t variant = (orig_bits ^ (uint32_t)(k & 0x3u)) & 0x3u;
@@ -72,7 +72,7 @@ static inline uint32_t pnRetryId(uint32_t any_copy_id, uint32_t gw_id, uint8_t k
 // the original and every retry copy alike. Two different gw_id values
 // that happen to share bits 2-21 are treated as the same node by
 // design: those 20 bits are all that is visible on the wire.
-static inline bool pnIsOwnNodeId(uint32_t id, uint32_t gw_id)
+inline bool pnIsOwnNodeId(uint32_t id, uint32_t gw_id)
 {
     return (id >> 12) == ((gw_id >> 2) & 0xFFFFFu);
 }
@@ -83,7 +83,7 @@ static inline bool pnIsOwnNodeId(uint32_t id, uint32_t gw_id)
 // only holds the original. For our own node's ids fold back to the original
 // (k = 0); a non-PN own message already has the original bits, so this is
 // the identity there. Foreign ids pass through unchanged.
-static inline uint32_t pnOwnTxLookupId(uint32_t acked_id, uint32_t gw_id)
+inline uint32_t pnOwnTxLookupId(uint32_t acked_id, uint32_t gw_id)
 {
     if (!pnIsOwnNodeId(acked_id, gw_id))
         return acked_id;
@@ -93,7 +93,7 @@ static inline uint32_t pnOwnTxLookupId(uint32_t acked_id, uint32_t gw_id)
 // Fill out[0..2] with the three retry variants (m = 1,2,3) obtained by
 // flipping id's own bits 10-11 with XOR. When id is the original
 // msg_id, out[] holds the three retry copies of it.
-static inline void pnVariantIds(uint32_t id, uint32_t out[3])
+inline void pnVariantIds(uint32_t id, uint32_t out[3])
 {
     for (uint32_t m = 1; m <= 3; m++)
     {
@@ -106,7 +106,7 @@ static inline void pnVariantIds(uint32_t id, uint32_t out[3])
 // message-number suffix. Rejects "{ping}", "{CET...}" (non-digit or
 // trailing content after the digits), a lone "{", no brace at all, and
 // a NULL payload.
-static inline bool pnPayloadIsPn(const char *payload, size_t len)
+inline bool pnPayloadIsPn(const char *payload, size_t len)
 {
     if (payload == NULL || len == 0)
         return false;
@@ -146,7 +146,7 @@ static inline bool pnPayloadIsPn(const char *payload, size_t len)
 // "APRS2SOTA", or a token of 1..6 ASCII digits only (a group address,
 // mirroring CheckGroup() in src/aprs_functions.cpp:28). dest need not be
 // NUL-terminated; NULL -> false.
-static inline bool pnDestIsPersonal(const char *dest, size_t len)
+inline bool pnDestIsPersonal(const char *dest, size_t len)
 {
     if (dest == NULL)
         return false;
@@ -197,7 +197,7 @@ static inline bool pnDestIsPersonal(const char *dest, size_t len)
 }
 
 // LE bytes 1..4 of the frame -> msg_id.
-static inline uint32_t pnFrameMsgId(const uint8_t *frame)
+inline uint32_t pnFrameMsgId(const uint8_t *frame)
 {
     return (uint32_t)frame[1] |
            ((uint32_t)frame[2] << 8) |
@@ -209,7 +209,7 @@ static inline uint32_t pnFrameMsgId(const uint8_t *frame)
 // personal (non-group) destination -- pnDestIsPersonal() on the DEST
 // part of "SRC>DEST:..." -- whose payload (after the ':' and before the
 // terminating 0x00) is a PN retry candidate, i.e. pnPayloadIsPn() on it.
-static inline bool pnFramePersonalTextPayload(const uint8_t *frame, uint16_t len,
+inline bool pnFramePersonalTextPayload(const uint8_t *frame, uint16_t len,
                                               const char **payload, size_t *payload_len)
 {
     if (frame == NULL || len < 7)
@@ -274,7 +274,7 @@ static inline bool pnFramePersonalTextPayload(const uint8_t *frame, uint16_t len
     return true;
 }
 
-static inline bool pnFrameIsPn(const uint8_t *frame, uint16_t len)
+inline bool pnFrameIsPn(const uint8_t *frame, uint16_t len)
 {
     const char *payload = NULL;
     size_t payload_len = 0;
@@ -285,7 +285,7 @@ static inline bool pnFrameIsPn(const uint8_t *frame, uint16_t len)
 // True iff the frame is a text frame to a personal destination whose payload
 // is an RM1 COMMAND ("RM1 <ctr> <cmd> ... <tag>", not "RM1 <ctr> ok|err ...")
 // without a "{NNN" suffix. Structure checks as pnFrameIsPn().
-static inline bool pnFrameIsRm1Cmd(const uint8_t *frame, uint16_t len)
+inline bool pnFrameIsRm1Cmd(const uint8_t *frame, uint16_t len)
 {
     const char *payload = NULL;
     size_t payload_len = 0;
@@ -305,7 +305,7 @@ static inline bool pnFrameIsRm1Cmd(const uint8_t *frame, uint16_t len)
 // msg_id but the client's callsign as source; its :ackNNN goes to the
 // client, never stops our ring slot, and the client retries on its own.
 // Such a frame must not get PN retry ids.
-static inline bool pnFrameSourceIs(const uint8_t *frame, uint16_t len, const char *call)
+inline bool pnFrameSourceIs(const uint8_t *frame, uint16_t len, const char *call)
 {
     if (frame == NULL || call == NULL || len < 7)
         return false;
@@ -332,7 +332,7 @@ static inline bool pnFrameSourceIs(const uint8_t *frame, uint16_t len, const cha
 // A PN this node itself originated: PN-shaped, our node id in msg_id, and
 // our own callsign as source (see pnFrameSourceIs). Only these get retry
 // ids and keep waiting for the :ackNNN past the first echo.
-static inline bool pnFrameIsOwnPn(const uint8_t *frame, uint16_t len,
+inline bool pnFrameIsOwnPn(const uint8_t *frame, uint16_t len,
                                   uint32_t gw_id, const char *own_call)
 {
     return pnFrameIsPn(frame, len) &&
@@ -363,7 +363,7 @@ inline bool pnFrameIsOwnRm1Cmd(const uint8_t *frame, uint16_t len,
 // Its repeat is suppressed later, at the 40 s point, by the heard-check
 // (pnFrameIsRetryEligibleGroupText + own_msg_id 0x01). A PN sent for a KISS
 // client (foreign source call) is still released at the first echo.
-static inline bool pnFrameIsReleasableGroupText(uint8_t rx_type, const uint8_t *slot_frame,
+inline bool pnFrameIsReleasableGroupText(uint8_t rx_type, const uint8_t *slot_frame,
                                                 uint16_t len, uint32_t gw_id,
                                                 const char *own_call)
 {
@@ -378,7 +378,7 @@ static inline bool pnFrameIsReleasableGroupText(uint8_t rx_type, const uint8_t *
 // own_msg_id; heard (0x01) or acked (0x02) releases it instead of a retry.
 // Own group texts stay eligible here (TXP-01: only the READY-echo release
 // above excludes them).
-static inline bool pnFrameIsRetryEligibleGroupText(const uint8_t *slot_frame, uint16_t len,
+inline bool pnFrameIsRetryEligibleGroupText(const uint8_t *slot_frame, uint16_t len,
                                                    uint32_t gw_id, const char *own_call)
 {
     return slot_frame != NULL && len > 0 && slot_frame[0] == 0x3A &&
@@ -411,14 +411,14 @@ struct Rm1StoppedSet
     uint8_t next;
 };
 
-static inline void pnRm1StoppedInit(Rm1StoppedSet *s)
+inline void pnRm1StoppedInit(Rm1StoppedSet *s)
 {
     for (uint8_t i = 0; i < PN_RM1_STOPPED_MAX; i++)
         s->id[i] = 0;
     s->next = 0;
 }
 
-static inline bool pnRm1StoppedHas(const Rm1StoppedSet *s, uint32_t id)
+inline bool pnRm1StoppedHas(const Rm1StoppedSet *s, uint32_t id)
 {
     uint32_t core = pnRetryCore(id);
     if (core == 0)
@@ -432,7 +432,7 @@ static inline bool pnRm1StoppedHas(const Rm1StoppedSet *s, uint32_t id)
 // Id 0 is ignored; an id already present does not take a second entry; a
 // free entry (taken by a release) is used first; only a full set overwrites,
 // round-robin (oldest first while nothing was taken).
-static inline void pnRm1StoppedAdd(Rm1StoppedSet *s, uint32_t id)
+inline void pnRm1StoppedAdd(Rm1StoppedSet *s, uint32_t id)
 {
     uint32_t core = pnRetryCore(id);
     if (core == 0 || pnRm1StoppedHas(s, id))
@@ -450,7 +450,7 @@ static inline void pnRm1StoppedAdd(Rm1StoppedSet *s, uint32_t id)
 }
 
 // True and removes the entry if present (the release consumed the stop).
-static inline bool pnRm1StoppedTake(Rm1StoppedSet *s, uint32_t id)
+inline bool pnRm1StoppedTake(Rm1StoppedSet *s, uint32_t id)
 {
     uint32_t core = pnRetryCore(id);
     if (core == 0)
@@ -466,7 +466,7 @@ static inline bool pnRm1StoppedTake(Rm1StoppedSet *s, uint32_t id)
     return false;
 }
 
-static inline bool pnRm1CoreIn(const uint32_t *cores, uint8_t n, uint32_t id)
+inline bool pnRm1CoreIn(const uint32_t *cores, uint8_t n, uint32_t id)
 {
     uint32_t core = pnRetryCore(id);
     if (core == 0)
@@ -482,7 +482,7 @@ static inline bool pnRm1CoreIn(const uint32_t *cores, uint8_t n, uint32_t id)
 // entry whose slot is gone (overwritten, evicted, given up) and records id only
 // if its slot is still live: a stop after the ladder ended has nothing left to
 // release. Returns true if id is in the set afterwards.
-static inline bool pnRm1StoppedRecordMiss(Rm1StoppedSet *s, uint32_t id, const uint32_t *liveIds, uint8_t n)
+inline bool pnRm1StoppedRecordMiss(Rm1StoppedSet *s, uint32_t id, const uint32_t *liveIds, uint8_t n)
 {
     for (uint8_t i = 0; i < PN_RM1_STOPPED_MAX; i++)
         if (s->id[i] != 0 && !pnRm1CoreIn(liveIds, n, s->id[i]))
@@ -496,7 +496,7 @@ static inline bool pnRm1StoppedRecordMiss(Rm1StoppedSet *s, uint32_t id, const u
 // Offset of the FCS field: the first 0x00 at index >= 6, plus 3 (skips
 // the terminator, the HW byte and the MOD byte). Returns -1 if there is
 // no such 0x00, or if the 2-byte FCS field would not fully fit in len.
-static inline int pnFrameFcsOffset(const uint8_t *frame, uint16_t len)
+inline int pnFrameFcsOffset(const uint8_t *frame, uint16_t len)
 {
     if (frame == NULL || len < 7)
         return -1;
@@ -523,7 +523,7 @@ static inline int pnFrameFcsOffset(const uint8_t *frame, uint16_t len)
 }
 
 // Little-endian encode of id into out[0..3] (out[0] = LSB).
-static inline void pnIdToLe(uint32_t id, uint8_t out[4])
+inline void pnIdToLe(uint32_t id, uint8_t out[4])
 {
     out[0] = (uint8_t)(id & 0xFF);
     out[1] = (uint8_t)((id >> 8) & 0xFF);
@@ -534,7 +534,7 @@ static inline void pnIdToLe(uint32_t id, uint8_t out[4])
 // Write id LE into frame bytes 1..4, then recompute the FCS (16-bit sum
 // of all bytes before the FCS field, big-endian) into the FCS field.
 // Leaves the frame untouched and returns false if there is no FCS field.
-static inline bool pnFrameSetMsgId(uint8_t *frame, uint16_t len, uint32_t id)
+inline bool pnFrameSetMsgId(uint8_t *frame, uint16_t len, uint32_t id)
 {
     int fcs_off = pnFrameFcsOffset(frame, len);
     if (fcs_off < 0)

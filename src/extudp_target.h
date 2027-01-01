@@ -66,7 +66,7 @@ inline bool extudp_parse_ipv4(const char *s, uint32_t &out)
 
 // A netmask is usable when it is a contiguous run of ones followed by zeros
 // and leaves room for a broadcast address (/0 .. /30).
-static inline bool extudp_mask_usable(uint32_t mask)
+inline bool extudp_mask_usable(uint32_t mask)
 {
     if (mask == 0xFFFFFFFFu || mask == 0xFFFFFFFEu)
         return false;
@@ -74,7 +74,7 @@ static inline bool extudp_mask_usable(uint32_t mask)
     return (inv & (inv + 1)) == 0;   // ~mask is 2^n - 1
 }
 
-static inline ExtudpTargetVerdict extudp_target_check(const char *target, const char *own_ip, const char *netmask)
+inline ExtudpTargetVerdict extudp_target_check(const char *target, const char *own_ip, const char *netmask)
 {
     uint32_t t;
     if (!extudp_parse_ipv4(target, t))
@@ -100,7 +100,7 @@ static inline ExtudpTargetVerdict extudp_target_check(const char *target, const 
     return EXTUDP_TARGET_OK;
 }
 
-static inline const char *extudp_target_reason(ExtudpTargetVerdict v)
+inline const char *extudp_target_reason(ExtudpTargetVerdict v)
 {
     switch (v)
     {
@@ -114,7 +114,7 @@ static inline const char *extudp_target_reason(ExtudpTargetVerdict v)
 }
 
 // #1252: false for an empty field and for "none" (the factory value). "off" was never a target either.
-static inline bool extudp_target_set(const char *s)
+inline bool extudp_target_set(const char *s)
 {
     if (s == nullptr || *s == '\0')
         return false;
@@ -132,7 +132,7 @@ static inline bool extudp_target_set(const char *s)
 
 // A DNS name: letters, digits, '-' and '_' in labels of 1 to 63 characters. The last label needs a letter, so a
 // mistyped address ("192.168.1.500", "192.168.1") is no name.
-static inline bool extudp_is_name(const char *s)
+inline bool extudp_is_name(const char *s)
 {
     size_t label = 0;
     bool letter = false;
@@ -163,7 +163,7 @@ static inline bool extudp_is_name(const char *s)
 
 // Reason why the --extudpip argument cannot be stored, nullptr if it can. cap: size of the settings field.
 // names: the board has a resolver (ESP32). Broadcast and own address: extudp_target_check().
-static inline const char *extudp_target_unusable(const char *s, size_t cap, bool names)
+inline const char *extudp_target_unusable(const char *s, size_t cap, bool names)
 {
     if (strlen(s) >= cap)
         return "longer than 39 characters";

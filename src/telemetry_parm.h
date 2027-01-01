@@ -21,14 +21,14 @@
 #define TEL_LABEL_MAX_ITEMS 13   // PARM / UNIT: 5 analogue + 8 bit labels (the T# frame carries the MCP23017 bits)
 #define TEL_LIST_MAX_BYTES 49
 
-static inline bool telIsNone(const char *s)
+inline bool telIsNone(const char *s)
 {
     return s != NULL && strcmp(s, "none") == 0;
 }
 
 // PARM / UNIT labels: "none" or 1..13 comma-separated, non-empty items. Forbidden: control bytes
 // and | ~ { (APRS message text); : and } are fine.
-static inline bool telLabelListOk(const char *s, const char **why)
+inline bool telLabelListOk(const char *s, const char **why)
 {
     static const char *dummy;
     if (why == NULL) why = &dummy;

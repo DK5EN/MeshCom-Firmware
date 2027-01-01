@@ -78,13 +78,13 @@ inline bool cetParsePayload(const char *payload, size_t len, uint32_t *utc_epoch
 // D2: die Firmware setzt ihre Uhr nur aus {CET}, wenn alle drei false sind
 // (loop_functions.cpp). Eine Uhr gilt also genau dann als vertrauenswuerdig,
 // wenn eine der drei Quellen (RTC, GPS-Fix, NTP) gilt.
-static inline bool cetClockTrusted(bool rtc_on, bool gps_fix, bool ntp_valid)
+inline bool cetClockTrusted(bool rtc_on, bool gps_fix, bool ntp_valid)
 {
     return rtc_on || gps_fix || ntp_valid;
 }
 
 // Vorzeichenbehaftet: negativ = Nutzlast liegt in der Zukunft.
-static inline int32_t cetAgeS(uint32_t now_utc, uint32_t payload_utc)
+inline int32_t cetAgeS(uint32_t now_utc, uint32_t payload_utc)
 {
     return (int32_t)(now_utc - payload_utc);
 }
@@ -92,7 +92,7 @@ static inline int32_t cetAgeS(uint32_t now_utc, uint32_t payload_utc)
 // offset of the payload of a text frame (frame[0] = 0x3A), split like decodeAPRS(): the
 // source path ends at '>', the destination path at the type byte. A ':' inside a path member therefore
 // does not count. 0 when the frame has no such payload.
-static inline uint16_t cetPayloadOffset(const uint8_t *frame, uint16_t len)
+inline uint16_t cetPayloadOffset(const uint8_t *frame, uint16_t len)
 {
     if(frame == NULL || len < 8 || frame[0] != 0x3A) return 0;
     const AprsPathField src = aprsPathScan(frame, 6, len, '>');
@@ -106,7 +106,7 @@ static inline uint16_t cetPayloadOffset(const uint8_t *frame, uint16_t len)
 // selbst): [0]=Typ 0x3A, [1..4]=msg_id, [5]=Flags, ab [6] "SRC[,via..]>DEST:" und
 // danach die Nutzlast (Layout wie getMessagePriority(), das ab Slot-Offset 8 =
 // Frame-Offset 6 sucht). `len` ist die Frame-Laenge (= ringBuffer[slot][0]).
-static inline bool cetFindInFrame(const uint8_t *frame, uint16_t len, uint32_t *utc_epoch)
+inline bool cetFindInFrame(const uint8_t *frame, uint16_t len, uint32_t *utc_epoch)
 {
     const uint16_t p = cetPayloadOffset(frame, len);
     return p != 0 && cetParsePayload((const char *)frame + p, (size_t)(len - p), utc_epoch);
@@ -125,7 +125,7 @@ struct CetClock
 // "{CET}<" und unparsbare) gilt: Uhr nicht vertrauenswuerdig, Uhr ungestellt,
 // Nutzlast unparsbar oder |Alter| > CET_MAX_AGE_S (Zukunft = falsche Zeit) -> stale.
 // `frame` wie bei cetFindInFrame(): Typ-Byte bei [0], ab [6] "SRC>DEST:" + Nutzlast.
-static inline bool cetFrameStale(const uint8_t *frame, uint16_t len, bool trusted,
+inline bool cetFrameStale(const uint8_t *frame, uint16_t len, bool trusted,
                                  bool now_ok, uint32_t now_utc)
 {
     const uint16_t p = cetPayloadOffset(frame, len);
@@ -139,7 +139,7 @@ static inline bool cetFrameStale(const uint8_t *frame, uint16_t len, bool truste
     return age > (int32_t)CET_MAX_AGE_S || age < -(int32_t)CET_MAX_AGE_S;
 }
 
-static inline bool cetFrameStale(const uint8_t *frame, uint16_t len, const CetClock &c)
+inline bool cetFrameStale(const uint8_t *frame, uint16_t len, const CetClock &c)
 {
     return cetFrameStale(frame, len, c.trusted, c.now_ok, c.now_utc);
 }
@@ -156,7 +156,7 @@ static inline bool cetFrameStale(const uint8_t *frame, uint16_t len, const CetCl
 #ifndef CET_BACKSTEP_WINDOW_MS
 #define CET_BACKSTEP_WINDOW_MS (30UL * 60UL * 1000UL)
 #endif
-static inline bool cetStepAllowed(long delta_s, bool have_last, unsigned long since_last_ms)
+inline bool cetStepAllowed(long delta_s, bool have_last, unsigned long since_last_ms)
 {
     if(!have_last) return true;
     if(since_last_ms > (unsigned long)CET_BACKSTEP_WINDOW_MS) return true;
@@ -175,7 +175,7 @@ static inline bool cetStepAllowed(long delta_s, bool have_last, unsigned long si
 #include "loop_functions_extern.h"   // gpsFixHasTime(), bNTPDateTimeValid, meshcom_settings
 #include "rtc_functions.h"           // rtcTimeValid()
 
-static inline bool cetDeviceTrusted(void)
+inline bool cetDeviceTrusted(void)
 {
     return cetClockTrusted(rtcTimeValid(), gpsFixHasTime(), bNTPDateTimeValid);
 }
@@ -184,7 +184,7 @@ static inline bool cetDeviceTrusted(void)
 // siehe getUnixClock()/mh_phone.cpp: "rohe UTC = node_date_* minus node_utcoff").
 // Hier ohne mktime (TZ-unabhaengig, kein unsigned-Wrap bei negativem Offset).
 // false, wenn die Uhr nie gestellt wurde.
-static inline bool cetNowUtc(uint32_t *now_utc)
+inline bool cetNowUtc(uint32_t *now_utc)
 {
     uint32_t local;
     if(!cetEpochFromFields((uint32_t)meshcom_settings.node_date_year,
@@ -200,7 +200,7 @@ static inline bool cetNowUtc(uint32_t *now_utc)
 }
 
 // W1a: Uhr-Eingaenge fuer cetFrameStale() / die Sweeps.
-static inline CetClock cetDeviceClock(void)
+inline CetClock cetDeviceClock(void)
 {
     CetClock c;
     c.now_utc = 0;
@@ -211,7 +211,7 @@ static inline CetClock cetDeviceClock(void)
 
 // Fuer die clock.cet-Logzeilen: schreibt Alter ("na" wenn Uhr nicht vertrauenswuerdig,
 // Nutzlast nicht parsbar oder Uhr ungestellt) und liefert trusted (0/1).
-static inline int cetAgeText(char *buf, size_t n, bool payload_ok, uint32_t payload_utc)
+inline int cetAgeText(char *buf, size_t n, bool payload_ok, uint32_t payload_utc)
 {
     const bool trusted = cetDeviceTrusted();
     uint32_t now;
@@ -223,7 +223,7 @@ static inline int cetAgeText(char *buf, size_t n, bool payload_ok, uint32_t payl
 }
 
 // TXP W0: clock.cet what=rx Zeile beim LoRa-Empfang eines {CET}-Beacons.
-static inline void cetLogRx(const char *payload, const char *src, int hop, int path_cnt)
+inline void cetLogRx(const char *payload, const char *src, int hop, int path_cnt)
 {
     uint32_t cetUtc = 0;
     char cetAge[16];
@@ -234,7 +234,7 @@ static inline void cetLogRx(const char *payload, const char *src, int hop, int p
 }
 
 // TXP W1a: eine clock.cet res=drop Zeile fuer ein verworfenes Beacon (where: "relay", "gw").
-static inline void cetLogDrop(const char *where, const uint8_t *frame, uint16_t len)
+inline void cetLogDrop(const char *where, const uint8_t *frame, uint16_t len)
 {
     char cetAge[16];
     uint32_t cetUtc = 0;

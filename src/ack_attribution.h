@@ -53,7 +53,7 @@
  *
  * @return 3, wenn Byte 11 == 3 und size >= 15, sonst 0.
  */
-static inline uint8_t ackWireAppendixLen(const uint8_t *payload, uint16_t size)
+inline uint8_t ackWireAppendixLen(const uint8_t *payload, uint16_t size)
 {
     if(payload == NULL)
         return 0;
@@ -71,7 +71,7 @@ static inline uint8_t ackWireAppendixLen(const uint8_t *payload, uint16_t size)
  * @brief 22-Bit-Node-Hash aus Byte 12..14. Nur gueltig, wenn
  *        ackWireAppendixLen() == 3 geliefert hat.
  */
-static inline uint32_t ackWireHash(const uint8_t *payload)
+inline uint32_t ackWireHash(const uint8_t *payload)
 {
     return ((uint32_t)payload[12] | ((uint32_t)payload[13] << 8) | ((uint32_t)payload[14] << 16)) & 0x3FFFFF;
 }
@@ -87,13 +87,13 @@ static inline uint32_t ackWireHash(const uint8_t *payload)
  * fremde, weitergeleitete Meldung bei jedem Repeat ein Heard zur App legen
  * (Bench 2026-09-05: DK8VW-99, DL9PN-1, DM3KS-12 auf DK5EN-98).
  */
-static inline bool ackMsgIdFromNode(uint32_t msgId, uint32_t gwId)
+inline bool ackMsgIdFromNode(uint32_t msgId, uint32_t gwId)
 {
     return (msgId >> 10) == (gwId & 0x3FFFFF);
 }
 
 /** @brief Zeichensatz des Rufzeichen-Anhangs: [A-Z0-9-]. */
-static inline bool ackAttrCallChar(char c)
+inline bool ackAttrCallChar(char c)
 {
     return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
 }
@@ -105,7 +105,7 @@ static inline bool ackAttrCallChar(char c)
  * [A-Z0-9-] (auch Kleinbuchstaben) liefern 0: lieber kein Rufzeichen als
  * ein halbes.
  */
-static inline uint8_t ackAttrCallLen(const char *call)
+inline uint8_t ackAttrCallLen(const char *call)
 {
     if(call == NULL)
         return 0;
@@ -132,7 +132,7 @@ static inline uint8_t ackAttrCallLen(const char *call)
  * @param call    Rufzeichen des Quittierenden, NULL oder "" fuer "unbekannt".
  * @return Laenge fuer addBLEOutBuffer(): 7 + n.
  */
-static inline uint16_t buildAckPhoneFrame(uint8_t *out, uint32_t msgId, uint8_t status, const char *call)
+inline uint16_t buildAckPhoneFrame(uint8_t *out, uint32_t msgId, uint8_t status, const char *call)
 {
     uint8_t n = ackAttrCallLen(call);
 

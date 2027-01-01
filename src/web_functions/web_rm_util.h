@@ -12,7 +12,7 @@
 extern CommonWebClient web_client;
 
 /** volatile wipe: a plain memset on a dead buffer may be optimised away (nRF52 builds with -Ofast) */
-static inline void rm_wipe(void *p, size_t n)
+inline void rm_wipe(void *p, size_t n)
 {
     volatile uint8_t *v = (volatile uint8_t *)p;
     while (n--)
@@ -20,7 +20,7 @@ static inline void rm_wipe(void *p, size_t n)
 }
 
 /** overwrites the bytes of a request String in place before it is cleared or freed */
-static inline void rm_wipe_string(String &s)
+inline void rm_wipe_string(String &s)
 {
     for (unsigned int i = 0; i < s.length(); i++)
         s.setCharAt(i, 'x');
@@ -28,7 +28,7 @@ static inline void rm_wipe_string(String &s)
 }
 
 /** writes a JSON string literal of printable ASCII only; < > & as \u escapes, anything else '?' */
-static inline void rm_json_str(const char *in)
+inline void rm_json_str(const char *in)
 {
     char out[200];
     size_t n = 0;
