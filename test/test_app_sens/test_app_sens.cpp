@@ -363,6 +363,11 @@ void loopAction_bmp3(void)
                 sensStamp(SENSQ_ALT, now);
         }
     }
+    else if (bBMP3ON && bmp3_found)
+    {
+        sensDropStale((uint16_t)(SENS_BIT(SENSQ_PRES) | SENS_BIT(SENSQ_QNH) | SENS_BIT(SENSQ_ALT) |
+                                 (aht20_found ? 0u : SENS_BIT(SENSQ_TEMP))), (uint32_t)millis());
+    }
 }
 bool loopEnabled_ina226(void) { return g_board == B_ESP32 ? (bINA226ON && ina226_found) : bINA226ON; }
 void loopAction_ina226(void)
@@ -419,14 +424,14 @@ static void model_getPRESSURE(void)
         const bool temp_good = lps_fresh && isfinite(tt);
         if (sensMayWrite(SENSQ_PRES, lps_fresh, now))
         {
-            meshcom_settings.node_press = pp;
+            meshcom_settings.node_press = lps_fresh ? pp : 0.0f;
             if (lps_fresh)
                 sensStamp(SENSQ_PRES, now);
         }
         if (sensMayWrite(SENSQ_TEMP, temp_good, now))
         {
             meshcom_settings.node_temp = tt + meshcom_settings.node_tempi_off;
-            node_temp_ok = isfinite(tt);
+            node_temp_ok = temp_good;
             if (temp_good)
                 sensStamp(SENSQ_TEMP, now);
         }
@@ -435,7 +440,7 @@ static void model_getPRESSURE(void)
             const bool qnh_good = lps_fresh && isfinite(qnh_lps);
             if (sensMayWrite(SENSQ_QNH, qnh_good, now))
             {
-                meshcom_settings.node_press_asl = isfinite(qnh_lps) ? qnh_lps : 0.0f;
+                meshcom_settings.node_press_asl = qnh_good ? qnh_lps : 0.0f;
                 if (qnh_good)
                     sensStamp(SENSQ_QNH, now);
             }
@@ -478,6 +483,7 @@ static void stubs_default(void)
     mc_test_aht_temp = mc_test_aht_hum = 0; mc_test_aht_ok = true; mc_test_aht_present = false;
     mc_test_sht_temp = mc_test_sht_hum = 0; mc_test_sht_ok = true; mc_test_sht_present = false;
     mc_test_bmx_present = false; mc_test_bmx_is_bme = false; mc_test_bmx_measure_ok = true; mc_test_bmx_has_value = true;
+    mc_test_bmx_by_id = false; memset(mc_test_i2c_id, 0, sizeof(mc_test_i2c_id)); memset(mc_test_i2c_writes, 0, sizeof(mc_test_i2c_writes));
     mc_test_bmx_temp = mc_test_bmx_press_pa = mc_test_bmx_hum = 0;
     mc_test_bmp3_present = false; mc_test_bmp3_ok = true; mc_test_bmp3_temp = mc_test_bmp3_press_pa = 0;
     mc_test_bme680_present = false; mc_test_bme680_ok = true;
@@ -1562,7 +1568,7 @@ static void test_model_pins(void)
                           "node_temp_ok = temp_good;   // concept B.8: loopBMP390() delivered",
                           "const float qnh_bmp3 = qnhFromQfe((float)getPress3(), (float)getTemp3(), nodeAltNow());",
                           "meshcom_settings.node_press_asl = isfinite(qnh_bmp3) ? qnh_bmp3 : 0.0f;", "baroBaseEnsure();",
-                          "meshcom_settings.node_press_alt = alt_bmp3;", "if(loopMCU811())", "meshcom_settings.node_co2 = geteCO2();",
+                          "meshcom_settings.node_press_alt = alt_bmp3;", "else if(bBMP3ON && bmp3_found)", "if(loopMCU811())", "meshcom_settings.node_co2 = geteCO2();",
                           "if(loopINA226())", "meshcom_settings.node_vbus = getvBUS();", "meshcom_settings.node_vshunt = getvSHUNT();",
                           "meshcom_settings.node_vcurrent = getvCURRENT();", "meshcom_settings.node_vpower = getvPOWER();"})
         pin(common, "src/loop_actions_common.cpp", t);
@@ -1618,11 +1624,11 @@ static void test_model_pins(void)
                              "nrf52_main.cpp now sets up the SHT21: update fw_boot and on_board");
 
     // LPS33 read body
-    pin(nm, "src/nrf52/nrf52_main.cpp", "meshcom_settings.node_press = pressure.pressure;");
+    pin(nm, "src/nrf52/nrf52_main.cpp", "meshcom_settings.node_press = lps_fresh ? pressure.pressure : 0.0f;");
     pin(nm, "src/nrf52/nrf52_main.cpp", "const float lps_temp = temp.temperature + meshcom_settings.node_tempi_off;");
-    pin(nm, "src/nrf52/nrf52_main.cpp", "node_temp_ok = lps22_read_ok && isfinite(lps_temp);");
+    pin(nm, "src/nrf52/nrf52_main.cpp", "node_temp_ok = temp_good;");
     pin(nm, "src/nrf52/nrf52_main.cpp", "const float qnh_lps = qnhFromQfe(pressure.pressure, lps_temp, nodeAltNow());");
-    pin(nm, "src/nrf52/nrf52_main.cpp", "meshcom_settings.node_press_asl = isfinite(qnh_lps) ? qnh_lps : 0.0f;");
+    pin(nm, "src/nrf52/nrf52_main.cpp", "meshcom_settings.node_press_asl = qnh_good ? qnh_lps : 0.0f;");
 
     // nRF52 never reads the SHT21 in the shared body
     pin(repo_slurp("src/sensor_refresh.cpp"), "src/sensor_refresh.cpp", "#if defined(ENABLE_SHT21) && !defined(NRF52_SERIES)");
@@ -1726,6 +1732,303 @@ static void test_refused_temperature_takes_the_humidity_along(void)
         }
 }
 
+// F19: --bme on searched only 0x76 and --bmp on only 0x77, although the driver reads both chip types.
+namespace techo { void setupBMX280(bool bNewStart); }   // bmx280.cpp with the T-Echo define, see techo_bmx.cpp
+
+static const uint8_t ID_BMP280 = 0x58, ID_BME280 = 0x60, ID_BME680 = 0x61;
+
+// ids at 0x76 / 0x77; 0 = nothing answers. A BMP390 answers, but has no BMx280 id at 0xD0 (id -1).
+static void bmx_probe(void (*setup)(bool), bool bmeCmd, int at76, int at77)
+{
+    fw_reset(B_ESP32);
+    stubs_default();
+    mc_test_bmx_by_id = true;
+    const int at[2] = {at76, at77};
+    for (int i = 0; i < 2; i++)
+    {
+        mc_test_i2c_ack[0x76 + i] = at[i] != 0;
+        mc_test_i2c_id[0x76 + i] = at[i] > 0 ? (uint8_t)at[i] : 0;
+    }
+    bBMEON = bmeCmd;
+    bBMPON = !bmeCmd;
+    setup(false);
+}
+
+static bool logged(const char *s) { return Serial.captured().find(s) != std::string::npos; }
+
+static void test_bmx_found_at_either_address(void)
+{
+    for (bool bmeCmd : {true, false})
+        for (int chip : {(int)ID_BMP280, (int)ID_BME280})
+            for (int addr : {0x76, 0x77})
+            {
+                char at[64], line[64];
+                snprintf(at, sizeof(at), "cmd=%s chip=%02X addr=%02X", bmeCmd ? "bme" : "bmp", chip, addr);
+                bmx_probe(setupBMX280, bmeCmd, addr == 0x76 ? chip : 0, addr == 0x77 ? chip : 0);
+                TEST_ASSERT_TRUE_MESSAGE(bmx_found, at);
+                TEST_ASSERT_EQUAL_MESSAGE(chip == ID_BME280, bmx_is_bme, at);
+                snprintf(line, sizeof(line), "wx.sensor chip=%s i2c=%02X", chip == ID_BME280 ? "bme280" : "bmp280", addr);
+                TEST_ASSERT_TRUE_MESSAGE(logged(line), at);
+                // later register access goes to the address in use
+                memset(mc_test_i2c_writes, 0, sizeof(mc_test_i2c_writes));
+                loopBMX280();
+                TEST_ASSERT_TRUE_MESSAGE(mc_test_i2c_writes[addr] > 0, at);
+                TEST_ASSERT_EQUAL_MESSAGE(0, mc_test_i2c_writes[addr ^ 1], at);
+            }
+}
+
+static void test_bmx_configured_address_first(void)
+{
+    bmx_probe(setupBMX280, true, ID_BME280, ID_BMP280);
+    TEST_ASSERT_TRUE(logged("wx.sensor chip=bme280 i2c=76"));
+    bmx_probe(setupBMX280, false, ID_BME280, ID_BMP280);
+    TEST_ASSERT_TRUE(logged("wx.sensor chip=bmp280 i2c=77"));
+    // T-Echo: both commands start at 0x77
+    bmx_probe(techo::setupBMX280, true, ID_BMP280, ID_BME280);
+    TEST_ASSERT_TRUE(logged("wx.sensor chip=bme280 i2c=77"));
+    bmx_probe(techo::setupBMX280, true, ID_BME280, 0);
+    TEST_ASSERT_TRUE(logged("wx.sensor chip=bme280 i2c=76"));
+}
+
+static void test_bmx_none_and_foreign_chip(void)
+{
+    bmx_probe(setupBMX280, true, 0, 0);
+    TEST_ASSERT_FALSE(bmx_found);
+    TEST_ASSERT_TRUE(logged("wx.fail chip=bmx280 why=init i2c=76"));
+    TEST_ASSERT_TRUE(logged("wx.fail chip=bmx280 why=init i2c=77"));
+    bmx_probe(setupBMX280, false, 0, 0);
+    TEST_ASSERT_TRUE(logged("wx.fail chip=bmx280 why=init i2c=77"));
+    TEST_ASSERT_TRUE(logged("wx.fail chip=bmx280 why=init i2c=76"));
+
+    // BME680 and BMP390 at either side: rejected by chip id, never written to (no reset)
+    for (int foreign : {(int)ID_BME680, -1})
+        for (bool bmeCmd : {true, false})
+            for (int addr : {0x76, 0x77})
+            {
+                bmx_probe(setupBMX280, bmeCmd, addr == 0x76 ? foreign : 0, addr == 0x77 ? foreign : 0);
+                TEST_ASSERT_FALSE(bmx_found);
+                TEST_ASSERT_EQUAL(0, mc_test_i2c_writes[addr]);
+            }
+
+    // --bmp on, --390 BMP390 at 0x77, BME280 at 0x76
+    bmx_probe(setupBMX280, false, ID_BME280, -1);
+    TEST_ASSERT_TRUE(logged("wx.sensor chip=bme280 i2c=76"));
+    TEST_ASSERT_EQUAL(0, mc_test_i2c_writes[0x77]);
+}
+
+// F11: a BME680 that stops answering is logged once until the next good read (before: on every loop pass)
+static int count_logged(const char *s)
+{
+    int n = 0;
+    for (size_t at = Serial.captured().find(s); at != std::string::npos; at = Serial.captured().find(s, at + 1))
+        n++;
+    return n;
+}
+
+static void test_f11_bme680_dead_logs_once(void)
+{
+    boot_one(SN_BME680);
+    mc_test_bme680_ok = false;
+    Serial.clear();
+    for (int i = 0; i < 5; i++) getBME680();
+    TEST_ASSERT_EQUAL_MESSAGE(1, count_logged("wx.fail chip=bme680 why=read"), "one line per failure");
+    mc_test_bme680_ok = true;
+    getBME680();
+    mc_test_bme680_ok = false;
+    Serial.clear();
+    for (int i = 0; i < 3; i++) getBME680();
+    TEST_ASSERT_EQUAL_MESSAGE(1, count_logged("wx.fail chip=bme680 why=read"), "a new failure after a good read is logged again");
+}
+
+static void test_f11_loops_share_the_delay_rule(void)
+{
+    for (const char *f : {"src/esp32/esp32_main.cpp", "src/nrf52/nrf52_main.cpp"})
+        pin(repo_slurp(f), f, "delay_bme680 = bme680NextDelay(bme680_get_endTime(), millis());");
+    // a start that failed also ages the values: getBME680() is not reached while the chip stays silent
+    const std::string b = repo_slurp("src/bme680.cpp");
+    const size_t fn = b.find("bme680_get_endTime()\n{"), end = b.find("void getBME680()");
+    TEST_ASSERT_TRUE(fn != std::string::npos && fn < end);
+    TEST_ASSERT_TRUE_MESSAGE(b.substr(fn, end - fn).find("bme680ReadFailed();") != std::string::npos, "failed start must log and age");
+}
+
+// the delay of both loops: wait after a failed start (end 0) at any uptime, signed difference across the wrap
+static void test_f11_next_delay(void)
+{
+    for (uint32_t now : {0u, 1000u, 0x80000000u, 0x90000000u, 0xFFFFFFF0u})
+        TEST_ASSERT_EQUAL_INT(BME680_RETRY_MS, bme680NextDelay(0, now));
+    TEST_ASSERT_EQUAL_INT(190, bme680NextDelay(1190, 1000));
+    TEST_ASSERT_EQUAL_INT(190, bme680NextDelay(174u, 0xFFFFFFF0u));   // end time behind the wrap
+    TEST_ASSERT_TRUE(bme680NextDelay(1000, 61000) <= 0);              // a measurement already done: read at once
+}
+
+// F2: a sensor that stops answering must not keep its values as current; past SENS_VALID_MS they are "no value"
+static void expect_dead_values(Sn x, bool hum, bool gas)
+{
+    boot_one(x);
+    round_at(x, ST_VALID, T_ROUND1);
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_TRUE(meshcom_settings.node_press > 0.0f && meshcom_settings.node_press_asl > 0.0f);
+    meshcom_settings.node_press_alt = 123;   // no base altitude in this set: plant a value and its stamp
+    sensStamp(SENSQ_ALT, T_ROUND1);
+    round_at(x, ST_FAILED, T_ROUND1 + 60000);
+    TEST_ASSERT_TRUE_MESSAGE(node_temp_ok, "inside the limit the last good value stays");
+    TEST_ASSERT_TRUE(meshcom_settings.node_press > 0.0f && meshcom_settings.node_press_asl > 0.0f);
+    round_at(x, ST_FAILED, T_ROUND1 + 240000);
+    TEST_ASSERT_FALSE_MESSAGE(node_temp_ok, "dead sensor: temperature still flagged as a reading");
+    TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_press, "dead sensor: pressure");
+    TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_press_asl, "dead sensor: QNH");
+    TEST_ASSERT_EQUAL_MESSAGE(0, meshcom_settings.node_press_alt, "dead sensor: pressure altitude");
+    if (hum) TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_hum, "dead sensor: humidity");
+    if (gas) TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_gas_res, "dead sensor: gas");
+    round_at(x, ST_VALID, T_ROUND1 + 300000);
+    TEST_ASSERT_TRUE_MESSAGE(node_temp_ok && meshcom_settings.node_press > 0.0f, "recovery");
+}
+
+static void test_f2_dead_bmp280(void) { expect_dead_values(SN_BMP280, false, false); }
+static void test_f2_dead_bme280(void) { expect_dead_values(SN_BME280, true, false); }
+static void test_f2_dead_bmp390(void)
+{
+    expect_dead_values(SN_BMP390, false, false);   // modelled body, the real one is pinned:
+    pin(repo_slurp("src/loop_actions_common.cpp"), "src/loop_actions_common.cpp", "sensDropStale(");
+}
+static void test_f2_dead_bme680(void) { expect_dead_values(SN_BME680, true, true); }
+
+static void test_f2_dead_lps33(void)
+{
+    boot_one(SN_LPS33, false);
+    round_at(SN_LPS33, ST_VALID, T_ROUND1, false);
+    TEST_ASSERT_TRUE(node_temp_ok && meshcom_settings.node_press > 0.0f);
+    round_at(SN_LPS33, ST_FAILED, T_ROUND1 + 240000, false);   // the library keeps returning the last registers
+    TEST_ASSERT_FALSE_MESSAGE(node_temp_ok, "dead LPS: temperature still flagged as a reading");
+    TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_press, "dead LPS: pressure");
+    TEST_ASSERT_EQUAL_FLOAT_MESSAGE(0.0f, meshcom_settings.node_press_asl, "dead LPS: QNH");
+    // modelled read, the real one is pinned:
+    const std::string nm = repo_slurp("src/nrf52/nrf52_main.cpp");
+    for (const char *t : {"meshcom_settings.node_press = lps_fresh ? pressure.pressure : 0.0f;", "node_temp_ok = temp_good;",
+                          "meshcom_settings.node_press_asl = qnh_good ? qnh_lps : 0.0f;"})
+        pin(nm, "src/nrf52/nrf52_main.cpp", t);
+}
+
+// the SHTC3 of the RAK4631 writes humidity too: without a stamp a dead BME280 would zero it
+static void test_f2_shtc3_humidity_is_stamped(void)
+{
+    const std::string nm = repo_slurp("src/nrf52/nrf52_main.cpp");
+    const size_t a = nm.find("void getTEMP(void)\n{"), b = nm.find("void getPRESSURE(void)\n{");
+    TEST_ASSERT_TRUE(a != std::string::npos && a < b);
+    TEST_ASSERT_TRUE_MESSAGE(nm.substr(a, b - a).find("sensStamp(SENSQ_HUM") != std::string::npos, "SHTC3 humidity not stamped");
+}
+
+// what no dead sensor delivered stays: injected values (external UDP writes no stamp), another good sensor, a running measurement
+static void test_f2_other_values_survive(void)
+{
+    for (St st : {ST_ABSENT, ST_MISSING})
+    {
+        Scn s = mk(B_ESP32, "case");
+        s.st[SN_BME280] = st;
+        s.st[SN_BMP390] = st;
+        fw_reset(s.b);
+        stubs_apply(s, 1);
+        fw_boot(s);
+        meshcom_settings.node_temp = 11; node_temp_ok = true;
+        meshcom_settings.node_hum = 22; meshcom_settings.node_press = 33; meshcom_settings.node_press_asl = 44;
+        meshcom_settings.node_press_alt = 55; meshcom_settings.node_gas_res = 66;
+        for (unsigned long t : {T_ROUND1, T_ROUND1 + 600000})
+        {
+            mc_test_set_millis(t);
+            fw_round(s.b);
+        }
+        TEST_ASSERT_TRUE(node_temp_ok);
+        TEST_ASSERT_EQUAL_FLOAT(11, meshcom_settings.node_temp);
+        TEST_ASSERT_EQUAL_FLOAT(22, meshcom_settings.node_hum);
+        TEST_ASSERT_EQUAL_FLOAT(33, meshcom_settings.node_press);
+        TEST_ASSERT_EQUAL_FLOAT(44, meshcom_settings.node_press_asl);
+        TEST_ASSERT_EQUAL(55, meshcom_settings.node_press_alt);
+        TEST_ASSERT_EQUAL_FLOAT(66, meshcom_settings.node_gas_res);
+    }
+
+    // a DHT keeps delivering temperature and humidity beside a dead BME280
+    Scn s = mk(B_ESP32, "case");
+    s.st[SN_BME280] = ST_VALID;
+    s.st[SN_DHT] = ST_VALID;
+    fw_reset(s.b);
+    stubs_apply(s, 1);
+    fw_boot(s);
+    mc_test_set_millis(T_ROUND1);
+    fw_round(s.b);
+    s.st[SN_BME280] = ST_FAILED;
+    stubs_apply(s, 2);
+    mc_test_set_millis(T_ROUND1 + 240000);
+    fw_round(s.b);
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_EQUAL_FLOAT((float)phys_valid(SN_DHT).h, meshcom_settings.node_hum);
+
+    // a healthy BME280: the start pass returns false like a failure and must change nothing
+    boot_one(SN_BME280);
+    round_at(SN_BME280, ST_VALID, T_ROUND1);
+    mc_test_set_millis(T_ROUND1 + 60000);
+    (void)sensorReadBmxGroup();
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_EQUAL_FLOAT((float)phys_valid(SN_BME280).p, meshcom_settings.node_press);
+}
+
+// F2 with F21: once the values of a dead sensor are dropped, external UDP may supply them; the next pass keeps them
+static void test_f2_injected_after_drop_stays(void)
+{
+    boot_one(SN_BME280);
+    round_at(SN_BME280, ST_VALID, T_ROUND1);
+    round_at(SN_BME280, ST_FAILED, T_ROUND1 + 240000);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, meshcom_settings.node_press);
+    meshcom_settings.node_temp = 11; node_temp_ok = true;
+    meshcom_settings.node_hum = 22; meshcom_settings.node_press = 33; meshcom_settings.node_press_asl = 44;
+    round_at(SN_BME280, ST_FAILED, T_ROUND1 + 300000);
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_EQUAL_FLOAT(22, meshcom_settings.node_hum);
+    TEST_ASSERT_EQUAL_FLOAT(33, meshcom_settings.node_press);
+    TEST_ASSERT_EQUAL_FLOAT(44, meshcom_settings.node_press_asl);
+    // a good read starts a new episode: the next failure drops again
+    round_at(SN_BME280, ST_VALID, T_ROUND1 + 360000);
+    round_at(SN_BME280, ST_FAILED, T_ROUND1 + 600000);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, meshcom_settings.node_press);
+}
+
+// a value from external UDP replaces that of a dead sensor: no later failed read may wipe it, a good read takes over
+static void inject(SensQ q) { *sensExternal() |= SENS_BIT(q); }
+
+static void test_f21_external_value_survives_a_dead_sensor(void)
+{
+    // accepted after the 180 s limit, but before the first failed read that would drop the old value
+    boot_one(SN_BME280);
+    round_at(SN_BME280, ST_VALID, T_ROUND1);
+    meshcom_settings.node_temp = 11; node_temp_ok = true; inject(SENSQ_TEMP);
+    meshcom_settings.node_press = 33; inject(SENSQ_PRES);
+    round_at(SN_BME280, ST_FAILED, T_ROUND1 + 239000);
+    TEST_ASSERT_TRUE(node_temp_ok);
+    TEST_ASSERT_EQUAL_FLOAT(33, meshcom_settings.node_press);
+    TEST_ASSERT_EQUAL_FLOAT(0, meshcom_settings.node_hum);   // not supplied: dropped
+    round_at(SN_BME280, ST_VALID, T_ROUND1 + 300000);
+    TEST_ASSERT_EQUAL_HEX16(0, *sensExternal());
+    TEST_ASSERT_TRUE(meshcom_settings.node_press > 900);
+
+    // AHT20 and LPS33 reset their values on every failed read, not once
+    boot_one(SN_AHT20);
+    round_at(SN_AHT20, ST_VALID, T_ROUND1);
+    round_at(SN_AHT20, ST_FAILED, T_ROUND1 + 240000);
+    TEST_ASSERT_FALSE(node_temp_ok);
+    TEST_ASSERT_EQUAL_FLOAT(0, meshcom_settings.node_hum);
+    meshcom_settings.node_temp = 11; node_temp_ok = true; inject(SENSQ_TEMP);
+    round_at(SN_AHT20, ST_FAILED, T_ROUND1 + 300000);
+    TEST_ASSERT_TRUE(node_temp_ok);
+
+    boot_one(SN_LPS33, false);
+    round_at(SN_LPS33, ST_VALID, T_ROUND1, false);
+    round_at(SN_LPS33, ST_FAILED, T_ROUND1 + 240000, false);
+    meshcom_settings.node_press = 33; inject(SENSQ_PRES);
+    meshcom_settings.node_temp = 11; node_temp_ok = true; inject(SENSQ_TEMP);
+    round_at(SN_LPS33, ST_FAILED, T_ROUND1 + 300000, false);
+    TEST_ASSERT_EQUAL_FLOAT(33, meshcom_settings.node_press);
+    TEST_ASSERT_TRUE(node_temp_ok);
+}
+
 int main(int, char **)
 {
     const char *ns = getenv("MC_APP_SENS_NOSTAMP");   // failing-before evidence: the rule against firmware without stamps
@@ -1749,5 +2052,20 @@ int main(int, char **)
     RUN_TEST(test_validity_pins);
     RUN_TEST(test_out_of_range_is_no_reading);
     RUN_TEST(test_refused_temperature_takes_the_humidity_along);
+    RUN_TEST(test_bmx_found_at_either_address);
+    RUN_TEST(test_bmx_configured_address_first);
+    RUN_TEST(test_bmx_none_and_foreign_chip);
+    RUN_TEST(test_f11_bme680_dead_logs_once);
+    RUN_TEST(test_f11_loops_share_the_delay_rule);
+    RUN_TEST(test_f11_next_delay);
+    RUN_TEST(test_f2_dead_bmp280);
+    RUN_TEST(test_f2_dead_bme280);
+    RUN_TEST(test_f2_dead_bmp390);
+    RUN_TEST(test_f2_dead_bme680);
+    RUN_TEST(test_f2_dead_lps33);
+    RUN_TEST(test_f2_shtc3_humidity_is_stamped);
+    RUN_TEST(test_f2_other_values_survive);
+    RUN_TEST(test_f2_injected_after_drop_stays);
+    RUN_TEST(test_f21_external_value_survives_a_dead_sensor);
     return UNITY_END();
 }

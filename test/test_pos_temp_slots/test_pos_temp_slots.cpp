@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include <pos_temp_slots.h>
+#include <tele_interval.h>
 #include <string>
 #include <algorithm>
 #include "../support/repo_file.h"
@@ -212,7 +213,7 @@ static void test_pin_nrf52_shtc3_and_lps22_set_flags(void)
     const std::string shtc3 = fnBody(s, "void getTEMP(void)\n{");
     TEST_ASSERT_TRUE_MESSAGE(shtc3.find("node_temp2_ok = shtc3_read_ok") != std::string::npos, "SHTC3 (node_temp2) does not set node_temp2_ok");
     const std::string lps = fnBody(s, "void getPRESSURE(void)\n{");
-    TEST_ASSERT_TRUE_MESSAGE(lps.find("node_temp_ok = lps22_read_ok") != std::string::npos, "LPS22 (node_temp) does not set node_temp_ok");
+    TEST_ASSERT_TRUE_MESSAGE(lps.find("node_temp_ok = temp_good;") != std::string::npos, "LPS22 (node_temp) does not set node_temp_ok");
     TEST_ASSERT_TRUE_MESSAGE(lps.find("node_temp_ok = false;") != std::string::npos, "LPS22 fallback 0 does not clear node_temp_ok");
 }
 
@@ -250,8 +251,8 @@ static void test_pin_failed_reads_never_flag_a_reading(void)
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/aht20.cpp").find("if(!aht.getEvent(&humidity, &temp))") != std::string::npos, "aht20: getEvent result checked");
     const std::string e = repo_slurp("src/sensor_refresh.cpp");   // SENS-07: shared BMx/AHT/SHT body of both mains
     // property: a failed read clears the flag unless another sensor's good reading of the quantity is still fresh
-    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found && sensMayWrite(SENSQ_TEMP, false, now))\n        node_temp_ok = false;") != std::string::npos);
-    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found && sensMayWrite(SENSQ_TOUT, false, now))\n        node_temp2_ok = false;") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("else if(bAHT20ON && aht20_found)   // failed read\n        sensDropStale(SENS_BIT(SENSQ_TEMP) | SENS_BIT(SENSQ_HUM), now);") != std::string::npos);
+    TEST_ASSERT_TRUE(e.find("else if(bSHT21ON && sht21_found)   // failed read\n        sensDropStale(SENS_BIT(SENSQ_TOUT) | SENS_BIT(SENSQ_HUM), now);") != std::string::npos);
     const std::string x = repo_slurp("src/extudp_functions.cpp");
     TEST_ASSERT_TRUE(x.find("node_temp_ok = inputJson[\"temp\"].is<float>();") != std::string::npos);
     TEST_ASSERT_TRUE(x.find("node_temp2_ok = inputJson[\"temp2\"].is<float>();") != std::string::npos);
@@ -307,6 +308,61 @@ static void test_pin_displays_use_reading_text(void)
     TEST_ASSERT_TRUE_MESSAGE(repo_slurp("src/ble_wx_json.h").find("wdoc[\"TEMP\"] = jsonFinite(s.node_temp);") != std::string::npos, "BLE stays unchanged (operator 2026-12-17)");
 }
 
+// F10: ESP32 takes the short first telemetry steps (nRF52 has them), before the SOFTSER timing overrides them
+static void test_pin_esp32_telemetry_fast_start(void)
+{
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t a = e.find("akt_timer = telemetryStepMs(akt_timer, iNextTelemetry, tele_stalled);");
+    const size_t b = e.find("akt_timer = 20 * 1000;");
+    TEST_ASSERT_TRUE_MESSAGE(a != std::string::npos && b != std::string::npos && a < b, "no fast start before the SOFTSER override");
+    TEST_ASSERT_TRUE_MESSAGE(e.find("tele_stalled = (iNextTelemetry == tele_step);") != std::string::npos, "a frame that was not built must stop the short steps");
+}
+
+// F10: unconfigured telemetry keeps the configured interval, configured telemetry reaches its first T# in short steps
+static void test_telemetry_step(void)
+{
+    const uint32_t full = 900000;
+    TEST_ASSERT_EQUAL_UINT32(TELE_FAST_MS, telemetryStepMs(full, 0, false));
+    TEST_ASSERT_EQUAL_UINT32(TELE_FAST_MS, telemetryStepMs(full, 4, false));
+    TEST_ASSERT_EQUAL_UINT32(full, telemetryStepMs(full, 5, false));
+
+    // the loop's bookkeeping: a frame advances the counter, no frame (off, not configured) leaves it
+    for (bool configured : {false, true})
+    {
+        int next = 0;
+        bool stalled = false;
+        uint32_t t = 0;
+        int attempts = 0;
+        while (t <= 3600000 && next < 5)
+        {
+            const int before = next;
+            next += configured ? 1 : 0;
+            stalled = (next == before);
+            attempts++;
+            t += telemetryStepMs(full, next, stalled);
+        }
+        if (configured)
+            TEST_ASSERT_EQUAL_UINT32(4 * TELE_FAST_MS + full, t);   // the fifth frame (first T#) left after 4 short steps
+        else
+            TEST_ASSERT_EQUAL_MESSAGE(5, attempts, "unconfigured: one attempt per interval, not every 15 s");
+    }
+}
+
+// F8: the T-Connect Pro starts the sensor bus on its own pins (39/40) before the first I2C user
+static void test_pin_t_connect_pro_wire(void)
+{
+    const std::string e = repo_slurp("src/esp32/esp32_main.cpp");
+    const size_t w = e.find("Wire.begin(I2C_SDA, I2C_SCL);");
+    TEST_ASSERT_TRUE(w != std::string::npos);
+    const size_t guard = e.rfind("#if", w);
+    TEST_ASSERT_TRUE_MESSAGE(e.substr(guard, w - guard).find("BOARD_T_CONNECT_PRO") == std::string::npos, "T-Connect Pro left out of Wire.begin");
+    for(const char *user : {"setupBMX280(true);", "setupBME680();", "setupMCP23017();", "bootINA226();"})
+        TEST_ASSERT_TRUE_MESSAGE(w < e.find(user), user);
+    const std::string c = repo_slurp("variants/LilyGo_T_Connect_Pro/configuration.h");
+    TEST_ASSERT_TRUE(c.find("#define I2C_SDA                     (39)") != std::string::npos);
+    TEST_ASSERT_TRUE(c.find("#define I2C_SCL                     (40)") != std::string::npos);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -333,5 +389,8 @@ int main(int, char **)
     RUN_TEST(test_reading_text_no_reading);
     RUN_TEST(test_i2c_row_sht21_only);
     RUN_TEST(test_pin_displays_use_reading_text);
+    RUN_TEST(test_pin_esp32_telemetry_fast_start);
+    RUN_TEST(test_telemetry_step);
+    RUN_TEST(test_pin_t_connect_pro_wire);
     return UNITY_END();
 }

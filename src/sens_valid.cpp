@@ -5,10 +5,40 @@
 #include <Arduino.h>
 
 #include "configuration.h"
+#include "loop_functions.h"   // meshcom_settings
 #include "loop_functions_extern.h"
 #include "alt_qnh.h"
 #include "gps_functions.h"   // nodeAltNow()
 #include "sens_valid.h"
+
+// true once per failure: the first call after the last good read of q went stale
+static bool sensExpired(uint16_t q_mask, SensQ q, uint32_t now_ms)
+{
+    if (!(q_mask & SENS_BIT(q)) || ((*sensDropped() | *sensExternal()) & SENS_BIT(q)))
+        return false;
+    if (sensStamps()[q] == 0 || sensStampFresh(sensStamps()[q], now_ms))
+        return false;
+    *sensDropped() |= SENS_BIT(q);
+    return true;
+}
+
+void sensDropStale(uint16_t q_mask, uint32_t now_ms)
+{
+    if (sensExpired(q_mask, SENSQ_TEMP, now_ms))
+        node_temp_ok = false;
+    if (sensExpired(q_mask, SENSQ_TOUT, now_ms))
+        node_temp2_ok = false;
+    if (sensExpired(q_mask, SENSQ_HUM, now_ms))
+        meshcom_settings.node_hum = 0;
+    if (sensExpired(q_mask, SENSQ_PRES, now_ms))
+        meshcom_settings.node_press = 0;
+    if (sensExpired(q_mask, SENSQ_QNH, now_ms))
+        meshcom_settings.node_press_asl = 0;
+    if (sensExpired(q_mask, SENSQ_ALT, now_ms))
+        meshcom_settings.node_press_alt = 0;
+    if (sensExpired(q_mask, SENSQ_GAS, now_ms))
+        meshcom_settings.node_gas_res = 0;
+}
 
 void sensMasksNow(uint32_t now_ms, uint16_t *vok, uint16_t *vbad)
 {

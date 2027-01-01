@@ -169,6 +169,19 @@ unsigned long sensorReadBmxGroup(void)
     {
         if(bmx_start > 0)
             lreduction = 58000;
+
+        // also false while a measurement runs: only values older than the limit are dropped
+        if(bmx_found && (bBMPON || bBMEON))
+        {
+            uint16_t q = 0;
+            if(!aht20_found && !bmp3_found)
+                q |= SENS_BIT(SENSQ_TEMP);
+            if(bmx_is_bme && !aht20_found)
+                q |= SENS_BIT(SENSQ_HUM);
+            if(!bmp3_found)
+                q |= SENS_BIT(SENSQ_PRES) | SENS_BIT(SENSQ_QNH) | SENS_BIT(SENSQ_ALT);
+            sensDropStale(q, now);
+        }
     }
 #endif
 
@@ -190,8 +203,8 @@ unsigned long sensorReadBmxGroup(void)
                 sensStamp(SENSQ_HUM, now);
         }
     }
-    else if(bAHT20ON && aht20_found && sensMayWrite(SENSQ_TEMP, false, now))
-        node_temp_ok = false;   // concept B.8: failed read and no other good temperature: the old value is no reading
+    else if(bAHT20ON && aht20_found)   // failed read
+        sensDropStale(SENS_BIT(SENSQ_TEMP) | SENS_BIT(SENSQ_HUM), now);
 #endif
 
 #if defined(SENS_SHT21)
@@ -212,8 +225,8 @@ unsigned long sensorReadBmxGroup(void)
                 sensStamp(SENSQ_HUM, now);
         }
     }
-    else if(bSHT21ON && sht21_found && sensMayWrite(SENSQ_TOUT, false, now))
-        node_temp2_ok = false;   // concept B.8: failed read and no other good outdoor temperature: the old value is no reading
+    else if(bSHT21ON && sht21_found)   // failed read
+        sensDropStale(SENS_BIT(SENSQ_TOUT) | SENS_BIT(SENSQ_HUM), now);
 #endif
 
     return lreduction;

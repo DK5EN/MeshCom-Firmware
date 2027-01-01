@@ -2951,7 +2951,13 @@ void getTEMP(void)
 
     meshcom_settings.node_temp2 = temp.temperature + meshcom_settings.node_tempo_off;
     node_temp2_ok = shtc3_read_ok && isfinite(temp.temperature);   // concept B.8: a failed read is not a reading
-    meshcom_settings.node_hum = humidity.relative_humidity;
+    // a failed read leaves the struct unfilled; stamped, so that a failing BMx280/BME680 does not age out the humidity
+    // this chip still delivers
+    if(shtc3_read_ok && isfinite(humidity.relative_humidity))
+    {
+        meshcom_settings.node_hum = humidity.relative_humidity;
+        sensStamp(SENSQ_HUM, (uint32_t)millis());
+    }
 }
 
 /**@brief Function for handling a LoRa tx timer timeout event.
@@ -2992,14 +2998,14 @@ void getPRESSURE(void)
         const bool temp_good = lps_fresh && isfinite(lps_temp);
         if(sensMayWrite(SENSQ_PRES, lps_fresh, now))
         {
-            meshcom_settings.node_press = pressure.pressure;
+            meshcom_settings.node_press = lps_fresh ? pressure.pressure : 0.0f;   // an old register is no value
             if(lps_fresh)
                 sensStamp(SENSQ_PRES, now);
         }
         if(sensMayWrite(SENSQ_TEMP, temp_good, now))
         {
             meshcom_settings.node_temp = lps_temp;
-            node_temp_ok = lps22_read_ok && isfinite(lps_temp);   // concept B.8
+            node_temp_ok = temp_good;   // concept B.8: getEvent() is always true, only a fresh value counts
             if(temp_good)
                 sensStamp(SENSQ_TEMP, now);
         }
@@ -3009,7 +3015,7 @@ void getPRESSURE(void)
             const bool qnh_good = lps_fresh && isfinite(qnh_lps);
             if(sensMayWrite(SENSQ_QNH, qnh_good, now))
             {
-                meshcom_settings.node_press_asl = isfinite(qnh_lps) ? qnh_lps : 0.0f;
+                meshcom_settings.node_press_asl = qnh_good ? qnh_lps : 0.0f;
                 if(qnh_good)
                     sensStamp(SENSQ_QNH, now);
             }

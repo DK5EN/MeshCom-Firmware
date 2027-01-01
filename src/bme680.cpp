@@ -135,6 +135,11 @@ static void bme680ReadFailed()
 // get the time when the sensor reading will be completed
 uint32_t bme680_get_endTime()
 {
+  // runs once per cycle, also while the chip stays silent: age out what it no longer delivers
+  if(bBME680ON && bme680_found)
+    sensDropStale(SENS_BIT(SENSQ_TEMP) | SENS_BIT(SENSQ_HUM) | SENS_BIT(SENSQ_PRES) | SENS_BIT(SENSQ_QNH) |
+                  SENS_BIT(SENSQ_ALT) | SENS_BIT(SENSQ_GAS), (uint32_t)millis());
+
   if(!bBME680ON || !bme680_found)
     return 0;
 

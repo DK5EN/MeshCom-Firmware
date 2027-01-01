@@ -46,15 +46,34 @@ inline uint32_t *sensStamps(void)
     return s_stamps;
 }
 
+// Quantities whose value sensDropStale() already reset since their last good read (SENS_BIT mask).
+inline uint16_t *sensDropped(void)
+{
+    static uint16_t s_dropped;
+    return &s_dropped;
+}
+
+// Quantities whose current value came from outside (external UDP "tele"), not from an own sensor. Until an own good read
+// takes over, no failing or missing sensor may touch them.
+inline uint16_t *sensExternal(void)
+{
+    static uint16_t s_external;
+    return &s_external;
+}
+
 // Call after a GOOD read was copied into the settings. A real 0 ms is stored as 1 (0 means never).
 static inline void sensStamp(SensQ q, uint32_t now_ms)
 {
     sensStamps()[q] = now_ms ? now_ms : 1u;
+    *sensDropped() &= (uint16_t)~SENS_BIT(q);
+    *sensExternal() &= (uint16_t)~SENS_BIT(q);
 }
 
 static inline void sensStampsClear(void)
 {
     memset(sensStamps(), 0, sizeof(uint32_t) * SENSQ_N);
+    *sensDropped() = 0;
+    *sensExternal() = 0;
 }
 
 // Current while younger than SENS_VALID_MS; wrap safe (unsigned difference), 0 = never.
@@ -67,11 +86,16 @@ static inline bool sensStampFresh(uint32_t stamp, uint32_t now_ms)
 // access) over a quantity that a good read stamped within the limit. Use before the write of a value that can come from a
 // bad read: `if (sensMayWrite(q, good, now)) { value = ...; }`, and stamp after a good write. Intended consequence for a
 // single failing sensor: its last good value stays (and keeps its node_temp_ok) until the stamp is older than the limit;
-// then the fallback is written as before. One missed read no longer sends a 0. Two healthy sensors: the last writer wins.
+// then the fallback is written as before. An external value (sensExternal) gives way to a good read only. One missed read no longer sends a 0. Two healthy sensors: the last writer wins.
 static inline bool sensMayWrite(SensQ q, bool good, uint32_t now_ms)
 {
-    return good || !sensStampFresh(sensStamps()[q], now_ms);
+    return good || (!(*sensExternal() & SENS_BIT(q)) && !sensStampFresh(sensStamps()[q], now_ms));
 }
+
+// A sensor stopped answering: every quantity of q_mask that no sensor read well within the limit goes back to "no value"
+// (TEMP, TOUT: node_temp_ok / node_temp2_ok is cleared; HUM, PRES, QNH, ALT, GAS: 0). Call only for a sensor that was found and is switched on.
+// Once per failure, never for a quantity without a good read and never for an external value.
+void sensDropStale(uint16_t q_mask, uint32_t now_ms);
 
 // The two masks. expect_found: quantities of switched-on sensors that answered at boot (a failure shows only after the
 // limit, and the first SENS_VALID_MS after the boot are a grace period for a quantity never read yet).

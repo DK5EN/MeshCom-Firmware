@@ -103,6 +103,11 @@ void loopAction_bmp3(void)
                 sensStamp(SENSQ_ALT, now);
         }
     }
+    else if(bBMP3ON && bmp3_found)   // failed read: age out what this chip delivers
+    {
+        sensDropStale((uint16_t)(SENS_BIT(SENSQ_PRES) | SENS_BIT(SENSQ_QNH) | SENS_BIT(SENSQ_ALT) |
+                                 (aht20_found ? 0u : SENS_BIT(SENSQ_TEMP))), (uint32_t)millis());
+    }
 }
 #endif
 
