@@ -26,7 +26,7 @@ Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.42a.01.01`, `MC_BUILD_TAG`, `MC_AU_D
 
 ### Upstream
 
-- **Alle 106 gemergten PRs** stehen im offiziellen `v4.42a`, zuletzt #1460, #1462 und #1467.
+- **Alle 107 gemergten PRs** stehen im offiziellen `v4.42a`, zuletzt #1460, #1462, #1467 und #1470.
 
 ### Was für dieses Release auf Hardware geprüft wurde
 
@@ -37,7 +37,7 @@ Gebaut von GitHub CI (`MeshCom CI`, Tag `v4.42a.01.01`, `MC_BUILD_TAG`, `MC_AU_D
 - Freier Speicher im Leerlauf auf dem T-Beam, wie schon bei `v4.41a.12.28`.
 - Nachbarberichte mit RSSI zwischen zwei Knoten und ihr Weg über Gateway und Server bis MeshMap.
 - Auto Update von `v4.41a.12.28` auf dieses Release.
-- Die Anmeldung eines Gateways mit 4.42a an den Servern.
+- Die Anmeldung eines eigenen Gateways mit 4.42a an den Servern. Auf der Karte waren am 2027-01-01 mindestens sechs fremde Gateways mit 4.42a am Server aktiv.
 
 ---
 

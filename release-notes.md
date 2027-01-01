@@ -345,7 +345,7 @@ The complete list is in the [release journal](https://github.com/DK5EN/MeshCom-F
 - **Neighbour reports with RSSI and their way to the server:** not run on our bench, only in host tests.
 - **Free memory at idle:** our check on the T-Beam was skipped for this release and for `v4.41a.12.28`.
 - **Power consumption:** no current has been measured on any board.
-- **Gateway login with version 4.42a:** not run on our bench.
+- **Gateway login with version 4.42a:** not run on our bench. On 2027-01-01 the mesh map showed at least six gateways of other operators with 4.42a as active at the server.
 - **Auto Update from `v4.41a.12.28` to this release:** not run before publishing. The step from `v4.41a.12.21` to `v4.41a.12.25` worked on a T-LoRa V2.1 (2026-12-25).
 - **Update mode:** upload from a phone with the new version, and Android.
 - **Phone gateway:** waits for the app.
@@ -391,7 +391,7 @@ For everything else: the open points of the official firmware are in its [issue 
 
 ## Upstream
 
-- **In the official `v4.42a`:** all 106 merged pull requests of this fork. New since `v4.41a.12.24` are [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and small fixes, [#1462](https://github.com/icssw-org/MeshCom-Firmware/pull/1462) with the neighbour reports, and [#1467](https://github.com/icssw-org/MeshCom-Firmware/pull/1467) with the manuals.
+- **In the official `v4.42a`:** all 107 merged pull requests of this fork. New since `v4.41a.12.24` are [#1460](https://github.com/icssw-org/MeshCom-Firmware/pull/1460) with the update check and small fixes, [#1462](https://github.com/icssw-org/MeshCom-Firmware/pull/1462) with the neighbour reports, [#1467](https://github.com/icssw-org/MeshCom-Firmware/pull/1467) with the manuals, and [#1470](https://github.com/icssw-org/MeshCom-Firmware/pull/1470) with the library source for the T-Connect Pro.
 - **Not submitted:** the second transmission, long texts in numbered messages with their display as one text, and the priority for `[EMCOM]` texts.
 - **All pull requests:** [history of our pull requests](https://dk5en.github.io/MeshCom-Firmware/pr-history.html) (German).
 - **Fork-only by design:** the second transmission, the `dev` Auto Update channel (built only with `MC_AU_DEV_CHANNEL`), the 90-day limit tied to it, and the INSTRUMENT bench diagnostics (not in release images).

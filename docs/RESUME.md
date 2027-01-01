@@ -2,13 +2,13 @@
 
 State 2027-01-01. One page; finished work is not kept here. History up to this date: branch `fork-dev` (read-only).
 
-**`2027-dev` is the active branch:** `upstream/dev` up to `ed33c6181` (the firmware code of the official `v4.42a`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
+**`2027-dev` is the active branch:** `upstream/dev` up to `b6bdc6744` (the official `v4.42a`), the MeshCom 5 firmware and one layer of tools, tests, docs and specs.
 
 ## Releases
 
 - **Current:** `v4.42a.01.01`, with web flasher and Pages. Contents: [release notes](../release-notes.md), [journal](release-journal.md).
 - **Content:** the official `v4.42a` merged; the firmware code is that of `v4.41a.12.28` apart from the version number.
-- **Servers:** the operator confirmed on 2026-12-31 that they accept 4.42. A gateway login with 4.42a is not proven on our bench.
+- **Servers:** the operator confirmed on 2026-12-31 that they accept 4.42. On 2027-01-01 the mesh map shows at least six gateways of other operators with 4.42a as active. Our own login with the fork image is not tested yet.
 - **Runs on:** no own node yet. The production gateway DK5EN-98 (Heltec V3) has `v4.41a.12.28` (OTA on 2026-12-28).
 - **Before:** `v4.41a.12.28` (2026-12-28), `v4.41a.12.27` (2026-12-27).
 - **Skipped for both releases:** the idle-heap check on the T-Beam and any bench test of the neighbour reports with RSSI.
@@ -42,12 +42,10 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 
 ## Upstream
 
-- **Synced on 2026-12-31 up to `ed33c6181`** (#1468, the official `v4.42a`), nothing skipped. New since #1466: our manuals (#1467) and the version number.
+- **Synced on 2027-01-01 up to `b6bdc6744`** (#1470, the official `v4.42a`). Skipped on purpose: the deletion of the English manuals (#1469).
 - **The official release `v4.42a` is complete** (2027-01-01, tag on `b6bdc6744`): CI green, 75 files, Latest. Two runs before it had failed,
   because the PlatformIO registry no longer has `GFX Library for Arduino` 1.6.0 (T-Connect Pro). Fix: `29905df14` here, #1470 upstream
   (merged 2027-01-01).
-- **Not synced yet:** #1469 and #1470. #1470 is already in our tree. #1469 deletes the English user manual and handbook
-  (`docs/USER_MANUAL.md`, `docs/handbook/`).
 - **The fork keeps the English manuals** (operator decision, 2027-01-01). Do not take over that deletion at a sync. The wiki links to our copies, so
   changes to the German manuals have to be translated here.
 - **No open upstream PR** (107 merged). #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
