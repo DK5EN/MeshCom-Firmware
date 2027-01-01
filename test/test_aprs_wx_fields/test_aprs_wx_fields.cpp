@@ -46,9 +46,23 @@ static void test_longest_list_fits()
     TEST_ASSERT_TRUE(strlen(canon) <= 40);
 }
 
+// rain: its own word, report order between temperature and humidity; never a report on its own
+static void test_rain_word()
+{
+    TEST_ASSERT_TRUE(parse("hum,rain,t:main"));
+    TEST_ASSERT_EQUAL_STRING("t:main,rain,hum", canon);
+    TEST_ASSERT_EQUAL_UINT8(APRSWX_F_TMAIN | APRSWX_F_RAIN | APRSWX_F_HUM, m);
+    TEST_ASSERT_TRUE(parse("wind,gust,t:second,rain,hum,b:station"));
+    TEST_ASSERT_EQUAL_STRING("wind,gust,t:second,rain,hum,b:station", canon);
+    TEST_ASSERT_TRUE(strlen(canon) < APRSWX_FIELDS_BUF);
+    TEST_ASSERT_FALSE(parse("wind,rain"));
+    TEST_ASSERT_EQUAL_STRING(APRSWX_WHY_NONE, why);
+    TEST_ASSERT_EQUAL_STRING("wind,gust,t:main,hum,b:qnh", APRSWX_FIELDS_DEFAULT);
+}
+
 static void test_refuse_unknown_word()
 {
-    TEST_ASSERT_FALSE(parse("wind,rain,hum"));
+    TEST_ASSERT_FALSE(parse("wind,snow,hum"));
     TEST_ASSERT_EQUAL_STRING(APRSWX_WHY_UNKNOWN, why);
     TEST_ASSERT_FALSE(parse("wind,,hum"));
     TEST_ASSERT_EQUAL_STRING(APRSWX_WHY_UNKNOWN, why);
@@ -202,6 +216,7 @@ int main(int, char **)
     RUN_TEST(test_default_list);
     RUN_TEST(test_canonical_report_order_and_spaces_and_case);
     RUN_TEST(test_longest_list_fits);
+    RUN_TEST(test_rain_word);
     RUN_TEST(test_refuse_unknown_word);
     RUN_TEST(test_refuse_double_field);
     RUN_TEST(test_refuse_gust_without_wind);

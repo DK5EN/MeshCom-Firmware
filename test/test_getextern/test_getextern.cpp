@@ -29,6 +29,7 @@
 #include <udp_frame.h>   // N2: externAckMirror()
 #include "repo_file.h"
 #include <sens_valid.h>   // F21: an own sensor's good read is a stamp
+#include <ext_weather.h>   // wind and rain from outside
 #include <nrf52/WisBlock-API.h>   // Shim aus test/test_getextern/stubs (Obermenge von test/support)
 
 // ---- Stubs fuer die Link-Abhaengigkeiten von aprs_functions.cpp -----------
@@ -154,6 +155,7 @@ void setUp(void)
     mc_test_set_millis(1000000UL);   // well past boot: the 60 s gate is open
     bmx_found = bmp3_found = aht20_found = sht21_found = shtc3_found = false;
     sensStampsClear();
+    extWxClearAll();
     node_temp_ok = node_temp2_ok = false;
     meshcom_settings = s_meshcom_settings{};
     Serial.clear();
@@ -291,6 +293,107 @@ static void test_echte_sensorhardware_ueberspringt_extern_telemetrie(void)
     TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.0f, meshcom_settings.node_temp);
     TEST_ASSERT_FALSE(node_temp_ok);
     TEST_ASSERT_TRUE(serialContains("ext.fail what=tele why=real_sensor text=\"temp\""));
+}
+
+// ---------------------------------------------- wind / rain from outside, gas / CO2 in the beacon
+
+static bool wxIs(ExtWx f, float want)
+{
+    float v = -1.0f;
+    return extWxGet(f, (uint32_t)millis(), &v) && v == want;
+}
+
+static void test_ext_wind_rain_stored_without_beacon(void)
+{
+    callGetExtern(R"({"type":"tele","wind":0,"gust":21.5,"wdir":270,"rain1h":1.5,"rain24h":12})");
+
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WIND, 0.0f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_GUST, 21.5f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WDIR, 270.0f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN1H, 1.5f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN24H, 12.0f));
+    TEST_ASSERT_EQUAL_INT(0, g_sendPosition_calls);
+    TEST_ASSERT_FALSE(posinfo_shot);
+    TEST_ASSERT_TRUE(serialContains("ext.tele wind=0.0 gust=21.5 wdir=270 rain1h=1.5 rain24h=12.0"));
+    TEST_ASSERT_FALSE(serialContains("why=no_field"));
+    TEST_ASSERT_FALSE(serialContains(" temp="));
+}
+
+static void test_ext_wind_refused_next_to_own_anemometer(void)
+{
+    ownRead(SENSQ_WIND);
+    callGetExtern(R"({"type":"tele","wind":5,"gust":9,"wdir":10,"rain1h":2})");
+
+    float v;
+    TEST_ASSERT_FALSE(extWxGet(EXTWX_WIND, (uint32_t)millis(), &v));
+    TEST_ASSERT_FALSE(extWxGet(EXTWX_GUST, (uint32_t)millis(), &v));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WDIR, 10.0f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN1H, 2.0f));
+    TEST_ASSERT_TRUE(serialContains("ext.fail what=tele why=real_sensor text=\"wind,gust\""));
+}
+
+static void test_ext_null_clears_absent_keeps(void)
+{
+    callGetExtern(R"({"type":"tele","wind":5,"rain1h":2})");
+    Serial.clear();
+    callGetExtern(R"({"type":"tele","wind":null})");
+
+    float v;
+    TEST_ASSERT_FALSE(extWxGet(EXTWX_WIND, (uint32_t)millis(), &v));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_RAIN1H, 2.0f));
+    TEST_ASSERT_TRUE(serialContains("ext.tele wind=- gust=- wdir=- rain1h=2.0 rain24h=-"));
+    TEST_ASSERT_FALSE(serialContains("why=no_field"));
+}
+
+// These go out on the radio as they are: no inf, no cut-off number, no true as 1. The old value stays.
+static void test_tele_beacon_values_are_checked(void)
+{
+    callGetExtern(R"({"type":"tele","temp":20,"co2":456,"gasres":12})");
+    g_sendPosition_calls = 0;
+    posinfo_shot = false;   // a beacon within 60 s is deferred
+    for (const char *v : {"1e39", "1e12", "8193", "-1", "true", "\"\"", "\"12x\"", "\"nan\"", "\"inf\"", "{}", "[1]"})
+    {
+        const std::string j = std::string("{\"type\":\"tele\",\"co2\":") + v + "}";
+        callGetExtern(j.c_str());
+        TEST_ASSERT_EQUAL_FLOAT_MESSAGE(456.0f, meshcom_settings.node_co2, v);
+    }
+    callGetExtern(R"({"type":"tele","temp":1e39,"hum":101,"press":5000,"temp2":-60,"qnh":300,"gasres":10000,"co2":9999,)"
+                  R"("wind":-1,"gust":-1,"wdir":-1,"rain1h":-1,"rain24h":-1})");
+    TEST_ASSERT_EQUAL_FLOAT(20.0f, meshcom_settings.node_temp);
+    TEST_ASSERT_EQUAL_FLOAT(12.0f, meshcom_settings.node_gas_res);
+    TEST_ASSERT_EQUAL_INT(0, g_sendPosition_calls);
+    TEST_ASSERT_FALSE(posinfo_shot);
+    TEST_ASSERT_TRUE(serialContains("why=bad_value text=\"temp,hum,press,temp2,qnh,gasres,co2,wind,gust,wdir,rain1h,rain24h\""));
+    callGetExtern(R"({"type":"tele","co2":0,"press":0})");   // 0 removes a value
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, meshcom_settings.node_co2);
+    TEST_ASSERT_TRUE(posinfo_shot);
+}
+
+static void test_ext_bad_value_refused_old_kept(void)
+{
+    callGetExtern(R"({"type":"tele","wind":5,"wdir":10})");
+    Serial.clear();
+    callGetExtern(R"({"type":"tele","wind":401,"wdir":"90"})");
+
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WIND, 5.0f));
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WDIR, 10.0f));
+    TEST_ASSERT_TRUE(serialContains("ext.fail what=tele why=bad_value text=\"wind,wdir\""));
+    TEST_ASSERT_FALSE(serialContains(" ext.tele "));
+    TEST_ASSERT_FALSE(serialContains("why=no_field"));
+}
+
+static void test_ext_mixed_datagram_sends_one_beacon(void)
+{
+    callGetExtern(R"({"type":"tele","co2":612,"gasres":55.5,"wind":5})");
+
+    TEST_ASSERT_EQUAL_INT(1, g_sendPosition_calls);
+    TEST_ASSERT_TRUE(wxIs(EXTWX_WIND, 5.0f));
+    // the beacon builder takes external gas / CO2 without the own sensor switches
+    TEST_ASSERT_TRUE(sensExtAir(SENSQ_CO2, meshcom_settings.node_co2));
+    TEST_ASSERT_TRUE(sensExtAir(SENSQ_GAS, meshcom_settings.node_gas_res));
+    TEST_ASSERT_FALSE(sensExtAir(SENSQ_CO2, 0.0f));
+    ownRead(SENSQ_CO2);
+    TEST_ASSERT_FALSE(sensExtAir(SENSQ_CO2, meshcom_settings.node_co2));
 }
 
 static void test_f21_bme680_refused_by_value_rest_accepted(void)
@@ -859,6 +962,12 @@ int main(int argc, char **argv)
     RUN_TEST(test_tele_partiell_aktualisiert_nur_vorhandene_felder);
     RUN_TEST(test_sendposition_einmal_pro_tele_datagramm);
     RUN_TEST(test_echte_sensorhardware_ueberspringt_extern_telemetrie);
+    RUN_TEST(test_ext_wind_rain_stored_without_beacon);
+    RUN_TEST(test_ext_wind_refused_next_to_own_anemometer);
+    RUN_TEST(test_ext_null_clears_absent_keeps);
+    RUN_TEST(test_tele_beacon_values_are_checked);
+    RUN_TEST(test_ext_bad_value_refused_old_kept);
+    RUN_TEST(test_ext_mixed_datagram_sends_one_beacon);
     RUN_TEST(test_f21_bme680_refused_by_value_rest_accepted);
     RUN_TEST(test_f21_bmp280_has_no_humidity_and_mcu811_co2);
     RUN_TEST(test_f21_shtc3_found_blocks_temp2_and_hum);

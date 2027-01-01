@@ -39,7 +39,7 @@ def test_range_limits_are_accepted() -> None:
     "values",
     [
         {},
-        {"rain": 1.0},
+        {"snow": 1.0},
         {"temp": float("nan")},
         {"temp": float("inf")},
         *({name: field.min - 0.1} for name, field in es.FIELDS.items()),
@@ -49,6 +49,21 @@ def test_range_limits_are_accepted() -> None:
 def test_rejected(values: dict[str, float]) -> None:
     with pytest.raises(ValueError):
         es.build_payload(values)
+
+
+def test_wind_and_rain_fields() -> None:
+    values = {"wind": 0.0, "gust": 12.5, "wdir": 270, "rain1h": 1, "rain24h": 2000}
+    assert es.build_payload(values) == (
+        b'{"type":"tele","wind":0,"gust":12.5,"wdir":270,"rain1h":1,"rain24h":2000}'
+    )
+    ranges = {name: (es.FIELDS[name].min, es.FIELDS[name].max) for name in values}
+    assert ranges == {
+        "wind": (0, 400),
+        "gust": (0, 400),
+        "wdir": (0, 360),
+        "rain1h": (0, 500),
+        "rain24h": (0, 2000),
+    }
 
 
 def test_too_long_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -101,7 +116,7 @@ def test_cli_dry_run_needs_no_host(capsys: pytest.CaptureFixture[str]) -> None:
         ["--dry-run", "--temp", "1", "--port", "70000"],
         ["--dry-run", "--temp", "1", "--repeat", "0"],
         ["--dry-run", "--temp", "1", "--interval", "59"],
-        ["--dry-run", "--rain", "1"],
+        ["--dry-run", "--snow", "1"],
     ],
 )
 def test_cli_bad_input(argv: list[str]) -> None:

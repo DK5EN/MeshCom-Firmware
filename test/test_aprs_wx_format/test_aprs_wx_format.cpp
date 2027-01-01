@@ -1,6 +1,7 @@
 // Host tests for the APRS-IS WX body formatter. Run: pio test -e native_aprswx
 #include <unity.h>
 #include <string.h>
+#include <stdio.h>
 #include <math.h>
 
 #include "aprs_wx_format.h"
@@ -273,6 +274,73 @@ static void test_build_states_and_plain_text()
     TEST_ASSERT_EQUAL_STRING("3.0 \xC2\xB0" "C (second sensor) \xC2\xB7 950.0 hPa station \xC2\xB7 wind 12 mph, gust 20 mph", out);
 }
 
+// wind direction and rain from outside (UDP)
+static void test_wind_direction()
+{
+    AprsWxInputs in = mkIn(APRSWX_F_TMAIN | APRSWX_F_WIND | APRSWX_F_GUST, 21.5f, 0.0f, 0.0f, 0.0f, 0.0f, 5, 9);
+    const int dirs[][2] = {{270, 270}, {7, 7}, {0, 360}, {360, 360}};
+    for(const auto &d : dirs)
+    {
+        in.wdir_deg = d[0];
+        char want[24];
+        snprintf(want, sizeof(want), "_%03d/005g009t071", d[1]);
+        TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, want), out);
+    }
+    in.mph_avg = -1;
+    in.mph_gust = -1;        // no speed known: no direction
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL(strstr(out, "_.../...g...t071"));
+    in.mph_avg = 5;
+    in.mask = APRSWX_F_TMAIN;   // wind not selected
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL(strstr(out, "_.../...g...t071"));
+}
+
+static void test_rain_fields()
+{
+    AprsWxInputs in = mkIn(APRSWX_F_TMAIN | APRSWX_F_HUM | APRSWX_F_RAIN, 21.5f, 0.0f, 45.0f, 0.0f, 0.0f, -1, -1);
+    in.rain1h_mm = 2.54f;     // 10 hundredths of an inch
+    in.rain24h_mm = 0.0f;
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, "t071r010p000h45"), out);
+    in.rain1h_mm = 25.4f;     // one inch
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, "t071r100p000h45"), out);
+    in.rain1h_mm = -1.0f;     // unknown: omitted
+    in.rain24h_mm = 2000.0f;  // clamped
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(out, "t071p999h45"), out);
+    in.mask = APRSWX_F_TMAIN | APRSWX_F_HUM;
+    in.rain1h_mm = 3.0f;
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(out, sizeof(out), in));
+    TEST_ASSERT_NOT_NULL(strstr(out, "t071h45"));
+    // rain and wind alone are no report
+    in = mkIn(APRSWX_F_RAIN | APRSWX_F_WIND | APRSWX_F_TMAIN, (float)NAN, 0.0f, 0.0f, 0.0f, 0.0f, 5, 9);
+    in.rain1h_mm = 3.0f;
+    TEST_ASSERT_EQUAL(AWX_NOVALUE, aprsWxBuildBody(out, sizeof(out), in));
+}
+
+static void test_longest_report_and_plain_text()
+{
+    AprsWxInputs in = mkIn(APRSWX_F_WIND | APRSWX_F_GUST | APRSWX_F_TSEC | APRSWX_F_RAIN | APRSWX_F_HUM | APRSWX_F_BSTA,
+                           0.0f, -40.0f, 100.0f, 0.0f, 9999.9f, 999, 999);
+    in.wdir_deg = 360;
+    in.rain1h_mm = 500.0f;
+    in.rain24h_mm = 2000.0f;
+    char body[100];           // the size aprs_is_client.cpp uses
+    TEST_ASSERT_EQUAL(AWX_OK, aprsWxBuildBody(body, sizeof(body), in));
+    TEST_ASSERT_EQUAL_STRING("4824.47N/01144.28E_360/999g999t-40r999p999h00b99999", body);
+    char text[160];           // AprsWxPreview::text
+    aprsWxPlainText(text, sizeof(text), in);
+    TEST_ASSERT_EQUAL_STRING("-40.0 \xC2\xB0" "C (second sensor) \xC2\xB7 rain 500.0 mm (1 h), 2000.0 mm (24 h) \xC2\xB7 100 % \xC2\xB7 "
+                             "9999.9 hPa station \xC2\xB7 wind 999 mph, gust 999 mph, from 360 \xC2\xB0", text);
+    in.rain1h_mm = -1.0f;
+    in.rain24h_mm = -1.0f;
+    aprsWxPlainText(text, sizeof(text), in);
+    TEST_ASSERT_NOT_NULL(strstr(text, "rain: no value"));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -292,6 +360,9 @@ int main(int, char **)
     RUN_TEST(test_southern_western);
     RUN_TEST(test_small_buffer_false);
     RUN_TEST(test_wind_avg_gust);
+    RUN_TEST(test_wind_direction);
+    RUN_TEST(test_rain_fields);
+    RUN_TEST(test_longest_report_and_plain_text);
     RUN_TEST(test_wind_none_unchanged);
     RUN_TEST(test_wind_kmh_to_mph);
     RUN_TEST(test_wind_window_independent);

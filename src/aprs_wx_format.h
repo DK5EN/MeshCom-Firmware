@@ -17,11 +17,12 @@ bool aprsWxFormatBody(char *out, size_t out_len,
 // km/h -> integer mph for the APRS "SSS"/"GGG" fields; negative/NaN -> -1 (no value), clamped to 999.
 int aprsWxKmhToMph(float kmh);
 
-// Same, with wind: mph_avg / mph_gust < 0 -> "..." (no value). Direction is always "...".
+// Same, with wind and rain: mph_avg / mph_gust < 0 -> "..." (no value); wdir_deg 0..360, < 0 -> "..." (0 is sent as 360);
+// rain in mm, sent as rNNN (last hour) / pNNN (last 24 h) in hundredths of an inch, < 0 -> omitted.
 bool aprsWxFormatBodyWind(char *out, size_t out_len,
                           double lat, char lat_c, double lon, char lon_c,
                           float temp_c, float hum, float qnh_hpa,
-                          int mph_avg, int mph_gust);
+                          int mph_avg, int mph_gust, int wdir_deg = -1, float rain1h_mm = -1.0f, float rain24h_mm = -1.0f);
 
 // WEBUI-EXT-APRSWX B.5/B.6: the report as chosen by the field list (src/aprs_wx_fields.h). One builder for the
 // APRS-IS send and the web preview.
@@ -35,7 +36,10 @@ struct AprsWxInputs
     float hum;                  // percent, <= 0 = none
     float qnh;                  // hPa, <= 0 = none
     float press_station;        // hPa, <= 0 = none
-    int mph_avg, mph_gust;      // < 0 = none (reed anemometer window)
+    int mph_avg, mph_gust;      // < 0 = none (reed anemometer window, else from outside)
+    int wdir_deg = -1;          // degrees, < 0 = unknown; part of "wind", sent only with a speed
+    float rain1h_mm = -1.0f;    // mm, < 0 = unknown
+    float rain24h_mm = -1.0f;
 };
 
 enum AprsWxBuild { AWX_OK = 0, AWX_NOPOS, AWX_NOVALUE };

@@ -61,12 +61,12 @@ static inline bool telLabelListOk(const char *s, const char **why)
 }
 
 // Keywords sendTelemetry() resolves (src/loop_functions.cpp), in this order; the last
-// TEL_VALUE_KEYWORDS_WX (uvindex/wind/gust) only on builds with ENABLE_LTR390 or ENABLE_WIND
-// (wxBuilt). One list for the console setter and the web setup selects.
+// TEL_VALUE_KEYWORDS_WX (uvindex) only on builds with ENABLE_LTR390 or ENABLE_WIND (wxBuilt).
+// wind..rain24h can be supplied from outside (ext_weather.h), so every build offers them. One list for the console setter and the web setup selects.
 static const char *const TEL_VALUE_KEYWORDS[] = {"press", "hum", "temp", "onewire", "gasres", "co2",
                                                  "batt", "proz", "vbus", "vcurrent", "qnh",
-                                                 "uvindex", "wind", "gust"};
-#define TEL_VALUE_KEYWORDS_WX 3
+                                                 "wind", "gust", "wdir", "rain1h", "rain24h", "uvindex"};
+#define TEL_VALUE_KEYWORDS_WX 1
 
 // Number of keywords valid on this build (index into TEL_VALUE_KEYWORDS).
 static inline size_t telValueKeywordCount(bool wxBuilt)
@@ -163,7 +163,8 @@ enum TelSensor
     TEL_SENS_MCU811,       // co2
     TEL_SENS_INA226,       // vbus / vcurrent
     TEL_SENS_LTR390,       // uvindex
-    TEL_SENS_WIND          // wind / gust
+    TEL_SENS_WIND,         // wind / gust: reed anemometer or from outside
+    TEL_SENS_EXTERN        // wdir / rain: from outside only
 };
 
 struct TelKeywordInfo
@@ -186,9 +187,12 @@ static const TelKeywordInfo TEL_KEYWORD_INFO[] = {
     {"vbus",     "Vbus",    "V",    TEL_SENS_INA226},
     {"vcurrent", "Curr",    "mA",   TEL_SENS_INA226},
     {"qnh",      "QNH",     "hPa",  TEL_SENS_ENV},
-    {"uvindex",  "UV",      "idx",  TEL_SENS_LTR390},
     {"wind",     "Wind",    "km/h", TEL_SENS_WIND},
     {"gust",     "Gust",    "km/h", TEL_SENS_WIND},
+    {"wdir",     "WDir",    "deg",  TEL_SENS_EXTERN},
+    {"rain1h",   "Rain1h",  "mm",   TEL_SENS_EXTERN},
+    {"rain24h",  "Rain24",  "mm",   TEL_SENS_EXTERN},
+    {"uvindex",  "UV",      "idx",  TEL_SENS_LTR390},
 };
 
 #define TEL_PTIME_MIN 5
@@ -346,7 +350,7 @@ static inline bool telApplyAllEx(const char *in, bool wxBuilt, char *values, cha
     return true;
 }
 
-// Same, with wxBuilt from the build (uvindex / wind / gust offered with ENABLE_LTR390 or ENABLE_WIND).
+// Same, with wxBuilt from the build (uvindex offered with ENABLE_LTR390 or ENABLE_WIND).
 static inline bool telApplyAll(const char *in, char *values, char *parm, char *unit, int *ptime, const char **why,
                                const char *storedParm = NULL, const char *storedUnit = NULL)
 {

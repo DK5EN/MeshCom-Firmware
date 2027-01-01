@@ -84,9 +84,12 @@ applied:
 | `gasres` | gas resistance (optional)         |
 | `co2`    | CO2 reading (optional)            |
 
-There is currently no field for rainfall or similar — only these 7 fixed
-fields, because only these have a matching APRS comment field (see protocol
-reference).
+`gasres` and `co2` go into the beacon without the node's own BME680 / MCU811 switched on.
+
+Wind and rain: `wind`, `gust` (km/h), `wdir` (degrees), `rain1h`, `rain24h` (mm). They are not in
+the position beacon; they feed the telemetry channels and the APRS-IS weather report and expire
+after 2 hours. `null` removes one. Ranges: see
+[`ext_udp_telemetry.md`, section 1](ext_udp_telemetry.md#wind-and-rain).
 
 **Important:** values must be sent as JSON **numbers** (`"temp":23.3`), not
 as strings (`"temp":"23.3"`) — ArduinoJson on the node side does not
@@ -131,7 +134,7 @@ On the node (watching the serial console):
 ext.tele temp=23.3 hum=60.0 press=1018.5 temp2=0.0 qnh=0.0 gasres=0.0 co2=0.0
 ```
 
-Right after that, the node triggers an immediate position beacon. Shortly
+Right after that, the node triggers an immediate position beacon (not for wind and rain alone). Shortly
 after, the station should appear in the monitor/dashboard with the new
 values — exactly like a station with real sensor hardware (e.g.
 `/T=23.3/H=60.0/P=1018.5` in the position comment).
@@ -149,10 +152,10 @@ for the exact cause:
 
 1. One-time: set `--extudpip <IP or name>` + `--extudp on` on the node.
 2. From the client: send a UDP packet with the `"type":"tele"` JSON to
-   `<node-IP>:1799` (only the 7 known fields: `temp`, `hum`, `press`, `temp2`,
-   `qnh`, `gasres`, `co2`, as JSON numbers, not strings).
+   `<node-IP>:1799` (only the known fields: `temp`, `hum`, `press`, `temp2`,
+   `qnh`, `gasres`, `co2`, `wind`, `gust`, `wdir`, `rain1h`, `rain24h`, as JSON numbers, not strings).
 3. The node logs `ext.tele temp=23.3 hum=60.0 …`, sets the sensor variables, and
-   immediately sends a position beacon with the new values.
+   immediately sends a position beacon with the new values (wind and rain: no beacon).
 4. The values stay set permanently (not just once) and flow into every
    subsequent beacon until overwritten or the node restarts.
 5. A value that a detected sensor of the node measures itself is refused; all other values are taken.

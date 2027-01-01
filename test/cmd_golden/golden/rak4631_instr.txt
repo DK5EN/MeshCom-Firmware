@@ -1114,7 +1114,7 @@ phone B:
   phone| --postime 299\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 300
 console A: as rak4631
 console B: as rak4631
@@ -1125,7 +1125,7 @@ phone B:
   phone| --postime 300\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 86401
 console A: as rak4631
 console B: as rak4631
@@ -1136,7 +1136,7 @@ phone B:
   phone| --postime 86401\
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 ### --posprec exact
 console A: as rak4631
 console B: as rak4631
@@ -1455,6 +1455,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### [bPingSend=1] --track on
 console A: as rak4631
 console B: as rak4631
@@ -1475,6 +1476,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --pingtime 60
 console A:
   save_settings()
@@ -23624,7 +23626,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -23869,7 +23871,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -24116,7 +24118,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -24361,7 +24363,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -24606,7 +24608,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -24853,7 +24855,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -25098,7 +25100,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -25343,7 +25345,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -25590,7 +25592,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -34793,7 +34795,7 @@ phone B:
   phone| --postime 1\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 5
 console A: as rak4631
 console B: as rak4631
@@ -34804,7 +34806,7 @@ phone B:
   phone| --postime 5\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 12
 console A: as rak4631
 console B: as rak4631
@@ -34815,7 +34817,7 @@ phone B:
   phone| --postime 12\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime -1
 console A: as rak4631
 console B: as rak4631
@@ -34836,7 +34838,7 @@ phone B:
   phone| --postime 99999999\
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 ### --postime abc
 console A: as rak4631
 console B: as rak4631
@@ -34856,7 +34858,7 @@ phone B:
   phone| --postime 7x\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 1.5
 console A: as rak4631
 console B: as rak4631
@@ -34867,7 +34869,7 @@ phone B:
   phone| --postime 1.5\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 433.175
 console A: as rak4631
 console B: as rak4631
@@ -34878,7 +34880,7 @@ phone B:
   phone| --postime 433.175\
   save_settings()
   = node_postime: 0 -> 433
-  = posinfo_interval: 0 -> 433
+  = posinfo_interval: 0 -> 1800
 ### --postime on
 console A: as rak4631
 console B: as rak4631
@@ -34934,7 +34936,7 @@ phone B:
   phone| --postime 192.168.68.1\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as rak4631
 console B: as rak4631
@@ -47888,6 +47890,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track on abc
 console A: as rak4631
 console B: as rak4631
@@ -47908,6 +47911,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track onx
 console A: as rak4631
 console B: as rak4631

@@ -257,6 +257,17 @@ static void test_client_has_no_static_cycle_buffers()
     TEST_ASSERT_TRUE(src.find("hmac_sha256_detail::wipe(s_buf->login") != std::string::npos);
 }
 
+// Wind: the own anemometer first, values from outside only without it. Direction and rain come from outside only.
+static void test_gather_order_of_wind_and_rain()
+{
+    const std::string fn = src_fn_body(repo_slurp("src/aprs_is_client.cpp"), "static void aprsWxGather(AprsWxInputs *in, bool consume)");
+    const char *const order[] = {"bWINDON && windActive()", "if(in->mph_avg < 0 && in->mph_gust < 0)",
+                                 "extWxGet(EXTWX_WIND, now, &x))\n            in->mph_avg = aprsWxKmhToMph(x);",
+                                 "extWxGet(EXTWX_GUST, now, &x))\n            in->mph_gust = aprsWxKmhToMph(x);",
+                                 "in->wdir_deg = extWxGet(EXTWX_WDIR,", "in->rain1h_mm = extWxGet(EXTWX_RAIN1H,", "in->rain24h_mm = extWxGet(EXTWX_RAIN24H,"};
+    TEST_ASSERT_TRUE(src_in_order(fn, order, 7));
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -280,5 +291,6 @@ int main(int, char **)
     RUN_TEST(test_buf_no_memory_is_reported);
     RUN_TEST(test_buf_alloc_twice_keeps_block);
     RUN_TEST(test_client_has_no_static_cycle_buffers);
+    RUN_TEST(test_gather_order_of_wind_and_rain);
     return UNITY_END();
 }

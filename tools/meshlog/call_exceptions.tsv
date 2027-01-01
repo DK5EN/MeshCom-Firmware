@@ -786,3 +786,5 @@ src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=open	F17: new l
 src/t-deck/msg_store_sd.cpp	wording	store.fail what=messages why=read	F17: new line
 src/t-deck/lv_obj_functions.cpp	wording	store.config op=load what=messages n=%u	F17: new line
 src/t-deck/msg_store_sd.cpp	wording	store.drop what=messages why=flash_gone	F17: new line
+src/extudp_functions.cpp	wording	ext.fail what=tele why=bad_value text="%s"	new line, the old format had none
+src/extudp_functions.cpp	wording	ext.tele wind=%s gust=%s wdir=%s rain1h=%s rain24h=%s	new line, the old format had none

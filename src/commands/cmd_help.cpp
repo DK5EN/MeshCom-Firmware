@@ -182,7 +182,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         #endif
         printhelp("--windpin 99\tanemometer GPIO (ESP32)\n--windcal 2.4\tkm/h per Hz (ESP32)\n");
         #if defined(ESP32)
-        printhelp("--aprswx on/off\tAPRS-IS weather over Wi-Fi (--aprswx = status)\n--aprswxint 10\tminutes between reports (5..1440)\n--aprswxcall X\tWX call-SSID, required, not the node call (- = clear)\n--aprswxfields LIST\treport values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)\n--aprsis server H|port P|pass N   APRS-IS server/port/passcode\n--sendaprswx\tsend one report now\n");
+        printhelp("--aprswx on/off\tAPRS-IS weather over Wi-Fi (--aprswx = status)\n--aprswxint 10\tminutes between reports (5..1440)\n--aprswxcall X\tWX call-SSID, required, not the node call (- = clear)\n--aprswxfields LIST\treport values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)\n--aprsis server H|port P|pass N   APRS-IS server/port/passcode\n--sendaprswx\tsend one report now\n");
         #endif
         printhelp("--gpiocontrol on/off\tfree GPIO control master (ESP32)\n--gpio list            free GPIOs and levels\n--gpio 13 on/off/in/release  drive, read, free a pin\n");
         printhelp("--tempswap on/off\tmain sensor as outdoor /O=\n");
@@ -206,7 +206,7 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         printhelp("--setio a0-b7 in/out\tMCP IO pin mode\n--setio clear\tclear MCP IO config\n--setout a0-b7 on/off\tMCP output\n");
         delay(100);
 
-        printhelp("\n== Telemetry ==\n--parm tm1,..,tm5\tvalue names (unused: blank)\n--unit tm1,..,tm5\tunits (unused: blank)\n--format 1,1,1,1,1\tdecimals (unused: 0)\n--eqns 0,1,0,...\tequations, 15 values\n--values press,hum,temp,onewire,co2  value sources\n--ptime 5..120\ttelemetry interval min\n--posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours\n--uvtag on/off         UV index /S= in the position frame (LTR390; default off)\n");
+        printhelp("\n== Telemetry ==\n--parm tm1,..,tm5\tvalue names (unused: blank)\n--unit tm1,..,tm5\tunits (unused: blank)\n--format 1,1,1,1,1\tdecimals (unused: 0)\n--eqns 0,1,0,...\tequations, 15 values\n--values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex\n--ptime 5..120\ttelemetry interval min\n--posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours\n--uvtag on/off         UV index /S= in the position frame (LTR390; default off)\n");
         delay(100);
 
         printhelp("\n== Display ==\n--display on/off\tdisplay\n--nomsgall on/off\thide '*' messages\n--contrast 1-255\tOLED contrast\n--msgwake on/off\tmessage wakes an off display\n");

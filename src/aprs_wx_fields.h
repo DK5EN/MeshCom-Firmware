@@ -2,7 +2,7 @@
 // WEBUI-EXT-APRSWX B.5: which sensor values go into the APRS-IS weather report (setting node_aprswxfld,
 // --aprswxfields). Pure C/C++, header-only, host-testable (no Arduino, no settings).
 //
-// List words, comma separated: wind, gust, t:main, t:second, hum, b:qnh, b:station.
+// List words, comma separated: wind, gust, t:main, t:second, rain, hum, b:qnh, b:station.
 // Each field at most once (one temperature, one pressure), gust only with wind, at least one of
 // temperature / humidity / pressure. Canonical output is in report order.
 
@@ -21,7 +21,8 @@ enum : uint8_t
     APRSWX_F_TSEC  = 0x08,
     APRSWX_F_HUM   = 0x10,
     APRSWX_F_QNH   = 0x20,
-    APRSWX_F_BSTA  = 0x40
+    APRSWX_F_BSTA  = 0x40,
+    APRSWX_F_RAIN  = 0x80
 };
 
 #define APRSWX_F_TEMP_ANY  ((uint8_t)(APRSWX_F_TMAIN | APRSWX_F_TSEC))
@@ -30,7 +31,7 @@ enum : uint8_t
 
 // Refusal texts (console and web "why"). The "at least one" text is also the B.7 refusal text.
 #define APRSWX_WHY_NONE     "Choose at least one of temperature, humidity, pressure."
-#define APRSWX_WHY_UNKNOWN  "Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station)."
+#define APRSWX_WHY_UNKNOWN  "Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station)."
 #define APRSWX_WHY_DOUBLE   "Each field only once (one temperature, one pressure)."
 #define APRSWX_WHY_GUST     "gust needs wind."
 #define APRSWX_WHY_LONG     "List too long (40 characters at most)."
@@ -40,7 +41,7 @@ struct AprsWxWord { const char *word; uint8_t bit; };
 // Report order = canonical order.
 static const AprsWxWord APRSWX_WORDS[] = {
     {"wind", APRSWX_F_WIND}, {"gust", APRSWX_F_GUST}, {"t:main", APRSWX_F_TMAIN}, {"t:second", APRSWX_F_TSEC},
-    {"hum", APRSWX_F_HUM}, {"b:qnh", APRSWX_F_QNH}, {"b:station", APRSWX_F_BSTA}
+    {"rain", APRSWX_F_RAIN}, {"hum", APRSWX_F_HUM}, {"b:qnh", APRSWX_F_QNH}, {"b:station", APRSWX_F_BSTA}
 };
 #define APRSWX_WORD_COUNT ((int)(sizeof(APRSWX_WORDS) / sizeof(APRSWX_WORDS[0])))
 

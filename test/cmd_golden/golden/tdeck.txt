@@ -1768,6 +1768,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1784,6 +1785,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### [bPingSend=1] --track on
 console A: as heltec
 console B: as heltec
@@ -1803,6 +1805,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -1819,6 +1822,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --pingtime 60
 as heltec
 ### --pingtime 1
@@ -17415,7 +17419,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -17443,7 +17447,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -17685,7 +17689,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -17713,7 +17717,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -17957,7 +17961,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -17985,7 +17989,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -18227,7 +18231,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -18255,7 +18259,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -18497,7 +18501,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -18525,7 +18529,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -18769,7 +18773,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -18797,7 +18801,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -19039,7 +19043,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -19067,7 +19071,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -19309,7 +19313,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -19337,7 +19341,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -19581,7 +19585,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -19609,7 +19613,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -31386,6 +31390,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| commandAction [--track on 1] ble:1
@@ -31402,6 +31407,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track on abc
 console A: as heltec
 console B: as heltec
@@ -31421,6 +31427,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| commandAction [--track on abc] ble:1
@@ -31437,6 +31444,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track onx
 as heltec
 ### --txbw 

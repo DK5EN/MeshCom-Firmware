@@ -27,7 +27,7 @@ const edit = (MC.match(/^function mcEditing\(\)[^\n]*/m) || [''])[0];
 check('mcEditing() holds the refresh only while unsaved (telDirty / awxDirty), not while the card is open', /telDirty/.test(edit) && /awxDirty/.test(edit) && !/cardopen/.test(edit));
 if (MUT === 'norm') js = mutate(js, "if(r=='wind')awxS.gust='';", '');
 if (MUT === 'nochk') js = mutate(js, 'if(!awxS.temp&&!awxS.hum&&!awxS.press){', 'if(0){');
-if (MUT === 'noorder') js = mutate(js, "['wind','gust','temp','hum','press']", "['press','hum','temp','gust','wind']");
+if (MUT === 'noorder') js = mutate(js, "['wind','gust','temp','rain','hum','press']", "['press','hum','rain','temp','gust','wind']");
 if (MUT === 'noreplace') js = mutate(js, 'awxS[r]=k;awxDirty=true;awxR();awxSay', 'if(awxS[r])return;awxS[r]=k;awxDirty=true;awxR();awxSay');
 if (MUT === 'gustfree') js = mutate(js, "if(r=='gust'&&!awxS.wind){awxSay('gust needs wind; place wind first.',1);return;}", '');
 if (MUT === 'nofit') js = mutate(js, 'if(awxRow(d)!=r){', 'if(0){');
@@ -44,7 +44,7 @@ if (MUT === 'noswitch') js = mutate(js, "if(sw)sw.addEventListener('change',awxP
 if (MUT === 'nodis') js = mutate(js, "awxQ('awxsave').disabled=!awxK;", '');
 if (MUT === 'nooff') js = mutate(js, "e.textContent=AWX_LBL[k]+(e.dataset.off?' (sensor off)':'');", 'e.textContent=AWX_LBL[k];');
 
-const CHIPS = [['wind', 'wind'], ['gust', 'gust'], ['t:main', 'temp main'], ['t:second', 'temp second', 1], ['hum', 'hum'], ['b:qnh', 'press QNH'], ['b:station', 'press station']];
+const CHIPS = [['wind', 'wind'], ['gust', 'gust'], ['t:main', 'temp main'], ['t:second', 'temp second', 1], ['rain', 'rain', 1], ['hum', 'hum'], ['b:qnh', 'press QNH'], ['b:station', 'press station']];
 const escA = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 // o.fields = data-fields of #awxcard (the stored list the server renders), o.chips = the pool (a build without wind has no wind chips)
 function markup(open, o) {
@@ -102,7 +102,7 @@ async function page(preview, open, setReply, o) {
     miss: () => d.getElementById('awx_missing'),
     sendst: () => d.getElementById('awx_sendst'),
     editing: () => w.eval('mcEditing()'),
-    sel: () => ['wind', 'gust', 'temp', 'hum', 'press'].map((r) => { const s = P.row(r).querySelector('span'); return s && s.textContent === 'empty (tap a value above)' ? '' : s.textContent; }),
+    sel: () => ['wind', 'gust', 'temp', 'rain', 'hum', 'press'].map((r) => { const s = P.row(r).querySelector('span'); return s && s.textContent === 'empty (tap a value above)' ? '' : s.textContent; }),
     click: (k) => P.chip(k).click(),
     save: () => d.getElementById('awxsave').click(),
     drag: (k, r) => { P.ev(P.chip(k), 'dragstart'); P.ev(P.row(r), 'dragover'); P.ev(P.row(r), 'drop'); },
@@ -120,9 +120,14 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
   check('chips are buttons with a label and tab stop', P.chip('hum').getAttribute('role') === 'button' && P.chip('hum').tabIndex === 0 && /hum/.test(P.chip('hum').getAttribute('aria-label')));
   const names = [...P.d.querySelectorAll('.telrow > b')].map((x) => x.textContent);
   check('fixed rows in report order', J(names) === J(['Wind direction', 'Wind', 'Gust', 'Temperature', 'Rain', 'Humidity', 'Pressure', 'Luminosity']), J(names));
-  check('rows without a sensor are grey "no sensor"', ['wdir', 'rain', 'lum'].every((r) => P.row(r).textContent.includes('no sensor')));
-  check('initial selection from the preview fields', J(P.sel()) === J(['', '', 'temp second', '', 'press station']), J(P.sel()));
+  check('a row without a sensor is grey "no sensor"', P.row('lum').textContent.includes('no sensor'));
+  check('the direction row says where it comes from', P.row('wdir').textContent.includes('sent with wind'), P.row('wdir').textContent);
+  check('initial selection from the preview fields', J(P.sel()) === J(['', '', 'temp second', '', '', 'press station']), J(P.sel()));
   check('console command mirrors the selection', P.cmd() === '--aprswxfields t:second,b:station', P.cmd());
+  {
+    const R = await page({ ...OK, fields: 'wind,t:main,rain,hum' });
+    check('rain: placed between temperature and humidity, in the command too', J(R.sel()) === J(['wind', '', 'temp main', 'rain', 'hum', '']) && R.cmd() === '--aprswxfields wind,t:main,rain,hum', J(R.sel()) + R.cmd());
+  }
   check('selected chips are greyed', P.chip('t:second').classList.contains('teldis') && !P.chip('hum').classList.contains('teldis'));
   // operator 2026-12-13: with weather reports off the missing setting is no warning; it shows when they are on
   P = await page({ ...OK, on: false, missing: 'Set a WX call first.' });
@@ -134,7 +139,7 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
   P = await page(OK);
   check('default selection applied', P.cmd() === '--aprswxfields wind,gust,t:main,hum,b:qnh', P.cmd());
   P.click('t:second');
-  check('a second chip for the same row replaces the first', J(P.sel()) === J(['wind', 'gust', 't'.length ? 'temp second' : '', 'hum', 'press QNH']) && P.cmd() === '--aprswxfields wind,gust,t:second,hum,b:qnh', P.cmd());
+  check('a second chip for the same row replaces the first', J(P.sel()) === J(['wind', 'gust', 't'.length ? 'temp second' : '', '', 'hum', 'press QNH']) && P.cmd() === '--aprswxfields wind,gust,t:second,hum,b:qnh', P.cmd());
   P.chip('b:station').dispatchEvent(new P.w.Event('click'));
   check('press station replaces press QNH', P.cmd() === '--aprswxfields wind,gust,t:second,hum,b:station', P.cmd());
   P.row('hum').querySelector('button').click(); P.ev(P.chip('hum'), 'keydown', ' '); P.ev(P.chip('t:main'), 'keydown', 'Enter');
@@ -198,7 +203,7 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
     check('preview ' + J(bad) + ': a save sends the stored list, not defaults', P.w.reqs[P.w.reqs.length - 1] === '/setparam/?aprswxfields=' + encodeURIComponent('t:second,b:station'), P.w.reqs[P.w.reqs.length - 1]);
     await wait(750);
     P = await page(bad, true, null, { fields: '' });
-    check('preview ' + J(bad) + ' and no stored list: nothing seeded, save disabled', P.cmd() === '--aprswxfields ' && J(P.sel()) === J(['', '', '', '', '']) && P.d.getElementById('awxsave').disabled === true, P.cmd() + ' / disabled=' + P.d.getElementById('awxsave').disabled);
+    check('preview ' + J(bad) + ' and no stored list: nothing seeded, save disabled', P.cmd() === '--aprswxfields ' && J(P.sel()) === J(['', '', '', '', '', '']) && P.d.getElementById('awxsave').disabled === true, P.cmd() + ' / disabled=' + P.d.getElementById('awxsave').disabled);
     P.click('hum'); P.save();
     check('preview ' + J(bad) + ' and no stored list: a click on save sends nothing', P.w.reqs.filter((u) => u.indexOf('/setparam') === 0).length === 0);
   }
@@ -246,7 +251,7 @@ const OK = { on: true, fields: 'wind,gust,t:main,hum,b:qnh', line: 'DK5EN-13>APR
 
   // SHOULD 5: a row without any chip in the pool is "no sensor", a row with chips is "empty (tap ...)"
   P = await page(OK, true, null, { fields: 't:main,hum', chips: CHIPS.filter((c) => c[0] !== 'wind' && c[0] !== 'gust') });
-  check('no wind sensor: the wind and gust rows are grey "no sensor"', ['wind', 'gust', 'wdir'].every((r) => /^no sensor$/.test(P.row(r).querySelector('span').textContent) && P.row(r).querySelector('span').classList.contains('awxgrey')), P.row('wind').textContent + '|' + P.row('gust').textContent);
+  check('no wind sensor: the wind and gust rows are grey "no sensor"', ['wind', 'gust'].every((r) => /^no sensor$/.test(P.row(r).querySelector('span').textContent) && P.row(r).querySelector('span').classList.contains('awxgrey')), P.row('wind').textContent + '|' + P.row('gust').textContent);
   check('the press row (chips present, nothing placed) still reads "empty (tap a value above)"', P.row('press').querySelector('span').textContent === 'empty (tap a value above)', P.row('press').textContent);
 
   // SHOULD 6: "Send weather report now" shows why

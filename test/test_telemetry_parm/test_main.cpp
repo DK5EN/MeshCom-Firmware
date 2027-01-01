@@ -125,10 +125,11 @@ void test_values_unknown_and_wx(void)
     TEST_ASSERT_FALSE(telValuesListOk("TEMP", false, &why));
     TEST_ASSERT_FALSE(telValuesListOk("tempx", false, &why));
     TEST_ASSERT_FALSE(telValuesListOk("uvindex", false, &why));
-    TEST_ASSERT_FALSE(telValuesListOk("wind,gust", false, &why));
+    // wind and rain can come from outside (UDP), so every build offers them (nRF52 included)
+    TEST_ASSERT_TRUE(telValuesListOk("wind,gust,wdir,rain1h,rain24h", false, &why));
     TEST_ASSERT_TRUE(telValuesListOk("uvindex,wind,gust", true, &why));
-    TEST_ASSERT_TRUE(telValueKeywordKnown("wind", 4, true));
-    TEST_ASSERT_FALSE(telValueKeywordKnown("wind", 4, false));
+    TEST_ASSERT_TRUE(telValueKeywordKnown("uvindex", 7, true));
+    TEST_ASSERT_FALSE(telValueKeywordKnown("uvindex", 7, false));
     TEST_ASSERT_FALSE(telValueKeywordKnown("windy", 4 + 1, true));
     TEST_ASSERT_FALSE(telValueKeywordKnown("temp", 0, true));
 }
@@ -163,8 +164,8 @@ void test_setters_refuse_before_store(void)
 // The web selects offer exactly the keywords the setter accepts (one list, TEL_VALUE_KEYWORDS).
 void test_keyword_list_counts(void)
 {
-    TEST_ASSERT_EQUAL_UINT(11, telValueKeywordCount(false));
-    TEST_ASSERT_EQUAL_UINT(14, telValueKeywordCount(true));
+    TEST_ASSERT_EQUAL_UINT(16, telValueKeywordCount(false));
+    TEST_ASSERT_EQUAL_UINT(17, telValueKeywordCount(true));
     for (size_t i = 0; i < telValueKeywordCount(true); i++)
         TEST_ASSERT_TRUE(telValueKeywordKnown(TEL_VALUE_KEYWORDS[i], strlen(TEL_VALUE_KEYWORDS[i]), true));
     // WEB-UI-02: the card prints one chip per TEL_KEYWORD_INFO row (kept in step with TEL_VALUE_KEYWORDS by test_defaults_table_complete)
@@ -442,9 +443,10 @@ void test_apply_gap_and_none(void)
 void test_apply_wx_by_build(void)
 {
     char v[50], p[50], u[50]; int pt = 0; const char *why = nullptr;
-    TEST_ASSERT_FALSE(telApplyAllEx("wind|Wind|km/h|15", false, v, p, u, &pt, &why));
+    TEST_ASSERT_FALSE(telApplyAllEx("uvindex|UV|idx|15", false, v, p, u, &pt, &why));
     TEST_ASSERT_EQUAL_STRING("unknown keyword", why);
-    TEST_ASSERT_TRUE(telApplyAllEx("wind|Wind|km/h|15", true, v, p, u, &pt, &why));
+    TEST_ASSERT_TRUE(telApplyAllEx("uvindex|UV|idx|15", true, v, p, u, &pt, &why));
+    TEST_ASSERT_TRUE(telApplyAllEx("wind|Wind|km/h|15", false, v, p, u, &pt, &why));
     // the build-selecting wrapper compiles and agrees on a non-wx list (no ENABLE_* in the host env)
     TEST_ASSERT_TRUE(telApplyAll("temp|Temp|degC|15", v, p, u, &pt, nullptr));
 }
@@ -639,6 +641,21 @@ void test_web_setup_passes_stored_lists(void)
     TEST_ASSERT_TRUE_MESSAGE(args.find("meshcom_settings.node_unit") != std::string::npos, "stored UNIT not passed");
 }
 
+// A value the node does not have leaves an empty slot instead of 0; external wind / rain fill theirs.
+void test_empty_slots_and_external_values(void)
+{
+    const std::string src = repo_slurp("src/loop_functions.cpp");
+    const size_t fn = src.find("static bool telemetryBuildFrame(int ID, bool dryRun");
+    TEST_ASSERT_TRUE(fn != std::string::npos);
+    const std::string body = src.substr(fn, src.find("\nvoid ", fn + 10) - fn);
+    const char *const guards[] = {"if(node_temp_ok)", "if(node_temp2_ok)", "if(meshcom_settings.node_press > 0.0f)",
+                                  "if(meshcom_settings.node_hum > 0.0f)", "if(meshcom_settings.node_gas_res > 0.0f)",
+                                  "if(meshcom_settings.node_co2 > 0.0f)", "if(own || extWxText(strValue.c_str()",
+                                  "own = wxTelemetryValue(strValue.c_str()"};
+    for (const char *g : guards)
+        TEST_ASSERT_TRUE_MESSAGE(body.find(g) != std::string::npos, g);
+}
+
 int main(int, char **)
 {
     UNITY_BEGIN();
@@ -656,6 +673,7 @@ int main(int, char **)
     RUN_TEST(test_keyword_list_counts);
     RUN_TEST(test_values_slot);
     RUN_TEST(test_keywords_match_consumer);
+    RUN_TEST(test_empty_slots_and_external_values);
     RUN_TEST(test_softser_wipe_spares_operator_settings);
     RUN_TEST(test_web_values_select_contract);
     RUN_TEST(test_id0_ignores_leftover_softser_values);

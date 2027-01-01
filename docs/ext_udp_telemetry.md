@@ -36,7 +36,12 @@ the fields present are applied:
   "temp2": 0,
   "qnh": 1018.5,
   "gasres": 0,
-  "co2": 0
+  "co2": 0,
+  "wind": 12.5,
+  "gust": 21,
+  "wdir": 270,
+  "rain1h": 0.4,
+  "rain24h": 6.2
 }
 ```
 
@@ -49,6 +54,28 @@ the fields present are applied:
 | `qnh`    | `meshcom_settings.node_press_asl` | `/Q=`                                    |
 | `gasres` | `meshcom_settings.node_gas_res`   | `/G=`                                    |
 | `co2`    | `meshcom_settings.node_co2`       | `/C=`                                    |
+
+`/G=` and `/C=` go out for a value greater than 0 from outside, also with the node's own BME680 /
+MCU811 switched off (`--811 on` is not needed).
+
+### Wind and rain
+
+These five are **not** part of the position beacon and send none.
+
+| Field     | Content                       | Range   |
+| --------- | ----------------------------- | ------- |
+| `wind`    | wind speed, km/h              | 0..400  |
+| `gust`    | wind gust, km/h               | 0..400  |
+| `wdir`    | wind direction, degrees       | 0..360  |
+| `rain1h`  | rain in the last hour, mm     | 0..500  |
+| `rain24h` | rain in the last 24 hours, mm | 0..2000 |
+
+- They are used by the telemetry channels (`--values wind,gust,wdir,rain1h,rain24h`) and by the
+  APRS-IS weather report (`docs/aprs_is_wx.md`).
+- A value expires 2 hours after it was last received. `0` is a reading. `"wind": null` removes the
+  value at once; a field that is left out stays as it is.
+- Only JSON numbers inside the range are taken; anything else is refused and the old value stays.
+- `wind` and `gust` are refused while the node's own anemometer measures.
 
 There is no channel-name/unit field anymore — the meaning of each value is
 fixed by its APRS comment field (identical to real sensor hardware).
@@ -66,7 +93,7 @@ remain unchanged (no value in the JSON = no change to that variable).
 
 ## 2. What the node does afterwards
 
-1. **Immediate position beacon:** The node immediately triggers a position
+1. **Immediate position beacon** (only for the seven beacon values of section 1): The node immediately triggers a position
    beacon (`sendPosition(0x9999, ...)`, the same mechanism as the `--sendpos`
    console command), instead of waiting for the next scheduled beacon
    (default every 30 minutes, `POSINFO_INTERVAL`).
@@ -93,6 +120,10 @@ remain unchanged (no value in the JSON = no change to that variable).
   - `qnh` is also refused when an own sensor measures pressure (the node derives QNH from it).
   - Right after the start, before a sensor's first reading, its values are still accepted; the
     sensor overwrites them with its first reading.
+- **Only plausible values.** A number, also as text (`"23.5"`), inside the range of the field is
+  taken: `temp` and `temp2` -55..125, `hum` 0..100, `press` 300..1100, `qnh` 850..1100, `gasres`
+  0..9999.9, `co2` 0..8192. `0` removes a value, except for a temperature, where it is a reading.
+  Anything else is refused and logged (`why=bad_value`), the old value stays.
 - **No acknowledgement for `tele`.** A `tele` datagram is "fire and forget" —
   there is no response on port 1799. Success or rejection is only visible in
   the node's serial log (`ext.tele temp=23.3 hum=60.0 …` resp.
@@ -105,10 +136,8 @@ remain unchanged (no value in the JSON = no change to that variable).
   channel is reachable by any device on the same LAN (no IP allowlist). No
   new security risk compared to the status quo, but no additional protection
   either.
-- **No free-form channel-name field anymore.** Values that don't correspond
-  to one of the 7 fixed fields (e.g. rainfall) currently cannot be
-  transmitted via this interface — `PositionToAPRS()` has no matching comment
-  field for them.
+- **No free-form channel-name field anymore.** Only the fixed fields of section 1 are read; other
+  keys are ignored.
 
 ---
 
@@ -117,7 +146,11 @@ remain unchanged (no value in the JSON = no change to that variable).
 | Log message                                      | Cause                                                                    |
 | ------------------------------------------------ | ------------------------------------------------------------------------ |
 | `ext.fail what=tele why=real_sensor text="temp"` | Own sensors measure the named values; the other values are still applied |
+| `ext.fail what=tele why=bad_value text="wind"`   | Wind / rain value that is no number or out of range; the old value stays |
 | `ext.fail what=tele why=no_field`                | None of the known fields were present in the JSON                        |
+
+Accepted wind / rain values are logged as `ext.tele wind=... gust=... wdir=... rain1h=... rain24h=...`
+(`-` = no value).
 
 ---
 

@@ -11,6 +11,8 @@
 #include "../phone_gw_core.h"   // HAS_PHONE_GW
 #include "web_page_cards.h"   // webTelemetryCard(), webAprsWxCard()
 #include "aprs_wx_fields.h"   // aprsWxFieldsMaskOrDefault(): the effective APRS-IS field list for data-fields
+#include "sens_valid.h"       // sensExternal(): gas / CO2 from outside
+#include "ext_weather.h"      // wind from outside
 #include "pos_ina226_tx.h"   // POSFRAME-BUILDER: posTagSet(), why the classic frame left /B /A /N out
 #include <batt_functions.h>   // battHardwarePresent(): a missing /B= is "no battery" or "telemetry is on"
 #include "web_pos_frame.h"   // POS-CFG-01 w5: webPosFrameTag(), the tag block of the position payload; POSFRAME-BUILDER: webPosValMax(), webPosValSource()
@@ -101,23 +103,24 @@ static bool setupTelSensorOn(TelSensor s)
     {
         case TEL_SENS_ENV:     return bBMPON || bBMEON || bBME680ON || bSHT21ON || bAHT20ON || bBMP3ON;
         case TEL_SENS_ONEWIRE: return bONEWIRE;
-        case TEL_SENS_BME680:  return bBME680ON;
-        case TEL_SENS_MCU811:  return bMCU811ON;
+        case TEL_SENS_BME680:  return bBME680ON || (*sensExternal() & SENS_BIT(SENSQ_GAS));
+        case TEL_SENS_MCU811:  return bMCU811ON || (*sensExternal() & SENS_BIT(SENSQ_CO2));
         case TEL_SENS_INA226:  return bINA226ON;
         case TEL_SENS_LTR390:  return bUVON;
-        case TEL_SENS_WIND:    return bWINDON;
-        default:               return true;   // TEL_SENS_ALWAYS
+        case TEL_SENS_WIND:
+        {
+            float v;
+            return bWINDON || extWxGet(EXTWX_WIND, (uint32_t)millis(), &v) || extWxGet(EXTWX_GUST, (uint32_t)millis(), &v);
+        }
+        default:               return true;   // TEL_SENS_ALWAYS, TEL_SENS_EXTERN
     }
 }
 
-// is the keyword offered by this build (the wx keywords only with their sensor driver)?
+// is the keyword offered by this build (uvindex only with its sensor driver)?
 static bool setupTelSensorBuilt(TelSensor s)
 {
 #if !defined(ENABLE_LTR390)
     if (s == TEL_SENS_LTR390) return false;
-#endif
-#if !defined(ENABLE_WIND)
-    if (s == TEL_SENS_WIND) return false;
 #endif
     (void)s;
     return true;
@@ -374,7 +377,7 @@ void webTelemetryCard()
 void webAprsWxCard()
 {
     #if defined(ESP32)
-    // the wx chips: kw = word of --aprswxfields, "wind"/"gust" need the wind sensor driver, the rest the ENV sensors; the second
+    // the wx chips: kw = word of --aprswxfields; "wind"/"gust"/"rain" can come from outside, the rest from the ENV sensors; the second
     // temperature is the 1-Wire / SHT21 sensor (webTempSecondName() is empty when none of them is switched on)
     struct AwxChip { const char *kw; const char *label; TelSensor sensor; };
     static const AwxChip chips[] = {
@@ -382,6 +385,7 @@ void webAprsWxCard()
         {"gust",       "gust",          TEL_SENS_WIND},
         {"t:main",     "temp main",     TEL_SENS_ENV},
         {"t:second",   "temp second",   TEL_SENS_ONEWIRE},
+        {"rain",       "rain",          TEL_SENS_EXTERN},
         {"hum",        "hum",           TEL_SENS_ENV},
         {"b:qnh",      "press QNH",     TEL_SENS_ENV},
         {"b:station",  "press station", TEL_SENS_ENV},

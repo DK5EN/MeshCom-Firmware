@@ -249,14 +249,18 @@ static void test_sensor_gates_pinned(void)
     const std::string src = repo_slurp("src/loop_functions.cpp");
     const std::string vals = flat(funcOf(src, "static void posBuilderVals("));
     const char *const pins[] = {
-        "case'G':x=(bBME680ON||test_inject_sens_has(TI_GAS))?gasres:NAN;break;",
-        "case'C':x=(bMCU811ON||test_inject_sens_has(TI_CO2))?co2:NAN;break;",
+        "case'G':x=(bBME680ON||test_inject_sens_has(TI_GAS)||sensExtAir(SENSQ_GAS,gasres))?gasres:NAN;break;",
+        "case'C':x=(bMCU811ON||test_inject_sens_has(TI_CO2)||sensExtAir(SENSQ_CO2,co2))?co2:NAN;break;",
         "case'U':x=test_inject_sens_or(TI_VBUS,bINA226ON?meshcom_settings.node_vbus:NAN);break;",
         "case'I':x=test_inject_sens_or(TI_VCURRENT,bINA226ON?meshcom_settings.node_vcurrent:NAN);break;",
         "#if defined(ENABLE_LTR390)case'S':x=test_inject_sens_or(TI_UV,(bUVON&&ltr390_found&&posUvValid(&wx_uv_state,(uint32_t)millis()))?wx_uv_last:NAN);break;#else",
     };
     for(const char *pin : pins)
         TEST_ASSERT_TRUE_MESSAGE(vals.find(flat(pin)) != std::string::npos, pin);
+    // the classic (tag) frame takes an externally supplied value the same way
+    const std::string legacy = flat(funcOf(src, "String PositionToAPRS("));
+    TEST_ASSERT_TRUE_MESSAGE(legacy.find("if(gasres>0&&(bBME680ON||test_inject_sens_has(TI_GAS)||sensExtAir(SENSQ_GAS,gasres)))") != std::string::npos, "classic /G=");
+    TEST_ASSERT_TRUE_MESSAGE(legacy.find("if(co2>0&&(bMCU811ON||test_inject_sens_has(TI_CO2)||sensExtAir(SENSQ_CO2,co2)))") != std::string::npos, "classic /C=");
     // 'D' has no value; its bits are read only with an MCP23017, in the beacon and in the web "values now" list
     const std::string pos = flat(funcOf(src, "String PositionToAPRS("));
     TEST_ASSERT_TRUE_MESSAGE(pos.find("if(bMCP23017)mcp17PortABits(meshcom_settings.node_mcp17in,meshcom_settings.node_mcp17io,cbitsAir);") != std::string::npos,

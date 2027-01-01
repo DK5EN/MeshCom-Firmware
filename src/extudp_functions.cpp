@@ -6,6 +6,7 @@
 #include <atomic>
 #include "ext_queue_core.h"
 #include "sens_valid.h"       // F21: own sensor reads (tele injection)
+#include "ext_weather.h"   // wind and rain from outside
 #include "long_text_send.h"   // MC5-FORMAT-01: sendLongText(), LT_SEND_MAX
 
 #include <extudp_functions.h>
@@ -420,79 +421,119 @@ static uint16_t ownSensorMask()
   return mask;
 }
 
-// {"type":"tele","temp":23.3,"hum":60,"press":1018.5,"temp2":..,"qnh":..,"gasres":..,"co2":..}
+// {"type":"tele","temp":23.3,"hum":60,"press":1018.5,"temp2":..,"qnh":..,"gasres":..,"co2":..,
+//  "wind":..,"gust":..,"wdir":..,"rain1h":..,"rain24h":..}
 // Writes externally supplied values directly into the node's own sensor
 // variables (meshcom_settings.node_temp/node_hum/...) so the next position
 // beacon embeds them exactly like a real onboard sensor would (/T=/H=/Q=...
 // fields in PositionToAPRS()) - indistinguishable from genuine sensor data
 // to any receiving station. All fields are optional; only the ones present
-// in the message are applied. See docs/ext_udp_telemetry.md for details.
+// in the message are applied. Wind and rain go to ext_weather.h instead: they are
+// not part of the beacon, and a JSON null clears one. See docs/ext_udp_telemetry.md.
 static void handleExternTelemetry(JsonDocument &inputJson)
 {
   // Value by value: what an own sensor measures belongs to its read loop and is refused, the rest is accepted.
   const uint16_t own = ownSensorMask();
-  char refused[48] = {0};
-  bool bAny = false;
-  auto take = [&](const char *name, SensQ q, uint16_t bits = 0) -> bool   // bits: more quantities that block it
+  char refused[72] = {0};   // all twelve names
+  char bad[72] = {0};
+  bool bAny = false;   // a beacon value was taken
+  bool bWx = false;    // a wind / rain value was taken or cleared
+  auto note = [](char *list, size_t size, const char *name)
   {
-    if(inputJson[name].isNull())
+    const size_t n = strlen(list);
+    snprintf(list + n, size - n, "%s%s", n ? "," : "", name);
+  };
+  // The value goes out on the radio as it is: a number (also as text, "23.5") inside the sensor's range, 0 = no value.
+  auto take = [&](const char *name, SensQ q, float lo, float hi, float *dst, uint16_t bits = 0) -> bool   // bits: more quantities that block it
+  {
+    JsonVariantConst j = inputJson[name];
+    if(j.isNull())
       return false;
     if(own & (bits | SENS_BIT(q)))
     {
-      const size_t n = strlen(refused);
-      snprintf(refused + n, sizeof(refused) - n, "%s%s", n ? "," : "", name);
+      note(refused, sizeof(refused), name);
       return false;
     }
+    float x = NAN;
+    if(j.is<float>())
+      x = j.as<float>();
+    else if(j.is<const char *>())
+    {
+      const char *text = j.as<const char *>();
+      char *end = NULL;
+      x = strtof(text, &end);
+      if(end == text || *end != 0)
+        x = NAN;
+    }
+    if(!(x == 0.0f || (x >= lo && x <= hi)))
+    {
+      note(bad, sizeof(bad), name);
+      return false;
+    }
+    *dst = x;
     *sensExternal() |= SENS_BIT(q);   // no failing own sensor wipes it
     bAny = true;
     return true;
   };
 
-  if(take("temp", SENSQ_TEMP))
+  if(take("temp", SENSQ_TEMP, -55, 125, &meshcom_settings.node_temp))
+    node_temp_ok = true;   // concept B.8: 0.0 is a reading
+  take("hum", SENSQ_HUM, 0, 100, &meshcom_settings.node_hum);
+  take("press", SENSQ_PRES, 300, 1100, &meshcom_settings.node_press);
+  if(take("temp2", SENSQ_TOUT, -55, 125, &meshcom_settings.node_temp2))
+    node_temp2_ok = true;
+  take("qnh", SENSQ_QNH, 850, 1100, &meshcom_settings.node_press_asl, SENS_BIT(SENSQ_PRES));
+  take("gasres", SENSQ_GAS, 0, 9999.9f, &meshcom_settings.node_gas_res);
+  take("co2", SENSQ_CO2, 0, 8192, &meshcom_settings.node_co2);
+
+  // Walked by key: isNull() cannot tell an absent key from a null one.
+  const uint32_t now = (uint32_t)millis();
+  for(JsonPairConst p : inputJson.as<JsonObjectConst>())
   {
-    meshcom_settings.node_temp = inputJson["temp"].as<float>();
-    node_temp_ok = inputJson["temp"].is<float>();   // concept B.8: a numeric injected value is a reading (0.0 included)
-  }
-  if(take("hum", SENSQ_HUM))
-  {
-    meshcom_settings.node_hum = inputJson["hum"].as<float>();
-  }
-  if(take("press", SENSQ_PRES))
-  {
-    meshcom_settings.node_press = inputJson["press"].as<float>();
-  }
-  if(take("temp2", SENSQ_TOUT))
-  {
-    meshcom_settings.node_temp2 = inputJson["temp2"].as<float>();
-    node_temp2_ok = inputJson["temp2"].is<float>();   // concept B.8: numeric only
-  }
-  if(take("qnh", SENSQ_QNH, SENS_BIT(SENSQ_PRES)))
-  {
-    meshcom_settings.node_press_asl = inputJson["qnh"].as<float>();
-  }
-  if(take("gasres", SENSQ_GAS))
-  {
-    meshcom_settings.node_gas_res = inputJson["gasres"].as<float>();
-  }
-  if(take("co2", SENSQ_CO2))
-  {
-    meshcom_settings.node_co2 = inputJson["co2"].as<float>();
+    for(int i = 0; i < EXTWX_N; i++)
+    {
+      const ExtWx f = (ExtWx)i;
+      if(strcmp(p.key().c_str(), extWxName(f)) != 0)
+        continue;
+      if(p.value().isNull())
+        extWxClear(f);
+      else if((f == EXTWX_WIND || f == EXTWX_GUST) && (own & SENS_BIT(SENSQ_WIND)))
+      {
+        note(refused, sizeof(refused), extWxName(f));
+        continue;
+      }
+      else if(!p.value().is<float>() || !extWxSet(f, p.value().as<float>(), now))
+      {
+        note(bad, sizeof(bad), extWxName(f));
+        continue;
+      }
+      bWx = true;
+    }
   }
 
   if(refused[0])
     mlog('W', "ext.fail what=tele why=real_sensor text=\"%s\"", refused);
+  if(bad[0])
+    mlog('W', "ext.fail what=tele why=bad_value text=\"%s\"", bad);
+  if(!bAny && !bWx && !refused[0] && !bad[0])
+    mlog('W', "ext.fail what=tele why=no_field");
 
-  if(!bAny)
+  if(bAny)
+    mlog('I', "ext.tele temp=%.1f hum=%.1f press=%.1f temp2=%.1f qnh=%.1f gasres=%.1f co2=%.1f",
+                  meshcom_settings.node_temp, meshcom_settings.node_hum, meshcom_settings.node_press,
+                  meshcom_settings.node_temp2, meshcom_settings.node_press_asl,
+                  meshcom_settings.node_gas_res, meshcom_settings.node_co2);
+  if(bWx)
   {
-    if(!refused[0])
-      mlog('W', "ext.fail what=tele why=no_field");
-    return;
+    char v[EXTWX_N][8];
+    for(int i = 0; i < EXTWX_N; i++)
+      if(!extWxText(extWxName((ExtWx)i), now, v[i], sizeof(v[i])))
+        strcpy(v[i], "-");
+    mlog('I', "ext.tele wind=%s gust=%s wdir=%s rain1h=%s rain24h=%s",
+                  v[EXTWX_WIND], v[EXTWX_GUST], v[EXTWX_WDIR], v[EXTWX_RAIN1H], v[EXTWX_RAIN24H]);
   }
-
-  mlog('I', "ext.tele temp=%.1f hum=%.1f press=%.1f temp2=%.1f qnh=%.1f gasres=%.1f co2=%.1f",
-                meshcom_settings.node_temp, meshcom_settings.node_hum, meshcom_settings.node_press,
-                meshcom_settings.node_temp2, meshcom_settings.node_press_asl,
-                meshcom_settings.node_gas_res, meshcom_settings.node_co2);
+  if(!bAny)
+    return;
 
   // Push an immediate position beacon (same mechanism as the "--sendpos"
   // console command) so the new values go out right away, embedded in the

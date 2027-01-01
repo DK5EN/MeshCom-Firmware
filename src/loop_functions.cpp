@@ -33,6 +33,8 @@
 #include "beacon_rate.h"
 #include "gps_interval.h"   // gpsNoFixInterval(), posTrackBeacon()
 #include "country_profile.h"   // countryHasTrackFreq()
+#include "sens_valid.h"      // sensExtAir(): gas / CO2 from outside
+#include "ext_weather.h"     // wind / rain telemetry from outside
 #include "counter_flush.h"   // deferred message-counter write
 #include "rtc_functions.h"    // rtcTimeValid()
 #include "autosymbol.h"   // GPS-AUTOSYM-02/03
@@ -5798,8 +5800,8 @@ static void posBuilderVals(float *v, float press, float hum, float tmain, float 
             case 'O': x = tsec; break;
             case 'F': x = (float)qfe; break;
             case 'Q': x = qnh; break;
-            case 'G': x = (bBME680ON || test_inject_sens_has(TI_GAS)) ? gasres : NAN; break;
-            case 'C': x = (bMCU811ON || test_inject_sens_has(TI_CO2)) ? co2 : NAN; break;
+            case 'G': x = (bBME680ON || test_inject_sens_has(TI_GAS) || sensExtAir(SENSQ_GAS, gasres)) ? gasres : NAN; break;
+            case 'C': x = (bMCU811ON || test_inject_sens_has(TI_CO2) || sensExtAir(SENSQ_CO2, co2)) ? co2 : NAN; break;
             case 'U': x = test_inject_sens_or(TI_VBUS, bINA226ON ? meshcom_settings.node_vbus : NAN); break;
             case 'I': x = test_inject_sens_or(TI_VCURRENT, bINA226ON ? meshcom_settings.node_vcurrent : NAN); break;
 #if defined(ENABLE_LTR390)
@@ -6069,7 +6071,7 @@ String PositionToAPRS(bool bConvPos, bool bSsendTele, bool bFuss, double plat, c
             posTagClearNan(cqnh);
         }
 
-        if(gasres > 0 && (bBME680ON || test_inject_sens_has(TI_GAS)))
+        if(gasres > 0 && (bBME680ON || test_inject_sens_has(TI_GAS) || sensExtAir(SENSQ_GAS, gasres)))
         {
             snprintf(cversion, sizeof(cversion), "%s", "/V=3");
 
@@ -6077,7 +6079,7 @@ String PositionToAPRS(bool bConvPos, bool bSsendTele, bool bFuss, double plat, c
             posTagClearNan(cgasres);
         }
 
-        if(co2 > 0 && (bMCU811ON || test_inject_sens_has(TI_CO2)))
+        if(co2 > 0 && (bMCU811ON || test_inject_sens_has(TI_CO2) || sensExtAir(SENSQ_CO2, co2)))
         {
             snprintf(cversion, sizeof(cversion),  "%s", "/V=2");
 
@@ -7147,38 +7149,56 @@ static bool telemetryBuildFrame(int ID, bool dryRun, char *msg_text, size_t msg_
 
                     if(strValue == "press")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_press);
-                        strTelemetry.concat(cv);
+                        if(meshcom_settings.node_press > 0.0f)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_press);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "hum")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_hum);
-                        strTelemetry.concat(cv);
+                        if(meshcom_settings.node_hum > 0.0f)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_hum);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "temp")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp);
-                        strTelemetry.concat(cv);
+                        if(node_temp_ok)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "onewire")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp2);
-                        strTelemetry.concat(cv);
+                        if(node_temp2_ok)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_temp2);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "gasres")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_gas_res);
-                        strTelemetry.concat(cv);
+                        if(meshcom_settings.node_gas_res > 0.0f)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_gas_res);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "co2")
                     {
-                        snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_co2);
-                        strTelemetry.concat(cv);
+                        if(meshcom_settings.node_co2 > 0.0f)
+                        {
+                            snprintf(cv, sizeof(cv), "%.1f", meshcom_settings.node_co2);
+                            strTelemetry.concat(cv);
+                        }
                     }
                     else
                     if(strValue == "batt")
@@ -7217,12 +7237,23 @@ static bool telemetryBuildFrame(int ID, bool dryRun, char *msg_text, size_t msg_
 #if defined(ENABLE_LTR390) || defined(ENABLE_WIND)
                     // WX-01 (upstream #999): window means; empty slot without a value
                     else
-                    if(strValue == "uvindex" || strValue == "wind" || strValue == "gust")
+                    if(strValue == "uvindex")
                     {
                         if(wxTelemetryValue(strValue.c_str(), &wx_uv_mean, &wx_wind_mean, &wx_wind_gust, cv, sizeof(cv)))
                             strTelemetry.concat(cv);
                     }
 #endif
+                    // wind / gust: the reed anemometer's window first, else the value from outside; wdir and rain: outside only
+                    else
+                    if(strValue == "wind" || strValue == "gust" || strValue == "wdir" || strValue == "rain1h" || strValue == "rain24h")
+                    {
+                        bool own = false;
+#if defined(ENABLE_LTR390) || defined(ENABLE_WIND)
+                        own = wxTelemetryValue(strValue.c_str(), &wx_uv_mean, &wx_wind_mean, &wx_wind_gust, cv, sizeof(cv));
+#endif
+                        if(own || extWxText(strValue.c_str(), (uint32_t)millis(), cv, sizeof(cv)))
+                            strTelemetry.concat(cv);
+                    }
 
                     strValue="";
                 }

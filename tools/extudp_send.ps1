@@ -4,7 +4,8 @@ Send external sensor values to a MeshCom node over UDP ({"type":"tele"}).
 
 .DESCRIPTION
 The node must have --extudpip set and --extudp on. Every accepted datagram
-makes the node transmit a position beacon on the radio. UDP gives no
+with a beacon value makes the node transmit a position beacon on the radio
+(wind and rain alone do not). UDP gives no
 confirmation; see the node's serial log (ext.tele / ext.fail).
 Works with Windows PowerShell 5.1 and PowerShell 7.
 Values may use a decimal point (23.3) or a quoted decimal comma ("23,3").
@@ -34,6 +35,21 @@ Gas resistance in kOhm, 0..9999.9.
 .PARAMETER Co2
 CO2 in ppm, 0..8192. 0 removes the value from the beacon.
 
+.PARAMETER Wind
+Wind speed in km/h, 0..400.
+
+.PARAMETER Gust
+Wind gust in km/h, 0..400.
+
+.PARAMETER Wdir
+Wind direction in degrees, 0..360.
+
+.PARAMETER Rain1h
+Rain in the last hour in mm, 0..500.
+
+.PARAMETER Rain24h
+Rain in the last 24 hours in mm, 0..2000.
+
 .PARAMETER Port
 UDP port, default 1799.
 
@@ -52,6 +68,11 @@ param(
     [object]$Qnh,
     [object]$Gasres,
     [object]$Co2,
+    [object]$Wind,
+    [object]$Gust,
+    [object]$Wdir,
+    [object]$Rain1h,
+    [object]$Rain24h,
     [object]$Port = 1799,
     [switch]$DryRun
 )
@@ -65,6 +86,11 @@ $Fields = [ordered]@{
     qnh    = @{ Min = 850; Max = 1100 }
     gasres = @{ Min = 0; Max = 9999.9 }
     co2    = @{ Min = 0; Max = 8192 }
+    wind   = @{ Min = 0; Max = 400 }
+    gust   = @{ Min = 0; Max = 400 }
+    wdir   = @{ Min = 0; Max = 360 }
+    rain1h = @{ Min = 0; Max = 500 }
+    rain24h = @{ Min = 0; Max = 2000 }
 }
 $MaxPayload = 254
 $Inv = [System.Globalization.CultureInfo]::InvariantCulture

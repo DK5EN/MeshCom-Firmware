@@ -29,6 +29,18 @@ int aprsWxKmhToMph(float kmh)
     return (int)lround(m);
 }
 
+// mm -> "r012" / "p012" (hundredths of an inch, 999 at most); no value -> ""
+static void aprsRain(char out[5], char letter, float mm)
+{
+    out[0] = 0x00;
+    if(!(mm >= 0.0f))
+        return;
+    long h = lround((double)mm / 0.254);
+    if(h > 999)
+        h = 999;
+    snprintf(out, 5, "%c%03u", letter, (unsigned)h % 1000u);
+}
+
 bool aprsWxFormatBody(char *out, size_t out_len,
                       double lat, char lat_c, double lon, char lon_c,
                       float temp_c, float hum, float qnh_hpa)
@@ -39,7 +51,7 @@ bool aprsWxFormatBody(char *out, size_t out_len,
 bool aprsWxFormatBodyWind(char *out, size_t out_len,
                       double lat, char lat_c, double lon, char lon_c,
                       float temp_c, float hum, float qnh_hpa,
-                          int mph_avg, int mph_gust)
+                          int mph_avg, int mph_gust, int wdir_deg, float rain1h_mm, float rain24h_mm)
 {
     if(out == NULL || out_len == 0)
         return false;
@@ -103,8 +115,16 @@ bool aprsWxFormatBodyWind(char *out, size_t out_len,
     if(mph_gust >= 0)
         snprintf(gw, sizeof(gw), "%03d", mph_gust > 999 ? 999 : mph_gust);
 
-    int n = snprintf(out, out_len, "%07.2f%c/%08.2f%c_.../%sg%s%s%s%s",
-                     aprsDm(lat), lat_c, aprsDm(lon), lon_c, sw, gw, tw, hw, bw);
+    char dw[4] = "...";
+    if(wdir_deg >= 0 && wdir_deg <= 360)
+        snprintf(dw, sizeof(dw), "%03u", (wdir_deg == 0 ? 360u : (unsigned)wdir_deg) % 1000u);
+
+    char r1[5], r24[5];
+    aprsRain(r1, 'r', rain1h_mm);
+    aprsRain(r24, 'p', rain24h_mm);
+
+    int n = snprintf(out, out_len, "%07.2f%c/%08.2f%c_%s/%sg%s%s%s%s%s%s",
+                     aprsDm(lat), lat_c, aprsDm(lon), lon_c, dw, sw, gw, tw, r1, r24, hw, bw);
     if(n < 0 || (size_t)n >= out_len)
     {
         out[0] = 0x00;
@@ -160,7 +180,11 @@ AprsWxBuild aprsWxBuildBody(char *out, size_t out_len, const AprsWxInputs &in)
     const int a = (in.mask & APRSWX_F_WIND) ? in.mph_avg : -1;
     const int g = ((in.mask & APRSWX_F_WIND) && (in.mask & APRSWX_F_GUST)) ? in.mph_gust : -1;
 
-    if(!aprsWxFormatBodyWind(out, out_len, in.lat, in.lat_c, in.lon, in.lon_c, t, h, p, a, g))
+    const int dir = (a >= 0 || g >= 0) ? in.wdir_deg : -1;
+    const bool rain = (in.mask & APRSWX_F_RAIN) != 0;
+
+    if(!aprsWxFormatBodyWind(out, out_len, in.lat, in.lat_c, in.lon, in.lon_c, t, h, p, a, g, dir,
+                             rain ? in.rain1h_mm : -1.0f, rain ? in.rain24h_mm : -1.0f))
         return AWX_NOVALUE;
     return AWX_OK;
 }
@@ -202,6 +226,21 @@ void aprsWxPlainText(char *out, size_t out_len, const AprsWxInputs &in)
         else
             AWX_ADD("temperature: no sensor");
     }
+    if(in.mask & APRSWX_F_RAIN)
+    {
+        const bool r1 = in.rain1h_mm >= 0.0f, r24 = in.rain24h_mm >= 0.0f;
+        AWX_SEP();
+        if(!r1 && !r24)
+            AWX_ADD("rain: no value");
+        else
+        {
+            AWX_ADD("rain ");
+            if(r1)
+                AWX_ADD("%.1f mm (1 h)", (double)in.rain1h_mm);
+            if(r24)
+                AWX_ADD("%s%.1f mm (24 h)", r1 ? ", " : "", (double)in.rain24h_mm);
+        }
+    }
     if(in.mask & APRSWX_F_HUM)
     {
         AWX_SEP();
@@ -225,12 +264,20 @@ void aprsWxPlainText(char *out, size_t out_len, const AprsWxInputs &in)
     if(in.mask & APRSWX_F_WIND)
     {
         AWX_SEP();
-        if(in.mph_avg < 0)
+        const bool gust = (in.mask & APRSWX_F_GUST) && in.mph_gust >= 0;
+        if(in.mph_avg < 0 && !gust)
             AWX_ADD("wind: no sensor");
-        else if((in.mask & APRSWX_F_GUST) && in.mph_gust >= 0)
-            AWX_ADD("wind %d mph, gust %d mph", in.mph_avg, in.mph_gust);
         else
-            AWX_ADD("wind %d mph", in.mph_avg);
+        {
+            if(in.mph_avg < 0)
+                AWX_ADD("gust %d mph", in.mph_gust);
+            else if(gust)
+                AWX_ADD("wind %d mph, gust %d mph", in.mph_avg, in.mph_gust);
+            else
+                AWX_ADD("wind %d mph", in.mph_avg);
+            if(in.wdir_deg >= 0)
+                AWX_ADD(", from %d \xC2\xB0", in.wdir_deg == 0 ? 360 : in.wdir_deg);
+        }
     }
     #undef AWX_SEP
     #undef AWX_ADD

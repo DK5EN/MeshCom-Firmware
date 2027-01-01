@@ -61,6 +61,12 @@ inline uint16_t *sensExternal(void)
     return &s_external;
 }
 
+// A gas / CO2 value from outside goes into the beacon although the node's sensor is switched off; 0 = no value.
+static inline bool sensExtAir(SensQ q, float value)
+{
+    return (*sensExternal() & SENS_BIT(q)) && value > 0.0f;
+}
+
 // Call after a GOOD read was copied into the settings. A real 0 ms is stored as 1 (0 means never).
 static inline void sensStamp(SensQ q, uint32_t now_ms)
 {

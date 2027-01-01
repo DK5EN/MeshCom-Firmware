@@ -45,7 +45,7 @@ eth.state	what	ethclass2 clear dhcp dhcp_late dns gateway ip link
 ext.aprsis	res	fail ok skip warn
 ext.drop	why	bad_pos full pm_filter too_long
 ext.fail	what	not_ip refused tele
-ext.fail	why	bad_len bad_target busy dns json no_field no_value no_wifi nul parse real_sensor too_long
+ext.fail	why	bad_len bad_target bad_value busy dns json no_field no_value no_wifi nul parse real_sensor too_long
 ext.reg	why	rate_limit busy not_filterable no_memory
 ext.state	what	send
 ext.state	why	chip_reset

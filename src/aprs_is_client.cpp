@@ -30,6 +30,7 @@
 #include "pos_precision.h"   // WEB-UI-02 D2
 #include "pos_temp_slots.h"   // posTempReading (concept B.8)
 #include "aprs_wx_fields.h"   // WEBUI-EXT-APRSWX B.5
+#include "ext_weather.h"      // wind / rain from outside
 #include "aprs_wx_refuse.h"   // WEBUI-EXT-APRSWX B.7
 #include "wifi_start_gate.h"  // wifiAprsWxWantsStart()
 #include "clock_valid.h"      // mcClockYearValid() for the "last attempt" time
@@ -335,6 +336,20 @@ static void aprsWxGather(AprsWxInputs *in, bool consume)
         }
     }
     #endif
+
+    // own anemometer first, else wind / gust from outside; direction and rain have no own sensor
+    const uint32_t now = (uint32_t)millis();
+    float x;
+    if(in->mph_avg < 0 && in->mph_gust < 0)
+    {
+        if(extWxGet(EXTWX_WIND, now, &x))
+            in->mph_avg = aprsWxKmhToMph(x);
+        if(extWxGet(EXTWX_GUST, now, &x))
+            in->mph_gust = aprsWxKmhToMph(x);
+    }
+    in->wdir_deg = extWxGet(EXTWX_WDIR, now, &x) ? (int)(x + 0.5f) : -1;
+    in->rain1h_mm = extWxGet(EXTWX_RAIN1H, now, &x) ? x : -1.0f;
+    in->rain24h_mm = extWxGet(EXTWX_RAIN24H, now, &x) ? x : -1.0f;
 }
 
 // ONE builder of the upload line "CALL>APRS,TCPIP*:!<body>" for the send and for the preview.

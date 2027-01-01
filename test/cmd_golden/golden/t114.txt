@@ -1700,6 +1700,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -1715,6 +1716,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### [bPingSend=1] --track on
 console A: as rak4631
 console B: as rak4631
@@ -1734,6 +1736,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -1749,6 +1752,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --pingtime 60
 as rak4631
 ### --pingtime 1
@@ -15310,7 +15314,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -15535,7 +15539,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -15762,7 +15766,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -15987,7 +15991,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -16214,7 +16218,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -16439,7 +16443,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -25373,6 +25377,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -25388,6 +25393,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track on abc
 console A: as rak4631
 console B: as rak4631
@@ -25407,6 +25413,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 0 -> 32
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -25422,6 +25429,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track onx
 as rak4631
 ### --txbw 

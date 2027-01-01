@@ -2,8 +2,9 @@
 """Send external sensor values to a MeshCom node over UDP ({"type":"tele"}).
 
 Single file, standard library only, Python 3.9+. The node must have
---extudpip set and --extudp on. Every accepted datagram makes the node
-transmit a position beacon on the radio.
+--extudpip set and --extudp on. Every accepted datagram with a beacon value
+makes the node transmit a position beacon on the radio; wind and rain alone
+do not (they are not in the beacon).
 
 Protocol: docs/ext_udp_telemetry.md
 
@@ -43,6 +44,11 @@ FIELDS: dict[str, Field] = {
     "qnh": Field("hPa", "sea level pressure (QNH)", 850, 1100),
     "gasres": Field("kOhm", "gas resistance", 0, 9999.9),
     "co2": Field("ppm", "CO2, 0 removes the value from the beacon", 0, 8192),
+    "wind": Field("km/h", "wind speed", 0, 400),
+    "gust": Field("km/h", "wind gust", 0, 400),
+    "wdir": Field("deg", "wind direction", 0, 360),
+    "rain1h": Field("mm", "rain in the last hour", 0, 500),
+    "rain24h": Field("mm", "rain in the last 24 hours", 0, 2000),
 }
 
 

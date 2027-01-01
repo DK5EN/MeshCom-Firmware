@@ -2390,7 +2390,7 @@ console B:
   out| START CHECK:ONE:<--postime 299>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 299\
   save_settings()
@@ -2402,7 +2402,7 @@ phone B:
   phone| --postime 299\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 300
 console A:
   save_settings()
@@ -2412,7 +2412,7 @@ console B:
   out| START CHECK:ONE:<--postime 300>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 300\
   save_settings()
@@ -2424,7 +2424,7 @@ phone B:
   phone| --postime 300\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 86401
 console A:
   save_settings()
@@ -2434,7 +2434,7 @@ console B:
   out| START CHECK:ONE:<--postime 86401>
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 86401\
   save_settings()
@@ -2446,7 +2446,7 @@ phone B:
   phone| --postime 86401\
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 ### --posprec exact
 console A:
   save_settings()
@@ -3163,11 +3163,13 @@ console A:
   = bDisplayTrack: false -> true
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 console B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
@@ -3184,6 +3186,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -3200,6 +3203,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### [bPingSend=1] --track on
 console A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -3207,11 +3211,13 @@ console A:
   = bDisplayTrack: false -> true
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 console B:
   out| START CHECK:ONE:<--track on>
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
@@ -3228,6 +3234,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on>
   out| commandAction [--track on] ble:1
@@ -3244,6 +3251,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --pingtime 60
 console A:
   ser| [ERR];locked;pingtime
@@ -9285,46 +9293,46 @@ phone B:
   out| --aprswx refused: <text>
 ### --aprswxfields temp,hum
 console A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 console B:
   out| START CHECK:ONE:<--aprswxfields temp,hum>
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 phone A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 phone B:
   out| START CHECK:ONE:<--aprswxfields temp,hum>
   out| commandAction [--aprswxfields temp,hum] ble:1
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 ### --aprswxfields all
 console A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 console B:
   out| START CHECK:ONE:<--aprswxfields all>
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 phone A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 phone B:
   out| START CHECK:ONE:<--aprswxfields all>
   out| commandAction [--aprswxfields all] ble:1
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 ### --aprswxfields foo
 console A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 console B:
   out| START CHECK:ONE:<--aprswxfields foo>
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 phone A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 phone B:
   out| START CHECK:ONE:<--aprswxfields foo>
   out| commandAction [--aprswxfields foo] ble:1
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 ### --aprswxint 10
 console A:
   out| 
@@ -24224,32 +24232,32 @@ phone B:
   out| aprswxfields:wind,gust,t:main,hum,b:qnh
 ### --aprswxfields 1
 console A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 console B:
   out| START CHECK:ONE:<--aprswxfields 1>
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 phone A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 phone B:
   out| START CHECK:ONE:<--aprswxfields 1>
   out| commandAction [--aprswxfields 1] ble:1
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 ### --aprswxfields abc
 console A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 console B:
   out| START CHECK:ONE:<--aprswxfields abc>
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
 phone A:
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 phone B:
   out| START CHECK:ONE:<--aprswxfields abc>
   out| commandAction [--aprswxfields abc] ble:1
-  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).
-  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, hum, b:qnh, b:station).\
+  out| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).
+  phone| aprswxfields refused: Unknown field word (use wind, gust, t:main, t:second, rain, hum, b:qnh, b:station).\
 ### --aprswxfieldsx
 console A:
   out| 
@@ -43596,7 +43604,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -43629,7 +43637,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -43867,7 +43875,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -43900,7 +43908,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -44140,7 +44148,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -44173,7 +44181,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -44411,7 +44419,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -44444,7 +44452,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -44682,7 +44690,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -44715,7 +44723,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -44955,7 +44963,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -44988,7 +44996,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -45226,7 +45234,7 @@ console A:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -45259,7 +45267,7 @@ console A:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -45497,7 +45505,7 @@ console B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -45530,7 +45538,7 @@ console B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -45770,7 +45778,7 @@ phone B:
   out| --aprswx on/off         APRS-IS weather over Wi-Fi (--aprswx = status)
   out| --aprswxint 10          minutes between reports (5..1440)
   out| --aprswxcall X          WX call-SSID, required, not the node call (- = clear)
-  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,hum,b:qnh|b:station (no argument = show)
+  out| --aprswxfields LIST     report values: wind,gust,t:main|t:second,rain,hum,b:qnh|b:station (no argument = show)
   out| --aprsis server H|port P|pass N   APRS-IS server/port/passcode
   out| --sendaprswx            send one report now
   out| --gpiocontrol on/off    free GPIO control master (ESP32)
@@ -45803,7 +45811,7 @@ phone B:
   out| --unit tm1,..,tm5       units (unused: blank)
   out| --format 1,1,1,1,1      decimals (unused: 0)
   out| --eqns 0,1,0,...        equations, 15 values
-  out| --values press,hum,temp,onewire,co2  value sources
+  out| --values press,hum,temp,onewire,co2  value sources, also gasres,batt,proz,vbus,vcurrent,qnh,wind,gust,wdir,rain1h,rain24h,uvindex
   out| --ptime 5..120          telemetry interval min
   out| --posparmkeep on/off   with --parm set: position frame keeps battery, altitude, neighbours
   out| --uvtag on/off         UV index /S= in the position frame (LTR390; default off)
@@ -61942,7 +61950,7 @@ console B:
   out| START CHECK:ONE:<--postime 1>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 1\
   save_settings()
@@ -61954,7 +61962,7 @@ phone B:
   phone| --postime 1\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 5
 console A:
   save_settings()
@@ -61964,7 +61972,7 @@ console B:
   out| START CHECK:ONE:<--postime 5>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 5\
   save_settings()
@@ -61976,7 +61984,7 @@ phone B:
   phone| --postime 5\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 12
 console A:
   save_settings()
@@ -61986,7 +61994,7 @@ console B:
   out| START CHECK:ONE:<--postime 12>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 12\
   save_settings()
@@ -61998,7 +62006,7 @@ phone B:
   phone| --postime 12\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime -1
 console A:
   save_settings()
@@ -62026,7 +62034,7 @@ console B:
   out| START CHECK:ONE:<--postime 99999999>
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 99999999\
   save_settings()
@@ -62038,7 +62046,7 @@ phone B:
   phone| --postime 99999999\
   save_settings()
   = node_postime: 0 -> 86400
-  = posinfo_interval: 0 -> 86400
+  = posinfo_interval: 0 -> 1800
 ### --postime abc
 console A:
   out| postime: <abc> is not a number
@@ -62062,7 +62070,7 @@ console B:
   out| START CHECK:ONE:<--postime 7x>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 7x\
   save_settings()
@@ -62074,7 +62082,7 @@ phone B:
   phone| --postime 7x\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 1.5
 console A:
   save_settings()
@@ -62084,7 +62092,7 @@ console B:
   out| START CHECK:ONE:<--postime 1.5>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 1.5\
   save_settings()
@@ -62096,7 +62104,7 @@ phone B:
   phone| --postime 1.5\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime 433.175
 console A:
   save_settings()
@@ -62106,7 +62114,7 @@ console B:
   out| START CHECK:ONE:<--postime 433.175>
   save_settings()
   = node_postime: 0 -> 433
-  = posinfo_interval: 0 -> 433
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 433.175\
   save_settings()
@@ -62118,7 +62126,7 @@ phone B:
   phone| --postime 433.175\
   save_settings()
   = node_postime: 0 -> 433
-  = posinfo_interval: 0 -> 433
+  = posinfo_interval: 0 -> 1800
 ### --postime on
 console A:
   out| postime: <on> is not a number
@@ -62198,7 +62206,7 @@ console B:
   out| START CHECK:ONE:<--postime 192.168.68.1>
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 phone A:
   phone| --postime 192.168.68.1\
   save_settings()
@@ -62210,7 +62218,7 @@ phone B:
   phone| --postime 192.168.68.1\
   save_settings()
   = node_postime: 0 -> 300
-  = posinfo_interval: 0 -> 300
+  = posinfo_interval: 0 -> 1800
 ### --postime xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
   out| postime: <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx> is not a number
@@ -84022,11 +84030,13 @@ console A:
   = bDisplayTrack: false -> true
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 console B:
   out| START CHECK:ONE:<--track on 1>
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
@@ -84043,6 +84053,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on 1>
   out| commandAction [--track on 1] ble:1
@@ -84059,6 +84070,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track on abc
 console A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
@@ -84066,11 +84078,13 @@ console A:
   = bDisplayTrack: false -> true
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 console B:
   out| START CHECK:ONE:<--track on abc>
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone A:
   out| Track on - degraded MeshCom RX performance, packetloss likely
   save_settings()
@@ -84087,6 +84101,7 @@ phone A:
   = node_sf: 0 -> 11
   = node_sset: 4 -> 36
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 phone B:
   out| START CHECK:ONE:<--track on abc>
   out| commandAction [--track on abc] ble:1
@@ -84103,6 +84118,7 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
   = posfixinterall: 0 -> 700000
+  = posinfo_interval: 0 -> 1800
 ### --track onx
 console A:
   out| 

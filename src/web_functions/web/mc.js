@@ -797,22 +797,22 @@ posDirty=false;posbR();}
 // APRSWX-WEB: configurator + preview of the card "Weather to APRS-IS over Wi-Fi" (WX page, ESP32). Server markup: #awxcard[data-fields = stored list],
 // #awxpool .telchip[data-kw|label|off], #awxrows, #awxsave, #awxcmd, #awxstat, #awxline, #awxtext, #awxlast; outside #awxcard: #awx_missing, #awx_sendst.
 // The list comes from data-fields (never from defaults); without one the preview seeds it, and until then #awxsave is disabled.
-// Words of --aprswxfields: wind,gust,t:main,t:second,hum,b:qnh,b:station. Save = ONE setvalue('aprswxfields',list,false) (the node refuses with
+// Words of --aprswxfields: wind,gust,t:main,t:second,rain,hum,b:qnh,b:station. Save = ONE setvalue('aprswxfields',list,false) (the node refuses with
 // a reason, setvalue() shows it; the status line follows the preview after the save). The preview is fetched when the card is open (init or toggle). GET /aprswxpreview (JSON on,fields,line,text,missing,last{t,result}); textContent only.
 // APRSWX-JS-BEGIN
-var awxS={wind:'',gust:'',temp:'',hum:'',press:''},awxD=null,awxK=0,awxDirty=false;   // awxK: the stored field list is known (data-fields or a preview), else the save stays off
-var AWX_ROWS=[['wdir','Wind direction',0],['wind','Wind',['wind']],['gust','Gust',['gust']],['temp','Temperature',['t:main','t:second']],['rain','Rain',0],['hum','Humidity',['hum']],['press','Pressure',['b:qnh','b:station']],['lum','Luminosity',0]];
-var AWX_LBL={'wind':'wind','gust':'gust','t:main':'temp main','t:second':'temp second','hum':'hum','b:qnh':'press QNH','b:station':'press station'};
+var awxS={wind:'',gust:'',temp:'',rain:'',hum:'',press:''},awxD=null,awxK=0,awxDirty=false;   // awxK: the stored field list is known (data-fields or a preview), else the save stays off
+var AWX_ROWS=[['wdir','Wind direction',0,'sent with wind (value from outside)'],['wind','Wind',['wind']],['gust','Gust',['gust']],['temp','Temperature',['t:main','t:second']],['rain','Rain',['rain']],['hum','Humidity',['hum']],['press','Pressure',['b:qnh','b:station']],['lum','Luminosity',0]];
+var AWX_LBL={'wind':'wind','gust':'gust','t:main':'temp main','t:second':'temp second','rain':'rain','hum':'hum','b:qnh':'press QNH','b:station':'press station'};
 function awxQ(i){return document.getElementById(i);}
 function awxRow(k){for(var i=0;i<AWX_ROWS.length;i++){if(AWX_ROWS[i][2]&&AWX_ROWS[i][2].indexOf(k)>=0)return AWX_ROWS[i][0];}return '';}
 function awxSay(t,e){var s=awxQ('awxstat');if(!s)return;s.textContent=t;s.classList.toggle('telerr',!!e);}
-function awxList(){var r=[],i,v;['wind','gust','temp','hum','press'].forEach(function(k){v=awxS[k];if(v)r.push(v);});return r;}
-function awxSet(l){var i,k,r;awxS={wind:'',gust:'',temp:'',hum:'',press:''};l=String(l||'').split(',');for(i=0;i<l.length;i++){k=l[i].trim();r=awxRow(k);if(r&&!(r=='gust'&&!awxS.wind))awxS[r]=k;}if(!awxS.wind)awxS.gust='';}
+function awxList(){var r=[],i,v;['wind','gust','temp','rain','hum','press'].forEach(function(k){v=awxS[k];if(v)r.push(v);});return r;}
+function awxSet(l){var i,k,r;awxS={wind:'',gust:'',temp:'',rain:'',hum:'',press:''};l=String(l||'').split(',');for(i=0;i<l.length;i++){k=l[i].trim();r=awxRow(k);if(r&&!(r=='gust'&&!awxS.wind))awxS[r]=k;}if(!awxS.wind)awxS.gust='';}
 function awxHave(r){var i;if(!r[2])return 0;for(i=0;i<r[2].length;i++)if(document.querySelector('#awxpool .telchip[data-kw="'+r[2][i]+'"]'))return 1;return 0;}
 function awxR(){var h='',i,r,v,c=document.querySelectorAll('#awxpool .telchip'),sel=awxList();
 for(i=0;i<AWX_ROWS.length;i++){r=AWX_ROWS[i];v=awxS[r[0]];
 h+='<div class="telrow" data-r="'+r[0]+'"><b>'+r[1]+'</b> ';
-if(!v&&!awxHave(r))h+='<span class="awxgrey" style="color:var(--mcmute)">no sensor</span>';
+if(!v&&!awxHave(r))h+='<span class="awxgrey" style="color:var(--mcmute)">'+(r[3]||'no sensor')+'</span>';
 else if(!v)h+='<span>empty (tap a value above)</span>';
 else h+='<span>'+AWX_LBL[v]+'</span> <button type="button" data-a="rm" aria-label="Remove '+AWX_LBL[v]+' from '+r[1]+'">&#10005;</button>';
 h+='</div>';}

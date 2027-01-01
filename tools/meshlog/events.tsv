@@ -47,7 +47,7 @@ ext.fail	W	always	why:word host:word err:int port:int target:word len:int dst_le
 ext.reg	I	INSTRUMENT	res:word why:word	A program registered at the external UDP interface.	-
 ext.rx	I	always	len:int stack_hwm:int text:text	A request arrived on the external UDP interface.	-
 ext.state	I	always	to:word why:word host:word ip:word peer:word port:int what:word	The state of the external UDP interface changed.	-
-ext.tele	D	always	temp:float hum:float press:float temp2:float qnh:float gasres:float co2:float beacon:word text:text	Telemetry values were received from an external program.	-
+ext.tele	D	always	temp:float hum:float press:float temp2:float qnh:float gasres:float co2:float wind:word gust:word wdir:word rain1h:word rain24h:word beacon:word text:text	Telemetry values were received from an external program.	-
 ext.tx	I	always	kind:word len:int stack_hwm:int text:text	A frame was sent on the external UDP interface.	-
 flash.clear	W	always	why:word size:int expect:int ok:int legacy:int rmnodes:int defaults:int n:int old_layout:int layout:int step:word keyed:int	Stored settings were cleared or reset.	-
 flash.fail	E	always	what:word why:word wanted:int written:int cap:int bytes:int read_ok:int fields:int unknown:int bad:int call_empty:int n:int	Reading or writing the settings memory failed.	-

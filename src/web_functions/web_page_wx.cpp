@@ -4,6 +4,7 @@
 #include "alt_qnh.h"   // ALT_UNSET, altKnown()
 #include "pos_temp_slots.h"   // TEMP-DISP-01: tempReadingText
 #include "web_page_cards.h"   // webTelemetryCard(), webAprsWxCard()
+#include "sens_valid.h"         // sensExtAir(): gas / CO2 from outside
 #include "sensor_refresh.h"   // SENS-07: sensorRefreshNow()
 
 /**
@@ -127,9 +128,9 @@ void sub_page_wx()
         else
             web_client.print("<tr><td>Altitude asl</td><td>not set</td></tr>\n");
     }
-    if (bBME680ON)
+    if (bBME680ON || sensExtAir(SENSQ_GAS, meshcom_settings.node_gas_res))
         web_client.printf("<tr><td>Gas</td><td>%.1f kOhm</td></tr>\n", meshcom_settings.node_gas_res);
-    if (bMCU811ON)
+    if (bMCU811ON || sensExtAir(SENSQ_CO2, meshcom_settings.node_co2))
         web_client.printf("<tr><td>eCO2</td><td>%.1f ppm</td></tr>\n", meshcom_settings.node_co2);
     #if defined(NTC_PIN) && defined(FAN_CTRL) // BOARD_TBEAM_1W
     web_client.printf("<tr><td>NTC / FAN %s</td><td>%.1f &deg;C</td></tr>\n", digitalRead(FAN_CTRL) ? "on" : "off", meshcom_settings.node_ntctemp);

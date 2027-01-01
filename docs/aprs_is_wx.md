@@ -6,16 +6,16 @@ a weather station (symbol `_`) instead of telemetry. Off by default.
 
 ## Commands
 
-| Command | Meaning |
-|---------|---------|
-| `--aprswx on` / `off` | enable / disable (default off; `on` also brings Wi-Fi up, STA mode with an SSID). `on` is refused until `--aprswxcall` is set |
-| `--aprswx` | status (passcode shown as `***`) |
-| `--aprswxint N` | minutes between reports, 5..1440 (default 10) |
-| `--aprswxcall X` | source call for APRS-IS, **required**: `CALL` or `CALL-SSID` (letters/digits, 1..6 plus an optional 1..2 character SSID), different from the node call; `-` = clear |
-| `--aprsis server H` | APRS-IS server (default `euro.aprs2.net`) |
-| `--aprsis port P` | port (default 14580) |
-| `--aprsis pass N` | numeric APRS-IS passcode (empty = `-1`, receive only: the server drops the packet) |
-| `--sendaprswx` | send one report now (needs `--aprswx on`) |
+| Command               | Meaning                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--aprswx on` / `off` | enable / disable (default off; `on` also brings Wi-Fi up, STA mode with an SSID). `on` is refused until `--aprswxcall` is set                                       |
+| `--aprswx`            | status (passcode shown as `***`)                                                                                                                                    |
+| `--aprswxint N`       | minutes between reports, 5..1440 (default 10)                                                                                                                       |
+| `--aprswxcall X`      | source call for APRS-IS, **required**: `CALL` or `CALL-SSID` (letters/digits, 1..6 plus an optional 1..2 character SSID), different from the node call; `-` = clear |
+| `--aprsis server H`   | APRS-IS server (default `euro.aprs2.net`)                                                                                                                           |
+| `--aprsis port P`     | port (default 14580)                                                                                                                                                |
+| `--aprsis pass N`     | numeric APRS-IS passcode (empty = `-1`, receive only: the server drops the packet)                                                                                  |
+| `--sendaprswx`        | send one report now (needs `--aprswx on`)                                                                                                                           |
 
 All settings are persisted but not part of the JSON export. The passcode is never printed,
 logged or exported. The settings are reachable through the console and the app/BLE command line
@@ -45,14 +45,20 @@ SO2MK-13>APRS,TCPIP*:!5213.78N/02100.73E_.../...g...t071h45b10132
 ```
 
 - position from the node position (must be non-zero), symbol `/` `_` (weather)
-- wind is always `.../...g...` (no anemometer data, no rain)
+- values as chosen with `--aprswxfields` (default `wind,gust,t:main,hum,b:qnh`; words `wind`,
+  `gust`, `t:main`, `t:second`, `rain`, `hum`, `b:qnh`, `b:station`)
+- `ddd/SSSgGGG` wind: direction in degrees (360 = north), speed and gust in mph; `...` if unknown.
+  Speed and gust come from the node's anemometer, else from the external `wind` / `gust` values;
+  the direction only from outside, and only together with a speed
+- `rRRR` / `pPPP` rain of the last hour / 24 hours in hundredths of an inch (999 at most), only with
+  `rain` chosen and an external value; each is omitted if unknown
 - `tTTT` temperature in degrees F, three digits (`t-05` for below zero); `t...` if there is no reading
 - `hHH` humidity %, `h00` means 100 %; omitted if 0
-- `bBBBBB` sea level pressure in tenths of hPa (`node_press_asl`, falling back to `node_press`); omitted if 0
+- `bBBBBB` sea level pressure in tenths of hPa (`node_press_asl`; `b:station` sends `node_press`); omitted if 0
 - login: `user CALL pass PASS vers MeshCom <firmware version>`
 
 A report is sent only when there is an IP address, a position and at least one reading.
-A temperature between -0.05 and +0.05 °C is treated as "no reading".
+A temperature of 0.0 °C is a reading.
 
 ## Behaviour and limits
 
@@ -65,5 +71,6 @@ A temperature between -0.05 and +0.05 °C is treated as "no reading".
   and `[APRS-IS] skip:<noip|nopos-or-wx|busy|nocall>` when a cycle could not start
   (`nocall`: no WX call set, or it equals the node call).
   A `logresp ... unverified` reply (wrong passcode) is reported as `fail:login`.
-- No wind, rain or other weather fields; nothing is sent over LoRa.
+- Rain or wind alone is no report: at least one of temperature, humidity, pressure is needed.
+- External values: `docs/ext_udp_telemetry.md`. Nothing is sent over LoRa.
 - With `--aprswx off` neither the timer nor the client executes any step.
