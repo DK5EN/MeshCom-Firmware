@@ -1840,7 +1840,7 @@ void esp32setup()
     #endif
 
     #if not defined(BOARD_T_DECK_PRO)
-        #if not defined(BOARD_T5_EPAPER) && not defined(BOARD_T_CONNECT_PRO)
+        #if not defined(BOARD_T5_EPAPER)
             Wire.begin(I2C_SDA, I2C_SCL);
         #endif
         
