@@ -1209,7 +1209,7 @@
    "h2zero/NimBLE-Arduino@2.2.3",
    "marian-craciunescu/ESP32Ping @ ^1.7",
    "ropg/Heltec_ESP32_LoRa_v3",
-   "moononournation/GFX Library for Arduino @ 1.6.0",
+   "https://github.com/moononournation/Arduino_GFX/archive/e7f29f12b247015c0cf99f59a525e30cd1b1dab1.zip",
    "https://github.com/meshtastic/ETHClass2/archive/v1.0.0.zip",
    "arduino-libraries/Ethernet@^2.0.2"
   ],
