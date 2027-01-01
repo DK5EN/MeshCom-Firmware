@@ -183,8 +183,9 @@ board:
 
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its
 own, from which no packet reaches a real server, lets a text go from the radio to the server and back, and
-has a gateway without a radio take 20 texts in a row and a program beside the node. In the checkout's folder,
-about 3 minutes:
+has a gateway without a radio take 20 texts in a row. `checks/once.py`, started the same way, counts that every
+text goes out once, with and without a program beside the node; three rows hold the
+copies named above. In the checkout's folder, about 2 minutes:
 
     SOFTNODE_NODE=$PWD/.pio/build/linux_node/meshcom-node SOFTNODE_AIR=$PWD/.pio/build/linux_air SOFTNODE_SET=full SOFTNODE_WORK=$PWD/gateway-try python3 variants/linux_node/checks/gateway.py
 

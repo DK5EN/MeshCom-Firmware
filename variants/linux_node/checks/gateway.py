@@ -3,12 +3,9 @@ server (UDP), a time server (NTP), an APRS-IS server and the name server that na
 network namespace of its own (net.py), which has a loopback and nothing else: whatever a node does here, no
 packet reaches a real server.
 """
-import os
 import re
 import socket
 import struct
-import subprocess
-import sys
 import threading
 import time
 import unittest
@@ -22,13 +19,6 @@ NAMES = {"meshcom.oevsv.at", "pool.ntp.org"}  # MeshCom's server and time server
 NTP_TO_UNIX = 2208988800  # NTP counts seconds from 1900
 DATA_HEAD = 36  # a node's DATA datagram: this head, then the frame; the server passes it on as GATE + frame
 TELE = b'{"type":"tele","temp":21.5,"hum":55,"press":1013.2}'  # MeshCom's external UDP: values for a report
-
-
-# Sends a text for all from port 1799 to the node at 192.0.2.1.
-PROGRAM = """import socket
-program = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-program.bind(("192.0.2.9", 1799))
-program.sendto(b'{"type":"msg","dst":"*","msg":"from afar"}', ("192.0.2.1", 1799))"""
 
 
 def until(case, sign, seconds, why):
@@ -237,23 +227,17 @@ class Gateway(softnode.Case):
         self.assertEqual(self.count("R.out", "kept by the server"), 0, "control: R shows a text the server kept")
         self.assertTrue(self.heard("R", b"passed on to the radio"), "R did not hear B's text on the air")
 
-    def gateways(self, servers, target=None, everywhere="", quiet="", **arguments):
+    def gateways(self, servers, **arguments):
         """Gateway nodes, each named by one letter: started with its arguments, given a call sign, back
         after MeshCom's own restart and heard by the server stand-in. With the EXT port on, a node prints
-        the texts it gets and what it tells a program beside it: at `target`, the stand-in's address if none is
-        named. A node named in `everywhere` listens on all addresses of the PC, as one started without
-        --net_addr does; its port for the server is another one, the stand-in has 1990. A node named in `quiet`
-        has no external UDP."""
-        nodes = {}
-        for n, (name, more) in enumerate(arguments.items(), 1):
-            place = (f"--net_port_1990={softnode.free_port()}" if name in everywhere
-                     else f"--net_addr={softnode.address(n)}")
-            nodes[name] = self.start(name, place, f"--net_port_80={softnode.free_port()}", *more)
+        the texts it gets and what it tells a program beside it."""
+        web = softnode.free_port()
+        nodes = {name: self.start(name, f"--net_addr={softnode.address(n)}", f"--net_port_80={web}", *more)
+                 for n, (name, more) in enumerate(arguments.items(), 1)}
         for name in nodes:
             self.seen(f"{name}.out", READY, 30)
             self.say(nodes[name], name, f"--setcall XX1{name * 3}-1", "--gateway on", "--setssid linux",
-                     "--setpwd linux",
-                     *(() if name in quiet else (f"--extudpip {target or servers.address}", "--extudp on")))
+                     "--setpwd linux", f"--extudpip {servers.address}", "--extudp on")
         for name in nodes:
             self.seen(f"{name}.out", READY, 60, count=2)
         until(self, lambda: len(servers.nodes) == len(nodes), 60, "the server stand-in did not hear every gateway")
@@ -306,100 +290,6 @@ class Gateway(softnode.Case):
         self.seen("A.out", '"status":2,"from":"XX1CCC-1"', 30)
         time.sleep(10)
         self.assertEqual(self.count("A.out", '"status":2'), 1, "control: more than C's one answer")
-
-    def two_addresses(self):
-        """Gives the test's own network two addresses beside loopback, as a PC on a network has: MeshCom shows
-        the first as the node's own, and an external UDP target may be any but that one."""
-        subprocess.run(["ip", "link", "add", "here", "type", "dummy"], check=True)
-        for command in (["address", "add", "192.0.2.1/24"], ["address", "add", "192.0.2.2/24"], ["link", "set", "up"]):
-            subprocess.run(["ip", *command, "dev", "here"], check=True)
-        return "192.0.2.1", "192.0.2.2"
-
-    def ups(self, servers, name, text):
-        """How many datagrams at the server hold `text` as a text of the node `name`."""
-        return sum(d.startswith(b"DATA") and f"XX1{name * 3}-1>*:{text}".encode() in d for d in servers.server)
-
-    def program_says(self, servers, program, place, name, text):
-        """The program sends the node `name` at `place` a text for all; back when the server has it."""
-        program.sendto(b'{"type":"msg","dst":"*","msg":"%s"}' % text.encode(), place)
-        until(self, lambda: self.ups(servers, name, text), 20, f"{name} did not send the program's text '{text}'")
-
-    @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
-    def test_node_does_not_take_its_own_external_udp_for_a_users_text(self):
-        """L listens on all addresses of the PC and its external UDP target is one of them, so each text it
-        tells the program comes back to L. MeshCom takes a text on that port for one of the user and sends it
-        to the server. A real program's text comes after the node's own ones in the same port's queue: when
-        it is at the server, L is done with those before it."""
-        if not in_own_namespace(self):
-            return
-        second = self.two_addresses()[1]
-        servers = StandIns(self, softnode.address(9), int(time.time()))
-        nodes = self.gateways(servers, target="127.0.0.1", everywhere="L", quiet="B", L=(), B=())
-        program = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.addCleanup(program.close)
-        for target in ("127.0.0.1", second):
-            if target == second:
-                self.say(nodes["L"], "L", f"--extudpip {target}")
-            self.seen("L.out", f"now sending   to IP {target}", 20)
-            self.own_texts(servers, nodes["L"], "L", [f"typed at {target}"])
-            self.own_texts(servers, nodes["B"], "B", [f"received at {target}"])
-            self.seen("L.out", f'"msg":"received at {target}"', 20)
-            self.program_says(servers, program, ("127.0.0.1", 1799), "L", f"program at {target}")
-            self.assertEqual([self.ups(servers, name, f"{text} at {target}") for name, text in
-                              (("L", "typed"), ("L", "received"), ("B", "received"), ("L", "program"))], [1, 0, 1, 1])
-
-    def other_machine(self):
-        """Another machine, 192.0.2.9 on a cable to this one (192.0.2.1): a network namespace of its own. Gives what
-        runs a command there."""
-        there = subprocess.Popen(["unshare", "-n", "sleep", "infinity"])
-        self.addCleanup(there.wait)
-        self.addCleanup(there.kill)
-        until(self, lambda: os.readlink(f"/proc/{there.pid}/ns/net") != os.readlink("/proc/self/ns/net"), 10,
-              "no second network namespace")
-        run = ["nsenter", "-t", str(there.pid), "-n"]
-        for command in (["ip", "link", "add", "here", "type", "veth", "peer", "name", "there", "netns", str(there.pid)],
-                        ["ip", "address", "add", "192.0.2.1/24", "dev", "here"], ["ip", "link", "set", "here", "up"],
-                        [*run, "ip", "address", "add", "192.0.2.9/24", "dev", "there"],
-                        [*run, "ip", "link", "set", "there", "up"]):
-            subprocess.run(command, check=True)
-        return run
-
-    @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
-    def test_a_program_on_another_machine_has_the_external_udp_port(self):
-        """L listens on all addresses of the PC. The program is on another machine and sends from port 1799, as one with
-        one socket for both ways does: L's own port, but not L."""
-        if not in_own_namespace(self):
-            return
-        run = self.other_machine()
-        servers = StandIns(self, softnode.address(9), int(time.time()))
-        nodes = self.gateways(servers, target="192.0.2.9", everywhere="L", L=())
-        self.seen("L.out", "now sending   to IP 192.0.2.9", 20)
-        subprocess.run([*run, sys.executable, "-c", PROGRAM], check=True)
-        until(self, lambda: self.ups(servers, "L", "from afar"), 20, "L did not send the other machine's text")
-
-    @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
-    def test_a_program_beside_the_node_has_the_external_udp_port(self):
-        """The two ways of the guide to have a program on the node's PC: P's port is another one, A has an
-        address of its own. The program has 127.0.0.1:1799 and sends from that port, too."""
-        if not in_own_namespace(self):
-            return
-        self.two_addresses()
-        servers = StandIns(self, softnode.address(9), int(time.time()))
-        servers.relay = False
-        port = softnode.free_port()
-        program = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.addCleanup(program.close)
-        program.bind(("127.0.0.1", 1799))
-        program.settimeout(20)
-        nodes = self.gateways(servers, target="127.0.0.1", everywhere="P", P=(f"--net_port_1799={port}",), A=())
-        for name, place in (("P", ("127.0.0.1", port)), ("A", (softnode.address(2), 1799))):
-            self.own_texts(servers, nodes[name], name, [f"typed at {name}"])
-            until(self, lambda: f'"msg":"typed at {name}"'.encode() in program.recv(2000), 20,
-                  f"the program did not get {name}'s text")
-            for text in (f"program to {name}", f"again to {name}"):
-                self.program_says(servers, program, place, name, text)
-            self.assertEqual([self.ups(servers, name, f"{text} {name}") for text in
-                              ("typed at", "program to", "again to")], [1, 1, 1])
 
 
 if __name__ == "__main__":

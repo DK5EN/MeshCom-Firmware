@@ -100,7 +100,10 @@ of this tree. With `SOFTNODE_EMULATOR=<program that starts one emulator node>` i
 runs. Without it the proof is skipped and its line still starts with "ok"; the reason is in its log,
 `proofs-of-interop.log`. The file's first lines say how the program is called.
 
+`checks/once.py` (in `full`) needs `nft` (nftables) for the row that stands for a container; without it the row fails.
+
 ## Moving the pin
 New commit in `PIN`, build, add a stand-in for each new ESP32 name MeshCom uses (with its cost in the part's
 `STUBS.md`), compare `lib_deps` in `platformio.ini` with MeshCom's `[libs]` and `[esp32libs]`, then
-`tools/check full`.
+`tools/check full`. When a row of MeshCom's own copies (M1 to M3 in `checks/once.py`) turns red there, its message
+says what to change.
