@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](USER_MANUAL.md) · **Deutsch** · [Español](i18n/es/USER_MANUAL.md) · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
+[English](USER_MANUAL.md) · **Deutsch** · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Polski](i18n/pl/USER_MANUAL.md) · [Español](i18n/es/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [Ελληνικά](i18n/el/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
 
 <!-- /translation-note -->
 
@@ -351,7 +351,7 @@ Langer Druck bedeutet Tiefschlaf bei Heltec V3, V4, Wireless Tracker, Wireless P
 
 - `--postime 1800` sendet die Position alle 1800 Sekunden. Erlaubt sind 300 bis 86400; `0` stellt den Standard von 30 Minuten ein. Das gilt nur bei ausgeschaltetem GPS (`--gps off`); mit GPS sendet der Knoten alle 30 Minuten. Auf RAK4631, T114, T-Echo und Faketec `--postime` erst nach `--gps off` oder `--track off` eingeben, oder den Knoten danach neu starten.
 - `--posprec 1` rundet die eigene Position auf eine Bogenminute, `--posprec exact` sendet sie genau.
-- `--track on` sendet Positionen abhängig von der Bewegung (SmartBeaconing) auf der LoRa-APRS-Frequenz. Zusätzlich geht höchstens alle 5 Minuten eine Position ins MeshCom-Netz. Ohne GPS-Empfang, mit Ländercode `868` und auf dem LoRa32 V2.1 sendet der Knoten nur im MeshCom-Netz. Die LoRa-APRS-Frequenz ist im 433-MHz-Band 433,775 MHz: Ein LoRa-APRS-iGate hört diese Aussendungen, ein MeshCom-Knoten nicht.
+- `--track on` sendet Positionen abhängig von der Bewegung (SmartBeaconing) auf der LoRa-APRS-Frequenz. Zusätzlich geht höchstens alle 5 Minuten eine Position ins MeshCom-Netz. Ohne GPS-Empfang, mit Ländercode `868` und auf dem LoRa32 V2.1 sendet der Knoten nur im MeshCom-Netz. Die LoRa-APRS-Frequenz ist im 433-MHz-Band 433,775 MHz: Ein LoRa-APRS-iGate hört diese Aussendungen, ein MeshCom-Knoten nicht. Mit Ländercode `PL` nutzen ESP32-Boards 434,855 MHz.
 
 > ⚠️ Im Track-Modus empfängt der Knoten MeshCom schlechter, Nachrichten können verloren gehen. Für feste Knoten und Gateways ausgeschaltet lassen.
 

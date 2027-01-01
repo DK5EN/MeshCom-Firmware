@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../../handbook/README.md) · [Deutsch](../../../handbuch/README.md) · **Español** · [Italiano](../../it/handbook/README.md) · [Français](../../fr/handbook/README.md) · [Português](../../pt/handbook/README.md) · [日本語](../../ja/handbook/README.md)
+[English](../../../handbook/README.md) · [Deutsch](../../../handbuch/README.md) · [Italiano](../../it/handbook/README.md) · [Français](../../fr/handbook/README.md) · [Polski](../../pl/handbook/README.md) · **Español** · [Português](../../pt/handbook/README.md) · [Ελληνικά](../../el/handbook/README.md) · [日本語](../../ja/handbook/README.md)
 
 > Esta traducción se ha hecho con IA a partir del original en inglés y todavía no la ha revisado ningún hablante nativo. En caso de duda, vale la [versión en inglés](../../../handbook/README.md).
 

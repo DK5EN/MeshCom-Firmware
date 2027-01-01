@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Español](../es/USER_MANUAL.md) · [Italiano](../it/USER_MANUAL.md) · **Français** · [Português](../pt/USER_MANUAL.md) · [日本語](../ja/USER_MANUAL.md)
+[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Italiano](../it/USER_MANUAL.md) · **Français** · [Polski](../pl/USER_MANUAL.md) · [Español](../es/USER_MANUAL.md) · [Português](../pt/USER_MANUAL.md) · [Ελληνικά](../el/USER_MANUAL.md) · [日本語](../ja/USER_MANUAL.md)
 
 > Cette traduction a été réalisée par une IA à partir de l'original anglais et n'a pas encore été relue par une personne de langue maternelle française. En cas de doute, la [version anglaise](../../USER_MANUAL.md) fait foi.
 
@@ -349,7 +349,7 @@ Un appui long déclenche la veille profonde sur les Heltec V3, V4, Wireless Trac
 
 - `--postime 1800` envoie la position toutes les 1800 secondes. Les valeurs de 300 à 86400 sont admises ; `0` rétablit la valeur par défaut de 30 minutes. Cela ne vaut que si le GPS est désactivé (`--gps off`) ; avec le GPS activé, le nœud émet toutes les 30 minutes. Sur les RAK4631, T114, T-Echo et Faketec, n'entrez `--postime` qu'après `--gps off` ou `--track off`, ou redémarrez ensuite le nœud.
 - `--posprec 1` arrondit votre propre position à une minute d'arc, `--posprec exact` l'envoie exactement.
-- `--track on` envoie des positions en fonction du déplacement (SmartBeaconing) sur la fréquence LoRa APRS. De plus, une position part dans le réseau MeshCom au plus toutes les 5 minutes. Sans fix GPS, avec le code pays `868` et sur le LoRa32 V2.1, le nœud n'émet que dans le réseau MeshCom. La fréquence LoRa APRS dans la bande des 433 MHz est 433,775 MHz : un iGate LoRa APRS entend ces émissions, un nœud MeshCom non.
+- `--track on` envoie des positions en fonction du déplacement (SmartBeaconing) sur la fréquence LoRa APRS. De plus, une position part dans le réseau MeshCom au plus toutes les 5 minutes. Sans fix GPS, avec le code pays `868` et sur le LoRa32 V2.1, le nœud n'émet que dans le réseau MeshCom. La fréquence LoRa APRS dans la bande des 433 MHz est 433,775 MHz : un iGate LoRa APRS entend ces émissions, un nœud MeshCom non. Avec le code pays `PL`, les cartes ESP32 utilisent 434,855 MHz.
 
 > ⚠️ En mode suivi, le nœud reçoit moins bien MeshCom et des messages peuvent se perdre. Laissez ce mode désactivé sur les nœuds fixes et les passerelles.
 

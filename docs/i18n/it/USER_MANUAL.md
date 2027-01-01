@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Español](../es/USER_MANUAL.md) · **Italiano** · [Français](../fr/USER_MANUAL.md) · [Português](../pt/USER_MANUAL.md) · [日本語](../ja/USER_MANUAL.md)
+[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · **Italiano** · [Français](../fr/USER_MANUAL.md) · [Polski](../pl/USER_MANUAL.md) · [Español](../es/USER_MANUAL.md) · [Português](../pt/USER_MANUAL.md) · [Ελληνικά](../el/USER_MANUAL.md) · [日本語](../ja/USER_MANUAL.md)
 
 > Questa traduzione è stata fatta con l'IA a partire dall'originale inglese e non è ancora stata controllata da un madrelingua. In caso di dubbio vale la [versione inglese](../../USER_MANUAL.md).
 
@@ -349,7 +349,7 @@ Una pressione lunga attiva il deep sleep (sonno profondo) su Heltec V3, V4, Wire
 
 - `--postime 1800` invia la posizione ogni 1800 secondi. Sono ammessi valori da 300 a 86400; `0` ripristina il valore predefinito di 30 minuti. Vale solo con il GPS spento (`--gps off`); con il GPS acceso il nodo trasmette ogni 30 minuti. Su RAK4631, T114, T-Echo e Faketec inserisci `--postime` solo dopo `--gps off` o `--track off`, oppure poi riavvia il nodo.
 - `--posprec 1` arrotonda la tua posizione a un primo d'arco, `--posprec exact` la invia esatta.
-- `--track on` invia le posizioni in base al movimento (SmartBeaconing) sulla frequenza LoRa APRS. Inoltre, al massimo ogni 5 minuti, una posizione va nella rete MeshCom. Senza fix GPS, con il codice Paese `868` e sul LoRa32 V2.1 il nodo trasmette solo nella rete MeshCom. La frequenza LoRa APRS nella banda dei 433 MHz è 433,775 MHz: un iGate LoRa APRS sente queste trasmissioni, un nodo MeshCom no.
+- `--track on` invia le posizioni in base al movimento (SmartBeaconing) sulla frequenza LoRa APRS. Inoltre, al massimo ogni 5 minuti, una posizione va nella rete MeshCom. Senza fix GPS, con il codice Paese `868` e sul LoRa32 V2.1 il nodo trasmette solo nella rete MeshCom. La frequenza LoRa APRS nella banda dei 433 MHz è 433,775 MHz: un iGate LoRa APRS sente queste trasmissioni, un nodo MeshCom no. Con il codice paese `PL` le schede ESP32 usano 434,855 MHz.
 
 > ⚠️ In modalità track il nodo riceve MeshCom meno bene e si possono perdere messaggi. Lasciala disattivata su nodi fissi e gateway.
 

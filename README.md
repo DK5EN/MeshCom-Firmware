@@ -1,7 +1,7 @@
 # MeshCom
 MeshCom is indeed an exciting project of the Institute of Citizen Science for Space & Wireless communication (www.icssw.org)  aimed at creating a resilient, text-based communication tool for amateur radio operators. It utilizes LORA™ modulation technology and the APRS protocol to establish a mesh network in the 70cm band. The main objectives of MeshCom are to realize a connected off-grid messaging system with low energy consumption and cost-effective hardware. The technical implementation is based on LORA™  radio modules, which can transmit messages, positions, measurements, and more over long distances with low transmit power. MeshCom modules can be connected to form a mesh network or establish a messaging network via MeshCom gateways, ideally connected through HAMNET.
 
-**User manual:** [English](docs/USER_MANUAL.md) · [Deutsch](docs/BENUTZERHANDBUCH.md) · [Español](docs/i18n/es/USER_MANUAL.md) · [Italiano](docs/i18n/it/USER_MANUAL.md) · [Français](docs/i18n/fr/USER_MANUAL.md) · [Português](docs/i18n/pt/USER_MANUAL.md) · [日本語](docs/i18n/ja/USER_MANUAL.md)
+**User manual:** [English](docs/USER_MANUAL.md) · [Deutsch](docs/BENUTZERHANDBUCH.md) · [Italiano](docs/i18n/it/USER_MANUAL.md) · [Français](docs/i18n/fr/USER_MANUAL.md) · [Polski](docs/i18n/pl/USER_MANUAL.md) · [Español](docs/i18n/es/USER_MANUAL.md) · [Português](docs/i18n/pt/USER_MANUAL.md) · [Ελληνικά](docs/i18n/el/USER_MANUAL.md) · [日本語](docs/i18n/ja/USER_MANUAL.md)
 
 ## Basic functions:
 -	Each Node is identified by a Amateur Radio Callsign (with optional SSID)

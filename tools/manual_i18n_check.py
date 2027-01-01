@@ -44,9 +44,11 @@ def slug(text: str, seen: Counter[str]) -> str:
 
 class Doc:
     def __init__(self, path: Path, home: Path) -> None:
-        self.path, self.home = path, home
         self.raw = path.read_text(encoding="utf-8")
-        text = NOTE.sub("", self.raw)
+        self.load(path, home, NOTE.sub("", self.raw))
+
+    def load(self, path: Path, home: Path, text: str) -> None:
+        self.path, self.home = path, home
         self.headings: list[str] = []
         self.anchors: list[str] = []
         self.structure: list[str] = []
@@ -113,6 +115,31 @@ def diff(a: Counter[str], b: Counter[str]) -> str:
     return "; ".join(parts)
 
 
+def compare(e: Doc, t: Doc) -> list[str]:
+    """Differences between two pages except links; '@' stands for the page name."""
+    out: list[str] = []
+    if e.headings != t.headings:
+        out.append("FAIL @: " + f"headings: {len(e.headings)} in English, {len(t.headings)} here, or another level")
+    elif e.structure != t.structure:
+        k = next((i for i, (x, y) in enumerate(zip(e.structure, t.structure)) if x != y), min(len(e.structure), len(t.structure)))
+        n = e.structure[:k].count("h1") + sum(s in ("h2", "h3", "h4") for s in e.structure[:k])
+        out.append("FAIL @: " + f"structure differs below heading no. {n} ({t.anchors[n - 1] if n else 'top'}): "
+                  f"English {e.structure[k:k + 4]}, here {t.structure[k:k + 4]}")
+    if e.code != t.code:
+        out.append("FAIL @: " + "inline code: " + diff(e.code, t.code))
+    if e.fences != t.fences:
+        out.append("FAIL @: " + "commands or addresses in code blocks differ")
+    if e.strong != t.strong:
+        out.append("FAIL @: " + f"bold texts: {e.strong} in English, {t.strong} here")
+    if t.stray:
+        out.append("FAIL @: " + f"** shown as text, bold does not render: {t.stray[:3]}")
+    if e.numbers - t.numbers:
+        out.append("FAIL @: " + "numbers " + diff(e.numbers, t.numbers))
+    elif t.numbers - e.numbers:
+        out.append(f"note @: numbers {diff(e.numbers, t.numbers)}")
+    return out
+
+
 def check(lang: str) -> int:
     home = I18N / lang
     en = {p: Doc(p, DOCS) for p in sources()}
@@ -130,29 +157,13 @@ def check(lang: str) -> int:
         if t is None:
             fail(rel, "not translated")
             continue
-        if e.headings != t.headings:
-            fail(rel, f"headings: {len(e.headings)} in English, {len(t.headings)} here, or another level")
-        elif e.structure != t.structure:
-            k = next((i for i, (x, y) in enumerate(zip(e.structure, t.structure)) if x != y), min(len(e.structure), len(t.structure)))
-            n = e.structure[:k].count("h1") + sum(s in ("h2", "h3", "h4") for s in e.structure[:k])
-            fail(rel, f"structure differs below heading no. {n} ({t.anchors[n - 1] if n else 'top'}): "
-                      f"English {e.structure[k:k + 4]}, here {t.structure[k:k + 4]}")
-        if e.code != t.code:
-            fail(rel, "inline code: " + diff(e.code, t.code))
-        if e.fences != t.fences:
-            fail(rel, "commands or addresses in code blocks differ")
-        if e.strong != t.strong:
-            fail(rel, f"bold texts: {e.strong} in English, {t.strong} here")
-        if t.stray:
-            fail(rel, f"** shown as text, bold does not render: {t.stray[:3]}")
+        for line in compare(e, t):
+            print(line.replace("@", f"{lang}/{rel}", 1))
+            bad += line.startswith("FAIL")
         le = Counter(link_key(e, h, en) for h in e.links)
         lt = Counter(link_key(t, h, tr) for h in t.links)
         if le != lt:
             fail(rel, "links: " + diff(le, lt))
-        if e.numbers - t.numbers:
-            fail(rel, "numbers " + diff(e.numbers, t.numbers))
-        elif t.numbers - e.numbers:
-            print(f"note {lang}/{rel}: numbers {diff(e.numbers, t.numbers)}")
         if "<!-- translation-note -->" not in t.raw and rel.name in ("USER_MANUAL.md", "README.md"):
             fail(rel, "translation note missing")
     print(f"{lang}: {len(tr)} of {len(en)} files, {bad} problem(s)")

@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-**English** · [Deutsch](BENUTZERHANDBUCH.md) · [Español](i18n/es/USER_MANUAL.md) · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
+**English** · [Deutsch](BENUTZERHANDBUCH.md) · [Italiano](i18n/it/USER_MANUAL.md) · [Français](i18n/fr/USER_MANUAL.md) · [Polski](i18n/pl/USER_MANUAL.md) · [Español](i18n/es/USER_MANUAL.md) · [Português](i18n/pt/USER_MANUAL.md) · [Ελληνικά](i18n/el/USER_MANUAL.md) · [日本語](i18n/ja/USER_MANUAL.md)
 
 <!-- /translation-note -->
 
@@ -347,7 +347,7 @@ A long press means deep sleep on the Heltec V3, V4, Wireless Tracker, Wireless P
 
 - `--postime 1800` sends the position every 1800 seconds. 300 to 86400 is allowed; `0` restores the default of 30 minutes. This applies only while GPS is off (`--gps off`); with GPS on the node sends every 30 minutes. On the RAK4631, T114, T-Echo and Faketec, enter `--postime` only after `--gps off` or `--track off`, or restart the node afterwards.
 - `--posprec 1` rounds your own position to one arc minute, `--posprec exact` sends it exactly.
-- `--track on` sends positions depending on movement (SmartBeaconing) on the LoRa APRS frequency. In addition, a position goes into the MeshCom network at most every 5 minutes. Without a GPS fix, with country code `868` and on the LoRa32 V2.1 the node sends only in the MeshCom network. The LoRa APRS frequency in the 433 MHz band is 433.775 MHz: a LoRa APRS iGate hears these transmissions, a MeshCom node does not.
+- `--track on` sends positions depending on movement (SmartBeaconing) on the LoRa APRS frequency. In addition, a position goes into the MeshCom network at most every 5 minutes. Without a GPS fix, with country code `868` and on the LoRa32 V2.1 the node sends only in the MeshCom network. The LoRa APRS frequency in the 433 MHz band is 433.775 MHz: a LoRa APRS iGate hears these transmissions, a MeshCom node does not. With country code `PL`, ESP32 boards use 434.855 MHz.
 
 > ⚠️ In track mode the node receives MeshCom less well and messages can be lost. Leave it off on fixed nodes and gateways.
 

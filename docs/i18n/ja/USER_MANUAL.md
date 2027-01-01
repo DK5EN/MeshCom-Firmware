@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Español](../es/USER_MANUAL.md) · [Italiano](../it/USER_MANUAL.md) · [Français](../fr/USER_MANUAL.md) · [Português](../pt/USER_MANUAL.md) · **日本語**
+[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Italiano](../it/USER_MANUAL.md) · [Français](../fr/USER_MANUAL.md) · [Polski](../pl/USER_MANUAL.md) · [Español](../es/USER_MANUAL.md) · [Português](../pt/USER_MANUAL.md) · [Ελληνικά](../el/USER_MANUAL.md) · **日本語**
 
 > この翻訳は、英語の原文からAIで作成したもので、日本語を母語とする人の確認はまだ受けていません。内容に疑問があるときは、[英語版](../../USER_MANUAL.md)を正としてください。
 >
@@ -351,7 +351,7 @@ Heltec V3、V4、Wireless Tracker、Wireless Paper、E213、LoRa32 V2.1では、
 
 - `--postime 1800` にすると、位置を1800秒ごとに送信します。300〜86400が使えます。`0` で標準の30分に戻ります。これはGPSがオフ(`--gps off`)のときだけ有効です。GPSがオンなら30分ごとに送信します。RAK4631、T114、T-Echo、Faketecでは、`--gps off` または `--track off` のあとで `--postime` を入力するか、入力したあとにノードを再起動してください。
 - `--posprec 1` は自分の位置を角度の1分単位に丸めます。`--posprec exact` は正確な位置を送信します。
-- `--track on` にすると、動きに合わせて(SmartBeaconing)、LoRa APRSの周波数で位置を送信します。さらに、多くても5分に1回、MeshComネットワークにも位置を送ります。GPSが測位できていないとき、国コードが `868` のとき、LoRa32 V2.1では、MeshComネットワークにだけ送信します。433 MHz帯のLoRa APRSの周波数は433.775 MHzです。この送信はLoRa APRSのiGateには聞こえますが、MeshComのノードには聞こえません。
+- `--track on` にすると、動きに合わせて(SmartBeaconing)、LoRa APRSの周波数で位置を送信します。さらに、多くても5分に1回、MeshComネットワークにも位置を送ります。GPSが測位できていないとき、国コードが `868` のとき、LoRa32 V2.1では、MeshComネットワークにだけ送信します。433 MHz帯のLoRa APRSの周波数は433.775 MHzです。この送信はLoRa APRSのiGateには聞こえますが、MeshComのノードには聞こえません。国コードが `PL` のとき、ESP32のボードは434.855 MHzを使います。
 
 > ⚠️ トラックモードではMeshComの受信が悪くなり、メッセージを取りこぼすことがあります。固定のノードとゲートウェイではオフにしておいてください。
 

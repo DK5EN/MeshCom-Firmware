@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Español](../es/USER_MANUAL.md) · [Italiano](../it/USER_MANUAL.md) · [Français](../fr/USER_MANUAL.md) · **Português** · [日本語](../ja/USER_MANUAL.md)
+[English](../../USER_MANUAL.md) · [Deutsch](../../BENUTZERHANDBUCH.md) · [Italiano](../it/USER_MANUAL.md) · [Français](../fr/USER_MANUAL.md) · [Polski](../pl/USER_MANUAL.md) · [Español](../es/USER_MANUAL.md) · **Português** · [Ελληνικά](../el/USER_MANUAL.md) · [日本語](../ja/USER_MANUAL.md)
 
 > Esta tradução foi feita com IA a partir do original em inglês e ainda não foi revista por um falante nativo. Em caso de dúvida, vale a [versão inglesa](../../USER_MANUAL.md).
 
@@ -349,7 +349,7 @@ Nos Heltec V3, V4, Wireless Tracker, Wireless Paper, E213 e no LoRa32 V2.1, prem
 
 - `--postime 1800` envia a posição a cada 1800 segundos. São permitidos valores de 300 a 86400; `0` repõe a predefinição de 30 minutos. Isto só se aplica com o GPS desligado (`--gps off`); com o GPS ligado, o nó envia a cada 30 minutos. No RAK4631, T114, T-Echo e Faketec, introduza `--postime` só depois de `--gps off` ou `--track off`, ou reinicie o nó a seguir.
 - `--posprec 1` arredonda a própria posição a um minuto de arco, `--posprec exact` envia-a com exatidão.
-- `--track on` envia posições em função do movimento (SmartBeaconing) na frequência LoRa APRS. Além disso, segue uma posição para a rede MeshCom no máximo a cada 5 minutos. Sem posição GPS válida, com o código de país `868` e no LoRa32 V2.1, o nó só envia na rede MeshCom. A frequência LoRa APRS na banda dos 433 MHz é 433,775 MHz: um iGate LoRa APRS ouve estas emissões, um nó MeshCom não.
+- `--track on` envia posições em função do movimento (SmartBeaconing) na frequência LoRa APRS. Além disso, segue uma posição para a rede MeshCom no máximo a cada 5 minutos. Sem posição GPS válida, com o código de país `868` e no LoRa32 V2.1, o nó só envia na rede MeshCom. A frequência LoRa APRS na banda dos 433 MHz é 433,775 MHz: um iGate LoRa APRS ouve estas emissões, um nó MeshCom não. Com o código de país `PL`, as placas ESP32 usam 434,855 MHz.
 
 > ⚠️ No modo track, o nó recebe pior o MeshCom e podem perder-se mensagens. Mantenha-o desligado em nós fixos e gateways.
 

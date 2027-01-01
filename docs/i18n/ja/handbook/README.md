@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-[English](../../../handbook/README.md) · [Deutsch](../../../handbuch/README.md) · [Español](../../es/handbook/README.md) · [Italiano](../../it/handbook/README.md) · [Français](../../fr/handbook/README.md) · [Português](../../pt/handbook/README.md) · **日本語**
+[English](../../../handbook/README.md) · [Deutsch](../../../handbuch/README.md) · [Italiano](../../it/handbook/README.md) · [Français](../../fr/handbook/README.md) · [Polski](../../pl/handbook/README.md) · [Español](../../es/handbook/README.md) · [Português](../../pt/handbook/README.md) · [Ελληνικά](../../el/handbook/README.md) · **日本語**
 
 > この翻訳は、英語の原文からAIで作成したもので、日本語を母語とする人の確認はまだ受けていません。内容に疑問があるときは、[英語版](../../../handbook/README.md)を正としてください。
 

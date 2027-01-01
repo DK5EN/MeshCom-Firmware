@@ -2,7 +2,7 @@
 
 <!-- translation-note -->
 
-**English** · [Deutsch](../handbuch/README.md) · [Español](../i18n/es/handbook/README.md) · [Italiano](../i18n/it/handbook/README.md) · [Français](../i18n/fr/handbook/README.md) · [Português](../i18n/pt/handbook/README.md) · [日本語](../i18n/ja/handbook/README.md)
+**English** · [Deutsch](../handbuch/README.md) · [Italiano](../i18n/it/handbook/README.md) · [Français](../i18n/fr/handbook/README.md) · [Polski](../i18n/pl/handbook/README.md) · [Español](../i18n/es/handbook/README.md) · [Português](../i18n/pt/handbook/README.md) · [Ελληνικά](../i18n/el/handbook/README.md) · [日本語](../i18n/ja/handbook/README.md)
 
 <!-- /translation-note -->
 
