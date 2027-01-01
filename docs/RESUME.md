@@ -16,6 +16,11 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 
 ## On `2027-dev`, not released yet
 
+- **Firmware fixes F1 to F21** of the [documentation audit](doc-audit-20261231.md): all 20 defects fixed, one commit each. Tested on the host and built, **none
+  tested on a board**. Bench cases: [BACKLOG.md](BACKLOG.md), "Bench checks open", D. Manual and wiki change with the release, list in the same file.
+  Most visible: `--postime` applies with GPS on while track is off; the T-Deck keeps messages on the SD card; a silent sensor loses its values after 3 minutes.
+- **Values from outside over UDP:** new fields `wind`, `gust`, `wdir`, `rain1h`, `rain24h` for telemetry and the APRS-IS weather report; CO2 without `--811 on`;
+  every value is checked for its range. Helper scripts: `tools/extudp_send.py` and `.ps1`, guide: [ext_udp_telemetry_guide.md](ext_udp_telemetry_guide.md).
 - **Setup page, position:** latitude, longitude and altitude are real values in the fields and can be edited. An unedited latitude or longitude is not sent, because
   the page shows 4 decimals and the node may store more. Not seen on a device yet.
 - **Setup page, NTP:** without an own server the field names the server in use, for example `pool.ntp.org (default)`, as the Info page does. Before it
