@@ -2,5 +2,5 @@
 # bridge's, whose session code the simulated air builds (air/LICENCES.md). One line per input: name, address,
 # full commit id. A pin moves only by the pin move routine (README.md). The framework package's pin is in
 # platformio.ini.
-firmware https://github.com/icssw-org/MeshCom-Firmware c009a4303992225823b33c3c2469d4b1bbb0be04
+firmware https://github.com/icssw-org/MeshCom-Firmware b6bdc674473ab6b3c21542270c8c90ecaa29452b
 bridge https://github.com/makrohard/meshcom-loraham-bridge 609fcabca1f26596bc40153845e8751771b0e76b
