@@ -43,7 +43,11 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 ## Upstream
 
 - **Synced on 2026-12-31 up to `ed33c6181`** (#1468, the official `v4.42a`), nothing skipped. New since #1466: our manuals (#1467) and the version number.
-- **The official release `v4.42a` had no firmware files attached** when we synced (2026-12-31).
+- **The official release `v4.42a` has no firmware files** (2027-01-01). Both CI runs failed: the PlatformIO registry no longer has
+  `GFX Library for Arduino` 1.6.0 (T-Connect Pro). Fixed here in `29905df14`; upstream PR #1470 is open. After the merge upstream
+  has to set the tag again.
+- **Not synced yet:** #1469 (`a4f05a522`) deletes the English user manual and handbook. The official `v4.42a` tag now points there.
+  Decide at the next sync whether the fork keeps them.
 - **No open upstream PR.** #1467 is merged (2026-12-31), documentation only: corrected manuals and chapters, answers to
   common questions, English chapters in `docs/handbook/`. Findings and open firmware points F1 to F20: `docs/doc-audit-20261231.md`.
 - #1460 is merged: AU-CA-01, INA226-01, TD-POSDAT-01, TD-SYM-01, GW-TELE-01, NBR-WRAP-01, EXTUDP-ROUND-01, NBR-OWNROW-01.
