@@ -37,7 +37,9 @@
 #include <nrf52/ble_adv_ident.h> // bleAdvIdent()
 #include <nrf52/ble_settings_v1.h> // s_ble_settings_v1, bleSettingsToV1() -- legacy blobs are v1 images now (D1-04 W3 step 4)
 #include <nrf52/settings_store_nrf52.h> // SettingsLoadResult, settingsStoreLoad()/Save()
+#include <nrf52/wdt_nrf52.h>
 #include <settings_dump_mask.h>
+#include <settings_health.h>
 #include <settings_schema.h>
 #include <settings_store.h>
 
@@ -123,8 +125,14 @@ static std::vector<uint8_t> make_keyed_store(const char *node_call)
     return make_keyed_store(s);
 }
 
+static std::string g_refused;
+void cmdRefuse(const char *fmt, ...) { g_refused = fmt; }
+
 void setUp(void)
 {
+    g_refused.clear();
+    g_cfgSaveFails = 0;
+    g_cfgLoadText[0] = '\0';
     g_fake_fs.reset();
     meshcom_settings = s_meshcom_settings();
     init_flash_done = false;
@@ -790,6 +798,101 @@ static void test_cleanflash_wipes_to_factory_state_and_keeps_counters(void)
     reboot_node();   // the wiped state is what is stored
     TEST_ASSERT_EQUAL_STRING(fresh.c_str(), encoded_settings().c_str());
     TEST_ASSERT_TRUE(meshcom_settings.node_msgid >= msgid_before);
+}
+
+// Files of older firmware and the watchdog switch go, the counters stay, and the settings go last (power cut).
+static void test_cleanflash_removes_stray_files(void)
+{
+    s_meshcom_settings used;
+    strncpy(used.node_call, "USED-1", sizeof(used.node_call) - 1);
+    auto keyed = make_keyed_store(used);
+    g_fake_fs.seed(kKeyedPath, keyed.data(), keyed.size());
+    reboot_node();
+    for (const char *p : {"/rm_hwm.txt", "/rm_hwm.txt.tmp", "/zzz", "/counters.txt.tmp"})
+        g_fake_fs.seed(p, "1", 1);
+    for (const char *p : {"/rm_hwm.a", "/rm_hwm.b", "/rm_snd.a", "/rm_snd.b", "/wdt.a", "/wdt.b"})
+        g_fake_fs.seed(p, "5\n", 2);
+    TEST_ASSERT_TRUE(wdtStoreOn(true));
+
+    flash_factory_wipe();
+
+    for (const char *p : {"/rm_hwm.txt", "/rm_hwm.txt.tmp", "/zzz", "/counters.txt.tmp", "/wdt.on"})
+        TEST_ASSERT_FALSE_MESSAGE(g_fake_fs.exists(p), p);
+    for (const char *p : {"/rm_hwm.a", "/rm_hwm.b", "/rm_snd.a", "/rm_snd.b", "/wdt.a", "/wdt.b", kCountersPath})
+        TEST_ASSERT_TRUE_MESSAGE(g_fake_fs.exists(p), p);
+    TEST_ASSERT_EQUAL_INT(0, g_fake_fs.format_calls);
+    TEST_ASSERT_EQUAL_STRING("RESET to factory values", g_cfgLoadText);
+}
+
+static void test_watchdog_switch_is_off_until_stored(void)
+{
+    init_flash();
+    TEST_ASSERT_FALSE(wdtStoredOn());
+    TEST_ASSERT_TRUE(wdtStoreOn(false));
+    TEST_ASSERT_TRUE(wdtStoreOn(true));
+    TEST_ASSERT_TRUE(wdtStoreOn(true));
+    TEST_ASSERT_TRUE(wdtStoredOn());
+    TEST_ASSERT_TRUE(wdtStoreOn(false));
+    TEST_ASSERT_FALSE(wdtStoredOn());
+
+    TEST_ASSERT_EQUAL_UINT32(0, wdtCountLoad());
+    TEST_ASSERT_TRUE(wdtCountSave(1));
+    TEST_ASSERT_TRUE(wdtCountSave(2));
+    TEST_ASSERT_EQUAL_UINT32(2, wdtCountLoad());
+}
+
+static void test_failed_save_is_reported_until_the_next_good_one(void)
+{
+    init_flash();
+    meshcom_settings.node_country = 5;
+    g_fake_fs.force_rename_fail = 2;
+    TEST_ASSERT_FALSE(save_settings());
+    TEST_ASSERT_EQUAL_UINT16(1, g_cfgSaveFails);
+    TEST_ASSERT_TRUE(g_refused.find("NOT SAVED") != std::string::npos);
+    TEST_ASSERT_TRUE(save_settings());
+    TEST_ASSERT_EQUAL_UINT16(0, g_cfgSaveFails);
+}
+
+static void test_load_text_names_version_and_fields(void)
+{
+    s_meshcom_settings used;
+    strncpy(used.node_call, "USED-1", sizeof(used.node_call) - 1);
+    strncpy(used.node_fwversion, "4.41a", sizeof(used.node_fwversion) - 1);
+    auto keyed = make_keyed_store(used);
+    g_fake_fs.seed(kKeyedPath, keyed.data(), keyed.size());
+    init_flash();
+    TEST_ASSERT_EQUAL_STRING_LEN("kept from 4.41a: ", g_cfgLoadText, 17);
+    TEST_ASSERT_TRUE(strstr(g_cfgLoadText, " fields, 0 not readable") != nullptr);
+
+    // the settings file is gone, the blob is the unchanged copy from the migration: not "kept"
+    g_fake_fs.reset();
+    g_cfgLoadText[0] = '\0';
+    strncpy(used.node_fwversion, "4.35v", sizeof(used.node_fwversion) - 1);
+    auto blob = make_legacy_blob_from(used);
+    g_fake_fs.seed(kLegacyPath, blob.data(), blob.size());
+    seed_legacy_blob_crc(blob);
+    init_flash_done = false;
+    init_flash();
+    TEST_ASSERT_EQUAL_STRING("OLD COPY from 4.35v, newer changes lost", g_cfgLoadText);
+
+    // the same blob without that mark: written by the old firmware, the normal update
+    g_fake_fs.reset();
+    g_cfgLoadText[0] = '\0';
+    g_fake_fs.seed(kLegacyPath, blob.data(), blob.size());
+    init_flash_done = false;
+    init_flash();
+    TEST_ASSERT_EQUAL_STRING("kept from 4.35v, converted", g_cfgLoadText);
+
+    // old layout of 1824 bytes (4.35p before 2026-07-24): reset
+    g_fake_fs.reset();
+    g_cfgLoadText[0] = '\0';
+    std::vector<uint8_t> old(1824, 0);
+    old[0] = 0xAA;
+    old[1] = MESHCOM_DATA_MARKER;
+    g_fake_fs.seed(kLegacyPath, old.data(), old.size());
+    init_flash_done = false;
+    init_flash();
+    TEST_ASSERT_EQUAL_STRING("RESET to factory values", g_cfgLoadText);
 }
 
 static void test_cleanflash_on_empty_filesystem_does_not_format(void)
@@ -1538,6 +1641,10 @@ int main(void)
     RUN_TEST(test_max_hop_text_sentinel_survives_round_trip);
     RUN_TEST(test_cleanflash_wipes_to_factory_state_and_keeps_counters);
     RUN_TEST(test_cleanflash_on_empty_filesystem_does_not_format);
+    RUN_TEST(test_cleanflash_removes_stray_files);
+    RUN_TEST(test_watchdog_switch_is_off_until_stored);
+    RUN_TEST(test_failed_save_is_reported_until_the_next_good_one);
+    RUN_TEST(test_load_text_names_version_and_fields);
     RUN_TEST(test_boot_after_flash_reset_keeps_msgid_counter);
     RUN_TEST(test_node_msgid_persists_via_counters_file);
     RUN_TEST(test_load_advances_the_msgid_block_via_counters_file);

@@ -64,7 +64,6 @@ namespace
 // matters.
 constexpr size_t kSettingsBufferCap = 8192;
 
-const char kSettingsPath[] = "/MeshCom-Settings-Store";
 const char kSettingsTmpPath[] = "/MeshCom-Settings-Store.tmp";
 
 // Adafruit_LittleFS::open()'s own doc comment: "Note that currently only
@@ -561,8 +560,18 @@ void walk_directory(File &dir, const char *prefix, int depth_left, FsInventory &
 
 } // namespace
 
+static int countBlock(void *n, lfs_block_t)
+{
+	++*(uint32_t *)n;
+	return 0;
+}
+
 void settingsStoreReportFilesystem(const char *reason)
 {
+	uint32_t used = 0;
+	InternalFS._lockFS();
+	lfs_traverse(InternalFS._getFS(), countBlock, &used);
+	InternalFS._unlockFS();
 	// Geometry is compile-time constant on this platform and printed with the
 	// inventory so a log line is self-contained: InternalFileSystem.cpp sizes
 	// the filesystem at 7 flash pages (7 x 4096 = 28 672 B) in 128 B blocks.
@@ -600,6 +609,8 @@ void settingsStoreReportFilesystem(const char *reason)
 				  reason, (unsigned long)file_count, (unsigned long)inv.dir_count, (unsigned long)total_bytes,
 				  (unsigned long)total_blocks, (unsigned long)(kFsTotalBytes / kFsBlockBytes),
 				  (unsigned long)inv.depth_truncated);
+	// what the file system itself counts, folders included: this is the figure for free space
+	mlog('W', "flash.fs op=%s used=%lu max=%lu", reason, (unsigned long)used, (unsigned long)(kFsTotalBytes / kFsBlockBytes));
 }
 
 #endif // NRF52_SERIES

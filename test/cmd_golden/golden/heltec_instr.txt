@@ -17837,6 +17837,30 @@ as heltec
 as heltec
 ### --volt onx
 as heltec
+### --watchdog off
+as heltec
+### --watchdog off 1
+as heltec
+### --watchdog off abc
+as heltec
+### --watchdog offx
+as heltec
+### --watchdog on
+as heltec
+### --watchdog on 1
+as heltec
+### --watchdog on abc
+as heltec
+### --watchdog onx
+as heltec
+### --wdthang
+as heltec
+### --wdthang 1
+as heltec
+### --wdthang abc
+as heltec
+### --wdthangx
+as heltec
 ### --weather
 as heltec
 ### --weather 1

@@ -975,6 +975,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -1035,6 +1041,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -2082,6 +2093,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -2144,6 +2161,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3278,10 +3300,26 @@ phone B:
   out| 
   out| ...wrong command --wifiap off
 ### [node_ssid=MyNet] --webserver on
-console A: as heltec
-console B: as heltec
+console A:
+  save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
+  = bWEBSERVER: false -> true
+  = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:ONE:<--webserver on>
+  save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
+  = bWIFIAP: true -> false
+  = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -3294,9 +3332,13 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--webserver on>
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -3309,6 +3351,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 ### [node_ssid=MyNet node_hasIPaddress=1 node_ip=192.168.68.50 node_gw=192.168.68.1 node_subnet=255.255.255.0 node_dns=1.1.1.1] --info
 console A:
   nbrHardwareName(0)
@@ -3332,6 +3375,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3395,6 +3444,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3477,6 +3531,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3542,6 +3602,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3610,7 +3675,12 @@ phone B: as console B
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 192.168.68.50>
+  save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
+  = node_ownip: "" -> "192.168.68.50"
 ### --setownip none
 console A: as heltec
 console B: as heltec
@@ -3628,12 +3698,22 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setowngw 192.168.68.1>
+  save_settings()
+  out| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart\
+  = node_owngw: "" -> "192.168.68.1"
 ### --setownms 255.255.255.0
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownms 255.255.255.0>
+  save_settings()
+  out| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart\
+  = node_ownms: "" -> "255.255.255.0"
 ### --setowndns 1.1.1.1
 console A: as heltec
 console B: as heltec
@@ -4095,6 +4175,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4162,6 +4248,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4439,6 +4530,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4499,6 +4596,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4859,6 +4961,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4922,6 +5030,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -6319,6 +6432,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -6379,6 +6498,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7503,6 +7627,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7563,6 +7693,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7875,6 +8010,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7935,6 +8076,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8049,6 +8195,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8109,6 +8261,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8191,6 +8348,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8251,6 +8414,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8422,6 +8590,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8486,6 +8660,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8572,6 +8751,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -8634,6 +8819,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9490,6 +9680,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9553,6 +9749,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9635,6 +9836,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9698,6 +9905,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9780,6 +9992,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9852,6 +10070,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9934,6 +10157,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9999,6 +10228,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -10341,6 +10575,8 @@ phone A: as heltec
 phone B:
   out| START CHECK:MORE:<--setownip 192.0.2.10 >
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
   out| MORE:<--setowngw 192.0.2.999 >
   out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
   phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
@@ -26046,12 +26282,24 @@ phone B:
 console A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bGATEWAY: false -> true
   = node_sset: 0 -> 4096
-console B: as heltec
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:ONE:<--gateway on>
+  save_settings()
+  heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26064,10 +26312,14 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 4096
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--gateway on>
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26078,16 +26330,29 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = rebootAuto: 0 -> 1015000
 ### --gateway on 1
 console A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bGATEWAY: false -> true
   = node_sset: 0 -> 4096
-console B: as heltec
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:ONE:<--gateway on 1>
+  save_settings()
+  heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26100,10 +26365,14 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 4096
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--gateway on 1>
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26114,16 +26383,29 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = rebootAuto: 0 -> 1015000
 ### --gateway on abc
 console A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bGATEWAY: false -> true
   = node_sset: 0 -> 4096
-console B: as heltec
+  = rebootAuto: 0 -> 1015000
+console B:
+  out| START CHECK:ONE:<--gateway on abc>
+  save_settings()
+  heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26136,10 +26418,14 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset: 0 -> 4096
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--gateway on abc>
   save_settings()
   heyGatewayChanged()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -26150,6 +26436,7 @@ phone B:
   = node_cr: 0 -> 2
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
+  = rebootAuto: 0 -> 1015000
 ### --gateway onx
 console A: as heltec
 console B: as heltec
@@ -29383,6 +29670,7 @@ console A:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -29613,6 +29901,7 @@ console B:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -29845,6 +30134,7 @@ console A:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -30075,6 +30365,7 @@ console B:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -30307,6 +30598,7 @@ console A:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -30537,6 +30829,7 @@ console B:
   out| --reboot                reboot
   out| --deepsleep             enter deep sleep
   out| --cleanflash            wipe settings flash (recovery)
+  out| --watchdog on/off       restart after 120 s without a main loop pass, reboots
   out| --dfu                   reboot into UF2 bootloader
   out| --conffin               send config-finished to app
   out| --getset <topic>        settings as JSON: sys tel store upd beep posframe aprswx block ionames disp
@@ -31237,6 +31530,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -31297,6 +31596,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -31379,6 +31683,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -31439,6 +31749,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -31521,6 +31836,12 @@ console A:
   out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
   out| ...WXDEBUG off ...BLEDEBUG off
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtRunning()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG off, 0 restarts by it
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -31581,6 +31902,11 @@ console B:
   out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
   out| ...WXDEBUG on ...BLEDEBUG on
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  out| ...SETTINGS loaded
+  wdtStoredOn()
+  wdtCountLoad()
+  wdtCausedReset()
+  out| ...WATCHDOG on, 0 restarts by it, also the last one
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -44167,7 +44493,12 @@ phone B:
 console A: as heltec
 console B: as heltec
 phone A: as heltec
-phone B: as console B
+phone B:
+  out| START CHECK:ONE:<--setownip 192.168.68.1>
+  save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
+  = node_ownip: "" -> "192.168.68.1"
 ### --setownip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A: as heltec
 console B: as heltec
@@ -53999,6 +54330,192 @@ phone B:
   phone| --wrong command --volt onx
   out| 
   out| ...wrong command --volt onx
+### --watchdog off
+console A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog off>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog off>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  phone| Watchdog off after the next power cut\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog off 1
+console A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog off 1>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog off 1>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  phone| Watchdog off after the next power cut\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog off abc
+console A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog off abc>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(false)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog off abc>
+  wdtStoreOn(false)
+  wdtRunning()
+  out| Watchdog off after the next power cut
+  phone| Watchdog off after the next power cut\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog offx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--watchdog offx>
+  phone| --wrong command --watchdog offx
+  out| 
+  out| ...wrong command --watchdog offx
+### --watchdog on
+console A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog on>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog on>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  phone| Watchdog on after the restart\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog on 1
+console A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog on 1>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog on 1>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  phone| Watchdog on after the restart\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog on abc
+console A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+console B:
+  out| START CHECK:ONE:<--watchdog on abc>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+phone A:
+  wdtStoreOn(true)
+  out| watchdog: not saved
+  phone| watchdog: not saved\
+phone B:
+  out| START CHECK:ONE:<--watchdog on abc>
+  wdtStoreOn(true)
+  out| Watchdog on after the restart
+  phone| Watchdog on after the restart\
+  out| Auto. Reboot after 5 sec.\
+  = rebootAuto: 0 -> 1005000
+### --watchdog onx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--watchdog onx>
+  phone| --wrong command --watchdog onx
+  out| 
+  out| ...wrong command --watchdog onx
+### --wdthang
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--wdthang>
+  phone| --wrong command --wdthang
+  out| 
+  out| ...wrong command --wdthang
+### --wdthang 1
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--wdthang 1>
+  phone| --wrong command --wdthang 1
+  out| 
+  out| ...wrong command --wdthang 1
+### --wdthang abc
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--wdthang abc>
+  phone| --wrong command --wdthang abc
+  out| 
+  out| ...wrong command --wdthang abc
+### --wdthangx
+console A: as heltec
+console B: as heltec
+phone A: as heltec
+phone B:
+  out| START CHECK:ONE:<--wdthangx>
+  phone| --wrong command --wdthangx
+  out| 
+  out| ...wrong command --wdthangx
 ### --weather
 console A:
   sensorRefreshNow(1000000)
@@ -54858,15 +55375,24 @@ phone B:
 ### --webserver on
 console A:
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWEBSERVER: false -> true
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 console B:
   out| START CHECK:ONE:<--webserver on>
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWIFIAP: true -> false
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54879,9 +55405,13 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--webserver on>
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54894,18 +55424,28 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 ### --webserver on 1
 console A:
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWEBSERVER: false -> true
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 console B:
   out| START CHECK:ONE:<--webserver on 1>
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWIFIAP: true -> false
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54918,9 +55458,13 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--webserver on 1>
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54933,18 +55477,28 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 ### --webserver on abc
 console A:
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWEBSERVER: false -> true
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 console B:
   out| START CHECK:ONE:<--webserver on abc>
   save_settings()
+  out| Ethernet starts with the next restart
+  out| Auto. Reboot after 15 sec.\
   = bWIFIAP: true -> false
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 phone A:
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54957,9 +55511,13 @@ phone A:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: 0 -> 64
+  = rebootAuto: 0 -> 1015000
 phone B:
   out| START CHECK:ONE:<--webserver on abc>
   save_settings()
+  out| Ethernet starts with the next restart
+  phone| Ethernet starts with the next restart\
+  out| Auto. Reboot after 15 sec.\
   getCR()
   getBW()
   ledFittedNow()
@@ -54972,6 +55530,7 @@ phone B:
   = node_power: -20 -> 22
   = node_sf: 0 -> 11
   = node_sset2: -1 -> -129
+  = rebootAuto: 0 -> 1015000
 ### --webserver onx
 console A: as heltec
 console B: as heltec

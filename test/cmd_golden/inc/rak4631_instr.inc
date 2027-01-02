@@ -37,12 +37,14 @@
 #include "nbr_views.h"
 #include "nrf52/nrf_eth.h"
 #include "nrf52/settings_store_nrf52.h"
+#include "nrf52/wdt_nrf52.h"
 #include "ntp_async.h"
 #include "onebutton_functions.h"
 #include "onewire_functions.h"
 #include "rm_runtime.h"
 #include "rtc_functions.h"
 #include "sens_valid.h"
+#include "settings_health.h"
 #include "spectral_sweep.h"
 #include "test_inject.h"
 #include "udp_functions.h"
@@ -141,6 +143,7 @@ bool sht21_found{};
 char LogCallsign[10];
 char cBLEName[60];
 char cTimeSource[10];
+char g_cfgLoadText[56];
 double posinfo_direction{};
 double posinfo_distance{};
 double posinfo_last_direction{};
@@ -154,6 +157,7 @@ int iGPSDEBUG{};
 int pageHold{};
 is_receiving_t is_receiving{};
 std::atomic<bool> tx_is_active{};
+uint16_t g_cfgSaveFails{};
 uint32_t nrf52_heapMinFree{};
 uint32_t posinfo_satcount{};
 uint32_t stat_nbr_cancel_possible{};
@@ -198,13 +202,16 @@ bool relayNoiseInfo(int16_t * a0, uint8_t * a1, uint32_t * a2) { rigCall("relayN
 bool sendHeyShot() { rigCall("sendHeyShot"); return rigReturn<bool>("sendHeyShot"); }
 bool sensorRefreshNow(uint32_t a0) { rigCall("sensorRefreshNow", a0); return rigReturn<bool>("sensorRefreshNow"); }
 bool settingsStoreDump() { rigCall("settingsStoreDump"); return rigReturn<bool>("settingsStoreDump"); }
-uint8_t ina226Address() { rigCall("ina226Address"); return rigReturn<uint8_t>("ina226Address"); }
 bool setupINA226() { rigCall("setupINA226"); return rigReturn<bool>("setupINA226"); }
 bool setupMCU811() { rigCall("setupMCU811"); return rigReturn<bool>("setupMCU811"); }
 bool test_inject_command(const char * a0) { rigCall("test_inject_command", a0); return rigReturn<bool>("test_inject_command"); }
 bool test_inject_loratx(int a0, int a1) { rigCall("test_inject_loratx", a0, a1); return rigReturn<bool>("test_inject_loratx"); }
 bool test_inject_raw(const char * a0) { rigCall("test_inject_raw", a0); return rigReturn<bool>("test_inject_raw"); }
 bool tzApplyNow() { rigCall("tzApplyNow"); return rigReturn<bool>("tzApplyNow"); }
+bool wdtCausedReset() { rigCall("wdtCausedReset"); return rigReturn<bool>("wdtCausedReset"); }
+bool wdtRunning() { rigCall("wdtRunning"); return rigReturn<bool>("wdtRunning"); }
+bool wdtStoreOn(bool a0) { rigCall("wdtStoreOn", a0); return rigReturn<bool>("wdtStoreOn"); }
+bool wdtStoredOn() { rigCall("wdtStoredOn"); return rigReturn<bool>("wdtStoredOn"); }
 boolean save_settings() { rigCall("save_settings"); return rigReturn<boolean>("save_settings"); }
 const char * fwExpiryBannerText() { rigCall("fwExpiryBannerText"); return rigReturn<const char *>("fwExpiryBannerText"); }
 const char * nbrHardwareName(uint8_t a0) { rigCall("nbrHardwareName", a0); return rigReturn<const char *>("nbrHardwareName"); }
@@ -227,6 +234,8 @@ size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); r
 uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t nrf52_getFreeHeap() { rigCall("nrf52_getFreeHeap"); return rigReturn<uint32_t>("nrf52_getFreeHeap"); }
 uint32_t nrf52_getMaxFreeBlock() { rigCall("nrf52_getMaxFreeBlock"); return rigReturn<uint32_t>("nrf52_getMaxFreeBlock"); }
+uint32_t wdtCountLoad() { rigCall("wdtCountLoad"); return rigReturn<uint32_t>("wdtCountLoad"); }
+uint8_t ina226Address() { rigCall("ina226Address"); return rigReturn<uint8_t>("ina226Address"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
 void Clock::setCurrentTime(float a0, uint16_t a1, uint16_t a2, uint16_t a3, uint16_t a4, uint16_t a5, uint16_t a6) { rigCall("Clock::setCurrentTime", a0, a1, a2, a3, a4, a5, a6); }
 void NtpAsync::loop() { rigCall("NtpAsync::loop"); }
@@ -300,6 +309,7 @@ void test_inject_tempnan_set(bool a0) { rigCall("test_inject_tempnan_set", a0); 
 void timeRankNoteSrc(const char * a0) { rigCall("timeRankNoteSrc", a0); }
 void tripleClick() { rigCall("tripleClick"); }
 void udpHoldBenchCommand(const char * a0) { rigCall("udpHoldBenchCommand", a0); }
+void wdtHangNextLoop() { rigCall("wdtHangNextLoop"); }
 void webAuthReset() { rigCall("webAuthReset"); }
 
 static void rigStateGenerated()
@@ -389,6 +399,8 @@ static void rigStateGenerated()
     RIG_STATE(fposinfo_hdop);
     RIG_STATE(g_blePhoneStats);
     RIG_STATE(g_bleStats);
+    RIG_STATE(g_cfgLoadText);
+    RIG_STATE(g_cfgSaveFails);
     RIG_STATE(g_mc5);
     RIG_STATE(g_mc5NrfDirty);
     RIG_STATE(g_mc5NrfState);

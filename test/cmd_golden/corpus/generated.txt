@@ -3872,6 +3872,18 @@
 --volt on 1
 --volt on abc
 --volt onx
+--watchdog off
+--watchdog off 1
+--watchdog off abc
+--watchdog offx
+--watchdog on
+--watchdog on 1
+--watchdog on abc
+--watchdog onx
+--wdthang
+--wdthang 1
+--wdthang abc
+--wdthangx
 --weather
 --weather 1
 --weather abc

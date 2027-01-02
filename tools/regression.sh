@@ -18,7 +18,7 @@
 #                  Then one `pio run` per ESP32 board env (BOARD_LINK_ENVS_ESP32: the
 #                  image must build) and per nRF52 board env (BOARD_LINK_ENVS):
 #                  the image must link and stay at or below
-#                  BOARD_FLASH_MAX_PCT of flash.
+#                  BOARD_FLASH_MAX_PCT of flash (RAK4631: BOARD_FLASH_MAX_PCT_RAK).
 # Stage 2  tools:  ruff lint gate (rules in ruff.toml, over tools and test,
 #                  ruff pinned); pytest over
 #                  tools/bench, tools/tests, tools/mock; the PEP-723 scripts
@@ -191,6 +191,7 @@ TOTAL_CASES=0; TOTAL_OK=0; TOTAL_FAIL=0; TOTAL_SKIP=0; ENV_COUNT=0
 # their image: t_echo overflowed unnoticed for two commits (2026-10-06).
 BOARD_LINK_ENVS="t_echo heltec_t114 wiscore_rak4631"
 BOARD_FLASH_MAX_PCT=95
+BOARD_FLASH_MAX_PCT_RAK=96   # RAK4631 only (operator 2027-01-02): 51 KB of the image are MeshCom 5
 # TESTGATE-01 (operator 2026-11-23): two ESP32 boards build in the full gate, the two
 # that sit on the bench. No percentage limit of our own here: the linker and PlatformIO's
 # size check fail the build when the app partition overflows.
@@ -210,6 +211,8 @@ board_budget() {   # board_budget <env> <build log>
 board_links() {   # board_links "<envs>" <max flash percent>
     local e log rc pct BOARD_FLASH_MAX_PCT="$2"
     for e in $1; do
+        BOARD_FLASH_MAX_PCT="$2"
+        [ "$e" = wiscore_rak4631 ] && BOARD_FLASH_MAX_PCT="$BOARD_FLASH_MAX_PCT_RAK"
         if [ "$LIST" = 1 ]; then printf 'PLAN   %-44s pio run -e %s (flash <= %s %%)\n' "board link $e" "$e" "$BOARD_FLASH_MAX_PCT"; continue; fi
         log="$OUT/stage1-link-$e.log"
         pio run -e "$e" > "$log" 2>&1; rc=$?

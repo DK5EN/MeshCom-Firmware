@@ -30,6 +30,19 @@ static void cmdOwnNetRebootCheck()
         s_ownNetArmed = rebootAuto;
         #endif
     }
+    else
+    {
+        // a pending restart, whoever armed it, waits for the missing values
+        if(rebootAuto != 0)
+        {
+            const bool own = rebootAuto == s_ownNetArmed;
+            armAutoReboot(60000, false);
+            if(own)
+                s_ownNetArmed = rebootAuto;
+        }
+        cmdTell("Fixed IP incomplete: without%s%s%s the node uses DHCP after a restart\n", strlen(meshcom_settings.node_ownip) < 7 ? " --setownip" : "",
+                strlen(meshcom_settings.node_ownms) < 7 ? " --setownms" : "", strlen(meshcom_settings.node_owngw) < 7 ? " --setowngw" : "");
+    }
 }
 
 // CMD-06: copy a trimmed --setownip/gw/ms/dns argument into its field. False (refusal sent): not an IPv4 address,

@@ -1,4 +1,5 @@
 #if !defined(NRF52_SERIES) || HAS_NRF_ETH   // web GUI is reachable over Ethernet only on nRF52
+#include "settings_health.h"
 #include "web_page_common.h"
 #include "../phone_gw_core.h"   // HAS_PHONE_GW
 #include "ble_policy.h"
@@ -224,6 +225,8 @@ void sub_page_info()
         if (fwBanner != nullptr)
             web_client.printf("<tr id=\"fwage_tr\"><td>Firmware age</td><td><b>%s</b></td></tr>\n", fwBanner);
     }
+
+    web_client.printf("<tr><td>Settings</td><td>%s%s</td></tr>\n", htmlEscape(g_cfgLoadText).c_str(), g_cfgSaveFails ? "<br><b>LAST SAVE FAILED, changes are lost at the next restart</b>" : "");
 
     // ---- Firmware update (the au_* row; ids and fixed lines as before, the page JS fills the rest from GET /austatus) ----
 #if defined(ESP32)

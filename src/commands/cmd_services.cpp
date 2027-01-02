@@ -509,6 +509,7 @@ static CmdEnd cmdWebserverOn(CmdCtx &ctx)
 
 
         save_settings();
+        cmdEthStartCheck();
     }
 
     ctx.handled = true;

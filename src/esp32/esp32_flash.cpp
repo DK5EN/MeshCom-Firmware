@@ -1,3 +1,4 @@
+#include "settings_health.h"
 #include <Arduino.h>
 #include <mesh_log.h>
 #if defined(MC_SAFEBOOT)
@@ -846,6 +847,7 @@ void save_settings(void)
     {
         // LIVE-04 (D3): always-on, one line per failed save; callers ignore the void
         mlog('E', "flash.fail what=settings why=nvs_open");
+        settingsSaveResult(false);
         return;
     }
 
@@ -857,6 +859,7 @@ void save_settings(void)
     }
     if (write_failures)
         mlog('E', "flash.fail what=settings why=nvs_write n=%u", write_failures);
+    settingsSaveResult(write_failures == 0);
 
     //printfdeb("[INIT]...FLASH #entries %i after write\n", (int)preferences.freeEntries());
     preferences.end();

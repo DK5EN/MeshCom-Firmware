@@ -138,9 +138,30 @@ inline FakeFsState g_fake_fs;
 // The fake filesystem object itself (InternalFS is an instance of this, see
 // InternalFileSystem.h).
 // ---------------------------------------------------------------------------
+struct lfs_t
+{
+};
+typedef uint32_t lfs_block_t;
+
+// one call per block in use: content rounded up to 128 bytes, plus the two blocks of the root folder
+inline int lfs_traverse(lfs_t *, int (*cb)(void *, lfs_block_t), void *data)
+{
+	uint32_t n = 2;
+	for (const auto &f : g_fake_fs.files)
+		n += (uint32_t)((f.second.data.size() + 127) / 128);
+	for (uint32_t i = 0; i < n; i++)
+		cb(data, i);
+	return 0;
+}
+
 class Adafruit_LittleFS
 {
+	lfs_t lfs_;
+
 public:
+	lfs_t *_getFS() { return &lfs_; }
+	void _lockFS() {}
+	void _unlockFS() {}
 	bool begin() { return true; }
 
 	// Declared here, defined after File: settingsStoreReportFilesystem()

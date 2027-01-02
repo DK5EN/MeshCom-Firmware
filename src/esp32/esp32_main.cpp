@@ -9,6 +9,7 @@
  *  @author      Ralph Weich (DD5RW)
  *  @date        2025-12-03
  */
+#include "settings_health.h"
 #include <Arduino.h>
 #include "settings_sanitize.h"   // txPowerAllowed(), txPowerClamp()
 #include "uptime_min.h"   // wrap-safe 16-bit uptime minutes (NBR stamps)
@@ -1972,6 +1973,10 @@ void esp32setup()
     meshcom_settings.node_fversion = FLASH_STRUCT_VERSION;
     meshcom_settings.node_mversion = MODUL_HARDWARE;
     meshcom_settings.node_cleanflash = 0;
+    if(isNodeUnconfigured(meshcom_settings.node_call))
+        snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "factory values");
+    else   // firmware before 4.35n stored no version
+        snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "kept from %.7s", meshcom_settings.node_fwversion[0] ? meshcom_settings.node_fwversion : "older");
     snprintf(meshcom_settings.node_fwversion, sizeof(meshcom_settings.node_fwversion), "%-4.4s%-1.1s", SOURCE_VERSION, SOURCE_VERSION_SUB);
     gwRegBoot();   // gateway registration state from settings (after the settings load)
 

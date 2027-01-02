@@ -1,5 +1,6 @@
 // Console commands: --help. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
+#include "../nrf52/wdt_nrf52.h"
 #include "../phone_gw_core.h"   // HAS_PHONE_GW
 
 // --help text: a tab stands for the padding up to the description column (help_text.h)
@@ -53,6 +54,9 @@ static CmdEnd cmdHelp(CmdCtx &ctx)
         printhelp("--setrtc d.m.yyyy h:m:s  set RTC chip\n");
         #endif
         printhelp("--btcode 999999\tBLE pairing code\n--bleshort\tBLE advertising short, reboots\n--blelong\tBLE advertising long, reboots\n--all\tdisplay: all frames\n--msg\tdisplay: messages only\n--save\twrite settings to flash\n--reboot\treboot\n--deepsleep\tenter deep sleep\n--cleanflash\twipe settings flash (recovery)\n");
+        #if HAS_NRF_WATCHDOG
+        printhelp("--watchdog on/off\trestart after 120 s without a main loop pass, reboots\n");
+        #endif
         #if defined(NRF52_SERIES)
         printhelp("--dfu\treboot into UF2 bootloader\n");
         #endif

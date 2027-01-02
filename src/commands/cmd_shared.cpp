@@ -1,6 +1,7 @@
 // Helpers that several command families use.
 #include "cmd_common.h"
 #include "cmd_net.h"
+#include "ble_policy.h"   // cmdTell()
 
 #if defined(ESP32)
 // After lora_setchip_meshcom() an ESP32 chip is in standby. Without a restart the node stays deaf until something else restarts the receiver:
@@ -312,4 +313,17 @@ void armAutoReboot(uint32_t delay_ms, bool announce)
     rebootAuto = deadline;
     if(print)
         printfdeb("Auto. Reboot after %u sec.", (unsigned)((delay_ms + 999) / 1000));
+}
+
+bool g_ethTried = false;
+
+void cmdEthStartCheck()
+{
+#if defined(HAS_NRF_ETH) && HAS_NRF_ETH
+    if(g_ethTried)
+        return;
+    cmdTell("Ethernet starts with the next restart\n");
+    if(rebootAuto == 0)
+        armAutoReboot(15000, true);
+#endif
 }

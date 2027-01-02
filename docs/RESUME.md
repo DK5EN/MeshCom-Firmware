@@ -19,6 +19,9 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 - **Firmware fixes F1 to F21** of the [documentation audit](doc-audit-20261231.md): all 20 defects fixed, one commit each. Tested on the host and built; on
   hardware so far F1, F3, F17 and F21, 2027-01-01. Bench cases: [BACKLOG.md](BACKLOG.md), "Bench checks open", D. Manual and wiki change with the release, list in the same file.
   Most visible: `--postime` applies with GPS on while track is off; the T-Deck keeps messages on the SD card; a silent sensor loses its values after 3 minutes.
+- **RAK4631 after the two v4.42a reports (RAK-442, 2027-01-02):** failed saves and kept settings visible in `--info` and on the Info page, Ethernet starts with a
+  restart after gateway or web server on, incomplete fixed IP is named, `--cleanflash` removes old files, `--dumpsettings` shows the blocks in use,
+  `--watchdog on|off` (120 s, off by default). Not a proven fix for the reports. Upstream with the next PR. The RAK4631 flash limit of the gate is 96 %.
 - **Five reports from the support desk checked** (2027-01-01). Fixed here (`0d7a38c8a`, `5fb8123f0`, on all nodes, pushed; release and upstream PRs later, still collecting): INA226 on 0x40 to 0x4F (P-0659), GPIO 19/20 on Heltec V3 and Wireless Stick V3 and a
   refused pin answers the phone (P-0660), a refused `--gateway srv` answers the phone and an unknown stored server is named (P-0657), Bluetooth comes back after a failed
   restart following an update check (BLE-RESUME-01). App side of P-0657 and P-0660: APP-GWSRV-01. P-0658 is fixed in app 4.31. P-0655 is open.

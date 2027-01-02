@@ -209,3 +209,36 @@ void test_wifi_credentials_tdeck_never_restarts_and_says_so()
 {
     walk(rig::tdeck::CMD_ROWS_NETWORK, true);
 }
+
+static void own(const char *line)
+{
+    rig::arms = 0;
+    rig::told.clear();
+    rig::run(rig::board::CMD_ROWS_NETWORK, line);
+}
+
+// Fixed IP typed value by value: a pending restart waits for the rest of the set, and the node names what is missing.
+void test_fixed_ip_incomplete_set_postpones_the_restart()
+{
+    memset(&rig::meshcom_settings, 0, sizeof(rig::meshcom_settings));
+    rig::rebootAuto = 0;
+
+    own("--setowndns 192.168.1.1");   // DNS first on a DHCP node arms the restart
+    TEST_ASSERT_EQUAL_UINT32(15000, rig::rebootAuto);
+    own("--setownip 192.168.1.50");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(60000, rig::rebootAuto, "the restart cuts the set off");
+    TEST_ASSERT_TRUE(rig::told.find("--setownms --setowngw") != std::string::npos);
+    own("--setownms 255.255.255.0");
+    TEST_ASSERT_EQUAL_UINT32(60000, rig::rebootAuto);
+    TEST_ASSERT_TRUE(rig::told.find("--setownms") == std::string::npos);
+    TEST_ASSERT_TRUE(rig::told.find("--setowngw") != std::string::npos);
+    own("--setowngw 192.168.1.1");
+    TEST_ASSERT_EQUAL_UINT32(15000, rig::rebootAuto);
+    TEST_ASSERT_EQUAL_STRING("", rig::told.c_str());
+
+    // without a pending restart an incomplete set arms none
+    rig::rebootAuto = 0;
+    own("--setowngw none");
+    TEST_ASSERT_EQUAL_INT(0, rig::arms);
+    rig::rebootAuto = 0;
+}

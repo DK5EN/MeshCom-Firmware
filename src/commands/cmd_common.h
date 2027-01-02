@@ -287,5 +287,7 @@ bool cmdNumber(const CmdCtx &ctx, const char *label, float *out);
 bool cmdNumber(const CmdCtx &ctx, const char *label, double *out);
 bool cmdNumberAutoBase(const CmdCtx &ctx, const char *label, int *out);
 void armAutoReboot(uint32_t delay_ms, bool announce);
+extern bool g_ethTried;            // nRF52: setup() looked for the Ethernet module
+void cmdEthStartCheck();           // gateway or web server switched on: Ethernet only starts at boot
 
 #endif // _CMD_COMMON_H_

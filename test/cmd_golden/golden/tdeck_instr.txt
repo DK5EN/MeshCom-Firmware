@@ -19838,6 +19838,30 @@ as tdeck
 as tdeck
 ### --volt onx
 as tdeck
+### --watchdog off
+as tdeck
+### --watchdog off 1
+as tdeck
+### --watchdog off abc
+as tdeck
+### --watchdog offx
+as tdeck
+### --watchdog on
+as tdeck
+### --watchdog on 1
+as tdeck
+### --watchdog on abc
+as tdeck
+### --watchdog onx
+as tdeck
+### --wdthang
+as tdeck
+### --wdthang 1
+as tdeck
+### --wdthang abc
+as tdeck
+### --wdthangx
+as tdeck
 ### --weather
 as tdeck
 ### --weather 1

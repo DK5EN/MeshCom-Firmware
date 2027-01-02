@@ -7,6 +7,8 @@
 static void replyTelemetry(CmdCtx &ctx) __attribute__((noinline));
 static void replyWeather(CmdCtx &ctx) __attribute__((noinline));
 static void replyIo(CmdCtx &ctx) __attribute__((noinline));
+#include "settings_health.h"
+#include "../nrf52/wdt_nrf52.h"
 static void replyInfo(CmdCtx &ctx) __attribute__((noinline));
 static void replyPos(CmdCtx &ctx) __attribute__((noinline));
 static void replySens(CmdCtx &ctx) __attribute__((noinline));
@@ -421,6 +423,14 @@ static void replyInfo(CmdCtx &ctx)
         }
         #endif
 
+        printfdeb("...SETTINGS %s\n", g_cfgLoadText[0] ? g_cfgLoadText : "loaded");
+        if(g_cfgSaveFails)
+            printfdeb("...SETTINGS NOT SAVED, %u failed\n", g_cfgSaveFails);
+        #if HAS_NRF_WATCHDOG
+        printfdeb("...WATCHDOG %s, %lu restarts by it%s\n", wdtStoredOn() ? "on" : wdtRunning() ? "off after the next power cut" : "off", (unsigned long)wdtCountLoad(),
+                  wdtCausedReset() ? ", also the last one" : "");
+        #endif
+
         if(rebootAuto != 0)
             printfdeb("...REBOOT pending in %u s\n", (unsigned)autoRebootSecondsLeft((uint32_t)rebootAuto, (uint32_t)millis()));
         
@@ -689,6 +699,8 @@ static void replyInfo(CmdCtx &ctx)
                 printfdeb("...OWNDNS address: %s\n", meshcom_settings.node_owndns);
                 printfdeb("...OWNNTP address: %s\n", meshcom_settings.node_ownntp);
             }
+            else if(meshcom_settings.node_ownip[0] || meshcom_settings.node_owngw[0] || meshcom_settings.node_ownms[0])
+                printfdeb("...OWNIP  incomplete, DHCP is used (address, mask and gateway are needed)\n");
         }
 
         printdeb("...NETWORK Mode:");

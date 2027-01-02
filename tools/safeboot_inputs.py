@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 STAMP = "safeboot.inputs"  # next to the image: input_hash() of the sources it was built from
-SEEDS = ("esp32/esp32_flash.h", "esp32/esp32_flash.cpp", "settings_schema.cpp")  # with src/safeboot/*: build_src_filter
+SEEDS = ("esp32/esp32_flash.h", "esp32/esp32_flash.cpp", "settings_health.cpp", "settings_schema.cpp")  # with src/safeboot/*: build_src_filter
 MARKER_WITHIN = 32 * 1024  # the app looks for the marker in its loop task; far behind means a long LoRa pause (TDECK-LAG-01)
 
 _IMAGE = re.compile(r"[/\\](esp32-(?:S3-)?safeboot)[/\\](safeboot(?:-s3)?\.bin)(?=[\s\"']|$)")

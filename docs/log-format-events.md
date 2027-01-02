@@ -724,7 +724,7 @@ Listing of the file system.
 - Level: W
 - Core: no
 - Switch: none, always written
-- Values: `op` word, `file` word, `size` int, `files` int, `dirs` int, `bytes` int, `why` word, `blocks` int, `max` int, `skipped` int
+- Values: `op` word, `file` word, `size` int, `files` int, `dirs` int, `bytes` int, `why` word, `blocks` int, `used` int, `max` int, `skipped` int
 
 ```text
 ~1 3812.407 53 W flash.fs why=root_read

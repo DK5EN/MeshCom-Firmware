@@ -51,10 +51,12 @@
 #include "nvs_diag.h"
 #include "onebutton_functions.h"
 #include "onewire_functions.h"
+#include "phone_gw.h"
 #include "rm_au.h"
 #include "rm_runtime.h"
 #include "sens_valid.h"
 #include "serial_command.h"
+#include "settings_health.h"
 #include "softser_functions.h"
 #include "spectral_sweep.h"
 #include "t-deck/lv_obj_functions.h"
@@ -173,6 +175,7 @@ bool sht21_found{};
 char LogCallsign[10];
 char cBLEName[60];
 char cTimeSource[10];
+char g_cfgLoadText[56];
 double posinfo_direction{};
 double posinfo_distance{};
 double posinfo_last_direction{};
@@ -192,6 +195,7 @@ int pageHold{};
 is_receiving_t is_receiving{};
 std::atomic<bool> tx_is_active{};
 uint16_t ADCraw{};
+uint16_t g_cfgSaveFails{};
 uint32_t console_txbuf_bytes{};
 uint32_t posinfo_satcount{};
 uint32_t stat_nbr_cancel_possible{};
@@ -387,6 +391,8 @@ void netConsoleSetPassword(const char * a0) { rigCall("netConsoleSetPassword", a
 void netif_mtu::applyConfiguredMtu(int32_t a0) { rigCall("netif_mtu::applyConfiguredMtu", a0); }
 void nodeAltLiveReset() { rigCall("nodeAltLiveReset"); }
 void oledStat() { rigCall("oledStat"); }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char * a0, size_t a1) { rigCall("phoneGwStatusText", a0, a1); rigZero(a0); }
 void pinMode(int a0, int a1) { rigCall("pinMode", a0, a1); }
 void posBudgetInputs(size_t * a0, size_t * a1, size_t * a2, bool * a3) { rigCall("posBudgetInputs", a0, a1, a2, a3); rigZero(a0); rigZero(a1); rigZero(a2); rigZero(a3); }
 void resetExternUDP() { rigCall("resetExternUDP"); }
@@ -522,6 +528,8 @@ static void rigStateGenerated()
     RIG_STATE(fposinfo_hdop);
     RIG_STATE(g_blePhoneStats);
     RIG_STATE(g_bleStats);
+    RIG_STATE(g_cfgLoadText);
+    RIG_STATE(g_cfgSaveFails);
     RIG_STATE(g_loopCrumb);
     RIG_STATE(g_mc5);
     RIG_STATE(g_phoneLink);
@@ -569,5 +577,3 @@ static void rigStateGenerated()
     RIG_STATE(wx_wind_gust);
     RIG_STATE(wx_wind_mean);
 }
-void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
-void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }

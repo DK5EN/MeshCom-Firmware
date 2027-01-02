@@ -1,5 +1,6 @@
 // Console commands: heap and power probes, test injection; most of it only in INSTRUMENT builds. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
+#include "../nrf52/wdt_nrf52.h"
 #include "cmd_net.h"
 #if defined(ESP32)
 #include <WiFi.h>
@@ -456,6 +457,17 @@ static CmdEnd cmdOledtext(CmdCtx &ctx)
     int orc = oledTextTest(otext, oFont, oHold);
     Serial.printf("[OLEDTEXT];%s;font;%s;hold_s;%d\n", orc == 0 ? "ok" : (orc == 1 ? "no display" : "usage: --oledtext [-10] [-t<s>] <text>"),
                   oFont ? "10x20" : "6x10", oHold);
+    return CMD_DONE;
+}
+#endif
+
+#if INSTRUMENT_ENABLED && HAS_NRF_WATCHDOG
+// --wdthang: the main loop stops at its next pass, only the watchdog (--watchdog on) brings the node back
+static CmdEnd cmdWdthang(CmdCtx &ctx)
+{
+    (void)ctx;
+    Serial.printf("[WDT];hang\n");
+    wdtHangNextLoop();
     return CMD_DONE;
 }
 #endif
@@ -962,6 +974,9 @@ extern const CmdRow CMD_ROWS_BENCH[] = {
 #endif
 #if INSTRUMENT_ENABLED && MC_HAS_U8G2
     {"oledtext", cmdOledtext},
+#endif
+#if INSTRUMENT_ENABLED && HAS_NRF_WATCHDOG
+    {"wdthang", cmdWdthang},
 #endif
 #if INSTRUMENT_ENABLED && defined(NRF52_SERIES)
     {"ethdrop hw", cmdEthdropHw},

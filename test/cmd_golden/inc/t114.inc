@@ -33,8 +33,10 @@
 #include "nrf52/t114_pos_list.h"
 #include "nrf52/t114_wx_page.h"
 #include "onebutton_functions.h"
+#include "phone_gw.h"
 #include "rm_runtime.h"
 #include "sens_valid.h"
+#include "settings_health.h"
 #include "spectral_sweep.h"
 
 BattChargeInfo global_batt_charge{};
@@ -124,6 +126,7 @@ bool sht21_found{};
 char LogCallsign[10];
 char cBLEName[60];
 char cTimeSource[10];
+char g_cfgLoadText[56];
 double posinfo_direction{};
 double posinfo_distance{};
 double posinfo_last_direction{};
@@ -137,6 +140,7 @@ int iDisplayType{};
 int iGPSDEBUG{};
 int pageHold{};
 std::atomic<bool> tx_is_active{};
+uint16_t g_cfgSaveFails{};
 uint32_t nrf52_heapMinFree{};
 uint32_t posinfo_satcount{};
 uint32_t stat_nbr_cancel_possible{};
@@ -210,8 +214,6 @@ void WZ_GPS_Reset() { rigCall("WZ_GPS_Reset"); }
 void baroBaseClear() { rigCall("baroBaseClear"); }
 void beepAlarmTest(int a0) { rigCall("beepAlarmTest", a0); }
 void beepDmAlarmEnd() { rigCall("beepDmAlarmEnd"); }
-void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
-void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }
 void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void deinit_onebutton() { rigCall("deinit_onebutton"); }
@@ -234,6 +236,8 @@ void nbrReset(NbrMatrix & a0, uint16_t a1) { rigCall("nbrReset", a0, a1); rigZer
 void nodeAltLiveReset() { rigCall("nodeAltLiveReset"); }
 void nrf52BleSetEnabled(bool a0) { rigCall("nrf52BleSetEnabled", a0); }
 void nrf52EnterDeepSleep() { rigCall("nrf52EnterDeepSleep"); }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char * a0, size_t a1) { rigCall("phoneGwStatusText", a0, a1); rigZero(a0); }
 void posBudgetInputs(size_t * a0, size_t * a1, size_t * a2, bool * a3) { rigCall("posBudgetInputs", a0, a1, a2, a3); rigZero(a0); rigZero(a1); rigZero(a2); rigZero(a3); }
 void resetExternUDP() { rigCall("resetExternUDP"); }
 void rmRuntimeReceiverUnlock() { rigCall("rmRuntimeReceiverUnlock"); }
@@ -333,6 +337,8 @@ static void rigStateGenerated()
     RIG_STATE(fposinfo_hdop);
     RIG_STATE(g_blePhoneStats);
     RIG_STATE(g_bleStats);
+    RIG_STATE(g_cfgLoadText);
+    RIG_STATE(g_cfgSaveFails);
     RIG_STATE(g_mc5);
     RIG_STATE(g_mc5NrfDirty);
     RIG_STATE(g_mc5NrfState);

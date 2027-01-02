@@ -34,6 +34,7 @@
 // test_wifi_creds.cpp: --setssid/--setpwd, run as real code
 void test_wifi_credentials_restart_and_hints();
 void test_wifi_credentials_tdeck_never_restarts_and_says_so();
+void test_fixed_ip_incomplete_set_postpones_the_restart();
 
 static void test_a_plain_number_parses()
 {
@@ -3298,5 +3299,6 @@ int main(int, char **)
     RUN_TEST(test_w1b_nopmother_wording);
     RUN_TEST(test_wifi_credentials_restart_and_hints);
     RUN_TEST(test_wifi_credentials_tdeck_never_restarts_and_says_so);
+    RUN_TEST(test_fixed_ip_incomplete_set_postpones_the_restart);
     return UNITY_END();
 }

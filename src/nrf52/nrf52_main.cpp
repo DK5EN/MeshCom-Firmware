@@ -2,6 +2,9 @@
 //
 // 20230326: Version 4.00: START
 
+#include "wdt_nrf52.h"
+#include "settings_health.h"
+extern bool g_ethTried;   // cmd_shared.cpp
 #include "debug_gate.h"  // DBG_GEN/DBG_BLE/DBG_WX: debug lines compiled out on normal nRF52
 #include "configuration.h"
 #include "ip_change_notify.h"
@@ -662,6 +665,7 @@ static void seedRandomFromHw()
 ///////////////////////////////////////////
 void nrf52setup()
 {
+    wdtFeed();
 #if defined NRF52_SERIES || defined ESP32
 	// Create the task event semaphore
 	g_task_sem = xSemaphoreCreateBinary();
@@ -776,7 +780,10 @@ void nrf52setup()
         if(bClear)
             flash_factory_wipe();   // operator's --cleanflash only, never on a layout change
         else
-            flash_reset();
+        {
+            flash_reset();   // the loaded settings stay in RAM and are saved below
+            snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "kept from %.7s, new layout", meshcom_settings.node_fwversion);
+        }
     }
     else
     {
@@ -1350,9 +1357,12 @@ void nrf52setup()
 
     seedRandomFromHw();   // ETH-04 F3: after init_ble() (SoftDevice up), before the DHCP xid
 
+    wdtBoot();
+
 #if HAS_NRF_ETH
     if (bGATEWAY || bWEBSERVER)
     {
+        g_ethTried = true;
         //////////////////////////////////////////////////////
         // ETHERNET INIT
    
@@ -1796,6 +1806,7 @@ void loraWebWaitService(void)
 
 void nrf52loop()
 {
+    wdtFeed();
     INSTR_LOOPTICK();
 
     gwRegTick();

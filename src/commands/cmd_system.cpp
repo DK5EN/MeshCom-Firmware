@@ -1,5 +1,7 @@
 // Console commands: time, restart, power saving, saving, status queries, debug switches. Table and calling rules: cmd_table.h.
 #include "cmd_common.h"
+#include "ble_policy.h"   // cmdTell()
+#include "../nrf52/wdt_nrf52.h"
 #include "ble_policy.h"   // bleRadioRunning()
 #if defined(BOARD_T_DECK) || defined(BOARD_T_DECK_PLUS)
 #include "t-deck/msg_store_sd.h"   // chat messages on the SD card
@@ -277,6 +279,32 @@ static CmdEnd cmdReboot(CmdCtx &ctx)
 
     return CMD_DONE;
 }
+
+#if HAS_NRF_WATCHDOG
+static CmdEnd cmdWatchdogSet(bool on)
+{
+    if(!wdtStoreOn(on))
+    {
+        cmdRefuse("watchdog: not saved\n");
+        return CMD_DONE;
+    }
+    cmdTell("Watchdog %s after the %s\n", on ? "on" : "off", on || !wdtRunning() ? "restart" : "next power cut");
+    armAutoReboot(5000, true);
+    return CMD_DONE;
+}
+
+static CmdEnd cmdWatchdogOn(CmdCtx &ctx)
+{
+    (void)ctx;
+    return cmdWatchdogSet(true);
+}
+
+static CmdEnd cmdWatchdogOff(CmdCtx &ctx)
+{
+    (void)ctx;
+    return cmdWatchdogSet(false);
+}
+#endif
 
 static CmdEnd cmdInfo(CmdCtx &ctx)
 {
@@ -724,6 +752,10 @@ extern const CmdRow CMD_ROWS_SYSTEM[] = {
     {"settime", cmdSettime},
     {"maxv", cmdMaxv},
     {"cleanflash", cmdCleanflash},
+#if HAS_NRF_WATCHDOG
+    {"watchdog on", cmdWatchdogOn},
+    {"watchdog off", cmdWatchdogOff},
+#endif
 #if defined(NRF52_SERIES)
     {"dfu", cmdDfu},
     {"dumpsettings", cmdDumpsettings},

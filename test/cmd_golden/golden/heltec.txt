@@ -1201,6 +1201,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -1275,6 +1276,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3006,6 +3008,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -3082,6 +3085,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4750,6 +4754,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4827,6 +4832,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -4924,6 +4930,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -5003,6 +5010,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -5098,16 +5106,24 @@ phone B:
 ### --setownip 192.168.68.50
 console A:
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   = node_ownip: "" -> "192.168.68.50"
 console B:
   out| START CHECK:ONE:<--setownip 192.168.68.50>
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   = node_ownip: "" -> "192.168.68.50"
-phone A: as console A
+phone A:
+  save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
+  = node_ownip: "" -> "192.168.68.50"
 phone B:
   out| START CHECK:ONE:<--setownip 192.168.68.50>
   out| commandAction [--setownip 192.168.68.50] ble:1
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
   = node_ownip: "" -> "192.168.68.50"
 ### --setownip none
 console A:
@@ -5146,30 +5162,46 @@ phone B:
 ### --setowngw 192.168.68.1
 console A:
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart
   = node_owngw: "" -> "192.168.68.1"
 console B:
   out| START CHECK:ONE:<--setowngw 192.168.68.1>
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart
   = node_owngw: "" -> "192.168.68.1"
-phone A: as console A
+phone A:
+  save_settings()
+  out| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart\
+  = node_owngw: "" -> "192.168.68.1"
 phone B:
   out| START CHECK:ONE:<--setowngw 192.168.68.1>
   out| commandAction [--setowngw 192.168.68.1] ble:1
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setownms the node uses DHCP after a restart\
   = node_owngw: "" -> "192.168.68.1"
 ### --setownms 255.255.255.0
 console A:
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart
   = node_ownms: "" -> "255.255.255.0"
 console B:
   out| START CHECK:ONE:<--setownms 255.255.255.0>
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart
   = node_ownms: "" -> "255.255.255.0"
-phone A: as console A
+phone A:
+  save_settings()
+  out| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart\
+  = node_ownms: "" -> "255.255.255.0"
 phone B:
   out| START CHECK:ONE:<--setownms 255.255.255.0>
   out| commandAction [--setownms 255.255.255.0] ble:1
   save_settings()
+  out| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownip --setowngw the node uses DHCP after a restart\
   = node_ownms: "" -> "255.255.255.0"
 ### --setowndns 1.1.1.1
 console A:
@@ -5907,6 +5939,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -5988,6 +6021,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -6415,6 +6449,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -6489,6 +6524,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7038,6 +7074,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -7115,6 +7152,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9065,6 +9103,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -9139,6 +9178,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -10646,6 +10686,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -10720,6 +10761,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11336,6 +11378,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11410,6 +11453,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11570,6 +11614,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11644,6 +11689,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11741,6 +11787,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -11815,6 +11862,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -12090,6 +12138,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -12168,6 +12217,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -12269,6 +12319,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -12345,6 +12396,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -13630,6 +13682,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -13707,6 +13760,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -13804,6 +13858,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -13881,6 +13936,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -13978,6 +14034,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -14064,6 +14121,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -14161,6 +14219,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -14240,6 +14299,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -14723,6 +14783,7 @@ phone B:
 ### --setownip 192.0.2.10 --setowngw 192.0.2.999 --setownms 255.255.255.0
 console A:
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
   save_settings()
   = node_ownip: "" -> "192.0.2.10"
@@ -14730,6 +14791,7 @@ console A:
 console B:
   out| START CHECK:MORE:<--setownip 192.0.2.10 >
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   out| MORE:<--setowngw 192.0.2.999 >
   out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
   out| MORE:<--setownms 255.255.255.0>
@@ -14738,6 +14800,8 @@ console B:
   = node_ownms: "" -> "255.255.255.0"
 phone A:
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
   out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
   phone| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart\
   save_settings()
@@ -14747,6 +14811,8 @@ phone B:
   out| START CHECK:MORE:<--setownip 192.0.2.10 >
   out| commandAction [--setownip 192.0.2.10] ble:1
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
   out| MORE:<--setowngw 192.0.2.999 >
   out| commandAction [--setowngw 192.0.2.999] ble:1
   out| setowngw: not a valid IPv4 address (a.b.c.d or none), not saved. Correct it before the next restart
@@ -42208,37 +42274,46 @@ phone B:
   out| ...wrong command --gpsfilter onx
 ### --gwphone
 console A:
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 console B:
   out| START CHECK:ONE:<--gwphone>
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--gwphone>
   out| commandAction [--gwphone] ble:1
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 ### --gwphone 1
 console A:
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 console B:
   out| START CHECK:ONE:<--gwphone 1>
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--gwphone 1>
   out| commandAction [--gwphone 1] ble:1
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 ### --gwphone abc
 console A:
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 console B:
   out| START CHECK:ONE:<--gwphone abc>
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--gwphone abc>
   out| commandAction [--gwphone abc] ble:1
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 ### --gwphonex
 console A:
   out| 
@@ -42307,15 +42382,18 @@ phone B:
   = node_gwphone: true -> false
 ### --gwphone offx
 console A:
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 console B:
   out| START CHECK:ONE:<--gwphone offx>
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--gwphone offx>
   out| commandAction [--gwphone offx] ble:1
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 ### --gwphone on
 console A:
   out| --gwphone on needs a Bluetooth code, set --btcode 999999 first
@@ -42360,15 +42438,18 @@ phone B:
   phone| --gwphone on needs a Bluetooth code, set --btcode 999999 first\
 ### --gwphone onx
 console A:
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 console B:
   out| START CHECK:ONE:<--gwphone onx>
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 phone A: as console A
 phone B:
   out| START CHECK:ONE:<--gwphone onx>
   out| commandAction [--gwphone onx] ble:1
-  out| ...gateway over the phone is off, relay closed
+  phoneGwStatusText(<ptr>, 96)
+  out| ...gateway over the phone is 
 ### --heap
 console A:
   out| 
@@ -47471,6 +47552,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -47545,6 +47627,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -47642,6 +47725,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -47716,6 +47800,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -47813,6 +47898,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -47887,6 +47973,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
   out| ...BTCODE 000000
@@ -72001,16 +72088,24 @@ phone B:
 ### --setownip 192.168.68.1
 console A:
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   = node_ownip: "" -> "192.168.68.1"
 console B:
   out| START CHECK:ONE:<--setownip 192.168.68.1>
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
   = node_ownip: "" -> "192.168.68.1"
-phone A: as console A
+phone A:
+  save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
+  = node_ownip: "" -> "192.168.68.1"
 phone B:
   out| START CHECK:ONE:<--setownip 192.168.68.1>
   out| commandAction [--setownip 192.168.68.1] ble:1
   save_settings()
+  out| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart
+  phone| Fixed IP incomplete: without --setownms --setowngw the node uses DHCP after a restart\
   = node_ownip: "" -> "192.168.68.1"
 ### --setownip xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 console A:
@@ -89214,6 +89309,222 @@ phone B:
   phone| --wrong command --volt onx
   out| 
   out| ...wrong command --volt onx
+### --watchdog off
+console A:
+  out| 
+  out| ...wrong command --watchdog off
+console B:
+  out| START CHECK:ONE:<--watchdog off>
+  out| 
+  out| ...wrong command --watchdog off
+phone A:
+  phone| --wrong command --watchdog off
+  out| 
+  out| ...wrong command --watchdog off
+phone B:
+  out| START CHECK:ONE:<--watchdog off>
+  out| commandAction [--watchdog off] ble:1
+  phone| --wrong command --watchdog off
+  out| 
+  out| ...wrong command --watchdog off
+### --watchdog off 1
+console A:
+  out| 
+  out| ...wrong command --watchdog off 1
+console B:
+  out| START CHECK:ONE:<--watchdog off 1>
+  out| 
+  out| ...wrong command --watchdog off 1
+phone A:
+  phone| --wrong command --watchdog off 1
+  out| 
+  out| ...wrong command --watchdog off 1
+phone B:
+  out| START CHECK:ONE:<--watchdog off 1>
+  out| commandAction [--watchdog off 1] ble:1
+  phone| --wrong command --watchdog off 1
+  out| 
+  out| ...wrong command --watchdog off 1
+### --watchdog off abc
+console A:
+  out| 
+  out| ...wrong command --watchdog off abc
+console B:
+  out| START CHECK:ONE:<--watchdog off abc>
+  out| 
+  out| ...wrong command --watchdog off abc
+phone A:
+  phone| --wrong command --watchdog off abc
+  out| 
+  out| ...wrong command --watchdog off abc
+phone B:
+  out| START CHECK:ONE:<--watchdog off abc>
+  out| commandAction [--watchdog off abc] ble:1
+  phone| --wrong command --watchdog off abc
+  out| 
+  out| ...wrong command --watchdog off abc
+### --watchdog offx
+console A:
+  out| 
+  out| ...wrong command --watchdog offx
+console B:
+  out| START CHECK:ONE:<--watchdog offx>
+  out| 
+  out| ...wrong command --watchdog offx
+phone A:
+  phone| --wrong command --watchdog offx
+  out| 
+  out| ...wrong command --watchdog offx
+phone B:
+  out| START CHECK:ONE:<--watchdog offx>
+  out| commandAction [--watchdog offx] ble:1
+  phone| --wrong command --watchdog offx
+  out| 
+  out| ...wrong command --watchdog offx
+### --watchdog on
+console A:
+  out| 
+  out| ...wrong command --watchdog on
+console B:
+  out| START CHECK:ONE:<--watchdog on>
+  out| 
+  out| ...wrong command --watchdog on
+phone A:
+  phone| --wrong command --watchdog on
+  out| 
+  out| ...wrong command --watchdog on
+phone B:
+  out| START CHECK:ONE:<--watchdog on>
+  out| commandAction [--watchdog on] ble:1
+  phone| --wrong command --watchdog on
+  out| 
+  out| ...wrong command --watchdog on
+### --watchdog on 1
+console A:
+  out| 
+  out| ...wrong command --watchdog on 1
+console B:
+  out| START CHECK:ONE:<--watchdog on 1>
+  out| 
+  out| ...wrong command --watchdog on 1
+phone A:
+  phone| --wrong command --watchdog on 1
+  out| 
+  out| ...wrong command --watchdog on 1
+phone B:
+  out| START CHECK:ONE:<--watchdog on 1>
+  out| commandAction [--watchdog on 1] ble:1
+  phone| --wrong command --watchdog on 1
+  out| 
+  out| ...wrong command --watchdog on 1
+### --watchdog on abc
+console A:
+  out| 
+  out| ...wrong command --watchdog on abc
+console B:
+  out| START CHECK:ONE:<--watchdog on abc>
+  out| 
+  out| ...wrong command --watchdog on abc
+phone A:
+  phone| --wrong command --watchdog on abc
+  out| 
+  out| ...wrong command --watchdog on abc
+phone B:
+  out| START CHECK:ONE:<--watchdog on abc>
+  out| commandAction [--watchdog on abc] ble:1
+  phone| --wrong command --watchdog on abc
+  out| 
+  out| ...wrong command --watchdog on abc
+### --watchdog onx
+console A:
+  out| 
+  out| ...wrong command --watchdog onx
+console B:
+  out| START CHECK:ONE:<--watchdog onx>
+  out| 
+  out| ...wrong command --watchdog onx
+phone A:
+  phone| --wrong command --watchdog onx
+  out| 
+  out| ...wrong command --watchdog onx
+phone B:
+  out| START CHECK:ONE:<--watchdog onx>
+  out| commandAction [--watchdog onx] ble:1
+  phone| --wrong command --watchdog onx
+  out| 
+  out| ...wrong command --watchdog onx
+### --wdthang
+console A:
+  out| 
+  out| ...wrong command --wdthang
+console B:
+  out| START CHECK:ONE:<--wdthang>
+  out| 
+  out| ...wrong command --wdthang
+phone A:
+  phone| --wrong command --wdthang
+  out| 
+  out| ...wrong command --wdthang
+phone B:
+  out| START CHECK:ONE:<--wdthang>
+  out| commandAction [--wdthang] ble:1
+  phone| --wrong command --wdthang
+  out| 
+  out| ...wrong command --wdthang
+### --wdthang 1
+console A:
+  out| 
+  out| ...wrong command --wdthang 1
+console B:
+  out| START CHECK:ONE:<--wdthang 1>
+  out| 
+  out| ...wrong command --wdthang 1
+phone A:
+  phone| --wrong command --wdthang 1
+  out| 
+  out| ...wrong command --wdthang 1
+phone B:
+  out| START CHECK:ONE:<--wdthang 1>
+  out| commandAction [--wdthang 1] ble:1
+  phone| --wrong command --wdthang 1
+  out| 
+  out| ...wrong command --wdthang 1
+### --wdthang abc
+console A:
+  out| 
+  out| ...wrong command --wdthang abc
+console B:
+  out| START CHECK:ONE:<--wdthang abc>
+  out| 
+  out| ...wrong command --wdthang abc
+phone A:
+  phone| --wrong command --wdthang abc
+  out| 
+  out| ...wrong command --wdthang abc
+phone B:
+  out| START CHECK:ONE:<--wdthang abc>
+  out| commandAction [--wdthang abc] ble:1
+  phone| --wrong command --wdthang abc
+  out| 
+  out| ...wrong command --wdthang abc
+### --wdthangx
+console A:
+  out| 
+  out| ...wrong command --wdthangx
+console B:
+  out| START CHECK:ONE:<--wdthangx>
+  out| 
+  out| ...wrong command --wdthangx
+phone A:
+  phone| --wrong command --wdthangx
+  out| 
+  out| ...wrong command --wdthangx
+phone B:
+  out| START CHECK:ONE:<--wdthangx>
+  out| commandAction [--wdthangx] ble:1
+  phone| --wrong command --wdthangx
+  out| 
+  out| ...wrong command --wdthangx
 ### --weather
 console A:
   sensorRefreshNow(1000000)

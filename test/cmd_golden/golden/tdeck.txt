@@ -837,6 +837,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -912,6 +913,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -1604,6 +1606,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -1681,6 +1684,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -2404,6 +2408,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -2482,6 +2487,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -2573,6 +2579,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -2653,6 +2660,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -3146,6 +3154,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -3228,6 +3237,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -3475,6 +3485,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -3550,6 +3561,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -3730,6 +3742,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -3808,6 +3821,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -4887,6 +4901,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -4962,6 +4977,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -5269,6 +5285,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -5344,6 +5361,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -5673,6 +5691,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -5748,6 +5767,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -5887,6 +5907,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -5962,6 +5983,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -6053,6 +6075,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -6128,6 +6151,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -6243,6 +6267,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -6322,6 +6347,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -6417,6 +6443,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -6494,6 +6521,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -6975,6 +7003,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -7053,6 +7082,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -7144,6 +7174,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -7222,6 +7253,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -7313,6 +7345,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -7400,6 +7433,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -7491,6 +7525,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -7571,6 +7606,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -21313,6 +21349,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -21388,6 +21425,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -21479,6 +21517,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -21554,6 +21593,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -21645,6 +21685,7 @@ console A:
   out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK off
@@ -21720,6 +21761,7 @@ console B:
   out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
   loopCrumbBootSummary()
   out| ...BOOT <text>
+  out| ...SETTINGS loaded
   out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
   tdeck_kbd_raw_support_str()
   out| ...KBD raw-mode <text> ...KEYLOCK on
@@ -33831,6 +33873,30 @@ phone B:
   = node_power: 0 -> 22
   = node_sf: 0 -> 11
 ### --volt onx
+as heltec
+### --watchdog off
+as heltec
+### --watchdog off 1
+as heltec
+### --watchdog off abc
+as heltec
+### --watchdog offx
+as heltec
+### --watchdog on
+as heltec
+### --watchdog on 1
+as heltec
+### --watchdog on abc
+as heltec
+### --watchdog onx
+as heltec
+### --wdthang
+as heltec
+### --wdthang 1
+as heltec
+### --wdthang abc
+as heltec
+### --wdthangx
 as heltec
 ### --weather
 console A: as heltec

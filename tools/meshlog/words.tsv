@@ -148,12 +148,12 @@ store.drop	why	corrupt flash_gone other_call
 store.fail	what	directory map_nvs messages spiffs spiffs_load spiffs_save
 store.fail	why	dropped encode mount no_card no_mem no_shutdown_hook not_dir not_found open open_read open_write read rotate write
 sys.boot	what	boot_button bq25896 bq27220 dcdc gc1109 gyro kct8103l keyboard ltr553 meshcom setup start touch
-sys.boot	why	not_found
+sys.boot	why	not_found watchdog
 sys.fail	what	dcdc json loopstack psram rxlog
 sys.fail	why	full no_memory
 sys.low_power	what	cpu hint hw kept profile refused stat
 sys.low_power	why	eth
-sys.ready	what	client gateway
+sys.ready	what	client gateway watchdog
 sys.ready	why	no_hw
 sys.reset	why	import rm softser_xml uf2
 sys.sleep	why	button long_press menu pwr_off

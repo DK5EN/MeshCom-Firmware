@@ -28,7 +28,12 @@ static void tg_post_extudp_off() { resetExternUDP(); }
 // F6: the HEY destination ("HG" vs "H") is how neighbours learn the gateway
 // flag. Web ("--gateway %s") and BLE reach this row through commandAction()
 // too, so this one hook covers serial, BLE and web.
-static void tg_post_gateway() { heyGatewayChanged(); }
+static void tg_post_gateway()
+{
+    heyGatewayChanged();
+    if(bGATEWAY)
+        cmdEthStartCheck();
+}
 
 #if defined(BOARD_T5_EPAPER)
 static void tg_post_t5_on() { disp_next_power(true); }

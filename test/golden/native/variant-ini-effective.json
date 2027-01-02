@@ -1408,6 +1408,7 @@
    "+<safeboot/*>",
    "+<esp32/esp32_flash.h>",
    "+<esp32/esp32_flash.cpp>",
+   "+<settings_health.cpp>",
    "+<settings_schema.cpp>"
   ],
   "build_src_flags": [
@@ -1839,6 +1840,7 @@
    "+<safeboot/*>",
    "+<esp32/esp32_flash.h>",
    "+<esp32/esp32_flash.cpp>",
+   "+<settings_health.cpp>",
    "+<settings_schema.cpp>"
   ],
   "build_src_flags": [
@@ -4577,6 +4579,7 @@
   "build_src_filter": [
    "-<*>",
    "+<esp32/esp32_flash.cpp>",
+   "+<settings_health.cpp>",
    "+<settings_store.cpp>",
    "+<settings_schema.cpp>",
    "+<settings_sanitize.cpp>",
@@ -4619,6 +4622,7 @@
   "build_src_filter": [
    "-<*>",
    "+<esp32/esp32_flash.cpp>",
+   "+<settings_health.cpp>",
    "+<settings_store.cpp>",
    "+<settings_schema.cpp>"
   ],
@@ -7370,6 +7374,7 @@
   "build_src_filter": [
    "-<*>",
    "+<nrf52/nrf52_flash.cpp>",
+   "+<settings_health.cpp>",
    "+<nrf52/settings_store_nrf52.cpp>",
    "+<nrf52/ble_settings_v1.cpp>",
    "+<settings_store.cpp>",

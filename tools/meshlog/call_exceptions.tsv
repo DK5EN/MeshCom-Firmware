@@ -790,3 +790,7 @@ src/extudp_functions.cpp	wording	ext.fail what=tele why=bad_value text="%s"	new 
 src/extudp_functions.cpp	wording	ext.tele wind=%.1f gust=%.1f wdir=%.1f rain1h=%.1f rain24h=%.1f	new line, the old format had none
 src/udp_functions.cpp	wording	gw.server why=unknown_code server=OE text="%.2s"	new line (P-0657), the old format had none
 src/nrf52/nrf_eth.cpp	wording	gw.server why=unknown_code server=OE text="%.2s"	new line (P-0657), the old format had none
+src/nrf52/nrf52_flash.cpp	wording	flash.fail what=store why=wipe	new line: a file that --cleanflash could not remove, no old line
+src/nrf52/settings_store_nrf52.cpp	wording	flash.fs op=%s used=%lu max=%lu	new line: blocks in use as the file system counts them, no old line
+src/nrf52/wdt_nrf52.cpp	wording	sys.boot why=watchdog	new line: the start came from the watchdog, no old line
+src/nrf52/wdt_nrf52.cpp	wording	sys.ready what=watchdog	new line: the watchdog runs, no old line

@@ -52,7 +52,7 @@ ext.tx	I	always	kind:word len:int stack_hwm:int text:text	A frame was sent on th
 flash.clear	W	always	why:word size:int expect:int ok:int legacy:int rmnodes:int defaults:int n:int old_layout:int layout:int step:word keyed:int	Stored settings were cleared or reset.	-
 flash.fail	E	always	what:word why:word wanted:int written:int cap:int bytes:int read_ok:int fields:int unknown:int bad:int call_empty:int n:int	Reading or writing the settings memory failed.	-
 flash.fix	W	always	field:word name:word old:word new:word why:word strings:int gpio:int n:int	A stored setting was invalid and was corrected.	-
-flash.fs	W	always	op:word file:word size:int files:int dirs:int bytes:int why:word blocks:int max:int skipped:int	Listing of the file system.	-
+flash.fs	W	always	op:word file:word size:int files:int dirs:int bytes:int why:word blocks:int used:int max:int skipped:int	Listing of the file system.	-
 flash.load	I	always	fields:int unknown:int bad:int lines:int store:word	Which settings store was loaded at start.	-
 flash.save	W	always	why:word bytes:int	A problem while saving the settings that is no failed save: why=rename, the first attempt failed; else saved all the same.	-
 gps.detect	I	always	what:word why:word baud:int rx_pin:int tx_pin:int chars:int took_ms:int text:text	A GPS receiver was detected or configured.	-

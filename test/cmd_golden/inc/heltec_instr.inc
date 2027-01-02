@@ -55,11 +55,13 @@
 #include "nvs_diag.h"
 #include "onebutton_functions.h"
 #include "onewire_functions.h"
+#include "phone_gw.h"
 #include "rm_au.h"
 #include "rm_runtime.h"
 #include "rtc_functions.h"
 #include "sens_valid.h"
 #include "serial_command.h"
+#include "settings_health.h"
 #include "sht21.h"
 #include "spectral_sweep.h"
 #include "test_inject.h"
@@ -171,6 +173,7 @@ bool sht21_found{};
 char LogCallsign[10];
 char cBLEName[60];
 char cTimeSource[10];
+char g_cfgLoadText[56];
 double posinfo_direction{};
 double posinfo_distance{};
 double posinfo_last_direction{};
@@ -188,6 +191,7 @@ int pageHold{};
 is_receiving_t is_receiving{};
 std::atomic<bool> tx_is_active{};
 uint16_t ADCraw{};
+uint16_t g_cfgSaveFails{};
 uint32_t console_txbuf_bytes{};
 uint32_t posinfo_satcount{};
 uint32_t stat_nbr_cancel_possible{};
@@ -253,7 +257,6 @@ bool relayNoiseInfo(int16_t * a0, uint8_t * a1, uint32_t * a2) { rigCall("relayN
 bool sendHeyShot() { rigCall("sendHeyShot"); return rigReturn<bool>("sendHeyShot"); }
 bool sensorRefreshNow(uint32_t a0) { rigCall("sensorRefreshNow", a0); return rigReturn<bool>("sensorRefreshNow"); }
 bool serialLoraTxBusy() { rigCall("serialLoraTxBusy"); return rigReturn<bool>("serialLoraTxBusy"); }
-uint8_t ina226Address() { rigCall("ina226Address"); return rigReturn<uint8_t>("ina226Address"); }
 bool setupINA226() { rigCall("setupINA226"); return rigReturn<bool>("setupINA226"); }
 bool setupMCU811() { rigCall("setupMCU811"); return rigReturn<bool>("setupMCU811"); }
 bool test_inject_command(const char * a0) { rigCall("test_inject_command", a0); return rigReturn<bool>("test_inject_command"); }
@@ -286,6 +289,7 @@ s_meshcom_settings meshcom_settings{};
 size_t applinkStatus(char * a0, size_t a1) { rigCall("applinkStatus", a0, a1); rigZero(a0); return rigReturn<size_t>("applinkStatus"); }
 uint32_t bleBootLeftMs() { rigCall("bleBootLeftMs"); return rigReturn<uint32_t>("bleBootLeftMs"); }
 uint32_t fwNetSpi0Ctrl() { rigCall("fwNetSpi0Ctrl"); return rigReturn<uint32_t>("fwNetSpi0Ctrl"); }
+uint8_t ina226Address() { rigCall("ina226Address"); return rigReturn<uint8_t>("ina226Address"); }
 unsigned long getUnixClock() { rigCall("getUnixClock"); return rigReturn<unsigned long>("getUnixClock"); }
 void Clock::setCurrentTime(float a0, uint16_t a1, uint16_t a2, uint16_t a3, uint16_t a4, uint16_t a5, uint16_t a6) { rigCall("Clock::setCurrentTime", a0, a1, a2, a3, a4, a5, a6); }
 void NtpAsync::loop() { rigCall("NtpAsync::loop"); }
@@ -303,8 +307,6 @@ void baroBaseRelatch(float a0) { rigCall("baroBaseRelatch", a0); }
 void battProbeRun(int a0) { rigCall("battProbeRun", a0); }
 void beepAlarmTest(int a0) { rigCall("beepAlarmTest", a0); }
 void beepDmAlarmEnd() { rigCall("beepDmAlarmEnd"); }
-void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
-void phoneGwStatusText(char *out, size_t n) { snprintf(out, n, "off, relay closed"); }
 void beepOutputApply() { rigCall("beepOutputApply"); }
 void beepTone(uint16_t a0, uint16_t a1) { rigCall("beepTone", a0, a1); }
 void clockInstrCmdClockstat() { rigCall("clockInstrCmdClockstat"); }
@@ -366,6 +368,8 @@ void netConsoleSetPassword(const char * a0) { rigCall("netConsoleSetPassword", a
 void netif_mtu::applyConfiguredMtu(int32_t a0) { rigCall("netif_mtu::applyConfiguredMtu", a0); }
 void nodeAltLiveReset() { rigCall("nodeAltLiveReset"); }
 void oledStat() { rigCall("oledStat"); }
+void phoneGwCodeChanged() { rigCall("phoneGwCodeChanged"); }
+void phoneGwStatusText(char * a0, size_t a1) { rigCall("phoneGwStatusText", a0, a1); rigZero(a0); }
 void pinMode(int a0, int a1) { rigCall("pinMode", a0, a1); }
 void posBudgetInputs(size_t * a0, size_t * a1, size_t * a2, bool * a3) { rigCall("posBudgetInputs", a0, a1, a2, a3); rigZero(a0); rigZero(a1); rigZero(a2); rigZero(a3); }
 void resetExternUDP() { rigCall("resetExternUDP"); }
@@ -498,6 +502,8 @@ static void rigStateGenerated()
     RIG_STATE(fposinfo_hdop);
     RIG_STATE(g_blePhoneStats);
     RIG_STATE(g_bleStats);
+    RIG_STATE(g_cfgLoadText);
+    RIG_STATE(g_cfgSaveFails);
     RIG_STATE(g_loopCrumb);
     RIG_STATE(g_mc5);
     RIG_STATE(g_phoneLink);

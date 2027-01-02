@@ -26,6 +26,8 @@
 #include <alt_qnh.h> // altMigrateLegacyZero() (ALT-QNH wave 6)
 #include "pin_repair_note.h"
 #include "pin_board.h"	  // pinRepairLoaded() with the board context
+#include "settings_health.h"
+#include "wdt_nrf52.h"
 #include "settings_store_nrf52.h" // settingsStoreLoad()/settingsStoreSave()/writeFileAtomic(), the keyed store (W3/C1 cutover)
 #include "ble_settings_v1.h"	  // s_ble_settings_v1, bleSettingsFromV1()/bleSettingsToV1() -- the frozen legacy blob layout
 
@@ -246,6 +248,10 @@ static const char *const kRmHwmSlot[2] = {"/rm_hwm.a", "/rm_hwm.b"};
 // RM-09: the last-SENT counter of the outgoing side (rmSendCommand) uses the same two-slot layout.
 static const char *const kRmSndSlot[2] = {"/rm_snd.a", "/rm_snd.b"};
 
+static const char *const kWdtSlot[2] = {"/wdt.a", "/wdt.b"};   // restarts by the watchdog
+// --watchdog on: the file exists. Not a bit of the settings: older firmware wrote every free bit, a node could start with it on.
+static const char kWdtOnPath[] = "/wdt.on";
+
 static bool rmSlotRead(const char *const slots[2], int i, uint32_t &out)
 {
 	File f(InternalFS);
@@ -303,6 +309,31 @@ static bool rmSlotSave(const char *const slots[2], uint32_t v)
 
 	uint32_t back = 0;
 	return put == (size_t)n && rmSlotRead(slots, slot, back) && back == v;
+}
+
+uint32_t wdtCountLoad() { return rmSlotLoad(kWdtSlot); }
+bool wdtCountSave(uint32_t v) { return rmSlotSave(kWdtSlot, v); }
+
+bool wdtStoredOn()
+{
+	File f(InternalFS);
+	const bool on = f.open(kWdtOnPath, FILE_O_READ);
+	f.close();
+	return on;
+}
+
+bool wdtStoreOn(bool on)
+{
+	if (wdtStoredOn() == on)
+		return true;
+	if (!on)
+		return InternalFS.remove(kWdtOnPath);
+	File f(InternalFS);
+	const bool ok = f.open(kWdtOnPath, FILE_O_WRITE) && f.write((const uint8_t *)"1", 1) == 1;
+	f.close();
+	if (!ok)
+		InternalFS.remove(kWdtOnPath);
+	return ok;
 }
 
 uint32_t rmHwmLoad() { return rmSlotLoad(kRmHwmSlot); }
@@ -656,6 +687,8 @@ void init_flash(void)
 		mlog('I', "flash.load store=keyed fields=%u unknown=%u bad=%u lines=%u",
 					  (unsigned)keyed.stats.fields_set, (unsigned)keyed.stats.unknown_keys,
 					  (unsigned)keyed.stats.malformed_lines, (unsigned)keyed.stats.lines_total);
+		snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "kept from %.7s: %u fields, %u not readable", meshcom_settings.node_fwversion,
+				 (unsigned)keyed.stats.fields_set, (unsigned)keyed.stats.malformed_lines);
 		s_store_substituted = (unsigned)keyed.stats.values_substituted;
 		altMigrateOnLoad(true);
 		sanitize_loaded_settings();
@@ -796,6 +829,10 @@ void init_flash(void)
 	// store did NOT already satisfy the sanity gate above (that path already returned). Deliberately
 	// NOT deleting or blanking the legacy file afterwards -- see save_settings() below for why the
 	// legacy blob is left on the filesystem untouched from here on.
+	if (g_cfgLoadText[0] == '\0')
+		// not rewritten since the migration: the settings file is gone or broken and this is the copy from back then
+		snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), legacy_rewritten ? "kept from %.7s, converted" : "OLD COPY from %.7s, newer changes lost",
+				 meshcom_settings.node_fwversion[0] ? meshcom_settings.node_fwversion : "older");
 	if (settingsStoreSave())
 	{
 		altMigMarkerWrite(); // ALT-QNH: the migrated altitude is saved; mark it now, not on the next boot
@@ -858,6 +895,7 @@ boolean save_settings(void)
 	// store's format -- see docs/bench/w3-baseline/ for what that looks like in practice. There is
 	// currently no on-device fallback that recovers pre-migration settings automatically.
 	bool result = settingsStoreSave();
+	settingsSaveResult(result);
 
 	log_settings();
 
@@ -876,6 +914,7 @@ boolean save_settings(void)
 // a flash.clear why= line; this function logs only that it was entered and what it did.
 void flash_reset(void)
 {
+	snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "RESET to factory values");
 	mlog('W', "flash.clear step=begin");
 
 	// Targeted removal instead of InternalFS.format() (Fable verdict, docs/w3-settings-verdict.md,
@@ -973,6 +1012,40 @@ void flash_reset(void)
 	init_flash_done = false;
 }
 
+// Files of older firmware and of test builds that no store removes by name. Folders (Bluetooth bonds) have their own
+// wipe, the settings files follow in flash_reset().
+static void removeStrayFiles(void)
+{
+	static const char *const kKeep[] = {kCountersPath, kRmHwmSlot[0], kRmHwmSlot[1], kRmSndSlot[0], kRmSndSlot[1],
+										kWdtSlot[0], kWdtSlot[1], settings_name, kSettingsPath, kLegacyBlobCrcPath};
+	// one file per pass: the folder is not read on after a removal. 40 is a bound, not an expected number.
+	for (int pass = 0; pass < 40; pass++)
+	{
+		char path[64] = "";
+		File dir = InternalFS.open("/");
+		while (!path[0])
+		{
+			File entry = dir.openNextFile();
+			if (!entry)
+				break;
+			bool keep = entry.isDirectory();
+			for (const char *k : kKeep)
+				keep = keep || strcmp(entry.name(), k[0] == '/' ? k + 1 : k) == 0;
+			if (!keep)
+				snprintf(path, sizeof(path), "/%s", entry.name());
+			entry.close();
+		}
+		dir.close();
+		if (!path[0])
+			return;
+		if (!InternalFS.remove(path))
+		{
+			mlog('E', "flash.fail what=store why=wipe");
+			return;
+		}
+	}
+}
+
 // --cleanflash: the full factory state. Only the message and remote-management counters stay.
 // The separate stores go first and the settings last, so node_cleanflash is still stored after a
 // power cut and the wipe runs again. Leaves the factory settings loaded; the caller saves them.
@@ -987,6 +1060,7 @@ void flash_factory_wipe(void)
 #endif
 	rmNodesWipe();
 	bond_clear_all();
+	removeStrayFiles();
 	flash_reset();
 	// The legacy blob carries only part of the fields, so reset the struct before loading it. In
 	// place: the loop stack has no room for a second copy.

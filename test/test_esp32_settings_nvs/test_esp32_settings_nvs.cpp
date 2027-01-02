@@ -34,6 +34,8 @@
 
 #include "Preferences.h" // FakeNvs
 
+void cmdRefuse(const char *, ...) {}   // settings_health.cpp
+
 void setUp(void)
 {
     FakeNvs::instance().reset();

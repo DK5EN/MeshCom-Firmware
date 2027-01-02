@@ -23,6 +23,9 @@
 
 #include "settings_store.h"
 
+// The live settings file. flash_factory_wipe() needs the name too.
+const char kSettingsPath[] = "/MeshCom-Settings-Store";
+
 // Outcome of settingsStoreLoad(). A plain bool return can't distinguish "no
 // settings file exists yet" (expected on first boot / after a format) from
 // "a file exists but nothing in it decoded" -- both would otherwise look

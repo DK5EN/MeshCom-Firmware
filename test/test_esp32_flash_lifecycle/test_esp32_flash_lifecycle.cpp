@@ -68,6 +68,7 @@
 #include <esp32/esp32_flash.h> // s_meshcom_settings, meshcom_settings, init_flash()/save_settings()
 #include <msgid_counter.h>     // msgIdAfterLoad() -- the real function, for computing expected values
 #include <counters_store.h>    // countersLoad()/countersSave() -- the ESP32 backend under test here
+#include <settings_health.h>
 #include <settings_schema.h>
 #include <settings_store.h>
 
@@ -93,8 +94,11 @@ extern Preferences preferences;
 // init_flash()'s real control flow just to exercise it.
 extern "C" void mc_test_set_flash_load_in_progress(bool v);
 
+void cmdRefuse(const char *, ...) {}
+
 void setUp(void)
 {
+    g_cfgSaveFails = 0;
     FakeNvs::instance().reset();
     preferences.resetForTest(); // see Preferences::resetForTest()'s own comment -- generation must not carry over between cases
     meshcom_settings = s_meshcom_settings(); // reset to compiled struct defaults
@@ -633,6 +637,7 @@ void test_save_settings_logs_one_line_for_put_failures(void)
     save_settings();
     const std::string &log = Serial.captured();
     TEST_ASSERT_TRUE(log.find("flash.fail what=settings why=nvs_write n=3\n") != std::string::npos);
+    TEST_ASSERT_EQUAL_UINT16(1, g_cfgSaveFails);   // shown by --info and the Info page
     TEST_ASSERT_EQUAL_size_t(log.find("flash.fail "), log.rfind("flash.fail ")); // exactly one line
 }
 
