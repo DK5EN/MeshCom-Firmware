@@ -107,5 +107,5 @@ New commit in `PIN`, build, add a stand-in for each new ESP32 name MeshCom uses 
 `tools/check full`. A proof or a mesh file that quotes a line of MeshCom's log fails when MeshCom changed that
 line: give it the new text. A proof that a line does not come passes with a text MeshCom no longer writes:
 look at each of those by hand.
-Row 7 of `checks/once.py` expects the texts MeshCom sends once more today; when MeshCom stops that, the row goes, and
-with it what part 8 of the guide says about it.
+Row 7 of `checks/once.py` expects the texts MeshCom sends once more today; when MeshCom stops that, take them out of
+the row's `copies`, and what part 8 of the guide says about it out of the guide.

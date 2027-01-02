@@ -87,7 +87,7 @@ at all, as in part 3, and says
 the radio is dropped; a gateway (part 8) still passes texts between its user and MeshCom's server. A direct
 message that nobody answers is then not sent again and not marked as failed.
 Give no radio address when there is no bridge: with one and nothing answering there the frames wait, and
-once a text of the user leaves 16 or more waiting, MeshCom refuses his next texts until fewer than 16 wait.
+once a text of the user leaves 16 or more waiting, MeshCom refuses the next texts until fewer than 16 wait.
 
 ## 5. Many nodes on one PC
 One folder and one address each. Addresses 127.0.0.1, 127.0.0.2 and so on need no setup:

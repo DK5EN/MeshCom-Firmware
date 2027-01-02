@@ -257,7 +257,7 @@ class Gateway(softnode.Case):
     @unittest.skipUnless(softnode.FULL, "takes about half a minute: in the full set only")
     def test_node_without_a_radio_keeps_taking_its_own_texts(self):
         """MeshCom keeps each frame for the radio in a queue; once a text of the user leaves 16 or more
-        waiting there it refuses his next texts, and a refused text does not go to the server either. N has
+        waiting there it refuses the next texts, and a refused text does not go to the server either. N has
         no radio. Control D: a radio address is given where nothing answers, so D's frames wait and its
         user is refused."""
         if not in_own_namespace(self):

@@ -4,7 +4,7 @@ row 7 a program hands the texts back, and MeshCom sends most of them once more: 
 `copies` gets empty. The rows run at the same time, each in a network namespace of its own (net.py), in the full set
 only; the counting has its own check, always.
 
-Every text has a word of its own and is short: port 1799 takes 254 bytes, and a node puts up to 183 bytes around a
+Every text has a word of its own and is short: port 1799 takes 254 bytes, and a node puts about 180 bytes around a
 text it hands out. A longer text could never come back.
 """
 import json
