@@ -9,7 +9,7 @@
 #include <Arduino.h>
 #include <configuration_global.h>
 
-#define MODUL_HARDWARE EBYTE_E22
+#define MODUL_HARDWARE 65 // DJ0CHE-SoftNode; a number, the pinned MeshCom does not know the name yet
 #define RF_FREQUENCY 433.175000
 #define LORA_APRS_FREQUENCY 433.775000
 #define SX126X  // RadioLib SX1268 family
