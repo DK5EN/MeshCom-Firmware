@@ -239,12 +239,20 @@ static char next_letter(int fd) {
 
 static void test_the_external_udp_socket_does_not_get_its_own_datagrams() {
     int port = 0, other = 0, node = udp_at("0.0.0.0", port), program = udp_at("127.0.0.1", other);
-    TEST_ASSERT_EQUAL(0, net_drop_own(node, port));
+    TEST_ASSERT_EQUAL(0, net_drop_own(node, port, INADDR_ANY));
     for (const char *address : {"127.0.0.1", "127.0.0.5"}) {
         send_letter(node, 'n', address, port);
         send_letter(program, 'p', address, port);
         TEST_ASSERT_EQUAL('p', next_letter(node));  // its own never comes, a program's from another port does
     }
+    close(node);
+    close(program);
+    // On one address: a program with the same port on another one is heard.
+    port = 0, node = udp_at("127.0.0.6", port), program = udp_at("127.0.0.7", port);
+    TEST_ASSERT_EQUAL(0, net_drop_own(node, port, inet_addr("127.0.0.6")));
+    send_letter(node, 'n', "127.0.0.6", port);
+    send_letter(program, 'p', "127.0.0.6", port);
+    TEST_ASSERT_EQUAL('p', next_letter(node));
     close(node);
     close(program);
 }

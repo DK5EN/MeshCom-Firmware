@@ -1,8 +1,8 @@
-"""Proof on the built node that every text goes out once: nothing may leave a gateway that nobody said. Each row starts
-a node its own way, lets one text come in from every side and counts what left for the server and the air. In the last
-row a program hands the texts back, and MeshCom sends most of them once more: when MeshCom stops that, the row goes. The
-rows run at the same time, each in a network namespace of its own (net.py), in the full set only; the counting has its
-own check, always.
+"""Proof on the built node that every text goes out once: nothing may leave a gateway that nobody said. Each row
+starts a node its own way, lets one text come in from every side and counts what left for the server and the air. In
+row 7 a program hands the texts back, and MeshCom sends most of them once more: when MeshCom stops that,
+`copies` gets empty. The rows run at the same time, each in a network namespace of its own (net.py), in the full set
+only; the counting has its own check, always.
 
 Every text has a word of its own and is short: port 1799 takes 254 bytes, and a node puts up to 183 bytes around a
 text it hands out. A longer text could never come back.
@@ -118,8 +118,9 @@ class Beside:
 
 
 # What each row gives texts(). `targets`: the external UDP targets, one after the other on the running node; `listen`:
-# on all addresses, on all but with another port for 1799, or on an address of its own; `program`: what one beside the
-# node does with a text; `copies`: the texts MeshCom sends once more, under the node's call.
+# on all addresses, on all but with another port for 1799, on an address of its own, or with one for UDP alone, which is
+# its target; `program`: what one beside the node does with a text; `copies`: the texts MeshCom sends once more, under
+# the node's call.
 ROWS = {
     "1 own addresses, radio": {"targets": ("127.0.0.1", "192.0.2.2"), "radio": True},
     "2 other port, program": {"listen": "port", "program": "listens", "radio": True},
@@ -128,6 +129,7 @@ ROWS = {
     "5 gateway off": {"radio": True, "gateway": False},
     "6 no filter": None,  # no_filter()
     "7 sent back": {"listen": "port", "program": "answers", "copies": ("group", "other", "else", "all")},
+    "8 own UDP address": {"listen": "udp", "radio": True},
 }
 
 
@@ -261,6 +263,8 @@ class Once(softnode.Case):
         elif listen == "address":
             here = softnode.address(2)
             place = [f"--net_addr={here}"]
+        elif listen == "udp":
+            place = [f"--net_udp_addr={here}"]
         if radio:
             self.air("node N\nnode R\nlink N R rssi=-90 snr=8\n")
             place = [*(place or [f"--net_port_1990={softnode.free_port()}"]), "--radio=unix:air/N.radio"]

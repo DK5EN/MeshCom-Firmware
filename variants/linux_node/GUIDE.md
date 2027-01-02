@@ -51,8 +51,9 @@ After `--setcall` the node restarts by itself; it was ready again, the page too,
 `--webpwd` is the password the page asks for. `--info` shows the settings.
 
 Without `--net_addr` the node takes its ports on every address of the PC, so the page can be opened from the
-home network. `--net_addr=127.0.0.1` keeps it on this PC. `--webserver off` switches the page off, at once and
-for the starts after it; `--webserver on` brings it back, also at once.
+home network. `--net_addr=127.0.0.1` keeps it on this PC; a gateway then needs one option more (part 8).
+`--webserver off` switches the page off, at once and for the starts after it; `--webserver on` brings it back,
+also at once.
 
 A node with a network and a call sign sends its first beacon about 30 s after the start. When its page or its
 gateway is on, it looks up MeshCom's server and a time server by name at its start. A folder that holds the
@@ -94,10 +95,11 @@ One folder and one address each. Addresses 127.0.0.1, 127.0.0.2 and so on need n
     meshcom-node --dir=n1 --net_addr=127.0.0.1 --net_port_80=8080
     meshcom-node --dir=n2 --net_addr=127.0.0.2 --net_port_80=8080
 
-A node on a 127.x address cannot reach MeshCom's server or a time server outside the PC. Name lookups and an
-APRS-IS server it does reach. A node started without `--net_addr` while others
-run cannot open its ports; it says so and runs on without them. A second node on a folder that is in use ends
-at once (part 13). One node took 6 to 8 MB of memory; an idle one had 4 threads.
+A node on a 127.x address cannot reach MeshCom's server or a time server outside the PC, unless it is started
+with `--net_udp_addr=0.0.0.0` or the PC's own address there (part 8). Name lookups and an APRS-IS server it does
+reach. A node started without `--net_addr` while others run cannot open its ports; it says so and runs on
+without them. A second node on a folder that is in use ends at once (part 13). One node took 6 to 8 MB of
+memory; an idle one had 4 threads.
 
 Measured next to an emulator node (MeshCom's ESP32 build in QEMU, not part of this tree): 5 and 20 nodes of
 each kind on a simulated air with a real clock, no server in reach, on a PC with 32 threads of which the runs
@@ -154,7 +156,14 @@ On the simulated clock there is no GPS.
 With `--gateway on` the node contacts what a board contacts: MeshCom's server (UDP port 1990) and a time server
 (NTP), both found by name through the PC's name server, and an APRS-IS server when one is set. While a name
 server does not answer, the whole node waits, 3 s at most per try. A gateway needs an address that reaches the
-network: start it without `--net_addr`, or with the PC's own address.
+network: start it without `--net_addr`, or with the PC's own address. Then the page can be opened from the home
+network, too. To keep the page on this PC and have a gateway:
+
+    meshcom-node --dir=n1 --net_addr=127.0.0.1 --net_udp_addr=0.0.0.0 --net_port_80=8080
+
+A second such node on the same PC needs a port of its own for the server, for example `--net_port_1990=1991`.
+MeshCom takes the page's address, 127.0.0.1, for the node's: `--setnet auto` then chooses the Internet server
+also on a PC in HAMNET (44.x), and `--setnet hamnet` sets the other.
 
 When MeshCom's server answers that the call sign is not registered, `--info` says `REGISTRATION: failed` until
 you give the node another call sign. By MeshCom's source a board's radio is then off. This node no longer takes
@@ -173,15 +182,24 @@ and type `--extudpip 127.0.0.1` and `--extudp on` on its console. The program li
 127.0.0.1, port 1800. If it can send to port 1799 only, start the node with `--net_addr=<the PC's own address>`
 instead: the program then listens on 127.0.0.1, not on all addresses, and sends to the node's address.
 
-On a PC without a network 127.0.0.1 is the node's own address, and MeshCom refuses it as the target. There start
-the node with `--net_addr=127.0.0.2` instead of `--net_port_1799`: the program listens on 127.0.0.1, port 1799,
-and sends to 127.0.0.2, port 1799.
+The gateway with its page on this PC only, above, has 127.0.0.1 as its own address, and MeshCom refuses that as the
+target. Start it with `--net_port_1799=1800`, too, and type `--extudpip 127.0.0.2`: the program listens on 127.0.0.2,
+port 1799, and sends to 127.0.0.1, port 1800.
+
+On a PC without a network 127.0.0.1 is the node's own address as well. There start the node with
+`--net_addr=127.0.0.2` instead of `--net_port_1799`: the program listens on 127.0.0.1, port 1799, and sends to
+127.0.0.2, port 1799.
 
 With neither option the one that starts first has the port. If it is the node, the program cannot open it, and
 what the node sends to this PC is dropped. If it is the program, the node says `cannot open port 1799` once and
 tells the program nothing; when the port is free again, it says `opened port 1799`. An older build does not drop
 what it sends to this PC: it takes the texts back in and sends them out as the user's own, again and again, until
 `--extudp off` is typed.
+
+**Who can send through port 1799.** Once `--extudp on` is typed, everybody who can reach the port can send texts
+in your name, as on a board: there is no password. Close it in the PC's firewall for all but your program, or,
+if the node is no gateway and the program runs on this PC, keep the node on this PC with `--net_addr=127.0.0.2`
+or `--net_udp_addr=127.0.0.1`. With `--net_addr=127.0.0.2` the program sends to that address, not to 127.0.0.1.
 
 **Do not send back what a node hands out.** A text that comes in on port 1799 is sent as the user's own, as on a
 board:
@@ -196,10 +214,10 @@ board:
 To try it without a real server: `checks/gateway.py` starts stand-ins for all of them in a network of its own,
 from which no packet reaches a real server, lets a text go from the radio to the server and back, and has a
 gateway without a radio take 20 texts in a row. `checks/once.py`, started the same way, counts that every text
-leaves once for the server and once for the air, with and without a program beside the node; its last row holds the
+leaves once for the server and once for the air, with and without a program beside the node; its row 7 holds the
 copies of a program that sends back what it received. On the air it counts the node's own texts, and a repeat of
 the same one is normal; for the program and the console it shows that a text got there, not how often. In the
-checkout's folder, about 2 minutes:
+checkout's folder, about 3 minutes:
 
     SOFTNODE_NODE=$PWD/.pio/build/linux_node/meshcom-node SOFTNODE_AIR=$PWD/.pio/build/linux_air SOFTNODE_SET=full SOFTNODE_WORK=$PWD/gateway-try python3 variants/linux_node/checks/gateway.py
 

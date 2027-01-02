@@ -6,6 +6,7 @@
 //                          this one, one it binds to an address of its own keeps that. Reported as its IP.
 //                          Not set: all addresses of the PC, reported IP = the PC's own; a second
 //                          node on the PC then needs other ports (net_port_<port>).
+//   net_udp_addr=0.0.0.0   the same for the UDP sockets alone; 0.0.0.0 = all addresses. Default: net_addr.
 //   net_port_80=18083      this node listens on 18083 where the firmware asks for 80.
 //                          One key per port; a port without one stays as asked.
 //   net_off=1              the node stays offline: no internet socket, no listening port, no name lookup.
@@ -23,6 +24,7 @@
 // The link option -Wl,--wrap=socket is the off switch: no internet socket while the network is off.
 // The link option -Wl,--wrap=recv gives a recv() of no bytes lwIP's answer (net_node.cpp).
 #pragma once
+#include <netinet/in.h>
 #include <stdint.h>
 #include <sys/socket.h>
 
@@ -39,8 +41,8 @@ int net_node_off(void);
 // While it waits the whole node waits, as the board's main loop does, for 3 s at most. A lookup that takes
 // longer goes on beside the node, and until it ends every name is "not found" at once.
 uint32_t net_node_lookup(const char *host);
-// The kernel drops what this socket, open at `port` on all addresses, sent to itself; 0 = done.
-int net_drop_own(int fd, uint16_t port);
+// The kernel drops what this socket, open at `port` on the address `own` (0 = all), sent to itself; 0 = done.
+int net_drop_own(int fd, uint16_t port, in_addr_t own);
 #ifdef __cplusplus
 }
 #endif

@@ -8,7 +8,6 @@
 #include <netdb.h>
 #include <errno.h>
 #include <net/if.h>
-#include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,11 +49,14 @@ int net_node_off(void)
         fprintf(stderr, "[NET ]...network %s\n", off ? "off" : "on");
         // A net_addr that is no address, or empty, would count as "not set": the page would listen on every
         // address of the PC, which is what its user did not want. The node ends as for the radio setting below.
-        struct in_addr a;
-        const char *addr = port_conf("net_addr", NULL);
-        if (addr != NULL && inet_pton(AF_INET, addr, &a) != 1) {
-            fprintf(stderr, "[NET ]...net_addr=%s: not an IPv4 address (as 127.0.0.1); not starting\n", addr);
-            exit(64);
+        const char *const given[][2] = {{"net_addr", port_conf("net_addr", NULL)},
+                                        {"net_udp_addr", port_conf("net_udp_addr", NULL)}};
+        for (const auto &[name, addr] : given) {
+            struct in_addr a;
+            if (addr != NULL && inet_pton(AF_INET, addr, &a) != 1) {
+                fprintf(stderr, "[NET ]...%s=%s: not an IPv4 address (as 127.0.0.1); not starting\n", name, addr);
+                exit(64);
+            }
         }
         // A radio over TCP cannot be reached with the network off. Without this line the node would run
         // on with a radio that never connects; it ends as the radio part does for a setting it refuses.
@@ -106,15 +108,17 @@ uint32_t net_node_lookup(const char *host)
 
 // MeshCom's external UDP sends from the port it listens on; a socket on all addresses gets that back from a target on
 // this PC, and MeshCom would send it on as the user's text, without end. No other program can have the port, so what
-// comes over loopback from this port is the node's own: the kernel drops it.
-int net_drop_own(int fd, uint16_t port)
+// comes over loopback from this port is the node's own: the kernel drops it. A socket on one address (net_udp_addr)
+// gets its own back from that address only; a program may have the same port on another one.
+int net_drop_own(int fd, uint16_t port, in_addr_t own)
 {
     unsigned loopback = if_nametoindex("lo");
     if (loopback == 0)
         return -1;
-    struct sock_filter rule[] = {
-        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, (uint32_t)(SKF_AD_OFF + SKF_AD_IFINDEX)),
-        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, loopback, 0, 2),
+    bool all = own == htonl(INADDR_ANY);
+    struct sock_filter rule[] = {                            // the interface, or the sender's address
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, (uint32_t)(all ? SKF_AD_OFF + SKF_AD_IFINDEX : SKF_NET_OFF + 12)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, all ? loopback : ntohl(own), 0, 2),
         BPF_STMT(BPF_LD | BPF_H | BPF_ABS, 0),               // the sender's port
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, port, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, 0xffffffff),
@@ -138,16 +142,17 @@ extern "C" int __wrap_bind(int fd, const struct sockaddr *addr, socklen_t len)
     uint16_t asked = ntohs(a.sin_port);
     if (asked != 0)
         a.sin_port = htons(net_node_port(asked));
-    if (a.sin_addr.s_addr == htonl(INADDR_ANY) && net_node_addr() != 0)
+    int type = 0, reuse = 0;
+    socklen_t size = sizeof(type);
+    bool udp = getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM;
+    if (a.sin_addr.s_addr == htonl(INADDR_ANY)
+        && !(udp && inet_pton(AF_INET, port_conf("net_udp_addr", ""), &a.sin_addr) == 1))
         a.sin_addr.s_addr = net_node_addr();
     // WiFiUDP asks for address reuse, and Linux then lets a second node bind the same UDP port without an error. A
     // datagram socket needs no reuse after a restart: the option goes, and the second node gets the line below.
-    int type = 0, reuse = 0;
-    socklen_t size = sizeof(type);
-    if (getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM)
+    if (udp)
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
-    bool ext = asked == 1799 && a.sin_addr.s_addr == htonl(INADDR_ANY);
-    int r = ext ? net_drop_own(fd, ntohs(a.sin_port)) : 0;  // without it the port stays closed
+    int r = asked == 1799 ? net_drop_own(fd, ntohs(a.sin_port), a.sin_addr.s_addr) : 0;  // without it the port stays closed
     if (r == 0)
         r = __real_bind(fd, (const struct sockaddr *)&a, sizeof(a));
     // Nobody above looks at the result, so say it here: a page that never answers must name its reason (port taken

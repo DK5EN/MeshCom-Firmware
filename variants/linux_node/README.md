@@ -36,6 +36,7 @@ taken without a word before, now it ends the start.
 | `--loop_step_us=<n>` | core | Microseconds one pass of the firmware's `loop()` costs the node, 0 to 4294967295. Default 1000. |
 | `--serial<n>=<path>` | core | What `Serial1` or `Serial2` is connected to: a device, a FIFO or a file (`core/STUBS.md`). Default: nothing. |
 | `--net_addr=<ipv4>` | net | The node's own address. Default: every address of the PC (`net/include/net_node.h`). A text that is no IPv4 address (`localhost`) ends the start. |
+| `--net_udp_addr=<ipv4>` | net | The address of the node's UDP sockets (MeshCom's server, time server, external UDP) when it is not to be `--net_addr`; 0.0.0.0 = every address of the PC. With `--net_addr=127.0.0.1` the page stays on this PC and a gateway works. Default: as `--net_addr`. |
 | `--net_port_<port>=<n>` | net | The node listens on port n where the firmware asks for `<port>`. A number outside 1 to 65535 ends the node when it opens that port. |
 | `--net_off=<0 or 1>` | net | 1 keeps the node offline. Default 0; 1 under a simulated clock. |
 | `--radio=<where>` | radio | The air or the bridge: `unix:<path>` or `tcp:<ipv4>:<port>` (`radio/SEAM.md`). Default: no radio, frames for the radio are dropped. |

@@ -6,6 +6,7 @@ packet reaches a real server.
 import re
 import socket
 import struct
+import subprocess
 import threading
 import time
 import unittest
@@ -37,7 +38,7 @@ class StandIns:
     def __init__(self, case, address, day):
         self.address, self.day, self.relay, self.ntp = address, day, True, False
         self.names, self.server, self.aprs, self.radio = set(), [], bytearray(), bytearray()
-        self.nodes = set()
+        self.nodes, self.asked = set(), set()  # who spoke to MeshCom's server, and who asked for the time
         for where, answer in (((NAME_SERVER, 53), self.name), ((address, 1990), self.meshcom),
                               ((address, 123), self.time)):
             udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -100,6 +101,7 @@ class StandIns:
                 udp.sendto(b"GATE" + data[DATA_HEAD:], node)
 
     def time(self, udp, question, sender):
+        self.asked.add(sender[0])
         stamp = struct.pack(">II", self.day + NTP_TO_UNIX, 0)
         if self.ntp:
             udp.sendto(b"\x24\x01\x06\xec" + bytes(8) + b"LOCL" + stamp + question[40:48] + stamp + stamp, sender)
@@ -293,6 +295,33 @@ class Gateway(softnode.Case):
         self.seen("A.out", r'\"status\":2,\"from\":\"XX1CCC-1\"', 30)
         time.sleep(10)
         self.assertEqual(self.count("A.out", r'\"status\":2'), 1, "control: more than C's one answer")
+
+    @unittest.skipUnless(softnode.FULL, "takes under a minute: in the full set only")
+    def test_gateway_with_its_page_for_this_pc_only(self):
+        if not in_own_namespace(self):
+            return
+        here = "192.0.2.1"  # stands for the PC's address in the home network, and for the server's
+        subprocess.run(["ip", "address", "add", f"{here}/24", "dev", "lo"], check=True)
+        servers = StandIns(self, here, int(time.time()))
+        servers.ntp = True
+        web = softnode.free_port()
+        node = self.start("N", "--net_addr=127.0.0.1", "--net_udp_addr=0.0.0.0", f"--net_port_80={web}",
+                          f"--net_port_1990={softnode.free_port()}")
+        self.seen("N.out", READY, 30)
+        self.say(node, "N", "--setcall XX1NNN-1", "--setgrc 260", "--gateway on", "--setssid linux", "--setpwd linux",
+                 f"--extudpip {here}", "--extudp on")
+        self.seen("N.out", f"ext.state what=send ip={here} ", 60)
+        until(self, lambda: servers.nodes, 60, "the server did not hear the node")
+        # A packet from 127.0.0.1 leaves no PC: on a network the server would never get it.
+        self.assertEqual({address for address, _ in servers.nodes}, {here})
+        self.seen("N.out", "clock.ntp res=ok", 60)
+        self.assertEqual(servers.asked, {here})
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as program:
+            program.sendto(TELE, (here, 1799))  # external UDP has the address, too
+            self.seen("N.out", "ext.tele temp=21.5", 20)
+        self.assertEqual(fetch("127.0.0.1", web, "/")[0], 200)
+        with self.assertRaises(ConnectionRefusedError):
+            socket.create_connection((here, web), 5)
 
 
 if __name__ == "__main__":
