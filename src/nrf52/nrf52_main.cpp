@@ -782,7 +782,8 @@ void nrf52setup()
         else
         {
             flash_reset();   // the loaded settings stay in RAM and are saved below
-            snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "kept from %.7s, new layout", meshcom_settings.node_fwversion);
+            snprintf(g_cfgLoadText, sizeof(g_cfgLoadText), "kept from %.7s, new layout",
+                     meshcom_settings.node_fwversion[0] ? meshcom_settings.node_fwversion : "older");
         }
     }
     else

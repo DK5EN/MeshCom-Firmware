@@ -2727,6 +2727,343 @@ console B:
   sendDisplayHead(true)
 phone A: as heltec
 phone B: as heltec
+### [node_ownip=none node_owngw=none node_ownms=none] --info
+console A:
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 2.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.240 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +2.0 h [<text>]
+  out| ...NOMSGALL off ...MESH off ...BUTTON (0) off ...SOFTSER off ... SOFTSERREAD off
+  out| ...PASSWD <>
+  out| ...DEBUG man ...DEBUG de
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
+  out| ...WXDEBUG off ...BLEDEBUG off ...CONSOLE_TXBUF 0/0
+  out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  loopCrumbBootSummary()
+  out| ...BOOT <text>
+  out| ...SETTINGS loaded
+  out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
+  tdeck_kbd_raw_support_str()
+  out| ...KBD raw-mode <text> ...KEYLOCK off
+  out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  bleRadioRunning()
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY on
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
+  out| ...MSGWAKE off
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / none / n 0 / age 0 s
+  out| Low power: off
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...AU: notify chan=prod
+  out| ...AU env=unknown tag=(local)
+  out| ...AU avail=none staged=none
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on
+  out| 
+  out| ...BATTERY PIN 4 factor 0.0000
+  out| 
+  out| ...Webserver  off / Webpwd <> / Gateway off 
+  out| ...NETConsole off
+  out| ...KISS/TCP   off / TX off / RxMeta off / Auth off
+  out| ...WIFI       on
+  out| ...WIFI-AP    off
+  out| ...SSID <> / PASSWORD <>
+  out| ...NETWORK Mode:WiFi
+  out| ...hasIpAddress: no
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...Server       : off
+  gwRegBlocked()
+  out| ...BLOCKED: none (dropped 0)
+  out| ...HEAP         : free 100000 min 90000 blk 80000
+  nvsDiagRead(<obj>)
+  out| ...NVS          : n/a
+  sendDisplayHead(true)
+console B:
+  out| START CHECK:ONE:<--info>
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 2.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.240 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Charge: charging +250 mA
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +2.0 h [<text>]
+  out| ...NOMSGALL on ...MESH on ...BUTTON (0) on ...SOFTSER on ... SOFTSERREAD on
+  out| ...PASSWD <>
+  out| ...DEBUG csv ...DEBUG en
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
+  out| ...WXDEBUG on ...BLEDEBUG on ...CONSOLE_TXBUF 0/0
+  out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  loopCrumbBootSummary()
+  out| ...BOOT <text>
+  out| ...SETTINGS loaded
+  out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
+  tdeck_kbd_raw_support_str()
+  out| ...KBD raw-mode <text> ...KEYLOCK on
+  out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  bleRadioRunning()
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY off
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
+  out| ...MSGWAKE on
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
+  out| Low power: on
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...AU: notify chan=prod
+  out| ...AU env=unknown tag=(local)
+  out| ...AU avail=none staged=none
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on
+  out| 
+  out| ...VIA on <>
+  out| 
+  out| ...INA226
+  out| ...vBUS     0.00 V
+  out| ...vSHUNT   0.00 mV
+  out| ...vCURRENT 0.0 mA
+  out| ...vPOWER   0.0 mW
+  out| ...INA226 TX on
+  out| 
+  out| ...ANALOG PIN 99 factor 1.0000 slope 1.0000 offset 0 (GPIO not set, measurement paused)
+  out| ...Value 0.00 V
+  out| 
+  out| ...BATTERY PIN 4 factor 0.0000
+  out| 
+  out| ...Webserver  on / Webpwd <> / Gateway on nopos
+  out| ...NETConsole on (port 2323)
+  out| ...KISS/TCP   on (port 8001) / TX on / RxMeta on / Auth on
+  out| ...WIFI       on
+  out| ...WIFI-AP    on
+  out| ...SSID <XX0XXX-00> / PASSWORD <>
+  out| ...NETWORK Mode:WiFi
+  out| ...hasIpAddress: yes
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...IP address   : 
+  out| ...SUBNET-MASK  : 
+  out| ...Server       : not selected
+  gwRegBlocked()
+  out| ...REGISTRATION: failed
+  out| ...BLOCKED: none (dropped 0)
+  out| ...HEAP         : free 100000 min 90000 blk 80000
+  nvsDiagRead(<obj>)
+  out| ...NVS          : used 0 free 0 total 0 ns 0
+  sendDisplayHead(true)
+phone A: as heltec
+phone B: as heltec
+### [node_ownip=192.168.68.50 node_owngw=none node_ownms=none] --info
+console A:
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 2.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.240 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +2.0 h [<text>]
+  out| ...NOMSGALL off ...MESH off ...BUTTON (0) off ...SOFTSER off ... SOFTSERREAD off
+  out| ...PASSWD <>
+  out| ...DEBUG man ...DEBUG de
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG off ...LORADEBUG off ...NBRDEBUG off ...TXCAPTURE off ...GPSDEBUG off/0 ...SOFTSERDEBUG off
+  out| ...WXDEBUG off ...BLEDEBUG off ...CONSOLE_TXBUF 0/0
+  out| ...NBRRELAY off ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM off
+  loopCrumbBootSummary()
+  out| ...BOOT <text>
+  out| ...SETTINGS loaded
+  out| ...DisplayInfo off ...DisplayCont off ...DisplyLog off ...contrast 255 ...ackinfo off
+  tdeck_kbd_raw_support_str()
+  out| ...KBD raw-mode <text> ...KEYLOCK off
+  out| ...EXTUDP off ...EXT IP  ...NOPMOTHER off (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  bleRadioRunning()
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : on, short tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY on
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST off
+  out| ...MSGWAKE off
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / none / n 0 / age 0 s
+  out| Low power: off
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...AU: notify chan=prod
+  out| ...AU env=unknown tag=(local)
+  out| ...AU avail=none staged=none
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on
+  out| 
+  out| ...BATTERY PIN 4 factor 0.0000
+  out| 
+  out| ...Webserver  off / Webpwd <> / Gateway off 
+  out| ...NETConsole off
+  out| ...KISS/TCP   off / TX off / RxMeta off / Auth off
+  out| ...WIFI       on
+  out| ...WIFI-AP    off
+  out| ...SSID <> / PASSWORD <>
+  out| ...OWNIP  incomplete, DHCP is used (address, mask and gateway are needed)
+  out| ...NETWORK Mode:WiFi
+  out| ...hasIpAddress: no
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...Server       : off
+  gwRegBlocked()
+  out| ...BLOCKED: none (dropped 0)
+  out| ...HEAP         : free 100000 min 90000 blk 80000
+  nvsDiagRead(<obj>)
+  out| ...NVS          : n/a
+  sendDisplayHead(true)
+console B:
+  out| START CHECK:ONE:<--info>
+  nbrHardwareName(0)
+  out| --MeshCom <VER> (build: Dec 22 2025 / 11:00:00)
+  out| ...UPDATE: 
+  out| ...Call: <XX0XXX-00> ...ID 00000000 ...NODE 0 <<text>> ...UTC-OFF 2.000000 []
+  out| ...BATT 0.00 V ...BATT 0 % ...MAXV 4.240 V
+  out| ...TIME 1000000 ms
+  fwExpiryBannerText()
+  fwExpiryBannerText()
+  out| ...<text>
+  out| ...Charge: charging +250 mA
+  out| ...Flash-Version 1
+  tzActiveAbbrev()
+  out| ...TZ none ...TZOFF +2.0 h [<text>]
+  out| ...NOMSGALL on ...MESH on ...BUTTON (0) on ...SOFTSER on ... SOFTSERREAD on
+  out| ...PASSWD <>
+  out| ...DEBUG csv ...DEBUG en
+  ledFittedNow()
+  out| ...BOARD LED: not fitted
+  out| ...CHARGE LED: not fitted
+  out| ...DEBUG on ...LORADEBUG on ...NBRDEBUG on ...TXCAPTURE on ...GPSDEBUG off/0 ...SOFTSERDEBUG on
+  out| ...WXDEBUG on ...BLEDEBUG on ...CONSOLE_TXBUF 0/0
+  out| ...NBRRELAY on ...relays A 0 B 0 ...cancelled 0 ...possible 0 ...refused 0 ...NBRSYM on
+  loopCrumbBootSummary()
+  out| ...BOOT <text>
+  out| ...SETTINGS loaded
+  out| ...DisplayInfo on ...DisplayCont on ...DisplyLog on ...contrast 255 ...ackinfo on
+  tdeck_kbd_raw_support_str()
+  out| ...KBD raw-mode <text> ...KEYLOCK on
+  out| ...EXTUDP on ...EXT IP  ...NOPMOTHER on (foreign DMs reach no output: ext UDP, KISS)
+  out| ...BTCODE 000000
+  applinkStatus(<ptr>, 160)
+  bleRadioRunning()
+  getFreq()
+  getPower()
+  out| ...APRSMC: 
+  out| ...ATXT: 
+  out| ...NAME: 
+  out| ...BLE : on, long tx s0 r0 d0 t0 e0 mtu0
+  out| ...DISPLAY off
+  out| ...CTRY EU8
+  out| ...FREQ 0.0000 MHz TXPWR 0 dBm RXBOOST on
+  out| ...MSGWAKE on
+  relayNoiseInfo(<ptr>, <ptr>, <ptr>)
+  out| ...RELAYNOISE on / 0 dBm / n 0 / age 0 s
+  out| Low power: on
+  out| ...BLE: con=0 dis=0 to=0 rem=0 loc=0 fail=0 adv=0
+  out| ...RM: off strict=off ok=0 rej=0
+  rxSilenceGetStats(<ptr>, <ptr>, <ptr>)
+  out| ...RXSIL: silences=0 longest=0s total=0s
+  out| ...AU: notify chan=prod
+  out| ...AU env=unknown tag=(local)
+  out| ...AU avail=none staged=none
+  out| ...MAXHOP text 0 / pos 0
+  out| ...POSPRE exact
+  out| ...STORE mode=off used=0/50 time=24h notice=on
+  out| 
+  out| ...VIA on <>
+  out| 
+  out| ...INA226
+  out| ...vBUS     0.00 V
+  out| ...vSHUNT   0.00 mV
+  out| ...vCURRENT 0.0 mA
+  out| ...vPOWER   0.0 mW
+  out| ...INA226 TX on
+  out| 
+  out| ...ANALOG PIN 99 factor 1.0000 slope 1.0000 offset 0 (GPIO not set, measurement paused)
+  out| ...Value 0.00 V
+  out| 
+  out| ...BATTERY PIN 4 factor 0.0000
+  out| 
+  out| ...Webserver  on / Webpwd <> / Gateway on nopos
+  out| ...NETConsole on (port 2323)
+  out| ...KISS/TCP   on (port 8001) / TX on / RxMeta on / Auth on
+  out| ...WIFI       on
+  out| ...WIFI-AP    on
+  out| ...SSID <XX0XXX-00> / PASSWORD <>
+  out| ...NETWORK Mode:WiFi
+  out| ...hasIpAddress: yes
+  out| ...MTU          : 1280 (MSS 1240)
+  out| ...IP address   : 
+  out| ...SUBNET-MASK  : 
+  out| ...Server       : not selected
+  gwRegBlocked()
+  out| ...REGISTRATION: failed
+  out| ...BLOCKED: none (dropped 0)
+  out| ...HEAP         : free 100000 min 90000 blk 80000
+  nvsDiagRead(<obj>)
+  out| ...NVS          : used 0 free 0 total 0 ns 0
+  sendDisplayHead(true)
+phone A: as heltec
+phone B: as heltec
 ### [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0] --setownip 192.168.68.51
 console A:
   save_settings()

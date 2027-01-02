@@ -175,6 +175,8 @@ volt on
 [node_ssid=MyNet] --webserver on
 [node_ssid=MyNet node_hasIPaddress=1 node_ip=192.168.68.50 node_gw=192.168.68.1 node_subnet=255.255.255.0 node_dns=1.1.1.1] --info
 [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0 node_owndns=1.1.1.1] --info
+[node_ownip=none node_owngw=none node_ownms=none] --info
+[node_ownip=192.168.68.50 node_owngw=none node_ownms=none] --info
 [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0] --setownip 192.168.68.51
 --setownip 192.168.68.50
 --setownip none

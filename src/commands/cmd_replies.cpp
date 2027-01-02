@@ -699,7 +699,7 @@ static void replyInfo(CmdCtx &ctx)
                 printfdeb("...OWNDNS address: %s\n", meshcom_settings.node_owndns);
                 printfdeb("...OWNNTP address: %s\n", meshcom_settings.node_ownntp);
             }
-            else if(meshcom_settings.node_ownip[0] || meshcom_settings.node_owngw[0] || meshcom_settings.node_ownms[0])
+            else if(strlen(meshcom_settings.node_ownip) >= 7 || strlen(meshcom_settings.node_owngw) >= 7 || strlen(meshcom_settings.node_ownms) >= 7)   // "none" = not set
                 printfdeb("...OWNIP  incomplete, DHCP is used (address, mask and gateway are needed)\n");
         }
 

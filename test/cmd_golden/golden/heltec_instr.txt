@@ -473,6 +473,10 @@ as heltec
 as heltec
 ### [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0 node_owndns=1.1.1.1] --info
 as heltec
+### [node_ownip=none node_owngw=none node_ownms=none] --info
+as heltec
+### [node_ownip=192.168.68.50 node_owngw=none node_ownms=none] --info
+as heltec
 ### [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0] --setownip 192.168.68.51
 as heltec
 ### --setownip 192.168.68.50

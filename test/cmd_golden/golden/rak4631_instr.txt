@@ -2295,6 +2295,26 @@ phone B:
   json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
   json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
   json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
+### [node_ownip=none node_owngw=none node_ownms=none] --info
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--info>
+  out| commandAction [--info] ble:1
+  json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
+  json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
+  json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
+### [node_ownip=192.168.68.50 node_owngw=none node_ownms=none] --info
+console A: as rak4631
+console B: as rak4631
+phone A: as rak4631
+phone B:
+  out| START CHECK:ONE:<--info>
+  out| commandAction [--info] ble:1
+  json| D{"TYP":"I","FWVER":"<VER>","CALL":"XX0XXX-00","ID":0,"HWID":0,"MAXV":4.2,"BLE":"long","BATP":0,"BATV":0,"GCB0":0,"GCB1":0,"GCB2":0,"GCB3":0,"GCB4":0,"GCB5":0,"CTRY":"EU8","BOOST":true,"BPIN":0}\
+  json| D{"TYP":"IS1","BDATE":"20251222-110000"}\
+  json| D{"TYP":"IS2","CHG":"charging","CHGMA":250}\
 ### [node_ownip=192.168.68.50 node_owngw=192.168.68.1 node_ownms=255.255.255.0] --setownip 192.168.68.51
 console A: as rak4631
 console B: as rak4631
