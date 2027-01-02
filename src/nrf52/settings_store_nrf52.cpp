@@ -111,6 +111,17 @@ bool fileHasExactContent(const char *path, const void *data, size_t len)
 	return identical;
 }
 
+// LFS-RENAME-01: lfs_rename() onto a new name fails although the file was moved, when the folder has to grow for the
+// name. The old name stays behind, marked as "being moved", and every later rename of that name fails until the next
+// restart. The library removes such leftovers before its first write after a mount; this makes it look again before the
+// next write. Not end()/begin(): Bluetooth writes its bonds from another task.
+void fsCleanMovedAgain()
+{
+	InternalFS._lockFS();
+	InternalFS._getFS()->deorphaned = false;
+	InternalFS._unlockFS();
+}
+
 } // namespace
 
 bool settingsStoreSave()
@@ -237,6 +248,7 @@ bool writeFileAtomic(const char *path, const char *tmp_path, const void *data, s
 		// existed. (Measured on DK5EN-90 2026-09-13 with a healthy store:
 		// 29 of 224 blocks in content, so space is not the explanation there.)
 		settingsStoreReportFilesystem("rename_failed");
+		fsCleanMovedAgain();
 
 		// ---------------------------------------------------------------
 		// Believe the filesystem, not the return value.

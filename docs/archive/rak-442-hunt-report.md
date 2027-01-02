@@ -3,7 +3,9 @@
 > Archive, not maintained. Reports are named by their ticket. Open points: `docs/BACKLOG.md`, RAK-442, LFS-RENAME-01, UPD-CHAIN-01.
 >
 > Added 2027-01-02, 15:00: P-0662 is solved on the same v4.42a. The owner flashed it again, switched the web server off and on over Bluetooth and
-> restarted. Which of the three steps helped is not known, so the cause stays open. P-0664 is open.
+> restarted. Which of the three steps helped is not known, so the cause stays open.
+> P-0664 is solved by a power cycle. Before it, Bluetooth connected but the settings download timed out. With ping alive and page and gateway gone, this
+> fits a hung main program (lead 7), not lead 1: a power cycle does not change the network mode. What made it hang is not known.
 
 State: 2027-01-02, midday. Bench node: DK5EN-90 (RAK4631 + RAK13800, W5100S), DHCP in a home LAN,
 test server TT, 2 dBm. Official files are the GitHub release files of v4.41a and v4.42a. Older

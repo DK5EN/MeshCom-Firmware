@@ -140,6 +140,7 @@ inline FakeFsState g_fake_fs;
 // ---------------------------------------------------------------------------
 struct lfs_t
 {
+	bool deorphaned = true;
 };
 typedef uint32_t lfs_block_t;
 
