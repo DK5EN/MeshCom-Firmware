@@ -12,14 +12,19 @@ MeshCom that uses one more name fails the build with that name; the answer is on
   `random`, `esp_random`: real, on one clock and one seed per node. FreeRTOS task notifications, software
   timers, counting semaphores and event groups are not there: this firmware version uses none.
 - `Serial`: the console on stdin and stdout. `Serial1`, `Serial2`: a device, FIFO or file named by
-  `serial1=<path>` / `serial2=<path>`; a real line is set to raw bytes at the firmware's speed and is
-  written to as well, a FIFO or file is only read. A path that cannot be opened is named on stderr
-  (`node: serial1=<path>: <reason>`) and the node goes on without it; a speed that the line refuses, or that
-  has no name here, is named too (`node: serial1=<path>: cannot be set to <speed> baud`), and the line is read
-  as it is; a line that takes only a part of the setting and reports no error is not noticed. A device that
-  is not there at the start, or goes away while the node runs (a USB receiver pulled), is tried again once a second
-  (`lost, opening it again`, and `opened` with its first byte); a FIFO or file that has nothing for now stays open.
-- GPS: with the PC's clock, from a live feed on `serial1=<path>` (as `gpspipe -r > fifo` gives it).
+  `serial1=<path>` / `serial2=<path>`; a real line is set to raw bytes at the firmware's speed, works both
+  ways and follows `updateBaudRate()`. A FIFO or file is only read: what MeshCom writes to a GPS receiver (a
+  question for its type, which sentences to send, 38400 baud) is dropped there. A path that cannot be opened
+  is named on stderr (`node: serial1=<path>: <reason>`) and the node goes on without it; a speed that the line
+  refuses, or that has no name here, is named too, once (`node: serial1=<path>: cannot be set to <speed>
+  baud`), and the line is read as it is; a line that takes only a part of the setting and reports no error is
+  not noticed. A device that is not there at the start, or goes away while the node runs (a USB receiver
+  pulled), is tried again once a second (`lost, opening it again`, and `opened` with its first byte); a FIFO
+  or file that has nothing for now stays open. A file is read from its end at the first open, later from where
+  it was read last, at most 64 KB before its end.
+- GPS: with the PC's clock, from a live feed on `serial1=<path>` (as `gpspipe -r > fifo` gives it). MeshCom
+  looks for a receiver once, when GPS is switched on: a board's is wired. For a USB receiver, a FIFO or a file that
+  begins to speak after that, `main.cpp` (`gps_that_speaks_later`) gives `--gps reset`, at most once in 10 minutes.
 - `ESP.restart()`, `esp_restart()`: shutdown handlers run, then the program starts again with the same
   arguments and its clock at 0 (a `--clock_start_ms` is not handed on).
 - The hardware address: made once from the seed, kept in `<folder>/mac` (6 bytes). A missing `mac` is

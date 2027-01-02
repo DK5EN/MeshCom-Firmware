@@ -1,9 +1,11 @@
 // Serial on Linux: the console on stdin/stdout, the other ports on a path from the node's settings.
 #include "Arduino.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <fcntl.h>
 #include <poll.h>
+#include <set>
 #include <string>
 #include <sys/stat.h>
 #include <termios.h>
@@ -12,21 +14,26 @@
 HardwareSerial Serial(0);
 HardwareSerial Serial1(1);
 HardwareSerial Serial2(2);
+bool HardwareSerial::_missing[3];
+off_t HardwareSerial::_at[3] = {-1, -1, -1};
 
 // A real serial line (a GPS receiver on /dev/ttyUSB0) carries bytes as they are, at the speed begin() names.
-// Without this the terminal driver would echo them back and change line ends. False when the line did not
-// take that, or for a speed that has no name here.
-static bool raw_line(int fd, unsigned long baud) {
+// Without this the terminal driver would echo them back and change line ends. A speed that the line does not take,
+// or that has no name here, is named once; the node goes on with the line as it is.
+void HardwareSerial::set_speed() {
     static const struct { unsigned long baud; speed_t speed; } speeds[] = {
-        {4800, B4800}, {9600, B9600}, {19200, B19200}, {38400, B38400},
-        {57600, B57600}, {115200, B115200}, {230400, B230400}, {460800, B460800}};
+        {1200, B1200}, {2400, B2400}, {4800, B4800}, {9600, B9600}, {19200, B19200}, {38400, B38400}, {57600, B57600},
+        {115200, B115200}, {230400, B230400}, {460800, B460800}};
     termios line;
-    if (tcgetattr(fd, &line) != 0) return errno == ENOTTY;  // not a terminal: a file, a fifo
+    if (tcgetattr(_in, &line) != 0) return;  // no terminal: a file, a fifo; or gone again, fill() sees that
     cfmakeraw(&line);
     bool known = false;
     for (const auto &s : speeds)
-        if (s.baud == baud) known = cfsetspeed(&line, s.speed) == 0;
-    return tcsetattr(fd, TCSANOW, &line) == 0 && known;
+        if (s.baud == _baud) known = cfsetspeed(&line, s.speed) == 0;
+    static std::set<std::pair<int, unsigned long>> named;
+    if ((tcsetattr(_in, TCSANOW, &line) != 0 || !known) && named.insert({_nr, _baud}).second)
+        fprintf(stderr, "node: serial%d=%s: cannot be set to %lu baud\n", _nr,
+                port_conf(("serial" + std::to_string(_nr)).c_str(), ""), _baud);
 }
 
 void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, unsigned long, uint8_t) {
@@ -35,7 +42,7 @@ void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, u
         _out = STDOUT_FILENO;
         return;
     }
-    if (_in >= 0) return;
+    if (_in >= 0 || _baud != 0) return;  // open, or not there: fill() tries again
     _baud = baud;
     open_port();
 }
@@ -45,18 +52,31 @@ void HardwareSerial::open_port() {
     _tried = millis();
     const char *path = port_conf(("serial" + std::to_string(_nr)).c_str(), "");
     if (!*path) return;
-    // Only a line (a character device) has another side that takes what is written. A fifo or a file is a
-    // feed to read: a fifo opened for writing too would hand the node its own bytes back.
-    struct stat st;
-    bool line = stat(path, &st) == 0 && S_ISCHR(st.st_mode);
-    _in = open(path, (line ? O_RDWR : O_RDONLY) | O_NONBLOCK | O_NOCTTY);
-    if (line) _out = _in;
-    _device = line;
-    bool set = _in < 0 || raw_line(_in, _baud);
-    if (!_missing && (_in < 0 || !set))  // said once; the node goes on without it
-        fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path,
-                _in < 0 ? strerror(errno) : ("cannot be set to " + std::to_string(_baud) + " baud").c_str());
-    _missing |= _in < 0;  // until a byte comes: one that opens and ends at once is as good as not there
+    _in = open(path, O_RDONLY | O_NONBLOCK | O_NOCTTY);
+    // Only a line (a character device) has another side that takes what is written, so it is opened once more,
+    // both ways. A fifo or a file is a feed to read: a fifo opened for writing too would hand the node its own
+    // bytes back. What is open says which it is, not the path: a receiver can come at any moment.
+    struct stat st = {};
+    _device = _in >= 0 && fstat(_in, &st) == 0 && S_ISCHR(st.st_mode);
+    if (const int first = _in; _device) {
+        _in = _out = open(("/proc/self/fd/" + std::to_string(first)).c_str(), O_RDWR | O_NONBLOCK | O_NOCTTY);
+        close(first);
+    }
+    // A file, which a board does not have, keeps what came before the node and while nobody read. The first open
+    // starts at its end, each later one where the port was read last, but not more than 64 KB before the end.
+    _file = S_ISREG(st.st_mode);
+    if (_at[_nr] < 0) _at[_nr] = st.st_size;  // 0 when it is not there yet
+    if (_file) _at[_nr] = std::clamp<off_t>(_at[_nr], std::max<off_t>(0, st.st_size - 65536), st.st_size);
+    if (_in >= 0) set_speed();
+    else if (!_missing[_nr])  // said once; the node goes on without it
+        fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path, strerror(errno));
+    _missing[_nr] |= _in < 0;  // until a byte comes: one that opens and ends at once is as good as not there
+}
+
+// A receiver was told to go on at another speed; a line that is opened again gets this one, too.
+void HardwareSerial::updateBaudRate(unsigned long baud) {
+    _baud = baud;
+    if (_in >= 0) set_speed();
 }
 
 void HardwareSerial::end(bool) {
@@ -76,16 +96,17 @@ bool HardwareSerial::fill() {
         pollfd p{_in, POLLIN, 0};
         uint8_t c;
         if (poll(&p, 1, 0) <= 0) return false;
-        ssize_t got = ::read(_in, &c, 1);
+        ssize_t got = _file ? pread(_in, &c, 1, _at[_nr]) : ::read(_in, &c, 1);
+        if (_file && got == 1) _at[_nr]++;
         if (got != 1 && _device && (p.revents & POLLHUP)) {  // the receiver was unplugged
-            if (!_missing) fprintf(stderr, "node: serial%d: lost, opening it again\n", _nr);
+            if (!_missing[_nr]) fprintf(stderr, "node: serial%d: lost, opening it again\n", _nr);
             close(_in);
             _in = _out = -1;
-            _missing = true;
+            _missing[_nr] = true;
         }
         if (got != 1) return false;  // the end of a file, or a fifo nobody writes to: for now
-        if (_missing) fprintf(stderr, "node: serial%d: opened\n", _nr);
-        _missing = false;
+        if (_missing[_nr]) fprintf(stderr, "node: serial%d: opened\n", _nr);
+        _missing[_nr] = false;
         if (_nr != 0 || (_held.empty() && !(_line_start && c == '@'))) {
             _line_start = c == '\n';
             _peeked = c;

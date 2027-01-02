@@ -1,8 +1,10 @@
 // A MeshCom node as a Linux program: the node's settings, then Arduino's setup() once and loop() forever.
 #include "Arduino.h"
 #include "Preferences.h"
+#include "command_functions.h"
 #include "esp_system.h"
 
+extern bool bGPSON, gpsInitDone, gpsDetected;  // MeshCom's: GPS is on, was looked for, was found
 // The radio part's, called when the program has it: init reads its settings before setup(), loop follows loop().
 extern "C" void port_radio_init(void) __attribute__((weak));
 extern "C" void port_radio_loop(void) __attribute__((weak));
@@ -17,6 +19,19 @@ static void restart_before_the_wrap(void *) {
     if (now_us < at_us) port_sleep_us(at_us - now_us);
     fprintf(stderr, "node: restart before the 32-bit clock wrap\n");
     esp_restart();
+}
+
+// A board's GPS receiver is wired: it is there when MeshCom looks for it, as GPS is switched on. Only on Linux a USB
+// receiver, a file or a fifo can begin to speak later. That one gets what a user would type, MeshCom's `--gps reset`,
+// but not more than once in 10 minutes: the node stands still for 13 s while MeshCom looks.
+static void gps_that_speaks_later() {
+    static unsigned long next = 0;
+    if (!bGPSON || !gpsInitDone || gpsDetected) return Serial1.end();
+    Serial1.begin(9600);  // MeshCom has its own port object on the same path and has closed that
+    uint8_t unused[64];  // not all that waits: a long file or a fast feed would hold up the node's loop
+    if (Serial1.read(unused, sizeof unused) == 0 || millis() < next) return;
+    next = millis() + 600000;
+    commandAction((char *)"--gps reset", false);
 }
 
 int main(int argc, char **argv) {
@@ -43,6 +58,7 @@ int main(int argc, char **argv) {
     for (;;) {
         loop();
         if (port_radio_loop) port_radio_loop();
+        gps_that_speaks_later();
         port_sleep_us(step_us);
     }
 }

@@ -581,11 +581,11 @@ class Size(unittest.TestCase):
 
     def test_the_node_layer_has_a_ceiling_of_its_own(self):
         with tempfile.TemporaryDirectory() as folder:
-            rows = {"core/a.cpp": 1855, "net/a.cpp": 831, "store/a.cpp": 550, "radio/a.cpp": 205}
+            rows = {"core/a.cpp": 1870, "net/a.cpp": 831, "store/a.cpp": 550, "radio/a.cpp": 205}
             lines, homeless = self.tree(Path(folder), rows)
             self.assertEqual(size.faults(lines, homeless), [])
-            lines, homeless = self.tree(Path(folder), {"build.py": 216})
-            self.assertEqual(size.faults(lines, homeless), ["node layer: 3657 lines, ceiling 3656"])
+            lines, homeless = self.tree(Path(folder), {"build.py": 240})
+            self.assertEqual(size.faults(lines, homeless), ["node layer: 3696 lines, ceiling 3695"])
 
     def test_a_counted_file_in_no_row_is_named(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -13,7 +13,7 @@ class HardwareSerial : public Stream {
     void begin(unsigned long baud = 0, uint32_t config = SERIAL_8N1, int8_t rxPin = -1, int8_t txPin = -1,
                bool invert = false, unsigned long timeout_ms = 20000UL, uint8_t rxfifo_full_thrhd = 112);
     void end(bool fullyTerminate = true);
-    void updateBaudRate(unsigned long) {}
+    void updateBaudRate(unsigned long baud);
     void setRxBufferSize(size_t) {}
     size_t setTxBufferSize(size_t) { return 0; }  // 0: no send buffer of the driver, writes go out at once
     void setDebugOutput(bool) {}
@@ -38,9 +38,12 @@ class HardwareSerial : public Stream {
   private:
     bool fill();
     void open_port();
+    void set_speed();
     int _nr;
-    unsigned long _baud = 0, _tried = 0;       // the speed begin() named, 0 = not begun; the last try to open, in ms
-    bool _missing = false, _device = false;    // could not be opened or is lost, no byte since; no file and no fifo
+    unsigned long _baud = 0, _tried = 0;       // the speed asked for, 0 = not begun; the last try to open, in ms
+    bool _device = false, _file = false;       // both false: a fifo
+    static bool _missing[3];                   // by port: could not be opened or is lost, no byte since
+    static off_t _at[3];                       // by port: where a file is read next, -1 = never opened
     int _in = -1, _out = -1;
     int _peeked = -1;
     std::string _held;          // console: a line that starts with "@", while collected and while held

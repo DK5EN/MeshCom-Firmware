@@ -142,13 +142,27 @@ arrive in time; a recording that lies whole in a file gives no fix and has to be
 
 `rec.nmea` held one GGA and one RMC sentence. With `--gps on` and `--gpsdebug on` typed on the console the node
 said `gps.fix fix=yes sats=7 hdop=1.2` in a line of its log, and `--pos` showed the position. The same worked
-with a file that grows (`--serial1=gps.log`, the loop with `>> gps.log`). A device (`--serial1=/dev/ttyUSB0`):
-not run for this guide.
+with a file that grows (`--serial1=gps.log`, the loop with `>> gps.log`). Of a file the node reads what is added
+after it has first opened it; each search goes on where the file was read last, but not more than 64 KB before
+its end. A file or FIFO is as fast as the program that writes it: while the node reads a lot that came at once,
+its console, page and radio wait. A device (`--serial1=/dev/ttyUSB0`): not run for this guide.
 
 A device may come after the node's start, and it may be unplugged and come back: the node tries its name once a
 second. It says `lost, opening it again`, and `opened` with the first byte that comes then. Name a receiver by
 its link in `/dev/serial/by-id/`, because its `/dev/ttyUSB` number can change. This was run with a feed that
-went away and came back, not with a real receiver; if one comes back at another speed, type `--gps reset`.
+went away and came back, not with a real receiver.
+
+MeshCom looks for the receiver's speed itself, from 1200 to 115200 baud, and sets an L76K or a u-blox to 38400 baud,
+as on a board. This was run with made-up receivers on a terminal line. A receiver that comes back at another speed than
+before is not read until you type `--gps reset`.
+
+The search runs when GPS is switched on and at each start with GPS on. Without a receiver it takes 13 s, and the
+node's console, page and radio wait for its end. In a run with one text each way none was lost: the one that came in
+that time was shown after the search, the one typed then was sent after it. A board's receiver is wired and there
+when it starts; here a USB receiver, a file or a FIFO can begin to speak later. Then the node says `--gps reset` to
+itself, and the search runs again; it does so at most once in 10 minutes. Until then a receiver that was not found
+needs `--gps reset` by hand. MeshCom closes its port for a moment in a search, and that can end a program that
+writes to a FIFO: when the node gets nothing from a FIFO, start the feed again.
 
 On the simulated clock there is no GPS.
 

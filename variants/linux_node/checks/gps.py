@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Proofs of the firmware's GPS port on the built node (`--serial1=<port>`): a fix, the position and the date
-come from a pty, from a FIFO and from a file that is appended to; sentences with a wrong checksum give no fix.
+come from a pty, from a FIFO and from what is appended to a file, also when they start long after the node;
+a receiver that MeshCom sets to another speed is read at that speed; sentences with a wrong checksum give no fix;
+a long file of something else does not hold up the node.
 No GPS receiver, no radio, no network. Real time: the firmware's GPS logic runs once a second.
 
 Run by tools/check; by hand: SOFTNODE_NODE=<meshcom-node> SOFTNODE_WORK=<folder> python3 gps.py
@@ -16,9 +18,9 @@ import unittest
 import page
 import softnode
 
-QUESTION = b"$PCAS06,0*1B\r\n"  # what the firmware asks a GPS module at its start, to learn its type
-NO_FIX = "gps.fix fix=no"  # the firmware's line after `--gpsdebug on` while it has no fix
-FIX = "gps.fix fix=yes sats=8 hdop=0.9"  # the same line with the fix that feed() gives
+SEARCH = "gps.detect what=pins"  # MeshCom starts to look for a receiver, at one speed after the other
+NO_RECEIVER = "gps.fail what=detect"  # the end of a search that found none
+FIX = "gps.fix fix=yes sats=8 hdop=0.9"  # the firmware's line after `--gpsdebug on`, with the fix that feed() gives
 
 
 def sentence(text, wrong=0):
@@ -49,7 +51,7 @@ class Gps(softnode.Case):
         if kind == "fifo":
             os.mkfifo(path)
         else:
-            path.touch()
+            path.write_bytes(pair(0, place="4812.000,N,01622.200,E") * 100)  # from before the node's start: no news
         return path, path
 
     def open_feed(self, path):
@@ -63,7 +65,7 @@ class Gps(softnode.Case):
     def gps_node_at(self, name, path):
         node = self.start(name, "--net_off=1", f"--serial1={path}")
         self.seen(f"{name}.out", page.READY, 30)
-        self.say(node, name, "--gps on", "--gpsdebug on")
+        self.say(node, name, "--gps on", "--gpsdebug on", seconds=40)  # the console waits for the search, 13 s
         return node
 
     def feed(self, to):
@@ -94,9 +96,9 @@ class Gps(softnode.Case):
         self.addCleanup(end)
 
     def no_gps_yet(self, node, name):
-        """The node says "fix=no" twice more, has never had a fix, and its position page has neither a place
+        """The node has looked for a receiver, has never had a fix, and its position page has neither a place
         nor a GPS date."""
-        self.seen(f"{name}.out", NO_FIX, 30, count=self.count(f"{name}.out", NO_FIX) + 2)
+        self.seen(f"{name}.out", NO_RECEIVER, 30)
         self.say(node, name, "--pos")
         self.assertIn("[CPU]", self.seen(f"{name}.out", "...DATE: ", 10))  # the date line names its source
         self.assertEqual(self.count(f"{name}.out", "...LAT: 0.0000 N"), 1)
@@ -121,14 +123,8 @@ class Gps(softnode.Case):
                 self.assertIn("[GPS]", date)
         for kind in ("fifo", "file"):  # a fifo or a file that has nothing for now is not a receiver that went away
             self.assertNotIn("node: serial1", (self.work / f"{kind}.err").read_text())
-        # The line goes both ways: the pty's other side got the firmware's question and nothing else.
-        side = nodes["pty"][1]
-        # The line has the speed this build gives MeshCom's GPS (GPS_BAUDRATE_SETFIX in platformio.ini); a
-        # new pty has 38400, and its other side shows what the node set.
-        self.assertEqual(termios.tcgetattr(side)[4:6], [termios.B9600] * 2)
-        self.assertEqual(os.read(side, 4096) if select.select([side], [], [], 0)[0] else b"", QUESTION)
-        # A FIFO is a feed to read only: opened for writing too it would hand the node its own question
-        # back, and the firmware's line of what it read as the answer would show it.
+        # A FIFO opened for writing too would hand the node its own question back, and the firmware's line of
+        # what it read as the answer would show it.
         self.assertNotIn("$PCAS06", self.seen("fifo.out", "gps.fail why=unknown text=", 10))
 
     def test_a_port_that_cannot_be_opened_is_named(self):
@@ -186,16 +182,84 @@ class Gps(softnode.Case):
         self.say(null, "null", "--info")
         self.assertNotIn("node: serial1", (self.work / "null.err").read_text())
 
+    def test_a_receiver_that_is_told_another_speed_is_read_then_and_after_a_restart(self):
+        # A made-up L76K at 9600 baud: it answers MeshCom's question for its type, goes on at 38400 baud when it is
+        # told to, and keeps that. At another speed than its own it hears nothing, and what it sends is no text. Its
+        # place is another one at 38400 baud: a fix from before does not count.
+        side, line = os.openpty()
+        self.addCleanup(os.close, side)
+        self.addCleanup(os.close, line)
+        speed = termios.B9600
+        for name in ("first", "second"):
+            node = self.start(name, "--net_off=1", f"--serial1={os.ttyname(line)}")
+            self.seen(f"{name}.out", page.READY, 30)
+            termios.tcflush(line, termios.TCIFLUSH)  # a real line keeps nothing for a node that has ended
+            node.stdin.write(b"--gps on\n--gpsdebug on\n")
+            node.stdin.flush()
+            self.seen(f"{name}.out", SEARCH, 20)
+            heard, end, due = b"", time.monotonic() + 40, 0
+            while not self.count(f"{name}.out", " lat=48.200000 lon=16.370000 "):
+                self.assertLess(time.monotonic(), end, f"{name}: no fix")
+                same = termios.tcgetattr(side)[5] == speed
+                if select.select([side], [], [], 0.05)[0]:
+                    heard = heard + os.read(side, 4096) if same else b""
+                if b"$PCAS06,0*1B" in heard:
+                    os.write(side, sentence("GPTXT,01,01,02,SW=TEST").encode())
+                    heard = b""
+                if b"$PCAS01,3*1F" in heard:
+                    speed, heard = termios.B38400, b""
+                if time.monotonic() > due:
+                    due = time.monotonic() + 1
+                    place = "4812.000,N,01622.200,E" if speed == termios.B38400 else "5231.200,N,01324.600,E"
+                    os.write(side, pair(int(end - due), place=place) if same else b"\x80\xf8" * 20)
+            self.assertEqual(speed, termios.B38400, "the receiver was not told another speed")
+            node.terminate()
+            node.wait(10)
+
     def test_sentences_with_a_wrong_checksum_give_no_fix(self):
         node, feed = self.gps_node("node", "pty")
-        for second in range(10):  # written here, not by a thread: a feed that breaks fails the test
+        # A feed that says something makes the node look again, but only once in 10 minutes.
+        for second in range(60):  # written here, not by a thread: a feed that breaks fails the test
             bad = pair(second, wrong=1)
             self.assertEqual(os.write(feed, bad), len(bad))
             time.sleep(1)
+            if self.count("node.out", NO_RECEIVER) == 2 and second > 17:
+                break
         self.no_gps_yet(node, "node")
-        # Control: the same sentences with the right checksum, on the same node.
+        self.assertEqual(self.count("node.out", SEARCH), 2)
+        # A pause changes nothing: a stray byte now and then would keep the node searching.
+        time.sleep(11)
+        os.write(feed, pair(0, wrong=1))
+        time.sleep(2)
+        self.assertEqual(self.count("node.out", SEARCH), 2)
+        # Control: the same sentences with the right checksum, on the same node, when the user asks for the search.
+        self.feed(feed)
+        self.say(node, "node", "--gps reset", seconds=40)
+        self.seen("node.out", FIX, 40)
+
+    def test_what_comes_at_once_into_a_file_is_enough_to_find_the_receiver(self):
+        # Nothing follows while MeshCom looks again. It asks the receiver for its type then and drops what waits, as
+        # on a board: the fix is from the sentences that come after that, without another search. Of 1 GB only the end is read.
+        node, feed = self.gps_node("node", "file")
+        self.no_gps_yet(node, "node")
+        os.truncate(feed, 1 << 30)  # zeros that take no room on the disk
+        with open(feed, "ab") as to:
+            to.write(b"".join(pair(second) for second in range(30)))
+        self.seen("node.out", "gps.detect what=baud", 30)
         self.feed(feed)
         self.seen("node.out", FIX, 30)
+        self.assertEqual(self.count("node.out", SEARCH), 2)
+
+    def test_a_long_file_does_not_hold_up_the_node(self):
+        # Without a receiver in it the file is read on after the search, a little in each round of the node's loop:
+        # all of it at once would take minutes, and the console, the page and the radio would wait.
+        node, feed = self.gps_node("node", "file")
+        self.seen("node.out", NO_RECEIVER, 30)
+        os.truncate(feed, 1 << 30)  # 1 GB of zeros that take no room on the disk
+        self.seen("node.out", SEARCH, 5, count=2)
+        self.seen("node.out", NO_RECEIVER, 30, count=2)
+        for _ in range(3):
+            self.say(node, "node", "--info", seconds=5)
 
 
 if __name__ == "__main__":

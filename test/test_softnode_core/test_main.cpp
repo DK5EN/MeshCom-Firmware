@@ -196,22 +196,31 @@ static int mac_scene() {
     return 0;
 }
 
-// Opens Serial1 (--serial1=<path>) at --baud=<n>.
+// Opens Serial1 (--serial1=<path>) at --baud=<n>; with --next=<n> it goes on at that speed.
 static int line_scene() {
     Serial1.begin(port_conf_int("baud", 0));
+    if (long next = port_conf_int("next", 0)) Serial1.updateBaudRate(next);
     return 0;
 }
 
-// The checks' own open(): the other side g_unplug of a line goes away before the caller has its answer.
-static int g_unplug = -1;
+// The checks' own open(): it counts, a line comes just before it (g_plug, its other side is then g_side), and the
+// other side g_unplug of a line goes away before the caller has its answer: the line open for both ways.
+static int plug_in();
+static bool g_plug = false;
+static int g_side = -1, g_unplug = -1, g_opens = 0;
 int open(const char *path, int flags, ...) {
     static const auto real = (int (*)(const char *, int, ...))dlsym(RTLD_NEXT, "open");
     va_list more;
     va_start(more, flags);
+    if (g_plug) g_side = plug_in();
+    g_plug = false;
     int fd = real(path, flags, flags & O_CREAT ? va_arg(more, int) : 0);
     va_end(more);
-    if (g_unplug >= 0) close(g_unplug);
-    g_unplug = -1;
+    g_opens++;
+    if (g_unplug >= 0 && (flags & O_ACCMODE) == O_RDWR) {
+        close(g_unplug);
+        g_unplug = -1;
+    }
     return fd;
 }
 
@@ -223,13 +232,35 @@ static int plug_in() {
     return grantpt(side) == 0 && unlockpt(side) == 0 && symlink(ptsname(side), link.c_str()) == 0 ? side : -1;
 }
 
-// A receiver is unplugged while the node opens it, and comes back. Ends with 0 when it is read then.
+// A receiver comes while the node opens its path. Ends with 0 when it gets what MeshCom writes to it.
+static int late_scene() {
+    g_plug = true;
+    Serial1.begin(9600);
+    Serial1.write('?');
+    pollfd p{g_side, POLLIN, 0};
+    char c = 0;
+    return poll(&p, 1, 2000) == 1 && read(g_side, &c, 1) == 1 && c == '?' ? 0 : 1;
+}
+
+// A receiver is unplugged while the node opens it at --baud=<n>, and comes back. Ends with 0 when it is read then.
 static int unplugged_scene() {
     g_unplug = plug_in();
-    Serial1.begin(9600);
+    Serial1.begin(port_conf_int("baud", 9600));
     if (write(plug_in(), "x", 1) != 1) return 97;
     for (int i = 0; i < 50 && !Serial1.available(); i++) port_sleep_us(100000);
     return Serial1.read() == 'x' ? 0 : 1;
+}
+
+// A port that is not there, asked for in each round of the node's loop. Ends with 0 when it is tried once a second.
+static int missing_scene() {
+    const int before = g_opens;
+    for (unsigned long start = millis(); millis() - start < 2500;) {
+        Serial1.begin(9600);
+        Serial1.available();
+        port_sleep_us(10000);
+    }
+    const int tries = g_opens - before;
+    return tries == 2 || tries == 3 ? 0 : 1;  // 2: on a PC that is late
 }
 
 // --err_full=1: the node's error output becomes a pipe that is full and that nobody reads.
@@ -358,8 +389,9 @@ static int shutdown_scene() {
 // The node of a check: spin = one task never waits; turns = two tasks only hand the baton to each other;
 // sleep = every task sleeps. It ends with 0 after --for_s real seconds, unless the guard ends it before.
 // console = console_scene(), restart = restart_scene(), clock = clock_scene(), readings = readings_scene(),
-// mac = mac_scene(), line = line_scene(), unplugged = unplugged_scene(), pipe = pipe_scene(),
-// wall = wall_scene(), tasks = tasks_scene(), delete = delete_scene(), shutdown = shutdown_scene().
+// mac = mac_scene(), line = line_scene(), missing = missing_scene(), late = late_scene(), unplugged =
+// unplugged_scene(), pipe = pipe_scene(), wall = wall_scene(), tasks = tasks_scene(), delete = delete_scene(),
+// shutdown = shutdown_scene().
 // known = the node names its options as the real node's main() does, with a short list, and ends with 0.
 static int scene(int argc, char **argv) {
     port_init(argc, argv);
@@ -375,7 +407,9 @@ static int scene(int argc, char **argv) {
     if (name == "readings") _exit(readings_scene());
     if (name == "mac") _exit(mac_scene());
     if (name == "line") _exit(line_scene());
+    if (name == "late") _exit(late_scene());
     if (name == "unplugged") _exit(unplugged_scene());
+    if (name == "missing") _exit(missing_scene());
     if (name == "pipe") _exit(pipe_scene());
     if (port_conf_int("err_full", 0)) fill_stderr();
     if (name == "wall") _exit(wall_scene());
@@ -750,14 +784,31 @@ static void test_a_serial_line_that_does_not_take_the_speed_is_named() {
                              file_of("line1", "err").c_str());
     TEST_ASSERT_EQUAL(0, node("line2", {"--scene=line", option, "--baud=9600"}));
     TEST_ASSERT_EQUAL_STRING("", file_of("line2", "err").c_str());
+    TEST_ASSERT_EQUAL(0, node("line6", {"--scene=line", option, "--baud=9600", "--next=1234"}));
+    TEST_ASSERT_EQUAL_STRING(file_of("line1", "err").c_str(), file_of("line6", "err").c_str());
     close(side);
     TEST_ASSERT_EQUAL(0, node("line3", {"--scene=line", "--serial1=/dev/null", "--baud=1234"}));
     TEST_ASSERT_EQUAL_STRING("", file_of("line3", "err").c_str());
 }
 
+static void test_a_port_that_is_not_there_is_tried_once_a_second() {
+    TEST_ASSERT_EQUAL(0, node("line5", {"--scene=missing", "--serial1=" + (g_dir / "line5/nothing").string()}));
+}
+
 static void test_a_receiver_unplugged_while_it_is_opened_is_read_when_it_is_back() {
     TEST_ASSERT_EQUAL(0, node("line4", {"--scene=unplugged", "--serial1=" + (g_dir / "line4/receiver").string()}));
-    TEST_ASSERT_NOT_NULL(strstr(file_of("line4", "err").c_str(), "node: serial1: lost, opening it again\nnode: serial1: opened\n"));
+    const std::string said = file_of("line4", "err");
+    TEST_ASSERT_NOT_NULL(strstr(said.c_str(), "node: serial1: lost, opening it again\nnode: serial1: opened\n"));
+    // A speed that it does not take is named when it is back, not when it went away.
+    const std::string port = "--serial1=" + (g_dir / "line7/receiver").string();
+    TEST_ASSERT_EQUAL(0, node("line7", {"--scene=unplugged", port, "--baud=1234"}));
+    TEST_ASSERT_EQUAL_STRING(("node: serial1: lost, opening it again\nnode: " + port.substr(2) +
+                              ": cannot be set to 1234 baud\nnode: serial1: opened\n").c_str(),
+                             file_of("line7", "err").c_str());
+}
+
+static void test_a_receiver_that_comes_while_it_is_opened_gets_what_is_written() {
+    TEST_ASSERT_EQUAL(0, node("late", {"--scene=late", "--serial1=" + (g_dir / "late/receiver").string()}));
 }
 
 // ---- the hardware address in <folder>/mac (core/src/instance.cpp port_mac()) ------------------------
@@ -965,7 +1016,9 @@ int main(int argc, char **args) {
     RUN_TEST(test_a_line_of_node_conf_that_is_too_long_ends_the_start);
     RUN_TEST(test_listed_names_and_a_listed_name_with_a_number_start);
     RUN_TEST(test_a_serial_line_that_does_not_take_the_speed_is_named);
+    RUN_TEST(test_a_port_that_is_not_there_is_tried_once_a_second);
     RUN_TEST(test_a_receiver_unplugged_while_it_is_opened_is_read_when_it_is_back);
+    RUN_TEST(test_a_receiver_that_comes_while_it_is_opened_gets_what_is_written);
     RUN_TEST(test_a_name_with_a_number_needs_its_number_and_nothing_else);
     RUN_TEST(test_a_name_with_a_blank_or_a_number_sign_is_no_name);
     RUN_TEST(test_a_char_is_unsigned_in_the_unit_checks_as_in_the_node);
