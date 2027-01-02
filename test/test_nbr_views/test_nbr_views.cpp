@@ -990,7 +990,7 @@ void test_route_sender_never_listed_as_row_and_horizon(void)
 
 // Kopie der alten Tabelle aus src/mheard_functions.cpp (Nicht-T-Deck-Zweig)
 // und der Alt-ID-Uebersetzung aus getHardwareLong(), unabhaengig nachgebaut.
-static const char *old_hw_table[39] = {"no info", "TLORA_V2", "TLORA_V1", "TLORA_V2_1_1p6", "TBEAM", "TBEAM_1268", "TBEAM_0p7", "T_ECHO", "TDECK", "RAK4631", "HELTEC_V2_1", "HELTEC_V1", "TBEAM_AXP2101", "EBYTE_E22", "HELTEC_V3", "HELTEC_E290", "TBEAM_1262", "TDECK_PLUS", "TBEAM_SUPREME", "ESP_S3_E22", "TRACK_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HELTEC_V4", "T_ETH_ELITE", "HELTEC_T114", "T3_S3_V13", "T_CON_PRO", "WIRELESS_PAPER", "HELTEC_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3", "FAKETEC_V4", "EBYTE_EORA_S3", "KFR_LR2012_V1"};
+static const char *old_hw_table[41] = {"no info", "TLORA_V2", "TLORA_V1", "TLORA_V2_1_1p6", "TBEAM", "TBEAM_1268", "TBEAM_0p7", "T_ECHO", "TDECK", "RAK4631", "HELTEC_V2_1", "HELTEC_V1", "TBEAM_AXP2101", "EBYTE_E22", "HELTEC_V3", "HELTEC_E290", "TBEAM_1262", "TDECK_PLUS", "TBEAM_SUPREME", "ESP_S3_E22", "TRACK_V3", "STICK_V3", "T5_EPAPER", "TPAGER", "TDECKpro", "TBEAM_1W", "HELTEC_V4", "T_ETH_ELITE", "HELTEC_T114", "T3_S3_V13", "T_CON_PRO", "WIRELESS_PAPER", "HELTEC_E213", "ESP32_LORAPRS_E22", "ESP32_LORAPRS_RA01", "T_WATCH_S3", "FAKETEC_V4", "EBYTE_EORA_S3", "KFR_LR2012_V1", "DJ0CHE-SoftNode", "DK5EN-SoftNode"};
 
 static const char *old_hw_long(uint8_t hwid)
 {
@@ -1018,11 +1018,13 @@ static const char *old_hw_long(uint8_t hwid)
     if(ihw == 59) ihw=33;
     if(ihw == 60) ihw=34;
     if(ihw == 61) ihw=35;
-    // HW IDs 62..64 (2026-12-06): appended after the frozen table, same scheme
+    // HW IDs 62..64 (2026-12-06), 65 and 66 (2027-01-02): appended after the frozen table, same scheme
     if(ihw == 62) ihw=36;
     if(ihw == 63) ihw=37;
     if(ihw == 64) ihw=38;
-    if(ihw < 0 || ihw >= 39) ihw=0;
+    if(ihw == 65) ihw=39;
+    if(ihw == 66) ihw=40;
+    if(ihw < 0 || ihw >= 41) ihw=0;
     return old_hw_table[ihw];
 }
 
@@ -1039,7 +1041,9 @@ void test_name_helpers_match_old_tables(void)
     TEST_ASSERT_EQUAL_STRING("FAKETEC_V4", nbrHardwareName(62));
     TEST_ASSERT_EQUAL_STRING("EBYTE_EORA_S3", nbrHardwareName(63));
     TEST_ASSERT_EQUAL_STRING("KFR_LR2012_V1", nbrHardwareName(64));
-    TEST_ASSERT_EQUAL_STRING("no info", nbrHardwareName(65));
+    TEST_ASSERT_EQUAL_STRING("DJ0CHE-SoftNode", nbrHardwareName(65));
+    TEST_ASSERT_EQUAL_STRING("DK5EN-SoftNode", nbrHardwareName(66));
+    TEST_ASSERT_EQUAL_STRING("no info", nbrHardwareName(67));
     TEST_ASSERT_EQUAL_STRING("TXT", nbrPayloadTypeName(':'));
     TEST_ASSERT_EQUAL_STRING("POS", nbrPayloadTypeName('!'));
     TEST_ASSERT_EQUAL_STRING("HEY", nbrPayloadTypeName('@'));

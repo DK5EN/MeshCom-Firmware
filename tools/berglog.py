@@ -191,6 +191,8 @@ HARDWARE_TYPES: dict[int, str] = {
     62: "FAKETEC_V4",
     63: "EBYTE_EORA_S3",
     64: "KFR_LR2012_V1",
+    65: "DJ0CHE_SOFTNODE",
+    66: "DK5EN_SOFTNODE",
 }
 
 #: Firmware sub-version letters that already carry CSMA/CAD.

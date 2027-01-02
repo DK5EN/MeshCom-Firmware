@@ -19,6 +19,8 @@ State 2027-01-01. One page; finished work is not kept here. History up to this d
 - **Firmware fixes F1 to F21** of the [documentation audit](doc-audit-20261231.md): all 20 defects fixed, one commit each. Tested on the host and built; on
   hardware so far F1, F3, F17 and F21, 2027-01-01. Bench cases: [BACKLOG.md](BACKLOG.md), "Bench checks open", D. Manual and wiki change with the release, list in the same file.
   Most visible: `--postime` applies with GPS on while track is off; the T-Deck keeps messages on the SD card; a silent sensor loses its values after 3 minutes.
+- **Hardware IDs 65 DJ0CHE-SoftNode, 66 DK5EN-SoftNode** (2027-01-02, agreed with Kurt): upstream PR #1472, and makrohard/MeshCom-Firmware PR #6 (`linux-node`,
+  one line). After the merges: remove the worktrees `../MeshCom-PR-next` and `../MeshCom-PR-linux` and their `pr/` branches. Open: the names in mcmap and the app.
 - **RAK4631 after the two v4.42a reports (RAK-442, 2027-01-02):** failed saves and kept settings visible in `--info` and on the Info page, Ethernet starts with a
   restart after gateway or web server on, incomplete fixed IP is named, `--cleanflash` removes old files, `--dumpsettings` shows the blocks in use,
   `--watchdog on|off` (120 s, off by default). Not a proven fix for the reports. Upstream with the next PR. The RAK4631 flash limit of the gate is 96 %.
