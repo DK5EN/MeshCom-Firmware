@@ -5,9 +5,11 @@
 #include <unity.h>
 
 #include <cerrno>
+#include <cstdarg>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
@@ -200,6 +202,36 @@ static int line_scene() {
     return 0;
 }
 
+// The checks' own open(): the other side g_unplug of a line goes away before the caller has its answer.
+static int g_unplug = -1;
+int open(const char *path, int flags, ...) {
+    static const auto real = (int (*)(const char *, int, ...))dlsym(RTLD_NEXT, "open");
+    va_list more;
+    va_start(more, flags);
+    int fd = real(path, flags, flags & O_CREAT ? va_arg(more, int) : 0);
+    va_end(more);
+    if (g_unplug >= 0) close(g_unplug);
+    g_unplug = -1;
+    return fd;
+}
+
+// The other side of a new line that the link --serial1 leads to.
+static int plug_in() {
+    const std::string link = port_conf("serial1", "");
+    int side = posix_openpt(O_RDWR | O_NOCTTY);
+    unlink(link.c_str());
+    return grantpt(side) == 0 && unlockpt(side) == 0 && symlink(ptsname(side), link.c_str()) == 0 ? side : -1;
+}
+
+// A receiver is unplugged while the node opens it, and comes back. Ends with 0 when it is read then.
+static int unplugged_scene() {
+    g_unplug = plug_in();
+    Serial1.begin(9600);
+    if (write(plug_in(), "x", 1) != 1) return 97;
+    for (int i = 0; i < 50 && !Serial1.available(); i++) port_sleep_us(100000);
+    return Serial1.read() == 'x' ? 0 : 1;
+}
+
 // --err_full=1: the node's error output becomes a pipe that is full and that nobody reads.
 static void fill_stderr() {
     int ends[2];
@@ -326,8 +358,8 @@ static int shutdown_scene() {
 // The node of a check: spin = one task never waits; turns = two tasks only hand the baton to each other;
 // sleep = every task sleeps. It ends with 0 after --for_s real seconds, unless the guard ends it before.
 // console = console_scene(), restart = restart_scene(), clock = clock_scene(), readings = readings_scene(),
-// mac = mac_scene(), line = line_scene(), pipe = pipe_scene(), wall = wall_scene(),
-// tasks = tasks_scene(), delete = delete_scene(), shutdown = shutdown_scene().
+// mac = mac_scene(), line = line_scene(), unplugged = unplugged_scene(), pipe = pipe_scene(),
+// wall = wall_scene(), tasks = tasks_scene(), delete = delete_scene(), shutdown = shutdown_scene().
 // known = the node names its options as the real node's main() does, with a short list, and ends with 0.
 static int scene(int argc, char **argv) {
     port_init(argc, argv);
@@ -343,6 +375,7 @@ static int scene(int argc, char **argv) {
     if (name == "readings") _exit(readings_scene());
     if (name == "mac") _exit(mac_scene());
     if (name == "line") _exit(line_scene());
+    if (name == "unplugged") _exit(unplugged_scene());
     if (name == "pipe") _exit(pipe_scene());
     if (port_conf_int("err_full", 0)) fill_stderr();
     if (name == "wall") _exit(wall_scene());
@@ -722,6 +755,11 @@ static void test_a_serial_line_that_does_not_take_the_speed_is_named() {
     TEST_ASSERT_EQUAL_STRING("", file_of("line3", "err").c_str());
 }
 
+static void test_a_receiver_unplugged_while_it_is_opened_is_read_when_it_is_back() {
+    TEST_ASSERT_EQUAL(0, node("line4", {"--scene=unplugged", "--serial1=" + (g_dir / "line4/receiver").string()}));
+    TEST_ASSERT_NOT_NULL(strstr(file_of("line4", "err").c_str(), "node: serial1: lost, opening it again\nnode: serial1: opened\n"));
+}
+
 // ---- the hardware address in <folder>/mac (core/src/instance.cpp port_mac()) ------------------------
 static bool has_mac(const std::string &folder, const std::string &bytes) {
     return std::filesystem::exists(g_dir / folder / "mac") && file_of(folder.c_str(), "mac") == bytes;
@@ -927,6 +965,7 @@ int main(int argc, char **args) {
     RUN_TEST(test_a_line_of_node_conf_that_is_too_long_ends_the_start);
     RUN_TEST(test_listed_names_and_a_listed_name_with_a_number_start);
     RUN_TEST(test_a_serial_line_that_does_not_take_the_speed_is_named);
+    RUN_TEST(test_a_receiver_unplugged_while_it_is_opened_is_read_when_it_is_back);
     RUN_TEST(test_a_name_with_a_number_needs_its_number_and_nothing_else);
     RUN_TEST(test_a_name_with_a_blank_or_a_number_sign_is_no_name);
     RUN_TEST(test_a_char_is_unsigned_in_the_unit_checks_as_in_the_node);

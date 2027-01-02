@@ -37,7 +37,10 @@ class HardwareSerial : public Stream {
 
   private:
     bool fill();
+    void open_port();
     int _nr;
+    unsigned long _baud = 0, _tried = 0;       // the speed begin() named, 0 = not begun; the last try to open, in ms
+    bool _missing = false, _device = false;    // could not be opened or is lost, no byte since; no file and no fifo
     int _in = -1, _out = -1;
     int _peeked = -1;
     std::string _held;          // console: a line that starts with "@", while collected and while held

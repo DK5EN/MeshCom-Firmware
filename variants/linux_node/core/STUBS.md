@@ -16,8 +16,9 @@ MeshCom that uses one more name fails the build with that name; the answer is on
   written to as well, a FIFO or file is only read. A path that cannot be opened is named on stderr
   (`node: serial1=<path>: <reason>`) and the node goes on without it; a speed that the line refuses, or that
   has no name here, is named too (`node: serial1=<path>: cannot be set to <speed> baud`), and the line is read
-  as it is; a line that takes only a part of the setting and reports no error is not noticed. A line that goes
-  away while the node runs (a USB receiver pulled) is not opened again by itself.
+  as it is; a line that takes only a part of the setting and reports no error is not noticed. A device that
+  is not there at the start, or goes away while the node runs (a USB receiver pulled), is tried again once a second
+  (`lost, opening it again`, and `opened` with its first byte); a FIFO or file that has nothing for now stays open.
 - GPS: with the PC's clock, from a live feed on `serial1=<path>` (as `gpspipe -r > fifo` gives it).
 - `ESP.restart()`, `esp_restart()`: shutdown handlers run, then the program starts again with the same
   arguments and its clock at 0 (a `--clock_start_ms` is not handed on).

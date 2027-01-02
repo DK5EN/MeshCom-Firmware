@@ -36,6 +36,13 @@ void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, u
         return;
     }
     if (_in >= 0) return;
+    _baud = baud;
+    open_port();
+}
+
+// A port that is not there, at the start or after a receiver was unplugged, is tried once a second by fill().
+void HardwareSerial::open_port() {
+    _tried = millis();
     const char *path = port_conf(("serial" + std::to_string(_nr)).c_str(), "");
     if (!*path) return;
     // Only a line (a character device) has another side that takes what is written. A fifo or a file is a
@@ -44,13 +51,18 @@ void HardwareSerial::begin(unsigned long baud, uint32_t, int8_t, int8_t, bool, u
     bool line = stat(path, &st) == 0 && S_ISCHR(st.st_mode);
     _in = open(path, (line ? O_RDWR : O_RDONLY) | O_NONBLOCK | O_NOCTTY);
     if (line) _out = _in;
-    if (_in < 0) fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path, strerror(errno));  // the node goes on without it
-    else if (!raw_line(_in, baud)) fprintf(stderr, "node: serial%d=%s: cannot be set to %lu baud\n", _nr, path, baud);
+    _device = line;
+    bool set = _in < 0 || raw_line(_in, _baud);
+    if (!_missing && (_in < 0 || !set))  // said once; the node goes on without it
+        fprintf(stderr, "node: serial%d=%s: %s\n", _nr, path,
+                _in < 0 ? strerror(errno) : ("cannot be set to " + std::to_string(_baud) + " baud").c_str());
+    _missing |= _in < 0;  // until a byte comes: one that opens and ends at once is as good as not there
 }
 
 void HardwareSerial::end(bool) {
     if (_nr != 0 && _in >= 0) close(_in);
     _in = _out = _peeked = -1;
+    _baud = 0;  // not opened again
 }
 
 // Takes one waiting byte into _peeked, never blocks.
@@ -58,11 +70,22 @@ void HardwareSerial::end(bool) {
 // (port_air_us()); then <text> and the line end are handed out as if typed. Lines behind it wait too.
 bool HardwareSerial::fill() {
     if (_peeked >= 0) return true;
+    if (_in < 0 && _baud != 0 && millis() - _tried >= 1000) open_port();
     if (_in < 0) return false;
     while (_held.empty() || _held.back() != '\n') {  // no whole line is held: the next byte of the input
         pollfd p{_in, POLLIN, 0};
         uint8_t c;
-        if (poll(&p, 1, 0) <= 0 || !(p.revents & POLLIN) || ::read(_in, &c, 1) != 1) return false;
+        if (poll(&p, 1, 0) <= 0) return false;
+        ssize_t got = ::read(_in, &c, 1);
+        if (got != 1 && _device && (p.revents & POLLHUP)) {  // the receiver was unplugged
+            if (!_missing) fprintf(stderr, "node: serial%d: lost, opening it again\n", _nr);
+            close(_in);
+            _in = _out = -1;
+            _missing = true;
+        }
+        if (got != 1) return false;  // the end of a file, or a fifo nobody writes to: for now
+        if (_missing) fprintf(stderr, "node: serial%d: opened\n", _nr);
+        _missing = false;
         if (_nr != 0 || (_held.empty() && !(_line_start && c == '@'))) {
             _line_start = c == '\n';
             _peeked = c;

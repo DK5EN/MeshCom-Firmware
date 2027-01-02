@@ -584,8 +584,8 @@ class Size(unittest.TestCase):
             rows = {"core/a.cpp": 1855, "net/a.cpp": 825, "store/a.cpp": 550, "radio/a.cpp": 205}
             lines, homeless = self.tree(Path(folder), rows)
             self.assertEqual(size.faults(lines, homeless), [])
-            lines, homeless = self.tree(Path(folder), {"build.py": 189})
-            self.assertEqual(size.faults(lines, homeless), ["node layer: 3624 lines, ceiling 3623"])
+            lines, homeless = self.tree(Path(folder), {"build.py": 216})
+            self.assertEqual(size.faults(lines, homeless), ["node layer: 3651 lines, ceiling 3650"])
 
     def test_a_counted_file_in_no_row_is_named(self):
         with tempfile.TemporaryDirectory() as folder:

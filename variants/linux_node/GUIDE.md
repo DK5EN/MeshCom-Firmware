@@ -142,6 +142,12 @@ arrive in time; a recording that lies whole in a file gives no fix and has to be
 said `gps.fix fix=yes sats=7 hdop=1.2` in a line of its log, and `--pos` showed the position. The same worked
 with a file that grows (`--serial1=gps.log`, the loop with `>> gps.log`). A device (`--serial1=/dev/ttyUSB0`):
 not run for this guide.
+
+A device may come after the node's start, and it may be unplugged and come back: the node tries its name once a
+second. It says `lost, opening it again`, and `opened` with the first byte that comes then. Name a receiver by
+its link in `/dev/serial/by-id/`, because its `/dev/ttyUSB` number can change. This was run with a feed that
+went away and came back, not with a real receiver; if one comes back at another speed, type `--gps reset`.
+
 On the simulated clock there is no GPS.
 
 ## 8. Gateway
@@ -339,6 +345,7 @@ These lines come while the node runs on:
 |---|---|
 | `[NET ]...cannot open port 80 (asked 80) on <address>: Permission denied` | a normal user needs `--net_port_80=<port>` |
 | `[NET ]...cannot open port 8080 (asked 80) on 0.0.0.0: Address already in use` | another node has the port: give each node its `--net_addr` |
+| `node: serial1: lost, opening it again` | the device at `--serial1` is gone; `node: serial1: opened` follows when it is back and sends |
 | `node: serial1=<path>: cannot be set to <speed> baud` | the device at `--serial1` does not take the speed the firmware asks for; the node reads it at the speed it has |
 
 On the web page:

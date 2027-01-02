@@ -7,6 +7,7 @@ Run by tools/check; by hand: SOFTNODE_NODE=<meshcom-node> SOFTNODE_WORK=<folder>
 """
 import os
 import select
+import subprocess
 import termios
 import threading
 import time
@@ -27,9 +28,8 @@ def sentence(text, wrong=0):
     return f"${text}*{(checksum + wrong) & 255:02X}\r\n"
 
 
-def pair(second, wrong=0):
-    """One second of a receiver at 52.52 N 13.41 E, 35 m, on 2031-05-06: a date no PC clock gives."""
-    place = "5231.200,N,01324.600,E"
+def pair(second, wrong=0, place="5231.200,N,01324.600,E"):
+    """One second of a receiver at 52.52 N 13.41 E, 35 m, or at `place`, on 2031-05-06: a date no PC clock gives."""
     return (sentence(f"GPGGA,1234{second:02d}.00,{place},1,08,0.9,35.0,M,46.9,M,,", wrong)
             + sentence(f"GPRMC,1234{second:02d}.00,A,{place},0.0,0.0,060531,,,A", wrong)).encode()
 
@@ -58,10 +58,13 @@ class Gps(softnode.Case):
 
     def gps_node(self, name, kind):
         path, feed = self.port(kind)
+        return self.gps_node_at(name, path), feed
+
+    def gps_node_at(self, name, path):
         node = self.start(name, "--net_off=1", f"--serial1={path}")
         self.seen(f"{name}.out", page.READY, 30)
         self.say(node, name, "--gps on", "--gpsdebug on")
-        return node, feed
+        return node
 
     def feed(self, to):
         """Write one pair a second to `to`, for a minute or until the test ends. A feed that breaks fails its test."""
@@ -116,6 +119,8 @@ class Gps(softnode.Case):
                 date = self.seen(f"{kind}.out", "...DATE: ", 10, count=2)  # the first is the control's
                 self.assertIn("...DATE: 2031.05.06 ", date)
                 self.assertIn("[GPS]", date)
+        for kind in ("fifo", "file"):  # a fifo or a file that has nothing for now is not a receiver that went away
+            self.assertNotIn("node: serial1", (self.work / f"{kind}.err").read_text())
         # The line goes both ways: the pty's other side got the firmware's question and nothing else.
         side = nodes["pty"][1]
         # The line has the speed this build gives MeshCom's GPS (GPS_BAUDRATE_SETFIX in platformio.ini); a
@@ -139,6 +144,47 @@ class Gps(softnode.Case):
         there = self.gps_node("there", "fifo")[0]
         self.say(there, "there", "--info")
         self.assertNotIn("node: serial1=", (self.work / "there.err").read_text())
+
+    def test_a_receiver_that_comes_late_or_was_unplugged_is_read_again(self):
+        link = self.work / "receiver"  # as /dev/serial/by-id/...: the name stays, what it points to changes
+        node = self.gps_node_at("node", link)
+        null = self.gps_node_at("null", "/dev/null")
+
+        def plugged_in():
+            """The receiver's side of a line, when the node has opened it."""
+            feed, line = os.openpty()
+            name = os.ttyname(line)
+            link.symlink_to(name)
+            fds, end = f"/proc/{node.pid}/fd", time.monotonic() + 20
+            while name not in subprocess.run(["ls", "-l", fds], capture_output=True, text=True).stdout:
+                self.assertLess(time.monotonic(), end, "the node did not open the line")
+                time.sleep(0.1)
+            os.close(line)
+            return feed
+
+        def unplugged(feed):
+            link.unlink()
+            os.close(feed)
+
+        for n in range(3):  # one that is gone again each time before it says anything is as good as not there
+            unplugged(plugged_in())
+        for n, (place, shown) in enumerate((("5231.200,N,01324.600,E", " lat=52.520000 lon=13.410000 "),
+                                            ("4812.000,N,01622.200,E", " lat=48.200000 lon=16.370000 ")), 1):
+            feed = plugged_in()
+            for second in range(30):
+                os.write(feed, pair(second, place=place))
+                if shown in (self.work / "node.out").read_text(errors="replace"):
+                    break
+                time.sleep(1)
+            self.seen("node.out", shown, 1)
+            unplugged(feed)
+            self.seen("node.err", "node: serial1: lost, opening it again", 20, count=n)
+            time.sleep(3)  # away for some tries
+        said = [line for line in (self.work / "node.err").read_text().splitlines() if "serial1" in line]
+        self.assertEqual(said, [f"node: serial1={link}: No such file or directory"]
+                         + ["node: serial1: opened", "node: serial1: lost, opening it again"] * 2)
+        self.say(null, "null", "--info")
+        self.assertNotIn("node: serial1", (self.work / "null.err").read_text())
 
     def test_sentences_with_a_wrong_checksum_give_no_fix(self):
         node, feed = self.gps_node("node", "pty")
